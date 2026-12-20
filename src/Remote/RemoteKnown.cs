@@ -27,7 +27,9 @@ namespace AdeeboMeter
         static readonly object k = new object();
 
         public static volatile int Unreadable;
-        public static List<P> All()
+        // 20 Dec: read, migrated and expired in one hold of the lock - a phone used between the read and the expiry save lost its date
+        public static List<P> All() { lock (k) return AllLocked(); }
+        static List<P> AllLocked()
         {
             var l = new List<P>(); int bad = 0; var raw = new List<string[]>(); bool migrated = false;
             lock (k)

@@ -19,7 +19,7 @@ namespace AdeeboMeter
     {
         public const string Url = "https://adeebometer-relay.orkoadeeb.workers.dev/send";   /* tools/relay/worker.js on Cloudflare */
         public static bool Ready { get { return !Policy.NoOnline; } }   /* bug-hunt L-294: Url is a constant - only the policy decides */
-        public sealed class Result { public bool Ok, Queued, Thrown; public int Number; public string Why = ""; }
+        public sealed class Result { public bool Ok, Queued, Thrown; public int Number, Code; public string Why = ""; }   /* Code: the HTTP status when the relay refused */
 
         // one JSON object, built by hand (no library): kind bug / feedback / hof
         public static string Json(string kind, string title, string body, Dictionary<string, string> card)
@@ -69,7 +69,7 @@ namespace AdeeboMeter
                 Result r;
                 try { r = Post(json); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; r = new Result { Why = e.Message, Thrown = true }; }
-                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why) || r.Thrown)) {   /* 19 Dec (H7-9): an unexpected failure is kept to send later too, never dropped */ r.Queued = Keep(ForDisk(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
+                if (!r.Ok && (r.Why == "offline" || Retryable(r) || r.Thrown)) {   /* 19 Dec (H7-9): an unexpected failure is kept to send later too, never dropped */ r.Queued = Keep(ForDisk(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
                 if (done != null) done(r);
             }) { IsBackground = true, Name = "relay" }.Start();
         }
@@ -91,7 +91,7 @@ namespace AdeeboMeter
                 var hr = e.Response as HttpWebResponse;
                 if (hr == null) return new Result { Why = "offline" };   /* no answer at all: try again later */
                 string body = ""; try { using (var rd = new StreamReader(hr.GetResponseStream())) body = Head(rd); } catch (IOException) { }
-                var r = Parse(body); if (r.Why == "") r.Why = "the relay said " + (int)hr.StatusCode; return r;
+                var r = Parse(body); r.Code = (int)hr.StatusCode; if (r.Why == "") r.Why = "the relay said " + r.Code; return r;
             }
         }
         // security recheck SECN-3: the relay's answer is a few dozen characters - read 16 KB at most, so a broken or hostile relay can't fill memory
@@ -131,7 +131,9 @@ namespace AdeeboMeter
         }
         // at start (once online): send what waited; a week-old report is dropped
         // a 5xx or 429 from the relay is a busy moment, not a refusal: the report waits in the outbox instead of being dropped
-        static bool Retryable(string why) { int c; return why != null && why.StartsWith("the relay said ", StringComparison.Ordinal) && int.TryParse(why.Substring(15).Trim(), out c) && (c >= 500 || c == 429); }
+        // 20 Dec: by the status code - the relay always gives its own reason, so the old "the relay said 503" text never matched
+        static bool Retryable(Result r) { return r.Code >= 500 || r.Code == 429; }
+        static bool RetryableText(string why) { int c; return why != null && why.StartsWith("the relay said ", StringComparison.Ordinal) && int.TryParse(why.Substring(15).Trim(), out c) && (c >= 500 || c == 429); }
         public static void Flush()
         {
             if (!Ready) return;
@@ -145,7 +147,7 @@ namespace AdeeboMeter
                         if ((DateTime.UtcNow - f.LastWriteTimeUtc).TotalDays > 7) { f.Delete(); continue; }
                         if (f.Length > 2 << 20) { f.Delete(); Program.Log("outbox: dropped an oversized file"); continue; }   /* hunters17: a report is never 2 MB - an out-of-memory here would end the app */
                         var r = Post(File.ReadAllText(f.FullName));
-                        if (r.Why == "offline" || Retryable(r.Why)) return;   /* still no internet, or the relay busy for a moment (bug-hunt M-24): next time */
+                        if (r.Why == "offline" || Retryable(r)) return;   /* still no internet, or the relay busy for a moment (bug-hunt M-24): next time */
                         if (r.Ok) { f.Delete(); Program.Log("outbox: sent #" + r.Number); continue; }
                         // hunt-5: refused for good - kept in outbox\not-sent (with the reason) and said once, not deleted in silence:
                         // a Hall of Fame card's claim lives only in this file

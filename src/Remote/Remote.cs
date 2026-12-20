@@ -89,6 +89,7 @@ namespace AdeeboMeter
         public static readonly HashSet<string> PeekPages = new HashSet<string> { "overview", "link", "procs", "health", "changes", "travel", "toolbox", "guide", "gamer", "stream", "trade", "dest", "security", "replay", "learn" };
         public static Remote Start(Monitor m)
         {
+            if (PhoneHub.Pending != null) PhoneHub.Answer(false);   /* 20 Dec: the old phone's open question goes now - left open, it refused the new phone for 90 s */
             var old = Now; if (old != null) Task.Factory.StartNew(() => old.End("a new session started"));   /* bug-hunt L-232: its goodbye (up to 2 s) never holds the window */
             var r = new Remote(m); Now = r; PhoneHub.NewSession();
             if (Relay == "") { r.St = State.Ended; r.Why = "The phone relay isn't set up yet."; return r; }

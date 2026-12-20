@@ -187,7 +187,7 @@ namespace AdeeboMeter
             {
                 double w = double.NaN;
                 using (var s = new ManagementObjectSearcher(new ManagementScope(@"root\wmi", new ConnectionOptions { Timeout = TimeSpan.FromSeconds(5) }), new ObjectQuery("SELECT Discharging, DischargeRate FROM BatteryStatus"), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(5), ReturnImmediately = true, Rewindable = false }))
-                    foreach (ManagementBaseObject o in s.Get()) using (o) { bool d = o["Discharging"] is bool && (bool)o["Discharging"]; double mw = o["DischargeRate"] == null ? 0 : Convert.ToDouble(o["DischargeRate"], CultureInfo.InvariantCulture); w = (double.IsNaN(w) ? 0 : w) + (d && mw > 0 ? mw / 1000 : 0); }
+                    using (var wmiSet1 = s.Get()) foreach (ManagementBaseObject o in wmiSet1) using (o) { bool d = o["Discharging"] is bool && (bool)o["Discharging"]; double mw = o["DischargeRate"] == null ? 0 : Convert.ToDouble(o["DischargeRate"], CultureInfo.InvariantCulture); w = (double.IsNaN(w) ? 0 : w) + (d && mw > 0 ? mw / 1000 : 0); }
                 return w;
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return double.NaN; }

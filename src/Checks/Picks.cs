@@ -261,7 +261,7 @@ namespace AdeeboMeter
             if (inv != null) return; inv = new List<Inv>(); invSpare = new List<string[]>(); watchSpare = new List<string[]>();
             foreach (var r in Store.Read("inventory.txt")) { if (r.Length < 6) { if (r.Length > 0) invSpare.Add(r); continue; } DateTime f, l; bool fo = DateTime.TryParse(r[2], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out f), lo = DateTime.TryParse(r[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out l); inv.Add(new Inv { Net = r[0], Mac = r[1], First = f, Last = lo ? l : (r[5] != "" ? DateTime.Now : l), FirstRaw = fo ? "" : r[2], LastRaw = lo ? "" : r[3], Ip = r[4], Label = r[5] }); }
             var have = new HashSet<string>(inv.Select(i => i.Net + "|" + i.Mac)); foreach (var w in Store.Read("watched-devices.txt").Where(w => w.Length > 1 && !have.Contains(w[0] + "|" + w[1]))) watchSpare.Add(w);
-            for (int n = 0; n < inv.Count; n++) inv[n].Watch = WatchSet.Contains(inv[n].Net + "|" + inv[n].Mac);
+            var ws = WatchSet; for (int n = 0; n < inv.Count; n++) inv[n].Watch = ws.Contains(inv[n].Net + "|" + inv[n].Mac);   /* 20 Dec: the file read once, not once per device under the lock */
             foreach (var w in inv.Where(x => x.Watch)) DevWatch.Set(w.Mac, w.Ip, w.Label, true);
         }
         static void SaveInv() { Store.Write("inventory.txt", inv.Select(i => new[] { i.Net, i.Mac, i.FirstRaw != "" ? i.FirstRaw : i.First.ToString("o", CultureInfo.InvariantCulture), i.LastRaw != "" && i.Label == "" ? i.LastRaw : i.Last.ToString("o", CultureInfo.InvariantCulture), i.Ip, i.Label }).Concat(invSpare)); Store.Write("watched-devices.txt", inv.Where(i => i.Watch).Select(i => new[] { i.Net, i.Mac }).Concat(watchSpare)); }

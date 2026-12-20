@@ -67,7 +67,7 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             {
                 try { secVis = SecVisual(SecRowsOf); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
-                secVisBusy = false; try { BeginInvoke((Action)delegate { if (tab == "security") secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                secVisBusy = false; try { BeginInvoke((Action)delegate { if (IsDisposed) return; if (tab == "security") secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
         // when the oldest of this PC's shown answers was found
@@ -85,7 +85,7 @@ namespace AdeeboMeter
                 foreach (var c in list)
                 {
                     if (secStop) break; secNow = L.T(c.Title);   /* hunt 19 H9-1: the checks' names in the app's language */
-                    try { BeginInvoke((Action)delegate { secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                    try { BeginInvoke((Action)delegate { if (IsDisposed) return; secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
                     var r = Security.RunOne(c, M, sites); lock (secRes) { secRes[c.Id] = r; secWhen[c.Id] = DateTime.Now; } secDone++;
                     ToolMemory.Put(SoftRun.SecPrefix + c.Id, c.Group == "sites" ? sites.ToArray() : null, r);
                 }
@@ -94,12 +94,12 @@ namespace AdeeboMeter
                 if (!secStop && (only == null || secVis != null))
                 {
                     secNow = L.T("Windows fixes and apps");
-                    try { BeginInvoke((Action)delegate { secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                    try { BeginInvoke((Action)delegate { if (IsDisposed) return; secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
                     try { secVis = SecVisual(SecRowsOf); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
                 }
                 secNow = ""; secAt = secVisAt = DateTime.Now;
-                try { BeginInvoke((Action)delegate { secBusy = false; secRun.Text = AdeeboMeter.L.T("Check again"); secCanvas.Invalidate(); }); } catch (InvalidOperationException) { secBusy = false; }
+                try { BeginInvoke((Action)delegate { if (IsDisposed) return; secBusy = false; secRun.Text = AdeeboMeter.L.T("Check again"); secCanvas.Invalidate(); }); } catch (InvalidOperationException) { secBusy = false; }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
         static int SecLevel(List<string[]> r) { var l = r.Select(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList(); return l.Contains(2) ? 2 : l.Contains(1) ? 1 : l.Contains(0) ? 0 : 3; }
@@ -196,7 +196,7 @@ namespace AdeeboMeter
                                 g.DrawString(L.T(o[1]) + (o[2] != "" ? " - " + o[2] : ""), Draw.fBodyB, ink, new RectangleF(tx, ry + 11 * S, tw2, 20 * S), nf);
                                 g.DrawString(o[3] != "" ? o[3] : o[2], Draw.fSmall, muted, new RectangleF(tx, ry + 33 * S, tw2, 18 * S), nf);
                             }
-                            Act(secCanvas, new RectangleF(x, ry, w - bw, rowH), delegate { SecRun(id); });
+                            if (id != "") Act(secCanvas, new RectangleF(x, ry, w - bw, rowH), delegate { SecRun(id); });   /* 20 Dec: missing Windows fixes and attacked apps aren't a check to run again */
                             ry += rowH; if (i + 1 < fix.Count) g.DrawLine(lp, x + 16 * S, ry, x + w - 16 * S, ry);
                         }
                     y = fc.Bottom + 14 * S;
@@ -256,7 +256,8 @@ namespace AdeeboMeter
         // Copy as text for the scorecard (Ctrl+C on the page)
         public string SecurityText()
         {
-            var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter " + Program.Version + " security checkup · " + secAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+            DateTime when = secAt; if (when == DateTime.MinValue) lock (secRes) if (secWhen.Count > 0) when = secWhen.Values.Max();   /* 20 Dec: answers kept from the daily run - not 0001-01-01 */
+            var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter " + Program.Version + " security checkup · " + (when == DateTime.MinValue ? "not run yet" : when.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
             int ran; lock (secRes) ran = secRes.Count;
             if (ran < Security.All.Count) sb.AppendLine("Partial: " + ran + " of " + Security.All.Count + " checks ran.");   /* T60-1 */
             if (Cfg.SecStrict) sb.AppendLine("Judged at the Strict level.");

@@ -409,7 +409,7 @@ namespace AdeeboMeter
                 }
             }
             foreach (var c in v.Top) { string a = appByLocalPort != null ? appByLocalPort(c.LocalPort) : null; c.Proto = (a ?? "?") + " · " + (c.Proto != "" ? c.Proto : c.L4); }
-            try { if (ts != null && !ts.HasExited) { ts.Refresh(); v.TsharkMB = ts.PrivateMemorySize64 / 1048576; if (v.TsharkMB > 300) { Error = "tshark grew past 300 MB - restarted it."; string i = iface; Restart(i.Substring(i.IndexOf('{'))); } } } catch { }
+            try { if (ts != null && !ts.HasExited) { ts.Refresh(); v.TsharkMB = ts.PrivateMemorySize64 / 1048576; if (v.TsharkMB > 300) { Error = "tshark grew past 300 MB - restarted it."; string i = iface; restarting = true; Restart(i.Substring(i.IndexOf('{'))); } } } catch { }
             v.State = running ? "capturing " + ((int)Elapsed.TotalMinutes) + ":" + Elapsed.Seconds.ToString("00", CultureInfo.CurrentCulture) + " of " + MaxMinutes + ":00" : "stopped";
             long drop = Dropped; if (drop > 0) v.State += " · " + drop.ToString("N0", CultureInfo.CurrentCulture) + " packet line" + (drop == 1 ? "" : "s") + " from tshark couldn't be read (left out of the counts)";   /* bug-hunt ML-135 */
             return v;

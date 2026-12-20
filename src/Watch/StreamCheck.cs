@@ -207,11 +207,14 @@ namespace AdeeboMeter
             }
             throw new WebException("more than 5 redirects", WebExceptionStatus.ProtocolError);
         }
-        static string Text(Uri u, Result r, bool timeIt)
+        // u comes back as where the answer really came from (20 Dec): a playlist's relative links are read against the address
+        // after any redirect, as a player does - against the first one they pointed at the wrong server
+        static string Text(ref Uri u, Result r, bool timeIt)
         {
             var sw = Stopwatch.StartNew();
             using (var resp = Get(u, r))
             {
+                if (resp.ResponseUri != null) u = resp.ResponseUri;
                 if (timeIt) { r.ServerMs = sw.Elapsed.TotalMilliseconds; r.CertOk = r.Secure && !r.Downgraded && resp.ResponseUri.Scheme == "https"; }   /* SEC-02: the connection actually used */
                 string ct = resp.ContentType ?? "";
                 using (var s = resp.GetResponseStream())
@@ -237,7 +240,7 @@ namespace AdeeboMeter
             try { Resolve.Strict(u.DnsSafeHost, 5000); r.DnsMs = sw.Elapsed.TotalMilliseconds; }   /* 5 s at most (hang hunt 13 Dec) */
             catch (SocketException se) { r.Error = DnsFailText(se.SocketErrorCode); return; }   /* 17 Dec (T16-3): a timeout isn't "no such name" */
             Step = "Asking the server"; Progress = 0.05;
-            string body = Text(u, r, true);
+            string body = Text(ref u, r, true);
             if (r.Kind == "page" || r.Kind == "other") { r.IsPage = true; return; }
             Step = "Reading the qualities"; Progress = 0.1;
             Uri media = null; List<string> segs = null;
@@ -248,12 +251,12 @@ namespace AdeeboMeter
                 {
                     // hunt-5: the top quality's playlist missing (404, expired) falls to the next one down, as a player does
                     media = null; Exception miss = null;
-                    foreach (var v in r.Ladder.Take(4)) { try { var mu = new Uri(u, v.Uri); body = Text(mu, r, false); media = mu; break; } catch (WebException we) { miss = miss ?? we; } }
+                    foreach (var v in r.Ladder.Take(4)) { try { var mu = new Uri(u, v.Uri); body = Text(ref mu, r, false); media = mu; break; } catch (WebException we) { miss = miss ?? we; } }
                     if (media == null) throw miss ?? new WebException("no quality's playlist could be read");
                 }
-                else media = u;
+                else media = u;   /* already the address after any redirect */
                 segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList();
-                if (segs.Count > 0 && segs[0].EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) { media = new Uri(media, segs[0]); body = Text(media, r, false); segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); }
+                if (segs.Count > 0 && segs[0].EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) { media = new Uri(media, segs[0]); body = Text(ref media, r, false); segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); }
                 if (r.Ladder.Count == 0) { var dur = Regex.Matches(body, "#EXTINF:([0-9.]+)").Cast<Match>().Select(x => { double d; return double.TryParse(x.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; }).ToList(); if (dur.Count > 0) r.Line = "A single-quality stream: what it needs is measured from its own pieces."; }
                 segs = segs.Skip(Math.Max(0, segs.Count - 8)).ToList();   /* live: the newest pieces */
             }
@@ -297,7 +300,7 @@ namespace AdeeboMeter
                 if (inRow >= 3)
                 {
                     // live HLS: the pieces moved on - read the playlist again for the newest ones, once in a row
-                    if (r.Kind == "HLS" && media != null && inRow == 3) { try { var fresh = Text(media, r, false).Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); if (fresh.Count > 0) { segs = fresh.Skip(Math.Max(0, fresh.Count - 8)).ToList(); inRow = 0; continue; } } catch (Exception e) { if (!(e is WebException || e is IOException)) throw; } }
+                    if (r.Kind == "HLS" && media != null && inRow == 3) { try { var m2 = media; var fresh = Text(ref m2, r, false).Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); if (fresh.Count > 0) { segs = fresh.Skip(Math.Max(0, fresh.Count - 8)).ToList(); inRow = 0; continue; } } catch (Exception e) { if (!(e is WebException || e is IOException)) throw; } }
                     break;
                 }
             }

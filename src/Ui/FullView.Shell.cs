@@ -230,6 +230,19 @@ namespace AdeeboMeter
                     term.Caret = term.Input.Length; term.Invalidate(); return;
             }
         }
+        // the window closed: every command is told to stop, and a question or an editor waiting on the screen lets go (their threads
+        // would wait for ever otherwise, holding the closed window)
+        readonly ManualResetEvent shQuit = new ManualResetEvent(false);
+        void ShQuit()
+        {
+            shQuit.Set();
+            var all = new List<ShJob>(); if (shFg != null) all.Add(shFg); all.AddRange(shJobs);
+            foreach (var j in all) { j.Cancel = true; j.CancelAt = DateTime.UtcNow; lock (j.Runs) foreach (var r in j.Runs) r.Stop = true; }
+#pragma warning disable 420
+            var w = Interlocked.Exchange(ref shAskWait, null);
+#pragma warning restore 420
+            if (w != null) { shAskAnswer = null; try { w.Set(); } catch (ObjectDisposedException) { } }
+        }
         void ShInterrupt()
         {
             var fg = shFg;
@@ -317,7 +330,7 @@ namespace AdeeboMeter
             // running out (read -t 0, a busy window) takes it back for sure, and a question taken back is never shown
             shAskWait = w;
             Ui(delegate { if (shAskWait != w) return; term.EndLive(); term.Write(q, ShAmber); term.PromptSegs = new List<TermView.Seg>(); term.Secret = secret; term.ShowInput = true; term.Input = ""; term.Caret = 0; term.Invalidate(); });
-            if (!w.WaitOne(ms < 0 ? Timeout.Infinite : ms))
+            if (WaitHandle.WaitAny(new WaitHandle[] { w, shQuit }, ms < 0 ? Timeout.Infinite : ms) == WaitHandle.WaitTimeout)
             {
                 // hang hunt 13 Dec: the question is taken back here, on this thread, in one step - Ui() only posts, so the old check ran
                 // before the post and was always false, and the command then waited for ever on an answer nobody could give
@@ -1810,7 +1823,8 @@ namespace AdeeboMeter
                             {
                                 double d; if (!double.TryParse(a == "" ? "0" : a, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) { Err(c, "printf: " + a + ": not a number"); ex = 1; d = 0; }
                                 int p6 = prec >= 0 ? prec : 6;
-                                if (k == 'e' || k == 'E') { v = d.ToString((k == 'e' ? "e" : "E") + p6, CultureInfo.InvariantCulture); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); }   /* C's two-digit exponent: 1.500000e+00 */
+                                if (double.IsNaN(d) || double.IsInfinity(d)) { v = double.IsNaN(d) ? "nan" : d > 0 ? "inf" : "-inf"; if (k == 'E' || k == 'G') v = v.ToUpperInvariant(); }   /* 20 Dec: C prints nan / inf - reading NaN's exponent threw */
+                                else if (k == 'e' || k == 'E') { v = d.ToString((k == 'e' ? "e" : "E") + p6, CultureInfo.InvariantCulture); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); }   /* C's two-digit exponent: 1.500000e+00 */
                                 else { int pg = Math.Max(1, p6); double ad = Math.Abs(d); int ex10 = ad == 0 ? 0 : int.Parse(ad.ToString("e" + (pg - 1), CultureInfo.InvariantCulture).Split('e')[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);   /* 19 Dec: the exponent after rounding to the precision, as C does (999999.5 is 1e+06) */ if (ex10 < -4 || ex10 >= pg) { v = d.ToString((k == 'g' ? "e" : "E") + (pg - 1), CultureInfo.InvariantCulture); v = Regex.Replace(v, @"\.?0+([eE])", "$1"); v = Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); } else { v = d.ToString("F" + Math.Max(0, pg - 1 - ex10), CultureInfo.InvariantCulture); if (v.Contains(".")) v = v.TrimEnd('0').TrimEnd('.'); } }
                                 if (flags.Contains("+") && d >= 0) v = "+" + v; break;
                             }
@@ -3136,7 +3150,7 @@ namespace AdeeboMeter
             };
             ed.Closed = () => { term.Editor = null; if (title0 != null) term.Title = title0; term.Invalidate(); done.Set(); };
             Ui(delegate { term.EndLive(); title0 = term.Title; term.Title = (vim ? "vim" : "nano") + " — " + (arg ?? "new file") + "  ·  Terminal"; term.Editor = ed; term.Invalidate(); term.Focus(); });
-            done.WaitOne(); using (done) { }
+            WaitHandle.WaitAny(new WaitHandle[] { done, shQuit }); using (done) { }
             return 0;
         }
         // less / more: a page at a time (#65); into a pipe or a script it's cat
@@ -3156,7 +3170,7 @@ namespace AdeeboMeter
             var ed = new TermEditor(true, null, name, text) { ReadOnly = true };
             ed.Closed = () => { term.Editor = null; if (title0 != null) term.Title = title0; term.Invalidate(); done.Set(); };
             Ui(delegate { term.EndLive(); title0 = term.Title; term.Title = "less — " + name + "  ·  Terminal"; term.Editor = ed; term.Invalidate(); term.Focus(); });
-            done.WaitOne(); using (done) { }
+            WaitHandle.WaitAny(new WaitHandle[] { done, shQuit }); using (done) { }
             return 0;
         }
         // ready-made scripts in /data/scripts, written once (yours to change - deleted ones come back on the next start)

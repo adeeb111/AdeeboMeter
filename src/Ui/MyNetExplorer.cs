@@ -129,7 +129,7 @@ namespace AdeeboMeter
             var shown = new MyNet.View { Places = places };
             fv.MyNetArcs(g, world, shown, 50, glow, FullView.AppRanks(v));
             foreach (var p in places.Take(80)) { var c = WorldMap.Find(p.Cc); if (c != null) dots.Add(Tuple.Create(WorldMap.Proj(c.Lon, c.Lat, world), p)); }
-            g.Clip = clip;
+            g.Clip = clip; clip.Dispose();
         }
         List<MyNet.Place> ShownPlaces(MyNet.View v)
         {

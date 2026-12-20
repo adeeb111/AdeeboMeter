@@ -150,7 +150,7 @@ namespace AdeeboMeter
                 try
                 {
                     var q = DiskPdh.Open();
-                    if (q != null) { if (stopping.WaitOne(0)) { q.Dispose(); return; } pdh = q; return; }
+                    if (q != null) { if (stopping.WaitOne(0)) { q.Dispose(); return; } pdh = q; if (stopping.WaitOne(0)) { var pq0 = System.Threading.Interlocked.Exchange(ref pdh, null); if (pq0 != null) pq0.Dispose(); } return; }   /* 20 Dec: Stop between the check and the set left it open */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("disk pdh: " + e.Message); }
                 PerformanceCounter r = null, w = null, i = null;
@@ -557,10 +557,16 @@ namespace AdeeboMeter
                     if (dnsFrom != null)
                         foreach (var d in dnsFrom.GetIPProperties().DnsAddresses)
                             if (d.AddressFamily == AddressFamily.InterNetwork) { DnsServer = d.ToString(); break; }
+                    if (DnsServer == "" && dnsFrom != null)   /* 20 Dec: an IPv6-only network has a DNS server too */
+                        foreach (var d in dnsFrom.GetIPProperties().DnsAddresses)
+                            if (d.AddressFamily == AddressFamily.InterNetworkV6 && !d.IsIPv6LinkLocal && !d.IsIPv6SiteLocal) { DnsServer = d.ToString(); break; }
                     LocalIp = "";
                     if (best != null)
                         foreach (var ua in best.GetIPProperties().UnicastAddresses)
                             if (ua.Address.AddressFamily == AddressFamily.InterNetwork) { LocalIp = ua.Address.ToString(); break; }
+                    if (LocalIp == "" && best != null)   /* 20 Dec: IPv6 only - the PC's own global address, never the link-local one */
+                        foreach (var ua in best.GetIPProperties().UnicastAddresses)
+                            if (ua.Address.AddressFamily == AddressFamily.InterNetworkV6 && !ua.Address.IsIPv6LinkLocal && !ua.Address.IsIPv6Teredo) { LocalIp = ua.Address.ToString(); break; }
                 }
                 string a2, k2, g2, d2, v2, ip2; bool vp2; lock (L) { a2 = Adapter; k2 = AdapterKind; g2 = Gateway; d2 = DnsServer; vp2 = VpnUp; v2 = VpnName; ip2 = LocalIp; }
                 IfEvents(a2, k2, g2, d2, vp2, v2, ip2);

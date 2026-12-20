@@ -364,12 +364,12 @@ namespace AdeeboMeter
         static byte[] Tlv(byte t, byte[] v) { return Snmp.Tlv(t, v); }
         static byte[] Cat(params byte[][] p) { return p.SelectMany(x => x).ToArray(); }
         static byte[] Int(long v) { var b = new List<byte>(); do { b.Insert(0, (byte)v); v >>= 8; } while (v != 0 && v != -1); if (v == 0 && (b[0] & 0x80) != 0) b.Insert(0, 0); return Tlv(2, b.ToArray()); }
-        static byte[] Vb(string oid, byte[] val) { return Tlv(0x30, Cat(Tlv(6, Snmp.OidBytes(oid)), val)); }
+        static byte[] Vb(string oid, byte[] val) { return Tlv(0x30, Cat(Snmp.OidBytes(oid), val)); }   /* 20 Dec: OidBytes is already the whole OID (06 len ...) - wrapped twice, receivers dropped the trap */
         public static byte[] TrapPacket(string community, uint ticks, int reqId, string text)
         {
             var up = BitConverter.GetBytes(ticks).Reverse().SkipWhile((x, i) => x == 0 && i < 3).ToList();
             if ((up[0] & 0x80) != 0) up.Insert(0, 0);   /* TimeTicks is encoded like an INTEGER: a top bit set would read as negative */
-            var vbs = Tlv(0x30, Cat(Vb("1.3.6.1.2.1.1.3.0", Tlv(0x43, up.ToArray())), Vb("1.3.6.1.6.3.1.1.4.1.0", Tlv(6, Snmp.OidBytes("1.3.6.1.4.1.8072.2.3.0.1"))), Vb("1.3.6.1.2.1.1.1.0", Tlv(4, Encoding.UTF8.GetBytes(text)))));
+            var vbs = Tlv(0x30, Cat(Vb("1.3.6.1.2.1.1.3.0", Tlv(0x43, up.ToArray())), Vb("1.3.6.1.6.3.1.1.4.1.0", Snmp.OidBytes("1.3.6.1.4.1.8072.2.3.0.1")), Vb("1.3.6.1.2.1.1.1.0", Tlv(4, Encoding.UTF8.GetBytes(text)))));
             var pdu = Tlv(0xA7, Cat(Int(reqId), Int(0), Int(0), vbs));
             return Tlv(0x30, Cat(Int(1), Tlv(4, Encoding.UTF8.GetBytes(community)), pdu));
         }

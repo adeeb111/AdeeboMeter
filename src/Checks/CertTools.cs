@@ -37,6 +37,8 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)) throw; rows.Add(R(2, "File", Draw.Trunc(e.Message, 100), "", "u")); return null; }
         }
         // every PEM block of one kind, or the whole thing as DER
+        // a plain certificate - never a .pfx (whose opening imports its key), a PKCS#7 bundle or junk
+        internal static bool IsCertOnly(byte[] data) { try { return X509Certificate2.GetCertContentType(data) == X509ContentType.Cert; } catch (CryptographicException) { return false; } }
         public static List<byte[]> Blocks(byte[] data, string kind)
         {
             var l = new List<byte[]>(); string t = Encoding.ASCII.GetString(data);
@@ -53,7 +55,7 @@ namespace AdeeboMeter
             }
             if (l.Count == 0 && !t.Contains("-----BEGIN"))
             {
-                if (data.Length > 0 && data[0] == 0x30) l.Add(data);
+                if (data.Length > 0 && data[0] == 0x30 && (kind != "CERTIFICATE" || IsCertOnly(data))) l.Add(data);   /* 20 Dec: a .pfx is DER too - opening it as a certificate imports its private key into Windows */
                 else try { l.Add(Convert.FromBase64String(Regex.Replace(t, @"\s", ""))); } catch (FormatException) { }
             }
             return l;

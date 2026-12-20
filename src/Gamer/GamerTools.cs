@@ -218,7 +218,7 @@ namespace AdeeboMeter
         public static List<string[]> ConsoleCheck(Monitor m, string ipText, string which, string secsText, Toolkit.Run run)
         {
             var rows = new List<string[]>(); IPAddress ip; string mine; lock (m.L) mine = m.LocalIp;
-            if (!IPAddress.TryParse((ipText ?? "").Trim(), out ip) || ip.AddressFamily != AddressFamily.InterNetwork || !IspReport.Private(ip) || (mine != "" && !OnMyNet(ip)))
+            if (!IPAddress.TryParse((ipText ?? "").Trim(), out ip) || ip.AddressFamily != AddressFamily.InterNetwork || !IspReport.Private(ip) || (mine != "" && mine.IndexOf(':') < 0 && !OnMyNet(ip)))
             { rows.Add(R(2, "Console", "type the console's address on your network - e.g. 192.168.1.40", "PlayStation: Settings > Network > Connection status. Xbox: Settings > General > Network settings > Advanced. Switch: System Settings > Internet.", "u")); return rows; }
             int secs; if (!int.TryParse((secsText ?? "").Trim(), out secs)) secs = 30; secs = Math.Max(10, Math.Min(120, secs));
             string err; var g = Pick(which, out err); var srv = g != null ? Best(g) : null; var sip = srv != null ? Resolve(srv) : null;

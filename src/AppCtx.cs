@@ -311,7 +311,7 @@ namespace AdeeboMeter
             settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */
             if (state == SafeFile.Locked) Program.Log("settings unreadable (another program holds the file) - " + (text != null ? "reading the backup copy" : "running on defaults this time, without saving over your settings"));
             bool first = text == null && !settingsHeld; int keys = 0;   /* keys: lines other than the installer's own "autostart" */
-            if (!first)
+            if (text != null)   /* 20 Dec: held with no backup is not a first start, and there is nothing to read - it crashed here */
                 foreach (var line in text.Split('\n').Select(x => x.TrimEnd('\r')))
                 {
                     int eq = line.IndexOf('='); if (eq <= 0 || !SafeFile.Clean(line)) continue;   /* a damaged line is skipped */
@@ -376,6 +376,7 @@ namespace AdeeboMeter
                     if (st == SafeFile.Locked && disk == null) { Program.Log("settings: not saved yet - the file is still held by another program; tried again at the next change"); return; }
                     if (heldBase == null) { Program.Log("settings: not saved - the file couldn't be read at start"); return; }   /* before the start is done: what's a change isn't known yet */
                     text = MergeHeld(disk ?? "", heldBase, text); setKeepBak = kb;
+                    if (disk != null) { settingsHeld = false; heldBase = null; }   /* 20 Dec: read once, the file is ours again - every later save writes it whole (a setting put back to its start value was never saved) */
                 }
                 /* review r3 (perf): the text is made here (fast); the write - flushed to disk with the last good copy kept as .bak - happens on a
                    worker a moment later, so a click never waits on the disk or a virus scanner. Clicks in a row are one write; quitting writes at once */
@@ -539,7 +540,7 @@ namespace AdeeboMeter
         void Wire(Remote r)
         {
                 r.Ask = phone => PhoneHub.Ask("allow", phone, L.T("wants to watch this PC and start checks for up to 30 minutes."), r.Words);
-                r.Changed = () => { try { marshal.BeginInvoke((Action)delegate { if (r.St != Remote.State.Waiting && r.St != Remote.State.Connecting && !string.IsNullOrEmpty(r.Link)) try { if (Clipboard.ContainsText() && Clipboard.GetText() == r.Link) Clipboard.Clear(); } catch (System.Runtime.InteropServices.ExternalException) { }   /* review 1.1.6: a copied pairing link doesn't outlive its code */ if (r.Known != null) KnownChanged(r); if (r.St == Remote.State.Ended && PhoneHub.Pending != null && (Remote.Now == null || Remote.Now == r)) PhoneHub.Answer(false); PhoneHub.Fire(); drawnKey = ""; if (r.St == Remote.State.Ended && remoteRunner != null && (Remote.Now == null || Remote.Now == r || Remote.Now.St == Remote.State.Ended)) { remoteRunner.Dispose(); remoteRunner = null; } }); } catch (InvalidOperationException) { } };
+                r.Changed = () => { try { marshal.BeginInvoke((Action)delegate { if (r.St != Remote.State.Waiting && r.St != Remote.State.Connecting && !string.IsNullOrEmpty(r.Link)) try { if (Clipboard.ContainsText() && Clipboard.GetText() == r.Link) Clipboard.Clear(); } catch (System.Runtime.InteropServices.ExternalException) { }   /* review 1.1.6: a copied pairing link doesn't outlive its code */ if (r.Known != null) KnownChanged(r); if (r.St == Remote.State.Ended && PhoneHub.Pending != null && (Remote.Now == null || Remote.Now == r)) PhoneHub.Answer(false); PhoneHub.Fire(); drawnKey = ""; if (r.St == Remote.State.Ended && remoteRunner != null && System.Threading.Volatile.Read(ref runnerBusy) == 0 && (Remote.Now == null || Remote.Now == r || Remote.Now.St == Remote.State.Ended)) { remoteRunner.Dispose(); remoteRunner = null; } }); } catch (InvalidOperationException) { } };
                 r.FeltSlow = () => FeltSlow();
                 // a file from the phone: asked on the page first, No by default
                 r.AskFile = (phone, name, size) => PhoneHub.Ask("file", phone, L.T("wants to send a file:") + " " + name + " (" + SizeText(size) + "). " + L.T("It will be saved in Downloads\\AdeeboMeter."));

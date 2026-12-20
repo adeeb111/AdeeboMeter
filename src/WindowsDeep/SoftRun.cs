@@ -47,6 +47,7 @@ namespace AdeeboMeter
         public static volatile bool Running; public static volatile string Now = "";
         static Monitor mon; static DateTime nextLook = DateTime.MinValue, usedDay = DateTime.MinValue; static double usedSec;
         static readonly HashSet<string> stuck = new HashSet<string>(StringComparer.Ordinal);
+        static readonly HashSet<string> slowToday = new HashSet<string>(StringComparer.Ordinal);   /* 20 Dec: ran out of time today - not asked again until tomorrow, and the last good answer stays */
         public static void Wire(Monitor m) { mon = m; }
 
         // which checks still need today's answer, oldest (or never run) first. now: the PC's clock; hour < 0: "while I'm away",
@@ -64,11 +65,11 @@ namespace AdeeboMeter
             if (SelfTest.Running || Clock.Mono < nextLook) return;
             nextLook = Clock.Mono.AddMinutes(1);
             PcKnows.ChargeWatch();   /* one power read a minute - a charger that can't keep up shows only while you work */
-            if (Cfg.SoftHour == -2 || Running || DriveCheck.Running != "" || FullView.CareBusy || !ToolMemory.Ready) return;
+            if (Cfg.SoftHour == -2 || Running || DriveCheck.Busy || FullView.CareBusy || !ToolMemory.Ready) return;
             bool away = Cfg.SoftHour < 0; if (!DriveCheck.Quiet(away ? 300 : 0)) return;
-            if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; }
+            if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }
             if (usedSec >= Cfg.SoftMin * 60) return;
-            var due = Due(Jobs.Select(j => j.Id), KeptAt, DateTime.Now, Cfg.SoftHour); if (due.Count == 0) return;
+            var due = Due(Jobs.Select(j => j.Id), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
             Running = true;
             new Thread(() =>
             {
@@ -87,7 +88,7 @@ namespace AdeeboMeter
                 var job = Jobs.First(j => j.Id == id); lock (stuck) if (stuck.Contains(id)) continue;
                 Now = id; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
                 usedSec += (Clock.Mono - t0).TotalSeconds;
-                if (!finished) { if (rows == null) break; }   /* you came back: the old answer stays, this one is asked again next time */
+                if (!finished) { bool slow; lock (slowToday) slow = slowToday.Contains(id); if (slow) continue; if (rows == null) break; if (KeptAt(id) != null) continue; }   /* you came back: asked again next time. Out of time: a good answer from before is never written over */
                 ToolMemory.Put(id, null, rows); done++;
                 Thread.Sleep(400);
             }
@@ -110,7 +111,7 @@ namespace AdeeboMeter
             while (!th.Join(500))
             {
                 if (away && DriveCheck.IdleSeconds() < 5) { run.Stop = true; th.Join(3000); return false; }
-                if ((Clock.Mono - t0).TotalSeconds > secs) { run.Stop = true; if (th.Join(3000)) break; Program.Log("soft run " + job.Id + ": no answer in " + (int)secs + " s"); rows = Couldnt("didn't answer in " + (int)secs + " s"); return false; }
+                if ((Clock.Mono - t0).TotalSeconds > secs) { run.Stop = true; th.Join(3000); lock (slowToday) slowToday.Add(job.Id); Program.Log("soft run " + job.Id + ": no answer in " + (int)secs + " s"); rows = Couldnt("didn't answer in " + (int)secs + " s"); return false; }   /* 20 Dec: a check stopped half way is never kept as its answer */
             }
             if (box[1] != null) { Program.Log("soft run " + job.Id + ": " + ((Exception)box[1]).Message); rows = Couldnt("Windows didn't answer this check"); return false; }
             rows = (List<string[]>)box[0]; if (rows == null || rows.Count == 0) rows = Couldnt("no result");

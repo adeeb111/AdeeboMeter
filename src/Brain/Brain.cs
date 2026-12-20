@@ -79,11 +79,13 @@ namespace AdeeboMeter
                 // (off the sampler thread: reading counters the first time can take seconds, and the corner widget must never wait)
                 int k = Cfg.Preset == "penny" ? 3 : 1;   /* Penny watches the PC three times less often */
                 if (tick % (5 * k) == 0) Bg("pc.counters", delegate { var pv = PcHealth.Sample(); PcRecord.Add(m, pv); double dm = pv["diskms"], pf = pv["faults"]; lock (pcLock) { if (!double.IsNaN(dm)) { diskMs += dm; diskN++; } if (!double.IsNaN(pf)) { faults += pf; faultN++; } } });
-                if (tick % (10 * k) == 0) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
-                if (tick % (60 * k) == 30) Bg("pc.disk-users", PcHealth.IoTick);
+                // 20 Dec: one job a tick - each on a tick no other one uses (the counters take every 5th, from 0). The frozen windows,
+                // disk users, leaks and free space all fell on the counters' tick and were skipped every time
+                if (tick % (10 * k) == 3) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
+                if (tick % (60 * k) == 31) Bg("pc.disk-users", PcHealth.IoTick);
                 if (tick % (30 * k) == 7) Bg("pc.router-mac", delegate { RoutingTools.GwTick(m); });
-                if (tick % (300 * k) == 150) Bg("pc.leaks", PcHealth.LeakTick);
-                if (tick % 21600 == 20) Bg("pc.space", PcHealth.SpaceTick);
+                if (tick % (300 * k) == 152) Bg("pc.leaks", PcHealth.LeakTick);
+                if (tick % 21600 == 24) Bg("pc.space", PcHealth.SpaceTick);
             }
             catch (Exception e) { Program.Log("brain: " + e.Message); }
         }

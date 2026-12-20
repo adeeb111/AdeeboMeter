@@ -31,7 +31,7 @@ namespace AdeeboMeter
         }
         static void Round(ToolStripDropDown d)
         {
-            try { using (var p = Theme.Round(new RectangleF(0, 0, d.Width, d.Height), 10 * Draw.S)) d.Region = new Region(p); } catch (ArgumentException) { }
+            try { using (var p = Theme.Round(new RectangleF(0, 0, d.Width, d.Height), 10 * Draw.S)) { var old = d.Region; d.Region = new Region(p); if (old != null) old.Dispose(); } } catch (ArgumentException) { }   /* 20 Dec: the last shape goes - each open left one */
         }
         public sealed class Row : ToolStripMenuItem
         {

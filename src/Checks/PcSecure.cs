@@ -159,7 +159,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             foreach (var f in Fixed)
             {
-                var a = apps.FirstOrDefault(x => x.Name.ToLowerInvariant().StartsWith(f[0], StringComparison.Ordinal) && x.Version != "");
+                var a = apps.Where(x => x.Name.ToLowerInvariant().StartsWith(f[0], StringComparison.Ordinal) && x.Version != "").Aggregate((App)null, (p, q) => p == null || VerCmp(q.Version, p.Version) < 0 ? q : p);   /* 20 Dec: the oldest copy - with two installed, the new one hid the old one's flaw */
                 if (a != null && VerCmp(a.Version, f[1]) < 0 && !rows.Any(r => r[1] == a.Name))
                     rows.Add(R(2, a.Name, "version " + a.Version + " has " + f[2] + ", a flaw used in real attacks - fixed in " + f[1], "Update it from the maker's website (it doesn't update itself).", "i", ""));
             }

@@ -14,6 +14,7 @@ namespace AdeeboMeter
     // two daily snapshots. The work runs off the window thread; the page draws what it has.
     sealed partial class FullView
     {
+        static readonly StringFormat DocCenter = new StringFormat { Alignment = StringAlignment.Center };   /* 20 Dec: one, not two new ones per day column per paint */
         Panel doctorPage; DB doctorCanvas; Doctor.Result docRes; volatile bool docBusy; bool docFailed; int docSince = 1; List<string> docDiff; string docDiffKey = "";
         Panel BuildDoctorPage()
         {
@@ -123,8 +124,8 @@ namespace AdeeboMeter
                             Theme.Fill(g, new RectangleF(cx + colW / 2 - 5 * S, top - 14 * S, 10 * S, 10 * S), 5 * S, pc);
                             if (onDay.Count > 1) g.DrawString(onDay.Count.ToString(CultureInfo.CurrentCulture), Draw.fTiny, muted, cx + colW / 2 + 7 * S, top - 17 * S);
                         }
-                        g.DrawString(d.D.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 4 * S, colW, 14 * S), new StringFormat { Alignment = StringAlignment.Center });
-                        g.DrawString(d.D.Day.ToString(CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 17 * S, colW, 14 * S), new StringFormat { Alignment = StringAlignment.Center });
+                        g.DrawString(d.D.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 4 * S, colW, 14 * S), DocCenter);
+                        g.DrawString(d.D.Day.ToString(CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 17 * S, colW, 14 * S), DocCenter);
                         DateTime dd = d.D; Act(doctorCanvas, colR, delegate { DocOpenDay(dd.AddHours(12)); });
                     }
                     y = top + chartH + 38 * S;

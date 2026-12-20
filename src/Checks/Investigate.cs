@@ -362,7 +362,7 @@ namespace AdeeboMeter
             if (quick.Count == 0) unread.Add("the quick disk test");
             foreach (var w in why.Where(x => x[1] != "Verdict" && x[0] != "-1")) r.Obs(w[4] == "" ? "i" : w[4], int.Parse(w[0], CultureInfo.InvariantCulture), w[1], w[2]);
             var whyV = why.FirstOrDefault(x => x[1] == "Verdict");
-            var obs = r.ObservedCopy(); Func<string, int> L = name => obs.Where(o => o[2].StartsWith(name, StringComparison.Ordinal)).Select(o => int.Parse(o[1], CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
+            var obs = r.ObservedCopy(); Func<string, int> L = name => obs.Where(o => o[2].StartsWith(name, StringComparison.Ordinal)).Select(o => int.Parse(o[1], CultureInfo.InvariantCulture)).Where(lv => lv != 3).DefaultIfEmpty(0).Max();   /* 20 Dec: 3 is "couldn't read" - it read as worse than amber and blamed the processor */
             // the step-by-step answer (what's full, what that does, the maths, why, the fix) beats a one-liner
             if (whyV != null && whyV[0] == "2") { r.Conclude(2, whyV[2]); r.Next.Add("Toolbox > Hardware nerds > Why is this PC struggling? shows the same steps as a picture, with what each fix gives back."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (L("Memory read back") == 2) { r.Conclude(2, "Memory is full: Windows keeps reading programs back from the disk, which is what makes everything feel slow. Close the heaviest app (What's running, sorted by memory)."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; }

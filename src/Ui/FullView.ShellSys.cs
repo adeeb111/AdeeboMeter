@@ -258,7 +258,7 @@ namespace AdeeboMeter
             try
             {
                 using (var q = Native.Searcher("SELECT DeviceID, Index, Model, Size FROM Win32_DiskDrive"))
-                    foreach (var disk in q.Get().Cast<System.Management.ManagementObject>().OrderBy(o => Convert.ToInt32(o["Index"], CultureInfo.InvariantCulture)))
+                    using (var wmiSet1 = q.Get()) foreach (var disk in wmiSet1.Cast<System.Management.ManagementObject>().OrderBy(o => Convert.ToInt32(o["Index"], CultureInfo.InvariantCulture)))
                         using (disk)
                         {
                             ulong sz = 0; try { sz = Convert.ToUInt64(disk["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
@@ -276,7 +276,7 @@ namespace AdeeboMeter
                                         bool last = i == parts.Count - 1; ulong psz = 0; try { psz = Convert.ToUInt64(part["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                                         string letter = "", fs = "", label = "";
                                         using (var lq = Native.Searcher("ASSOCIATORS OF {Win32_DiskPartition.DeviceID='" + Convert.ToString(part["DeviceID"], CultureInfo.InvariantCulture) + "'} WHERE AssocClass = Win32_LogicalDiskToPartition"))
-                                            foreach (System.Management.ManagementObject ld in lq.Get()) using (ld) { letter = Convert.ToString(ld["DeviceID"], CultureInfo.InvariantCulture); fs = Convert.ToString(ld["FileSystem"], CultureInfo.InvariantCulture).ToLowerInvariant(); label = Convert.ToString(ld["VolumeName"], CultureInfo.InvariantCulture); }
+                                            using (var wmiSet2 = lq.Get()) foreach (System.Management.ManagementObject ld in wmiSet2) using (ld) { letter = Convert.ToString(ld["DeviceID"], CultureInfo.InvariantCulture); fs = Convert.ToString(ld["FileSystem"], CultureInfo.InvariantCulture).ToLowerInvariant(); label = Convert.ToString(ld["VolumeName"], CultureInfo.InvariantCulture); }
                                         if (letter != "") placed.Add(letter);
                                         rows.Add(new[] { (last ? "└─" : "├─") + dn + "p" + (i + 1), Human(psz), "part", fs, label, letter != "" ? "/mnt/" + letter.Substring(0, 1).ToLowerInvariant() : "", "" });
                                     }
@@ -291,7 +291,7 @@ namespace AdeeboMeter
                                 try
                                 {
                                     using (var sq = Native.Searcher(@"\\.\root\Microsoft\Windows\Storage", "SELECT PartitionNumber, Size, DriveLetter FROM MSFT_Partition WHERE DiskNumber = " + n))
-                                        foreach (System.Management.ManagementObject o in sq.Get()) using (o)
+                                        using (var wmiSet3 = sq.Get()) foreach (System.Management.ManagementObject o in wmiSet3) using (o)
                                         {
                                             ulong psz = 0; try { psz = Convert.ToUInt64(o["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                                             string dl = Convert.ToString(o["DriveLetter"], CultureInfo.InvariantCulture).Trim('\0', ' '), fs = "", lab = "";
@@ -821,7 +821,7 @@ namespace AdeeboMeter
                 // before the start line makes it that one line
                 string aerr; var inAddr = SedRange(ref pr, ere, out aerr);
                 if (aerr != null) { Err(c, "sed: " + aerr); return 2; }
-                var sm = Regex.Match(pr, @"^s(.)(.*?)(?<!\\)\1(.*?)(?<!\\)\1([gipI0-9]*)$");
+                var sm = Regex.Match(pr, @"^s(.)((?:\\.|(?!\1).)*)\1((?:\\.|(?!\1).)*)\1([gipI0-9]*)$");   /* 20 Dec: a \ pair is one escaped char - s/\\/x/ was read wrong */
                 if (sm.Success)
                 {
                     string sep = sm.Groups[1].Value, flags = sm.Groups[4].Value, pat = sm.Groups[2].Value.Replace("\\" + sep, sep);
@@ -927,7 +927,8 @@ namespace AdeeboMeter
         int HashSum(string cmd, List<string> a, ShCtx c)
         {
             Func<System.Security.Cryptography.HashAlgorithm> mk = () => cmd == "md5sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.MD5.Create() : cmd == "sha1sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.SHA1.Create() : cmd == "sha512sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.SHA512.Create() : System.Security.Cryptography.SHA256.Create();
-            Func<string, string> ofFile = r => { using (var h = mk()) using (var fs = new FileStream(r, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) return BitConverter.ToString(h.ComputeHash(fs)).Replace("-", "").ToLowerInvariant(); };
+            Func<string, string> ofFile0 = r => { using (var h = mk()) using (var fs = new FileStream(r, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) return BitConverter.ToString(h.ComputeHash(fs)).Replace("-", "").ToLowerInvariant(); };
+            Func<string, string> ofFile = r => { try { return ofFile0(r); } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } };   /* 20 Dec: a file another program holds locked is "can't read", not the end of the command */
             var files = Files(a); bool check = Flags(a).Contains('c') || a.Contains("--check"), quiet = a.Contains("--quiet");
             if (check)
             {
@@ -943,7 +944,8 @@ namespace AdeeboMeter
                     var m = Regex.Match(line.Trim(), @"^([0-9a-fA-F]{32,128})\s+\*?(.+)$"); if (!m.Success) { Err(c, cmd + ": a line that isn't 'hash  name': " + line); bad++; continue; }
                     string name = m.Groups[2].Value.Trim(), r = Real(Abs(name.StartsWith("/", StringComparison.Ordinal) ? name : baseDir + name));
                     if (r == null || !File.Exists(r)) { OL(c, name + ": FAILED open or read", ShRed); missing++; continue; }
-                    bool same = string.Equals(ofFile(r), m.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
+                    string got = ofFile(r); if (got == null) { OL(c, name + ": FAILED open or read", ShRed); missing++; continue; }
+                    bool same = string.Equals(got, m.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
                     if (same) { ok++; if (!quiet) OL(c, name + ": OK", ShGreen); } else { bad++; OL(c, name + ": FAILED", ShRed); }
                 }
                 }
@@ -955,7 +957,7 @@ namespace AdeeboMeter
             }
             if (files.Count == 0 || (files.Count == 1 && files[0] == "-")) { using (var h = mk()) OL(c, BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(c.Stdin ?? ""))).Replace("-", "").ToLowerInvariant() + "  -"); return 0; }
             int ex = 0;
-            foreach (var f in files) { string r = Real(Abs(f)); if (r == null || !File.Exists(r)) { Err(c, cmd + ": " + f + ": no such file"); ex = 1; continue; } OL(c, ofFile(r) + "  " + f); }
+            foreach (var f in files) { string r = Real(Abs(f)); if (r == null || !File.Exists(r)) { Err(c, cmd + ": " + f + ": no such file"); ex = 1; continue; } string hv = ofFile(r); if (hv == null) { Err(c, cmd + ": " + f + ": can't read it (another program has it open?)"); ex = 1; continue; } OL(c, hv + "  " + f); }
             return ex;
         }
     }

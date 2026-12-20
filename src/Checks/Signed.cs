@@ -57,7 +57,7 @@ namespace AdeeboMeter
                 Guid act = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");   /* WINTRUST_ACTION_GENERIC_VERIFY_V2 */
                 return WinVerifyTrust(new IntPtr(-1), ref act, ref td);
             }
-            finally { Marshal.FreeHGlobal(pf); }
+            finally { Marshal.DestroyStructure(pf, typeof(FILE_INFO)); Marshal.FreeHGlobal(pf); }   /* 20 Dec: the file name's copy too (StructureToPtr made it) - one leaked per file checked */
         }
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         struct FILE_INFO { public uint cbStruct; [MarshalAs(UnmanagedType.LPWStr)] public string pcwszFilePath; public IntPtr hFile; public IntPtr pgKnownSubject; }

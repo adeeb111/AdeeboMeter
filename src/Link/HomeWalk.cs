@@ -41,7 +41,7 @@ namespace AdeeboMeter
                     {
                         wifi = true; if (now.Signal >= 0) { sig.Add(now.Signal); dbm.Add(Dbm(now.Signal)); } r.Ap = now.Bssid; r.Net = now.Ssid;
                         string err; var air = WlanApi.List(true, out err); var me = air.FirstOrDefault(b => string.Equals(b.Bssid, now.Bssid, StringComparison.OrdinalIgnoreCase));
-                        if (me != null) r.Band = me.Band; if (me != null && now.Ssid != "" && i >= 6) gap.Add(air.Where(b => b.Ssid == now.Ssid).Max(b => b.Rssi) - me.Rssi);
+                        if (me != null) r.Band = me.Band; if (me != null && now.Ssid != "" && i >= 6) gap.Add(air.Where(b => b.Ssid == now.Ssid || b == me).Max(b => b.Rssi) - me.Rssi);   /* 20 Dec: a hidden network's beacons have no name - this AP alone is always in the list */
                     }
                     for (int k = 0; k < 2 && hasGw; k++)
                     {

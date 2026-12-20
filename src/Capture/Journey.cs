@@ -447,7 +447,7 @@ namespace AdeeboMeter
                     if (Recs.Count == 0) { string e2 = ""; try { e2 = err.Wait(1000) ? err.Result : ""; } catch (AggregateException) { } Error = Before > 0 ? "" : e2.IndexOf("rror", StringComparison.Ordinal) >= 0 ? Draw.Trunc(e2.Trim(), 140) : "No packets of this conversation went by - is it still active? Start the call, the match or the download, then capture."; }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Error = Draw.Trunc(e.Message, 120); Program.Log("journey capture: " + e); }
-                finally { Done = true; if (changed != null) changed(); }
+                finally { var pp = p; p = null; if (pp != null) pp.Dispose(); Done = true; if (changed != null) changed(); }   /* 20 Dec: dumpcap's process handle is freed */
             }
             void Read(List<Pcap.Pkt> before)
             {

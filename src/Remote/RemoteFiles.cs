@@ -204,13 +204,13 @@ namespace AdeeboMeter
                             // AM-CG-370: a phone that stops acknowledging for a minute ends this transfer, not the session
                             var idle = DateTime.UtcNow; int seen = o.Acked;
                             while (n - o.Acked > Ahead && !o.Cancel && St == State.Paired) { o.Ev.Wait(1000); o.Ev.Reset(); if (o.Acked != seen) { seen = o.Acked; idle = DateTime.UtcNow; } else if ((DateTime.UtcNow - idle).TotalSeconds > 60) { o.Cancel = true; Seal("{\"t\":\"fcancel\",\"id\":\"" + o.Id + "\"}"); say(L.T("The phone stopped answering - the file wasn't sent.")); return; } }
-                            if (o.Cancel || St != State.Paired) { say(L.T("Stopped.")); return; }
+                            if (o.Cancel || St != State.Paired) { if (St == State.Paired) Seal("{\"t\":\"fcancel\",\"id\":\"" + o.Id + "\"}"); say(L.T("Stopped.")); return; }   /* 20 Dec: the phone is told, not left waiting */
                             Seal("{\"t\":\"fdat\",\"id\":\"" + o.Id + "\",\"n\":" + n.ToString(CultureInfo.InvariantCulture) + ",\"d\":\"" + Convert.ToBase64String(buf, 0, r) + "\"}");
                             n++; sent += r; if (n % 20 == 0) say(L.T("Sending...") + " " + (100 * sent / fi.Length) + "%");
                             Thread.Sleep(50);   /* at most 20 pieces a second: the relay allows 40 a second for everything */
                         }
                     }
-                    if (sent != fi.Length) { say(L.T("The file got shorter while it was being sent - stopped. Send it again once it's finished changing.")); return; }
+                    if (sent != fi.Length) { if (St == State.Paired) Seal("{\"t\":\"fcancel\",\"id\":\"" + o.Id + "\"}"); say(L.T("The file got shorter while it was being sent - stopped. Send it again once it's finished changing.")); return; }
                     Seal("{\"t\":\"fend\",\"id\":\"" + o.Id + "\",\"n\":" + n.ToString(CultureInfo.InvariantCulture) + ",\"size\":" + sent.ToString(CultureInfo.InvariantCulture) + "}");
                     // AM-CG-369: "sent" is not "the phone has it" - wait for the phone to say so
                     say(L.T("Sent - waiting for the phone to confirm..."));

@@ -55,6 +55,7 @@ namespace AdeeboMeter
                 {
                     BeginInvoke((Action)delegate
                     {
+                        if (IsDisposed) return;
                         walkGo.Text = L.T("Measure here"); walkNote = stopped ? "" : note;
                         if (r != null && !stopped)
                         {

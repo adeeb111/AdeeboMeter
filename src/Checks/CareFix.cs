@@ -76,7 +76,7 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] [return: MarshalAs(UnmanagedType.Bool)] static extern bool FindNextFileW(IntPtr h, out FindData data);
         [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool FindClose(IntPtr h);
         static volatile bool noFastList;
-        static DateTime Utc(System.Runtime.InteropServices.ComTypes.FILETIME t) { long v = ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; return v <= 0 ? DateTime.MinValue : DateTime.FromFileTimeUtc(v); }
+        static DateTime Utc(System.Runtime.InteropServices.ComTypes.FILETIME t) { long v = ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; if (v <= 0) return DateTime.MinValue; try { return DateTime.FromFileTimeUtc(v); } catch (ArgumentOutOfRangeException) { return DateTime.MaxValue; } }   /* 20 Dec: a date past year 9999 (a broken file) is "not old" - it threw and stopped PC Care */
         static IEnumerable<FileInfo> OldTemp(DateTime cutUtc, DateTime deadline, TempScan scan)
         {
             if (!noFastList && !Program.IsWine)

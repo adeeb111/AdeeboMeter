@@ -88,7 +88,7 @@ namespace AdeeboMeter
                 var old = g.Clip; g.SetClip(lr);
                 using (var pb = new SolidBrush(Lane[l % Lane.Length]))
                     for (float k = 0; k < len + gap - 1; k += gap) { float px = x0 + Wrap(k + (float)(t * 60 * S) + l * 7 * S, len + gap) - gap; g.FillRectangle(pb, px, ly + laneH * 0.2f, pw, laneH * 0.6f); }
-                g.Clip = old; ly += laneH + 6 * S;
+                g.Clip = old; old.Dispose(); ly += laneH + 6 * S;
             }
             string res = cell ? Big("Peak") : Big("Link rate");
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(res == "" ? "" : res, Draw.fBig, ib, x0, ly + 4 * S);
@@ -120,7 +120,7 @@ namespace AdeeboMeter
                         cx += cw;
                     }
                 }
-            g.Clip = old;
+            g.Clip = old; old.Dispose();
             { string tw0 = L.T("travels this way"); VText(g, tw0, Draw.fTiny, Theme.Muted, x0, ty - 18 * S); float aw = g.MeasureString(tw0, Draw.fTiny).Width; VArrow(g, x0 + aw + 4 * S, ty - 11 * S, x0 + aw + 30 * S, ty - 11 * S, Theme.Muted, false); }
             float ly = ty + 50 * S, lx = x0;
             foreach (var k in new[] { new object[] { VSlate, e1 ? "slot 0: framing (keeps the ends in step)" : "F: one framing bit" }, new object[] { Theme.Amber, "slot 16: signalling" }, new object[] { Theme.Blue, "yours" } })
@@ -154,7 +154,7 @@ namespace AdeeboMeter
                     var seg = new RectangleF(cx, y0 + 4 * S, Math.Max(2, sw - 2 * S), ph - 8 * S); Theme.Fill(g, seg, 5 * S, Lane[i]);
                     var old = g.Clip; g.SetClip(seg);   /* the flow moving along */
                     using (var wb = new SolidBrush(Color.FromArgb(70, Color.White))) for (float d = 0; d < sw + 16 * S - 1; d += 16 * S) g.FillRectangle(wb, cx + Wrap(d + (float)(t * 40 * S), sw + 16 * S) - 8 * S, seg.Y, 6 * S, seg.Height);
-                    g.Clip = old;
+                    g.Clip = old; old.Dispose();
                     if (sw > 50 * S) VTextC(g, k.Counts[i] + " " + L.T(k.Names[i]), Draw.fTiny, Color.White, cx + sw / 2, y0 + 7 * S, sw);
                     cx += sw;
                 }
@@ -177,7 +177,7 @@ namespace AdeeboMeter
             var pipe = new RectangleF(x0, cy - 10 * S, x1 - x0, 20 * S); Theme.Fill(g, pipe, 10 * S, Theme.Soft);
             var old = g.Clip; g.SetClip(pipe); float gap = 26 * S; double t = AnimT;
             using (var bb = new SolidBrush(Theme.Blue)) for (float k = 0; k < pipe.Width + gap - 1; k += gap) g.FillRectangle(bb, x0 + Wrap(k + (float)(t * 70 * S), pipe.Width + gap) - gap, cy - 6 * S, 16 * S, 12 * S);
-            g.Clip = old;
+            g.Clip = old; old.Dispose();
             VTextC(g, time == "" ? L.T("type any two: size, speed, time") : time, Draw.fBodyB, Theme.Ink, (x0 + x1) / 2, cy + 18 * S, x1 - x0);
             VFoot(g, r, "A byte is 8 bits: 100 Mb/s moves 12.5 MB a second at best - real transfers lose 5-10% to headers and more on Wi-Fi.");
             return r.Bottom + 14 * S;
@@ -197,7 +197,7 @@ namespace AdeeboMeter
             // bug-hunt L-340: no window typed - the packets are grey ("how full is unknown"), never a full blue train that implies it fills
             bool winKnown = !double.IsNaN(win);
             using (var bb = new SolidBrush(!winKnown ? Theme.Muted : fill < 1 ? Theme.Amber : Theme.Blue)) for (float k = 0; k < cyc * (float)(winKnown ? fill : 0.5); k += 14 * S) { float px = x0 + Wrap(ph + k, cyc); g.FillRectangle(bb, px, cy - 7 * S, 10 * S, 14 * S); }
-            g.Clip = old;
+            g.Clip = old; old.Dispose();
             VTextC(g, double.IsNaN(bdpKB) ? L.T("type a speed and a round trip") : L.T("The pipe holds") + " " + (bdpKB >= 1024 ? (bdpKB / 1024).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : bdpKB.ToString("0", CultureInfo.CurrentCulture) + " KB") + (fill < 1 ? " - " + L.T("your window fills only") + " " + (fill * 100).ToString("0", CultureInfo.CurrentCulture) + "% " + L.T("of it: the gaps are the sender waiting") : ""), Draw.fBodyB, fill < 1 ? Theme.LvText(1) : Theme.Ink, (x0 + x1) / 2, cy + 20 * S, len);
             VFoot(g, r, "TCP may only have one window of data unacknowledged. A window smaller than the pipe caps one connection at window ÷ round trip, however fast the line.");
             return r.Bottom + 14 * S;
@@ -249,7 +249,7 @@ namespace AdeeboMeter
                 using (var b2 = new SolidBrush(late ? Theme.Red : Theme.Amber)) g.FillRectangle(b2, x0 + (float)(arr * pxPerMs) + len / 2, ys[1], 6 * S, 14 * S);
                 if (!late) using (var b3 = new SolidBrush(Theme.Green)) g.FillRectangle(b3, x0 + (float)(play * pxPerMs) + len / 2, ys[2], 6 * S, 14 * S);
             }
-            g.Clip = old;
+            g.Clip = old; old.Dispose();
             VText(g, L.T("Buffer") + " " + buf.ToString("0", CultureInfo.CurrentCulture) + " ms" + "  -  " + L.T("every packet waits until its turn, so the voice comes out smooth"), Draw.fBodyB, Theme.Ink, r.X + 18 * S, r.Y + 160 * S);
             VFoot(g, r, "");
             return r.Bottom + 14 * S;
@@ -529,7 +529,7 @@ namespace AdeeboMeter
                 double first = Math.Floor((now - span) / tms) * tms;
                 using (var p1 = new Pen(Theme.Blue, 3 * S)) using (var p2 = new Pen(Theme.Green, 3 * S))
                     for (double tk = first; tk < now + tms; tk += tms) { float sx = x1 - (float)((now - tk) * px), vx = x1 - (float)((now - tk - late) * px); g.DrawLine(p1, sx, r.Y + 50 * S, sx, r.Y + 74 * S); g.DrawLine(p2, vx, r.Y + 100 * S, vx, r.Y + 124 * S); }
-                g.Clip = old;
+                g.Clip = old; old.Dispose();
                 VText(g, L.T("now"), Draw.fTiny, Theme.Muted, x1 - 24 * S, r.Y + 36 * S);
                 VText(g, Big("You see the game"), Draw.fBodyB, Theme.Ink, x0, r.Y + 134 * S);
             }

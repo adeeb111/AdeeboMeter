@@ -180,7 +180,7 @@ namespace AdeeboMeter
                 // your ping packets: they ride free when it's quiet, and wait in line behind the blocks when it's not
                 float speed = (float)(lw / Math.Max(0.25, ms / 40.0));
                 for (int k = 0; k < 3; k++) { float px = lx + Wrap((float)(t * speed) + k * lw / 3, lw); Theme.Fill(g, new RectangleF(px, ly + 14 * S, 12 * S, 12 * S), 6 * S, Theme.Green); }
-                g.Clip = old;
+                g.Clip = old; old.Dispose();
                 int lv = ms - idle > 100 ? 2 : ms - idle > 30 ? 1 : 0;
                 using (var vb = new SolidBrush(busy == 0 ? Theme.Ink : Theme.LvText(lv))) g.DrawString(ms.ToString("0", CultureInfo.CurrentCulture) + " ms" + (busy > 0 ? "  (+" + (ms - idle).ToString("0", CultureInfo.CurrentCulture) + ")" : ""), Draw.fBodyB, vb, lx + lw + 12 * S, ly + 10 * S);
                 ly += 52 * S;

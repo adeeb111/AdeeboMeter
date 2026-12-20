@@ -155,7 +155,7 @@ namespace AdeeboMeter
                 for (int i = 0; i < mo.Count; i++)
                 {
                     var r = new RectangleF(tx + i * (mw + mg), ty, mw, 22 * S); int st = mo[i].Item2;
-                    if (st == -1) { Theme.Stroke(g, r, 6 * S, Theme.Line, 1); using (var hp = new System.Drawing.Drawing2D.HatchBrush(System.Drawing.Drawing2D.HatchStyle.WideUpwardDiagonal, Theme.Line, Theme.Card)) { var c2 = g.Clip; g.SetClip(r); g.FillRectangle(hp, r); g.Clip = c2; } Theme.Stroke(g, r, 6 * S, Theme.Line, 1); }
+                    if (st == -1) { Theme.Stroke(g, r, 6 * S, Theme.Line, 1); using (var hp = new System.Drawing.Drawing2D.HatchBrush(System.Drawing.Drawing2D.HatchStyle.WideUpwardDiagonal, Theme.Line, Theme.Card)) { var c2 = g.Clip; g.SetClip(r); g.FillRectangle(hp, r); g.Clip = c2; c2.Dispose(); } Theme.Stroke(g, r, 6 * S, Theme.Line, 1); }
                     else Theme.Fill(g, r, 6 * S, st == 3 ? Theme.Line : Theme.Lv(st));
                     string ml = st == -1 ? mo[i].Item1.ToString(Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : mo[i].Item1.ToString("MMM", CultureInfo.CurrentCulture); var mls = g.MeasureString(ml, Draw.fSmall);
                     g.DrawString(ml, Draw.fSmall, muted, r.X + (r.Width - mls.Width) / 2, r.Bottom + 3 * S);

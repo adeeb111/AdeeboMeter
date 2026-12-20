@@ -50,6 +50,7 @@ namespace AdeeboMeter
                 {
                     BeginInvoke((Action)delegate
                     {
+                        if (IsDisposed) return;
                         speedFinding = false;
                         if (best != null) { Cfg.SpeedServer = best == "cloudflare" ? "auto" : best; Cfg.Save(); var bs = SpeedTest.Pick(best); speedNote = L.T("Closest:") + " " + (best == "cloudflare" ? "Cloudflare" : bs != null ? bs.Label : best) + " (" + Math.Round(bestMs).ToString(CultureInfo.CurrentCulture) + " ms) - " + L.T("picked. Press Test my speed."); } else speedErr = L.T("no server answered - is the internet down?");
                         overviewCanvas.Invalidate();
@@ -166,6 +167,7 @@ namespace AdeeboMeter
             else if (go.StartsWith("tool:", StringComparison.Ordinal) || go.StartsWith("run:", StringComparison.Ordinal))
             {
                 // 28 Nov: "tool:mtr|1.1.1.1" opens it with the boxes filled; "run:" also starts it (a button that says Check runs the check)
+                if (tbBusy) { tab = "toolbox"; ShowTab(); SyncNav(); return; }   /* 20 Dec: a tool is running - it stays, its boxes aren't written over */
                 var p = go.Substring(go.IndexOf(':') + 1).Split('|'); tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(p[0]);
                 for (int i = 1; i < p.Length && i - 1 < tbBoxes.Count; i++) if (tbBoxes[i - 1] != null) tbBoxes[i - 1].Box.Text = p[i];
                 if (go.StartsWith("run:", StringComparison.Ordinal) && !tbBusy) StartTool();

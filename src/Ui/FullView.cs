@@ -421,7 +421,7 @@ namespace AdeeboMeter
             };
             // Minimising means "get out of my way": same as Esc / Back to corner - the view closes, frees its memory, the widget keeps watching.
             // ...except while a tool or a capture runs: then it just stays minimised (a 60-minute MTR mustn't end because of Win+D)
-            Resize += delegate { if (WindowState == FormWindowState.Minimized && Visible && !tbBusy && !sniffing) BeginInvoke((Action)Close); };
+            Resize += delegate { if (WindowState == FormWindowState.Minimized && Visible && !tbBusy && !sniffing && !ShBusy) BeginInvoke((Action)Close); };   /* 20 Dec: a Terminal command too */
             if (TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip)) BuildTipBar();   /* go all (design 1): one onboarding card at a time - the tip waits until the welcome is done */   /* 23 Nov: first open shows the setup card alone; the tip waits for the next open */
             Deactivate += delegate { SetTipKey(null); };
             FormClosed += delegate
@@ -435,6 +435,7 @@ namespace AdeeboMeter
                 if (mnMapBmp != null) { mnMapBmp.Dispose(); mnMapBmp = null; } if (destMapBmp != null) { destMapBmp.Dispose(); destMapBmp = null; }
                 // WinForms makes a small copy of the window icon for each window; resetting the icon releases it now, not "someday".
                 try { ShowIcon = false; Icon = null; } catch { }
+                ShQuit();   /* 20 Dec: the Terminal's commands stop and nothing waits on a closed window (FullView.Shell.cs) */
                 ReleaseExtras();   /* the picture animation, calculator, journey, lab, replay and switch timers, and cached bitmaps (FullView.Export.cs) */
                 Knowledge.Hold = false; if (watchdog != null) watchdog.Dispose(); FreezeCard.Off(); M.ProcsTab = false; timer.Stop(); timer.Dispose(); tipTimer.Stop(); tipTimer.Dispose();
                 try { if (tip.IsHandleCreated) tip.Close(); } catch { } tip.Dispose(); LiveOff(true); list.ReleaseAll(); procs = new List<AppStat>(); pinResults = null;

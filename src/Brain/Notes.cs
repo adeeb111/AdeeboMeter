@@ -112,6 +112,7 @@ namespace AdeeboMeter
             Trim();
         }
         // written off the caller's thread (a balloon can be raised from the window thread); several adds in a row write once
+        static readonly object writeLock = new object();
         static void SaveSoon()
         {
             if (Interlocked.CompareExchange(ref saving, 1, 0) != 0) return;
@@ -122,9 +123,12 @@ namespace AdeeboMeter
                 {
                     Thread.Sleep(500);
                     Interlocked.Exchange(ref saving, 0);
-                    List<string[]> rows;
-                    lock (k) rows = (all ?? new List<N>()).Select(n => Row(n)).ToList();
-                    if (file == File) Store.Write(file, rows);
+                    lock (writeLock)   /* 20 Dec: one write at a time - a second save could start while this one wrote */
+                    {
+                        List<string[]> rows;
+                        lock (k) rows = (all ?? new List<N>()).Select(n => Row(n)).ToList();
+                        if (file == File) Store.Write(file, rows);
+                    }
                 }
                 catch (Exception e) { Interlocked.Exchange(ref saving, 0); if (e is OutOfMemoryException) throw; Program.Log("notes: " + e.Message); }
             });

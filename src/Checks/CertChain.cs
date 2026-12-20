@@ -230,6 +230,8 @@ namespace AdeeboMeter
                 }
                 else if (st.Any(x => x != X509ChainStatusFlags.NoError && x != X509ChainStatusFlags.UntrustedRoot && x != X509ChainStatusFlags.NotTimeValid && x != X509ChainStatusFlags.PartialChain))   /* 19 Dec (T3-7): another failure - the list may never have been asked */
                     rows.Add(R(3, "Revocation", "couldn't tell - the chain didn't build cleanly (" + string.Join(", ", st.Where(x => x != X509ChainStatusFlags.NoError).Distinct().Take(3)) + ")", "", "m"));
+                else if (leaf.Subject == leaf.Issuer) rows.Add(R(3, "Revocation", "doesn't apply - a self-signed certificate has no issuer to ask", "", "m"));   /* 20 Dec: was a green "not revoked" */
+                else if (st.Contains(X509ChainStatusFlags.PartialChain)) rows.Add(R(3, "Revocation", "couldn't tell - the chain is incomplete, so the issuer's list couldn't be asked", "", "m"));
                 else rows.Add(R(0, "Revocation", "not revoked (the issuer's list was asked)", "", "m"));
             }
         }

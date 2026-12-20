@@ -261,7 +261,7 @@ namespace AdeeboMeter
                     }
                 }
             }
-            g.Clip = keep;
+            g.Clip = keep; keep.Dispose();
             var th = Thumb(count, vis);
             if (th.Height > 0) { using (var tb = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillRectangle(tb, Track()); using (var tb = new SolidBrush(Color.FromArgb(dragging || scroll > 0 ? 150 : 90, 139, 148, 158))) g.FillRectangle(tb, th); }
             if (scroll > 0)
@@ -278,7 +278,7 @@ namespace AdeeboMeter
             if (!ShowInput || scroll > 0) return;
             int count = Relayout(), vis = VisibleRows, first = Math.Max(0, count - vis);
             // RG-9: every row of the input, however many it wraps to (walked back from the end while they're input rows)
-            for (int r = count - 1; r >= first; r--) { if (!RowAt(r).IsInput) { if (r < count - 1) break; continue; } Invalidate(new Rectangle(0, (int)(TopY + (r - first) * chh), Width, (int)chh + 2)); }   /* 14 Dec: from the row's own top - a strip 2 px higher cut through the row above */
+            for (int r = count - 1; r >= first; r--) { if (!RowAt(r).IsInput) { if (r < count - 1) break; continue; } Invalidate(new Rectangle(0, (int)(TopY + (r - first) * chh - 2 * Draw.S), Width, (int)(chh + 4 * Draw.S) + 2)); }   /* 20 Dec: the focused caret's glow reaches 1 px above and below its row - repainting only the row left that strip behind, the "--------" marks while typing (PLAN-1.1.9) */
         }
 
         // ---------- scrolling and selection

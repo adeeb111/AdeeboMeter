@@ -100,7 +100,7 @@ namespace AdeeboMeter
                     try { if (!System.IO.File.Exists(kv.Value)) continue; using (var ico = Icon.ExtractAssociatedIcon(kv.Value)) if (ico != null) got[kv.Key] = ico.ToBitmap(); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* no icon: the row shows its first letter */
                 }
-                try { BeginInvoke((Action)(() => { if (appsIcons == mine) { foreach (var kv in got) mine[kv.Key] = kv.Value; if (tab == "apps") appsCanvas.Invalidate(); } else foreach (var b in got.Values) b.Dispose(); })); }
+                try { BeginInvoke((Action)(() => { if (!IsDisposed && appsIcons == mine) { foreach (var kv in got) mine[kv.Key] = kv.Value; if (tab == "apps") appsCanvas.Invalidate(); } else foreach (var b in got.Values) b.Dispose(); })); }
                 catch (InvalidOperationException) { foreach (var b in got.Values) b.Dispose(); }
             });
         }

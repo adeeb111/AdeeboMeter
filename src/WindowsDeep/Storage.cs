@@ -876,6 +876,7 @@ namespace AdeeboMeter
             };
             while (pos < idx.Count)
             {
+                if (rw < 0.5f || rh < 0.5f) break;   /* 20 Dec: the space is used up (a very skewed tree) - dividing by ~0 drew boxes of infinite size */
                 double side = Math.Min(rw, rh);
                 var withNext = new List<int>(row) { idx[pos] };
                 if (row.Count == 0 || worst(withNext, side) <= worst(row, side)) { row = withNext; pos++; if (pos < idx.Count) continue; }

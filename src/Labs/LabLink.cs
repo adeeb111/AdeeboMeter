@@ -174,7 +174,7 @@ namespace AdeeboMeter
         {
             var pids = new HashSet<int>(); string prof = Profile;
             using (var mos = Native.Searcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'msedge.exe'"))
-                foreach (System.Management.ManagementObject mo in mos.Get())
+                using (var wmiSet1 = mos.Get()) foreach (System.Management.ManagementObject mo in wmiSet1)
                     using (mo) { var cl = mo["CommandLine"] as string; if (cl != null && ProfileArg(cl, prof)) pids.Add(Convert.ToInt32(mo["ProcessId"], System.Globalization.CultureInfo.InvariantCulture)); }
             return pids;
         }
@@ -352,7 +352,7 @@ namespace AdeeboMeter
                     var psi = new ProcessStartInfo(edge, "--app=\"" + url + "\" --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --disable-sync --disable-component-update --disk-cache-size=8388608")   /* 19 Dec: a small cache and no component downloads - the profile stays small */ { UseShellExecute = false };
                     var p = Process.Start(psi);
                     if (p == null) { Program.Log("lab open: Edge didn't start"); return "Edge didn't start - try again, or open lab.html from the data folder's lab folder."; }   /* R2-115: never a silent nothing */
-                    p.EnableRaisingEvents = true; p.Exited += delegate { try { System.Threading.Thread.Sleep(800); Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.GetType().Name + " " + e.Message); } finally { p.Dispose(); } };   /* review 1.1.6 P5 #8: nothing from a damaged profile ends the app */   /* Edge writes its storage out as the window closes */
+                    p.Exited += delegate { try { System.Threading.Thread.Sleep(800); Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.GetType().Name + " " + e.Message); } finally { p.Dispose(); } }; p.EnableRaisingEvents = true;   /* 20 Dec: listening before it's switched on - an Edge that ended at once was missed */   /* review 1.1.6 P5 #8: nothing from a damaged profile ends the app */   /* Edge writes its storage out as the window closes */
                     return null;
                 }
                 // hunters17 LAB17-L8: a browser tab can't be closed from here, so the second open in a session points at the first

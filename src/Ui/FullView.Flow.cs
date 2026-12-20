@@ -85,6 +85,7 @@ namespace AdeeboMeter
                     foreach (var f in Directory.GetFiles(d, "*.sh").OrderBy(z => z, StringComparer.OrdinalIgnoreCase)) { string ff = f; m.Items.Add("/data/" + dir + "/" + Path.GetFileName(f), null, delegate { FlowLoadFile(ff); }); }
                 }
                 if (m.Items.Count == 0) foreach (var r in ShReadyScripts) { string nm = r[0]; m.Items.Add(nm, null, delegate { FlowLoad(nm); }); }
+                m.Closed += delegate { try { BeginInvoke((Action)m.Dispose); } catch (InvalidOperationException) { m.Dispose(); } };   /* 20 Dec: each Open... made a menu that was never let go */
                 m.Show(open, new Point(0, open.Height));
             };
             nw.Click += delegate { flow = new List<FBlock> { new FBlock { Kind = "note", Text = "my check - add blocks from the row above" } }; flowName.Box.Text = "my-check"; flowSel = null; FlowChanged(); };

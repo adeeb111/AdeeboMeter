@@ -104,7 +104,7 @@ namespace AdeeboMeter
             else if (r.Proxied || r.Captive) set(5, 3, "skipped - direct connections don't get out here");
             else
             {
-                var res = mine.AsParallel().Select(a => { IPAddress ip; return IPAddress.TryParse(a.Ip, out ip) ? TcpMs(ip, a.Port) : double.NaN; }).ToList();
+                var res = mine.AsParallel().AsOrdered().Select(   /* 20 Dec: in the same order as mine - res[i] named the wrong app */a => { IPAddress ip; return IPAddress.TryParse(a.Ip, out ip) ? TcpMs(ip, a.Port) : double.NaN; }).ToList();
                 int ok = res.Count(v => !double.IsNaN(v));
                 set(5, ok == mine.Count ? 0 : ok > 0 ? 1 : 2, ok + " of " + mine.Count + " answer" + (ok < mine.Count ? " · " + string.Join(", ", mine.Where((a, i) => double.IsNaN(res[i])).Select(a => a.App == "?" ? a.Ip : a.App).Distinct()) + " didn't" : ""));
             }

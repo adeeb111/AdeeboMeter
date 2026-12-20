@@ -33,6 +33,7 @@ namespace AdeeboMeter
         public static event Action<string, Storage.Scan> Finished;   /* raised on the walk's thread */
         static Func<double> cpuNow = () => double.NaN, diskNow = () => double.NaN;
         static DateTime nextLook = DateTime.MinValue; static volatile bool looking;
+        public static bool Busy { get { return looking || Running != ""; } }   /* 20 Dec: also while it decides which drive - the soft run waited only for Running */
 
         // the corner's sampler gives the CPU and disk load (it runs anyway); without it those checks are skipped
         static Monitor mon;
@@ -171,20 +172,20 @@ namespace AdeeboMeter
                 bool bg = false;
                 try { bg = SetThreadPriority(GetCurrentThread(), BackgroundBegin); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; }
                 var bz = manual ? AdeeboMeter.Busy.Begin(L.T("Looking at your storage")) : null;
-                Storage.Scan s = null;
+                Storage.Scan s = null; string note = Note;
                 try
                 {
                     var apps = Storage.InstalledApps();
                     s = Storage.Run(drive, p, apps.Where(a => Storage.OwnFolder(a.Install)).Select(a => a.Install), TimeSpan.Zero, Storage.PartialFor(drive));
-                    if (p.TooBig) { Note = "toobig"; s = null; }
-                    else if (p.Stop || s.Partial) { Note = "stopped"; s = null; }
-                    else if (Storage.Unreadable(s)) { Note = "unreadable"; s = null; }
+                    if (p.TooBig) { note = "toobig"; s = null; }
+                    else if (p.Stop || s.Partial) { note = "stopped"; s = null; }
+                    else if (Storage.Unreadable(s)) { note = "unreadable"; s = null; }
                     else { Storage.Keep(s); AddHistory(s); Tell(s); }
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); Note = "failed"; s = null; }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); note = "failed"; s = null; }
                 finally
                 {
-                    if (!p.LetGo) SetWait(drive, Note);   /* 19 Dec PC review: failed or too big - the weekly check waits; finished - the wait is cleared */
+                    if (!p.LetGo) { Note = note; SetWait(drive, note); }   /* 20 Dec: a walk that was let go (stuck) and ends later doesn't write over the next one's note */   /* 19 Dec PC review: failed or too big - the weekly check waits; finished - the wait is cleared */
                     if (bz != null) bz.End();
                     if (bg) try { SetThreadPriority(GetCurrentThread(), BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; }
                     lock (gate) if (Prog == p) { Running = ""; Prog = null; }   /* hunt 19 H2-8: a walk let go of (stuck) never clears a newer one */

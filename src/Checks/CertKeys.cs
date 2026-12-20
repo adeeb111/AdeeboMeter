@@ -144,7 +144,7 @@ namespace AdeeboMeter
             foreach (var c in l)
             {
                 string p = Purpose(c); double days = (c.NotAfter - DateTime.Now).TotalDays;
-                rows.Add(R(-1, NameOf(c).ToUpperInvariant(), (p == "server" ? "server certificate" : p == "client" ? "client certificate (mTLS)" : "for files encrypted to you") + " · RSA " + c.PublicKey.Key.KeySize + " · " + (c.Subject == c.Issuer ? "self-signed" : "from " + c.GetNameInfo(X509NameType.SimpleName, true)) + " · expires " + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (DateTime.Now < c.NotBefore ? " (NOT VALID YET - from " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")" : days < 0 ? " (EXPIRED)" : days < 30 ? " (soon)" : ""), "", "w"));   /* 19 Dec (T34-1) */
+                rows.Add(R(-1, NameOf(c).ToUpperInvariant(), (p == "server" ? "server certificate" : p == "client" ? "client certificate (mTLS)" : "for files encrypted to you") + " · RSA " + RsaBits(c) + " · " + (c.Subject == c.Issuer ? "self-signed" : "from " + c.GetNameInfo(X509NameType.SimpleName, true)) + " · expires " + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (DateTime.Now < c.NotBefore ? " (NOT VALID YET - from " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")" : days < 0 ? " (EXPIRED)" : days < 30 ? " (soon)" : ""), "", "w"));   /* 19 Dec (T34-1) */
                 rows.Add(new[] { "3", "Copy public key", "a .cer someone needs to encrypt a file for you - copied, and saved in AdeeboMeter's certs folder", "", "w", "key:pub:" + c.Thumbprint });
                 rows.Add(new[] { "3", "Back up private key", "a password-protected .pfx for a new PC, with a strong recovery passphrase shown once", "", "w", "key:backup:" + c.Thumbprint });
                 rows.Add(new[] { "3", "Delete", "remove it from Windows - asks first", "", "w", "key:del:" + c.Thumbprint });
@@ -241,8 +241,11 @@ namespace AdeeboMeter
             var why = new List<string[]>(); string label; byte[] data = CertTools.Input(input, why, out label);
             if (data == null) throw new CryptographicException(why.Count > 0 ? why[0][2] : "no certificate given");
             string t = Encoding.ASCII.GetString(data); var m = Regex.Match(t, "-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\\s]+)-----END CERTIFICATE-----");
-            return new X509Certificate2(m.Success ? Convert.FromBase64String(Regex.Replace(m.Groups[1].Value, "\\s", "")) : data);
+            var raw = m.Success ? Convert.FromBase64String(Regex.Replace(m.Groups[1].Value, "\\s", "")) : data;
+            if (!CertTools.IsCertOnly(raw)) throw new CryptographicException("not a certificate (a .pfx or .p12 holds a private key - give the .cer)");   /* 20 Dec: never imported */
+            return new X509Certificate2(raw);
         }
+        static int RsaBits(X509Certificate2 c) { try { using (var r = c.GetRSAPublicKey()) return r != null ? r.KeySize : 0; } catch (CryptographicException) { return 0; } }
         static bool SameKey(X509Certificate2 a, X509Certificate2 b) { return a.PublicKey.EncodedKeyValue.RawData.SequenceEqual(b.PublicKey.EncodedKeyValue.RawData); }
         // the certificate your CA sent back: which of My keys it belongs to - and, if you say so, put the two together in Windows
         public static List<string[]> Match(string certIn, string install)
@@ -344,7 +347,7 @@ namespace AdeeboMeter
                 {
                     using (var c = Load(certIn))
                     {
-                        if (!(c.PublicKey.Key is RSA)) { rows.Add(R(2, "Certificate", "it needs an RSA key (this one isn't)", "", "")); return rows; }
+                        if (RsaBits(c) == 0) {   /* 20 Dec: PublicKey.Key throws on an EC certificate in .NET Framework */ rows.Add(R(2, "Certificate", "it needs an RSA key (this one isn't)", "", "")); return rows; }
                         string oldName = null; if (File.Exists(cerFile)) try { using (var oc = Load(cerFile)) if (oc.Thumbprint != c.Thumbprint) oldName = oc.GetNameInfo(X509NameType.SimpleName, false) + " · " + CerPrint(oc); } catch (CryptographicException) { }
                         if (oldName != null)
                         {

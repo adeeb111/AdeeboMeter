@@ -233,7 +233,8 @@ namespace AdeeboMeter
                     using (var p = Process.GetProcessById(kv.Key))
                     {
                         double cpu = (p.TotalProcessorTime - kv.Value.Item3).TotalSeconds / 1.5 / Environment.ProcessorCount * 100;
-                        var io = ProcIo.Of(kv.Key); double mbs = io == null ? 0 : (io[0] + io[1] - kv.Value.Item4) / 1.5 / 1048576.0;
+                        if (!string.Equals(p.ProcessName, kv.Value.Item1, StringComparison.OrdinalIgnoreCase)) continue;   /* 20 Dec: the number went to another program in those 1.5 s */
+                        var io = ProcIo.Of(kv.Key); ulong now = io == null ? 0UL : io[0] + io[1]; double mbs = io == null || now < kv.Value.Item4 ? 0 : (now - kv.Value.Item4) / 1.5 / 1048576.0;   /* never below zero (an unsigned wrap read as trillions of MB/s) */
                         if (cpu < 2 && mbs < 1) continue;
                         rows.Add(R(cpu > 25 || mbs > 30 ? 1 : 0, kv.Value.Item2, cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor · " + mbs.ToString("0.0", CultureInfo.CurrentCulture) + " MB/s disk", "It finishes on its own. If it's every day at a bad time, the schedule can usually be changed in its settings.", "w"));
                     }
@@ -345,7 +346,7 @@ namespace AdeeboMeter
             {
                 var scope = new System.Management.ManagementScope(@"\\.\root\Microsoft\Windows\Storage", new System.Management.ConnectionOptions { Timeout = TimeSpan.FromSeconds(8) });
                 using (var s = new System.Management.ManagementObjectSearcher(scope, new System.Management.ObjectQuery("SELECT FriendlyName, MediaType, HealthStatus, Size FROM MSFT_PhysicalDisk"), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(10), ReturnImmediately = true, Rewindable = false }))   /* a sleeping USB disk or a broken WMI can't hang it forever */
-                    foreach (System.Management.ManagementObject d in s.Get())
+                    using (var wmiSet1 = s.Get()) foreach (System.Management.ManagementObject d in wmiSet1)
                         using (d)
                         {
                             int hs = Convert.ToInt32(d["HealthStatus"] ?? 5, CultureInfo.InvariantCulture), mt = Convert.ToInt32(d["MediaType"] ?? 0, CultureInfo.InvariantCulture);
@@ -446,8 +447,10 @@ namespace AdeeboMeter
                 try
                 {
                     var di = new DirectoryInfo(d);
-                    if ((di.Attributes & FileAttributes.ReparsePoint) != 0 && d != dir) continue;
-                    foreach (var f in di.EnumerateFiles()) try { if ((f.Attributes & (FileAttributes)0x400000) == 0) t += f.Length; } catch { }   /* skip cloud-only files (RECALL_ON_DATA_ACCESS) */
+                    /* 20 Dec: a link (junction, symlink) isn't followed, but a cloud folder (OneDrive Files On-Demand marks its folders as
+                       reparse points too, with cloud flags) is walked - listing never downloads anything */
+                    if ((di.Attributes & FileAttributes.ReparsePoint) != 0 && d != dir && ((int)di.Attributes & (0x400000 | 0x40000 | 0x80000 | 0x100000)) == 0) continue;
+                    foreach (var f in di.EnumerateFiles()) try { if (((int)f.Attributes & (0x400000 | 0x40000 | 0x1000)) == 0) t += f.Length; } catch { }   /* not on this PC: cloud-only (RECALL_ON_DATA_ACCESS, RECALL_ON_OPEN) or Offline */
                     foreach (var s in di.EnumerateDirectories()) if (onlySub == null || d != dir || s.Name.StartsWith(onlySub, StringComparison.OrdinalIgnoreCase)) stack.Add(s.FullName);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; unread = true; }
