@@ -15,11 +15,13 @@ namespace AdeeboMeter
         public string Group, Title, Sub = "", Icon = "star", Acc = "toolbox", Pin, Words; public Action Go;
         public bool Header; public int Rank;
         public Ask.Reply Answer;   /* Ask's card: drawn taller, with the numbers behind the answer */
+        public override string ToString() { return (Title ?? "") + (string.IsNullOrEmpty(Sub) ? "" : " - " + Sub); }   /* 19 Dec (H6-11): what a screen reader says for the row */
     }
 
     partial class FullView
     {
-        internal static readonly string[] SearchGroups = { "Tools", "Pages", "Fix a problem", "Settings", "Learn", "Terms", "Programs", "Today", "Sites" };
+        internal static readonly string[] SearchGroups = { "Ask", "Investigate", "Tools",   /* hunt 19 H1-1: Ask and Investigate are shown first - they were filtered out */
+             "Pages", "Fix a problem", "Settings", "Learn", "Terms", "Programs", "Today", "Sites" };
         internal static readonly string[] SearchExamples = { "port 443", "why is my game lagging", "wifi channel", "github.com", "dns", "mtu", "speed test", "who is on my network" };
 
         static readonly Dictionary<string, string> PageWords = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -31,8 +33,9 @@ namespace AdeeboMeter
             { "live", "capture packets wireshark pcap sniff traffic" },
             { "security", "firewall antivirus defender locks safe vpn exposed" },
             { "outages", "outage outages down map world provider ioda compare connections wifi cable hotspot" },
-            { "mynet", "my internet internet traffic who talks connections countries map apps world atlas explorer live" },
-            { "storage", "my storage disk space drive full free space c: big files large files old files folders apps size cleanup clean up recycle bin downloads treemap" },
+            { "mynet", "data by app data usage used my data eating ate internet gb per app new apps my internet internet traffic who talks connections countries map apps world atlas explorer live" },
+            { "storage", "my storage disk space drive full free space c: big files large files old files folders size cleanup clean up recycle bin downloads treemap games virtual machines old files age" },
+            { "apps", "my apps applications programs installed software uninstall app size cache data logs appdata running signed publisher crashes startup" },
             { "break", "where's the break where is the break no internet down layer layers tcp ip osi link router provider dns path mtu transport full check" },
             { "dest", "check site website destination ping trace dns https certificate reach" },
             { "shell", "terminal command line cmd powershell console script" },
@@ -82,6 +85,7 @@ namespace AdeeboMeter
 
         void OpenPalette()
         {
+            HidePopups();
             var items = SearchItems(); var tools = Tools2();
             Func<string, List<PalItem>> toolHits = q => Matches(q).Take(8).Select(t =>
             {
@@ -99,8 +103,8 @@ namespace AdeeboMeter
                 var l = toolHits(q); var ask = AskRows(q);
                 if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
                 var sym = Cases.Match(q);
-                if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
-                else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = L.T("Investigate"), Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
+                if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
+                else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
                 return l;
             };
             if (openPal != null && !openPal.IsDisposed) { openPal.Activate(); return; }
@@ -108,6 +112,7 @@ namespace AdeeboMeter
             var pal = new Palette(items, hits, vocab, PinToMine); openPal = pal;
             pal.StartPosition = FormStartPosition.Manual;
             var wa = Screen.FromControl(this).WorkingArea;   /* bug-hunt L-157: kept on the screen, whatever the window's position */
+            pal.Size = new Size(Math.Min(pal.Width, wa.Width - Sc(16)), Math.Min(pal.Height, wa.Height - Sc(16)));   /* 19 Dec (H6-5): smaller on a small screen - its foot is never below the taskbar */
             pal.Location = new Point(Math.Max(wa.Left, Math.Min(Left + (Width - pal.Width) / 2, wa.Right - pal.Width)), Math.Max(wa.Top, Math.Min(Top + Sc(90), wa.Bottom - pal.Height)));
             pal.FormClosed += delegate { openPal = null; var go = pal.Chosen; try { if (IsDisposed || Disposing || !IsHandleCreated) { pal.Dispose(); return; } BeginInvoke((Action)delegate { pal.Dispose(); if (go != null && !IsDisposed) go(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; pal.Dispose(); } };   /* R2-054: closing with the app */
             pal.Show(this);
@@ -122,15 +127,18 @@ namespace AdeeboMeter
             if (n < 3 && !(n >= 2 && q.EndsWith("?", StringComparison.Ordinal))) return null;
             var g = AdeeboMeter.Ask.Understand(q);
             if (!g.English)
-                return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) ? null : new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
+                return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) && !q.EndsWith("?", StringComparison.Ordinal) ? null :   /* 19 Dec (H1-21): a question mark says it's a question - the note shows in English too */ new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
             if (!g.Sure) return null;
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
-            int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
-            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
+            bool yd = System.Text.RegularExpressions.Regex.IsMatch(q, @"\byesterday\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase); var day = yd ? DateTime.Today.AddDays(-1) : DateTime.Today;   /* 19 Dec (26ca817f): "yesterday" is asked of yesterday */
+            int drops = Outages.Last(M, 2).Count(o => (!yd && o.Ongoing) || o.From.Date == day || o.To.Date == day);   /* hunt 19 H1-2: the outage log (kept files, real outages only), not the last 2 hours in memory */
+            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops, yd);
             var rows = new List<PalItem>();
             string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";
             rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });
             foreach (var a in r.Acts.Skip(1)) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = a[0], Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
+            // hunt 19 H9-5: the answer is in English - in another language, one plain line says so, whatever the question's language
+            if (L.Code != "en") rows.Add(new PalItem { Group = "Ask", Title = L.T("Answers are in English for now"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "home", Words = q });
             return rows;
         }
         internal void CheckSite(string site) { tab = "dest"; ShowTab(); SyncNav(); destBox.Box.Text = site; StartDest(); }
@@ -193,6 +201,8 @@ namespace AdeeboMeter
         readonly List<PalItem> all; readonly Func<string, List<PalItem>> toolHits; readonly HashSet<string> vocab; readonly Action<string> pin;
         readonly RoundBox box; readonly ListBox list; readonly Label foot; string fixedNote = "";
         public Action Chosen; public string Pinned;
+        int pressRow = -1;   /* the row a left press began on; -1 when the press began elsewhere */
+        internal static bool Opens(MouseButtons button, int pressRow, int row) { return button == MouseButtons.Left && row >= 0 && row == pressRow; }
         static float S { get { return Draw.S; } }
         static readonly StringFormat TitleFmt = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter }, SubFmt = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far };
         public Palette(List<PalItem> items, Func<string, List<PalItem>> toolHits, HashSet<string> vocab, Action<string> pin)
@@ -209,7 +219,8 @@ namespace AdeeboMeter
             var gap = new Panel { Dock = DockStyle.Top, Height = (int)(8 * S), BackColor = Theme.Card };
             Controls.Add(list); Controls.Add(foot); Controls.Add(gap); Controls.Add(box);
             box.Box.TextChanged += delegate { Fill(); };
-            list.MouseUp += delegate(object s, MouseEventArgs e) { int i = list.IndexFromPoint(e.Location); if (i >= 0 && !((PalItem)list.Items[i]).Header) { list.SelectedIndex = i; Pick(); } };
+            list.MouseDown += delegate(object s, MouseEventArgs e) { pressRow = e.Button == MouseButtons.Left ? list.IndexFromPoint(e.Location) : -1; };
+            list.MouseUp += delegate(object s, MouseEventArgs e) { int i = list.IndexFromPoint(e.Location), p = pressRow; pressRow = -1; if (Opens(e.Button, p, i) && !((PalItem)list.Items[i]).Header) { list.SelectedIndex = i; Pick(); } };
             list.SelectedIndexChanged += delegate { if (list.SelectedIndex >= 0 && ((PalItem)list.Items[list.SelectedIndex]).Header) Step(1); };
             KeyDown += delegate(object s, KeyEventArgs e)
             {

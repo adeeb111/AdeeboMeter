@@ -38,6 +38,14 @@ if new:
     prog.write_text(s, encoding="utf-8", newline="")
     log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     if "## %s " % new not in log: print("now add a '## %s (date)' section to CHANGELOG.md" % new)
-    import subprocess; subprocess.run([sys.executable, str(ROOT / "tools" / "store_listing.py")])   # the Store listing carries the version too
+    import subprocess, json
+    # 19 Dec (H8-6): the published facts (geo) follow the release too - written by geo.py, which checks them first
+    gp = ROOT / "geo" / "products" / "adeebometer.json"; g = gp.read_text(encoding="utf-8")
+    g = re.sub(r'("released_version"\s*:\s*")[0-9.]+(")', r'\g<1>' + new + r'\g<2>', g); g = re.sub(r'(releases/tag/v)[0-9.]+', r'\g<1>' + new, g)
+    gp.write_text(g, encoding="utf-8", newline="")
+    if subprocess.run([sys.executable, str(ROOT / "tools" / "geo.py"), "--write"]).returncode != 0:
+        sys.exit("version: geo.py --write failed - fix geo/products/adeebometer.json")
+    if subprocess.run([sys.executable, str(ROOT / "tools" / "store_listing.py")]).returncode != 0:   # the Store listing carries the version too
+        sys.exit("version: the Store listing step failed - fix it before releasing")
     print("version %s -> %s" % (cur, new)); sys.exit(0)
 print("\n".join(bad[:20]) if bad else "version: every copy says %s" % cur); sys.exit(1 if bad else 0)

@@ -27,7 +27,6 @@ namespace AdeeboMeter
         internal static readonly Dictionary<string, string> Note = new Dictionary<string, string>();   /* sport -> why nothing shows ("no key", "limit reached", an error) */
         internal static DateTime FetchedAt = DateTime.MinValue; static int busy; static int keyGen;   /* bug-hunt L-67: taken with one atomic step */
         internal static readonly Dictionary<string, DateTime> FeedAt = new Dictionary<string, DateTime>();
-        internal static DateTime UpdatedAt { get { lock (k) return FeedAt.Count == 0 ? DateTime.MinValue : FeedAt.Values.Max(); } }   /* hunters17: "Updated" = the last feed that came in, not the last try */   /* AM-CG-278: when each feed last came in */
         internal static long Ver;
         public static readonly string[] Kinds = { "football", "cricket", "hockey" };
         public static string Name(string sport) { return sport == "football" ? "Football" : sport == "cricket" ? "Cricket" : sport == "hockey" ? "Hockey" : "Sport"; }
@@ -129,7 +128,7 @@ namespace AdeeboMeter
         static DateTime lastLive = DateTime.MinValue, lastWarm = DateTime.MinValue;
         public static void WidgetTick(Func<Game, bool> wanted)
         {
-            if (!Cfg.Sports || Policy.NoOnline) return;
+            if (!Cfg.Sports || Policy.NoOnline || Cfg.Off("sports")) return;   /* 19 Dec (T44-1): Sports hidden - its background fetches stop */
             // a game with no start time in the feed is never "about to start" (hunters13 data L1)
             bool hot; lock (k) hot = Games.Any(g => wanted(g) && (g.State == "live" || (g.State == "soon" && g.StartUtc != DateTime.MinValue && (g.StartUtc - DateTime.UtcNow).TotalMinutes < 20)));
             // hunters12 data M1: a cold feed warms itself - a widget that wants scores looks at today's fixtures when nothing is known
@@ -149,7 +148,7 @@ namespace AdeeboMeter
         static readonly HashSet<string> reminded = new HashSet<string>(); static DateTime lastBgFetch = DateTime.MinValue;
         public static void ReminderTick()
         {
-            if (!Cfg.KickoffRemind || !Cfg.Sports || Teams().Count == 0) return;
+            if (!Cfg.KickoffRemind || !Cfg.Sports || Cfg.Off("sports") || Teams().Count == 0) return;   /* hunt 19 T8-3: Sports hidden in Navigation stops its background fetch and reminders, as it says */
             // P4 #2 (review 1.1.6): with the window closed only the fixtures are asked for (no headlines, no cricket key calls), and
             // only when a game of yours could start within the hour - or nothing is known about today yet
             bool soon; lock (k) soon = Games.Any(g => g.State == "soon" && Mine(g) && (g.StartUtc - DateTime.UtcNow).TotalMinutes < 75);
@@ -159,9 +158,10 @@ namespace AdeeboMeter
             foreach (var g in due)
             {
                 double mins = (g.StartUtc - DateTime.UtcNow).TotalMinutes; string gk = g.Home + "|" + g.Away + "|" + g.StartUtc.Ticks;
-                if (mins <= 0 || mins > 15) continue;
+                if (mins > 15 || mins <= -15) continue;   /* a kick-off slept through (sleep, long lock) is still said on wake, for up to 15 minutes after the start */
                 lock (reminded) { if (reminded.Contains(gk)) continue; reminded.Add(gk); if (reminded.Count > 200) reminded.Clear(); }
-                Alerts.Raise("kickoff|" + gk, "sports", 0, g.Home + " " + L.T("vs") + " " + g.Away + " " + L.T("starts in") + " " + Math.Ceiling(mins) + " " + L.T("min"), L.T("Stream Check is on the Sports page"), "sports", "", 0);
+                string when = mins > 0 ? " " + L.T("starts in") + " " + Math.Ceiling(mins) + " " + L.T("min") : "";
+                Alerts.Raise("kickoff|" + gk, "sports", 0, g.Home + " " + L.T("vs") + " " + g.Away + when, L.T("Stream Check is on the Sports page"), "sports", "", 0);
             }
         }
         public static void Fetch(Action done) { Fetch(done, false, false); }
@@ -175,6 +175,7 @@ namespace AdeeboMeter
                 // AM-CG-278: each feed shows up as soon as it's in, and a feed that fails keeps what it had (marked as old)
                 Action<string, List<Game>, List<Story>, string> publish = (feed, gs, ss, note) =>
                 {
+                    if (gs != null) gs = gs.GroupBy(g => g.League + "|" + g.Home + "|" + g.Away + "|" + g.StartUtc.Ticks).Select(g => g.Last()).Take(300).ToList();   /* 19 Dec (T131-4/T124-1): one row per game (the newest copy), never thousands */
                     lock (k)
                     {
                         if (gen != keyGen) return;   /* the key changed while this ran - this answer is for the old one */
@@ -197,7 +198,7 @@ namespace AdeeboMeter
                     if (!background) foreach (var f in new[] { Tuple.Create("top", "https://feeds.bbci.co.uk/sport/rss.xml"), Tuple.Create("football", "https://feeds.bbci.co.uk/sport/football/rss.xml"), Tuple.Create("cricket", "https://feeds.bbci.co.uk/sport/cricket/rss.xml") })
                     {
                         string feed = "news-" + f.Item1;
-                        try { publish(feed, null, Rss(Get(f.Item2, null, null), f.Item1).Take(10).ToList(), null); }
+                        try { publish(feed, null, Rss(Get(f.Item2, null, null), f.Item1).GroupBy(z => z.Link).Select(g => g.First()).Take(10).ToList()   /* 19 Dec (T131-5): one story per link */, null); }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; publish(feed, null, null, Why(e)); Program.Log("sports " + feed + ": " + e.Message); }
                     }
                     lock (k) if (gen == keyGen && !background) FetchedAt = DateTime.UtcNow;   /* hunters17: the quiet kick-off pass fetches no headlines, so it doesn't count as the page's fetch (they showed up 5 min late) */
@@ -249,7 +250,7 @@ namespace AdeeboMeter
                     if (fresh) { try { got = EspnFrom(File.ReadAllText(f), lg[1]); } catch (InvalidDataException) { got = null; } catch (FormatException) { got = null; } catch (ArgumentException) { got = null; } }   /* R2-044: a bad cached file is fetched again, not kept for a day */
                     // hunters12 data H1: the day's copy is good for fixtures, not for a score - while a game in it is live (or its kick-off
                     // has passed), it's read again at the scores' pace, so a 15:00 match never shows its 09:00 score under "Live"
-                    if (got != null && (DateTime.Now - File.GetLastWriteTime(f)).TotalMinutes >= EveryMin && got.Any(z => z.State == "live" || (z.State == "soon" && z.StartUtc != DateTime.MinValue && z.StartUtc <= DateTime.UtcNow))) got = null;
+                    if (got != null && Clock.Age(File.GetLastWriteTime(f)).TotalMinutes >= EveryMin && got.Any(z => z.State == "live" || (z.State == "soon" && z.StartUtc != DateTime.MinValue && z.StartUtc <= DateTime.UtcNow))) got = null;
                     if (got == null)
                     {
                         json = Get("https://site.api.espn.com/apis/site/v2/sports/soccer/" + lg[0] + "/scoreboard", null, null);

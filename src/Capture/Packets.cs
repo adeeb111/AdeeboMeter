@@ -33,7 +33,7 @@ namespace AdeeboMeter
         // stop: checked while recording; phase: "recording" then "decoding" (AM-CG-250)
         public static List<Pkt> Capture(Monitor m, string filter, int seconds, Action during, out string file, out string err, bool lesson, Func<bool> stop, Action<string> phase)
         {
-            err = ""; file = ""; var list = new List<Pkt>();
+            err = ""; file = ""; var list = new List<Pkt>(); bool hung = false;
             if (!LiveCapture.Available) { err = "Needs Wireshark (with Npcap) - not found on this PC."; return list; }
             if (Policy.NoCapture) { err = "Capturing packets is turned off by your IT team (AdeeboMeter.policy)."; return list; }
             string ifc = Iface(m); if (ifc == "") { err = "No active network adapter."; return list; }
@@ -45,19 +45,23 @@ namespace AdeeboMeter
             {
                 using (var p = Process.Start(psi))
                 {
-                    Job.Add(p); p.StandardError.ReadToEndAsync();
+                    Job.Add(p); var errT = Job.Drain(p.StandardError, 4000);   /* 19 Dec (T7-8): capped - (T3-6) kept for the reason a recording failed */
                     System.Threading.Thread.Sleep(900);     /* dumpcap needs a moment before it sees packets */
                     if (during != null) try { during(); } catch (Exception e) { Program.Log("capture action: " + e.Message); }
                     if (phase != null) phase("recording");
                     var until = DateTime.UtcNow.AddSeconds(seconds + 8); bool stopped = false;
-                    while (!p.WaitForExit(250)) { if ((stop != null && stop()) || DateTime.UtcNow > until) { stopped = stop != null && stop(); try { p.Kill(); } catch { } break; } }
+                    while (!p.WaitForExit(250)) { if ((stop != null && stop()) || DateTime.UtcNow > until) { stopped = stop != null && stop(); hung = !stopped; try { p.Kill(); } catch { } break; } }
+                    if (hung) { try { p.WaitForExit(3000); } catch { } }   /* T97-3: the watchdog leg waits for the kill to land before the file is read */
                     if (stopped) { err = "Stopped - nothing kept."; try { p.WaitForExit(2000); } catch { } if (lesson) Forget(file); return list; }
+                    // 19 Dec (T3-6): dumpcap that ended on its own with an error (driver stopped, interface gone) is said - never "no packets"
+                    bool ended = false; try { ended = p.HasExited; } catch (InvalidOperationException) { }
+                    if (ended && p.ExitCode != 0) { string why = ""; try { if (errT.Wait(1000)) why = errT.Result.Trim(); } catch (AggregateException) { } err = "The recording failed" + (why != "" ? ": " + Draw.Trunc(why.Split('\n').Last().Trim(), 80) : " (dumpcap stopped with an error)"); if (lesson) Forget(file); return list; }
                 }
             }
             catch (Exception e) { err = Draw.Trunc(e.Message, 80); return list; }
             if (!File.Exists(file)) { err = "Nothing was recorded."; return list; }
             if (phase != null) phase("decoding");
-            try { return Read(file, "", 400, out err); }
+            try { var got = Read(file, "", 400, out err); if (hung && err == "") err = "The recorder didn't stop on time and was stopped - these are the packets it wrote by then."; return got; }
             finally { if (lesson) Forget(file); }
         }
         static void Forget(string file) { try { if (File.Exists(file)) File.Delete(file); } catch (IOException e) { Program.Log("lesson capture: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("lesson capture: " + e.Message); } }

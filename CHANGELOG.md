@@ -2,6 +2,34 @@
 
 Facts only: what each version reads, shows and checks. Created by Adeeb Khan.
 
+## 1.1.9 (not released yet)
+
+A drive you can see into, a week you can look back on, and an app that doesn't hang.
+
+### New
+- My storage (My PC): what fills a drive, as a map you click into, and where space can come back - Downloads, the Recycle Bin, temp files, big files untouched for 6 months, and each app's install, cache and data. It deletes nothing and says what it can't see.
+- Weekly drive check: each local drive is walked once a week while the PC is idle and plugged in (one slow thread in Windows' background mode, paused while you use the PC, play, or the CPU or disk is busy), or at once with Scan now. A walk that stops goes on later from where it stopped. It never opens a file's contents, never goes inside a folder that's only in the cloud, and skips cloud drive letters. Settings > Background checks turns it off.
+- From the checks: when a drive fills up (a chart and a date), what grew since the last check, cloud folders (only in the cloud vs kept on this PC), probable leftovers of removed apps (unchanged for 60 days; Open folder or Not a leftover), the biggest folders, code folders and games and virtual disks. My apps reads every drive's check and marks apps that grew; Home shows a line when a drive is nearly full or filling within 3 months; Ctrl+K answers "what's eating my disk?"; What's happened gets a line per check.
+- My apps (My PC): every installed app with its install (exact), data, cache and logs, sortable and searchable. Open one to see who signed it, whether it's running (memory, CPU), whether it starts with Windows and its crashes in 30 days. Sizes come from My storage's scan; nothing is changed.
+- My storage adds how old your files are, and counts games, virtual machines and code by what they're for. The apps moved to their own page.
+- History > What's happened: this PC and network's last 7 days - every notification as it was shown (and the ones Windows held back, with why), network events, restarts and who asked for them, updates installed, drives getting full. It replaces What changed; the same thing again within 3 hours folds into one line.
+- Ctrl+K answers a question in English ("why is my internet slow?") from the live numbers and the normal for this network, and opens the checks that fit. Another language gets one plain line saying it only understands English.
+- AI assistants: Settings > General > Home network for assistants (off) - until it's on, checks an assistant starts can't reach this PC or your home network.
+- `--soak <minutes>` walks every page and writes a leak verdict; an hourly line in the log watches handles, GDI, threads and memory.
+- Terminal at work: `allow <folder>` lets you write beside your files (asked once), `where` shows what's readable and writable and how Windows paths map, `peek` shows matches with line numbers, `redact` masks passwords and keys for sharing. A copied prompt or a placeholder is caught before it runs; a missing file lists close names; Tab quotes names with spaces. Output is coloured by what it is, grep's matches stand out, and each command's lines are numbered on the right.
+
+### Changed
+- Network story moved from History to My Internet.
+
+### Fixed
+- No hangs: live capture, WMI (10 s), DNS (5 s), stuck Toolbox tools (15 s), the Terminal's `read -t`, report printing, Sniff and the assistants' pipe all give up instead of freezing the window; at most 16 stuck name lookups and 8 stuck checks.
+- Lighter: a covered window drops to the slow pace, fewer process lists, and repaints only what changed (verdict strip, connection rows, the corner while the mouse rests, the editor caret).
+- Security: settings can't be slipped in through a line break; tshark reads packets at low integrity; helper processes are capped at 1.5 GB; the assistants' approval card waits 1 s before Yes works; a remembered phone is forgotten after 30 days without a link; the phone link waits for a late message instead of dropping the session.
+- Investigate's deadlines compared local time with UTC.
+- Verdicts never read green on something unchecked: PC Care's Security needs its own check, a check that just failed shows, "All fine" and Home's PC line need the areas checked, Ask says "can't call it fine" when the router, names or loss aren't measured. Secrets in environment values are hidden by their shape, a settings import asks before turning on downloads or Terminal write folders, a Yes to an assistant after it was turned down does nothing, and Ctrl+K shows Ask and Investigate rows.
+- The well-dry hunt's Mediums: checks that couldn't run are said instead of reading fine (What's wrong?, My PC is slow, the full checkup, the hotel, market and go-live checks, the Wi-Fi score, the VPN check, the ISP report, the health check, the security and DNS honesty rows on SERVFAIL); Ask understands "not slow" and judges steady numbers; assistants' quick questions no longer wait behind a long check, and a busy window never adds a pin later; My storage finds moved Known Folders, removable drives, another disk on the same letter, and what PC Care would really clear from Temp; Delete all saved history also forgets usage, normal and devices; a clock set back or forward no longer stalls saves or deletes history; settings imports ask before a view or preset turns checks back on.
+- My storage: hard links counted once, sparse and compressed files at their size on disk, long paths.
+
 ## 1.1.8 (2026-12-06)
 
 Where the internet goes, how sure each answer is, and a PC that's looked after: My Internet on a world map, Confirmed or Likely on every verdict, PC Care in eight areas, a security check, AI assistants that can ask AdeeboMeter (off unless you turn them on), and a full test of 1.1.7 on a real Windows PC. Every fix has a self-test check; 204 checks pass on Windows.

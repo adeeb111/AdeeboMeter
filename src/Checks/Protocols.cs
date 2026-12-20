@@ -23,7 +23,7 @@ namespace AdeeboMeter
     static class Protocols
     {
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
-        static string Ms(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture) + " ms"; }
+        static string Ms(double v) { return double.IsNaN(v) ? "-" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", CultureInfo.CurrentCulture) + " ms"; }
         static bool Split(string target, int defPort, out string host, out int port) { return Lab.Split(target, defPort, out host, out port); }   /* one splitter for every tool */
         static IPAddress Addr(string host) { IPAddress a; if (IPAddress.TryParse(host, out a)) return a; try { return Resolve.Addresses(host).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault(); } catch { return null; } }
         static int Int(string s, int def, int lo, int hi) { int v; return int.TryParse((s ?? "").Trim(), out v) ? Math.Max(lo, Math.Min(hi, v)) : def; }
@@ -41,7 +41,7 @@ namespace AdeeboMeter
         public static List<string[]> TcpPing(string target, string countIn, Toolkit.Run run)
         {
             var rows = new List<string[]>(); string h; int p;
-            if (!Split(target, 443, out h, out p)) { rows.Add(R(2, "Target", "type host:port, e.g. github.com:443", "", "u")); return rows; }
+            if (!Split(target, 443, out h, out p)) { rows.Add(R(2, "Target", "type host:port, e.g. cloudflare.com:443", "", "u")); return rows; }
             var a = Addr(h); if (a == null) { rows.Add(R(2, "Name", "couldn't find " + h, "", "m")); return rows; }
             int n = Int(countIn, 20, 1, 500); run.SeriesUnit = "ms";
             for (int i = 0; i < n && !run.Stop; i++)
@@ -102,7 +102,9 @@ namespace AdeeboMeter
                 rows.Add(R(3, "Name (DNS)", col(0), "", "m")); rows.Add(R(3, "Connect (TCP)", col(1), "", "m")); if (u.Scheme == "https") rows.Add(R(3, "Lock (TLS)", col(2), "", "m"));   /* plain http has no lock to time */
                 rows.Add(R(3, "First byte (server thinking)", col(3), "", "m")); rows.Add(R(3, "Download the rest", col(4), "", "m"));
                 var tot = all.Select(x => x[4]).OrderBy(x => x).ToList();
-                rows.Insert(0, R(tot[tot.Count / 2] > 1500 ? 1 : 0, "Total", "median " + Ms(tot[tot.Count / 2]) + " over " + all.Count + " requests", "Each step's spread tells you where it varies: name (DNS cache), connect (distance / loss), lock, first byte (the server), the rest (bandwidth).", "m"));
+                /* 19 Dec (T123-3): a fast error page isn't a healthy site - the headline is amber when the answer was an error */
+                bool errStatus = firstStatus != "" && !(firstStatus.Contains(" 2") || firstStatus.Contains(" 3"));
+                rows.Insert(0, R(tot[tot.Count / 2] > 1500 || errStatus ? 1 : 0, "Total", "median " + Ms(tot[tot.Count / 2]) + " over " + all.Count + " requests" + (errStatus ? " - but the site answered " + firstStatus.Trim() : ""), "Each step's spread tells you where it varies: name (DNS cache), connect (distance / loss), lock, first byte (the server), the rest (bandwidth).", "m"));
             }
             return rows;
         }
@@ -231,7 +233,9 @@ namespace AdeeboMeter
                     var rd = new Lines(st, 20, run); var wr = new StreamWriter(st, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
                     string banner = rd.Next() ?? "";
                     rows.Add(R(banner.StartsWith("220", StringComparison.Ordinal) || banner.StartsWith("* OK", StringComparison.Ordinal) || banner.StartsWith("+OK", StringComparison.Ordinal) ? 0 : 1, kind + " greeting (" + sw.ElapsedMilliseconds + " ms)", Draw.Trunc(banner, 140), "", "m"));
-                    if (kind == "SMTP")
+                    /* 19 Dec (T123-4): a server that refused at its greeting (554, a tarpit, a block) isn't asked anything more - the refusal is the answer */
+                    if (kind == "SMTP" && !banner.StartsWith("220", StringComparison.Ordinal)) { rows.Add(R(2, "Refused", "the server refused at its greeting - nothing more was asked", "A 554 (or any non-220) greeting means no mail service for this PC: blocked address, wrong server, or a tarpit.", "m")); }
+                    else if (kind == "SMTP")
                     {
                         wr.WriteLine("EHLO adeebometer.local"); var caps = new List<string>(); string l; while ((l = rd.Next()) != null && caps.Count < 50) { caps.Add(l.Length > 4 ? l.Substring(4) : l); if (l.Length < 4 || l[3] != '-') break; }
                         rows.Add(R(3, "Offers", string.Join(" · ", caps.Skip(1).Take(12)), "", "m"));
@@ -315,7 +319,8 @@ namespace AdeeboMeter
                     for (int i = 0; i < SysOids.Length && i < vals.Count; i++) rows.Add(R(3, SysOids[i][1], vals[i], "", "m"));
                 }
             }
-            catch (SocketException) { rows.Add(R(2, h + ":" + p, "no answer in 3 s", "Wrong community string, SNMP off, an access list that doesn't include your PC, or UDP 161 blocked - a device stays silent in all four cases.", "m")); }
+            catch (SocketException se) { if (se.SocketErrorCode == SocketError.ConnectionReset) { rows.Add(R(2, h + ":" + p, "nothing listens on UDP " + p + " there (port unreachable)", "SNMP is off on that device, or it listens on another port.", "m")); return rows; }   /* 19 Dec (T158-3): an ICMP refusal isn't silence */
+                rows.Add(R(2, h + ":" + p, "no answer in 3 s", "Wrong community string, SNMP off, an access list that doesn't include your PC, or UDP 161 blocked - a device stays silent in all four cases.", "m")); }
             return rows;
         }
         // A real answer to our GET: SEQUENCE { version 1, community, GetResponse { request-id, error-status 0, ... } }
@@ -441,7 +446,8 @@ namespace AdeeboMeter
                         !good ? "The reply didn't check out: " + why + "." : expected ? "" : "The server may handle Status-Server as a normal request - check that status_server is enabled (FreeRADIUS) and that this PC is a client.", "m"));
                 }
             }
-            catch (SocketException) { Array.Clear(sec, 0, sec.Length); rows.Add(R(2, h + ":" + p, "no answer in 3 s", "RADIUS servers stay silent for: a wrong shared secret, a client (NAS) entry that doesn't include this PC's address, Status-Server not enabled, or UDP " + p + " blocked. FreeRADIUS: status_server = yes and a client entry for this PC.", "m")); }
+            catch (SocketException se) { Array.Clear(sec, 0, sec.Length); if (se.SocketErrorCode == SocketError.ConnectionReset) { rows.Add(R(2, h + ":" + p, "nothing listens on UDP " + p + " there (port unreachable)", "No RADIUS server on that port - check the port (1812, or 1645 on old setups) and that the service runs.", "m")); return rows; }
+                rows.Add(R(2, h + ":" + p, "no answer in 3 s", "RADIUS servers stay silent for: a wrong shared secret, a client (NAS) entry that doesn't include this PC's address, Status-Server not enabled, or UDP " + p + " blocked. FreeRADIUS: status_server = yes and a client entry for this PC.", "m")); }
             finally { Array.Clear(sec, 0, sec.Length); }   /* every exit, including ones that aren't socket errors */
             return rows;
         }

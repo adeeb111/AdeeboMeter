@@ -271,7 +271,7 @@ namespace AdeeboMeter
                 {
                     var l = File.Exists(PartsFile) ? File.ReadAllLines(PartsFile).Where(x => x != "" && x != tmp).Take(200).ToList() : new List<string>();
                     if (add) l.Add(tmp);
-                    if (l.Count == 0) { if (File.Exists(PartsFile)) File.Delete(PartsFile); } else File.WriteAllLines(PartsFile, l);
+                    if (l.Count == 0) { if (File.Exists(PartsFile)) File.Delete(PartsFile); } else SafeFile.WriteText(PartsFile, string.Join("\r\n", l) + "\r\n");   /* 19 Dec (T7-3): flushed, then renamed - a cut write never loses the list that sweeps plaintext temps */
                     return true;
                 }
                 catch (IOException e) { Program.Log("parts list: " + e.Message); return false; } catch (UnauthorizedAccessException e) { Program.Log("parts list: " + e.Message); return false; }
@@ -326,7 +326,7 @@ namespace AdeeboMeter
             string stem = n.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
             if (n == "" || Reserved.Contains(stem)) n = "opened-file" + (n == "" ? "" : "-" + n);
             string p = Path.Combine(dir, n); int i = 2;
-            while (File.Exists(p)) { p = Path.Combine(dir, Path.GetFileNameWithoutExtension(n) + " (" + i++ + ")" + Path.GetExtension(n)); }
+            while (File.Exists(p) || Directory.Exists(p)) {   /* 19 Dec (T9-9): a folder of that name is taken too */ p = Path.Combine(dir, Path.GetFileNameWithoutExtension(n) + " (" + i++ + ")" + Path.GetExtension(n)); }
             return p;
         }
 

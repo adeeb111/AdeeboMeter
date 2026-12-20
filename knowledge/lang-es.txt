@@ -553,7 +553,6 @@ Adeebo Award	Adeebo Award
 Network detective	Detective de redes
 Packet whisperer	Experto en paquetes
 +2, or +4 for the longer tests	+2, o +4 en pruebas más largas
-+3, once	+3, una vez
 +2	+2
 Answer its Check yourself question right first time	Acierta su pregunta de Ponte a prueba al primer intento
 Meet a lab's challenge	Supera el reto de un laboratorio
@@ -988,14 +987,14 @@ DONE	Listo
 By question	Por pregunta
 All tools (list)	Todas las herramientas (lista)
 Filter by app, host, IP or port	Filtrar por app, host, IP o puerto
-host, IP or URL - e.g. github.com:443	host, IP o URL, por ejemplo github.com:443
+host, IP or URL - e.g. cloudflare.com:443	host, IP o URL, por ejemplo cloudflare.com:443
 Find a process or app	Buscar un proceso o app
 Site, app or server - e.g. outlook.office.com	Sitio, app o servidor, por ejemplo outlook.office.com
 Find a process	Buscar un proceso
 Search: DNS, TCP, svchost, jitter...	Buscar: DNS, TCP, svchost, jitter...
 Find a feature... mtr, dns, wifi, certificate	Buscar una función: mtr, dns, wifi, certificado
 Your website or mail domain (optional)	Tu sitio web o dominio de correo (opcional)
-Or type a site - e.g. github.com	O escribe un sitio, por ejemplo github.com
+Or type a site - e.g. cloudflare.com	O escribe un sitio, por ejemplo cloudflare.com
 Room name - e.g. Kitchen	Habitación, por ejemplo Cocina
 Pre-call check	Prueba antes de llamar
 DNS speed test	Prueba de velocidad DNS
@@ -1533,7 +1532,7 @@ No dips in the last 30 days.	Sin caídas en los últimos 30 días.
 No games today.	No hay juegos hoy.
 No history yet - it builds up while AdeeboMeter runs (History on).	Aún no hay historial. Se acumula mientras AdeeboMeter está abierto con Historial activo.
 No internet - the card goes the next time AdeeboMeter starts online.	Sin internet: la tarjeta se enviará la próxima vez que AdeeboMeter inicie con conexión.
-No internet right now - it goes the next time AdeeboMeter starts online.	Ahora no hay internet. Se enviará la próxima vez que AdeeboMeter inicie con conexión.
+No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	Ahora no hay internet: se envía la próxima vez que AdeeboMeter arranque con conexión, sin nombres, carpetas ni direcciones en la copia guardada.
 No moves - this PC stayed on one access point.	Sin cambios: el PC permaneció en un punto de acceso.
 No seal	Sin sello
 None - the mood talks on its own	Ninguna: habla según el estado de ánimo
@@ -2214,7 +2213,6 @@ switch / access point	switch / punto de acceso
 talks like: 	habla como: 
 teams you follow	equipos que sigues
 test packet, stamped T1	paquete de prueba con marca T1
-th: cap reached	.º: límite alcanzado
 that would be a leak	eso sería una fuga
 the	el
 the .adeebo file	el archivo .adeebo
@@ -4137,7 +4135,6 @@ Different words, no words on your phone, or you didn't just scan the code? Press
 Draw your network, see the path, break one thing.	Dibuja tu red, mira el camino, rompe una cosa.
 Drops this week	Caídas esta semana
 Dry	Seco
-During the test (Mb/s, one point a second)	Durante la prueba (Mb/s, un punto por segundo)
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	EJEMPLO: SIN EVENTOS CON FECHA EN ESTE RESULTADO
 EXAMPLE - RUN IT FOR YOURS	EJEMPLO: EJECÚTALO PARA VER EL TUYO
 Each line says what it's based on. With too little history, it says so instead of guessing.	Cada línea dice en qué se basa. Con poco historial, lo dice en vez de adivinar.
@@ -4155,7 +4152,7 @@ Follow teams...	Seguir equipos...
 Follow your teams	Sigue a tus equipos
 Football · football-data.org	Fútbol · football-data.org
 From ESPN's free scoreboards, updated once a day.	De los marcadores gratuitos de ESPN, actualizados una vez al día.
-From the Bank of Canada: official, free, no account. Fetched only while this page is open, at most once after each day's update. Off until you turn it on.	Del Banco de Canadá: oficial, gratis, sin cuenta. Se descarga solo mientras esta página está abierta, como mucho una vez tras cada actualización diaria. Apagado hasta que lo actives.
+From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	Del Banco de Canadá: oficial, gratis, sin cuenta. Se descarga mientras esta página está abierta o el widget muestra una divisa, como mucho una vez tras cada actualización diaria. Apagado hasta que lo actives.
 From your Financial Modeling Prep key · delayed while markets are open	De tu clave de Financial Modeling Prep · con retraso mientras los mercados están abiertos
 GO TO	IR A
 Good	Bueno
@@ -5047,7 +5044,7 @@ access points nearby	puntos de acceso cercanos
 Everything AdeeboMeter observed	Todo lo que AdeeboMeter observó
 The whole session · download (green) · stream server delay (purple) · dips shaded	Toda la sesión · descarga (verde) · retardo del servidor del stream (morado) · caídas sombreadas
 tool	herramienta
-No account, no telemetry, no updates, no ads, no crash reports. It never listens on a port - and checks that about itself every time it starts.	Sin cuenta, telemetría, actualizaciones, anuncios ni informes de fallos. Nunca escucha en un puerto y lo comprueba al iniciarse.
+No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	Sin cuenta, telemetría, actualizaciones automáticas, anuncios ni informes de fallos. Nunca espera conexiones y lo comprueba mientras funciona.
 No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	Sin cuenta ni telemetría. No escucha conexiones entrantes. Cada paquete que envía se detalla abajo y puedes desactivarlos por separado.
 Open as script	Abrir como script
 Open in Network Lab	Abrir en el Laboratorio de red
@@ -5378,12 +5375,12 @@ Nothing measured yet - pick your broker and press Check my line.	Aún no hay nad
 Off - it needs your own key.	Desactivado: necesita tu propia clave.
 Off - nothing is asked until you turn scores on.	Desactivado: no se pide nada hasta que actives los resultados.
 Off - your IT team turned the phone link off.	Desactivado: tu equipo de TI desactivó el enlace con el teléfono.
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	Solo cuando Mercados está abierto (o el resumen de la tarde está activado) y deberían salir cifras nuevas: una petición por divisa de tu lista (su historial desde 2017 la primera vez) y, más o menos cada semana, el índice de materias primas, el tipo oficial y la inflación, desde bankofcanada.ca. Sin cuenta, no se envía nada sobre ti.
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	Solo cuando Mercados está abierto (o el resumen de la noche está activado, o el widget de la esquina muestra una divisa) y deberían salir cifras nuevas: una petición por divisa de tu lista (su historial desde 2017 la primera vez) y, más o menos cada semana, el índice de materias primas, el tipo oficial y la inflación, desde bankofcanada.ca. Sin cuenta, no se envía nada sobre ti.
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	Solo cuando pulsas Mostrar el código QR, o se conecta un teléfono recordado: una conexión sellada a través del relé de AdeeboMeter (adeebometer-remote.orkoadeeb.workers.dev). El relé pasa los mensajes y no puede leerlos.
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	Solo cuando pulsas Probar mi stream: la lista de reproducción del enlace que diste y hasta 30 s de su vídeo, desde el propio servidor de ese enlace.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	Solo cuando lo ejecutas: un MTR a los destinos que elegiste durante los minutos que elegiste; una búsqueda inversa de nombre para cada router del camino (en tu propio servidor DNS); hasta 4 lecturas de página de un cablemódem en 192.168.100.1 (su página de señal); tu IP pública (una petición a www.cloudflare.com/cdn-cgi/trace) solo si escribes sí. A un host escrito también se le traza 1.1.1.1 al lado, para comparar.
 Phone link	Enlace con el teléfono
-Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures, about every 5 minutes while the Sports page is open. Nothing about you is sent.	Guardar activa los resultados: AdeeboMeter pide entonces los partidos del día a la NHL, ESPN y BBC Sport, cada 5 minutos más o menos mientras la página Deportes está abierta. No se envía nada sobre ti.
+Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	Guardar activa los marcadores: AdeeboMeter pide los partidos del día a la NHL, ESPN y BBC Sport - cada 30 minutos más o menos, y cada 1 a 5 minutos mientras se juega un partido que sigue o está por empezar. No se envía nada sobre usted.
 Service board watch	Vigilancia del panel de servicios
 Show the PNG in its folder	Mostrar el PNG en su carpeta
 Spike	Pico
@@ -5917,7 +5914,7 @@ no drops today	sin cortes hoy
 Stormy: the internet has been out since {0}.	Tormentoso: internet está caído desde las {0}.
 Quick tip, boss: Esc, minimise, the X or Back to corner all take you back to the corner widget - I keep watching. Exit lives in the tray icon (right-click).	Consejo rápido, jefe: Esc, minimizar, la X o Volver a la esquina te devuelven al widget de la esquina; yo sigo vigilando. Para salir, usa el icono de la bandeja (clic derecho).
 App update	Actualización de app
-Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched only while this page is open, at most once a day. Off until you turn it on.	Tipos del Banco de Canadá convertidos a tu moneda, con open.er-api.com para las que no publica: gratis, sin cuenta. Se consultan solo con esta página abierta, como mucho una vez al día. Desactivado hasta que lo actives.
+Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.	Tipos del Banco de Canadá convertidos a tu moneda, con open.er-api.com para las que no publica: gratis, sin cuenta. Se consultan con esta página abierta o si el widget muestra una divisa, como mucho una vez al día. Desactivado hasta que lo actives.
 Beyond them	Más allá
 The destination	El destino
 Their first hop	Su primer salto
@@ -6579,13 +6576,13 @@ Online lookups are off on this PC	Las búsquedas en línea están desactivadas e
 Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	Solo cuando pulsas Actualizar en Mi Internet › Cortes en el mundo: adeebometer-live.orkoadeeb.workers.dev (datos públicos de caídas de IODA, páginas de estado). No se envía nada sobre tu PC.
 Outage map	Mapa de caídas
 Outages	Caídas
-Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	Pulsa Actualizar para obtener las caídas del mundo: una petición a adeebometer.com, no se envía nada sobre este PC.
+Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	Pulsa Actualizar para obtener las caídas del mundo: una petición a adeebometer-live.orkoadeeb.workers.dev, no se envía nada sobre este PC.
 Reading History...	Leyendo el historial...
 Refresh	Actualizar
 Refreshing...	Actualizando...
 Reported at the same time - so it wasn't you	Reportado a la misma hora: no eras tú
 Reported only	Solo reportado
-Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	Caídas reportadas: IODA (Georgia Tech) y las páginas de estado de los servicios, a través de adeebometer.com. Una red puede caer para algunos clientes y no para otros.
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	Caídas reportadas: IODA (Georgia Tech) y las páginas de estado de los servicios, a través de adeebometer-live.orkoadeeb.workers.dev. Una red puede caer para algunos clientes y no para otros.
 Seen here	Visto aquí
 Seen here + reported	Visto aquí + reportado
 Seen here only	Solo visto aquí
@@ -6987,7 +6984,7 @@ Internet traffic	Tráfico de Internet
 World outages	Cortes en el mundo
 Break	Corte
 One press finds where your connection breaks, then checks every layer from the link to the web.	Un clic encuentra dónde se corta su conexión y luego comprueba cada capa, del enlace a la web.
-Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	La memoria lleva {0} min casi llena: es normal en este PC, nada se ralentiza. Cerrar {1} libera más.
+Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	La memoria está alta ({0}%) desde hace un rato: es normal en este PC, nada se ralentiza. Cerrar {1} libera más.
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	La memoria está casi llena ({0} %) pero Windows lo lleva bien: {1} usan más.
 Couldn't get the country lists	No se pudieron obtener las listas de países
 Countries are off - say Yes there to see them	Los países están desactivados: diga Sí allí para verlos
@@ -7058,7 +7055,7 @@ Search still works below	La búsqueda sigue funcionando debajo
 Enter	Intro
 live numbers, nothing sent	datos en vivo, no se envía nada
 Apps you don't use	Apps que no usas
-Big files untouched for 6 months	Archivos grandes sin tocar en 6 meses
+Big files not changed for 6 months	Archivos grandes sin cambios en 6 meses
 Blue: counted ({0})	Azul: contado ({0})
 Can't see 1 folder	No se ve 1 carpeta
 Can't see {0} folders	No se ven {0} carpetas
@@ -7066,7 +7063,7 @@ Click a block to go in; a block with nothing more inside opens in Explorer.	Haz 
 Data folder	Carpeta de datos
 Downloads	Descargas
 Files in this folder	Archivos de esta carpeta
-Grey: can't see ({0}) - Windows' own space and folders this account can't read	Gris: no se ve ({0}) - el espacio propio de Windows y carpetas que esta cuenta no puede leer
+Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	Gris: no se ve ({0}) - el espacio propio de Windows, la reserva del sistema de archivos y carpetas que esta cuenta no puede leer
 Install	Instalación
 Install folder	Carpeta de instalación
 Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta. La caché y los datos son las carpetas de la app en AppData, buscadas por nombre - aproximado, o «no se ve» si ninguna coincide.
@@ -7086,7 +7083,7 @@ Scanned {0} · {1} files in {2}	Analizado {0} · {1} archivos en {2}
 Scanning... {0} files · {1} counted	Analizando... {0} archivos · {1} contados
 Show all {0}	Mostrar los {0}
 Show fewer	Mostrar menos
-Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	Los tamaños son lo que contienen los archivos. No se siguen enlaces ni uniones, así que nada se cuenta dos veces.
+Sizes are what the files hold. Links and junctions aren't followed.	Los tamaños son lo que contienen los archivos. Los vínculos y uniones no se siguen.
 Stopped - nothing was kept. Scan again when you like.	Detenido - no se guardó nada. Vuelve a analizar cuando quieras.
 Temp files	Archivos temporales
 The first look takes a few minutes. You can use the rest of the app meanwhile.	El primer vistazo tarda unos minutos. Mientras, puedes usar el resto de la app.
@@ -7113,7 +7110,6 @@ update leftovers, thumbnails, old Windows files - Windows' own Storage settings	
 {0} used of {1} · {2} free	{0} usados de {1} · {2} libres
 {0} years	{0} años
 My storage	Mi almacenamiento
-Looked at when you open this page, at most once a day. Nothing is deleted for you.	Se revisa al abrir esta página, como mucho una vez al día. No se borra nada por ti.
 Videos	Vídeos
 Pictures	Imágenes
 Music	Música
@@ -7137,3 +7133,894 @@ What's happened	Lo que ha pasado
 Happened	Pasado
 everything on this PC and network for 7 days	todo lo de este PC y esta red durante 7 días
 Ask wants to:	Ask quiere:
+last linked	último enlace
+A phone not linked for 30 days is forgotten.	Un teléfono sin enlazar durante 30 días se olvida.
+Home network for assistants	Red doméstica para asistentes
+Blocked	Bloqueado
+Allowed	Permitido
+Allowed: an assistant can point checks at your router and other devices at home.	Permitido: un asistente puede dirigir comprobaciones a tu router y a otros dispositivos de casa.
+Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	Bloqueado: las comprobaciones de un asistente solo llegan a internet, nunca a este PC ni a los dispositivos de casa.
+1 crash in 30 days	1 fallo en 30 días
+Apps: {0} in {1} apps	Apps: {0} en {1} apps
+By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	Según el último cambio de cada archivo. Se dejan fuera Windows y los programas instalados: son tus archivos y los datos de tus apps.
+Each app's install, data, cache and logs	Instalación, datos, caché y registros de cada app
+Find an app	Buscar una app
+How old your files are	Qué antigüedad tienen tus archivos
+Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta. Datos, caché y registros son las carpetas de la app en AppData, ProgramData, emparejadas por nombre: «aprox.», o «no se ve» si ninguna coincide.
+Install sizes are Windows' own estimates until My storage scans this drive.	Los tamaños de instalación son estimaciones de Windows hasta que Mi almacenamiento analice esta unidad.
+Logs	Registros
+My apps	Mis apps
+No app matches that.	Ninguna app coincide.
+Scan again in My storage	Analizar de nuevo en Mi almacenamiento
+Scan in My storage	Analizar en Mi almacenamiento
+Sizes from My storage's scan of {0}, {1}.	Tamaños del análisis de {0} en Mi almacenamiento, {1}.
+Sort by	Ordenar por
+installed {0}	instalada el {0}
+no crashes in 30 days	sin fallos en 30 días
+running	en ejecución
+running: {0} memory	en ejecución: {0} de memoria
+signed by {0}	firmada por {0}
+starts with Windows	se inicia con Windows
+{0} apps · {1}	{0} apps · {1}
+{0} crashes in 30 days	{0} fallos en 30 días
+{0}% CPU	{0}% de CPU
+Virtual machines	Máquinas virtuales
+Code	Código
+This week	Esta semana
+This year	Este año
+Older	Más antiguos
+Size	Tamaño
+What each app takes on the disk, and what it's doing. Nothing is changed for you.	Lo que ocupa cada app en el disco y lo que está haciendo. No se cambia nada por ti.
+no signature in its file	sin firma en su archivo
+no AppData folder matches its name	ninguna carpeta de AppData coincide con su nombre
+Biggest folders on {0}	Carpetas más grandes en {0}
+Checked {0}	Revisado {0}
+Checking {0}	Revisando {0}
+Code folders	Carpetas de código
+Compared with the check on {0}.	Comparado con la revisión del {0}.
+Games and virtual machines	Juegos y máquinas virtuales
+In the cloud	En la nube
+Leftovers from removed apps	Restos de apps eliminadas
+Memory ran short during the check, so fewer folders are listed; the totals are complete.	Faltó memoria durante la revisión: se listan menos carpetas, pero los totales están completos.
+No installed app matches these names. Look inside before deleting.	Ninguna app instalada coincide con estos nombres. Mira dentro antes de borrar.
+Not a leftover	No es un resto
+Off: drives are checked only when you press Scan now in My storage.	Desactivado: las unidades solo se revisan al pulsar Analizar ahora en Mi almacenamiento.
+On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	Activado: una pasada lenta por semana con el PC inactivo y enchufado - un 2-3 % de CPU, en pausa cuando usas el PC o juegas. Nunca abre tus archivos ni descarga archivos de la nube. Mi almacenamiento y Mis apps lo muestran.
+Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	Los archivos solo en línea nunca se abren ni se descargan. «Guardado en este PC» ocupa espacio real; la app de la nube puede liberarlo.
+Open {0}	Abrir {0}
+Press Scan now to see what fills this drive.	Pulsa Analizar ahora para ver qué llena esta unidad.
+Scan now	Analizar ahora
+Sizes from My storage's check of {0}, {1}.	Tamaños de la revisión de {0} en Mi almacenamiento, {1}.
+Stopped - the next check goes on from where it stopped.	Detenido: la próxima revisión seguirá desde donde se detuvo.
+Stopped: this drive needs more memory than the app may use. The last check stays.	Detenido: esta unidad necesita más memoria de la que puede usar la app. Se mantiene la última revisión.
+What grew since the last check	Lo que creció desde la última revisión
+When {0} fills up	Cuándo se llenará {0}
+about {0} months	unos {0} meses
+about {0} weeks	unas {0} semanas
+about {0} years	unos {0} años
+at {0} a week, from {1} checks	a {0} por semana, según {1} revisiones
+cloud drive	unidad en la nube
+full in about {0} months	lleno en unos {0} meses
+full in about {0} weeks	lleno en unas {0} semanas
+full · {0}	lleno · {0}
+in the cloud, not checked	en la nube, sin revisar
+kept on this PC	guardado en este PC
+largest	el mayor
+next check in about {0} days, while the PC is idle	próxima revisión en unos {0} días, con el PC inactivo
+next check the next time the PC is idle	próxima revisión la próxima vez que el PC esté inactivo
+probably	probablemente
+showing the check from {0} until it's done	se muestra la revisión del {0} hasta que termine
+slowly, so the PC stays quick	despacio, para que el PC siga rápido
+the first check takes a few minutes	la primera revisión tarda unos minutos
+virtual disk	disco virtual
+weekly check is off (Settings)	revisión semanal desactivada (Ajustes)
+yesterday	ayer
+{0} days ago	hace {0} días
+{0} folders	{0} carpetas
+{0} folders not listed	{0} carpetas sin listar
+{0} is online only (cloud) and takes no space here.	{0} está solo en línea (nube) y no ocupa espacio aquí.
+{0} of {1}	{0} de {1}
+{0} only in the cloud	{0} solo en la nube
+{0} {1}% full	{0} lleno al {1} %
+Checked once a week while the PC is idle. Nothing is deleted for you.	Se revisa una vez por semana con el PC inactivo. No se borra nada por ti.
+Check my drives every week	Revisar mis unidades cada semana
+line numbers on the right	números de línea a la derecha
+matches with line numbers · passwords and keys masked (the file isn't changed)	coincidencias con números de línea · contraseñas y claves ocultas (el archivo no cambia)
+what you can read and write · make a folder writable (asked once)	qué puedes leer y escribir · hacer una carpeta modificable (se pregunta una vez)
+Drive encryption	Cifrado de la unidad
+User Account Control	Control de cuentas de usuario
+Windows version still supported	Versión de Windows aún compatible
+SMBv1	SMBv1
+SMB signing	Firma SMB
+Remote Assistance	Asistencia remota
+Name broadcasts (LLMNR, NetBIOS, mDNS)	Difusión de nombres (LLMNR, NetBIOS, mDNS)
+Automatic proxy detection (WPAD)	Detección automática de proxy (WPAD)
+Open to the network	Abierto a la red
+Trusted root certificates	Certificados raíz de confianza
+Programs that start with Windows	Programas que se inician con Windows
+Scheduled tasks	Tareas programadas
+Sign-in secrets protection	Protección de secretos de inicio de sesión
+Memory integrity	Integridad de memoria
+SmartScreen	SmartScreen
+AutoPlay	Reproducción automática
+Everyday account	Cuenta de uso diario
+Screen lock	Bloqueo de pantalla
+Saved open Wi-Fi networks	Redes Wi-Fi abiertas guardadas
+PowerShell script policy	Directiva de scripts de PowerShell
+Defender definitions	Definiciones de Defender
+Old encryption (TLS 1.0/1.1)	Cifrado antiguo (TLS 1.0/1.1)
+PowerShell 2.0	PowerShell 2.0
+This Wi-Fi's security	Seguridad de esta Wi-Fi
+DNS honesty	Honestidad del DNS
+Encrypted traffic inspected?	¿Se inspecciona el tráfico cifrado?
+ARP spoofing signs	Señales de suplantación ARP
+A second DHCP server	Un segundo servidor DHCP
+Router UPnP	UPnP del router
+Router admin page over http	Página de administración del router por http
+Router old services	Servicios antiguos del router
+Public IPv6 address	Dirección IPv6 pública
+DNS leak on VPN	Fuga de DNS en la VPN
+New devices	Dispositivos nuevos
+Certificate expiring	Certificado a punto de caducar
+Old TLS still accepted	TLS antiguo aún aceptado
+Security headers	Encabezados de seguridad
+SPF, DKIM and DMARC	SPF, DKIM y DMARC
+This is my own network, or I'm allowed to send test traffic to it	Es mi propia red, o tengo permiso para enviarle tráfico de prueba
+download the security lists on their own	descargar las listas de seguridad por su cuenta
+let Terminal change files in: 	dejar que la Terminal cambie archivos en: 
+look for a new version once a week	buscar una versión nueva una vez por semana
+download the country list for the world map	descargar la lista de países para el mapa del mundo
+fetch the world outage list	obtener la lista mundial de caídas
+remind you before kickoffs (fetches the fixtures)	avisarte antes de los partidos (obtiene el calendario)
+watch your broker in the evening session	vigilar tu bróker en la sesión vespertina
+Ask	Preguntar
+{0} in Windows is the same files under a second name, counted once.	{0} en Windows son los mismos archivos con un segundo nombre, contados una vez.
+0, 1, 5, 6 or 10	0, 1, 5, 6 o 10
+1 to 31	1 a 31
+1 to 35 (empty = 7)	1 a 35 (vacío = 7)
+1, 2 or 5 minutes	1, 2 o 5 minutos
+1, 2, 3 or 4	1, 2, 3 o 4
+1, 2, 4, 8 or 16	1, 2, 4, 8 o 16
+1.1.1.1 or https://cloudflare-dns.com/dns-query	1.1.1.1 o https://cloudflare-dns.com/dns-query
+10, 20 or 30	10, 20 o 30
+15, 30 or 60	15, 30 o 60
+20, 40, 80, 160 or 320	20, 40, 80, 160 o 320
+200, 0xC8, 0b11001000, an IPv4 address or a MAC	200, 0xC8, 0b11001000, una dirección IPv4 o una MAC
+255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0, /22 o un comodín 0.0.3.255
+4, 5, 6 or 7	4, 5, 6 o 7
+443 or 53	443 o 53
+A game you added, or a host / IP	Un juego que añadiste, o un host / IP
+A game you added, or a host / IP (empty = the game you play)	Un juego que añadiste, o un host / IP (vacío = el juego al que juegas)
+A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP o TRACE
+Account	Cuenta
+Action (optional)	Acción (opcional)
+Add each month	Añadir cada mes
+Advanced (optional)	Avanzado (opcional)
+Also for me?	¿También para mí?
+Antenna gains	Ganancias de antena
+Bandwidth	Ancho de banda
+Bank markup	Margen del banco
+Bitrate in kbps	Tasa de bits en kbps
+Block	Bloque
+Body (optional)	Cuerpo (opcional)
+Busy at once	Ocupados a la vez
+Buy price	Precio de compra
+Capacity (optional)	Capacidad (opcional)
+Capture file	Archivo de captura
+Capture file, or a type/code	Archivo de captura, o un tipo/código
+Certificate	Certificado
+Changes each day (optional)	Cambios cada día (opcional)
+Channel width (MHz)	Ancho de canal (MHz)
+Codec	Códec
+Codec (optional)	Códec (opcional)
+Collector	Colector
+Community (default public)	Comunidad (por defecto public)
+Console address	Dirección de la consola
+Contract	Contrato
+Contracts	Contratos
+Crop	Recorte
+DNS names and IPs, e.g. vpn.example.com, 10.0.0.5	Nombres DNS e IP, p. ej. vpn.example.com, 10.0.0.5
+DSCP	DSCP
+Daily move	Movimiento diario
+Data size in bytes (optional)	Tamaño de datos en bytes (opcional)
+Days	Días
+Delay variation	Variación del retardo
+Direction	Dirección
+Disk size	Tamaño del disco
+Disks	Discos
+Distance and frequency	Distancia y frecuencia
+Domain	Dominio
+Domain controller or domain	Controlador de dominio o dominio
+Domain controller or domain (empty = your domain)	Controlador de dominio o dominio (vacío = tu dominio)
+Domain or IP	Dominio o IP
+Drive (optional)	Unidad (opcional)
+E1 or T1	E1 o T1
+EF, AF41, CS6 or 0-63	EF, AF41, CS6 o 0-63
+Entry price	Precio de entrada
+Every ms (20-5000)	Cada ms (20-5000)
+Expected hash (optional)	Hash esperado (opcional)
+Extra servers to race (optional)	Servidores extra para comparar (opcional)
+Fees	Comisiones
+File	Archivo
+File path	Ruta del archivo
+File path (optional)	Ruta del archivo (opcional)
+File path, or paste the PEM text	Ruta del archivo, o pega el texto PEM
+Filter (optional)	Filtro (opcional)
+First saved result (.txt)	Primer resultado guardado (.txt)
+For	Para
+G711, G729 or Opus	G711, G729 u Opus
+Game (optional)	Juego (opcional)
+Gaming hours a day	Horas de juego al día
+Gateway (optional)	Puerta de enlace (opcional)
+Growth	Crecimiento
+Growth a year	Crecimiento al año
+H264, HEVC or AV1	H264, HEVC o AV1
+Headers (optional)	Encabezados (opcional)
+Host	Host
+Hosts and ports	Hosts y puertos
+Hosts each subnet needs	Hosts que necesita cada subred
+How long	Cuánto tiempo
+How many (1-1000)	Cuántos (1-1000)
+How many (1-50)	Cuántos (1-50)
+How many (1-500)	Cuántos (1-500)
+How many (10-2000)	Cuántos (10-2000)
+How many (2-200)	Cuántos (2-200)
+How many days to look back	Cuántos días hacia atrás
+How many days to look back (1-180, empty = 30)	Cuántos días hacia atrás (1-180, vacío = 30)
+IP	IP
+IP on your network	IP en tu red
+IPv4 or IPv6	IPv4 o IPv6
+Include my public IP? type yes (it asks Cloudflare once)	¿Incluir mi IP pública? escribe yes (pregunta una vez a Cloudflare)
+Input	Entrada
+Inverter efficiency (optional)	Eficiencia del inversor (opcional)
+Is this IP inside? (optional)	¿Esta IP está dentro? (opcional)
+Its intermediate / root files (optional, separate with ;)	Sus archivos intermedios / raíz (opcional, separados por ;)
+Keep watching every	Seguir vigilando cada
+Key	Clave
+LTE or NR	LTE o NR
+Label one (optional)	Etiquetar uno (opcional)
+Lanes (optional)	Carriles (opcional)
+Layers, top to bottom	Capas, de arriba abajo
+Level (optional)	Nivel (opcional)
+Link MTU	MTU del enlace
+Local HTTPS, Lab server or mTLS client	HTTPS local, servidor Lab o cliente mTLS
+Long test (optional)	Prueba larga (opcional)
+MAC	MAC
+MAC address	Dirección MAC
+MIMO and modulation	MIMO y modulación
+Mail domain	Dominio de correo
+Mask	Máscara
+Method	Método
+Minutes (1-60)	Minutos (1-60)
+Month (optional)	Mes (opcional)
+Move	Movimiento
+NR subcarrier spacing (kHz)	Separación de subportadoras NR (kHz)
+Name this moment	Nombrar este momento
+Name this run	Nombrar esta prueba
+Name this run (Wi-Fi, Cable, Laptop)	Nombrar esta prueba (Wi-Fi, cable, portátil)
+Name to ask for (optional, SNI)	Nombre a pedir (opcional, SNI)
+Name to look for (optional)	Nombre a buscar (opcional)
+Name: value; Name: value	Nombre: valor; Nombre: valor
+Number	Número
+Options	Opciones
+Other DNS	Otro DNS
+PCIe generation (optional)	Generación PCIe (opcional)
+Packet time (ms)	Tiempo de paquete (ms)
+Packets (10-1000)	Paquetes (10-1000)
+Password	Contraseña
+Password (optional)	Contraseña (opcional)
+Paste the text	Pega el texto
+Payload	Carga útil
+Per	Por
+Ping target (optional)	Destino del ping (opcional)
+Plan download	Bajada del plan
+Plan upload (optional)	Subida del plan (opcional)
+Port	Puerto
+Port (optional, 22)	Puerto (opcional, 22)
+Prefix	Prefijo
+Preset	Preajuste
+Price	Precio
+Prices	Precios
+Program or DLL	Programa o DLL
+Purpose	Uso
+Put them together? type yes	¿Juntarlos? escribe yes
+RAID level	Nivel RAID
+Rated TBW (optional)	TBW nominal (opcional)
+Receiver sensitivity (optional)	Sensibilidad del receptor (opcional)
+Reflector	Reflector
+Resolution and frame rate	Resolución y fotogramas por segundo
+Risk per trade	Riesgo por operación
+SHA-256, SHA-1 or MD5	SHA-256, SHA-1 o MD5
+STUN server	Servidor STUN
+Search your MIBs	Buscar en tus MIB
+Second saved result (.txt)	Segundo resultado guardado (.txt)
+Seconds (1-60)	Segundos (1-60)
+Seconds (10-120)	Segundos (10-120)
+SecureOn, 6 bytes like a MAC	SecureOn, 6 bytes como una MAC
+Sell price	Precio de venta
+Server (optional)	Servidor (opcional)
+Shared secret	Secreto compartido
+Shares	Acciones
+Show per	Mostrar por
+Smoothing	Suavizado
+Split into	Dividir en
+Start with	Empezar con
+Stop price	Precio de stop
+Storage now	Almacenamiento actual
+Streams	Flujos
+Subject (optional)	Asunto (opcional)
+TCP window (optional)	Ventana TCP (opcional)
+TX and RX, e.g. 23 and 23 dBi	TX y RX, p. ej. 23 y 23 dBi
+Target	Destino
+Technology	Tecnología
+Test account and server	Cuenta de prueba y servidor
+Text (optional)	Texto (opcional)
+Their key (optional)	Su clave (opcional)
+Tick rate	Tick rate
+Timeslots (optional)	Intervalos de tiempo (opcional)
+To	Para
+Transmit power	Potencia de transmisión
+Trap receiver	Receptor de traps
+Twitch, YouTube, Kick or an ingest host	Twitch, YouTube, Kick o un host de ingesta
+Type	Tipo
+Type (optional)	Tipo (opcional)
+Type clear to delete this game's saved runs	Escribe clear para borrar las pruebas guardadas de este juego
+Type for files	Tipo para archivos
+URL	URL
+Unit	Unidad
+Uptime	Disponibilidad
+User (optional)	Usuario (opcional)
+Value	Valor
+Video call hours a day	Horas de videollamada al día
+Video hours a day	Horas de vídeo al día
+Watch one (optional)	Vigilar uno (opcional)
+Website	Sitio web
+What the seller said (optional)	Lo que dijo el vendedor (opcional)
+When it broke	Cuándo falló
+Which day	Qué día
+Which device (optional)	Qué dispositivo (opcional)
+Which sample	Qué muestra
+Which session	Qué sesión
+Which stream	Qué flujo
+Wi-Fi generation	Generación Wi-Fi
+Your iperf3 server	Tu servidor iperf3
+Your upload (optional)	Tu subida (opcional)
+a .adeebo or .p7m	un .adeebo o .p7m
+a full path, or a name like notepad.exe	una ruta completa, o un nombre como notepad.exe
+a website (port 443) or a DNS server (port 53)	un sitio web (puerto 443) o un servidor DNS (puerto 53)
+both, upload or download	both, upload o download
+code (share with a code) or recipient names, e.g. Munif, Lab team	code (compartir con un código) o nombres de destinatarios, p. ej. Munif, Lab team
+does it fit in one packet?	¿cabe en un paquete?
+e.g. -80 dBm	p. ej. -80 dBm
+e.g. /56, /64 or a count like 4	p. ej. /56, /64 o un número como 4
+e.g. 1	p. ej. 1
+e.g. 1 Gbps	p. ej. 1 Gbps
+e.g. 1.1.1.1 or a DoH address (default 1.1.1.1)	p. ej. 1.1.1.1 o una dirección DoH (por defecto 1.1.1.1)
+e.g. 10 Mbps	p. ej. 10 Mbps
+e.g. 10 TB	p. ej. 10 TB
+e.g. 10 min (optional) - any two give the third	p. ej. 10 min (opcional) - dos cualesquiera dan la tercera
+e.g. 10.0.0.0/22	p. ej. 10.0.0.0/22
+e.g. 10.0.0.1	p. ej. 10.0.0.1
+e.g. 10.0.0.5	p. ej. 10.0.0.5
+e.g. 10.0.0.5:5060	p. ej. 10.0.0.5:5060
+e.g. 10.0.0.5:8080	p. ej. 10.0.0.5:8080
+e.g. 10.1.2.3/22, 10.1.2.3 255.255.252.0 or 2001:db8::1/64 (empty = this PC's)	p. ej. 10.1.2.3/22, 10.1.2.3 255.255.252.0 o 2001:db8::1/64 (vacío = la de este PC)
+e.g. 10.20.30.40 or a name	p. ej. 10.20.30.40 o un nombre
+e.g. 100 Mbps or 12 MB/s	p. ej. 100 Mbps o 12 MB/s
+e.g. 100 Mbps, 12 MB/s, 1 GiB or 90 min	p. ej. 100 Mbps, 12 MB/s, 1 GiB o 90 min
+e.g. 1080p60	p. ej. 1080p60
+e.g. 18:40 or yesterday 18:40 (empty = the last outage)	p. ej. 18:40 o yesterday 18:40 (vacío = el último corte)
+e.g. 192.168.1.23	p. ej. 192.168.1.23
+e.g. 192.168.1.40	p. ej. 192.168.1.40
+e.g. 2	p. ej. 2
+e.g. 2 4k, 1 call, 1 game	p. ej. 2 4k, 1 call, 1 game
+e.g. 2 TB	p. ej. 2 TB
+e.g. 2 x 12 V 9 Ah, or 216 Wh	p. ej. 2 x 12 V 9 Ah, o 216 Wh
+e.g. 20 MHz or 100 MHz	p. ej. 20 MHz o 100 MHz
+e.g. 20 Mbps	p. ej. 20 Mbps
+e.g. 20 dBm	p. ej. 20 dBm
+e.g. 200, 60, 12, 2	p. ej. 200, 60, 12, 2
+e.g. 2001:db8:abcd::/48	p. ej. 2001:db8:abcd::/48
+e.g. 208.67.222.222	p. ej. 208.67.222.222
+e.g. 25565	p. ej. 25565
+e.g. 3 h HD (or SD, 4K)	p. ej. 3 h HD (or SD, 4K)
+e.g. 3 or 4	p. ej. 3 o 4
+e.g. 3% a month or 2 TB a year	p. ej. 3 % al mes o 2 TB al año
+e.g. 3/4, or v6 2/0	p. ej. 3/4, o v6 2/0
+e.g. 30 ms, or the range 20-70 ms	p. ej. 30 ms, o el rango 20-70 ms
+e.g. 300 Mbps	p. ej. 300 Mbps
+e.g. 300 W	p. ej. 300 W
+e.g. 3C:84:6A:12:34:56	p. ej. 3C:84:6A:12:34:56
+e.g. 3c:22:fb:12:34:56	p. ej. 3c:22:fb:12:34:56
+e.g. 4 TB	p. ej. 4 TB
+e.g. 4.7 GB (optional)	p. ej. 4,7 GB (opcional)
+e.g. 40 TB	p. ej. 40 TB
+e.g. 4x4 256QAM	p. ej. 4x4 256QAM
+e.g. 5 km at 5.8 GHz	p. ej. 5 km at 5.8 GHz
+e.g. 5% or 100 GB	p. ej. 5% o 100 GB
+e.g. 50 GB or 800 MB	p. ej. 50 GB o 800 MB
+e.g. 6	p. ej. 6
+e.g. 64 KB	p. ej. 64 KB
+e.g. 80 ms	p. ej. 80 ms
+e.g. 85%	p. ej. 85%
+e.g. 99.9%, or a downtime like 4 h a year	p. ej. 99,9 %, o una caída como 4 h al año
+e.g. Adeeb work	p. ej. Adeeb trabajo
+e.g. CN=vpn.example.com, O=Example	p. ej. CN=vpn.example.com, O=Example
+e.g. D (empty = the Windows drive)	p. ej. D (vacío = la unidad de Windows)
+e.g. DNS, Tcpip or an event ID	p. ej. DNS, Tcpip o un ID de evento
+e.g. Munif	p. ej. Munif
+e.g. VPN off	p. ej. VPN apagada
+e.g. aa:bb:cc:dd:ee:ff = Living room TV	p. ej. aa:bb:cc:dd:ee:ff = TV del salón
+e.g. dc01 or mail.example.com	p. ej. dc01 o mail.example.com
+e.g. discord	p. ej. discord
+e.g. example.com	p. ej. example.com
+e.g. example.com or vpn.example.com:8443	p. ej. example.com o vpn.example.com:8443
+e.g. fortnite	p. ej. fortnite
+e.g. fortnite (empty = the one you play)	p. ej. fortnite (vacío = al que juegas)
+e.g. cloudflare.com	p. ej. cloudflare.com
+e.g. cloudflare.com or an IP	p. ej. cloudflare.com o una IP
+e.g. cloudflare.com or https://203.0.113.5	p. ej. cloudflare.com o https://203.0.113.5
+e.g. cloudflare.com:443	p. ej. cloudflare.com:443
+e.g. gmail.com	p. ej. gmail.com
+e.g. https://example.com/api/health	p. ej. https://example.com/api/health
+e.g. https://outlook.office.com	p. ej. https://outlook.office.com
+e.g. i5, 16GB, 512GB SSD, RTX 3050	p. ej. i5, 16GB, 512GB SSD, RTX 3050
+e.g. lab01.lab, 10.0.0.5	p. ej. lab01.lab, 10.0.0.5
+e.g. labtest@10.0.0.5 or labtest@radius.lab:1812	p. ej. labtest@10.0.0.5 o labtest@radius.lab:1812
+e.g. local7.warning	p. ej. local7.warning
+e.g. mail.example.com	p. ej. mail.example.com
+e.g. mail.example.com, vpn.example.com (empty = the ones you watch)	p. ej. mail.example.com, vpn.example.com (vacío = los que vigilas)
+e.g. nas.local:445, mail.example.com:587 (empty = your pinned sites)	p. ej. nas.local:445, mail.example.com:587 (vacío = tus sitios fijados)
+e.g. nas01 or 192.168.1.20	p. ej. nas01 o 192.168.1.20
+e.g. netflix.com	p. ej. netflix.com
+e.g. october, 2026-10 or this (empty = last month)	p. ej. october, 2026-10 o this (vacío = el mes pasado)
+e.g. outlook.office.com	p. ej. outlook.office.com
+e.g. outlook.office.com:443	p. ej. outlook.office.com:443
+e.g. size 1472 df ttl 5 every 200 dscp ef compare	p. ej. size 1472 df ttl 5 every 200 dscp ef compare
+e.g. smtp.office365.com:587	p. ej. smtp.office365.com:587
+e.g. stun.example.com:3478	p. ej. stun.example.com:3478
+e.g. tcp ipv4 wireguard pppoe ethernet, or a preset: web, game, call, dsl, vpn, office vpn	p. ej. tcp ipv4 wireguard pppoe ethernet, o un preajuste: web, game, call, dsl, vpn, office vpn
+e.g. teams or chrome.exe	p. ej. teams o chrome.exe
+e.g. temperature, optic, fan	p. ej. temperature, optic, fan
+e.g. time.windows.com or pool.ntp.org	p. ej. time.windows.com o pool.ntp.org
+e.g. valorant (empty = the one you play)	p. ej. valorant (vacío = al que juegas)
+e.g. vpn.example.com or 10.0.0.5:8443	p. ej. vpn.example.com o 10.0.0.5:8443
+e.g. www.example.com	p. ej. www.example.com
+e.g. www.google.com	p. ej. www.google.com
+empty = 1500	vacío = 1500
+empty = 4455	vacío = 4455
+empty = 6000	vacío = 6000
+empty = the one on the Trading page	vacío = el de la página Trading
+empty = your usual, auto, a city (vultr toronto), a file URL - or list / check	vacío = el habitual, auto, una ciudad (vultr toronto), la URL de un archivo - o list / check
+empty for the list	vacío para la lista
+empty uses Windows' own stores	vacío usa los almacenes de Windows
+file path or pasted PEM	ruta del archivo o PEM pegado
+files (default), server or client	files (por defecto), server o client
+fills in the commands	rellena los comandos
+for files shared with a code, or a key backup's passphrase	para archivos compartidos con un código, o la frase de una copia de clave
+from OBS > Tools > WebSocket Server Settings (empty if none); never saved	desde OBS > Herramientas > Ajustes del servidor WebSocket (vacío si no hay); nunca se guarda
+from the drive's spec sheet, e.g. 600	de la ficha técnica de la unidad, p. ej. 600
+host or host:port	host o host:puerto
+host or host:port (1812)	host o host:puerto (1812)
+host or host:port (3389)	host o host:puerto (3389)
+host or host:port (49)	host o host:puerto (49)
+host or host:port (UDP 162)	host o host:puerto (UDP 162)
+host or host:port (UDP 2055)	host o host:puerto (UDP 2055)
+host or host:port (UDP 514)	host o host:puerto (UDP 514)
+host or host:port (UDP 862)	host o host:puerto (UDP 862)
+host:port	host:puerto
+iperf3 options: -P 4 -u -b 50M -l -w -S -O -M	opciones de iperf3: -P 4 -u -b 50M -l -w -S -O -M
+its address or label, pinged every minute; -name stops	su dirección o etiqueta, con ping cada minuto; -nombre lo detiene
+last, yesterday or a date (empty = the latest)	last, yesterday o una fecha (vacío = la más reciente)
+longer runs are a recording: a graph and a file you can keep	las pruebas largas son una grabación: un gráfico y un archivo que puedes guardar
+may carry its own mask, e.g. 10.1.0.1/22	puede llevar su propia máscara, p. ej. 10.1.0.1/22
+minutes, e.g. 5 (empty = once, off = stop)	minutos, p. ej. 5 (vacío = una vez, off = parar)
+name:port	nombre:puerto
+no by default	no por defecto
+on the far side of the line	al otro lado de la línea
+one of My keys, or a new name to make one	una de Mis claves, o un nombre nuevo para crear una
+or paste a run copied on another PC	o pega una prueba copiada en otro PC
+part of its name, e.g. headset, mouse, disk	parte de su nombre, p. ej. headset, mouse, disk
+path of a .pcap or .pcapng	ruta de un .pcap o .pcapng
+path of the file	ruta del archivo
+standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)	standard (RSA, .p7m, se abre en cualquier sitio) o P-384 (.adeebo, solo AdeeboMeter)
+text, or hex:0a0b0c	texto, o hex:0a0b0c
+the .cer or .adeebokey they sent, to add them	el .cer o .adeebokey que enviaron, para añadirlos
+the file you meant to deploy	el archivo que querías desplegar
+the file your CA sent back, or paste it	el archivo que devolvió tu CA, o pégalo
+the new file goes next to it	el archivo nuevo va a su lado
+the server itself, or e.g. 1.1.1.1	el propio servidor, o p. ej. 1.1.1.1
+the test account's (never your own)	el de la cuenta de prueba (nunca la tuya)
+today, yesterday or a date (empty = the latest)	today, yesterday o una fecha (vacío = la más reciente)
+today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)	today, yesterday o una fecha como 2026-11-03 (vacío = el peor de los últimos 7 días)
+type save for a new snapshot; empty compares with the saved one	escribe save para una nueva instantánea; vacío compara con la guardada
+used once, never kept	se usa una vez, nunca se guarda
+web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - or ports 80,443	web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - o los puertos 80,443
+yes (default) or no	yes (por defecto) o no
+yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes: hasta 8 GB / 25 s, detecta la caída de caché de un SSD barato
+25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP	25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP
+A, AAAA, MX, TXT	A, AAAA, MX, TXT
+GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+text with \r\n, or hex:0a0b0c	texto con \r\n, o hex:0a0b0c
+Answers are in English for now	Las respuestas están en inglés por ahora
+Company proxy	Proxy de empresa
+No proxy is set on this PC.	No hay ningún proxy configurado en este PC.
+READY, WITH CARE - 	LISTO, CON CUIDADO - 
+READY? JITTER AND LOSS AREN'T MEASURED YET	¿LISTO? EL JITTER Y LA PÉRDIDA AÚN NO SE HAN MEDIDO
+Windows sends web requests through your proxy; if it asks, AdeeboMeter signs in to it as you (your Windows sign-in), as your browser does. Market data keys you typed travel in the request address to their service.	Windows envía las solicitudes web por tu proxy; si lo pide, AdeeboMeter inicia sesión en él como tú (tu sesión de Windows), igual que tu navegador. Las claves de datos de mercado que escribiste viajan en la dirección de la solicitud hacia su servicio.
+You have {0}. Look for a new version is on: once a week AdeeboMeter asks for the newest version's number - nothing is downloaded.	Tienes {0}. Buscar una nueva versión está activado: una vez por semana AdeeboMeter pregunta el número de la versión más reciente; no se descarga nada.
+Your router answers - the internet check is off in Settings, so the internet isn't judged.	Tu router responde - la comprobación de internet está desactivada en Ajustes, así que internet no se evalúa.
+Your router answers - the internet hasn't been checked lately.	Tu router responde - internet no se ha comprobado últimamente.
+a new-version check once a week	una comprobación de nueva versión por semana
+lost packets	paquetes perdidos
+match times near your teams' games	los horarios cerca de los partidos de tus equipos
+older than a week, of {0} in all - PC Care clears these, after asking	con más de una semana, de {0} en total - PC Care los borra, tras preguntar
+reading today's history...	leyendo el historial de hoy...
+switch to the view "{0}" - it sets how often the background checks run	cambiar a la vista "{0}" - fija cada cuánto se hacen las comprobaciones en segundo plano
+the country lists once a month	las listas de países una vez al mes
+the security lists once a day	las listas de seguridad una vez al día
+the security lists once a week	las listas de seguridad una vez por semana
+the whole folder - check what you still need	toda la carpeta - mira lo que aún necesitas
+the world outage list when the map is open	la lista mundial de cortes cuando el mapa está abierto
+turn the router check on (a ping to your router in the background)	activar la comprobación del router (un ping al router en segundo plano)
+weak Wi-Fi	Wi-Fi débil
+your broker in the evening session	tu bróker en la sesión vespertina
+The web works through the proxy - name lookups don't	La web funciona a través del proxy, la resolución de nombres no
+Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers.	Los navegadores salen por el proxy de la empresa, pero el servidor DNS de este PC no responde, así que las apps que no usan el proxy no encuentran sus servidores.
+One part of the check still failed - see the red row.	Una parte de la prueba falló igualmente: mira la fila roja.
+the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	el proxy respondió por un sitio conocido, y tu servidor DNS, consultado directamente, no respondió
+{0} fine	{0} bien
+Fine before	Bien antes
+Not sure	No está claro
+See my LAN	Ver mi red local
+My path	Mi ruta
+VPN split	VPN dividida
+On 4G / 5G	Con 4G / 5G
+IPTV viewer	Espectador de IPTV
+Server owner	Dueño de un servidor
+PNG for OBS not saved	PNG para OBS no guardado
+no permission to write there	sin permiso para escribir ahí
+the file is busy or the disk is full	el archivo está en uso o el disco está lleno
+That name has no letters or numbers left - try another.	Ese nombre se queda sin letras ni números: prueba otro.
+You have 12 views - remove one to make another.	Tienes 12 vistas: quita una para crear otra.
+keep online lookups on for {0} min each time	mantener las consultas en línea activas {0} min cada vez
+{0} folders here can't be seen.	{0} carpetas de aquí no se ven.
+counted	contado
+not read	no leído
+A small change after {0}	Un pequeño cambio después de {0}
+Rain unknown	Lluvia desconocida
+The forecast didn't say how likely rain is for any of the next 24 hours.	El pronóstico no indica la probabilidad de lluvia para las próximas 24 horas.
+The network changed during this checkup (sleep or another network) - run it again for one clean answer.	La red cambió durante esta revisión (suspensión u otra red): vuelve a ejecutarla para una respuesta clara.
+your service board every {0} min	tu tablero de servicios cada {0} min
+a ping a minute to each watched device	un ping por minuto a cada dispositivo vigilado
+the stream's server while something streams	el servidor de la transmisión mientras algo se reproduce
+Stopped	Detenido
+Stopped before it finished - nothing more was sent.	Detenido antes de terminar: no se envió nada más.
+Another checkup is already running - try again when it's done.	Ya hay otra revisión en curso: vuelve a intentarlo cuando termine.
+no readings yet	aún sin lecturas
+Not measured - the stream's server never answered	Sin medir: el servidor de la transmisión nunca respondió
+Not enough was measured this week to tell.	Esta semana se midió muy poco para saberlo.
+Nothing you did hit a problem - though some of it wasn't measured.	Nada de lo que hiciste tuvo problemas, aunque una parte no se midió.
+Couldn't list the installed apps	No se pudieron listar las aplicaciones instaladas
+No answer from your broker yet - nothing measured.	Tu bróker aún no responde: no se ha medido nada.
+Same certificate - not trusted	Mismo certificado: no es de confianza
+No real problem - but a few readings above are amber; keep an eye on them.	Ningún problema real, pero algunas lecturas de arriba están en ámbar; vigílalas.
+No problem in what could be read - some readings weren't available (see above).	Ningún problema en lo que se pudo leer; algunas lecturas no estaban disponibles (ver arriba).
+{0} outage	{0} corte
+{0} outages	{0} cortes
+{0} in all	{0} en total
+longest {0} ({1})	el más largo {0} ({1})
+{0} stream	{0} transmisión
+{0} streams	{0} transmisiones
+{0} trading day	{0} día de mercado
+{0} trading days	{0} días de mercado
+no dips	sin caídas
+not measured - the server never answered	sin medir: el servidor nunca respondió
+{0} dip:	{0} caída:
+{0} dips:	{0} caídas:
+{0} watched	{0} vigilados
+no rough minutes	ningún minuto malo
+{0} rough minute:	{0} minuto malo:
+{0} rough minutes:	{0} minutos malos:
+Apart from the outages below, everything you did ran smooth.	Aparte de los cortes de abajo, todo lo que hiciste fue bien.
+A smooth week - nothing you did hit a problem.	Una semana tranquila: nada de lo que hiciste tuvo problemas.
+Most of this week's trouble: {0} ({1} of {2})	La mayoría de los problemas de esta semana: {0} ({1} de {2})
+This week's trouble, biggest share: {0} ({1} of {2})	Problemas de esta semana, la mayor parte: {0} ({1} de {2})
+{0} h	{0} h
+{0} h {1} min	{0} h {1} min
+Location off	Ubicación desactivada
+All good	Todo bien
+measuring...	midiendo...
+Jitter (how much it wobbles)	Jitter (cuánto varía)
+Lost pings to the router	Pings perdidos al router
+Link speed (falls as signal weakens)	Velocidad del enlace (baja si la señal se debilita)
+Adapter errors	Errores del adaptador
+Drops in the last 24 hours	Caídas en las últimas 24 horas
+Healthy - calls and video will be fine.	Saludable: las llamadas y el vídeo irán bien.
+Usable, with rough patches - fine for browsing, calls may stutter.	Usable, con altibajos: bien para navegar, las llamadas pueden entrecortarse.
+Struggling - expect stutters and drops.	Con problemas: espera cortes y entrecortes.
+Not measured yet - the router hasn't answered a ping.	Aún sin medir: el router no ha respondido a un ping.
+Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel.	No se vio lo suficiente para sugerir nada: Windows no compartió el escaneo Wi-Fi ni tu canal.
+Windows hides the Wi-Fi name, signal and nearby networks because location is off for desktop apps (on a work PC, IT usually sets this). AdeeboMeter judges your Wi-Fi from what Windows still shows: the link to your router, link speed, adapter errors and Windows' drop log.	Windows oculta el nombre del Wi-Fi, la señal y las redes cercanas porque la ubicación está desactivada para las aplicaciones de escritorio (en un PC de trabajo suele hacerlo TI). AdeeboMeter evalúa tu Wi-Fi con lo que Windows sigue mostrando: el enlace a tu router, la velocidad del enlace, los errores del adaptador y el registro de caídas de Windows.
+Windows' Wi-Fi power saving is set to maximum on battery.	El ahorro de energía Wi-Fi de Windows está al máximo con batería.
+Windows' Wi-Fi power saving is set to maximum when plugged in.	El ahorro de energía Wi-Fi de Windows está al máximo enchufado.
+Windows' Wi-Fi power saving is set to medium on battery.	El ahorro de energía Wi-Fi de Windows está en medio con batería.
+Windows' Wi-Fi power saving is set to medium when plugged in.	El ahorro de energía Wi-Fi de Windows está en medio enchufado.
+It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.	Suele causar caídas y retrasos en portátiles. Solución: Panel de control → Opciones de energía → Cambiar la configuración del plan → Avanzada → Configuración del adaptador inalámbrico → Modo de ahorro de energía → Máximo rendimiento.
+Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap).	Tu router está en el canal {0} de 2,4 GHz, que compartes con vecinos ocupados. El canal {1} está mucho más tranquilo: cámbialo en la configuración Wi-Fi del router (solo 1, 6 u 11 evitan solaparse).
+Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router.	Los vecinos saturan el canal {0} de 5 GHz. El canal {1} está libre aquí: elígelo en tu router.
+Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router.	Los vecinos saturan el canal {0} de 5 GHz. El canal {1} está mucho más tranquilo aquí: elígelo en tu router.
+You're on 2.4 GHz, but "{0}" is also on {1} here at {2}% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router.	Estás en 2,4 GHz, pero "{0}" también está en {1} aquí al {2}%: más rápido y menos saturado. Olvida y vuelve a unirte a la red, o da a la banda de 5 GHz su propio nombre en el router.
+Your PC clings to a far access point ({0}%) while another one of "{1}" is at {2}% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher "Roaming aggressiveness" makes it switch by itself.	Tu PC se aferra a un punto de acceso lejano ({0}%) mientras otro de "{1}" está al {2}% cerca. Apagar y encender el Wi-Fi hace que elija el más cercano; en la configuración avanzada del adaptador, una "agresividad de itinerancia" mayor hace que cambie solo.
+Same name as your network, but different hardware ({0}). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in.	Mismo nombre que tu red, pero otro hardware ({0}). Normalmente otro punto de acceso comprado aparte o el router de un vecino con el mismo nombre, pero podría ser falso. Si muestra una página de inicio de sesión que no esperabas, no inicies sesión.
+Switch the VPN off while you trade.	Apaga la VPN mientras operas.
+Every order takes the VPN's route first. Compare: check your line with it on, then off.	Cada orden pasa primero por la VPN. Compara: revisa tu línea con ella activada y luego desactivada.
+Use a cable while the market is open.	Usa un cable mientras el mercado esté abierto.
+Your Wi-Fi signal is weak: dips start there.	Tu señal Wi-Fi es débil: las caídas empiezan ahí.
+{0} of this week's dips were on your Wi-Fi.	{0} de las caídas de esta semana fueron en tu Wi-Fi.
+this week's sessions	las sesiones de esta semana
+signal {0}%	señal {0}%
+a VPN is connected	hay una VPN conectada
+Your provider had a dip this week.	Tu proveedor tuvo una caída esta semana.
+Your provider had {0} dips this week.	Tu proveedor tuvo {0} caídas esta semana.
+If it happens again, make a report: it shows where the loss started.	Si vuelve a pasar, haz un informe: muestra dónde empezó la pérdida.
+Your broker's side was slow once this week.	El lado de tu bróker fue lento una vez esta semana.
+Your broker's side was slow {0} times this week.	El lado de tu bróker fue lento {0} veces esta semana.
+That part isn't your line. Their status page may say why.	Esa parte no es tu línea. Su página de estado puede decir por qué.
+This PC is very busy.	Este PC está muy ocupado.
+Close what's using the processor before the open: a busy PC delays everything you click.	Cierra lo que usa el procesador antes de la apertura: un PC ocupado retrasa todo lo que pulsas.
+This PC is ready.	Este PC está listo.
+Nothing heavy is running.	No se está ejecutando nada pesado.
+Ready to trade	Listo para operar
+Ready, with care	Listo, con cuidado
+Not ready	No está listo
+Still checking	Aún comprobando
+Couldn't find your broker	No se encontró tu bróker
+Pick your broker	Elige tu bróker
+Not watching right now	Sin vigilar ahora mismo
+Press Check my line for a 20-second look.	Pulsa Revisar mi línea para un vistazo de 20 segundos.
+The internet answers in {0} ms. Press Check my line to time your broker itself.	Internet responde en {0} ms. Pulsa Revisar mi línea para medir tu bróker.
+Choose your broker below and AdeeboMeter checks the line to it.	Elige tu bróker abajo y AdeeboMeter revisa la línea hasta él.
+The broker's server name didn't resolve - check the address, or whether names work (DNS).	El nombre del servidor del bróker no se resolvió: revisa la dirección o si los nombres funcionan (DNS).
+Your broker answers in {0} ms	Tu bróker responde en {0} ms
+{0} of {1} knocks lost	{0} de {1} intentos perdidos
+no dips in {0} market days	sin caídas en {0} días de mercado
+{0} of {1} market days had a dip	{0} de {1} días de mercado tuvieron una caída
+Pending reboot	Reinicio pendiente
+Power	Energía
+Wi-Fi neighbourhood	Vecindario Wi-Fi
+Below 20% free; plan a clean-up.	Menos del 20% libre; planea una limpieza.
+Browsers go direct.	Los navegadores van directos.
+Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	Los navegadores pasan por aquí. Si un sitio pasa la comprobación de AdeeboMeter pero falla en el navegador, el proxy es el sospechoso.
+Consider a restart: it clears leaked memory and finishes updates.	Considera reiniciar: libera memoria perdida y termina las actualizaciones.
+Direct to the internet.	Directo a internet.
+Memory is high; close unused apps.	La memoria está alta; cierra las apps que no uses.
+Not throttled.	Sin limitación.
+Nothing waiting.	Nada pendiente.
+Plenty of room.	Mucho espacio.
+Room to spare.	Hay margen.
+The adapter is clean.	El adaptador está limpio.
+Windows didn't let AdeeboMeter read it.	Windows no dejó que AdeeboMeter lo leyera.
+Windows doesn't share the signal strength, so it can't be judged.	Windows no comparte la intensidad de la señal, así que no se puede valorar.
+Windows only shares the Wi-Fi scan with apps that have location permission. Skipped.	Windows solo comparte el escaneo Wi-Fi con apps con permiso de ubicación. Omitido.
+Reinstall	Reinstalar
+Just run it from here	Solo ejecutarlo desde aquí
+Keep it	Conservarlo
+Remove it anytime from Settings > Apps.	Quítalo cuando quieras desde Configuración > Aplicaciones.
+You're all set.	Todo listo.
+AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.	AdeeboMeter ya está en la esquina inferior derecha de tu pantalla y en tu menú Inicio.
+Click its tray icon, or press Ctrl+Alt+A, for the full story.	Haz clic en su icono de la bandeja o pulsa Ctrl+Alt+A para verlo todo.
+That didn't work.	No funcionó.
+Remove AdeeboMeter?	¿Quitar AdeeboMeter?
+It stops, leaves your Start menu and stops starting with Windows. Its settings and history go too - your keys, points and own buddy lines stay.	Se detiene, sale de tu menú Inicio y deja de iniciarse con Windows. Su configuración e historial también se van; tus claves, puntos y frases propias del compañero se quedan.
+AdeeboMeter is removed.	AdeeboMeter se ha quitado.
+Thanks for giving it a try.	Gracias por probarlo.
+Lives quietly in the corner of your screen.	Vive tranquilo en la esquina de tu pantalla.
+No account. No telemetry. Never listens.	Sin cuenta. Sin telemetría. Nunca escucha.
+Installs just for you — no administrator rights.	Se instala solo para ti — sin derechos de administrador.
+Open AdeeboMeter {0}	Abrir AdeeboMeter {0}
+Update to {0}	Actualizar a {0}
+You already have a newer version ({0}) - this download is older.	Ya tienes una versión más nueva ({0}); esta descarga es más antigua.
+You have {0}. Your settings come along.	Tienes la {0}. Tu configuración se conserva.
+Making room...	Haciendo espacio...
+Copying AdeeboMeter...	Copiando AdeeboMeter...
+Bringing your settings along...	Trayendo tu configuración...
+Adding it to Start and to Settings > Apps...	Añadiéndolo a Inicio y a Configuración > Aplicaciones...
+Tidying up older versions...	Ordenando versiones anteriores...
+Closing AdeeboMeter...	Cerrando AdeeboMeter...
+Removing it from Start and Settings > Apps...	Quitándolo de Inicio y de Configuración > Aplicaciones...
+No route - Windows has nowhere to send it.	Sin ruta: Windows no tiene adónde enviarlo.
+Same name, another file	Mismo nombre, otro archivo
+Programs with one name but different files - check the one that isn't where you expect.	Programas con un mismo nombre pero archivos distintos: revisa el que no está donde esperas.
+Nothing to fix in the checks that ran.	Nada que corregir en las comprobaciones hechas.
+{0} of {1} checks ran - press Run security checkup for all of them.	Se hicieron {0} de {1} comprobaciones - pulse Revisar la seguridad para todas.
+Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	Detenido antes de terminar - nada mal en los pasos hechos. Ejecútelo de nuevo para una respuesta completa.
+Stopped early - some steps didn't run.	Detenido antes de terminar - algunos pasos no se hicieron.
+Couldn't look inside Windows - trying again in a moment.	No se pudo mirar dentro de Windows - se reintenta en un momento.
+not added while the game's servers are being edited. Press Find my match server again when you're done.	no se añadió mientras se editan los servidores del juego. Pulse Buscar el servidor de mi partida otra vez al terminar.
+an SMB request to the PC or NAS you type, signed in with your own Windows account	una petición SMB al PC o NAS que escribe, con su propia cuenta de Windows
+DNS questions for your domain's controllers, then a connection to six ports on up to three of them	consultas DNS de los controladores de su dominio y luego una conexión a seis puertos en hasta tres de ellos
+one TLS handshake to the site you type	un saludo TLS con el sitio que escribe
+nothing for an address; a DNS question when you type a name	nada para una dirección; una consulta DNS si escribe un nombre
+a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it	una conexión al puerto de cada impresora de red (9100, 631 o 515), en la dirección que Windows tiene para ella
+your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)	su dirección pública, su red y su prefijo a RIPEstat y PeeringDB (por HTTPS)
+one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	una descarga HTTP simple de la página de prueba de conexión de Microsoft y una consulta DNS de un nombre inventado
+Couldn't read one of the two snapshots - try again in a moment.	No se pudo leer una de las dos instantáneas - inténtelo de nuevo en un momento.
+too quick to draw - the write finished inside a second	demasiado rápido para dibujarlo - la escritura terminó en menos de un segundo
+don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	paquetes UDP «no fragmentar» a la dirección que escribe (QUIC en el puerto 443 o DNS en el puerto 53) - sin pings
+older	más antiguos
+nothing - it reads what Windows logged about address conflicts	nada - lee lo que Windows registró sobre conflictos de dirección
+pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	pings con límite de saltos creciente a la dirección que escribe, y luego la dirección de cada salto público a RIPEstat y PeeringDB (por HTTPS)
+a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	una conexión al puerto 443 en las direcciones IPv4 e IPv6 del sitio (tras una consulta DNS) - sin pings
+Couldn't read the route table just now - it's read again when you come back.	No se pudo leer la tabla de rutas ahora - se vuelve a leer cuando regrese.
+Couldn't read History just now - tried again in a couple of minutes.	No se pudo leer el Historial ahora - se reintenta en un par de minutos.
+Your broker refused	Tu bróker rechazó la conexión
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	El servidor del bróker está ahí, pero nada responde en ese puerto: revisa el puerto en la dirección del bróker.
+TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP funciona, pero el saludo seguro falló: una versión antigua de TLS en el servidor, o un proxy o filtro en medio que lo corta.
+TLS handshake failed: an old TLS version, or something in the path broke the handshake.	Falló el saludo TLS: una versión antigua de TLS, o algo en el camino rompió el saludo.
+No way out from this PC was found	No se encontró ninguna salida desde este PC
+The lab page couldn't be written to the data folder.	No se pudo escribir la página del laboratorio en la carpeta de datos.
+This path is too big to hand over.	Esta ruta es demasiado grande para entregarla.
+The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window).	El laboratorio ya está abierto en tu navegador: cambia a su pestaña (no se encontró Edge, así que no puede abrirse en su propia ventana).
+The lab couldn't be opened:	No se pudo abrir el laboratorio:
+Riot's own network - regions are estimates until Find my match server finds yours.	La red propia de Riot: las regiones son estimaciones hasta que Buscar mi servidor de partida encuentre el tuyo.
+Riot's own network - regions are estimates.	La red propia de Riot: las regiones son estimaciones.
+Valve's own server list - real relays, refreshed when you ask.	La lista de servidores de Valve: relés reales, actualizada cuando la pides.
+Runs in public cloud regions - these are the regions it uses.	Funciona en regiones de nube pública: estas son las que usa.
+Blizzard's own data centres - regions are estimates.	Los centros de datos propios de Blizzard: las regiones son estimaciones.
+Mostly player-hosted sessions: this shows your path to the region, not to other players.	Sobre todo sesiones alojadas por jugadores: esto muestra tu ruta hasta la región, no hasta otros jugadores.
+Out on PS5 and Xbox since 19 Nov 2026 - no PC version announced yet.	Disponible en PS5 y Xbox desde el 19 Nov 2026: aún no se ha anunciado versión para PC.
+Roblox's own data centres - regions are estimates.	Los centros de datos propios de Roblox: las regiones son estimaciones.
+Add your server's address in Edit.	Añade la dirección de tu servidor en Editar.
+ While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 Mientras el widget de la esquina muestra deportes, las mismas fuentes al mismo ritmo, con esta ventana cerrada.
+every hour while the corner widget shows the weather (or rain-soon is on).	cada hora mientras el widget de la esquina muestra el tiempo (o el aviso de lluvia está activo).
+Nothing - the Gamer Zone is hidden, so its background checks are stopped.	Nada: la Zona de juegos está oculta, así que sus comprobaciones en segundo plano están detenidas.
+Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows no dejó reiniciar el Explorador desde aquí: cierra sesión y vuelve a entrar para refrescar la barra de tareas.
+Off - your IT team switched online lookups off.	Desactivado: tu equipo de TI desactivó las consultas en línea.
+measured	medido
+some rooms on another network	algunas habitaciones en otra red
+The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	El archivo se acortó mientras se enviaba: detenido. Envíalo de nuevo cuando termine de cambiar.
+Put this game back to the servers it came with? Your changes to it are removed.	¿Volver este juego a los servidores con los que venía? Se quitarán tus cambios.
+Toronto closes	Toronto cierra
+Put the bar back to the default tabs? Your own order and added tabs go.	¿Volver la barra a las pestañas predeterminadas? Se pierden tu orden y las pestañas añadidas.
+for the inputs before your edit - run it again	para los datos de antes de tu cambio: vuelve a ejecutarlo
+blocked going out	bloqueado al salir
+you and the destination	tú y el destino
+not valid yet	aún no es válido
+One file at a time - {0} were dropped, none sent. Drop just one.	Un archivo a la vez: se soltaron {0}, no se envió ninguno. Suelta solo uno.
+cap reached on day {0}	tope alcanzado el día {0}
+{0} not checked (stopped)	{0} sin comprobar (detenido)
+During the test (Mb/s, by time)	Durante la prueba (Mb/s, en el tiempo)
+Already opening the lab - one moment.	Ya se está abriendo el laboratorio, un momento.
+or more	o más
+in all	en total
+Easy to read	Fácil de leer
+Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	Fácil de leer: Atkinson Hyperlegible, hecha para baja visión: cada letra y cada número se distinguen.
+Another room...	Otra habitación...
+Couldn't measure here - try again.	No se pudo medir aquí - inténtalo de nuevo.
+Couldn't tell	No se pudo saber
+Couldn't tell from this walk	Este recorrido no permite saberlo
+Find the rooms with bad Wi-Fi, and why	Encuentra las habitaciones con mal Wi-Fi, y por qué
+Good so far - walk a few more rooms	Bien hasta ahora - recorre algunas habitaciones más
+Holding on to a far access point	Sigue conectado a un punto de acceso lejano
+If the internet still feels slow, look at your provider, not the Wi-Fi.	Si internet sigue lento, mira a tu proveedor, no al Wi-Fi.
+Is my charger too weak?	¿Mi cargador es demasiado débil?
+Is this PC running at full speed?	¿Este PC va a toda velocidad?
+It isn't distance. Use 5 GHz, change the router's channel, and keep it away from microwaves and Bluetooth gear.	No es la distancia. Usa 5 GHz, cambia el canal del router y aléjalo de microondas y aparatos Bluetooth.
+Last checked {0}. Check again to be sure.	Última comprobación {0}. Comprueba de nuevo para estar seguro.
+Measure here	Medir aquí
+Move the router to the middle of the home, or put a mesh point halfway to these rooms.	Pon el router en el centro de la casa, o un punto de malla a medio camino de esas habitaciones.
+Moved the router? Walk again and compare.	¿Moviste el router? Recorre de nuevo y compara.
+New walk	Nuevo recorrido
+No app on record	Ninguna app registrada
+Off: My PC and Security are checked when you open them.	Desactivado: Mi PC y Seguridad se comprueban al abrirlos.
+On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	Activado: Mi PC, Mi internet y Seguridad se comprueban en silencio antes de abrirlos. Solo lee este PC, y espera mientras juegas o usas la batería.
+Only your own router is asked. Kept on this PC.	Solo se pregunta a tu propio router. Se guarda en este PC.
+Reading the battery's own meter...	Leyendo el medidor de la batería...
+Reading this PC's parts...	Leyendo los componentes de este PC...
+Same as the last walk	Igual que en el último recorrido
+See all	Ver todo
+Show me	Mostrar
+Slow to reach the router	Lento para llegar al router
+Something you may not know	Algo que quizá no sepas
+Strong signal, but the air is busy	Buena señal, pero el aire está saturado
+That's the most rooms one walk holds.	Un recorrido no admite más habitaciones.
+The battery drains while it's plugged in. The charger or its cable can't keep up.	La batería se gasta aunque esté enchufada. El cargador o su cable no dan abasto.
+The router is slow to answer: {0}	El router responde lento: {0}
+The signal doesn't reach well: {0}	La señal no llega bien: {0}
+The signal is strong but the air is busy: {0}	La señal es fuerte pero el aire está saturado: {0}
+This PC isn't on Wi-Fi right now.	Este PC no está en Wi-Fi ahora.
+This PC won't let go of a far access point: {0}	Este PC no suelta un punto de acceso lejano: {0}
+Turn Wi-Fi off and on there. If it keeps happening, update the Wi-Fi driver.	Apaga y enciende el Wi-Fi allí. Si sigue pasando, actualiza el controlador Wi-Fi.
+Turn on location for desktop apps to see whether it's the signal.	Activa la ubicación para apps de escritorio para ver si es la señal.
+Type the room's name, or pick one below.	Escribe el nombre de la habitación o elige una abajo.
+Walk my home	Recorrer mi casa
+Weak signal	Señal débil
+What can my browser extensions read?	¿Qué pueden leer mis extensiones del navegador?
+What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	Lo que no termina va primero la próxima vez. Hasta entonces, la página muestra la respuesta anterior y su antigüedad.
+What woke this PC?	¿Qué despertó este PC?
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	Qué habitaciones tienen mal Wi-Fi, y por qué - lleva el portátil de una a otra
+Who used my camera, microphone or location?	¿Quién usó mi cámara, micrófono o ubicación?
+Who used your camera, microphone and location	Quién usó tu cámara, micrófono y ubicación
+Why does my headset sound bad in calls?	¿Por qué mis auriculares suenan mal en llamadas?
+Windows hid the signal and the router didn't answer.	Windows ocultó la señal y el router no respondió.
+Windows hides the signal because location is off, so only the delay is measured. If the switch is grey, your company controls it.	Windows oculta la señal porque la ubicación está desactivada; solo se mide el retardo. Si el interruptor está gris, lo controla tu empresa.
+Your Wi-Fi is good in every room you walked	Tu Wi-Fi es bueno en todas las habitaciones recorridas
+Your Wi-Fi is on the slow band, and the fast one is strong here.	Tu Wi-Fi está en la banda lenta, y la rápida es fuerte aquí.
+Your memory runs at about half speed: one stick instead of two.	Tu memoria va a la mitad de velocidad: un módulo en vez de dos.
+Your network cable runs at a tenth of the usual speed. It's often just a bad cable.	Tu cable de red va a la décima parte de lo normal. Suele ser solo un cable malo.
+Your screen runs at {0} Hz. It can do {1} Hz.	Tu pantalla va a {0} Hz. Puede llegar a {1} Hz.
+checked {0}	comprobado {0}
+using it now	en uso ahora
+{0} is plugged in where it runs slow.	{0} está conectado donde va lento.
+{0} of {1} checks of this PC ran - press Check again for all of them.	Se hicieron {0} de {1} comprobaciones de este PC - pulsa "Comprobar de nuevo" para todas.
+{0}: stay still, {1} s left	{0}: quédate quieto, faltan {1} s
+Health and fixes	Salud y arreglos
+Path and reach	Ruta y alcance
+Names and time	Nombres y hora
+Over time and privacy	En el tiempo y privacidad
+When I'm away	Cuando no estoy
+After 7:00	Después de las 7:00
+After 12:00	Después de las 12:00
+After 18:00	Después de las 18:00
+After 22:00	Después de las 22:00
+2 minutes	2 minutos
+5 minutes	5 minutos
+10 minutes	10 minutos
+Get the pages ready once a day	Preparar las páginas una vez al día
+Daily check: at most	Comprobación diaria: como máximo
+Camera	Cámara
+Microphone	Micrófono
+Location	Ubicación
+Living room	Sala
+Bedroom	Dormitorio
+Kitchen	Cocina
+Office	Oficina
+Bathroom	Baño
+Upstairs	Planta alta
+Basement	Sótano
+{0} parts slower than they could be	{0} componentes más lentos de lo que podrían
+1 part slower than it could be	1 componente más lento de lo que podría
+The charger can't keep up	El cargador no da abasto
+Woke {0} times at night by itself	Despertó {0} veces de noche solo
+Woke once at night by itself	Despertó una vez de noche solo
+This PC woke up once at night by itself.	Este PC se despertó solo una vez de noche.
+This PC woke up {0} times at night by itself.	Este PC se despertó solo {0} veces de noche.
+{0} browser extension can read every page you open.	{0} extensión del navegador puede leer todas las páginas que abres.
+{0} browser extensions can read every page you open.	{0} extensiones del navegador pueden leer todas las páginas que abres.
+Stand in a room, pick its name, and keep still for 10 seconds.	Ponte en una habitación, elige su nombre y quédate quieto 10 segundos.
+{0} dB better than the last walk	{0} dB mejor que en el último recorrido
+{0} dB worse than the last walk	{0} dB peor que en el último recorrido
+Got ready quietly once a day. Check again runs it in front of you.	Se prepara en silencio una vez al día. "Comprobar de nuevo" lo ejecuta ante ti.
+The connection's quiet - but your PC has something for you below.	La conexión está tranquila, pero tu PC tiene algo para ti más abajo.
+The connection is fine. Your PC has something worth a look below.	La conexión está bien. Tu PC tiene algo que conviene mirar más abajo.
+Other currencies' rates	Tipos de cambio de otras divisas
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	Solo para una divisa que el Bank of Canada no publica (de tu lista, o la de tu mercado): como mucho una petición al día a open.er-api.com para la tabla de cambios del día. Sin cuenta, no se envía nada sobre ti.
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta, o es la estimación de Windows («aprox.») cuando Mi almacenamiento no contó su carpeta. Datos, caché y registros son las carpetas de la app en AppData y ProgramData, emparejadas por nombre: «aprox.», o «no se ve» si ninguna coincide.
+at least 1 crash in 30 days	al menos 1 fallo en 30 días
+at least {0} crashes in 30 days	al menos {0} fallos en 30 días
+at the check on {0}	en la comprobación del {0}
+couldn't read the crash log	no se pudo leer el registro de fallos
+no crashes among the newest {0} crash reports	ningún fallo entre los {0} informes de fallo más recientes
+A newer copy ({0}) starts with Windows, not this one.	Una copia más nueva ({0}) se inicia con Windows, no esta.
+The installed copy (same version) starts with Windows, not this one.	La copia instalada (misma versión) se inicia con Windows, no esta.
+Another copy of AdeeboMeter starts with Windows, not this one.	Otra copia de AdeeboMeter se inicia con Windows, no esta.
+Asking Windows...	Preguntando a Windows...
+Counted by Windows for this connection. It can run up to an hour behind.	Lo cuenta Windows para esta conexión. Puede ir hasta una hora por detrás.
+Data by app	Datos por aplicación
+More apps: {0}	Más aplicaciones: {0}
+New this week	Nuevo esta semana
+Not connected. The counts are for the connection in use.	Sin conexión. Las cifras son de la conexión en uso.
+Nothing counted yet	Nada contado todavía
+Open Windows' own list	Abrir la lista de Windows
+Show less	Mostrar menos
+Home PC	PC de casa
+Strict	Estricto
+What matters on a home PC.	Lo que importa en un PC de casa.
+Also flags what a locked-down PC would turn off.	También señala lo que un PC blindado desactivaría.
+Windows didn't give the counts on this PC.	Windows no dio las cifras en este PC.
+Windows doesn't say which app	Windows no dice qué aplicación
+mostly sent	sobre todo enviado
+Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	Tu Wireshark ({0}) está desactualizado. Actualízalo desde wireshark.org: un paquete malicioso puede bloquear las versiones antiguas.
+Wireshark up to date	Wireshark actualizado
+Packet capture driver (Npcap)	Controlador de captura de paquetes (Npcap)

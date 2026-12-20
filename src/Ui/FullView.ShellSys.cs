@@ -52,8 +52,8 @@ namespace AdeeboMeter
                 case "sed": return Sed(a, c);
                 case "awk": case "gawk": return Awk(a, c);
                 case "xargs": return Xargs(a, c);
-                case "rev": { var l = InLines(Files(a), c); if (l == null) return 1; foreach (var x in l) { var si = StringInfo.GetTextElementEnumerator(x); var els = new List<string>(); while (si.MoveNext()) els.Add(si.GetTextElement()); els.Reverse(); OL(c, string.Concat(els)); } return 0; }   /* #71: characters, not UTF-16 halves */
-                case "nl": { var l = InLines(Files(a), c); if (l == null) return 1; int n = 0; foreach (var x in l) OL(c, (x.Trim() == "" ? "" : (++n).ToString(CultureInfo.InvariantCulture)).PadLeft(6) + (x.Trim() == "" ? "" : "\t" + x)); return 0; }
+                case "rev": { var l = InStream(Files(a), c); if (l == null) return 1; foreach (var x in l) { var si = StringInfo.GetTextElementEnumerator(x); var els = new List<string>(); while (si.MoveNext()) els.Add(si.GetTextElement()); els.Reverse(); OL(c, string.Concat(els)); } return 0; }   /* #71: characters, not UTF-16 halves */
+                case "nl": { var l = InStream(Files(a), c); if (l == null) return 1; int n = 0; foreach (var x in l) OL(c, (x.Trim() == "" ? "" : (++n).ToString(CultureInfo.InvariantCulture)).PadLeft(6) + (x.Trim() == "" ? "" : "\t" + x)); return 0; }
                 case "shuf":   /* Hunt3: -n N (shuf -n 1 file read "1" as a file name) */
                     {
                         a = new List<string>(a); int take; string nv = OptVal(a, "-n", OptVal(a, "--head-count", null)); if (nv == null) take = int.MaxValue; else if (!int.TryParse(nv, NumberStyles.None, CultureInfo.InvariantCulture, out take)) { Err(c, "shuf: -n " + nv + ": a number of lines"); return 1; }
@@ -100,6 +100,8 @@ namespace AdeeboMeter
                 string w = a[i];
                 if (cmd == "curl" && (w == "-O" || w == "--remote-name")) { ignored.Add(w); continue; }   /* QA 29 Nov: curl's -O takes no value (wget's -O file does) - the address after it is the address */
                 if (takesValue.Contains(w)) { string val = i + 1 < a.Count ? a[++i] : ""; bool hidden = w == "-u" || w == "--user" || w == "--proxy-user" || w == "-U" || w == "-H" || w == "--header" || w == "-b" || w == "--cookie" || w == "-d" || w == "--data" || w == "-F" || w == "--form"; ignored.Add(w + (hidden ? " ****" : " " + val)); continue; }   /* review 1.1.6 (security #7): a password, header, cookie or body is never echoed */
+                if (w.Length > 2 && w[0] == '-' && "uUbdHF".IndexOf(w[1]) >= 0) { ignored.Add(w.Substring(0, 2) + " ****"); continue; }   /* hunt 19 H7-4: a joined secret (-uuser:pass, -bSESSION=x) is left out as ****, never echoed */
+                if (w.StartsWith("--", StringComparison.Ordinal) && w.Contains("=") && ShScrub(w) != w) { ignored.Add(ShScrub(w)); continue; }
                 if (w.StartsWith("-", StringComparison.Ordinal)) { if (w != "-I" && w != "-s" && w != "-L" && w != "-v" && w != "-i" && w != "-sS" && w != "--head" && w != "--silent" && w != "--location") ignored.Add(w); continue; }
                 if (url == null) url = w; else ignored.Add(w);
             }
@@ -256,7 +258,7 @@ namespace AdeeboMeter
             try
             {
                 using (var q = Native.Searcher("SELECT DeviceID, Index, Model, Size FROM Win32_DiskDrive"))
-                    foreach (var disk in q.Get().Cast<System.Management.ManagementObject>().OrderBy(o => Convert.ToInt32(o["Index"], CultureInfo.InvariantCulture)))
+                    using (var wmiSet1 = q.Get()) foreach (var disk in wmiSet1.Cast<System.Management.ManagementObject>().OrderBy(o => Convert.ToInt32(o["Index"], CultureInfo.InvariantCulture)))
                         using (disk)
                         {
                             ulong sz = 0; try { sz = Convert.ToUInt64(disk["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
@@ -274,7 +276,7 @@ namespace AdeeboMeter
                                         bool last = i == parts.Count - 1; ulong psz = 0; try { psz = Convert.ToUInt64(part["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                                         string letter = "", fs = "", label = "";
                                         using (var lq = Native.Searcher("ASSOCIATORS OF {Win32_DiskPartition.DeviceID='" + Convert.ToString(part["DeviceID"], CultureInfo.InvariantCulture) + "'} WHERE AssocClass = Win32_LogicalDiskToPartition"))
-                                            foreach (System.Management.ManagementObject ld in lq.Get()) using (ld) { letter = Convert.ToString(ld["DeviceID"], CultureInfo.InvariantCulture); fs = Convert.ToString(ld["FileSystem"], CultureInfo.InvariantCulture).ToLowerInvariant(); label = Convert.ToString(ld["VolumeName"], CultureInfo.InvariantCulture); }
+                                            using (var wmiSet2 = lq.Get()) foreach (System.Management.ManagementObject ld in wmiSet2) using (ld) { letter = Convert.ToString(ld["DeviceID"], CultureInfo.InvariantCulture); fs = Convert.ToString(ld["FileSystem"], CultureInfo.InvariantCulture).ToLowerInvariant(); label = Convert.ToString(ld["VolumeName"], CultureInfo.InvariantCulture); }
                                         if (letter != "") placed.Add(letter);
                                         rows.Add(new[] { (last ? "└─" : "├─") + dn + "p" + (i + 1), Human(psz), "part", fs, label, letter != "" ? "/mnt/" + letter.Substring(0, 1).ToLowerInvariant() : "", "" });
                                     }
@@ -289,7 +291,7 @@ namespace AdeeboMeter
                                 try
                                 {
                                     using (var sq = Native.Searcher(@"\\.\root\Microsoft\Windows\Storage", "SELECT PartitionNumber, Size, DriveLetter FROM MSFT_Partition WHERE DiskNumber = " + n))
-                                        foreach (System.Management.ManagementObject o in sq.Get()) using (o)
+                                        using (var wmiSet3 = sq.Get()) foreach (System.Management.ManagementObject o in wmiSet3) using (o)
                                         {
                                             ulong psz = 0; try { psz = Convert.ToUInt64(o["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                                             string dl = Convert.ToString(o["DriveLetter"], CultureInfo.InvariantCulture).Trim('\0', ' '), fs = "", lab = "";
@@ -494,8 +496,10 @@ namespace AdeeboMeter
         }
         int ShTop(List<string> a, ShCtx c)
         {
-            int iters = 0, ni = a.IndexOf("-n"); if (ni >= 0 && ni + 1 < a.Count) int.TryParse(a[ni + 1], out iters);
-            double delay = 2; int di = a.IndexOf("-d"); if (di >= 0 && di + 1 < a.Count) double.TryParse(a[di + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out delay); delay = Math.Max(0.5, Math.Min(60, delay));
+            /* 19 Dec (T70-8): "-n 5" and "-n5" (and -d the same way), as procps takes them */
+            Func<string, string> opt = f => { int i = a.IndexOf(f); if (i >= 0 && i + 1 < a.Count) return a[i + 1]; var j = a.FirstOrDefault(z => z.StartsWith(f, StringComparison.Ordinal) && z.Length > f.Length); return j != null ? j.Substring(f.Length) : null; };
+            int iters = 0; string nv = opt("-n"); if (nv != null) int.TryParse(nv, NumberStyles.Integer, CultureInfo.InvariantCulture, out iters);
+            double delay = 2; string dv = opt("-d"); if (dv != null && !double.TryParse(dv, NumberStyles.Float, CultureInfo.InvariantCulture, out delay)) delay = 2; delay = Math.Max(0.5, Math.Min(60, delay));
             double machine;
             if (!c.Out.Screen || c.Job.Bg || a.Contains("-b")) { var once = PsWindow((int)(delay * 1000), c, out machine); foreach (var row in TopFrame(once, machine, 30, delay)) { foreach (var sg in row) O(c, sg.T, sg.C); O(c, "\n", ShFg); } return 0; }   /* #86: the footer says the window */
             for (int i = 0; !c.Job.Cancel && (iters <= 0 || i < iters); i++) { var l = PsWindow((int)(delay * 1000), c, out machine); if (c.Job.Cancel) break; var fr = TopFrame(l, machine, 25, delay); Ui(delegate { term.Live(fr); }); }
@@ -690,7 +694,7 @@ namespace AdeeboMeter
                 if (mm.Success && ((mm.Groups[1].Value != "" && !int.TryParse(mm.Groups[1].Value, out x0)) || (mm.Groups[2].Value != "" && !int.TryParse(mm.Groups[2].Value, out y0)))) { Err(c, "cut: " + part + ": a field or character number too large"); return 2; }   /* QA 29 Nov: never an overflow, never skipped in silence */
                 if (mm.Success && int.TryParse(mm.Groups[1].Value, out x0) && int.TryParse(mm.Groups[2].Value, out y0) && part.Contains("-") && y0 < x0) { Err(c, "cut: invalid decreasing range " + part); return 2; }
             }
-            var l = InLines(files, c); if (l == null) return 1;
+            var l = InStream(files, c); if (l == null) return 1;
             Func<string, int, List<int>> pick = (spec, max) => { var r = new SortedSet<int>(); foreach (var part in spec.Split(',')) { var m = Regex.Match(part, @"^(\d*)-(\d*)$"); int x, y; if (m.Success) { x = m.Groups[1].Value == "" ? 1 : int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); y = m.Groups[2].Value == "" ? max : int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); for (int k = x; k <= Math.Min(y, max); k++) r.Add(k); } else if (int.TryParse(part, out x)) r.Add(x); } return r.ToList(); };
             foreach (var x in l)
             {
@@ -700,10 +704,29 @@ namespace AdeeboMeter
             }
             return 0;
         }
+        /* sed's replacement as a .NET one: \1-\9 groups, & the match, \& a literal &, \n \t, \\ a backslash, $ literal */
+        internal static string SedRep(string r)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < r.Length; i++)
+            {
+                char c = r[i];
+                if (c == '\\' && i + 1 < r.Length)
+                {
+                    char d = r[++i];
+                    if (d >= '0' && d <= '9') sb.Append("${").Append(d).Append('}');
+                    else if (d == 'n') sb.Append('\n'); else if (d == 't') sb.Append('\t'); else if (d == '$') sb.Append("$$"); else sb.Append(d);
+                }
+                else if (c == '&') sb.Append("$0");
+                else if (c == '$') sb.Append("$$");
+                else sb.Append(c);
+            }
+            return sb.ToString();
+        }
         static string TrSet(string s)
         {
             s = s.Replace("[:upper:]", "A-Z").Replace("[:lower:]", "a-z").Replace("[:digit:]", "0-9").Replace("[:alpha:]", "A-Za-z").Replace("[:alnum:]", "A-Za-z0-9").Replace("[:space:]", " \t\n\r\f\v").Replace("[:punct:]", "!-/:-@[-`{-~").Replace("[:blank:]", " \t").Replace("[:xdigit:]", "0-9A-Fa-f").Replace("[:graph:]", "!-~").Replace("[:print:]", " -~").Replace("[:cntrl:]", "\u0000-\u001F\u007F");   /* round 6 D2-20: all of POSIX's classes */
-            s = s.Replace("\\n", "\n").Replace("\\t", "\t").Replace("\\r", "\r").Replace("\\\\", "\\");
+            s = ShUnesc(s, true);   /* 19 Dec (T110-2): read left to right - '\\n' is backslash and n */
             var sb = new StringBuilder(); for (int i = 0; i < s.Length; i++) { if (i + 2 < s.Length && s[i + 1] == '-' && s[i] <= s[i + 2]) { for (char x = s[i]; x <= s[i + 2]; x++) sb.Append(x); i += 2; } else sb.Append(s[i]); }
             return sb.ToString();
         }
@@ -798,12 +821,12 @@ namespace AdeeboMeter
                 // before the start line makes it that one line
                 string aerr; var inAddr = SedRange(ref pr, ere, out aerr);
                 if (aerr != null) { Err(c, "sed: " + aerr); return 2; }
-                var sm = Regex.Match(pr, @"^s(.)(.*?)(?<!\\)\1(.*?)(?<!\\)\1([gipI0-9]*)$");
+                var sm = Regex.Match(pr, @"^s(.)((?:\\.|(?!\1).)*)\1((?:\\.|(?!\1).)*)\1([gipI0-9]*)$");   /* 20 Dec: a \ pair is one escaped char - s/\\/x/ was read wrong */
                 if (sm.Success)
                 {
                     string sep = sm.Groups[1].Value, flags = sm.Groups[4].Value, pat = sm.Groups[2].Value.Replace("\\" + sep, sep);
                     Regex rx; try { rx = new Regex(ere ? pat : BreToNet(pat), flags.IndexOf('i') >= 0 || flags.IndexOf('I') >= 0 ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); } catch (ArgumentException) { Err(c, "sed: " + pat + ": not a pattern"); return 2; }
-                    string rep = Regex.Replace(sm.Groups[3].Value.Replace("\\" + sep, sep).Replace("$", "$$"), @"\\(\d)", "$${$1}").Replace("\\&", "\u0002").Replace("&", "$0").Replace("\u0002", "&").Replace("\\n", "\n").Replace("\\t", "\t");
+                    string rep = SedRep(sm.Groups[3].Value.Replace("\\" + sep, sep));   /* 19 Dec (T110-3): read left to right, as GNU sed does */
                     bool g = flags.Contains("g"), p = flags.Contains("p"); int nth = 0; string nd = Regex.Match(flags, @"\d+").Value;
                     if (nd != "" && (!int.TryParse(nd, out nth) || nth < 1)) { Err(c, "sed: s///" + nd + ": the number picks which match - 1 or more, and not that big"); return 2; }   /* hunters17 shell L12: as GNU sed (0 is refused) */
                     var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; string y; if (g) y = rx.Replace(x, rep); else if (nth > 1) { int k = 0; y = rx.Replace(x, m => ++k == nth ? m.Result(rep) : m.Value); } else y = rx.Replace(x, rep, 1); return p && y != x ? "\u0000p" + y : y; });
@@ -816,23 +839,28 @@ namespace AdeeboMeter
             foreach (var target in inPlace ? files : new List<string> { null })
             {
                 // RG-1: sed -i reads the file the way it will write it back (its own encoding, BOM, CRLF) - an ANSI é stays é
-                TextShape shape = null; List<string> l;
+                TextShape shape = null; IEnumerable<string> l;
                 if (target != null)
                 {
                     string rp = Real(Abs(target)); if (rp == null || !File.Exists(rp)) { Err(c, "sed -i: " + target + ": not a file on a disk"); return 1; }
                     shape = new TextShape(); try { l = SplitLines(ReadShaped(rp, shape)); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Err(c, "sed -i: " + target + ": " + e.Message); return 1; }
                 }
-                else { l = InLines(files, c); if (l == null) return 1; }
-                var outp = new StringBuilder();
+                else { l = InStream(files, c); if (l == null) return 1; }   /* 17 Dec: line by line, any size ($ is known one line ahead) */
+                var outp = new StringBuilder(); long written = 0;
                 try
                 {
-                    for (int n = 0; n < l.Count; n++)
+                    using (var en = l.GetEnumerator())
                     {
-                        string x = l[n]; bool print = false;
-                        foreach (var st in steps) { x = st(x, n + 1, l.Count); if (x == null) break; if (x.StartsWith("\u0000p", StringComparison.Ordinal)) { print = true; x = x.Substring(2); } }
-                        if (x == null) continue;
-                        if (!quiet) outp.Append(x).Append('\n'); if (print) outp.Append(x).Append('\n');
-                        if (outp.Length > ShMaxCap) throw new ShTooBig();
+                        bool more = en.MoveNext(); int n = 0;
+                        while (more)
+                        {
+                            string x = en.Current; more = en.MoveNext(); n++; int tot = more ? int.MaxValue : n; bool print = false;
+                            foreach (var st in steps) { x = st(x, n, tot); if (x == null) break; if (x.StartsWith("\u0000p", StringComparison.Ordinal)) { print = true; x = x.Substring(2); } }
+                            if (x == null) continue;
+                            if (!quiet) outp.Append(x).Append('\n'); if (print) outp.Append(x).Append('\n');
+                            if (written + outp.Length > ShMaxCap) throw new ShTooBig();
+                            if (target == null && outp.Length > 65536) { written += outp.Length; O(c, outp.ToString(), ShFg); outp.Clear(); }
+                        }
                     }
                 }
                 catch (RegexMatchTimeoutException) { Err(c, "sed: the pattern took too long - stopped"); return 2; }
@@ -865,7 +893,7 @@ namespace AdeeboMeter
                 if (ch == '\\' && i + 1 < inp.Length) { cur.Append(inp[++i]); have = true; continue; }
                 if (char.IsWhiteSpace(ch)) { if (have) { items.Add(cur.ToString()); cur.Clear(); have = false; } continue; }
                 cur.Append(ch); have = true; }
-              if (q != '\0') { Err(c, "xargs: unmatched " + (q == '"' ? "double" : "single") + " quote"); return 1; }
+              if (q != '\0' && repl == null && delim == null) { Err(c, "xargs: unmatched " + (q == '"' ? "double" : "single") + " quote"); return 1; }   /* 19 Dec (T70-4): with -I, -d or -0 the input is whole lines/pieces - a quote is just a character there */
               if (have) items.Add(cur.ToString()); }
             // -I and -d read whole lines (or pieces between the delimiter), not blank-separated words
             if (repl != null || delim != null) items = (c.Stdin ?? "").Split(new[] { delim ?? "\n" }, StringSplitOptions.None).Select(z => z.TrimEnd('\r')).Where(z => z != "").ToList();
@@ -899,28 +927,37 @@ namespace AdeeboMeter
         int HashSum(string cmd, List<string> a, ShCtx c)
         {
             Func<System.Security.Cryptography.HashAlgorithm> mk = () => cmd == "md5sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.MD5.Create() : cmd == "sha1sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.SHA1.Create() : cmd == "sha512sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.SHA512.Create() : System.Security.Cryptography.SHA256.Create();
-            Func<string, string> ofFile = r => { using (var h = mk()) using (var fs = new FileStream(r, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) return BitConverter.ToString(h.ComputeHash(fs)).Replace("-", "").ToLowerInvariant(); };
+            Func<string, string> ofFile0 = r => { using (var h = mk()) using (var fs = new FileStream(r, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) return BitConverter.ToString(h.ComputeHash(fs)).Replace("-", "").ToLowerInvariant(); };
+            Func<string, string> ofFile = r => { try { return ofFile0(r); } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } };   /* 20 Dec: a file another program holds locked is "can't read", not the end of the command */
             var files = Files(a); bool check = Flags(a).Contains('c') || a.Contains("--check"), quiet = a.Contains("--quiet");
             if (check)
             {
-                string sums = files.Count == 0 ? c.Stdin ?? "" : ReadAll(files[0], c); if (sums == null) return 1;
-                int bad = 0, missing = 0, ok = 0; string baseDir = files.Count == 0 || files[0] == "-" ? "" : (files[0].Contains("/") ? files[0].Substring(0, files[0].LastIndexOf('/') + 1) : "");
+                /* 19 Dec (T70-2): every sums file named is checked, not only the first (an unreadable one fails the run) */
+                int bad = 0, missing = 0, ok = 0, unread = 0;
+                var srcs = files.Count == 0 ? new List<string> { "-" } : files;
+                foreach (var src in srcs)
+                {
+                string sums = src == "-" ? c.Stdin ?? "" : ReadAll(src, c); if (sums == null) { unread++; continue; }
+                string baseDir = src == "-" ? "" : (src.Contains("/") ? src.Substring(0, src.LastIndexOf('/') + 1) : "");
                 foreach (var line in SplitLines(sums).Where(z => z.Trim() != ""))
                 {
                     var m = Regex.Match(line.Trim(), @"^([0-9a-fA-F]{32,128})\s+\*?(.+)$"); if (!m.Success) { Err(c, cmd + ": a line that isn't 'hash  name': " + line); bad++; continue; }
                     string name = m.Groups[2].Value.Trim(), r = Real(Abs(name.StartsWith("/", StringComparison.Ordinal) ? name : baseDir + name));
                     if (r == null || !File.Exists(r)) { OL(c, name + ": FAILED open or read", ShRed); missing++; continue; }
-                    bool same = string.Equals(ofFile(r), m.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
+                    string got = ofFile(r); if (got == null) { OL(c, name + ": FAILED open or read", ShRed); missing++; continue; }
+                    bool same = string.Equals(got, m.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
                     if (same) { ok++; if (!quiet) OL(c, name + ": OK", ShGreen); } else { bad++; OL(c, name + ": FAILED", ShRed); }
+                }
                 }
                 if (bad > 0) Err(c, cmd + ": WARNING: " + bad + " computed checksum" + (bad == 1 ? " did" : "s did") + " NOT match");
                 if (missing > 0) Err(c, cmd + ": WARNING: " + missing + " listed file" + (missing == 1 ? "" : "s") + " could not be read");
                 if (ok + bad + missing == 0) { Err(c, cmd + ": no checksum lines found"); return 1; }
+                if (unread > 0) return 1;
                 return bad + missing > 0 ? 1 : 0;
             }
             if (files.Count == 0 || (files.Count == 1 && files[0] == "-")) { using (var h = mk()) OL(c, BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(c.Stdin ?? ""))).Replace("-", "").ToLowerInvariant() + "  -"); return 0; }
             int ex = 0;
-            foreach (var f in files) { string r = Real(Abs(f)); if (r == null || !File.Exists(r)) { Err(c, cmd + ": " + f + ": no such file"); ex = 1; continue; } OL(c, ofFile(r) + "  " + f); }
+            foreach (var f in files) { string r = Real(Abs(f)); if (r == null || !File.Exists(r)) { Err(c, cmd + ": " + f + ": no such file"); ex = 1; continue; } string hv = ofFile(r); if (hv == null) { Err(c, cmd + ": " + f + ": can't read it (another program has it open?)"); ex = 1; continue; } OL(c, hv + "  " + f); }
             return ex;
         }
     }

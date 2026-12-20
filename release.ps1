@@ -8,7 +8,9 @@
 #
 # The version comes from src\Program.cs (Program.Version) - change it there and add a CHANGELOG section, nothing else.
 # The GitHub release is tagged v<version> (v1.0, v1.1 ...).
-param([switch]$NoBuild)
+# -TestOnly (GitHub, pushes to dev-*): when this version is already released, the exe is still built for the self-test, but nothing
+# is packaged - dist\ stays empty, so the workflow has nothing to upload. With a new version number it packages as usual.
+param([switch]$NoBuild, [switch]$TestOnly)
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $here
@@ -25,12 +27,14 @@ if ($i -lt 0) { throw "CHANGELOG.md has no section '## $ver (date)' - add it fir
 # hunters17: a version that's already released can't be built again from other code - 1.1.8 must never ship as v1.1.7.
 # On GitHub's build the tag is the commit being built (fine); anywhere else an older tag with this number stops it.
 $tagged = git rev-parse -q --verify "refs/tags/v$ver^{commit}" 2>$null
-if ($tagged -and ($tagged -ne (git rev-parse HEAD))) { throw "v$ver is already released (tag at $($tagged.Substring(0, 8))) - change Program.Version in src\Program.cs and add a '## <new version>' section to CHANGELOG.md first" }
+$reused = $tagged -and ($tagged -ne (git rev-parse HEAD))
+if ($reused -and $TestOnly) { Write-Host "v$ver is already released: building for the self-test only, nothing is packaged" }
+elseif ($reused) { throw "v$ver is already released (tag at $($tagged.Substring(0, 8))) - change Program.Version in src\Program.cs and add a '## <new version>' section to CHANGELOG.md first" }
 $j = $log.IndexOf("`n## ", $i + 3)
 $section = if ($j -gt 0) { $log.Substring($i, $j - $i) } else { $log.Substring($i) }
 
 # bug-hunt ML-23: the exe is built from the files on disk and the source zip from HEAD - they must be the same files
-$dirty = git status --porcelain --untracked-files=no -- src knowledge assets docs build_exe.cmd release.ps1   # docs: lab.html rides inside the exe (hunters17)
+$dirty = git status --porcelain -- src knowledge assets docs/lab.html build_exe.cmd release.ps1   # docs: lab.html rides inside the exe (hunters17); 19 Dec (H8-8): a new file not committed yet counts too
 if ($dirty) { throw "Uncommitted changes in the source - commit or stash them first, so the exe and the source zip match:`n$dirty" }
 
 if (-not $NoBuild) {
@@ -44,7 +48,7 @@ if (-not $NoBuild) {
         $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
         $res += "/resource:$gz,AdeeboMeter.knowledge.$($k.BaseName).gz"
     }
-    # the Barlow fonts (assets\fonts, SIL Open Font License - assets\fonts\OFL-Barlow.txt) ride compressed the same way
+    # the fonts (assets\fonts, SIL Open Font License - OFL-Barlow.txt, OFL-AtkinsonHyperlegible.txt) ride compressed the same way
     foreach ($k in Get-ChildItem assets\fonts\*.ttf) {
         $b = [IO.File]::ReadAllBytes($k.FullName); $gz = "obj\$($k.BaseName).ttf.gz"
         $o = [IO.File]::Create($gz); $z = New-Object IO.Compression.GZipStream($o, [IO.Compression.CompressionLevel]::Optimal)
@@ -70,12 +74,17 @@ if (-not $NoBuild) {
     $rc = $LASTEXITCODE; if (Test-Path obj\HofKey.cs) { Remove-Item obj\HofKey.cs }
     if ($rc -ne 0) { throw "build failed" }
 }
+if ($reused) { if (Test-Path dist) { Remove-Item -Recurse -Force dist }; exit 0 }   # only -TestOnly gets here: an exe with a released number and other code is never packaged
 function Sha([string]$p) { (Get-FileHash $p -Algorithm SHA256).Hash.ToLowerInvariant() }
 
 $dist = Join-Path $here "dist"
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 $stage = Join-Path $dist "AdeeboMeter"
 New-Item -ItemType Directory -Force $stage | Out-Null
+# 19 Dec (H8-9): the exe packaged is this version's, whichever way it was made (-NoBuild too)
+if (-not (Test-Path AdeeboMeter.exe)) { throw "No AdeeboMeter.exe here - build it first (or drop -NoBuild)" }
+$exeVer = (Get-Item AdeeboMeter.exe).VersionInfo.ProductVersion
+if ($exeVer -ne $ver -and -not $exeVer.StartsWith("$ver.")) { throw "AdeeboMeter.exe says version $exeVer, this release is $ver - build it again" }
 Copy-Item AdeeboMeter.exe $stage
 $t = (Get-Content -Raw "assets\READ ME.txt").Replace("__VERSION__", $ver) -replace "`r?`n", "`r`n"
 [IO.File]::WriteAllText((Join-Path $stage "READ ME.txt"), $t, (New-Object Text.UTF8Encoding $false))
@@ -87,7 +96,15 @@ $inner = Get-ChildItem $stage -File | Where-Object { $_.Name -ne "SHA256SUMS" } 
 [IO.File]::WriteAllText((Join-Path $stage "SHA256SUMS"), (($inner -join "`n") + "`n"))   # LF, like dist\SHA256SUMS: sha256sum -c works on Linux, Git Bash and WSL
 
 $win = Join-Path $dist "AdeeboMeter-$ver-win64.zip"
-Compress-Archive -Path $stage -DestinationPath $win -CompressionLevel Optimal
+# 19 Dec (H8-14): zipped by hand like tools/finish-release.ps1 - Windows PowerShell 5.1's Compress-Archive writes "AdeeboMeter\file"
+# entries (backslashes), which Mac/Linux unzip tools show as odd names. Entry names here always use "/".
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+if (Test-Path $win) { Remove-Item $win -Force }
+$zbase = (Split-Path (Resolve-Path $stage).Path -Parent).TrimEnd('\') + '\'
+$zs = [IO.File]::Open($win, [IO.FileMode]::CreateNew)
+$za = New-Object IO.Compression.ZipArchive($zs, [IO.Compression.ZipArchiveMode]::Create)
+try { Get-ChildItem $stage -File -Recurse | Sort-Object FullName | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $_.FullName, $_.FullName.Substring($zbase.Length).Replace('\', '/'), [IO.Compression.CompressionLevel]::Optimal) } }
+finally { $za.Dispose(); $zs.Dispose() }
 $srcZip = Join-Path $dist "AdeeboMeter-$ver.zip"
 git archive --format=zip --prefix="AdeeboMeter-$ver/" -o $srcZip HEAD
 if ($LASTEXITCODE -ne 0) { throw "git archive failed" }

@@ -182,7 +182,7 @@ namespace AdeeboMeter
             string st = Effective, mineSt = Cfg.WidgetStyle;
             var tiles = st == "mine" || mineSt == "mine" ? Mine() : new List<string>();
             bool marketsUp = st == "markets" || mineSt == "markets" || tiles.Any(t => t.StartsWith("market", StringComparison.Ordinal));
-            if (marketsUp && !Policy.NoOnline)
+            if (marketsUp && !Policy.NoOnline && !Cfg.Off("trade"))   /* 19 Dec (T40-1): Markets hidden means its fetches stop, the widget's too */
             {
                 var syms = Syms();
                 // hunters12 data M3: each symbol by its own exchange's hours (London's FTSE in London's morning, futures nearly round the
@@ -192,7 +192,7 @@ namespace AdeeboMeter
                 bool lookClosed = (now - closedLook).TotalMinutes >= 60;
                 List<string> ask; lock (MarketData.k) ask = fmp.Where(z => MarketData.OpenNow(z, now) || (lookClosed && !MarketData.Quotes.ContainsKey(z))).ToList();
                 if (ask.Count > 0) { if (ask.Any(z => !MarketData.OpenNow(z, now))) closedLook = now; MarketData.FetchWidget(ask, null); }
-                foreach (var fx in syms.Where(z => z.StartsWith("FX:", StringComparison.Ordinal))) { MarketData.LoadFx(fx.Substring(3)); MarketData.FetchFx(fx.Substring(3), null); }   /* 1.1.7 (D7): in your market's currency */
+                if (Cfg.TradeFx) foreach (var fx in syms.Where(z => z.StartsWith("FX:", StringComparison.Ordinal))) {   /* T40-1: Day's numbers off - no currencies */ MarketData.LoadFx(fx.Substring(3)); MarketData.FetchFx(fx.Substring(3), null); }   /* 1.1.7 (D7): in your market's currency */
             }
             if ((Cfg.WPinGame != "" || Kinds().Count > 0 || st == "sports" || mineSt == "sports" || tiles.Contains("team")) && Sports.Teams().Count + (Cfg.WPinGame != "" ? 1 : 0) > 0)
                 Sports.WidgetTick(g => Wanted(g) || ((st == "sports" || mineSt == "sports" || tiles.Contains("team")) && Sports.Mine(g)));
@@ -415,7 +415,7 @@ namespace AdeeboMeter
         {
             switch (f)
             {
-                case "verdict": return new Tile { Label = s.Headline, Lv = s.Level };
+                case "verdict": return new Tile { Label = s.Headline, Lv = s.Shown };
                 case "down": return new Tile { Label = L.T("Download"), Value = Rate(s.Down, true), Series = s.DownHist.Length >= 2 ? s.DownHist.Skip(Math.Max(0, s.DownHist.Length - 30)).ToArray() : null };   /* hunters17 widget L-2: one sample is a speed, not a 0..1 bar */
                 case "up": return new Tile { Label = L.T("Upload"), Value = Rate(s.Up, true), Series = s.UpHist.Length >= 2 ? s.UpHist.Skip(Math.Max(0, s.UpHist.Length - 30)).ToArray() : null };
                 case "ping": return new Tile { Label = L.T("Internet ping"), Value = Fmt(s.Ping, "0", " ms"), Lv = s.Path.Length > 4 ? s.Path[4] : 3 };
@@ -449,10 +449,13 @@ namespace AdeeboMeter
         }
         // the folded chip's words for a tile preset
         static string tcKey = ""; static DateTime tcAt = DateTime.MinValue; static string tcVal = "";
+        static string SportsKey() { var g = Corner.MatchGame(); return g == null ? "" : g.HomeScore + "-" + g.AwayScore + g.State + g.Detail; }
         public static string TileChip(string st, Snap s)
         {
-            if (styleOverride == null && st == tcKey && (DateTime.UtcNow - tcAt).TotalSeconds < 2) return tcVal;   /* asked every tick: worked out at most every 2 s */
-            var v = TileChipNow(st, s); if (styleOverride == null) { tcKey = st; tcAt = DateTime.UtcNow; tcVal = v; }
+            // 19 Dec (H6-12): the cache key holds what changes the words - style, language, level and the headline - not the style alone
+            string key = st + "|" + Cfg.Lang + "|" + s.Shown + "|" + (s.Chip ?? "") + "|" + MarketData.Ver + "|" + SportsKey();
+            if (styleOverride == null && key == tcKey && (DateTime.UtcNow - tcAt).TotalSeconds < 2) return tcVal;   /* asked every tick: worked out at most every 2 s */
+            var v = TileChipNow(st, s); if (styleOverride == null) { tcKey = key; tcAt = DateTime.UtcNow; tcVal = v; }
             return v;
         }
         static string TileChipNow(string st, Snap s)
@@ -551,7 +554,7 @@ namespace AdeeboMeter
                         if (t.Value != "") using (var vb = new SolidBrush(t.Tint ?? (t.Lv <= 2 && t.Lv > 0 ? Theme.LvText(t.Lv) : Theme.Ink))) g.DrawString(t.Value, vf, vb, W - pad - vw, ly - (t.Big ? 2 * S : 0));
                         float yy = ly + (t.Big ? 24 : 18) * S;
                         if (!string.IsNullOrEmpty(t.Sub)) { float sh = Measure(t.Sub, fSmall, (int)inner).Height; g.DrawString(t.Sub, fSmall, muted, new RectangleF(pad, yy - 2 * S, inner, sh), sf); yy += sh; }
-                        if (t.Series != null && t.Series.Length >= 2) MiniLine(g, t.Series, new RectangleF(pad, yy, inner, 12 * S), t.Tint ?? Theme.BlueLine);
+                        if (t.Series != null && t.Series.Length >= 2) MiniLine(g, Draw.RightAlign(t.Series, 30), new RectangleF(pad, yy, inner, 12 * S), t.Tint ?? Theme.BlueLine);   /* 19 Dec (T102-3): "the last 30 seconds" - the first seconds fill from the right */
                         else if (t.Series != null && t.Series.Length == 1)
                         {
                             var br = new RectangleF(pad, yy, inner, 5 * S);

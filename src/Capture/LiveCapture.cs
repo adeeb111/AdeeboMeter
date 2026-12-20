@@ -46,10 +46,10 @@ namespace AdeeboMeter
             public long Pkts, Bytes; public double Pps; public string State = ""; public long TsharkMB;
             public List<string[]> ByApp = new List<string[]>();   /* app, bytes, rate Mb/s, share % */
             public List<string[]> Calls = new List<string[]>();   /* direction + far end, kind, packets, loss, jitter, MOS, level */
-            public List<string> DhcpServers = new List<string>(); public bool Extras;
+            public List<string> DhcpServers = new List<string>(); public bool Extras, DhcpMore;
         }
         sealed class Rtp { public string Dir = "", Remote = ""; public long Count, BaseExt = -1, MaxExt, Cycles, LastSeq = -1, PrevExpected; /* PrevExpected: packets expected in earlier numbering runs (a sender restart) */ public double FirstT, FirstTs, PrevT, PrevTs, Rate, Jitter; }
-        readonly Dictionary<string, Rtp> rtp = new Dictionary<string, Rtp>(); readonly HashSet<string> dhcp = new HashSet<string>();
+        readonly Dictionary<string, Rtp> rtp = new Dictionary<string, Rtp>(); readonly HashSet<string> dhcp = new HashSet<string>(); bool dhcpMore;
         static bool? extrasOk; bool usingExtras; string startGuid = "";
         static readonly string[] extraFields = { "frame.time_relative", "rtp.ssrc", "rtp.seq", "rtp.timestamp", "dhcp.option.dhcp_server_id" };
         static readonly double[] Clocks = { 8000, 16000, 24000, 32000, 48000, 90000 };
@@ -59,6 +59,36 @@ namespace AdeeboMeter
         public static string Mergecap { get { return Path.Combine(WsDir, "mergecap.exe"); } }
         public static bool Npcap { get { return File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "Npcap", "wpcap.dll")); } }
         public static bool Available { get { return Npcap && File.Exists(Tshark) && File.Exists(Dumpcap); } }
+        // Wireshark's packet readers get crash fixes every few weeks (wnpa-sec advisories): a crafted packet on the wire can stop
+        // an old one. Oldest safe release per series, as of 20 Dec 2026 (wnpa-sec-2026-150..166) - raise with each
+        // advisory. A series newer than the first listed counts as up to date; one older than all of them is out of support
+        static readonly int[][] WsSafe = { new[] { 5, 0, 1 }, new[] { 4, 6, 11 } };   /* 4.6.11 / 5.0.1, 16 Dec 2026; 4.4 is out of support */
+        static string wsVer; static bool wsRead;
+        public static string WiresharkVersion { get { if (!wsRead) { wsRead = true; try { var f = FileVersionInfo.GetVersionInfo(Tshark); wsVer = f.FileMajorPart > 0 ? f.FileMajorPart + "." + f.FileMinorPart + "." + f.FileBuildPart : null; } catch (IOException) { } catch (UnauthorizedAccessException) { } } return wsVer; } }
+        public static bool WiresharkOld { get { return WsOld(WiresharkVersion); } }
+        // a listening tshark's arguments split in two: what dumpcap records with (-i -f -a -c -p -s -B) and what tshark reads with
+        // (the rest). null when there's no -i (nothing to split)
+        internal static string[] SplitLive(string args)
+        {
+            var tok = new List<string>(); var cur = new StringBuilder(); bool q = false;
+            foreach (char ch in args ?? "") { if (ch == '"') q = !q; if (ch == ' ' && !q) { if (cur.Length > 0) { tok.Add(cur.ToString()); cur.Clear(); } } else cur.Append(ch); }
+            if (cur.Length > 0) tok.Add(cur.ToString());
+            var cap = new List<string>(); var read = new List<string>(); bool any = false;
+            for (int i = 0; i < tok.Count; i++)
+            {
+                string t = tok[i]; bool val = t == "-i" || t == "-f" || t == "-a" || t == "-c" || t == "-s" || t == "-B";
+                if (val || t == "-p") { if (t == "-i") any = true; cap.Add(t); if (val && i + 1 < tok.Count) cap.Add(tok[++i]); }
+                else read.Add(t);
+            }
+            return any ? new[] { string.Join(" ", cap), string.Join(" ", read) } : null;
+        }
+        internal static bool WsOld(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return false; int[] p; try { p = v.Split('.').Take(3).Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray(); } catch (FormatException) { return false; } catch (OverflowException) { return false; }
+            if (p.Length < 3) return false;
+            foreach (var s in WsSafe) if (p[0] == s[0] && p[1] == s[1]) return p[2] < s[2];
+            var newest = WsSafe[0]; return p[0] < newest[0] || p[0] == newest[0] && p[1] < newest[1];
+        }
         public static string RingDir { get { return Path.Combine(Program.CaptureDir, "ring"); } }
 
         readonly object k = new object();
@@ -85,7 +115,7 @@ namespace AdeeboMeter
             Guid g; if (!Guid.TryParse((ifaceGuid ?? "").Trim('{', '}'), out g)) { Error = "No active adapter to capture on."; return false; }
             if (!Available) { Error = Voice.P("Live capture needs Wireshark (tshark) and Npcap - not on this PC.", "Live capture needs Wireshark and Npcap."); return false; }
             iface = "\\Device\\NPF_{" + g.ToString().ToUpperInvariant() + "}"; startGuid = g.ToString();
-            lock (k) { phs.Clear(); convs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); pkts = bytes = prevPkts = 0; }
+            lock (k) { phs.Clear(); convs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); dhcpMore = false; pkts = bytes = prevPkts = 0; }
             local = new HashSet<string>();
             try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) foreach (var ua in n.GetIPProperties().UnicastAddresses) local.Add(ua.Address.ToString().Split('%')[0]); } catch { }
             Error = ""; RingError = ""; started = DateTime.UtcNow; running = true;
@@ -112,7 +142,8 @@ namespace AdeeboMeter
                 new Thread(() => Pump(src, dst)) { IsBackground = true, Name = "capture pipe", Priority = ThreadPriority.BelowNormal }.Start();
                 var lpErr = lp.Err;
                 new Thread(() => { try { string el; while ((el = lpErr.ReadLine()) != null) TsErr(el); } catch (IOException) { } catch (ObjectDisposedException) { } }) { IsBackground = true, Name = "tshark errors", Priority = ThreadPriority.BelowNormal }.Start();
-                var t = new Thread(Reader) { IsBackground = true, Name = "tshark", Priority = ThreadPriority.BelowNormal }; reader = t; t.Start();
+                var p0 = ts; var o0 = tsOut;   /* 19 Dec (T11-6): the reader is bound to this tshark when it starts, not to whichever is current when its thread runs */
+                var t = new Thread(() => Reader(p0, o0)) { IsBackground = true, Name = "tshark", Priority = ThreadPriority.BelowNormal }; reader = t; t.Start();
                 // ring buffer for Sniff
                 try { Directory.CreateDirectory(RingDir); foreach (var f in Directory.GetFiles(RingDir)) try { File.Delete(f); } catch { } } catch { }
                 var rp = new ProcessStartInfo(Dumpcap, "-i \"" + iface + "\" -p -q -b filesize:20000 -b files:5 -w \"" + Path.Combine(RingDir, "ring.pcapng") + "\"") { WorkingDirectory = Path.GetDirectoryName(Dumpcap), UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
@@ -168,18 +199,19 @@ namespace AdeeboMeter
             var rd = reader; reader = null; if (rd != null && rd != Thread.CurrentThread) rd.Join(2000);   /* tshark is gone, so its reader ends */
             ts = null; ring = null; feed = null; tsOut = null;
             try { if (Directory.Exists(RingDir)) foreach (var f in Directory.GetFiles(RingDir)) try { File.Delete(f); } catch { } } catch { }
-            lock (k) { convs.Clear(); names.Clear(); phs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); }
+            lock (k) { convs.Clear(); names.Clear(); phs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); dhcpMore = false; }
             if (was) Program.Log("Live capture stopped");
         }
 
-        void Reader()
+        void Reader(Process p, StreamReader o)
         {
-            var p = ts; var o = tsOut; if (p == null || o == null) return;
+            if (p == null || o == null) return;
             try
             {
                 string line;
                 while (running && (line = o.ReadLine()) != null)
                 {
+                    if (p != ts) break;   /* T11-6: a replaced tshark's buffered lines never land in the new session's counts */
                     try { Parse(line); } catch { }
                     if ((DateTime.UtcNow - started).TotalMinutes > MaxMinutes) { Error = Voice.P("Stopped after " + MaxMinutes + " minutes so it doesn't nibble your CPU forever. Press Start for more.", "Stopped automatically after " + MaxMinutes + " minutes."); running = false; break; }
                 }
@@ -249,7 +281,7 @@ namespace AdeeboMeter
                 if (f.Length >= 21)
                 {
                     if (extrasOk == null && pkts > 20) extrasOk = true;
-                    string ds = First(f[20]); if (ds != "" && dhcp.Count < 16) dhcp.Add(ds);
+                    string ds = First(f[20]); if (ds != "" && !dhcp.Contains(ds)) { if (dhcp.Count < 16) dhcp.Add(ds); else dhcpMore = true; }   /* T96-2: past 16 it's said, not silently dropped */
                     if (f[17] != "" && f[18] != "" && src != "") AddRtp(First(f[17]), local.Contains(dst) ? "in" : "out", local.Contains(dst) ? src : dst, f[16], First(f[18]), First(f[19]));
                 }
                 if (src == "" || l4 == "") return;
@@ -368,7 +400,7 @@ namespace AdeeboMeter
                 // a short stream (a test call of a few seconds): listed, but not judged - too few packets for loss and jitter to mean anything
                 foreach (var r in rtp.Values.Where(x => x.Count >= 25 && x.Count < 100).OrderByDescending(x => x.Count).Take(Math.Max(0, 6 - v.Calls.Count)))
                     v.Calls.Add(new[] { (r.Dir == "in" ? "from " : "to ") + r.Remote, "short call", r.Count.ToString("N0", CultureInfo.CurrentCulture), "-", "-", "-", "3" });
-                v.DhcpServers = dhcp.ToList(); v.Extras = usingExtras;
+                v.DhcpServers = dhcp.ToList(); v.DhcpMore = dhcpMore; v.Extras = usingExtras;
                 foreach (var cat in new[] { "TCP retransmissions", "Duplicate ACKs", "Segments lost before capture", "Out of order", "Zero window", "Connection resets (RST)", "TLS alerts" })
                 {
                     int n; expert.TryGetValue(cat, out n);
@@ -377,7 +409,7 @@ namespace AdeeboMeter
                 }
             }
             foreach (var c in v.Top) { string a = appByLocalPort != null ? appByLocalPort(c.LocalPort) : null; c.Proto = (a ?? "?") + " · " + (c.Proto != "" ? c.Proto : c.L4); }
-            try { if (ts != null && !ts.HasExited) { ts.Refresh(); v.TsharkMB = ts.PrivateMemorySize64 / 1048576; if (v.TsharkMB > 300) { Error = "tshark grew past 300 MB - restarted it."; string i = iface; Restart(i.Substring(i.IndexOf('{'))); } } } catch { }
+            try { if (ts != null && !ts.HasExited) { ts.Refresh(); v.TsharkMB = ts.PrivateMemorySize64 / 1048576; if (v.TsharkMB > 300) { Error = "tshark grew past 300 MB - restarted it."; string i = iface; restarting = true; Restart(i.Substring(i.IndexOf('{'))); } } } catch { }
             v.State = running ? "capturing " + ((int)Elapsed.TotalMinutes) + ":" + Elapsed.Seconds.ToString("00", CultureInfo.CurrentCulture) + " of " + MaxMinutes + ":00" : "stopped";
             long drop = Dropped; if (drop > 0) v.State += " · " + drop.ToString("N0", CultureInfo.CurrentCulture) + " packet line" + (drop == 1 ? "" : "s") + " from tshark couldn't be read (left out of the counts)";   /* bug-hunt ML-135 */
             return v;
@@ -396,9 +428,11 @@ namespace AdeeboMeter
             // promiscuous on purpose: some network cards hide these link-local multicasts otherwise
             string args = "-i \"" + ifc + "\" -n -c 1 -a duration:" + seconds.ToString(CultureInfo.InvariantCulture) + " -f \"ether proto 0x88cc or ether dst 01:00:0c:cc:cc:cc\" -V";
             string text = "";
+            var took = System.Diagnostics.Stopwatch.StartNew();
             try { text = Job.Run(Tshark, args, (seconds + 10) * 1000) ?? ""; }
             catch (Exception e) { err = Draw.Trunc(e.Message, 80); return null; }
             var si = ParseSwitch(text);
+            if (si == null && took.Elapsed.TotalSeconds < seconds * 0.5) { err = "The capture couldn't start - it ended after " + Math.Round(took.Elapsed.TotalSeconds) + " s instead of listening " + seconds + " s. Npcap may be stopped, or capturing is blocked on this PC."; return null; }   /* 19 Dec (T178-2): an instant failure isn't a quiet switch */
             if (si == null) err = "No switch announced itself in " + seconds + " s. The switch may have LLDP/CDP turned off, or you're on Wi-Fi / behind a dock that doesn't pass it.";
             return si;
         }
@@ -428,7 +462,8 @@ namespace AdeeboMeter
         public void SniffWithHistory(Conn c, string filt, string dfilt, Action<string> status)
         {
             // the time plus a few random letters: two sniffs in one second each get their own folder
-            string dir = Program.SafeCapturePath("sniff_" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture) + "_" + Guid.NewGuid().ToString("N").Substring(0, 6));
+            // 20 Dec: in LocalLow - tshark reads the ring at low integrity and may only write there (the history parts were lost)
+            string dir = Path.Combine(LowProc.LowTemp, "sniff_" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture) + "_" + Guid.NewGuid().ToString("N").Substring(0, 6));
             var parts = new List<string>();
             try
             {

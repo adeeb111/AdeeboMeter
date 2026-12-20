@@ -254,7 +254,7 @@ async function siteHops(start) {
     const ms = Date.now() - t0; try { if (r.body) await r.body.cancel(); } catch (e) {}
     const H = n => (r.headers.get(n) || "").slice(0, 120), loc = H("location");
     hops.push({ u: cur.href.slice(0, 200), s: r.status, ms, srv: H("server"), ct: H("content-type").split(";")[0], hsts: H("strict-transport-security") ? 1 : 0, loc: loc.slice(0, 200) });
-    if (r.status >= 300 && r.status < 400 && loc) { try { cur = new URL(loc, cur); } catch (e) { break; } } else break;
+    if (r.status >= 300 && r.status < 400 && loc) { try { cur = new URL(loc, cur); cur.username = ""; cur.password = ""; } catch (e) { break; } } else break;   /* a redirect's user:pass@ is dropped too */
   }
   return { hops };
 }
@@ -382,7 +382,7 @@ async function route(req, env) {
         // bug-hunt M-14: 10 checks a minute from one address (best effort: per Cloudflare location, in memory), and the
         // cache keyed without the query string, so ?x=1, ?x=2... can't be used to send many requests at a site
         if (siteBusy(req.headers.get("CF-Connecting-IP") || "?")) return reply(req, { busy: true, error: "a lot of checks from you just now - try again in a minute" }, 0);
-        start.search = ""; start.hash = "";
+        start.search = ""; start.hash = ""; start.username = ""; start.password = "";   /* 19 Dec (T3-8): a pasted user:pass@ is dropped - never echoed, cached or sent */
         const e = await cached("site:" + start.href, 30, 30, () => siteHops(start));
         return reply(req, Object.assign({ colo: (req.cf && req.cf.colo) || "" }, e.v.error ? { hops: [{ u: start.href.slice(0, 200), err: "couldn't check" }] } : e.v), 0);
       }

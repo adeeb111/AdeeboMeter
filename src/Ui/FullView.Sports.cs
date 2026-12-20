@@ -15,7 +15,7 @@ namespace AdeeboMeter
     {
         Panel sportsPage; DB sportsCanvas; long sportsVer = -1; int sportsMin = -1; string spTab = ""; bool sportsRan;
         RectangleF spLive = RectangleF.Empty;   /* a running stream test's strip and progress card, from the last paint - the tick repaints only these */
-        void SpLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); spLive = spLive.IsEmpty ? r : RectangleF.Union(spLive, r); }
+        void SpLive(Graphics g, RectangleF r) { using (var t = g.Transform) r.Offset(t.OffsetX, t.OffsetY); spLive = spLive.IsEmpty ? r : RectangleF.Union(spLive, r); }
         // QA 1.1.7 CORE-L10: the team just removed with × (its old place, the Undo deadline, its row on the page)
         string spGone; int spGoneAt; DateTime spGoneUntil; RectangleF spGoneR;
         void SpGoneRepaint() { var rr = Rectangle.Round(spGoneR); rr.Offset(sportsCanvas.AutoScrollPosition); rr.Inflate(2, 2); sportsCanvas.Invalidate(rr); }
@@ -40,7 +40,7 @@ namespace AdeeboMeter
         // while the page is open: fetch every 5 minutes, repaint when something new came in (and once a minute for "live")
         void SportsTick()
         {
-            bool streamingMine = tab == "stream" && Streams.Active && Sports.Teams().Count > 0;
+            bool streamingMine = tab == "stream" && Streams.Active && Sports.Teams().Count > 0 && !Cfg.Off("sports");   /* T44-1: the strip it fills is hidden too */
             if ((tab == "sports" || streamingMine) && Cfg.Sports && Sports.Due) Sports.Fetch(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); if (streamCanvas != null) streamCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             SpReminder(); CasualTick();
             if (spGone != null && DateTime.Now >= spGoneUntil) { spGone = null; if (tab == "sports" && sportsCanvas != null) sportsCanvas.Invalidate(); }   /* the Undo time is up: the rows below close the gap */
@@ -133,7 +133,7 @@ namespace AdeeboMeter
                             g.DrawString(m.Away, Draw.fBodyB, ink, new RectangleF(cx + 14 * S, cy, colW * 0.62f, 18 * S), nf); g.DrawString(m.Home, Draw.fBodyB, ink, new RectangleF(cx + 14 * S, cy + 18 * S, colW * 0.62f, 18 * S), nf);
                             using (var sb = new SolidBrush(live ? Theme.LvText(2) : Theme.Ink)) { g.DrawString(Or(m.AwayScore, "-"), Draw.fBodyB, sb, new RectangleF(cx + colW * 0.64f, cy, colW * 0.36f, 18 * S), nf); g.DrawString(Or(m.HomeScore, "-"), Draw.fBodyB, sb, new RectangleF(cx + colW * 0.64f, cy + 18 * S, colW * 0.36f, 18 * S), nf); }
                         }
-                        string st = live ? Kit.Sent("LIVE") + (m.Detail != "" ? " · " + Cut(m.Detail, 50) : "") : m.State == "off" ? OffWord(m) : m.State == "soon" ? m.StartUtc == DateTime.MinValue ? "" : m.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd t"), CultureInfo.CurrentCulture) : Cut(m.Detail, 60);
+                        string st = live ? Kit.Sent("LIVE") + (m.Detail != "" ? " · " + Cut(m.Detail, 50) : "") : m.State == "off" ? OffWord(m) : m.State == "soon" ? m.StartUtc == DateTime.MinValue ? "" : m.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : Cut(m.Detail, 60);
                         if (m.League != "") st = m.League + (st != "" ? " · " + st : "");
                         using (var sb = new SolidBrush(live ? Theme.LvText(2) : Theme.Muted)) g.DrawString(Cut(st, 70), Draw.fTiny, sb, cx + 14 * S, cy + 37 * S);
                         cy += 58 * S;
@@ -187,7 +187,7 @@ namespace AdeeboMeter
         {
             using (var f = new Form { Text = AdeeboMeter.L.T("AdeeboMeter - ") + L.T("teams you follow"), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(Sc(460), Sc(turnOn ? 214 : 150)), BackColor = Theme.Card, Font = Draw.fBody, ShowInTaskbar = false, Icon = Theme.AppIcon })
             {
-                var lb = new Label { Text = L.T("Names or short codes, separated by commas - e.g. TOR, MTL, Arsenal, India") + (turnOn ? "\n\n" + L.T("Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures, about every 5 minutes while the Sports page is open. Nothing about you is sent.") : ""), Location = new Point(Sc(14), Sc(12)), Size = new Size(Sc(430), Sc(turnOn ? 108 : 44)), ForeColor = Theme.Sub };
+                var lb = new Label { Text = L.T("Names or short codes, separated by commas - e.g. TOR, MTL, Arsenal, India") + (turnOn ? "\n\n" + L.T("Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.") : ""), Location = new Point(Sc(14), Sc(12)), Size = new Size(Sc(430), Sc(turnOn ? 108 : 44)), ForeColor = Theme.Sub };
                 var tb = new TextBox { Location = new Point(Sc(14), Sc(turnOn ? 126 : 62)), Width = Sc(430), Text = Cfg.SportTeams ?? "" };
                 var ok = new Button { Text = L.T("Save"), DialogResult = DialogResult.OK, Location = new Point(Sc(274), Sc(turnOn ? 168 : 104)), Size = new Size(Sc(80), Sc(30)) }; var cancel = new Button { Text = L.T("Cancel"), DialogResult = DialogResult.Cancel, Location = new Point(Sc(364), Sc(turnOn ? 168 : 104)), Size = new Size(Sc(80), Sc(30)) };
                 f.Controls.AddRange(new Control[] { lb, tb, ok, cancel }); f.AcceptButton = ok; f.CancelButton = cancel;

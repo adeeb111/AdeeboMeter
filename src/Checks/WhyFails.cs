@@ -38,20 +38,12 @@ namespace AdeeboMeter
             catch (Exception e) { rows.Add(R(1, "This URL goes", "couldn't ask Windows: " + e.Message, "", "u")); }
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
+                var px = ProxyReg.Get();   /* T150-5: the effective setting - per-machine when policy says so */
+                if (px.Read)
                 {
-                    if (k != null)
-                    {
-                        bool on = Convert.ToInt32(k.GetValue("ProxyEnable", 0), CultureInfo.InvariantCulture) == 1;
-                        string srv = Convert.ToString(k.GetValue("ProxyServer", ""), CultureInfo.InvariantCulture), pac = Convert.ToString(k.GetValue("AutoConfigURL", ""), CultureInfo.InvariantCulture);
-                        rows.Add(R(3, "Fixed proxy (browser / Windows settings)", on ? srv : "off", "", "w"));
-                        rows.Add(R(3, "PAC file (automatic script)", pac != "" ? pac : "none", pac != "" ? "A script decides per site - company networks use this to send some sites direct and others through the proxy." : "", "w"));
-                    }
-                    using (var c = k == null ? null : k.OpenSubKey("Connections"))
-                    {
-                        var b = c == null ? null : c.GetValue("DefaultConnectionSettings") as byte[];
-                        if (b != null && b.Length > 8) rows.Add(R(3, "Detect settings automatically (WPAD)", (b[8] & 8) != 0 ? "on" : "off", (b[8] & 8) != 0 ? "Windows looks for a proxy on the network by itself. On untrusted Wi-Fi this is a known risk." : "", "w"));
-                    }
+                    rows.Add(R(3, "Fixed proxy (browser / Windows settings)", px.On ? px.Server : "off", px.PerMachine ? "Set once for the whole PC (policy)." : "", "w"));
+                    rows.Add(R(3, "PAC file (automatic script)", px.Pac != "" ? px.Pac : "none", px.Pac != "" ? "A script decides per site - company networks use this to send some sites direct and others through the proxy." : "", "w"));
+                    rows.Add(R(3, "Detect settings automatically (WPAD)", px.AutoDetect ? "on" : "off", px.AutoDetect ? "Windows looks for a proxy on the network by itself. On untrusted Wi-Fi this is a known risk." : "", "w"));
                 }
             }
             catch (Exception e) { Program.Log("proxy reg: " + e.Message); }
@@ -100,7 +92,7 @@ namespace AdeeboMeter
             try { var a = Resolve.Strict(fake); rows.Add(R(2, "Made-up name", fake + " → " + string.Join(", ", a.Select(x => x.ToString()).Take(3)), "Your DNS answers names that don't exist (usually your provider's ad page). Typos land on their page, and some apps get confused. Your router or provider settings can turn it off - or use another DNS.", "m")); }
             catch (SocketException se) { if (se.SocketErrorCode == SocketError.HostNotFound) rows.Add(R(0, "Made-up name", "correctly not found", "Your DNS tells the truth about names that don't exist.", "m")); else rows.Add(R(3, "Made-up name", "couldn't tell - DNS didn't answer (" + se.SocketErrorCode + ")", "A timeout isn't a clean bill - try again when DNS works.", "m")); }
             catch (Exception e) { rows.Add(R(1, "Made-up name", e.Message, "", "u")); }
-            int n = 0;
+            int n = 0; bool nrptUnread = false;
             foreach (var path in new[] { @"SOFTWARE\Policies\Microsoft\Windows NT\DNSClient\DnsPolicyConfig", @"SYSTEM\CurrentControlSet\Services\Dnscache\Parameters\DnsPolicyConfig" })
                 try
                 {
@@ -117,8 +109,10 @@ namespace AdeeboMeter
                             }
                     }
                 }
-                catch (Exception e) { Program.Log("nrpt: " + e.Message); }
-            if (n == 0) rows.Add(R(3, "Name rules (NRPT)", "none - every name goes to your adapters' DNS servers", "", "w"));
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("nrpt: " + e.Message); nrptUnread = true; }
+            /* 19 Dec (T122-11): rules that couldn't be read aren't "none" */
+            if (nrptUnread) rows.Add(R(3, "Name rules (NRPT)", (n > 0 ? n + " read, " : "") + "some couldn't be read - Windows didn't let AdeeboMeter see them all", "", "u"));
+            else if (n == 0) rows.Add(R(3, "Name rules (NRPT)", "none - every name goes to your adapters' DNS servers", "", "w"));
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces().Where(i => i.OperationalStatus == OperationalStatus.Up && i.NetworkInterfaceType != NetworkInterfaceType.Loopback))
                 try { var d = ni.GetIPProperties().DnsAddresses.Select(x => x.ToString()).Take(3).ToList(); if (d.Count > 0) rows.Add(R(3, "DNS on " + Draw.Trunc(ni.Name, 24) + (Monitor.IsVpn(ni) ? " (VPN)" : ""), string.Join(", ", d), "", "w")); } catch { }
             return rows;
@@ -256,6 +250,6 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is InvalidOperationException || e is System.ComponentModel.Win32Exception || e is IOException || e is TimeoutException)) throw; }
             return rows;
         }
-        static string Dur(double s) { return s >= 120 ? (s / 60).ToString("0", CultureInfo.CurrentCulture) + " minutes" : s.ToString("0", CultureInfo.CurrentCulture) + " seconds"; }
+        static string Dur(double s) { double r = Math.Round(s), m = Math.Round(r / 60); return m >= 120 ? (r / 3600).ToString("0.#", CultureInfo.CurrentCulture) + " hours" : r >= 120 ? m.ToString("0", CultureInfo.CurrentCulture) + " minutes" : r.ToString("0", CultureInfo.CurrentCulture) + " seconds"; }   /* T13-9: rounded before the unit is picked */
     }
 }

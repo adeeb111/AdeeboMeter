@@ -54,17 +54,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("--report settings: " + e.Message); }
         }
-        static string Q(string s)
-        {
-            var sb = new StringBuilder("\"");
-            foreach (char c in s ?? "")
-            {
-                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
-                else if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
-                else sb.Append(c);
-            }
-            return sb.Append('"').ToString();
-        }
+        static string Q(string s) { return global::AdeeboMeter.Json.Write(s ?? ""); }   /* 19 Dec (T13-8): the one JSON writer - controls, <>&, line separators and every surrogate escaped, never a lone half left raw */
         // the monitor's DNS probe runs on the internet check's pace and may not have run in a short window: then the time
         // What's wrong? measured itself (its "5. Names" step), so the JSON never says null next to "names work"
         static double DnsMs(Monitor m, GuideRun r)

@@ -144,7 +144,7 @@ namespace AdeeboMeter
                     yrPick = Array.IndexOf(YrPicks, z); int yr = yrAt;
                     double sold = YrStep(yr, yrPick, ref ySafe, ref yIdx); yForced += sold;
                     double ci = 0; YrStep(yr, 0, ref gCash, ref ci);
-                    YrStep(yr, 3, ref gPanicSafe, ref gPanicIdx); if (yr == 2) { gPanicSafe += gPanicIdx; gPanicIdx = 0; }   /* the ghost sells everything at the bottom... */
+                    YrStep(yr, yr >= 3 && yr <= 5 ? 0 : 3, ref gPanicSafe, ref gPanicIdx); if (yr == 2)   /* 19 Dec (T58-5): out of the market from the crash to the buy-back, new money too */ { gPanicSafe += gPanicIdx; gPanicIdx = 0; }   /* the ghost sells everything at the bottom... */
                     if (yr == 5) { gPanicIdx += gPanicSafe; gPanicSafe = 0; }   /* ...and buys back after the recovery */
                     yrLast = L.T(YrNews[yr]) + "  " + L.T("The index") + " " + (YrReturn[yr] > 0 ? "+" : "") + YrReturn[yr].ToString("0", CultureInfo.CurrentCulture) + "%, " + L.T("prices") + " +" + YrInflation[yr].ToString("0", CultureInfo.CurrentCulture) + "%." + (sold > 0 ? "  " + L.T("Your safe money ran out: you had to sell") + " $" + sold.ToString("N0", CultureInfo.CurrentCulture) + " " + L.T("of index shares") + (YrReturn[yr] < 0 ? " " + L.T("- in a falling year.") : ".") : YrShock[yr] > 0 ? "  " + L.T("Paid from your safe money - nothing sold.") : "");
                     Revealed("game.years"); learnInfo.Invalidate();

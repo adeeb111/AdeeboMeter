@@ -76,8 +76,9 @@ namespace AdeeboMeter
             using (r)
             {
                 // the body: 64 KB at most, 20 s at most in all (a server dripping a byte at a time can't keep the Toolbox busy), Stop ends it
-                var buf = new MemoryStream(); bool cut = false; var dl = Stopwatch.StartNew();
-                try { using (var s = r.GetResponseStream()) { var b = new byte[8192]; int k; while (buf.Length < 65536 && (k = s.Read(b, 0, b.Length)) > 0) { buf.Write(b, 0, k); if (dl.ElapsedMilliseconds > 20000 || (run != null && run.Stop)) { cut = true; break; } } } } catch (IOException) { } catch (WebException) { }
+                var buf = new MemoryStream(); bool cut = false; string broke = null; var dl = Stopwatch.StartNew();
+                try { using (var s = r.GetResponseStream()) { var b = new byte[8192]; int k; while (buf.Length < 65536 && (k = s.Read(b, 0, b.Length)) > 0) { buf.Write(b, 0, k); if (dl.ElapsedMilliseconds > 20000 || (run != null && run.Stop)) { cut = true; break; } } } } catch (IOException e) { broke = e.Message; } catch (WebException e) { broke = e.Message; }   /* T151-1: a body cut short by the connection is said */
+                if (broke != null) rows.Add(R(1, "Body", "the connection broke after " + I((int)buf.Length) + " bytes - the body is incomplete (" + Draw.Trunc(broke, 60) + ")", "", "m"));
                 if (cut) rows.Add(R(1, "Body", "stopped reading after " + I((int)buf.Length) + " bytes - the server was sending very slowly (or you pressed Stop)", "", "m"));
                 int code = (int)r.StatusCode;
                 rows.Add(R(code >= 500 ? 2 : code >= 400 ? 1 : 0, m + " " + Draw.Trunc(NoUser(uri.ToString()), 80), I(code) + " " + r.StatusDescription + " · " + sw.ElapsedMilliseconds + " ms · " + I(buf.Length) + (buf.Length >= 65536 ? "+" : "") + " bytes",
@@ -118,12 +119,24 @@ namespace AdeeboMeter
             return rows;
         }
         // L-19: a value named like a secret (token, key, password, session...) is hidden before it reaches the results
+        /* base64 that opens to "user:password" (what Basic carries) - "a basic test" doesn't */
+        static bool BasicCred(string b64)
+        {
+            if (b64.Length % 4 != 0) return false;
+            try { string t = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(b64)); return t.IndexOf(':') > 0 && !t.Any(ch => char.IsControl(ch)); }
+            catch (FormatException) { return false; }
+        }
         internal static string HideSecrets(string s)
         {
-            const string names = @"(?:access_?token|refresh_?token|id_?token|token|secret|client_?secret|api_?key|apikey|password|passwd|pwd|session(?:_?id)?|auth(?:orization)?|bearer|private_?key|signature|sig)";
-            s = Regex.Replace(s, "(\"" + names + "\"\\s*:\\s*)\"[^\"]*\"", "$1\"(hidden)\"", RegexOptions.IgnoreCase);
-            s = Regex.Replace(s, "\\b(" + names + ")=([^&\\s\"<]+)", "$1=(hidden)", RegexOptions.IgnoreCase);
-            return Regex.Replace(s, @"\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}", "$1(hidden)");
+            const string names = @"(?:access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|client[_-]?secret|api[_-]?key|apikey|password|passwd|pwd|session(?:[_-]?id)?|auth(?:orization)?|bearer|private[_-]?key|signature|sig)";
+            /* 19 Dec (T12-12): names with a prefix or suffix too (aws_secret_access_key, x-api-key), numbers as well as strings,
+               and name: value as well as name=value */
+            s = Regex.Replace(s, @"\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}", "$1(hidden)");   /* first: "Authorization: Bearer x" must not leave x behind */
+            s = Regex.Replace(s, @"\b(Basic\s+)([A-Za-z0-9+/]{4,}={0,2})", m => BasicCred(m.Groups[2].Value) ? m.Groups[1].Value + "(hidden)" : m.Value, RegexOptions.IgnoreCase);   /* 19 Dec PC review (T12-12): Basic carries user:password in base64 - the value after the space went out whole */
+            string named = "(?:[A-Za-z0-9]+[_-])*" + names + "(?:[_-][A-Za-z0-9]+)*";   /* joined by _ or - only: "design" or "author" is no secret */
+            s = Regex.Replace(s, "(\"" + named + "\"\\s*:\\s*)(\"[^\"]*\"|-?[0-9][0-9.eE+-]*)", "$1\"(hidden)\"", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, "(?<![A-Za-z0-9_\"-])(" + named + ")(\\s*[=:]\\s*)([^&\\s\"<,}]+)", "$1$2(hidden)", RegexOptions.IgnoreCase);
+            return s;
         }
         public static IPEndPoint ParseStun(byte[] r, byte[] tid)
         {

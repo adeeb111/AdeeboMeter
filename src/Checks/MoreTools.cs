@@ -72,7 +72,7 @@ namespace AdeeboMeter
                 try
                 {
                     using (var b = RegistryKey.OpenBaseKey(h, RegistryView.Registry64)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"))
-                        if (k != null) foreach (var n in k.GetSubKeyNames().Take(2000)) using (var e = k.OpenSubKey(n)) { if (e == null) continue; DateTime dt; string dn = Convert.ToString(e.GetValue("DisplayName"), CultureInfo.InvariantCulture); if (!string.IsNullOrEmpty(dn) && DateTime.TryParseExact(Convert.ToString(e.GetValue("InstallDate"), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt) && dt > DateTime.Now.AddDays(-7)) recent.Add(dn); }
+                        if (k != null) foreach (var n in k.GetSubKeyNames().Take(20000)   /* 19 Dec (T105-1): the date filter comes after - room for a big uninstall list */) using (var e = k.OpenSubKey(n)) { if (e == null) continue; DateTime dt; string dn = Convert.ToString(e.GetValue("DisplayName"), CultureInfo.InvariantCulture); if (!string.IsNullOrEmpty(dn) && DateTime.TryParseExact(Convert.ToString(e.GetValue("InstallDate"), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt) && dt > DateTime.Now.AddDays(-7) && dt <= DateTime.Today.AddDays(1)) recent.Add(dn); }
                 }
                 catch (Exception rex) { if (!(rex is System.Security.SecurityException || rex is IOException || rex is UnauthorizedAccessException)) throw; }   /* one unreadable key must not stop the rest */
             rows.Add(Rf(3, "Installed in the last 7 days", recent.Count == 0 ? "nothing" : string.Join(", ", recent.Distinct().Take(6)), recent.Count > 0 ? "If problems started this week, a new program is a good suspect - uninstall it in Installed apps (some need admin)." : "", "ms-settings:appsfeatures"));
@@ -101,7 +101,7 @@ namespace AdeeboMeter
             s.V["Router answers in"] = double.IsNaN(m.GwPing.Avg(6)) ? "no answer" : m.GwPing.Avg(6).ToString("0", CultureInfo.CurrentCulture) + " ms";
             s.V["Internet answers in"] = double.IsNaN(m.NetPing.Avg(6)) ? "no answer" : m.NetPing.Avg(6).ToString("0", CultureInfo.CurrentCulture) + " ms";
             s.V["Default routes"] = I(NetworkInterface.GetAllNetworkInterfaces().Count(n => n.OperationalStatus == OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Any(g => !g.Address.Equals(IPAddress.Any))));
-            s.V["Proxy"] = Convert.ToString(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxyServer", ""), CultureInfo.InvariantCulture) ?? "";
+            { var px = ProxyReg.Get(); s.V["Proxy"] = !px.Read ? "couldn't be read" : (px.On ? px.Server : "off") + (px.Pac != "" ? " · script " + px.Pac : "") + (px.AutoDetect ? " · detect automatically" : "") + (px.PerMachine ? " · for the whole PC" : ""); }   /* T150-2: the effective setting */
             Snap prev; lock (snaps) { prev = snaps.LastOrDefault(); snaps.Add(s); if (snaps.Count > 6) snaps.RemoveAt(0); }
             if (prev == null)
             {
@@ -130,7 +130,17 @@ namespace AdeeboMeter
             var A = (ans(a4) ?? new List<string>()).Concat(ans(a6) ?? new List<string>()).Distinct().ToList(); var B = (ans(b4) ?? new List<string>()).Concat(ans(b6) ?? new List<string>()).Distinct().ToList();
             if (a4 == null && a6 == null) { rows.Add(R(2, "Your DNS (" + mine + ")", "no answer", "", "m")); return rows; }
             if (b4 == null && b6 == null) { rows.Add(R(2, where, "no answer", "Blocked here (company networks often allow only their own DNS), or the server is down.", "m")); return rows; }
-            bool same = A.SequenceEqual(B), overlap = A.Intersect(B).Any();
+            /* 19 Dec (T114-1): a server that failed (SERVFAIL / REFUSED) isn't an answer, and "no such name" isn't the same as an empty answer */
+            Func<Toolkit.Msg[], bool> failed = xs => xs.Where(z => z != null).All(z => z.Rcode == 2 || z.Rcode == 5);
+            Func<Toolkit.Msg[], bool> nx = xs => xs.Where(z => z != null).All(z => z.Rcode == 3);
+            Func<Toolkit.Msg[], string> code = xs => { var c = xs.Where(z => z != null).Select(z => z.Rcode).FirstOrDefault(); return c == 2 ? "SERVFAIL" : c == 5 ? "REFUSED" : "code " + c; };
+            if (failed(new[] { a4, a6 }) || failed(new[] { b4, b6 }))
+            {
+                string who2 = failed(new[] { a4, a6 }) ? "Your DNS (" + mine + ") said " + code(new[] { a4, a6 }) : where + " said " + code(new[] { b4, b6 });
+                rows.Add(R(2, name, "couldn't compare - " + who2, "A DNS server that fails for a name can't be compared with one that answers. Try again; if it stays, that server has a problem with this name.", "m"));
+                return rows;
+            }
+            bool same = A.SequenceEqual(B) && nx(new[] { a4, a6 }) == nx(new[] { b4, b6 }), overlap = A.Intersect(B).Any();
             rows.Add(R(same ? 0 : overlap ? 3 : 1, name, same ? "the same answer from both" : overlap ? "partly the same" : "DIFFERENT answers", same ? "" : "Normal for big services (each DNS gets the nearest servers) and for company names only your DNS knows. Suspicious if a well-known site points somewhere odd.", "m"));
             // bug-hunt ML-212: how long each took, so the race can be drawn
             Func<Toolkit.Msg, Toolkit.Msg, string> took = (p, q) => { var t = new[] { p, q }.Where(z => z != null).Select(z => z.Ms).ToList(); return t.Count == 0 ? "" : " (" + t.Max() + " ms)"; };
@@ -192,7 +202,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string h; int port;
             if (!Lab.Split(target, 443, out h, out port)) { rows.Add(R(2, "Target", "type a name, or name:port - e.g. outlook.office.com:443", "", "u")); return rows; }
-            IPAddress[] all; try { all = Resolve.Addresses(h); if (all.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, h, "the name doesn't resolve", "", "m")); return rows; } catch (ArgumentException) { rows.Add(R(2, h, "not a valid name", "", "u")); return rows; }
+            IPAddress[] all; try { all = Resolve.Strict(h); if (all.Length == 0) throw new SocketException(11004); } catch (SocketException e) { rows.Add(R(2, h, Resolve.Why(e), "", "m")); return rows; } catch (ArgumentException) { rows.Add(R(2, h, "not a valid name", "", "u")); return rows; }
             var res = new List<string[]>(); int ok = 0;
             foreach (var a in all.Take(16))
             {
@@ -213,28 +223,29 @@ namespace AdeeboMeter
             foreach (var h in hosts)
             {
                 if (run.Stop) break; run.Status = h + "...";
-                IPAddress[] a; try { a = Resolve.Addresses(h); if (a.Length == 0) throw new SocketException(11001); } catch (SocketException) { rows.Add(R(2, h, "name doesn't resolve", "", "m")); continue; } catch (ArgumentException) { rows.Add(R(2, h, "not a name", "", "m")); continue; }
+                IPAddress[] a; try { a = Resolve.Strict(h); if (a.Length == 0) throw new SocketException(11004); } catch (SocketException e) { rows.Add(R(2, h, Resolve.Why(e), "", "m")); continue; } catch (ArgumentException) { rows.Add(R(2, h, "not a name", "", "m")); continue; }
                 if (a.Length == 0) { rows.Add(R(2, h, "the name has no addresses", "", "m")); continue; }
                 double ms = double.NaN; string st = "closed"; var a0 = a[0];   /* bug-hunt ML-33: every address of the site, until one answers */
                 foreach (var ai in a.OrderBy(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1).Take(4)) { st = Knock(ai, 443, out ms); a0 = ai; if (st == "open") break; }
                 if (st != "open") { rows.Add(R(2, h, "HTTPS port " + st, "", "m")); continue; }
-                X509Days(h, out ms);
-                int days = double.IsNaN(ms) ? -1 : (int)ms;
+                bool early; X509Days(h, out ms, out early);
+                if (early) { rows.Add(R(2, h, "reachable · " + a0 + " · the certificate isn't valid yet - visitors get a warning today", "", "m")); continue; }   /* 19 Dec (T34-1) */
+                int days = double.IsNaN(ms) ? -1 : (int)Math.Floor(ms);
                 bool expired = !double.IsNaN(ms) && ms < 0;
-                rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : days >= 0 && days < 14 ? 1 : 0, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)(-ms) + ((int)(-ms) == 1 ? " day ago" : " days ago")) : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
+                rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : days >= 0 && days < 14 ? 1 : 0, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)Math.Floor(-ms) + ((int)Math.Floor(-ms) == 1 ? " day ago" : " days ago")) : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
             }
             return rows;
         }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate's dates only - nothing is sent")]
-        static void X509Days(string h, out double days)
+        static void X509Days(string h, out double days, out bool early)
         {
-            days = double.NaN; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
+            days = double.NaN; early = false; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
             try
             {
                 using (var c = Toolkit.Open(h, 443, 4000)) { if (c == null) return; using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(h)); if (!hs.Wait(6000)) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } }   /* close first: the stuck handshake ends before the stream is disposed */
             }
             catch (AggregateException) { } catch (SocketException) { } catch (IOException) { }
-            if (got != null) using (got) days = Math.Floor((got.NotAfter - DateTime.Now).TotalDays);
+            if (got != null) using (got) { days = (got.NotAfter - DateTime.Now).TotalDays;   /* T88-3: the fraction is kept - under a day is said in hours */ early = DateTime.Now < got.NotBefore; }
         }
 
         // ================================================================== Two-PC compare: two saved AdeeboMeter results, line by line
@@ -405,7 +416,8 @@ namespace AdeeboMeter
             try { int sz = Marshal.SizeOf(typeof(ShareInfo1)); for (int i = 0; i < read; i++) list.Add((ShareInfo1)Marshal.PtrToStructure(buf + i * sz, typeof(ShareInfo1))); }
             finally { if (NetApiBufferFree(buf) != 0) Program.Log("share list: buffer not freed"); }
             var vis = list.Where(x => !x.Name.EndsWith("$", StringComparison.Ordinal)).ToList(); var hid = list.Count - vis.Count;
-            rows.Add(R(0, @"\\" + h, vis.Count + " shared folders" + (hid > 0 ? " · " + hid + " hidden admin shares ($)" : ""), "Listed with your own Windows account - nothing is opened or read.", "m"));
+            int nFold = vis.Count(x => (x.Type & 0xFF) == 0), nPrint = vis.Count(x => (x.Type & 0xFF) == 1), nOther = vis.Count - nFold - nPrint;   /* 19 Dec (T157-1): by type, not by name */
+            rows.Add(R(0, @"\\" + h, nFold + " shared folders" + (nPrint > 0 ? " · " + nPrint + " printers" : "") + (nOther > 0 ? " · " + nOther + " other" : "") + (hid > 0 ? " · " + hid + " hidden admin shares ($)" : ""), "Listed with your own Windows account - nothing is opened or read.", "m"));
             foreach (var x in vis.Concat(list.Where(z => z.Name.EndsWith("$", StringComparison.Ordinal))).Take(100)) rows.Add(R(3, x.Name, ((x.Type & 0xFF) == 0 ? "folder" : (x.Type & 0xFF) == 1 ? "printer" : (x.Type & 0xFF) == 3 ? "IPC" : "special") + (string.IsNullOrEmpty(x.Remark) ? "" : " · " + x.Remark), "", "m"));
             if (list.Count > 100) rows.Add(R(3, "Shown", "the first 100 of " + list.Count + " shares", "", "m"));
             return rows;

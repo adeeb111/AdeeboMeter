@@ -20,7 +20,7 @@ namespace AdeeboMeter
         sealed class Probe { public string Status = "OK"; public long Ms; public int Rows; public double MemMb; public int Handles, Gdi, Threads; }
 
         static readonly string[] Hostile = { "", " ", "x;rm -rf /", "$(calc)", "&calc&", "'\"<>|%n%s", new string('a', 5000), "999.999.999.999", "::::::", "-1", "http://", "a\u0000b", "😀.example", "../../windows/win.ini", "127.0.0.1:99999" };
-        // tools that act on the network the moment their input is valid, or need gear only you have - checked by hand (LIVE-TESTS.md).
+        // tools that act on the network the moment their input is valid, or need gear only you have - checked by hand.
         // dc talks to the company's domain controllers; friend writes an encrypted file to Documents whose code nobody would see
         static readonly HashSet<string> ByHand = new HashSet<string> { "screentest", "keytest", "soundtest", /* release check 24 Nov: full-screen tests that wait for a person - the night run sat on the Screen test for an hour */ "dc", "friend", "ldapcheck", "shares", "mtu", "sweep", "wol", "iperf", "twamp", "snmp", "syslog", "radius", "tacacs", "ssh", "mail", "owners", "rlisten", "mtr", "bloat", "dscp", "discover", "ispreport", "speedtest", "udpmtu", "vpn", "gamecompare", "dhcpreplay", "rareplay", "eapreplay", "icmpexplain", "keys", "newkey", "csrmake", "selfsigned", "certmatch", "certlive", "recipients", "encrypt", "decrypt", "certcmp", "radiuslab", "smtppath", "samplelab" };
 
@@ -73,13 +73,13 @@ namespace AdeeboMeter
             foreach (var t in Tools2().Where(x => x.Do != null && x.Inputs.Length > 0 && !ByHand.Contains(x.Id)))
             {
                 if (late()) { sb.AppendLine("      (time cap reached - rest skipped)"); break; }
-                var worst = new Probe(); long total = 0; int tries = 0; double mem = 0; int hd = 0, gd = 0; var seenKinds = new HashSet<string>();
+                var worst = new Probe(); long total = 0; int tries = 0, slowN = 0; double mem = 0; int hd = 0, gd = 0; var seenKinds = new HashSet<string>();
                 for (int box = 0; box < t.Inputs.Length; box++)
                     foreach (var h in Hostile)
                     {
                         var a = new string[4]; for (int i = 0; i < 4; i++) a[i] = i == box ? h : i == 0 ? "127.0.0.1" : "";   /* other boxes: loopback, so nothing leaves the PC */
                         if (box == 0 && TargetTools.Contains(t.Id) && h.Length > 0 && h.Trim().Length == 0) continue;
-                        var p = RunOne(t, a, 3000); total += p.Ms; tries++; mem += p.MemMb; hd += p.Handles; gd += p.Gdi;
+                        var p = RunOne(t, a, 3000); total += p.Ms; tries++; mem += p.MemMb; hd += p.Handles; gd += p.Gdi; if (p.Status == "SLOW (stopped at the limit)") slowN++;
                         if (p.Status != "OK" && p.Status != "SLOW (stopped at the limit)")
                         {   /* bug-hunt L-363: the first failure is the headline; every other kind of failure is listed after it */
                             string tag = "  [box " + (box + 1) + " = " + Draw.Trunc(h.Replace("\u0000", "\\0"), 30) + "]"; string kind = p.Status.Split(':')[0];
@@ -87,6 +87,7 @@ namespace AdeeboMeter
                             else if (seenKinds.Add(kind) && seenKinds.Count <= 4) worst.Status += "  ·  also " + Draw.Trunc(p.Status, 40) + tag;
                         }
                     }
+                if (worst.Status == "OK" && slowN > 0) worst.Status = "SLOW (stopped at the limit)" + (slowN < tries ? " on " + slowN + " of " + tries + " inputs" : "");   /* 19 Dec (T18-12): never "ok" when runs only ended because they were stopped */
                 worst.Ms = total; worst.Rows = tries; worst.MemMb = mem; worst.Handles = hd; worst.Gdi = gd; rec(t.Id + " × " + tries + " inputs", worst);
             }
 
@@ -121,12 +122,12 @@ namespace AdeeboMeter
                 var t = Tools2().FirstOrDefault(x => x.Id == id); if (t == null) continue;
                 var a = id == "route" ? new[] { "8.8.8.8", "", "" } : id == "http" ? new[] { "github.com", "", "" } : id == "ip46" ? new[] { "www.google.com", "", "" } : id == "fw" ? new[] { "teams", "", "" } : new[] { "", "", "" };
                 RunOne(t, a, 20000); GC.Collect(); GC.WaitForPendingFinalizers(); me.Refresh(); long m0 = me.PrivateMemorySize64; int h0 = me.HandleCount, g0 = Native.GetGuiResources(Native.GetCurrentProcess(), 0), th0 = me.Threads.Count;
-                var sw = Stopwatch.StartNew(); string st = "OK";
-                for (int i = 0; i < 15; i++) { var p = RunOne(t, a, 20000); if (p.Status != "OK") { st = p.Status; break; } }
+                var sw = Stopwatch.StartNew(); string st = "OK"; int ran = 0;
+                for (int i = 0; i < 15; i++) { var p = RunOne(t, a, 20000); ran++; if (p.Status != "OK") { st = p.Status; break; } }
                 GC.Collect(); GC.WaitForPendingFinalizers(); Thread.Sleep(300); me.Refresh();
-                var r = new Probe { Ms = sw.ElapsedMilliseconds, Rows = 15, MemMb = (me.PrivateMemorySize64 - m0) / 1048576.0, Handles = me.HandleCount - h0, Gdi = Native.GetGuiResources(Native.GetCurrentProcess(), 0) - g0, Threads = me.Threads.Count - th0, Status = st };
-                if (r.Status == "OK" && (r.Handles > 40 || r.Gdi > 10 || r.MemMb > 12)) r.Status = "GROWS - possible leak";
-                rec(id + " × 15", r);
+                var r = new Probe { Ms = sw.ElapsedMilliseconds, Rows = ran, MemMb = (me.PrivateMemorySize64 - m0) / 1048576.0, Handles = me.HandleCount - h0, Gdi = Native.GetGuiResources(Native.GetCurrentProcess(), 0) - g0, Threads = me.Threads.Count - th0, Status = st };
+                if (r.Status == "OK" && (r.Handles > 40 || r.Gdi > 10 || r.MemMb > 12 || r.Threads > 12)) r.Status = "GROWS - possible leak";   /* T94-6: threads too - a thread a run is the hung-lookup leak (the pool's own few new threads stay under 12) */
+                rec(id + " × " + ran, r);   /* T95-4: the runs that actually ran */
             }
 
             // 4. the Toolbox UI: open every tool, search, fold, a 600-row result, every section

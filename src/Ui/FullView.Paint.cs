@@ -76,7 +76,7 @@ namespace AdeeboMeter
             // 25 Nov (Adeeb): one line, not two - the buddy's line when the buddy speaks (it carries the same fact in its voice),
             // the plain verdict when it doesn't (Serious, face only, quiet with no problem)
             // a problem keeps the plain verdict (as the widget's hover card does), and so does a page showing its own line
-            string quip = snap.Level == 2 && !snap.Waiting || PageSpeaks() ? "" : Mood.Quip(snap); string head = quip != "" ? Typing.Show("verdict", quip, on, vr) : (snap.Level == 0 && !Voice.Serious ? Voice.Greet() + " " : "") + snap.Headline; string fullHead = quip != "" ? quip : head; quip = "";
+            string quip = snap.Level == 2 && !snap.Waiting || PageSpeaks() ? "" : Mood.Quip(snap); string head = quip != "" ? Typing.Show("verdict", quip, on, vr) : (snap.Level == 0 && !snap.Waiting && !Voice.Serious ? Voice.Greet() + " " : "") + snap.Headline;   /* T38-2: no cheery greeting before "Checking..." */ string fullHead = quip != "" ? quip : head; quip = "";
             string link = L.T("Investigate") + "  ›"; float lw = snap.Level > 0 && snap.Flow != "" ? g.MeasureString(link, Draw.fBodyB).Width + 16 * S : 0;
             float room = Math.Max(0, right - x - lw); if (room < 60 * S) return x;
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -134,9 +134,11 @@ namespace AdeeboMeter
                 if (bz != null)
                 {
                     int secs = (int)(DateTime.UtcNow - bz.At).TotalSeconds; string spin = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏".Substring((int)(DateTime.UtcNow.Ticks / 1000000 % 10), 1);
-                    string note = spin + "  " + bz.What + "  ·  " + secs + " s" + (more > 0 ? "  ·  +" + more + " more" : "");
+                    /* 19 Dec PC review (Arabic): an Arabic note reads right to left, its "10 s" and "+1 more" kept one piece each (L.Iso) - it came out "s 10" */
+                    bool nrtl = L.RunsRtl(bz.What);
+                    string note = spin + "  " + bz.What + "  ·  " + L.Iso(secs + " s") + (more > 0 ? "  ·  " + L.Iso("+" + more + " more") : "");
                     using (var ab = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
-                    using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far })
+                    using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter, Alignment = nrtl ? StringAlignment.Near : StringAlignment.Far })   /* right to left, Near is the right edge */
                         g.DrawString(note, Draw.fSmall, ab, new RectangleF(left, y, Math.Max(1, r.Width - 20 * S - left), 20 * S), sf);
                     return;
                 }
@@ -360,14 +362,15 @@ namespace AdeeboMeter
                 foreach (var row in health)
                 {
                     int lv = int.Parse(row[0], CultureInfo.InvariantCulture);
-                    float ah = Draw.Measure(row[3], Draw.fBody, (int)(w - nameW - 30 * S)).Height;
+                    string nmT = L.T(row[1]), advT = L.T(row[3]);   /* 19 Dec (T26-4): the check's name and advice in your language; the reading stays as measured */
+                    float ah = Draw.Measure(advT, Draw.fBody, (int)(w - nameW - 30 * S)).Height;
                     float rh = Math.Max(46 * S, ah + 18 * S);
                     Draw.LvDot(g, lv, x, y + 12 * S, 13 * S, 13 * S);
-                    g.DrawString(row[1], Draw.fBodyB, ink, x + 26 * S, y + 6 * S);
-                    { string ev = Evidence.For("health", row); float ex = x + 26 * S + g.MeasureString(row[1], Draw.fBodyB).Width + 6 * S, ew = Evidence.Pill(g, ev, ex, y + 8 * S, healthAt); Hint(healthCanvas, new RectangleF(ex, y + 4 * S, ew, 20 * S), Evidence.Key(ev)); }
+                    g.DrawString(nmT, Draw.fBodyB, ink, x + 26 * S, y + 6 * S);
+                    { string ev = Evidence.For("health", row); float ex = x + 26 * S + g.MeasureString(nmT, Draw.fBodyB).Width + 6 * S, ew = Evidence.Pill(g, ev, ex, y + 8 * S, healthAt); Hint(healthCanvas, new RectangleF(ex, y + 4 * S, ew, 20 * S), Evidence.Key(ev)); }
                     Hint(healthCanvas, new RectangleF(x, y, nameW, rh), "hc." + (row[1].StartsWith("Disk", StringComparison.Ordinal) ? "Disk" : row[1]));
                     g.DrawString(row[2], Draw.fMonoS, sub, new RectangleF(x + 26 * S, y + 25 * S, nameW - 30 * S, 16 * S), nowrap);
-                    g.DrawString(row[3], Draw.fBody, sub, new RectangleF(x + nameW + 10 * S, y + 8 * S, w - nameW - 20 * S, ah + 4));
+                    g.DrawString(advT, Draw.fBody, sub, new RectangleF(x + nameW + 10 * S, y + 8 * S, w - nameW - 20 * S, ah + 4));
                     y += rh; g.DrawLine(line, x, y, x + w, y); y += 4 * S;
                 }
                 var need = new Size(0, (int)(y + 20 * S));
@@ -577,6 +580,7 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 if (live.Error != "") { using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(live.Error, Draw.fBody, eb, new RectangleF(x, y, w, 40 * S)); y += 30 * S; }
+                if (LiveCapture.WiresharkOld) { using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(string.Format(L.T("Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions."), LiveCapture.WiresharkVersion), Draw.fBody, eb, new RectangleF(x, y, w, 40 * S)); y += 30 * S; }
                 var v = liveView;
                 if (!live.Running || v == null)
                 {
@@ -588,7 +592,8 @@ namespace AdeeboMeter
                 g.DrawString(v.State + "   ·   " + v.Pkts.ToString("N0", CultureInfo.CurrentCulture) + " packets   ·   " + Draw.MemStr(v.Bytes) + "   ·   " + v.Pps.ToString("0", CultureInfo.CurrentCulture) + " pkt/s", Draw.fMonoS, sub, x, y); y += 24 * S;
                 if (v.DhcpServers.Count > 1)
                 {
-                    string warn = Voice.P("Two DHCP servers are handing out addresses here (" + string.Join(", ", v.DhcpServers) + "). Only one should - the other may be a rogue device or a misconfigured router.", "Multiple DHCP servers seen: " + string.Join(", ", v.DhcpServers) + ".");
+                    string dl = string.Join(", ", v.DhcpServers) + (v.DhcpMore ? " and more" : ""), many = v.DhcpServers.Count == 2 && !v.DhcpMore ? "Two" : (v.DhcpMore ? "More than " + v.DhcpServers.Count : v.DhcpServers.Count.ToString(CultureInfo.InvariantCulture));   /* T96-2: the count as seen */
+                    string warn = Voice.P(many + " DHCP servers are handing out addresses here (" + dl + "). Only one should - " + (many == "Two" ? "the other" : "the others") + " may be a rogue device or a misconfigured router.", "Multiple DHCP servers seen: " + dl + ".");
                     var wh = Draw.Measure(warn, Draw.fBodyB, (int)(w - 28 * S)).Height; var wr = new RectangleF(x, y, w, wh + 20 * S);
                     Theme.Fill(g, wr, 10 * S, Theme.LvSoft(2)); using (var wb = new SolidBrush(Theme.LvText(2))) g.DrawString(warn, Draw.fBodyB, wb, new RectangleF(x + 14 * S, y + 10 * S, w - 28 * S, wh + 4));
                     Hint(liveCanvas, wr, "live.DHCP"); y += wr.Height + 12 * S;

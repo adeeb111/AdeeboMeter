@@ -32,10 +32,12 @@ namespace AdeeboMeter
         static long downTicks, greenTicks; static DateTime koanFrom = DateTime.MinValue; static string koanDone = "";
         static DateTime downSince { get { long t = System.Threading.Interlocked.Read(ref downTicks); return t == 0 ? DateTime.MinValue : new DateTime(t); } }
         static DateTime greenSince { get { long t = System.Threading.Interlocked.Read(ref greenTicks); return t == 0 ? DateTime.MinValue : new DateTime(t); } }
+        // a calm the app measured: the PC and at least one leg past the link known and not busy (AM-CG-169)
+        static bool KnownCalm(Snap s) { return s.Path != null && s.Path.Length > 2 && s.Path[0] >= 0 && s.Path[0] <= 2 && s.Path.Skip(2).Any(p => p >= 0 && p <= 2) && s.Path[1] != 1 && s.Path[1] != 2; }
         public static void Track(Snap s)
         {
             int lv, at = Worst(s, out lv);
-            bool down = at >= 2 && lv == 2, green = at < 0 && s.Level == 0;
+            bool down = at >= 2 && lv == 2, green = at < 0 && s.Level == 0 && KnownCalm(s);   /* 19 Dec (T16-2): nothing measured past the PC is not "all green" */
             if (!down) System.Threading.Interlocked.Exchange(ref downTicks, 0); else System.Threading.Interlocked.CompareExchange(ref downTicks, DateTime.Now.Ticks, 0);
             if (!green) System.Threading.Interlocked.Exchange(ref greenTicks, 0); else System.Threading.Interlocked.CompareExchange(ref greenTicks, DateTime.Now.Ticks, 0);
         }
@@ -52,9 +54,10 @@ namespace AdeeboMeter
             // 1.1.5: the words come from the lines files (Lines) - the persona if one talks, else the mood
             string key, v = null, kind = "state";
             bool knownCalm = s.Path != null && s.Path.Length > 2 && s.Path[0] >= 0 && s.Path[0] <= 2 && s.Path.Skip(2).Any(p => p >= 0 && p <= 2) && s.Path[1] != 1 && s.Path[1] != 2;   /* AM-CG-169; bug-hunt L-298: a busy or broken Wi-Fi / LAN leg isn't calm */
-            string comfort = s.Level == 0 && !s.Call && knownCalm && Lines.Speaks("idle") ? Lines.Comfort() : "";
+            string comfort = s.Level == 0 && !s.Call && knownCalm && Lines.Persona != "surprise" && Lines.Speaks("idle") ? Lines.Comfort() : "";   /* 19 Dec (T10-10): never in Surprise me - the rule in Lines.cs */
             if (comfort != "" && (DateTime.Now - Program.Started < TimeSpan.FromSeconds(60) || (DateTime.Now.Minute < 5 && Lines.Speaks("idle")))) return comfort;   /* calm moments only: the greeting, and the first minutes of a quiet hour */
             if (DateTime.Now - Program.Started < TimeSpan.FromSeconds(60) && s.Level == 0 && knownCalm) { key = DateTime.Now.Hour >= 23 || DateTime.Now.Hour < 5 ? "late.night" : DateTime.Now.Hour < 11 ? "morning" : "app.open"; kind = "greet"; }
+            else if (at < 0 && !knownCalm && !s.Call) return "";   /* T16-2: all unknown past the PC is no "all good" */
             else if (at < 0) { if (s.Call) key = "call.on"; else { string koan = Koan(); if (koan != "") return Lines.Speaks("idle") ? koan : ""; key = "all.good"; kind = Lines.Who() == Lines.Mood ? "idle" : "state"; } }
             else
             {
@@ -111,6 +114,7 @@ namespace AdeeboMeter
         {
             if (Voice.Serious || s.Waiting) return "";   /* hunters13 display L-5: nothing measured yet - no "all is well" line */
             int lv, at = Worst(s, out lv);
+            if (at < 0 && !KnownCalm(s)) return "";   /* T16-2 */
             switch (Season())
             {
                 // hunters12 display ML-2: whole sentences, translated, and no emoji in the text (the app's font has none - they drew as a gap)

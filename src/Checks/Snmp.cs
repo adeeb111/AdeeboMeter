@@ -109,6 +109,7 @@ namespace AdeeboMeter
             return Tlv(type, Cat(Int(reqId), Int(a), Int(b), Tlv(0x30, Cat(vbs))));
         }
 
+        static string Unreach(IPEndPoint ep) { return "nothing listens on UDP " + ep.Port + " there (port unreachable) - SNMP is off on that device"; }
         // one request / reply over a connected socket; null = no answer
         static byte[] Exchange(IPEndPoint ep, byte[] msg, int timeoutMs) { bool refused; return Exchange(ep, msg, timeoutMs, null, out refused); }
         // accept: is this datagram the answer to our request? Anything else (a stray or forged packet) is skipped, not taken
@@ -142,7 +143,7 @@ namespace AdeeboMeter
             {
                 var msg = Tlv(0x30, Cat(Int(1), Str(Encoding.UTF8.GetBytes(c.Community)), pdu)); bool refused; string skipped = "";
                 reply = Exchange(ep, msg, 3000, r => { string pe; Parse2(r, id, c.Community, out pe); if (Stray(pe)) { skipped = pe; return false; } return true; }, out refused);
-                if (reply == null) { error = refused ? "nothing listens on UDP " + ep.Port + " there (port unreachable) - SNMP is off on that device" : skipped != "" ? skipped : "no answer in 3 s"; return null; }
+                if (reply == null) { error = refused ? Unreach(ep) : skipped != "" ? skipped : "no answer in 3 s"; return null; }
                 return Parse2(reply, id, c.Community, out error);
             }
             Engine e; string ek = ep.ToString();
@@ -154,7 +155,7 @@ namespace AdeeboMeter
             }
             string skip3 = ""; bool ref3; var e0 = e;
             reply = Exchange(ep, Message3(c, e, pdu, id), 3000, r => { string pe; Parse3(r, c, e0, id, out pe); if (Stray(pe)) { skip3 = pe; return false; } return true; }, out ref3);
-            if (reply == null) { error = skip3 != "" ? skip3 : "no answer in 3 s"; return null; }
+            if (reply == null) { error = ref3 ? Unreach(ep) : skip3 != "" ? skip3 : "no answer in 3 s"; return null; }
             var vbs = Parse3(reply, c, e, id, out error);
             if (error.IndexOf("time window", StringComparison.Ordinal) >= 0)   /* the device restarted or our clock drifted: learn its time again, once */
             {
@@ -234,8 +235,8 @@ namespace AdeeboMeter
             var usm = Tlv(0x30, Cat(Str(null), Int(0), Int(0), Str(null), Str(null), Str(null)));
             var scoped = Tlv(0x30, Cat(Str(null), Str(null), Pdu(0xA0, id, 0, 0, Array.Empty<string>())));
             var msg = Tlv(0x30, Cat(Int(3), Tlv(0x30, Cat(Int(id), Int(65507), Str(new byte[] { 4 }), Int(3))), Str(usm), scoped));
-            var r = Exchange(ep, msg, 3000);
-            if (r == null) { error = "no answer to SNMPv3 discovery in 3 s"; return null; }
+            bool refusedD; var r = Exchange(ep, msg, 3000, null, out refusedD);
+            if (r == null) { error = refusedD ? Unreach(ep) : "no answer to SNMPv3 discovery in 3 s"; return null; }   /* 19 Dec (T158-2): port unreachable said on v3 too */
             int tag, hl, len, p; byte[] usmB; int rid;
             if (!Head3(r, out p, out usmB, out rid)) { error = "not an SNMPv3 reply"; return null; }
             if (rid != id || !ReportAt(r, p)) { error = "an SNMPv3 discovery reply that doesn't answer our request"; return null; }   /* only our own Report teaches us the engine */
@@ -404,6 +405,7 @@ namespace AdeeboMeter
                 if (run != null) run.Status = string.Format(L.T("{0} values from {1}..."), all.Count, ep.Address);
                 Thread.Sleep(20);
             }
+            error = "stopped at " + max + " values - the table may go on";   /* 19 Dec (T146-1): the cap is a partial result, said like the other stops */
             return all;
         }
 
@@ -647,13 +649,15 @@ namespace AdeeboMeter
         sealed class Raw { public string Parent, Num, Kind, Syntax, Desc; public Dictionary<long, string> Enums; }
         static void Build(string sig, Action<string> status)
         {
-            var files = MibFiles().ToList(); int n = 0;
-            var lines = BuildLines(files.Select(f => { n++; if (status != null) status(string.Format(L.T("Reading your MIB files (once): {0} of {1} - {2}"), n, files.Count, f.Name)); try { return File.ReadAllText(f.FullName); } catch { return ""; } }));
-            using (var w = new StreamWriter(IndexFile + ".tmp", false, new UTF8Encoding(false))) { w.WriteLine("#" + sig); foreach (var l in lines) w.WriteLine(l); }
-            if (File.Exists(IndexFile)) File.Delete(IndexFile);
-            File.Move(IndexFile + ".tmp", IndexFile);
+            var files = MibFiles().ToList(); int n = 0, missed = 0; timedOut = 0;
+            var lines = BuildLines(files.Select(f => { n++; if (status != null) status(string.Format(L.T("Reading your MIB files (once): {0} of {1} - {2}"), n, files.Count, f.Name)); try { return File.ReadAllText(f.FullName); } catch (Exception e) { if (e is OutOfMemoryException) throw; missed++; Program.Log("mib: couldn't read " + f.Name + " - " + e.GetType().Name); return ""; } }));
+            string tmp = Program.TmpFor(IndexFile);
+            /* 19 Dec (T59-1): a file that couldn't be read (or timed out) marks the index partial - its header never matches, so the next look builds it again */
+            using (var w = new StreamWriter(tmp, false, new UTF8Encoding(false))) { w.WriteLine((missed > 0 ? "#partial:" : "#") + sig);   /* a file that always times out stays skipped (it would only time out again) */ foreach (var l in lines) w.WriteLine(l); }
+            Program.ReplaceFile(tmp, IndexFile);   /* 19 Dec (T7-9): one replace - never a moment with no index */
         }
         // MIB texts -> index lines: OID, name, table OID (for a column), enums, description
+        [ThreadStatic] static int timedOut;
         public static List<string> BuildLines(IEnumerable<string> texts)
         {
             var defs = new Dictionary<string, Raw>(); var tcs = new Dictionary<string, object>();   /* TC name -> enum dict or the type it refines */
@@ -661,7 +665,7 @@ namespace AdeeboMeter
             {
                 string t = StripComments(raw ?? "");
                 try { ReadMib(t, defs, tcs); }
-                catch (RegexMatchTimeoutException) { Program.Log("mib: a file took too long to read - skipped"); }
+                catch (RegexMatchTimeoutException) { Program.Log("mib: a file took too long to read - skipped"); timedOut++; }
             }
             return Resolve(defs, tcs);
         }

@@ -41,7 +41,7 @@ namespace AdeeboMeter
 
         public static void Run(Monitor m, BreakResult quick, LayerResult r, Func<string, string[], List<string[]>> tool, Func<string, string> titleOf, Action changed, Func<bool> stop)
         {
-            bool pc = quick == null || quick.Lv[0] != 2, net = quick == null || ((quick.Lv[4] == 0 || quick.Lv[4] == 1) && !quick.Proxied && !quick.Captive);
+            bool pc = quick == null || quick.Lv[0] != 2, net = quick == null || ((quick.Lv[4] == 0 || quick.Lv[4] == 1 || quick.Lv[5] == 0 || quick.Lv[5] == 1) && !quick.Proxied && !quick.Captive);   /* hunt 19 H4-9: your apps getting out is a way out too - the layers past it are tried */
             bool proxied = quick != null && quick.Proxied;
             if (!pc) { foreach (var l in r.Layers) Skip(l, L.T("no network connection is up")); r.Done = true; changed(); return; }
             Func<bool> stopped = () => stop != null && stop();
@@ -126,6 +126,7 @@ namespace AdeeboMeter
             l.Lv = judged.Count == 0 ? (f.Count == 0 ? -1 : 3) : judged.Max(x => int.Parse(x[0], CultureInfo.InvariantCulture));
             var lead = l.Lv == 1 || l.Lv == 2 ? judged.Where(x => x[0] == l.Lv.ToString(CultureInfo.InvariantCulture)).OrderBy(x => x[1] == "Verdict" ? 0 : 1).First() : f.FirstOrDefault();
             l.Line = lead == null ? L.T("nothing to report") : lead[1] == "Verdict" || lead[2] == "" ? (lead[2] != "" ? lead[2] : lead[1]) : lead[1] + " · " + lead[2];
+            int unread = f.Count(x => x[0] == "3"); if (l.Lv == 0 && unread > 0) l.Line += " · " + string.Format(L.T("{0} not checked"), unread);   /* 19 Dec (H4-20): fine so far - never a plain all-clear over parts that weren't read */
             l.State = 2;
         }
         static void Finish(LayerResult r, Action changed) { r.Status = ""; r.Done = true; changed(); }

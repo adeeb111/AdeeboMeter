@@ -1,5 +1,6 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -58,6 +59,11 @@ namespace AdeeboMeter
         public sealed class Lane
         {
             readonly byte[] enc, mac; readonly byte dir; long seq; public long Missed;
+            // 13 Dec (Adeeb: "it should wait for a few minutes"): a message that comes after a gap is held, in order, while the
+            // missing one may still arrive; after WaitGap the gap is given up on and the held ones go on. At most 64 are held.
+            public static TimeSpan WaitGap = TimeSpan.FromMinutes(3);
+            readonly SortedDictionary<long, string> held = new SortedDictionary<long, string>(); DateTime gapSince;
+            public int Held { get { lock (this) return held.Count; } }
             public Lane(byte[] secret, byte[] zHash, byte dir)
             {
                 var k = Hkdf(secret, zHash, "adeebometer remote v1 " + (dir == 1 ? "pc>phone" : "phone>pc"), 64);
@@ -74,7 +80,51 @@ namespace AdeeboMeter
                 var tag = Hmac(mac, new[] { dir }, sq, iv, ct);
                 return B64u(sq.Concat(iv).Concat(ct).Concat(tag).ToArray());
             }
-            // null when it isn't genuine or isn't the next message
+            // the messages this frame lets through, in order (none while a gap is waited for); null when it isn't genuine
+            public List<string> Take(string frame) { return Take(frame, DateTime.UtcNow); }
+            internal List<string> Take(string frame, DateTime now)
+            {
+                lock (this)
+                {
+                    long n; string text = Check(frame, out n); var l = new List<string>();
+                    if (text == null) return n == -2 ? l : null;   /* -2: genuine but already seen (a repeat): nothing to do */
+                    if (n == seq + 1) { seq = n; l.Add(text); }
+                    else
+                    {
+                        if (held.Count == 0) gapSince = now;
+                        if (!held.ContainsKey(n)) held[n] = text;
+                        if (held.Count > 64) gapSince = DateTime.MinValue;   /* too much held: give the gap up now */
+                    }
+                    Release(l, now); return l;
+                }
+            }
+            // what the wait has let go (the session's tick asks every second)
+            public List<string> Due() { return Due(DateTime.UtcNow); }
+            internal List<string> Due(DateTime now) { lock (this) { var l = new List<string>(); Release(l, now); return l; } }
+            void Release(List<string> l, DateTime now)
+            {
+                while (held.Count > 0)
+                {
+                    long first = held.Keys.First();
+                    if (first == seq + 1) { l.Add(held[first]); held.Remove(first); seq = first; gapSince = now; continue; }
+                    if (now - gapSince < WaitGap) return;
+                    Missed += first - seq - 1; Program.Log("remote: " + (first - seq - 1) + " message(s) never arrived (waited " + (int)WaitGap.TotalSeconds + " s)");
+                    seq = first - 1;
+                }
+            }
+            // the text when genuine and new; n = its number (-2: genuine but already seen, -1: not genuine)
+            string Check(string frame, out long n)
+            {
+                n = -1;
+                byte[] b; try { b = Unb64u(frame); } catch (FormatException) { return null; }
+                if (b.Length < 8 + 16 + 16 + 32 || (b.Length - 56) % 16 != 0) return null;
+                var sq = b.Take(8).ToArray(); var iv = b.Skip(8).Take(16).ToArray(); var ct = b.Skip(24).Take(b.Length - 56).ToArray(); var tag = b.Skip(b.Length - 32).ToArray();
+                if (!Same(tag, Hmac(mac, new[] { dir }, sq, iv, ct))) return null;
+                long v = 0; foreach (var x in sq) v = (v << 8) | x; if (v <= seq || held.ContainsKey(v)) { n = -2; return null; }
+                using (var a = new AesCryptoServiceProvider { Key = enc, IV = iv, Mode = CipherMode.CBC, Padding = PaddingMode.PKCS7 }) using (var d = a.CreateDecryptor())
+                    try { string t = Encoding.UTF8.GetString(d.TransformFinalBlock(ct, 0, ct.Length)); n = v; return t; } catch (CryptographicException) { return null; }
+            }
+            // null when it isn't genuine or isn't the next message (the self-test's older reader)
             public string Open(string frame)
             {
                 byte[] b; try { b = Unb64u(frame); } catch (FormatException) { return null; }

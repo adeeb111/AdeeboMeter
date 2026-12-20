@@ -67,6 +67,7 @@ namespace AdeeboMeter
             var m = Regex.Match(statusLine ?? "", @"^(HTTP/[0-9.]+)\s+([0-9]{3})\s*(.*)$"); int code = m.Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 0;
             var rows = new List<string[]> { new[] { "Status", m.Success ? code + (m.Groups[3].Value != "" ? " " + Draw.Trunc(m.Groups[3].Value, 24) : "") : Draw.Trunc(statusLine ?? "", 32), code >= 500 ? "2" : code >= 400 ? "1" : "0" } };
             rows.Add(new[] { "Time to first byte", ttfbMs.ToString("0", CultureInfo.InvariantCulture) + " ms", ttfbMs > 1500 ? "1" : "0" });
+            if ((head ?? "").IndexOf("\r\n\r\n", StringComparison.Ordinal) < 0 && (head ?? "").IndexOf("\n\n", StringComparison.Ordinal) < 0) rows.Add(new[] { "Headers", "only part arrived - a header said missing below may just not have come", "3" });   /* 19 Dec (T155-1) */
             if (m.Success) rows.Add(new[] { "Protocol", m.Groups[1].Value + (tls ? " over TLS" : " (not encrypted)") });
             if (get("Location") != "" && code >= 300 && code < 400) rows.Add(new[] { "Sends you to", Draw.Trunc(get("Location"), 60) });
             if (get("Server") != "") rows.Add(new[] { "Server", Draw.Trunc(get("Server"), 40) });
@@ -81,7 +82,7 @@ namespace AdeeboMeter
             if (get("Content-Type") != "") rows.Add(new[] { "Content", Draw.Trunc(get("Content-Type").Split(';')[0], 40) });
             DateTime when; if (DateTime.TryParse(get("Date"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out when))
             { long agedS; long.TryParse(get("Age"), NumberStyles.Integer, CultureInfo.InvariantCulture, out agedS); double off = (DateTime.UtcNow - when).TotalMinutes - Math.Max(0, Math.Min(agedS, 86400 * 365)) / 60.0;   /* a cached answer's Date is old by its Age */
-              if (Math.Abs(off) >= 2) rows.Add(new[] { "This PC's clock", "off by " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min against the server - certificates can fail", "1" }); }
+              if (Math.Abs(off) >= 2) rows.Add(new[] { "Clock vs this server", "this PC is " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min " + (off > 0 ? "ahead of" : "behind") + " the server - a server's clock can be wrong too; the Clock check (ntp) tells which", "1" }); }   /* 19 Dec (H4-13): which way, and not blamed on this PC from one header */
             return rows;
         }
         // which delivery network answered, from the headers they add
@@ -161,7 +162,7 @@ namespace AdeeboMeter
         static void Portal(DestResult r, Action changed)
         {
             r.Note = Voice.P("One more thing - checking whether a Wi-Fi sign-in page is in the way...", "Checking for a captive portal (sign-in page)..."); changed();
-            string resp = null, why = "";
+            string resp = null, why = ""; bool ncsiPartial = false;
             try
             {
                 Task<IPAddress[]> dns;   /* async (no thread held while Windows waits) and shared: a retry while one is pending joins it */
@@ -181,7 +182,9 @@ namespace AdeeboMeter
                             sock.Send(req);
                             var buf = new byte[4096]; int got = 0, n;
                             var total = Stopwatch.StartNew();   /* 6 s in all: a page that drips a byte at a time can't hold the check for hours */
-                            try { while (got < buf.Length && total.ElapsedMilliseconds < 6000 && (n = sock.Receive(buf, got, buf.Length - got, SocketFlags.None)) > 0) got += n; } catch (SocketException) { }
+                            bool closed = false;
+                            try { while (got < buf.Length && total.ElapsedMilliseconds < 6000) { n = sock.Receive(buf, got, buf.Length - got, SocketFlags.None); if (n <= 0) { closed = true; break; } got += n; } } catch (SocketException) { }
+                            ncsiPartial = !closed && got < buf.Length;   /* 19 Dec (T158-1): the read broke or ran out of time - the page may be cut */
                             resp = Encoding.ASCII.GetString(buf, 0, got);
                         }
                     }
@@ -189,6 +192,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { why = e is SocketException ? ((SocketException)e).SocketErrorCode.ToString() : "failed"; }
             string where; int kind = ClassifyPortal(resp, out where);   /* 0 open, 1 portal, 2 can't tell */
+            if (kind == 1 && ncsiPartial && Regex.IsMatch(resp ?? "", @"^HTTP/\S+\s+200\b")) kind = 2;   /* a 200 cut short isn't proof of a replaced page */
             if (resp == null) kind = 2;
             r.AddCard("SIGN-IN PAGE (CAPTIVE PORTAL)", new List<string[]> {
                 PortalAsked,
@@ -318,7 +322,7 @@ namespace AdeeboMeter
             // 5. TLS - TLS 1.2 / 1.3 only, and real Windows certificate validation (never TLS 1.0/1.1, never skip certificate checks).
             // The callback only *records* the certificate and the verdict so they can be reported; it returns Windows' own answer,
             // so an untrusted certificate ends the handshake and nothing at all is sent to that server.
-            bool tlsStalled = false, tlsUntrusted = false, tlsFailed = false, tlsLegacy = false; Stream stream = new NetworkStream(sock, true);
+            bool tlsStalled = false, tlsUntrusted = false, tlsFailed = false, tlsLegacy = false, tlsLegacySure = false; Stream stream = new NetworkStream(sock, true);
             if (tls)
             {
                 SslPolicyErrors errs = SslPolicyErrors.None; X509Certificate2 cert = null;
@@ -340,7 +344,7 @@ namespace AdeeboMeter
                     string proto = tlsUntrusted ? "-" : ProtoName(ssl.SslProtocol);
                     int days = cert != null ? (int)Math.Floor((cert.NotAfter - DateTime.Now).TotalDays) : 0;   /* expired an hour ago is -1, not 0 */
                     r.TlsMs = sw.Elapsed.TotalMilliseconds; r.TlsProto = proto; r.TlsIssuer = cert != null ? cert.GetNameInfo(X509NameType.SimpleName, true) : "";
-                    if (cert != null && !tlsUntrusted) r.Inspected = Inspection.InspectedBy(cert);
+                    bool inspSure = false; if (cert != null && !tlsUntrusted) r.Inspected = Inspection.InspectedBy(cert, out inspSure);
                     step(4, tlsUntrusted ? 2 : days < 14 ? 1 : 0, tlsUntrusted ? "untrusted" : proto + " · " + sw.Elapsed.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture) + " ms");
                     if (cert != null)
                         r.AddCard("TLS CERTIFICATE", new List<string[]> {
@@ -350,7 +354,7 @@ namespace AdeeboMeter
                             new[] { "Version", tlsUntrusted ? "not completed" : proto },
                             new[] { "Trusted by Windows", tlsUntrusted ? "no - " + errs : "yes", tlsUntrusted ? "2" : "0" },
                             new[] { "Encryption", tlsUntrusted ? "-" : string.Join(" · ", CertChain.PartsFrom(ssl, cert, proto).Select(p => p[1]).Where(p => p != "-")) },
-                            new[] { "Inspected on the way", r.Inspected == "" ? "no - straight to the server" : Voice.P("yes - your company inspects HTTPS (" + Draw.Trunc(r.Inspected, 20) + "). Not a fault.", "yes - by " + Draw.Trunc(r.Inspected, 26) + " (a company proxy)"), r.Inspected == "" ? "0" : "1" } });
+                            new[] { "Inspected on the way", r.Inspected == "" && !inspSure ? "can't tell - the chain doesn't reach a root this PC knows" : r.Inspected == "" ? "no - straight to the server" :   /* 19 Dec (T4-5) */ Voice.P("yes - your company inspects HTTPS (" + Draw.Trunc(r.Inspected, 20) + "). Not a fault.", "yes - by " + Draw.Trunc(r.Inspected, 26) + " (a company proxy)"), r.Inspected == "" ? "0" : "1" } });
                     // a certificate out of its dates: is it the site, or this PC's clock? (one HEAD to Windows' own test page)
                     if (cert != null && (DateTime.Now > cert.NotAfter || DateTime.Now < cert.NotBefore))
                     {
@@ -363,6 +367,7 @@ namespace AdeeboMeter
                 else
                 {
                     // handshake refused before any certificate: most often the server only speaks TLS 1.0 / 1.1
+                    tlsLegacySure = cert == null && tCode == unchecked((int)0x80090331);   /* 19 Dec (T176-1): only "no common algorithm" proves an old-TLS server; the rest can be a box in between */
                     tlsLegacy = cert == null && (tCode == unchecked((int)0x80090331) || tCode == unchecked((int)0x80090302) || tCode == unchecked((int)0x80090326) || tErr.IndexOf("algorithm", StringComparison.OrdinalIgnoreCase) >= 0 || tErr.IndexOf("protocol", StringComparison.OrdinalIgnoreCase) >= 0 || tErr.IndexOf("handshake", StringComparison.OrdinalIgnoreCase) >= 0);   /* Windows' own error codes (any language): no common algorithm / unsupported / illegal message; the words are only a fallback */
                     tlsFailed = true; step(4, 2, tlsLegacy ? "legacy TLS?" : "failed");
                     r.AddCard("TLS", new List<string[]> { new[] { "Error", Draw.Trunc(tErr, 40), "2" }, new[] { "Offered by AdeeboMeter", Tls13Client() ? "TLS 1.2, 1.3" : "TLS 1.2" } });
@@ -477,10 +482,11 @@ namespace AdeeboMeter
                 try { RirCountry.Use(); r.Cc = RirCountry.Country(target.ToString()); r.HopCcs = hopIps.Select(h => RirCountry.Country(h)).ToList(); }
                 finally { RirCountry.Release(); }
             Who(r, m, addrs);
-            if (tlsStalled && mtu > 0 && mtu < 1500) Finish(r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
+            if (tlsStalled && mtu > 0 && mtu < 1492) Finish(   /* 19 Dec (H4-11): 1492 is PPPoE's normal size - a stall there has another cause */r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));
             else if (tlsUntrusted) Finish(r, 2, Voice.Red("Gets to the door but the bouncer won't let you in: Windows doesn't trust the certificate (often an inspection proxy).", "TLS works but the certificate is not trusted by Windows (often an inspection proxy)."));
-            else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.", "TLS handshake failed: the server likely supports only TLS 1.0/1.1."));
+            else if (tlsFailed && tlsLegacy && tlsLegacySure) Finish(r, 2, Voice.Red("TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.", "TLS handshake failed: the server likely supports only TLS 1.0/1.1."));
+            else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.", "TLS handshake failed: an old TLS version, or something in the path broke the handshake."));
             else if (tlsFailed) Finish(r, 2, Voice.Red("TCP is fine, TLS fails. The two sides can't agree on how to talk securely.", "TLS handshake failed."));
             else if (status == 401 || status == 403 || status == 407) Finish(r, 1, Voice.P("The network's fine and the server answers - it just won't let you in (HTTP " + status + "). Sign in, VPN, or a proxy rule.", "Reachable, but access is refused (HTTP " + status + ")."));
             else if (status >= 500) Finish(r, 2, Voice.Red("The network's fine - the site itself is broken (HTTP " + status + "). Not you, boss.", "Network is fine; the server returns HTTP " + status + "."));
@@ -605,8 +611,8 @@ namespace AdeeboMeter
             bool missing = mine.Count == 0 && pubIps.Count > 0;
             bool same = mine.Intersect(pubIps).Any();
             bool v6only = mine.Count == 0 && pubIps.Count == 0 && !pubNx;   /* only IPv6 addresses (AAAA): this second opinion compares IPv4 answers */
-            string verdict = v6only ? "no IPv4 address on either side - an IPv6-only name, nothing to compare" : blocked || missing ? "your DNS blocks this name" : pubNx ? "public DNS doesn't know it (internal name?)" : same ? "same answer - nothing fishy" : "different answer (usually a nearby CDN server)";
-            r.AddCard("DNS SECOND OPINION", new List<string[]> { Row("Public resolver (1.1.1.1)", pubNx ? "no such name" : string.Join(", ", pubIps.Take(3))), Row("Verdict", verdict, v6only ? "3" : blocked || missing ? "2" : same || pubNx ? "0" : "1") });
+            string verdict = v6only ? "no IPv4 address on either side - an IPv6-only name, nothing to compare" : blocked || missing ? "your DNS blocks this name" : pubNx && mine.Count == 0 ? "no DNS knows this name - check the spelling" : pubNx ? "public DNS doesn't know it (internal name?) - nothing to compare" : same ? "same answer - nothing fishy" : "different answer (usually a nearby CDN server)";
+            r.AddCard("DNS SECOND OPINION", new List<string[]> { Row("Public resolver (1.1.1.1)", pubNx ? "no such name" : string.Join(", ", pubIps.Take(3))), Row("Verdict", verdict, v6only ? "3" : blocked || missing || (pubNx && mine.Count == 0) ? "2" : pubNx ? "3" : same ? "0" : "1") });   /* 17 Dec (T12-23): "no such name" is never green */
             var f = r.Findings ?? new List<string[]>();
             if (blocked || missing) f.Add(Row("Your DNS answered " + (missing ? "'no such name'" : string.Join(", ", mine.Take(2))) + ", but a public resolver finds " + string.Join(", ", pubIps.Take(2)) + ". Something is filtering names - a DNS blocker (like AdGuard), a corporate filter, or the VPN's DNS.", "2"));
             else if (!same && !pubNx && mine.Count > 0) f.Add(Row("Your DNS and a public resolver gave different addresses. That's normal for big sites (each DNS gets a nearby server). If the TLS check below passes, the answer is genuine - certificates can't be faked that easily.", "-1"));
@@ -719,7 +725,7 @@ namespace AdeeboMeter
         // IDEA-001: ping loss at the destination while its port connected cleanly is the server rationing its ping replies - not a
         // problem with your connection. It's only worth a look when TCP struggled too; all lost (95%+) is the trace's own "dark" case.
         internal static int EndLossLevel(int lossPct, int tcpLevel) { return lossPct <= 0 ? 0 : tcpLevel == 0 && lossPct < 95 ? 0 : 1; }
-        internal static string EndLossNote(int lossPct, int tcpLevel) { return lossPct > 0 && lossPct < 95 && tcpLevel == 0 ? " - it rations ping replies; your connection to it is clean" : ""; }
+        internal static string EndLossNote(int lossPct, int tcpLevel) { return lossPct > 0 && lossPct < 95 && tcpLevel == 0 ? " - likely its ping replies are rationed: the connection to it was clean" : ""; }   /* 19 Dec (H4-12): said as likely, a few lost replies could be real */
         static void Finish(DestResult r, int level, string verdict) { r.Verdict = verdict; r.Level = level; r.Running = -1; }   /* Run() marks it done */
 
         static void Who(DestResult r, Monitor m, List<IPAddress> addrs)
@@ -798,14 +804,11 @@ namespace AdeeboMeter
         {
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
-                {
-                    if (k == null) return "none (direct)";
-                    var pac = k.GetValue("AutoConfigURL") as string; var en = k.GetValue("ProxyEnable"); var srv = k.GetValue("ProxyServer") as string;
-                    if (!string.IsNullOrEmpty(pac)) return "PAC " + Draw.Trunc(pac, 30);
-                    if (en is int && (int)en == 1 && !string.IsNullOrEmpty(srv)) return Draw.Trunc(srv, 30);
-                    return "none (direct)";
-                }
+                var px = ProxyReg.Get();   /* T150-4: the effective setting */
+                if (!px.Read) return "?";
+                if (px.Pac != "") return "PAC " + Draw.Trunc(px.Pac, 30);
+                if (px.On && px.Server != "") return Draw.Trunc(px.Server, 30);
+                return "none (direct)";
             }
             catch { return "?"; }
         }

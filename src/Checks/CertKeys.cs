@@ -107,6 +107,15 @@ namespace AdeeboMeter
             return stored;
         }
         static readonly char[] SanSep = { ',', ' ', ';' };
+        // 19 Dec (T52-1): what Sans would leave out - a name it can't carry, or past the 30th - is asked about, never dropped quietly
+        static string SansProblem(string s)
+        {
+            var all = (s ?? "").Split(SanSep, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var bad = all.Where(x => !(Games.ValidHost(x) || x.StartsWith("*.", StringComparison.Ordinal) && Games.ValidHost(x.Substring(2)))).ToList();
+            if (bad.Count > 0) return "not a name a certificate can carry: " + string.Join(", ", bad.Take(3).Select(b => Safe(b, 40))) + (bad.Count > 3 ? " and " + (bad.Count - 3) + " more" : "") + " - fix or remove " + (bad.Count == 1 ? "it" : "them");
+            if (all.Count > 30) return all.Count + " names - a certificate here carries 30 at most";
+            return "";
+        }
         static List<string> Sans(string s)
         {
             return (s ?? "").Split(SanSep, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => Games.ValidHost(x) || x.StartsWith("*.", StringComparison.Ordinal) && Games.ValidHost(x.Substring(2))).Distinct(StringComparer.OrdinalIgnoreCase).Take(30).ToList();
@@ -116,6 +125,7 @@ namespace AdeeboMeter
         public static List<string[]> MyKeys()
         {
             var rows = new List<string[]>(); var l = Mine(); var ec = EcKeys.All();
+            if (EcKeys.Unreadable > 0) rows.Add(R(1, "Key list", EcKeys.Unreadable + " line(s) of the P-384 key list couldn't be read - kept as they are, not shown", "The keys themselves stay in Windows; a backup restored from another PC or a hand edit can do this.", "w"));   /* 19 Dec (T51-1) */
             foreach (var k in ec)
             {
                 if (!k.Here)
@@ -134,7 +144,7 @@ namespace AdeeboMeter
             foreach (var c in l)
             {
                 string p = Purpose(c); double days = (c.NotAfter - DateTime.Now).TotalDays;
-                rows.Add(R(-1, NameOf(c).ToUpperInvariant(), (p == "server" ? "server certificate" : p == "client" ? "client certificate (mTLS)" : "for files encrypted to you") + " · RSA " + c.PublicKey.Key.KeySize + " · " + (c.Subject == c.Issuer ? "self-signed" : "from " + c.GetNameInfo(X509NameType.SimpleName, true)) + " · expires " + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (days < 0 ? " (EXPIRED)" : days < 30 ? " (soon)" : ""), "", "w"));
+                rows.Add(R(-1, NameOf(c).ToUpperInvariant(), (p == "server" ? "server certificate" : p == "client" ? "client certificate (mTLS)" : "for files encrypted to you") + " · RSA " + RsaBits(c) + " · " + (c.Subject == c.Issuer ? "self-signed" : "from " + c.GetNameInfo(X509NameType.SimpleName, true)) + " · expires " + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (DateTime.Now < c.NotBefore ? " (NOT VALID YET - from " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")" : days < 0 ? " (EXPIRED)" : days < 30 ? " (soon)" : ""), "", "w"));   /* 19 Dec (T34-1) */
                 rows.Add(new[] { "3", "Copy public key", "a .cer someone needs to encrypt a file for you - copied, and saved in AdeeboMeter's certs folder", "", "w", "key:pub:" + c.Thumbprint });
                 rows.Add(new[] { "3", "Back up private key", "a password-protected .pfx for a new PC, with a strong recovery passphrase shown once", "", "w", "key:backup:" + c.Thumbprint });
                 rows.Add(new[] { "3", "Delete", "remove it from Windows - asks first", "", "w", "key:del:" + c.Thumbprint });
@@ -149,6 +159,13 @@ namespace AdeeboMeter
             if (n == "") { rows.Add(R(2, "Name", "give the key a name - e.g. Adeeb work", "", "")); return rows; }
             if (Find(n) != null || EcKeys.Find(n) != null) { rows.Add(R(2, "Name", "you already have a key called " + n, "", "")); return rows; }
             string p = (purpose ?? "").Trim().ToLowerInvariant(), ty = (type ?? "").Trim().ToLowerInvariant().Replace("-", "").Replace(" ", "");
+            /* 19 Dec (T9-8): a purpose or type it doesn't know is asked about, never guessed into another kind of key */
+            if (!(p == "" || p.StartsWith("enc", StringComparison.Ordinal) || p.StartsWith("file", StringComparison.Ordinal) || p.StartsWith("serv", StringComparison.Ordinal) || p.StartsWith("cli", StringComparison.Ordinal) || p == "mtls"))
+            { rows.Add(R(2, "Purpose", "\"" + Safe(purpose, 30) + "\" isn't one I know - type encrypt, server or client", "", "")); return rows; }
+            if (ty.StartsWith("standard", StringComparison.Ordinal) || ty.StartsWith("rsa", StringComparison.Ordinal)) ty = "";
+            else if (ty.StartsWith("p384", StringComparison.Ordinal)) ty = "p384";   /* "P-384 (.adeebo ...)" as the field's hint spells it */
+            if (!(ty == "" || ty == "p384" || ty == "ec" || ty == "ecp384" || ty == "strongest"))
+            { rows.Add(R(2, "Type", "\"" + Safe(type, 30) + "\" isn't one I make - type RSA or P-384", "", "")); return rows; }
             bool files = !p.StartsWith("serv", StringComparison.Ordinal) && !p.StartsWith("cli", StringComparison.Ordinal) && p != "mtls";
             if (files && (ty == "p384" || ty == "ec" || ty == "ecp384" || ty == "strongest"))
             {
@@ -165,6 +182,7 @@ namespace AdeeboMeter
         public static List<string[]> Csr(string keyName, string names, string subject)
         {
             var rows = new List<string[]>(); var sans = Sans(names); string kn = Safe(keyName, 60);
+            { string sp = SansProblem(names); if (sp != "") { rows.Add(R(2, "Names", sp, "", "")); return rows; } }
             if (kn == "") { rows.Add(R(2, "Key", "type a key name - an existing one from My keys, or a new name to make one", "", "")); return rows; }
             if (sans.Count == 0) { rows.Add(R(2, "Names", "type the DNS names and IP addresses the certificate is for - e.g. vpn.example.com, 10.0.0.5", "", "")); return rows; }
             string cn = string.IsNullOrWhiteSpace(subject) ? sans[0] : subject.Trim();
@@ -198,6 +216,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string p = (preset ?? "").Trim().ToLowerInvariant().Replace(" ", "");
             var pr = Presets.FirstOrDefault(x => x[0] == p || string.Equals(x[1].Replace(" ", ""), p, StringComparison.OrdinalIgnoreCase) || (p.StartsWith("local", StringComparison.Ordinal) && x[0] == "https") || (p.StartsWith("client", StringComparison.Ordinal) && x[0] == "mtls"));
             if (pr == null) { rows.Add(R(2, "Preset", "type Local HTTPS, Lab server or mTLS client", "", "")); return rows; }
+            { string sp = SansProblem(names); if (sp != "") { rows.Add(R(2, "Names", sp, "", "")); return rows; } }
             var sans = Sans(names);
             if (pr[0] == "https") { foreach (var x in new[] { "localhost", "127.0.0.1" }) if (!sans.Contains(x)) sans.Add(x); }
             if (sans.Count == 0) { rows.Add(R(2, "Names", pr[0] == "mtls" ? "type a name for this client - e.g. lab-client-01" : "type the names it's for - e.g. lab01.lab, 10.0.0.5", "", "")); return rows; }
@@ -222,8 +241,11 @@ namespace AdeeboMeter
             var why = new List<string[]>(); string label; byte[] data = CertTools.Input(input, why, out label);
             if (data == null) throw new CryptographicException(why.Count > 0 ? why[0][2] : "no certificate given");
             string t = Encoding.ASCII.GetString(data); var m = Regex.Match(t, "-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\\s]+)-----END CERTIFICATE-----");
-            return new X509Certificate2(m.Success ? Convert.FromBase64String(Regex.Replace(m.Groups[1].Value, "\\s", "")) : data);
+            var raw = m.Success ? Convert.FromBase64String(Regex.Replace(m.Groups[1].Value, "\\s", "")) : data;
+            if (!CertTools.IsCertOnly(raw)) throw new CryptographicException("not a certificate (a .pfx or .p12 holds a private key - give the .cer)");   /* 20 Dec: never imported */
+            return new X509Certificate2(raw);
         }
+        static int RsaBits(X509Certificate2 c) { try { using (var r = c.GetRSAPublicKey()) return r != null ? r.KeySize : 0; } catch (CryptographicException) { return 0; } }
         static bool SameKey(X509Certificate2 a, X509Certificate2 b) { return a.PublicKey.EncodedKeyValue.RawData.SequenceEqual(b.PublicKey.EncodedKeyValue.RawData); }
         // the certificate your CA sent back: which of My keys it belongs to - and, if you say so, put the two together in Windows
         public static List<string[]> Match(string certIn, string install)
@@ -236,6 +258,8 @@ namespace AdeeboMeter
                 var mine = Mine(); var key = mine.FirstOrDefault(k => SameKey(k, cert));
                 if (key == null) { rows.Add(R(2, "Matching key", "none of My keys matches this certificate", "It was made for a different key - from a different CSR, or a key on another PC. The CA must re-issue it for your CSR.", "m")); foreach (var k in mine) k.Dispose(); return rows; }
                 rows.Add(R(0, "Matching key", NameOf(key) + " - this certificate belongs to it", "", "m"));
+                if (DateTime.Now < cert.NotBefore) rows.Add(R(2, "Valid from", cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy HH:mm"), CultureInfo.CurrentCulture) + " - not valid yet; anything using it now is refused", "", "m"));   /* T34-1 */
+                else if (DateTime.Now > cert.NotAfter) rows.Add(R(2, "Expired", cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m"));
                 if (key.Thumbprint == cert.Thumbprint) rows.Add(R(0, "Already together", "this exact certificate is already in My keys", "", "m"));
                 else if (string.Equals((install ?? "").Trim(), "yes", StringComparison.OrdinalIgnoreCase))
                 {
@@ -265,7 +289,7 @@ namespace AdeeboMeter
             {
                 using (var tc = Toolkit.Open(h, port, 6000))
                 {
-                    if (tc == null) { rows.Add(R(2, h + ":" + port, "couldn't connect in 6 s", "", "m")); return rows; }
+                    if (tc == null) { rows.Add(R(2, h + ":" + port, "couldn't connect - " + (Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer in 6 s"), "", "m")); return rows; }
                     using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) => { errs = e; if (ch != null) foreach (var el in ch.ChainElements) sent.Add(new X509Certificate2(el.Certificate)); else if (c != null) sent.Add(new X509Certificate2(c)); return e == SslPolicyErrors.None; }))
                     {
                         var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(h));
@@ -323,7 +347,7 @@ namespace AdeeboMeter
                 {
                     using (var c = Load(certIn))
                     {
-                        if (!(c.PublicKey.Key is RSA)) { rows.Add(R(2, "Certificate", "it needs an RSA key (this one isn't)", "", "")); return rows; }
+                        if (RsaBits(c) == 0) {   /* 20 Dec: PublicKey.Key throws on an EC certificate in .NET Framework */ rows.Add(R(2, "Certificate", "it needs an RSA key (this one isn't)", "", "")); return rows; }
                         string oldName = null; if (File.Exists(cerFile)) try { using (var oc = Load(cerFile)) if (oc.Thumbprint != c.Thumbprint) oldName = oc.GetNameInfo(X509NameType.SimpleName, false) + " · " + CerPrint(oc); } catch (CryptographicException) { }
                         if (oldName != null)
                         {
@@ -385,13 +409,17 @@ namespace AdeeboMeter
             var ec = EcRecipient(name); if (ec != null) return "EC P-384 · " + EcKeys.Fingerprint(ec);
             using (var c = Recipient(name)) return c == null ? "" : CerPrint(c);
         }
+        // the typed name is a saved name exactly (the file name keeps only letters, digits, space, - _ . @ and 40 characters)
+        static bool SavedAs(string name) { string t = (name ?? "").Trim(); return t != "" && string.Equals(Safe(t, 40), t, StringComparison.OrdinalIgnoreCase); }
         public static byte[] EcRecipient(string name)
         {
+            if (!SavedAs(name)) return null;   /* hunt 19 T9-3: "A/B" or a 41st letter never lands on another person's key */
             string f = Path.Combine(RecipDir, Safe(name, 40) + ".adeebokey"); if (!File.Exists(f)) return null; string nm;
             return EcKeys.ReadPublic(SafeFile.ReadText(f), out nm);
         }
         public static X509Certificate2 Recipient(string name)
         {
+            if (!SavedAs(name)) return null;
             string f = Path.Combine(RecipDir, Safe(name, 40) + ".cer"); if (!File.Exists(f)) return null;
             try { return Load(f); } catch (CryptographicException) { return null; }
         }

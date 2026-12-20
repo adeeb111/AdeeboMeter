@@ -30,7 +30,7 @@ namespace AdeeboMeter
                 using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("See the way there on the map"), Draw.fBodyB, ib, x + 40 * S, y + 12 * S);
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Uses the registries' country lists, read on this PC"), Draw.fSmall, mb, x + 40 * S, y + 34 * S);
                 var yes = MkPill(g, L.T("Yes, show countries"), x + w - 14 * S - g.MeasureString(L.T("Yes, show countries"), Draw.fBody).Width - 28 * S, y + 16 * S, true);
-                Act(destCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(); destCanvas.Invalidate(); }, L.T("Yes, show countries"));
+                Act(destCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); destCanvas.Invalidate(); }, L.T("Yes, show countries"));
                 return card0.Bottom + 14 * S;
             }
             // you, then each country the answering hops are registered in (in order, repeats folded), then the destination
@@ -38,7 +38,10 @@ namespace AdeeboMeter
             if (me != "") seq.Add(me.ToUpperInvariant());
             foreach (var c in (d.HopCcs ?? new List<string>()).Concat(new[] { d.Cc ?? "" })) { if (c == "") continue; var u = c.ToUpperInvariant(); if (seq.Count == 0 || seq[seq.Count - 1] != u) seq.Add(u); }
             float mapW = Math.Min(w - 28 * S, 560 * S), mapH = WorldMap.HeightFor(mapW);
-            var card = new RectangleF(x, y, w, mapH + 52 * S); Kit.Box(g, card, 12 * S);
+            /* 19 Dec (T83-2): the box is sized for the country list before it's drawn (it was drawn first and grown after) */
+            float mrB = y + 38 * S + mapH; bool beside = mapW + 30 * S < w - 160 * S; float listTop = beside ? y + 38 * S : mrB + 8 * S;
+            float listBottom = listTop + Math.Max(1, seq.Count) * 20 * S + 4 * S + ((d.HopCcs == null || d.HopCcs.Count == 0) ? 78 * S : 40 * S);
+            var card = new RectangleF(x, y, w, Math.Max(mapH + 52 * S, listBottom - y + 12 * S)); Kit.Box(g, card, 12 * S);
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("On the map"), Draw.fBodyB, ib, x + 14 * S, y + 12 * S);
             var mr = new RectangleF(x + 14 * S, y + 38 * S, mapW, mapH);
             string key = (int)mr.Width + "x" + (int)mr.Height + (Theme.Dark ? "d" : "l") + Theme.Blue.ToArgb() + string.Join(",", seq);
@@ -71,13 +74,13 @@ namespace AdeeboMeter
                 {
                     bool failed = !RirCountry.Busy && !RirCountry.Fresh() && RirCountry.LastError != "";
                     g.DrawString(failed ? L.T("Couldn't get the country lists") : RirCountry.Busy || !RirCountry.Fresh() ? L.T("Getting the country lists (once a month)...") + " " + L.T("Check again when they're here.") : L.T("No country in the registry lists for this address"), Draw.fSmall, mut, new RectangleF(tx, ty, tw, 40 * S));
-                    if (failed) { var tr = new RectangleF(tx, ty + 22 * S, g.MeasureString(L.T("Try again"), Draw.fSmall).Width, 20 * S); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fSmall, lb, tr.X, tr.Y); Act(destCanvas, tr, delegate { RirCountry.Refresh(); destCanvas.Invalidate(); }, L.T("Try again")); }
+                    if (failed) { var tr = new RectangleF(tx, ty + 22 * S, g.MeasureString(L.T("Try again"), Draw.fSmall).Width, 20 * S); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fSmall, lb, tr.X, tr.Y); Act(destCanvas, tr, delegate { RirCountry.Refresh(true); destCanvas.Invalidate(); }, L.T("Try again")); }
                 }
                 else
                 {
                     for (int i = 0; i < seq.Count; i++)
                     {
-                        string role = i == 0 && me != "" ? L.T("you") : i == seq.Count - 1 ? L.T("destination") : L.T("on the way");
+                        string role = seq.Count == 1 && me != "" ? L.T("you and the destination") : i == 0 && me != "" ? L.T("you") : i == seq.Count - 1 ? L.T("destination") : L.T("on the way");   /* T83-3: a site in your own country is both ends */
                         g.DrawString(CountryName(seq[i]), Draw.fSmall, ink, tx, ty); var cs = g.MeasureString(CountryName(seq[i]), Draw.fSmall);
                         g.DrawString(role, Draw.fSmall, mut, tx + cs.Width + 6 * S, ty); ty += 20 * S;
                     }
@@ -157,6 +160,17 @@ namespace AdeeboMeter
             if ((lv == 1 || lv == 2) && key.StartsWith("PATH (", StringComparison.Ordinal))   /* the path names where it hurts, in words */
                 return rows.IndexOf(worst) == rows.Count - 1 ? string.Format(L.T("{0} · loss at the last one"), d.Val[7] ?? "") : L.T("Loss on the way - see the hop below");
             if (lv == 1 || lv == 2) return PointText(worst);
+            /* 19 Dec (T18-8): cards whose rows carry no level (DNS, ROUTE, the certificate) take the step's own level */
+            int si = key == "DNS" ? 0 : key == "ROUTE" ? 1 : key == "TLS CERTIFICATE" ? 4 : -1;
+            if (si >= 0 && d.Lv[si] >= 1 && d.Lv[si] <= 2)
+            {
+                lv = d.Lv[si];
+                if (si == 0 && !double.IsNaN(d.DnsMs)) return string.Format(L.T("Answered in {0} ms"), d.DnsMs.ToString("0", CultureInfo.CurrentCulture)) + " - " + L.T("slow");
+                if (si == 1) return L.T("No way out from this PC was found");
+                return d.Val[si] ?? "";
+            }
+            // 17 Dec (T26-2): a card whose only judged row is "couldn't tell" says that - not the success line below
+            if (lv == -1) { var unk = rows.FirstOrDefault(r => r.Length > 2 && r[2] == "3"); if (unk != null) { lv = Levels.Unknown; return PointText(unk); } }
             Func<int, string> val = i => d.Val[i] ?? "";
             switch (key)
             {

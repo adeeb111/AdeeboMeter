@@ -20,6 +20,7 @@ namespace AdeeboMeter
             {
                 var cap = PcRecord.Judge(PcRecord.Last(120), DateTime.Now);
                 if (cap.Who == "pc" || cap.Who == "both") r.Obs("m", Math.Max(1, cap.Lv), "This PC", cap.Text);
+                else if (cap.PcBlind) r.Obs("m", 3, "This PC", "not cleared - its own counters weren't readable in the last 2 minutes");   /* 19 Dec (T80-1) */
                 else if (cap.Who == "notpc" || cap.Who == "internet" || cap.Who == "app") r.Obs("m", 0, "This PC", "not the cause - its processor, memory and disk weren't holding anything back in the last 2 minutes");
             }
             // 2. what changed, only when something is wrong

@@ -118,7 +118,7 @@ namespace AdeeboMeter
                 if (learnPkts != null && learnPktsFor == topic.Id)
                 {
                     if (learnPkts.Count == 0) y = Lead2(g, AdeeboMeter.L.T("Nothing of that kind happened in those 10 seconds. ") + (topic["try"] != "" ? "Try it while you " + topic["try"].TrimEnd('.').ToLowerInvariant() + "." : ""), x, y, w);
-                    else y = InfoCardOn(learnInfo, g, "WHAT YOUR PC JUST DID  ·  " + learnPkts.Count + " PACKETS", learnPkts.Take(30).Select(p => new[] { p.T.ToString("0.00", CultureInfo.InvariantCulture) + " s  " + p.Proto, Draw.Trunc(p.Src, 22) + " → " + Draw.Trunc(p.Dst, 22) + "   " + p.Info, "3" }).ToList(), null, x, y, w);
+                    else y = InfoCardOn(learnInfo, g, "WHAT YOUR PC JUST DID  ·  " + learnPkts.Count + " PACKETS" + (learnPkts.Count > 30 ? "  ·  THE FIRST 30" : ""), learnPkts.Take(30).Select(p => new[] { p.T.ToString("0.00", CultureInfo.InvariantCulture) + " s  " + p.Proto, Draw.Trunc(p.Src, 22) + " → " + Draw.Trunc(p.Dst, 22) + "   " + p.Info, "3" }).ToList(), null, x, y, w);
                 }
             }
             Need(learnInfo, y);

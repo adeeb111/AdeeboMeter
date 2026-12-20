@@ -111,18 +111,29 @@ namespace AdeeboMeter
                 return new { i, Name = S(name, i, "", null) != "" ? S(name, i, "", null) : S(descr, i, "", null), a, o, sp, e1, e2, d1, d2, cr, Alias = S(alias, i, "", null), down, errs = Math.Max(e1, 0) + Math.Max(e2, 0) + Math.Max(cr, 0) > 0 };
             }).OrderBy(r => r.down ? 0 : r.errs ? 1 : 2).ThenBy(r => r.i, Comparer<string>.Create(IdxCmp)).ToList();
             int nDown = list.Count(r => r.down), nErr = list.Count(r => r.errs);
-            rows.Add(R(nDown > 0 ? 1 : nErr > 0 ? 1 : 0, ep.ToString(), list.Count + " interfaces · " + list.Count(r => r.o == "up") + " up · " + nDown + " admin up but down · " + nErr + " with errors", "Errors and discards are counted since the device or interface started - run it again in a few minutes to see which are still growing. " + Hint, "m"));
+            /* 19 Dec (T47-1): a count is only said for the columns that were read - "0 with errors" from unread columns isn't a fact */
+            bool stateRead = list.Any(r => r.o != "n/a" && r.a != "n/a"), errRead = list.Any(r => r.e1 >= 0 || r.e2 >= 0 || r.cr >= 0);
+            /* 19 Dec (T87-6): the counters run since the device started - amber only for errors that grew since the last run here; a first look says how many, in grey */
+            IfSnap prev; lock (snapLock) ifSnaps.TryGetValue(ep.ToString(), out prev);
+            Func<string, long[], bool> grew = (i, nowC) => { long[] o2; if (prev == null || !prev.P.TryGetValue(i, out o2)) return false; for (int k = 0; k < 3 && k < o2.Length; k++) { if (nowC[k] < 0 || o2[k] < 0) continue; if (nowC[k] > o2[k] || nowC[k] < o2[k] && nowC[k] > 0) return true; } return false; };
+            var grown = new HashSet<string>(list.Where(r => r.errs && grew(r.i, new[] { r.e1, r.e2, r.cr })).Select(r => r.i));
+            string errTxt = !errRead ? "errors not read" : nErr == 0 ? "0 with errors" : prev == null ? nErr + " with errors (counted since it started)" : grown.Count > 0 ? grown.Count + " with new errors" : nErr + " with old errors, none new";
+            rows.Add(R(nDown > 0 ? 1 : grown.Count > 0 ? 1 : !stateRead || !errRead ? 3 : nErr > 0 && prev == null ? 3 : 0, ep.ToString(), list.Count + " interfaces · " + (stateRead ? list.Count(r => r.o == "up") + " up · " + nDown + " admin up but down" : "up/down not read") + " · " + errTxt, "Errors and discards are counted since the device or interface started - run it again in a few minutes to see which are still growing. " + Hint, "m"));
             // what changed since the last run on this device, port by port (by ifIndex - a renamed port is still the same port)
             var now = new IfSnap { At = DateTime.Now, Up = upt };
             foreach (var r in list) { now.P[r.i] = new[] { r.e1, r.e2, r.cr, r.d1, r.d2 }; now.Oper[r.i] = r.o; now.Name[r.i] = r.Name; var dv = V(disc, r.i); if (dv != null) now.Disc[r.i] = Snmp.Text(dv, "", null); }
             IfSnap old; string key = ep.ToString();
-            lock (snapLock) { ifSnaps.TryGetValue(key, out old); if (old == null && ifSnaps.Count >= 20) ifSnaps.Remove(ifSnaps.OrderBy(z => z.Value.At).First().Key);   /* L-37: the oldest goes, not all 20 */ ifSnaps[key] = now; }
-            if (old != null) Changes(rows, old, now);
+            if (partial != null) rows.Add(R(3, "Changes since last time", "not compared - this read stopped part-way, so missing ports wouldn't mean anything", "", "m"));   /* 19 Dec (T165-1): a cut walk neither replaces the kept snapshot nor is diffed */
+            else
+            {
+                lock (snapLock) { ifSnaps.TryGetValue(key, out old); if (old == null && ifSnaps.Count >= 20) ifSnaps.Remove(ifSnaps.OrderBy(z => z.Value.At).First().Key);   /* L-37: the oldest goes, not all 20 */ ifSnaps[key] = now; }
+                if (old != null) Changes(rows, old, now);
+            }
             Missing(rows);
             Func<ulong, string> sps = v => v == 0 ? "-" : v >= 1000000000UL ? (v / 1e9).ToString("0.#", CultureInfo.InvariantCulture) + "G" : v >= 1000000UL ? (v / 1e6).ToString("0.#", CultureInfo.InvariantCulture) + "M" : (v / 1e3).ToString("0.#", CultureInfo.InvariantCulture) + "k";   /* hunt-5: 2.5G; round 6: 512k, not 0M */
             Table(rows, new[] { "Interface", "Admin", "Oper", "Speed", "In err", "Out err", "CRC", "In disc", "Out disc", "Description" },
                 list.Take(400).Select(r => new[] { r.Name, r.a, r.o, sps(r.sp), Nc(r.e1), Nc(r.e2), Nc(r.cr), Nc(r.d1), Nc(r.d2), r.Alias }).ToList(),
-                list.Take(400).Select(r => r.down || r.errs).ToList());
+                list.Take(400).Select(r => r.down || (prev == null ? r.errs : grown.Contains(r.i))).ToList());
             return rows;
         }
         static void Changes(List<string[]> rows, IfSnap old, IfSnap now)
@@ -134,13 +145,14 @@ namespace AdeeboMeter
             if (!reboot && (now.Up == 0 || old.Up == 0)) reboot = now.P.Any(kv => { long[] o; return old.P.TryGetValue(kv.Key, out o) && Enumerable.Range(0, Math.Min(o.Length, kv.Value.Length)).Any(k => o[k] >= 0 && kv.Value[k] >= 0 && kv.Value[k] < o[k]); });
             double mins = (now.At - old.At).TotalMinutes; string when = old.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), span = mins < 1 ? (int)(mins * 60) + " s" : mins.ToString("0", CultureInfo.CurrentCulture) + " min";
             var cells = new List<string[]>(); var bad = new List<bool>(); int grew = 0;
+            int compared = 0, unread = 0;
             foreach (var i in now.P.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)))
             {
                 long[] o; if (!old.P.TryGetValue(i, out o)) { cells.Add(new[] { now.Name[i], "new port", "", "", "", "", "" }); bad.Add(false); continue; }
                 // a different port behind the same number (a chassis that renumbered after a reboot): no deltas across it
                 string n0; if (old.Name.TryGetValue(i, out n0) && n0 != now.Name[i]) { cells.Add(new[] { now.Name[i], "was " + n0 + " - renumbered", "", "", "", "", "" }); bad.Add(true); continue; }
                 string d0, d1; bool reset = reboot || old.Disc.TryGetValue(i, out d0) && now.Disc.TryGetValue(i, out d1) && d0 != d1;
-                var n = now.P[i]; var ds = Enumerable.Range(0, 5).Select(k => Delta(o[k], n[k], reset)).ToArray();
+                var n = now.P[i]; var ds = Enumerable.Range(0, 5).Select(k => Delta(o[k], n[k], reset)).ToArray(); compared++; if (ds.All(z => z == "n/a")) unread++;   /* T114-4 */
                 string ow; old.Oper.TryGetValue(i, out ow); string st = ow != null && ow != now.Oper[i] ? ow + " -> " + now.Oper[i] : now.Oper[i];
                 bool up = ds.Any(z => z.StartsWith("+", StringComparison.Ordinal)), moved = st.Contains("->") || up || ds.Contains("reset");
                 if (!moved) continue;
@@ -148,7 +160,9 @@ namespace AdeeboMeter
                 cells.Add(new[] { now.Name[i], st, ds[0], ds[1], ds[2], ds[3], ds[4] }); bad.Add(up || st.EndsWith("-> down", StringComparison.Ordinal));
             }
             foreach (var i in old.P.Keys.Where(k => !now.P.ContainsKey(k))) { string nm; old.Name.TryGetValue(i, out nm); cells.Add(new[] { nm ?? "if " + i, "gone", "", "", "", "", "" }); bad.Add(true); }
-            if (cells.Count == 0) { rows.Add(R(0, "Since " + when + " (" + span + ")", "no error or discard counter grew and no port changed state", "Compared port by port (ifIndex) with your last run on this device.", "m")); return; }
+            /* 19 Dec (T114-4): "no counter grew" only when the counters were read - all n/a this time is "couldn't compare" */
+            if (cells.Count == 0 && compared > 0 && unread == compared) { rows.Add(R(3, "Since " + when + " (" + span + ")", "couldn't compare - the device didn't give its error and discard counters this time", "Run it again; a changed SNMP view or a timeout can hide them.", "m")); }
+            else if (cells.Count == 0) { rows.Add(R(0, "Since " + when + " (" + span + ")", "no error or discard counter grew and no port changed state", "Compared port by port (ifIndex) with your last run on this device.", "m")); return; }
             rows.Add(R(4, "Since " + when + " (" + span + ")", cells.Count + " ports changed" + (grew > 0 ? " · " + grew + " with growing errors or discards" : "") + (reboot ? " · the device restarted in between" : ""), "Compared port by port (ifIndex) with your last run on this device. \"reset\" means the counter went back - the device or port restarted - so no difference can be worked out.", "m"));
             Table(rows, new[] { "Interface", "Oper", "In err", "Out err", "CRC", "In disc", "Out disc" }, cells.Take(400).ToList(), bad.Take(400).ToList());
         }
@@ -193,9 +207,9 @@ namespace AdeeboMeter
                 return wrapped <= port * 1.05 ? wrapped : -2;
             };
             var list = in1.Keys.Select(i => new { i, Name = S(name, i, "", null) != "" ? S(name, i, "", null) : "if " + i, In = rate(in1, in2, i, secs), Out = rate(out1, out2, i, secsOut), Sp = V(hs, i) != null && Snmp.Num(V(hs, i)) > 0 ? Snmp.Num(V(hs, i)) * 1e6 : V(ls, i) != null ? (double)Snmp.Num(V(ls, i)) : 0 })
-                .Where(r => r.In != -1 || r.Out != -1).OrderByDescending(r => Math.Max(r.In, r.Out)).ToList();
+                .Where(r => r.In != -1 || r.Out != -1).OrderByDescending(r => r.Sp > 0 ? Math.Max(r.In, r.Out) / r.Sp * 1e12 : Math.Max(r.In, r.Out)).ToList();   /* 19 Dec (T103-5): busiest by share of its speed first, so a full slow port is never below the cut */
             Func<double, string> bps = v => v == -1 ? "n/a" : v == -2 ? "reset" : v >= 1e9 ? (v / 1e9).ToString("0.00", CultureInfo.CurrentCulture) + " Gb/s" : v >= 1e6 ? (v / 1e6).ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s" : (v / 1e3).ToString("0", CultureInfo.CurrentCulture) + " kb/s";
-            rows.Add(R(0, ep.ToString(), list.Count + " interfaces over " + secs.ToString("0.0", CultureInfo.CurrentCulture) + " s" + (hc ? "" : " (32-bit counters - fast links can wrap)"), "Busiest first. A port near 100% of its speed is the bottleneck.", "m"));
+            rows.Add(R(restarted ? 1 : 0, ep.ToString(), list.Count + " interfaces" + (list.Count > 40 ? " (the 40 busiest shown)" : "") + " over " + secs.ToString("0.0", CultureInfo.CurrentCulture) + " s" + (restarted ? " - the device restarted between the two reads, so no rates (run it again)" : "")   /* 19 Dec (T47-3) */ + (hc ? "" : " (32-bit counters - fast links can wrap)"), "Busiest first. A port near 100% of its speed is the bottleneck.", "m"));
             Table(rows, new[] { "Interface", "In", "Out", "Busiest %" }, list.Take(40).Select(r => new[] { r.Name, bps(r.In), bps(r.Out), r.Sp > 0 && Math.Max(r.In, r.Out) >= 0 ? (Math.Max(r.In, r.Out) * 100 / r.Sp).ToString("0", CultureInfo.CurrentCulture) + "%" : "-" }).ToList(),
                 list.Take(40).Select(r => r.Sp > 0 && Math.Max(r.In, r.Out) > r.Sp * 0.8).ToList());
             return rows;
@@ -272,10 +286,11 @@ namespace AdeeboMeter
                 double v = raw * Math.Pow(10, (sc - 9) * 3) / Math.Pow(10, pr);
                 string nm = S(name, i, "", null); if (nm == "") nm = S(descr, i, "", null); if (nm == "") nm = "sensor " + i;
                 string unit = ty >= 0 && ty < SensorType.Length ? SensorType[ty] : "";
-                bool bad = (stt != 1 && stt != -1) || (ty == 8 && v > 75);
-                return new { nm, Text = v.ToString(Math.Abs(v) < 10 ? "0.00" : "0.0", CultureInfo.CurrentCulture) + " " + unit, State = stt == 1 ? "ok" : stt == 2 ? "unavailable" : stt == 3 ? "non-operational" : stt == -1 ? "n/a" : "?", bad, ty };
+                bool bad = (stt != 1 && stt != -1) || (ty == 8 && V(scale, i) != null && V(prec, i) != null && v > 75);
+                bool scaled = V(scale, i) != null && V(prec, i) != null;   /* 19 Dec (T47-2): without its scale and precision a value isn't guessed into units */
+                return new { nm, Text = scaled ? v.ToString(Math.Abs(v) < 10 ? "0.00" : "0.0", CultureInfo.CurrentCulture) + " " + unit : "raw " + raw.ToString(CultureInfo.InvariantCulture) + " (scale not read)", State = stt == 1 ? "ok" : stt == 2 ? "unavailable" : stt == 3 ? "non-operational" : stt == -1 ? "n/a" : "?", bad, ty };
             }).OrderBy(r => r.bad ? 0 : 1).ThenBy(r => r.ty).ThenBy(r => r.nm).ToList();
-            rows.Add(R(list.Any(r => r.bad) ? 1 : 0, ep.ToString(), list.Count + " sensors", "Temperatures over 75 °C and sensors that aren't 'ok' come first. Optical power is in dBm.", "m"));
+            rows.Add(R(list.Any(r => r.bad) ? 1 : list.All(r => r.State == "n/a") ? 3 : 0, ep.ToString(), list.Count + " sensors" + (list.All(r => r.State == "n/a") ? " - their state wasn't read" : ""), "Temperatures over 75 °C and sensors that aren't 'ok' come first. Optical power is in dBm.", "m"));
             Missing(rows);
             Table(rows, new[] { "Sensor", "Value", "State" }, list.Take(300).Select(r => new[] { r.nm, r.Text, r.State }).ToList(), list.Take(300).Select(r => r.bad).ToList());
             return rows;

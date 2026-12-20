@@ -154,7 +154,8 @@ namespace AdeeboMeter
             if (c[0] == "use-change" && Cfg.Layout != "sidebar") c = new[] { c[0], c[1], "Settings is in the ⋯ menu at the top right: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." };
             float top = y, pad = 20 * S, tw = w - 2 * pad;
             float th = g.MeasureString(L.T(c[2]), Draw.fBody, (int)tw).Height;
-            var card = new RectangleF(x, y, w, 150 * S + th);
+            bool fonts = c[0] == "use-change" && FontChoiceShown();   /* 19 Dec (Adeeb): the type is offered where Settings are explained */
+            var card = new RectangleF(x, y, w, 150 * S + th + (fonts ? 48 * S : 0));
             Theme.Fill(g, card, 14 * S, Theme.Card); Theme.Stroke(g, card, 14 * S, Kit.Accent("home"), 1.5f * S);
             y += 16 * S;
             using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(string.Format(L.T("Welcome · {0} of 4"), st + 1), Draw.fTiny, m, x + pad, y);
@@ -164,6 +165,7 @@ namespace AdeeboMeter
             y += 22 * S;
             using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(c[1]), Draw.fTitle, ink, x + pad, y); y += 38 * S;
             using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T(c[2]), Draw.fBody, sub, new RectangleF(x + pad, y, tw, th + 4)); y += th + 18 * S;
+            if (fonts) y = PaintFontChoice(overviewCanvas, g, x + pad, y, tw, null) + 12 * S;
             // design 1 (go all, 2 Dec): a four-part bar - the parts done and this one filled, the rest grey (was dots)
             { float bw = Math.Min(160 * S, w * 0.3f), sw = (bw - 3 * 4 * S) / 4, dx = x + pad; for (int i = 0; i < 4; i++) { Theme.Fill(g, new RectangleF(dx, y + 14 * S, sw, 4 * S), 2 * S, i <= st ? Kit.Accent("home") : Theme.Line); dx += sw + 4 * S; } }
             float bx = x + w - pad;
@@ -218,7 +220,7 @@ namespace AdeeboMeter
                 Act(overviewCanvas, r, delegate
                 {
                     if (step == 0) Cfg.WidgetStyle = id;
-                    else if (step == 1) { Cfg.ApplyPreset(id); Policy.Apply(); M.Nudge(); }
+                    else if (step == 1) { Cfg.ApplyPreset(id); if (setupUses != null && setupUses.Count > 0) Cfg.Call = setupUses.Contains("calls"); Policy.Apply(); M.Nudge(); }   /* 19 Dec (T8-9): the pace never undoes the first answer - calls stay as picked there */
                     else { if (id == "plain") Voice.Serious = true; else { Voice.Serious = false; Lines.Persona = id; Lines.Mood = "chill"; } }
                     if (step == 2) { Cfg.SetupDone = true; if (Cfg.Mode == "") Cfg.Mode = "simple"; } else { setupStep = step + 2; Cfg.Save(); }   /* Simple unless step 1 chose Troubleshooting: no fifth question */
                     Cfg.Save(); Invalidate(true);
@@ -275,7 +277,7 @@ namespace AdeeboMeter
         {
             var bad = new List<string>(); var items = SetItems();
             foreach (var it in items) if (!SetSections.Contains(it.Sec)) bad.Add(it.Label + " has no question (" + it.Sec + ")");
-            foreach (var sec in SetSections) { if (!SetQLook.ContainsKey(sec)) bad.Add(sec + " has no question"); foreach (var b in BigOnes(sec)) if (!items.Any(i => i.Sec == sec && i.Label == b)) bad.Add(sec + ": big card '" + b + "' isn't a setting"); SecSummary(sec, items); }
+            foreach (var sec in SetSections) { if (!SetQLook.ContainsKey(sec)) bad.Add(sec + " has no question"); foreach (var b in BigOnes(sec)) if (!items.Any(i => i.Sec == sec && i.Label == b)) bad.Add(sec + ": big card '" + b + "' isn't a setting"); if (string.IsNullOrWhiteSpace(SecSummary(sec, items))) bad.Add(sec + " has no summary"); }   /* 19 Dec (T61-4): the summary is checked, not thrown away */
             if (SetSections[0] != "General" || SetSections[1] != "Widget") bad.Add("General first, Widget second");
             // every Toolbox tool sits under a question (or is shown through one), so question view can always reach it
             foreach (var t in Tools2()) if (QuestionOf(t) == "" && !Questions.Any(q => q[3].Split('|').Contains(t.Id))) bad.Add("tool " + t.Id + " (" + t.Group + ") has no question");

@@ -251,7 +251,7 @@ without: Those panels don't appear.
 == conhost
 friendly: Console Host
 cat: Windows helpers
-close: 0
+close: 1
 tag: The window behind every black command box.
 what: Draws the window for cmd, PowerShell and command-line tools - including tshark and ping when AdeeboMeter runs them.
 how: One copy per command-line program; it handles the text and the keyboard, even when the window is hidden.

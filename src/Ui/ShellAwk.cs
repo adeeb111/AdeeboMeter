@@ -395,7 +395,7 @@ namespace AdeeboMeter
                     case "sub": case "gsub":
                         {
                             var target = lvs.Count > 2 && lvs[2] != null ? lvs[2] : new LV { Get = () => Field(0), Set = v => SetField(0, v) }; bool all = fn == "gsub";
-                            return () => { var rx = Rx(A(0)); string rep = A(1), s = target.Get(); int n = 0; string res = rx.Replace(s, m => { n++; return rep.Replace("\\&", "\u0002").Replace("&", m.Value).Replace("\u0002", "&"); }, all ? -1 : 1); if (n > 0) target.Set(res); return n.ToString(CultureInfo.InvariantCulture); };
+                            return () => { var rx = Rx(A(0)); string rep = A(1), s = target.Get(); int n = 0; string res = rx.Replace(s, m => { n++; return AwkRep(rep, m.Value); }, all ? -1 : 1); if (res.Length > 8 * 1024 * 1024) throw new FormatException("a string over 8 M characters - stopped");   /* 19 Dec (T110-4): the same cap as joining strings */ if (n > 0) target.Set(res); return n.ToString(CultureInfo.InvariantCulture); };
                         }
                 }
             }
@@ -404,10 +404,22 @@ namespace AdeeboMeter
         }
         Func<string> RegexArg() { string s = Peek().S; p++; return () => s; }   /* gsub(/re/, ...): the pattern itself, not "does $0 match" */
 
+        /* 19 Dec (T112-1): an awk replacement read left to right - "\\\\&" is a backslash then the match, "\\&" a literal &, & the match */
+        static string AwkRep(string rep, string match)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < rep.Length; i++)
+            {
+                if (rep[i] == '\\' && i + 1 < rep.Length && (rep[i + 1] == '&' || rep[i + 1] == '\\')) { sb.Append(rep[i + 1]); i++; }
+                else if (rep[i] == '&') sb.Append(match);
+                else sb.Append(rep[i]);
+            }
+            return sb.ToString();
+        }
         // printf / sprintf: %s %d %i %f %e %g %x %X %o %c %% with flags, width (or *) and precision; the format is used once
         static string Printf(List<string> a)
         {
-            if (a.Count == 0) return ""; int ai = 1;
+            if (a.Count == 0) return ""; int ai = 1; long built = 0;
             return Regex.Replace(a[0], @"%([-+ 0#]*)(\*|\d+)?(?:\.(\*|\d+))?([sdiufeEgGxXoc%])", m =>   /* hunters11 shell L-7: %u and .* as in the shell's printf */
             {
                 char k = m.Groups[4].Value[0]; if (k == '%') return "%";
@@ -423,13 +435,24 @@ namespace AdeeboMeter
                     case 'x': r = ((long)Num(v)).ToString("x", CultureInfo.InvariantCulture); break;
                     case 'X': r = ((long)Num(v)).ToString("X", CultureInfo.InvariantCulture); break;
                     case 'o': r = Convert.ToString((long)Num(v), 8); break;
-                    case 'e': case 'E': r = Num(v).ToString((k == 'e' ? "e" : "E") + (pr >= 0 ? pr : 6), CultureInfo.InvariantCulture); break;
-                    case 'g': case 'G': r = Num(v).ToString("G" + (pr >= 0 ? Math.Max(1, pr) : 6), CultureInfo.InvariantCulture); break;
+                    case 'e': case 'E': case 'g': case 'G': r = CFloat(Num(v), k, pr); if (fl.Contains("+") && Num(v) >= 0) r = "+" + r; break;   /* 19 Dec: C's forms - 1.500000e+00, and %g without trailing zeros */
                     default: r = Num(v).ToString("F" + (pr >= 0 ? pr : 6), CultureInfo.InvariantCulture); if (fl.Contains("+") && Num(v) >= 0) r = "+" + r; break;
                 }
                 if (r.Length < w) r = fl.Contains("-") ? r.PadRight(w) : fl.Contains("0") && k != 's' && k != 'c' ? (r.StartsWith("-", StringComparison.Ordinal) ? "-" + r.Substring(1).PadLeft(w - 1, '0') : r.PadLeft(w, '0')) : r.PadLeft(w);
+                built += r.Length; if (built > 8 * 1024 * 1024) throw new FormatException("a string over 8 M characters - stopped");   /* 19 Dec (T112-4): the same cap as joining strings */
                 return r;
-            }).Replace("\\n", "\n").Replace("\\t", "\t");
+            });   /* 19 Dec (T110-1): escapes were already read in the program's strings - a "\\n" in the data stays as typed */
+        }
+        // C's %e and %g: a two-digit exponent at least; %g picks the shorter form after rounding and drops trailing zeros
+        internal static string CFloat(double d, char k, int prec)
+        {
+            if (double.IsNaN(d)) return "nan"; if (double.IsInfinity(d)) return d > 0 ? "inf" : "-inf";
+            int p6 = prec >= 0 ? prec : 6; string e = k == 'e' || k == 'g' ? "e" : "E";
+            if (k == 'e' || k == 'E') return Regex.Replace(d.ToString(e + p6, CultureInfo.InvariantCulture), @"([eE][+-])0*(\d\d)", "$1$2");
+            int pg = Math.Max(1, p6); double ad = Math.Abs(d);
+            int ex10 = ad == 0 ? 0 : int.Parse(ad.ToString("e" + (pg - 1), CultureInfo.InvariantCulture).Split('e')[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+            if (ex10 < -4 || ex10 >= pg) { string v = d.ToString(e + (pg - 1), CultureInfo.InvariantCulture); v = Regex.Replace(v, @"\.?0+([eE])", "$1"); return Regex.Replace(v, @"([eE][+-])0*(\d\d)", "$1$2"); }
+            string f = d.ToString("F" + Math.Max(0, pg - 1 - ex10), CultureInfo.InvariantCulture); return f.Contains(".") ? f.TrimEnd('0').TrimEnd('.') : f;
         }
     }
 
@@ -444,7 +467,7 @@ namespace AdeeboMeter
                 string w = a[i];
                 if (prog == null && w == "-F" && i + 1 < a.Count) { fs = a[++i]; continue; }
                 if (prog == null && w.StartsWith("-F", StringComparison.Ordinal)) { fs = w.Substring(2); continue; }
-                if (prog == null && w == "-v" && i + 1 < a.Count) { var m = Regex.Match(a[++i], "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", RegexOptions.Singleline); if (!m.Success) { Err(c, "awk: -v needs name=value"); return 2; } pre.Add(new KeyValuePair<string, string>(m.Groups[1].Value, m.Groups[2].Value)); continue; }
+                if (prog == null && w == "-v" && i + 1 < a.Count) { var m = Regex.Match(a[++i], "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", RegexOptions.Singleline); if (!m.Success) { Err(c, "awk: -v needs name=value"); return 2; } pre.Add(new KeyValuePair<string, string>(m.Groups[1].Value, Regex.Replace(m.Groups[2].Value, @"\\([nt\\""])", z => z.Groups[1].Value == "n" ? "\n" : z.Groups[1].Value == "t" ? "\t" : z.Groups[1].Value))); continue; }   /* -v reads escapes, as awk does (19 Dec) */
                 if (prog == null) prog = w; else files.Add(w);
             }
             if (prog == null) { Err(c, "usage: awk '{print $1}'  ·  awk -F, 'NR>1 {print $2, $5}'  ·  awk '{n[$1]++} END {for (k in n) print k, n[k]}'"); return 2; }

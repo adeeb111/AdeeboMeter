@@ -45,7 +45,7 @@ namespace AdeeboMeter
                         using (var e = r.ReadEvent())
                         {
                             if (e == null) break;
-                            if (e.TimeCreated == null) continue;
+                            if (e.TimeCreated == null || e.TimeCreated > DateTime.Now.AddMinutes(5)) continue;   /* T31-1: ahead of now - the clock moved */
                             string key = "sys:" + (e.RecordId.HasValue ? e.RecordId.Value.ToString(CultureInfo.InvariantCulture) : e.TimeCreated.Value.Ticks.ToString(CultureInfo.InvariantCulture));
                             var t = e.TimeCreated.Value; string prov = e.ProviderName ?? "";
                             var p = e.Properties;
@@ -56,8 +56,8 @@ namespace AdeeboMeter
                                 Notes.LogAt(t, key, "power", 2, "The PC went down without shutting down", "It lost power, froze or crashed. Windows noted it when it started again.", "");
                             else if (e.Id == 1074 && prov.IndexOf("User32", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
-                                string who = Who(P(0)), how = P(4).ToLowerInvariant(), why = P(2);
-                                string title = (how.Contains("power off") || how.Contains("shutdown") ? "Shut down by " : "Restart asked for by ") + who;
+                                string who = Who(P(0)), why = P(2);
+                                string title = Kind1074(P(4)) + who;
                                 Notes.LogAt(t, key, "power", 3, title, why, "");
                             }
                             else if (e.Id == 19 && prov.IndexOf("WindowsUpdateClient", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -69,10 +69,25 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; if (!(e is EventLogException || e is UnauthorizedAccessException || e is TypeLoadException)) throw; }   /* no log, no right to read it, not Windows */
             return added;
         }
+        // 19 Dec PC review: event 1074's shutdown type (param5) is written in Windows' own language - there is no untranslated
+        // field for it (the reason code says why, not restart or off). The words of the languages we know are matched; any
+        // other is said neutrally, never guessed as a restart (French and German shutdowns were all "Restart asked for by").
+        internal static string Kind1074(string type)
+        {
+            string how = (type ?? "").ToLowerInvariant();
+            foreach (var w in new[] { "power off", "shutdown", "shut down", "arr\u00eat", "hors tension", "\u00e9teindre", "apagar", "apagado", "ausschalten", "herunterfahren", "spegn", "arresto", "desligar", "uitschakelen", "afsluiten" })
+                if (how.Contains(w)) return "Shut down by ";
+            foreach (var w in new[] { "restart", "red\u00e9marr", "reinici", "neu starten", "neustart", "riavvi", "opnieuw opstarten" })
+                if (how.Contains(w)) return "Restart asked for by ";
+            return "Shutdown or restart asked for by ";
+        }
         // the program that asked for the restart, by a name a person knows
         internal static string Who(string path)
         {
-            string n = Path.GetFileNameWithoutExtension((path ?? "").Split(' ')[0].Trim('"')) ?? "";
+            /* 19 Dec PC review: "C:\Program Files\x\x.exe (HOST)" - cut at ".exe" or the trailing " (...)", not the first space ("Program") */
+            string pth = (path ?? "").Trim().Trim('"'); int exe = pth.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exe > 0) pth = pth.Substring(0, exe + 4); else { int par = pth.LastIndexOf(" (", StringComparison.Ordinal); if (par > 0) pth = pth.Substring(0, par); }
+            string n = Path.GetFileNameWithoutExtension(pth.Trim('"')) ?? "";
             string l = n.ToLowerInvariant();
             if (l == "trustedinstaller" || l == "mousocoreworker" || l == "wuauclt" || l == "usoclient" || l == "musnotification") return "Windows Update";
             if (l == "explorer" || l == "winlogon" || l == "startmenuexperiencehost" || l == "shellexperiencehost") return "you (Start menu)";

@@ -88,12 +88,17 @@ namespace AdeeboMeter
             var o = new Dictionary<string, double>(StringComparer.Ordinal); day = DateTime.MinValue;
             if (!Regex.IsMatch(json ?? "", "\"result\"\\s*:\\s*\"success\"")) return o;
             var d = Regex.Match(json, "\"time_last_update_unix\"\\s*:\\s*(\\d+)"); long u; if (d.Success && long.TryParse(d.Groups[1].Value, out u)) day = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(u).Date;   /* hunters17: the rate date is UTC's - local time put it a day early in the Americas */
+            if (day > DateTime.Today.AddDays(1)) { day = DateTime.MinValue; return o; }   /* 19 Dec (T26-6): a table dated ahead of today isn't today's - fetched again */
             var rates = Regex.Match(json, "\"rates\"\\s*:\\s*\\{([^}]*)\\}"); if (!rates.Success) return o;
             foreach (Match m in Regex.Matches(rates.Groups[1].Value, "\"([A-Z]{3})\"\\s*:\\s*(-?[0-9.eE+-]+)")) { double v; if (double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0) o[m.Groups[1].Value] = v; }
             return o;
         }
+        /* 19 Dec (T46-3): a failed try is kept on disk too, so a restart inside the 30 minutes doesn't ask again at once */
+        static string ErTriedFile { get { return ErFile + ".tried"; } }
+        static bool erTriedLoaded;
         static void ErLoad()
         {
+            if (!erTriedLoaded) { erTriedLoaded = true; try { if (File.Exists(ErTriedFile)) { var t = File.GetLastWriteTimeUtc(ErTriedFile); if (t <= DateTime.UtcNow) lock (k) if (t > erTried) erTried = t; } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; } }
             lock (k) if (er.Count > 0) return;
             try { if (File.Exists(ErFile)) { DateTime d; var got = ParseEr(File.ReadAllText(ErFile), out d); lock (k) { er = got; erDay = d; } } }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
@@ -101,7 +106,7 @@ namespace AdeeboMeter
         public static void ErFetch(Action done)
         {
             ErLoad();
-            lock (k) { if (erBusy || (erDay >= DateTime.Today.AddDays(-1) && er.Count > 0) || (DateTime.UtcNow - erTried).TotalMinutes < 30) return; erBusy = true; erTried = DateTime.UtcNow; }
+            lock (k) { if (erBusy || (erDay >= DateTime.Today.AddDays(-1) && erDay <= DateTime.Today.AddDays(1) && er.Count > 0) || (DateTime.UtcNow - erTried).TotalMinutes < 30) return; erBusy = true; erTried = DateTime.UtcNow; }
             if (Policy.NoOnline) { erBusy = false; return; }
             new Thread(() =>
             {
@@ -109,18 +114,19 @@ namespace AdeeboMeter
                 {
                     string body = HttpSmall.Get("https://open.er-api.com/v6/latest/CAD", 512); DateTime d; var got = ParseEr(body, out d);
                     if (got.Count == 0) throw new InvalidDataException("no rates in the answer");
-                    lock (k) { er = got; erDay = d; ErNote = ""; }
-                    try { File.WriteAllText(ErFile, body); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+                    /* 19 Dec (T179-2): a thin answer (far fewer currencies than the full table) updates what it carries; it doesn't become the day's table or the kept file */
+                    bool whole; lock (k) whole = got.Count >= 100 || (er.Count > 0 && got.Count >= er.Count * 0.9);
+                    lock (k) { if (whole) { er = got; erDay = d; ErNote = ""; } else { var m2 = new Dictionary<string, double>(er); foreach (var kv in got) m2[kv.Key] = kv.Value; er = m2; ErNote = "Some currencies didn't come in this time - those show their last rate."; } }
+                    if (whole) try { File.WriteAllText(ErFile, body); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
                     Interlocked.Increment(ref MarketData.Ver);
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; lock (k) ErNote = "Couldn't reach the rate service (open.er-api.com) just now - its rates cover every currency the Bank of Canada doesn't publish.";   /* QA data L-1: not just the taka */ Program.Log("er-api: " + e.Message); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; try { File.WriteAllText(ErTriedFile, "1"); } catch (Exception e2) { if (!(e2 is IOException || e2 is UnauthorizedAccessException)) throw; } lock (k) ErNote = "Couldn't reach the rate service (open.er-api.com) just now - its rates cover every currency the Bank of Canada doesn't publish.";   /* QA data L-1: not just the taka */ Program.Log("er-api: " + e.Message); }
                 finally { erBusy = false; MarketData.Done(done); }
             }) { IsBackground = true, Name = "markets-er" }.Start();
         }
         // one unit of the code, in Canadian dollars (NaN when not known)
         public static double ErCad(string code) { ErLoad(); lock (k) { double v; return er.TryGetValue(code, out v) && v > 0 ? 1 / v : double.NaN; } }
         public static DateTime ErDay { get { lock (k) return erDay; } }
-        public static bool IsExtra(string code) { return ExtraFx.Any(x => x[0] == code); }
 
         // ---------- exchange holidays beyond New York and Toronto: rules where the calendar has rules, hand-checked tables
         // where it follows the moon. A day past a table's end says "not checked" instead of guessing.

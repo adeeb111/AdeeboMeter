@@ -1,0 +1,122 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+// The daily soft run (1.1.9, Adeeb 19 Dec: "a soft run before you open the page, every day once and with low priority ... and
+// you click run again and all the stuff will do in front of you. And if it can't finish, show old data").
+//   - what: the read-only checks PC Care, My Internet and Security show. Each answer goes to ToolMemory as it finishes, with its
+//     time - a page opens with them at once, and a run cut short loses nothing. The oldest answer is refreshed first
+//   - when: once a day, while the PC has been idle 5 minutes (or after an hour you pick), on mains power, no game or full-screen
+//     app, PC not busy - the weekly drive check's own rules (DriveCheck.Quiet). The two never run together
+//   - how light: one check at a time, on a thread in Windows' background mode, each with its own time limit; 5 minutes a day at
+//     most (2 and 10 in Settings). Coming back to the PC stops it
+//   - never: a speed test, a ping or a lookup - every check here reads this PC only. Nothing runs when AdeeboMeter is closed
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+namespace AdeeboMeter
+{
+    static class SoftRun
+    {
+        public const double FreshHours = 20;   /* an answer younger than this is today's */
+        public const string SecPrefix = "sec:";   /* a Security check's kept answer: sec:<check id> */
+        internal sealed class Job { public string Id = ""; public int Secs = 45; public Func<Monitor, Toolkit.Run, List<string[]>> Do; }
+        static Job J(string id, int secs, Func<Monitor, Toolkit.Run, List<string[]>> f) { return new Job { Id = id, Secs = secs, Do = f }; }
+        // the same calls the Toolbox makes (FullView.Tools2); the self-test checks that every id is a tool there with no boxes to fill
+        static List<Job> jobs;
+        internal static List<Job> Jobs
+        {
+            get
+            {
+                if (jobs != null) return jobs;
+                var l = new List<Job> {
+                    // PC Care's own cards
+                    J("disk", 45, (m, r) => PcHealth.Disk(m)), J("pressure", 45, (m, r) => PcHealth.Pressure(m)), J("battery", 45, (m, r) => PcHealth.Battery()), J("drivers", 60, (m, r) => Picks.Drivers(r)),
+                    J("winupdate", 60, (m, r) => UpdateBreak.Run()), J("crash", 45, (m, r) => PcHealth.Crashes()), J("bsod", 45, (m, r) => PcMore.BlueScreens()), J("pcsecure", 60, (m, r) => PcSecure.Run(m, r)),
+                    J("unwanted", 60, (m, r) => Unwanted.Check(m, r)), J("startup", 45, (m, r) => PcMore.Startup()), J("tidy", 60, (m, r) => MoreTools.Tidy(m, r)),
+                    // what Windows knows and never says
+                    J("fullspeed", 45, (m, r) => PcKnows.FullSpeed(m, r)), J("charger", 30, (m, r) => PcKnows.Charger(r)), J("woke", 30, (m, r) => PcKnows.Woke()), J("browserext", 30, (m, r) => PcKnows.Extensions()),
+                    J("bluetooth", 30, (m, r) => OverTime.Bluetooth()), J("svcfail", 30, (m, r) => MoreTools.FailedServices()),
+                    // My Internet: the parts that only read this PC
+                    J("gateway", 30, (m, r) => RoutingTools.Gateway(m)), J("dupip", 30, (m, r) => OverTime.DuplicateIp(m)), J("roams", 30, (m, r) => Investigate.Roams(m)) };
+                foreach (var c in Security.All.Where(c => c.Group == "pc")) { var ck = c; l.Add(J(SecPrefix + ck.Id, 30, (m, r) => Security.RunOne(ck, m, null))); }
+                return jobs = l;
+            }
+        }
+        public static volatile bool Running; public static volatile string Now = "";
+        static Monitor mon; static DateTime nextLook = DateTime.MinValue, usedDay = DateTime.MinValue; static double usedSec;
+        static readonly HashSet<string> stuck = new HashSet<string>(StringComparer.Ordinal);
+        static readonly HashSet<string> slowToday = new HashSet<string>(StringComparer.Ordinal);   /* 20 Dec: ran out of time today - not asked again until tomorrow, and the last good answer stays */
+        public static void Wire(Monitor m) { mon = m; }
+
+        // which checks still need today's answer, oldest (or never run) first. now: the PC's clock; hour < 0: "while I'm away",
+        // otherwise an answer from before today's hour isn't today's, and nothing is due before it
+        internal static List<string> Due(IEnumerable<string> ids, Func<string, DateTime?> at, DateTime now, int hour)
+        {
+            if (hour >= 0 && now.Hour < hour) return new List<string>();
+            DateTime line = hour >= 0 ? now.Date.AddHours(hour) : now.AddHours(-FreshHours);
+            return ids.Select(id => new { id, t = at(id) }).Where(x => x.t == null || x.t.Value < line || x.t.Value > now.AddMinutes(5)).OrderBy(x => x.t ?? DateTime.MinValue).Select(x => x.id).ToList();
+        }
+        static DateTime? KeptAt(string id) { var r = ToolMemory.Latest(id, 7 * 1440); return r == null ? (DateTime?)null : r.At; }
+
+        public static void Tick()
+        {
+            if (SelfTest.Running || Clock.Mono < nextLook) return;
+            nextLook = Clock.Mono.AddMinutes(1);
+            PcKnows.ChargeWatch();   /* one power read a minute - a charger that can't keep up shows only while you work */
+            if (Cfg.SoftHour == -2 || Running || DriveCheck.Busy || FullView.CareBusy || !ToolMemory.Ready) return;
+            bool away = Cfg.SoftHour < 0; if (!DriveCheck.Quiet(away ? 300 : 0)) return;
+            if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }
+            if (usedSec >= Cfg.SoftMin * 60) return;
+            var due = Due(Jobs.Select(j => j.Id), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
+            Running = true;
+            new Thread(() =>
+            {
+                int done = 0;
+                try { done = Go(due, away); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soft run: " + e.Message); }   /* a thread's escaped error would close the app */
+                finally { Now = ""; Running = false; Program.Log("soft run: " + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today"); }
+            }) { IsBackground = true, Name = "soft run", Priority = ThreadPriority.Lowest }.Start();
+        }
+        static int Go(List<string> due, bool away)
+        {
+            int done = 0;
+            foreach (var id in due)
+            {
+                double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !DriveCheck.Quiet(away ? 60 : 0)) break;
+                var job = Jobs.First(j => j.Id == id); lock (stuck) if (stuck.Contains(id)) continue;
+                Now = id; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
+                usedSec += (Clock.Mono - t0).TotalSeconds;
+                if (!finished) { bool slow; lock (slowToday) slow = slowToday.Contains(id); if (slow) continue; if (rows == null) break; if (KeptAt(id) != null) continue; }   /* you came back: asked again next time. Out of time: a good answer from before is never written over */
+                ToolMemory.Put(id, null, rows); done++;
+                Thread.Sleep(400);
+            }
+            return done;
+        }
+        // one check on its own background-mode thread. True: its answer. False with rows: no answer in time (kept as "couldn't
+        // check", so one stuck check doesn't take every day's minutes). False without rows: told to stop
+        static bool RunOne(Job job, double secs, bool away, out List<string[]> rows)
+        {
+            var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(secs) }; var box = new object[2]; rows = null;
+            var th = new Thread(() =>
+            {
+                bool bg = DriveCheck.Background(true);
+                try { box[0] = job.Do(mon, run) ?? new List<string[]>(); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; box[1] = e; }
+                finally { if (bg) DriveCheck.Background(false); lock (stuck) stuck.Remove(job.Id); }
+            }) { IsBackground = true, Name = "soft run " + job.Id, Priority = ThreadPriority.Lowest };
+            lock (stuck) stuck.Add(job.Id); th.Start();
+            var t0 = Clock.Mono;
+            while (!th.Join(500))
+            {
+                if (away && DriveCheck.IdleSeconds() < 5) { run.Stop = true; th.Join(3000); return false; }
+                if ((Clock.Mono - t0).TotalSeconds > secs) { run.Stop = true; th.Join(3000); lock (slowToday) slowToday.Add(job.Id); Program.Log("soft run " + job.Id + ": no answer in " + (int)secs + " s"); rows = Couldnt("didn't answer in " + (int)secs + " s"); return false; }   /* 20 Dec: a check stopped half way is never kept as its answer */
+            }
+            if (box[1] != null) { Program.Log("soft run " + job.Id + ": " + ((Exception)box[1]).Message); rows = Couldnt("Windows didn't answer this check"); return false; }
+            rows = (List<string[]>)box[0]; if (rows == null || rows.Count == 0) rows = Couldnt("no result");
+            return true;
+        }
+        static List<string[]> Couldnt(string why) { return new List<string[]> { new[] { "3", "Couldn't check", why, "", "u" } }; }
+    }
+}

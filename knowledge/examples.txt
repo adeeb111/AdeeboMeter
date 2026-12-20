@@ -1073,8 +1073,48 @@ in: 30
 3|For your friend|send the .adeebo file; tell them the code another way|Nothing goes through any server - you carry the file.|i
 0|Plain copy|deleted - only the encrypted file is left||m
 
+== fullspeed
+1|Verdict|2 parts are running slower than they could|The amber rows say which, and what to do.|i
+1|Network cable|linked at 100 Mb/s - most do 1 Gb/s|Usually the cable: one damaged pair is enough. Try another cable (Cat 5e or better), then another port on the router.|w
+1|Screen|at 60 Hz, but it can do 144 Hz|Settings > Display > Advanced display > Choose a refresh rate.|w
+0|USB port|every device has the speed it can use||w
+0|Memory|2 channels||w
+0|Battery saver|off||w
+3|Heat|not judged - this PC is resting|Run this again while it's busy: an idle PC is always cool.|i
+
+== charger
+1|Verdict|the charger or its cable can't keep up|Use the charger that came with this PC, or one with at least the same watts. On USB-C the cable matters too: many carry only 60 W.|i
+1|While plugged in|the battery fell from 62% to 49% in 95 min on 12 Dec||m
+0|Right now|plugged in, and the battery isn't draining||m
+
+== woke
+1|Verdict|woke 4 times at night by itself - mostly HID-compliant mouse|Device Manager > that device > Power Management: untick "Allow this device to wake the computer".|w
+1|Fri 18 Dec 03:12|HID-compliant mouse|asleep for 4 h 2 min|w
+3|Thu 17 Dec 08:05|the power button or lid|asleep for 9 h 10 min|w
+
+== headset
+1|Verdict|your headset is at phone quality right now - Teams has its microphone open|In the call app's audio settings, keep the headset as the speaker but pick the laptop's own microphone. The sound comes back at once.|w
+3|Microphone for calls|Headset (WH-1000XM5 Hands-Free) - 16 kHz||w
+
+== camuse
+3|Camera, microphone, location|the last time each app used them|Don't know an app? Turn it off in Settings > Privacy & security.|w
+-1|CAMERA|2 apps||w
+3|Teams|last used today 09:14||w
+3|Windows Camera|last used 2 Dec||w
+-1|MICROPHONE|1 app||w
+3|Chrome|using it now||w
+-1|LOCATION|no app on record||w
+
+== browserext
+3|Verdict|3 extensions, 2 can read every page you open|Ad blockers and password managers need that. Remove any you don't use or don't remember adding.|w
+-1|CHROME|3 extensions||w
+3|Example Ad Blocker|can read every page||w
+3|Example Coupon Finder|can read every page||w
+3|Example Notes|only some sites, or none||w
+
 == bluetooth
 0|Radio|Intel(R) Wireless Bluetooth(R)||w
+1|Shares the air with Wi-Fi?|yes - your Wi-Fi is on 2.4 GHz too|If the sound cuts out, use your Wi-Fi's 5 GHz band, or a cable.|w
 -1|PAIRED WITH THIS PC|3 devices||w
 0|WH-1000XM5|available||w
 3|Pixel 8|paired, not around right now||w

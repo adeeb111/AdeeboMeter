@@ -34,6 +34,7 @@ namespace AdeeboMeter
 
         // AM-CG-372: Windows' own Downloads folder, wherever it was moved to; the old guess only if Windows doesn't say
         public static string DropDir { get { return Path.Combine(Downloads(), "AdeeboMeter"); } }
+        internal static string DownloadsDir() { return Downloads(); }
         static string Downloads()
         {
             IntPtr p = IntPtr.Zero;
@@ -62,7 +63,7 @@ namespace AdeeboMeter
             switch (t)
             {
                 case "text":
-                    { string s = Clip(c.S("s") ?? "", 4000).Trim(); if (s != "" && GotText != null) GotText(s); Seal("{\"t\":\"note\",\"msg\":\"Sent to the PC.\"}"); return; }
+                    { string s = ClipText(c.S("s") ?? "", 4000).Trim(); if (s != "" && GotText != null) GotText(s); Seal("{\"t\":\"note\",\"msg\":\"Sent to the PC.\"}"); return; }
                 case "fput":
                     {
                         long size; long.TryParse(c.S("size"), NumberStyles.Integer, CultureInfo.InvariantCulture, out size);
@@ -89,7 +90,8 @@ namespace AdeeboMeter
                                 var f = new In { Id = id, Name = name, Size = size, Dir = DropDir, Tmp = Path.Combine(Staging, Guid.NewGuid().ToString("N").Substring(0, 12) + ".part") };
                                 f.Fs = new FileStream(f.Tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None);
                                 try { File.SetAttributes(f.Tmp, FileAttributes.Hidden); } catch (IOException) { }
-                                lock (fk) ins[id] = f;
+                                bool late; lock (fk) { late = filesEnded || St != State.Paired; if (!late) ins[id] = f; }
+                                if (late) { Drop(f, null); return; }   /* 19 Dec (T69-2): allowed just as the session ended - the staging file goes, nothing is registered */
                                 Seal("{\"t\":\"fok\",\"id\":\"" + J(id) + "\"}");
                             }
                             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote file: " + e.Message); Seal("{\"t\":\"fno\",\"id\":\"" + J(id) + "\",\"why\":\"couldn't save on the PC\"}"); }
@@ -148,9 +150,10 @@ namespace AdeeboMeter
             try { if (File.Exists(f.Tmp)) { File.SetAttributes(f.Tmp, FileAttributes.Normal); File.Delete(f.Tmp); } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             if (why != null) Seal("{\"t\":\"err\",\"msg\":\"" + J("The file didn't arrive - " + why + ".") + "\"}");
         }
+        bool filesEnded;
         void FilesEnd()
         {
-            List<In> l; lock (fk) { l = ins.Values.ToList(); foreach (var o in outs.Values) { o.Cancel = true; o.Ev.Set(); } }
+            List<In> l; lock (fk) { filesEnded = true; l = ins.Values.ToList(); foreach (var o in outs.Values) { o.Cancel = true; o.Ev.Set(); } }
             foreach (var f in l) Drop(f, null);
         }
         static string SafeName(string n)
@@ -161,8 +164,9 @@ namespace AdeeboMeter
             var sb = new System.Text.StringBuilder(n.Length); foreach (char ch in n) { var cat = char.GetUnicodeCategory(ch); if (cat == System.Globalization.UnicodeCategory.Format || cat == System.Globalization.UnicodeCategory.Control) continue; sb.Append(ch); } n = sb.ToString();
             foreach (char ch in Path.GetInvalidFileNameChars()) n = n.Replace(ch, '_');
             n = n.Trim().TrimEnd('.', ' '); if (n == "" || n.StartsWith(".", StringComparison.Ordinal)) n = "from-phone" + n;
-            if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(n), @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) n = "_" + n;
-            return n.Length > 120 ? n.Substring(0, 100) + Path.GetExtension(n) : n;
+            if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(n), @"^(CON|PRN|AUX|NUL|COM\d|LPT\d|CONIN\$|CONOUT\$|CLOCK\$)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) n = "_" + n;
+            string ext = Path.GetExtension(n); if (ext.Length > 16) ext = "";   /* 19 Dec (H7-15): a long "extension" is cut too - never a name over Windows' limit */
+            return n.Length > 120 ? n.Substring(0, 100) + ext : n;
         }
         static string Unique(string path)
         {
@@ -173,7 +177,7 @@ namespace AdeeboMeter
         }
 
         // ---------- from the PC to the phone
-        public void SendText(string s) { s = Clip(s ?? "", 4000); if (s.Trim() != "" && St == State.Paired) Seal("{\"t\":\"text\",\"s\":\"" + J(s) + "\"}"); }
+        public void SendText(string s) { s = ClipText((s ?? "").Replace("\r\n", "\n"), 4000); if (s.Trim() != "" && St == State.Paired) Seal("{\"t\":\"text\",\"s\":\"" + J(s) + "\"}"); }
         public void SendFile(string path)
         {
             Task.Factory.StartNew(() =>
@@ -195,17 +199,18 @@ namespace AdeeboMeter
                     using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
                     {
                         int r;
-                        while ((r = fs.Read(buf, 0, buf.Length)) > 0)
+                        while (sent < fi.Length && (r = fs.Read(buf, 0, (int)Math.Min(buf.Length, fi.Length - sent))) > 0)   /* 19 Dec (T69-3): never past the size announced to the phone */
                         {
                             // AM-CG-370: a phone that stops acknowledging for a minute ends this transfer, not the session
                             var idle = DateTime.UtcNow; int seen = o.Acked;
                             while (n - o.Acked > Ahead && !o.Cancel && St == State.Paired) { o.Ev.Wait(1000); o.Ev.Reset(); if (o.Acked != seen) { seen = o.Acked; idle = DateTime.UtcNow; } else if ((DateTime.UtcNow - idle).TotalSeconds > 60) { o.Cancel = true; Seal("{\"t\":\"fcancel\",\"id\":\"" + o.Id + "\"}"); say(L.T("The phone stopped answering - the file wasn't sent.")); return; } }
-                            if (o.Cancel || St != State.Paired) { say(L.T("Stopped.")); return; }
+                            if (o.Cancel || St != State.Paired) { if (St == State.Paired) Seal("{\"t\":\"fcancel\",\"id\":\"" + o.Id + "\"}"); say(L.T("Stopped.")); return; }   /* 20 Dec: the phone is told, not left waiting */
                             Seal("{\"t\":\"fdat\",\"id\":\"" + o.Id + "\",\"n\":" + n.ToString(CultureInfo.InvariantCulture) + ",\"d\":\"" + Convert.ToBase64String(buf, 0, r) + "\"}");
                             n++; sent += r; if (n % 20 == 0) say(L.T("Sending...") + " " + (100 * sent / fi.Length) + "%");
                             Thread.Sleep(50);   /* at most 20 pieces a second: the relay allows 40 a second for everything */
                         }
                     }
+                    if (sent != fi.Length) { if (St == State.Paired) Seal("{\"t\":\"fcancel\",\"id\":\"" + o.Id + "\"}"); say(L.T("The file got shorter while it was being sent - stopped. Send it again once it's finished changing.")); return; }
                     Seal("{\"t\":\"fend\",\"id\":\"" + o.Id + "\",\"n\":" + n.ToString(CultureInfo.InvariantCulture) + ",\"size\":" + sent.ToString(CultureInfo.InvariantCulture) + "}");
                     // AM-CG-369: "sent" is not "the phone has it" - wait for the phone to say so
                     say(L.T("Sent - waiting for the phone to confirm..."));

@@ -158,6 +158,8 @@ def main():
     sitemap = DOCS / 'sitemap.xml'
     xml = sitemap.read_text(encoding='utf-8')
     fact_url = SITE + 'product-facts.html'
+    if args.write and errors:   # 19 Dec (H8-7): facts that don't check out are never written over the published ones
+        print('\n'.join(errors)); raise SystemExit(1)
     if args.write:
         for path, text in outputs.items():
             (DOCS / path).write_text(text, encoding='utf-8', newline='\n')

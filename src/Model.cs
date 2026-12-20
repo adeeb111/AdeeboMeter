@@ -44,6 +44,12 @@ namespace AdeeboMeter
                 return r;
             }
         }
+        // the middle value, NaN left out (NaN when nothing was measured)
+        public static double Middle(double[] v)
+        {
+            var x = (v ?? new double[0]).Where(d => !double.IsNaN(d)).OrderBy(d => d).ToArray(); if (x.Length == 0) return double.NaN;
+            return x.Length % 2 == 1 ? x[x.Length / 2] : (x[x.Length / 2 - 1] + x[x.Length / 2]) / 2;
+        }
         public double Avg(int last)
         {
             lock (k)
@@ -104,16 +110,22 @@ namespace AdeeboMeter
     // A small "what changed" log: only changes are recorded, kept for 2 hours (max 300 lines), in memory only.
     sealed class Timeline
     {
-        public sealed class Ev { public DateTime T; public int Lv; public string Kind, Text; public DateTime Mono; }   /* T for showing the time; Mono for "how long ago" */
+        public sealed class Ev { public DateTime T; public int Lv; public string Kind, Text; public DateTime Mono; public int Part = -1; }   /* Part (19 Dec, T4-10): which part of the path a verdict was about, 0 PC .. 3 DNS - read from the levels, never from the words */   /* T for showing the time; Mono for "how long ago" */
         readonly List<Ev> list = new List<Ev>(); readonly object k = new object();
-        public void Add(int lv, string kind, string text)
+        public void Add(int lv, string kind, string text) { Add(lv, kind, text, -1); }
+        readonly object order = new object();   /* 19 Dec (T11-7): one event at a time from list to file to alert - two threads can't file them swapped; readers only wait on k */
+        public void Add(int lv, string kind, string text, int part)
+        {
+            lock (order) AddInOrder(lv, kind, text, part);
+        }
+        void AddInOrder(int lv, string kind, string text, int part)
         {
             lock (k)
             {
                 var now = DateTime.Now; var mono = Clock.Mono;
                 // same text within 2 minutes: once - timed on the clock that never jumps (a DST or clock change must not hide events for an hour)
                 if (list.Count > 0 && list[list.Count - 1].Text == text && (mono - list[list.Count - 1].Mono).TotalSeconds < 120) return;
-                list.Add(new Ev { T = now, Lv = lv, Kind = kind, Text = text, Mono = mono });
+                list.Add(new Ev { T = now, Lv = lv, Kind = kind, Text = text, Mono = mono, Part = part });
                 var cut = mono.AddHours(-2); list.RemoveAll(e => e.Mono < cut);
                 if (list.Count > 300) list.RemoveRange(0, list.Count - 300);
             }
@@ -140,11 +152,16 @@ namespace AdeeboMeter
         public List<Timeline.Ev> Recent = new List<Timeline.Ev>();
         // review 1.1.6 D1 #1/#10: a snapshot starts as "checking" - no green verdict, no 0 ms, until something was measured
         public int Level; public string Headline = AdeeboMeter.L.T("Checking your connection..."), Chip = "Checking", Flow = ""; public int Countdown; public bool Waiting = true, Offline;   /* Offline: no network at all (review 1.1.6 P1 #2 - the buddy reads this, not the translated headline) */
+        // 17 Dec (the "waiting shown as fine" family): the level to SHOW - unknown (grey) while it's still checking, never green.
+        // Every dot, pill, ring and colour reads this; Level stays what the checks found (0 also while nothing is known yet).
+        public int Shown { get { return Waiting && Level == 0 ? Levels.Unknown : Level; } }
         public int[] Path = { 3, 3, 3, 3, 3 };
         public string[] PathLabel = { "PC", "LAN", "ISP", "DNS", "Internet" }, PathMain = new string[5], PathSub = new string[5];
         public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN, Down = double.NaN, Up = double.NaN, Ping = double.NaN, Jitter = double.NaN, LossPct = double.NaN, DnsMs = double.NaN;
         public double[] DownHist = Array.Empty<double>(), UpHist = Array.Empty<double>(), NetHist = Array.Empty<double>();   /* NetHist: the internet check, last 60 */
         public double GwMs = double.NaN;
+        // hunt 19 H1-8: the middle of the last five samples (and loss over the last 30) - Ask judges these, so one spike is not "the slow part"
+        public double GwSteady = double.NaN, PingSteady = double.NaN, DnsSteady = double.NaN, CpuSteady = double.NaN, LossSteady = double.NaN;
         public bool Call; public double TodayDown, TodayUp;   /* bytes since midnight (while AdeeboMeter ran) */
         public string MemText = "", DiskText = "";
         public Dictionary<string, Detail> Details = new Dictionary<string, Detail>();

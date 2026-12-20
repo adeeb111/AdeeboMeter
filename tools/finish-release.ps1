@@ -37,13 +37,20 @@ $listed = @()
 foreach ($l in Get-Content (Join-Path $work "SHA256SUMS")) { if ($l.Trim() -eq "") { continue }; if ($l -notmatch '^([0-9a-fA-F]{64})  (\S.*)$') { throw "SHA256SUMS has a line that isn't a checksum: '$l' - stop" }; $h = $Matches[1].ToLowerInvariant(); $n = $Matches[2]; $p = Join-Path $work $n; if (-not (Test-Path $p)) { continue }; if ((Sha $p) -ne $h) { throw "$n doesn't match the release's SHA256SUMS - stop" }; $listed += $n }
 foreach ($f in @("AdeeboMeter.exe", $win, $src)) { if ($listed -notcontains $f) { throw "$f isn't in the release's SHA256SUMS - stop" } }
 $exe = Join-Path $work "AdeeboMeter.exe"
-if ((Get-AuthenticodeSignature $exe).Status -eq "Valid") { Write-Host "$tag's exe is already signed - nothing to do."; exit 0 }
 $built = Sha $exe
-
+if ((Get-AuthenticodeSignature $exe).Status -eq "Valid") {
+    # 19 Dec (H8-10): signed already - done only when the zip carries that same signed exe; else the rest is finished from here
+    $chk = Join-Path $work "check"; Expand-Archive (Join-Path $work $win) $chk
+    if ((Sha (Join-Path $chk "AdeeboMeter\AdeeboMeter.exe")) -eq $built) { Write-Host "$tag's exe is already signed and in its zip - nothing to do."; exit 0 }
+    Remove-Item -Recurse -Force $chk
+    Write-Host "2/6 The exe is signed but the zip isn't - finishing the rest ..."
+    $signed = $built
+} else {
 Write-Host "2/6 Signing ..."
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\sign.ps1") $exe
 if ($LASTEXITCODE -ne 0) { throw "not signed - nothing was uploaded" }
 $signed = Sha $exe
+}
 
 Write-Host "3/6 Rebuilding $win around the signed exe ..."
 $un = Join-Path $work "unzip"; Expand-Archive (Join-Path $work $win) $un

@@ -28,7 +28,7 @@ namespace AdeeboMeter
         static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
         // QA AM-CG-117-004: what a screen reader calls each painted panel - its page's name (DB.NameFor)
         static readonly Dictionary<string, string> PanelPage = new Dictionary<string, string>(StringComparer.Ordinal) {
-            { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
+            { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "appsCanvas", "apps" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
             { "insideList", "windows" }, { "insideInfo", "windows" }, { "labCanvas", "lab" }, { "learnList", "learn" }, { "learnInfo", "learn" },
             { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" }, { "outCanvas", "outages" }, { "mynetCanvas", "mynet" }, { "breakCanvas", "break" }, { "storageCanvas", "storage" },
             { "sportsCanvas", "sports" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
@@ -235,7 +235,7 @@ namespace AdeeboMeter
             {
                 var mr = new RectangleF(x, my, w, mh);
                 Theme.Fill(g, mr, 10 * S, hc ? SystemColors.Window : Navy2);
-                int lv = snap.Level; var dr = mir(new RectangleF(mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S)); Draw.LvDot(g, lv, dr.X, dr.Y, 9 * S, 9 * S); meterRect = mr;
+                int lv = snap.Shown; var dr = mir(new RectangleF(mr.X + 12 * S, mr.Y + 13 * S, 9 * S, 9 * S)); Draw.LvDot(g, lv, dr.X, dr.Y, 9 * S, 9 * S); meterRect = mr;
                 int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: the same live state as the headline - a problem is named, never "All quiet" */
                 string mt = issue != "" ? issue : lv == 1 ? L.T("Busy · holding") : snap.Waiting ? L.T("Checking") : L.T("All quiet");
                 using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) using (var ef = tfmt())
@@ -323,6 +323,7 @@ namespace AdeeboMeter
             for (int i = 2; i < 5 && i < snap.Path.Length; i++) if (snap.Path[i] >= 0 && snap.Path[i] <= 2 && snap.Path[i] > lvNet) lvNet = snap.Path[i];
             bool netKnown = false; for (int i = 2; i < 5 && i < snap.Path.Length; i++) netKnown |= snap.Path[i] >= 0 && snap.Path[i] <= 2;
             if (!netKnown) lvNet = 3;
+            else if (lvNet == 0 && !(snap.Path.Length > 4 && snap.Path[4] >= 0 && snap.Path[4] <= 2)) lvNet = 3;   /* 19 Dec (T38-1): "fine" needs the internet leg itself - DNS alone answering isn't the internet */
             if (!netKnown && lvLan == 2) lvNet = 2;   /* 3 Dec (Wi-Fi off for 45 s): "Internet · checking..." beside "not connected" - no network is no internet */
             string lan = snap.PathLabel.Length > 1 ? snap.PathLabel[1] : "Wi-Fi";
             var items = new[] {

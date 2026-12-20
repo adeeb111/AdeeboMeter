@@ -34,30 +34,38 @@ namespace AdeeboMeter
         // Connected to host:port, or null. Every address the name has, IPv6 and IPv4 taken in turn, each with its share of the
         // time - so a PC with a global IPv6 address but no working IPv6 path still gets through over IPv4 (dual-mode "IPv6 first,
         // wait it out" failed there where 1.1.4's IPv4-only client worked).
+        /* 19 Dec (T163-2): why the last Open on this thread returned null - in words, for "couldn't connect" rows */
+        [ThreadStatic] public static string OpenWhy;
         public static TcpClient Open(string host, int port, int ms)
         {
-            IPAddress ip; if (IPAddress.TryParse((host ?? "").Trim('[', ']'), out ip)) return Open(new[] { ip }, port, ms);
+            OpenWhy = ""; IPAddress ip; if (IPAddress.TryParse((host ?? "").Trim('[', ']'), out ip)) return Open(new[] { ip }, port, ms);
             IPAddress[] all;
-            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(Math.Min(ms, 5000))) return null; all = t.Result; }
-            catch (AggregateException) { return null; } catch (SocketException) { return null; } catch (ArgumentException) { return null; }
+            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(Math.Min(ms, 5000))) { OpenWhy = "DNS didn't answer in time"; return null; } all = Resolve.Uniq(t.Result); }
+            catch (AggregateException) { OpenWhy = "the name doesn't resolve"; return null; } catch (SocketException) { OpenWhy = "the name doesn't resolve"; return null; } catch (ArgumentException) { OpenWhy = "not a valid name"; return null; }
+            if (all.Length == 0) { OpenWhy = "the name has no address"; return null; }
             return Open(all, port, ms);
         }
+        internal static string WaitText(int ms) { return ms < 1000 ? Math.Max(0, ms).ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms" : (ms / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s"; }
         public static TcpClient Open(IPAddress ip, int port, int ms) { return Open(new[] { ip }, port, ms); }
         public static TcpClient Open(IPAddress[] all, int port, int ms)
         {
+            all = Resolve.Uniq(all);
             var v6 = all.Where(a => a.AddressFamily == AddressFamily.InterNetworkV6).ToList(); var v4 = all.Where(a => a.AddressFamily == AddressFamily.InterNetwork).ToList();
             var order = new List<IPAddress>(); for (int i = 0; i < Math.Max(v6.Count, v4.Count); i++) { if (i < v6.Count) order.Add(v6[i]); if (i < v4.Count) order.Add(v4[i]); }
-            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var sw = System.Diagnostics.Stopwatch.StartNew(); int refused = 0, tried = 0;
             for (int i = 0; i < order.Count && i < 6; i++)
             {
                 int left = ms - (int)sw.ElapsedMilliseconds; if (left <= 200) break;
                 int each = i < order.Count - 1 ? Math.Min(left, Math.Max(1500, left / 2)) : left;
                 TcpClient c;
                 try { c = new TcpClient(order[i].AddressFamily); } catch (SocketException) { continue; } catch (NotSupportedException) { continue; }
-                try { var t = c.ConnectAsync(order[i], port); if (t.Wait(each) && c.Connected) return c; }
-                catch (AggregateException) { } catch (SocketException) { } catch (ObjectDisposedException) { }
+                tried++;
+                try { var t = c.ConnectAsync(order[i], port); if (t.Wait(each) && c.Connected) { OpenWhy = ""; return c; } }
+                catch (AggregateException ae) { var se = ae.InnerException as SocketException; if (se != null && se.SocketErrorCode == SocketError.ConnectionRefused) refused++; }
+                catch (SocketException se) { if (se.SocketErrorCode == SocketError.ConnectionRefused) refused++; } catch (ObjectDisposedException) { }
                 c.Close();
             }
+            OpenWhy = tried > 0 && refused == tried ? "refused - the host is there, nothing listens on port " + port : "no answer in " + WaitText(ms);   /* 19 Dec PC review: 800 ms said as 800 ms, not "0 s" */
             return null;
         }
         // What people paste: "https://example.com/path", "example.com:8443", "[2001:db8::1]:22", a bare name or IP.
@@ -77,15 +85,19 @@ namespace AdeeboMeter
         // (EndConnect, wait handle released) - nothing left running. A refusal still throws SocketException.
         internal static bool ConnectWithin(Socket s, IPAddress a, int port, int ms)
         {
-            var ar = s.BeginConnect(a, port, null, null);
-            using (var wh = ar.AsyncWaitHandle)
+            var ar = s.BeginConnect(a, port, null, null); var wh = ar.AsyncWaitHandle; bool done = false;
+            try
             {
-                if (wh.WaitOne(ms)) { s.EndConnect(ar); return true; }
+                if (wh.WaitOne(ms)) { done = true; s.EndConnect(ar); return true; }
                 try { s.Close(); } catch (SocketException) { }
                 try { s.EndConnect(ar); } catch (SocketException) { } catch (ObjectDisposedException) { }
                 return false;
             }
+            finally { if (done || !OnMono) wh.Close(); }
         }
+        /* Mono's connect callback can still fire after a timed-out attempt and sets the handle - closing it then kills the
+           process there (seen in the Linux self-test). Windows ends the attempt with EndConnect, so it is closed there as before. */
+        internal static readonly bool OnMono = Type.GetType("Mono.Runtime") != null;
         // a socket error in plain words
         internal static string SockWords(SocketError e)
         {
@@ -171,7 +183,7 @@ namespace AdeeboMeter
             }
             return o;
         }
-        static List<string[]> LabOff() { return new List<string[]> { R(2, "Traffic Lab", "turned off by your IT team (AdeeboMeter.policy: traffic_lab = off)", "", "u") }; }
+        static List<string[]> LabOff() { return new List<string[]> { R(3, "Traffic Lab", "turned off by your IT team (AdeeboMeter.policy: traffic_lab = off) - nothing was sent", "", "u") }; }
         public static List<string[]> Iperf(string server, string options, Run run)
         {
             if (Policy.NoLab) return LabOff();   /* traffic_lab = off covers the whole Traffic Lab section, these too */
@@ -282,7 +294,7 @@ namespace AdeeboMeter
         {
             bool udp = o.Udp; int port = o.Port, par = o.Par, secs = o.Secs + o.Omit; long udpRate = o.Rate; int len = BlockLen(o);
             var rows = new List<string[]>();
-            var all = Resolve.Addresses(host); if (all.Length == 0) throw new SocketException(11001);
+            var all = Resolve.Strict(host); if (all.Length == 0) throw new SocketException(11004);   /* 19 Dec (H4-19): a timeout stays a timeout */
             var addr = all.FirstOrDefault(a => o.V6 ? a.AddressFamily == AddressFamily.InterNetworkV6 : o.V4 ? a.AddressFamily == AddressFamily.InterNetwork : a.AddressFamily == AddressFamily.InterNetwork || a.AddressFamily == AddressFamily.InterNetworkV6);
             if (addr == null) throw new InvalidOperationException(o.V6 ? "this server has no IPv6 address" : o.V4 ? "this server has no IPv4 address" : "this name has no address");
             var rnd = new byte[36]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(rnd);
@@ -480,7 +492,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); name = (name ?? "").Trim().TrimEnd('.'); type = string.IsNullOrWhiteSpace(type) ? "A" : type.Trim().ToUpperInvariant();
             bool trace = type == "TRACE"; if (trace) type = "A";
             int t; if (!Types.TryGetValue(type, out t)) { rows.Add(R(2, "Type", type + " isn't supported - use A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA, PTR, HTTPS, SVCB, DS, DNSKEY, TLSA, SSHFP or TRACE", "", "u")); return rows; }
-            if (name == "" || name.Length > 253) { rows.Add(R(2, "Name", "type a name, e.g. github.com", "", "u")); return rows; }
+            if (name == "" || name.Length > 253) { rows.Add(R(2, "Name", "type a name, e.g. cloudflare.com", "", "u")); return rows; }
             IPAddress ipq; if (t == 12 && IPAddress.TryParse(name, out ipq)) name = PtrName(ipq);
             if (trace) return Trace(name, rows);
             IPAddress srv = null; string dns; lock (m.L) dns = m.DnsServer; Msg msg; object srvName;
@@ -509,7 +521,7 @@ namespace AdeeboMeter
                 }
                 else if (sv == "" && !IPAddress.TryParse((dns ?? "").Split(',')[0].Trim(), out srv)) { rows.Add(R(2, "Server", "no DNS server to ask - type one, e.g. 1.1.1.1, or a DoH address", "", "u")); return rows; }
                 msg = Query(srv, name, t, true); srvName = srv;
-                if (msg == null) { rows.Add(Question(name, 1, true, new byte[2]) == null ? R(2, "Name", "a part of the name is empty or longer than 63 characters - nothing was sent", "", "u") : R(2, "Answer", "no answer from " + srv + " in 3 s", "", "m")); return rows; }
+                if (msg == null) { rows.Add(Question(name, 1, true, new byte[2]) == null ? R(2, "Name", "a part of the name is empty or longer than 63 characters - nothing was sent", "", "u") : R(2, "Answer", QueryRefused ? srv + " refused - nothing answers DNS (UDP 53) there" : "no answer from " + srv + " in 3 s", "", "m")); return rows; }
             }
             object srv2 = srvName;
             rows.Add(R(msg.Rcode == 0 ? 0 : msg.Rcode == 3 ? 1 : 2, "Status", (msg.Rcode == 0 ? "NOERROR" : msg.Rcode == 3 ? "NXDOMAIN - the name doesn't exist" : msg.Rcode == 2 ? "SERVFAIL - the server couldn't get an answer" : "error " + msg.Rcode) + " from " + srv2 + " in " + msg.Ms + " ms" + (msg.Aa ? " · authoritative" : "") + (msg.Ad ? " · DNSSEC validated (AD)" : ""), msg.Rcode == 2 ? "Often a DNSSEC failure or the domain's own servers being down." : "", "m"));
@@ -539,12 +551,15 @@ namespace AdeeboMeter
                 IPAddress next = null; if (glue != null && !IPAddress.TryParse(glue.Data, out next)) next = null;
                 if (next == null) try { var na = Resolve.Addresses(ns[0]); next = na.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? na.FirstOrDefault(); } catch { }
                 if (next == null) { rows.Add(R(1, "next", "couldn't find the address of " + ns[0], "", "m")); break; }
+                if (!Online.Shareable(next.ToString())) { rows.Add(R(1, "next", "the referral points at " + next + ", a private or local address - not followed (a public name's servers are public)", "", "m")); break; }   /* 19 Dec (T2-5) */
                 server = next; sname = glue != null ? glue.Name : ns[0];
             }
             return rows;
         }
+        [ThreadStatic] public static bool QueryRefused;   /* 19 Dec (T161-2): the last Query got "port unreachable" - nothing runs DNS there */
         public static Msg Query(IPAddress server, string name, int type, bool rd)
         {
+            QueryRefused = false;
             var id = new byte[2]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(id);
             var qa = Question(name, type, rd, id); if (qa == null) return null; var q = new List<byte>(qa);
             var sw = Stopwatch.StartNew(); byte[] resp = null;
@@ -565,7 +580,7 @@ namespace AdeeboMeter
                         if (resp == null || resp.Length < 12 || resp[0] != id[0] || resp[1] != id[1]) return null;
                     }
             }
-            catch (SocketException) { return null; }
+            catch (SocketException se) { QueryRefused = se.SocketErrorCode == SocketError.ConnectionReset; return null; }
             catch (InvalidOperationException) { return null; }
             catch (System.IO.IOException) { return null; }   /* the TCP retry cut off */
             catch (AggregateException) { return null; }   /* the TCP retry refused */
@@ -869,11 +884,15 @@ namespace AdeeboMeter
         public static List<string[]> Nearest(Run run)
         {
             var rows = new List<string[]>();
+            // 19 Dec (H3-17): every name looked up at once, 6 s for all of them - not 5 s each, one after another, on a dead DNS
+            var look = Clouds.Select(c => System.Threading.Tasks.Task.Factory.StartNew(() => { try { return Resolve.Addresses(c[1]).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; } })).ToArray();
+            try { System.Threading.Tasks.Task.WaitAll(look, 6000); } catch (AggregateException) { }
+            int ci = 0;
             foreach (var c in Clouds)
             {
+                var lk = look[ci++];
                 if (run.Stop) break; run.Status = string.Format(L.T("Timing {0}..."), c[0]);
-                double best = double.NaN; IPAddress a = null;
-                try { a = Resolve.Addresses(c[1]).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork); } catch { }
+                double best = double.NaN; IPAddress a = lk.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? lk.Result : null;
                 if (a != null) for (int i = 0; i < 3; i++) { double t = PathTools.Connect(a, 443, 3000); if (!double.IsNaN(t) && (double.IsNaN(best) || t < best)) best = t; }
                 rows.Add(R(double.IsNaN(best) ? 2 : best > 100 ? 1 : 0, c[0], double.IsNaN(best) ? "couldn't connect" : best.ToString("0", CultureInfo.CurrentCulture) + " ms (" + a + ")", "", "m"));
             }

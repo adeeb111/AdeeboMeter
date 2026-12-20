@@ -48,8 +48,11 @@ namespace AdeeboMeter
             if (f.Remote == "") return k.Proto == 1 || k.Proto == 58 || (k.Proto == 17 && (k.SrcPort == f.LocalPort || k.DstPort == f.LocalPort));
             if (k.Proto == 1 || k.Proto == 58) return s == f.Remote || d == f.Remote || IcmpAbout(k, f);
             if (s != f.Remote && d != f.Remote) return false;
-            if (f.RemotePort > 0 && k.SrcPort != f.RemotePort && k.DstPort != f.RemotePort) return false;
-            if (f.LocalPort > 0 && k.SrcPort != f.LocalPort && k.DstPort != f.LocalPort) return false;
+            // 19 Dec (H7-13): the ports by direction - the far end's port on the far end's side, yours on yours - never either one anywhere
+            bool fromFar = s == f.Remote;
+            int farPort = fromFar ? k.SrcPort : k.DstPort, myPort = fromFar ? k.DstPort : k.SrcPort;
+            if (f.RemotePort > 0 && farPort != f.RemotePort) return false;
+            if (f.LocalPort > 0 && myPort != f.LocalPort) return false;
             return true;
         }
         static string Plain(IPAddress a) { string s = a.ToString(); int z = s.IndexOf('%'); return z > 0 ? s.Substring(0, z) : s; }
@@ -212,7 +215,7 @@ namespace AdeeboMeter
             return "ICMP type " + r.IcmpType + " code " + r.IcmpCode;
         }
         static string Bytes(int n) { return n.ToString("N0", CultureInfo.CurrentCulture) + (n == 1 ? " byte" : " bytes"); }
-        public static string Ms(double s) { return (s * 1000).ToString(s < 0.01 ? "0.0" : "0", CultureInfo.CurrentCulture) + " ms"; }
+        public static string Ms(double s) { return Draw.D1(s * 1000, CultureInfo.CurrentCulture) + " ms"; }
         static string At(double t) { return t.ToString("0.0", CultureInfo.CurrentCulture) + " s"; }
 
         // ---------- Explain this capture: fixed rules, every claim with its evidence, and what we can't tell
@@ -223,7 +226,7 @@ namespace AdeeboMeter
             double dur = data[data.Count - 1].T - data[0].T; var inb = data.Where(x => !x.Out).ToList(); var outb = data.Where(x => x.Out).ToList();
             var findings = new List<Note>();
             // shared rules: ICMP errors, route changes, this PC sending late
-            foreach (var r in list.Where(x => x.IcmpType >= 0).GroupBy(x => x.IcmpType * 1000 + x.IcmpCode).Select(gr => gr.First()))
+            foreach (var r in list.Where(x => x.IcmpType >= 0).GroupBy(x => x.Proto + "|" + x.IcmpType + "|" + x.IcmpCode + "|" + x.FromRouter + "|" + x.IcmpMtu).Select(gr => gr.First()))   /* 19 Dec (T61-2): different senders and MTUs are different findings */
             {
                 bool big = (r.Proto == 1 && r.IcmpType == 3 && r.IcmpCode == 4) || (r.Proto == 58 && r.IcmpType == 2);
                 bool unreach = (r.Proto == 1 && r.IcmpType == 3) || (r.Proto == 58 && r.IcmpType == 1);
@@ -245,7 +248,9 @@ namespace AdeeboMeter
             // the verdict comes first: the worst finding, or "looks healthy"
             var worst = findings.OrderByDescending(n => n.Lv == 2 ? 3 : n.Lv == 1 ? 2 : n.Lv == 0 ? 0 : 1).FirstOrDefault();
             int icmpN = list.Count - data.Count; string summary = list.Count + " packets over " + At(dur) + " · " + inb.Count + " in, " + outb.Count + " out" + (icmpN > 0 ? ", " + icmpN + " ICMP" : "") + " · " + KindName(kind);
-            if (worst == null || (worst.Lv != 1 && worst.Lv != 2)) notes.Add(N(0, "Looks healthy", summary + ". Nothing in these packets points at a problem.", double.NaN));
+            bool thin = data.Count < 20 || inb.Count < 10 || outb.Count == 0 || dur <= 0;   /* 19 Dec (T15-10): one-way or a sliver - too little to call healthy */
+            if ((worst == null || (worst.Lv != 1 && worst.Lv != 2)) && thin) notes.Add(N(3, "Too little to call it healthy", summary + ". Nothing points at a problem, but " + (outb.Count == 0 || inb.Count == 0 ? "only one direction was seen" : "there were only a few packets") + " - capture longer while it's busy.", double.NaN));
+            else if (worst == null || (worst.Lv != 1 && worst.Lv != 2)) notes.Add(N(0, "Looks healthy", summary + ". Nothing in these packets points at a problem.", double.NaN));
             else notes.Add(N(worst.Lv, "In short: " + worst.Title.Substring(0, 1).ToLowerInvariant() + worst.Title.Substring(1), summary + ". The details are below.", worst.At));
             notes.AddRange(findings.OrderByDescending(n => n.Lv == 2 ? 3 : n.Lv == 1 ? 2 : n.Lv == 0 ? 1 : 0).ThenBy(n => double.IsNaN(n.At) ? 1e9 : n.At));
             notes.Add(N(3, "Can't tell from here", CantTell(kind, f.Udp)));
@@ -427,7 +432,7 @@ namespace AdeeboMeter
                     if (File == null) { Error = "Capture folder unavailable."; return; }
                     // -s 128: headers only (the payload is never written); -c / -a duration: stops by itself; -p: this PC's own traffic only
                     var psi = new ProcessStartInfo(LiveCapture.Dumpcap, "-i \"" + iface + "\" -p -q -s 128 -f \"" + bpf + "\" -c " + Cap.ToString(CultureInfo.InvariantCulture) + " -a duration:" + Secs.ToString(CultureInfo.InvariantCulture) + " -a filesize:20000 -w \"" + File + "\"") { WorkingDirectory = Path.GetDirectoryName(LiveCapture.Dumpcap), UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
-                    p = Process.Start(psi); Job.Add(p); var err = p.StandardError.ReadToEndAsync();
+                    p = Process.Start(psi); Job.Add(p); var err = Job.Drain(p.StandardError, 65536);   /* 19 Dec (T7-8): capped, as Job.Run does */
                     long lastLen = -1; var sw = Stopwatch.StartNew();
                     while (true)
                     {
@@ -442,7 +447,7 @@ namespace AdeeboMeter
                     if (Recs.Count == 0) { string e2 = ""; try { e2 = err.Wait(1000) ? err.Result : ""; } catch (AggregateException) { } Error = Before > 0 ? "" : e2.IndexOf("rror", StringComparison.Ordinal) >= 0 ? Draw.Trunc(e2.Trim(), 140) : "No packets of this conversation went by - is it still active? Start the call, the match or the download, then capture."; }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Error = Draw.Trunc(e.Message, 120); Program.Log("journey capture: " + e); }
-                finally { Done = true; if (changed != null) changed(); }
+                finally { var pp = p; p = null; if (pp != null) pp.Dispose(); Done = true; if (changed != null) changed(); }   /* 20 Dec: dumpcap's process handle is freed */
             }
             void Read(List<Pcap.Pkt> before)
             {

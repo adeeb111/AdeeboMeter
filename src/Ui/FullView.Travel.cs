@@ -28,7 +28,7 @@ namespace AdeeboMeter
         {
             travelPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(68), BackColor = Theme.Card, Padding = new Padding(Sc(20), Sc(16), 0, 0), WrapContents = false };
-            travelBox = new RoundBox(Sc(320), Draw.fInput, "Or type a site - e.g. github.com");
+            travelBox = new RoundBox(Sc(320), Draw.fInput, "Or type a site - e.g. cloudflare.com");
             travelBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StorySite(); } };
             travelGo = new PillButton("Follow", PillButton.K.Primary); travelGo.Click += delegate { StorySite(); };
             bar.Controls.Add(travelBox); bar.Controls.Add(travelGo);
@@ -154,6 +154,7 @@ namespace AdeeboMeter
         float PaintRoutes(Graphics g, float x, float y, float w)
         {
             if (routeTable == null) { LoadRoutes(); return Lead(g, AdeeboMeter.L.T("Reading the routing table..."), x, y, w, true); }
+            if (routeTable.Count == 0) { return Lead(g, AdeeboMeter.L.T("Couldn't read the route table just now - it's read again when you come back."), x, y, w, true); }   /* T129-3 */
             y = Lead(g, AdeeboMeter.L.T("Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes."), x, y + 4 * S, w, false);
             IPAddress ask;
             if (IPAddress.TryParse(storyIp, out ask) && ask.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
@@ -169,7 +170,7 @@ namespace AdeeboMeter
                 y = InfoCardOn(travelCanvas, g, "WHICH ROUTE WINS FOR " + ask, rows, "travel.WINS", x, y, w);
             }
             int shownRoutes = routeTable.Count(r => r.Dest >> 28 != 14 && r.Dest != 0xFFFFFFFF);   /* bug-hunt L-362: "the first 60" when there are more */
-            y = Head(g, AdeeboMeter.L.T("ACTIVE ROUTES (IPv4)  ·  ") + routeTable.Count + (shownRoutes > 60 ? "  ·  " + AdeeboMeter.L.T("the first") + " 60 " + AdeeboMeter.L.T("shown") : ""), x, y, w, "travel.ROUTES");
+            y = Head(g, AdeeboMeter.L.T("ACTIVE ROUTES (IPv4)  ·  ") + shownRoutes +   /* 19 Dec (T107-2): the count of the routes listed (multicast and broadcast left out, as below) */ (shownRoutes > 60 ? "  ·  " + AdeeboMeter.L.T("the first") + " 60 " + AdeeboMeter.L.T("shown") : ""), x, y, w, "travel.ROUTES");
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
             {
                 foreach (var r in routeTable.Where(r => r.Dest >> 28 != 14 && r.Dest != 0xFFFFFFFF).OrderBy(r => r.Prefix).ThenBy(r => r.Metric).Take(60))
@@ -257,7 +258,7 @@ namespace AdeeboMeter
             if (realErr != "") y = Lead(g, realErr, x, y, w, true);
             if (realPkts == null) return y;
             var shown = realPkts.Take(40).ToList();
-            y = Head(g, AdeeboMeter.Kit.Sent("THE REAL PACKETS  ·  ") + realPkts.Count + " RECORDED  ·  CLICK ONE TO EXPLAIN IT", x, y, w, "travel.REAL");
+            y = Head(g, AdeeboMeter.Kit.Sent("THE REAL PACKETS  ·  ") + (realPkts.Count > 40 ? "40 OF " : "") + realPkts.Count + " RECORDED  ·  CLICK ONE TO EXPLAIN IT"   /* T62-5: the 40-row cut is said */, x, y, w, "travel.REAL");
             float colA = x + 90 * S, colB = x + w - 90 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             {
@@ -353,11 +354,13 @@ namespace AdeeboMeter
                 int c = chatPkts.Count(p => string.Equals(p.Proto, chat[0], StringComparison.OrdinalIgnoreCase));
                 if (c > 0) notes.Add(new[] { chat[0], c + " packets · " + chat[1], chat[0] == "LLMNR" || chat[0] == "NBNS" ? "1" : "3" });
             }
-            var callPk = chatPkts.Where(p => { int a, b; int.TryParse(p.SPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out a); int.TryParse(p.DPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out b); return (a >= 3478 && a <= 3481) || (b >= 3478 && b <= 3481) || (a >= 50000 && a <= 50059); }).ToList();
+            var callPk = chatPkts.Where(p => { int a, b; int.TryParse(p.SPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out a); int.TryParse(p.DPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out b); /* 19 Dec (T107-1): call media only - UDP-family packets (an HTTPS/QUIC flow from port 50012 isn't a call) */
+                string pr = (p.Proto ?? "").ToUpperInvariant(); bool media = pr == "UDP" || pr.StartsWith("RTP", StringComparison.Ordinal) || pr.StartsWith("RTCP", StringComparison.Ordinal) || pr.StartsWith("STUN", StringComparison.Ordinal) || pr.StartsWith("SRTP", StringComparison.Ordinal) || pr.StartsWith("DTLS", StringComparison.Ordinal) || pr == "CLASSIC-STUN" || pr == "TURN";
+                return media && ((a >= 3478 && a <= 3481) || (b >= 3478 && b <= 3481) || (a >= 50000 && a <= 50059)); }).ToList();
             if (callPk.Count > 0)
             {
                 int ef = callPk.Count(p => p.Dscp == "46"), af = callPk.Count(p => p.Dscp == "34");
-                notes.Add(new[] { "Call priority (DSCP)", ef + af > 0 ? (ef > 0 ? ef + " audio packets marked EF (46) - top priority" : "") + (af > 0 ? " · " + af + " video packets AF41 (34)" : "") + ". Routers that honour it put your call first." : "Your call packets carry no priority mark - Windows only marks Teams traffic when IT sets a QoS policy. Fine at home; on busy office networks calls may suffer.", ef + af > 0 ? "0" : "1" });
+                notes.Add(new[] { "Call priority (DSCP)", ef + af > 0 ? (ef > 0 ? ef + " audio packets marked EF (46) - top priority" : "") + (af > 0 ? " · " + af + " video packets AF41 (34)" : "") + ". Routers that honour it put your call first." : "Your call packets carry no priority mark - Windows only marks Teams traffic when IT sets a QoS policy. Fine at home; on busy office networks calls may suffer.", (ef + af) * 2 >= callPk.Count ? "0" : "1" });   /* T107-1: green only when most call packets are marked */
             }
             return InfoCardOn(travelCanvas, g, "WHAT IT MEANS", notes, "travel.CHATNOTES", x, y, w);
         }

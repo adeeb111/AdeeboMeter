@@ -128,7 +128,7 @@ namespace AdeeboMeter
                     var keep = File.Exists(FilePath) ? File.ReadLines(FilePath).Take(500).Where(l => Keep(l, g.Id)).ToList() : new List<string>();
                     keep.Add("game|" + g.Id + "|" + Clean(g.Name, 40) + "|" + string.Join(";", g.Exes.Select(x => Clean(x, 60))));
                     foreach (var s in g.Servers.Take(12)) keep.Add("server|" + g.Id + "|" + Clean(s.Name, 30) + "|" + Clean(s.Where, 40) + "|" + Clean(s.Host, 253) + "|" + s.Port.ToString(CultureInfo.InvariantCulture) + "|" + s.Kind);
-                    string tmp = FilePath + ".tmp"; File.WriteAllLines(tmp, keep);
+                    string tmp = Program.TmpFor(FilePath); File.WriteAllLines(tmp, keep);
                     Program.ReplaceFile(tmp, FilePath);
                 }
                 catch (Exception e) { Program.Log("games save: " + e.Message); }
@@ -141,7 +141,7 @@ namespace AdeeboMeter
         {
             lock (k)
             {
-                try { if (File.Exists(FilePath)) { var keep = File.ReadLines(FilePath).Take(500).Where(l => Keep(l, id)).ToList(); string tmp = FilePath + ".tmp"; File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, FilePath); } }
+                try { if (File.Exists(FilePath)) { var keep = File.ReadLines(FilePath).Take(500).Where(l => Keep(l, id)).ToList(); string tmp = Program.TmpFor(FilePath); File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, FilePath); } }
                 catch (Exception e) { Program.Log("games reset: " + e.Message); }
                 all = null;
             }
@@ -193,7 +193,7 @@ namespace AdeeboMeter
                 if (g.SteamIds.Any(steam.Contains) || g.EpicNames.Any(n => epic.Contains(n)) || (g.RiotId != null && riot.Contains(g.RiotId))) r.Add(g.Id);
             return r;
         }
-        static string ReadSmall(string f, int max) { var fi = new FileInfo(f); return fi.Exists && fi.Length <= max ? File.ReadAllText(f) : ""; }
+        static string ReadSmall(string f, int max) { var fi = new FileInfo(f); return fi.Exists && fi.Length <= max && !Storage.OnlineOnly(f) ? File.ReadAllText(f) : ""; }   /* a library in a cloud folder: never downloaded to read its list */
         // Steam: its folder from the user's registry, libraryfolders.vdf for the other libraries, appmanifest_<id>.acf per game
         public static HashSet<int> SteamApps()
         {
@@ -277,17 +277,17 @@ namespace AdeeboMeter
         }
         // review (perf): asked twice a second while a game runs - the name is kept for the same window and process, and a new
         // one is read from the exe's path (one small handle), not a snapshot of every process on the PC
-        static readonly object frontLock = new object(); static IntPtr frontH; static uint frontPid; static string frontName = "";
+        static readonly object frontLock = new object(); static IntPtr frontH; static uint frontPid; static string frontName = ""; static DateTime frontAt;
         static string Front()
         {
             try
             {
                 uint pid; var h = GetForegroundWindow(); if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out pid) == 0) return "";
-                lock (frontLock) if (h == frontH && pid == frontPid) return frontName;
+                lock (frontLock) if (h == frontH && pid == frontPid && (Clock.Mono - frontAt).TotalSeconds < 15) return frontName;   /* 19 Dec (H5-20): read again now and then - Windows reuses window handles and pids */
                 string path = Native.ExePath((int)pid), name;
                 if (path != "") name = Path.GetFileNameWithoutExtension(path);
                 else using (var p = Process.GetProcessById((int)pid)) name = p.ProcessName;   /* Windows wouldn't say (rare): once per window */
-                lock (frontLock) { frontH = h; frontPid = pid; frontName = name ?? ""; }
+                lock (frontLock) { frontH = h; frontPid = pid; frontName = name ?? ""; frontAt = Clock.Mono; }
                 return name ?? "";
             }
             catch (Exception e) { if (!(e is ArgumentException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception)) throw; return ""; }
@@ -333,6 +333,7 @@ namespace AdeeboMeter
         }
         public static string Refresh(int appId)
         {
+            if (Policy.NoOnline) return "Online lookups are off on this PC (your IT team's AdeeboMeter.policy) - the saved list is used.";   /* 19 Dec: Valve's list follows online_lookups too */
             try
             {
                 var req = (HttpWebRequest)WebRequest.Create("https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=" + appId.ToString(CultureInfo.InvariantCulture));
@@ -346,6 +347,9 @@ namespace AdeeboMeter
                 }
                 var list = Parse(body);
                 if (list.Count == 0) return "Valve's list came back without any servers - kept the old one.";
+                /* 19 Dec (T179-3): a much shorter list than the one kept is a thin answer, not Valve closing regions - the kept list stays */
+                int had = 0; try { if (File.Exists(FilePath)) had = Parse(File.ReadAllText(FilePath)).Count; } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+                if (had >= 6 && list.Count < had / 2) return "Valve's list came back with only " + list.Count + " of " + had + " regions - kept the old one. Try again later.";
                 SafeFile.WriteText(FilePath, body); Games.Reload();
                 return "Got " + list.Count + " Valve regions.";
             }
@@ -359,6 +363,7 @@ namespace AdeeboMeter
         public readonly string GameId; public readonly GameServer S;
         readonly List<double> ms = new List<double>(); readonly List<DateTime> at = new List<DateTime>();
         public string Used = "";   /* "ICMP" or "TCP 443" - how it actually answered */
+        public volatile string Unreachable = "";   /* T167-3: why it can't be measured right now (no DNS, refused) - "" when it can */
         readonly object k = new object();
         public GameStat(string game, GameServer s) { GameId = game; S = s; }
         public void Add(double v) { lock (k) { ms.Add(v); at.Add(DateTime.Now); if (ms.Count > 900) { ms.RemoveAt(0); at.RemoveAt(0); } } }
@@ -371,8 +376,9 @@ namespace AdeeboMeter
         public static double Pct(double[] v, double p) { var ok = v.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToArray(); return ok.Length == 0 ? double.NaN : ok[Math.Min(ok.Length - 1, (int)Math.Ceiling(p * ok.Length) - 1 < 0 ? 0 : (int)Math.Ceiling(p * ok.Length) - 1)]; }
         public static double Jitter(double[] v)
         {
-            var ok = v.Where(x => !double.IsNaN(x)).ToArray(); if (ok.Length < 2) return double.NaN;
-            double s = 0; for (int i = 1; i < ok.Length; i++) s += Math.Abs(ok[i] - ok[i - 1]); return s / (ok.Length - 1);
+            // 19 Dec (d08b2c36): only replies that really came one after the other are neighbours - a lost one in between breaks the pair
+            double s = 0; int n = 0; for (int i = 1; i < v.Length; i++) if (!double.IsNaN(v[i]) && !double.IsNaN(v[i - 1])) { s += Math.Abs(v[i] - v[i - 1]); n++; }
+            return n == 0 ? double.NaN : s / n;
         }
         public static double Loss(double[] v) { return v.Length == 0 ? double.NaN : 100.0 * v.Count(double.IsNaN) / v.Length; }
         // Competitive: steady and low; Casual: playable; Laggy: not
@@ -568,7 +574,9 @@ namespace AdeeboMeter
         void ProbeOne(string game, GameServer s)
         {
             var st = Stat(game, s);
-            var began = DateTime.Now; string used; double v = Probe(s, out used); if (used != null && !double.IsNaN(v)) st.Used = used;   /* carry-over: the method that answered, not the one last tried */
+            var began = DateTime.Now; string used; double v = Probe(s, out used); if (used != null && !double.IsNaN(v)) st.Used = used;
+            st.Unreachable = double.IsNaN(v) ? ProbeWhy : "";
+            if (double.IsNaN(v) && ProbeWhy != "") { System.Threading.Interlocked.Increment(ref Ver); return; }   /* couldn't be measured isn't a lost packet - not filed as loss */   /* carry-over: the method that answered, not the one last tried */
             if ((DateTime.Now - began).TotalSeconds > 4) { st.Add(double.NaN); System.Threading.Interlocked.Increment(ref Ver); return; }   /* it outran the second it belonged to (a stuck lookup): filed as no answer, so the series keeps its place and the miss shows (bug-hunt ML-45) */
             var prev = st.Window(60, 900); double med = GameStat.Pct(prev, 0.5);
             st.Add(v); System.Threading.Interlocked.Increment(ref Ver);
@@ -634,11 +642,13 @@ namespace AdeeboMeter
             catch (System.Net.NetworkInformation.NetworkInformationException) { v4Has = true; }
             v4At = Clock.Mono.AddMinutes(1); return v4Has;
         }
+        /* 19 Dec (T167-3): why the last Probe on this thread couldn't measure at all ("" = it tried and got no answer: a real loss) */
+        [ThreadStatic] public static string ProbeWhy;
         public static double Probe(GameServer s, out string used)
         {
-            used = null;
+            used = null; ProbeWhy = "";
             IPAddress ip = Resolve(s.Host);
-            if (ip == null) return double.NaN;
+            if (ip == null) { ProbeWhy = "the name doesn't resolve"; return double.NaN; }
             if (s.Port <= 0)
             {
                 try
@@ -654,24 +664,29 @@ namespace AdeeboMeter
             }
             int port = s.Port > 0 ? s.Port : 443;
             used = "TCP " + port;
-            return TcpMs(ip, port, 1500);
+            double ms = TcpMs(ip, port, 1500); if (double.IsNaN(ms) && LastRefused) ProbeWhy = "refused on TCP " + port + " - nothing listens there";
+            return ms;
         }
+        [ThreadStatic] public static bool LastRefused;   /* 19 Dec (T167-2): the last TcpMs was refused at once - not a lost knock */
         public static double TcpMs(IPAddress ip, int port, int timeoutMs)
         {
+            LastRefused = false;
             using (var sock = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
             {
                 var sw = Stopwatch.StartNew();
                 try
                 {
                     var ar = sock.BeginConnect(ip, port, null, null);
-                    using (var wh = ar.AsyncWaitHandle)   /* its handle closed every time - hours of TCP probes left one per probe to the finalizer */
+                    var wh = ar.AsyncWaitHandle; bool done = false;   /* its handle closed every time - hours of TCP probes left one per probe to the finalizer */
+                    try
                     {
                         if (!wh.WaitOne(timeoutMs)) { sock.Close(); try { sock.EndConnect(ar); } catch (SocketException) { } catch (ObjectDisposedException) { } return double.NaN; }   /* carry-over (8502674): the attempt is ended, not left pending */
-                        sock.EndConnect(ar);
+                        done = true; sock.EndConnect(ar);
                         return sw.Elapsed.TotalMilliseconds;
                     }
+                    finally { if (done || !Toolkit.OnMono) wh.Close(); }
                 }
-                catch (SocketException) { return double.NaN; }
+                catch (SocketException se) { LastRefused = se.SocketErrorCode == SocketError.ConnectionRefused; return double.NaN; }
                 catch (ObjectDisposedException) { return double.NaN; }
             }
         }
@@ -899,14 +914,14 @@ namespace AdeeboMeter
             sb.AppendLine("Measured with AdeeboMeter (pings / TCP connects to the region - not the game's own in-game ping).");
             return Redact(sb.ToString(), ssid);
         }
-        static string Fx(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.InvariantCulture); }
+        static string Fx(double v) { return double.IsNaN(v) ? "-" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", CultureInfo.InvariantCulture); }
         // home and provider-inside addresses (CGNAT 100.64/10 too), link-local with its zone (fe80::1%12), and IPv6 addresses
         // built from the network card's MAC (EUI-64: ff:fe in the middle) - none of them belong in a report you send
         static readonly Regex PrivIp = new Regex(@"\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|f[cd][0-9a-f]{2}:[0-9a-f:]+|fe80:[0-9a-f:]+(%\w+)?|[0-9a-f:]*:[0-9a-f]{1,2}ff:fe[0-9a-f]{2}:[0-9a-f]{1,4})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         static readonly Regex Mac = new Regex(@"\b([0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         public static string Redact(string text, string ssid)
         {
-            string t = PrivIp.Replace(text, "[internal address]"); t = Mac.Replace(t, "[hardware address]");
+            string t = text ?? "";   /* 19 Dec (T121-3): the Wi-Fi name first - an SSID that reads "internal address" can't then match the placeholders put in below */
             // the Wi-Fi name where the report shows it (quoted, after "Wi-Fi", "SSID", "network", or "On <name> (channel")
             // - any length, so "ATT" or "Bob" is hidden too. Everywhere else only when the name can't be an ordinary word:
             // a name like "Router", "Home" or "loss" must not erase those words all over the report (that would give it away).
@@ -917,6 +932,7 @@ namespace AdeeboMeter
                 bool plainWord = Regex.IsMatch(ssid, "^[A-Za-z]+$");
                 if (!plainWord && ssid.Length >= 3) t = Regex.Replace(t, @"(?<![\w-])" + e + @"(?![\w-])", "[Wi-Fi name]");
             }
+            t = PrivIp.Replace(t, "[internal address]"); t = Mac.Replace(t, "[hardware address]");
             return t;
         }
     }
@@ -951,10 +967,11 @@ namespace AdeeboMeter
             string ifc = "\\Device\\NPF_{" + gid.ToString().ToUpperInvariant() + "}";
             string filter = "udp and (" + string.Join(" or ", ports.Select(p => "port " + p.ToString(CultureInfo.InvariantCulture))) + ")";
             string args = "-i \"" + ifc + "\" -n -a duration:8 -c 4000 -f \"" + filter + "\" -T fields -e ip.src -e ip.dst -e ipv6.src -e ipv6.dst";   /* IPv6 matches too */
-            string text;
+            string text; var took = Stopwatch.StartNew();
             try { text = Job.Run(LiveCapture.Tshark, args, 20000) ?? ""; }
             catch (Exception e) { return "Capture failed: " + Draw.Trunc(e.Message, 80); }
             ip = Busiest(text);
+            if (ip == null && took.Elapsed.TotalSeconds < 4) return "The capture couldn't start - it ended after " + Math.Round(took.Elapsed.TotalSeconds) + " s instead of 8. Npcap may be stopped, or capturing is blocked on this PC.";   /* 19 Dec (T178-2) */
             return ip == null ? "No game packets in 8 seconds - are you in a match (not the menu)?" : null;
         }
         // the public address that appears most often (either direction); private, multicast and broadcast addresses don't count

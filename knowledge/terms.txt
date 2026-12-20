@@ -1179,12 +1179,12 @@ why: Mesh systems of one brand share a maker code. A different one can be a neig
 without: Don't type passwords into sign-in pages on it; prefer your known access point or use the VPN.
 
 == link.WALK
-friendly: Walk test
+friendly: Walk my home
 cat: term
 close: -1
-tag: Which rooms have good Wi-Fi and which don't.
-what: You walk from room to room and record each one: AdeeboMeter measures the link to your router there and ranks the rooms.
-how: 20 pings to your own router in 10 seconds per room, plus the link speed (and signal, when Windows shows it). Nothing leaves your network.
+tag: Which rooms have bad Wi-Fi, and why.
+what: Carry the laptop from room to room. Each one is measured for 10 seconds, then you see whether it is the distance, a busy channel, or a PC holding on to a far access point.
+how: 20 pings to your own router per room, plus the signal and band when Windows shows them. Nothing leaves your network.
 why: Tells you where to put the router or a mesh point - with numbers, not guesses.
 without: A red room: move the router toward it, add a mesh point or extender between them, or use a cable there.
 
@@ -3338,12 +3338,72 @@ how: Read from History on this PC. Nothing is sent - you copy it into an email o
 why: Numbers get answers. Complaints get scripts.
 without: Needs at least an hour of History. For hop-by-hop proof, add Report for my ISP.
 
+== tb.fullspeed
+friendly: Is this PC running at full speed?
+cat: term
+close: -1
+tag: Parts that run slower than they could.
+what: Compares the cable, Wi-Fi band, screens, USB ports and memory with what each could do.
+how: Reads Windows on this PC. Nothing is sent.
+why: A bad cable or a wrong setting can halve the speed without any error.
+without: Heat is judged only while the PC is busy.
+
+== tb.charger
+friendly: Is my charger too weak?
+cat: term
+close: -1
+tag: Does the battery drain while plugged in?
+what: Reads the battery's own meter, and remembers when the charge fell while plugged in.
+how: One power reading a minute while AdeeboMeter runs, and five when you press Run.
+why: A weak charger or cable looks like a bad battery.
+without: A laptop set to stop charging at 80% is left out.
+
+== tb.woke
+friendly: What woke this PC?
+cat: term
+close: -1
+tag: Wake-ups in 14 days, and who did it.
+what: Lists each wake-up with its time and what Windows says caused it.
+how: Reads Windows' own log.
+why: A hot bag or an empty battery in the morning is often a mouse, a network card or an update.
+without: Newer laptops nap lightly (modern standby) and log less.
+
+== tb.headset
+friendly: Why does my headset sound bad in calls?
+cat: term
+close: -1
+tag: Phone-quality sound from a Bluetooth headset.
+what: Looks at which microphone calls use, and whether it pulls your headset down to phone quality.
+how: Reads Windows' audio list. Nothing is recorded.
+why: It sounds like a bad connection, but it is the headset.
+without: It can't hear the sound - it reads the settings.
+
+== tb.camuse
+friendly: Who used my camera, microphone or location?
+cat: term
+close: -1
+tag: The last time each app used them.
+what: One line per app, with the last time it used the camera, microphone or location.
+how: Reads the list Windows keeps for its privacy settings.
+why: Most are apps you know. One you do not know is worth a look.
+without: Windows keeps the time only - never what was seen, heard or where.
+
+== tb.browserext
+friendly: What can my browser extensions read?
+cat: term
+close: -1
+tag: Extensions that can read every page.
+what: Lists the extensions in Chrome, Edge, Brave, Vivaldi and Firefox, and which can read every page you open.
+how: Reads each extension's own description file. Never history, passwords or pages.
+why: Extensions are easy to forget, and some can see everything you open.
+without: It shows what an extension is allowed to do, not what it does.
+
 == tb.bluetooth
 friendly: My Bluetooth devices
 cat: term
 close: -1
-tag: Your paired Bluetooth devices and the radio's health.
-what: The Bluetooth radio and its state, and every device paired with this PC: available, not around, or with a problem.
+tag: Why it cuts out: the radio, your devices, and Wi-Fi on the same air.
+what: The Bluetooth radio, every device paired with this PC, and whether your Wi-Fi shares its 2.4 GHz air.
 how: Asks Windows' device list. Other people's devices nearby are never listed or recorded.
 why: Headset won't connect? See whether Windows even has it.
 without: Battery levels aren't shown - Windows doesn't share them with desktop apps reliably.
@@ -4078,3 +4138,143 @@ what: Uses Windows' own sound and camera - nothing is recorded or kept.
 how: Uses Windows' own sound and camera - nothing is recorded or kept.
 why: No sound or no picture: check the device and Windows' privacy settings.
 without: Offline; nothing is recorded.
+
+== tb.asexplore
+friendly: Explore a network (AS)
+cat: term
+close: -1
+tag: Who runs a network number (AS), and who it connects to.
+what: Reads the public routing registries for one AS: its name, country, the address blocks it announces and its neighbours.
+how: A few public lookups, only when you press Run.
+why: Shows which company really carries a route - your ISP, a transit network or the site's own.
+without: Needs the internet.
+
+== tb.bsod
+friendly: Blue screens and sudden restarts (30 days)
+cat: term
+close: -1
+tag: Every crash and unexpected restart Windows logged in the last 30 days.
+what: Reads Windows' own event log: blue screens with their stop code, and power losses without a clean shutdown.
+how: Reads the System log on this PC - nothing is sent.
+why: The stop code and the driver named beside it point at the part to update or replace.
+without: Offline.
+
+== tb.disklat
+friendly: Disk latency per disk (30 s)
+cat: term
+close: -1
+tag: How long each disk takes to answer, watched for 30 seconds.
+what: Windows' disk counters, read once a second: read and write time per disk, queue length, and every stall over 100 ms.
+how: Reads performance counters on this PC - nothing is sent. Use the PC normally while it watches.
+why: A disk that stalls for hundreds of milliseconds makes the whole PC freeze, even when the CPU is idle.
+without: Offline.
+
+== tb.dlls
+friendly: Which DLLs does a program need?
+cat: term
+close: -1
+tag: The DLLs a program names, and whether each can be found.
+what: Reads the program file's import list and looks for each DLL where Windows would: next to the program, in Windows, on PATH.
+how: Reads files on this PC - the program is never started.
+why: "The program can't start because X.dll is missing" - this names every missing one at once.
+without: Offline.
+
+== tb.edid
+friendly: What my screens say about themselves (EDID)
+cat: term
+close: -1
+tag: The make, model, size and modes each screen reports.
+what: Reads the EDID block every screen sends to the PC: maker, model, serial, physical size, native resolution and refresh rates.
+how: Reads what Windows already stored - nothing is sent.
+why: Shows the screen's real native mode, and whether a cable or adapter is hiding some of it.
+without: Offline.
+
+== tb.endurance
+friendly: How long will my SSD last?
+cat: term
+close: -1
+tag: How much of the SSD's rated writing is used, and what's left at today's pace.
+what: Reads the drive's own health counters: data written, wear, spare blocks and errors.
+how: Reads the drive's reports through Windows - nothing is sent.
+why: A drive near its wear limit should be backed up and replaced before it fails.
+without: Offline.
+
+== tb.envvars
+friendly: Environment variables and PATH
+cat: term
+close: -1
+tag: Your environment variables, and what's wrong with PATH.
+what: Lists the user and system variables, and checks PATH for folders that don't exist, repeats and entries too long for Windows.
+how: Reads Windows' settings on this PC - nothing is changed or sent.
+why: A broken PATH makes commands "not recognized" or runs the wrong version of a tool.
+without: Offline.
+
+== tb.handles
+friendly: Handles, GDI and USER objects (leak hunt)
+cat: term
+close: -1
+tag: Which program keeps piling up handles or window objects.
+what: Counts each program's handles and GDI objects, waits 20 seconds and counts again, then lists the ones that grew.
+how: Reads process counters on this PC - nothing is sent.
+why: A program that only grows will slow Windows down and finally fail to draw windows - restarting it frees everything.
+without: Offline.
+
+== tb.mypc
+friendly: Check my PC - one report, everything that matters
+cat: term
+close: -1
+tag: One report on this PC's health: disk, memory, crashes, start-up, updates and security.
+what: Runs the PC Care checks one after another and puts what needs a look at the top.
+how: Reads Windows on this PC - nothing is sent.
+why: The quickest answer to "why is my PC slow or acting up?"
+without: Offline.
+
+== tb.pcie
+friendly: PCIe links and calculator
+cat: term
+close: -1
+tag: Each PCIe device's link speed and width, against what it could do.
+what: Reads the negotiated link of every PCIe device (graphics card, NVMe drive, network card) and its maximum, with a bandwidth calculator.
+how: Reads what Windows reports - nothing is sent.
+why: A card running at x4 instead of x16, or Gen 1 instead of Gen 4, is a slot or setting problem you can fix.
+without: Offline.
+
+== tb.pcsecure
+friendly: Is this PC secure? - settings, Windows fixes, apps
+cat: term
+close: -1
+tag: The security settings that matter, missing Windows fixes and apps with known holes.
+what: Checks antivirus, firewall, disk encryption, sign-in and other settings, Windows updates, and installed apps against known-vulnerability lists.
+how: Reads Windows on this PC; the vulnerability lists are only fetched when you turned them on.
+why: Shows what to fix first, most serious at the top.
+without: Works offline with the lists already kept.
+
+== tb.printer
+friendly: Why won't it print?
+cat: term
+close: -1
+tag: Finds why a printer won't print: offline, stuck jobs, the spooler, the driver.
+what: Checks each printer's state, the print queue, the Print Spooler service and the printer's network port.
+how: Reads Windows on this PC, and a short connection to a network printer's own address.
+why: Most "won't print" cases are a stuck job, a stopped spooler or a printer that changed address.
+without: Works offline for printers on this PC.
+
+== tb.startup
+friendly: Start-up apps and boot time
+cat: term
+close: -1
+tag: What starts with Windows, and how long start-up takes.
+what: Lists the apps, tasks and services that start at sign-in, and the boot times Windows logged.
+how: Reads Windows on this PC - nothing is changed or sent.
+why: Fewer start-up apps means a faster start and a quieter PC.
+without: Offline.
+
+== tb.usbtree
+friendly: USB tree and power budget
+cat: term
+close: -1
+tag: Every USB hub and device, its speed, and whether its port gives it enough power.
+what: Walks each USB controller's hubs and ports, and compares what each device asks for with what its port can give.
+how: Reads what Windows reports - nothing is sent.
+why: A drive or webcam that keeps disconnecting on an unpowered hub is the classic case.
+without: Offline.

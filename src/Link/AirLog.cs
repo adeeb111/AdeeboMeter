@@ -25,15 +25,16 @@ namespace AdeeboMeter
             bool wifi; string myB, mySsid; lock (m.L) { wifi = m.HasWifi && m.AdapterKind == "Wi-Fi"; myB = (m.Bssid ?? "").Replace('-', ':'); mySsid = m.Ssid ?? ""; }
             if (!wifi) return;
             string err; var bss = WlanApi.List(false, out err); if (bss.Count == 0) return;   /* location off, or nothing heard: write nothing */
+            /* T136-1: your own access point always makes the 40 */
             lastTry = Clock.Mono;   /* bug-hunt L-113: the hour counts as done only once it's written; a failed write tries again in 5 minutes */
-            var lines = bss.Where(b => b.Channel > 0).OrderByDescending(b => b.Rssi).Take(40).Select(b => string.Join("\t", hour.ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture), b.Bssid, (b.Ssid ?? "").Replace('\t', ' '), b.Band, b.Channel.ToString(CultureInfo.InvariantCulture), b.Width.ToString(CultureInfo.InvariantCulture), b.Rssi.ToString(CultureInfo.InvariantCulture), b.Sec, string.Equals(b.Bssid, myB, StringComparison.OrdinalIgnoreCase) ? "1" : WifiAdvisor.SameNet(myB, mySsid, b.Bssid, b.Ssid) ? "2" : "0")).ToList();
+            var lines = bss.Where(b => b.Channel > 0).OrderBy(b => string.Equals((b.Bssid ?? "").Replace('-', ':'), myB, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenByDescending(b => b.Rssi).Take(40).Select(b => string.Join("\t", hour.ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture), b.Bssid, (b.Ssid ?? "").Replace('\t', ' '), b.Band, b.Channel.ToString(CultureInfo.InvariantCulture), b.Width.ToString(CultureInfo.InvariantCulture), b.Rssi.ToString(CultureInfo.InvariantCulture), b.Sec, string.Equals(b.Bssid, myB, StringComparison.OrdinalIgnoreCase) ? "1" : WifiAdvisor.SameNet(myB, mySsid, b.Bssid, b.Ssid) ? "2" : "0")).ToList();
             lock (k)
             {
                 try
                 {
                     var keep = new List<string>(); var cut = DateTime.Now.Date.AddDays(-(Days - 1));
                     if (System.IO.File.Exists(File)) foreach (var l in System.IO.File.ReadAllLines(File).Take(20000)) { var r = Parse(l); if (r != null && r.T >= cut && r.T < hour) keep.Add(l); }
-                    keep.AddRange(lines); string tmp = File + ".tmp"; System.IO.File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, File); lastHour = hour;
+                    keep.AddRange(lines); string tmp = Program.TmpFor(File); System.IO.File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, File); lastHour = hour;
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("air log: " + e.Message); }
             }
@@ -45,10 +46,10 @@ namespace AdeeboMeter
             if (!DateTime.TryParseExact(f[0], "yyyy-MM-ddTHH", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) || !int.TryParse(f[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out ch) || !int.TryParse(f[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out wd) || !int.TryParse(f[6], NumberStyles.Integer, CultureInfo.InvariantCulture, out rs)) return null;
             return new Row { T = t, Bssid = f[1], Ssid = Program.Plain(f[2]), Band = f[3], Channel = ch, Width = wd, Rssi = rs, Sec = f[7], Mine = f[8] == "1", Same = f[8] == "2" };
         }
-        public static List<Row> Load() { lock (k) { try { return System.IO.File.Exists(File) ? System.IO.File.ReadAllLines(File).Take(20000).Select(Parse).Where(r => r != null).ToList() : new List<Row>(); } catch (IOException) { return new List<Row>(); } catch (UnauthorizedAccessException) { return new List<Row>(); } } }
+        public static List<Row> Load() { lock (k) { try { var cut = DateTime.Now.AddDays(-7); var ahead = DateTime.Now.AddHours(2); return System.IO.File.Exists(File) ? System.IO.File.ReadAllLines(File).Take(20000).Select(Parse).Where(r => r != null && r.T >= cut && r.T <= ahead).ToList()   /* 19 Dec (T50-1): the last 7 days only, whether or not Wi-Fi was read since - the prune only runs on a Wi-Fi read */ : new List<Row>(); } catch (IOException) { return new List<Row>(); } catch (UnauthorizedAccessException) { return new List<Row>(); } } }
 
         // ---------- the wars: per network, per day - signal, channel, and who was strongest on your channel
-        public sealed class Net { public string Name = "", Band = ""; public bool Mine, Same; public double Rssi; public int Channel, Width; public string Sec = ""; public string Moved = ""; public readonly Dictionary<DateTime, int> ChByDay = new Dictionary<DateTime, int>(); public readonly Dictionary<DateTime, int> WidthByDay = new Dictionary<DateTime, int>(); public readonly Dictionary<DateTime, double> RssiByDay = new Dictionary<DateTime, double>(); }
+        public sealed class Net { public string Name = "", Band = "", Key = "";   /* Key: the group it came from - two same-named access points stay two (T48-2) */ public bool Mine, Same; public double Rssi; public int Channel, Width; public string Sec = ""; public string Moved = ""; public readonly Dictionary<DateTime, int> ChByDay = new Dictionary<DateTime, int>(); public readonly Dictionary<DateTime, int> WidthByDay = new Dictionary<DateTime, int>(); public readonly Dictionary<DateTime, double> RssiByDay = new Dictionary<DateTime, double>(); }
         public sealed class Wars { public List<Net> Nets = new List<Net>(); public List<DateTime> DaysSeen = new List<DateTime>(); public Dictionary<DateTime, string> Winner = new Dictionary<DateTime, string>(); public Dictionary<DateTime, double> Crowding = new Dictionary<DateTime, double>(); public Dictionary<DateTime, int> MyChByDay = new Dictionary<DateTime, int>(); public int MyChannel, MyWidth; public string MyBand = "", Verdict = ""; public int Quiet = -1; public bool MovedLately; }
         static double Pct(int rssi) { return Math.Max(0, Math.Min(100, 2 * (rssi + 100))); }
 
@@ -93,7 +94,7 @@ namespace AdeeboMeter
             {
                 var hourly = gr.GroupBy(r => r.T).Select(h => h.OrderByDescending(r => r.Rssi).First()).ToList();
                 var first = gr.First();
-                var n = new Net { Name = first.Mine ? first.Ssid : first.Ssid == "" ? "(hidden network)" : first.Same ? first.Ssid + " (another access point of yours)" : first.Ssid, Band = w.MyBand, Mine = first.Mine, Same = first.Same, Rssi = hourly.Average(r => (double)r.Rssi), Sec = gr.Last().Sec };
+                var n = new Net { Key = gr.Key, Name = first.Mine ? first.Ssid : first.Ssid == "" ? "(hidden network)" : first.Same ? first.Ssid + " (another access point of yours)" : first.Ssid, Band = w.MyBand, Mine = first.Mine, Same = first.Same, Rssi = hourly.Average(r => (double)r.Rssi), Sec = gr.Last().Sec };
                 var last = hourly.OrderBy(r => r.T).Last(); n.Channel = last.Channel; n.Width = last.Width;
                 foreach (var d in hourly.GroupBy(r => r.T.Date))
                 {
@@ -119,7 +120,7 @@ namespace AdeeboMeter
                 int myCh; if (!w.MyChByDay.TryGetValue(d, out myCh)) continue;
                 int myW; if (me == null || !me.WidthByDay.TryGetValue(d, out myW)) myW = w.MyWidth;
                 var onMine = everyone.Where(n => n.ChByDay.ContainsKey(d) && (n.Mine || Overlap(n.ChByDay[d], n.WidthByDay[d], myCh, myW, w.MyBand))).ToList();
-                var best = onMine.Where(n => n.Mine || !n.Same).OrderByDescending(n => n.RssiByDay[d]).FirstOrDefault(); if (best != null) w.Winner[d] = best.Mine ? "you" : best.Name;
+                var best = onMine.Where(n => n.Mine || !n.Same).OrderByDescending(n => n.RssiByDay[d]).FirstOrDefault(); if (best != null) w.Winner[d] = best.Mine ? "you" : best.Key;
                 w.Crowding[d] = onMine.Where(n => !n.Mine && !n.Same).Sum(n => Math.Pow(Pct((int)n.RssiByDay[d]) / 100, 2)) * 100;
             }
             // the quietest channel all week, among the usual ones for the band - judged at your own width
@@ -141,7 +142,8 @@ namespace AdeeboMeter
             var mover = w.Nets.FirstOrDefault(n => n.Moved != "");
             bool quietIsMine = w.Quiet > 0 && Overlap(w.Quiet, w.MyWidth, w.MyChannel, w.MyWidth, w.MyBand);
             string chName = "channel " + w.MyChannel + (w.MyWidth >= 40 && !w.MyBand.StartsWith("2.4", StringComparison.Ordinal) ? " (" + w.MyWidth + " MHz)" : "");
-            w.Verdict = "You were the strongest on your channel " + won + " of " + days + " day" + (days == 1 ? "" : "s")
+            string when = (DateTime.Now - mine.Last().T).TotalHours > 3 ? " (last seen " + mine.Last().T.ToString("ddd HH:00", CultureInfo.InvariantCulture) + ")" : "";   /* T50-1: "now" only when the newest hour is recent */
+            w.Verdict = "You were the strongest on your channel " + won + " of " + days + " day" + (days == 1 ? "" : "s") + when
                 + (sharing > 0 ? ", and " + sharing + " neighbour" + (sharing == 1 ? "" : "s") + " now overlap" + (sharing == 1 ? "s" : "") + " your " + chName : " - nobody else overlaps your " + chName + " now") + "."
                 + (w.MovedLately ? " Your router changed channel this week (it's on " + w.MyChannel + " now)." : "")
                 + (mover != null ? " " + mover.Name + " moved onto it (" + mover.Moved + ")." : "")

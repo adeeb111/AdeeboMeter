@@ -15,12 +15,12 @@ namespace AdeeboMeter
     static class Examples
     {
         public sealed class Ex { public string Id = ""; public string[] In = Array.Empty<string>(); public readonly List<string[]> Rows = new List<string[]>(); }
-        static Dictionary<string, Ex> map; static readonly object k = new object();
+        static readonly WeakReference<Dictionary<string, Ex>> map = new WeakReference<Dictionary<string, Ex>>(null); static readonly object k = new object();   /* 19 Dec (T6-6): weak, like the knowledge packs - the widget alone doesn't keep it */
         public const string Mark = "EXAMPLE";
 
         public static Dictionary<string, Ex> All()
         {
-            lock (k) { if (map == null) map = Parse(Knowledge.RawText("examples")); return map; }
+            lock (k) { Dictionary<string, Ex> d; if (!map.TryGetTarget(out d) || d == null) { d = Parse(Knowledge.RawText("examples")); map.SetTarget(d); } return d; }
         }
         public static Ex Get(string id) { Ex e; return id != null && All().TryGetValue(id, out e) ? e : null; }
 

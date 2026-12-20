@@ -13,6 +13,48 @@ namespace AdeeboMeter
     {
         static partial void Hunt5Tests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
+            T("settings: the checks-a-minute figure counts the Brain PC jobs", () =>
+            {
+                /* Balanced 67 + 21 PC jobs, Gamer 71 + 21, Penny 8 + 7 (the PC jobs run 3 times less often) */
+                int bal = Cfg.JobsForPreset("balanced"), gmr = Cfg.JobsForPreset("gamer"), pen = Cfg.JobsForPreset("penny");
+                if (bal != 88 || gmr != 92 || pen != 15) throw new InvalidOperationException("jobs a minute left out the PC jobs: " + pen + "/" + bal + "/" + gmr);
+            });
+            T("mcp: a refused ask is not listed as Last asked; a run one is", () =>
+            {
+                int lvWas = Cfg.McpLevel;
+                try
+                {
+                    Cfg.McpLevel = 3;
+                    string before = Mcp.RecentText();
+                    /* a destination that isn't one is refused before anyone is asked */
+                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was pinned");
+                    if (Mcp.RecentText() != before) throw new InvalidOperationException("a refused ask was listed as Last asked");
+                    if (!Mcp.Run("my_internet", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("my_internet failed");
+                    if (!Mcp.RecentText().StartsWith("my_internet", StringComparison.Ordinal)) throw new InvalidOperationException("a run ask was not listed");
+                }
+                finally { Cfg.McpLevel = lvWas; }
+            });
+            T("data: the ISP report's CSV starts with a UTF-8 BOM, as the other Excel CSVs do", () =>
+            {
+                var routeType = typeof(IspReport).GetNestedType("Route", System.Reflection.BindingFlags.NonPublic);
+                var route = Activator.CreateInstance(routeType);
+                routeType.GetField("Label").SetValue(route, "test route");
+                ((System.Collections.IList)routeType.GetField("Hops").GetValue(route)).Add(new PathTools.Hop { N = 1, Ip = "8.8.8.8", Sent = 4 });
+                var routes = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(routeType));
+                routes.Add(route);
+                var save = typeof(IspReport).GetMethod("SaveCsv", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                string dir = Path.Combine(Path.GetTempPath(), "am-selftest-ispcsv-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(dir);
+                try
+                {
+                    string html = Path.Combine(dir, "report.html");
+                    File.WriteAllText(html, "x");
+                    byte[] b = File.ReadAllBytes((string)save.Invoke(null, new object[] { routes, html }));
+                    /* the Excel CSV starts with the BOM EF BB BF */
+                    if (b.Length < 3 || b[0] != 0xEF || b[1] != 0xBB || b[2] != 0xBF) throw new InvalidOperationException("the ISP report CSV has no UTF-8 BOM, so Excel may misread its labels");
+                }
+                finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+            });
             T("data: PC Care temp clean-up deletes only the files it counted, and only the folders it emptied", () =>
             {
                 // a made-up temp folder inside the real temp folder (TMP pointed at it for this test), never the real one itself - not
@@ -134,9 +176,9 @@ namespace AdeeboMeter
                 Func<string[], string, int> step = (done, now) => FullView.CareStep(new HashSet<string>(done), true, now);
                 // the count is out of the eight areas on the bar, not the ten checks behind them
                 if (step(new string[0], "") != 1 || step(new[] { "disk" }, "pressure") != 2) bad.Add("count while checking: " + step(new string[0], "") + ", " + step(new[] { "disk" }, "pressure"));
-                var allRun = new[] { "disk", "pressure", "battery", "drivers", "winupdate", "crash", "bsod", "unwanted", "startup", "tidy" };
+                var allRun = new[] { "disk", "pressure", "fullspeed", "battery", "charger", "woke", "drivers", "winupdate", "crash", "bsod", "pcsecure", "unwanted", "browserext", "startup", "tidy" };
                 if (step(allRun, "") != areas.Count) bad.Add("count when every check answered: " + step(allRun, ""));
-                if (step(new[] { "disk", "pressure", "battery", "drivers", "winupdate", "crash" }, "bsod") != 6) bad.Add("Stability counted done with one of its two checks still running");
+                if (step(new[] { "disk", "pressure", "fullspeed", "battery", "charger", "woke", "drivers", "winupdate", "crash" }, "bsod") != 6) bad.Add("Stability counted done with one of its two checks still running");
                 foreach (var a in areas) if (FullView.CareRunState(a, new HashSet<string>(), true, "") != 2 || FullView.CareRunState(a, new HashSet<string>(), false, "") != 0) bad.Add(a + ": state before its turn / after the run");
                 if (FullView.CareRunState("speed", new HashSet<string> { "disk" }, true, "pressure") != 1 || FullView.CareRunState("storage", new HashSet<string> { "disk" }, true, "pressure") != 0) bad.Add("state of the area being checked / already answered");
                 // the tile: an old "couldn't check" never shows while it waits; the colour follows the state, not an old problem
@@ -152,6 +194,168 @@ namespace AdeeboMeter
                 FullView.CareTileSays(problem, 0, out st, out ln, out lv);
                 if (st != L.T("Problem") || lv != 2) bad.Add("a problem found: " + st + " / " + lv);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("tray: the tip is cut without splitting a surrogate pair", () =>
+            {
+                var bad = new List<string>();
+                var m = typeof(AppCtx).GetMethod("ClipTip", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                if (m == null) throw new InvalidOperationException("AppCtx.ClipTip is missing");
+                Func<string, string> clip = z => (string)m.Invoke(null, new object[] { z });
+                /* an emoji with its high half at index 62: a cut at 63 would leave a lone high surrogate */
+                string straddle = new string('a', 62) + "\uD83D\uDE00" + "bc";
+                string c1 = clip(straddle);
+                if (c1.Length != 62 || char.IsHighSurrogate(c1[c1.Length - 1])) bad.Add("straddling pair: length " + c1.Length);
+                if (clip(new string('b', 80)).Length != 63) bad.Add("a plain tip is cut to " + clip(new string('b', 80)).Length + ", want 63");
+                string exact = new string('c', 63);
+                if (clip(exact) != exact) bad.Add("a 63-char tip changed");
+                /* a whole pair ending at index 62 stays */
+                if (clip(new string('d', 61) + "\uD83D\uDE00" + "e").Length != 63) bad.Add("a whole pair before the cut was not kept");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("search: a right-click, or a release that didn't start on the row, never opens a result", () =>
+            {
+                var pal = typeof(FullView).Assembly.GetType("AdeeboMeter.Palette");
+                if (pal == null) throw new InvalidOperationException("Palette type not found");
+                var opens = pal.GetMethod("Opens", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                if (opens == null) throw new InvalidOperationException("Palette.Opens not found: the list opens rows without checking the button or the press");
+                Func<System.Windows.Forms.MouseButtons, int, int, bool> o = (b, press, row) => (bool)opens.Invoke(null, new object[] { b, press, row });
+                if (o(System.Windows.Forms.MouseButtons.Right, 2, 2)) throw new InvalidOperationException("a right-click opened a result");
+                if (o(System.Windows.Forms.MouseButtons.Left, -1, 2)) throw new InvalidOperationException("a release with no press on the list opened a result");
+                if (o(System.Windows.Forms.MouseButtons.Left, 1, 2)) throw new InvalidOperationException("a press on one row released on another opened a result");
+                if (!o(System.Windows.Forms.MouseButtons.Left, 2, 2)) throw new InvalidOperationException("a left click on a row no longer opens it");
+            });
+            T("rounding: a number's decimals are chosen after it is rounded - 9.96 ms reads 10, not 10.0", () =>
+            {
+                var bad = new List<string>();
+                var fl = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                var dd = new[] { typeof(double) };
+                Func<Type, string, Type[], object[], string> call = (ty, name, types, args) =>
+                {
+                    var mi = ty.GetMethod(name, fl, null, types, null);
+                    return mi == null ? "(missing " + ty.Name + "." + name + ")" : (string)mi.Invoke(null, args);
+                };
+                var sites = new Dictionary<string, Func<double, string>>();
+                sites["Protocols.Ms"] = v => call(typeof(Protocols), "Ms", dd, new object[] { v });
+                sites["Sectors.Ms"] = v => call(typeof(Sectors), "Ms", dd, new object[] { v });
+                sites["IspReport.N1"] = v => call(typeof(IspReport), "N1", dd, new object[] { v });
+                foreach (var kv in sites)
+                {
+                    string hi = kv.Value(9.96).Replace(',', '.'), lo = kv.Value(9.94).Replace(',', '.'), ten = kv.Value(10.0).Replace(',', '.');
+                    if (!(hi == "10" || hi.StartsWith("10 "))) bad.Add(kv.Key + ": 9.96 reads '" + hi + "'");
+                    if (!lo.StartsWith("9.9")) bad.Add(kv.Key + ": 9.94 reads '" + lo + "'");
+                    if (!(ten == "10" || ten.StartsWith("10 "))) bad.Add(kv.Key + ": 10 reads '" + ten + "'");
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("sports: a kick-off reminder slept through is still given on wake, once", () =>
+            {
+                var shown = new List<string>(); var showWas = Alerts.Show; var heldWas = Alerts.HeldWhy; string notesWas = Notes.File;
+                Notes.File = "notes-selftest.txt";   /* a raised alert also writes a note: not in the user's own list */
+                bool alertsWas = Cfg.Alerts, sportsWas = Cfg.Sports, remindWas = Cfg.KickoffRemind; string teamsWas = Cfg.SportTeams;
+                List<Sports.Game> gamesWas; DateTime fetchedWas;
+                lock (Sports.k) { gamesWas = Sports.Games; fetchedWas = Sports.FetchedAt; }
+                try
+                {
+                    Cfg.Alerts = true; Cfg.Sports = true; Cfg.KickoffRemind = true; Cfg.SportTeams = "Zzhunt5home"; Alerts.HeldWhy = null;
+                    try { File.Delete(Store.PathOf(Notes.File)); } catch (IOException) { } Notes.Reload();
+                    Alerts.Show = delegate(string title, string text) { shown.Add(text); };
+                    lock (Sports.k)
+                    {
+                        Sports.Games = new List<Sports.Game> { new Sports.Game { Sport = "football", Home = "Zzhunt5home", Away = "Zzhunt5away", State = "soon", StartUtc = DateTime.UtcNow.AddMinutes(-10) } };
+                        Sports.FetchedAt = DateTime.UtcNow;   /* a fresh feed: the tick makes no request */
+                    }
+                    Sports.ReminderTick(); Sports.ReminderTick();
+                    if (shown.Count != 1) throw new InvalidOperationException("a game that started 10 minutes ago raised " + shown.Count + " reminders, want 1");
+                }
+                finally
+                {
+                    Alerts.Show = showWas; Alerts.HeldWhy = heldWas; Notes.SaveNow(); Notes.File = notesWas; Notes.Reload(); try { File.Delete(Store.PathOf("notes-selftest.txt")); } catch (IOException) { } Cfg.Alerts = alertsWas; Cfg.Sports = sportsWas; Cfg.KickoffRemind = remindWas; Cfg.SportTeams = teamsWas;
+                    lock (Sports.k) { Sports.Games = gamesWas; Sports.FetchedAt = fetchedWas; }
+                }
+            });
+            T("knowledge: a pack being unpacked does not hold up Knowledge.Hold", () =>
+            {
+                /* Cached is private: reached by name so the test builds before and after the fix */
+                var cached = typeof(Knowledge).GetMethod("Cached", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).MakeGenericMethod(typeof(string));
+                var started = new System.Threading.ManualResetEvent(false); var release = new System.Threading.ManualResetEvent(false);
+                bool hold0 = Knowledge.Hold; bool setterDone = false;
+                Func<string> slow = () => { started.Set(); release.WaitOne(10000); return "built"; };
+                var builder = new System.Threading.Thread(() => { try { cached.Invoke(null, new object[] { "selftest:slow-" + Guid.NewGuid().ToString("N"), slow }); } catch (Exception) { } });
+                builder.IsBackground = true; builder.Start();
+                try
+                {
+                    if (!started.WaitOne(5000)) throw new InvalidOperationException("the build never started");
+                    var setter = new System.Threading.Thread(() => { Knowledge.Hold = false; setterDone = true; });
+                    setter.IsBackground = true; setter.Start();
+                    setter.Join(3000);
+                    if (!setterDone) throw new InvalidOperationException("Knowledge.Hold waited for a pack that was still being unpacked");
+                }
+                finally
+                {
+                    release.Set(); builder.Join(5000); Knowledge.Hold = hold0;
+                }
+            });
+            T("remote: a cut text never keeps half of an emoji pair", () =>
+            {
+                /* Remote.Cut is private, so it is called by reflection */
+                var m = typeof(Remote).GetMethod("Cut", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                string r = (string)m.Invoke(null, new object[] { "ab\uD83D\uDE00cd", 4 });
+                bool lone = false;
+                for (int i = 0; i < r.Length; i++)
+                {
+                    if (char.IsHighSurrogate(r[i]) && (i + 1 >= r.Length || !char.IsLowSurrogate(r[i + 1]))) lone = true;
+                    if (char.IsLowSurrogate(r[i]) && (i == 0 || !char.IsHighSurrogate(r[i - 1]))) lone = true;
+                }
+                if (lone || r != "ab\u2026") throw new InvalidOperationException("a cut text kept half of an emoji pair: " + r);
+            });
+            T("lan: a short keyword is a whole word (Panasonic and Nassim are not a NAS, Nestor not iot, Ringo not a camera), real NAS and Ring names still match", () =>
+            {
+                string g;
+                var bad = new List<string>();
+                if (LabViews.KindOf(new Picks.LanDev { Maker = "Panasonic" }, out g) == "database") bad.Add("Panasonic is a NAS");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Nassim's laptop" }, out g) == "database") bad.Add("Nassim's laptop is a NAS");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Nestor" }, out g) == "iot") bad.Add("Nestor is iot");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Ringo" }, out g) == "camera") bad.Add("Ringo is a camera");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "String lights" }, out g) == "camera") bad.Add("String lights is a camera");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "honest" }, out g) == "iot") bad.Add("honest is iot");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Office NAS" }, out g) != "database") bad.Add("Office NAS is not a NAS");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "My-NAS" }, out g) != "database") bad.Add("My-NAS is not a NAS");
+                if (LabViews.KindOf(new Picks.LanDev { Name = "Ring Doorbell" }, out g) != "camera") bad.Add("Ring Doorbell is not a camera");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("time pins: after midnight yesterday's last minute is not shown as now", () =>
+            {
+                var mi = typeof(FullView).GetMethod("TmDayRow", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                if (mi == null) throw new InvalidOperationException("no day-stamp check for the pinned-minute now row");
+                var d = new History.Day(); d.M.Add(new double[] { 86340 }); d.Net.Add("home");
+                object[] stale = { d, DateTime.Today.AddDays(-1), DateTime.Today, null, null };
+                if (mi.Invoke(null, stale) != null) throw new InvalidOperationException("yesterday's last minute was shown as now");
+                object[] fresh = { d, DateTime.Today, DateTime.Today, null, null };
+                var row = (double[])mi.Invoke(null, fresh);
+                if (row == null || (DateTime)fresh[4] != DateTime.Today.AddSeconds(86340) || (string)fresh[3] != "home") throw new InvalidOperationException("today's last minute was not shown as now");
+            });
+            T("data: a kept answer is stored after one failed build of the checkup list", () =>
+            {
+                // the first build of the checkup list throws: the answer must still be kept once it works again
+                var wantedF = typeof(ToolMemory).GetField("wanted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                var defs = Checkups.All();
+                var steps = defs[0].Steps;
+                try
+                {
+                    defs[0].Steps = null;
+                    wantedF.SetValue(null, null);
+                    ToolMemory.Put("disk", new string[] { "t1" }, new List<string[]> { new string[] { "ok" } });
+                    defs[0].Steps = steps;
+                    ToolMemory.Put("disk", new string[] { "t1" }, new List<string[]> { new string[] { "ok" } });
+                    if (ToolMemory.Get("disk", "t1", 60) == null) throw new InvalidOperationException("a kept answer was dropped after one failed build of the checkup list");
+                }
+                finally { defs[0].Steps = steps; wantedF.SetValue(null, null); }
+            });
+            T("ping: a run stopped before its first ping says 0 of 0, not 0 of 10", () =>
+            {
+                /* a run stopped before any ping was sent: the row counts the pings sent, not ten */
+                var rows = SysTools.Ping6("::1", new Toolkit.Run { Stop = true });
+                if (rows.Count == 0 || !rows[0][2].StartsWith("0 of 0 answered", StringComparison.Ordinal)) throw new InvalidOperationException("a run stopped before any ping says: " + (rows.Count == 0 ? "nothing" : rows[0][2]));
             });
         }
     }

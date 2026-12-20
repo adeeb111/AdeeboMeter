@@ -84,7 +84,7 @@ namespace AdeeboMeter
             if (ReopenAsked == null) { Invalidate(true); return; }
             StartTab = tab; if (zoomPending) return; zoomPending = true; var a = ReopenAsked; BeginInvoke(a);
         }
-        bool IsPopup(Control c) { return c == viewSheet || c == topMenu || c == buddySheet || c == pageMenu; }
+        bool IsPopup(Control c) { return c == viewSheet || c == topMenu || c == buddySheet || c == pageMenu || c == langSheet; }   /* T78-3: the language sheet too */
 
         // ---------- the right-click menu: a small card at the mouse
         DB pageMenu; PopFilter pageFilter; readonly List<string[]> pageItems = new List<string[]>(); readonly List<Action> pageActs = new List<Action>();
@@ -108,7 +108,7 @@ namespace AdeeboMeter
                 pageMenu = new DB { Name = "pageMenu", Visible = false };
                 pageMenu.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPageMenu(e.Graphics); }; Wire(pageMenu);
                 // redraw hunt 13 Dec: the menu redraws when the row under the mouse changes, not on every move
-                pageMenu.MouseMove += delegate(object s, MouseEventArgs e) { int hi = PageMenuRow(e.Y); if (hi != pageMenuHover) { pageMenuHover = hi; pageMenu.Invalidate(); } };
+                pageMenu.MouseMove += delegate(object s, MouseEventArgs e) { int hi = e.X >= 8 * S && e.X < pageMenu.Width - 8 * S ? PageMenuRow(e.Y) : -1;   /* 19 Dec (H3-21): the row's own width, as the paint highlights */ if (hi != pageMenuHover) { pageMenuHover = hi; pageMenu.Invalidate(); } };
                 pageMenu.MouseLeave += delegate { if (pageMenuHover != -1) { pageMenuHover = -1; pageMenu.Invalidate(); } };
                 Controls.Add(pageMenu); Deactivate += delegate { HidePageMenu(); };
             }
@@ -117,7 +117,7 @@ namespace AdeeboMeter
             pageMenu.Bounds = new Rectangle(Math.Max(0, Math.Min(p.X, ClientSize.Width - w - Sc(6))), Math.Max(0, Math.Min(p.Y, ClientSize.Height - h - Sc(6))), w, h);
             pageMenu.BackColor = header.BackColor; pageMenu.Visible = true; pageMenu.BringToFront(); pageMenu.Focus(); pageMenu.Invalidate();   /* hunters10 M-3 */
             if (pageFilter == null) pageFilter = new PopFilter(this, () => pageMenu, () => Rectangle.Empty, HidePageMenu);
-            Application.AddMessageFilter(pageFilter);
+            Application.RemoveMessageFilter(pageFilter); Application.AddMessageFilter(pageFilter);   /* 19 Dec (T76-4): a second right-click doesn't stack a second filter */
         }
         void HidePageMenu() { if (pageMenu == null || !pageMenu.Visible) return; pageMenu.Visible = false; if (pageFilter != null) Application.RemoveMessageFilter(pageFilter); }
         int pageMenuHover = -1;

@@ -42,7 +42,9 @@ for language in ("bn", "fr", "es", "ar", "zh"):
     # QA 1.1.7 phone L-16 (Adeeb): a translated page installs the app with its own language's name, description and shortcuts
     for p in sorted((DOCS / language).rglob("*.html")):
         raw = p.read_bytes(); linked = raw.replace(b'<link rel="manifest" href="/manifest.webmanifest">', b'<link rel="manifest" href="/' + language.encode() + b'/manifest.webmanifest">')
-        if linked != raw: p.write_bytes(linked)
+        if linked != raw:
+            if "--check" in sys.argv: raise SystemExit(str(p.relative_to(DOCS)) + ": links the English manifest - run python3 tools/site_cache.py")   # 19 Dec (H8-11): a check never edits pages
+            p.write_bytes(linked)
     extra.append("/" + language + "/manifest.webmanifest")
     extra.extend("/" + p.relative_to(DOCS).as_posix() for p in sorted((DOCS / language).rglob("*.html")))
 extra.extend("/" + p.relative_to(DOCS).as_posix() for p in sorted((DOCS / "kb/voice/zh").glob("*.json")))

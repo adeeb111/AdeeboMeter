@@ -64,7 +64,7 @@ namespace AdeeboMeter
             for (int i = 0; i < steps.Count; i++)
             {
                 var s = steps[i]; float ry = lifeTop + 16 * S + i * rowH + 16 * S, fx = AX(s.From), tx = s.All ? AX(actors.Length - 1) : AX(s.To); bool back = tx < fx;
-                Color col = s.Lv == 2 ? Theme.Red : s.Lv == 1 ? Theme.Amber : back ? Theme.Green : Theme.Blue;
+                Color col = s.Lv == 2 ? Theme.Red : s.Lv == 1 ? Theme.Amber : s.Lv == 3 ? Theme.Muted : back ? Theme.Green : Theme.Blue;   /* T52-3: "no reply" / unknown is grey, never green */
                 bool done = i < cur, now = i == cur;
                 using (var p = new Pen(done ? col : Color.FromArgb(70, col), done ? 2.2f * S : 1.5f * S) { DashStyle = done ? (s.All ? DashStyle.Dash : DashStyle.Solid) : DashStyle.Dot }) { p.CustomEndCap = Cap45; g.DrawLine(p, fx, ry, tx + (back ? 6 * S : -6 * S), ry); }
                 if (!now)
@@ -109,9 +109,10 @@ namespace AdeeboMeter
             string cap;
             switch (tbSel)
             {
-                case "dnsrace": cap = "DNS SERVERS, RACING (A NAME THEY KNOW / A NEW ONE)"; foreach (var o in VisRows().Where(o => o[1] != "Winner")) { var ms = Regex.Matches(o[2], @"([0-9.]+)\s*ms").Cast<Match>().Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList(); if (ms.Count > 0) lanes.Add(Tuple.Create(o[1], ms[0], ms.Count > 1 ? ms[1] : double.NaN, 0)); } break;
+                case "dnsrace": cap = "DNS SERVERS, RACING (A NAME THEY KNOW / A NEW ONE)"; foreach (var o in VisRows().Where(o => o[1] != "Winner")) { var ms = Regex.Matches(o[2], @"([0-9.]+)\s*ms").Cast<Match>().Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList(); if (ms.Count > 0) lanes.Add(Tuple.Create(o[1], ms[0], ms.Count > 1 ? ms[1] : double.NaN, 0)); else if (o[0] == "1" || o[0] == "2") lanes.Add(Tuple.Create(o[1], double.NaN, double.NaN, 2)); } break;   /* 17 Dec: a server that timed out stays in the race */
                 case "ip46": cap = "IPv4 AND IPv6, RACING TO THE SAME SITE"; foreach (var o in VisRows().Where(o => o[1] == "IPv4" || o[1] == "IPv6")) lanes.Add(Tuple.Create(o[1] + "  " + o[2].Split(' ')[0], RowMs(o[2]), double.NaN, 0)); break;
-                case "allips": cap = "EVERY ADDRESS BEHIND THE NAME, KNOCKED ON"; foreach (var o in VisRows().Where(o => Regex.IsMatch(o[1], @"^[0-9a-f:.]+$", RegexOptions.IgnoreCase))) lanes.Add(Tuple.Create(o[1], RowMs(o[2]), double.NaN, int.Parse(o[0], CultureInfo.InvariantCulture) == 2 ? 2 : 0)); break;
+                case "allips": { var ipLanes = VisRows().Count(o => Regex.IsMatch(o[1], @"^[0-9a-f:.]+$", RegexOptions.IgnoreCase)); double ipAll = VNum(VisRows().Where(o => o[1].Contains(":") && o[2].Contains(" addresses")).Select(o => o[2]).FirstOrDefault() ?? "", @"^([0-9]+) addresses"); cap = !double.IsNaN(ipAll) && ipAll > ipLanes ? ipLanes + " OF " + ipAll + " ADDRESSES BEHIND THE NAME, KNOCKED ON" : "EVERY ADDRESS BEHIND THE NAME, KNOCKED ON"; }   /* 19 Dec (T166-2): a capped or stopped run says how many */
+                    foreach (var o in VisRows().Where(o => Regex.IsMatch(o[1], @"^[0-9a-f:.]+$", RegexOptions.IgnoreCase))) lanes.Add(Tuple.Create(o[1], RowMs(o[2]), double.NaN, int.Parse(o[0], CultureInfo.InvariantCulture) == 2 ? 2 : 0)); break;
                 default: cap = "THE SAME GAME, SIDE BY SIDE"; foreach (var o in VisRows().Where(o => o[2].Contains(" ms") || Regex.IsMatch(o[2], @":\s*\d+ ms"))) { double m1 = VNum(o[2], @":\s*([0-9.]+)\s*ms"), p95 = VNum(o[2], @"95%\s*([0-9.]+)"); if (!double.IsNaN(m1)) lanes.Add(Tuple.Create(o[1], m1, p95, o[0] == "1" ? 1 : 0)); } break;
             }
             if (lanes.Count == 0) cap += "  ·  " + Kit.Sent("EXAMPLE - RUN IT FOR YOURS");   /* bug-hunt L-345: made-up numbers say so */
@@ -123,10 +124,12 @@ namespace AdeeboMeter
         static float RaceCard(Graphics g, float x, float y, float w, string st, string cap, List<Tuple<string, double, double, int>> lanes, string foot)
         {
             PhoneR = Tuple.Create(cap, lanes.ToList()); PhoneKind = "r";
-            lanes = lanes.Where(l => !double.IsNaN(l.Item2)).ToList(); if (lanes.Count == 0) lanes.Add(Tuple.Create(L.T("(run it to see the race)"), 0.0, double.NaN, -1));
+            // 17 Dec (T12-21): a server that didn't answer stays in the race as "no answer" - it used to vanish, leaving the rest looking fine
+            var dead = lanes.Where(l => double.IsNaN(l.Item2) && l.Item4 >= 0).ToList();
+            lanes = lanes.Where(l => !double.IsNaN(l.Item2)).ToList(); if (lanes.Count == 0 && dead.Count == 0) lanes.Add(Tuple.Create(L.T("(run it to see the race)"), 0.0, double.NaN, -1));
             bool two = lanes.Any(l => !double.IsNaN(l.Item3));
-            var r = VisCard(g, x, y, w, 60 * S + lanes.Count * 40 * S + 56 * S, cap, st);
-            float nx = r.X + 18 * S, lx = r.X + 210 * S, lw = r.Width - 340 * S, ly = r.Y + 48 * S; double max = lanes.Max(l => Math.Max(l.Item2, double.IsNaN(l.Item3) ? 0 : l.Item3)) * 1.1; if (double.IsNaN(max) || max <= 0) max = 50;
+            var r = VisCard(g, x, y, w, 60 * S + (lanes.Count + dead.Count) * 40 * S + 56 * S, cap, st);
+            float nx = r.X + 18 * S, lx = r.X + 210 * S, lw = r.Width - 340 * S, ly = r.Y + 48 * S; double max = lanes.Select(l => Math.Max(l.Item2, double.IsNaN(l.Item3) ? 0 : l.Item3)).DefaultIfEmpty(0).Max() * 1.1; if (double.IsNaN(max) || max <= 0) max = 50;
             double best = lanes.Where(l => !double.IsNaN(l.Item2)).Select(l => l.Item2).DefaultIfEmpty(0).Min();
             bool live = WindowsAnimates(); double cyc = 2.4, ph = live ? AnimT % cyc / cyc : 1;
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -145,6 +148,13 @@ namespace AdeeboMeter
                     else Kit.Icon(g, "check", new RectangleF(lx - 2 * S, ly + 6 * S, 14 * S, 14 * S), Theme.Green);
                 }
                 using (var vb = new SolidBrush(l.Item2 == best ? Theme.LvText(0) : Theme.Sub)) g.DrawString(l.Item2.ToString("0", CultureInfo.CurrentCulture) + " ms" + (two && !double.IsNaN(l.Item3) ? "  /  " + l.Item3.ToString("0", CultureInfo.CurrentCulture) : ""), Draw.fBodyB, vb, lx + lw + 12 * S, ly + 3 * S);
+                ly += 40 * S;
+            }
+            foreach (var l in dead)
+            {
+                using (var ib = new SolidBrush(Theme.Ink)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(l.Item1, Draw.fBody, ib, new RectangleF(nx, ly + 4 * S, lx - nx - 10 * S, 20 * S), nf);
+                Theme.Fill(g, new RectangleF(lx, ly + 6 * S, lw, 14 * S), 7 * S, Theme.Soft);
+                using (var vb = new SolidBrush(Theme.LvText(2))) g.DrawString(L.T("no answer"), Draw.fBodyB, vb, lx + lw + 12 * S, ly + 2 * S);
                 ly += 40 * S;
             }
             g.SmoothingMode = sm;
@@ -170,7 +180,7 @@ namespace AdeeboMeter
                 // your ping packets: they ride free when it's quiet, and wait in line behind the blocks when it's not
                 float speed = (float)(lw / Math.Max(0.25, ms / 40.0));
                 for (int k = 0; k < 3; k++) { float px = lx + Wrap((float)(t * speed) + k * lw / 3, lw); Theme.Fill(g, new RectangleF(px, ly + 14 * S, 12 * S, 12 * S), 6 * S, Theme.Green); }
-                g.Clip = old;
+                g.Clip = old; old.Dispose();
                 int lv = ms - idle > 100 ? 2 : ms - idle > 30 ? 1 : 0;
                 using (var vb = new SolidBrush(busy == 0 ? Theme.Ink : Theme.LvText(lv))) g.DrawString(ms.ToString("0", CultureInfo.CurrentCulture) + " ms" + (busy > 0 ? "  (+" + (ms - idle).ToString("0", CultureInfo.CurrentCulture) + ")" : ""), Draw.fBodyB, vb, lx + lw + 12 * S, ly + 10 * S);
                 ly += 52 * S;
@@ -210,8 +220,9 @@ namespace AdeeboMeter
                 if (tbSel == "inventory") { if (o[1] == "Home" || o[2] == "") continue; devs.Add(Tuple.Create(o[1], o[2].Split(DotSep2, StringSplitOptions.None)[0], o[2].Contains("here now"))); }
                 else if (Regex.IsMatch(o[1], @"^\d+\.\d+\.\d+\.\d+$")) { string[] p = o[2].Split(DotSep1, StringSplitOptions.None); devs.Add(Tuple.Create(p.Length > 1 && !Regex.IsMatch(p[1], @"^\d+ ms$") ? p[1] : o[1], o[1], true)); }
             }
+            if (devs.Count == 0 && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
             if (devs.Count == 0) devs = HoodDefault.Select(z => Tuple.Create(L.T(z), "", true)).ToList();
-            var r = VisCard(g, x, y, w, 300 * S, tbSel == "sweep" ? "A KNOCK ON EVERY ADDRESS - WHO ANSWERED" : "WHO'S ON YOUR NETWORK", st);
+            var r = VisCard(g, x, y, w, 300 * S, tbSel == "sweep" ? (VisText().Contains("your /24 only") ? "A KNOCK ON EVERY ADDRESS IN YOUR /24 - WHO ANSWERED" : "A KNOCK ON EVERY ADDRESS - WHO ANSWERED") : "WHO'S ON YOUR NETWORK", st);   /* 19 Dec (T168-2): a wider network is said */
             float cx = r.X + r.Width / 2, cy = r.Y + 150 * S, rad = Math.Min(110 * S, r.Width / 4); int n = Math.Min(devs.Count, 10); bool live = WindowsAnimates();
             // the question ripples out from the router, the answers come back
             if (live) { float rp = Wrap((float)AnimT, 2.4f) / 2.4f; using (var p = new Pen(Color.FromArgb((int)(140 * (1 - rp)), Theme.Blue), 2 * S)) g.DrawEllipse(p, cx - rad * rp, cy - rad * rp, 2 * rad * rp, 2 * rad * rp); }
@@ -238,6 +249,11 @@ namespace AdeeboMeter
         {
             string goes = Res().Where(o => o.Length > 2 && o[2].StartsWith("leaves through", StringComparison.Ordinal)).Select(o => o[2]).FirstOrDefault() ?? "", why = RV("Because of");   /* bug-hunt M-25: the engine's own rows (RoutingTools.RouteFor) */ string dst = VisIn()[0] != "" ? VisIn()[0] : "198.51.100.40"; bool vpn = Regex.IsMatch(goes, "vpn|tunnel|wireguard|tap|tun", RegexOptions.IgnoreCase);
             var r = VisCard(g, x, y, w, 230 * S, "WHICH WAY A PACKET TO " + dst + " GOES", st);
+            if (goes == "")   /* 19 Dec (T30-3): no route found - no green road, no packet; the red row above says why */
+            {
+                VTextC(g, L.T("No route - Windows has nowhere to send it."), Draw.fBodyB, Theme.Red, r.X + r.Width / 2, r.Y + 100 * S, r.Width - 40 * S);
+                return r.Bottom + 14 * S;
+            }
             float sx = r.X + 60 * S, fx = r.X + r.Width * 0.38f, ex = r.Right - 80 * S, cy = r.Y + 110 * S, upY = cy - 50 * S, dnY = cy + 50 * S;
             VNode(g, sx, cy, 20 * S, "devices", Theme.Blue, true);
             using (var p = new Pen(Theme.Ink, 3 * S)) g.DrawLine(p, sx + 22 * S, cy, fx, cy);
@@ -306,8 +322,8 @@ namespace AdeeboMeter
         float VisSpace(Graphics g, float x, float y, float w, string st)
         {
             // bug-hunt ML-182: every row is a folder (PcHealth.Space has no disk row first) - the biggest one included
-            var items = VisRows().Select(o => new { N = o[1], V = VNum(o[2], @"([0-9.]+)\s*GB") }).Where(z => !double.IsNaN(z.V) && z.V > 0).OrderByDescending(z => z.V).Take(8).ToList();
-            double used = double.NaN;
+            var items = VisRows().Select(o => new { N = o[1], V = VNum(o[2], @"([0-9.]+)\s*GB") }).Where(z => !double.IsNaN(z.V) && z.V > 0).OrderByDescending(z => z.V).ToList();
+            double used = items.Sum(z => z.V); items = items.Take(8).ToList();   /* 19 Dec (T168-3): every measured place counts toward the whole - the ninth and on are "the rest" */
             var r = VisCard(g, x, y, w, 220 * S, "WHERE THE SPACE WENT - BIGGER BOX, BIGGER FOLDER", st);
             if (items.Count == 0) { VText(g, L.T("Run it to see your biggest folders as boxes."), Draw.fBody, Theme.Muted, r.X + 18 * S, r.Y + 60 * S); return r.Bottom + 14 * S; }
             double tot = Math.Max(items.Sum(z => z.V), double.IsNaN(used) ? 0 : used); var area = new RectangleF(r.X + 18 * S, r.Y + 44 * S, r.Width - 36 * S, 160 * S);
@@ -331,7 +347,9 @@ namespace AdeeboMeter
             {
                 var day = DateTime.Today.AddDays(d - 6); float dx = bx + bw * d / 6f; string dn = day.ToString("dddd", CultureInfo.InvariantCulture);
                 VTextC(g, day.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, Theme.Muted, dx, ly + 10 * S, 60 * S);
-                if (all.IndexOf(dn, StringComparison.OrdinalIgnoreCase) >= 0) Theme.Fill(g, new RectangleF(dx - 8 * S, ly - 8 * S, 16 * S, 16 * S), 8 * S, Theme.Red);
+                /* 19 Dec (T122-4): the producer writes the day short and in the app's language ("last Mon 14:03") - matched the same way */
+                string dShort = day.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture);
+                if (all.IndexOf(dn, StringComparison.OrdinalIgnoreCase) >= 0 || Regex.IsMatch(all, "(?<!\\w)" + Regex.Escape(dShort) + "\\s+\\d{1,2}:\\d{2}", RegexOptions.IgnoreCase)) Theme.Fill(g, new RectangleF(dx - 8 * S, ly - 8 * S, 16 * S, 16 * S), 8 * S, Theme.Red);
                 else Theme.Fill(g, new RectangleF(dx - 4 * S, ly - 4 * S, 8 * S, 8 * S), 4 * S, Theme.Line);
             }
             string c = Big("Crashes (7 days)"); VText(g, c == "" ? L.T("Red dots are the days an app crashed.") : c, Draw.fBodyB, c == "" ? Theme.Sub : Theme.Ink, r.X + 18 * S, r.Bottom - 40 * S);

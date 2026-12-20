@@ -60,7 +60,7 @@ def install():
             data["description"] = DESCRIPTION
             subjects = data.get("subjectOf", [])
             subjects = subjects if isinstance(subjects, list) else [subjects]
-            data["subjectOf"] = [item for item in subjects if item.get("url") != URL] + [{
+            data["subjectOf"] = [item for item in subjects if not (isinstance(item, dict) and item.get("url") == URL)] + [{
                 "@type": "CreativeWork", "name": TITLE, "genre": "Video tutorial",
                 "url": URL, "inLanguage": "en", "datePublished": "2026-12-03",
                 "publisher": {"@type": "Organization", "name": "AdeeboMeter"},
@@ -68,13 +68,14 @@ def install():
         return match[1] + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "</script>"
 
     source = re.sub(r'(<script type="application/ld\+json"[^>]*>)(.*?)</script>', relate, source, flags=re.S)
-    page.write_text(source, encoding="utf-8", newline="\n")
+    # the sitemap is checked first: a page is never written when the sitemap step would then fail
     sitemap = DOCS / "sitemap.xml"
-    source = sitemap.read_text(encoding="utf-8")
-    source, count = re.subn(r'(<loc>https://adeebometer.com/' + re.escape(ROUTE) + r'</loc>)(?:<lastmod>[^<]+</lastmod>)?', lambda m: m[1] + '<lastmod>2026-12-03</lastmod>', source)
+    smap = sitemap.read_text(encoding="utf-8")
+    smap, count = re.subn(r'(<loc>https://adeebometer.com/' + re.escape(ROUTE) + r'</loc>)(?:<lastmod>[^<]+</lastmod>)?', lambda m: m[1] + '<lastmod>2026-12-03</lastmod>', smap)
     if count != 1:
         raise ValueError("Destination lesson must appear once in the sitemap")
-    sitemap.write_text(source, encoding="utf-8", newline="\n")
+    page.write_text(source, encoding="utf-8", newline="\n")
+    sitemap.write_text(smap, encoding="utf-8", newline="\n")
     print("Published destination tutorial linked from the English connection lesson.")
 
 

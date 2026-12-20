@@ -47,7 +47,7 @@ namespace AdeeboMeter
                             f.BeginInvoke((Action)delegate
                             {
                                 if (r.Ok) { status.Text = L.T("Sent - thank you!") + (r.Number > 0 ? " (#" + r.Number + ")" : ""); var t = new Timer { Interval = 1800 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!f.IsDisposed) f.Close(); }; t.Start(); }
-                                else if (r.Queued) { status.Text = L.T("No internet right now - it goes the next time AdeeboMeter starts online."); send.Enabled = true; }
+                                else if (r.Queued) { status.Text = L.T("No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy."); /* T60-2: queued is done - Send stays off */ }
                                 else { status.Text = L.T("Couldn't send: ") + r.Why; send.Enabled = true; }
                             });
                         }
@@ -65,8 +65,13 @@ namespace AdeeboMeter
                     wl.Links.Clear(); wl.Links.Add(lead.Length, rd.Length, "read"); wl.Links.Add(lead.Length + rd.Length + 3, dl.Length, "del");
                     wl.LinkClicked += delegate(object s2, LinkLabelLinkClickedEventArgs e2)
                     {
-                        if ((string)e2.Link.LinkData == "read") AskCard.Show(f, Relay.WaitingText(), L.T("Waiting to send"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        else if (AskCard.Show(f, L.T("Delete the waiting report(s)? They won't be sent."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) { wl.Text = Relay.DropWaiting() ? L.T("Deleted - nothing is waiting.") : L.T("Couldn't delete them."); wl.Links.Clear(); }
+                        if ((string)e2.Link.LinkData == "read")
+                        {   /* 19 Dec (T68-2): the whole of every waiting report, in a window that scrolls - a card cut it to three lines */
+                            string wf = System.IO.Path.Combine(Program.DataDir, "reports-waiting.txt");
+                            try { SafeFile.WriteText(wf, Relay.WaitingText().Replace("\n", "\r\n")); using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "notepad.exe"), "\"" + wf + "\"") { UseShellExecute = false })) { } }
+                            catch (Exception e3) { if (e3 is OutOfMemoryException) throw; Program.Log("waiting reports: " + e3.Message); AskCard.Show(f, Relay.WaitingText(), L.T("Waiting to send"), MessageBoxButtons.OK, MessageBoxIcon.Information); }
+                        }
+                        else if (AskCard.Show(f, L.T("Delete the waiting report(s)? They won't be sent."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) { try { System.IO.File.Delete(System.IO.Path.Combine(Program.DataDir, "reports-waiting.txt")); } catch (Exception e4) { if (!(e4 is System.IO.IOException || e4 is UnauthorizedAccessException)) throw; } wl.Text = Relay.DropWaiting() ? L.T("Deleted - nothing is waiting.") : L.T("Couldn't delete them."); wl.Links.Clear(); }
                     };
                     f.Controls.Add(wl); f.ClientSize = new Size(f.ClientSize.Width, Math.Max(f.ClientSize.Height, wl.Bottom + Sc(14)));
                 }
@@ -74,9 +79,10 @@ namespace AdeeboMeter
             }
         }
         // the Hall of Fame card, sent the same way (the check runs by itself and the issue closes on a match)
-        bool cardSending;   /* hunt-5: one card at a time - repeat clicks while it's on its way don't send copies */
+        bool cardSending, cardQueued;   /* T62-2: a queued card waits for the next start - pressing again doesn't queue a copy */   /* hunt-5: one card at a time - repeat clicks while it's on its way don't send copies */
         void SendCard()
         {
+            if (cardQueued) { pointsFlash = L.T("No internet - the card goes the next time AdeeboMeter starts online."); pointsFlashUntil = DateTime.Now.AddSeconds(5); pointsCanvas.Invalidate(); return; }
             if (cardSending) { pointsFlash = L.T("Sending your card..."); pointsFlashUntil = DateTime.Now.AddSeconds(5); pointsCanvas.Invalidate(); return; }
             if (!Relay.Ready) { try { Clipboard.SetText(HallOfFame.Text(awardName, awardTotal, awardDate, awardCode)); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } if (!Policy.NoOnline) Crash.OpenUrl(HallOfFame.Page); return; }
             var card = new System.Collections.Generic.Dictionary<string, string> { { "name", awardName }, { "points", awardTotal.ToString(System.Globalization.CultureInfo.InvariantCulture) }, { "date", awardDate }, { "code", awardCode } };
@@ -90,7 +96,7 @@ namespace AdeeboMeter
                     {
                         BeginInvoke((Action)delegate
                         {
-                            cardSending = false;
+                            cardSending = false; if (r.Queued) cardQueued = true;
                             pointsFlash = r.Ok ? L.T("Card sent - you're on the Hall of Fame page in a few minutes if the code checks out.") : r.Queued ? L.T("No internet - the card goes the next time AdeeboMeter starts online.") : L.T("Couldn't send the card: ") + r.Why;
                             pointsFlashUntil = DateTime.Now.AddSeconds(10); SyncPointsBtn(); pointsCanvas.Invalidate();
                         });

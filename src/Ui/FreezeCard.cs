@@ -33,11 +33,13 @@ namespace AdeeboMeter
             {
                 if (card != null) { var c = card; try { c.BeginInvoke((Action)delegate { c.Set(line); }); } catch (InvalidOperationException) { } return; }
                 if (wanted) return;   /* already on its way */
-                Shown++; wanted = true;
+                Shown++; wanted = true; int myGen = ++gen;   /* 19 Dec (T71-1): each card knows which Show it belongs to - a stale thread never registers */
                 var t = new Thread(() =>
                 {
-                    var f = new CardForm(line, over);
-                    lock (k) { if (!wanted) f.CloseAsap = true; else card = f; }
+                    CardForm f;
+                    try { f = new CardForm(line, over); }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("freeze card: couldn't be built - " + e.Message); lock (k) if (gen == myGen) wanted = false; return; }   /* 19 Dec (T68-1): a failed build doesn't leave "wanted" set, so the next freeze can show */
+                    lock (k) { if (!wanted || gen != myGen) f.CloseAsap = true; else card = f; }
                     try { Application.Run(f); }
                     catch (Exception e) { Program.Log("freeze card: " + e.Message); }
                     finally { lock (k) { if (card == f) { card = null; wanted = false; } } f.Dispose(); }
@@ -45,11 +47,12 @@ namespace AdeeboMeter
                 t.SetApartmentState(ApartmentState.STA); thread = t; t.Start();
             }
         }
+        static int gen;
         public static void Hide()
         {
             lock (k)
             {
-                wanted = false;
+                wanted = false; gen++;
                 var c = card; if (c == null) return; card = null;
                 c.CloseAsap = true;   /* bug-hunt ML-169: asked to go before its window exists - it closes itself the moment it's shown */
                 try { if (c.IsHandleCreated) c.BeginInvoke((Action)delegate { c.Close(); }); } catch (InvalidOperationException) { }

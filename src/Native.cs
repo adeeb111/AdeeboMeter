@@ -239,7 +239,7 @@ namespace AdeeboMeter
         {
             try
             {
-                int n = GetKeyboardLayoutList(0, null); if (n <= 0 || n > 64) return false;
+                int n = GetKeyboardLayoutList(0, null); if (n <= 0) return false; if (n > 512) n = 512;   /* 19 Dec (T50-3): many layouts are all checked (up to 512), never skipped as "safe" */
                 var list = new IntPtr[n]; n = GetKeyboardLayoutList(n, list);
                 var st = new byte[256]; st[0x11] = st[0x12] = st[0xA2] = st[0xA5] = 0x80;
                 for (int i = 0; i < n; i++)
@@ -264,6 +264,18 @@ namespace AdeeboMeter
         public static bool CanNotify() { try { int s; return SHQueryUserNotificationState(out s) != 0 || s == 5; } catch (Exception e) { if (e is OutOfMemoryException) throw; return true; } }   /* L-296 */
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool QueryFullProcessImageName(IntPtr h, int flags, [Out] char[] name, ref int size);
         [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool CloseHandle(IntPtr h);
+        /* 19 Dec (T62-3/T65-1/T69-1): is this process's exe in a place programs are installed to (Program Files, Windows, ProgramData,
+           the user's AppData\Local), rather than a same-named file in Downloads? A path Windows won't show counts as yes - can't tell
+           is not proof of an impostor. `extra` narrows or adds places (whole paths). */
+        public static bool InstalledPlace(int pid, params string[] only)
+        {
+            string path; try { path = ExePath(pid); } catch (Exception e) { if (e is OutOfMemoryException) throw; return true; }
+            if (path == "") return true;
+            Func<Environment.SpecialFolder, string> sf = k => { try { return Environment.GetFolderPath(k); } catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; } };
+            var roots = only != null && only.Length > 0 ? only : new[] { sf(Environment.SpecialFolder.ProgramFiles), sf(Environment.SpecialFolder.ProgramFilesX86), sf(Environment.SpecialFolder.Windows),
+                                sf(Environment.SpecialFolder.CommonApplicationData), sf(Environment.SpecialFolder.LocalApplicationData) };
+            return roots.Any(r => !string.IsNullOrEmpty(r) && path.StartsWith(r.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
+        }
         // Full path of a process's exe without admin (PROCESS_QUERY_LIMITED_INFORMATION); "" when Windows says no.
         public static string ExePath(int pid)
         {

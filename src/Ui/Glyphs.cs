@@ -20,6 +20,9 @@ namespace AdeeboMeter
             { "building", "M4 21V3.5h11V21M15 8.5h5V21M2.5 21h19M7 7h1M11 7h1M7 10.5h1M11 10.5h1M7 14h1M11 14h1M17.5 12h.5M17.5 15.5h.5M8.5 21v-3.5h2V21" },
             { "cabinet", "M6 2.5h12a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM5 8.5h14M5 14.5h14M9 5.5h3M9 11.5h3M9 17.5h3M16 11v1" },
             { "calc", "M6 3h12v18H6zM9 7h6M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01" },
+            { "mic", "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4" },
+            { "pin", "M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11zM14 10a2 2 0 1 1-4 0a2 2 0 1 1 4 0" },
+            { "bulb", "M9 18h6M10 21h4M9.5 15.5c0-1-.5-1.7-1.2-2.4A5.5 5.5 0 1 1 15.700 13.100c-.7.7-1.2 1.4-1.2 2.400z" },
             { "camera", "M3 8.5l12-4 2.5 6-12 4zM17.5 10.5l3-1M9 13l1.5 4h-6M4.5 17v4" },
             { "cert", "M5 3h14v12H5zM9 7h6M9 10h4M10 15l-1 6 3-2 3 2-1-6" },
             { "chart", "M3 20h18M6 16l4-5 4 3 5-7" },
@@ -92,7 +95,7 @@ namespace AdeeboMeter
                 g.TranslateTransform(r.X + (r.Width - 24 * s) / 2, r.Y + (r.Height - 24 * s) / 2); g.ScaleTransform(s, s);
                 using (var pen = new Pen(c, weight) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawPath(pen, p);
             }
-            finally { g.Transform = keep; g.SmoothingMode = sm; }
+            finally { g.Transform = keep; keep.Dispose(); g.SmoothingMode = sm; }   /* T6-3: the getter hands back a new Matrix */
         }
         // a big icon on a soft tile of its own colour (Home's gateway, the Toolbox topics)
         public static void Tile(Graphics g, string key, RectangleF r, Color c, float radius)

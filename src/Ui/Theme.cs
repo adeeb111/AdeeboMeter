@@ -191,8 +191,10 @@ namespace AdeeboMeter
             float d = Math.Min(r.Width, r.Height * 1.55f), w = d * 0.085f;
             var arc = new RectangleF(r.X + (r.Width - d) / 2 + w, r.Y + w, d - 2 * w, d - 2 * w);
             float cx = arc.X + arc.Width / 2, cy = arc.Y + arc.Height / 2, rad = arc.Width / 2;
+            bool unknown = level != 0 && level != 1 && level != 2;   /* 17 Dec: still checking (or not measured) - faded, no needle: never "green" */
             foreach (var seg in new[] { new { a = 184f, c = "#5EF2B0" }, new { a = 248f, c = "#FCD34D" }, new { a = 312f, c = "#FF7A6B" } })
-                using (var p = new Pen(C(seg.c), w)) { p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; g.DrawArc(p, arc, seg.a, 44); }
+                using (var p = new Pen(unknown ? Color.FromArgb(70, C(seg.c)) : C(seg.c), w)) { p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; g.DrawArc(p, arc, seg.a, 44); }
+            if (unknown) { g.SmoothingMode = sm; return; }
             double a = (level == 2 ? 48 : level == 1 ? 0 : -48) * Math.PI / 180;
             using (var pn = new Pen(Ink, Math.Max(1.5f, d * 0.035f))) { pn.StartCap = LineCap.Round; pn.EndCap = LineCap.Round; g.DrawLine(pn, cx, cy, cx + (float)(rad * 0.78 * Math.Sin(a)), cy - (float)(rad * 0.78 * Math.Cos(a))); }
             using (var hb = new SolidBrush(Ink)) { float h = d * 0.05f; g.FillEllipse(hb, cx - h, cy - h, 2 * h, 2 * h); }
@@ -415,21 +417,7 @@ namespace AdeeboMeter
             if (brand != null) return;   /* once per process: a zoom change makes new sizes, not new copies of the font files */
             try
             {
-                var asm = typeof(Draw).Assembly; var pfc = new System.Drawing.Text.PrivateFontCollection();
-                foreach (var w in new[] { "Barlow-SemiBold", "Barlow-Bold", "BarlowSemiCondensed-SemiBold", "BarlowSemiCondensed-Bold" })
-                    // R2-080: each font on its own - a damaged one never takes the others with it
-                    try
-                    {
-                        using (var rs = asm.GetManifestResourceStream("AdeeboMeter.font." + w + ".gz"))
-                        {
-                            if (rs == null) { Program.Log("font " + w + ": not in the exe"); continue; }
-                            byte[] data; using (var gz = new System.IO.Compression.GZipStream(rs, System.IO.Compression.CompressionMode.Decompress)) using (var ms = new MemoryStream()) { gz.CopyTo(ms); data = ms.ToArray(); }
-                            IntPtr mem = Marshal.AllocCoTaskMem(data.Length); Marshal.Copy(data, 0, mem, data.Length);   /* kept for the life of the process: GDI+ and GDI read the font from it */
-                            pfc.AddMemoryFont(mem, data.Length);
-                            uint n; Native.AddFontMemResourceEx(mem, (uint)data.Length, IntPtr.Zero, out n);   /* the same font for GDI (Windows text boxes and labels) */
-                        }
-                    }
-                    catch (Exception fe) { Program.Log("font " + w + ": " + fe.Message); }   /* GDI+ reports a bad font file as OutOfMemoryException too */
+                var pfc = LoadSet("Barlow-SemiBold", "Barlow-Bold", "BarlowSemiCondensed-SemiBold", "BarlowSemiCondensed-Bold");
                 brand = pfc;
                 foreach (var f in pfc.Families)
                 {
@@ -444,12 +432,48 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("Barlow font: " + e.Message); UiFam = UiSemi = UiDisp = "Segoe UI"; UiFamStyle = FontStyle.Regular; UiSemiStyle = UiDispStyle = FontStyle.Bold; }
         }
+        // the fonts in the exe, by name, into this process only
+        static System.Drawing.Text.PrivateFontCollection LoadSet(params string[] names)
+        {
+            var asm = typeof(Draw).Assembly; var pfc = new System.Drawing.Text.PrivateFontCollection();
+            foreach (var w in names)
+                // R2-080: each font on its own - a damaged one never takes the others with it
+                try
+                {
+                    using (var rs = asm.GetManifestResourceStream("AdeeboMeter.font." + w + ".gz"))
+                    {
+                        if (rs == null) { Program.Log("font " + w + ": not in the exe"); continue; }
+                        byte[] data; using (var gz = new System.IO.Compression.GZipStream(rs, System.IO.Compression.CompressionMode.Decompress)) using (var ms = new MemoryStream()) { gz.CopyTo(ms); data = ms.ToArray(); }
+                        IntPtr mem = Marshal.AllocCoTaskMem(data.Length); Marshal.Copy(data, 0, mem, data.Length);   /* kept for the life of the process: GDI+ and GDI read the font from it */
+                        pfc.AddMemoryFont(mem, data.Length);
+                        uint n; Native.AddFontMemResourceEx(mem, (uint)data.Length, IntPtr.Zero, out n);   /* the same font for GDI (Windows text boxes and labels) */
+                    }
+                }
+                catch (Exception fe) { Program.Log("font " + w + ": " + fe.Message); }   /* GDI+ reports a bad font file as OutOfMemoryException too */
+            return pfc;
+        }
+        // 19 Dec (Adeeb: "not everyone likes our font"): Settings > Text > Easy to read - Atkinson Hyperlegible (Braille Institute,
+        // SIL Open Font License), made so every letter and digit looks different from the others. Its digits were remapped to the
+        // fixed-width ones, like Barlow's. Loaded only when picked: nobody who keeps Barlow pays for it.
+        static System.Drawing.Text.PrivateFontCollection reading; static string readingFam;
+        public const string ReadingName = "Atkinson Hyperlegible AM";
+        static void LoadReading()
+        {
+            if (reading != null) return;
+            try { reading = LoadSet("AtkinsonHyperlegibleAM-Regular", "AtkinsonHyperlegibleAM-Bold"); foreach (var f in reading.Families) if (f.Name == ReadingName) readingFam = f.Name; if (readingFam == null) Program.Log("reading font: not loaded - Windows' type is used"); }
+            catch (Exception e) { Program.Log("reading font: " + e.Message); reading = new System.Drawing.Text.PrivateFontCollection(); }
+        }
         // 5 Dec (Adeeb): Settings > Text - "AdeeboMeter" (Barlow, as the website) or "Windows" (Segoe UI). Arabic, Bengali and
         // Chinese always use Windows' faces: Barlow has none of their letters.
         static object[] brandFams; static string winSemi;
         static void PickFamilies()
         {
-            if (Cfg.TextFont != "windows" && brandFams != null)
+            if (Cfg.TextFont == "reading")
+            {
+                LoadReading();
+                if (readingFam != null) { UiFam = readingFam; UiFamStyle = FontStyle.Regular; UiSemi = readingFam; UiSemiStyle = FontStyle.Bold; UiDisp = readingFam; UiDispStyle = FontStyle.Bold; return; }
+            }
+            if (Cfg.TextFont == "brand" && brandFams != null)
             {
                 var b = brandFams; UiFam = (string)b[0]; UiFamStyle = (FontStyle)b[1]; UiSemi = (string)b[2]; UiSemiStyle = (FontStyle)b[3]; UiDisp = (string)b[4]; UiDispStyle = (FontStyle)b[5];
                 return;
@@ -465,10 +489,30 @@ namespace AdeeboMeter
             return new Font(L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : "Georgia", px, FontStyle.Bold, GraphicsUnit.Pixel);
         }
         public static FontFamily UiFamilyName() { return UiFamily(UiFam); }
+        // a sample of each Text choice in its own type, for the chips that offer them ("brand", "windows", "reading")
+        public static Font FaceFont(string id, float px)
+        {
+            string fam = null; FontStyle st = FontStyle.Regular;
+            if (id == "reading") { LoadReading(); fam = readingFam; }
+            else if (id == "brand" && brandFams != null) { fam = (string)brandFams[0]; st = (FontStyle)brandFams[1]; }
+            return new Font(UiFamily(fam ?? "Segoe UI"), Px(px), st, GraphicsUnit.Pixel);
+        }
+        // 19 Dec PC review: an installed family is made once and kept - it was a new FontFamily (never disposed) for every font
+        // made, up to three per paint (language sheet, Text chips, welcome card). A Font doesn't dispose the family it was given.
+        static readonly Dictionary<string, FontFamily> famCache = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase);
+        internal static int FamCacheCount { get { lock (famCache) return famCache.Count; } }
         static FontFamily UiFamily(string name)
         {
-            if (brand != null) foreach (var f in brand.Families) if (f.Name == name) return f;
-            return new FontFamily(name);
+            lock (famCache)
+            {
+                FontFamily c; if (famCache.TryGetValue(name ?? "", out c)) return c;
+                /* the bundled ones too: .Families hands out a new array of new FontFamily objects on every call */
+                if (brand != null) foreach (var f in brand.Families) if (f.Name == name) { c = f; break; }
+                if (c == null && reading != null) foreach (var f in reading.Families) if (f.Name == name) { c = f; break; }
+                if (c == null) c = new FontFamily(name);
+                if (famCache.Count < 16) famCache[name] = c;   /* a handful of names in practice */
+                return c;
+            }
         }
         static string bengaliFontFamily;
         static string chineseFontFamily;
@@ -512,7 +556,7 @@ namespace AdeeboMeter
         public static void RestoreFonts(object saved) { var o = (object[])saved; Put((Font[])o[0]); S = (float)o[1]; fontKey = (string)o[2]; PickFamilies(); }
         // which script the current fonts are for: "" = Barlow (English, French, Spanish), else the face Arabic, Bengali or Chinese use
         static string fontKey;
-        static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : Cfg.TextFont == "windows" ? "windows" : ""; }
+        static string FontKey() { return L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : Cfg.TextFont == "windows" ? "windows" : Cfg.TextFont == "reading" ? "reading" : ""; }
         // after a language or Text change: the set for this scale and the new type (made once, then kept)
         public static void UseLanguageFonts() { if (fName != null) Use(S); }
         public static void Init(float s)
@@ -541,7 +585,7 @@ namespace AdeeboMeter
             fontKey = FontKey();
             lock (measureBmp)   /* 28 Nov: the old one leaked a GDI+ object on every scale change - swapped under the same lock Measure uses */
             {
-                var ng = Graphics.FromImage(measureBmp); ng.TextRenderingHint = TextRenderingHint.ClearTypeGridFit; ng.TextContrast = Contrast;   /* measured as the windows draw */
+                var ng = Graphics.FromImage(measureBmp); ng.TextRenderingHint = WindowText; ng.TextContrast = Contrast;   /* measured as the windows draw */
                 var old = measureG; measureG = ng; if (old != null) old.Dispose();
             }
         }
@@ -555,6 +599,7 @@ namespace AdeeboMeter
             lock (measureBmp)
             {
                 SizeF sz; if (measured.TryGetValue(key, out sz)) return sz;
+                measureG.TextRenderingHint = WindowText;   /* 19 Dec PC review: measured as drawn - the Easy to read face is drawn without grid-fitting */
                 sz = width > 0 ? measureG.MeasureString(t, f, width) : measureG.MeasureString(t, f);
                 // bug-hunt L-262: the oldest thousand go when it's full - the rest of the page's text stays measured
                 if (measured.Count >= 1000) for (int i = 0; i < 300 && measuredOrder.Count > 0; i++) measured.Remove(measuredOrder.Dequeue());   /* memory hunt 13 Dec: at most 1000 kept (was 3000 - whole paragraphs as keys), the oldest 300 go */
@@ -565,6 +610,8 @@ namespace AdeeboMeter
         public static float WidgetK { get { return Cfg.BigWidget ? 1.3f : 1f; } }
         static Graphics PrepW(Bitmap b) { var g = Prep(b); g.ScaleTransform(WidgetK, WidgetK); return g; }
         static Graphics Prep(Bitmap b) { var g = Graphics.FromImage(b); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = ImageText; g.TextContrast = Contrast; g.Clear(Color.Transparent); return g; }
+        /* 19 Dec (T1-11): one decimal under 10, chosen after rounding - 9.96 is "10", never "10.0" (the widget's rule, ea74d78b) */
+        public static string D1(double v, IFormatProvider c) { return v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", c); }
         public static string Fmt(double v, string f, string unit) { return double.IsNaN(v) ? "-" : v.ToString(f, CultureInfo.CurrentCulture) + unit; }
         public static string Trunc(string s, int n)
         {
@@ -572,7 +619,14 @@ namespace AdeeboMeter
             int cut = Math.Max(0, n - 1); if (cut > 0 && char.IsHighSurrogate(s[cut - 1])) cut--;   /* never half an emoji */
             return s.Substring(0, cut) + "…";
         }
-        public static string MemStr(long b) { return b >= 1073741824 ? (b / 1073741824.0).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : (b / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB"; }
+        /* 19 Dec (T4-11): under 1 MB in KB (never "0 MB"), and the unit chosen after rounding (never "1024 MB") */
+        public static string MemStr(long b)
+        {
+            double mb = b / 1048576.0;
+            if (b < 1048576) return Math.Max(0, Math.Round(b / 1024.0)).ToString("0", CultureInfo.CurrentCulture) + " KB";
+            if (Math.Round(mb) >= 1024) return (b / 1073741824.0).ToString("0.0", CultureInfo.CurrentCulture) + " GB";
+            return mb.ToString("0", CultureInfo.CurrentCulture) + " MB";
+        }
         public static string Word(int l) { return l == 2 ? "Problem" : l == 1 ? "Busy" : "OK"; }
 
         // ---------- the buddy: a little face for the five dots. All green: smug (a wink now and then). Your PC busy: sweating.
@@ -587,6 +641,9 @@ namespace AdeeboMeter
         public static string BaseMood(Snap s)
         {
             int worst = -1, lv = 0; for (int i = 0; i < 5 && i < s.Path.Length; i++) if (s.Path[i] >= 1 && s.Path[i] <= 2 && s.Path[i] > lv) { lv = s.Path[i]; worst = i; }
+            /* 19 Dec (T30-1): nothing known yet is no smug green face, and an amber headline with no amber leg (a call wobbling) worries it */
+            if (lv == 0 && (s.Waiting || s.Level == 3 || s.Path.All(p => p < 0 || p > 2))) return "speechless";
+            if (lv == 0 && (s.Level == 1 || s.Level == 2)) return s.Level == 2 ? "betrayed" : "worried";
             if (lv == 0) return "smug"; if (lv == 1) return worst == 0 ? "sweaty" : "worried";
             return worst == 0 ? "sweaty" : worst == 1 ? "dizzy" : "betrayed";
         }
@@ -649,7 +706,10 @@ namespace AdeeboMeter
         // Windows' own text). Anything drawn on see-through pixels or saved as a picture - the corner widget, cards, exports -
         // can't use ClearType: plain grey smoothing at 4 (his pick C) - see Draw.ImageText.
         public const int Contrast = 4;
-        public static TextRenderingHint WindowText { get { return TextRenderingHint.ClearTypeGridFit; } }
+        // 19 Dec PC review: Easy to read (Atkinson Hyperlegible) bold came out letter-spaced with narrow word gaps - grid-fitting
+        // rounds each of its glyphs' advances to whole pixels. That face alone is drawn with plain grey smoothing (fractional
+        // advances); Barlow and Segoe UI keep ClearType + grid-fit. Read on every paint, so a font change applies at once.
+        public static TextRenderingHint WindowText { get { return UiFam == ReadingName || UiSemi == ReadingName ? TextRenderingHint.AntiAlias : TextRenderingHint.ClearTypeGridFit; } }
         public static TextRenderingHint ImageText { get { return TextRenderingHint.AntiAlias; } }
         // the calm face of a mood (the buddy sheet's chips)
         public static string MoodEmoji(string mood) { switch (mood) { case "roast": return "1f60f"; case "hype": return "1f929"; case "support": return "1f60a"; case "bossy": return "1f624"; case "emo": return "1f614"; case "plain": return "1f610"; default: return "1f60c"; } }
@@ -836,7 +896,7 @@ namespace AdeeboMeter
                 else
                 {
                     Theme.Logo(g, new RectangleF(x, (H - 16 * S) / 2, 16 * S, 16 * S), false); x += 22 * S;
-                    using (var b = new SolidBrush(Theme.Lv(s.Level))) g.FillEllipse(b, x, (H - 8 * S) / 2, 8 * S, 8 * S); x += 14 * S;
+                    using (var b = new SolidBrush(Theme.Lv(s.Shown))) g.FillEllipse(b, x, (H - 8 * S) / 2, 8 * S, 8 * S); x += 14 * S;
                 }
                 using (var b = new SolidBrush(Theme.Ink)) g.DrawString(words, fSmall, b, x, (H - ts.Height) / 2);
                 if (ww > 0) WeatherChipDraw(g, x + ts.Width + 6 * S, H);
@@ -936,7 +996,7 @@ namespace AdeeboMeter
         {
             string h1 = s.Health != null && s.Health.Count > 0 ? s.Health[0][0] + " " + s.Health[0][1] : "", h2 = s.Health != null && s.Health.Count > 1 ? s.Health[1][0] + " " + s.Health[1][1] : "";
             double gw = s.GwMs;
-            return MetricCard(s, hits, "ENG", s.Headline, s.Level, Fmt(s.Ping, "0", ""), "ms internet", s.Level == 0 ? "OK" : s.Level == 1 ? "SLOW" : s.Level == 2 ? "PROBLEM" : "WAITING",
+            return MetricCard(s, hits, "ENG", s.Headline, s.Shown, Fmt(s.Ping, "0", ""), "ms internet", s.Shown == 0 ? "OK" : s.Shown == 1 ? "SLOW" : s.Shown == 2 ? "PROBLEM" : "WAITING",
                 s.NetHist, new[] { L.T("router") + " " + Fmt(gw, "0", " ms") + "   DNS " + Fmt(s.DnsMs, "0", " ms") + "   " + L.T("jitter") + " " + Fmt(s.Jitter, "0.0", " ms") + "   " + L.T("loss") + " " + Fmt(s.LossPct, "0.#", "%"), (h1 + (h2 != "" ? "   " + h2 : "")).Trim(), "↓" + Fmt(s.Down, "0.0", "") + " ↑" + Fmt(s.Up, "0.0", " Mb/s") + "   CPU " + Fmt(s.Cpu, "0", "%") + "   RAM " + Fmt(s.Mem, "0", "%") });
         }
         // the shared shape: tag, headline, one big number with its level colour and a grade pill, a 60-sample sparkline,

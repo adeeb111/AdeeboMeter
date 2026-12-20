@@ -18,13 +18,14 @@ namespace AdeeboMeter
         static readonly string[] MediaRanges = { "52.112.0.0/14", "52.122.0.0/15", "52.120.0.0/14" };
         static readonly string[][] Hosts =
         {
+            new[] { "config.teams", "Settings" }, new[] { "config.office", "Settings" },
             new[] { "login.microsoftonline.com", "Sign-in" }, new[] { "login.live.com", "Sign-in" }, new[] { "login.windows.net", "Sign-in" }, new[] { "aadcdn.", "Sign-in" }, new[] { "msauth", "Sign-in" },
             new[] { "teams.microsoft.com", "Signalling" }, new[] { "teams.live.com", "Signalling" }, new[] { "skype.com", "Signalling" }, new[] { "trouter", "Signalling" }, new[] { "teams.cdn.office.net", "App content" },
             new[] { "outlook.office365.com", "Mail" }, new[] { "outlook.office.com", "Mail" }, new[] { "outlook.live.com", "Mail" }, new[] { "outlook.cloud.microsoft", "Mail" }, new[] { "substrate.office.com", "Mail and search" },
             new[] { "sharepoint.com", "Files (OneDrive / SharePoint)" }, new[] { "onedrive.live.com", "Files (OneDrive)" }, new[] { "1drv.com", "Files (OneDrive)" }, new[] { "storage.live.com", "Files (OneDrive)" },
             new[] { "officecdn.microsoft.com", "Updates" }, new[] { "officeapps.live.com", "Office apps" }, new[] { "office.net", "Office content" }, new[] { "office.com", "Office" }, new[] { "cloud.microsoft", "Office" },
             new[] { "events.data.microsoft.com", "Telemetry" }, new[] { "aria.microsoft.com", "Telemetry" }, new[] { "vortex", "Telemetry" }, new[] { "self.events", "Telemetry" },
-            new[] { "graph.microsoft.com", "Microsoft Graph (your data)" }, new[] { "config.teams", "Settings" }, new[] { "config.office", "Settings" },
+            new[] { "graph.microsoft.com", "Microsoft Graph (your data)" },
         };
         static readonly string[] MsDomains = { "microsoft.com", "microsoftonline.com", "msauth.net", "msftauth.net", "live.com", "live.net", "office.com", "office.net", "office365.com", "skype.com", "sharepoint.com", "cloud.microsoft", "windows.net", "azureedge.net", "msedge.net", "trafficmanager.net", "msidentity.com", "teams.microsoft" };
         public static string Role(string host, string ip, int port)
@@ -75,6 +76,14 @@ namespace AdeeboMeter
             }
             return r;
         }
+        /* 19 Dec (T62-3): a name alone isn't the app - a same-named exe outside the places Windows and Office install to (a teams.exe in
+           Downloads) isn't labelled Teams. A path Windows won't show stays counted (can't tell isn't proof of an impostor). */
+        static bool Installed(int pid)
+        {
+            Func<Environment.SpecialFolder, string> sf = k => { try { return Environment.GetFolderPath(k); } catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; } };
+            return Native.InstalledPlace(pid, sf(Environment.SpecialFolder.ProgramFiles), sf(Environment.SpecialFolder.ProgramFilesX86), sf(Environment.SpecialFolder.Windows),
+                                         Path.Combine(sf(Environment.SpecialFolder.LocalApplicationData), "Microsoft"));
+        }
         // pid → family name, including WebView2 helpers whose parent is Teams or Outlook
         public static Dictionary<int, string> FamilyByPid()
         {
@@ -82,7 +91,7 @@ namespace AdeeboMeter
             foreach (var p in by.Values)
             {
                 string n = Path.GetFileNameWithoutExtension(p.Name ?? "").ToLowerInvariant();
-                foreach (var f in Families) if (f[1].Split('|').Contains(n)) { d[p.Pid] = f[0]; break; }
+                foreach (var f in Families) if (f[1].Split('|').Contains(n)) { if (Installed(p.Pid)) d[p.Pid] = f[0]; break; }
             }
             foreach (var p in by.Values)
             {
@@ -103,7 +112,7 @@ namespace AdeeboMeter
             bool call; lock (m.L) call = m.CallLikely;
             if (call) return "Teams is in a call with UDP media - the best path. Good.";
             double up = m.Up.Last, down = m.Down.Last;
-            if (media443 && (up > 0.2 || down > 0.2)) return "Teams seems to be carrying a call over TCP 443 - that happens when your network blocks UDP 3478-3481. Audio over TCP stutters more under loss. Ask IT to allow UDP 3478-3481 to Microsoft's Teams ranges.";
+            if (media443 && (up > 0.2 || down > 0.2)) return "Teams may be carrying a call over TCP 443 (data is moving, but the PC's total can't say whose) - that happens when your network blocks UDP 3478-3481. Audio over TCP stutters more under loss. Ask IT to allow UDP 3478-3481 to Microsoft's Teams ranges.";
             return media443 ? "Teams has a connection to its media relays on TCP 443 (no call traffic right now)." : "No Teams call traffic right now.";
         }
         // "Why is Outlook slow?" - the usual suspects, checked

@@ -24,7 +24,7 @@ namespace AdeeboMeter
                 List<string[]> res;
                 try
                 {
-                    if (tbTool != null) { var run = new Toolkit.Run(); var pr = new System.Threading.Timer(delegate { if (run.Status != "") progress(run.Status); }, null, 300, 500); try { res = tbTool.Do(NoInputs(), run); } finally { pr.Dispose(); } }
+                    if (tbTool != null) { var run = new Toolkit.Run(); var pr = new System.Threading.Timer(delegate { if (run.Status != "") progress(run.Status); }, null, 300, 500); try { res = tbTool.Do(NoInputs(), run); } finally { pr.Dispose(); } if (!run.Stop) RememberTool(tbTool, NoInputs(), res); }   /* 19 Dec (T19-1): kept like a Toolbox run, so tiles lead with the newest answer */
                     else res = which == "precall" ? Tools.PreCall(M, progress) : which == "dns" ? Tools.DnsBench(M, progress) : which == "vpn" ? Tools.VpnMap(M) : Tools.Visibility(M);
                 }
                 catch (Exception e) { Program.Log("tool " + which + ": " + e); res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 60), "" } }; }

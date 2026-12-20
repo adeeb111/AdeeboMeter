@@ -37,14 +37,25 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)) throw; rows.Add(R(2, "File", Draw.Trunc(e.Message, 100), "", "u")); return null; }
         }
         // every PEM block of one kind, or the whole thing as DER
+        // a plain certificate - never a .pfx (whose opening imports its key), a PKCS#7 bundle or junk
+        internal static bool IsCertOnly(byte[] data) { try { return X509Certificate2.GetCertContentType(data) == X509ContentType.Cert; } catch (CryptographicException) { return false; } }
         public static List<byte[]> Blocks(byte[] data, string kind)
         {
             var l = new List<byte[]>(); string t = Encoding.ASCII.GetString(data);
-            foreach (Match m in Regex.Matches(t, "-----BEGIN " + kind + "-----([A-Za-z0-9+/=\\s]+)-----END " + kind + "-----"))
-                try { l.Add(Convert.FromBase64String(Regex.Replace(m.Groups[1].Value, @"\s", ""))); } catch (FormatException) { }
+            /* 19 Dec (T7-6): a plain scan, BEGIN to the next END - many BEGINs with no END are read once, never quadratically */
+            string b0 = "-----BEGIN " + kind + "-----", e0 = "-----END " + kind + "-----"; int at = 0;
+            while (l.Count < 200 && (at = t.IndexOf(b0, at, StringComparison.Ordinal)) >= 0)
+            {
+                int body = at + b0.Length, end = t.IndexOf(e0, body, StringComparison.Ordinal); if (end < 0) break;
+                int nextBegin = t.IndexOf(b0, body, StringComparison.Ordinal); if (nextBegin >= 0 && nextBegin < end) { at = nextBegin; continue; }
+                string b64 = t.Substring(body, end - body);
+                if (b64.All(ch => char.IsWhiteSpace(ch) || char.IsLetterOrDigit(ch) || ch == '+' || ch == '/' || ch == '='))
+                    try { l.Add(Convert.FromBase64String(new string(b64.Where(ch => !char.IsWhiteSpace(ch)).ToArray()))); } catch (FormatException) { }
+                at = end + e0.Length;
+            }
             if (l.Count == 0 && !t.Contains("-----BEGIN"))
             {
-                if (data.Length > 0 && data[0] == 0x30) l.Add(data);
+                if (data.Length > 0 && data[0] == 0x30 && (kind != "CERTIFICATE" || IsCertOnly(data))) l.Add(data);   /* 20 Dec: a .pfx is DER too - opening it as a certificate imports its private key into Windows */
                 else try { l.Add(Convert.FromBase64String(Regex.Replace(t, @"\s", ""))); } catch (FormatException) { }
             }
             return l;
@@ -54,7 +65,7 @@ namespace AdeeboMeter
         {
             var now = DateTime.Now; double left = (c.NotAfter - now).TotalDays; int days = (int)Math.Floor(left);
             bool expired = now > c.NotAfter, early = now < c.NotBefore;
-            rows.Add(R(expired || early || days < 30 ? 2 : 0, label,   /* bug-hunt ML-92: not valid yet is refused today, like expired */ c.GetNameInfo(X509NameType.SimpleName, false) + " - " + Verdict(c), "", "m"));
+            rows.Add(R(expired || early || days < 30 ? 2 : Weakness(c) != "" ? 1 : 0, label,   /* bug-hunt ML-92: not valid yet is refused today, like expired */ c.GetNameInfo(X509NameType.SimpleName, false) + " - " + Verdict(c), "", "m"));
             rows.Add(R(3, "Subject", c.Subject, "Who it is for.", "m"));
             bool self = c.Subject == c.Issuer;
             rows.Add(R(3, "Issued by", c.Issuer + (self ? " (itself - self-signed)" : ""), self ? "Who vouches for it - here, nobody but itself: apps trust it only if it's added to their trust list (normal for devices and private CAs)." : "Who vouches for it.", "m"));
@@ -63,8 +74,8 @@ namespace AdeeboMeter
             string ka = KeyName(c); int bits = KeyBits(c);
             rows.Add(R(ka == "RSA" && bits > 0 && bits < 2048 ? 1 : 3, "Key", ka + (bits > 0 ? (ka == "ECDSA" ? " P-" + bits : " " + bits) : ""), ka == "RSA" && bits > 0 && bits < 2048 ? "Under 2048 bits is weak; most systems refuse it now." : "The public half of the key pair - the server proves it holds the private half.", "m"));
             string sa = c.SignatureAlgorithm.FriendlyName ?? c.SignatureAlgorithm.Value;
-            bool weakSig = sa.StartsWith("sha1", StringComparison.OrdinalIgnoreCase) || sa.StartsWith("md5", StringComparison.OrdinalIgnoreCase);
-            rows.Add(R(weakSig ? 1 : 3, "Signature", sa, weakSig ? "SHA-1 and MD5 signatures are no longer trusted by browsers." : "How the issuer signed it - the seal on the passport.", "m"));
+            bool weakSig = WeakSeal(sa, SelfSigned(c));
+            rows.Add(R(weakSig ? 1 : 3, "Signature", sa, weakSig ? "SHA-1 and MD5 signatures are no longer trusted by browsers." : SelfSigned(c) ? "It signed itself (a root) - nobody checks a root's own seal, so SHA-1 here is fine." : "How the issuer signed it - the seal on the passport.", "m"));
             rows.Add(R(3, "Serial number", c.SerialNumber, "Its ID - revocation lists name certificates by this.", "m"));
             foreach (var e in c.Extensions)
             {
@@ -87,7 +98,23 @@ namespace AdeeboMeter
             if (now < c.NotBefore) return Voice.P("not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ". It's from the future - or your clock is from the past.", "not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ".");
             if (days < 7) return Voice.P("expires in " + days + " day" + (days == 1 ? "" : "s") + ". This one is about to turn into a pumpkin.", "expires in " + days + " day" + (days == 1 ? "" : "s") + " - renew it now.");
             if (days < 30) return Voice.P("expires in " + days + " days. Time to book the renewal.", "expires in " + days + " days - renew it soon.");
+            string weak = Weakness(c);   /* 17 Dec (T14-3): a weak key or SHA-1 seal isn't "nothing to do" */
+            if (weak != "") return "valid for " + days + " more days, but " + weak + " - most systems refuse it now; replace it.";
             return Voice.P("good for " + days + " more days. Nothing to do.", "valid for " + days + " more days.");
+        }
+        internal static string Weakness(X509Certificate2 c)
+        {
+            string ka = KeyName(c); int bits = KeyBits(c); string sa = c.SignatureAlgorithm.FriendlyName ?? c.SignatureAlgorithm.Value ?? "";
+            if (ka == "RSA" && bits > 0 && bits < 2048) return "its key is weak (RSA " + bits + ")";
+            if (WeakSeal(sa, SelfSigned(c))) return "it's signed with " + sa.ToUpperInvariant().Replace("RSA", " RSA").Trim();
+            return "";
+        }
+        /* 19 Dec PC review: a self-signed certificate's (a root's) own SHA-1 seal is never checked - DigiCert Global Root CA and
+           other trusted roots are sha1RSA and are fine; only a seal made by an issuer counts */
+        internal static bool SelfSigned(X509Certificate2 c) { return c.SubjectName.RawData.SequenceEqual(c.IssuerName.RawData); }
+        internal static bool WeakSeal(string sa, bool selfSigned)
+        {
+            sa = sa ?? ""; return (sa.StartsWith("sha1", StringComparison.OrdinalIgnoreCase) || sa.StartsWith("md5", StringComparison.OrdinalIgnoreCase)) && !selfSigned;
         }
         static string KeyName(X509Certificate2 c)
         {
@@ -107,6 +134,7 @@ namespace AdeeboMeter
         {
             var data = Input(input, rows, out label); if (data == null) return null;
             var certs = new List<X509Certificate2>();
+            { int nb = Blocks(data, "CERTIFICATE").Count(); if (nb > 10) rows.Add(R(1, "Left out", (nb - 10) + " more certificates in the file - 10 are read at most", "", "m")); }   /* 19 Dec (T60-4): the cut is said */
             foreach (var b in Blocks(data, "CERTIFICATE").Take(10)) try { if (X509Certificate2.GetCertContentType(b) == X509ContentType.Cert) certs.Add(new X509Certificate2(b)); } catch (CryptographicException) { }
             if (certs.Count == 0) foreach (var b in Blocks(data, "PKCS7").Take(2)) certs.AddRange(P7b(b));
             if (certs.Count == 0)
@@ -125,6 +153,7 @@ namespace AdeeboMeter
             if (Encoding.ASCII.GetString(data).Contains("PRIVATE KEY")) rows.Add(R(1, "Private key inside", "this file also holds a private key", "Keep it safe - anyone with it can pretend to be this server. AdeeboMeter doesn't read or show the key.", "m"));
             var certs = new List<X509Certificate2>();
             // only plain certificates: a PFX handed in here would otherwise have its private key imported into the user's key store
+            { int nb = Blocks(data, "CERTIFICATE").Count(); if (nb > 10) rows.Add(R(1, "Left out", (nb - 10) + " more certificates in the file - 10 are read at most", "", "m")); }   /* 19 Dec (T60-4): the cut is said */
             foreach (var b in Blocks(data, "CERTIFICATE").Take(10)) try { if (X509Certificate2.GetCertContentType(b) == X509ContentType.Cert) certs.Add(new X509Certificate2(b)); } catch (CryptographicException) { }
             // a .p7b (PKCS#7 bundle: certificates only, never a key) - binary or "-----BEGIN PKCS7-----"
             if (certs.Count == 0) foreach (var b in Blocks(data, "PKCS7").Take(2)) certs.AddRange(P7b(b));
@@ -252,6 +281,7 @@ namespace AdeeboMeter
                     if (!usable) try { using (var e = c.GetECDsaPrivateKey()) if (e != null) { usable = true; using (var pub = c.GetECDsaPublicKey()) pair = pub != null && pub.VerifyData(probe, e.SignData(probe, HashAlgorithmName.SHA256), HashAlgorithmName.SHA256); } } catch (CryptographicException) { } catch (NotSupportedException) { }
                     rows.Add(R(pair ? 0 : 2, "Key", pair ? "matches the certificate and is usable for " + c.GetNameInfo(X509NameType.SimpleName, false) : usable ? "present, but it doesn't match this certificate" : "present but Windows can't use it", usable && !pair ? "The file pairs a certificate with someone else's key - a server can't use it. Export it again from where the certificate was made." : "", "m"));
                 }
+                if (col.Count > 10) rows.Add(R(1, "Left out", (col.Count - 10) + " more certificates in the file - 10 are described at most", "", "m"));
                 foreach (var c in col.Cast<X509Certificate2>().OrderBy(c => c.HasPrivateKey ? 0 : 1).Take(10)) Describe(rows, c, c.HasPrivateKey ? "Certificate (with key)" : c.Subject == c.Issuer ? "Root CA" : "Issuer");
                 var leaf = keyed.FirstOrDefault();
                 if (leaf != null)

@@ -21,24 +21,29 @@ namespace AdeeboMeter
         static void LearnNetwork(Monitor m)
         {
             string gw, ssid, kind; lock (m.L) { gw = m.Gateway; ssid = m.Ssid; kind = m.AdapterKind; }
+            ssid = new string((ssid ?? "").Select(ch => char.IsControl(ch) ? ' ' : ch).ToArray());   /* 19 Dec (H1-38): a tab or newline in a Wi-Fi name would make the saved key differ from this one */
             // round 6 H6-L3: a new gateway or Wi-Fi name is looked at now (the first minute after a roam belongs to the new network)
             if ((Clock.Mono - lastKey).TotalSeconds < 60 && NetKey != "" && gw == lastGw && ssid == lastSsid) return;
             lastKey = Clock.Mono; lastGw = gw; lastSsid = ssid;
-            if (gw == "") { NetKey = "offline"; NetLabel = "Offline"; return; }
+            // hunt 19 T5-1: an IPv6-only network has its router in Gateway6 - learned as itself, not as "offline"
+            if (gw == "") { string g6; lock (m.L) g6 = m.Gateway6 ?? ""; if (g6 != "") { gw = g6; } else { NetKey = "offline"; NetLabel = "Offline"; return; } }
             string mac = ""; try { mac = Arp.MacOf(gw); } catch { }
             // one missed ARP read must not split a network into two rows: remember the router's MAC per gateway address
-            if (mac != "") gwMacs[gw] = mac; else gwMacs.TryGetValue(gw, out mac);
+            // 19 Dec: remembered per router address AND Wi-Fi name/link kind - another network with the same 192.168.1.1 never borrows it
+            string macKey = gw + "|" + ssid + "|" + kind;
+            if (mac != "") gwMacs[macKey] = mac; else gwMacs.TryGetValue(macKey, out mac);
             // without the router's hardware address, the address alone would merge every 192.168.1.1 network: the Wi-Fi name goes with it.
             // When the hardware address turns up later, what was learned under the stand-in key moves to it instead of starting over.
             string fallback = (gw + (ssid != "" ? "@" + ssid : "")).Replace(':', '-');
             string key = !string.IsNullOrEmpty(mac) ? mac.Replace(':', '-') : fallback;
-            if (!string.IsNullOrEmpty(mac) && NetKey == fallback) Baseline.Rename(fallback, key);
+            if (!string.IsNullOrEmpty(mac)) Baseline.Rename(fallback, key);   /* hunt 19 H1-16: whenever the address is known, not only while still on that network */
             NetKey = key;
             NetLabel = ssid != "" ? ssid : (kind == "Wi-Fi" ? "Wi-Fi" : kind) + " via " + gw;
         }
 
         // ---------- one-minute accumulation
-        static int minute = -1, n, worst; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
+        static int minute = -1, n, worst, knownS; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
+        static string minuteKey = "", minuteLabel = "", minuteLink = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
         static DateTime lastGwAt, lastNetAt, minuteAt; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
         public static void Second(Monitor m)
         {
@@ -46,10 +51,12 @@ namespace AdeeboMeter
             {
                 LearnNetwork(m);
                 var now = DateTime.Now; int mm = now.Hour * 60 + now.Minute;
-                if (minute >= 0 && mm != minute && n > 0) Flush(m, minuteAt);   /* stamped with its own minute: after sleep, not the minute of waking */
-                if (mm != minute) { minute = mm; minuteAt = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, now.Kind); Reset(); }
+                bool otherDay = minute >= 0 && mm == minute && now.Date != minuteAt.Date;   /* 19 Dec (H1-37): the same clock minute on another day (slept 24 h, clock moved) is a new minute */
+                if (minute >= 0 && mm == minute && !otherDay && NetKey != minuteKey) mixed = true;   /* 19 Dec: the network changed inside this minute */
+                if (minute >= 0 && (mm != minute || otherDay) && n > 0) Flush(m, minuteAt);   /* stamped with its own minute: after sleep, not the minute of waking */
+                if (mm != minute || otherDay) { minute = mm; minuteAt = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, now.Kind); Reset(); minuteKey = NetKey; minuteLabel = NetLabel; minuteLink = LinkCode(m); mixed = false; }   /* T5-9: the link as measured, not as of a wake */
                 n++;
-                var s = m.Latest; worst = Math.Max(worst, s.Level);
+                var s = m.Latest; if (!s.Waiting && s.Level >= 0 && s.Level <= 2) { worst = Math.Max(worst, s.Level); knownS++; }   /* 19 Dec (T35-1): a second still checking says nothing about the minute */
                 double cv = m.Cpu.Last, mv = m.Mem.Last; if (!double.IsNaN(cv)) { cpu += cv; cpuN++; } if (!double.IsNaN(mv)) { mem += mv; memN++; }
                 double d = m.Down.Last, u = m.Up.Last;
                 // hunters12 data ML8: the data counted is the rate times the time it covered - a late tick (a busy PC) counts its 1.6 s,
@@ -59,7 +66,7 @@ namespace AdeeboMeter
                 if (!double.IsNaN(u)) { up += u; upN++; mbUp += u / 8 * dt; }
                 double g = m.GwPing.Last, t = m.NetPing.Last;
                 DateTime gAt = m.GwAt, tAt = m.NetAt;
-                if (gAt != lastGwAt) { if (!double.IsNaN(g)) { gw += g; gwN++; gwMax = Math.Max(gwMax, g); Bloat.Sample(g, d, u); } lastGwAt = gAt; }
+                if (gAt != lastGwAt) { if (!double.IsNaN(g)) { gw += g; gwN++; gwMax = Math.Max(gwMax, g); Bloat.Sample(g, d, u, NetKey); } lastGwAt = gAt; }
                 if (tAt != lastNetAt) { if (double.IsNaN(t)) lossBad++; else { net += t; netN++; netMax = Math.Max(netMax, t); } lossN++; lastNetAt = tAt; }
                 int sig, rate; bool call; lock (m.L) { sig = m.WifiSignal; rate = m.RxRate; call = m.CallLikely; }
                 if (sig >= 0) { wifi += sig; wifiN++; }
@@ -72,11 +79,13 @@ namespace AdeeboMeter
                 // (off the sampler thread: reading counters the first time can take seconds, and the corner widget must never wait)
                 int k = Cfg.Preset == "penny" ? 3 : 1;   /* Penny watches the PC three times less often */
                 if (tick % (5 * k) == 0) Bg("pc.counters", delegate { var pv = PcHealth.Sample(); PcRecord.Add(m, pv); double dm = pv["diskms"], pf = pv["faults"]; lock (pcLock) { if (!double.IsNaN(dm)) { diskMs += dm; diskN++; } if (!double.IsNaN(pf)) { faults += pf; faultN++; } } });
-                if (tick % (10 * k) == 0) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
-                if (tick % (60 * k) == 30) Bg("pc.disk-users", PcHealth.IoTick);
+                // 20 Dec: one job a tick - each on a tick no other one uses (the counters take every 5th, from 0). The frozen windows,
+                // disk users, leaks and free space all fell on the counters' tick and were skipped every time
+                if (tick % (10 * k) == 3) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
+                if (tick % (60 * k) == 31) Bg("pc.disk-users", PcHealth.IoTick);
                 if (tick % (30 * k) == 7) Bg("pc.router-mac", delegate { RoutingTools.GwTick(m); });
-                if (tick % (300 * k) == 150) Bg("pc.leaks", PcHealth.LeakTick);
-                if (tick % 21600 == 20) Bg("pc.space", PcHealth.SpaceTick);
+                if (tick % (300 * k) == 152) Bg("pc.leaks", PcHealth.LeakTick);
+                if (tick % 21600 == 24) Bg("pc.space", PcHealth.SpaceTick);
             }
             catch (Exception e) { Program.Log("brain: " + e.Message); }
         }
@@ -96,23 +105,26 @@ namespace AdeeboMeter
                     while (true)
                     {
                         bgGo.WaitOne(); var job = bgJob; bgJob = null; string jn = bgName; var cm = Cost.Start();
-                        try { if (job != null) job(); Cost.Stop(jn, cm); } catch (Exception e) { Program.Log("pc job: " + e.Message); } finally { System.Threading.Interlocked.Exchange(ref pcBusy, 0); }
+                        try { if (job != null) job(); } catch (Exception e) { Program.Log("pc job: " + e.Message); } finally { Cost.Stop(jn, cm); System.Threading.Interlocked.Exchange(ref pcBusy, 0); }   /* 19 Dec (H5-19): counted even when it threw */
                     }
                 }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Lowest, Name = "pc jobs" };
                 bgThread.Start();
             }
             bgGo.Set();
         }
-        static void Reset() { diskMs = faults = 0; diskN = faultN = 0; n = 0; worst = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
+        static void Reset() { lock (pcLock) { diskMs = faults = 0; diskN = faultN = 0; } n = 0; worst = 0; knownS = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
         // 1.1.8 Compare my connections: how this minute reached the router (w Wi-Fi, e cable) and whether a VPN was up (v)
         internal static string LinkCode(Monitor m) { string k; bool v; lock (m.L) { k = m.AdapterKind; v = m.VpnUp; } return (k == "Wi-Fi" ? "w" : "e") + (v ? "v" : ""); }
         static void Flush(Monitor m, DateTime t)
         {
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
+            double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
             double gwAvg = gwN > 0 ? gw / gwN : double.NaN, netAvg = netN > 0 ? net / netN : double.NaN, loss = lossN > 0 ? 100.0 * lossBad / lossN : double.NaN;
-            History.Minute(t, new[] { worst, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, NetKey, diskN > 0 ? diskMs / diskN : double.NaN, faultN > 0 ? faults / faultN : double.NaN, LinkCode(m));
-            Usage.Add(NetKey, NetLabel, mbDown, mbUp);
-            Baseline.Minute(m, NetKey, NetLabel, gwAvg, netAvg, loss);
+            History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink);
+            string fk = mixed || minuteKey == "" ? NetKey : minuteKey, fl = mixed || minuteKey == "" ? NetLabel : minuteLabel;
+            Usage.Add(minuteKey != "" ? minuteKey : NetKey, minuteKey != "" ? minuteLabel : NetLabel, mbDown, mbUp, t);   /* data used counts for the network the minute began on */
+            if (!mixed) Baseline.Minute(m, fk, fl, gwAvg, netAvg, loss);   /* a minute that spans two networks teaches neither what's normal */
+            if ((DateTime.Now - t).TotalMinutes >= 2) return;   /* 19 Dec (T5-9): a minute flushed after sleep - its hourly jobs would run on the network of waking */
             if (t.Minute % 10 == 0) Task.Factory.StartNew(() => { try { Devices.Check(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("devices: " + e.Message); } });   /* bug-hunt L-321: like AirLog below */
             if (t.Minute == 5) Task.Factory.StartNew(() => { try { AirLog.Record(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("air: " + e.Message); } });   /* neighbour wars: once an hour */
             if (t.Minute == 20 && Cfg.History && (Cfg.Preset != "penny" || t.Hour == 12)) UpdateBreak.Background();   /* what Windows Update changed: once an hour, in the background */
@@ -124,20 +136,53 @@ namespace AdeeboMeter
     static class Store
     {
         public static string PathOf(string name) { return Path.Combine(Program.DataDir, name); }
-        public static List<string[]> Read(string name)
+        public static void Delete(string name) { lock (unread) unread.Remove(name); try { var p = PathOf(name); if (File.Exists(p)) File.Delete(p); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("forget " + name + ": " + e.Message); } }
+        // hunt 19 H10-5: "Delete all saved history" - what Brain learned from it goes too (usage, normal, apps and devices seen)
+        public static void ForgetAll()
+        {
+            Usage.Forget(); Baseline.Forget(); Watch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
+            foreach (var f in new[] { "walk.txt", "watched-devices.txt", "charger.txt" }) Delete(f);
+            try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */
+        }
+        // the lines of the last `max` bytes of a file (the first, cut one dropped) - a runaway or damaged file is never read whole
+        static IEnumerable<string> Tail(string f, long max)
+        {
+            using (var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                bool cut = fs.Length > max; if (cut) fs.Seek(fs.Length - max, SeekOrigin.Begin);
+                using (var rd = new StreamReader(fs, System.Text.Encoding.UTF8))
+                {
+                    string l; if (cut) rd.ReadLine();
+                    var sb = new System.Text.StringBuilder(); int ch;
+                    while ((ch = rd.Read()) >= 0)
+                    {
+                        if (ch == '\n') { l = sb.ToString().TrimEnd('\r'); sb.Clear(); yield return l; continue; }
+                        if (sb.Length <= 4096) sb.Append((char)ch);   /* a line with no end stops growing here */
+                    }
+                    if (sb.Length > 0) yield return sb.ToString();
+                }
+            }
+        }
+        public static List<string[]> Read(string name) { return Read(name, 20000); }
+        public static List<string[]> Read(string name, int maxRows)   /* 19 Dec (T6-1): a store whose own cap is larger says so */
         {
             var r = new List<string[]>();
-            try { var f = PathOf(name); if (File.Exists(f)) { var q = new Queue<string>(); foreach (var l in File.ReadLines(f)) { q.Enqueue(l); if (q.Count > 20000) q.Dequeue(); } foreach (var l in q) { var p = l.Split('\t'); if (p.Length > 1) r.Add(p); } } /* the NEWEST 20,000 rows: the file grows oldest-first */ }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); }   /* L-322 */
+            try { var f = PathOf(name); if (File.Exists(f)) { var q = new Queue<string>(); foreach (var l in Tail(f, 8L << 20)) { if (l.Length > 4096) continue; q.Enqueue(l); if (q.Count > maxRows) q.Dequeue(); }   /* 19 Dec (T2-7): only the last 8 MB is read, and no line longer than 4,096 */ foreach (var l in q) { var p = l.Split('\t'); if (p.Length > 1) r.Add(p); } } /* the NEWEST 20,000 rows: the file grows oldest-first */ }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); lock (unread) unread.Add(name); return r; }   /* L-322 */
+            lock (unread) unread.Remove(name);
             return r;
         }
+        // 19 Dec (T56-2): a store that couldn't be read this run is never written over - the caller holds an empty list, and the
+        // file on disk (400 days of usage, the baselines) is still the real one; it's read again at the next start
+        static readonly HashSet<string> unread = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public static void Write(string name, IEnumerable<string[]> rows)
         {
+            lock (unread) if (unread.Contains(name)) { Program.Log("store " + name + ": not written - it couldn't be read this run"); return; }
             try
             {
-                string f = PathOf(name), tmp = f + ".tmp";
+                string f = PathOf(name), tmp = Program.TmpFor(f);
                 // security hunt 13 Dec: \r too - ReadLines splits on it, so a name sent with one (the phone relay) split its row in two
-                File.WriteAllLines(tmp, rows.Select(r => string.Join("\t", r.Select(x => (x ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ')))));
+                Program.WriteFlushed(tmp, rows.Select(r => string.Join("\t", r.Select(x => (x ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ')))), null);
                 Program.ReplaceFile(tmp, f);
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); }   /* L-322 */
@@ -151,6 +196,7 @@ namespace AdeeboMeter
     {
         sealed class Row { public string Day, Key, Label; public double Down, Up; }
         static volatile List<Row> rows; static readonly object k = new object(), w = new object(); static DateTime saved = DateTime.UtcNow; static bool capWarned; static long saveSeq, wroteSeq; static int warming;
+        public static void Forget() { lock (k) { rows = new List<Row>(); lock (w) wroteSeq = ++saveSeq; } Store.Delete("usage.txt"); }
         // review (perf): the file is read outside lock k (which the widget's paint takes), and the first read is started on a
         // worker - paint never waits on the disk (until it's in, the widget's "today" shows 0 for a moment)
         static void Ensure()
@@ -160,16 +206,17 @@ namespace AdeeboMeter
             lock (k) if (rows == null) rows = r;
         }
         public static void Warm() { if (rows == null && System.Threading.Interlocked.Exchange(ref warming, 1) == 0) System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Ensure(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("usage: " + e.Message); } finally { warming = 0; } }); }
-        public static void Add(string key, string label, double mbDown, double mbUp)
+        public static void Add(string key, string label, double mbDown, double mbUp) { Add(key, label, mbDown, mbUp, DateTime.Today); }
+        public static void Add(string key, string label, double mbDown, double mbUp, DateTime when)   /* 19 Dec (H1-37): the minute's own day - 23:59 is yesterday's, flushed at 00:00 */
         {
             Ensure(); bool due;
             lock (k)
             {
-                string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                string day = when.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var r = rows.FirstOrDefault(x => x.Day == day && x.Key == key);
                 if (r == null) { r = new Row { Day = day, Key = key, Label = label }; rows.Add(r); }
                 r.Down += mbDown; r.Up += mbUp; r.Label = label;
-                due = (DateTime.UtcNow - saved).TotalMinutes >= 5;
+                due = Clock.Since(saved).TotalMinutes >= 5;
             }
             if (due) Save();
             if (Cfg.CapGB > 0)
@@ -191,6 +238,7 @@ namespace AdeeboMeter
                 rows.RemoveAll(x => string.CompareOrdinal(x.Day, cut) < 0);
                 copy = rows.Select(x => new[] { x.Day, x.Key, x.Label, Store.S(x.Down), Store.S(x.Up) }).ToList(); seq = ++saveSeq;
             }
+            if (!Cfg.History) return;   /* 19 Dec (T8-7): History off - "nothing is written to disk": kept in memory for this run only */
             lock (w) { if (seq < wroteSeq) return; Store.Write("usage.txt", copy); wroteSeq = seq; }
         }
         // today's MB down and up, every network - for the widget; worked out at most every 5 s
@@ -244,18 +292,31 @@ namespace AdeeboMeter
     // ================================================================== what's normal for each network ("slower than usual")
     static class Baseline
     {
-        sealed class B { public string Key, Label; public double Gw = double.NaN, Net = double.NaN, Loss = double.NaN; public int N; }   /* NaN: never measured here (a router that never answers stays "unknown", never "0 ms") */
+        sealed class B { public string Key, Label; public double Gw = double.NaN, Net = double.NaN, Loss = double.NaN; public int N, NN; }   /* N: minutes the router was measured; NN: the internet (19 Dec: router-only minutes no longer make one internet minute "normal") */   /* NaN: never measured here (a router that never answers stays "unknown", never "0 ms") */
         static volatile List<B> list; static readonly object k = new object(), w = new object(); static long saveSeq, wroteSeq; static DateTime saved = DateTime.UtcNow, warned = DateTime.MinValue;
+        public static void Forget() { lock (k) { list = new List<B>(); lock (w) wroteSeq = ++saveSeq; } Store.Delete("baselines.txt"); }
         public static void Rename(string from, string to)
         {
-            Ensure(); lock (k) { var f = list.FirstOrDefault(x => x.Key == from); if (f == null || list.Any(x => x.Key == to)) return; f.Key = to; saved = DateTime.MinValue; }
+            Ensure();
+            lock (k)
+            {
+                var f = list.FirstOrDefault(x => x.Key == from); if (f == null || from == to) return;
+                var t = list.FirstOrDefault(x => x.Key == to);
+                if (t == null) f.Key = to;
+                else
+                {   /* hunt 19 H1-16: both rows learned the same network - merged by how much each saw, never left split */
+                    Func<double, int, double, int, double> mix = (a, na, b, nb) => double.IsNaN(a) ? b : double.IsNaN(b) ? a : (a * na + b * nb) / Math.Max(1, na + nb);
+                    t.Gw = mix(t.Gw, t.N, f.Gw, f.N); t.Net = mix(t.Net, t.NN, f.Net, f.NN); t.NN += f.NN; t.Loss = mix(t.Loss, t.N, f.Loss, f.N); t.N += f.N; list.Remove(f);
+                }
+                saved = DateTime.MinValue;
+            }
         }
         static readonly List<double> recentGw = new List<double>(), recentNet = new List<double>(); static string recentKey = "";
         // review (perf): read outside lock k, and written outside it too (Normal, asked by the Home page's paint, takes k)
         static void Ensure()
         {
             if (list != null) return;
-            var l = Store.Read("baselines.txt").Where(r => r.Length >= 6).Select(r => new B { Key = r[0], Label = r[1], Gw = Store.D(r[2]), Net = Store.D(r[3]), Loss = Store.D(r[4]), N = (int)Store.D(r[5]) }).ToList();
+            var l = Store.Read("baselines.txt").Where(r => r.Length >= 6).Select(r => new B { Key = r[0], Label = r[1], Gw = Store.D(r[2]), Net = Store.D(r[3]), Loss = Store.D(r[4]), N = (int)Store.D(r[5]), NN = r.Length >= 7 ? (int)Store.D(r[6]) : (int)Store.D(r[5]) }).ToList();
             lock (k) if (list == null) list = l;
         }
         public static void Warm() { try { Ensure(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("baselines: " + e.Message); } }
@@ -266,7 +327,11 @@ namespace AdeeboMeter
             lock (k)
             {
                 b = list.FirstOrDefault(x => x.Key == key);
-                if (b == null) { b = new B { Key = key, Label = label }; list.Add(b); }
+                if (b == null)
+                {
+                    b = new B { Key = key, Label = label }; list.Add(b);
+                    if (list.Count > 60) list.Remove(list.Where(x => x != b).OrderBy(x => x.N).First());   /* 19 Dec (T6-5): hotel and café networks don't pile up - the least known goes */
+                }
                 b.Label = label;
                 // compare the last 5 minutes with what this network is normally like, before learning from them - minutes of
                 // this network only: right after switching, the last network's minutes would make the new one look "slower"
@@ -277,7 +342,7 @@ namespace AdeeboMeter
                     double g5 = Avg(recentGw), n5 = Avg(recentNet);
                     if (!double.IsNaN(g5) && !double.IsNaN(b.Gw) && g5 > Math.Max(b.Gw * 2.5, b.Gw + 15))
                     { warned = DateTime.UtcNow; m.Events.Add(1, "base", "Slower than usual for " + label + ": your router answers in " + g5.ToString("0", CultureInfo.CurrentCulture) + " ms (normally " + b.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms)."); Alerts.Raise("base", "net", 1, "Slower than usual on " + label, "The link to your router is " + (g5 / Math.Max(1, b.Gw)).ToString("0", CultureInfo.CurrentCulture) + "x slower than normal.", "link", "", 60); }
-                    else if (!double.IsNaN(n5) && !double.IsNaN(b.Net) && n5 > Math.Max(b.Net * 2.5, b.Net + 40))
+                    else if (b.NN >= 120 && !double.IsNaN(n5) && !double.IsNaN(b.Net) && n5 > Math.Max(b.Net * 2.5, b.Net + 40))
                     { warned = DateTime.UtcNow; m.Events.Add(1, "base", "Slower than usual for " + label + ": the internet answers in " + n5.ToString("0", CultureInfo.CurrentCulture) + " ms (normally " + b.Net.ToString("0", CultureInfo.CurrentCulture) + " ms)."); }
                 }
                 // learn: a slow average over roughly the last day of use
@@ -291,9 +356,10 @@ namespace AdeeboMeter
                 if (!double.IsNaN(net)) b.Net = double.IsNaN(b.Net) ? net : b.Net + (net - b.Net) * an;
                 if (!double.IsNaN(loss)) b.Loss = double.IsNaN(b.Loss) ? loss : b.Loss + (loss - b.Loss) * a;
                 if (!double.IsNaN(gw) || !double.IsNaN(net)) b.N++;   /* only minutes that measured something teach "normal" */
-                if ((DateTime.UtcNow - saved).TotalMinutes >= 10) { saved = DateTime.UtcNow; copy = list.Select(x => new[] { x.Key, x.Label, Store.S(x.Gw), Store.S(x.Net), Store.S(x.Loss), x.N.ToString(CultureInfo.InvariantCulture) }).ToList(); seq = ++saveSeq; }
+                if (!double.IsNaN(net)) b.NN++;
+                if (Clock.Since(saved).TotalMinutes >= 10) { saved = DateTime.UtcNow; copy = list.Select(x => new[] { x.Key, x.Label, Store.S(x.Gw), Store.S(x.Net), Store.S(x.Loss), x.N.ToString(CultureInfo.InvariantCulture), x.NN.ToString(CultureInfo.InvariantCulture) }).ToList(); seq = ++saveSeq; }
             }
-            if (copy != null) lock (w) { if (seq >= wroteSeq) { Store.Write("baselines.txt", copy); wroteSeq = seq; } }
+            if (copy != null && Cfg.History) lock (w) { if (seq >= wroteSeq) { Store.Write("baselines.txt", copy); wroteSeq = seq; } }   /* T8-7 */
         }
         static void Keep(List<double> q, double v) { q.Add(v); while (q.Count > 5) q.RemoveAt(0); }
         static double Avg(List<double> q) { var v = q.Where(x => !double.IsNaN(x)).ToList(); return v.Count >= 4 ? v.Average() : double.NaN; }
@@ -301,7 +367,7 @@ namespace AdeeboMeter
         public static void Usual(string key, out double gw, out double net)
         {
             gw = net = double.NaN; Ensure();
-            lock (k) { var b = list.FirstOrDefault(x => x.Key == key); if (b == null || b.N < 120) return; gw = b.Gw; net = b.Net; }
+            lock (k) { var b = list.FirstOrDefault(x => x.Key == key); if (b == null || b.N < 120) return; gw = b.Gw; net = b.NN >= 120 ? b.Net : double.NaN; }
         }
         // "normally 4 ms to your router, 21 ms to the internet" for the current network, or "" while still learning
         public static string Normal(string key)
@@ -311,8 +377,9 @@ namespace AdeeboMeter
             {
                 var b = list.FirstOrDefault(x => x.Key == key);
                 if (b == null || b.N < 120) return b == null ? "" : "Still learning what's normal here (" + b.N + " of 120 minutes).";
-                if (double.IsNaN(b.Gw) && double.IsNaN(b.Net)) return "";
-                return "Normally " + (double.IsNaN(b.Gw) ? "" : b.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms to your router" + (double.IsNaN(b.Net) ? "" : " and ")) + (double.IsNaN(b.Net) ? "" : b.Net.ToString("0", CultureInfo.CurrentCulture) + " ms to the internet") + " on " + b.Label + ".";
+                double bn = b.NN >= 120 ? b.Net : double.NaN;
+                if (double.IsNaN(b.Gw) && double.IsNaN(bn)) return "";
+                return "Normally " + (double.IsNaN(b.Gw) ? "" : b.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms to your router" + (double.IsNaN(bn) ? "" : " and ")) + (double.IsNaN(bn) ? "" : bn.ToString("0", CultureInfo.CurrentCulture) + " ms to the internet") + " on " + b.Label + ".";
             }
         }
     }
@@ -321,8 +388,10 @@ namespace AdeeboMeter
     static class Bloat
     {
         static readonly List<double> idle = new List<double>(), busy = new List<double>(); static readonly object k = new object();
-        public static void Sample(double gwMs, double downMbps, double upMbps)
+        static string net = "";   /* hunt 19 H1-17: samples belong to one network - a new one starts over */
+        public static void Sample(double gwMs, double downMbps, double upMbps, string netKey = "")
         {
+            lock (k) if ((netKey ?? "") != net) { net = netKey ?? ""; idle.Clear(); busy.Clear(); }
             bool loaded = (!double.IsNaN(upMbps) && upMbps > 2) || (!double.IsNaN(downMbps) && downMbps > 20);
             bool quiet = (double.IsNaN(upMbps) || upMbps < 0.3) && (double.IsNaN(downMbps) || downMbps < 1);
             lock (k)
@@ -331,7 +400,7 @@ namespace AdeeboMeter
                 else if (quiet) { idle.Add(gwMs); if (idle.Count > 120) idle.RemoveAt(0); }
             }
         }
-        static double Median(IEnumerable<double> v) { var s = v.OrderBy(x => x).ToList(); return s.Count == 0 ? double.NaN : s[s.Count / 2]; }
+        static double Median(IEnumerable<double> v) { return Ring.Middle(v.ToArray()); }
         // extra delay your own traffic adds at the router; NaN until there are enough busy and quiet samples
         public static double Extra(out int busyN)
         {

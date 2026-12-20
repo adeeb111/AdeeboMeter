@@ -46,7 +46,7 @@ namespace AdeeboMeter
                     {
                         for (int i = 0; i < Wanted.Length; i++) v[Wanted[i][0]] = vals[i];
                         if (!double.IsNaN(v["diskms"])) v["diskms"] *= 1000;
-                        return v;
+                        Clamp(v); return v;
                     }
                     hp.Dispose(); hp = null; hpBrokenAt = DateTime.UtcNow;   /* the collect failed: the counters take over for a minute */
                 }
@@ -59,8 +59,10 @@ namespace AdeeboMeter
                 foreach (var w in Wanted) { PerformanceCounter c; double x = double.NaN; if (pc != null && pc.TryGetValue(w[0], out c)) try { x = c.NextValue(); } catch { } v[w[0]] = x; }
             }
             if (!double.IsNaN(v["diskms"])) v["diskms"] *= 1000;
-            return v;
+            Clamp(v); return v;
         }
+        // 19 Dec (17ef2a30): Windows' "% Idle Time" goes over 100 under load (a known counter quirk) - a percentage is kept in 0-100 where it's read
+        static void Clamp(Dictionary<string, double> v) { double x; if (v.TryGetValue("idle", out x) && !double.IsNaN(x)) v["idle"] = Math.Max(0, Math.Min(100, x)); }
         public static void Release() { lock (k) { if (hp != null) { hp.Dispose(); hp = null; } hpBrokenAt = DateTime.MinValue; if (pc != null) foreach (var c in pc.Values) c.Dispose(); pc = null; pcBrokenAt = DateTime.MinValue; } }
 
         public static List<string[]> Pressure(Monitor m)
@@ -89,18 +91,21 @@ namespace AdeeboMeter
                 var cat = new PerformanceCounterCategory("GPU Engine");
                 Func<string, bool> wanted = n => n.Contains("engtype_3D") || n.Contains("engtype_VideoDecode") || n.Contains("engtype_VideoEncode");
                 var d1 = cat.ReadCategory()["Utilization Percentage"]; Thread.Sleep(1000); var d2 = cat.ReadCategory()["Utilization Percentage"];
-                var by = new Dictionary<int, double>();
+                var by = new Dictionary<int, double>(); int seen = 0, measured = 0;
                 if (d1 != null && d2 != null)
                     foreach (InstanceData i2 in d2.Values)
                     {
                         if (!wanted(i2.InstanceName) || !d1.Contains(i2.InstanceName)) continue;
+                        seen++;
                         var mm = Regex.Match(i2.InstanceName, @"pid_(\d+)_"); int pid; if (!mm.Success || !int.TryParse(mm.Groups[1].Value, out pid)) continue;
                         double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
-                        double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   /* bug-hunt ML-161: never over 100% of the card */
+                        measured++; double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   /* bug-hunt ML-161: never over 100% of the card */
                     }
                 foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8))
                 { string name = "pid " + kv.Key; try { using (var p = Process.GetProcessById(kv.Key)) name = p.ProcessName; } catch { } rows.Add(R(kv.Value > 60 ? 1 : 0, name, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w")); }
-                if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
+                if (rows.Count == 0 && seen > 0 && measured == 0) rows.Add(R(3, "Graphics card", "Windows listed its counters but none could be read - can't tell what uses it", "", "u"));   /* 19 Dec (T34-3) */
+                else if (rows.Count == 0 && seen == 0) rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u"));   /* 17 Dec: no counter isn't "nothing uses it" */
+                else if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
             }
             catch (Exception e) { rows.Add(R(3, "Graphics card", "Windows didn't give GPU counters here (" + Draw.Trunc(e.Message, 50) + ")", "", "u")); }
             return rows;
@@ -194,15 +199,16 @@ namespace AdeeboMeter
                 var data = Regex.Matches(e.Xml ?? "", @"<Data(?: Name=['""][^'""]*['""])?>([^<]*)</Data>").Cast<Match>().Select(z => System.Net.WebUtility.HtmlDecode(z.Groups[1].Value).Trim()).ToList();
                 string appX = data.Count > 0 && data[0].EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? data[0] : "", modX = e.Id == 1000 && data.Count > 3 && data[3] != "" ? data[3] : "";
                 return new { e, App = appX != "" ? appX : app.Success ? app.Groups[1].Value : "a program", Mod = modX != "" ? modX : mod.Success ? mod.Groups[1].Value : "", Hang = e.Id == 1002 };
-            }).GroupBy(x => x.App + (x.Hang ? " (hang)" : "")).OrderByDescending(x => x.Count()).Take(8);
-            foreach (var x in g)
+            }).GroupBy(x => x.App + (x.Hang ? " (hang)" : "")).OrderByDescending(x => x.Count()).ToList(); int moreProgs = Math.Max(0, g.Count - 8);
+            foreach (var x in g.Take(8))
             {
                 var mods = x.Where(y => y.Mod != "").GroupBy(y => y.Mod).OrderByDescending(y => y.Count()).Select(y => y.Key).Take(2).ToList();
-                rows.Add(R(x.Count() >= 3 ? 2 : 1, x.Key, x.Count() + (x.Count() == 1 ? " time" : " times") + (evs.Count >= Cap ? " (at least)" : "") + " this week · last " + x.First().e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + (mods.Count > 0 ? " · in " + string.Join(", ", mods) : ""),
+                rows.Add(R(x.Count() >= 3 ? 2 : 1, x.Key, x.Count() + (x.Count() == 1 ? " time" : " times") + (evs.Capped ? " (at least)" : "") + " this week · last " + x.First().e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + (mods.Count > 0 ? " · in " + string.Join(", ", mods) : ""),
                     mods.Any(mm => !mm.StartsWith("ntdll", StringComparison.OrdinalIgnoreCase) && !mm.StartsWith("KERNEL", StringComparison.OrdinalIgnoreCase) && !mm.Equals(x.First().App, StringComparison.OrdinalIgnoreCase)) ? "The same add-in or driver DLL each time is the likely culprit - disable or update it." : "Update the app; if it keeps happening, repair or reinstall it.", "w"));
             }
+            if (moreProgs > 0) rows.Add(R(1, "More programs", "+" + moreProgs + " more crashed or hung this week: " + string.Join(", ", g.Skip(8).Take(4).Select(z => z.Key)) + (moreProgs > 4 ? ", ..." : ""), "", "w"));   /* T99-5 */
             if (rows.Count == 0) rows.Add(R(0, "Crashes", "no program crashed or hung in the last 7 days", "", "w"));
-            else if (evs.Count >= Cap) rows.Insert(0, R(3, "Counted", "the newest " + Cap + " crashes and hangs (" + evs.Last().T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " onwards) - there were more this week, so the counts are at least these", "", "i"));
+            else if (evs.Capped) rows.Insert(0, R(3, "Counted", "the newest " + Cap + " crashes and hangs (" + evs.Last().T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " onwards) - there were more this week, so the counts are at least these", "", "i"));
             return rows;
         }
 
@@ -227,7 +233,8 @@ namespace AdeeboMeter
                     using (var p = Process.GetProcessById(kv.Key))
                     {
                         double cpu = (p.TotalProcessorTime - kv.Value.Item3).TotalSeconds / 1.5 / Environment.ProcessorCount * 100;
-                        var io = ProcIo.Of(kv.Key); double mbs = io == null ? 0 : (io[0] + io[1] - kv.Value.Item4) / 1.5 / 1048576.0;
+                        if (!string.Equals(p.ProcessName, kv.Value.Item1, StringComparison.OrdinalIgnoreCase)) continue;   /* 20 Dec: the number went to another program in those 1.5 s */
+                        var io = ProcIo.Of(kv.Key); ulong now = io == null ? 0UL : io[0] + io[1]; double mbs = io == null || now < kv.Value.Item4 ? 0 : (now - kv.Value.Item4) / 1.5 / 1048576.0;   /* never below zero (an unsigned wrap read as trillions of MB/s) */
                         if (cpu < 2 && mbs < 1) continue;
                         rows.Add(R(cpu > 25 || mbs > 30 ? 1 : 0, kv.Value.Item2, cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor · " + mbs.ToString("0.0", CultureInfo.CurrentCulture) + " MB/s disk", "It finishes on its own. If it's every day at a bad time, the schedule can usually be changed in its settings.", "w"));
                     }
@@ -242,7 +249,7 @@ namespace AdeeboMeter
         // ---------- what changed in the last 7 days
         public static List<string[]> Changes()
         {
-            var rows = new List<string[]>(); var since = DateTime.Today.AddDays(-7);
+            var rows = new List<string[]>(); var since = DateTime.Today.AddDays(-7); var notRead = new List<string>();
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
                     try
@@ -251,17 +258,24 @@ namespace AdeeboMeter
                                     using (var a = k2.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string d = Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); DateTime t;
-                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n, "", "w"));
+                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && t <= DateTime.Today.AddDays(1) && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n, "", "w"));
                                     }
                     }
-                    catch (Exception e) { Program.Log("uninstall reg: " + e.Message); }
+                    catch (Exception e) { Program.Log("uninstall reg: " + e.Message); if (!notRead.Contains("the list of installed programs")) notRead.Add("the list of installed programs"); }
             string err;
-            foreach (var e in EvLog.Recent("System", "EventID=19", 24 * 7, 30, out err).Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || x.Xml.Contains("WindowsUpdateClient")))
+            var wu = EvLog.Recent("System", "EventID=19", 24 * 7, 200, out err); bool capped = wu.Capped;   /* T99-4: room for a Patch Tuesday week, and said when even that isn't all */
+            foreach (var e in wu.Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || x.Xml.Contains("WindowsUpdateClient")))
             { string t = EvLog.Field(e.Xml, "updateTitle"); rows.Add(R(3, "Windows Update " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); }
-            foreach (var e in EvLog.Recent("System", "EventID=20001", 24 * 7, 20, out err))
+            if (!string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
+            string err2;
+            var drv = EvLog.Recent("System", "EventID=20001", 24 * 7, 100, out err2); capped |= drv.Capped;
+            foreach (var e in drv)
                 rows.Add(R(3, "Driver " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w"));
-            if (rows.Count == 0) rows.Add(R(0, "What changed", "nothing installed or updated in the last 7 days", "", "w"));
-            else rows.Insert(0, R(3, "Last 7 days", rows.Count + " changes - if the PC got slow on one of these days, start there", "", "i"));
+            if (!string.IsNullOrEmpty(err2) && string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
+            // 17 Dec (T34-2): "nothing installed or updated" only when what's read was read
+            if (rows.Count == 0 && notRead.Count > 0) rows.Add(R(3, "What changed", "nothing found - but " + string.Join(" and ", notRead) + " couldn't be read", "", "u"));
+            else if (rows.Count == 0) rows.Add(R(0, "What changed", "nothing installed or updated in the last 7 days", "", "w"));
+            else rows.Insert(0, R(3, "Last 7 days", (capped ? "at least " : "") + rows.Count + " changes" + (capped ? " (only the newest updates and drivers were read)" : "") + " - if the PC got slow on one of these days, start there", "", "i"));
             return rows;
         }
 
@@ -332,7 +346,7 @@ namespace AdeeboMeter
             {
                 var scope = new System.Management.ManagementScope(@"\\.\root\Microsoft\Windows\Storage", new System.Management.ConnectionOptions { Timeout = TimeSpan.FromSeconds(8) });
                 using (var s = new System.Management.ManagementObjectSearcher(scope, new System.Management.ObjectQuery("SELECT FriendlyName, MediaType, HealthStatus, Size FROM MSFT_PhysicalDisk"), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(10), ReturnImmediately = true, Rewindable = false }))   /* a sleeping USB disk or a broken WMI can't hang it forever */
-                    foreach (System.Management.ManagementObject d in s.Get())
+                    using (var wmiSet1 = s.Get()) foreach (System.Management.ManagementObject d in wmiSet1)
                         using (d)
                         {
                             int hs = Convert.ToInt32(d["HealthStatus"] ?? 5, CultureInfo.InvariantCulture), mt = Convert.ToInt32(d["MediaType"] ?? 0, CultureInfo.InvariantCulture);
@@ -413,19 +427,19 @@ namespace AdeeboMeter
                 if (pl[1] == "" || !Directory.Exists(pl[1])) continue;
                 if (DateTime.UtcNow > deadline) { skipped.Add(pl[0]); continue; }
                 progress(string.Format(L.T("Measuring {0}..."), pl[0]));
-                bool cut; long b = Size(pl[1], deadline, pl[0].StartsWith("Teams cache (new)", StringComparison.Ordinal) ? "MSTeams_" : null, out cut);
+                bool cut, unread; long b = Size(pl[1], deadline, pl[0].StartsWith("Teams cache (new)", StringComparison.Ordinal) ? "MSTeams_" : null, out cut, out unread);
                 if (cut) anyCut = true;
-                if (b < 50L << 20) { if (cut) skipped.Add(pl[0]); continue; }
-                found.Add(Tuple.Create(b, R(b > 10L << 30 ? 1 : 3, pl[0], Gb(b) + (cut ? "+ (stopped counting - time limit)" : ""), (pl[2] + " This check deletes nothing.").Trim(), "w").Concat(new[] { "fix:folder:" + pl[0] }).ToArray()));   /* Open: the folder itself */
+                if (b < 50L << 20) { if (cut || unread) skipped.Add(pl[0]); continue; }
+                found.Add(Tuple.Create(b, R(b > 10L << 30 ? 1 : 3, pl[0], Gb(b) + (cut ? "+ (stopped counting - time limit)" : unread ? "+ (some folders couldn't be read)" : ""), (pl[2] + " This check deletes nothing.").Trim(), "w").Concat(new[] { "fix:folder:" + pl[0] }).ToArray()));   /* Open: the folder itself */
             }
             var rows = found.OrderByDescending(x => x.Item1).Select(x => x.Item2).ToList();
-            if (skipped.Count > 0) rows.Add(R(3, "Not fully measured", string.Join(", ", skipped) + " - the 20-second limit ran out first", "", "u"));
+            if (skipped.Count > 0) rows.Add(R(3, "Not fully measured", string.Join(", ", skipped) + " - the 20-second limit ran out, or a folder couldn't be read", "", "u"));
             if (found.Count == 0) rows.Insert(0, skipped.Count > 0 || anyCut ? R(3, "Space", "none of those measured is big, but not everything was measured", "", "u") : R(0, "Space", "none of the usual suspects is big", "", "w"));
             return rows;
         }
-        static long Size(string dir, DateTime deadline, string onlySub, out bool cut)
+        static long Size(string dir, DateTime deadline, string onlySub, out bool cut, out bool unread)
         {
-            long t = 0; cut = false; var stack = new List<string> { dir };   /* a plain list used as a stack */
+            long t = 0; cut = false; unread = false;   /* T149-2: unread = a folder couldn't be listed - the size is a floor */ var stack = new List<string> { dir };   /* a plain list used as a stack */
             while (stack.Count > 0)
             {
                 if (DateTime.UtcNow > deadline) { cut = true; break; }
@@ -433,11 +447,13 @@ namespace AdeeboMeter
                 try
                 {
                     var di = new DirectoryInfo(d);
-                    if ((di.Attributes & FileAttributes.ReparsePoint) != 0 && d != dir) continue;
-                    foreach (var f in di.EnumerateFiles()) try { if ((f.Attributes & (FileAttributes)0x400000) == 0) t += f.Length; } catch { }   /* skip cloud-only files (RECALL_ON_DATA_ACCESS) */
+                    /* 20 Dec: a link (junction, symlink) isn't followed, but a cloud folder (OneDrive Files On-Demand marks its folders as
+                       reparse points too, with cloud flags) is walked - listing never downloads anything */
+                    if ((di.Attributes & FileAttributes.ReparsePoint) != 0 && d != dir && ((int)di.Attributes & (0x400000 | 0x40000 | 0x80000 | 0x100000)) == 0) continue;
+                    foreach (var f in di.EnumerateFiles()) try { if (((int)f.Attributes & (0x400000 | 0x40000 | 0x1000)) == 0) t += f.Length; } catch { }   /* not on this PC: cloud-only (RECALL_ON_DATA_ACCESS, RECALL_ON_OPEN) or Offline */
                     foreach (var s in di.EnumerateDirectories()) if (onlySub == null || d != dir || s.Name.StartsWith(onlySub, StringComparison.OrdinalIgnoreCase)) stack.Add(s.FullName);
                 }
-                catch { }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; unread = true; }
             }
             return t;
         }

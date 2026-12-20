@@ -63,7 +63,7 @@ namespace AdeeboMeter
         LiveCapture.SwitchInfo switchInfo; volatile bool switchBusy; string switchErr = ""; DateTime switchStart;
         // What's running
         readonly Panel procPage; readonly DB procList, procInfo, procHead; readonly RoundBox procSearch;
-        List<AppStat> procs = new List<AppStat>(); string procSel; string[] procFacts; string procPathSel = ""; DateTime lastProcs = DateTime.MinValue;
+        List<AppStat> procs = new List<AppStat>(); string procSel; string[] procFacts; string procPathSel = ""; List<string> procOther;   /* T55-1 */ DateTime lastProcs = DateTime.MinValue;
         readonly Dictionary<string, string> procWhere = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); bool whereBusy;
         // Settings
         readonly Panel settingsPage, aboutPage; readonly DB settingsCanvas, aboutCanvas; readonly SlideSwitch detailsBtn; readonly PillButton settingsBtn, aboutBtn, backBtn, onlineChip; readonly ViewButton viewBtn; readonly IconButton gearBtn, dotsBtn; readonly SearchPill headSearch; readonly ThemeSwitch themeSw; Panel tipBar;
@@ -81,6 +81,7 @@ namespace AdeeboMeter
         static bool jitWindow;
         public FullView(Icon icon, Monitor m)
         {
+            Investigate.Metered = CheckupMetered;   /* hunt 19 T1-2: every checkup asks, whoever starts it */
             if (!jitWindow) { jitWindow = true; try { System.Runtime.ProfileOptimization.StartProfile("AdeeboMeter-window.jit"); } catch (Exception) { } }   /* the window's own first-open compile, remembered too (Program.cs) */
             Draw.Use(Draw.ViewScale);   /* the window's zoom (the corner widget keeps the screen's own scale) */
             M = m; snap = m.Latest; Knowledge.Hold = true; FreezeCard.On();
@@ -222,7 +223,7 @@ namespace AdeeboMeter
             // Destination page
             destPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };   /* the chips wrap onto a second line instead of running off the side */
-            destBox = new RoundBox(Sc(440), Draw.fInput, "host, IP or URL - e.g. github.com:443");
+            destBox = new RoundBox(Sc(440), Draw.fInput, "host, IP or URL - e.g. cloudflare.com:443");
             destBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartDest(); } };
             checkBtn = new PillButton("Check", PillButton.K.Primary); checkBtn.Click += delegate { StartDest(); };
             pinBtn = new PillButton("Pin", PillButton.K.Chip) { Margin = new Padding(Sc(8), Sc(3), 0, 0) };
@@ -333,7 +334,7 @@ namespace AdeeboMeter
             aboutPage.Controls.Add(aboutCanvas);
 
             left.Controls.Add(BuildOverviewPage()); left.Controls.Add(BuildToolboxPage()); left.Controls.Add(BuildGuidePage()); left.Controls.Add(BuildReplayPage());
-            left.Controls.Add(BuildTravelPage()); left.Controls.Add(BuildInsidePage()); left.Controls.Add(BuildLearnPage()); left.Controls.Add(BuildSecurityPage()); left.Controls.Add(BuildOutagesPage()); left.Controls.Add(BuildMyNetPage()); left.Controls.Add(BuildBreakPage()); left.Controls.Add(BuildStoragePage()); left.Controls.Add(BuildGamerPage()); left.Controls.Add(BuildStreamPage()); left.Controls.Add(BuildSportsPage()); left.Controls.Add(BuildTradePage()); left.Controls.Add(BuildOutlookPage()); left.Controls.Add(BuildShellPage()); left.Controls.Add(BuildLabPage());
+            left.Controls.Add(BuildTravelPage()); left.Controls.Add(BuildInsidePage()); left.Controls.Add(BuildLearnPage()); left.Controls.Add(BuildSecurityPage()); left.Controls.Add(BuildOutagesPage()); left.Controls.Add(BuildMyNetPage()); left.Controls.Add(BuildBreakPage()); left.Controls.Add(BuildStoragePage()); left.Controls.Add(BuildAppsPage()); left.Controls.Add(BuildGamerPage()); left.Controls.Add(BuildStreamPage()); left.Controls.Add(BuildSportsPage()); left.Controls.Add(BuildTradePage()); left.Controls.Add(BuildOutlookPage()); left.Controls.Add(BuildShellPage()); left.Controls.Add(BuildLabPage());
             left.Controls.Add(connPage); left.Controls.Add(linkPage); left.Controls.Add(procPage); left.Controls.Add(settingsPage); left.Controls.Add(aboutPage); left.Controls.Add(BuildPointsPage()); left.Controls.Add(BuildDoctorPage()); left.Controls.Add(BuildCarePage()); left.Controls.Add(BuildPhonePage()); left.Controls.Add(BuildMinePage()); left.Controls.Add(destPage); left.Controls.Add(healthPage); left.Controls.Add(changesPage); left.Controls.Add(livePage); left.Controls.Add(tabLine); left.Controls.Add(subTabs); left.Controls.Add(tabs);
             side = new DB { Name = "side", Dock = DockStyle.Fill, BackColor = Theme.Bg, Margin = new Padding(0), Tag = "bg" };
             side.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSide(e.Graphics, side.ClientRectangle); }; Wire(side);
@@ -420,11 +421,13 @@ namespace AdeeboMeter
             };
             // Minimising means "get out of my way": same as Esc / Back to corner - the view closes, frees its memory, the widget keeps watching.
             // ...except while a tool or a capture runs: then it just stays minimised (a 60-minute MTR mustn't end because of Win+D)
-            Resize += delegate { if (WindowState == FormWindowState.Minimized && Visible && !tbBusy && !sniffing) BeginInvoke((Action)Close); };
+            Resize += delegate { if (WindowState == FormWindowState.Minimized && Visible && !tbBusy && !sniffing && !ShBusy) BeginInvoke((Action)Close); };   /* 20 Dec: a Terminal command too */
             if (TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip)) BuildTipBar();   /* go all (design 1): one onboarding card at a time - the tip waits until the welcome is done */   /* 23 Nov: first open shows the setup card alone; the tip waits for the next open */
             Deactivate += delegate { SetTipKey(null); };
             FormClosed += delegate
             {
+                /* 19 Dec (T78-2): every popup's filter goes with the window - one left behind kept running against a closed window */
+                foreach (var popF in new IMessageFilter[] { pageFilter, buddyFilter, topFilter, langFilter }) if (popF != null) Application.RemoveMessageFilter(popF);
                 if (histBmp != null) { histBmp.Dispose(); histBmp = null; }
                 if (weekBmp != null) { weekBmp.Dispose(); weekBmp = null; }
                 // review 5 Dec: minimising closes this window - a Live watch, a break check and the maps go with it (the corner keeps watching)
@@ -432,6 +435,7 @@ namespace AdeeboMeter
                 if (mnMapBmp != null) { mnMapBmp.Dispose(); mnMapBmp = null; } if (destMapBmp != null) { destMapBmp.Dispose(); destMapBmp = null; }
                 // WinForms makes a small copy of the window icon for each window; resetting the icon releases it now, not "someday".
                 try { ShowIcon = false; Icon = null; } catch { }
+                ShQuit();   /* 20 Dec: the Terminal's commands stop and nothing waits on a closed window (FullView.Shell.cs) */
                 ReleaseExtras();   /* the picture animation, calculator, journey, lab, replay and switch timers, and cached bitmaps (FullView.Export.cs) */
                 Knowledge.Hold = false; if (watchdog != null) watchdog.Dispose(); FreezeCard.Off(); M.ProcsTab = false; timer.Stop(); timer.Dispose(); tipTimer.Stop(); tipTimer.Dispose();
                 try { if (tip.IsHandleCreated) tip.Close(); } catch { } tip.Dispose(); LiveOff(true); list.ReleaseAll(); procs = new List<AppStat>(); pinResults = null;
@@ -489,8 +493,11 @@ namespace AdeeboMeter
         static void Prep(Graphics g) { g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast; }
 
         string bugPage = "overview"; DateTime bugCopied = DateTime.MinValue;   /* the page a bug report names: the last one before About */
+        /* 19 Dec (T80-2): a page change or the palette closes every popup - none stays over a page it doesn't belong to */
+        void HidePopups() { HideTopMenu(); HideBuddySheet(); HideLangSheet(); HidePageMenu(); if (viewSheet != null && viewSheet.Visible) HideViewSheet(); }
         void ShowTab()
         {
+            HidePopups();
             if (linePages.Count > 0 && pathPanel != null) pathPanel.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
             if (tab == "toolbox" && animTimer != null && !animTimer.Enabled) animTimer.Start();   /* review 1.1.6 U1 #13: the picture animation stopped itself off the Toolbox */
             UiActivity.Doing = "switching to " + tab; idxListKey = null; if (tab != "replay") replayFrom = ""; if (tab != "about") bugPage = tab;   /* leaving History ends an "Opened from" visit (review 21 Nov) */
@@ -550,7 +557,7 @@ namespace AdeeboMeter
             bool enterGuide = tab == "guide" && !guidePage.Visible;
             doctorPage.Visible = tab == "doctor"; if (tab == "doctor") DoctorShown();
             carePage.Visible = tab == "care"; if (tab == "care") CareShown();
-            overviewPage.Visible = tab == "overview"; guidePage.Visible = tab == "guide"; if (enterGuide && guideCanvas != null) guideCanvas.AutoScrollPosition = Point.Empty; replayPage.Visible = tab == "replay"; if (tab == "toolbox") EnsureToolbox(); toolboxPage.Visible = tab == "toolbox"; securityPage.Visible = tab == "security"; outPage.Visible = tab == "outages"; if (tab == "outages") OutagesShown(); else OutagesHidden(); mynetPage.Visible = tab == "mynet"; if (tab == "mynet") MyNetShown(); else MyNetHidden(tab); breakPage.Visible = tab == "break"; storagePage.Visible = tab == "storage"; if (tab == "storage") StorageShown(); else StorageHidden(); gamerPage.Visible = tab == "gamer"; streamPage.Visible = tab == "stream"; sportsPage.Visible = tab == "sports"; tradePage.Visible = tab == "trade"; outlookPage.Visible = tab == "outlook"; shellPage.Visible = tab == "shell"; labPage.Visible = tab == "lab"; if (tab == "lab") LabPageShown();
+            overviewPage.Visible = tab == "overview"; guidePage.Visible = tab == "guide"; if (enterGuide && guideCanvas != null) guideCanvas.AutoScrollPosition = Point.Empty; replayPage.Visible = tab == "replay"; if (tab == "toolbox") EnsureToolbox(); toolboxPage.Visible = tab == "toolbox"; securityPage.Visible = tab == "security"; if (tab == "security") SecShown(); outPage.Visible = tab == "outages"; if (tab == "outages") OutagesShown(); else OutagesHidden(); mynetPage.Visible = tab == "mynet"; if (tab == "mynet") MyNetShown(); else MyNetHidden(tab); breakPage.Visible = tab == "break"; storagePage.Visible = tab == "storage"; if (tab == "storage") StorageShown(); else StorageHidden(); appsPage.Visible = tab == "apps"; if (tab == "apps") AppsShown(); else AppsHidden(); gamerPage.Visible = tab == "gamer"; streamPage.Visible = tab == "stream"; sportsPage.Visible = tab == "sports"; tradePage.Visible = tab == "trade"; outlookPage.Visible = tab == "outlook"; shellPage.Visible = tab == "shell"; labPage.Visible = tab == "lab"; if (tab == "lab") LabPageShown();
             if (tab == "replay") ReplayOpen();
             // 28 Nov (perf): a hidden page's live spots and their painters (each holding that paint's data) go - its next paint makes them again
             foreach (var c in liveSpots.Keys.Where(k => !k.Visible).ToList()) liveSpots.Remove(c);
@@ -564,7 +571,7 @@ namespace AdeeboMeter
             if (tab == "changes") changesSeen = DateTime.Now;
             if (tab == "procs") RefreshProcs();
             SetTipKey(null); ThemeScrollbars(leftPane ?? (Control)this);
-            if (tab != "live" && live.Running) { LiveOff(false); liveBtn.Text = AdeeboMeter.L.T("Start live capture"); liveView = null; }
+            if (tab != "live" && live.Running) { LiveOff(false); liveView = null; }   /* hunt 19 H6-1: the button says Stopping... and waits until it has */
             SyncNav(); if (minePage != null) minePage.Visible = tab == "mine";
             foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == tab;
             if (tab == "dest") destBox.Box.Focus();
@@ -578,7 +585,7 @@ namespace AdeeboMeter
             // entries: two ways in. Every page is still here; only where it lives changed.
             new[] { "home", "Home", "overview", "guide" },
             new[] { "check", "My Internet", "mynet", "break", "outages", "dest", "travel" },   /* 13 Dec (Adeeb): Network story moved here from History */   /* 5 Dec (Adeeb): Internet traffic, Where's the break?, World outages, Check a destination */   /* 5 Dec (Adeeb, the My Internet blueprint): the section is My Internet - who this PC talks to, the world's outages, then one destination */
-            new[] { "pc", "My PC", "care", "storage", "health", "doctor", "procs", "conn", "link", "live", "security" },
+            new[] { "pc", "My PC", "care", "storage", "apps", "health", "doctor", "procs", "conn", "link", "live", "security" },
             new[] { "toolbox", "Toolbox", "toolbox" },
             new[] { "shell", "Terminal", "shell" },   /* 28 Nov (Adeeb): the Terminal is its own entry, not inside Check */
             new[] { "lab", "Lab", "lab" },   /* 29 Nov (Adeeb: "make lab outside as Lab"): the Network Lab is its own entry, not inside Learn */
@@ -608,7 +615,7 @@ namespace AdeeboMeter
             { "overview", new[] { "Today", "Today" } },
             { "conn", new[] { "Connections", "Connections" } }, { "link", new[] { "Your Wi-Fi", "Wi-Fi" } }, { "procs", new[] { "What's running", "Running" } }, { "live", new[] { "Live capture", "Live" } },
             { "guide", new[] { "What's wrong?", "Problem" } }, { "dest", new[] { "Check a destination", "Destination" } }, { "outages", new[] { "World outages", "Outages" } }, { "mynet", new[] { "Internet traffic", "Traffic" } }, { "break", new[] { "Where's the break?", "Break" } }, { "health", new[] { "Hardware & health", "Hardware" } },
-            { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "PC Care", "PC Care" } }, { "storage", new[] { "My storage", "Storage" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Gamer Zone", "Gamer" } }, { "stream", new[] { "Streaming", "Streaming" } }, { "sports", new[] { "Sports", "Sports" } }, { "trade", new[] { "Markets", "Markets" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Security", "Security" } },
+            { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "PC Care", "PC Care" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "My apps", "Apps" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Gamer Zone", "Gamer" } }, { "stream", new[] { "Streaming", "Streaming" } }, { "sports", new[] { "Sports", "Sports" } }, { "trade", new[] { "Markets", "Markets" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Security", "Security" } },
             { "travel", new[] { "Network story", "Story" } },
             { "replay", new[] { "Replay", "Replay" } }, { "changes", new[] { "What's happened", "Happened" } },
             { "learn", new[] { "Topics", "Topics" } }, { "windows", new[] { "Inside Windows", "Windows" } }, { "phone", new[] { "Your phone", "Phone" } } };
@@ -707,14 +714,17 @@ namespace AdeeboMeter
         void ViewSightTick()
         {
             if (++viewLook % 4 != 0) return;
-            bool seen = Form.ActiveForm == this;
-            if (!seen) try { seen = !CoveredWhole(Handle, RectangleToScreen(ClientRectangle)); } catch (Exception e) { if (e is OutOfMemoryException) throw; seen = true; }
+            // hunt 19 H3-2: minimised, hidden or on another virtual desktop (cloaked) is out of sight too
+            bool seen = Form.ActiveForm == this && WindowState != FormWindowState.Minimized;
+            if (!seen && (!Visible || WindowState == FormWindowState.Minimized)) seen = false;
+            else if (!seen) try { int cl; seen = !(Native.DwmGetWindowAttribute(Handle, 14, out cl, 4) == 0 && cl != 0) && !CoveredWhole(Handle, RectangleToScreen(ClientRectangle)); } catch (Exception e) { if (e is OutOfMemoryException) throw; seen = true; }
             bool back = seen && !M.ViewActive; M.ViewActive = seen; if (back) M.Nudge();   /* in sight again: fresh numbers now, not after a slow sleep */
         }
-        // one visible window above this one holds all of it (the windows come in z-order, top first: reaching this one ends the walk)
+        // the windows above this one hold all of it between them (hunt 19 H3-2: two half-screen windows cover it too) - the windows
+        // come in z-order, top first: reaching this one ends the walk
         static bool CoveredWhole(IntPtr me, Rectangle mine)
         {
-            bool covered = false;
+            bool covered = false; var open = new List<Rectangle> { mine };
             Native.EnumWindows(delegate(IntPtr hw, IntPtr l)
             {
                 if (hw == me) return false;
@@ -722,16 +732,35 @@ namespace AdeeboMeter
                 int ex = Native.GetWindowLong(hw, -20); if ((ex & 0x80) != 0 || ((ex & 0x20) != 0 && (ex & 0x80000) != 0)) return true;   /* tool windows, click-through overlays */
                 int cl; if (Native.DwmGetWindowAttribute(hw, 14, out cl, 4) == 0 && cl != 0) return true;   /* cloaked: not really there */
                 Native.RECT r; if (!Native.GetWindowRect(hw, out r)) return true;
-                if (Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom).Contains(mine)) { covered = true; return false; }
+                open = Uncovered(open, Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
+                if (open.Count == 0) { covered = true; return false; }
+                if (open.Count > 64) return false;   /* in pieces: called seen */
                 return true;
             }, IntPtr.Zero);
             return covered;
+        }
+        // what's left of each rectangle once one window is over it
+        string meterKey = "", connKey = "";
+        internal static List<Rectangle> Uncovered(List<Rectangle> open, Rectangle w)
+        {
+            var outp = new List<Rectangle>();
+            foreach (var r in open)
+            {
+                var x = Rectangle.Intersect(r, w); if (x.IsEmpty) { outp.Add(r); continue; }
+                if (x.Top > r.Top) outp.Add(Rectangle.FromLTRB(r.Left, r.Top, r.Right, x.Top));
+                if (x.Bottom < r.Bottom) outp.Add(Rectangle.FromLTRB(r.Left, x.Bottom, r.Right, r.Bottom));
+                if (x.Left > r.Left) outp.Add(Rectangle.FromLTRB(r.Left, x.Top, x.Left, x.Bottom));
+                if (x.Right < r.Right) outp.Add(Rectangle.FromLTRB(x.Right, x.Top, r.Right, x.Bottom));
+            }
+            return outp;
         }
         void OnTimer2()
         {
             ViewSightTick();
             MyNetTick();   /* My Internet: a new sample, or the country lists just arrived */
             StorageTick();   /* My storage: the walk's count, its line only */
+            AppsTick();   /* My apps: which apps run, every 3 s, only while it is open */
+            if (tab == "conn" && connStatus != null) { string ck = live.Running + "|" + sniffStatus + "|" + Program.LastCapture + "|" + M.dnsCacheLocked; if (ck != connKey) { connKey = ck; UpdateConnStatus(); } }   /* 19 Dec (H6-4): the status line follows capture and sniff state, not only new rows */
             if (Outages.Landed != outLanded) { outLanded = Outages.Landed; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); else if (tab == "overview" && overviewCanvas != null) overviewCanvas.Invalidate(); }
             if (M.Version != lastVersion) { lastVersion = M.Version; snap = M.Latest; LogoTick(); string quipNow = Mood.Quip(snap), hk = snap.Level + "|" + NumRx.Replace(snap.Headline ?? "", "#") + "|" + snap.Flow + "|" + DateTime.Now.Hour + "|" + NumRx.Replace(quipNow, "#");   /* the mood line changes on its own (excuses, koans) */
                 // redraw hunt 13 Dec: a new number in the verdict (CPU %, ms) redraws the verdict's strip only, a new verdict the path
@@ -739,6 +768,9 @@ namespace AdeeboMeter
                 string hn = (snap.Headline ?? "") + "|" + quipNow;
                 if (hk != headKey) { headKey = hk; headNumKey = hn; pathPanel.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
                 else if (hn != headNumKey) { headNumKey = hn; if (verdictRect.Width > 0) pathPanel.Invalidate(Rectangle.Round(RectangleF.Inflate(verdictRect, 2, 2))); else pathPanel.Invalidate(); }
+                // 19 Dec (H6-3): the side bar's meter shows CPU and memory - redrawn (its rectangle only) when their whole numbers move
+                string mk = (double.IsNaN(snap.Cpu) ? "-" : ((int)snap.Cpu).ToString(CultureInfo.InvariantCulture)) + "|" + (double.IsNaN(snap.Mem) ? "-" : ((int)snap.Mem).ToString(CultureInfo.InvariantCulture));
+                if (mk != meterKey) { meterKey = mk; if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
                 if (tab == "outages" && outCanvas != null) { int ilv; string ik = NumRx.Replace(LiveIssue(out ilv), "#") + ilv; if (ik != outIssueKey) { outIssueKey = ik; outCanvas.Invalidate(); } }   /* review r3: only on Outages, one compiled pattern */
                 if (tab == "guide" && guideCanvas != null && guideRun == null && !ckShow) { string fk = FitsNow(); if (fk != guideFitKey) { guideFitKey = fk; guideCanvas.Invalidate(); } }   /* review r3: What's wrong? redraws when the ringed item changes, not on every headline */   /* review r2 (perf): Outages' "This PC" row follows the problem, not its live number - the map page was redrawn every second while the headline counted */   /* 2 Dec UX fix: the sidebar meter and Outages' "This PC" row follow the verdict */
                 // the path strip and the side panel repaint only when what they print changed
@@ -792,7 +824,12 @@ namespace AdeeboMeter
         void LiveOff(bool dispose)
         {
             var lc = live;
-            new System.Threading.Thread(() => { try { if (dispose) lc.Dispose(); else lc.Stop(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("live stop: " + e.GetType().Name); } }) { IsBackground = true, Name = "live stop" }.Start();
+            if (!dispose && liveBtn != null) { liveBtn.Enabled = false; liveBtn.Text = AdeeboMeter.L.T("Stopping..."); }
+            new System.Threading.Thread(() =>
+            {
+                try { if (dispose) lc.Dispose(); else lc.Stop(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("live stop: " + e.GetType().Name); }
+                if (!dispose) try { if (!IsDisposed) BeginInvoke((Action)delegate { liveBtn.Enabled = true; liveBtn.Text = AdeeboMeter.L.T(live.Running ? "Stop live capture" : "Start live capture"); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; }
+            }) { IsBackground = true, Name = "live stop" }.Start();
         }
         void ToggleLive()
         {
@@ -866,7 +903,7 @@ namespace AdeeboMeter
             else s += "    |    Sniff: a row's Sniff button captures it for " + Cfg.SniffSec + " s and opens Wireshark";
             bool keep = Program.LastCapture != "" && File.Exists(Program.LastCapture);
             if (keep) s += "    ·    Keep this capture (click)";
-            connStatus.Text = s; connStatus.Cursor = keep ? Cursors.Hand : Cursors.Default; connStatus.Invalidate();
+            if (connStatus.Text != s) { connStatus.Text = s; connStatus.Invalidate(); } connStatus.Cursor = keep ? Cursors.Hand : Cursors.Default;
         }
         // copies the newest capture to where you choose - the original is still deleted when AdeeboMeter exits
         void KeepCapture()
@@ -876,11 +913,13 @@ namespace AdeeboMeter
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 // hang hunt 13 Dec: a capture can be 200 MB and the place a USB stick or a network folder - copied on a worker
-                string to = d.FileName; sniffStatus = "Saving the capture..."; UpdateConnStatus();
+                string to = d.FileName, saving = "Saving the capture..."; sniffStatus = saving; UpdateConnStatus();
                 System.Threading.Tasks.Task.Factory.StartNew(() =>
                 {
-                    string st; try { File.Copy(f, to, true); st = "Kept: " + to; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("keep capture: " + e.Message); st = "Couldn't keep it: " + e.Message; }
-                    try { if (!IsDisposed) BeginInvoke((Action)delegate { sniffStatus = st; UpdateConnStatus(); }); } catch (InvalidOperationException) { }
+                    // 19 Dec (H6-9): copied to a side file and moved in at the end - a quit mid-copy leaves no half capture under your name;
+                    // and the finished copy only says so if nothing newer took the status line
+                    string st, part = to + ".part"; try { File.Copy(f, part, true); Program.ReplaceFile(part, to); st = "Kept: " + to; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("keep capture: " + e.Message); st = "Couldn't keep it: " + e.Message; try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                    try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sniffStatus == saving) { sniffStatus = st; UpdateConnStatus(); } }); } catch (InvalidOperationException) { }
                 }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
             }
         }
@@ -955,6 +994,7 @@ namespace AdeeboMeter
             if (!known.Contains(page)) { Program.Log("--view: no page called \"" + page + "\" - opening Home"); Text = "AdeeboMeter - no page \"" + page + "\""; page = "overview"; }   /* R2-196: a typo'd page name says so */
             tab = page; ShowTab();
             if (page == "security" && sub == "run") SecRun(null);
+            if (page == "lab" && sub == "walk") WalkOpen();   /* --view lab:walk */
             // --view phone:qr shows a code; phone:ask shows the Allow question as a phone would raise it (screenshots of the page)
             if (page == "phone" && sub == "qr" && PhoneHub.Start != null) PhoneHub.Start();
             if (page == "phone" && sub == "ask") System.Threading.Tasks.Task.Factory.StartNew(() => PhoneHub.Ask("allow", "Test phone", L.T("wants to watch this PC and start checks for up to 30 minutes."), "nectar · moon · drum · blade"));
@@ -1064,7 +1104,7 @@ namespace AdeeboMeter
             tab = "overview"; ShowTab();
             return n;
         }
-        internal static readonly string[] WalkPages = { "mynet", "break", "outages", "care", "storage", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook" };
+        internal static readonly string[] WalkPages = { "mynet", "break", "outages", "care", "storage", "apps", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook" };
         public int TestGuides()
         {
             int n = 0; foreach (var w in Investigate.All) { StartGuide(w.Id, true); Application.DoEvents(); n++; }
@@ -1093,7 +1133,7 @@ namespace AdeeboMeter
         // number changed, only that spot is redrawn instead of the whole page. Rects are stored like Act's (client coords at
         // paint time); any scroll repaints the whole page anyway and records them again.
         readonly Dictionary<Control, Dictionary<string, RectangleF>> liveSpots = new Dictionary<Control, Dictionary<string, RectangleF>>();
-        Control wireC; List<KeyValuePair<RectangleF, string>> wireL; int wireI = -1; string wireK; RectangleF wireB;   /* the last item the mouse was over (Wire) */
+        Control wireC; List<KeyValuePair<RectangleF, string>> wireL; int wireI = -1; string wireK; RectangleF wireB, wireR;   /* the last item the mouse was over (Wire) */
         void LiveSpot(Control c, string id, RectangleF r)
         {
             if (spotOnly) return;   /* a spot repainting itself: the page's records stay as the last full paint left them */
@@ -1307,8 +1347,8 @@ namespace AdeeboMeter
                 List<KeyValuePair<RectangleF, string>> h; string key = null; RectangleF badge = RectangleF.Empty;
                 int hi = -1; if (hints.TryGetValue(c, out h)) for (int i = h.Count - 1; i >= 0; i--) if (h[i].Key.Contains(e.Location)) { hi = i; break; }
                 // redraw hunt 13 Dec: the same item as the last move - its tip isn't looked up again (TipEntry builds an entry each time)
-                if (hi >= 0 && c == wireC && h == wireL && hi == wireI) { key = wireK; badge = wireB; }
-                else { if (hi >= 0 && TipEntry(h[hi].Value) != null) { key = h[hi].Value; badge = BadgeRect(h[hi].Key); } wireC = c; wireL = h; wireI = hi; wireK = key; wireB = badge; }
+                if (hi >= 0 && c == wireC && h == wireL && hi == wireI && hi < h.Count && h[hi].Key == wireR) { key = wireK; badge = wireB; }   /* 19 Dec (H3-14): the same item, not only the same list slot - the list is refilled on every paint */
+                else { if (hi >= 0 && TipEntry(h[hi].Value) != null) { key = h[hi].Value; badge = BadgeRect(h[hi].Key); } wireC = c; wireL = h; wireI = hi; wireK = key; wireB = badge; wireR = hi >= 0 ? h[hi].Key : RectangleF.Empty; }
                 SetBadge(c, badge); badgeKey = key;
                 bool onBadge = key != null && RectangleF.Inflate(badge, 3 * S, 3 * S).Contains(e.Location);
                 if (onBadge) tipArea = c.RectangleToScreen(Rectangle.Round(badge));
@@ -1445,7 +1485,7 @@ namespace AdeeboMeter
                 if ((DateTime.UtcNow - chgBadgeAt).TotalSeconds >= 2 || chgBadgeSeen != changesSeen)
                 {
                     chgBadgeAt = DateTime.UtcNow; chgBadgeSeen = changesSeen; int cnt = 0, mx = -1;
-                    foreach (var e in M.Events.Recent(300)) if (e.T > changesSeen && e.Kind != "verdict") { cnt++; if (e.Lv > mx) mx = e.Lv; }
+                    foreach (var e in M.Events.Recent(300)) if (e.T > changesSeen && e.Kind != "verdict") { cnt++; if ((e.Lv == 1 || e.Lv == 2) && e.Lv > mx) mx = e.Lv; }   /* T45-2: an information event (Lv3) never paints the badge red */
                     chgBadgeText = cnt > 0 ? cnt + " new" : ""; chgBadgeLv = cnt == 0 ? -1 : mx >= 2 ? 2 : mx == 1 ? 1 : 4;
                 }
                 text = chgBadgeText; lv = chgBadgeLv;
@@ -1561,7 +1601,7 @@ namespace AdeeboMeter
                 sniffing = true; sniffStatus = Voice.P("Listening in for " + Cfg.SniffSec + " s on ", "Capturing " + Cfg.SniffSec + " s: ") + filt;
                 UpdateConnStatus();
                 var err = new StringBuilder();
-                p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (err) err.AppendLine(e.Data); };
+                p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (err) if (err.Length < 65536) err.AppendLine(e.Data);   /* 19 Dec (T7-8): capped */ };
                 p.BeginErrorReadLine(); p.EnableRaisingEvents = true;
                 p.Exited += delegate
                 {

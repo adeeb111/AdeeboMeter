@@ -211,7 +211,7 @@ namespace AdeeboMeter
         protected override void OnMouseDown(MouseEventArgs e)
         {
             var h = hits.Find(z => z.R.Contains(At(e.Location)));
-            if (h != null) { h.Go(); return; }
+            if (h != null && e.Button == MouseButtons.Left) { h.Go(); return; }   /* 19 Dec (T74-3): only a left click acts - a right-click never opens PayPal */
             if (e.Button == MouseButtons.Left) { Native.ReleaseCapture(); Native.SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); }   /* drag it by the card */
             base.OnMouseDown(e);
         }

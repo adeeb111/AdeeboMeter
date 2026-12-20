@@ -16,7 +16,7 @@ namespace AdeeboMeter
     static class PathTools
     {
         static string[] Row(params string[] a) { return a; }
-        public sealed class Hop { public int N; public string Ip = ""; public long Rtt = -1; public int ReplyTtl = -1, Mtu = -1; public string MtuNote = "", Owner = ""; public bool Reached, BlackHole, Said; public int Sent, Lost, Switches; public string Cur = ""; public DateTime SwitchedAt; public readonly List<string> Seen = new List<string>(); public double Sum, Best = double.NaN, Worst = double.NaN, Last = double.NaN, Jit; public readonly List<double> Hist = new List<double>(); }   /* Hist: one value a round (NaN = lost), for the graph and the recording */
+        public sealed class Hop { public int N; public string Ip = ""; public long Rtt = -1; public int ReplyTtl = -1, Mtu = -1; public string MtuNote = "", Owner = ""; public bool Reached, BlackHole, Said; public int Sent, Lost, Switches; public bool SeenCapped; public string Cur = ""; public DateTime SwitchedAt; public readonly List<string> Seen = new List<string>(); public double Sum, Best = double.NaN, Worst = double.NaN, Last = double.NaN, Jit; public readonly List<double> Hist = new List<double>(); }   /* Hist: one value a round (NaN = lost), for the graph and the recording */
         public static string F(double v) { return double.IsNaN(v) || v < 0 ? "-" : v.ToString("0", CultureInfo.CurrentCulture); }
 
         // ---------- trace (ICMP, 2 tries per hop)
@@ -67,7 +67,7 @@ namespace AdeeboMeter
         public static string Kind(int mtu)
         {
             if (mtu > 1500) return "jumbo frames (" + mtu + ")"; if (mtu >= 1500) return "full size (Ethernet)"; if (mtu == 1492) return "PPPoE (8 bytes of wrapping)"; if (mtu == 1476) return "GRE tunnel";
-            if (mtu >= 1450 && mtu < 1476) return "a tunnel (VXLAN / GRE-like)"; if (mtu >= 1350 && mtu < 1450) return "a VPN (IPsec / WireGuard)"; return "a small link - something wraps your packets heavily";
+            if (mtu >= 1450 && mtu < 1476) return "a tunnel (VXLAN / GRE-like)"; if (mtu > 1476 && mtu < 1500) return "a few bytes under full size (" + mtu + ") - a light wrap or a setting";   /* T91-5: 1480-1499 isn't "heavily wrapped" */ if (mtu >= 1350 && mtu < 1450) return "a VPN (IPsec / WireGuard)"; return "a small link - something wraps your packets heavily";
         }
 
         // ---------- MTR: one probe per hop per second, for `seconds`
@@ -85,7 +85,7 @@ namespace AdeeboMeter
                     {
                         if (h.Ip == "") h.Ip = r.From;
                         if (h.Cur == "") { h.Cur = r.From; if (!h.Seen.Contains(r.From)) h.Seen.Add(r.From); }
-                        else if (r.From != h.Cur) { h.Switches++; h.Cur = r.From; h.SwitchedAt = DateTime.Now; if (!h.Seen.Contains(r.From) && h.Seen.Count < 8) h.Seen.Add(r.From); }
+                        else if (r.From != h.Cur) { h.Switches++; h.Cur = r.From; h.SwitchedAt = DateTime.Now; if (!h.Seen.Contains(r.From)) { if (h.Seen.Count < 8) h.Seen.Add(r.From); else h.SeenCapped = true; } }
                         double v = r.Rtt; if (!double.IsNaN(h.Last)) h.Jit += (Math.Abs(v - h.Last) - h.Jit) / 16; h.Last = v; h.Sum += v;
                         h.Best = double.IsNaN(h.Best) ? v : Math.Min(h.Best, v); h.Worst = double.IsNaN(h.Worst) ? v : Math.Max(h.Worst, v);
                         lock (h.Hist) if (h.Hist.Count < 3600) h.Hist.Add(v);
@@ -163,9 +163,10 @@ namespace AdeeboMeter
             // destination's doing - and it's the kind that makes calls sound robotic
             var ans = hops.Where(Answers).ToList();
             for (int k = 0; k + 1 < ans.Count; k++)
-                if (ans.Skip(k).All(x => LossOf(x) >= 1) && LossOf(ans[k]) < 3)
+                if (ans.Skip(k).All(x => LossOf(x) >= 1 && LossOf(x) < 3))   /* T92-2: "about 1% to the end" needs the end to be about 1% too */
                 { lv = 1; return "A little loss (about " + LossOf(ans[k]).ToString("0.#", CultureInfo.CurrentCulture) + "%) from hop " + ans[k].N + " (" + ans[k].Ip + ") to the end - too little to pin down for sure with this many pings, but it carries on, so it isn't one router ignoring pings. Enough to make calls sound robotic; a longer run shows it better." + tail; }
             if (silentEnd && endLoss >= 3) { lv = 3; return "Can't tell: the last router that answers (hop " + last.N + ") loses " + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%, and nothing past it answers pings, so there's no way to see whether the loss carries on." + (last == hops.FirstOrDefault(Answers) ? " It's the first router - your own - so the Wi-Fi or cable is the likely cause." : ""); }   /* review 1.1.6 P3 #11 */
+            if (silentEnd && endLoss >= 1) { lv = Levels.Unknown; return "Can't tell: the last router that answers (hop " + last.N + ") loses " + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%, and nothing past it answers pings, so there's no way to see whether that loss carries on to the destination."; }   /* 16 Dec: 1-3% at the last router of a silent path isn't "no real loss" */
             lv = 0;
             if (endLoss < 1 || silentEnd) return "No real loss: any loss at a middle hop doesn't carry on - that router just ignores some pings (normal)." + tail;
             lv = 1; return "Loss at the destination only (" + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%) - the server itself drops or rate-limits pings.";
@@ -178,7 +179,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             foreach (var h in hops.Where(x => x.Seen.Count > 1))
             {
-                if (h.Switches >= 3) rows.Add(Row("3", "Hop " + h.N + ": load sharing", h.Seen.Count + " routers take turns (" + string.Join(", ", h.Seen.Take(4)) + ")", "Equal-cost paths (ECMP) or a bundle: each flow is hashed onto one link. Normal - but an app on a bad link while others are fine can be one of these.", "m"));
+                if (h.Switches >= 3) rows.Add(Row("3", "Hop " + h.N + ": load sharing", (h.SeenCapped ? "8 or more" : h.Seen.Count.ToString(CultureInfo.InvariantCulture)) + " routers take turns (" + string.Join(", ", h.Seen.Take(4)) + (h.Seen.Count > 4 || h.SeenCapped ? ", ..." : "") + ")"   /* T92-3: the cap isn't the count */, "Equal-cost paths (ECMP) or a bundle: each flow is hashed onto one link. Normal - but an app on a bad link while others are fine can be one of these.", "m"));
                 else rows.Add(Row("1", "Hop " + h.N + ": the path changed", "at " + h.SwitchedAt.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + (h.Seen[0] == h.Cur ? " through " + h.Seen.FirstOrDefault(x => x != h.Cur) + " and back to " + h.Cur : " from " + h.Seen[0] + " to " + h.Cur), "A reroute: the network moved your traffic (a link or router went down or came back). Loss in the seconds around it is the convergence time.", "m"));
             }
             var end = hops.LastOrDefault(x => x.Reached);
@@ -206,14 +207,14 @@ namespace AdeeboMeter
             string d = dst.ToString(); int at = r.Route.IndexOf(d);
             for (int i = 0; i < r.Route.Count; i++)
                 rows.Add(new[] { "3", (at < 0 ? "slot " : i < at ? "there " : i == at ? "turn " : "back ") + (i + 1), r.Route[i] + (i == at ? "  (the destination)" : ""), "", "m" });
-            rows.Add(new[] { r.Route.Count >= 9 && at < 0 ? "1" : "0", "Reading it", at < 0 ? "All 9 slots filled before the destination - it's too far for the way back to show. Try a nearer target (your provider's first hop, the VPN gateway)." : "Before the destination: the way there. After it: the routers on the way back.", "", "i" });
+            rows.Add(new[] { r.Route.Count >= 9 && at < 0 ? "1" : "0", "Reading it", at < 0 && r.Route.Count >= 9 ? "All 9 slots filled before the destination - it's too far for the way back to show. Try a nearer target (your provider's first hop, the VPN gateway)." : at < 0 ? "Only " + r.Route.Count + " of 9 slots were filled and the destination didn't write itself - the routers after them ignore the request, so the rest of the way doesn't show." /* T91-6 */ : "Before the destination: the way there. After it: the routers on the way back.", "", "i" });
             return rows;
         }
 
         // ---------- overlapping networks (home LAN vs VPN)
         public static List<string[]> Overlap()
         {
-            var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>(); var virt = new HashSet<string>(StringComparer.Ordinal);
+            var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>(); var virt = new HashSet<string>(StringComparer.Ordinal); int unreadParts = 0;   /* T129-1 */
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
             {
                 try
@@ -228,15 +229,16 @@ namespace AdeeboMeter
                         nets.Add(Tuple.Create(ni.Name, ip & m, m, Monitor.IsVpn(ni)));
                     }
                 }
-                catch (Exception e) { Program.Log("overlap: " + e.Message); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("overlap: " + e.Message); unreadParts++; }
             }
             foreach (var n in nets) rows.Add(new[] { "3", n.Item1 + (n.Item4 ? " (VPN)" : ""), Routes.Ip(n.Item2) + "/" + Bits(n.Item3), "", "w" });
-            bool found = false;
+            bool found = false; var told = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* 19 Dec (H4-17): one row per virtual switch and range */
             for (int i = 0; i < nets.Count; i++) for (int j = i + 1; j < nets.Count; j++)
                 {
                     uint m = Math.Min(nets[i].Item3, nets[j].Item3);   /* the wider mask */
                     if (nets[i].Item1 == nets[j].Item1) continue;   /* two addresses on one adapter aren't an overlap */
                     string vs = virt.Contains(nets[i].Item1) ? nets[i].Item1 : virt.Contains(nets[j].Item1) ? nets[j].Item1 : "";
+                    if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && vs != "" && !(virt.Contains(nets[i].Item1) && virt.Contains(nets[j].Item1)) && !told.Add(vs + "|" + (nets[i].Item2 & m))) continue;
                     if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && vs != "" && !(virt.Contains(nets[i].Item1) && virt.Contains(nets[j].Item1)))   /* a WSL / Hyper-V / Docker switch took a range in use: the switch is the cause, not the router */
                     { found = true; rows.Insert(0, new[] { "2", "Overlap", nets[i].Item1 + " and " + nets[j].Item1 + " use the same addresses (" + Routes.Ip(nets[i].Item2) + ")", vs + " is a virtual switch (WSL, Hyper-V or Docker) that picked a range already in use - restart it (wsl --shutdown, or restart Docker) so it picks another, or set its range in WSL / Docker settings. Your router isn't the cause.", "i" }); }
                     else if ((nets[i].Item2 & m) == (nets[j].Item2 & m) && !nets[i].Item4 && !nets[j].Item4)   /* review 1.1.6 P3 #13: two LAN adapters on one router is normal */
@@ -246,13 +248,15 @@ namespace AdeeboMeter
                 }
             try
             {
-                var routes = Routes.Read(); var lan = nets.Where(n => !n.Item4).ToList();
+                var routes = Routes.Read(); var lan = nets.Where(n => !n.Item4).ToList(); if (routes.Count == 0) unreadParts++;   /* a route table is never empty - empty is a failed read */
                 foreach (var r in routes.Where(r => r.Vpn && r.Prefix > 0 && r.Prefix < 32))
                     // only a VPN route at least as specific as the LAN's own wins over it (0/1 + 128/1 of a full tunnel doesn't)
                     foreach (var l in lan) { uint m = Math.Min(r.Mask, l.Item3); if (r.Mask >= l.Item3 && (r.Dest & m) == (l.Item2 & m)) { found = true; rows.Insert(0, new[] { "1", "VPN route over your LAN", "the VPN claims " + Routes.Ip(r.Dest) + "/" + r.Prefix + ", which covers your home network " + Routes.Ip(l.Item2), "Printers and other home devices may become unreachable while the VPN is up.", "i" }); } }
             }
-            catch (Exception e) { Program.Log("overlap routes: " + e.Message); }
-            if (!found) rows.Insert(0, Row("0", "Overlap", "none - your networks and the VPN don't share addresses", "", "i"));
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("overlap routes: " + e.Message); unreadParts++; }
+            /* 19 Dec (T129-1): "none" only when everything was read */
+            if (!found) rows.Insert(0, unreadParts > 0 ? Row("3", "Overlap", "none found in what could be read - " + unreadParts + " part" + (unreadParts == 1 ? "" : "s") + " (an adapter or the route table) couldn't be read", "", "u")
+                                                     : Row("0", "Overlap", "none - your networks and the VPN don't share addresses", "", "i"));
             return rows;
         }
         static uint BE(IPAddress a) { var b = a.GetAddressBytes(); return (uint)(b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]); }
@@ -269,7 +273,7 @@ namespace AdeeboMeter
             rows.Add(new[] { v6 == null ? "3" : double.IsNaN(t6) ? "2" : "0", "IPv6", v6 == null ? "the site has no IPv6 address (or your PC has no IPv6 DNS answer)" : double.IsNaN(t6) ? "couldn't connect to " + v6 : F(t6) + " ms to " + v6, "", "m" });
             // every combination: has v4 / v6, and whether each connected
             bool ok4 = !double.IsNaN(t4), ok6 = !double.IsNaN(t6); string verdict; int vl;
-            if (ok4 && ok6) { verdict = t6 > t4 + 30 ? "Both work, but IPv6 is slower by " + F(t6 - t4) + " ms - its route takes a detour." : "Both work about equally well."; vl = t6 > t4 + 30 ? 1 : 0; }
+            if (ok4 && ok6) { verdict = t6 > t4 + 30 ? "Both work, but IPv6 is slower by " + F(t6 - t4) + " ms - its route takes a detour." : t4 > t6 + 30 ? "Both work, but IPv4 is slower by " + F(t4 - t6) + " ms - its route takes a detour (often a carrier's shared address, CGNAT)." : "Both work about equally well."; vl = t6 > t4 + 30 || t4 > t6 + 30 ? 1 : 0; }   /* T91-7: the other direction too */
             else if (ok4 && v6 != null) { verdict = "IPv6 is broken here: the PC tries it first and waits before falling back to IPv4 - sites feel slow to start. Fix: the router's IPv6 settings, or ask your provider."; vl = 2; }
             else if (ok4) { verdict = "Only IPv4 here - nothing to compare."; vl = 0; }
             else if (ok6 && v4 != null) { verdict = "IPv4 is broken here, IPv6 works - anything without IPv6 fails. Check the router, or ask your provider."; vl = 2; }

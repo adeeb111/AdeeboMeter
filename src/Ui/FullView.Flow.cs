@@ -69,7 +69,7 @@ namespace AdeeboMeter
             flowCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFlow(e.Graphics); }; Wire(flowCanvas);
             flowCanvas.KeyDown += FlowKey; flowCanvas.MouseDown += delegate { flowCanvas.Focus(); };
             flowText = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Both, WordWrap = false, AcceptsTab = true, Font = FlowMono, BackColor = ShBg, ForeColor = ShFg, BorderStyle = BorderStyle.None };
-            string flowParsed = null; var ttimer = new Timer { Interval = 500 }; ttimer.Tick += delegate { ttimer.Stop(); if (flowCanvas.IsDisposed || flowText.IsDisposed) return; if (!flowSync && flowText.Text != flowParsed) { flowParsed = flowText.Text; if (flowParsed.Length > 200000) ttimer.Interval = 2000; flow = FlowParse(flowParsed); flowSel = null; flowCanvas.Invalidate(); } };   /* hunters17 perf L7: only when the text changed; a very long script waits for a longer pause */
+            string flowParsed = null; var ttimer = new Timer { Interval = 500 }; ttimer.Tick += delegate { ttimer.Stop(); if (flowCanvas.IsDisposed || flowText.IsDisposed) return; if (!flowSync && flowText.Text != flowParsed) { flowParsed = flowText.Text; ttimer.Interval = flowParsed.Length > 200000 ? 2000 : 500;   /* T72-2: back to half a second once the script is small again */ flow = FlowParse(flowParsed); flowSel = null; flowCanvas.Invalidate(); } };   /* hunters17 perf L7: only when the text changed; a very long script waits for a longer pause */
             flowCanvas.Disposed += delegate { ttimer.Stop(); ttimer.Dispose(); };   /* perf hunt L1: goes with the page, not to the finalizer */
             flowText.TextChanged += delegate { if (flowSync) return; ttimer.Stop(); ttimer.Start(); };   /* typing in the script: the blocks follow half a second later */
             var right = new Panel { Dock = DockStyle.Fill, BackColor = ShBg, Padding = new Padding(Sc(10)) }; right.Controls.Add(flowText);
@@ -85,6 +85,7 @@ namespace AdeeboMeter
                     foreach (var f in Directory.GetFiles(d, "*.sh").OrderBy(z => z, StringComparer.OrdinalIgnoreCase)) { string ff = f; m.Items.Add("/data/" + dir + "/" + Path.GetFileName(f), null, delegate { FlowLoadFile(ff); }); }
                 }
                 if (m.Items.Count == 0) foreach (var r in ShReadyScripts) { string nm = r[0]; m.Items.Add(nm, null, delegate { FlowLoad(nm); }); }
+                m.Closed += delegate { try { BeginInvoke((Action)m.Dispose); } catch (InvalidOperationException) { m.Dispose(); } };   /* 20 Dec: each Open... made a menu that was never let go */
                 m.Show(open, new Point(0, open.Height));
             };
             nw.Click += delegate { flow = new List<FBlock> { new FBlock { Kind = "note", Text = "my check - add blocks from the row above" } }; flowName.Box.Text = "my-check"; flowSel = null; FlowChanged(); };
@@ -211,12 +212,19 @@ namespace AdeeboMeter
         void FlowLoad(string ready)
         {
             var r = ShReadyScripts.FirstOrDefault(z => z[0] == ready); string f = Path.Combine(Program.DataDir, "scripts", ready);
-            string text = File.Exists(f) ? SafeRead(f) : r != null ? r[2] : ""; if (text == null) { term.Flash("over 512 KB - too big for Flow"); return; }
+            string why = null; string text = File.Exists(f) ? SafeRead(f, out why) : r != null ? r[2] : ""; if (text == null) { term.Flash(why); return; }
             flow = FlowParse(text); flowName.Box.Text = Path.GetFileNameWithoutExtension(ready); flowSel = null; FlowChanged();
         }
-        void FlowLoadFile(string f) { string text = SafeRead(f); if (text == null) { term.Flash("over 512 KB - too big for Flow"); return; } flow = FlowParse(text); flowName.Box.Text = Path.GetFileNameWithoutExtension(f); flowSel = null; FlowChanged(); }
+        void FlowLoadFile(string f) { string why; string text = SafeRead(f, out why); if (text == null) { term.Flash(why); return; } flow = FlowParse(text); flowName.Box.Text = Path.GetFileNameWithoutExtension(f); flowSel = null; FlowChanged(); }
         // (QA 29 Nov: at most 512 KB, as source - null when it's bigger)
-        static string SafeRead(string f) { try { if (new FileInfo(f).Length > 512 * 1024) return null; return File.ReadAllText(f); } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
+        /* 19 Dec (T70-1): a file that couldn't be read is null with a reason - never an empty flow under its name that Save would write over it */
+        static string SafeRead(string f, out string why)
+        {
+            why = null;
+            try { if (new FileInfo(f).Length > 512 * 1024) { why = "over 512 KB - too big for Flow"; return null; } return File.ReadAllText(f); }
+            catch (IOException e) { why = "couldn't read it (" + e.Message + ") - try again in a moment"; return null; }
+            catch (UnauthorizedAccessException) { why = "couldn't read it - Windows says no access"; return null; }
+        }
         string FlowSave()
         {
             string nm = System.Text.RegularExpressions.Regex.Replace(flowName.Box.Text.Trim(), @"[^A-Za-z0-9_.-]+", "-").Trim('-', '.'); if (nm == "") nm = "my-check";

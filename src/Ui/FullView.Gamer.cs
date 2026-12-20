@@ -57,7 +57,7 @@ namespace AdeeboMeter
             gamerCanvas.Invalidate();
         }
         static Color Hex(string h) { try { return Theme.C(h); } catch (Exception e) { if (!(e is ArgumentException || e is FormatException)) throw; return Theme.Grey; } }
-        static string Ms(double v) { return double.IsNaN(v) ? "-" : v < 10 ? v.ToString("0.0", CultureInfo.InvariantCulture) : Math.Round(v).ToString(CultureInfo.InvariantCulture); }
+        static string Ms(double v) { return double.IsNaN(v) ? "-" : Draw.D1(v, CultureInfo.InvariantCulture); }
         // round 6 ML-3: text in a grade colour uses the theme's readable level text (4.5:1 on every palette); the raw colour is for lines and fills
         static Color GradeText(string grade) { return grade == "Competitive" ? Theme.LvText(0) : grade == "Casual" ? Theme.LvText(1) : grade == "Laggy" ? Theme.LvText(2) : Theme.Muted; }
         static Color GradeColor(string grade) { return grade == "Competitive" ? Theme.Green : grade == "Casual" ? Theme.Amber : grade == "Laggy" ? Theme.Red : Theme.Grey; }
@@ -189,6 +189,12 @@ namespace AdeeboMeter
                     BeginInvoke((Action)delegate
                     {
                         findBusy = false;
+                        /* 19 Dec (T76-1): the game as it is now (an edit or "Reset to defaults" meanwhile is kept), and nothing is saved while its editor is open */
+                        bool editing = Application.OpenForms.OfType<GameEditor>().Any();
+                        var cur = Games.All.FirstOrDefault(z => z.Id == gm.Id);
+                        if (ip != null && Games.ValidHost(ip) && (editing || cur == null))
+                        { gamerNote = "Busiest connection: " + ip + " - " + L.T("not added while the game's servers are being edited. Press Find my match server again when you're done."); gamerCanvas.Invalidate(); return; }
+                        if (cur != null) gm = cur;
                         if (ip != null && Games.ValidHost(ip))
                         {
                             var have = gm.Servers.FirstOrDefault(z => z.Host == ip);
@@ -343,7 +349,7 @@ namespace AdeeboMeter
                     string grade = v.Length == 0 ? "Waiting" : GameStat.Grade(avg, jit, double.IsNaN(loss) ? 0 : loss);
                     bool isBest = best != null && best.Name == s.Name;
                     g.DrawString(s.Name + (isBest ? "  ★" : ""), Draw.fBodyB, ink, new RectangleF(cx, cy, 220 * S, 18 * S), nowrap);
-                    string how = (s.Where ?? "") + " · " + (s.Kind == "valve" ? "Valve server" : s.Kind == "exact" ? "exact" : "region estimate") + " · " + (st.Used != "" ? st.Used : s.Method);
+                    string how = (s.Where ?? "") + " · " + (s.Kind == "valve" ? "Valve server" : s.Kind == "exact" ? "exact" : "region estimate") + " · " + (st.Used != "" ? st.Used : s.Method) + (st.Unreachable != "" ? " · " + st.Unreachable : "");   /* T167-3: why there are no numbers */
                     g.DrawString(how, Draw.fSmall, muted, new RectangleF(cx, cy + 17 * S, 220 * S, 16 * S), nowrap);
                     double ageS = st.LastAt == DateTime.MinValue ? 0 : (DateTime.Now - st.LastAt).TotalSeconds;   /* a slow-paced server: say how old "now" is */
                     using (var pb = new SolidBrush(GradeText(grade))) g.DrawString(Ms(now) + " ms" + (v.Length > 0 && ageS >= 90 ? "  (" + (ageS < 3600 ? Math.Round(ageS / 60) + " min" : Math.Round(ageS / 3600) + " h") + " ago)" : ""), Draw.fBodyB, pb, c1, cy + 6 * S);
@@ -352,7 +358,7 @@ namespace AdeeboMeter
                     float pillAt = x + w - pad - 110 * S;
                     if (c3 + 70 * S + 90 * S < pillAt) g.DrawString(AdeeboMeter.L.T("jitter ") + Ms(jit), Draw.fSmall, sub, new RectangleF(c3 + 70 * S, cy + 8 * S, pillAt - (c3 + 70 * S), 16 * S), nowrap);   /* L-102: clipped to the card */
                     if (c4 + 70 * S + 90 * S < pillAt) g.DrawString(AdeeboMeter.L.T("loss ") + (double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.InvariantCulture) + "%"), Draw.fSmall, sub, new RectangleF(c4 + 70 * S, cy + 8 * S, pillAt - (c4 + 70 * S), 16 * S), nowrap);
-                    // sparkline of the last minute
+                    // sparkline of the latest pings (up to 60, none older than an hour - T102-7: no span is claimed on screen)
                     var sr = new RectangleF(c5 + 80 * S, cy + 4 * S, x + w - pad - 110 * S - (c5 + 80 * S), 24 * S);   /* no room: no sparkline (never a forced width) */
                     var okv = v.Where(z => !double.IsNaN(z)).ToArray();
                     if (okv.Length > 1 && sr.Width > 40 * S)
@@ -367,7 +373,7 @@ namespace AdeeboMeter
                     cy += rowH;
                 }
                 foreach (var s in unwatched) { g.DrawString(s.Name + " · " + L.T("not watched - only the best") + " " + GamePing.MaxServers + " " + L.T("servers are checked"), Draw.fSmall, muted, new RectangleF(cx, cy + 2 * S, cw, 16 * S), nowrap); cy += 20 * S; }
-                if (!string.IsNullOrEmpty(gm.Note)) g.DrawString(gm.Note, Draw.fSmall, muted, new RectangleF(cx, cy + 8 * S, cw, 18 * S), nowrap);
+                if (!string.IsNullOrEmpty(gm.Note)) g.DrawString(L.T(gm.Note), Draw.fSmall, muted, new RectangleF(cx, cy + 8 * S, cw, 18 * S), nowrap);
             }
             return top + h + 14 * S;
         }

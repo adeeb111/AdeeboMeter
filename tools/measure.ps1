@@ -18,13 +18,13 @@ param(
     [int]$WidgetWarmSeconds = 60,
     [int]$WarmSeconds = 15,
     [int]$PageSeconds = 60,
-    [string[]]$Pages = @("overview", "mynet", "break", "outages", "dest", "toolbox", "guide", "doctor", "care", "lab", "shell", "health"),
+    [string[]]$Pages = @("overview", "mynet", "break", "outages", "dest", "toolbox", "guide", "doctor", "care", "lab", "shell", "health", "storage", "apps"),
     [switch]$Quick,
     [switch]$WidgetOnly,   # the long run (soak): only the widget, e.g. -WidgetOnly -IdleMinutes 480
     [switch]$SkipIdle
 )
 $ErrorActionPreference = "Stop"
-if ($Quick) { $IdleMinutes = 2; $PageSeconds = 20; $WarmSeconds = 10 }
+if ($Quick) { if (-not $PSBoundParameters.ContainsKey('IdleMinutes')) { $IdleMinutes = 2 }; if (-not $PSBoundParameters.ContainsKey('PageSeconds')) { $PageSeconds = 20 }; if (-not $PSBoundParameters.ContainsKey('WarmSeconds')) { $WarmSeconds = 10 } }   # what you typed wins
 
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -32,12 +32,15 @@ public static class Gui { [DllImport("user32.dll")] public static extern uint Ge
 "@
 
 $cores = [Environment]::ProcessorCount
-$stamp = Get-Date -Format "yyyyMMdd-HHmm"
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $csv = Join-Path $env:TEMP "AdeeboMeter-measure-$stamp.csv"
 $txt = Join-Path $env:TEMP "AdeeboMeter-measure-$stamp.txt"
 "phase,seconds,private_mb,workingset_mb,cpu_pct_system,handles,gdi,user" | Set-Content -Encoding UTF8 $csv
 
-function Find-App { Get-Process -Name "AdeeboMeter" -ErrorAction SilentlyContinue | Select-Object -First 1 }
+# 19 Dec (T1-8): the app itself - never its AI-assistant helper (AdeeboMeter.exe --mcp), which has the same name
+function Find-App {
+    $main = Get-CimInstance Win32_Process -Filter "Name = 'AdeeboMeter.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -notmatch '--mcp' } | Select-Object -First 1
+    if ($main) { Get-Process -Id $main.ProcessId -ErrorAction SilentlyContinue } }
 
 # measure one process for $seconds; returns a summary object
 function Measure-App($p, [string]$phase, [int]$seconds) {
@@ -105,8 +108,8 @@ $results = @()
 if (-not $SkipIdle) {
     # always this build, freshly started, so every run is comparable (a copy running since morning carries the day's history)
     Stop-App; Start-Process $Exe; Write-Host "1. Widget alone: started, $WidgetWarmSeconds s to settle..."; Start-Sleep -Seconds $WidgetWarmSeconds; $running = Find-App
-    if (-not $running) { Write-Host "  didn't start" -ForegroundColor Red; exit 1 }
-    if ($running.Path -ne $Exe) { Write-Host "  a different AdeeboMeter answered: $($running.Path)" -ForegroundColor Red; exit 1 }
+    if (-not $running) { Write-Host "  didn't start" -ForegroundColor Red; if ($backTo) { Start-Process $backTo }; exit 1 }
+    if ($running.Path -ne $Exe) { Write-Host "  a different AdeeboMeter answered: $($running.Path)" -ForegroundColor Red; Stop-App; if ($backTo) { Start-Process $backTo }; exit 1 }   # your copy is started again
     Write-Host "   measuring for $IdleMinutes min (full window closed)..."
     $r = Measure-App $running "widget" ($IdleMinutes * 60); if ($r) { $results += $r }
 }

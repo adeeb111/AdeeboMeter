@@ -124,7 +124,10 @@ namespace AdeeboMeter
             }
             double max = Math.Max(20, new[] { s.Gw, s.Net }.SelectMany(z => z).Where(v => !double.IsNaN(v)).DefaultIfEmpty(20).Max() * 1.15);
             float x0 = r.X + 4, w = r.Width - 8, top = r.Y + 4, h = r.Height - 8; int n = s.T.Count;
-            Func<int, float> X = i => x0 + w * i / Math.Max(1, n - 1);
+            /* 19 Dec (T93-2): placed by their time, and a line never joins across a gap of more than 3 minutes (the PC asleep) */
+            double span = Math.Max(1, (s.T[n - 1] - s.T[0]).TotalSeconds);
+            Func<int, float> X = i => x0 + w * (float)((s.T[i] - s.T[0]).TotalSeconds / span);
+            Func<int, bool> gapBefore = i => i > 0 && (s.T[i] - s.T[i - 1]).TotalMinutes > 3;
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
             Action<List<double>, Color, double, bool> line = (vals, col, scale, dash) =>
             {
@@ -132,6 +135,7 @@ namespace AdeeboMeter
                 using (var p = new Pen(col, print ? 2f : 1.8f * S) { DashStyle = dash ? DashStyle.Dash : DashStyle.Solid })
                     for (int i = 0; i <= n; i++)
                     {
+                        if (i < n && gapBefore(i) && pts.Count > 0) { if (pts.Count > 1) g.DrawLines(p, pts.ToArray()); pts.Clear(); }
                         if (i < n && !double.IsNaN(vals[i])) { pts.Add(new PointF(X(i), top + h - (float)(Math.Min(vals[i], scale) / scale) * h)); continue; }
                         if (pts.Count > 1) g.DrawLines(p, pts.ToArray()); pts.Clear();
                     }

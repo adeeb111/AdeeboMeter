@@ -23,7 +23,7 @@ namespace AdeeboMeter
         static readonly HashSet<string> Tier1 = new HashSet<string> { "174", "701", "1239", "1299", "2914", "3257", "3320", "3356", "3491", "5511", "6453", "6461", "6762", "6830", "7018", "12956" };
         public static bool IsTier1(string asn) { return Tier1.Contains((asn ?? "").Trim().TrimStart('A', 'S', 'a', 's')); }
         const int Top = 3;
-        static string CacheFile(string asn) { return Path.Combine(Program.DataDir, "lab", "chain-" + asn + ".json"); }
+        static string CacheFile(string asn) { return Path.Combine(Program.DataDir, "lab", "chain-" + new string((asn ?? "").Where(char.IsLetterOrDigit).Take(12).ToArray()) + ".json"); }   /* 19 Dec (H7-17): digits and letters only - a name from the internet never leaves the lab folder */
 
         static string Str(string v)
         {
@@ -42,7 +42,7 @@ namespace AdeeboMeter
         {
             if (string.IsNullOrEmpty(asn)) return "\"up\":[],\"upAll\":0";
             string f = CacheFile(asn);
-            try { if (File.Exists(f) && !fresh && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length < 65536) { string kept = File.ReadAllText(f); if (kept.StartsWith("\"up\":", StringComparison.Ordinal)) return kept; } }
+            try { if (File.Exists(f) && !fresh && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length < 65536) { string kept = File.ReadAllText(f); if (kept.StartsWith("\"up\":", StringComparison.Ordinal)) return kept; } }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             int all = 0; var ups = IsTier1(asn) ? new List<Online.Nb>() : Online.Upstreams(asn, Top, out all);
             var rows = new List<string>(); bool complete = all >= 0;
@@ -52,7 +52,7 @@ namespace AdeeboMeter
                 if (IsTier1(u.Asn)) { rows.Add(Net(u, null)); continue; }
                 int all2; var ups2 = Online.Upstreams(u.Asn, Top + 1, out all2); if (all2 < 0) complete = false;
                 var keep2 = ups2.Where(x => x.Asn != asn).Take(Top).ToList();   /* your own provider isn't its upstream's upstream */
-                rows.Add(Net(u, "\"up\":[" + string.Join(",", keep2.Select(x => Net(x, null))) + "],\"upAll\":" + I(Math.Max(0, all2))));
+                rows.Add(Net(u, "\"up\":[" + string.Join(",", keep2.Select(x => Net(x, null))) + "],\"upAll\":" + I(Math.Max(0, all2 - (ups2.Any(x => x.Asn == asn) ? 1 : 0)))));   /* 19 Dec (T83-4): the count leaves out your provider, like the list */
             }
             string json = "\"up\":[" + string.Join(",", rows) + "],\"upAll\":" + I(Math.Max(0, all));
             if (complete && ups.Count > 0)
@@ -102,11 +102,12 @@ namespace AdeeboMeter
             }
         }
         static volatile string[] lastSaved;
+        static bool Stale(string f) { return Online.On && File.Exists(f + ".offline"); }   /* drawn with lookups off, and they're on now */
         const string ConnsKey = ",\"conns\":";
         public static bool HasSaved(string netKey)   /* cheap: a file's date, read when the Lab page paints */
         {
             string f = SavedFile(netKey);
-            try { return f != null && File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays; }
+            try { return f != null && File.Exists(f) && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && !Stale(f); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }
         }
         // the saved drawing as written, without the live layer (no connection table, no country lists) - for a quick read of
@@ -114,7 +115,7 @@ namespace AdeeboMeter
         public static string SavedRaw(string netKey)
         {
             string f = SavedFile(netKey); if (f == null) return null;
-            try { return File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && new FileInfo(f).Length <= 2000000 ? File.ReadAllText(f) : null; }
+            try { return File.Exists(f) && Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays < KeepDays && !Stale(f) && new FileInfo(f).Length <= 2000000 ? File.ReadAllText(f) : null; }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return null; }
         }
         // the saved drawing for this network with the live layer read now; null = none under a week old
@@ -123,7 +124,7 @@ namespace AdeeboMeter
             string f = SavedFile(netKey); if (f == null) return null;
             try
             {
-                if (!File.Exists(f) || (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays >= KeepDays || new FileInfo(f).Length > 2000000) return null;
+                if (!File.Exists(f) || Clock.AgeUtc(File.GetLastWriteTimeUtc(f)).TotalDays >= KeepDays || Stale(f) || new FileInfo(f).Length > 2000000) return null;
                 string j = File.ReadAllText(f); int c = j.LastIndexOf(ConnsKey, StringComparison.Ordinal);
                 if (!j.StartsWith("{", StringComparison.Ordinal) || c < 0) return null;
                 return "{\"cached\":true," + j.Substring(1, c - 1) + ConnsKey + WorldPath.Conns(m) + "}";
@@ -133,12 +134,16 @@ namespace AdeeboMeter
         public static void Forget(string netKey)   /* the self-test's own drawing leaves nothing behind */
         {
             string f = SavedFile(netKey); if (f == null) return;
-            try { File.Delete(f); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            try { File.Delete(f); File.Delete(f + ".offline"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
         public static void Save(string netKey, string world)
         {
             string f = SavedFile(netKey); if (f == null || string.IsNullOrEmpty(world) || world.LastIndexOf(ConnsKey, StringComparison.Ordinal) < 0) return;
-            try { Directory.CreateDirectory(Path.GetDirectoryName(f)); SafeFile.WriteText(f, world); }
+            /* 19 Dec (T177-1): lookups that were on but failed (no provider, upstreams that didn't answer) never replace a drawing;
+               one made with lookups off is kept with a mark, so switching lookups on draws it again instead of serving it for a week */
+            bool off = world.IndexOf("\"state\":\"offline\"", StringComparison.Ordinal) >= 0;
+            if (!off && (world.IndexOf("\"state\":\"noasn\"", StringComparison.Ordinal) >= 0 || world.IndexOf("\"up\":[],\"upAll\":0,\"state\"", StringComparison.Ordinal) >= 0)) return;
+            try { Directory.CreateDirectory(Path.GetDirectoryName(f)); SafeFile.WriteText(f, world); if (off) SafeFile.WriteText(f + ".offline", "1"); else if (File.Exists(f + ".offline")) File.Delete(f + ".offline"); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
         }
 

@@ -30,7 +30,7 @@ namespace AdeeboMeter
                 if (n.Text != "") h += Draw.Measure(n.Text, Draw.fBody, (int)tw).Height + 2 * S;
                 if (n.Held != "") h += 20 * S;
                 if (n.Count > 1) h += Draw.Measure(Times(n), Draw.fSmall, (int)tw).Height + 4 * S;
-                if (n.More != "" && noteOpen.Contains(n)) h += Draw.Measure(n.More, Draw.fSmall, (int)tw).Height + 8 * S;
+                if (n.More != "" && noteOpen.Contains(n.Of ?? n)) h += Draw.Measure(n.More, Draw.fSmall, (int)tw).Height + 8 * S;
                 hs.Add(Math.Max(30 * S, h) + 14 * S);
             }
             float body = list.Count == 0 ? 34 * S : hs.Sum() + heads.Count(b => b) * 30 * S + (every.Count > list.Count ? 44 * S : 0);
@@ -79,7 +79,7 @@ namespace AdeeboMeter
                     }
                     if (n.Text != "") { var h2 = Draw.Measure(n.Text, Draw.fBody, (int)tw).Height; g.DrawString(n.Text, Draw.fBody, sub, new RectangleF(tx, ty + 2 * S, tw, h2 + 2 * S)); ty += h2 + 2 * S; }
                     if (n.Held != "") { g.DrawString(n.Held, Draw.fSmall, muted, tx, ty + 3 * S); ty += 20 * S; }
-                    if (n.More != "" && noteOpen.Contains(n))
+                    if (n.More != "" && noteOpen.Contains(n.Of ?? n))
                     {
                         var h3 = Draw.Measure(n.More, Draw.fSmall, (int)tw).Height; var mr = new RectangleF(tx - 8 * S, ty + 4 * S, tw + 16 * S, h3 + 6 * S);
                         Theme.Fill(g, mr, 8 * S, Theme.Soft); g.DrawString(n.More, Draw.fSmall, sub, new RectangleF(tx, ty + 7 * S, tw, h3 + 2 * S));
@@ -93,7 +93,7 @@ namespace AdeeboMeter
                     }
                     if (n.More != "")
                     {
-                        var nn = n; bool open = noteOpen.Contains(n);
+                        var nn = n.Of ?? n; bool open = noteOpen.Contains(nn);   /* 19 Dec PC review: Recent hands out copies - "open" is kept by the live line */
                         var r = Pill(g, open ? L.T("Hide") : L.T("Details"), bx, by, open);
                         Act(changesCanvas, r, delegate { if (!noteOpen.Remove(nn)) noteOpen.Add(nn); changesCanvas.Invalidate(); }, L.T("Details") + ": " + n.Title);
                     }
@@ -106,7 +106,7 @@ namespace AdeeboMeter
                     var mr = Pill(g, more, x + pad + g.MeasureString(more, Draw.fSmall).Width + 20 * S, ry + 8 * S, false);
                     Act(changesCanvas, mr, delegate { noteShow += 60; changesCanvas.Invalidate(); }, more);
                 }
-                noteOpen.RemoveWhere(o => !every.Contains(o));   /* cleared or rolled off */
+                var live = new HashSet<Notes.N>(every.Select(e => e.Of ?? e)); noteOpen.RemoveWhere(o => !live.Contains(o));   /* cleared or rolled off */
             }
             return y + card.Height + 20 * S;
         }

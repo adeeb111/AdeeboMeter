@@ -24,7 +24,7 @@ namespace AdeeboMeter
             {
                 var bad = new List<string>();
                 var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
-                string dir = Path.Combine(Program.DataDir, "selftest-h3");
+                string h3n = "selftest-h3-" + Guid.NewGuid().ToString("N").Substring(0, 8), dir = Path.Combine(Program.DataDir, h3n);   /* 19 Dec (T21-1): a name nobody else uses - the finally deletes it */
                 try
                 {
                     fv.TestShellReset();
@@ -41,12 +41,12 @@ namespace AdeeboMeter
                     chk("printf 'a\\n' | shuf -n 1", "a");
                     chk("printf 'a\\nb\\nc\\n' | shuf -n 2 | wc -l", "2");
                     Directory.CreateDirectory(Path.Combine(dir, "My Folder")); File.WriteAllText(Path.Combine(dir, "My Folder", "x.txt"), "x");
-                    chk("mkdir -pv /data/selftest-h3/m; mkdir -pv /data/selftest-h3/m; echo $?", "0");
-                    chk("cd /data/selftest-h3; echo a | tee -ai t.txt > /dev/null; echo b | tee -a t.txt > /dev/null; cat t.txt", "a\nb");
-                    chk("ls -1 /data/selftest-h3/My Folder", "x.txt");
-                    chk("cd /data/selftest-h3/My Folder && ls", "x.txt");
-                    { int ex; string o = fv.TestShell("du -hd 1 /data/selftest-h3", out ex); if (ex != 0 || o.IndexOf("no such", StringComparison.OrdinalIgnoreCase) >= 0) bad.Add("du -hd 1: exit " + ex + " " + o.Replace("\n", "\\n")); }
-                    { int ex; fv.TestShell("du -d99999999999 /data/selftest-h3", out ex); }   /* an overflow crashed it */
+                    chk("mkdir -pv /data/" + h3n + "/m; mkdir -pv /data/" + h3n + "/m; echo $?", "0");
+                    chk("cd /data/" + h3n + "; echo a | tee -ai t.txt > /dev/null; echo b | tee -a t.txt > /dev/null; cat t.txt", "a\nb");
+                    chk("ls -1 /data/" + h3n + "/My Folder", "x.txt");
+                    chk("cd /data/" + h3n + "/My Folder && ls", "x.txt");
+                    { int ex; string o = fv.TestShell("du -hd 1 /data/" + h3n + "", out ex); if (ex != 0 || o.IndexOf("no such", StringComparison.OrdinalIgnoreCase) >= 0) bad.Add("du -hd 1: exit " + ex + " " + o.Replace("\n", "\\n")); }
+                    { int ex; fv.TestShell("du -d99999999999 /data/" + h3n + "", out ex); }   /* an overflow crashed it */
                 }
                 finally { fv.TestShellReset(); fv.Close(); fv.Dispose(); Application.DoEvents(); try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
@@ -60,7 +60,7 @@ namespace AdeeboMeter
                     tv.Status(new List<TermView.Seg> { new TermView.Seg("running 1 s", System.Drawing.Color.White) });
                     tv.Status(new List<TermView.Seg> { new TermView.Seg("running 2 s", System.Drawing.Color.White) });
                     using (var bmp = new System.Drawing.Bitmap(600, 400)) tv.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, 600, 400));
-                    string all = tv.AllText(); if (all.IndexOf("running 2 s", StringComparison.Ordinal) < 0 || all.IndexOf("running 1 s", StringComparison.Ordinal) >= 0) throw new InvalidOperationException("status line: " + all.Replace("\n", "\\n"));
+                    string all = tv.ShownText(); if (all.IndexOf("running 2 s", StringComparison.Ordinal) < 0 || all.IndexOf("running 1 s", StringComparison.Ordinal) >= 0 || tv.AllText().IndexOf("running", StringComparison.Ordinal) >= 0 /* T81-4: not in the copied log */) throw new InvalidOperationException("status line: " + all.Replace("\n", "\\n"));
                 }
             });
         }

@@ -117,6 +117,7 @@ namespace AdeeboMeter
                 return;
             }
             if (askSave) { if (e.Control && k == Keys.C) { askSave = false; msg = "[ Cancelled ]"; e.Handled = true; } return; }
+            if (k != Keys.K) cutChain = false;   /* 19 Dec (H7-21): any other key, control ones too, ends a run of ^K cuts - as in nano */
             if (e.Control)
             {
                 e.Handled = true;
@@ -303,6 +304,8 @@ namespace AdeeboMeter
             Snap(); int n = 0; var keep = buf.ToList();
             try { for (int i = all ? 0 : r; i <= (all ? buf.Count - 1 : r); i++) buf[i] = g ? rx.Replace(buf[i], z => { n++; return p[2]; }) : rx.Replace(buf[i], z => { n++; return p[2]; }, 1); }
             catch (RegexMatchTimeoutException) { buf = keep; msg = "E363: pattern took too long - nothing changed"; return; }   /* shell scrutiny #50: never freezes the window */
+            long size = 0; foreach (var l in buf) size += l.Length + 1;
+            if (size > EdMax) { buf = keep; msg = "the result would be over 5 MB - nothing changed"; return; }   /* 19 Dec (T107-4): the same cap as paste and yank */
             if (n > 0) dirty = true; msg = n + " substitution" + (n == 1 ? "" : "s"); Clamp();
         }
 
@@ -375,9 +378,10 @@ namespace AdeeboMeter
             }
             // the cursor: a block in normal mode, a bar while inserting (like vim in a modern terminal)
             bool onCmd = (Vim && (mode == "COMMAND" || mode == "SEARCH" || mode == "SEARCHB")) || askName || mode == "FIND";
+            if (!onCmd && !ReadOnly) { float cx0 = pad + (gutter + c - left) * cw, cy0 = Y(head + r - top0); CaretRect = new RectangleF(cx0, cy0, cw, chh); }   /* 19 Dec (H3-18): known on the "off" blink too, so the next blink repaints one cell */
             if (!onCmd && !ReadOnly && (caretOn || !focused))
             {
-                float cx = pad + (gutter + c - left) * cw, cy = Y(head + r - top0); CaretRect = new RectangleF(cx, cy, cw, chh);
+                float cx = pad + (gutter + c - left) * cw, cy = Y(head + r - top0);
                 bool bar = Vim ? mode == "INSERT" : true;
                 using (var cb = new SolidBrush(Color.FromArgb(focused ? 255 : 120, 63, 230, 120)))
                 {

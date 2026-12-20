@@ -89,6 +89,7 @@ namespace AdeeboMeter
         public static readonly HashSet<string> PeekPages = new HashSet<string> { "overview", "link", "procs", "health", "changes", "travel", "toolbox", "guide", "gamer", "stream", "trade", "dest", "security", "replay", "learn" };
         public static Remote Start(Monitor m)
         {
+            if (PhoneHub.Pending != null) PhoneHub.Answer(false);   /* 20 Dec: the old phone's open question goes now - left open, it refused the new phone for 90 s */
             var old = Now; if (old != null) Task.Factory.StartNew(() => old.End("a new session started"));   /* bug-hunt L-232: its goodbye (up to 2 s) never holds the window */
             var r = new Remote(m); Now = r; PhoneHub.NewSession();
             if (Relay == "") { r.St = State.Ended; r.Why = "The phone relay isn't set up yet."; return r; }
@@ -166,14 +167,27 @@ namespace AdeeboMeter
                 Send("{\"t\":\"ok\",\"v\":" + Proto.ToString(CultureInfo.InvariantCulture) + ",\"pk\":\"" + RemoteCrypto.B64u(myPk) + "\",\"mac\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("ok"), pk, myPk)) + "\",\"mac2\":\"" + RemoteCrypto.B64u(RemoteCrypto.Hmac(auth, Encoding.ASCII.GetBytes("ok|" + Proto.ToString(CultureInfo.InvariantCulture)), pk, myPk)) + "\"}");   /* hunters17: mac2 signs the version too */
                 mine.Dispose(); mine = null;   /* the one-time private key goes as soon as the session keys exist */
                 Started = DateTime.UtcNow;   /* the 30 minutes run from pairing (bug-hunt ML-110 - the relay starts its clock at the same moment) */
+                if (Known != null) try { RemotePhones.Used(Known.Id); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("phones: " + e.Message); }
                 St = State.Paired; Note(); SendLive(); try { var cat = Catalog != null ? Catalog() : null; if (cat != null) foreach (var part in cat) Seal(part); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote catalog: " + e.Message); } return;
             }
             if (St != State.Paired || rx == null) return;
             // bug-hunt ML-24: an unsealed message (a phone page that reloaded and says hello again) is ignored, not fatal -
             // only a sealed one that fails to open means someone is tampering, and that still closes the session
             if (j.S("s") == null) { Program.Log("remote: unsealed '" + Clip(j.S("t") ?? "", 12) + "' after pairing - ignored"); return; }
-            string plain = rx.Open(j.S("s"));
-            if (plain == null) { End("a message didn't check out - the session was closed to be safe"); return; }
+            var r0 = rx; if (r0 == null) return;
+            List<string> got = r0.Take(j.S("s"));
+            if (got == null) { End("a message didn't check out - the session was closed to be safe"); return; }
+            Handle(got);
+        }
+        // the phone's messages, in the order it sent them (a gap is waited for in RemoteCrypto.Lane: up to 3 minutes)
+        readonly object handleLock = new object();
+        void Handle(List<string> got)
+        {
+            if (got.Count == 0) return;
+            lock (handleLock) foreach (var plain in got) { if (St != State.Paired) return; HandleOne(plain); }
+        }
+        void HandleOne(string plain)
+        {
             var c = Msg.Of(plain); if (c == null) return;
             switch (c.S("t"))
             {
@@ -259,6 +273,7 @@ namespace AdeeboMeter
             if (St == State.Ended) return;
             if (DateTime.UtcNow - Started > TimeSpan.FromMinutes(Minutes)) { End("30 minutes are up"); return; }
             if (St == State.Waiting && DateTime.UtcNow - Started > TimeSpan.FromMinutes(Known != null ? 25 : 2)) { End(Known != null ? "a new room" : "no phone joined within 2 minutes"); return; }
+            if (St == State.Paired) { var r0 = rx; if (r0 != null) Handle(r0.Due()); }
             if (St == State.Paired) { SendLive(); if ((DateTime.UtcNow - mktAt).TotalMinutes >= 10) { mktAt = DateTime.UtcNow; SendMarkets(); } }
             Note();
         }
@@ -268,7 +283,7 @@ namespace AdeeboMeter
         {
             var s = M.Latest; var sb = new StringBuilder("{\"t\":\"live\"");
             Num(sb, "down", s.Down); Num(sb, "up", s.Up); Num(sb, "ping", s.Ping); Num(sb, "jit", s.Jitter); Num(sb, "loss", s.LossPct); Num(sb, "gw", s.GwMs); Num(sb, "dns", s.DnsMs);
-            Num(sb, "cpu", s.Cpu); Num(sb, "mem", s.Mem); sb.Append(",\"lv\":").Append(s.Level);
+            Num(sb, "cpu", s.Cpu); Num(sb, "mem", s.Mem); sb.Append(",\"lv\":").Append(s.Shown == Levels.Unknown ? -1 : s.Level);   /* 17 Dec: still checking -> -1, the phone's "not known yet" (no happy face, no green needle) */
             Str(sb, "head", s.Headline); Str(sb, "chip", s.Chip); Str(sb, "who", AdeeboMeter.Lines.Who());   /* the PC's companion: the phone talks the same way unless told otherwise */ Num(sb, "left", Left.TotalSeconds);
             string wifi, ssid, ch, speed; int sig, rate; bool hw, blocked; lock (M.L) { wifi = M.AdapterKind; hw = M.HasWifi; ssid = M.Ssid; ch = M.WifiChannel; sig = M.WifiSignal; rate = M.RxRate; blocked = M.WifiBlocked; speed = M.LinkSpeed; }
             Str(sb, "link", wifi); Str(sb, "speed", speed); Num(sb, "disk", s.Disk);
@@ -370,14 +385,11 @@ namespace AdeeboMeter
         // ---------- plumbing
         // the phone and PC message version: the phone page refuses a PC newer than it understands and asks to be reloaded (AM-CG-335)
         public const int Proto = 2;
+        // 19 Dec (H7-10): text sent between the phone and the PC keeps its line breaks and tabs - only names lose every control character
+        static string ClipText(string s, int n) { s = new string((s ?? "").Where(ch => ch >= ' ' && ch != '\u007f' || ch == '\n' || ch == '\t').ToArray()); return s.Length <= n ? s : s.Substring(0, n); }
         static string Clip(string s, int n) { s = new string((s ?? "").Where(ch => ch >= ' ' && ch != '\u007f').ToArray()); return s.Length <= n ? s : s.Substring(0, n); }   /* security hunt 13 Dec: no control characters (a name with a line break split the saved phone list) */
-        static string Cut(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n - 1).TrimEnd() + "\u2026"; }
-        static string J(string s)
-        {
-            var b = new StringBuilder();
-            foreach (char ch in s ?? "") { if (ch == '"' || ch == '\\') b.Append('\\').Append(ch); else if (ch < 0x20) b.Append("\\u").Append(((int)ch).ToString("x4", CultureInfo.InvariantCulture)); else b.Append(ch); }
-            return b.ToString();
-        }
+        static string Cut(string s, int n) { s = s ?? ""; if (s.Length <= n) return s; int k = n - 1; if (k > 0 && char.IsHighSurrogate(s[k - 1])) k--; return s.Substring(0, k).TrimEnd() + "\u2026"; }
+        static string J(string s) { string w = global::AdeeboMeter.Json.Write(s ?? ""); return w.Substring(1, w.Length - 2); }   /* 19 Dec (T13-8): the one JSON writer - controls, <>&, line separators and every surrogate escaped, never a lone half left raw */
         static void Num(StringBuilder sb, string k, double v) { sb.Append(",\"").Append(k).Append("\":").Append(double.IsNaN(v) || double.IsInfinity(v) ? "null" : Math.Round(v, 2).ToString(CultureInfo.InvariantCulture)); }
         static void Str(StringBuilder sb, string k, string v, bool firstInObj = false) { if (!firstInObj) sb.Append(','); sb.Append('"').Append(k).Append("\":\"").Append(J(v)).Append('"'); }
         // AM-CG-368: numbering and sending happen under one lock, so messages leave in the order they were numbered
@@ -395,9 +407,10 @@ namespace AdeeboMeter
         void Note() { var c = Changed; if (c != null) try { c(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
 
         public static volatile string LastWhy = "";
+        int ending;   /* 19 Dec (H7-20): one End only - the first caller's reason stands */
         public void End(string why)
         {
-            if (St == State.Ended) return;
+            if (St == State.Ended || Interlocked.Exchange(ref ending, 1) == 1) return;
             if (St == State.Paired) Seal("{\"t\":\"bye\"}");
             var o = op; if (o != null) o.Stop = true;   /* AM-CG-367: a check started from the phone stops with the session */
             St = State.Ended; Why = why ?? ""; if (Known == null) LastWhy = Why;   /* review 1.1.6 D1 #2: the page still says why after the session is gone */
@@ -406,7 +419,7 @@ namespace AdeeboMeter
             try { cts.Cancel(); } catch (ObjectDisposedException) { }
             try { ws.Dispose(); } catch (ObjectDisposedException) { }
             foreach (var key in asks.Keys.ToList()) { Action<string, List<string[]>> d; if (asks.TryRemove(key, out d)) try { d(null, null); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
-            FilesEnd(); var t0 = tx; var r0 = rx; tx = rx = null; if (t0 != null) t0.Wipe(); if (r0 != null) r0.Wipe(); if (mine != null) { mine.Dispose(); mine = null; }
+            FilesEnd(); RemoteCrypto.Lane t0, r0; lock (sendLock) { t0 = tx; r0 = rx; tx = rx = null; if (t0 != null) t0.Wipe(); if (r0 != null) r0.Wipe(); }   /* 19 Dec (T17-8): never wiped under a Seal in flight */ if (mine != null) { mine.Dispose(); mine = null; }
             if (Now == this) Now = null;
             Note();
         }

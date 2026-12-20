@@ -90,7 +90,7 @@ namespace AdeeboMeter
             // bug-hunt L-58: the same rule as the speed test - a broker name that points into this PC or the LAN isn't knocked on
             if (hostIp != null && !SpeedTest.Reachable(hostIp)) { Status = hn + " points to a private address (" + hostIp + ") - check the broker's name in Trading."; hostIp = null; }
             var s = new WatchKit.Sample { T = DateTime.Now, NoProbe = hostIp == null };
-            if (hostIp != null) { s.Far = GamePing.TcpMs(hostIp, port, 1500); s.FarLost = double.IsNaN(s.Far); if (!s.FarLost) Status = ""; }
+            if (hostIp != null) { s.Far = GamePing.TcpMs(hostIp, port, 1500); s.FarLost = double.IsNaN(s.Far); if (!s.FarLost) Status = ""; else if (GamePing.LastRefused) { s.Refused = true; s.NoProbe = true; Status = hn + " refused on port " + port + " - nothing listens there; check the port in Trading."; } }   /* 19 Dec (T169-1): refused is not a lost packet */
             lock (m.L)
             {
                 s.Router = m.GwPing.Last; s.RouterLost = m.GwEverReplied && double.IsNaN(s.Router); s.Net = m.NetPing.Last; s.NetLost = m.NetEverReplied && double.IsNaN(s.Net);
@@ -170,7 +170,7 @@ namespace AdeeboMeter
             {
                 var et = EasternNow(); var want = et.TimeOfDay >= new TimeSpan(16, 45, 0) ? et.Date : et.Date.AddDays(-1);
                 while (want.DayOfWeek == DayOfWeek.Saturday || want.DayOfWeek == DayOfWeek.Sunday) want = want.AddDays(-1);
-                return Rates.Count == 0 || Rates.Min(r => r.Day) < want || Fx.Any(c => !Rates.Any(r => r.Code == c));   /* a newly added currency is "stale" until fetched   // AM-CG-111: one stale currency makes the set stale - a fresh one can't hide it */
+                return Rates.Count == 0 || Rates.Min(r => r.Day) < want || Rates.Max(r => r.Day) > et.Date.AddDays(1) ||   /* 19 Dec: a rate dated ahead is from a wrong clock, not "fresh" */ Fx.Any(c => !Rates.Any(r => r.Code == c));   /* a newly added currency is "stale" until fetched   // AM-CG-111: one stale currency makes the set stale - a fresh one can't hide it */
             }
         }
         // the day's numbers, both from the Bank of Canada in one short visit: the rates when they're stale, and the weekly
@@ -191,9 +191,11 @@ namespace AdeeboMeter
                             string body = Get("https://www.bankofcanada.ca/valet/observations/" + string.Join(",", Fx.Select(c => "FX" + c + "CAD")) + "/json?recent=7");
                             var l = ParseFx(body);
                             if (l.Count == 0) throw new InvalidDataException("no rates in the answer");
-                            lock (k) { Rates = l; FxNote = ""; Ver++; }
+                            /* 19 Dec (T179-1): a thin answer only updates what it carries - the rest keeps its last value, and the kept file isn't replaced by it */
+                            bool whole = Fx.All(c => l.Any(r => r.Code == c));
+                            lock (k) { if (!whole) l = l.Concat(Rates.Where(o => !l.Any(r => r.Code == o.Code))).ToList(); Rates = l; FxNote = whole ? "" : "Some rates didn't come in this time - those show their last value."; Ver++; }
                             Moments.Moves(l, Indexes.ToList());
-                            Keep(FxFile, body);
+                            if (whole) Keep(FxFile, body);
                         }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; lock (k) FxNote = Rates.Count > 0 ? "Couldn't reach the Bank of Canada just now - showing the last rates." : "Couldn't reach the Bank of Canada just now - it tries again in 30 minutes."; Program.Log("fx: " + e.Message); }
                     if (wantIdx)
@@ -202,8 +204,9 @@ namespace AdeeboMeter
                             string body = Get("https://www.bankofcanada.ca/valet/observations/" + string.Join(",", Idx.Select(c => "W." + c)) + "/json?recent=5");
                             var l = ParseIdx(body);
                             if (l.Count == 0) throw new InvalidDataException("no index in the answer");
-                            lock (k) { Indexes = l; Ver++; }
-                            Keep(IdxFile, body);
+                            bool wholeI = Idx.All(c => l.Any(r => r.Code == c));
+                            lock (k) { if (!wholeI) l = l.Concat(Indexes.Where(o => !l.Any(r => r.Code == o.Code))).ToList(); Indexes = l; Ver++; }
+                            if (wholeI) Keep(IdxFile, body);
                         }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("commodities: " + e.Message); }
                 }
@@ -246,7 +249,7 @@ namespace AdeeboMeter
         public static List<Index> Indexes = new List<Index>(); static DateTime idxTried = DateTime.MinValue;
         static string IdxFile { get { return Path.Combine(Program.DataDir, "bcpi.txt"); } }
         // the Bank posts each week (dated Wednesday) about a week later
-        public static bool IdxStale() { lock (k) return Indexes.Count == 0 || Indexes.Max(i => i.Day) < DateTime.Today.AddDays(-12); }
+        public static bool IdxStale() { lock (k) return Indexes.Count == 0 || Indexes.Max(i => i.Day) < DateTime.Today.AddDays(-12) || Indexes.Max(i => i.Day) > DateTime.Today.AddDays(1); }   /* 19 Dec: dated ahead = a wrong clock, fetched again */
         public static double Change(Index i, int weeks) { int n = i.V.Length; return n > weeks && i.V[n - 1 - weeks] > 0 ? (i.V[n - 1] - i.V[n - 1 - weeks]) / i.V[n - 1 - weeks] * 100 : double.NaN; }
         static readonly Regex idxRx = new Regex("\"W\\.([A-Z]{4})\"\\s*:\\s*\\{\\s*\"v\"\\s*:\\s*\"([0-9.]+)\"");
         // {"observations":[{"d":"2026-11-04","W.ENER":{"v":"1592.96"},...},...]}
@@ -255,7 +258,7 @@ namespace AdeeboMeter
             var byCode = new Dictionary<string, List<Tuple<DateTime, double>>>();
             foreach (Match o in obsRx.Matches(json ?? ""))
             {
-                DateTime d; if (!DateTime.TryParseExact(o.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                DateTime d; if (!DateTime.TryParseExact(o.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d > DateTime.Today.AddDays(1)) continue;   /* T26-6: a day ahead of today isn't a real observation */
                 foreach (Match v in idxRx.Matches(o.Value))
                 {
                     double x; if (!double.TryParse(v.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out x) || x <= 0 || x > 1e6) continue;
@@ -267,7 +270,8 @@ namespace AdeeboMeter
             foreach (var c in Idx)
             {
                 List<Tuple<DateTime, double>> l; if (!byCode.TryGetValue(c, out l) || l.Count == 0) continue;
-                var o = l.OrderBy(t => t.Item1).Skip(Math.Max(0, l.Count - 5)).ToList();
+                var dd = l.GroupBy(t => t.Item1).Select(g => g.Last()).OrderBy(t => t.Item1).ToList();   /* 19 Dec (T131-1): one value a date */
+                var o = dd.Skip(Math.Max(0, dd.Count - 5)).ToList();
                 r.Add(new Index { Code = c, Day = o[o.Count - 1].Item1, V = o.Select(t => t.Item2).ToArray() });
             }
             return r;
@@ -280,7 +284,7 @@ namespace AdeeboMeter
             var byCode = new Dictionary<string, List<Tuple<DateTime, double>>>();
             foreach (Match o in obsRx.Matches(json ?? ""))
             {
-                DateTime d; if (!DateTime.TryParseExact(o.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                DateTime d; if (!DateTime.TryParseExact(o.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d > DateTime.Today.AddDays(1)) continue;   /* T26-6: a day ahead of today isn't a real observation */
                 foreach (Match v in valRx.Matches(o.Value))
                 {
                     double x; if (!double.TryParse(v.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out x) || x <= 0 || x > 1e6) continue;

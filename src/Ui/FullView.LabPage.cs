@@ -13,14 +13,15 @@ namespace AdeeboMeter
     // and only that click opens the lab's window (one at a time: the last one is closed first, and keeps what you drew).
     sealed partial class FullView
     {
-        Panel labPage; DB labCanvas; List<string[]> labSaved; volatile bool labSavedBusy; DateTime labSavedAt = DateTime.MinValue;
+        Panel labPage; DB labCanvas; List<string[]> labSaved; volatile bool labSavedBusy; DateTime labSavedAt = DateTime.MinValue; int labRetry;
         static readonly string[][] LabViewTiles = {
             new[] { "lan", "See my LAN", L.T("Every device on your network, grouped - with how fast each answers"), "users" },
             new[] { "path", "My path", L.T("The route your last trace or MTR took, hop by hop"), "route" },
             new[] { "world", L.T("My internet"), L.T("Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map"), "internet" },   /* Adeeb, 1 Dec: the third view */
             new[] { "wifi", L.T("Wi-Fi around you"), L.T("The networks this PC hears, by channel - yours and the loud neighbours"), "wifi" },
             new[] { "phone", L.T("Your phone vs this PC"), L.T("Measured here, the usual setup there - where each one's way out goes"), "phone" },
-            new[] { "vpn", "VPN split", L.T("What goes through the tunnel and what goes straight out"), "lock" } };
+            new[] { "vpn", "VPN split", L.T("What goes through the tunnel and what goes straight out"), "lock" },
+            new[] { "walk", L.T("Walk my home"), L.T("Which rooms have bad Wi-Fi, and why - carry the laptop from room to room"), "house" } };   /* 1.1.9: opens inside this page (FullView.HomeWalk.cs) */
         static readonly string[][] LabExamples = { new[] { "gamer", "Gamer" }, new[] { "cell", "On 4G / 5G" }, new[] { "trader", "Trader" }, new[] { "streamer", "Streamer" }, new[] { "iptv", "IPTV viewer" }, new[] { "server", "Server owner" } };
 
         Panel BuildLabPage()
@@ -28,7 +29,8 @@ namespace AdeeboMeter
             labPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             labCanvas = new DB { Name = "labCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             labCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLabPage(e.Graphics); }; Wire(labCanvas);
-            labPage.Controls.Add(labCanvas);
+            labPage.Controls.Add(labCanvas); labPage.Controls.Add(BuildWalkBar());
+            Activated += delegate { if (tab == "lab") LabPageShown(); };   /* T83-6: drawings saved in the lab window show when you come back to this one */
             return labPage;
         }
         // your diagrams live in the lab window's own browser storage: read again when the page is shown (at most every 5 s)
@@ -47,6 +49,9 @@ namespace AdeeboMeter
                         if ((l == null || l.Count == 0) && labSaved != null && labSaved.Count > 0) labSavedAt = DateTime.UtcNow.AddSeconds(-4);
                         else { labSaved = l ?? new List<string[]>(); if (labSaved.Count == 0) labSavedAt = DateTime.UtcNow.AddSeconds(-4); }
                         labSavedBusy = false; if (labCanvas != null) labCanvas.Invalidate();
+                        /* T83-6: "look again soon" needs something to look - one quiet retry in 1.5 s while the page stays open, at most 5 in a row */
+                        if (l == null || l.Count == 0) { if (labRetry < 5) { labRetry++; var rt = new Timer { Interval = 1500 }; rt.Tick += delegate { rt.Stop(); rt.Dispose(); if (tab == "lab" && !IsDisposed) LabPageShown(); }; rt.Start(); } }
+                        else labRetry = 0;
                     });
                 }
                 catch (InvalidOperationException) { labSavedBusy = false; }
@@ -90,6 +95,7 @@ namespace AdeeboMeter
             g.TranslateTransform(labCanvas.AutoScrollPosition.X, labCanvas.AutoScrollPosition.Y);
             Begin(labCanvas);
             float x = 24 * S, y = 20 * S, w = labCanvas.ClientSize.Width - 48 * S;
+            if (walkOn) { y = PaintWalk(g, x, y, w); SetNeed(labCanvas, new Size(0, (int)(y + 20 * S))); return; }
             Color acc = Kit.Accent("learn");
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
@@ -140,6 +146,7 @@ namespace AdeeboMeter
                     g.DrawString(off ? L.T("Run a trace or MTR first") : L.T(t[2]), Draw.fSmall, mut, new RectangleF(r.X + 14 * S, r.Y + 82 * S, r.Width - 22 * S, r.Bottom - (r.Y + 82 * S) - 6 * S));
                     string v = t[0];
                     if (v == "world") Act(labCanvas, r, delegate { if (!WorldChain.HasSaved(Brain.NetKey)) Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 1); });   /* 1.1.8: lab world <address> in Terminal for any other place */
+                    else if (v == "walk") Act(labCanvas, r, WalkOpen, L.T("Walk my home"));
                     else if (!off) Act(labCanvas, r, delegate { OpenLab(null, false, v, false); });
                     if (v == "lan")   /* ask the devices their names first (about 8 s) */
                     {
@@ -151,7 +158,7 @@ namespace AdeeboMeter
                     {
                         string at = L.T("show countries") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Bottom - asz.Height - 10 * S, asz.Width, asz.Height);
                         using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(at, Draw.fSmall, lb, ar.X, ar.Y);
-                        Act(labCanvas, ar, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(); Toast(L.T("Getting the country lists (once a month)...")); labCanvas.Invalidate(); }, L.T("show countries"));
+                        Act(labCanvas, ar, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); Toast(L.T("Getting the country lists (once a month)...")); labCanvas.Invalidate(); }, L.T("show countries"));
                     }
                     if (v == "world" && WorldChain.HasSaved(Brain.NetKey))   /* Adeeb, 1 Dec: the saved drawing opens at once; this draws it again (trace + lookups) */
                     {

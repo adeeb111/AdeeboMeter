@@ -31,7 +31,7 @@ namespace AdeeboMeter
         }
         static void Round(ToolStripDropDown d)
         {
-            try { using (var p = Theme.Round(new RectangleF(0, 0, d.Width, d.Height), 10 * Draw.S)) d.Region = new Region(p); } catch (ArgumentException) { }
+            try { using (var p = Theme.Round(new RectangleF(0, 0, d.Width, d.Height), 10 * Draw.S)) { var old = d.Region; d.Region = new Region(p); if (old != null) old.Dispose(); } } catch (ArgumentException) { }   /* 20 Dec: the last shape goes - each open left one */
         }
         public sealed class Row : ToolStripMenuItem
         {
@@ -95,7 +95,7 @@ namespace AdeeboMeter
             }
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
-                var g = e.Graphics; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                var g = e.Graphics; g.TextRenderingHint = AdeeboMeter.Draw.WindowText;   /* 19 Dec PC review: Easy to read isn't grid-fitted (letter gaps) - the same choice as the windows */
                 var row = e.Item as Row; bool red = e.Item.Tag as string == "exit";
                 var mi = e.Item as ToolStripMenuItem;
                 // 25 Nov (Adeeb's screenshot): Windows calls this twice for an item with a shortcut - once with the name, once with

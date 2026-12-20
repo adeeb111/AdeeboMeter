@@ -26,7 +26,10 @@ namespace AdeeboMeter
     static class Security
     {
         public sealed class Check { public string Id, Group, Title; public Func<Monitor, List<string>, List<string[]>> Run; }
-        static string[] R(int lv, string title, string val, string adv, string fix) { return new[] { lv.ToString(CultureInfo.InvariantCulture), title, val, adv, "m", fix == null ? "" : "fix:" + fix }; }
+        // 19 Dec (T10-3): where each answer came from - the checks that ask the network themselves are "measured", the rest
+        // are what Windows (its settings, registry, WMI, files) said
+        static readonly HashSet<string> Asked = new HashSet<string>(StringComparer.Ordinal) { "DHCP server", "Router UPnP", "Router admin page", "Router old services" };
+        static string[] R(int lv, string title, string val, string adv, string fix) { return new[] { lv.ToString(CultureInfo.InvariantCulture), title, val, adv, Asked.Contains(title) ? "m" : "w", fix == null ? "" : "fix:" + fix }; }
         static List<string[]> One(int lv, string title, string val, string adv, string fix) { return new List<string[]> { R(lv, title, val, adv, fix) }; }
         static string I(long n) { return n.ToString(CultureInfo.InvariantCulture); }
 
@@ -38,6 +41,13 @@ namespace AdeeboMeter
         static int RegInt(RegistryHive h, string p, string n, int def) { var v = Reg(h, p, n); try { return v == null ? def : Convert.ToInt32(v, CultureInfo.InvariantCulture); } catch (FormatException) { return def; } catch (InvalidCastException) { return def; } catch (OverflowException) { return def; } }
         static bool KeyExists(string path) { try { using (var b = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = b.OpenSubKey(path)) return k != null; } catch (System.Security.SecurityException) { return false; } }
         const RegistryHive LM = RegistryHive.LocalMachine, CU = RegistryHive.CurrentUser;
+        /* 19 Dec (T141-1): one place says whether another firewall is registered and on - null when Security Center couldn't be read */
+        public static string OtherFirewallOn()
+        {
+            var third = Wmi(@"root\SecurityCenter2", "SELECT displayName, productState FROM FirewallProduct");
+            if (third == null) return null;
+            return string.Join(", ", third.Where(x => ((Convert.ToInt64(x["productState"] ?? 0, CultureInfo.InvariantCulture) >> 12) & 0xF) == 1).Select(x => x["displayName"]));
+        }
         static List<Dictionary<string, object>> Wmi(string scope, string query)
         {
             var l = new List<Dictionary<string, object>>();
@@ -54,8 +64,8 @@ namespace AdeeboMeter
         {
             try
             {
-                var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe), args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.Default };
-                var bz = Busy.Begin(Busy.Label(psi.FileName, args)); try { using (var p = Process.Start(psi)) { Job.Add(p); var t = p.StandardOutput.ReadToEndAsync(); if (!p.WaitForExit(ms)) { try { p.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } try { p.WaitForExit(3000); } catch (InvalidOperationException) { } return null; } return t.Wait(10000) ? t.Result : null; } } finally { bz.End(); }   /* hang hunt 13 Dec: the output gets 10 s after the exit, the helper shows in the footer, a killed one is reaped */
+                var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe), args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.Default, WorkingDirectory = Environment.SystemDirectory };   /* 19 Dec (T7-2): never the launch folder; stderr drained too */
+                var bz = Busy.Begin(Busy.Label(psi.FileName, args)); try { using (var p = Process.Start(psi)) { Job.Add(p); var t = Job.Drain(p.StandardOutput, Job.MaxOutput); Job.Drain(p.StandardError, 64 * 1024); if (!p.WaitForExit(ms)) { try { p.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } try { p.WaitForExit(3000); } catch (InvalidOperationException) { } return null; } return t.Wait(10000) ? t.Result : null; } } finally { bz.End(); }   /* hang hunt 13 Dec: the output gets 10 s after the exit, the helper shows in the footer, a killed one is reaped */
             }
             catch (System.ComponentModel.Win32Exception) { return null; } catch (InvalidOperationException) { return null; }
         }
@@ -81,20 +91,28 @@ namespace AdeeboMeter
             }
             return rows;
         }
-        static List<string[]> Firewall(Monitor m, List<string> s)
+        /* 19 Dec (T144-1, T144-2): the network types Windows Firewall is off for - policy first, then its own value; one reader for every page */
+        public static List<string> FirewallOff()
         {
             const string b = @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\", pb = @"SOFTWARE\Policies\Microsoft\WindowsFirewall\";
             var off = new List<string>();
+            if (RegInt(LM, @"SYSTEM\CurrentControlSet\Services\MpsSvc", "Start", 2) == 4) return new List<string> { "work (domain)", "private", "public" };   /* T150-1: the firewall service turned off - every profile is off whatever it says */
             foreach (var p in new[] { new[] { "DomainProfile", "work (domain)" }, new[] { "StandardProfile", "private" }, new[] { "PublicProfile", "public" } })
             {
                 int pol = RegInt(LM, pb + p[0], "EnableFirewall", -1), own = RegInt(LM, b + p[0], "EnableFirewall", -1);
                 if ((pol >= 0 ? pol : own) == 0) off.Add(p[1]);
             }
+            return off;
+        }
+        static List<string[]> Firewall(Monitor m, List<string> s)
+        {
+            const string b = @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\", pb = @"SOFTWARE\Policies\Microsoft\WindowsFirewall\";
+            var off = FirewallOff();
             int known = 0; foreach (var p2 in new[] { "DomainProfile", "StandardProfile", "PublicProfile" }) if (RegInt(LM, pb + p2, "EnableFirewall", -1) >= 0 || RegInt(LM, b + p2, "EnableFirewall", -1) >= 0) known++;
             if (known == 0) return One(3, "Firewall", "Windows didn't say (the firewall settings couldn't be read here)", "Windows Security › Firewall & network protection shows it.", "windowsdefender://network");
-            var third = Wmi(@"root\SecurityCenter2", "SELECT displayName, productState FROM FirewallProduct");
-            string other = third != null ? string.Join(", ", third.Where(x => ((Convert.ToInt64(x["productState"] ?? 0, CultureInfo.InvariantCulture) >> 12) & 0xF) == 1).Select(x => x["displayName"])) : "";   /* registered AND on */
+            string other = OtherFirewallOn(); bool thirdUnread = other == null; if (other == null) other = "";   /* registered AND on */
             if (off.Count == 0) return One(0, "Firewall", "Windows Firewall on for every network type", "", "windowsdefender://network");
+            if (thirdUnread) return One(3, "Firewall", "Windows Firewall OFF for " + string.Join(", ", off) + " networks · couldn't tell if another firewall is on", "Windows Security › Firewall & network protection shows which firewall is in charge.", "windowsdefender://network");   /* 19 Dec (T138-1): an unread Security Center isn't "no other firewall" */
             return One(other != "" ? 3 : off.Contains("public") ? 2 : 1, "Firewall", "Windows Firewall OFF for " + string.Join(", ", off) + " networks" + (other != "" ? " · " + other + " is on instead" : ""), other != "" ? "Another firewall is in charge - fine if it's on." : "Turn it back on in Windows Security › Firewall & network protection.", "windowsdefender://network");
         }
         static List<string[]> BitLocker(Monitor m, List<string> s)
@@ -199,15 +217,18 @@ namespace AdeeboMeter
         {
             bool llmnr = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows NT\DNSClient", "EnableMulticast", 1) != 0, mdns = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\Dnscache\Parameters", "EnableMDNS", 1) != 0;
             // bug-hunt L-31: every connected adapter, not just the main one - NetBIOS on any of them answers
-            bool nb = false; int nbO = 2; NetworkInterface[] nics; try { nics = NetworkInterface.GetAllNetworkInterfaces(); } catch (NetworkInformationException) { nics = new NetworkInterface[0]; }
+            bool nb = false; int nbO = 2; NetworkInterface[] nics; bool nicsUnread = false; try { nics = NetworkInterface.GetAllNetworkInterfaces(); } catch (NetworkInformationException) { nics = new NetworkInterface[0]; nicsUnread = true; }
             foreach (var nic in nics.Where(x => x.OperationalStatus == OperationalStatus.Up && x.NetworkInterfaceType != NetworkInterfaceType.Loopback && x.NetworkInterfaceType != NetworkInterfaceType.Tunnel))
             { int o = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\Tcpip_" + nic.Id, "NetbiosOptions", 0); if (o != 2) { nb = true; if (nbO != 1) nbO = o; } }   /* 0: the DHCP server decides */
             var on = new List<string>(); if (llmnr) on.Add("LLMNR"); if (nb) on.Add(nbO == 0 ? "NetBIOS (as the DHCP server says - usually on)" : "NetBIOS"); if (mdns) on.Add("mDNS");
+            if (nicsUnread && on.Count == 0) return One(3, "Name broadcasts", "LLMNR and mDNS off; NetBIOS couldn't be checked (Windows didn't list the adapters)", "", null);   /* 19 Dec (T127-3) */
             return One(on.Count == 0 ? 0 : 3, "Name broadcasts", on.Count == 0 ? "LLMNR, NetBIOS and mDNS all off" : string.Join(", ", on) + " on · this PC answers to \"" + Environment.MachineName + "\" on the local network", on.Count == 0 ? "" : "Handy at home; on public Wi-Fi an attacker can answer these name questions falsely and catch sign-in attempts. Companies often turn LLMNR and NetBIOS off by policy.", "ncpa.cpl");
         }
         static List<string[]> Wpad(Monitor m, List<string> s)
         {
-            var v = Reg(CU, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings\Connections", "DefaultConnectionSettings") as byte[];
+            /* 19 Dec (T147-3): with ProxySettingsPerUser = 0 (policy) the PC-wide settings apply, not yours */
+            bool perMachine = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxySettingsPerUser", 1) == 0;
+            var v = Reg(perMachine ? LM : CU, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings\Connections", "DefaultConnectionSettings") as byte[];
             bool auto = v != null && v.Length > 8 && (v[8] & 0x08) != 0;
             return One(auto ? 3 : 0, "Automatic proxy detection (WPAD)", auto ? "on - Windows looks for a proxy script on every network" : "off", auto ? "On company networks this is how the proxy is found. On public Wi-Fi a false WPAD answer could route your web traffic through someone else - turn it off if you're not on a company network." : "", "ms-settings:network-proxy");
         }
@@ -241,6 +262,9 @@ namespace AdeeboMeter
                 {
                     return One(Lab.Company(m) ? 3 : 1, "Trusted root certificates", "for everyone on this PC: " + string.Join("; ", lmHits.Distinct().Take(5)), "It belongs to a tool that can read your encrypted web traffic (an antivirus web shield, a company proxy or a debugging tool). Expected if your company or your antivirus put it there; otherwise remove it in certlm.msc.", "certlm.msc");
                 }
+                /* 19 Dec (T127-1): a traffic-reading root for everyone is still named when a user root is there too */
+                if (extra.Count > 0 && lmHits.Count > 0 && hits.Count == 0)
+                    return One(Lab.Company(m) ? 3 : 1, "Trusted root certificates", "for everyone on this PC: " + string.Join("; ", lmHits.Distinct().Take(5)) + " · and " + extra.Count + " added just for you: " + string.Join("; ", extra.Take(3).Select(c => c.GetNameInfo(X509NameType.SimpleName, false))), "One belongs to a tool that can read your encrypted web traffic (an antivirus web shield, a company proxy). Fine if you know it; otherwise remove it in certmgr.", "certmgr.msc");
                 var res = extra.Count == 0 ? One(0, "Trusted root certificates", "no extra roots, and none from tools that read encrypted traffic", "", "certmgr.msc")
                     : One(hits.Count > 0 ? 1 : 3, "Trusted root certificates", extra.Count + " added just for you: " + string.Join("; ", extra.Take(5).Select(c => c.GetNameInfo(X509NameType.SimpleName, false))), hits.Count > 0 ? "One belongs to a tool that reads your encrypted web traffic (a debugging proxy or an antivirus's web shield). Fine if you installed it on purpose; otherwise remove it in certmgr." : "Added roots let whoever owns them make certificates your PC trusts. Remove any you don't recognise.", "certmgr.msc");
                 return res;
@@ -251,14 +275,16 @@ namespace AdeeboMeter
         static List<string[]> Hosts(Monitor m, List<string> s)
         {
             string f = Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts"); string[] lines;
-            try { lines = File.ReadLines(f).Take(5000).ToArray(); }   /* hunters17: a huge hosts file is read only as far as needed */ catch (IOException) { return One(3, "Hosts file", "couldn't read it", "", null); } catch (UnauthorizedAccessException) { return One(3, "Hosts file", "couldn't read it", "", null); }
+            try { lines = File.ReadLines(f).Take(500001).ToArray(); }   /* 19 Dec (T101-1): the whole file is judged (up to 500,000 lines) - a redirect appended after a big block list counts */ catch (IOException) { return One(3, "Hosts file", "couldn't read it", "", null); } catch (UnauthorizedAccessException) { return One(3, "Hosts file", "couldn't read it", "", null); }
             var redirect = new List<string>(); int blocked = 0;
             foreach (var l in lines)
             {
-                var t = Regex.Replace(l, "#.*", "").Trim(); if (t == "") continue; var p = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries); if (p.Length < 2) continue;
+                int hash = l.IndexOf('#'); var t = (hash >= 0 ? l.Substring(0, hash) : l).Trim(); if (t == "") continue; var p = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries); if (p.Length < 2) continue;
                 bool sink = p[0] == "0.0.0.0" || p[0].StartsWith("127.", StringComparison.Ordinal) || p[0] == "::1" || p[0] == "::";
                 foreach (var h in p.Skip(1)) { if (sink) blocked++; else if (BigSites.Any(b => b == "bank" ? Regex.IsMatch(h, @"(^|\.)bank", RegexOptions.IgnoreCase) : h.Equals(b, StringComparison.OrdinalIgnoreCase) || h.EndsWith("." + b, StringComparison.OrdinalIgnoreCase))) redirect.Add(h + " -> " + p[0]); }
             }
+            bool cut = lines.Length > 500000;
+            if (redirect.Count == 0 && cut) return One(3, "Hosts file", "nothing big redirected in the first 500,000 lines - the rest wasn't read", "A hosts file this long is unusual; open it in Notepad and look at the end.", null);
             if (redirect.Count > 0) return One(2, "Hosts file", "sends " + string.Join(", ", redirect.Take(5)) + " elsewhere", "Malware does this to fake sign-in pages or block updates. Unless you added it for testing, remove those lines (Notepad as administrator).", null);
             return One(0, "Hosts file", blocked > 0 ? blocked + " names blocked (pointed at nothing), nothing big redirected" : "clean", blocked > 0 ? "Blocking lists (ad blockers) do this - fine if you added it." : "", null);
         }
@@ -323,12 +349,14 @@ namespace AdeeboMeter
                 string run = Environment.ExpandEnvironmentVariables(c[8]).ToLowerInvariant();   /* %TEMP%\x.exe is still Temp */
                 if (Regex.IsMatch(run, @"\\(temp|downloads)\\|\\appdata\\roaming\\[^\\]+\.exe|\\users\\public\\|\\programdata\\[^\\]+\.(exe|bat|cmd|ps1|vbs|js)\b") && !bad.Contains(c[1])) bad.Add(c[1]);   /* hunters17: a program loose in ProgramData (any user can write there) too */
             }
+            if (n == 0) return One(3, "Scheduled tasks", "couldn't list them - schtasks gave no task list", "", "taskschd.msc");   /* 19 Dec (T180-2): every Windows has tasks - none read means it failed, not "none suspicious" */
             return One(bad.Count == 0 ? 0 : 1, "Scheduled tasks", bad.Count == 0 ? "none run from Temp, Downloads or other folders anyone can write to" : bad.Count + " run from a folder anyone can write to: " + string.Join(", ", bad.Take(4)), bad.Count > 0 ? "A common trick to keep malware running. Check them in Task Scheduler; delete any you don't recognise." : "", "taskschd.msc");
         }
         static List<string[]> Lsa(Monitor m, List<string> s)
         {
             int ppl = RegInt(LM, @"SYSTEM\CurrentControlSet\Control\Lsa", "RunAsPPL", 0);
             var dg = Wmi(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
+            if ((dg == null || dg.Count == 0) && ppl < 1) return One(3, "Sign-in secrets protection", "LSA protection off · Credential Guard: Windows doesn't say", "", null);   /* 19 Dec (T135-1): unread isn't "off" */
             var arr = dg != null && dg.Count > 0 ? dg[0]["SecurityServicesRunning"] as Array : null;   /* WMI gives uint32[]; read any number type */
             var run = arr == null ? Array.Empty<int>() : arr.Cast<object>().Select(x => Convert.ToInt32(x, CultureInfo.InvariantCulture)).ToArray();
             bool cg = run.Contains(1);
@@ -337,7 +365,31 @@ namespace AdeeboMeter
         static List<string[]> Hvci(Monitor m, List<string> s)
         {
             int v = RegInt(LM, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
+            if (v == 1)
+            {   /* 19 Dec (T147-1): switched on isn't running - Windows says which security services actually run (2 = memory integrity) */
+                var dg = Wmi(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
+                var arr = dg != null && dg.Count > 0 ? dg[0]["SecurityServicesRunning"] as Array : null;
+                if (arr != null && !arr.Cast<object>().Any(x => Convert.ToInt32(x, CultureInfo.InvariantCulture) == 2))
+                    return One(1, "Memory integrity", "switched on, but not running yet", "Restart the PC; if it still isn't running, an old driver is blocking it - Windows Security › Device security › Core isolation lists it.", "windowsdefender://coreisolation");
+            }
             return One(v == 1 ? 0 : 1, "Memory integrity", v == 1 ? "on" : "off", v == 1 ? "" : "Stops malicious drivers loading. Windows Security › Device security › Core isolation; an old driver can block it - Windows lists which.", "windowsdefender://devicesecurity");
+        }
+        // 20 Dec: tools a scanner looks for. Wireshark: an old one can be crashed by a bad packet (LiveCapture.WsSafe)
+        static List<string[]> Wireshark(Monitor m, List<string> s)
+        {
+            string v = LiveCapture.WiresharkVersion; if (v == null) return One(0, "Wireshark up to date", "not installed", "", null);
+            return LiveCapture.WsOld(v) ? One(2, "Wireshark up to date", v + " - out of date", "Wireshark's packet readers get crash fixes every few weeks; a bad packet on the network or in a file can crash an old one. Install the newest from wireshark.org.", "url:https://www.wireshark.org/download.html")
+                : One(0, "Wireshark up to date", v, "", null);
+        }
+        // Npcap installed without "Restrict Npcap driver's access to Administrators only" (CVE-2026-33921 is one installer that did
+        // that): any program can record this PC's traffic and send raw packets. It's also how capture works without admin, so
+        // fine on a home PC; Strict flags it (Harder)
+        static List<string[]> NpcapAccess(Monitor m, List<string> s)
+        {
+            if (Reg(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Services\npcap", "ImagePath") == null && !LiveCapture.Npcap) return One(0, "Packet capture driver (Npcap)", "not installed", "", null);
+            int admin = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\npcap\Parameters", "AdminOnly", 0);
+            return admin == 1 ? One(0, "Packet capture driver (Npcap)", "administrators only", "", null)
+                : One(0, "Packet capture driver (Npcap)", "open to every program on this PC", "Any program can record this PC's traffic and send raw packets. That's also what lets capture tools (AdeeboMeter's live capture too) work without admin. To close it, reinstall Npcap with \"Restrict Npcap driver's access to Administrators only\" ticked.", "url:https://npcap.com/#download");
         }
         static List<string[]> SmartScreen(Monitor m, List<string> s)
         {
@@ -371,11 +423,11 @@ namespace AdeeboMeter
         static List<string[]> OpenWifi(Monitor m, List<string> s)
         {
             // Windows' own profile store (XML, the same in every language) - netsh's labels are translated
-            var prof = WlanApi.Profiles();
+            int profUnread; var prof = WlanApi.Profiles(out profUnread);
             if (prof == null) return One(3, "Saved Wi-Fi networks", "no Wi-Fi here, or Windows didn't list them", "", "ms-settings:network-wifisettings");
             var names = prof.Select(p => p.Item1).ToList();
             var open = prof.Where(p => p.Item2 && p.Item3).Select(p => p.Item1).ToList();
-            return One(open.Count == 0 ? 0 : 1, "Saved Wi-Fi networks", names.Count + " saved" + (open.Count > 0 ? " · " + open.Count + " OPEN and join by themselves: " + string.Join(", ", open.Take(5)) : " · none open and auto-joining"), open.Count > 0 ? "Anyone can set up a hotspot with the same name and your PC will join it. Untick \"Connect automatically\" or forget them." : "", "ms-settings:network-wifisettings");
+            return One(open.Count == 0 ? (profUnread > 0 ? 3 : 0) : 1, "Saved Wi-Fi networks", names.Count + " saved" + (open.Count > 0 ? " · " + open.Count + " OPEN and join by themselves: " + string.Join(", ", open.Take(5)) : profUnread > 0 ? " · none open among those read (" + profUnread + " couldn't be read)" : " · none open and auto-joining"), open.Count > 0 ? "Anyone can set up a hotspot with the same name and your PC will join it. Untick \"Connect automatically\" or forget them." : "", "ms-settings:network-wifisettings");
         }
         // ---------- 1.1.8 plan S1: the settings "Is this PC secure?" adds (no admin, nothing downloaded)
         static List<string[]> DefSig(Monitor m, List<string> s)
@@ -385,6 +437,11 @@ namespace AdeeboMeter
             // Defender switched off (another antivirus is in charge): its old definitions date isn't a risk - "doesn't show" instead of a red row
             if (st != null && st.Count > 0 && st[0]["AntivirusEnabled"] is bool && !(bool)st[0]["AntivirusEnabled"]) return DefVerdict(DateTime.MinValue, DateTime.Now);
             if (st != null && st.Count > 0 && st[0]["AntivirusSignatureLastUpdated"] != null) at = DefTime(Convert.ToString(st[0]["AntivirusSignatureLastUpdated"], CultureInfo.InvariantCulture));
+            if (!(st != null && st.Count > 0 && st[0]["AntivirusEnabled"] is bool))
+            {   /* 19 Dec (T141-2): Defender's own status unread - if another antivirus is on, Defender's old date isn't a risk */
+                var av = Wmi(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct");
+                if (av != null && av.Any(a => ((Convert.ToInt64(a["productState"] ?? 0, CultureInfo.InvariantCulture) >> 12) & 0xF) == 1 && Convert.ToString(a["displayName"], CultureInfo.InvariantCulture).IndexOf("Defender", StringComparison.OrdinalIgnoreCase) < 0)) return DefVerdict(DateTime.MinValue, DateTime.Now);
+            }
             if (at == DateTime.MinValue)
             {   /* the registry keeps the same time as a FILETIME */
                 var b = Reg(LM, @"SOFTWARE\Microsoft\Windows Defender\Signature Updates", "SignaturesLastUpdated") as byte[];
@@ -409,6 +466,7 @@ namespace AdeeboMeter
             const string ux = @"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings";
             string until = Later(Convert.ToString(Reg(LM, ux, "PauseUpdatesExpiryTime") ?? "", CultureInfo.InvariantCulture), Convert.ToString(Reg(LM, ux, "PauseQualityUpdatesEndTime") ?? "", CultureInfo.InvariantCulture));
             int noAuto = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", 0);
+            if (UpdateBreak.WuStart() == 4) return One(Company(m) ? 3 : 1, "Updates paused", "the Windows Update service is turned off - no updates arrive", Company(m) ? "Often IT's choice - they update the PC their own way." : "Something turned it off. Services › Windows Update › Startup type: Manual brings it back.", "ms-settings:windowsupdate");   /* 19 Dec (T156-1) */
             return PauseVerdict(until, noAuto == 1, DateTime.UtcNow);
         }
         // the later of two pause end times: an old, expired PauseUpdatesExpiryTime must not hide a security-update pause that is still on
@@ -477,10 +535,11 @@ namespace AdeeboMeter
             string fake = "adeebometer-check-" + Guid.NewGuid().ToString("N").Substring(0, 10) + ".com";
             var r = Toolkit.Query(srv, fake, 1, true);
             if (r == null) rows.Add(R(3, "DNS honesty", "your DNS server didn't answer", "", null));
+            else if (r.Rcode != 0 && r.Rcode != 3) rows.Add(R(3, "DNS honesty", "couldn't check - your DNS server answered with an error (code " + r.Rcode + ")", "", null));   /* hunt 19 T118-1: SERVFAIL or REFUSED says nothing about rewriting */
             else { var ans = r.Rrs.Where(x => x.Section == 1 && x.Type == "A").Select(x => x.Data).ToList(); rows.Add(ans.Count > 0 ? R(1, "DNS honesty", "a name that doesn't exist got an answer (" + string.Join(", ", ans.Take(2)) + ")", "Your DNS server (often the ISP's) sends typos to its own page. Harmless-ish, but it means it rewrites answers - an encrypted DNS (Settings › Network › DNS) avoids it.", "ms-settings:network-status") : R(0, "DNS honesty", "names that don't exist get \"doesn't exist\" - no rewriting", "", null)); }
             if (!Online.On) { rows.Add(R(3, "DNS vs an encrypted resolver", "not compared - online lookups are off", "Turn on online lookups (Settings) to compare your DNS with Cloudflare's encrypted DNS.", null)); return rows; }
             string why; var w = Toolkit.Query(srv, "www.microsoft.com", 1, true); var d = Toolkit.QueryDoh(new Uri("https://cloudflare-dns.com/dns-query"), "www.microsoft.com", 1, out why);
-            if (w == null || d == null) { rows.Add(R(3, "DNS vs an encrypted resolver", "one of them didn't answer", "", null)); return rows; }
+            if (w == null || d == null || w.Rcode != 0 || d.Rcode != 0) { rows.Add(R(3, "DNS vs an encrypted resolver", w == null || d == null ? "one of them didn't answer" : "couldn't compare - " + (w.Rcode != 0 ? "your DNS" : "Cloudflare") + " answered with an error (code " + (w.Rcode != 0 ? w.Rcode : d.Rcode) + ")", "", null)); return rows; }   /* hunt 19 T118-1 */
             Func<Toolkit.Msg, List<string>> names = x => x.Rrs.Where(z => z.Section == 1 && z.Type == "CNAME").Select(z => z.Data.TrimEnd('.').ToLowerInvariant()).ToList();
             bool same = names(w).Intersect(names(d)).Any() || w.Rrs.Where(z => z.Type == "A").Select(z => z.Data).Intersect(d.Rrs.Where(z => z.Type == "A").Select(z => z.Data)).Any();
             rows.Add(same ? R(0, "DNS vs an encrypted resolver", "the same answer for www.microsoft.com", "", null) : R(1, "DNS vs an encrypted resolver", "different answers for www.microsoft.com", "Can be normal (company DNS, a content network picking a nearer server); suspicious if you're on home or public Wi-Fi.", null));
@@ -510,7 +569,8 @@ namespace AdeeboMeter
             if (tlsErr != System.Net.Security.SslPolicyErrors.None) return One(2, "Encrypted traffic inspected?", "YES - something on the way answered for www.microsoft.com with a certificate Windows doesn't trust (" + tlsErr + ")", "Treat this network as unsafe: don't sign in to anything until you're on another one (or on your VPN).", null);
             if (root == null) return One(3, "Encrypted traffic inspected?", "couldn't see the chain", "", null);
             // the same thumbprint test as everywhere else - a name like "DigiCert Inc" can be borrowed by any root (round-2 hunt M9)
-            string by = ""; if (leafRaw != null) using (var leaf = new System.Security.Cryptography.X509Certificates.X509Certificate2(leafRaw)) by = Inspection.InspectedBy(leaf);
+            string by = ""; bool sure = false; if (leafRaw != null) using (var leaf = new System.Security.Cryptography.X509Certificates.X509Certificate2(leafRaw)) by = Inspection.InspectedBy(leaf, out sure);
+            if (by == "" && !sure) return One(3, "Encrypted traffic inspected?", "can't tell - www.microsoft.com's certificate chain doesn't reach a root this PC knows", "", null);   /* 19 Dec (T4-5) */
             bool known = by == "";
             if (!known) { var cn = Regex.Match(root, "CN=([^,]+)").Groups[1].Value; root = "CN=" + (cn != "" ? cn : by); }
             return known ? One(0, "Encrypted traffic inspected?", "no - www.microsoft.com's certificate comes from a public authority", "", null)
@@ -518,7 +578,8 @@ namespace AdeeboMeter
         }
         static List<string[]> ArpSpoof(Monitor m, List<string> s)
         {
-            List<Arp.Entry> t; try { t = Arp.Table(); } catch (DllNotFoundException) { return One(3, "ARP (who's who on the LAN)", "couldn't read the table", "", null); }
+            List<Arp.Entry> t; bool arpFailed; try { t = Arp.Table(out arpFailed); } catch (DllNotFoundException) { return One(3, "ARP (who's who on the LAN)", "couldn't read the table", "", null); }
+            if (arpFailed) return One(3, "ARP (who's who on the LAN)", "couldn't read the table - Windows returned an error", "", null);   /* T123-1 */
             var gw = Gateway(m); string gws = gw != null ? gw.ToString() : "";
             var dup = t.Where(e => e.Dynamic).GroupBy(e => e.Mac).Where(g => g.Select(x => x.Ip).Distinct().Count() > 1).ToList();
             var gwDup = dup.FirstOrDefault(g => g.Any(x => x.Ip == gws));
@@ -625,9 +686,11 @@ namespace AdeeboMeter
         }
         static List<string[]> PerSite(List<string> sites, string title, Func<string, string[]> f)
         {
-            var hosts = sites.Select(HostOf).Where(h => h != null).Distinct().Take(10).ToList();
+            var all = sites.Select(HostOf).Where(h => h != null).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); var hosts = all.Take(10).ToList();
             if (hosts.Count == 0) return One(3, title, "no sites to check", "Type your website or mail domain in the box above, or pin sites in Investigate › Check a destination.", null);
-            return hosts.Select(f).ToList();
+            var res = hosts.Select(f).ToList();
+            if (all.Count > 10) res.Add(R(3, title, (all.Count - 10) + " more sites not checked - 10 at a time (typed ones first, then pins)", "", null));   /* 19 Dec (T59-2): the cut is said */
+            return res;
         }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate to report on it - nothing is sent")]
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5397", Justification = "asking whether a site still accepts old TLS is the point of the check")]
@@ -655,7 +718,7 @@ namespace AdeeboMeter
         {
             return PerSite(sites, "Certificate", h =>
             {
-                string err; System.Net.Security.SslPolicyErrors trust; var c = SiteCert(h, SslProtocols.Tls12 | (SslProtocols)12288, out err, out trust);
+                string err; System.Net.Security.SslPolicyErrors trust; var c = SiteCert(h, SslProtocols.Tls12 | (DestCheck.Tls13Client() ? (SslProtocols)12288 : 0), out err, out trust);   /* 20 Dec: TLS 1.3 only where Windows has it - asked for on Windows 10, every handshake failed */
                 if (c == null) return R(3, "Certificate · " + h, "couldn't check - " + Draw.Trunc(err, 60), "", null);
                 if (trust != System.Net.Security.SslPolicyErrors.None) { using (c) return R(2, "Certificate · " + h, (trust.HasFlag(System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch) ? "for another name (" + Regex.Match(c.Subject, "CN=([^,]+)").Groups[1].Value + ")" : "not trusted by Windows") + " - visitors get a warning", "Fix the certificate on the server (the right name, and the whole chain).", null); }   /* review 1.1.6 P3 #9 */
                 using (c) { int d = DateTime.Now > c.NotAfter ? -1 : (int)(c.NotAfter - DateTime.Now).TotalDays; /* expired is expired, even 12 hours ago */ return R(d < 0 ? 2 : d < 14 ? 2 : d < 30 ? 1 : 0, "Certificate · " + h, d < 0 ? "EXPIRED " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : d + (d == 1 ? " day left (" : " days left (") + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")", d < 30 ? "Renew it before visitors get a warning." : "", null); }
@@ -683,6 +746,8 @@ namespace AdeeboMeter
                     using (r)
                     {
                         var miss = new List<string>(); var hd = r.Headers; int sc = (int)r.StatusCode; string moved = sc >= 300 && sc < 400 && hd["Location"] != null ? " (" + h + " answers with a redirect - these are its own headers, not the next site's)" : "";
+                        /* 19 Dec (T123-2): an error page (a bot wall's 403, a 404 default page, a 500) isn't the site - its headers aren't judged */
+                        if (sc >= 400) return R(3, "Security headers · " + h, "couldn't check - the site answered " + sc + " (" + r.StatusDescription + ") to AdeeboMeter, so these would be the error page's headers", "", null);
                         if (hd["Strict-Transport-Security"] == null) miss.Add("HSTS"); if (hd["Content-Security-Policy"] == null) miss.Add("CSP");
                         if (hd["X-Content-Type-Options"] == null) miss.Add("X-Content-Type-Options"); if (hd["X-Frame-Options"] == null && (hd["Content-Security-Policy"] ?? "").IndexOf("frame-ancestors", StringComparison.OrdinalIgnoreCase) < 0) miss.Add("framing protection");
                         if (hd["Referrer-Policy"] == null) miss.Add("Referrer-Policy");
@@ -701,7 +766,7 @@ namespace AdeeboMeter
             {
                 string d = h.StartsWith("www.", StringComparison.Ordinal) ? h.Substring(4) : h;
                 bool noAnswer = false;
-                Func<string, List<string>> txt = n => { var r = Toolkit.Query(srv, n, 16, true); if (r == null) { noAnswer = true; return new List<string>(); } return r.Rrs.Where(x => x.Section == 1 && x.Type == "TXT").Select(x => x.Data).ToList(); };
+                Func<string, List<string>> txt = n => { var r = Toolkit.Query(srv, n, 16, true); if (r == null || (r.Rcode != 0 && r.Rcode != 3)) { noAnswer = true; return new List<string>(); }   /* 19 Dec (T120-3): SERVFAIL / REFUSED is no answer, not "no record" */ return r.Rrs.Where(x => x.Section == 1 && x.Type == "TXT").Select(x => x.Data).ToList(); };
                 var spf = txt(d).FirstOrDefault(x => x.IndexOf("v=spf1", StringComparison.OrdinalIgnoreCase) >= 0); if (spf != null) spf = spf.ToLowerInvariant();   /* L-195: mechanisms aren't case-sensitive ("-ALL") */ var dm = txt("_dmarc." + d).FirstOrDefault(x => x.IndexOf("v=DMARC1", StringComparison.OrdinalIgnoreCase) >= 0);
                 string pol = dm != null ? Regex.Match(dm, @"(?:^|;)\s*p\s*=\s*(\w+)", RegexOptions.IgnoreCase).Groups[1].Value.ToLowerInvariant() : "";   /* p=, never the sp= / np= in front of it */
                 bool spfDmNo = noAnswer; noAnswer = false;   /* only SPF and DMARC must answer: a slow DKIM selector just means "not found" */
@@ -728,12 +793,29 @@ namespace AdeeboMeter
             C("hvci", "pc", "Memory integrity", Hvci), C("smartscreen", "pc", "SmartScreen", SmartScreen), C("autoplay", "pc", "AutoPlay", AutoPlay), C("admin", "pc", "Everyday account", AdminDaily),
             C("lock", "pc", "Screen lock", ScreenLock), C("openwifi", "pc", "Saved open Wi-Fi networks", OpenWifi), C("pspolicy", "pc", "PowerShell script policy", PsPolicy),
             C("defsig", "pc", "Defender definitions", DefSig), C("updpause", "pc", "Updates paused", UpdPause), C("tlsold", "pc", "Old encryption (TLS 1.0/1.1)", TlsOld), C("guest", "pc", "Guest account", Guest), C("ps2", "pc", "PowerShell 2.0", Ps2),
+            C("wireshark", "pc", "Wireshark up to date", Wireshark), C("npcap", "pc", "Packet capture driver (Npcap)", NpcapAccess),
             C("wifisec", "net", "This Wi-Fi's security", WifiSec), C("dnshijack", "net", "DNS honesty", DnsHijack), C("tlsint", "net", "Encrypted traffic inspected?", TlsIntercept), C("arp", "net", "ARP spoofing signs", ArpSpoof),
             C("dhcp2", "net", "A second DHCP server", SecondDhcp), C("upnp", "net", "Router UPnP", Upnp), C("routeradmin", "net", "Router admin page over http", RouterAdmin), C("routerold", "net", "Router old services", RouterOld),
             C("v6pub", "net", "Public IPv6 address", PublicV6), C("dnsleak", "net", "DNS leak on VPN", DnsLeak), C("newdev", "net", "New devices", NewDevices),
             C("certexp", "sites", "Certificate expiring", CertExpiry), C("oldtls", "sites", "Old TLS still accepted", OldTls), C("headers", "sites", "Security headers", Headers), C("mailsec", "sites", "SPF, DKIM and DMARC", Mail)
         };
         static Check C(string id, string g, string t, Func<Monitor, List<string>, List<string[]>> f) { return new Check { Id = id, Group = g, Title = t, Run = f }; }
+        // Home / Strict (1.1.9, Adeeb 19 Dec): the same answers, judged harder - what's fine on a home PC and a locked-down one would
+        // turn off. Only this PC's settings, only upwards, and only an answer that was read: "Windows doesn't say" stays unknown.
+        // Not a standard and never called one. What is kept, and every other page, stays at the Home level
+        static readonly Dictionary<string, string[]> Harder = new Dictionary<string, string[]>(StringComparer.Ordinal) {   /* check id -> the level, then how its value starts (*: what it has in it) */
+            { "bitlocker", new[] { "2", "BitLocker OFF", "BitLocker SUSPENDED", "BitLocker waiting" } }, { "secureboot", new[] { "2", "off" } }, { "rdp", new[] { "2", "ON" } }, { "hvci", new[] { "2", "off" } },
+            { "ra", new[] { "1", "invitations allowed" } }, { "smbsign", new[] { "1", "not required" } }, { "names", new[] { "1", "* on · this PC answers" } }, { "wpad", new[] { "1", "on - " } },
+            { "autoplay", new[] { "1", "on - " } }, { "lock", new[] { "1", "no idle lock" } }, { "admin", new[] { "1", "you sign in as an administrator" } }, { "npcap", new[] { "1", "open to every program" } } };
+        public static List<string[]> Judge(string id, List<string[]> rows, bool strict)
+        {
+            string[] h; if (!strict || rows == null || !Harder.TryGetValue(id, out h)) return rows;
+            return rows.Select(r =>
+            {
+                if (r.Length < 3 || r[0] == "2" || r[0] == h[0] || !h.Skip(1).Any(p => p[0] == '*' ? (r[2] ?? "").IndexOf(p.Substring(1), StringComparison.Ordinal) >= 0 : (r[2] ?? "").StartsWith(p, StringComparison.Ordinal))) return r;
+                var c = (string[])r.Clone(); c[0] = h[0]; return c;
+            }).ToList();
+        }
         public static List<string[]> RunOne(Check c, Monitor m, List<string> sites)
         {
             try { var r = c.Run(m, sites ?? new List<string>()); return r != null && r.Count > 0 ? r : One(3, c.Title, "no result", "", null); }

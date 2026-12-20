@@ -51,10 +51,11 @@ namespace AdeeboMeter
             {
                 if (run.Stop) return rows;
                 string root = Path.Combine(la, b[1]); if (!Directory.Exists(root)) continue;
+                int read = 0;   /* hunt 19 T12-3: profiles whose settings were really read - none read is "couldn't read", never "no site" */
                 var notify = new List<string>(); var search = new List<string>(); var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* by id: one extension in two profiles is one (QA 29 Nov CORE-L3) */
                 foreach (var prof in Profiles(root))
                 {
-                    var prefs = ReadJson(Path.Combine(prof, "Preferences")) as Dictionary<string, object>; if (prefs == null) continue;
+                    var prefs = ReadJson(Path.Combine(prof, "Preferences")) as Dictionary<string, object>; if (prefs == null) continue; read++;
                     foreach (var site in Allowed(Get(prefs, "profile", "content_settings", "exceptions", "notifications"))) if (!notify.Contains(site)) notify.Add(site);
                     var url = Get(prefs, "default_search_provider_data", "template_url_data", "url") as string; string host = Host(url);
                     if (host != "" && !KnownSearchHost(host) && !search.Contains(host)) search.Add(host);
@@ -64,6 +65,7 @@ namespace AdeeboMeter
                 if (notify.Count > 0)
                     rows.Add(R(notify.Count >= 3 ? 1 : 3, b[0] + ": sites allowed to send notifications", notify.Count + " · " + string.Join(", ", notify.Take(4)) + (notify.Count > 4 ? ", ..." : ""),
                         "Pop-up ads in the corner of the screen usually come from these. In " + b[0] + ": Settings › Privacy › Site settings › Notifications - remove any you don't recognise.", null));
+                else if (read == 0) rows.Add(R(3, b[0] + ": notifications", "couldn't read its settings (the browser may be busy, or the profile is elsewhere)", "", null));
                 else rows.Add(R(0, b[0] + ": notifications", "no site may send them", "", null));
                 if (search.Count > 0) rows.Add(R(1, b[0] + ": search engine", string.Join(", ", search), "Not one of the usual ones - adware often swaps it to show its own ads. Settings › Search engine puts it back.", null));
                 var forced = Forced(b[2]);
@@ -78,14 +80,15 @@ namespace AdeeboMeter
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             run.Status = L.T("Looking at recent installs...");
-            var recent = Recent(14);
+            int noDate, failed; var recent = Recent(14, out noDate, out failed);
             if (recent.Count > 0)
             {
                 bool bundle = recent.GroupBy(z => z.Item2.Date).Any(g => g.Count() >= 3);
                 rows.Add(R(bundle ? 1 : 3, "Installed in the last two weeks", recent.Count + " · " + string.Join(", ", recent.Take(6).Select(z => z.Item1)) + (recent.Count > 6 ? ", ..." : ""),
                     bundle ? "Several on the same day - free programs often bring others along. Uninstall the ones you didn't choose." : "Anything here you didn't choose? Uninstall it.", "ms-settings:appsfeatures"));
             }
-            else rows.Add(R(0, "Installed in the last two weeks", "nothing new", "", "ms-settings:appsfeatures"));
+            else if (failed > 0) rows.Add(R(3, "Installed in the last two weeks", "the installed-apps list couldn't be read", "", "ms-settings:appsfeatures"));   /* hunt 19 T12-3 */
+            else rows.Add(R(0, "Installed in the last two weeks", "nothing new" + (noDate > 0 ? " that says when (" + noDate + " apps don't record an install date - Settings › Apps sorts by date)" : ""), "", "ms-settings:appsfeatures"));
             rows.Add(R(3, "Uninstall a program", "Settings › Apps › Installed apps", "Sort by install date: something you didn't choose, installed the same day as something you did, is the usual suspect.", "ms-settings:appsfeatures"));
             rows.Add(R(3, "Scan with Windows Security", "a real malware scan - it finds what this can't", "Virus & threat protection › Scan options › Full scan. For one that won't go: Microsoft Defender Offline scan.", "windowsdefender://threat"));
             return rows;
@@ -130,11 +133,24 @@ namespace AdeeboMeter
             foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
                 try { using (var k = hive.OpenSubKey(@"Software\Policies\" + policy + @"\ExtensionInstallForcelist")) if (k != null) foreach (var n in k.GetValueNames()) { string v = Convert.ToString(k.GetValue(n), CultureInfo.InvariantCulture) ?? ""; v = v.Split(';')[0].Trim(); ids.Add(v != "" ? v : hive.Name + "\\" + n); } }
                 catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (IOException) { }
+            // hunt 19 T12-3: the newer policy form - ExtensionSettings with installation_mode force_installed
+            foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+                try
+                {
+                    using (var k = hive.OpenSubKey(@"Software\Policies\" + policy))
+                    {
+                        var js = k != null ? Convert.ToString(k.GetValue("ExtensionSettings"), CultureInfo.InvariantCulture) : null; if (string.IsNullOrEmpty(js) || js.Length > 200000) continue;
+                        var d = Json.Parse(js) as Dictionary<string, object>; if (d == null) continue;
+                        foreach (var kv in d) { var e = kv.Value as Dictionary<string, object>; object mode; if (kv.Key != "*" && e != null && e.TryGetValue("installation_mode", out mode) && (mode as string == "force_installed" || mode as string == "normal_installed")) ids.Add(kv.Key); }
+                    }
+                }
+                catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (IOException) { } catch (FormatException) { } catch (ArgumentException) { }
             return ids.Count;
         }
         // programs Windows lists as installed, with the day they were installed (both registry views, this user and the PC)
-        static List<Tuple<string, DateTime>> Recent(int days)
+        static List<Tuple<string, DateTime>> Recent(int days, out int noDate, out int failed)
         {
+            noDate = 0; failed = 0;
             var cut = DateTime.Today.AddDays(-days); var l = new List<Tuple<string, DateTime>>(); var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var h in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
                 foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
@@ -142,17 +158,18 @@ namespace AdeeboMeter
                     {
                         using (var b = RegistryKey.OpenBaseKey(h, view)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"))
                             if (k != null)
-                                foreach (var n in k.GetSubKeyNames().Take(3000))
+                                foreach (var n in k.GetSubKeyNames().Take(20000))   /* 19 Dec (T105-2): the filters come after - room for a big uninstall list */
                                     using (var e = k.OpenSubKey(n))
                                     {
                                         if (e == null) continue;
                                         string dn = Convert.ToString(e.GetValue("DisplayName"), CultureInfo.InvariantCulture), d = Convert.ToString(e.GetValue("InstallDate"), CultureInfo.InvariantCulture);
                                         var sc = e.GetValue("SystemComponent"); if (string.IsNullOrWhiteSpace(dn) || (sc is int && (int)sc == 1)) continue;   /* Windows' own parts are hidden from Installed apps too */
-                                        DateTime dt; if (!DateTime.TryParseExact(d ?? "", "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt) || dt < cut) continue;
+                                        DateTime dt; if (!DateTime.TryParseExact(d ?? "", "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) { noDate++; continue; }
+                                        if (dt < cut || dt > DateTime.Today.AddDays(1)) continue;
                                         if (seen.Add(dn.Trim())) l.Add(Tuple.Create(dn.Trim(), dt));
                                     }
                     }
-                    catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (IOException) { } catch (FormatException) { } catch (InvalidCastException) { }
+                    catch (System.Security.SecurityException) { failed++; } catch (UnauthorizedAccessException) { failed++; } catch (IOException) { failed++; } catch (FormatException) { } catch (InvalidCastException) { }
             return l.OrderByDescending(z => z.Item2).ToList();
         }
     }

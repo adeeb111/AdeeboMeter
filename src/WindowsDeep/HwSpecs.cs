@@ -20,7 +20,7 @@ namespace AdeeboMeter
     {
         internal sealed class Disk { public string Name = "", Bus = "", Media = "", Letters = "", DeviceId = ""; public double Gb; public int Rpm = -1, Health = 5, LinkGen, LinkWidth, MaxGen, MaxWidth; public bool System; }
         internal sealed class Gpu { public string Name = ""; public double DedicatedMb, SharedMb; public bool Integrated, Software; public long Luid; public int LinkGen, LinkWidth, MaxGen, MaxWidth, Vendor; }
-        internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = ""; }
+        internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = ""; public bool MtsGuessed; }   /* MtsGuessed: the running speed wasn't reported - the rated one stands in (T80-4) */
         internal sealed class Specs
         {
             public string Cpu = "", Maker = "", Model = "", Bios = "", Nic = "", NicKind = "", Power = "";
@@ -28,6 +28,7 @@ namespace AdeeboMeter
             public readonly List<Ram> Rams = new List<Ram>(); public readonly List<Disk> Disks = new List<Disk>(); public readonly List<Gpu> Gpus = new List<Gpu>();
             public double NicMbps = double.NaN; public DateTime Boot = DateTime.MinValue; public bool RestartPending; public readonly List<string> Startup = new List<string>();
             public DateTime At;
+            internal Specs Copy() { return (Specs)MemberwiseClone(); }   /* the lists are shared - only the network fields are set again */
         }
         static Specs last; static readonly object k = new object();
         static DateTime nicAt;
@@ -38,7 +39,7 @@ namespace AdeeboMeter
             try { GetLocked(); } finally { System.Threading.Monitor.Exit(k); }
             return last;
         }
-        static void GetLocked() { { if (last == null || (DateTime.Now - last.At).TotalMinutes > 10) { last = Read(); nicAt = DateTime.Now; } else if ((DateTime.Now - nicAt).TotalSeconds > 20) { ReadNic(last); nicAt = DateTime.Now; } } }   /* PC-036: Wi-Fi to cable shows at once */
+        static void GetLocked() { { if (last == null || (DateTime.Now - last.At).TotalMinutes > 10) { last = Read(); nicAt = DateTime.Now; } else if ((DateTime.Now - nicAt).TotalSeconds > 20) { var c = last.Copy(); ReadNic(c); last = c; nicAt = DateTime.Now; }   /* 20 Dec: a fresh copy - a caller still reading the old one never sees it change under it */ } }   /* PC-036: Wi-Fi to cable shows at once */
 
         static string S(object o) { return Convert.ToString(o, CultureInfo.InvariantCulture) ?? ""; }
         static double D(object o) { try { return o == null ? 0 : Convert.ToDouble(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
@@ -48,7 +49,7 @@ namespace AdeeboMeter
             {
                 var bz = Busy.Begin("Asking Windows (WMI): " + (q.Length > 60 ? q.Substring(0, 59) + "…" : q)); try {
                 using (var s = new ManagementObjectSearcher(new ManagementScope(scope, new ConnectionOptions { Timeout = TimeSpan.FromSeconds(8) }), new ObjectQuery(q), new EnumerationOptions { Timeout = TimeSpan.FromSeconds(8), ReturnImmediately = true, Rewindable = false }))
-                    foreach (ManagementBaseObject o in s.Get()) using (o) each(o);
+                    using (var wmiSet1 = s.Get()) foreach (ManagementBaseObject o in wmiSet1) using (o) each(o);
                 } finally { bz.End(); }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw " + q.Split(' ').Skip(3).FirstOrDefault() + ": " + e.Message); }
@@ -64,7 +65,7 @@ namespace AdeeboMeter
             Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, DeviceLocator, BankLabel, FormFactor FROM Win32_PhysicalMemory", o =>
             {
                 var r = new Ram { Gb = D(o["Capacity"]) / 1073741824.0, RatedMts = (int)D(o["Speed"]), Mts = (int)D(o["ConfiguredClockSpeed"]), Type = (int)D(o["SMBIOSMemoryType"]), Slot = (S(o["BankLabel"]) + " " + S(o["DeviceLocator"])).Trim() };
-                if (r.Mts <= 0) r.Mts = r.RatedMts; 
+                if (r.Mts <= 0) { r.Mts = r.RatedMts; r.MtsGuessed = r.RatedMts > 0; } 
                 // bug-hunt ML-163: soldered is chips on the board (CIM form factor 14 SMD, 21 BGA, 22 FPBGA), LPDDR (never a stick), or a slot
                 // named onboard / soldered - 13 is SRIMM, an old removable module
                 int ff = (int)D(o["FormFactor"]); s.Soldered |= ff == 14 || ff == 21 || ff == 22 || r.Type == 27 || r.Type == 28 || r.Type == 29 || r.Type == 30 || r.Type == 35 || Regex.IsMatch(r.Slot, "onboard|soldered|on board", RegexOptions.IgnoreCase);
@@ -201,7 +202,7 @@ namespace AdeeboMeter
                 var iid = typeof(IDXGIFactory1).GUID; IDXGIFactory1 f; if (CreateDXGIFactory1(ref iid, out f) != 0 || f == null) return r;
                 try
                 {
-                    for (uint i = 0; i < 16; i++)
+                    for (uint i = 0; i < 256; i++)   /* T143-2: stops at DXGI_ERROR_NOT_FOUND long before this */
                     {
                         IDXGIAdapter1 a; if (f.EnumAdapters1(i, out a) != 0 || a == null) break;
                         try
@@ -326,6 +327,7 @@ namespace AdeeboMeter
             Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT DeviceId, Wear, PowerOnHours, Temperature, ReadErrorsUncorrected FROM MSFT_StorageReliabilityCounter", o =>
             {
                 var v = new[] { D(o["Wear"]), D(o["PowerOnHours"]), D(o["Temperature"]), D(o["ReadErrorsUncorrected"]), o["Wear"] != null ? 1 : 0 };   /* [4]: the drive reported Wear at all - 0% on a new drive is a reading (QA data L-3) */ if (first == null) first = v;
+                if (first == null) first = v;   /* 20 Dec: never set - asking without a disk always came back empty */
                 if (r == null && !string.IsNullOrEmpty(deviceId) && S(o["DeviceId"]) == deviceId) r = v;
             });
             return string.IsNullOrEmpty(deviceId) ? first : r;

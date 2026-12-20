@@ -41,29 +41,35 @@ namespace AdeeboMeter
         public const int MaxKeys = 100;   /* AM-CG-236: the index holds this many - Create refuses the next one instead of losing it */
         public static List<Key> All()
         {
-            var l = new List<Key>();
+            var l = new List<Key>(); var odd = new List<string>();
             try
             {
                 if (File.Exists(IndexFile))
-                    foreach (var line in File.ReadLines(IndexFile).Take(MaxKeys))   /* hunters17: read line by line, never the whole file */
+                    foreach (var line in File.ReadLines(IndexFile).Take(MaxKeys * 2))   /* hunters17: read line by line, never the whole file */
                     {
-                        var p = line.Split('|'); DateTime t; if (p.Length != 5 || p[0] != "ec" || !DateTime.TryParseExact(p[4], "yyyyMMddHHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue;
-                        // a damaged line is skipped: the public key must be a whole P-384 key (104 bytes of valid base64)
-                        byte[] pub; try { pub = Convert.FromBase64String(p[3]); } catch (FormatException) { continue; }
-                        if (pub.Length != 104 || p[1].Trim() == "" || p[2].Trim() == "") continue;
-                        if (!OwnKeyName(p[2])) continue;   /* SEC-12: only our own key store names - never another program's key */
+                        if (line.Trim() == "") continue;
+                        var p = line.Split('|'); DateTime t; if (p.Length != 5 || p[0] != "ec" || !DateTime.TryParseExact(p[4], "yyyyMMddHHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) { odd.Add(line); continue; }
+                        // a damaged line is left out of the list: the public key must be a whole P-384 key (104 bytes of valid base64)
+                        byte[] pub; try { pub = Convert.FromBase64String(p[3]); } catch (FormatException) { odd.Add(line); continue; }
+                        if (pub.Length != 104 || p[1].Trim() == "" || p[2].Trim() == "") { odd.Add(line); continue; }
+                        if (!OwnKeyName(p[2])) { odd.Add(line); continue; }   /* SEC-12: only our own key store names - never another program's key */
                         l.Add(new Key { Name = p[1], KeyName = p[2], Pub = p[3], Made = t });
                     }
             }
             catch (IOException) { }
+            lock (oddLock) oddLines = odd.Take(MaxKeys).ToList();   /* 19 Dec (T51-1): kept and written back as they are - a damaged line never erases the pointer to a key */
+            Unreadable = odd.Count;
             return l;
         }
         // a name can come from a key backup someone else made: never a | or a line break in the index
         public static string SafeName(string n) { return Program.Plain(new string((n ?? "").Where(c => c != '|' && !char.IsControl(c)).ToArray())).Trim(); }   /* Plain: no right-to-left override or other format characters */
+        static readonly object oddLock = new object(); static List<string> oddLines = new List<string>();
+        public static volatile int Unreadable;   /* lines of the index that couldn't be read - My keys says so */
         static void Save(List<Key> l)
         {
-            string tmp = IndexFile + ".tmp";   /* written whole, then swapped in: a crash mid-write can't leave half a file */
-            File.WriteAllLines(tmp, l.Select(k => "ec|" + SafeName(k.Name) + "|" + SafeName(k.KeyName) + "|" + k.Pub + "|" + k.Made.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture)));
+            string tmp = Program.TmpFor(IndexFile);   /* written whole, then swapped in: a crash mid-write can't leave half a file */
+            List<string> odd; lock (oddLock) odd = oddLines.ToList();
+            Program.WriteFlushed(tmp, odd.Concat(l.Select(k => "ec|" + SafeName(k.Name) + "|" + SafeName(k.KeyName) + "|" + k.Pub + "|" + k.Made.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture))), null);
             Program.ReplaceFile(tmp, IndexFile);
         }
         public static Key Find(string q) { return All().FirstOrDefault(k => string.Equals(k.Name, q, StringComparison.OrdinalIgnoreCase) || string.Equals(k.KeyName, q, StringComparison.OrdinalIgnoreCase)); }

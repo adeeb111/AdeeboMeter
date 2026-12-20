@@ -53,6 +53,7 @@ namespace AdeeboMeter
                 var p = new Point(gi.x, gi.y);
                 if ((gi.dwFlags & GF_BEGIN) != 0 || target == null || target.IsDisposed)
                 {
+                    if (grabbed != null) { var te0 = grabbed as ITouchEnd; grabbed = null; if (te0 != null) try { te0.TouchEnd(last); } catch (ObjectDisposedException) { } }   /* 19 Dec (H6-8): a pan Windows cut short (no end) is ended before the next one */
                     last = p; target = Control.FromChildHandle(m.HWnd); grabbed = null;
                     for (var c = target; c != null; c = c.Parent) { var td = c as ITouchDrag; if (td != null && td.Grab(p)) { grabbed = td; return Used(m); } }
                     if (target is ListView || target is TextBoxBase || target is ComboBox || target is TreeView || target is WebBrowser) target = null;   /* they pan by themselves */
