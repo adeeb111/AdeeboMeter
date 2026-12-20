@@ -21,12 +21,14 @@ A faded card in the corner of your screen says in one sentence what's wrong and 
 | Where | What it answers |
 |---|---|
 | Home | Is everything fine right now? If not, *What's wrong?* checks layer by layer and stops at the first break. |
-| My Internet | Who this PC talks to, on a world map, and where a slow site or game is losing time. |
-| My PC | What's slowing the PC down, what fills its drive, what changed on it, and whether anything risky is open. |
+| My Internet | Which app used your data (today, 7 or 30 days), who this PC talks to on a world map, and where a slow site or game is losing time. |
+| My PC | What's slowing the PC down, what fills its drives, what each app takes up, who used the camera or microphone, and whether anything risky is open. |
 | Toolbox | 253 tools: ping, MTR, DNS, TLS, Wi-Fi, SNMP, iperf3 and more, each with an example first. |
 | Terminal | The whole app from the keyboard, Linux style, with scripts. |
-| Lab | Draw your network, break one thing and watch where it fails. |
+| Lab | Draw your network, break one thing and watch where it fails. Walk your home with a laptop to find the weak Wi-Fi rooms. |
 | History | Any minute of the last few days replayed, and everything that happened this week. |
+
+My PC, My Internet and Security are checked quietly once a day, so they're ready when you open them. The app speaks English, French, Spanish, Arabic, Bengali and Chinese.
 
 ## Install
 
@@ -36,7 +38,7 @@ A faded card in the corner of your screen says in one sentence what's wrong and 
 
 Download it only from the Microsoft Store or this repository: fake copies of network tools are a common trick in malicious ads. Every release is built by GitHub Actions from this source and lists its SHA-256; check a file with `gh attestation verify AdeeboMeter.exe -R adeeb111/AdeeboMeter`.
 
-To build it yourself, double-click `build_exe.cmd`. It uses the C# compiler that comes with Windows, so there's nothing to install.
+To build it yourself, double-click `build_exe.cmd`. It uses the C# compiler that comes with Windows, so there's nothing to install. It then runs the app's own self-test.
 
 ## Privacy policy
 
@@ -46,6 +48,7 @@ AdeeboMeter sends none of your information anywhere unless you ask it to.
 - In the background it only pings your router and one internet address and asks DNS now and then. *About > What leaves your PC* lists every packet, and each can be switched off.
 - A check you start contacts only the address you typed or the server the tool names on screen.
 - Online lookups are off by default. When on, they send public IP addresses (never private ones) to [RIPEstat](https://www.ripe.net/about-us/legal/ripe-ncc-privacy-statement/) and [PeeringDB](https://www.peeringdb.com/aup), and let the security checkup ask Cloudflare's encrypted DNS one question and Microsoft for one TLS handshake. They turn themselves off after the time you picked.
+- Data by app is Windows' own count, read when you open the page. AdeeboMeter doesn't keep or send it.
 - History deletes itself after 3 days by default.
 - Everything it remembers stays on your PC and is removed with the app, except your encryption key list and backups in Documents\AdeeboMeter, so files sent to you still open after a reinstall.
 

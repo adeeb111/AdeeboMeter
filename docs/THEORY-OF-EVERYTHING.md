@@ -594,7 +594,7 @@ by edge distance first and the middle of where you are second. Text boxes and th
 `--selftest` (the CI gate; now also the /data fence and the shell's dot-and-space case),
 `--deeptest`, `--perf`, and the RC check (`rc-walk.ps1`, `rc-leak.ps1`, `rc-local.ps1` in the test kit; `.github/workflows/rc.yml`
 on the `rc-check` branch): every page in five languages with memory, handles, GDI objects and idle CPU per page, and a
-10-minute page-cycling run to catch leaks. On a tester's own PC, `tools\test\Run-AdeeboMeterTests.ps1` runs it all in one go:
+10-minute page-cycling run to catch leaks. On testers' own PCs, the same in one go:
 Windows Defender's scan of the exe, the self-test, every widget style at 100-200% in both themes, a sample ISP report, and
 a live run of the widget (hover, unlock, drag with the mouse and a finger, tap, tray › Move widget, right-click and wheel
 passed on), plus the website's pictures.
