@@ -51,6 +51,7 @@ namespace AdeeboMeter
                 case "[[": return DblTest(a, c);
                 case "alias": return Alias(a, c);
                 case "unalias": { if (a.Contains("-a")) { lock (shAliases) shAliases.Clear(); return 0; } int ex = 0; foreach (var n in a) lock (shAliases) if (!shAliases.Remove(n)) { Err(c, "unalias: " + n + ": not found"); ex = 1; } return ex; }
+                case "am": return AmCmd(a, c);
                 case "tool": { if (a.Count == 0) { Err(c, "usage: tool <id> [inputs...]   - a Toolbox tool by its name (tools lists them)"); return 2; } var t = shTools.FirstOrDefault(x => string.Equals(x.Id, a[0], StringComparison.OrdinalIgnoreCase)); if (t == null) { Err(c, "tool: " + a[0] + ": no such tool - tools lists them"); return 127; } return RunTool(t, a.Skip(1).ToList(), c); }
                 case "cal": return Cal(a, c);
                 case "file": return FileType(a, c);
@@ -617,6 +618,26 @@ namespace AdeeboMeter
             try { bool v = orE(); if (i < t.Count) throw new FormatException("unexpected '" + plain(t[i]) + "'"); return v ? 0 : 1; }
             catch (FormatException e) { Err(c, "[[: " + e.Message); return 2; }
             catch (RegexMatchTimeoutException) { Err(c, "[[: the pattern took too long - stopped"); return 2; }
+        }
+        // am <question> [name=value ...]: what AdeeboMeter remembers - the same answers an AI assistant gets (Memory.cs), as one
+        // JSON line, so "am events_since after=0 | jq" works (20 Dec, Adeeb: "that needs to be wired in cli as well")
+        int AmCmd(List<string> a, ShCtx c)
+        {
+            if (a.Count == 0 || a[0] == "help" || a[0] == "-h" || a[0] == "--help")
+            {
+                OL(c, "am <question> [name=value ...]   what AdeeboMeter remembers (kept a year), as JSON");
+                foreach (var t in Memory.Tools) OL(c, "  " + t);
+                OL(c, "examples:  am events_since after=0 severity=major   am incidents days=30   am incidents id=4812 seconds=true");
+                OL(c, "           am compare metric=internet a=today b=week   am differences hours=48   am daily_summary days=7");
+                return 0;
+            }
+            string tool = a[0].Replace('-', '_').ToLowerInvariant();
+            if (!Memory.Tools.Contains(tool)) { Err(c, "am: " + a[0] + ": not a question - am help lists them"); return 2; }
+            var args = new Dictionary<string, object>();
+            foreach (var kv in a.Skip(1)) { int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value"); return 2; } args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1); }
+            var r = Memory.Answer(tool, args);
+            if (!r.Item1) { Err(c, "am: " + r.Item2); return 1; }
+            OL(c, r.Item2); return 0;
         }
         int Cal(List<string> a, ShCtx c)
         {

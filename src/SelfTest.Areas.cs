@@ -14,12 +14,13 @@ namespace AdeeboMeter
             Hunt1Tests(T, sb, M); Hunt2Tests(T, sb, M); Hunt3Tests(T, sb, M); Hunt4Tests(T, sb, M); Hunt5Tests(T, sb, M); KnowsTests(T, sb, M); ChainTests(T, sb, M);
             LayoutTests(T, sb, M);   /* 2 Dec: narrow windows, the top line, the onboarding order (SelfTest.Layout.cs) */
             Fix19Tests(T, sb, M);   /* 19 Dec: the confirmed bugs fixed before 1.1.9 (SelfTest.Fix19.cs) */
-            Pc19aTests(T, sb, M); Pc19bTests(T, sb, M); Pc19cTests(T, sb, M); Pc19dTests(T, sb, M); Pc19eTests(T, sb, M);   /* 19 Dec PC review: one file per area (SelfTest.Pc19*.cs) */
+            Pc19aTests(T, sb, M); Pc19bTests(T, sb, M); Pc19cTests(T, sb, M); Pc19dTests(T, sb, M); Pc19eTests(T, sb, M); LedgerTests(T, sb, M);   /* 19 Dec PC review: one file per area (SelfTest.Pc19*.cs) */
         }
         static partial void Fix19Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Pc19aTests(Action<string, Action> T, StringBuilder sb, Monitor M); static partial void Pc19bTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Pc19cTests(Action<string, Action> T, StringBuilder sb, Monitor M); static partial void Pc19dTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Pc19eTests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void LedgerTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void ChainTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         // the 1.1.8 PC-session hunt (1 Dec): one file per area, SelfTest.Hunt<N>.cs
         static partial void Hunt1Tests(Action<string, Action> T, StringBuilder sb, Monitor M);

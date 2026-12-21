@@ -8023,3 +8023,18 @@ mostly sent	বেশিরভাগ পাঠানো
 Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	আপনার Wireshark ({0}) পুরোনো। wireshark.org থেকে আপডেট করুন: একটা খারাপ প্যাকেট পুরোনো সংস্করণ বন্ধ করে দিতে পারে।
 Wireshark up to date	Wireshark হালনাগাদ
 Packet capture driver (Npcap)	প্যাকেট ক্যাপচার ড্রাইভার (Npcap)
+Counts as major: a mark on the tray icon and a line on Home.	গুরুতর হিসেবে গণ্য: ট্রে আইকনে একটি চিহ্ন এবং হোমে একটি লাইন।
+Counts as minor: recorded in History only.	সাধারণ হিসেবে গণ্য: শুধু ইতিহাসে লেখা থাকে।
+Major	গুরুতর
+Minor	সাধারণ
+Patterns	ধরন
+Nothing here in the last 7 days.	গত ৭ দিনে এখানে কিছু নেই।
+Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	কিছুই হঠাৎ ভেসে ওঠে না। গুরুতর কিছু হলে ইতিহাস খোলা পর্যন্ত ট্রে আইকনে একটি ছোট চিহ্ন আর হোমে একটি লাইন থাকে। শুধু ব্রোকার আর খেলা শুরুর রিমাইন্ডার Windows নোটিফিকেশন হিসেবে আসে।
+Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	বন্ধ: কিছুই দেখানো হয় না - কোনো চিহ্ন, লাইন বা রিমাইন্ডার নয়। তবু সবকিছু ইতিহাসে লেখা থাকে।
+Open History	ইতিহাস খুলুন
+Internet down over 2 minutes	ইন্টারনেট ২ মিনিটের বেশি বন্ধ
+The same problem 3 times in 7 days	৭ দিনে একই সমস্যা ৩ বার
+Disk full within 7 days	৭ দিনের মধ্যে ডিস্ক ভরে যাবে
+Security turned off	নিরাপত্তা বন্ধ করা হয়েছে
+New at startup	স্টার্টআপে নতুন
+Slower than usual for 7 days	৭ দিন ধরে স্বাভাবিকের চেয়ে ধীর

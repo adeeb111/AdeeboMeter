@@ -43,6 +43,13 @@ namespace AdeeboMeter
             new[] { "recent_events", "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72).", "hours", "1" },
             new[] { "my_internet", "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet page (Internet traffic must have been opened or be watching).", "", "1" },
             new[] { "history_day", "AdeeboMeter's history for one day (its Time machine): what it noticed that day - drops, recoveries, network changes, warnings - and which days are kept. Input: date as yyyy-mm-dd (optional, default today).", "date", "1" },
+            new[] { "events_since", "Everything AdeeboMeter recorded after an event id, oldest first: id, time, level (0 fine, 1 worth a look, 2 problem, 3 information), major or minor, kind, incident id, what. Ask with the newest id it gives back next time - nothing is missed or repeated. Kept a year. Input: after (0 = from the start), severity (all, major, minor), limit (1-100, default 100).", "since", "1" },
+            new[] { "incidents", "Problems grouped into incidents (events within 10 minutes of each other): start, last event, major or not, its events in the order they started, a fix tried and what followed. With id and seconds=true: the flight recorder's seconds for that incident (router and internet ms, lost probes, Wi-Fi signal and link rate, traffic, CPU, memory - 5 minutes before to 5 after), 120 rows a page. Input: state (open, closed, all), days (default 7, up to 365), id, seconds, page.", "incidents", "1" },
+            new[] { "compare", "The middle value of one measurement over two periods, and this hour's usual for this PC. metric: router, internet, loss, cpu, memory, down, up. a and b: today, yesterday, week (last 7 days), month (last 30 days), year (hourly lines). Says when there isn't enough data.", "compare", "1" },
+            new[] { "seen_before", "Has this happened before: how many times in the kept year, when last, and how its incidents ended. Input: kind (e.g. inet, wifi, gw, dns, pc) or id (an incident id).", "seen", "1" },
+            new[] { "differences", "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, gateway, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).", "changed", "1" },
+            new[] { "incident_file", "Where an incident's flight-recorder file is on this PC and how big it is (a compressed CSV, about 10 KB, 32 KB at most), for an assistant that can read files. Input: id.", "incfile", "1" },
+            new[] { "daily_summary", "The daily check's dated lines (from the soft run, kept a year), newest first, e.g. '2026-12-20 23:02  Disk C: 90% full (42 GB free)'. Input: days (default 1, up to 365).", "daily", "1" },
             new[] { "list_checks", "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Read this before run_check.", "", "1" },
             new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default). Heavy checks (speed test, MTR, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time.", "check", "2" },
             new[] { "flush_dns", "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user may be asked to allow it.", "", "3" },
@@ -52,6 +59,37 @@ namespace AdeeboMeter
         public static string LevelName(int lv) { return lv <= 0 ? "Off" : lv == 1 ? "Look" : lv == 2 ? "Look and run checks" : "Act"; }
 
         // ---------------------------------------------------------------- the helper: MCP over stdin / stdout
+        // AdeeboMeter.exe --tool <name> [name=value ...]: one question to the running AdeeboMeter from a command line or an agent's
+        // terminal, the answer (JSON) on standard output - the same door, the same Settings > AI assistants level (20 Dec)
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+        public static int Cli(string[] a)
+        {
+            Stream outS = null;
+            try { if (!Console.IsOutputRedirected) AttachConsole(-1); outS = Console.OpenStandardOutput(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            var w = new StreamWriter(outS ?? Stream.Null, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            if (a.Length == 0 || a[0] == "help" || a[0] == "--help")
+            {
+                w.WriteLine("AdeeboMeter.exe --tool <name> [name=value ...]   asks the running AdeeboMeter; the answer is JSON");
+                foreach (var t in Tools) w.WriteLine("  " + t[0] + (t[3] == "3" ? "   (changes something - asks first)" : ""));
+                w.WriteLine("example:  AdeeboMeter.exe --tool events_since after=0 severity=major");
+                return 0;
+            }
+            string tool = a[0].Replace('-', '_').ToLowerInvariant();
+            if (!Tools.Any(t => t[0] == tool)) { w.WriteLine("unknown tool: " + a[0] + " - AdeeboMeter.exe --tool help lists them"); return 2; }
+            var args = new Dictionary<string, object>();
+            foreach (var kv in a.Skip(1))
+            {
+                int eq = kv.IndexOf('='); if (eq <= 0) { w.WriteLine("give name=value, not: " + kv); return 2; }
+                string n = kv.Substring(0, eq).Trim(), v = kv.Substring(eq + 1); double d;
+                if (n == "inputs") args[n] = v.Split('|').Cast<object>().ToList();
+                else if (v == "true" || v == "false") args[n] = v == "true";
+                else if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d) && n != "target" && n != "date" && n != "before") args[n] = d;
+                else args[n] = v;
+            }
+            var r = Ask(tool, args);
+            w.WriteLine(r.Item2 ?? "");
+            return r.Item1 ? 0 : 1;
+        }
         public static int Serve()
         {
             Program.Log("mcp: an assistant started the helper");
@@ -111,6 +149,14 @@ namespace AdeeboMeter
                             if (t[2] == "target") { props["target"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A host name, address or URL, optionally with :port" } }; req.Add("target"); }
                             if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
                             if (t[2] == "check") { props["id"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A check id from list_checks, e.g. https, lag, mtr" } }; props["inputs"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } }, { "description", "The check's inputs in order" } }; req.Add("id"); }
+                            Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };
+                            if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
+                            if (t[2] == "incidents") { P("state", "string", "open, closed or all"); P("days", "number", "How far back, default 7"); P("id", "number", "One incident"); P("seconds", "boolean", "With id: the recorded seconds"); P("page", "number", "Page of 120 rows, from 0"); }
+                            if (t[2] == "compare") { P("metric", "string", "router, internet, loss, cpu, memory, down or up"); P("a", "string", "today, yesterday, week, month or year"); P("b", "string", "today, yesterday, week, month or year"); }
+                            if (t[2] == "seen") { P("kind", "string", "An event kind, e.g. inet, wifi, gw, dns, pc"); P("id", "number", "An incident id"); }
+                            if (t[2] == "changed") { P("before", "string", "yyyy-mm-dd HH:mm, default now"); P("hours", "number", "How far back, default 24"); }
+                            if (t[2] == "incfile") { P("id", "number", "An incident id"); req.Add("id"); }
+                            if (t[2] == "daily") P("days", "number", "How many days, default 1");
                             if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
                             var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
                             list.Add(new Dictionary<string, object> { { "name", t[0] }, { "description", t[1] }, { "inputSchema", schema },
@@ -420,7 +466,7 @@ namespace AdeeboMeter
                             { "level", rw.Length > 0 ? rw[0] : "" }, { "name", rw.Length > 1 ? rw[1] : "" }, { "value", rw.Length > 2 ? rw[2] : "" }, { "advice", rw.Length > 3 ? rw[3] : "" }, { "evidence", rw.Length > 4 ? rw[4] : "" } }).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "rows", outRows } }));
                     }
-                case "flush_dns": return Tuple.Create(true, OnUi(() => CareFix.FlushDns()));
+                case "flush_dns": { var fr = OnUi(() => CareFix.FlushDns()); try { Ledger.Fix("Flush DNS", "an assistant"); } catch (Exception e) { if (e is OutOfMemoryException) throw; } return Tuple.Create(true, fr); }   /* 20 Dec: tied to the open incident - what followed is said when it closes */
                 case "pin_destination":
                 case "unpin_destination":
                     {
@@ -444,6 +490,8 @@ namespace AdeeboMeter
                         return Tuple.Create(!said.StartsWith("Not", StringComparison.Ordinal), said);
                     }
                 case "status": return Tuple.Create(true, Json.Write(Status(m)));
+                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary":
+                    return Memory.Answer(tool, args);
                 case "recent_events":
                     {
                         object ho; double h = args.TryGetValue("hours", out ho) && ho is double ? (double)ho : 24; h = Math.Max(1, Math.Min(72, h));

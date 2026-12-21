@@ -134,7 +134,7 @@ namespace AdeeboMeter
                 bool past = ls != null && ls.Path.Length > 2 && (ls.Path[0] == 0 || ls.Path[0] == 3) && ls.Path.Skip(2).Any(p => p == 1 || p == 2); miIsp.Visible = past;
                 miHold.Text = Corner.Holding ? L.T("Stop holding") : L.T("Hold this"); miBack.Visible = Corner.TakenOver || Corner.Holding; miWidget.Text = widgetOn ? L.T("Hide widget (keep tray icon)") : L.T("Show widget"); miBig.Checked = Cfg.BigWidget; };
 
-            tray.Icon = Theme.MakeIcon(Math.Max(16, (int)(16 * sc)));
+            trayPx = Math.Max(16, (int)(16 * sc)); tray.Icon = Theme.MakeIcon(trayPx);
             tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = MenuBack(menu.Items); menu.Opening += delegate { if (L.Code == menuLang && MenuNew(menu.Items, menuBack)) menuBack = MenuBack(menu.Items); };   /* 19 Dec (H3-8): the language map is built again only when the menu has a text it hasn't seen */   /* items added since are covered too */
             tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenFull(); };
             tray.Visible = true;
@@ -324,6 +324,7 @@ namespace AdeeboMeter
                     else if (!Cfg.Known.Contains(kv[0]) && System.Text.RegularExpressions.Regex.IsMatch(kv[0], "^[a-z][a-z0-9_.]{0,39}$")) Cfg.Newer[kv[0]] = kv[1];   /* 19 Dec (T5-12): a newer version's setting is kept, not dropped on save */
                     else Cfg.Read(kv[0], kv[1]);
                 }
+            if (!Cfg.Hist30) { if (Cfg.HistoryDays == 3) Cfg.HistoryDays = 30; Cfg.Hist30 = true; }   /* 20 Dec (Adeeb): 30 days of minutes by default - the old default of 3 moves up once; a day count someone chose stays */
             if (!first && keys == 0 && !settingsHeld) first = true;   /* 19 Dec PC review: unread is not empty - a held file is never a first start (no welcome, no Run key change) */   /* only what the installer wrote (autostart): a first start, not an upgrade - and the one-time nav moves below are for saved bars only (2 Dec: they ran on the default bar and Toolbox jumped) */
             // 22 Nov: Sports became its own page - once, it joins a saved bar right after Streaming
             Func<string, string> sportsNav = nav0 => { var l = nav0.Split(',').ToList(); if (l.Remove("toolbox")) l.Insert(Math.Min(1, l.Count), "toolbox"); int si = l.IndexOf("stream"); if (si >= 0 && !l.Contains("sports") && l.Count(z => z.Trim() != "") < Cfg.NavMax) l.Insert(si + 1, "sports"); else if (si >= 0 && !l.Contains("sports")) Program.Log("nav: Sports not added - the bar is full (it's in More)");   /* R2-042: a full bar keeps every tab you chose */ return Cfg.NavClean(string.Join(",", l)); };
@@ -607,7 +608,7 @@ namespace AdeeboMeter
             foreach (var s in standby.Values) if (s != r && s.St != Remote.State.Ended) s.End("another phone connected");
             PhoneHub.Fire();   /* the link button turns green with the phone's name; Your phone has End */
             Notes.Add("phone", 0, r.PhoneName, L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), "phone", "", "");
-            if (Cfg.Alerts && Alerts.HeldWhy() == "") try { BalloonIs(null, null); tray.ShowBalloonTip(5000, "AdeeboMeter", r.PhoneName + " " + L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), ToolTipIcon.Info); } catch (InvalidOperationException) { }
+            /* 20 Dec: no balloon - a remembered phone connecting is a line in What's happened, nothing pops up */
         }
         // a locked file double-clicked while AdeeboMeter already ran: the new copy left its path here and asked us to open
         void OpenHandedFile()
@@ -659,7 +660,7 @@ namespace AdeeboMeter
             else OpenFull();
         }
 
-        DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked;
+        DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked; int trayPx = 16; bool trayMarked;   /* trayMarked: the small mark of something major not yet seen (20 Dec) */
         /* 20 Dec (Adeeb: "when the PC was full the widget got big, again and again"): a problem opens the card once, after it has
            held 20 s, for at most a minute; then it's the folded chip (its colour still says it) and no card opens by itself for
            15 minutes, however often the level comes and goes. A silent observer. */
@@ -739,6 +740,13 @@ namespace AdeeboMeter
             };
             t.Start();
         }
+        // 20 Dec: something major not seen yet - a small mark on the tray icon (nothing pops up); opening History clears it
+        void TrayMark()
+        {
+            bool mark = Cfg.Alerts && Ledger.Pending != "";
+            if (mark == trayMarked) return;
+            trayMarked = mark; var oldIcon = tray.Icon; tray.Icon = Theme.MakeIcon(trayPx, mark); if (oldIcon != null) oldIcon.Dispose();
+        }
         void Quit()
         {
             // a dialog is open over the view (Ctrl+K, Save, Export - a form or a Windows file dialog): close it and come back once
@@ -757,7 +765,7 @@ namespace AdeeboMeter
             Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPower; Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession;   /* static events: always let go */
             if (quitting) return;
-            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); FlushSettingsNow("quit");   /* a settings change made a moment ago is written now */ try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
+            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); try { Ledger.Flush(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* an open incident is written as it stands */ FlushSettingsNow("quit");   /* a settings change made a moment ago is written now */ try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
             PhoneHub.Answer(false); var rn = Remote.Now; if (rn != null && rn.St != Remote.State.Ended) rn.End("AdeeboMeter closed"); StopStandby();
             try { SystemEvents.UserPreferenceChanged -= prefHandler; } catch { }
             try { SystemEvents.TimeChanged -= OnTimeChanged; } catch { }
@@ -1115,6 +1123,7 @@ namespace AdeeboMeter
             try
             {
                 uiTick++;
+                TrayMark();
                 if ((uiTick & 4095) == 16) { NewVersion.Tick(); PcSecure.Tick(); }   /* about once an hour; the request itself once a week */
                 if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); DriveCheck.Tick(); SoftRun.Tick();   /* looks once a minute; walks only when the PC is idle */
                      try { Sports.ReminderTick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kickoff: " + e.Message); } }   /* looks once a minute at most; asks Open-Meteo only when the forecast runs short (Weather.cs) */
@@ -1257,7 +1266,7 @@ namespace AdeeboMeter
                     detailWin.Present(db, 255, Math.Max(wa.Left, Math.Min(x, wa.Right - db.Width)), Math.Max(wa.Top, Math.Min(y, wa.Bottom - db.Height)));   /* on this screen, never past its edges */
                 }
             else if (detailWin.Placed.Width > 1) detailWin.Vanish();
-            string tip = "AdeeboMeter - " + s.Chip.ToLowerInvariant();
+            string tip = "AdeeboMeter - " + (trayMarked ? L.T("Major") + ": " + Ledger.Pending : s.Chip.ToLowerInvariant());
             if (tip.Length > 63) tip = ClipTip(tip);   /* Windows keeps 63 characters: compare what it holds, or it is rewritten every second */
             if (tray.Text != tip) tray.Text = tip;
         }

@@ -366,6 +366,22 @@ namespace AdeeboMeter
                     Act(overviewCanvas, nr, delegate { SetLayout("classic"); });
                     y += cr.Height + 14 * S;
                 }
+                // 20 Dec: something major that hasn't been seen - one quiet line, a click opens History (nothing ever pops up)
+                string major = Cfg.Alerts ? Ledger.Pending : "";
+                if (major != "")
+                {
+                    string lead = L.T("Major"), when = Ledger.PendingAt.Date == DateTime.Today ? Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture);
+                    string go = L.T("Open History"); var gs = g.MeasureString(go, Draw.fBtn);
+                    float lw = w - 48 * S - gs.Width - 30 * S; string words = lead + ": " + major + "  ·  " + when;
+                    float lh = Math.Min(g.MeasureString(words, Draw.fBody, (int)lw).Height, 44 * S), mh = Math.Max(44 * S, lh + 18 * S);
+                    var mr = new RectangleF(x, y, w, mh); Theme.Fill(g, mr, 12 * S, Theme.Soft); Theme.Stroke(g, mr, 12 * S, Theme.Lv(2), 1);
+                    Draw.LvDot(g, 2, mr.X + 16 * S, mr.Y + (mh - 12 * S) / 2, 12 * S, 12 * S);
+                    using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(words, Draw.fBody, mb, new RectangleF(mr.X + 38 * S, mr.Y + (mh - lh) / 2, lw, lh + 2));
+                    var gr = new RectangleF(mr.Right - gs.Width - 30 * S, mr.Y + (mh - 30 * S) / 2, gs.Width + 18 * S, 30 * S);
+                    Theme.Fill(g, gr, 10 * S, Theme.Soft); Theme.Stroke(g, gr, 10 * S, Theme.Line, 1); using (var gb = new SolidBrush(Theme.Sub)) g.DrawString(go, Draw.fBtn, gb, gr.X + 9 * S, gr.Y + (30 * S - gs.Height) / 2);
+                    Act(overviewCanvas, gr, delegate { tab = "changes"; ShowTab(); SyncNav(); }, go);
+                    y += mh + 12 * S;
+                }
                 // the verdict, and right under it the four numbers (Adeeb, 22 Nov: the path strip and a separate "Right now" row said the
                 // same thing twice - one card now: the headline, the weather sentence, the four live tiles, the connection line)
                 double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.Dns.Avg(6);

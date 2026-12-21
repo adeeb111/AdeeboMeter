@@ -8023,3 +8023,18 @@ mostly sent	sobre todo enviado
 Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	Tu Wireshark ({0}) está desactualizado. Actualízalo desde wireshark.org: un paquete malicioso puede bloquear las versiones antiguas.
 Wireshark up to date	Wireshark actualizado
 Packet capture driver (Npcap)	Controlador de captura de paquetes (Npcap)
+Counts as major: a mark on the tray icon and a line on Home.	Cuenta como importante: una marca en el icono de la bandeja y una línea en Inicio.
+Counts as minor: recorded in History only.	Cuenta como menor: solo se registra en el Historial.
+Major	Importante
+Minor	Menor
+Patterns	Patrones
+Nothing here in the last 7 days.	Nada aquí en los últimos 7 días.
+Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	Nada aparece de golpe. Algo importante pone una pequeña marca en el icono de la bandeja y una línea en Inicio hasta que abras el Historial. Solo los avisos del bróker y del inicio del partido salen como notificación de Windows.
+Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	Desactivado: no se muestra nada - ni marca, ni línea, ni aviso. Todo se sigue registrando en el Historial.
+Open History	Abrir Historial
+Internet down over 2 minutes	Internet caído más de 2 minutos
+The same problem 3 times in 7 days	El mismo problema 3 veces en 7 días
+Disk full within 7 days	Disco lleno en menos de 7 días
+Security turned off	Seguridad desactivada
+New at startup	Nuevo al iniciar
+Slower than usual for 7 days	Más lento de lo normal durante 7 días
