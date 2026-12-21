@@ -8307,3 +8307,10 @@ yes	sí
 My Apps	Mis apps
 Places connected now	Lugares conectados ahora
 Sessions where memory kept growing	Sesiones en que la memoria no dejó de crecer
+Installed	Instaladas
+Not seen running in 90 days	No vistas en marcha en 90 días
+named in a security or data line	nombradas en una línea de seguridad o de datos
+not seen running	no vista en marcha
+{0} seen running this week	{0} vistas en marcha esta semana
+{0} you could free	{0} que podrías liberar
+Internet use	Uso de internet

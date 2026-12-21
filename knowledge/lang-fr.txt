@@ -8319,3 +8319,10 @@ yes	oui
 My Apps	Mes applis
 Places connected now	Endroits connectés maintenant
 Sessions where memory kept growing	Sessions où la mémoire n'a cessé de grossir
+Installed	Installées
+Not seen running in 90 days	Pas vues en marche depuis 90 jours
+named in a security or data line	citées dans une ligne de sécurité ou de données
+not seen running	pas vue en marche
+{0} seen running this week	{0} vues en marche cette semaine
+{0} you could free	{0} que vous pourriez libérer
+Internet use	Usage d'Internet

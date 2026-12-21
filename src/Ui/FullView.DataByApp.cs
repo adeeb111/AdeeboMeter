@@ -69,6 +69,7 @@ namespace AdeeboMeter
                         T(meta, Draw.fSmall, mut, new RectangleF(cx + cw - ms.Width, cy, ms.Width + 2, 20 * S), null);
                         Theme.Fill(g, M(new RectangleF(cx, cy + 21 * S, cw, 5 * S)), 2.5f * S, Theme.Track);
                         Theme.Fill(g, M(new RectangleF(cx, cy + 21 * S, Math.Max(5 * S, (float)(cw * (r.All / (double)most))), 5 * S)), 2.5f * S, unnamed ? Theme.Grey : Theme.Blue);
+                        if (!unnamed) { string an = r.Name; Act(mynetCanvas, M(new RectangleF(cx, cy - 2 * S, cw, 30 * S)), delegate { OpenPassportByName(an); }, name); }   /* 21 Dec: the app's passport */
                     }
                     py += lines * rh + 4 * S;
                     if (rows.Count > (two ? 8 : 5))

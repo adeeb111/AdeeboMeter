@@ -42,6 +42,7 @@ namespace AdeeboMeter
                 Prep(e.Graphics); var sp = appsCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(appsCanvas);
                 float x = 24 * S, y = 18 * S, w = appsCanvas.ClientSize.Width - 48 * S;
                 y = Kit.Header(e.Graphics, x, y, w, "app", "My apps", "What each app takes on the disk, and what it's doing. Nothing is changed for you.", "home") + 10 * S;
+                y = AppsSummary(e.Graphics, x, y, w);   /* 21 Dec (My Apps): installed, on disk, not seen running in 90 days, worth a look */
                 y = PaintApps(e.Graphics, x, y, w, sp); Need(appsCanvas, y + 16 * S);
             };
             Wire(appsCanvas); appsPage.Controls.Add(appsCanvas);
@@ -76,7 +77,7 @@ namespace AdeeboMeter
                     filled = Storage.Fill(apps, all);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps: " + e.Message); }
-                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; appsScan = s; appsDrives = drives; appsHist = hist; if (tab == "apps") AppsLoadIcons(filled); } if (tab == "apps") appsCanvas.Invalidate(); })); }
+                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; AppsUseLoad(filled); appsScan = s; appsDrives = drives; appsHist = hist; if (tab == "apps") AppsLoadIcons(filled); } if (tab == "apps") appsCanvas.Invalidate(); })); }
                 catch (InvalidOperationException) { myAppsLoading = false; }
             });
             AppsSample();
@@ -241,13 +242,14 @@ namespace AdeeboMeter
         internal static PointF AppsM(PointF p, float x, float w) { return L.IsRtl ? new PointF(2 * x + w - p.X, p.Y) : p; }
 
         // ---------- the page
-        static readonly string[][] AppsSorts = { new[] { "total", "Size" }, new[] { "install", "Install" }, new[] { "cache", "Cache" }, new[] { "data", "Data" }, new[] { "name", "Name" } };
+        static readonly string[][] AppsSorts = { new[] { "used", "Last used" }, new[] { "total", "Size" }, new[] { "net", "Internet use" }, new[] { "cpu", "CPU" }, new[] { "install", "Install" }, new[] { "cache", "Cache" }, new[] { "data", "Data" }, new[] { "name", "Name" } };   /* 21 Dec (My Apps): last used, internet use and CPU from what is kept (AppsUseLoad) */
         static long AppsKey(Storage.App a, string sort)
         {
             switch (sort)
             {
                 case "install": return a.Measured >= 0 ? a.Measured : a.RegKb * 1024;
                 case "cache": return a.Cache; case "data": return a.Data;
+                case "used": case "net": case "cpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; return sort == "used" ? (u.Last == DateTime.MinValue ? -1 : u.Last.Ticks / TimeSpan.TicksPerMinute) : sort == "net" ? u.Net : (long)(u.Cpu * 100); }
                 default: return a.Known;
             }
         }
@@ -375,6 +377,7 @@ namespace AdeeboMeter
                     if (bw > 30 * S) { var bar = new RectangleF(bx, row.Y + 21 * S, bw, 4 * S); Theme.Fill(g, AppsM(bar, x, w), 2 * S, Theme.Track); if (key > 0) Theme.Fill(g, AppsM(new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * key / (float)most), bar.Height), x, w), 2 * S, Theme.Blue); }
                     string size = appsSort == "cache" ? (a.Cache >= 0 ? AppsSizeText(a.Cache, false) : L.T("can't see")) : appsSort == "data" ? (a.Data >= 0 ? AppsSizeText(a.Data, false) : L.T("can't see"))
                                 : appsSort == "install" ? (a.Measured >= 0 ? AppsSizeText(a.Measured, false) : a.RegKb > 0 ? AppsSizeText(a.RegKb * 1024, true) : L.T("can't see"))
+                                : appsSort == "used" || appsSort == "net" || appsSort == "cpu" ? AppsUseText(a, appsSort)
                                 : a.Known > 0 ? AppsSizeText(a.Known, AppsEstimated(a)) : L.T("can't see");   /* 19 Dec PC review: Windows' estimate is "about" under Size too */
                     g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, AppsM(new RectangleF(row.Right - 106 * S, row.Y + 13 * S, 86 * S, 20 * S), x, w), rf);
                     var aa = a;

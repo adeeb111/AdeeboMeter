@@ -8307,3 +8307,10 @@ yes	হ্যাঁ
 My Apps	আমার অ্যাপ
 Places connected now	এখন সংযুক্ত জায়গা
 Sessions where memory kept growing	যে সেশনে মেমরি বাড়তে থাকে
+Installed	ইনস্টল করা
+Not seen running in 90 days	90 দিনে চলতে দেখা যায়নি
+named in a security or data line	নিরাপত্তা বা ডেটার লাইনে নাম আছে
+not seen running	চলতে দেখা যায়নি
+{0} seen running this week	এই সপ্তাহে {0}টি চলতে দেখা গেছে
+{0} you could free	{0} খালি করতে পারেন
+Internet use	ইন্টারনেট ব্যবহার

@@ -204,7 +204,7 @@ namespace AdeeboMeter
                 if (search.Width != wanted) search.Width = wanted;
             };
             list = new ConnList { Dock = DockStyle.Fill, CanSniff = npcap };
-            list.SniffRequested += Sniff; list.JourneyRequested += OpenJourney; list.Changed += UpdateConnStatus; list.HoverKey += k => { if (k != null) tipArea = list.RectangleToScreen(Rectangle.Round(list.BadgeAt)); SetTipKey(k != null && !tipClosed.Contains(k) ? k : null); };   /* review 24 Nov (ML-2): the state's ? explains TIME_WAIT and friends again - only the ?, never a plain hover; a card closed with x stays closed here too (L-3) */   /* rows explain themselves on What's running; no card from a plain hover (24 Nov) */
+            list.SniffRequested += Sniff; list.JourneyRequested += OpenJourney; list.AppRequested += c => OpenPassportByName(c.Proc); list.Changed += UpdateConnStatus; list.HoverKey += k => { if (k != null) tipArea = list.RectangleToScreen(Rectangle.Round(list.BadgeAt)); SetTipKey(k != null && !tipClosed.Contains(k) ? k : null); };   /* review 24 Nov (ML-2): the state's ? explains TIME_WAIT and friends again - only the ?, never a plain hover; a card closed with x stays closed here too (L-3) */   /* rows explain themselves on What's running; no card from a plain hover (24 Nov) */
             // the footer line is painted here (a Label still cut it to "26 sho…" on Windows, v8 walk): full width, "…" only at the end
             connStatus = new DB { Name = "connStatus", Dock = DockStyle.Bottom, Height = Sc(32), BackColor = Theme.Card };
             connStatus.Paint += delegate(object s, PaintEventArgs e)

@@ -8307,3 +8307,10 @@ yes	نعم
 My Apps	تطبيقاتي
 Places connected now	وجهات متصلة الآن
 Sessions where memory kept growing	جلسات ظلت فيها الذاكرة تزداد
+Installed	مثبتة
+Not seen running in 90 days	لم تُرَ تعمل خلال 90 يومًا
+named in a security or data line	مذكورة في سطر أمان أو بيانات
+not seen running	لم يُرَ يعمل
+{0} seen running this week	{0} شوهدت تعمل هذا الأسبوع
+{0} you could free	{0} يمكنك تحريرها
+Internet use	استخدام الإنترنت

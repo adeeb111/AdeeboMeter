@@ -163,6 +163,64 @@ namespace AdeeboMeter
             Need(passportCanvas, y);
         }
 
+        // ================================================================== All apps: last used, internet use, CPU (from what is kept)
+        internal sealed class AppUse { public DateTime Last = DateTime.MinValue; public long Net = -1; public double Cpu = double.NaN; public bool Look; }
+        static volatile Dictionary<string, AppUse> appsUse; volatile bool appsUseBusy; DateTime appsUseAt = DateTime.MinValue;
+        int appsInstalled = -1, appsWeek = -1, appsIdle = -1, appsLook = -1; long appsIdleBytes, appsDisk;
+        void AppsUseLoad(List<Storage.App> list)
+        {
+            if (appsUseBusy || appsUse != null && Clock.Age(appsUseAt).TotalMinutes < 10) return; appsUseBusy = true;
+            Task.Factory.StartNew(() =>
+            {
+                var d = new Dictionary<string, AppUse>(StringComparer.Ordinal); int week = 0, idle = 0, look = 0; long idleB = 0, disk = 0;
+                try
+                {
+                    var ses = AppTrack.Read(DateTime.Now.AddDays(-90), "", ""); var data = AppBytes.Current; var ev = SecWatch.Changes(DateTime.Now.AddDays(-30)).Where(e => e.Lv == 1 || e.Lv == 2).ToList();
+                    foreach (var a in list)
+                    {
+                        string main; var exes = AppPassport.ExesOf(a, out main);
+                        var p = AppPassport.Make(a, exes, main, ses, data, new List<SecWatch.Sess>(), null, ev);
+                        var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Look = p.History.Count > 0 };
+                        d[AppKey(a)] = u; disk += Math.Max(0, a.Known);
+                        if (u.Last >= DateTime.Now.AddDays(-7)) week++;
+                        if (u.Last == DateTime.MinValue || u.Last < DateTime.Now.AddDays(-90)) { idle++; idleB += Math.Max(0, a.Known); }
+                        if (u.Look) look++;
+                    }
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps use: " + e.Message); }
+                appsUseBusy = false;
+                try { BeginInvoke((Action)delegate { if (IsDisposed) return; appsUse = d; appsUseAt = DateTime.Now; appsInstalled = list.Count; appsWeek = week; appsIdle = idle; appsIdleBytes = idleB; appsLook = look; appsDisk = disk; if (tab == "apps") appsCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+            }, TaskCreationOptions.LongRunning);
+        }
+        string AppsUseText(Storage.App a, string sort)
+        {
+            var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return L.T("Reading...");
+            if (sort == "used") return u.Last == DateTime.MinValue ? L.T("not seen running") : MsWhen(u.Last);
+            if (sort == "net") return u.Net < 0 ? "—" : Storage.Size(u.Net);
+            return double.IsNaN(u.Cpu) ? "—" : u.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%";
+        }
+        // four counts over the list: installed, on disk, not seen running in 90 days (and the space), worth a look
+        float AppsSummary(Graphics g, float x, float y, float w)
+        {
+            if (appsInstalled < 0) return y;
+            var tiles = new[] {
+                Tuple.Create(L.T("Installed"), appsInstalled.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("{0} seen running this week"), appsWeek), 3),
+                Tuple.Create(L.T("On disk"), Storage.Size(appsDisk), "", 3),
+                Tuple.Create(L.T("Not seen running in 90 days"), appsIdle.ToString("N0", CultureInfo.CurrentCulture), appsIdleBytes > 0 ? string.Format(L.T("{0} you could free"), Storage.Size(appsIdleBytes)) : "", 3),
+                Tuple.Create(L.T("Worth a look"), appsLook.ToString("N0", CultureInfo.CurrentCulture), L.T("named in a security or data line"), appsLook > 0 ? 1 : 3) };
+            bool four = w >= 760 * S; int cols = four ? 4 : 2; float tg = 12 * S, tw = (w - (cols - 1) * tg) / cols, th = 74 * S;
+            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
+            using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                for (int i = 0; i < tiles.Length; i++)
+                {
+                    var t = tiles[i]; var r = AppsM(new RectangleF(x + (i % cols) * (tw + tg), y + (i / cols) * (th + tg), tw, th), x, w); Kit.Box(g, r, 12 * S);
+                    g.DrawString(t.Item1, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 9 * S, r.Width - 28 * S, 18 * S), nowrap);
+                    using (var vb = new SolidBrush(t.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(t.Item2, Draw.fHead, vb, new RectangleF(r.X + 14 * S, r.Y + 27 * S, r.Width - 28 * S, 24 * S), nowrap);
+                    if (t.Item3 != "") g.DrawString(t.Item3, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 51 * S, r.Width - 28 * S, 18 * S), nowrap);
+                }
+            return y + (tiles.Length / cols) * (th + tg) + 6 * S;
+        }
+
         // ================================================================== Start-up
         void StartupLoad()
         {

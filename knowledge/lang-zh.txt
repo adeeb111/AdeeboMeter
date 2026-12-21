@@ -8299,3 +8299,10 @@ yes	是
 My Apps	我的应用
 Places connected now	现在连接的地方
 Sessions where memory kept growing	内存持续增长的会话
+Installed	已安装
+Not seen running in 90 days	90 天内没见运行
+named in a security or data line	在安全或流量记录中被提到
+not seen running	没见运行
+{0} seen running this week	本周有 {0} 个在运行
+{0} you could free	可以腾出 {0}
+Internet use	网络用量

@@ -202,6 +202,7 @@ namespace AdeeboMeter
                 var e = ProcEntry(a.Name, procFacts, procPathSel);
                 string facts = a.Count + (a.Count == 1 ? " copy" : " copies") + "   ·   " + Draw.MemStr(a.Mem) + " memory   ·   " + a.Cpu.ToString("0.0", CultureInfo.CurrentCulture) + "% CPU";
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(facts, Draw.fMonoS, mb, x, y); y += 22 * S;
+                { string pn = a.Name; MsLink(g, procInfo, L.T("Passport") + (L.IsRtl ? " ‹" : " ›"), x, y, delegate { OpenPassportByName(pn); }); y += 24 * S; }   /* 21 Dec: My Apps › Passport */
                 y = ExplainPaint.Paint(g, e, x, y, w, false);
                 y += 10 * S;
                 var rows = new List<string[]>();

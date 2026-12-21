@@ -560,7 +560,8 @@ namespace AdeeboMeter
         int hover = -1; string selKey;
         public string Filter = "All", Query = ""; public bool ShowIdle; public volatile bool ReadFailed;   /* review 1.1.6 D1 #17: Windows didn't hand over the table */
         public bool CanSniff;
-        public event Action<Conn> SniffRequested, JourneyRequested;
+        public event Action<Conn> SniffRequested, JourneyRequested, AppRequested;   /* AppRequested: the app's badge or name - its passport (21 Dec) */
+        bool OnAppCell(int x) { var cols = Cols(Width); float sx = 14 * S; return x >= sx && x <= sx + cols[0] + 8 * S + cols[1]; }
         public event Action Changed;
         public event Action<string> HoverKey;   /* "state.<STATE>" while the pointer is on the hovered row's ?, null otherwise */
         string lastKey; RectangleF stateBadge; string stateBadgeKey;
@@ -752,7 +753,7 @@ namespace AdeeboMeter
         {
             int h = RowAt(e.Y); if (h != hover) { int was = hover; hover = h; stateBadge = RectangleF.Empty; stateBadgeKey = null; InvalidateRow(was); InvalidateRow(h); Update(); }   /* paint now, so the new row's ? is there for KeyAt (review 24 Nov L-9); the two rows only, not the list (redraw hunt 13 Dec) */
             string k = KeyAt(e.Location);
-            Cursor = k != null ? Cursors.Help : h >= 0 && (OnSniffButton(e.X) || OnJourneyButton(e.X)) ? Cursors.Hand : Cursors.Default;
+            Cursor = k != null ? Cursors.Help : h >= 0 && (OnSniffButton(e.X) || OnJourneyButton(e.X) || OnAppCell(e.X)) ? Cursors.Hand : Cursors.Default;
             if (k != lastKey) { lastKey = k; if (HoverKey != null) HoverKey(k); }
         }
         protected override void OnMouseLeave(EventArgs e) { if (hover != -1) { hover = -1; stateBadge = RectangleF.Empty; stateBadgeKey = null; Invalidate(); } lastKey = null; if (HoverKey != null) HoverKey(null); }
@@ -762,6 +763,7 @@ namespace AdeeboMeter
             selKey = view[i].C.Key; Invalidate();
             if (OnSniffButton(e.X) && CanSniff && view[i].C.State != "BOUND" && SniffRequested != null) SniffRequested(view[i].C);
             else if (OnJourneyButton(e.X) && Journeyable(view[i].C) && JourneyRequested != null) JourneyRequested(view[i].C);
+            else if (OnAppCell(e.X) && !string.IsNullOrEmpty(view[i].C.Proc) && view[i].C.Pid > 4 && AppRequested != null) AppRequested(view[i].C);
         }
         protected override void OnMouseDoubleClick(MouseEventArgs e) { int i = RowAt(e.Y); if (i >= 0 && CanSniff && view[i].C.State != "BOUND" && SniffRequested != null) SniffRequested(view[i].C); }
         // the keyboard: Up / Down / Page / Home / End move the selection (and scroll to it), Enter sniffs that flow
