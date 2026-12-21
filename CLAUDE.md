@@ -66,6 +66,10 @@ sensible option and say which. A brand new page gets one mockup first. If he's w
   Decided 21 December 2026: one door for agents, AppDoor (local and remote), and one yes, AppDoor's card. An agent's
   `am note_incident`, `am mark_timeline` and `am snapshot` need no yes: they only add a labelled note or snapshot to
   AdeeboMeter's own history and never change the PC (`changes: app_note`, AppDoor P1 with approval none).
+  Decided 21 December 2026: agents' test traffic may go to any public internet address (AppDoor destination `public`); the
+  person's own network is refused unless allowed by name: private, loopback, link-local, CGNAT, cloud metadata,
+  multicast, broadcast, unspecified, and any name that resolves to one of those (every address checked). investigate
+  hands its traffic lines back to appdoor_shell, so they meet the same rule.
 
 ## The app stays light
 About 0% CPU with the widget alone, memory target 64 MB, hard maximum 99 MB. Repaint only what changed, never the full window.

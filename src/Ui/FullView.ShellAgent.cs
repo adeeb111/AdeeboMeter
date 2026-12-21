@@ -272,9 +272,18 @@ namespace AdeeboMeter
                 {
                     /* the worst finding on top, for a planner: verdict and level ('bad' stops it early - MindBot's investigate) */
                     var vs = tools.OfType<Dictionary<string, object>>().Select(t => t.ContainsKey("verdict") ? t["verdict"] as string : null).Where(v => v != null).ToList();
-                    string lvl = vs.Contains("problem") ? "bad" : vs.Contains("worth a look") ? "warn" : vs.Contains("fine") ? "ok" : "unknown";
+                    string lvl = vs.Contains("problem") ? "bad" : vs.Contains("worth a look") ? "warn" : vs.Contains("fine") ? "fine" : "unknown";
                     var top = tools.OfType<Dictionary<string, object>>().FirstOrDefault(t => (t.ContainsKey("verdict") ? t["verdict"] as string : "") == (lvl == "bad" ? "problem" : lvl == "warn" ? "worth a look" : "fine"));
-                    res["data"] = new Dictionary<string, object> { { "level", lvl }, { "verdict", top != null && top.ContainsKey("headline") ? top["headline"] : "" }, { "tools", tools } };
+                    var data = new Dictionary<string, object> { { "level", lvl }, { "verdict", top != null && top.ContainsKey("headline") ? top["headline"] : "" }, { "tools", tools } };
+                    /* one tool: its fields at the top too, where a planner reads a command's outputs */
+                    if (tools.Count == 1 && tools[0] is Dictionary<string, object>) foreach (var kv in (Dictionary<string, object>)tools[0]) if (!data.ContainsKey(kv.Key) && kv.Key != "headline") data[kv.Key] = kv.Value;
+                    res["data"] = data;
+                }
+                else
+                {
+                    /* a command that answers in JSON (am, --json): that JSON is its data */
+                    string t = outp.Trim();
+                    if (!cut && stopped == null && t.Length > 1 && (t[0] == '{' || t[0] == '[')) { object j = null; try { j = Json.ParseWhole(t); } catch (Exception e) { if (e is OutOfMemoryException) throw; } if (j is Dictionary<string, object>) res["data"] = j; else if (j is List<object>) res["data"] = new Dictionary<string, object> { { "items", j } }; }
                 }
                 return res;
             }
@@ -384,6 +393,8 @@ namespace AdeeboMeter
                 var e0 = new Dictionary<string, object> { { "name", d["name"] }, { "group", d["group"] }, { "what", d["what"] + ((string)d["changes_when"] != "" ? " It changes something " + d["changes_when"] + "." : "") }, { "inputs", ins }, { "needs", d["needs"] }, { "time_s", ts }, { "outputs", d["fields"] }, { "related", d["related"] } };
                 /* what it changes (ToolChanges); one that changes only with some inputs is an act for an agent too: AppDoor asks, and a line without that input needs nothing more */
                 { string ch = (string)d["changes"]; if (ch != "none") { e0["changes"] = ch; e0["needs"] = "act"; e0["idempotent"] = false; } }
+                /* what stays on this PC (RemoteStaysHere: the environment, the camera's apps, the browser's add-ons): personal data for AppDoor */
+                if (RemoteStaysHere.Contains((string)d["name"])) e0["personal"] = true;
                 list.Add(e0);
             }
             Func<string, string, bool, object> inp = (n, t, req) => new Dictionary<string, object> { { "name", n }, { "type", t }, { "required", req }, { "positional", true } };

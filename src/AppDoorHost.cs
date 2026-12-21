@@ -126,8 +126,9 @@ namespace AdeeboMeter
             int lv = Cfg.McpLevel; if (lv == synced || !Ready) return;
             synced = lv;
             /* (as mindbot/agents settingsFor: Look reads and measures, Act also changes with the yes card; remote agents keep
-               their own switch, and are off with this one) */
-            string s = lv <= 0 ? "{\"on\":false,\"remote\":{\"on\":false}}" : "{\"on\":true,\"max_level\":\"" + (lv >= 3 ? "P2" : "P1") + "\",\"personal\":true,\"groups\":{\"*\":true},\"tools\":{\"*\":\"searchable\",\"ask\":\"featured\",\"status\":\"featured\",\"investigate\":\"featured\",\"list_files\":\"featured\"}}";
+               their own switch, and are off with this one. Destinations: any public internet address, never this PC or its own
+               network, a name checked by every address it resolves to (AppDoor's "public"; Adeeb, 21 Dec 2026) */
+            string s = lv <= 0 ? "{\"on\":false,\"remote\":{\"on\":false}}" : "{\"on\":true,\"max_level\":\"" + (lv >= 3 ? "P2" : "P1") + "\",\"personal\":true,\"destinations\":[\"public\"],\"groups\":{\"*\":true},\"tools\":{\"*\":\"searchable\",\"ask\":\"featured\",\"status\":\"featured\",\"investigate\":\"featured\",\"list_files\":\"featured\"}}";
             string e = Set(s); if (e != null) Program.Log("appdoor: settings - " + e);
         }
 
