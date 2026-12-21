@@ -832,6 +832,12 @@ namespace AdeeboMeter
                     if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"end_process\",\"arguments\":{}}}").ContainsKey("error")) throw new InvalidOperationException("an unknown tool was run");
                     if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/list\"}").ContainsKey("error")) throw new InvalidOperationException("an unknown method got a result");
                     if (!rpc("{not json").ContainsKey("error")) throw new InvalidOperationException("bad JSON got no error");
+                    /* 21 Dec: one polling assistant gets its share (20 a minute), another still gets answers */
+                    lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
+                    { int okA = 0; for (int i = 0; i <= Mcp.PerCaller; i++) if (Mcp.Run("status", new Dictionary<string, object>(), M, null, "pid 1").Item1) okA++;
+                      if (okA != Mcp.PerCaller) throw new InvalidOperationException("one assistant got " + okA + " answers a minute, not " + Mcp.PerCaller);
+                      if (!Mcp.Run("status", new Dictionary<string, object>(), M, null, "pid 2").Item1) throw new InvalidOperationException("a second assistant was starved by the first"); }
+                    lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
                     // the app's side: each level refuses what's above it
                     if (Mcp.Run("whats_wrong", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look ran a check");
                     if (Mcp.Run("flush_dns", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look flushed DNS");
@@ -887,7 +893,7 @@ namespace AdeeboMeter
                 var bad = new List<string>(); bool homeWas = Cfg.McpHome; int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; var resWas = Mcp.Resolve; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
                 try
                 {
-                    Cfg.McpHome = false; lock (Mcp.askedAt) Mcp.askedAt.Clear();
+                    Cfg.McpHome = false; lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
                     Mcp.Resolve = h => h == "nas.example.com" ? new[] { System.Net.IPAddress.Parse("192.168.1.20") } : h == "rebind.example.com" ? new[] { System.Net.IPAddress.Parse("8.8.8.8"), System.Net.IPAddress.Parse("127.0.0.1") } : new[] { System.Net.IPAddress.Parse("93.184.216.34") };
                     foreach (var t in new[] { "192.168.1.1", "10.0.0.5:22", "127.0.0.1", "[::1]:80", "[fe80::1%12]", "169.254.1.1", "100.64.0.1", "0.0.0.0", "224.0.0.1", "[::ffff:192.168.0.1]", "router", "nas.local", "localhost", "printer.lan", "nas.example.com", "rebind.example.com", "http://192.168.0.1/admin" })
                     { string h0, e0; int p0; bool s0; if (DestCheck.Parse(t, out h0, out p0, out s0, out e0) && Mcp.HomeBlocked(t) == null) bad.Add("not blocked: " + t); }

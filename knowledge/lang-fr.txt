@@ -8161,3 +8161,4 @@ not checked	non vérifié
 may just fit	tient peut-être juste
 A problem is open - keep agents light	Un problème est en cours - agents légers seulement
 1 process	1 processus
+1 agent hour	1 heure d'agent

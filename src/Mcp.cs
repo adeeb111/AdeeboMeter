@@ -341,7 +341,7 @@ namespace AdeeboMeter
                 {
                     // hunt 19 H1-12: a tool that throws answers with what went wrong (it was read as "didn't answer in time");
                     // H1-13: a question whose assistant hung up while it waited is dropped, never run late
-                    try { res = Run(tool, args ?? new Dictionary<string, object>(), m, () => p.IsConnected); }
+                    try { int pid = Native.PipeClientPid(p.SafePipeHandle); res = Run(tool, args ?? new Dictionary<string, object>(), m, () => p.IsConnected, pid > 0 ? "pid " + pid : null); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp " + tool + ": " + e.Message); res = Tuple.Create(false, "AdeeboMeter couldn't finish " + tool + ": " + e.Message); }
                 }
                 w.WriteLine(Json.Write(new Dictionary<string, object> { { "ok", res.Item1 }, { "text", res.Item2 } }));
@@ -382,19 +382,27 @@ namespace AdeeboMeter
         public static string RecentText() { lock (recent) return string.Join(" · ", recent.Take(3)); }
         static void Note(string what) { lock (recent) { recent.Insert(0, what + " " + DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture)); if (recent.Count > 10) recent.RemoveAt(10); } }
         // runs the ask; only one that succeeded is listed as "Last asked" (H1-41): refused, denied and failed asks are not
-        internal static Tuple<bool, string> Run(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive = null)
+        internal static Tuple<bool, string> Run(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive = null, string caller = null)
         {
-            var r = RunAsked(tool, args, m, alive);
+            var r = RunAsked(tool, args, m, alive, caller);
             if (r.Item1 && tool != "__allowed") Note(tool);
             return r;
         }
-        static Tuple<bool, string> RunAsked(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive)
+        static Tuple<bool, string> RunAsked(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive, string caller)
         {
             if (tool == "__allowed") return Tuple.Create(true, Allowed());
             var def = Tools.FirstOrDefault(t => t[0] == tool);
             if (def == null) return Tuple.Create(false, "Unknown tool: " + tool);
             int need = int.Parse(def[3], CultureInfo.InvariantCulture);
-            lock (askedAt) { askedAt.RemoveAll(t => (DateTime.UtcNow - t).TotalSeconds > 60); if (askedAt.Count >= 30) return Tuple.Create(false, "Resource limit: 30 questions a minute - wait a moment."); askedAt.Add(DateTime.UtcNow); }
+            // 21 Dec: 30 questions a minute for all assistants together, and at most 20 for one (its helper process), so a polling
+            // agent leaves room for the others
+            lock (askedAt)
+            {
+                askedAt.RemoveAll(t => (DateTime.UtcNow - t).TotalSeconds > 60); askedBy.RemoveAll(t => (DateTime.UtcNow - t.Item1).TotalSeconds > 60);
+                if (caller != null && askedBy.Count(t => t.Item2 == caller) >= PerCaller) return Tuple.Create(false, "Resource limit: " + PerCaller + " questions a minute for one assistant (30 for all together) - wait a moment.");
+                if (askedAt.Count >= 30) return Tuple.Create(false, "Resource limit: 30 questions a minute - wait a moment.");
+                askedAt.Add(DateTime.UtcNow); if (caller != null) askedBy.Add(Tuple.Create(DateTime.UtcNow, caller));
+            }
             if (Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed: AdeeboMeter's Settings > General > AI assistants is at '" + LevelName(Cfg.McpLevel) + "'; " + tool + " needs '" + LevelName(need) + "'. Only the user can change that.");
             Program.Log("mcp: " + tool);
             if (need == 3)
@@ -618,6 +626,7 @@ namespace AdeeboMeter
         // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
         public static Func<List<object>> CheckList; public static Func<string, bool> CheckAllowed; public static Action<string, string[], Toolkit.Run, Action<string, List<string[]>>> CheckRun;
         // resource limits: at most 30 questions a minute, 3 heavy checks per 10 minutes (a looping assistant can't load the PC)
+        internal const int PerCaller = 20; internal static readonly List<Tuple<DateTime, string>> askedBy = new List<Tuple<DateTime, string>>();
         internal static readonly List<DateTime> heavyAt = new List<DateTime>(), askedAt = new List<DateTime>();   /* the self-test answers instead of a person */
         internal static DateTime refusedUntil = DateTime.MinValue;
         internal static string PinText(string h, int port) { string host = h.Contains(":") ? "[" + h + "]" : h; return port == 443 ? host : host + ":" + port.ToString(CultureInfo.InvariantCulture); }

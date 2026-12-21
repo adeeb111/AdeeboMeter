@@ -8149,3 +8149,4 @@ not checked	sin comprobar
 may just fit	quizá quepa justo
 A problem is open - keep agents light	Hay un problema abierto: agentes ligeros
 1 process	1 proceso
+1 agent hour	1 hora de agente
