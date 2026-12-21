@@ -439,6 +439,21 @@ namespace AdeeboMeter
             return l ?? new List<object>();
         }
 
+        /* the problems AdeeboMeter knows (knowledge/ask.txt: "== id", then the questions people type about it), as MindBot's
+           Host.problems: its complaint check and its problem match use the app's own examples (pilot 2: "is my wifi bad" was
+           answered from a remembered sentence, because MindBot didn't know it was a complaint) */
+        static List<object> Problems()
+        {
+            var l = new List<object>(); List<object> ex = null;
+            foreach (var raw in (Knowledge.RawText("ask") ?? "").Split('\n'))
+            {
+                string t = raw.Trim(); if (t == "" || t[0] == '#' || t[0] == '~') continue;
+                if (t.StartsWith("== ", StringComparison.Ordinal)) { ex = new List<object>(); l.Add(new Dictionary<string, object> { { "id", t.Substring(3).Trim() }, { "examples", ex } }); continue; }
+                if (ex != null && ex.Count < 40) ex.Add(t);
+            }
+            return l;
+        }
+
         internal static string ForPeople(string what)
         {
             string t = System.Text.RegularExpressions.Regex.Replace(what ?? "", @"^ACTS:\s*", "");
@@ -454,7 +469,7 @@ namespace AdeeboMeter
             var checks = checksKept;   /* only when already read this run: reading it makes the hidden Toolbox view (about 0.3 s on the window thread), so the page asks for it after it is ready ("checks") */
             /* a call as a person reads it: its title, and what it does without the parts written for an AI agent ("ACTS:",
                "Input: ...", "The user may be asked ...") - the chat answers "how do I ..." from this (pilot 2: the agent's text was said) */
-            var calls = AppTools.Tools.Select(x => (object)new Dictionary<string, object> { { "name", x[0] }, { "title", AppTools.TitleOf(x[0]) }, { "what", ForPeople(x[1]) }, { "level", double.Parse(x[3], CultureInfo.InvariantCulture) } }).ToList();
+            var calls = AppTools.Tools.Select(x => (object)new Dictionary<string, object> { { "name", x[0] }, { "title", AppTools.TitleOf(x[0]) }, { "what", ForPeople(x[1]) }, { "how", AppTools.HowOf(x[0]) }, { "level", double.Parse(x[3], CultureInfo.InvariantCulture) } }).ToList();
             var personas = Lines.Personas.Select(x => (object)new Dictionary<string, object> { { "id", x[0] }, { "name", x[1] } }).ToList();
             var moods = Lines.Moods.Select((x, i) => (object)new Dictionary<string, object> { { "id", x }, { "name", Lines.MoodNames[i] } }).ToList();
             Func<Color, string> hex = c => "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
@@ -462,7 +477,7 @@ namespace AdeeboMeter
                 { "about", "Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
                 { "pages", pages }, { "checks", checks ?? new List<object>() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
-                { "version", Program.Version }, { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
+                { "problems", Problems() }, { "version", Program.Version }, { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
                 { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) }, { "green", hex(Theme.Green) }, { "amber", hex(Theme.Amber) }, { "red", hex(Theme.Red) }, { "onblue", hex(Theme.OnBlue) } } },
                 { "dark", Theme.Dark }, { "font", Cfg.TextFont } };
         }
@@ -529,7 +544,7 @@ namespace AdeeboMeter
             }
             string call = g.Intent == "pc" || g.Intent == "disk" ? "pc_report" : "whats_wrong";
             return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lead", voice ?? "" }, { "lines", lines }, { "facts", facts },
-                { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" } } } };
+                { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" }, { "reads", LevelOf(call) < 2 } } } };   /* reads: it only looks at this PC (level 1), so it runs on a press with no yes; level 2 sends test traffic and AdeeboMeter asks first */
         }
 
         /* "what is my ip", "my router's address", "which dns am I using", "my wifi link speed": read from the live sampler, nothing

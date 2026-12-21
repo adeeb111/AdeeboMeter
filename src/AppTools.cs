@@ -47,10 +47,16 @@ namespace AdeeboMeter
         public static int LoadLevel(int saved) { return saved <= 0 ? 0 : saved >= 3 ? 3 : 2; }
         public static string Mode() { int lv = Cfg.McpLevel; return lv <= 0 ? "off" : lv >= 3 ? "act" : "look"; }
         static readonly Dictionary<string, string> Titles = new Dictionary<string, string> {
-            { "status", "Status now" }, { "whats_wrong", "What's wrong?" }, { "where_is_the_break", "Where's the break?" }, { "check_destination", "Check a destination" },
-            { "pc_report", "PC report" }, { "recent_events", "Recent events" }, { "my_internet", "My Internet" }, { "history_day", "History of a day" },
+            { "status", "Status now" }, { "whats_wrong", "What's wrong?" }, { "where_is_the_break", "Where's the break?" }, { "check_destination", "Check a destination" }, { "recent_events", "Recent events" }, { "my_internet", "My Internet" }, { "history_day", "History of a day" },
             { "list_checks", "List the checks" }, { "run_check", "Run a check" }, { "flush_dns", "Flush DNS" }, { "pin_destination", "Watch a destination" }, { "unpin_destination", "Stop watching a destination" } };
         public static string TitleOf(string tool) { string t; return Titles.TryGetValue(tool, out t) ? t : tool; }
+        /* how a person does the same in the app, for Ask's "how do I ..." (the tool text above is written for an AI agent) */
+        static readonly Dictionary<string, string> Hows = new Dictionary<string, string> {
+            { "pin_destination", "Open Check a destination, type the site, app server or address, and press Pin. Up to 5 are watched; AdeeboMeter keeps pinging them in the background." },
+            { "unpin_destination", "Open Check a destination, type the pinned site (or pick it), and press Pin again to stop watching it." },
+            { "check_destination", "Open Check a destination, type a site, app server or address (cloudflare.com:443), and press Check." },
+            { "my_internet", "Open My Internet, then Internet traffic: who this PC talks to, by app and country." } };
+        public static string HowOf(string tool) { string t; return Hows.TryGetValue(tool, out t) ? t : ""; }
 
         // door_tools: every tool with its input schema and what it needs; MindBot's door lists only those the level allows
         public static List<object> DoorTools()

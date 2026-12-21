@@ -28,7 +28,7 @@ export function appMapOf(reg) {
   for (const t of reg.calls || []) {
     const name = t.name.replace(/_/g, ' '), short = name.replace(/\b(\w+) is\b/, "$1's");   /* "where is the break" is said "where's the break" */
     const title = t.title || name;
-    out.push({ name: title, aka: [...new Set([name, t.name, short].filter(n => n !== title))], words: [], what: t.what });
+    out.push({ name: title, aka: [...new Set([name, t.name, short].filter(n => n !== title))], words: [], what: t.what, ...(t.how ? { how: t.how } : {}) });
   }
   return out;
 }
@@ -97,6 +97,9 @@ export function makeHost(reg, bridge) {
       return { ...(lead ? { lead } : {}), lines: d.data.lines, ...(facts.length ? { facts } : {}), ...(d.data.offer ? { offer: d.data.offer } : {}) };
     },
     about: reg.about,
+    /* AdeeboMeter's own problems (knowledge/ask.txt), so MindBot knows a complaint about the network or the PC when it
+       hears one: it is measured, never answered from something remembered */
+    problems: reg.problems || [],
     help: reg.help,
     keepConversation: false,
     appMap: () => appMapOf(reg),
@@ -107,10 +110,16 @@ export function makeHost(reg, bridge) {
       /* (a name of two words or more counts when all its words are said, in any order and with others between: "pin a
          destination" is pin destination) */
       const said = new Set(words(q)), all = n => { const w = words(n.replace(/_/g, ' ')); return w.length >= 2 && w.every(x => said.has(x)); };
+      /* among the names said, the entry whose names cover most of the question's words wins: MindBot hands the question
+         with a page's short name made whole ("destination" -> "Check a destination"), so "how do I pin a destination to
+         watch" named Check a destination too (pilot 2); Watch a destination (pin, destination, watch) covers more */
+      const cover = f => { const w = new Set([f.name, ...(f.aka || [])].flatMap(n => words(n.replace(/_/g, ' ')))); let n = 0; for (const x of said) if (w.has(x)) n++; return n; };
       const named = map.filter(f => [f.name, ...(f.aka || [])].some(n => n && n.length > 3 && (low.includes(' ' + n.toLowerCase().replace(/[?!.,_]/g, ' ').trim() + ' ') || all(n))))
-        .sort((a, b) => b.name.length - a.name.length)[0];
+        .sort((a, b) => cover(b) - cover(a) || b.name.length - a.name.length)[0];
       const hit = named || bestOf(map, q, f => words([f.name, ...(f.aka || []), ...(f.words || []), f.what].join(' ')), 1)[0];
-      return hit && hit.what ? { text: `${hit.name}: ${hit.what}`, cites: [], plain: true } : null;
+      /* "how do I ..." gets how a person does it in the app, when the app says; else what it does */
+      const how = /^\W*how\b/i.test(q) && hit && hit.how;
+      return hit && hit.what ? { text: how ? `${hit.name}: ${hit.how}` : `${hit.name}: ${hit.what}`, cites: [], plain: true } : null;
     },
     understand: read,
     /* the words that ask AdeeboMeter to do something: the common ones, and the doing word of each call that acts ("flush",
@@ -128,9 +137,9 @@ export function makeHost(reg, bridge) {
  *  own two shortcuts first (a yes to the check just offered; its live network facts), then MindBot. info(reply) says
  *  who answered, and go: the reply is a yes, so its offer starts at once (AdeeboMeter still asks first).
  *  answer(text): the same for an AI agent's question (the door's ask). */
-export function askBot({ mindbot, registry, bridge, store }) {
+export function askBot({ mindbot, registry, bridge, store, space }) {
   const host = makeHost(registry, bridge);
-  const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
+  const bot = mindbot.createMindBot({ host, space: space || 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
   const knows = { docs: [], code: [], commands: [], packages: [] };
   const tools = q => bestOf(registry.checks || [], q, x => words(x.title + ' ' + x.id), 6).map(x => ({ id: x.id, label: x.title, about: x.group }));
   const infos = new WeakMap();

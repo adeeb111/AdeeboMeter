@@ -87,7 +87,8 @@ export interface Offer {
     call: string;
     label: string; /** what it does, in one line, shown under the label */
     note?: string; /** it only opens a place in the app (a tool's own page), where nothing runs without the person: a plain button, no yes */
-    opens?: boolean;
+    opens?: boolean; /** it only reads (looks at this device, sends and changes nothing): a plain Run button that shows what it found, no yes */
+    reads?: boolean;
 }
 /** What MindBot gives `measure` besides the question. */
 export interface MeasureContext {

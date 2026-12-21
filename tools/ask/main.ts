@@ -82,7 +82,9 @@ const ready = (async () => {
   const reg = await call('registry', {}, 30000);
   const registry: Msg = reg.ok ? reg.data : { pages: [], checks: [], calls: [], personas: [], moods: [] };
   const theme = appTheme(registry);
-  const ab = askBot({ mindbot, registry, bridge });
+  /* the bench (AdeeboMeter.exe --askbench) talks to a MindBot of its own: what it says ("remember my favourite game is
+     valorant") never lands in the person's memory (pilot 2) */
+  const ab = askBot({ mindbot, registry, bridge, space: registry.bench ? 'adeebometer-bench' : 'adeebometer' });
   /* The chat lives through a rest (the window closes its browser after 3 min in the background and opens it again
      with #wake); a new Ask window (no hash) starts empty, as keepConversation: false says. Opened hidden for the
      door (#door), what is kept stays as it is. */
@@ -100,13 +102,15 @@ const ready = (async () => {
     subtitle: 'AdeeboMeter · on this PC',
     name: 'Ask',
     logo: 'logo.svg',
+    /* no lessons of AdeeboMeter's own: the Academy shows only what Ask learned, not MindBot's English course */
+    lessons: false,
     ...(theme ? { theme } : {}),
     /* Auto, Chat and Do: AdeeboMeter has no connected apps */
     modes: ['auto', 'chat', 'do'],
     fine: 'No AI model, on this PC. Checks run only after your yes. English only.',
     /* the styles are ask/mindbot.css: the page's Content-Security-Policy takes no <style> */
     injectStyles: false,
-    storageKey: KEPT,
+    storageKey: registry.bench ? 'adeeboask.bench.chat' : KEPT,
     settingsKey: 'adeeboask.settings',
     priorityKey: 'adeeboask.priorities',
     autoStudyOnIdle: false,
