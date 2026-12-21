@@ -170,7 +170,7 @@ namespace AdeeboMeter
                             if (names != null ? !names.Contains(t[0]) : t[3] == "3") continue;   /* 19 Dec (H1-27): the app off - only the tools that read, never the ones that act */
                             var schema = Schema(t);
                             list.Add(new Dictionary<string, object> { { "name", t[0] }, { "description", t[1] }, { "inputSchema", schema },
-                                { "annotations", new Dictionary<string, object> { { "readOnlyHint", t[3] != "3" }, { "destructiveHint", false }, { "openWorldHint", t[3] == "2" } } } });
+                                { "annotations", new Dictionary<string, object> { { "readOnlyHint", t[3] != "3" && !Memory.Changes.ContainsKey(t[0]) }, { "destructiveHint", false }, { "openWorldHint", t[3] == "2" } } } });
                         }
                         return Ok(id, new Dictionary<string, object> { { "tools", list } });
                     }

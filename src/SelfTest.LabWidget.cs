@@ -817,7 +817,7 @@ namespace AdeeboMeter
                     foreach (var t in all)
                     {
                         bool acts = Mcp.Tools.First(d => d[0] == (string)t["name"])[3] == "3";
-                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == acts) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
+                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == (acts || Memory.Changes.ContainsKey((string)t["name"]))) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
                         if (acts != ((string)t["description"]).StartsWith("ACTS", StringComparison.Ordinal)) throw new InvalidOperationException(t["name"] + ": a tool that changes things must say ACTS first");
                     }
                     string[] mayChange = { "kill", "end", "set", "fix", "delete", "write", "run_command", "change", "install", "flush", "pin" };

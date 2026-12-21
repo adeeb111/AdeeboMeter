@@ -307,6 +307,8 @@ namespace AdeeboMeter
             {
                 var bad = new List<string>();
                 foreach (var name in Memory.Tools) { var def = Mcp.Tools.FirstOrDefault(x => x[0] == name); if (def == null) bad.Add(name + " isn't offered to assistants"); else if (def[3] != (name == "note_incident" || name == "mark_timeline" ? "2" : "1")) bad.Add(name + " is at level " + def[3]); }
+                foreach (var name in Memory.Tools) if (!Memory.Outputs.ContainsKey(name)) bad.Add(name + " has no output fields (Memory.Outputs)");   /* 21 Dec: one catalog entry per question */
+                if (Memory.Catalog().Count != Memory.Tools.Length) bad.Add("am catalog lists " + Memory.Catalog().Count + " of " + Memory.Tools.Length + " questions");
                 if (Memory.Answer("compare", new Dictionary<string, object> { { "metric", "speed" } }).Item1) bad.Add("compare took an unknown metric");
                 if (Memory.Answer("compare", new Dictionary<string, object> { { "metric", "internet" }, { "a", "today" }, { "b", "today" } }).Item2.IndexOf("today_again", StringComparison.Ordinal) < 0) bad.Add("compare with the same period twice");
                 if (Memory.Answer("seen_before", new Dictionary<string, object>()).Item1) bad.Add("seen_before without kind or id");
