@@ -8152,3 +8152,13 @@ may just fit	হয়তো কোনোমতে আঁটবে
 A problem is open - keep agents light	একটি সমস্যা চলছে - এজেন্টের কাজ হালকা রাখুন
 1 process	1টি প্রসেস
 1 agent hour	1 ঘণ্টা এজেন্ট
+Agent connections	এজেন্ট সংযোগ
+through AppDoor, since AdeeboMeter started	AppDoor দিয়ে, AdeeboMeter চালু হওয়ার পর থেকে
+No agent has used AppDoor since AdeeboMeter started.	AdeeboMeter চালু হওয়ার পর থেকে কোনো এজেন্ট AppDoor ব্যবহার করেনি।
+Waiting for approval	অনুমোদনের অপেক্ষায়
+1 call	১টি কল
+{0} calls	{0}টি কল
+ran {0}	চলেছে {0}
+waited for a yes {0}	হ্যাঁ-এর অপেক্ষা {0}
+{0} refused	{0}টি প্রত্যাখ্যাত
+{0} timed out	{0}টির সময় শেষ

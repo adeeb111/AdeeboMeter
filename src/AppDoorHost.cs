@@ -108,12 +108,40 @@ namespace AdeeboMeter
                     var d = AppDoorSdk.Door.OpenOn(json, SettingsFile, Work, delegate(string q) { return AppDoorSdk.Said.CantAsk; });
                     /* the first time: remote agents off, and when they are turned on, looks and test traffic only, no personal data */
                     if (first) d.Set("{\"remote\":{\"on\":false,\"max_level\":\"P1\",\"personal\":false}}");
-                    door = d; openKey = key; why = "";
+                    door = d; openKey = key; why = ""; openedMs = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
                     Program.Log("appdoor: open, " + map.Count + " abilities from MindBot (the shell's catalog)");
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; why = e.Message; Program.Log("appdoor: not open - " + e.Message); }
             }
             synced = -1;
+        }
+        // ---------- the AI page (FullView.AiDoor.cs): each agent connection, read only from AppDoor's own records - its history
+        //            (every call and how it ended) and its jobs (asking now, how long the person was asked, how long it ran)
+        static long openedMs;
+        internal sealed class Conn { public string Name; public bool Asking; public int Calls, Refused, TimedOut; public long WaitMs, RanMs; }
+        internal static List<Conn> Conns()
+        {
+            var by = new Dictionary<string, Conn>(StringComparer.Ordinal); AppDoorSdk.Door d; long since; lock (k) { d = door; since = openedMs; }
+            if (d == null) return new List<Conn>();
+            Func<string, Conn> of = n => { Conn c; if (!by.TryGetValue(n, out c)) by[n] = c = new Conn { Name = n }; return c; };
+            Func<Dictionary<string, object>, string, string> S = (m, key) => { object v; return m.TryGetValue(key, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; };
+            Func<Dictionary<string, object>, string, long> N = (m, key) => { object v; return m.TryGetValue(key, out v) && v is double ? (long)(double)v : -1; };
+            var h = Json.ParseWhole(d.History) as List<object>;
+            if (h != null) foreach (var e in h.OfType<Dictionary<string, object>>())
+                {
+                    string o = S(e, "outcome"), n = S(e, "client"); if (n == "") continue; var c = of(n); c.Calls++;
+                    if (o == "timeout" || o == "APPROVAL_TIMEOUT" || o == "DEADLINE_EXCEEDED") c.TimedOut++;
+                    else if (o != "REVOKED" && o.Length > 0 && o.All(ch => (ch >= 'A' && ch <= 'Z') || ch == '_')) c.Refused++;   /* a refusal is told by its code */
+                }
+            var j = Json.ParseWhole(d.Jobs) as List<object>;
+            if (j != null) foreach (var e in j.OfType<Dictionary<string, object>>())
+                {
+                    if (N(e, "started_at") < since) continue;   /* the same span as the history: since the door opened */
+                    string ctl = S(e, "controller"), n = ctl != "" ? ctl + " (remote)" : S(e, "client"); if (n == "") continue; var c = of(n);
+                    object a; if (e.TryGetValue("asking", out a) && a is bool && (bool)a) c.Asking = true;
+                    c.WaitMs += Math.Max(0, N(e, "waiting_for_yes_ms")); c.RanMs += Math.Max(0, N(e, "ran_ms"));
+                }
+            return by.Values.OrderByDescending(c => c.Asking).ThenByDescending(c => c.Calls).ToList();
         }
         internal static void Close() { lock (k) { if (door != null) door.Dispose(); door = null; } }
 

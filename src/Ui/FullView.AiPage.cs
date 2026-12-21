@@ -38,6 +38,7 @@ namespace AdeeboMeter
             if (v != aiNavVer) { aiNavVer = v; AiOnBar(); if (navStrip != null) BuildNavBar(); }
             if (tab != "ai" || aiCanvas == null) return;
             if (Agents.PageOpen) Agents.Tick(M);
+            if (Agents.PageOpen && AiDoorTick()) aiVer = -1;   /* AppDoor's connections (FullView.AiDoor.cs) */
             long av = System.Threading.Interlocked.Read(ref Agents.Ver) * 31 + (AgentLab.Testing ? 1 : 0);
             if (av != aiVer) { aiVer = av; aiCanvas.Invalidate(); }
         }
@@ -88,6 +89,7 @@ namespace AdeeboMeter
             bool wide = w >= 860 * S; float lw = wide ? (w - 16 * S) * 0.6f : w, rx = wide ? x + lw + 16 * S : x, rw = wide ? w - lw - 16 * S : w;
             float ly = AiUsage(g, nw, x, y, lw);
             ly = AiAgentList(g, nw, x, ly + 14 * S, lw);
+            ly = AiConnections(g, x, ly + 14 * S, lw);
             float ry = wide ? y : ly + 14 * S;
             ry = AiReady(g, nw, rx, ry, rw);
             ry = AiToday(g, rx, ry + 14 * S, rw);

@@ -8144,3 +8144,13 @@ may just fit	可能刚好放得下
 A problem is open - keep agents light	有问题未解决 - 让智能体轻量运行
 1 process	1 个进程
 1 agent hour	1 小时智能体
+Agent connections	智能体连接
+through AppDoor, since AdeeboMeter started	通过 AppDoor，自 AdeeboMeter 启动以来
+No agent has used AppDoor since AdeeboMeter started.	自 AdeeboMeter 启动以来，没有智能体使用过 AppDoor。
+Waiting for approval	等待批准
+1 call	1 次调用
+{0} calls	{0} 次调用
+ran {0}	运行 {0}
+waited for a yes {0}	等待同意 {0}
+{0} refused	{0} 次被拒绝
+{0} timed out	{0} 次超时

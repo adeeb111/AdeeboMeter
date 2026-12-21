@@ -8164,3 +8164,13 @@ may just fit	tient peut-être juste
 A problem is open - keep agents light	Un problème est en cours - agents légers seulement
 1 process	1 processus
 1 agent hour	1 heure d'agent
+Agent connections	Connexions des agents
+through AppDoor, since AdeeboMeter started	via AppDoor, depuis le démarrage d'AdeeboMeter
+No agent has used AppDoor since AdeeboMeter started.	Aucun agent n'a utilisé AppDoor depuis le démarrage d'AdeeboMeter.
+Waiting for approval	En attente d'approbation
+1 call	1 appel
+{0} calls	{0} appels
+ran {0}	a tourné {0}
+waited for a yes {0}	a attendu un oui {0}
+{0} refused	{0} refusés
+{0} timed out	{0} expirés

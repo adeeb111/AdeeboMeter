@@ -92,7 +92,7 @@ namespace AppDoorSdk
         public string Settings { get { return Get("settings"); } }
         /// <summary>What agents did, newest last (JSON).</summary>
         public string History { get { return Get("history"); } }
-        /// <summary>What waits for a yes, runs, or was lately done (JSON).</summary>
+        /// <summary>What waits for a yes, runs, or was lately done (JSON). Each says whether the person is asked for it now (asking), how long they were asked in all (waiting_for_yes_ms) and how long it ran (ran_ms, null when it never began).</summary>
         public string Jobs { get { return Get("jobs"); } }
         /// <summary>The receipts of what was done, newest last, and whether none was changed or is missing (JSON).</summary>
         public string Receipts { get { return Get("receipts"); } }

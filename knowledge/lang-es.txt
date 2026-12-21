@@ -8152,3 +8152,13 @@ may just fit	quizá quepa justo
 A problem is open - keep agents light	Hay un problema abierto: agentes ligeros
 1 process	1 proceso
 1 agent hour	1 hora de agente
+Agent connections	Conexiones de agentes
+through AppDoor, since AdeeboMeter started	a través de AppDoor, desde que se inició AdeeboMeter
+No agent has used AppDoor since AdeeboMeter started.	Ningún agente ha usado AppDoor desde que se inició AdeeboMeter.
+Waiting for approval	Esperando aprobación
+1 call	1 llamada
+{0} calls	{0} llamadas
+ran {0}	se ejecutó {0}
+waited for a yes {0}	esperó un sí {0}
+{0} refused	{0} rechazadas
+{0} timed out	{0} sin respuesta a tiempo

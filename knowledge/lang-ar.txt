@@ -8152,3 +8152,13 @@ may just fit	قد يتسع بالكاد
 A problem is open - keep agents light	هناك مشكلة قائمة - اجعل عمل الوكلاء خفيفًا
 1 process	1 عملية
 1 agent hour	1 ساعة وكيل
+Agent connections	اتصالات الوكلاء
+through AppDoor, since AdeeboMeter started	عبر AppDoor، منذ بدء AdeeboMeter
+No agent has used AppDoor since AdeeboMeter started.	لم يستخدم أي وكيل AppDoor منذ بدء AdeeboMeter.
+Waiting for approval	بانتظار الموافقة
+1 call	طلب واحد
+{0} calls	{0} طلبات
+ran {0}	عمل {0}
+waited for a yes {0}	انتظر الموافقة {0}
+{0} refused	{0} مرفوضة
+{0} timed out	{0} انتهت مهلتها
