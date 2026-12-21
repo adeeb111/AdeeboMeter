@@ -54,7 +54,8 @@ nav.go a:active{transform:scale(.97)}
   }[l] || null;
   var $ = function (id) { return document.getElementById(id); };
   var phone = (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  var home = l === 'en' ? '/' : '/' + l + '/'; $('home').href = home;
+  var HOMES = { en: '/', ar: '/ar/', bn: '/bn/', es: '/es/', fr: '/fr/', zh: '/zh/' };
+  var home = Object.prototype.hasOwnProperty.call(HOMES, l) ? HOMES[l] : '/'; $('home').href = home;
   if (W) document.title = W[3];   /* QA site L-6: the tab title in the visitor's language too */
   if (phone) {
     if (W) { $('t').textContent = W[3]; $('s').textContent = W[4]; }
