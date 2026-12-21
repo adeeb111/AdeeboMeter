@@ -8050,3 +8050,4 @@ Disk full within 7 days	Disque plein d'ici 7 jours
 Security turned off	Sécurité désactivée
 New at startup	Nouveau au démarrage
 Slower than usual for 7 days	Plus lent que d'habitude pendant 7 jours
+Disk health turned bad	L'état du disque s'est dégradé

@@ -83,7 +83,7 @@ namespace AdeeboMeter
         static int Go(List<string> due, bool away)
         {
             int done = 0;
-            if (drivesOn != DateTime.Today) { drivesOn = DateTime.Today; try { Daily.Drives(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily drives: " + e.Message); } }   /* the drives' line, once a day */
+            if (drivesOn != DateTime.Today) { drivesOn = DateTime.Today; try { Daily.Drives(); if (Cfg.History) Parts.Daily(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily drives: " + e.Message); } }   /* and the parts: a battery, disk or memory swapped, wear, health */   /* the drives' line, once a day */
             foreach (var id in due)
             {
                 double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !DriveCheck.Quiet(away ? 60 : 0)) break;

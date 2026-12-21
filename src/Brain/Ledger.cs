@@ -27,8 +27,8 @@ namespace AdeeboMeter
             internal Inc Copy() { return (Inc)MemberwiseClone(); }
         }
         // the six kinds a switch can move (Settings > Alerts); the reason a line is major carries one of these
-        public static readonly string[] MajorKinds = { "inet", "repeat", "disk", "security", "startup", "slow" };
-        public static readonly string[] MajorNames = { "Internet down over 2 minutes", "The same problem 3 times in 7 days", "Disk full within 7 days", "Security turned off", "New at startup", "Slower than usual for 7 days" };
+        public static readonly string[] MajorKinds = { "inet", "repeat", "disk", "security", "startup", "slow", "hardware" };
+        public static readonly string[] MajorNames = { "Internet down over 2 minutes", "The same problem 3 times in 7 days", "Disk full within 7 days", "Security turned off", "New at startup", "Slower than usual for 7 days", "Disk health turned bad" };
         public static bool KindOn(string kind) { return ("," + (Cfg.MajorOff ?? "") + ",").IndexOf("," + kind + ",", StringComparison.Ordinal) < 0; }
         public static void SetKind(string kind, bool major)
         {
@@ -168,6 +168,8 @@ namespace AdeeboMeter
         public static void Seen() { if (Pending != "") { Pending = ""; Version++; } }
         // a fix that AdeeboMeter (or an assistant through it) ran: written, tied to the open incident; whether the trouble stopped
         // after it is said when the incident closes ("gone 3 min after Flush DNS") - never "fixed by"
+        public static volatile string FixBy;   /* who ran the fix now running: "an assistant" from the agent door, else you */
+        public static void FixDone(string what) { try { Fix(what, FixBy ?? "you"); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger fix: " + e.Message); } }
         public static void Fix(string what, string by)
         {
             lock (k) { if (open != null) { open.Fix = what + " (" + by + ")"; open.FixAt = DateTime.Now; open.ProblemAfterFix = false; } }
@@ -216,7 +218,8 @@ namespace AdeeboMeter
             if (Report.Active || Testing) return;
             try { Hourly.Roll(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger hourly: " + e.Message); }
             try { SlowWeek(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger slow: " + e.Message); }
-            try { Prune(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger prune: " + e.Message); }
+            try { Passport.Roll(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("passport: " + e.Message); }
+            try { Prune(); AppHistory.Prune(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger prune: " + e.Message); }
         }
         static void Prune()
         {
@@ -252,7 +255,7 @@ namespace AdeeboMeter
             return all.Where(e => e.Id > after && (sev == "major" ? e.Sev == "M" : sev == "minor" ? e.Sev != "M" : true)).Take(Math.Max(1, Math.Min(100, limit))).ToList();
         }
         public static List<E> Recent(int days) { lock (k) { Ensure(); if (days <= 7) return week.Where(e => (DateTime.Now - e.T).TotalDays <= days).ToList(); } return Events(DateTime.Now.AddDays(-days)); }
-        internal static readonly string[] ChangeKinds = { "change", "update", "power", "fix", "startup", "security", "disk" };   /* what Changes lists besides the network changes below */
+        internal static readonly string[] ChangeKinds = { "change", "update", "power", "fix", "startup", "security", "disk", "hardware" };   /* what Changes lists besides the network changes below */
         internal static readonly string[] NetChanges = { "net", "wifi", "vpn", "dns", "route" };
         public static List<E> Changes(DateTime from, DateTime to) { return Events(from).Where(e => e.T <= to && (ChangeKinds.Contains(e.Kind) || (NetChanges.Contains(e.Kind) && e.Lv != 2))).ToList(); }
         public static void Clear()

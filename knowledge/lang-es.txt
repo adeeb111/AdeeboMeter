@@ -8038,3 +8038,4 @@ Disk full within 7 days	Disco lleno en menos de 7 días
 Security turned off	Seguridad desactivada
 New at startup	Nuevo al iniciar
 Slower than usual for 7 days	Más lento de lo normal durante 7 días
+Disk health turned bad	La salud del disco empeoró

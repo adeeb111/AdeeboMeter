@@ -132,6 +132,8 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily read: " + e.Message); }
             return r;
         }
+        // a part was swapped: these checks start over (the next day is their first look - no "wear 41% -> 3%" line)
+        public static void ForgetChecks(string[] checks) { lock (k) { Ensure(); foreach (var c in checks) last.Remove(c); SaveLast(); } }
         public static void Forget() { lock (k) last = new Dictionary<string, Dictionary<string, string[]>>(); Store.Delete("daily-last.txt"); Store.Delete("daily-disk.txt"); }
         internal static void ResetForTest() { lock (k) last = new Dictionary<string, Dictionary<string, string[]>>(); }
     }

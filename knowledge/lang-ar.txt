@@ -8038,3 +8038,4 @@ Disk full within 7 days	امتلاء القرص خلال 7 أيام
 Security turned off	إيقاف الحماية
 New at startup	جديد عند بدء التشغيل
 Slower than usual for 7 days	أبطأ من المعتاد لمدة 7 أيام
+Disk health turned bad	تدهورت حالة القرص

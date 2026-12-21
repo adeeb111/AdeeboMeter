@@ -249,6 +249,7 @@ namespace AdeeboMeter
             if (file != null) rows.Add(new[] { "0", "Report saved", Path.GetFileName(file) + " - open it in your browser and Print > Save as PDF to attach it", "", "m", "show:" + file });
             string csv = SaveCsv(routes, file);
             if (csv != null) rows.Add(new[] { "3", "Raw data", Path.GetFileName(csv) + " - every hop of every route, for a network engineer", "", "m", "show:" + csv });
+            try { rows.AddRange(IspEvidence.IspRows()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("isp evidence: " + e.Message); }   /* 20 Dec: the record behind the test - incidents and the months measured */
             return rows;
         }
         // loss at a hop that doesn't carry on is that router ignoring probes: amber at most, never red

@@ -50,6 +50,11 @@ namespace AdeeboMeter
             new[] { "differences", "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, gateway, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).", "changed", "1" },
             new[] { "incident_file", "Where an incident's flight-recorder file is on this PC and how big it is (a compressed CSV, about 10 KB, 32 KB at most), for an assistant that can read files. Input: id.", "incfile", "1" },
             new[] { "daily_summary", "The daily check's dated lines (from the soft run, kept a year), newest first, e.g. '2026-12-20 23:02  Disk C: 90% full (42 GB free)'. Input: days (default 1, up to 365).", "daily", "1" },
+            new[] { "networks", "Each network this PC used in the last 30 days and its place in the week (home: nights; office: weekday hours; public: now and then), with its own normal router and internet time for each hour of the day - its fingerprint. Compare a problem with this network's own normal, not another's.", "", "1" },
+            new[] { "parts", "The battery, disks and memory this PC has, and since when (a swap starts a part's history), with battery wear and disk health readings over time. Judge a part only by its own history.", "", "1" },
+            new[] { "isp_passport", "Months of the line's quality, measured on this PC: per month and network, hours measured, router and internet time (middle and the slow 5%), loss, problem minutes. Kept a year. Input: months (default 3, up to 12).", "months", "1" },
+            new[] { "app_history", "The busiest programs each hour (average CPU while among the busiest, highest memory), kept a year. Input: app (part of a name, optional), days (default 1, up to 365).", "apps", "1" },
+            new[] { "note_incident", "Leave a note on an incident for the next assistant (or the user) - what was checked, what was ruled out, what to try next. incidents returns the notes. Input: id, text (up to 1000 characters).", "note", "2" },
             new[] { "list_checks", "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Read this before run_check.", "", "1" },
             new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default). Heavy checks (speed test, MTR, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time.", "check", "2" },
             new[] { "flush_dns", "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user may be asked to allow it.", "", "3" },
@@ -157,6 +162,9 @@ namespace AdeeboMeter
                             if (t[2] == "changed") { P("before", "string", "yyyy-mm-dd HH:mm, default now"); P("hours", "number", "How far back, default 24"); }
                             if (t[2] == "incfile") { P("id", "number", "An incident id"); req.Add("id"); }
                             if (t[2] == "daily") P("days", "number", "How many days, default 1");
+                            if (t[2] == "months") P("months", "number", "How many months, default 3");
+                            if (t[2] == "apps") { P("app", "string", "Part of a program's name"); P("days", "number", "How many days, default 1"); }
+                            if (t[2] == "note") { P("id", "number", "An incident id"); P("text", "string", "The note"); req.Add("id"); req.Add("text"); }
                             if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
                             var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
                             list.Add(new Dictionary<string, object> { { "name", t[0] }, { "description", t[1] }, { "inputSchema", schema },
@@ -466,7 +474,7 @@ namespace AdeeboMeter
                             { "level", rw.Length > 0 ? rw[0] : "" }, { "name", rw.Length > 1 ? rw[1] : "" }, { "value", rw.Length > 2 ? rw[2] : "" }, { "advice", rw.Length > 3 ? rw[3] : "" }, { "evidence", rw.Length > 4 ? rw[4] : "" } }).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "rows", outRows } }));
                     }
-                case "flush_dns": { var fr = OnUi(() => CareFix.FlushDns()); try { Ledger.Fix("Flush DNS", "an assistant"); } catch (Exception e) { if (e is OutOfMemoryException) throw; } return Tuple.Create(true, fr); }   /* 20 Dec: tied to the open incident - what followed is said when it closes */
+                case "flush_dns": { Ledger.FixBy = "an assistant"; try { return Tuple.Create(true, OnUi(() => CareFix.FlushDns())); } finally { Ledger.FixBy = null; } }   /* 20 Dec: tied to the open incident - what followed is said when it closes */
                 case "pin_destination":
                 case "unpin_destination":
                     {
@@ -490,7 +498,7 @@ namespace AdeeboMeter
                         return Tuple.Create(!said.StartsWith("Not", StringComparison.Ordinal), said);
                     }
                 case "status": return Tuple.Create(true, Json.Write(Status(m)));
-                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary":
+                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts":
                     return Memory.Answer(tool, args);
                 case "recent_events":
                     {

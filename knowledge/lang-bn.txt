@@ -8038,3 +8038,4 @@ Disk full within 7 days	৭ দিনের মধ্যে ডিস্ক ভ�
 Security turned off	নিরাপত্তা বন্ধ করা হয়েছে
 New at startup	স্টার্টআপে নতুন
 Slower than usual for 7 days	৭ দিন ধরে স্বাভাবিকের চেয়ে ধীর
+Disk health turned bad	ডিস্কের অবস্থা খারাপ হয়েছে

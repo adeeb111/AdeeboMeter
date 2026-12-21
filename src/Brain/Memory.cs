@@ -11,12 +11,14 @@ namespace AdeeboMeter
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary" };
+        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts" };
+
         static double Num(Dictionary<string, object> a, string key, double def)
         {
             object v; if (a == null || !a.TryGetValue(key, out v) || v == null) return def;
             if (v is double) return (double)v; double d; return v is string && double.TryParse((string)v, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : def;
         }
+        static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
         static string Str(Dictionary<string, object> a, string key) { object v; return a != null && a.TryGetValue(key, out v) && v is string ? ((string)v).Trim().ToLowerInvariant() : ""; }
         static bool Flag(Dictionary<string, object> a, string key) { object v; return a != null && a.TryGetValue(key, out v) && (v is bool ? (bool)v : v is string && ((string)v == "true" || (string)v == "1" || (string)v == "yes")); }
         static string T(DateTime t) { return t.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture); }
@@ -27,10 +29,11 @@ namespace AdeeboMeter
         static Dictionary<string, object> In(Ledger.Inc i, bool withEvents)
         {
             var d = new Dictionary<string, object> { { "id", (double)i.Id }, { "start", T(i.Start) }, { "last_event", T(i.Last) }, { "open", i.Open }, { "major", i.Major }, { "events", (double)i.Count }, { "kinds", i.Kinds }, { "title", i.Title }, { "fix_tried", i.Fix }, { "after_the_fix", i.Outcome }, { "recorded_seconds", i.Rec != "" || Recorder.FileOf(i.Id) != "" } };
+            var notes = IncNotes.Of(i.Id); if (notes.Count > 0) d["notes"] = notes.Select(n => (object)(n[1] + " " + n[2] + ": " + n[3])).ToList();
             if (withEvents) d["timeline"] = Ledger.Events(i.Start.AddMinutes(-1)).Where(e => e.Inc == i.Id).OrderBy(e => e.T).Select(e => (object)(e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + e.Text)).ToList();
             return d;
         }
-        public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a)
+        public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, string by = "an assistant")   /* by: who a note is from - the Terminal says "you" */
         {
             switch (tool)
             {
@@ -70,9 +73,13 @@ namespace AdeeboMeter
                         if (idn > 0 && of == null) return Tuple.Create(false, "No incident with id " + (long)idn + " in the kept year.");
                         if (of != null) kind = of.Kinds.Split(',').FirstOrDefault() ?? "";
                         if (kind == "") return Tuple.Create(false, "Give kind (e.g. inet, wifi, gw, dns, pc) or an incident id.");
-                        var same = year.Where(e => e.Kind == kind && (e.Lv == 1 || e.Lv == 2) && (of == null || e.Inc != of.Id)).ToList();
-                        var inc = incs.Where(i => ("," + i.Kinds + ",").Contains("," + kind + ",") && (of == null || i.Id != of.Id)).Take(10).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "kind", kind }, { "times_in_the_year", (double)same.Count }, { "last_7_days", (double)same.Count(e => (DateTime.Now - e.T).TotalDays <= 7) }, { "last_time", same.Count > 0 ? T(same[same.Count - 1].T) : "" },
+                        // a part swapped: only the new one's history counts (an old battery's trouble isn't the new one's)
+                        string part = Parts.PartOf(kind); DateTime since = part != "" ? Parts.Since(part) : DateTime.MinValue;
+                        var same = year.Where(e => e.Kind == kind && (e.Lv == 1 || e.Lv == 2) && (of == null || e.Inc != of.Id) && e.T >= since).ToList();
+                        var allInc = incs.Where(i => ("," + i.Kinds + ",").Contains("," + kind + ",") && (of == null || i.Id != of.Id) && i.Start >= since).ToList(); var inc = allInc.Take(10).ToList();
+                        // what worked before: each fix tried on this kind of trouble, and how often the trouble stopped soon after it
+                        var fixes = allInc.Where(i => i.Fix != "").GroupBy(i => i.Fix.Split('(')[0].Trim()).Select(g => (object)new Dictionary<string, object> { { "fix", g.Key }, { "tried", (double)g.Count() }, { "stopped_soon_after", (double)g.Count(i => i.Outcome.StartsWith("gone", StringComparison.Ordinal)) }, { "no_change", (double)g.Count(i => i.Outcome.StartsWith("no change", StringComparison.Ordinal)) } }).ToList();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "kind", kind }, { "counted_since", since == DateTime.MinValue ? "the start of the kept year" : since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (the " + part + " was replaced then)" }, { "fixes_tried", fixes }, { "times_in_the_year", (double)same.Count }, { "last_7_days", (double)same.Count(e => (DateTime.Now - e.T).TotalDays <= 7) }, { "last_time", same.Count > 0 ? T(same[same.Count - 1].T) : "" },
                             { "incidents", inc.Select(i => (object)new Dictionary<string, object> { { "id", (double)i.Id }, { "start", T(i.Start) }, { "minutes", Math.Round((i.Last - i.Start).TotalMinutes) }, { "major", i.Major }, { "fix_tried", i.Fix }, { "after_the_fix", i.Outcome } }).ToList() } }));
                     }
                 case "differences":
@@ -90,6 +97,40 @@ namespace AdeeboMeter
                         var f = Recorder.PathOf(id); var fi = new System.IO.FileInfo(f);
                         if (!fi.Exists) return Tuple.Create(false, "No recorded seconds for incident " + id + " (still being recorded, older than the recorder keeps, or history is off).");
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "path", f }, { "bytes", (double)fi.Length }, { "format", "gzip-compressed CSV, header: " + Recorder.Header + "; one row a second (one a minute in the middle of a long incident)" } }));
+                    }
+                case "parts":
+                    {
+                        var now = Parts.Now().Where(r => r.Length >= 4).Select(r => (object)new Dictionary<string, object> { { "part", r[0] }, { "name", r[2] }, { "since", r[3] } }).ToList();
+                        var tr = Parts.Trend().Where(r => r.Length >= 4).Skip(Math.Max(0, Parts.Trend().Count - 200)).Select(r => (object)(r[0] + "  " + r[2] + " " + r[3])).ToList();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "parts", now }, { "readings", tr }, { "note", now.Count == 0 ? "Not read yet - the parts are read once a day with the daily checks." : "since = the day AdeeboMeter first saw this part (or the day it was swapped in). readings: battery wear % and disk health, one per day at most." } }));
+                    }
+                case "networks":
+                    {
+                        var l = NetProfile.Build(); Func<double, object> R = v => double.IsNaN(v) ? (object)"" : Math.Round(v, 1);
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "networks", l.Take(12).Select(n => (object)new Dictionary<string, object> { { "network", n.Label }, { "kind", n.Kind }, { "hours_in_30_days", Math.Round(n.Minutes / 60, 1) },
+                            { "internet_ms_by_hour", n.Hour.Select(R).ToList() }, { "router_ms_by_hour", n.HourGw.Select(R).ToList() } }).ToList() },
+                            { "note", "kind is a guess from when the network is used (home: nights; office: weekday 9-17; public: fewer than 3 days). by_hour: the middle value for each hour 0-23 over 30 days, empty where not measured." } }));
+                    }
+                case "isp_passport":
+                    {
+                        int months = (int)Math.Max(1, Math.Min(12, Num(a, "months", 3))); var l = Passport.Months(months);
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "months", l.Cast<object>().ToList() }, { "note", l.Count == 0 ? "No passport lines yet - they are written the night after each day AdeeboMeter ran." : "Measured on this PC, every minute it ran; internet_ms is the middle value, internet_slow_5pct_ms the slowest day's slow 5%. A provider's own tests are not part of it." } }));
+                    }
+                case "app_history":
+                    {
+                        int days = (int)Math.Max(1, Math.Min(365, Num(a, "days", 1))); string app = Str(a, "app");
+                        var l = AppHistory.Read(DateTime.Today.AddDays(-(days - 1)), app);
+                        var top = l.GroupBy(c => c[1]).Select(g => new { App = g.Key, Hours = g.Count(), Cpu = g.Average(c => P(c[2])), Mem = g.Max(c => P(c[3])) }).OrderByDescending(x => x.Hours * x.Cpu + x.Mem / 100).Take(20)
+                            .Select(x => (object)new Dictionary<string, object> { { "program", x.App }, { "hours_among_the_busiest", (double)x.Hours }, { "average_cpu_pct", Math.Round(x.Cpu, 1) }, { "highest_memory_mb", Math.Round(x.Mem) } }).ToList();
+                        var hours = app != "" ? l.Take(500).Select(c => (object)(c[0].Replace('T', ' ') + ":00  " + c[1] + "  cpu " + c[2] + "%  memory " + c[3] + " MB")).ToList() : new List<object>();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "days", (double)days }, { "programs", top }, { "hours", hours }, { "note", l.Count == 0 ? "Nothing kept for that time yet (written each hour while AdeeboMeter runs, with history on)." : "Per hour, the programs among the 5 busiest by CPU or memory. Give app for its hours." } }));
+                    }
+                case "note_incident":
+                    {
+                        long id = (long)Num(a, "id", 0); if (id <= 0) return Tuple.Create(false, "Give the incident id.");
+                        if (!Ledger.Incidents(DateTime.Now.AddYears(-1)).Any(i => i.Id == id)) return Tuple.Create(false, "No incident with id " + id + " in the kept year.");
+                        object tv; string text = a != null && a.TryGetValue("text", out tv) && tv is string ? (string)tv : "";
+                        string err = IncNotes.Add(id, by, text); return err == "" ? Tuple.Create(true, "Noted on incident " + id + ".") : Tuple.Create(false, err);
                     }
                 case "daily_summary":
                     {

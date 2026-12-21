@@ -8030,3 +8030,4 @@ Disk full within 7 days	7 天内磁盘将满
 Security turned off	安全功能被关闭
 New at startup	新的开机启动项
 Slower than usual for 7 days	连续 7 天比平时慢
+Disk health turned bad	磁盘健康状况变差
