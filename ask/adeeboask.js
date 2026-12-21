@@ -11,6 +11,9 @@ const YES = /^\s*(?:yes|yeah|yep|yup|ya|sure|ok(?:ay)?|ok(?:ay)? (?:do (?:it|tha
    a how-to or a problem with the same words ("change my dns", "ip conflict") stays with MindBot */
 const MY_NET = /\b(?:ip|ip address|gateway|dns|ssid|link (?:speed|rate)|(?:wi-?fi|wifi|ethernet|connection) (?:speed|rate|signal|name)|signal strength|network name)\b/i;
 const NOT_FACT = /\b(?:change|set|switch|reset|renew|release|flush|conflict|hide|static|fix|block|leak\w*|why|slow|not|won'?t|can'?t|fail\w*|keeps?)\b/i;
+/* a question about the app itself - flows, the GPU / Hardware / Security / Apps / AI pages, connecting an AI assistant: asked of
+   AdeeboMeter (AskTopics) before MindBot; it answers only when it is sure, else MindBot has it as before */
+const APP_Q = /\b(?:flows?|automat\w*|evidence|proof|schedul\w*|gpu|graphics|vram|hardware|ram|bios|secure boot|processor|throttl\w*|ai|model|llm|ollama|lm studio|tokens|find out why|security|secure|safe|hacked|privacy|apps?|passport|startup|agents?|claude|chat ?gpt|gpt|openai|codex|cursor|copilot|gemini|mcp|assistants?)\b/i;
 const ONLY_ENGLISH = 'I only understand English. Ask me in English and I\'ll check your network and PC.';
 const NOT_UNDERSTOOD = 'I didn\'t understand that. I only understand English, and questions about your network and PC.';
 
@@ -76,7 +79,8 @@ export function makeHost(reg, bridge, onMeasured) {
          next line ("not the internet The network is fine") */
       const lead = typeof d.data.lead === 'string' && d.data.lead ? d.data.lead : undefined;
       const m = { ...(lead ? { lead } : {}), lines: d.data.lines, ...(d.data.offer ? { offer: d.data.offer } : {}) };
-      if (onMeasured) onMeasured(m);
+      /* the "keep evidence next time" flow stays with this page (a chip), MindBot gets the answer as before */
+      if (onMeasured) onMeasured(d.data.next ? { ...m, next: d.data.next } : m);
       return m;
     },
     about: reg.about,
@@ -131,11 +135,22 @@ export function askBot({ mindbot, registry, bridge, store }) {
         return out;
       }
     }
+    if (bridge && APP_Q.test(text || '')) {
+      const a = await bridge.call('askapp', { text });
+      if (a && a.ok && a.data && typeof a.data.text === 'string' && a.data.text) {
+        const out = { kind: 'say', text: a.data.text };
+        const chips = Array.isArray(a.data.chips) ? a.data.chips : [];
+        infos.set(out, { by: 'app', offer: a.data.offer || null, chips, ms: performance.now() - t0 });
+        if (s && Array.isArray(s.why)) s.why.push('A question about AdeeboMeter itself, answered from its own flows, pages and settings.');
+        lastOffer = a.data.offer || null;
+        return out;
+      }
+    }
     measured = null;
     const reply = await bot.respond(text, { ...(s || {}), docs: async () => [], attached: [], model: false, app: async () => knows, tools });
     let out = reply;
     /* by: 'measure' when MindBot asked AdeeboMeter for the numbers (its measure hook), else MindBot alone */
-    const info = { by: measured ? 'measure' : 'mindbot', offer: reply.offer || (measured && measured.offer) || null };
+    const info = { by: measured ? 'measure' : 'mindbot', offer: reply.offer || (measured && measured.offer) || null, chips: measured && measured.next ? [measured.next] : [] };
     if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
     info.ms = performance.now() - t0;
     lastOffer = info.offer || null;

@@ -98,6 +98,21 @@ Numbers in the table above. Run 2 started with an empty Ask profile (the old one
   browser, and a problem typed in Ctrl+K gets the quick answer from the live numbers (dev's); turned off while open, Ask
   closes. `--ask` and `--askbench` still open it (asked for by name).
 
+## 21 Dec 2026 (later): Ask knows the app - flows, the new pages, connecting an assistant
+
+- A "why" answer offers the flow that catches it next time, as a second chip under the check: game lag -> Lag spike,
+  dropouts -> Why did it drop?, calls -> Call trouble, graphics memory -> Graphics memory full, disk -> Storage guard,
+  slow internet -> Weekly ISP report, VPN -> VPN before and after (`AskTopics.NextOffer`, via Diagnose's `next`). Pressed,
+  AdeeboMeter's own strip asks (it changes something); Run sets it up ON (`Flows.UseReady`, as "Use it" does) and says when
+  it runs and where its runs are (Toolbox › My checks › Outputs, a line in History). Already there: said, never a second.
+- App questions ("=? id" sections in knowledge/ask.txt; not problems, so MindBot never gets them as one): make / list / run
+  a flow, what flows found; GPU, Hardware, Why is my AI model slow?, My Security, My Apps, AI & Agents; connecting Claude,
+  ChatGPT, Codex and other MCP apps - only what AdeeboMeter supports (`AdeeboMeter.exe --mcp`, the setup Settings copies,
+  now `Mcp.SetupJson`), the levels, and plainly that ChatGPT can't start a program on the PC. The page asks the bridge
+  (`askapp`) before MindBot when a question has an app word; chips: `open:<page>`, `flow_ready:<id>`, `copy_mcp_setup`,
+  `flow_run`, `gpu_now`, `hardware_now`, `agents`, `run_check aiwhy`.
+- Bench: 8 more questions (flows, GPU, AI model, connect Claude / ChatGPT); the report lists each answer's chips.
+
 ## Windows results (this PC, 12 Dec 2026)
 
 | Browser processes (private) | First bench | Now (lean arguments) |

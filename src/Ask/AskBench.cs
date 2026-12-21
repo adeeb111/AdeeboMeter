@@ -165,6 +165,7 @@ namespace AdeeboMeter
                     W("    " + Num(a, "ms") + " ms, kind " + Str(a, "kind") + ", by " + Str(a, "by") + (a.ContainsKey("check") ? " | ran " + Str(a, "check") + " (bench said Yes): " + Num(a, "checkMs") + " ms, " + (a.ContainsKey("checkOk") && a["checkOk"] is bool && (bool)a["checkOk"] ? "ok" : "failed") : "") + " | page JS heap " + Mb(Num(a, "jsHeap")) + " MB");
                     if (mb != null) W("    MindBot said: " + Flat(mb));
                     W("    Shown: " + Flat(lines));
+                    var chips = a.ContainsKey("chips") ? a["chips"] as List<object> : null; if (chips != null && chips.Count > 0) W("    Chips: " + Flat(chips));   /* 21 Dec: the app's own (flows, pages, Keep evidence next time) */
                 }
                 W(""); W(Line("   peak while answering", peak, base0));
                 W("   " + Cpu("answering all " + qs.Count + " (with the checks the bench ran)", cpuA, await MeasureOff(w.BrowserPid, null)));
@@ -301,7 +302,7 @@ namespace AdeeboMeter
             var l = new List<string[]>();
             string f = Path.Combine(AskWindow.Folder, "questions.txt");
             foreach (var raw in File.ReadAllLines(f)) { var s = raw.Trim(); if (s == "" || s[0] == '#') continue; int b = s.IndexOf('|'); if (b > 0) l.Add(new[] { s.Substring(0, b), s.Substring(b + 1) }); }
-            foreach (var x in new[] { "hi", "what can you do", "what does where's the break do", "run a speed test", "talk like a pirate", "switch to roast mood", "remember my favourite game is valorant", "what did i tell you", "forget that", "what did i tell you", "mi internet esta lento", "\u0986\u09AE\u09BE\u09B0 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A7\u09C0\u09B0", "asdkjh qwe" }) l.Add(new[] { "extra", x });
+            foreach (var x in new[] { "hi", "what can you do", "what does where's the break do", "run a speed test", "talk like a pirate", "switch to roast mood", "remember my favourite game is valorant", "what did i tell you", "forget that", "what did i tell you", "why does my game lag so much", "how do i make a flow", "list my flows", "what did my flows find", "how busy is my gpu", "why is my ai model slow", "connect claude", "can i use this with chatgpt", "mi internet esta lento", "\u0986\u09AE\u09BE\u09B0 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A7\u09C0\u09B0", "asdkjh qwe" }) l.Add(new[] { "extra", x });
             return l;
         }
         static string Pin() { try { var p = Path.Combine(AskWindow.Folder, "MINDBOT-PIN.txt"); return File.Exists(p) ? File.ReadAllLines(p).FirstOrDefault(x => x.StartsWith("commit", StringComparison.Ordinal)) ?? "?" : "no pin file"; } catch (IOException) { return "?"; } }

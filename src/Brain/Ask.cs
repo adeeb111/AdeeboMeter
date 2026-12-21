@@ -44,6 +44,7 @@ namespace AdeeboMeter
             public readonly Dictionary<string, double> Idf = new Dictionary<string, double>(StringComparer.Ordinal);
             public readonly List<KeyValuePair<string, Dictionary<string, double>>> Ex = new List<KeyValuePair<string, Dictionary<string, double>>>();
             public readonly HashSet<string> Vocab = new HashSet<string>(StringComparer.Ordinal);
+            public readonly HashSet<string> Topics = new HashSet<string>(StringComparer.Ordinal);   /* "=? id": a question about the app (Ask answers it), not a problem */
             public double Unknown;
         }
         static Model model; static readonly object k = new object();
@@ -103,7 +104,17 @@ namespace AdeeboMeter
             foreach (var key in v.Keys.ToList()) v[key] /= n;
             return v;
         }
-        internal static int Examples { get { var m = Load(); return m.Ex.Count; } }
+        internal static int Examples { get { var m = Load(); return m.Ex.Count(e => !m.Topics.Contains(e.Key)); } }   /* the problems' examples (MindBot gets these) */
+        // 21 Dec (Ask: flows, the new pages, connecting an assistant): a question about the app itself - never measured, never
+        // a problem for MindBot, and Ctrl+K with Ask off leaves it to the search
+        internal static bool IsTopic(string intent) { return !string.IsNullOrEmpty(intent) && Load().Topics.Contains(intent); }
+        // which app question it is, or null: the same reading as Understand, without the problem-only "said not to be there"
+        // rule ("which flows are on", "list my flows" are fine questions here)
+        internal static Guess Topic(string question)
+        {
+            var g = Understand(question);
+            return IsTopic(g.Intent) && g.English && g.Score >= 0.45 && g.Score - g.Second >= 0.1 ? g : null;
+        }
         static Model Load()
         {
             lock (k) { if (model == null) { model = Build(Knowledge.RawText("ask")); if (model.Ex.Count == 0) Program.Log("ask: no examples in the built-in ask list - Ctrl+K questions can't be understood"); } return model; }   /* ask.txt is inside the exe: it can't change while it runs */
@@ -123,6 +134,7 @@ namespace AdeeboMeter
                     continue;
                 }
                 if (l.StartsWith("==", StringComparison.Ordinal)) { cur = l.Substring(2).Trim(); continue; }
+                if (l.StartsWith("=?", StringComparison.Ordinal)) { cur = l.Substring(2).Trim(); m.Topics.Add(cur); continue; }
                 if (cur != null) raw.Add(new KeyValuePair<string, string>(cur, l));
             }
             var feats = raw.Select(r => new KeyValuePair<string, Dictionary<string, double>>(r.Key, Feats(Words(r.Value, m.Syn)))).ToList();
@@ -144,6 +156,7 @@ namespace AdeeboMeter
             {
                 string l = l0.Trim(); if (l == "" || l.StartsWith("#", StringComparison.Ordinal) || l.StartsWith("~", StringComparison.Ordinal)) continue;
                 if (l.StartsWith("==", StringComparison.Ordinal)) { cur = new List<string>(); outp.Add(new KeyValuePair<string, List<string>>(l.Substring(2).Trim(), cur)); continue; }
+                if (l.StartsWith("=?", StringComparison.Ordinal)) { cur = null; continue; }   /* the app's own questions are not problems */
                 if (cur != null) cur.Add(l);
             }
             return outp;

@@ -25,6 +25,7 @@ namespace AdeeboMeter
         public bool Bench;   /* the bench drives it: approvals are answered Yes for the calls it lists, and it says so */
         public Action<Dictionary<string, object>> FromPage;   /* the bench listens to what the page reports */
         static AskWindow open;
+        public static Action<string> OpenPage;   /* set by AppCtx: opens a page of the full window (Ask's "Open ..." chips) */
         public static AskWindow Current { get { return open != null && !open.IsDisposed ? open : null; } }
 
         public static AskWindow Show(Monitor m)
@@ -219,6 +220,7 @@ namespace AdeeboMeter
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine()); return;
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"), S(args, "kind"), S(args, "sure") == "1")); return;
+                case "askapp": { string q1 = S(args, "text"); Off(id, () => (object)AskTopics.Answer(q1) ?? new Dictionary<string, object>()); return; }   /* a question about the app: flows, its pages, connecting an assistant (AskTopics) */
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
@@ -244,6 +246,11 @@ namespace AdeeboMeter
         {
             if (call == "persona" || call == "mood") return 3;
             if (call == "run_check") return 2;
+            /* Ask's own (AskTopics): opening a page or copying the assistants' setup only shows; setting up a ready-made flow
+               changes something, so the strip asks */
+            if (call.StartsWith("open:", StringComparison.Ordinal)) return AskTopics.PageKnown(call.Substring(5)) ? 1 : -1;
+            if (call == "copy_mcp_setup") return 1;
+            if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) return Flows.Ready.Any(r => r[0] == call.Substring(11)) ? 3 : -1;
             var d = Mcp.Tools.FirstOrDefault(x => x[0] == call); return d == null ? -1 : int.Parse(d[3], CultureInfo.InvariantCulture);
         }
 
@@ -342,8 +349,28 @@ namespace AdeeboMeter
                 Reply(id, true, new Dictionary<string, object> { { "done", (call == "persona" ? "Now talking as " + Lines.PersonaName(v) : "Mood: " + Lines.MoodName(v)) + "." }, { "line", Lines.Line("app.open", null) } });
                 return;
             }
+            if (call.StartsWith("open:", StringComparison.Ordinal))
+            {
+                var op = OpenPage; string pg = call.Substring(5);
+                if (op == null) { Reply(id, false, "AdeeboMeter's window can't open from here right now."); return; }
+                op(pg); Reply(id, true, new Dictionary<string, object> { { "done", "Opened " + PageWords(pg) + " in AdeeboMeter." } }); return;
+            }
+            if (call == "copy_mcp_setup")
+            {
+                string setup = Mcp.SetupJson(Application.ExecutablePath);
+                try { Clipboard.SetText(setup); Reply(id, true, new Dictionary<string, object> { { "done", "Copied: " + setup + (Cfg.McpLevel == 0 ? "\nAI assistants is Off - choose a level in Settings › General › AI assistants, or the assistant gets no answers." : "") } }); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Reply(id, true, new Dictionary<string, object> { { "done", "Couldn't copy it - here it is: " + setup } }); }
+                return;
+            }
+            if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); Off(id, () => new Dictionary<string, object> { { "done", AskTopics.SetUpReady(rid) } }); return; }
             var m = M;
-            Off(id, () => { var r = Mcp.RunForAsk(call, cargs, m); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; });
+            Off(id, () =>
+            {
+                var r = Mcp.RunForAsk(call, cargs, m);
+                /* the agents' answer ("ask flow_results in a minute") said the person's way */
+                if (call == "flow_run" && r.Item1) return new Dictionary<string, object> { { "done", "Started " + S(cargs, "flow") + ". It takes seconds to a few minutes; ask \"what did my flows find\", or see " + AskTopics.FlowsPage + " › Outputs." } };
+                return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } };
+            });
         }
         // the bench runs only the calls a person would be asked about anyway, and its report says it answered Yes for them
         bool BenchMayRun(string call) { return call == "whats_wrong" || call == "where_is_the_break"; }
@@ -359,9 +386,17 @@ namespace AdeeboMeter
                 case "pin_destination": return "Watch " + S(a, "target") + " in the background.";
                 case "unpin_destination": return "Stop watching " + S(a, "target") + ".";
                 case "persona": return "Talk as " + Lines.PersonaName(S(a, "id")) + " from now on.";
+                case "flow_run": return "Run the flow " + S(a, "flow") + " now - only its checks that change nothing.";
                 case "mood": return "Change the mood to " + Lines.MoodName(S(a, "id")) + ".";
             }
+            if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); var rr = Flows.Ready.FirstOrDefault(z => z[0] == rid); return "Set up the " + Flows.ReadyTitle(rid) + " flow and turn it on - it runs by itself " + (rr != null ? (Flows.Trig.Parse(rr[1]) ?? new Flows.Trig()).Say().ToLowerInvariant() : "") + " and keeps what it finds."; }
             return call;
+        }
+        static string PageWords(string pg)
+        {
+            if (pg == "settings:ai") return "Settings › AI assistants";
+            if (pg == "settings") return "Settings";
+            var p = FullView.PageNames().FirstOrDefault(x => x.Key == pg); return p.Value != null ? p.Value[0] : pg;
         }
 
         // the Toolbox checks offered to assistants: the same all run, so read once (the first read makes the hidden Toolbox
@@ -446,7 +481,7 @@ namespace AdeeboMeter
             /* MindBot read which problem it is (ctx.kind, from the registry's problems): taken as read; an older MindBot without
                it still gets AdeeboMeter's own reading */
             var g = !string.IsNullOrEmpty(kind) ? AdeeboMeter.Ask.Given(kind, sure) : AdeeboMeter.Ask.Understand(q);
-            if (!g.Sure) return new Dictionary<string, object> { { "sure", false }, { "intent", g.Intent }, { "score", g.Score } };
+            if (!g.Sure || AdeeboMeter.Ask.IsTopic(g.Intent)) return new Dictionary<string, object> { { "sure", false }, { "intent", g.Intent }, { "score", g.Score } };
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
             int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
             var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
@@ -470,8 +505,15 @@ namespace AdeeboMeter
                 catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException)) throw; }
             }
             string call = g.Intent == "pc" ? "pc_report" : "whats_wrong";
-            return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lead", voice ?? "" }, { "lines", lines },
+            /* 21 Dec (Adeeb: "someone asked why it lagged, it told him and offer to create a flow for next time if it lags so the user
+               has evidence"): the ready-made flow that catches this problem next time, as a second chip (or a line saying it's there) */
+            string nextLine; Dictionary<string, object> next = null;
+            try { next = AskTopics.NextOffer(g.Intent, q, out nextLine); } catch (Exception e) { if (e is OutOfMemoryException) throw; nextLine = null; }
+            if (nextLine != null) lines.Add(nextLine);
+            var res = new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lead", voice ?? "" }, { "lines", lines },
                 { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" } } } };
+            if (next != null) res["next"] = next;
+            return res;
         }
 
         /* "what is my ip", "my router's address", "which dns am I using", "my wifi link speed": read from the live sampler, nothing

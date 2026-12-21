@@ -128,7 +128,7 @@ namespace AdeeboMeter
             var g = AdeeboMeter.Ask.Understand(q);
             if (!g.English)
                 return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) && !q.EndsWith("?", StringComparison.Ordinal) ? null :   /* 19 Dec (H1-21): a question mark says it's a question - the note shows in English too */ new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
-            if (!g.Sure) return null;
+            if (!g.Sure || (!Cfg.AskOn && AdeeboMeter.Ask.IsTopic(g.Intent))) return null;   /* a question about the app (flows, a page, connecting an assistant) is Ask's; with Ask off the search has it */
             /* option A (15 Dec): the search only knows it is a problem; Ask reads it with MindBot (which problem, the live
                numbers, the check to offer), so there is one reader, and the search stays light (no browser until chosen) */
             string q1 = q;

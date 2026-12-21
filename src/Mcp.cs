@@ -118,6 +118,9 @@ namespace AdeeboMeter
             new[] { "pin_destination", "ACTS: adds a destination to AdeeboMeter's watched list (at most 5) so it is pinged in the background. Input: target. The user may be asked to allow it.", "target", "3" },
             new[] { "unpin_destination", "ACTS: removes a destination from AdeeboMeter's watched list. Input: target. The user may be asked to allow it.", "target", "3" },
         };
+        // what Settings > General > AI assistants copies when it leaves Off (and Ask shows): the command an assistant starts, in the
+        // form Claude Desktop's config uses - the exe and --mcp (Program.cs), nothing else
+        internal static string SetupJson(string exe) { return "{\"mcpServers\": {\"adeebometer\": {\"command\": " + Json.Write(exe) + ", \"args\": [\"--mcp\"]}}}"; }
         public static string LevelName(int lv) { return lv <= 0 ? "Off" : lv == 1 ? "Look" : lv == 2 ? "Look and run checks" : "Act"; }
 
         // ---------------------------------------------------------------- the helper: MCP over stdin / stdout

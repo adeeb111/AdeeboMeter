@@ -131,6 +131,7 @@ namespace AdeeboMeter
             foreach (var sub in new[] { miCorner, miStyle, miScreen }) Menus.Style(sub.DropDown);
             menu.Items.Add(new ToolStripSeparator());
             var miAsk = new ToolStripMenuItem("Ask (pilot)"); miAsk.Click += delegate { AskWindow.Show(M); };   /* pilot branch only: a name, so no translation */
+            AskWindow.OpenPage = pg => { if (quitting) return; OpenFull(); if (full == null || full.IsDisposed) return; if (pg == "settings:ai") full.ShowSetting("ai assistant"); else full.ShowPage(pg); };   /* Ask's "Open ..." chips */
             miAsk.Visible = Cfg.AskOn; menu.Opening += delegate { miAsk.Visible = Cfg.AskOn; };   /* only with Settings > General > Ask on */
             menu.Items.Add(miFull); menu.Items.Add(miAsk); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(miPause); menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miCorner); menu.Items.Add(miSettings); menu.Items.Add(new ToolStripSeparator()); if (Setup.RunningInstalled) menu.Items.Add(miRemove); menu.Items.Add(miExit);

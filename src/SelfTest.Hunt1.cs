@@ -100,6 +100,86 @@ namespace AdeeboMeter
                 a = string.Join(" | ", AskWindow.NetFacts("how strong is my wifi signal", "10.0.0.5", "10.0.0.1", "", "LAN", "Realtek", "", -1, -1, "1 Gb/s").ToArray());
                 if (!a.Contains("not Wi-Fi")) throw new InvalidOperationException("signal on a cable: " + a);
             });
+            // 21 Dec (Adeeb: "he should be able to create the flows ... and help how to connect claude, gpt or other llms")
+            T("ask: flows, the new pages and connecting an assistant - understood, answered, only real commands", () =>
+            {
+                var bad = new List<string>();
+                var want = new[] { new[] { "how do i create a flow", "flow_make" }, new[] { "make a flow", "flow_make" }, new[] { "list my flows", "flow_list" }, new[] { "run my morning flow", "flow_run" },
+                    new[] { "what did my flows find", "flow_results" }, new[] { "how busy is my gpu", "feat_gpu" }, new[] { "what hardware do i have", "feat_hw" }, new[] { "why is my ai model slow", "feat_aiwhy" },
+                    new[] { "is my pc secure", "feat_sec" }, new[] { "show me the app passport", "feat_apps" }, new[] { "what are my ai agents doing", "feat_ai" }, new[] { "connect claude", "connect" },
+                    new[] { "how do i use this with chatgpt", "connect" }, new[] { "can codex use adeebometer", "connect" }, new[] { "set up mcp for cursor", "connect" } };
+                foreach (var w in want) { var g = Ask.Topic(w[0]); if (g == null || g.Intent != w[1]) { var u = Ask.Understand(w[0]); bad.Add("\"" + w[0] + "\" -> " + (g == null ? "none (" + u.Intent + " " + u.Score.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ")" : g.Intent)); } }
+                foreach (var q in new[] { "my game is lagging", "why is my internet slow", "my wifi keeps dropping", "my pc is slow", "my disk is full", "zoom is choppy" })
+                    if (Ask.Topic(q) != null) bad.Add("a problem taken as an app question: " + q);
+                if (Ask.Problems().Any(p => Ask.IsTopic(p.Key))) bad.Add("an app question sent to MindBot as a problem");
+                /* connecting: only what AdeeboMeter supports - the exe with --mcp, and the setup Settings copies */
+                string exe = @"C:\Apps\AdeeboMeter.exe";
+                foreach (var q in new[] { "connect claude", "use with chatgpt", "connect codex", "connect cursor", "other ai", "mcp" })
+                {
+                    string c = AskTopics.Connect(q, exe, 2);
+                    if (!c.Contains(Mcp.SetupJson(exe)) || !c.Contains("--mcp") || !c.Contains("Look and run checks now")) bad.Add(q + ": no setup, --mcp or level");
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(c, @"(?<![\w-])--[a-z][\w-]*")) if (m.Value != "--mcp") bad.Add(q + ": a flag AdeeboMeter doesn't have: " + m.Value);
+                    foreach (var made in new[] { "claude mcp add", "codex mcp", "npx ", "pip install", "localhost", "http://", "https://", "uvx" }) if (c.IndexOf(made, StringComparison.OrdinalIgnoreCase) >= 0) bad.Add(q + ": names a command AdeeboMeter doesn't give: " + made);
+                }
+                if (!AskTopics.Connect("use with chatgpt", exe, 0).Contains("can't start a program on your PC")) bad.Add("ChatGPT isn't told plainly");
+                if (!Mcp.SetupJson(exe).Contains("\"args\": [\"--mcp\"]")) bad.Add("the setup isn't the exe with --mcp");
+                /* every chip is a call the window knows */
+                foreach (var t in new[] { "connect", "feat_gpu", "feat_hw", "feat_aiwhy", "feat_sec", "feat_apps", "feat_ai", "flow_make", "flow_list", "flow_results" })
+                {
+                    var a = AskTopics.AnswerFor(t, "");
+                    if (a == null || !(a["text"] is string) || ((string)a["text"]).Length < 20) { bad.Add(t + ": no answer"); continue; }
+                    foreach (Dictionary<string, object> ch in (List<object>)a["chips"])
+                    {
+                        string call = (string)ch["call"];
+                        bool ok = call.StartsWith("open:", StringComparison.Ordinal) ? AskTopics.PageKnown(call.Substring(5)) : call.StartsWith("flow_ready:", StringComparison.Ordinal) ? Flows.Ready.Any(r => r[0] == call.Substring(11)) : call == "copy_mcp_setup" || call == "run_check" || Mcp.Tools.Any(x => x[0] == call);
+                        if (!ok) bad.Add(t + ": a chip the window can't run: " + call);
+                    }
+                }
+                var ca = AskTopics.AnswerFor("connect", "connect claude");
+                if (!((List<object>)ca["chips"]).Cast<Dictionary<string, object>>().Any(c => (string)c["call"] == "open:settings:ai")) bad.Add("connect: no chip to Settings › AI assistants");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("ask: a why answer offers the flow for next time; setting it up makes it on, and never twice", () =>
+            {
+                var bad = new List<string>(); int ver0 = Flows.Ver;
+                string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-askflow-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                try
+                {
+                    Flows.Testing = true; Flows.DirOverride = System.IO.Path.Combine(tmp, "flows"); Flows.OutOverride = System.IO.Path.Combine(tmp, "out"); Flows.ResetForTest();
+                    string line;
+                    var want = new[] { new[] { "game", "why did my game lag", "lag-spike" }, new[] { "drops", "why does my wifi keep dropping", "why-did-it-drop" }, new[] { "calls", "why was my teams call choppy", "call-trouble" }, new[] { "pc", "my gpu memory is full", "gpu-memory-full" } };
+                    foreach (var w in want)
+                    {
+                        var o = AskTopics.NextOffer(w[0], w[1], out line);
+                        if (o == null || (string)o["call"] != "flow_ready:" + w[2] || line == null || !line.Contains(Flows.ReadyTitle(w[2]))) bad.Add(w[0] + ": offers " + (o == null ? "nothing" : (string)o["call"]) + " / " + line);
+                    }
+                    var lag = AskTopics.NextOffer("game", "why did my game lag", out line);
+                    if (lag == null || !((string)lag["label"]).Contains("lags")) bad.Add("the lag chip: " + (lag == null ? "none" : (string)lag["label"]));
+                    if (AskTopics.NextOffer("trade", "my broker app is slow", out line) != null) bad.Add("a flow offered where none fits");
+                    string made = AskTopics.SetUpReady("lag-spike");
+                    var fl = Flows.List();
+                    var f = fl.FirstOrDefault(z => z.Name == "lag-spike");
+                    if (!made.StartsWith("Done", StringComparison.Ordinal) || f == null || !f.M.On || f.M.By != "" || f.T.Kind != "lag") bad.Add("set up: " + made + " / " + (f == null ? "no flow" : f.M.On + " " + f.M.By + " " + f.T.Kind));
+                    if (!made.Contains(AskTopics.FlowsPage + " › Outputs") || !made.Contains("lag spike")) bad.Add("doesn't say when it runs and where the results are: " + made);
+                    if (Flows.Ver == ver0) bad.Add("Flows.Ver didn't move - the page wouldn't see it");
+                    string again = AskTopics.SetUpReady("lag-spike");
+                    if (!again.Contains("already") || Flows.List().Count != 1) bad.Add("a second copy: " + again + " (" + Flows.List().Count + " flows)");
+                    if (AskTopics.NextOffer("game", "why did my game lag", out line) != null || line == null || !line.Contains("already set up")) bad.Add("after it's made the why answer still offers it: " + line);
+                    if (AskTopics.SetUpReady("nonsense").IndexOf("No ready-made", StringComparison.Ordinal) < 0) bad.Add("an unknown ready-made flow");
+                    /* the flow questions over the same store */
+                    string lt = (string)AskTopics.AnswerFor("flow_list", "list my flows")["text"];
+                    if (!lt.Contains("lag-spike") || !lt.Contains("on,")) bad.Add("list: " + lt);
+                    var rr = AskTopics.AnswerFor("flow_run", "run the lag spike flow"); var off = rr.ContainsKey("offer") ? (Dictionary<string, object>)rr["offer"] : null;
+                    if (off == null || (string)off["call"] != "flow_run" || ((Dictionary<string, object>)off["args"])["flow"] as string != "lag-spike") bad.Add("run: " + rr["text"]);
+                    var mk = AskTopics.AnswerFor("flow_make", "how do i make a flow for lag");
+                    string mt = (string)mk["text"];
+                    if (!mt.Contains("New flow") || !mt.Contains("On") || !mt.Contains("You already have the Lag spike flow")) bad.Add("how to make one: " + mt);
+                    if (((List<object>)mk["chips"]).Cast<Dictionary<string, object>>().Any(c => (string)c["call"] == "flow_ready:lag-spike")) bad.Add("how to make one offers a second Lag spike");
+                    if (!((string)AskTopics.AnswerFor("flow_results", "what did my flows find")["text"]).Contains("No runs kept yet")) bad.Add("results with no runs");
+                }
+                finally { Flows.Testing = false; Flows.DirOverride = null; Flows.OutOverride = null; Flows.ResetForTest(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("lab: page - loop needs two routers, My internet waits for its path", () =>
             {
                 var html = LabLink.PageText();

@@ -51,7 +51,7 @@ function summary(text: string): string {
   let o: any = null; try { o = JSON.parse(text); } catch { o = null; }
   if (!o || typeof o !== 'object') return String(text).split('\n').filter(Boolean).slice(0, 12).join('\n');
   const out: string[] = [];
-  for (const k of ['verdict', 'headline', 'title', 'done']) if (typeof o[k] === 'string' && o[k]) out.push(o[k]);
+  for (const k of ['verdict', 'headline', 'title', 'done', 'note']) if (typeof o[k] === 'string' && o[k]) out.push(o[k]);
   for (const s of o.steps || []) if (s && s.step) out.push(`${s.step}: ${s.seen || ''}`.trim());
   for (const r of (o.rows || []).slice(0, 8)) if (r && r.name) out.push(`${r.name}: ${r.value}`);
   return (out.length ? out : [String(text).slice(0, 400)]).join('\n');
@@ -98,23 +98,27 @@ const ready = (async () => {
     afterTurn: t => {
       hooks.afterTurn(t); tell({ t: 'turn' });
       /* "yes" to an offered check: its Run / Not now card at once (run() asks first for anything that sends or changes) */
-      const gi: any = t.reply ? ab.info(t.reply) : null; if (gi && gi.go && gi.offer) void run(gi.offer.call, {}, gi.offer.label);
+      const gi: any = t.reply ? ab.info(t.reply) : null; if (gi && gi.go && gi.offer) void run(gi.offer.call, gi.offer.args || {}, gi.offer.label);
       const f = onTurn; if (f) f(t);
     },   /* 'turn': the host trims the browser's caches once Ask is quiet */
     /* 21 Dec PC bench: MindBot's chat now draws its own Approve box for an offered check and for a plan - and with no
        runner given it says "Completed" without running anything. Its buttons run here (run() still shows the window's
        Run / Not now strip for anything that sends or changes), and this page's own chips for them only where MindBot
        shows no box (Chat mode) - before, both showed, one of them doing nothing */
-    onOffer: async of => { const r = await run(of.call, {}, of.label); return r === null ? { ok: false, summary: 'Okay, not now.' } : { ok: !!r.ok }; },
+    onOffer: async of => { const r = await run(of.call, (of as any).args || {}, of.label); return r === null ? { ok: false, summary: 'Okay, not now.' } : { ok: !!r.ok }; },
     onApprovePlan: async plan => {
       for (const s of (plan as any).steps || []) { const c = stepCall(s); if (!c) continue; const r = await run(c[0], c[1], s.label || s.step); if (!r || !r.ok) return { ok: false }; }
       return { ok: true };
     },
     chipsFor: t => {
       const more = hooks.chipsFor(t);
-      if ((t.mode ?? 'auto') !== 'chat') return more;   /* MindBot's Approve box has them (modeAllowsExecution) */
       const info = t.reply ? ab.info(t.reply) : null;
-      if (info && info.offer) more.unshift({ label: info.offer.label, run: () => { void run(info.offer.call, {}, info.offer.label); } });
+      /* AdeeboMeter's own chips (a question about the app, or "keep evidence next time" under a why answer): MindBot draws no
+         box for them, so they show in every mode */
+      const own: Msg[] = info && Array.isArray(info.chips) ? info.chips : [];
+      for (const c of own) more.push({ label: c.label, run: () => { void run(c.call, c.args || {}, c.label); } });
+      if ((t.mode ?? 'auto') !== 'chat') return more;   /* MindBot's Approve box has them (modeAllowsExecution) */
+      if (info && info.offer && info.by !== 'app') more.unshift({ label: info.offer.label, run: () => { void run(info.offer.call, info.offer.args || {}, info.offer.label); } });
       const r: any = t.reply;
       if (r && r.kind === 'plan') for (const s of r.steps || []) { const c = stepCall(s); if (c) more.push({ label: s.label || s.step, run: () => { void run(c[0], c[1], s.label || s.step); } }); }
       return more;
@@ -151,7 +155,7 @@ async function benchAsk(m: Msg) {
   });
   const info: Msg = (turn.reply && ab.info(turn.reply)) || {};
   const lines = turn.reply ? shown(turn.reply).text.split(/\n+/).filter(Boolean) : [];
-  const res: Msg = { t: 'answered', n: m.n, q: m.text, ms: Math.round(info.ms ?? turn.ms), kind: turn.reply ? turn.reply.kind : 'none', by: info.by || 'mindbot', lines, mindbot: info.mindbot || null };
+  const res: Msg = { t: 'answered', n: m.n, q: m.text, ms: Math.round(info.ms ?? turn.ms), kind: turn.reply ? turn.reply.kind : 'none', by: info.by || 'mindbot', lines, mindbot: info.mindbot || null, chips: (info.chips || []).map((c: Msg) => c.label) };
   if (m.approve && info.offer) {
     const t1 = performance.now(); const r = await run(info.offer.call, {}, info.offer.label);
     res.check = info.offer.call; res.checkMs = Math.round(performance.now() - t1); res.checkOk = !!(r && r.ok);

@@ -460,13 +460,15 @@ namespace AdeeboMeter
             Cfg.Save();
             if (lv > 0 && !was)
             {
-                string setup = "{\"mcpServers\": {\"adeebometer\": {\"command\": " + AdeeboMeter.Json.Write(Application.ExecutablePath) + ", \"args\": [\"--mcp\"]}}}";
+                string setup = AdeeboMeter.Mcp.SetupJson(Application.ExecutablePath);
                 try { Clipboard.SetText(setup); settingsNote = AdeeboMeter.L.T("AI assistants are on. The setup is copied - paste it into the assistant's settings."); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; settingsNote = AdeeboMeter.L.T("AI assistants are on. Setup: ") + setup; }
             }
             else if (lv == 0) settingsNote = AdeeboMeter.L.T("AI assistants are off - none can ask AdeeboMeter now.");
             if (settingsCanvas != null) settingsCanvas.Invalidate();
         }
+        // Ask: "connect claude" opens Settings on AI assistants (the search box finds it in every language by its words)
+        internal void ShowSetting(string words) { ShowPage("settings"); if (settingsSearch != null) settingsSearch.Box.Text = words; if (settingsCanvas != null) { settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); } }
         void SetMcpAsk(string mode)
         {
             if (mode == Cfg.McpAsk) return;

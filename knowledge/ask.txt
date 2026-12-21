@@ -1,6 +1,8 @@
 # Ask: the questions people type, and the problem each one is about (Brain/Ask.cs reads this file).
 # English only - the box says so in every other language. Add a line under a problem and the box understands it.
 # "== id" starts a problem (the ids of Cases.Symptoms, plus "down" for no internet at all).
+# "=? id" starts a question about the app itself (flows, its pages, connecting an AI assistant): Ask answers those from
+# src/Ask/AskTopics.cs, never as a problem - they are not sent to MindBot as problems and Ctrl+K with Ask off ignores them.
 # "~ word: other other" teaches a word that means the same ("laggy" is "lag"). Lines are lower case; # is a comment.
 
 ~ internet: net web online connection connexion
@@ -23,6 +25,8 @@
 ~ trade: trading broker stock stocks order orders quotes chart charts
 ~ dns: nameserver resolve resolving names
 ~ down: offline dead gone nothing
+# "password" is a word of its own, so the typo reading never turns it into "passport" (an app question)
+~ password: passwords passcode
 
 == slow
 why is my internet slow
@@ -206,3 +210,130 @@ what is using my storage
 how much space is left
 what takes space on my pc
 free up space
+# ---------------------------------------------------------------- questions about the app (Ask only, not problems)
+=? flow_make
+make a flow
+create a flow
+how do i create a flow
+how do i make a flow
+new flow
+set up a flow
+build a flow
+how do flows work
+what is a flow
+automate a check
+keep evidence next time
+record it next time it happens
+collect proof next time
+schedule a check
+how do i schedule a test
+make an automation
+
+=? flow_list
+list my flows
+show my flows
+what flows do i have
+my flows
+which flows are on
+what automations do i have
+ready made flows
+which flows can i use
+
+=? flow_run
+run my morning flow
+run a flow
+start my flow
+run the lag spike flow
+run morning health
+start the flow now
+run my flows now
+
+=? flow_results
+what did my flows find
+flow results
+show flow results
+what did the flow find
+last flow run
+did my flow find anything
+flow outputs
+what did morning health find
+
+=? feat_gpu
+graphics card
+how busy is my gpu
+gpu usage
+gpu memory
+what is using my gpu
+vram usage
+gpu page
+gpu temperature
+is my graphics card ok
+
+=? feat_hw
+what hardware do i have
+what is inside my pc
+hardware page
+my ram speed
+is my memory running at full speed
+what processor do i have
+bios version
+secure boot
+cpu throttling
+what holds my pc back
+
+=? feat_aiwhy
+why is my ai model slow
+my local model is slow
+ollama is slow
+lm studio is slow
+my llm runs slow
+model running on cpu instead of gpu
+tokens per second is low
+find out why
+
+=? feat_sec
+my security
+is my pc secure
+security page
+privacy page
+security checkup
+is my pc safe
+was i hacked
+
+=? feat_apps
+my apps
+app passport
+what apps do i have
+startup apps
+what did this app connect to
+apps page
+installed apps
+
+=? feat_ai
+ai and agents
+ai agents
+what are my ai agents doing
+what is claude code doing
+how much does my ai cost
+agents page
+what ai apps are running
+
+=? connect
+connect claude
+connect claude desktop
+use with claude code
+use with chatgpt
+connect chatgpt
+connect codex
+connect cursor
+connect gemini
+connect copilot
+how do i connect an ai
+other ai
+mcp
+mcp server
+set up mcp
+can gpt use adeebometer
+let my ai assistant read adeebometer
+use adeebometer with an llm
+ai assistants setting
