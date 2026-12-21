@@ -58,10 +58,22 @@ export function parseCall(c) {
 export function summary(text) {
   let o = null; try { o = JSON.parse(text); } catch { o = null; }
   if (!o || typeof o !== 'object') return String(text).split('\n').filter(Boolean).slice(0, 12).join('\n');
+  if (Array.isArray(o)) o = { items: o };
+  /* any reading AdeeboMeter answers in JSON, said in lines: its verdict or note first, then its rows by their own fields */
+  const size = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} bytes`;
+  const val = (k, v) => /_bytes$/.test(k) && typeof v === 'number' ? size(v) : /_ms$/.test(k) && typeof v === 'number' ? `${v} ms` : /_pct$/.test(k) && typeof v === 'number' ? `${v}%` : v;
   const out = [];
-  for (const k of ['verdict', 'headline', 'title', 'summary', 'done']) if (typeof o[k] === 'string' && o[k]) out.push(o[k]);
+  for (const k of ['verdict', 'headline', 'title', 'summary', 'done', 'note']) if (typeof o[k] === 'string' && o[k]) out.push(o[k]);
+  if (typeof o.events_total === 'number') out.push(`${o.events_total} event${o.events_total === 1 ? '' : 's'}${typeof o.hours === 'number' ? ` in the last ${o.hours} hours` : ''}`);
   for (const s of o.steps || []) if (s && s.step) out.push(`${s.step}: ${s.seen || ''}`.trim());
-  for (const r of (o.rows || o.items || o.apps || o.days || o.watched || []).slice(0, 8)) if (r && typeof r === 'object') { const n = r.name || r.app || r.target || r.day || r.when; if (n) out.push(`${n}: ${[r.value, r.state, r.total, r.ping, r.loss, r.fault, r.what].filter(v => v !== undefined && v !== '').join(', ')}`); }
+  const list = o.rows || o.items || o.apps || o.days || o.watched || o.parts || o.events || o.incidents || [];
+  for (const r of (Array.isArray(list) ? list : []).slice(0, 8)) {
+    if (r == null) continue;
+    if (typeof r !== 'object') { out.push(String(r)); continue; }
+    const n = r.name || r.app || r.target || r.day || r.when || r.time || r.kind;
+    const rest = Object.entries(r).filter(([k, v]) => v !== n && v !== '' && v != null && typeof v !== 'object' && !/^(level|id|evidence)$/.test(k)).slice(0, 4).map(([k, v]) => /^(what|value|state|text)$/.test(k) ? String(val(k, v)) : `${k.replace(/_/g, ' ')} ${val(k, v)}`);
+    out.push(n ? `${n}: ${rest.join(', ')}` : rest.join(', '));
+  }
   return (out.length ? out : [String(text).slice(0, 400)]).join('\n');
 }
 
@@ -291,6 +303,8 @@ export function makeHost(reg, bridge) {
       return k ? { text: k.lines.join('\n'), cites: [], plain: true } : null;
     },
     understand: read,
+    /* what a whole shell line needs, as AdeeboMeter's shell classes it (MindBot asks before it plans a step) */
+    needsOf: async command => { const r = await bridge.call('shell_needs', { command }).catch(() => null); return r && r.ok && (r.data === 'look' || r.data === 'traffic') ? r.data : 'act'; },
     /* the words that ask AdeeboMeter to do something: the common ones, and the doing word of each call that acts ("flush",
        "watch", "stop"); without "flush" here, "flush my dns" was read as a question and measured (pilot 2) */
     doingWords: [...new Set(['run', 'start', 'test', 'check', 'measure', 'scan', 'ping', 'trace', 'traceroute', 'switch', 'talk', 'speak', 'set', 'change', 'use', 'open', 'show', 'take', 'go', 'bring', 'pin', 'unpin', 'watch',

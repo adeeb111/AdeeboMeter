@@ -22,7 +22,7 @@ namespace AdeeboMeter
             { "pcreport", new[] { "pc_report", "pcreport [--json]", "a health report of this PC: memory, disk, processor, startup, stability" } },
             { "pins", new[] { "watched", "pins [--json]", "the destinations AdeeboMeter watches in the background (at most 5), with the all-day one's ping, loss and state" } },
             { "week", new[] { "week", "week [--json]", "your week, as on Home: outages, streams, trading and games, each with its bad moments and whose fault they were" } },
-            { "datause", new[] { "data_use", "datause [today|7d|30d] [--json]", "data each app used on the connection in use, from Windows' own counts, biggest first" } },
+            { "appdata", new[] { "data_use", "appdata [today|7d|30d] [--json]", "data each app used on the connection in use, from Windows' own counts, biggest first" } },
             { "page", new[] { "open_page", "page <id> [toolbox-tool]", "bring up AdeeboMeter's full window on one page (pages lists them)" } },
             { "pin", new[] { "pin_destination", "pin <host[:port]> [-y]", "watch a destination in the background (asks first)" } },
             { "unpin", new[] { "unpin_destination", "unpin <host[:port]> [-y]", "stop watching a destination (asks first)" } },
@@ -73,7 +73,7 @@ namespace AdeeboMeter
             var targs = new Dictionary<string, object>();
             if (low == "dest" || low == "pin" || low == "unpin" || low == "page") { if (args.Count == 0) { Err(c, "usage: " + d[1]); return 2; } targs[low == "page" ? "page" : "target"] = args[0]; }
             if (low == "page" && args.Count > 1) targs["tool"] = args[1];
-            if (low == "datause" && args.Count > 0) targs["period"] = args[0];
+            if (low == "appdata" && args.Count > 0) targs["period"] = args[0];
             string tool = AppCmdTool(low, args);
             if (AppTools.Tools.Any(x => x[0] == tool && x[3] == "3") && !yes)
             {

@@ -9,7 +9,7 @@
    Built into ask/app.js by tools/ask/build.mjs. Never edit ask/app.js. */
 import * as mindbot from './mindbot/index.js';
 import { mountMindBotUI, type MindBotUI, type MindBotUITurn, type MindBotUITheme } from './mindbot/ui.js';
-import type { Door, DoorTool, DoorPrompt } from './mindbot/door.js';
+import type { Door, DoorTool, DoorPrompt, DoorAccess, Shell } from './mindbot/door.js';
 import { askBot, checksFor, parseCall, summary, shellAnswer } from '../../ask/adeeboask.js';
 import { VoicePack, ENGLISH, offlineRecognizer } from './mindbot/speech.js';
 import { ConnectedApps } from './mindbot/apps.js';
@@ -50,13 +50,22 @@ function appTheme(reg: Msg): MindBotUITheme | undefined {
 
 /* ---------------------------------------------------------------- a call that sends or changes something
    AdeeboMeter asks first, on a strip it draws below this page (Run / Not now): the page can't answer for the user. */
-type Ran = { ok: boolean; summary: string };
+type Ran = { ok: boolean; summary: string };   /* what a press ran, said (MindBot's ActionRunnerResult, always with both) */
 async function run(name: string, args: Msg): Promise<Ran> {
   const r = await call('run', { call: name, args }, 400000);
   if (!r.ok && r.data === 'Okay, not now.') return { ok: false, summary: 'Okay, not now.' };
   if (!r.ok) return { ok: false, summary: typeof r.data === 'string' ? r.data : 'That didn\'t work.' };
   const d = r.data || {};
   return { ok: true, summary: d.done ? [d.line, d.done].filter(Boolean).join('\n\n') : summary(d.text != null ? shellAnswer(r).out : JSON.stringify(d)) };
+}
+async function approvePlan(plan: unknown): Promise<Ran> {
+  const said: string[] = []; let ok = true;
+  for (const s of (plan as any).steps || []) {
+    const c = stepCall(s); if (!c) continue;
+    const r = await run(c[0], c[1]); said.push(`${s.label || s.step}: ${r.summary}`);
+    if (!r.ok) { ok = false; break; }
+  }
+  return { ok, summary: said.join('\n') || 'Nothing here runs that.' };
 }
 /* an offer: AdeeboMeter's own call (from its measurement), or one of its checks (proposeAction: "run_check:<id>") */
 /* (with what it is run on: "run_check:dig|{"inputs":["example.com"]}", "open_page|{"page":"storage"}") */
@@ -201,15 +210,7 @@ const ready = (async () => {
     onSettingsChange: st => tell({ t: 'voice', on: !!(st as any).voice }),
     hostCapabilities: { externalAgents: true },
     connect: text => connectTurn(text),
-    onApprovePlan: async plan => {
-      const said: string[] = []; let ok = true;
-      for (const s of (plan as any).steps || []) {
-        const c = stepCall(s); if (!c) continue;
-        const r = await run(c[0], c[1]); said.push(`${s.label || s.step}: ${r.summary}`);
-        if (!r.ok) { ok = false; break; }
-      }
-      return { ok, summary: said.join('\n') || 'Nothing here runs that.' };
-    },
+    onApprovePlan: plan => approvePlan(plan),
   });
   for (const k of kept) if (k && typeof k.text === 'string') ui.note(String(k.me || ''), k.text);
   ui.root.querySelector<HTMLElement>('textarea')?.focus();
@@ -228,6 +229,9 @@ async function askTurn(text: string): Promise<MindBotUITurn> {
   const info: Msg | null = turn.reply ? ab.info(turn.reply) : null;
   const offer = (turn.proposedOffers || [])[0];
   if (info && info.go && offer && turn.allowExecution) void ui!.actions.approve({ key: `${turn.id}:offer:0`, label: offer.label, run: () => runOffer(offer) });
+  /* a plan that only looks ("open home", "show my week": level 1 every step) runs at once: no yes is asked for a look */
+  const p0 = turn.reply as any;
+  if (turn.allowExecution && p0 && p0.kind === 'plan' && Array.isArray(p0.steps) && p0.steps.length && p0.steps.every((s: Msg) => s && s.level === 1)) void ui!.actions.approve({ key: `${turn.id}:plan`, label: String(p0.name || ''), run: () => approvePlan(p0) });
   try { localStorage.setItem(KEPT, JSON.stringify(ui!.turns().slice(-40).map(t => ({ me: t.me, text: plain(t.reply) })))); } catch { /* full: not kept */ }
   tell({ t: 'turn' });   /* the host trims the browser's caches once Ask is quiet */
   return turn;
@@ -265,7 +269,7 @@ async function benchAsk(m: Msg) {
    AdeeboMeter carries each agent's line here and the answer back; it says the level the person chose (door_get, read
    again for every line), lists its tools and runs them (door_tools, door_tool), and asks the person on its own strip
    before a tool that acts (door_allow: no answer is a no). Off: nothing answers. */
-type Level = 'off' | 'look' | 'act';
+type Level = DoorAccess;
 let level: Level = 'off';
 const agents = new Set<number>();
 /* AdeeboMeter's own words for agents: what it is, which tool for what, its levels and limits */
@@ -320,13 +324,14 @@ async function makeDoor(agent: number): Promise<Door> {
   const has = (n: string) => tools.some(t => t.name === n);
   /* the planner (investigate) runs this agent's own shell: its folder, its classes, AdeeboMeter's yes for an act on the
      exact line (the shell tool asks it), its traffic allowance */
-  const shell = {
+  const shell: Shell = {
     run: async (command: string, o: { signal: AbortSignal }) => {
       if (o && o.signal && o.signal.aborted) return { exit: 130, out: 'Stopped.' };
       const t = await call('door_tool', { name: 'shell', args: { command, timeout_s: 300 }, agent }, 16 * 60000);
       return shellAnswer(t.ok && t.data && t.data.ok === false ? { ok: false, data: String(t.data.text || '') } : t);
     },
     catalog: async () => { const c = await call('shell_catalog', {}, 30000); return c.ok && Array.isArray(c.data) ? c.data : []; },
+    needsOf: async (command: string) => { const c = await call('shell_needs', { command }, 30000); return c.ok && (c.data === 'look' || c.data === 'traffic') ? c.data : 'act'; },
   };
   return createDoor({
     shell,
@@ -345,8 +350,11 @@ async function makeDoor(agent: number): Promise<Door> {
     ask: async q => (await ready).ab.answer(q) as any,
     /* an act the planner chose (a command line given): the shell tool itself asks the person for that exact line, so the
        yes is asked once, by AdeeboMeter */
-    confirm: async (tool: any, args: any, command?: string) => {
-      if (typeof command === 'string' && command) return true; const a = await call('door_allow', { title: tool.title, args }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
+    /* a step the planner chose is a shell line (args.command): the shell tool asks the person for that exact line, so the yes
+       is asked once, by AdeeboMeter. Any other act: AdeeboMeter's card, with the door's own sentence (line). */
+    confirm: async (tool: any, args: any, _said?: string, line?: string) => {
+      if (args && typeof args.command === 'string' && args.command) return true;
+      const a = await call('door_allow', { title: tool.title, args, ...(typeof line === 'string' && line ? { line } : {}) }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
     resources: {
       list: async () => [
         { uri: 'adeebometer://catalog', name: 'catalog', title: 'What AdeeboMeter can run', description: 'Every tool and shell command: group, what it answers, typed inputs, needs, time, fields, related tools', mimeType: 'application/json' },

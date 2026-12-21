@@ -148,7 +148,18 @@ namespace AdeeboMeter
             }
             { int an = AppCmdNeeds(low, args, why); if (an >= 0) return an; }
             if (tReading && low == "cd" && args.Count > 0 && !args[0].Contains("$")) { try { string to = args[0] == "-" ? Env.Prev : Abs(args[0]); Env.Prev = Env.Cwd; Env.Cwd = to; } catch (Exception e) { if (e is OutOfMemoryException) throw; } return 0; }   /* the read follows cd, so a script named after it is found */
-            if (ShWriteCmds.Contains(low)) { why.Add(low + " changes files"); return NeedAct; }
+            if (ShWriteCmds.Contains(low))
+            {
+                /* a write that can only land outside /data and the allowed folders: refused before anyone is asked (no yes lifts it) */
+                var files = args.Where(z => !z.StartsWith("-", StringComparison.Ordinal) && z.IndexOfAny(new[] { '$', '*', '?', '`' }) < 0).ToList();
+                var targets = low == "cp" ? files.Skip(Math.Max(0, files.Count - 1)).ToList() : low == "rm" || low == "rmdir" || low == "mkdir" || low == "touch" || low == "mv" || low == "tee" ? files : new List<string>();
+                foreach (var f in targets)
+                {
+                    string real; try { real = Real(Abs(f)); } catch (Exception e) { if (e is OutOfMemoryException) throw; continue; }
+                    if (real == null || !InWritable(real)) { why.Add(NeverMark + low + ": " + f + " is outside /data - read-only, it won't be written"); return NeedAct; }
+                }
+                why.Add(low + " changes files"); return NeedAct;
+            }
             if (low == "sed" && args.Any(z => z == "-i" || (z.StartsWith("-i", StringComparison.Ordinal) && z.Length <= 6))) { why.Add("sed -i changes a file"); return NeedAct; }
             if (low == "uniq" && args.Count(z => !z.StartsWith("-", StringComparison.Ordinal)) >= 2) { why.Add("uniq writes its second file"); return NeedAct; }
             if (low == "tool" && args.Count > 0) return CmdNeeds(args[0], args.Skip(1).ToList(), depth, why);
@@ -353,7 +364,7 @@ namespace AdeeboMeter
             foreach (var kv in ShAppCmds)
             {
                 var w = new List<string>(); int need = AppCmdNeeds(kv.Key, kv.Key == "fix" ? new List<string> { "flush-dns" } : new List<string> { "x" }, w);
-                var ins = new List<object>(); if (kv.Value[1].Contains("<host")) ins.Add(inp("target", "target", true)); if (kv.Key == "outages") ins.Add(inp("days", "number", false)); if (kv.Key == "page") { ins.Add(inp("page", "choice", true)); ins.Add(inp("tool", "text", false)); } if (kv.Key == "datause") ins.Add(new Dictionary<string, object> { { "name", "period" }, { "type", "choice" }, { "required", false }, { "positional", true }, { "choices", new List<object> { "today", "7d", "30d" } } });
+                var ins = new List<object>(); if (kv.Value[1].Contains("<host")) ins.Add(inp("target", "target", true)); if (kv.Key == "outages") ins.Add(inp("days", "number", false)); if (kv.Key == "page") { ins.Add(inp("page", "choice", true)); ins.Add(inp("tool", "text", false)); } if (kv.Key == "appdata") ins.Add(new Dictionary<string, object> { { "name", "period" }, { "type", "choice" }, { "required", false }, { "positional", true }, { "choices", new List<object> { "today", "7d", "30d" } } });
                 if (kv.Key == "fix") ins.Add(new Dictionary<string, object> { { "name", "fix" }, { "type", "choice" }, { "required", true }, { "positional", true }, { "choices", ShFixes.Select(x => (object)x).ToList() } });
                 list.Add(new Dictionary<string, object> { { "name", kv.Key }, { "group", "AdeeboMeter" }, { "what", kv.Value[2] }, { "inputs", ins }, { "needs", NeedName(Math.Max(0, need)) }, { "time_s", need == NeedTraffic ? 30.0 : 1.0 } });
             }

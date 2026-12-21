@@ -717,7 +717,7 @@ namespace AdeeboMeter
             string cmd = ShellText(args); if (cmd == "") return Tuple.Create(false, "Give command: one line or a script, e.g. help, tools dns, ping 1.1.1.1 4 (no control characters, at most 20,000 characters).");
             string session = "agent:" + (Session ?? "0"), why; int need = ShellNeeds(session, cmd, out why);
             if (need == -2) return Tuple.Create(false, why);
-            if (need < 0) return Tuple.Create(false, "AdeeboMeter's shell isn't ready yet - try again in a moment.");
+            if (need == -2) return Tuple.Create(false, why); if (need < 0) return Tuple.Create(false, "AdeeboMeter's shell isn't ready yet - try again in a moment.");
             bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0; string said = ShellSay(cmd);
             if (act)
             {
@@ -779,6 +779,13 @@ namespace AdeeboMeter
             finally { fromAsk = was; }
         }
         // Ask's orders, after Ask's own strip asked when it had to (AskWindow.ShellRun): the same runner, the same allowance
+        /* a whole line as MindBot's Host.needsOf reads it: look, traffic or act; what no yes lifts, or can't be read, is act */
+        internal static string NeedsWord(string cmd)
+        {
+            string why; int n = string.IsNullOrEmpty(cmd) ? -1 : ShellNeeds("ask", cmd.Replace("\r\n", "\n").Trim(), out why);
+            return n < 0 || (n & FullView.NeedAct) != 0 ? "act" : (n & FullView.NeedTraffic) != 0 ? "traffic" : "look";
+        }
+        static readonly bool[] askBusy = new bool[4];
         internal static string ShellForAsk(Dictionary<string, object> args, bool yes)
         {
             string cmd = ShellText(args); if (cmd == "") throw new InvalidOperationException("No command.");
@@ -787,7 +794,10 @@ namespace AdeeboMeter
             if (act && !yes) throw new InvalidOperationException("Not run: it needs your yes first.");
             if (traffic && !yes && TrafficUsed() >= TrafficPerHour) throw new InvalidOperationException("Not run: " + TrafficWarning());
             if (traffic) TrafficNote();
-            fromAskRun = true; try { return ShellExec("ask", cmd, ShellTimeout(args), act && yes, traffic, null); } finally { fromAskRun = false; }
+            /* MindBot's planner runs looks side by side: each line takes a free session of its own (one session runs one line) */
+            int slot = -1; lock (askBusy) { for (int i = 0; i < askBusy.Length; i++) if (!askBusy[i]) { askBusy[i] = true; slot = i; break; } }
+            string session = slot <= 0 ? "ask" : "ask:" + slot.ToString(CultureInfo.InvariantCulture);
+            fromAskRun = true; try { return ShellExec(session, cmd, ShellTimeout(args), act && yes, traffic, null); } finally { fromAskRun = false; if (slot >= 0) lock (askBusy) askBusy[slot] = false; }
         }
         internal static List<object> HostCatalog() { var v = View(); return v == null ? new List<object>() : v.HostCatalog(); }
         internal static List<object> Catalog(string word)

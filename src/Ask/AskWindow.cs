@@ -252,7 +252,7 @@ namespace AdeeboMeter
             if (t == "ready") { pageReady = true; DoorFlush(); }
             if (t == "door-out") { object ag; string dl = S(m, "line"); if (m.TryGetValue("agent", out ag) && ag is double && dl != "") { DoorAnswered(dl); Door.Out((int)(double)ag, dl); } return; }
             if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
-            if (t == "turn") { trim.Stop(); trim.Start(); }   /* 4 s after the last answer, the browser drops what it cached for it */
+            if (t == "turn") { trim.Stop(); trim.Start(); if (idle.Enabled) { idle.Stop(); idle.Start(); } }   /* 4 s after the last answer, the browser drops what it cached for it; the rest counts 3 quiet minutes from the last answer */
             if (PageSaid(t, m)) return;   /* voice on/off, a page error, a line to or from another app */
             var fp = FromPage; if (fp != null && t != "call") fp(m);
             if (t != "call") return;
@@ -273,7 +273,8 @@ namespace AdeeboMeter
                 case "door_tools": Reply(id, true, AppTools.DoorTools()); return;
                 case "shell_run": ShellRun(id, args); return;
                 case "catalog": { string cw = S(args, "word"); Off(id, () => AppTools.Catalog(cw)); return; }
-                case "shell_catalog": Off(id, () => AppTools.HostCatalog()); return;   /* MindBot's Host.catalog shape */
+                case "shell_catalog": Off(id, () => AppTools.HostCatalog()); return;
+                case "shell_needs": { string nc = S(args, "command"); Off(id, () => AppTools.NeedsWord(nc)); return; }   /* MindBot's Host.needsOf: look, traffic or act (a line no yes can lift is act, and still refused) */   /* MindBot's Host.catalog shape */
                 case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; object ag0; string agent = args.TryGetValue("agent", out ag0) && ag0 is double ? ((double)ag0).ToString("0", CultureInfo.InvariantCulture) : "0"; DoorBusy(); Off(id, () => { AppTools.Session = agent; var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
                 case "door_allow": { string tt = S(args, "title"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; DoorBusy(); Off(id, () => new Dictionary<string, object> { { "yes", AppTools.Allow(tt, targs ?? new Dictionary<string, object>()) } }); return; }
                 case "voicePack": VoicePack(id); return;
@@ -340,7 +341,7 @@ namespace AdeeboMeter
                     if (IsDisposed) return;
                     BeginInvoke((Action)delegate
                     {
-                        if (need < 0) { Reply(id, false, "AdeeboMeter's shell isn't ready yet - try again in a moment."); return; }
+                        if (need == -2) { Reply(id, false, why); return; } if (need < 0) { Reply(id, false, "AdeeboMeter's shell isn't ready yet - try again in a moment."); return; }
                         var args = new Dictionary<string, object>(a); args.Remove("\u0002yes");   /* only Run on the strip gives the yes, never the page */ args["\u0001say"] = (act ? "Run in the Terminal: " : "Send test traffic: ") + AppTools.ShellSay(cmd) + (over ? "  " + AppTools.TrafficWarning() : "");
                         if (act || over) AskFirst(id, "shell", args); else Go(id, "shell", args);
                     });
