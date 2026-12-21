@@ -1014,6 +1014,13 @@ namespace AdeeboMeter
         // 21 Dec (Flow): the flows that start by themselves - a time, an event, the PC idle. Looked at every 30 s; each runs in the
         // open window (its steps on the page) or the never-shown one, only steps that change nothing (FlowBlocked), never two at once
         DateTime flowTickAt = DateTime.MinValue, flowEvAt = DateTime.Now; bool flowFirst = true, flowBounced; string flowNet; bool flowVpn; HashSet<string> flowOpen; readonly Dictionary<string, int> flowSpikes = new Dictionary<string, int>(); readonly List<DateTime> flowDrops = new List<DateTime>();
+        bool flowGpuMem, flowGpuHot; DateTime gpuKeepAt = DateTime.UtcNow; volatile bool gpuKeeping;
+        // once a minute: the graphics card's line in its 7-day history (and History told when it is nearly full or hot) - on its own thread
+        void GpuKeepTick()
+        {
+            if (quitting || gpuKeeping || (DateTime.UtcNow - gpuKeepAt).TotalSeconds < 60) return; gpuKeepAt = DateTime.UtcNow; gpuKeeping = true;
+            System.Threading.Tasks.Task.Factory.StartNew(() => { try { GpuNow.Keep(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu keep: " + e.Message); } finally { gpuKeeping = false; } }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
+        }
         void FlowTick()
         {
             if (quitting || (DateTime.UtcNow - flowTickAt).TotalSeconds < 30) return; flowTickAt = DateTime.UtcNow;
@@ -1037,6 +1044,9 @@ namespace AdeeboMeter
                 string net = Brain.NetKey ?? ""; g.NetChanged = flowNet != null && net != flowNet && net != "" && net != "offline"; flowNet = net;
                 bool vpn; lock (M.L) vpn = M.VpnUp; g.VpnUp = vpn && !flowVpn && !flowFirst; flowVpn = vpn;
                 try { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))); if (d.IsReady && d.TotalSize > 0) g.DiskFreePct = 100.0 * d.AvailableFreeSpace / d.TotalSize; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                // 21 Dec (the GPU view): graphics memory nearly full / held back by heat - when it starts, not every look while it lasts
+                var gs = GpuNow.Last; bool gm = gs != null && gs.Real && !gs.Integrated && (now - gs.At).TotalSeconds < 150 && gs.MemPct() >= 92, gh = gs != null && gs.Real && (now - gs.At).TotalSeconds < 150 && gs.Hot();
+                g.GpuMemFull = gm && !flowGpuMem; g.GpuHot = gh && !flowGpuHot; flowGpuMem = gm; flowGpuHot = gh;
                 flowFirst = false;
                 if (Cfg.Paused || flows.Count == 0) return;   /* recording paused: nothing starts by itself */
                 foreach (var d in Flows.Due(flows, now, g)) { string why = FlowRunAuto(d[0], d[1], "", true); if (why != null) Program.Log("flow " + d[0] + ": " + why); }
@@ -1168,7 +1178,7 @@ namespace AdeeboMeter
         }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); FlowTick(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
+            StandbyTick(); TraceAsks(); GpuKeepTick(); FlowTick(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             // widget L-1: a finger held still counts too - its lift after Esc then does nothing (TouchUp sees touchDrag cleared)
             if (dragFrom != null && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }

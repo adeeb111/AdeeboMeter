@@ -11,7 +11,7 @@ namespace AdeeboMeter
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline", "flow_list", "flow_results", "flow_run", "flow_propose" };
+        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline", "flow_list", "flow_results", "flow_run", "flow_propose", "gpu_now", "hardware_now" };
 
         internal static double Num(Dictionary<string, object> a, string key, double def)
         {
@@ -49,6 +49,7 @@ namespace AdeeboMeter
         internal static readonly Dictionary<string, string> Outputs = new Dictionary<string, string>
         {
             { "events_since", "after,events,ask_next_with_after,more_waiting" },
+            { "gpu_now", "verdict,level,card,busy_pct,engines_pct,memory_used_mb,memory_total_mb,temperature_c,held_back_by,programs,note" }, { "hardware_now", "verdict,level,holding_back,processor,memory,disks,board_and_power,screens,note" },
             { "flow_list", "flows,ready_made,kept_days,note" }, { "flow_results", "runs,note" }, { "flow_run", "started,flow,note" }, { "flow_propose", "saved,flow,on,note" },
             { "incidents", "days,incidents" },
             { "compare", "metric,unit,today,week,usual_this_hour_of_the_week" },
@@ -104,7 +105,8 @@ namespace AdeeboMeter
         {
             if (tool == "sessions") { var se = Memory2.Answer(tool, a, m); return se.Item1 ? Tuple.Create(true, Proof.WithCoverage(tool, a, se.Item2)) : se; }
             if (Memory2.Tools.Contains(tool)) return Memory2.Answer(tool, a, m);
-            if (Flows.Tools.Contains(tool)) return Flows.Answer(tool, a, by);   /* 21 Dec: flows - the person's and the ready-made */
+            if (Flows.Tools.Contains(tool)) return Flows.Answer(tool, a, by);
+            if (tool == "gpu_now" || tool == "hardware_now") return HwLive.Answer(tool, a);   /* 21 Dec: the GPU and Hardware pages */   /* 21 Dec: flows - the person's and the ready-made */
             if (AgentDoor.Tools.Contains(tool)) { var ad = AgentDoor.Answer(tool, a, m); return ad.Item1 && tool == "agent_history" ? Tuple.Create(true, Proof.WithCoverage(tool, a, ad.Item2)) : ad; }
             if (Proof.Tools.Contains(tool)) return Proof.Answer(tool, a, m, by);
             var plain = Answer0(tool, a, by); return plain.Item1 ? Tuple.Create(true, Proof.WithCoverage(tool, a, plain.Item2)) : plain;

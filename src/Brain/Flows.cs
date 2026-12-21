@@ -78,7 +78,7 @@ namespace AdeeboMeter
                 Func<string, int> Num = x => { int v; return int.TryParse(x, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : -1; };
                 switch (w[0])
                 {
-                    case "manual": case "start": case "network": case "vpn": case "game": case "call": case "drop": case "wifidrop": case "router": case "bounce": case "lag": case "calltrouble": return new Trig { Kind = w[0] };
+                    case "manual": case "start": case "network": case "vpn": case "game": case "call": case "drop": case "wifidrop": case "router": case "bounce": case "lag": case "calltrouble": case "gpumem": case "gpuhot": return new Trig { Kind = w[0] };
                     case "daily": { int m = w.Length > 1 ? HM(w[1]) : -1; return m < 0 ? null : new Trig { Kind = "daily", Min = m }; }
                     case "weekly":
                         {
@@ -137,6 +137,8 @@ namespace AdeeboMeter
                     case "bounce": return L.T("When the connection keeps bouncing");
                     case "lag": return L.T("When a game has a lag spike");
                     case "calltrouble": return L.T("When a call has trouble");
+                    case "gpumem": return L.T("When graphics memory is nearly full");
+                    case "gpuhot": return L.T("When the graphics card runs hot");
                     case "call": return L.T("When a call starts");
                     case "app": return string.Format(L.T("When {0} starts"), Arg);
                     case "history": return string.Format(L.T("When History records: {0}"), HistoryWord(Arg));
@@ -210,9 +212,11 @@ namespace AdeeboMeter
                 "# Lag spike - while the game is still on\nlag\nping 1.1.1.1 20\nbg\n" },
             new[] { "call-trouble", "calltrouble", "Right after a call stutters: Teams' path, the delay and the headset.",
                 "# Call trouble - while the call is still on\nping 1.1.1.1 20\nteams\nheadset\n" },
+            new[] { "gpu-memory-full", "gpumem", "When the graphics card's memory is nearly full: who holds it, and the PC's memory.",
+                "# Graphics memory full - who holds it\ngpustat who\ngpustat\nhwinfo mem\n" },
             new[] { "why-did-it-drop", "drop", "Router, internet and names right after a dropout.",
                 "# Why did it drop? - right after History records a dropout\nping $GATEWAY 10\nif [ $LEVEL -ge 2 ]; then\n  echo \"The router stopped answering - the problem is at home\"\nelse\n  ping 1.1.1.1 10\n  dig example.com\nfi\nroams\n" } };
-        public static string ReadyTitle(string name) { switch (name) { case "morning-health": return "Morning health"; case "weekly-isp-report": return "Weekly ISP report"; case "game-ready": return "Game ready"; case "call-ready": return "Call ready"; case "storage-guard": return "Storage guard"; case "security-evening": return "Security evening"; case "vpn-before-after": return "VPN before and after"; case "why-did-it-drop": return "Why did it drop?"; case "lag-spike": return "Lag spike"; case "call-trouble": return "Call trouble"; } return name; }
+        public static string ReadyTitle(string name) { switch (name) { case "morning-health": return "Morning health"; case "weekly-isp-report": return "Weekly ISP report"; case "game-ready": return "Game ready"; case "call-ready": return "Call ready"; case "storage-guard": return "Storage guard"; case "security-evening": return "Security evening"; case "vpn-before-after": return "VPN before and after"; case "why-did-it-drop": return "Why did it drop?"; case "lag-spike": return "Lag spike"; case "call-trouble": return "Call trouble"; case "gpu-memory-full": return "Graphics memory full"; } return name; }
         // a copy of a ready-made flow under a free name; returns its name
         public static string UseReady(string id)
         {
@@ -259,7 +263,7 @@ namespace AdeeboMeter
         public sealed class Sig
         {
             public List<Ledger.E> Events = new List<Ledger.E>(); public List<string[]> Started = new List<string[]>();   /* {program, kind} since the last look */
-            public bool NetChanged, VpnUp, FirstLook, Bounce, Online = true; public double IdleSec, DiskFreePct = double.NaN; public string Busy = "";
+            public bool NetChanged, VpnUp, FirstLook, Bounce, Online = true, GpuMemFull, GpuHot; public double IdleSec, DiskFreePct = double.NaN; public string Busy = "";
             public List<string[]> Spikes = new List<string[]>();   /* {program, game|call, new lag spikes} since the last look */
         }
         static readonly HashSet<string> running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -337,6 +341,8 @@ namespace AdeeboMeter
                 case "bounce": return g.Bounce ? "the connection kept bouncing" : null;
                 case "lag": { var a = g.Spikes.FirstOrDefault(z => z[1] == "game"); return a != null ? a[0] + " had " + a[2] + " lag spike" + (a[2] == "1" ? "" : "s") : null; }
                 case "calltrouble": { var a = g.Spikes.FirstOrDefault(z => z[1] == "call"); return a != null ? "the call (" + a[0] + ") had " + a[2] + " lag spike" + (a[2] == "1" ? "" : "s") : null; }
+                case "gpumem": return g.GpuMemFull ? "graphics memory was nearly full" : null;
+                case "gpuhot": return g.GpuHot ? "the graphics card was held back by heat" : null;
                 case "game": { var a = g.Started.FirstOrDefault(z => z[1] == "game"); return a != null ? a[0] + " started" : null; }
                 case "call": { var a = g.Started.FirstOrDefault(z => z[1] == "call"); return a != null ? "a call started (" + a[0] + ")" : null; }
                 case "app": { var a = g.Started.FirstOrDefault(z => t.Arg.Split(',').Any(n => n.Trim() != "" && z[0].IndexOf(n.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)); return a != null ? a[0] + " started" : null; }

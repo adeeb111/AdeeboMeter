@@ -434,6 +434,48 @@ namespace AdeeboMeter
                 if (!Mcp.Tools.Any(t => t[0] == "app_passport" && t[3] == "1")) bad.Add("app_passport tool");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("GPU and Hardware 21 Dec: engines, held back, nvidia-smi line, verdicts, holding back, model fits, rows, answers, flow events", () =>
+            {
+                var bad = new List<string>();
+                try
+                {
+                    if (GpuNow.EngOf("pid_1_luid_0x00000000_0x0000D1A3_phys_0_eng_0_engtype_3D") != "3D" || GpuNow.EngOf("x_engtype_Compute_0") != "Compute" || GpuNow.EngOf("x_engtype_Cuda") != "Compute" || GpuNow.EngOf("x_engtype_VideoDecode") != "Decode" || GpuNow.EngOf("x_engtype_VideoEncode") != "Encode" || GpuNow.EngOf("x_engtype_Copy") != "Copy" || GpuNow.EngOf("x_engtype_Security") != "") bad.Add("engine names");
+                    if (GpuNow.HeldBy("0x0000000000000004") != "power" || GpuNow.HeldBy("0x20") != "heat" || GpuNow.HeldBy("0x0000000000000001") != "idle" || GpuNow.HeldBy("0x0") != "none" || GpuNow.HeldBy("[N/A]") != "" || GpuNow.HeldBy("0x44") != "heat") bad.Add("held back by");
+                    var s = new GpuNow.Snap { At = DateTime.Now, Real = true, Name = "Test GPU", DedTotalMb = 24576, DedUsedMb = 23000, SharedUsedMb = 900, Busy = 60 };
+                    s.Apps.Add(new GpuNow.App { Name = "ollama", DedMb = 18000, Busy = 50 }); s.Apps.Add(new GpuNow.App { Name = "Game-Win64", DedMb = 3000, Busy = 10 });
+                    GpuNow.Parse(s, "74, 312.5, 350.00, 1785, 2100, 9751, 9751, 68, 4, 16, 4, 16, 0x0000000000000004, 566.36".Split(',').Select(z => z.Trim()).ToArray());
+                    if (!s.Nv || s.TempC != 74 || s.Watts != 312.5 || s.Held != "power" || s.Driver != "566.36" || s.LinkWidth != 16 || s.Fan != 68) bad.Add("nvidia-smi line: " + s.TempC + " " + s.Held + " " + s.Driver);
+                    GpuNow.Parse(s, new[] { "1", "2" }); if (s.TempC != 74) bad.Add("a short nvidia-smi line changed the reading");
+                    int lv; string v = GpuNow.Verdict(s, out lv); if (lv != 1 || v.IndexOf("nearly full", StringComparison.Ordinal) < 0 || v.IndexOf("ollama", StringComparison.Ordinal) < 0) bad.Add("verdict full: " + v);
+                    v = GpuNow.Blame(s, "Game-Win64", out lv); if (lv != 1 || v.IndexOf("ollama", StringComparison.Ordinal) < 0) bad.Add("blame names the other program: " + v);
+                    s.DedUsedMb = 6000; s.TempC = 90; v = GpuNow.Verdict(s, out lv); if (lv != 1 || v.IndexOf("heat", StringComparison.Ordinal) < 0) bad.Add("verdict hot: " + v);
+                    s.TempC = 60; v = GpuNow.Verdict(s, out lv); if (lv != 0) bad.Add("verdict fine: " + v);
+                    if (GpuNow.Fits(5.2, s, out lv) != "Comfortable" || GpuNow.Fits(20.1, s, out lv) != "Fits, little room left" || GpuNow.Fits(42, s, out lv) != "Part on the processor" || GpuNow.Fits(68, s, out lv) != "Won't fit" || lv != 2) bad.Add("model fits");
+                    var rows = GpuNow.Rows(s); if (rows[0][1] != "Verdict" || !rows.Any(r => r[1] == "Held back by" && r[2] == "its power limit") || !rows.Any(r => r[1].Trim() == "ollama")) bad.Add("gpu rows");
+                    var d = GpuNow.ToDict(s); if (!(d["programs"] is List<object>) || !d.ContainsKey("temperature_c") || !d.ContainsKey("engines_pct")) bad.Add("gpu answer");
+                    var none = GpuNow.Verdict(new GpuNow.Snap(), out lv); if (lv != 3) bad.Add("no card: " + none);
+                    // hardware: what holds it back
+                    var f = new HwLive.Facts { Whea = 0, BlueScreens = 1, GpuResets = 0 }; f.Sticks.Add(new HwLive.Stick { Gb = 16, Mts = 2133, Rated = 3200 }); f.Screens.Add(new HwLive.Screen { Name = "Screen 1", W = 2560, H = 1440, Hz = 60, MaxHz = 165 });
+                    var l = new HwLive.Live { Busy = 20, Limit = 0, PagesIn = 900, Dpc = 0.5 };
+                    var h = HwLive.Holding(null, f, l, null); string hs = string.Join(" | ", h.Select(z => z.Text));
+                    if (!h.Any(z => z.Where == "memory" && z.Text.Contains("2,133 of 3,200")) || !h.Any(z => z.Where == "screens" && z.Text.Contains("60 of 165")) || !h.Any(z => z.Where == "errors" && z.Lv == 2) || !h.Any(z => z.Text.Contains("pages/s"))) bad.Add("holding back: " + hs);
+                    int hl; if (HwLive.Headline(h, out hl).IndexOf("things are holding", StringComparison.Ordinal) < 0 || hl != 2) bad.Add("headline");
+                    if (HwLive.Holding(null, new HwLive.Facts { Whea = 0, BlueScreens = 0, GpuResets = 0 }, new HwLive.Live(), null).Count != 0) bad.Add("a quiet PC holds nothing back");
+                    var hr = HwLive.Rows("", null, f, l, s); if (hr[0][1] != "Verdict" || !hr.Any(r => r[1] == "MEMORY") || !hr.Any(r => r[1] == "Blue screens" && r[2] == "1") || !hr.Any(r => r[1] == "Not read")) bad.Add("hardware rows");
+                    var hd = HwLive.ToDict("", null, f, l, s); if (!(hd["holding_back"] is List<object>) || !hd.ContainsKey("hardware_errors_30_days")) bad.Add("hardware answer: " + string.Join(",", hd.Keys));
+                    // the assistants and the command line ask the same; flows can start on them
+                    foreach (var t in new[] { "gpu_now", "hardware_now" }) if (!Memory.Tools.Contains(t) || !Mcp.Tools.Any(z => z[0] == t && z[3] == "1")) bad.Add(t + " not wired");
+                    GpuNow.Testing = true; HwLive.Testing = true; GpuNow.TestSnap = s; HwLive.TestFacts = f; HwLive.TestLive = l;
+                    var ga = Memory.Answer("gpu_now", new Dictionary<string, object>()); if (!ga.Item1 || !(Json.Parse(ga.Item2) is Dictionary<string, object>)) bad.Add("gpu_now answer: " + ga.Item2);
+                    var ha = Memory.Answer("hardware_now", new Dictionary<string, object> { { "part", "mem" } }); if (!ha.Item1 || ha.Item2.IndexOf("2133", StringComparison.Ordinal) < 0) bad.Add("hardware_now mem: " + ha.Item2);
+                    if (Memory.Answer("hardware_now", new Dictionary<string, object> { { "part", "fans" } }).Item1) bad.Add("hardware_now took an unknown part");
+                    foreach (var k in new[] { "gpumem", "gpuhot" }) { var tr = Flows.Trig.Parse(k); if (tr == null || !tr.Event || tr.Say() == k) bad.Add("flow event " + k); }
+                    if (Flows.Due(new List<Flows.Info>(), DateTime.Now, new Flows.Sig { GpuMemFull = true }).Count != 0) bad.Add("due with no flows");
+                    if (!Cfg.Known.Contains("gpuhist")) bad.Add("gpuhist not a known setting");
+                }
+                finally { GpuNow.Testing = false; HwLive.Testing = false; GpuNow.TestSnap = null; HwLive.TestFacts = null; HwLive.TestLive = null; }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("flows 21 Dec: header, when, scheduler, kept runs, ready-made, skip, marks, agents, a real run", () =>
             {
                 var bad = new List<string>(); string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-flows-" + Guid.NewGuid().ToString("N").Substring(0, 8));

@@ -1026,7 +1026,7 @@ namespace AdeeboMeter
             if (h != null) h.Controls.Remove(e); e.Dispose(); if (h != null) h.Invalidate();
         }
         static readonly string[][] FlowSchedKinds = { new[] { "daily", "Every day" }, new[] { "weekly", "Some days" }, new[] { "every", "Every few minutes" } };
-        static readonly string[][] FlowEventKinds = { new[] { "drop", "Internet drops" }, new[] { "wifidrop", "Wi-Fi drops" }, new[] { "router", "Router stops answering" }, new[] { "bounce", "Connection keeps bouncing" }, new[] { "lag", "Game lag spike" }, new[] { "calltrouble", "Call trouble" },
+        static readonly string[][] FlowEventKinds = { new[] { "drop", "Internet drops" }, new[] { "wifidrop", "Wi-Fi drops" }, new[] { "router", "Router stops answering" }, new[] { "bounce", "Connection keeps bouncing" }, new[] { "lag", "Game lag spike" }, new[] { "calltrouble", "Call trouble" }, new[] { "gpumem", "Graphics memory nearly full" }, new[] { "gpuhot", "Graphics card runs hot" },
             new[] { "vpn", "A VPN connects" }, new[] { "network", "Network changes" }, new[] { "game", "A game starts" }, new[] { "call", "A call starts" }, new[] { "app", "An app starts" }, new[] { "start", "AdeeboMeter starts" }, new[] { "history", "History records…" }, new[] { "idle", "The PC is idle" }, new[] { "disk", "Space runs low" } };
         static string FlowLimitWords(Flows.Meta m, Flows.Trig t) { return string.Format(L.T("At most every {0} min · {1} a day"), m.Gap, m.Cap) + (m.Run == "back" || m.Run == "" && t.Settles ? " · " + L.T("once it's back") : ""); }
         float PaintFlowWhenSide(Graphics g, float x, float y, float w)

@@ -43,6 +43,8 @@ namespace AdeeboMeter
                 case "netstat": return Ss(a, c, true);
                 case "lsblk": return Lsblk(c);
                 case "lscpu": return Lscpu(c);
+                case "gpustat": return GpuStat(a, c);   /* 21 Dec: the GPU page as a command */
+                case "hwinfo": return HwInfo(a, c);   /* 21 Dec: the Hardware page as a command */
                 case "nproc": OL(c, (a.Contains("--all") ? Environment.ProcessorCount : UsableCpus()).ToString(CultureInfo.InvariantCulture)); return 0;   /* #85 */
                 case "id": return Id(c);
                 case "who": case "w": return Who(cmd == "w", c);

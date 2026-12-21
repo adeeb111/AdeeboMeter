@@ -151,6 +151,13 @@ namespace AdeeboMeter
             else verdict = dg.Name + " with " + Gb(dg.DedicatedMb / 1024) + " of its own memory" + (igp != null ? ", plus built-in graphics for light work (laptops switch between them)" : "") + ".";
             // 17 Dec (T25-5): an amber "In use now" (its memory nearly full) or "Link" (busy on a narrow link) reaches the verdict
             if (lv == 0) { var amb = rows.FirstOrDefault(x => x[0] == "1" && (x[1] == "In use now" || x[1] == "Link")); if (amb != null) { lv = 1; verdict = verdict.Trim() + " " + (amb[1] == "Link" ? "It's busy on a narrower link than it can use - see Link." : "Its own memory is nearly full right now - see In use now."); } }
+            // 21 Dec (the GPU view): what each engine does, temperature, power, clocks and what holds it back - the shared reader
+            GpuNow.Snap gn = null; try { gn = GpuNow.Get(5); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu tool: " + e.Message); }
+            if (gn != null && gn.Real)
+            {
+                foreach (var gr in GpuNow.Rows(gn).Where(z => z[1] == "Busy" || z[1] == "Temperature" || z[1] == "Power" || z[1] == "Clocks" || z[1] == "Held back by" || z[1] == "Resizable BAR" || z[1] == "Not read")) rows.Add(gr);
+                int glv; GpuNow.Verdict(gn, out glv); if (lv == 0 && glv == 1 && gn.Hot()) { lv = 1; verdict = verdict.Trim() + " It is held back by heat right now - see Temperature."; }
+            }
             rows.Insert(0, R(lv, "Verdict", verdict.Trim(), "", "m"));
             rows.Add(R(3, "How graphics work", Explain("gpu", s), "", "i")); if (real.Any(g => g.MaxWidth > 0)) rows.Add(R(3, "How the link works", Explain("link", s), "", "i"));
             return rows;

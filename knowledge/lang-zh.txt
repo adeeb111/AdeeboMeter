@@ -8553,3 +8553,159 @@ Call trouble	通话问题
 Lag spike	卡顿尖峰
 Right after a lag spike: the path, the delay and what else is busy.	卡顿尖峰后立刻查：路径、延迟和还有什么在忙。
 Right after a call stutters: Teams' path, the delay and the headset.	通话卡顿后立刻查：Teams 路径、延迟和耳机。
+1 thing is holding this PC back	有 1 项拖慢了这台电脑
+1 thread	1 个线程
+Also on the graphics card	显卡上还有
+BIOS	BIOS
+Bar = how busy · time = response · wear and temperature need admin	条 = 繁忙程度 · 时间 = 响应 · 磨损和温度需要管理员权限
+Board & power	主板与电源
+Borrowed memory	借用的内存
+Busiest in 30 days	30 天内最忙
+Busy now	当前繁忙
+Can this PC run it? {0} on the card · 4-bit · 8K context	这台电脑能跑吗？显卡 {0} · 4 位 · 8K 上下文
+Committed	已提交
+Core clock	核心频率
+Disk errors	磁盘错误
+Drawing as it reads, every 2 seconds...	边读边画，每 2 秒一次...
+Driver time (DPC)	驱动占用 (DPC)
+Dual channel	双通道
+Errors the hardware reported (WHEA)	硬件报告的错误 (WHEA)
+Frame rate isn't measured - it needs admin rights.	不测帧率 - 需要管理员权限。
+Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	不测帧率 - 需要管理员权限。这里不会更改显卡。
+GPU busy	GPU 繁忙
+GPU fan	GPU 风扇
+GPU history is off in Settings.	GPU 历史已在设置中关闭。
+GPU scheduling	GPU 计划
+Game Mode	游戏模式
+Graphics driver resets	显卡驱动重置
+Graphics memory	显存
+Graphics memory now	当前显存
+Hard page reads	硬页面读取
+Hardware errors · 30 days	硬件错误 · 30 天
+Heat / power limit	温度 / 功耗限制
+Held back by	受限于
+Is it the graphics card?	是显卡的问题吗？
+Memory clock	显存频率
+Motherboard	主板
+NVIDIA gives %, not RPM	NVIDIA 给的是 %，不是转速
+NVIDIA only	仅 NVIDIA
+Needs admin, so not shown: CPU and case fans · CPU core temperature and voltage · CPU power in watts · memory timings · disk wear and temperature.	需要管理员权限，所以不显示：CPU 和机箱风扇 · CPU 核心温度和电压 · CPU 功耗（瓦）· 内存时序 · 磁盘磨损和温度。
+No graphics card	没有显卡
+No heat slowdown right now.	目前没有因过热降速。
+No heat slowdown, no hardware errors in 30 days.	没有过热降速，30 天内没有硬件错误。
+No program holds much of it right now	目前没有程序占用很多
+Not enough history yet - one point is kept each minute.	历史还不够 - 每分钟保存一个点。
+Nothing else holds much of it	没有别的程序占用很多
+Nothing is holding this PC back right now	目前没有什么拖慢这台电脑
+Off: the GPU page shows only what it reads while open.	关闭：GPU 页面只显示打开时读到的内容。
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	开启：每分钟记录一行显卡信息（繁忙、显存、温度、主要程序），保留 7 天 - 用于 我的电脑 › GPU，显存快满或过热时会写入历史。
+Open an app's passport	打开应用护照
+Power plan	电源计划
+Processor	处理器
+Reading the graphics card...	正在读取显卡...
+Reading the hardware...	正在读取硬件...
+Resizable BAR	Resizable BAR
+Resizable BAR off	Resizable BAR 关闭
+Resizable BAR on	Resizable BAR 开启
+Resting (C-states)	休眠 (C 状态)
+Screens	屏幕
+Screens & devices	屏幕与设备
+Single channel	单通道
+Slot link	插槽链路
+Speed now	当前速度
+Sudden power-offs	意外断电
+Switches	切换
+Temperature	温度
+The last 24 hours	过去 24 小时
+The last 7 days	过去 7 天
+The last few minutes	过去几分钟
+The last hour	过去一小时
+USB	USB
+Up since	开机时间
+Waiting to run	等待运行
+Weights + context memory + the runtime, roughly. A real model file's size wins over this.	权重 + 上下文内存 + 运行时，大致估算。以实际模型文件大小为准。
+What it's doing	它在做什么
+When graphics memory is nearly full	显存快满时
+When the graphics card runs hot	显卡过热时
+Who holds the graphics memory	谁占用了显存
+Wi-Fi link	Wi-Fi 连接
+Windows and others	Windows 及其他
+Windows' own GPU counters	Windows 自带的 GPU 计数器
+base	基础
+best the card can do	显卡的最佳
+built-in graphics	集成显卡
+cable link	有线连接
+can do {0}	可达 {0}
+channels	通道
+cores	核心
+desktop	台式机
+each thread	每个线程
+empty	空
+fan	风扇
+full speed	全速
+health	健康度
+healthy	健康
+held by heat	因过热受限
+legacy	传统
+low	低
+lowered while idle	空闲时降低
+made {0}	{0} 年制造
+memory integrity on	内存完整性已开启
+needs NVIDIA's nvidia-smi	需要 NVIDIA 的 nvidia-smi
+needs nvidia-smi	需要 nvidia-smi
+not heat	不是过热
+not offered	不提供
+not readable here	这里读不到
+not reported	未报告
+not seen using it	没见它用过
+not slowing	未降速
+not swapping	没有换页
+of base	的基础频率
+of {0} max	最高 {0}
+parked: {0}	停放：{0}
+sensors from NVIDIA's own nvidia-smi	传感器来自 NVIDIA 自带的 nvidia-smi
+shared	共享
+the graphics card and what's inside the PC (reads only)	显卡和电脑内部（只读）
+threads	线程
+unhealthy	不健康
+up to {0} GB	最多 {0} GB
+up {0} d {1} h	已运行 {0} 天 {1} 小时
+up {0} h {1} min	已运行 {0} 小时 {1} 分
+usual	通常
+virtualization off	虚拟化关闭
+virtualization on	虚拟化开启
+warning	警告
+{0} cache	{0} 缓存
+{0} compressed	{0} 已压缩
+{0} cycles	{0} 次循环
+{0} devices	{0} 个设备
+{0} free - a game starting now may spill into shared memory	空闲 {0} - 现在启动游戏可能溢出到共享内存
+{0} held back	{0} 受限
+{0} in use	已用 {0}
+{0} of the time	{0} 的时间
+{0} of {1} Hz	{0}/{1} Hz
+{0} of {1} MT/s	{0}/{1} MT/s
+{0} of {1} slots	{1} 个插槽用了 {0} 个
+{0} things are holding this PC back	有 {0} 项拖慢了这台电脑
+{0} threads	{0} 个线程
+{0}% of the loaded model runs on the processor - those layers run several times slower	已加载模型的 {0}% 在处理器上运行 - 这些层慢好几倍
+AI compute	AI 计算
+3D (games)	3D（游戏）
+Video decode	视频解码
+Video encode	视频编码
+Copying	复制
+heat	过热
+its power limit	功耗上限
+the card itself (heat or power)	显卡自身（温度或功耗）
+nothing - idle, saving power	没有 - 空闲省电
+Comfortable	宽裕
+Fits, little room left	装得下，余量小
+Part on the processor	部分在处理器上
+Won't fit	装不下
+no graphics card memory to judge	没有显存可判断
+Graphics memory full	显存已满
+When the graphics card's memory is nearly full: who holds it, and the PC's memory.	显存快满时：谁占用了它，以及电脑内存。
+Graphics memory nearly full	显存快满
+Graphics card runs hot	显卡过热
+GPU	GPU
+Graphics card history	显卡历史
