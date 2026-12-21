@@ -27,6 +27,7 @@ namespace AdeeboMeter
             public int Cur = -1, CurLv = -1, CurSumLv = -1, OutAt; public DateTime CurAt; public string CurSum = ""; public ShJob Job; public volatile bool Done; public readonly object L = new object();
         }
         [ThreadStatic] static FlowLive tFlow;
+        internal static bool InFlowThread { get { return tFlow != null; } }   /* 21 Dec review: a flow started from inside a running flow is never "you" */
         internal Flows.Rec FlowRecForTest(string name) { lock (flowLives) { FlowLive l; return flowLives.TryGetValue(name, out l) && l.Done ? l.Rec : null; } }
         FlowLive flowLive; readonly Dictionary<string, FlowLive> flowLives = new Dictionary<string, FlowLive>(StringComparer.OrdinalIgnoreCase);
         const int FlowMaxMinutes = 20;
@@ -60,7 +61,9 @@ namespace AdeeboMeter
         }
         internal static string FlowMarkedForTest(string body) { var bl = FlowParse(body); var ids = new Dictionary<FBlock, int>(); int n = 0; Action<List<FBlock>> walk = null; walk = l => { foreach (var b in l) { if (b.Kind != "note") ids[b] = ++n; walk(b.Kids); if (b.Else != null) walk(b.Else); } }; walk(bl); return FlowMarked(bl, 0, ids) + "flowstep end\n"; }
         // what an unattended run may not do: a tool that changes something, one that needs a person, a line that edits files
-        static readonly HashSet<string> FlowAskFirst = new HashSet<string> { "rm", "mv", "rmdir", "nano", "vim", "vi", "open", "kill", "cp", "touch", "mkdir", "tee" };
+        static readonly HashSet<string> FlowAskFirst = new HashSet<string> { "rm", "mv", "rmdir", "nano", "vim", "vi", "open", "kill", "cp", "touch", "mkdir", "tee", "source", ".", "sh", "bash" };
+        /* 21 Dec review: the am questions that write or start something - an unattended run asks first for these too */
+        static readonly HashSet<string> FlowAmWrites = new HashSet<string> { "flow_run", "flow_propose", "note_incident", "mark_timeline", "pin_destination" };
         string FlowBlocked(List<FBlock> all)
         {
             if (shTools == null) shTools = Tools2();
@@ -72,6 +75,10 @@ namespace AdeeboMeter
                     foreach (var part in Regex.Split(ln ?? "", @"\|\||&&|[|;]"))
                     {
                         var w = FlowArgs(part.Trim()); if (w.Count == 0) continue; string c0 = w[0];
+                        /* 21 Dec review: another script (./x.sh, x.sh) runs lines this check never saw; > and >> write a file */
+                        if (c0.StartsWith("./", StringComparison.Ordinal) || c0.EndsWith(".sh", StringComparison.OrdinalIgnoreCase)) return string.Format(L.T("\"{0}\" runs another script - it runs only when you press Run"), part.Trim());
+                        if (Regex.IsMatch(part, @"(^|[^0-9&])>>?\s*(?!/dev/null\b)\S")) return string.Format(L.T("\"{0}\" changes files - it runs only when you press Run"), part.Trim());
+                        if (c0 == "am" && w.Count > 1 && FlowAmWrites.Contains(w[1].Replace('-', '_').ToLowerInvariant())) return string.Format(L.T("{0} changes something ({1}) - it runs only when you press Run"), "am " + w[1], "AdeeboMeter");
                         if (FlowAskFirst.Contains(c0)) return string.Format(L.T("\"{0}\" changes files - it runs only when you press Run"), part.Trim());
                         var t = shTools.FirstOrDefault(z => z.Id.Equals(c0, StringComparison.OrdinalIgnoreCase)); if (t == null) continue;
                         if (ToolPersonOnly(t.Id)) return string.Format(L.T("{0} needs a person at the PC"), t.Id);
@@ -165,7 +172,7 @@ namespace AdeeboMeter
             var live = flowLive; bool running = live != null && !live.Done;
             if (flowView == "build" && running) { flowCanvas.Invalidate(); flowSide.Invalidate(); FlowOutStripShow(); }
             if (flowView == "list") { int v = flowInfosVer; FlowInfosRead(false); if (v != flowInfosVer || flowInfos.Any(f => Flows.IsRunning(f.Name))) { flowList.Invalidate(); flowBar.Invalidate(); } }
-            if (flowView == "out" && Clock.Age(flowKeptAt).TotalSeconds >= 15) { FlowKeptRead(true); flowRuns.Invalidate(); }
+            if (flowView == "out") FlowKeptRead(false);   /* 21 Dec review: re-read (on a worker) only when a run was kept; it redraws when read */
         }
         // the run on the right: how far, what was found
         float PaintFlowRunSide(Graphics g, FlowLive live, float x, float y, float w)

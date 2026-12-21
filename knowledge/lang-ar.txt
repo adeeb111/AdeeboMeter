@@ -8740,3 +8740,6 @@ insufficient	غير كافٍ
 improved	تحسّن
 unchanged	لم يتغير
 pending	قيد الانتظار
+"{0}" runs another script - it runs only when you press Run	"{0}" يشغّل سكربتًا آخر - يعمل فقط عند الضغط على تشغيل
+Most memory held in 30 days	أكبر ذاكرة شغلها في 30 يومًا
+most held	أكبر ما شغله

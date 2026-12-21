@@ -8740,3 +8740,6 @@ insufficient	অপর্যাপ্ত
 improved	উন্নত হয়েছে
 unchanged	অপরিবর্তিত
 pending	অপেক্ষমাণ
+"{0}" runs another script - it runs only when you press Run	"{0}" আরেকটি স্ক্রিপ্ট চালায় - শুধু আপনি চালান চাপলে চলে
+Most memory held in 30 days	৩০ দিনে সবচেয়ে বেশি মেমরি ধরে রেখেছে
+most held	সবচেয়ে বেশি ধরে রাখা

@@ -236,15 +236,15 @@ namespace AdeeboMeter
                 if (r.Length < 6) continue; long a, b; int lv;
                 long.TryParse(r[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a); long.TryParse(r[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b); int.TryParse(r[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv);
                 int runs = 0; if (r.Length >= 8) int.TryParse(r[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out runs);
-                state[r[0]] = new St { Last = a > 0 && a < DateTime.MaxValue.Ticks ? new DateTime(a, DateTimeKind.Local) : DateTime.MinValue, Seen = b > 0 && b < DateTime.MaxValue.Ticks ? new DateTime(b, DateTimeKind.Local) : DateTime.MinValue, Lv = lv, Key = r[4], Said = r[5], Day = r.Length >= 7 ? r[6] : "", Runs = runs };
+                state[r[0]] = new St { Last = a > 0 && a < DateTime.MaxValue.Ticks ? new DateTime(a, DateTimeKind.Local) : DateTime.MinValue, Seen = b > 0 && b < DateTime.MaxValue.Ticks ? new DateTime(b, DateTimeKind.Local) : DateTime.MinValue, Lv = lv, Key = r[4], Said = r[5], Day = r.Length >= 7 ? r[6] : "", Runs = runs, CapSaid = r.Length >= 9 && r[8] == "1" };
             }
         }
-        static void SaveState() { if (Testing) return; Store.Write(StateFile, state.Select(x => new[] { x.Key, x.Value.Last.Ticks.ToString(CultureInfo.InvariantCulture), x.Value.Seen.Ticks.ToString(CultureInfo.InvariantCulture), x.Value.Lv.ToString(CultureInfo.InvariantCulture), x.Value.Key, x.Value.Said.Replace("\t", " "), x.Value.Day, x.Value.Runs.ToString(CultureInfo.InvariantCulture) })); }
+        static void SaveState() { if (Testing) return; Store.Write(StateFile, state.Select(x => new[] { x.Key, x.Value.Last.Ticks.ToString(CultureInfo.InvariantCulture), x.Value.Seen.Ticks.ToString(CultureInfo.InvariantCulture), x.Value.Lv.ToString(CultureInfo.InvariantCulture), x.Value.Key, x.Value.Said.Replace("\t", " "), x.Value.Day, x.Value.Runs.ToString(CultureInfo.InvariantCulture), x.Value.CapSaid ? "1" : "0" })); }   /* 21 Dec review: CapSaid kept, so "reached its N runs" isn't said again after a restart */
         public static St StateOf(string name) { lock (k) { LoadState(); St s; return state.TryGetValue(name, out s) ? new St { Last = s.Last, Seen = s.Seen, Lv = s.Lv, Said = s.Said, Key = s.Key, Day = s.Day, Runs = s.Day == DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ? s.Runs : 0 } : null; } }
         static St Mut(string name) { return Mut(name, DateTime.Now); }
         static St Mut(string name, DateTime seen) { St s; if (!state.TryGetValue(name, out s)) { s = new St { Seen = seen }; state[name] = s; } return s; }
         public static void Ran(string name, int lv, string said) { lock (k) { LoadState(); var s = Mut(name); s.Last = DateTime.Now; s.Lv = lv; s.Said = said ?? ""; SaveState(); } Ver++; }
-        internal static void ResetForTest() { lock (k) { state = new Dictionary<string, St>(StringComparer.OrdinalIgnoreCase); running.Clear(); pending.Clear(); extra.Clear(); } }
+        internal static void ResetForTest() { lock (k) { state = new Dictionary<string, St>(StringComparer.OrdinalIgnoreCase); running.Clear(); pending.Clear(); extra.Clear(); busyHeld.Clear(); } }
 
         // the next time a timed flow runs (MinValue: on an event, or by hand)
         public static DateTime NextAt(Trig t, St s, DateTime now)
@@ -270,6 +270,7 @@ namespace AdeeboMeter
         sealed class Pend { public string Why = ""; public int More; public DateTime Last; }
         static readonly Dictionary<string, Pend> pending = new Dictionary<string, Pend>(StringComparer.OrdinalIgnoreCase);   /* waiting for the line to be steady */
         static readonly Dictionary<string, int> extra = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);   /* events while it ran */
+        static readonly HashSet<string> busyHeld = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* "name|slot": a timed run held back because the person was busy at its time */
         // the events that came while the flow ran (said in its result, never a run of their own)
         public static int TakeExtra(string name) { lock (k) { int n; if (!extra.TryGetValue(name, out n)) return 0; extra.Remove(name); return n; } }
         public static int RunsToday(string name) { var s = StateOf(name); return s == null ? 0 : s.Runs; }
@@ -295,14 +296,20 @@ namespace AdeeboMeter
                         if (running.Contains(f.Name)) continue;
                         if (t.Kind == "daily")
                         {
-                            if ((t.Days & (1 << (int)now.DayOfWeek)) == 0) continue;
-                            var at = now.Date.AddMinutes(t.Min); string key = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                            if (now < at || s.Key == key) continue;
-                            if (s.Seen > at) { s.Key = key; dirty = true; continue; }   /* made after today's time: from tomorrow */
-                            if (g.Busy != "") continue;   /* gaming or in a call: a little later */
+                            /* 21 Dec review: the latest time it should have run, up to 7 days back - a missed weekly or late-evening run
+                               still runs when the PC is next on (it looked at today's time only) */
+                            var at = DateTime.MinValue;
+                            for (int d = 0; d <= 7 && at == DateTime.MinValue; d++) { var day = now.Date.AddDays(-d); var a0 = day.AddMinutes(t.Min); if ((t.Days & (1 << (int)day.DayOfWeek)) != 0 && a0 <= now) at = a0; }
+                            if (at == DateTime.MinValue) continue;
+                            string key = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                            if (s.Key == key) continue;
+                            if (s.Seen > at) { s.Key = key; dirty = true; continue; }   /* made after that time: from the next one */
+                            if (g.Busy != "") { if ((now - at).TotalMinutes <= 20) busyHeld.Add(f.Name + "|" + key); continue; }   /* gaming or in a call: a little later */
+                            bool wasBusy = busyHeld.Remove(f.Name + "|" + key);
+                            string atWords = (at.Date == now.Date ? "" : at.ToString("ddd ", CultureInfo.InvariantCulture)) + at.ToString("HH:mm", CultureInfo.InvariantCulture);
                             if ((now - at).TotalMinutes <= 20) why = t.Text();
-                            else if (f.M.Missed == "run") why = t.Text() + " (missed at " + at.ToString("HH:mm", CultureInfo.InvariantCulture) + ")";
-                            else { s.Key = key; s.Said = "skipped the " + at.ToString("HH:mm", CultureInfo.InvariantCulture) + " run (the PC was off)"; dirty = true; continue; }
+                            else if (f.M.Missed == "run") why = t.Text() + " (missed at " + atWords + (wasBusy ? ", you were in a game or a call" : "") + ")";
+                            else { s.Key = key; s.Said = "skipped the " + atWords + " run (" + (wasBusy ? "you were in a game or a call" : "the PC was off") + ")"; dirty = true; continue; }   /* 21 Dec review: the real reason */
                             s.Key = key; dirty = true;
                         }
                         else if (g.Busy == "" && (s.Last == DateTime.MinValue || (now - s.Last).TotalMinutes >= t.Every - 0.5)) why = t.Text();
@@ -314,12 +321,14 @@ namespace AdeeboMeter
                     bool back = f.M.Run == "back" || f.M.Run == "" && t.Settles;
                     if (ev != null && running.Contains(f.Name)) { int n0; extra.TryGetValue(f.Name, out n0); extra[f.Name] = n0 + 1; continue; }
                     if (ev != null && back) { Pend p; if (pending.TryGetValue(f.Name, out p)) { p.More++; p.Last = now; } else pending[f.Name] = new Pend { Why = ev, Last = now }; continue; }
-                    if (ev == null && back) { Pend p; if (pending.TryGetValue(f.Name, out p) && (now - p.Last).TotalSeconds >= 60 && g.Online && !running.Contains(f.Name)) { pending.Remove(f.Name); ev = p.Why + (p.More > 0 ? " (+" + p.More.ToString(CultureInfo.InvariantCulture) + " more)" : "") + ", once it was back"; } }
+                    bool fromPend = false;   /* 21 Dec review: the waiting run leaves the list only when it really starts (the gap check lost it) */
+                    if (ev == null && back) { Pend p; if (pending.TryGetValue(f.Name, out p) && (now - p.Last).TotalSeconds >= 60 && g.Online && !running.Contains(f.Name)) { fromPend = true; ev = p.Why + (p.More > 0 ? " (+" + p.More.ToString(CultureInfo.InvariantCulture) + " more)" : "") + ", once it was back"; } }
                     if (ev == null) continue;
                     // how often, at most
                     if (s.Day != today) { s.Day = today; s.Runs = 0; s.CapSaid = false; dirty = true; }
                     if (s.Last != DateTime.MinValue && (now - s.Last).TotalMinutes < f.M.Gap) continue;
-                    if (s.Runs >= f.M.Cap) { if (!s.CapSaid) { s.CapSaid = true; if (!Testing && CapReached != null) CapReached(f.Name, f.M.Cap); } continue; }
+                    if (s.Runs >= f.M.Cap) { if (fromPend) pending.Remove(f.Name); /* over today's cap: it doesn't wait for tomorrow */ if (!s.CapSaid) { s.CapSaid = true; dirty = true; if (!Testing && CapReached != null) CapReached(f.Name, f.M.Cap); } continue; }
+                    if (fromPend) pending.Remove(f.Name);
                     s.Runs++; s.Last = now; dirty = true;   /* the gap counts from the start, so a run that fails at once still waits */
                     due.Add(new[] { f.Name, ev });
                 }
@@ -346,7 +355,7 @@ namespace AdeeboMeter
                 case "game": { var a = g.Started.FirstOrDefault(z => z[1] == "game"); return a != null ? a[0] + " started" : null; }
                 case "call": { var a = g.Started.FirstOrDefault(z => z[1] == "call"); return a != null ? "a call started (" + a[0] + ")" : null; }
                 case "app": { var a = g.Started.FirstOrDefault(z => t.Arg.Split(',').Any(n => n.Trim() != "" && z[0].IndexOf(n.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)); return a != null ? a[0] + " started" : null; }
-                case "history": { var e = g.Events.FirstOrDefault(z => z.Kind == t.Arg && z.Kind != "flow" && (z.Lv == 1 || z.Lv == 2)); return e != null ? "History: " + Draw.Trunc(e.Text ?? t.Arg, 80) : null; }
+                case "history": { var e = g.Events.FirstOrDefault(z => z.Kind == t.Arg && z.Kind != "flow" && (z.Lv == 1 || z.Lv == 2 || z.Kind == "update"));   /* 21 Dec review: an update is logged as a plain line (level 0) */ return e != null ? "History: " + Draw.Trunc(e.Text ?? t.Arg, 80) : null; }
                 case "idle": return g.IdleSec >= t.N * 60 && (s.Last == DateTime.MinValue || (now - s.Last).TotalSeconds > g.IdleSec) ? "the PC was idle " + t.N.ToString(CultureInfo.InvariantCulture) + " min" : null;
                 case "disk": return !double.IsNaN(g.DiskFreePct) && g.DiskFreePct < t.N ? "free space " + g.DiskFreePct.ToString("0", CultureInfo.InvariantCulture) + "%" : null;
             }
@@ -411,13 +420,19 @@ namespace AdeeboMeter
             SafeFile.WriteText(Path.Combine(dir, "results.json"), AdeeboMeter.Json.Write(Json(r)));   /* always: the Outputs page and the agents read it */
             if (m.Out.Contains("html")) SafeFile.WriteText(Path.Combine(dir, "report.html"), Html(r));
             if (m.Out.Contains("csv")) SafeFile.WriteText(Path.Combine(dir, "results.csv"), Csv(r));
-            try { Prune(DateTime.Now); } catch (IOException e) { Program.Log("flow output: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("flow output: " + e.Message); }
+            /* 21 Dec review: the whole tree is walked at most hourly - between, the size it found plus what each run added */
+            long added = 0; try { foreach (var f in Directory.GetFiles(dir)) added += new FileInfo(f).Length; } catch (IOException) { }
+            long cap = (long)Math.Max(10, Cfg.FlowCapMb) << 20;
+            bool look; lock (pruneK) { if (keptBytes >= 0) keptBytes += added; look = keptBytes < 0 || keptBytes > cap || (DateTime.Now - pruneAt).TotalHours >= 1; }
+            if (look)
+                try { Prune(DateTime.Now); } catch (IOException e) { Program.Log("flow output: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("flow output: " + e.Message); }
             return dir;
         }
         // 90 days (Settings), then the oldest runs until the folder fits its cap
+        static readonly object pruneK = new object(); static DateTime pruneAt = DateTime.MinValue; static long keptBytes = -1;   /* the last full look: when, and the size it left (-1 unknown) */
         public static int Prune(DateTime now)
         {
-            if (!Directory.Exists(OutDir)) return 0; int gone = 0; var cut = now.AddDays(-Math.Max(1, Cfg.FlowKeepDays));
+            if (!Directory.Exists(OutDir)) { lock (pruneK) { pruneAt = DateTime.Now; keptBytes = 0; } return 0; } int gone = 0; var cut = now.AddDays(-Math.Max(1, Cfg.FlowKeepDays));
             var runs = new List<Tuple<DateTime, string, long>>();
             foreach (var fd in Directory.GetDirectories(OutDir))
                 foreach (var rd in Directory.GetDirectories(fd))
@@ -433,6 +448,7 @@ namespace AdeeboMeter
                 try { Directory.Delete(r.Item2, true); gone++; total -= r.Item3; } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
             foreach (var fd in Directory.GetDirectories(OutDir)) try { if (!Directory.EnumerateFileSystemEntries(fd).Any()) Directory.Delete(fd); } catch (IOException) { }
+            lock (pruneK) { pruneAt = DateTime.Now; keptBytes = total; }
             return gone;
         }
         public static long OutBytes() { try { return Directory.Exists(OutDir) ? new DirectoryInfo(OutDir).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; } }
@@ -504,7 +520,7 @@ namespace AdeeboMeter
                         string name = SafeName(Memory.Str(a, "name")), script = Memory.Str(a, "script"), when = Memory.Str(a, "when");
                         if (script.Trim() == "" || script.Length > 64 * 1024) return Tuple.Create(false, "Give script: the flow's Terminal lines (at most 64 KB), and name; when is optional (e.g. daily 08:00, weekly mon 07:30, every 60, vpn, history inet).");
                         var t = when == "" ? new Trig() : Trig.Parse(when); if (t == null) return Tuple.Create(false, "when isn't one AdeeboMeter knows: manual; daily 08:00, weekly mon,fri 17:00, every 60; drop, wifidrop, router, bounce, lag, calltrouble, vpn, network, game, call, app NAME, start, history KIND, idle 20, disk 10.");
-                        if (File.Exists(FileOf(name))) { Meta old; string w2; Read(name, out old, out w2); if (old.By == "") return Tuple.Create(false, "The person already has a flow called " + name + " - pick another name."); }
+                        if (File.Exists(FileOf(name))) { Meta old; string w2; Read(name, out old, out w2); if (old.By == "" || old.On) return Tuple.Create(false, "The person already has a flow called " + name + (old.On ? " and it is on" : "") + " - pick another name."); }
                         Meta ignore; string body = Split(script, out ignore);
                         string agent = Regex.Replace(who ?? "an assistant", @"[^\w .@-]", "").Trim(); if (agent == "") agent = "an assistant";
                         Save(name, new Meta { When = t.Text(), On = false, By = agent }, body);

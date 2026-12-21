@@ -61,6 +61,18 @@ namespace AdeeboMeter
                 finally { L.Use(was); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("21 Dec: every page's buttons - inside the page, never over each other, the ones that only move around pressed", () =>
+            {
+                var bad = new List<string>(); string was = L.Code;
+                var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                try
+                {
+                    bad.AddRange(fv.ButtonSweep(true).Select(z => "English: " + z));
+                    L.Use("ar"); bad.AddRange(fv.ButtonSweep(false).Select(z => "Arabic: " + z));
+                }
+                finally { L.Use(was); fv.Close(); fv.Dispose(); }
+                if (bad.Count > 0) throw new InvalidOperationException(bad.Count + " - " + string.Join("; ", bad.Take(40)));
+            });
             T("21 Dec: the new pages in Arabic - drawn mirrored, their click areas with them, text and icons kept readable", () =>
             {
                 var bad = new List<string>(); string was = L.Code;

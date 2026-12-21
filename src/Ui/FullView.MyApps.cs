@@ -138,12 +138,12 @@ namespace AdeeboMeter
                     Rw(L.T("Camera this week"), p.Cam == 0 ? L.T("not used") : string.Format(L.T("used {0}× · {1} min"), p.Cam, Math.Round(p.CamMin)), 3),
                     Rw(L.T("Microphone this week"), p.Mic == 0 ? L.T("not used") : string.Format(L.T("used {0}× · {1} min"), p.Mic, Math.Round(p.MicMin)), 3),
                     Rw(L.T("Starts with Windows"), p.Startup ? L.T("yes") : L.T("no"), 3) });
-                {   /* 21 Dec (Adeeb, the GPU view): the graphics card - now, and its busiest in 30 days */
+                {   /* 21 Dec (Adeeb, the GPU view): the graphics card - now, and the most of its memory held in 30 days */
                     var gs = GpuNow.Last; var ga = gs == null || !gs.Real ? null : gs.Apps.FirstOrDefault(z => AppPassport.Mine(p, z.Name)); if (gs != null && gs.Real) GpuNow.Touch();
                     ly = Card(new RectangleF(x, ly + 14 * S, lw, 0), "gpu", L.T("Graphics card"), new List<Tuple<string, string, int>> {
                         Rw(L.T("Busy now"), ga == null ? (running ? "0%" : "—") : Math.Round(ga.Busy).ToString(CultureInfo.CurrentCulture) + "%", 3),
                         Rw(L.T("Graphics memory now"), ga == null || ga.DedMb < 1 ? "—" : GpuNow.Gb(ga.DedMb) + (gs != null && gs.DedTotalMb > 0 ? " · " + Math.Round(100 * ga.DedMb / gs.DedTotalMb).ToString(CultureInfo.CurrentCulture) + "%" : ""), ga != null && gs != null && gs.DedTotalMb > 0 && ga.DedMb / gs.DedTotalMb >= 0.5 ? 1 : 3),
-                        Rw(L.T("Busiest in 30 days"), double.IsNaN(p.GpuMax) ? L.T("not seen using it") : Math.Round(p.GpuMax).ToString(CultureInfo.CurrentCulture) + "%", 3) });
+                        Rw(L.T("Most memory held in 30 days"), double.IsNaN(p.GpuMax) || p.GpuMax <= 0 ? L.T("not seen using it") : GpuNow.Gb(p.GpuMax), 3) });
                 }
                 float ry2 = wide ? y : ly + 14 * S;
                 ry2 = Card(new RectangleF(rx, ry2, rw, 0), "pulse", L.T("Reliability and versions"), new List<Tuple<string, string, int>> {
@@ -231,7 +231,7 @@ namespace AdeeboMeter
             var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return L.T("Reading...");
             if (sort == "used") { if (appsRun.ContainsKey(AppKey(a))) return L.T("now"); return u.Last == DateTime.MinValue ? L.T("not seen running") : MsWhen(u.Last); }
             if (sort == "net") return u.Net < 0 ? "—" : Storage.Size(u.Net);
-            if (sort == "gpu") { var gs = GpuNow.Last; var ga = gs == null ? null : gs.Apps.FirstOrDefault(z => AppMatchesGpu(a, z.Name)); return ga != null && ga.DedMb >= 16 ? GpuNow.Gb(ga.DedMb) + " · " + L.T("now") : double.IsNaN(u.Gpu) ? "—" : u.Gpu.ToString("0", CultureInfo.CurrentCulture) + "%"; }
+            if (sort == "gpu") { var gs = GpuNow.Last; var ga = gs == null ? null : gs.Apps.FirstOrDefault(z => AppMatchesGpu(a, z.Name)); return ga != null && ga.DedMb >= 16 ? GpuNow.Gb(ga.DedMb) + " · " + L.T("now") : double.IsNaN(u.Gpu) || u.Gpu <= 0 ? "—" : GpuNow.Gb(u.Gpu) + " · " + L.T("most held"); }
             return double.IsNaN(u.Cpu) ? "—" : u.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%";
         }
         // four counts over the list: installed, on disk, not seen running in 90 days (and the space), worth a look

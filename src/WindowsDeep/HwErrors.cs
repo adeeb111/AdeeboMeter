@@ -21,7 +21,9 @@ namespace AdeeboMeter
             public readonly List<Tuple<DateTime, string>> When = new List<Tuple<DateTime, string>>();   /* every record: (when, kind) - the diagnosis sequences them */
             public bool Read { get { return Err == ""; } }
         }
-        const string Q = "(Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2 or Level=3))"
+        // the corrected-error warnings are read on their own: thousands of them must not push the blue screens and disk errors out of one cap
+        const string QWarn = "Provider[@Name='Microsoft-Windows-WHEA-Logger'] and Level=3";
+        const string Q = "(Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2))"
             + " or (EventID=41 and Provider[@Name='Microsoft-Windows-Kernel-Power'])"
             + " or (EventID=1001 and (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] or Provider[@Name='BugCheck']))"
             + " or (EventID=4101 and Provider[@Name='Display'])"
@@ -36,10 +38,12 @@ namespace AdeeboMeter
             lock (k)
             {
                 l = last; if (l != null && (DateTime.Now - l.At).TotalMinutes < maxMin) return l;
-                string err; EvLog.EvList evs;
-                try { evs = EvLog.Recent("System", Q, 24 * 30, 500, out err); }
+                string err, werr; EvLog.EvList evs, warn;
+                try { evs = EvLog.Recent("System", Q, 24 * 30, 999, out err); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; evs = new EvLog.EvList(); err = Draw.Trunc(e.Message, 80); }
-                l = Classify(evs.Select(e => Tuple.Create(e.T, e.Id, e.Level, Prov(e.Xml), e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : e.Id == 41 ? EvLog.Field(e.Xml, "BugcheckCode") : "")).ToList(), evs.Capped, err);
+                try { warn = err != "" ? new EvLog.EvList() : EvLog.Recent("System", QWarn, 24 * 30, 500, out werr); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; warn = new EvLog.EvList(); }
+                l = Classify(evs.Concat(warn).Select(e => Tuple.Create(e.T, e.Id, e.Level, Prov(e.Xml), e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : e.Id == 41 ? EvLog.Field(e.Xml, "BugcheckCode") : "")).ToList(), evs.Capped, err);
                 last = l; return l;
             }
         }
@@ -50,8 +54,10 @@ namespace AdeeboMeter
             var c = new Counts { At = DateTime.Now, Capped = capped, Err = err ?? "" };
             if (c.Err != "") return c;
             c.Whea = c.WheaWarn = c.PowerOffs = c.GpuResets = c.DiskErrors = c.DiskResets = 0;
+            var ahead = DateTime.Now.AddMinutes(5);
             foreach (var e in evs)
             {
+                if (e.Item1 > ahead) continue;   /* 19 Dec (T31-1): a record stamped ahead of now (a clock that was wrong) isn't recent */
                 string p = e.Item4;
                 if (p == "Microsoft-Windows-WHEA-Logger") { if (e.Item3 == 3) c.WheaWarn++; else { c.Whea++; c.When.Add(Tuple.Create(e.Item1, "whea")); } }
                 else if (e.Item2 == 4101) { c.GpuResets++; c.When.Add(Tuple.Create(e.Item1, "gpureset")); }

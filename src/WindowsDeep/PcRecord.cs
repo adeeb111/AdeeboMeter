@@ -54,6 +54,13 @@ namespace AdeeboMeter
         static double Share(List<Pt> pts, Func<Pt, bool> read, Func<Pt, bool> f) { var m = pts.Where(read).ToList(); return m.Count == 0 ? 0 : (double)m.Count(f) / m.Count; }
         static double Peak(List<Pt> pts, Func<Pt, double> f) { var x = pts.Select(f).Where(z => !double.IsNaN(z)).ToList(); return x.Count == 0 ? double.NaN : x.Max(); }
         static double Avg(List<Pt> pts, Func<Pt, double> f) { var x = pts.Select(f).Where(z => !double.IsNaN(z)).ToList(); return x.Count == 0 ? double.NaN : x.Average(); }
+        // the speed the processor was held to (% of base): its measured speed when that was low, else what the firmware allowed
+        // (% Performance Limit, 100 = no limit) - NaN when it wasn't held back
+        static double HeldTo(Pt p)
+        {
+            if (!double.IsNaN(p.Perf) && p.Perf < Limits.PerfLow) return p.Perf;
+            return !double.IsNaN(p.Limit) && p.Limit > 0 && p.Limit < Limits.FwLimit ? p.Limit : double.NaN;
+        }
         static string Most(IEnumerable<string> names) { return names.Where(n => !string.IsNullOrEmpty(n)).GroupBy(n => n).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? ""; }
         internal static Capture Judge(List<Pt> pts, DateTime at)
         {
@@ -63,7 +70,7 @@ namespace AdeeboMeter
             // PC-003: memory pressure is a full memory; pages read back only count with it (on their own they're often files being opened)
             double memS = Share(pts, p => !double.IsNaN(p.Mem) || !double.IsNaN(p.Commit), p => p.Mem > 90 || p.Commit > 92), pageS = Share(pts, p => !double.IsNaN(p.Faults), p => p.Faults > 300 && (p.Mem > 80 || p.Commit > 85)), cpuS = Share(pts, p => !double.IsNaN(p.Cpu), p => p.Cpu > 90);
             Func<Pt, bool> diskBusy = p => p.Busy > 90 || p.DiskMs > 50;
-            double diskS = Share(pts, p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), diskBusy), heldS = Share(pts, p => (!double.IsNaN(p.Perf) && p.Perf < Limits.PerfLow && p.Cpu > 50) || (!double.IsNaN(p.Limit) && p.Limit >= Limits.FwLimit && p.Cpu > 50)), dpcS = Share(pts, p => p.Dpc > Limits.DriverRed);
+            double diskS = Share(pts, p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), diskBusy), heldS = Share(pts, p => !double.IsNaN(HeldTo(p)) && p.Cpu > 50), dpcS = Share(pts, p => p.Dpc > Limits.DriverRed);
             // PC-004: the internet and the router are judged each against its own readings
             int inetN = pts.Count(p => !double.IsNaN(p.Net) || p.Lost), gwN = pts.Count(p => !double.IsNaN(p.Gw)), lost = pts.Count(p => p.Lost);
             double inetS = inetN == 0 ? 0 : (double)pts.Count(p => p.Lost || p.Net > 150) / inetN, gwS = gwN == 0 ? 0 : (double)pts.Count(p => p.Gw > 50) / gwN;
@@ -73,7 +80,7 @@ namespace AdeeboMeter
             // PC-007: the program doing the disk work while the disk was struggling, not across the whole two minutes
             if (diskS > 0) pc.Add(Tuple.Create(diskS, string.Format(L.T("the disk was {0}% busy, up to {1} ms per request"), Peak(pts, p => p.Busy) >= 99 ? "100" : HwSpecs.Fmt(Peak(pts, p => p.Busy)), HwSpecs.Fmt(Peak(pts, p => p.DiskMs))), Most(pts.Where(diskBusy).Select(p => p.TopIo)), L.T("let it finish, or move that job to the night (Hardware nerds > Disk speed shows if the disk itself is slow)"), 0.0));
             if (cpuS > 0) pc.Add(Tuple.Create(cpuS, string.Format(L.T("the processor was maxed out ({0}%)"), HwSpecs.Fmt(Peak(pts, p => p.Cpu))), Most(pts.Where(p => p.Cpu > 90).Select(p => p.TopCpu)), L.T("close or pause that program"), 0.0));
-            if (heldS > 0) pc.Add(Tuple.Create(heldS, string.Format(L.T("the processor was held back to {0}% of its speed (heat, battery saver or the power plan)"), HwSpecs.Fmt(Avg(pts.Where(p => !double.IsNaN(p.Perf) && p.Perf < 60).ToList(), p => p.Perf))), "", L.T("plug in, clear the vents, and pick Best performance in Settings > Power"), 0.0));
+            if (heldS > 0) pc.Add(Tuple.Create(heldS, string.Format(L.T("the processor was held back to {0}% of its speed (heat, battery saver or the power plan)"), HwSpecs.Fmt(Avg(pts.Where(p => !double.IsNaN(HeldTo(p)) && p.Cpu > 50).ToList(), HeldTo))), "", L.T("plug in, clear the vents, and pick Best performance in Settings > Power"), 0.0));
             double gpuS = Share(pts, p => !double.IsNaN(p.GpuMem), p => p.GpuMem >= Limits.GpuMemFull);   /* 21 Dec: the graphics card's memory full - games, video and the desktop stutter */
             if (gpuS > 0) pc.Add(Tuple.Create(gpuS, string.Format(L.T("the graphics card's memory was {0}% full"), HwSpecs.Fmt(Peak(pts, p => p.GpuMem))), Most(pts.Where(p => p.GpuMem >= Limits.GpuMemFull).Select(p => p.TopGpu)), L.T("close or pause the program holding the graphics card (My PC › GPU shows who)"), 0.05));
             if (dpcS > 0) pc.Add(Tuple.Create(dpcS, string.Format(L.T("a driver kept the processor busy ({0}% on interrupts) - stutter, crackling sound, mouse lag"), HwSpecs.Fmt(Peak(pts, p => p.Dpc))), "", L.T("update the Wi-Fi, audio and graphics drivers"), 0.0));

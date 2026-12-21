@@ -34,12 +34,12 @@ namespace AdeeboMeter
                 OL(c, "PROGRAM".PadRight(34) + "MEMORY".PadLeft(10) + "BUSY".PadLeft(8), ShDim);
                 foreach (var p in s.Apps.Take(20)) OL(c, Draw.Trunc(p.Name, 33).PadRight(34) + GpuNow.Gb(p.DedMb).PadLeft(10) + (Math.Round(p.Busy).ToString(CultureInfo.InvariantCulture) + "%").PadLeft(8));
                 OL(c, "total".PadRight(34) + GpuNow.Gb(s.DedUsedMb).PadLeft(10) + " of " + GpuNow.Gb(s.DedTotalMb), ShDim);
-                return 0;
+                ToolLevel(null, GpuNow.Rows(s), -1); return 0;   /* 21 Dec: $LEVEL as the other commands */
             }
             if (a.Contains("hist"))
             {
                 var h = GpuNow.History(DateTime.Now.AddHours(-24));
-                if (h.Count == 0) { OL(c, Cfg.GpuHistory ? "no history yet - one line is kept each minute" : "GPU history is off (Settings › History & data)", ShDim); return 0; }
+                if (h.Count == 0) { OL(c, Cfg.GpuHistory ? "no history yet - one line is kept each minute" : "GPU history is off (Settings › History & data)", ShDim); ToolLevel(null, null, 0); return 0; }
                 var b = GpuNow.Stats(h.Select(z => z.Busy)); var m = GpuNow.Stats(h.Select(z => z.MemMb)); var t = GpuNow.Stats(h.Select(z => z.TempC));
                 Func<double[], string, string> L3 = (v, u) => double.IsNaN(v[0]) ? "-" : "low " + Math.Round(v[0]) + u + " · usual " + Math.Round(v[1]) + u + " · high " + Math.Round(v[2]) + u;
                 OL(c, "last 24 hours, " + h.Count + " minutes kept", ShDim);
@@ -50,7 +50,7 @@ namespace AdeeboMeter
                     double mb = hr.Max(z => double.IsNaN(z.Busy) ? 0 : z.Busy); int n = (int)Math.Round(mb / 5);
                     OL(c, "  " + hr.Key.Substring(11) + ":00  " + new string('#', n).PadRight(20) + " " + Math.Round(mb) + "%" + (hr.Any(z => !double.IsNaN(z.MemMb)) ? "  " + GpuNow.Gb(hr.Max(z => double.IsNaN(z.MemMb) ? 0 : z.MemMb)) : ""), ShFg);
                 }
-                return 0;
+                ToolLevel(null, null, 0); return 0;   /* the past judges nothing: 0 */
             }
             ShRows(c, GpuNow.Rows(s)); return 0;
         }
@@ -60,7 +60,7 @@ namespace AdeeboMeter
             string part = new[] { "cpu", "mem", "disk", "board", "screens", "errors" }.FirstOrDefault(a.Contains) ?? "";
             var hs = HwLive.Specs();
             var f = HwLive.GetFacts(false); var l = HwLive.Get(3); var g = part == "" ? GpuNow.Get(5) : null;
-            if (a.Contains("-j") || a.Contains("--json")) { OL(c, AdeeboMeter.Json.Write(HwLive.ToDict(part, hs, f, l, g))); return 0; }
+            if (a.Contains("-j") || a.Contains("--json")) { OL(c, AdeeboMeter.Json.Write(HwLive.ToDict(part, hs, f, l, g))); ToolLevel(null, HwLive.Rows(part, hs, f, l, g), -1); return 0; }   /* 21 Dec: $LEVEL as without -j */
             ShRows(c, HwLive.Rows(part, hs, f, l, g)); return 0;
         }
     }

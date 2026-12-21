@@ -139,7 +139,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(cpu)) rows.Add(R(lvPc, "This PC", "CPU " + cpu.ToString("0", CultureInfo.CurrentCulture) + "% · memory " + (double.IsNaN(mem) ? "-" : mem.ToString("0", CultureInfo.CurrentCulture) + "%"), lvPc == 1 ? "A PC this busy drops frames - that feels like lag but isn't the network." : "", "i"));
             // 21 Dec (diagnosis): the graphics card and the drivers - the PC side of "lag" the network legs can't see
             int lvGpu = 3; string gpuSay = "";
-            try { var gs = GpuNow.Fresh(60); gpuSay = GpuNow.Blame(gs, g != null && g.Exes.Length > 0 ? g.Exes[0] : null, out lvGpu); }
+            try { var gs = GpuNow.Within(60); gpuSay = GpuNow.Blame(gs, g != null && g.Exes.Length > 0 ? g.Exes[0] : null, out lvGpu); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lag gpu: " + e.Message); }
             if (gpuSay != "") rows.Add(new[] { lvGpu.ToString(CultureInfo.InvariantCulture), "Graphics card", gpuSay, "", "i", "gpu" });
             var dp = PcRecord.Last(60).Where(p => !double.IsNaN(p.Dpc)).Select(p => p.Dpc).ToList(); double drv = dp.Count >= 3 ? dp.Average() : double.NaN;

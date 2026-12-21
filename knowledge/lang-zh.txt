@@ -8732,3 +8732,6 @@ insufficient	证据不足
 improved	已改善
 unchanged	没有变化
 pending	待确认
+"{0}" runs another script - it runs only when you press Run	"{0}" 会运行另一个脚本 - 只在你按运行时执行
+Most memory held in 30 days	30 天内占用的最多内存
+most held	最多占用

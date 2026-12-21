@@ -17,7 +17,7 @@ namespace AdeeboMeter
         // ---------------------------------------------------------------- the uploader
         internal static readonly string[] SyncApps = { "OneDrive", "Dropbox", "GoogleDriveFS", "Google Drive", "googledrivesync", "iCloudDrive", "iCloud", "MEGAsync", "Box", "Backblaze", "bztransmit", "bzserv", "CrashPlan", "Acronis", "Veeam", "Syncthing", "Nextcloud", "pCloud", "Steam", "steamwebhelper", "EpicGamesLauncher", "Battle.net", "qbittorrent", "uTorrent", "BitTorrent", "Transmission", "obs64", "OBS Studio" };
         internal static bool IsSync(string name) { name = name ?? ""; return SyncApps.Any(s => name.StartsWith(s, StringComparison.OrdinalIgnoreCase)); }
-        // who is most likely sending right now: an open sync / backup / streaming app first, then the program holding the most
+        // who is most likely sending right now: an open sync / backup / streaming app with connections first, then the program holding the most
         // connections - said as "likely" (Windows doesn't give per-app bytes a second without admin)
         public static string Uploader(Monitor m)
         {
@@ -26,8 +26,9 @@ namespace AdeeboMeter
             {
                 List<string> open; lock (m.L) open = m.Apps.Where(a => a.Name != null).Select(a => a.Name).ToList();
                 var conns = m.Connections(false).Where(c => !string.IsNullOrEmpty(c.Proc)).GroupBy(c => c.Proc, StringComparer.OrdinalIgnoreCase).Select(g => Tuple.Create(g.Key, g.Count())).OrderByDescending(t => t.Item2).ToList();
-                var sync = open.Where(IsSync).OrderByDescending(n => conns.Where(t => t.Item1.StartsWith(n, StringComparison.OrdinalIgnoreCase) || n.StartsWith(t.Item1, StringComparison.OrdinalIgnoreCase)).Sum(t => t.Item2)).FirstOrDefault();
-                if (sync != null) return sync;
+                Func<string, int> held = n => conns.Where(t => t.Item1.StartsWith(n, StringComparison.OrdinalIgnoreCase) || n.StartsWith(t.Item1, StringComparison.OrdinalIgnoreCase)).Sum(t => t.Item2);
+                var sync = open.Where(IsSync).Distinct(StringComparer.OrdinalIgnoreCase).Select(n => Tuple.Create(n, held(n))).Where(t => t.Item2 > 0).OrderByDescending(t => t.Item2).FirstOrDefault();
+                if (sync != null) return sync.Item1;   /* only one with open connections - an idle sync app isn't evidence */
                 var top = conns.FirstOrDefault(t => t.Item1 != "AdeeboMeter" && t.Item1 != "System" && t.Item2 >= 6);
                 return top != null ? top.Item1 : "";
             }
@@ -42,9 +43,9 @@ namespace AdeeboMeter
         {
             Try(() =>
             {
-                var g = GpuNow.Fresh(120); if (g == null || !g.Real) return;
+                var g = GpuNow.Within(120); if (g == null || !g.Real) return;
                 if (!g.Integrated && g.MemPct() >= Limits.GpuMemFull) f["gpu_mem_full"] = GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb);
-                var big = g.Apps.FirstOrDefault(a => a.DedMb >= 1024 && !IsGame(a.Name)); if (big != null) f["gpu_holder"] = big.Name + " " + GpuNow.Gb(big.DedMb);
+                string front = GameFinder.Front(); var big = g.Apps.FirstOrDefault(a => a.DedMb >= 1024 && !IsGame(a.Name) && !IsRunner(a.Name) && !string.Equals(a.Name, front, StringComparison.OrdinalIgnoreCase)); if (big != null) f["gpu_holder"] = big.Name + " " + GpuNow.Gb(big.DedMb);
                 if (g.Hot()) f["gpu_hot"] = double.IsNaN(g.TempC) ? "held back by heat" : Math.Round(g.TempC).ToString(CultureInfo.InvariantCulture) + "°C";
                 if (g.Busy >= 97) f["gpu_maxed"] = Math.Round(g.Busy).ToString(CultureInfo.InvariantCulture) + "%";
             });
@@ -58,7 +59,7 @@ namespace AdeeboMeter
             {
                 var pts = PcRecord.Last(120); if (pts.Count < 3) return;
                 var d = pts.Where(p => !double.IsNaN(p.Dpc)).Select(p => p.Dpc).ToList(); if (d.Count >= 3 && d.Average() >= Limits.DriverAmber) f["driver_time"] = d.Average().ToString("0.#", CultureInfo.InvariantCulture) + "%";
-                var l = pts.Where(p => !double.IsNaN(p.Limit)).Select(p => p.Limit).ToList(); if (l.Count >= 3 && l.Average() >= Limits.FwLimit) f["fw_limit"] = Math.Round(l.Average()).ToString(CultureInfo.InvariantCulture) + "%";
+                var l = pts.Where(p => !double.IsNaN(p.Limit) && p.Limit > 0).Select(p => p.Limit).ToList(); if (l.Count >= 3 && l.Average() < Limits.FwLimit) f["fw_limit"] = Math.Round(100 - l.Average()).ToString(CultureInfo.InvariantCulture) + "%";   /* the counter is the speed allowed (100 = none held back) */
             });
             Try(() =>
             {
@@ -89,19 +90,20 @@ namespace AdeeboMeter
             int follow = vd.Count(v => ev.Any(w => (w.Kind == "wifi" || w.Kind == "net") && (w.Lv == 1 || w.Lv == 2) && w.T <= v.T && (v.T - w.T).TotalSeconds <= 90));
             if (vd.Count > 0 && follow * 2 >= vd.Count) f["vpn_after_wifi"] = follow + " of " + vd.Count;
         }
+        // the model runner is what the AI checkup is about and the game is what the game checkup is about - neither "holds" the card from them
+        internal static bool IsRunner(string proc) { proc = proc ?? ""; return new[] { "ollama", "llama", "lmstudio", "lm studio", "lms", "koboldcpp" }.Any(x => proc.StartsWith(x, StringComparison.OrdinalIgnoreCase)); }
         static bool IsGame(string proc) { return Games.All.Any(g => g.Exes.Any(x => proc.StartsWith(x, StringComparison.OrdinalIgnoreCase))); }
         static void Try(Action a) { try { a(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("dx facts: " + e.Message); } }
 
         // ---------------------------------------------------------------- the one diagnosis shape (on Checkups.Verdict)
-        // confirmed: a rule led and a fresh direct test backs it; likely: a rule or >= 2 measured findings and the competing areas
+        // confirmed: a rule led and a direct test run in this checkup is what it matched (not kept facts or other rows); likely: a rule or >= 2 measured findings and the competing areas
         // measured clear; possible: one finding, or the competitors weren't measured; insufficient: nothing that matters was read
         public static void Shape(Checkups.Verdict v, Monitor m)
         {
             int bad = v.All.Count(x => x.Lv == 1 || x.Lv == 2), fine = v.Areas.Count(a => a.Lv == 0), unknown = v.Areas.Count(a => a.Lv == 3);
-            bool fresh = v.All.Any(x => (x.Lv == 1 || x.Lv == 2) && !x.Kept);
             if (v.Areas.Count > 0 && fine == 0 && bad == 0) { v.Confidence = "insufficient"; v.Basis = "nothing that matters could be read" + (v.Missing.Count > 0 ? " (" + string.Join(", ", v.Missing.Take(3)) + ")" : ""); }
             else if (v.Lv == 0) { v.Confidence = unknown == 0 ? "likely" : "possible"; v.Basis = fine + " area" + (fine == 1 ? "" : "s") + " measured fine" + (unknown > 0 ? ", " + unknown + " not measured" : ""); }
-            else if (v.Led && fresh && fine >= 1) { v.Confidence = "confirmed"; v.Basis = "a rule matched what was measured just now, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
+            else if (v.Led && v.LedTested && fine >= 1) { v.Confidence = "confirmed"; v.Basis = "a rule matched what a test in this checkup measured, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
             else if ((v.Led || bad >= 2) && fine >= 1) { v.Confidence = "likely"; v.Basis = bad + " finding" + (bad == 1 ? "" : "s") + " point the same way, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
             else { v.Confidence = "possible"; v.Basis = bad <= 1 ? "one finding" : bad + " findings"; v.Basis += fine == 0 ? ", and the other causes weren't measured clear" : ""; }
             foreach (var a in v.Areas.Where(a => a.Lv == 0)) v.Against.Add(a.Name + ": " + (a.Line != "" ? a.Line : "measured fine"));
@@ -154,7 +156,7 @@ namespace AdeeboMeter
         // the families agents and the Terminal ask for, and the checkup each runs
         internal static readonly string[][] Families = {
             new[] { "game", "game" }, new[] { "pc", "slow-pc" }, new[] { "net", "slow-net" }, new[] { "nonet", "no-net" }, new[] { "calls", "calls" }, new[] { "site", "site" },
-            new[] { "update", "after-update" }, new[] { "healthy", "healthy" }, new[] { "ai", "ai" }, new[] { "stream", "stream" }, new[] { "all", "all" } };
+            new[] { "update", "after-update" }, new[] { "healthy", "healthy" }, new[] { "ai", "ai" }, new[] { "all", "all" } };   /* no stream checkup exists, so no stream family (it errored) */
         public static string CheckupOf(string family)
         {
             family = (family ?? "").Trim().ToLowerInvariant(); var f = Families.FirstOrDefault(x => x[0] == family || x[1] == family);

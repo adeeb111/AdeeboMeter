@@ -8740,3 +8740,6 @@ insufficient	insuficiente
 improved	mejoró
 unchanged	sin cambios
 pending	pendiente
+"{0}" runs another script - it runs only when you press Run	"{0}" ejecuta otro script - solo corre cuando pulsas Ejecutar
+Most memory held in 30 days	Más memoria ocupada en 30 días
+most held	lo más ocupado

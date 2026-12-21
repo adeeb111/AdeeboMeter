@@ -8752,3 +8752,6 @@ insufficient	insuffisant
 improved	amélioré
 unchanged	inchangé
 pending	en attente
+"{0}" runs another script - it runs only when you press Run	« {0} » lance un autre script - seulement quand vous appuyez sur Lancer
+Most memory held in 30 days	Le plus de mémoire tenue en 30 jours
+most held	le plus tenu

@@ -27,8 +27,14 @@ namespace AdeeboMeter
             public int Parked = -1; public double Queue = double.NaN, Switches = double.NaN, PagesIn = double.NaN, CommitMb = double.NaN, CommitLimitMb = double.NaN, CacheMb = double.NaN, AvailMb = double.NaN, TotalMb = double.NaN, CompressedMb = double.NaN;
             public double[] Threads = new double[0];
             public readonly Dictionary<string, double[]> Disks = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);   /* "C:" -> {busy %, ms per read or write} */
-            public double GhzNow(int baseMhz) { return double.IsNaN(PerfPct) || baseMhz <= 0 ? double.NaN : baseMhz * PerfPct / 100000.0; }
+            public int NominalMhz;   /* 21 Dec: the "Processor Frequency" counter - what % Processor Performance is measured against (WMI's MaxClockSpeed can differ) */
+            public int BaseOf(int specMhz) { return NominalMhz > 0 ? NominalMhz : specMhz; }
+            public double GhzNow(int baseMhz) { int b = BaseOf(baseMhz); return double.IsNaN(PerfPct) || b <= 0 ? double.NaN : b * PerfPct / 100000.0; }
             public double DriverPct() { return double.IsNaN(Dpc) ? double.NaN : Dpc + (double.IsNaN(Intr) ? 0 : Intr); }   /* DPC + interrupt, as the Toolbox */
+            public bool Held() { return !double.IsNaN(Limit) && Limit > 0 && Limit < Limits.FwLimit; }   /* % Performance Limit is what the firmware allows (100 = no limit); 0 = not reported */
+            // pages read back only mean memory is short when memory or what Windows promised programs is nearly full (on their own
+            // they are often files being opened)
+            public bool MemShort() { return !double.IsNaN(PagesIn) && PagesIn >= Limits.PagesAmber && ((CommitLimitMb > 0 && CommitMb / CommitLimitMb >= Limits.CommitAmber) || (TotalMb > 0 && UsedMb() / TotalMb >= 0.85)); }
             public double UsedMb() { return double.IsNaN(TotalMb) || double.IsNaN(AvailMb) ? double.NaN : TotalMb - AvailMb; }
         }
         static InstanceDataCollectionCollection pPrev, sPrev, mPrev, dPrev; static DateTime prevAt = DateTime.MinValue;
@@ -56,7 +62,7 @@ namespace AdeeboMeter
         {
             if (Testing) return TestLive;
             var l = last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;
-            lock (k) { l = last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l; l = Read(); if (l != null) last = l; return l; }
+            lock (k) { l = last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l; l = Read(); if (l != null) last = l; if (!Wanted) pPrev = sPrev = mPrev = dPrev = null; return l; }   /* 21 Dec: a one-off (hwinfo, hardware_now) - no page keeps the samples */
         }
         static InstanceDataCollectionCollection Cat(string name) { try { return PerformanceCounterCategory.Exists(name) ? new PerformanceCounterCategory(name).ReadCategory() : null; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw live " + name + ": " + e.Message); return null; } }
         static double Calc(InstanceDataCollectionCollection a, InstanceDataCollectionCollection b, string counter, string inst)
@@ -82,6 +88,7 @@ namespace AdeeboMeter
             l.Busy = Calc(pPrev, p, "% Processor Utility", T); if (double.IsNaN(l.Busy)) l.Busy = Calc(pPrev, p, "% Processor Time", T);
             if (!double.IsNaN(l.Busy)) l.Busy = Math.Min(100, l.Busy);
             l.PerfPct = Calc(pPrev, p, "% Processor Performance", T);
+            { double nf = Raw(p, "Processor Frequency", T); if (!double.IsNaN(nf) && nf > 0 && nf < 100000) l.NominalMhz = (int)nf; }
             double c1 = Calc(pPrev, p, "% C1 Time", T), c2 = Calc(pPrev, p, "% C2 Time", T), c3 = Calc(pPrev, p, "% C3 Time", T);
             if (!double.IsNaN(c1)) l.Resting = Math.Min(100, c1 + (double.IsNaN(c2) ? 0 : c2) + (double.IsNaN(c3) ? 0 : c3));
             l.Dpc = Calc(pPrev, p, "% DPC Time", T); l.Intr = Calc(pPrev, p, "% Interrupt Time", T); l.Limit = Calc(pPrev, p, "% Performance Limit", T);
@@ -248,7 +255,7 @@ namespace AdeeboMeter
             if (f != null)
             {
                 var slow = f.Sticks.Where(z => z.Rated > 0 && z.Mts > 0 && z.Mts + 100 < z.Rated).ToList();
-                if (slow.Count > 0) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs at " + slow[0].Mts.ToString("#,0", CultureInfo.InvariantCulture) + " of " + slow[0].Rated.ToString("#,0", CultureInfo.InvariantCulture) + " MT/s - XMP or EXPO looks off in the BIOS" });
+                if (slow.Count > 0) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs at " + slow[0].Mts.ToString("#,0", CultureInfo.InvariantCulture) + " of " + slow[0].Rated.ToString("#,0", CultureInfo.InvariantCulture) + " MT/s - below its rated speed (a board or processor limit, or XMP/EXPO off)" });
                 foreach (var sc in f.Screens.Where(z => z.MaxHz > z.Hz + 5 && z.Hz > 0)) r.Add(new Find { Lv = 1, Where = "screens", Text = sc.Name + " is set to " + sc.Hz + " of " + sc.MaxHz + " Hz - Settings › Display › Advanced display" });
                 int errs = Math.Max(0, f.Whea) + Math.Max(0, f.BlueScreens) + Math.Max(0, f.GpuResets);
                 if (errs > 0) r.Add(new Find { Lv = f.Whea > 0 || f.BlueScreens > 0 ? 2 : 1, Where = "errors", Text = errs + " hardware error" + (errs == 1 ? "" : "s") + " in 30 days" + (f.BlueScreens > 0 ? " (" + f.BlueScreens + " blue screen" + (f.BlueScreens == 1 ? "" : "s") + ")" : "") });
@@ -256,8 +263,8 @@ namespace AdeeboMeter
             if (s != null && s.Channels == 1 && !s.Soldered && s.RamSticks >= 1) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs on one channel - a second matching stick doubles its speed" });
             if (l != null)
             {
-                if (!double.IsNaN(l.Limit) && l.Limit >= Limits.FwLimit) r.Add(new Find { Lv = 1, Where = "cpu", Text = "The processor is held back by its firmware (heat or power) - " + Math.Round(l.Limit).ToString(CultureInfo.InvariantCulture) + "% of its speed" });
-                if (!double.IsNaN(l.PagesIn) && l.PagesIn >= Limits.PagesAmber) r.Add(new Find { Lv = 1, Where = "memory", Text = "Windows is reading memory back from the disk (" + Math.Round(l.PagesIn).ToString(CultureInfo.InvariantCulture) + " pages/s) - memory is short" });
+                if (l.Held()) r.Add(new Find { Lv = 1, Where = "cpu", Text = "The processor is held back by its firmware (heat or power) - allowed " + Math.Round(l.Limit).ToString(CultureInfo.InvariantCulture) + "% of its speed" });
+                if (l.MemShort()) r.Add(new Find { Lv = 1, Where = "memory", Text = "Windows is reading memory back from the disk (" + Math.Round(l.PagesIn).ToString(CultureInfo.InvariantCulture) + " pages/s) - memory is short" });
                 if (!double.IsNaN(l.Dpc) && l.DriverPct() >= Limits.DriverAmber) r.Add(new Find { Lv = 1, Where = "cpu", Text = "Drivers take " + l.DriverPct().ToString("0.#", CultureInfo.InvariantCulture) + "% of the processor (DPC) - audio crackle and stutter come from this" });
             }
             if (g != null && g.Real)
@@ -288,7 +295,7 @@ namespace AdeeboMeter
             if ((part == "" || part == "cpu") && s != null)
             {
                 r.Add(new[] { "-1", "PROCESSOR", "", "", "" });
-                r.Add(R(3, "Processor", s.Cpu + " · " + s.Cores + " cores / " + s.Threads + " threads" + (s.BaseMhz > 0 ? " · base " + (s.BaseMhz / 1000.0).ToString("0.0#", CultureInfo.InvariantCulture) + " GHz" : "")));
+                r.Add(R(3, "Processor", s.Cpu + " · " + s.Cores + " cores / " + s.Threads + " threads" + (BaseMhz(s, l) > 0 ? " · base " + (BaseMhz(s, l) / 1000.0).ToString("0.0#", CultureInfo.InvariantCulture) + " GHz" : "")));
                 if (l != null)
                 {
                     double ghz = l.GhzNow(s.BaseMhz);
@@ -298,7 +305,7 @@ namespace AdeeboMeter
                     r.Add(R(l.DriverPct() >= Limits.DriverAmber ? 1 : 0, "Driver time (DPC)", double.IsNaN(l.Dpc) ? "?" : l.Dpc.ToString("0.#", CultureInfo.InvariantCulture) + "%" + (double.IsNaN(l.Intr) ? "" : " · interrupts " + l.Intr.ToString("0.#", CultureInfo.InvariantCulture) + "%")));
                     r.Add(R(l.Queue > s.Threads * 2 ? 1 : 0, "Waiting to run", double.IsNaN(l.Queue) ? "?" : Math.Round(l.Queue) + " thread" + (Math.Round(l.Queue) == 1 ? "" : "s")));
                     r.Add(R(0, "Switches", double.IsNaN(l.Switches) ? "?" : Math.Round(l.Switches).ToString("#,0", CultureInfo.InvariantCulture) + " /s"));
-                    r.Add(R(l.Limit >= Limits.FwLimit ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) ? "not reported" : l.Limit < 1 ? "not used" : P(l.Limit) + " held back"));
+                    r.Add(R(l.Held() ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) || l.Limit <= 0 ? "not reported" : l.Limit >= 99.5 ? "not used" : P(100 - l.Limit) + " held back"));
                     if (l.Parked >= 0) r.Add(R(3, "Parked threads", l.Parked.ToString(CultureInfo.InvariantCulture)));
                 }
                 if (f != null) r.Add(R(3, "Inside", string.Join(" · ", new[] { f.L2Kb > 0 ? "L2 " + MbK(f.L2Kb) : "", f.L3Kb > 0 ? "L3 " + MbK(f.L3Kb) : "", string.Join(" ", f.Features), f.Virt == 1 ? "virtualization on" : f.Virt == 0 ? "virtualization off" : "", f.Family }.Where(z => z != ""))));
@@ -309,7 +316,7 @@ namespace AdeeboMeter
                 if (l != null)
                 {
                     r.Add(R(0, "In use", GpuNow.Gb(l.UsedMb()) + " of " + GpuNow.Gb(l.TotalMb) + (double.IsNaN(l.CompressedMb) ? "" : " · " + GpuNow.Gb(l.CompressedMb) + " compressed") + (double.IsNaN(l.CacheMb) ? "" : " · " + GpuNow.Gb(l.CacheMb) + " cache")));
-                    r.Add(R(l.PagesIn >= Limits.PagesAmber ? 1 : 0, "Hard page reads", double.IsNaN(l.PagesIn) ? "?" : Math.Round(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · not swapping" : "")));
+                    r.Add(R(l.MemShort() ? 1 : 0, "Hard page reads", double.IsNaN(l.PagesIn) ? "?" : Math.Round(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · not swapping" : "")));
                     r.Add(R(l.CommitMb > l.CommitLimitMb * Limits.CommitRed ? 2 : l.CommitMb > l.CommitLimitMb * Limits.CommitAmber ? 1 : 0, "Committed", GpuNow.Gb(l.CommitMb) + " of " + GpuNow.Gb(l.CommitLimitMb)));
                 }
                 if (f != null)
@@ -371,6 +378,8 @@ namespace AdeeboMeter
             if (Testing) return null;
             try { return HwSpecs.Get(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw specs: " + e.Message); return null; }
         }
+        // the processor's base speed: the counter's nominal frequency when read, else WMI's MaxClockSpeed
+        public static int BaseMhz(HwSpecs.Specs s, Live l) { int b = s == null ? 0 : s.BaseMhz; return l != null ? l.BaseOf(b) : b; }
         static string MbK(int kb) { return kb >= 1024 ? (kb / 1024.0).ToString("0.#", CultureInfo.InvariantCulture) + " MB" : kb + " KB"; }
         public static Dictionary<string, object> ToDict(string part, HwSpecs.Specs s, Facts f, Live l, GpuNow.Snap g)
         {
@@ -379,7 +388,10 @@ namespace AdeeboMeter
             foreach (var row in rows)
             {
                 if (row[0] == "-1") { if (cur.Count > 0) d[sec] = cur; sec = row[1].ToLowerInvariant().Replace(" · ", "_").Replace(' ', '_'); cur = new Dictionary<string, object>(); continue; }
-                if (row[1] == "Verdict") continue; cur[row[1].Trim()] = row[2];
+                if (row[1] == "Verdict") continue;
+                string key = row[1].Trim(); if (key == "") key = "item";
+                if (cur.ContainsKey(key)) { int n = 2; while (cur.ContainsKey(key + " #" + n.ToString(CultureInfo.InvariantCulture))) n++; key = key + " #" + n.ToString(CultureInfo.InvariantCulture); }   /* 21 Dec: two same-model disks or unnamed slots each keep their line */
+                cur[key] = row[2];
             }
             if (cur.Count > 0) d[sec] = cur;
             d["note"] = "Read now from Windows' own counters, WMI and the System log - no admin. Fans, core temperatures and voltages, CPU watts, memory timings and disk wear need a kernel driver, so they aren't read. Nothing is changed.";

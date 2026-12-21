@@ -9,7 +9,7 @@ namespace AdeeboMeter
         public const double CommitAmber = 0.8, CommitRed = 0.9;      /* committed memory / its limit */
         public const double DriverAmber = 6, DriverRed = 15;         /* DPC + interrupt time, % of the processor */
         public const double PerfLow = 60;                            /* % Processor Performance under load: held back below this */
-        public const double FwLimit = 10;                            /* % Performance Limit (the firmware holding it back) */
+        public const double FwLimit = 90;                            /* % Performance Limit = the speed the firmware allows, % of base (100 = no limit): held back below this */
         public const double DiskMsAmber = 15, DiskMsRed = 50;        /* ms per disk request */
         public const double GpuMemFull = 92;                         /* % of the graphics card's own memory */
         public const double GpuHotC = 87;                            /* °C, NVIDIA's nvidia-smi only */

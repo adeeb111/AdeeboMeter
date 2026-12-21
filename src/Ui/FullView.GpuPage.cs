@@ -16,7 +16,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         Panel gpuPage, hwPage; DB gpuCanvas, hwCanvas; string gpuRange = "now"; List<GpuNow.Pt> gpuHist; DateTime gpuHistAt = DateTime.MinValue; string gpuHistRange = "";
-        DateTime gpuDrawn = DateTime.MinValue, hwDrawn = DateTime.MinValue, gpuSideAt = DateTime.MinValue; volatile bool hwFactsBusy; DateTime hwCopied = DateTime.MinValue;
+        DateTime gpuDrawn = DateTime.MinValue, hwDrawn = DateTime.MinValue; string gpuSideSig = ""; volatile bool hwFactsBusy; volatile HwSpecs.Specs hwSpecs; DateTime hwCopied = DateTime.MinValue;   /* hwSpecs: taken on the facts thread - paint never asks WMI */
 
         Panel[] BuildGpuPages()
         {
@@ -35,26 +35,43 @@ namespace AdeeboMeter
             if (tab == "gpu") { GpuNow.Touch(); GpuHistLoad(); }
             if (tab == "hw") { HwLive.Touch(); GpuNow.Touch(); HwFactsLoad(false); }
         }
-        // the 1 s tick: keep what's shown fresh (the readers run on their own threads); redraw only when a new reading landed
+        // the 1 s tick: keep what's shown fresh, a reading every 5 s (the readers run on their own threads); redraw only when a
+        // new reading landed - on AI & Agents (its Now tab, where the card is) and Gamer only when a value their card shows changed
         void GpuPagesTick()
         {
             if (gpuPage == null) return;
-            if (tab == "gpu" && gpuPage.Visible) { GpuNow.Touch(); var s = GpuNow.Last; if (s != null && s.At != gpuDrawn) { gpuDrawn = s.At; gpuCanvas.Invalidate(); } }
+            if (tab == "gpu" && gpuPage.Visible) { GpuNow.Touch(5); var s = GpuNow.Last; if (s != null && s.At != gpuDrawn) { gpuDrawn = s.At; gpuCanvas.Invalidate(); } }
             if (tab != "hw" && tab != "gamer" && !HwLive.Wanted) HwLive.Release();
-            if (tab == "hw" && hwPage.Visible) { HwLive.Touch(); GpuNow.Touch(); var l = HwLive.Last; if (l != null && l.At != hwDrawn) { hwDrawn = l.At; hwCanvas.Invalidate(); } }
+            if (tab == "hw" && hwPage.Visible) { HwTouch5(); GpuNow.Touch(5); var l = HwLive.Last; if (l != null && l.At != hwDrawn) { hwDrawn = l.At; hwCanvas.Invalidate(); } }
             if (tab != "hw" && tab != "gamer") HwLive.Drop();
-            if (tab == "gamer" || tab == "ai")
+            if (tab == "gamer" || (tab == "ai" && aiTab == "now"))
             {
-                GpuNow.Touch(); if (tab == "gamer") HwLive.Touch();
-                var s = GpuNow.Last; if (s != null && s.At != gpuDrawn && (DateTime.Now - gpuSideAt).TotalSeconds >= 5) { gpuDrawn = s.At; gpuSideAt = DateTime.Now; var cv = tab == "gamer" ? (Control)gamerCanvas : aiCanvas; if (cv != null) cv.Invalidate(); }   /* their GPU cards, at most every 5 s */
+                GpuNow.Touch(5); if (tab == "gamer") HwTouch5();
+                var s = GpuNow.Last; if (s != null && s.At != gpuDrawn)
+                {
+                    gpuDrawn = s.At; string sig = GpuSideSig(s, tab == "gamer");
+                    if (sig != gpuSideSig) { gpuSideSig = sig; var cv = tab == "gamer" ? (Control)gamerCanvas : aiCanvas; if (cv != null) cv.Invalidate(); }
+                }
             }
+            else gpuSideSig = "";   /* coming back draws it again */
+        }
+        static void HwTouch5() { var l = HwLive.Last; if (l == null || (DateTime.Now - l.At).TotalSeconds >= 5) HwLive.Touch(); }
+        // what the AI card (free memory, who holds it) or Gamer's card (memory, busy, heat, who else, the processor) shows, as text
+        static string GpuSideSig(GpuNow.Snap s, bool gamer)
+        {
+            if (!s.Real) return "none";
+            var sb = new System.Text.StringBuilder(GpuNow.Gb(s.FreeMb())).Append('|').Append(GpuNow.Gb(s.DedUsedMb)).Append('|').Append(GpuNow.Gb(s.DedTotalMb));
+            foreach (var a in s.Apps.Take(4)) sb.Append('|').Append(a.Name).Append(' ').Append(GpuNow.Gb(a.DedMb)).Append(gamer ? " " + GN0(a.Busy) : "");
+            if (gamer) { var l = HwLive.Last; sb.Append('|').Append(GN0(s.Busy)).Append('|').Append(GN0(s.TempC)).Append('|').Append(s.Held).Append('|').Append(l == null ? "" : GN0(l.Busy)); }
+            return sb.ToString();
         }
         void HwFactsLoad(bool fresh)
         {
-            if (hwFactsBusy || (!fresh && HwLive.FactsNow != null && (DateTime.Now - HwLive.FactsNow.At).TotalMinutes < 10)) return; hwFactsBusy = true;
+            var hsNow = hwSpecs; bool specsOld = hsNow == null || (DateTime.Now - hsNow.At).TotalMinutes >= 10;
+            if (hwFactsBusy || (!fresh && !specsOld && HwLive.FactsNow != null && (DateTime.Now - HwLive.FactsNow.At).TotalMinutes < 10)) return; hwFactsBusy = true;
             Task.Factory.StartNew(() =>
             {
-                try { HwLive.GetFacts(fresh); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw facts: " + e.Message); }
+                try { var sp = HwLive.Specs(); if (sp != null) hwSpecs = sp; HwLive.GetFacts(fresh); }   /* 21 Dec: the specs (WMI, can wait 30 s) here, not in paint */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw facts: " + e.Message); }
                 finally { hwFactsBusy = false; }
                 try { BeginInvoke((Action)delegate { if (!IsDisposed && hwCanvas != null) hwCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
@@ -286,7 +303,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(hwCanvas.AutoScrollPosition.X, hwCanvas.AutoScrollPosition.Y);
             float x = 22 * S, y = 16 * S, w = hwCanvas.ClientSize.Width - 44 * S; Begin(hwCanvas);
-            var hs = HwLive.Specs();
+            var hs = hwSpecs;   /* the copy the facts thread took - never WMI in paint */
             var f = HwLive.FactsNow; var l = HwLive.Last; var gs = GpuNow.Last;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -331,21 +348,21 @@ namespace AdeeboMeter
                     int thr = l != null ? l.Threads.Length : 0;
                     pc.Height = 44 * S + 7 * 28 * S + (thr > 0 ? 56 * S : 0) + 40 * S; Kit.Box(g, pc, 14 * S);
                     py = Head(pc, "chip", L.T("Processor"), hs == null ? "" : hs.Cpu + " · " + hs.Cores + " " + L.T("cores") + " · " + hs.Threads + " " + L.T("threads"));
-                    double ghz = l == null || hs == null ? double.NaN : l.GhzNow(hs.BaseMhz);
+                    double ghz = l == null ? double.NaN : l.GhzNow(hs == null ? 0 : hs.BaseMhz);   /* 21 Dec: against the counter's own nominal speed */
                     py = Row(pc, py, L.T("Speed now"), l == null ? double.NaN : l.PerfPct / 120, double.IsNaN(ghz) ? "—" : ghz.ToString("0.0#", CultureInfo.CurrentCulture) + " GHz · " + P(l.PerfPct) + " " + L.T("of base"), 0);
                     py = Row(pc, py, L.T("Busy"), l == null ? double.NaN : l.Busy / 100, l == null ? "—" : P(l.Busy), l != null && l.Busy >= 90 ? 1 : 0);
                     py = Row(pc, py, L.T("Resting (C-states)"), l == null ? double.NaN : l.Resting / 100, l == null ? "—" : string.Format(L.T("{0} of the time"), P(l.Resting)), 0);
                     py = Row(pc, py, L.T("Driver time (DPC)"), l == null ? double.NaN : l.DriverPct() / 20, l == null || double.IsNaN(l.Dpc) ? "—" : l.DriverPct().ToString("0.#", CultureInfo.CurrentCulture) + "%" + (l.DriverPct() < Limits.DriverAmber ? " · " + L.T("fine") : ""), l != null && l.DriverPct() >= Limits.DriverAmber ? 1 : 0);
                     py = Row(pc, py, L.T("Waiting to run"), l == null || hs == null ? double.NaN : l.Queue / Math.Max(1, hs.Threads), l == null || double.IsNaN(l.Queue) ? "—" : Math.Round(l.Queue) == 1 ? L.T("1 thread") : string.Format(L.T("{0} threads"), GN0(l.Queue)), l != null && hs != null && l.Queue > hs.Threads * 2 ? 1 : 0);
                     py = Row(pc, py, L.T("Switches"), l == null ? double.NaN : l.Switches / 150000, l == null ? "—" : GN0(l.Switches) + " /s", 0);
-                    py = Row(pc, py, L.T("Heat / power limit"), l == null ? double.NaN : l.Limit / 100, l == null || double.IsNaN(l.Limit) ? L.T("not reported") : l.Limit < 1 ? L.T("not used") : string.Format(L.T("{0} held back"), P(l.Limit)), l != null && l.Limit >= Limits.FwLimit ? 1 : 0);
+                    py = Row(pc, py, L.T("Heat / power limit"), l == null || double.IsNaN(l.Limit) || l.Limit <= 0 ? double.NaN : Math.Max(0, 100 - l.Limit) / 100, l == null || double.IsNaN(l.Limit) || l.Limit <= 0 ? L.T("not reported") : l.Limit >= 99.5 ? L.T("not used") : string.Format(L.T("{0} held back"), P(100 - l.Limit)), l != null && l.Held() ? 1 : 0);   /* % Performance Limit: what the firmware allows (100 = no limit, 0 = not reported) */
                     if (thr > 0)
                     {
                         float bw = (pc.Width - 32 * S) / thr, bh = 30 * S, by = py + 4 * S;
                         for (int i = 0; i < thr; i++) { float hh = Math.Max(2 * S, bh * (float)Math.Min(1, l.Threads[i] / 100)); Theme.Fill(g, new RectangleF(pc.X + 16 * S + i * bw, by + bh - hh, Math.Max(2 * S, bw - 3 * S), hh), 2 * S, Theme.Blue); }
                         g.DrawString(L.T("each thread") + (l.Parked >= 0 ? " · " + string.Format(L.T("parked: {0}"), l.Parked) : ""), Draw.fTiny, muted, pc.X + 16 * S, by + bh + 4 * S); py = by + bh + 22 * S;
                     }
-                    string inside = f == null ? L.T("Reading...") : string.Join(" · ", new[] { hs != null && hs.BaseMhz > 0 ? L.T("base") + " " + (hs.BaseMhz / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "", f.L2Kb > 0 ? "L2 " + (f.L2Kb >= 1024 ? (f.L2Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : f.L2Kb + " KB") : "", f.L3Kb > 0 ? "L3 " + (f.L3Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : "", string.Join(" ", f.Features), f.Virt == 1 ? L.T("virtualization on") : f.Virt == 0 ? L.T("virtualization off") : "", f.Family }.Where(z => z != ""));
+                    string inside = f == null ? L.T("Reading...") : string.Join(" · ", new[] { HwLive.BaseMhz(hs, l) > 0 ? L.T("base") + " " + (HwLive.BaseMhz(hs, l) / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "", f.L2Kb > 0 ? "L2 " + (f.L2Kb >= 1024 ? (f.L2Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : f.L2Kb + " KB") : "", f.L3Kb > 0 ? "L3 " + (f.L3Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : "", string.Join(" ", f.Features), f.Virt == 1 ? L.T("virtualization on") : f.Virt == 0 ? L.T("virtualization off") : "", f.Family }.Where(z => z != ""));
                     g.DrawString(inside, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S));
                 }
                 // ---- memory
@@ -365,7 +382,7 @@ namespace AdeeboMeter
                         g.DrawString(lg, Draw.fTiny, sub, new RectangleF(bar.X, bar.Bottom + 6 * S, bar.Width, 16 * S), nowrap);
                     }
                     my += 50 * S;
-                    my = Row(mc, my, L.T("Hard page reads"), l == null ? double.NaN : l.PagesIn / 1000, l == null || double.IsNaN(l.PagesIn) ? "—" : GN0(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · " + L.T("not swapping") : ""), l != null && l.PagesIn >= Limits.PagesAmber ? 1 : 0);
+                    my = Row(mc, my, L.T("Hard page reads"), l == null ? double.NaN : l.PagesIn / 1000, l == null || double.IsNaN(l.PagesIn) ? "—" : GN0(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · " + L.T("not swapping") : ""), l != null && l.MemShort() ? 1 : 0);   /* amber as the Terminal: only when memory is also nearly full */
                     my = Row(mc, my, L.T("Committed"), l == null || double.IsNaN(l.CommitLimitMb) || l.CommitLimitMb <= 0 ? double.NaN : l.CommitMb / l.CommitLimitMb, l == null ? "—" : Gb1(l.CommitMb) + " " + L.T("of") + " " + Gb1(l.CommitLimitMb), 0);
                     var slow = f == null ? null : f.Sticks.FirstOrDefault(z => z.Rated > 0 && z.Mts > 0 && z.Mts + 100 < z.Rated); var any = f == null ? null : f.Sticks.FirstOrDefault(z => z.Mts > 0);
                     my = Row(mc, my, L.T("Speed"), slow != null ? (double)slow.Mts / slow.Rated : any != null ? 1 : double.NaN, slow != null ? string.Format(L.T("{0} of {1} MT/s"), slow.Mts.ToString("#,0", CultureInfo.CurrentCulture), slow.Rated.ToString("#,0", CultureInfo.CurrentCulture)) : any != null ? any.Mts.ToString("#,0", CultureInfo.CurrentCulture) + " MT/s" : "—", slow != null ? 1 : 0);
@@ -528,7 +545,7 @@ namespace AdeeboMeter
         static string UpFor(TimeSpan t) { return t.TotalDays >= 1 ? string.Format(L.T("up {0} d {1} h"), (int)t.TotalDays, t.Hours) : string.Format(L.T("up {0} h {1} min"), (int)t.TotalHours, t.Minutes); }
         string HwReportText()
         {
-            var hs = HwLive.Specs();
+            var hs = hwSpecs;   /* the click runs on the UI thread - the kept copy, never WMI */
             var rows = HwLive.Rows("", hs, HwLive.FactsNow, HwLive.Last, GpuNow.Last).Concat(GpuNow.Rows(GpuNow.Last).Select((r, i) => i == 0 ? new[] { "-1", "GRAPHICS CARD", "", "", "" } : r));
             var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter - Hardware - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
             foreach (var r in rows) sb.AppendLine(r[0] == "-1" ? "\r\n" + r[1] : "  " + r[1].Trim() + ": " + r[2]);

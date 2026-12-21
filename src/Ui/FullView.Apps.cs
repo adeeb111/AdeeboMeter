@@ -141,8 +141,15 @@ namespace AdeeboMeter
                     BeginInvoke((Action)(() =>
                     {
                         appsSampling = false; appsCpu.Clear(); foreach (var kv in cpuNow) appsCpu[kv.Key] = kv.Value; appsCpuAt = at;
+                        /* 21 Dec review: the page was redrawn every 1.5 s whether or not a number moved - now only when one shown changed */
+                        bool moved = appsRun.Count != mem.Count;
+                        foreach (var kv in mem)
+                        {
+                            double c; double cn = cpuBy.TryGetValue(kv.Key, out c) ? c : double.NaN; double[] was;
+                            if (!moved && (!appsRun.TryGetValue(kv.Key, out was) || Math.Abs(was[0] - kv.Value) > Math.Max(1048576, 0.02 * was[0]) || (double.IsNaN(was[1]) != double.IsNaN(cn)) || Math.Abs((double.IsNaN(cn) ? 0 : cn) - (double.IsNaN(was[1]) ? 0 : was[1])) >= 1)) moved = true;
+                        }
                         appsRun.Clear(); foreach (var kv in mem) { double c; appsRun[kv.Key] = new[] { kv.Value, cpuBy.TryGetValue(kv.Key, out c) ? c : double.NaN }; }
-                        if (tab == "apps") appsCanvas.Invalidate();
+                        if (tab == "apps" && moved) appsCanvas.Invalidate();
                     }));
                 }
                 catch (InvalidOperationException) { appsSampling = false; }
@@ -249,7 +256,7 @@ namespace AdeeboMeter
             {
                 case "install": return a.Measured >= 0 ? a.Measured : a.RegKb * 1024;
                 case "cache": return a.Cache; case "data": return a.Data;
-                case "used": case "net": case "cpu": case "gpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; if (sort == "used") { var last = AppsLast(a, u); return last == DateTime.MinValue ? -1 : Math.Max(0, (long)(last - DateTime.Now.AddDays(-90)).TotalMinutes); }   /* 21 Dec PC test: minutes inside the last 90 days, so the bar is how recent (minutes since year 1 filled every bar) */ if (sort == "gpu") { var gs = GpuNow.Last; var ga = gs == null ? null : gs.Apps.FirstOrDefault(z => AppMatchesGpu(a, z.Name)); return ga != null && ga.DedMb >= 16 ? 100000 + (long)ga.DedMb : double.IsNaN(u.Gpu) ? -1 : (long)(u.Gpu * 100); }   /* holding graphics memory now first, then the busiest */ return sort == "net" ? u.Net : (long)(u.Cpu * 100); }
+                case "used": case "net": case "cpu": case "gpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; if (sort == "used") { var last = AppsLast(a, u); return last == DateTime.MinValue ? -1 : Math.Max(0, (long)(last - DateTime.Now.AddDays(-90)).TotalMinutes); }   /* 21 Dec PC test: minutes inside the last 90 days, so the bar is how recent (minutes since year 1 filled every bar) */ if (sort == "gpu") { var gs = GpuNow.Last; var ga = gs == null ? null : gs.Apps.FirstOrDefault(z => AppMatchesGpu(a, z.Name)); return ga != null && ga.DedMb >= 16 ? 100000000L + (long)ga.DedMb : double.IsNaN(u.Gpu) ? -1 : (long)u.Gpu; }   /* holding graphics memory now first, then the most it held in a session (MB, not a busy %) */ return sort == "net" ? u.Net : (long)(u.Cpu * 100); }
                 default: return a.Known;
             }
         }

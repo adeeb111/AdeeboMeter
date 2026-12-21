@@ -33,7 +33,7 @@ namespace AdeeboMeter
         {
             bool newProbe = netAt != lastNetAt; lastNetAt = netAt;
             var r = new Row { T = DateTime.Now, Gw = F(gw), Net = newProbe ? F(net) : float.NaN, Lost = newProbe && double.IsNaN(net), Sig = sig >= 0 ? sig : float.NaN, Link = rate > 0 ? rate : float.NaN, Down = F(down), Up = F(up), Cpu = F(cpu), Mem = F(mem) };
-            var p = PcRecord.Newest(); if (p != null && (DateTime.Now - p.T).TotalSeconds <= 12) { r.DiskMs = F(p.DiskMs); r.Driver = F(p.Dpc); r.Limit = F(p.Limit); r.GpuMem = F(p.GpuMem); r.GpuBusy = F(p.GpuBusy); }
+            var p = PcRecord.Newest(); if (p != null && (DateTime.Now - p.T).TotalSeconds <= 12) { r.DiskMs = F(p.DiskMs); r.Driver = F(p.Dpc); r.Limit = F(double.IsNaN(p.Limit) || p.Limit <= 0 ? double.NaN : 100 - p.Limit);   /* cpu_limit_pct = % held back (the counter is the speed allowed) */ r.GpuMem = F(p.GpuMem); r.GpuBusy = F(p.GpuBusy); }
             lock (k)
             {
                 ring[at] = r; at = (at + 1) % ring.Length; if (count < ring.Length) count++;

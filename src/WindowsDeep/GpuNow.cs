@@ -25,7 +25,7 @@ namespace AdeeboMeter
             public readonly List<Card> Cards = new List<Card>();   /* every card (built-in and dedicated) - the main one's numbers are also below */
             public readonly Dictionary<int, double> PidBusy = new Dictionary<int, double>(), PidMem = new Dictionary<int, double>(), PidMemMain = new Dictionary<int, double>();   /* per process: busiest engine on any card; GPU memory on every card / the main card */
             public double NvBusy = double.NaN;   /* nvidia-smi's own utilization.gpu */
-            public DateTime At; public string Name = ""; public long Luid; public bool Integrated, Real;
+            public DateTime At; public string Name = ""; public long Luid; public bool Integrated, Real, Full;   /* Full: engines and nvidia-smi read too (else memory only - Busy not known) */
             public double DedTotalMb = double.NaN, SharedTotalMb = double.NaN, DedUsedMb = double.NaN, SharedUsedMb = double.NaN, Busy = double.NaN;
             public readonly Dictionary<string, double> Eng = new Dictionary<string, double>(StringComparer.Ordinal);   /* 3D, Compute, Decode, Encode, Copy: % busy */
             public readonly List<App> Apps = new List<App>();   /* by memory held, then busy */
@@ -38,15 +38,19 @@ namespace AdeeboMeter
         static volatile Snap last; static volatile bool busy; static DateTime touched = DateTime.MinValue; static readonly object k = new object();
         internal static bool Testing; internal static Snap TestSnap;
         public static Snap Last { get { return Testing ? TestSnap : last; } }
-        // a page, the widget or Gamer says "I'm showing it" - the next ticks keep it fresh (every 2 s) while it is asked for
-        public static void Touch() { touched = DateTime.UtcNow; var l = last; if (l == null || (DateTime.Now - l.At).TotalSeconds >= 2) Refresh(); }
-        public static bool Wanted { get { return (DateTime.UtcNow - touched).TotalSeconds < 10; } }
+        // a page, the widget or Gamer says "I'm showing it" - the next ticks keep it fresh (every everySec) while it is asked for
+        // 21 Dec (idle cost): the pages ask every 5 s, the widget's tile every 10 s; a light read (memory only) counts as stale
+        public static void Touch() { Touch(5); }
+        public static void Touch(int everySec) { touched = DateTime.UtcNow; var l = last; if (l == null || !l.Full || (DateTime.Now - l.At).TotalSeconds >= everySec) Refresh(); }
+        public static bool Wanted { get { return (DateTime.UtcNow - touched).TotalSeconds < 15; } }
+        // 21 Dec (idle cost): a full read (engines sampled 600 ms apart, nvidia-smi) only while something shows the card (Wanted);
+        // otherwise - the agents' tick, AppTrack, Keep - a light read: the memory categories only, as MemNow
         public static void Refresh(Action done = null)
         {
-            if (Testing || busy) return; busy = true;
+            if (Testing || busy) return; busy = true; bool full = Wanted;
             Task.Factory.StartNew(() =>
             {
-                try { var s = Read(); if (s != null) { last = s; Ring(s); } }
+                try { var s = Read(full); if (s != null) { last = s; Ring(s); } }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu now: " + e.Message); }
                 finally { busy = false; }
                 if (done != null) try { done(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
@@ -59,16 +63,25 @@ namespace AdeeboMeter
             var l = Last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;
             Refresh(); return l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec * 3 ? l : null;
         }
+        // for a verdict: no older than maxSec (a stale one asks for a new read and says "not known" this time)
+        public static Snap Within(int maxSec)
+        {
+            var l = Last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;
+            Refresh(); return null;
+        }
         // one answer now, for the Terminal and the assistants (on their own thread): fresh if older than maxSec
         public static Snap Get(int maxSec)
         {
             if (Testing) return TestSnap;
-            var l = last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;
-            lock (k) { l = last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l; var s = Read(); if (s != null) { last = s; Ring(s); } return s; }
+            var l = last; if (l != null && l.Full && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;   /* a light read has no busy % - read it all */
+            lock (k) { l = last; if (l != null && l.Full && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l; var s = Read(true); if (s != null) { last = s; Ring(s); } return s; }
         }
+        static Snap ReadLight() { lock (k) { var s = Read(false); if (s != null) { last = s; Ring(s); } return s; } }
 
         // ---------------------------------------------------------------- the read
         static long LuidOf(string n) { var m = Regex.Match(n, @"luid_0x([0-9a-fA-F]{8})_0x([0-9a-fA-F]{8})"); return m.Success ? (long.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture) << 32) | long.Parse(m.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture) : -1; }
+        // one engine of one card: "luid_..._phys_0_eng_3" (the group's name when Windows didn't number it)
+        static string EngKey(string inst, long luid, string grp) { var m = Regex.Match(inst, @"phys_(\d+)_eng_(\d+)"); return luid.ToString(CultureInfo.InvariantCulture) + "|" + (m.Success ? m.Groups[1].Value + "|" + m.Groups[2].Value : grp); }
         static int PidOf(string n) { var m = Regex.Match(n, @"pid_(\d+)_"); int p; return m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out p) ? p : -1; }
         internal static string EngOf(string inst)
         {
@@ -81,45 +94,69 @@ namespace AdeeboMeter
             if (t.StartsWith("Copy", StringComparison.OrdinalIgnoreCase)) return "Copy";
             return "";
         }
-        static readonly Dictionary<int, string> names = new Dictionary<int, string>();
+        // 21 Dec: kept by pid AND the process's start time - a reused pid gets its new name; a failed lookup isn't kept
+        static readonly Dictionary<int, KeyValuePair<long, string>> names = new Dictionary<int, KeyValuePair<long, string>>();
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] static extern bool GetProcessTimes(IntPtr h, out long created, out long exited, out long kernel, out long user);
+        static long StartOf(int pid)
+        {
+            try
+            {
+                IntPtr h = Native.OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return 0;   /* PROCESS_QUERY_LIMITED_INFORMATION */
+                try { long c, e, kt, u; return GetProcessTimes(h, out c, out e, out kt, out u) ? c : 0; } finally { Native.CloseHandle(h); }
+            }
+            catch (EntryPointNotFoundException) { return 0; }
+        }
         internal static string NameOf(int pid)
         {
-            string nm; lock (names) if (names.TryGetValue(pid, out nm)) return nm;
-            nm = "pid " + pid.ToString(CultureInfo.InvariantCulture);
+            long start = StartOf(pid); KeyValuePair<long, string> kv;
+            lock (names) if (start != 0 && names.TryGetValue(pid, out kv) && kv.Key == start) return kv.Value;
+            string nm = null;
             try { using (var p = Process.GetProcessById(pid)) nm = p.ProcessName; } catch (ArgumentException) { } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
-            lock (names) { if (names.Count > 2000) names.Clear(); names[pid] = nm; }
+            if (nm == null) return "pid " + pid.ToString(CultureInfo.InvariantCulture);
+            if (start != 0) lock (names) { if (names.Count > 2000) names.Clear(); names[pid] = new KeyValuePair<long, string>(start, nm); }
             return nm;
         }
-        static Snap Read()
+        static Snap Read(bool full)
         {
             HwSpecs.Specs hs; try { hs = HwSpecs.Get(); } catch (TimeoutException) { return null; }
             var real = hs.Gpus.Where(g => !g.Software).ToList();
             var main = real.Where(g => !g.Integrated).OrderByDescending(g => g.DedicatedMb).FirstOrDefault() ?? real.FirstOrDefault();
-            var s = new Snap { At = DateTime.Now };
+            var s = new Snap { At = DateTime.Now, Full = full };
             if (main == null) return s;
             s.Real = true; s.Name = main.Name; s.Luid = main.Luid; s.Integrated = main.Integrated; s.DedTotalMb = main.DedicatedMb; s.SharedTotalMb = main.SharedMb;
             s.LinkGen = main.LinkGen; s.LinkWidth = main.LinkWidth; s.MaxGen = main.MaxGen; s.MaxWidth = main.MaxWidth;
             foreach (var g in real) s.Cards.Add(new Card { Luid = g.Luid, Name = g.Name, Integrated = g.Integrated, DedTotalMb = g.DedicatedMb, SharedTotalMb = g.SharedMb });
             Func<long, Card> CardOf = l => s.Cards.FirstOrDefault(c => c.Luid == l);
             var byPid = new Dictionary<int, Dictionary<string, double>>(); var mainPid = new Dictionary<int, Dictionary<string, double>>();
-            try
+            if (full) try
             {
                 if (PerformanceCounterCategory.Exists("GPU Engine"))
                 {
                     var cat = new PerformanceCounterCategory("GPU Engine"); var d1 = cat.ReadCategory()["Utilization Percentage"]; Thread.Sleep(600); var d2 = cat.ReadCategory()["Utilization Percentage"];
+                    // 21 Dec: summed over processes within ONE engine (luid + phys + eng index), then the busiest engine of each group -
+                    // two decode engines at 30% each are 30% "Video decode", not 60%
+                    var engSum = new Dictionary<string, double>(StringComparer.Ordinal); var engOf = new Dictionary<string, Tuple<long, string>>(StringComparer.Ordinal);
+                    var pidSum = new Dictionary<string, double>(StringComparer.Ordinal); var pidOf = new Dictionary<string, Tuple<int, long, string>>(StringComparer.Ordinal);
                     if (d1 != null && d2 != null)
                         foreach (System.Diagnostics.InstanceData i2 in d2.Values)
                         {
                             if (!d1.Contains(i2.InstanceName)) continue;
-                            string e = EngOf(i2.InstanceName); if (e == "") continue; long l = LuidOf(i2.InstanceName); var card = CardOf(l);
+                            string e = EngOf(i2.InstanceName); if (e == "") continue; long l = LuidOf(i2.InstanceName);
                             double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
                             if (double.IsNaN(x) || x <= 0) continue;
-                            if (card != null) { double co; card.Eng.TryGetValue(e, out co); card.Eng[e] = Math.Min(100, co + x); }
+                            string ek = EngKey(i2.InstanceName, l, e); double so; engSum.TryGetValue(ek, out so); engSum[ek] = so + x; engOf[ek] = Tuple.Create(l, e);
                             int pid = PidOf(i2.InstanceName); if (pid <= 0) continue;
-                            if (card != null) { Dictionary<string, double> ce; if (!card.PidEng.TryGetValue(pid, out ce)) card.PidEng[pid] = ce = new Dictionary<string, double>(); double cpo; ce.TryGetValue(e, out cpo); ce[e] = Math.Min(100, cpo + x); }
-                            foreach (var tgt in l == main.Luid ? new[] { byPid, mainPid } : new[] { byPid })
-                            { Dictionary<string, double> pe; if (!tgt.TryGetValue(pid, out pe)) tgt[pid] = pe = new Dictionary<string, double>(); double po; pe.TryGetValue(e, out po); pe[e] = Math.Min(100, po + x); }
+                            string pk = pid.ToString(CultureInfo.InvariantCulture) + "|" + ek; double ps; pidSum.TryGetValue(pk, out ps); pidSum[pk] = ps + x; pidOf[pk] = Tuple.Create(pid, l, e);
                         }
+                    Action<Dictionary<string, double>, string, double> Top = (dd, en, v) => { double o; if (!dd.TryGetValue(en, out o) || v > o) dd[en] = v; };
+                    foreach (var kv in engSum) { var card = CardOf(engOf[kv.Key].Item1); if (card != null) Top(card.Eng, engOf[kv.Key].Item2, Math.Min(100, kv.Value)); }
+                    foreach (var kv in pidSum)
+                    {
+                        var w = pidOf[kv.Key]; int pid = w.Item1; long l = w.Item2; string e = w.Item3; double x = Math.Min(100, kv.Value); var card = CardOf(l);
+                        if (card != null) { Dictionary<string, double> ce; if (!card.PidEng.TryGetValue(pid, out ce)) card.PidEng[pid] = ce = new Dictionary<string, double>(); Top(ce, e, x); }
+                        foreach (var tgt in l == main.Luid ? new[] { byPid, mainPid } : new[] { byPid })
+                        { Dictionary<string, double> pe; if (!tgt.TryGetValue(pid, out pe)) tgt[pid] = pe = new Dictionary<string, double>(); Top(pe, e, x); }
+                    }
                     foreach (var c in s.Cards) { c.Busy = c.Eng.Count == 0 ? 0 : c.Eng.Values.Max(); foreach (var kv in c.PidEng) c.PidBusy[kv.Key] = kv.Value.Values.Max(); c.PidEng.Clear(); }   /* as Task Manager: the busiest engine */
                     var mc = CardOf(main.Luid); if (mc != null) { foreach (var kv in mc.Eng) s.Eng[kv.Key] = kv.Value; s.Busy = mc.Busy; } else s.Busy = 0;
                     foreach (var kv in byPid) s.PidBusy[kv.Key] = kv.Value.Values.Max();   /* per program, as Task Manager: its busiest engine */
@@ -153,7 +190,7 @@ namespace AdeeboMeter
             foreach (var g in pids.Select(p => new App { Pid = p, Busy = mainPid.ContainsKey(p) ? mainPid[p].Values.Max() : 0, DedMb = s.PidMemMain.ContainsKey(p) ? s.PidMemMain[p] : 0 }).Where(a => a.DedMb >= 16 || a.Busy >= 1).GroupBy(a => NameOf(a.Pid), StringComparer.OrdinalIgnoreCase))
                 s.Apps.Add(new App { Name = g.Key, Pid = g.First().Pid, Busy = Math.Min(100, g.Sum(a => a.Busy)), DedMb = g.Sum(a => a.DedMb) });
             s.Apps.Sort((a, b) => b.DedMb != a.DedMb ? b.DedMb.CompareTo(a.DedMb) : b.Busy.CompareTo(a.Busy));
-            if (main.Vendor == 0x10DE || main.Name.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0) Nvidia(s);
+            if (full && (main.Vendor == 0x10DE || main.Name.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0)) Nvidia(s);   /* a light read: no nvidia-smi */
             return s;
         }
         // 21 Dec (the duplicate-reads audit): the card's memory in use and its size for callers that need only that (readiness,
@@ -268,10 +305,11 @@ namespace AdeeboMeter
         public static void Keep()
         {
             if (!Cfg.GpuHistory) return;
-            var s = last; if (s == null || (DateTime.Now - s.At).TotalSeconds > 50) { s = Get(0); }
+            var s = last; if (s == null || (DateTime.Now - s.At).TotalSeconds > 50) { s = Wanted ? Get(0) : ReadLight(); }   /* 21 Dec (idle cost): nothing shows the card - memory only, no engine sampling, no nvidia-smi */
             if (s == null || !s.Real) return;
+            bool fresh = s.Full && (DateTime.Now - s.At).TotalSeconds <= 50;   /* busy, heat and watts only from a fresh full read */
             string top = string.Join(" ", s.Apps.Take(3).Select(a => a.Name.Replace(' ', '_').Replace(',', '_') + ":" + Math.Round(a.DedMb).ToString(CultureInfo.InvariantCulture)));
-            string line = string.Join(",", s.At.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), F(s.Busy), F(s.DedUsedMb), F(s.TempC), F(s.Watts), top);
+            string line = string.Join(",", s.At.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), F(fresh ? s.Busy : double.NaN), F(s.DedUsedMb), F(fresh ? s.TempC : double.NaN), F(fresh ? s.Watts : double.NaN), top);
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(HF)); File.AppendAllText(HF, line + "\n");

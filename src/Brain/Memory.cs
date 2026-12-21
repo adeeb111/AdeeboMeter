@@ -49,7 +49,7 @@ namespace AdeeboMeter
         internal static readonly Dictionary<string, string> Outputs = new Dictionary<string, string>
         {
             { "events_since", "after,events,ask_next_with_after,more_waiting" }, { "diagnoses", "window_minutes,diagnoses,last,note" },
-            { "gpu_now", "verdict,level,card,busy_pct,engines_pct,memory_used_mb,memory_total_mb,temperature_c,held_back_by,programs,note" }, { "hardware_now", "verdict,level,holding_back,processor,memory,disks,board_and_power,screens,note" },
+            { "gpu_now", "verdict,level,card,busy_pct,engines_pct,memory_used_mb,memory_total_mb,temperature_c,held_back_by,programs,note" }, { "hardware_now", "verdict,level,holding_back,processor,memory,disks,board_and_power,screens,hardware_errors_30_days,note" },
             { "flow_list", "flows,ready_made,kept_days,note" }, { "flow_results", "runs,note" }, { "flow_run", "started,flow,note" }, { "flow_propose", "saved,flow,on,note" },
             { "incidents", "days,incidents" },
             { "compare", "metric,unit,today,week,usual_this_hour_of_the_week" },

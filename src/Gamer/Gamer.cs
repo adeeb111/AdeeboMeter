@@ -278,7 +278,7 @@ namespace AdeeboMeter
         // review (perf): asked twice a second while a game runs - the name is kept for the same window and process, and a new
         // one is read from the exe's path (one small handle), not a snapshot of every process on the PC
         static readonly object frontLock = new object(); static IntPtr frontH; static uint frontPid; static string frontName = ""; static DateTime frontAt;
-        static string Front()
+        internal static string Front()
         {
             try
             {

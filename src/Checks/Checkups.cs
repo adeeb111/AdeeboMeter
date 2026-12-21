@@ -222,7 +222,7 @@ namespace AdeeboMeter
             public List<Area> Areas = new List<Area>(); public List<Fact> Why = new List<Fact>(); public List<KeyValuePair<string, string>> Do = new List<KeyValuePair<string, string>>(); public List<string> RuledOut = new List<string>();
             public List<Fact> All = new List<Fact>();
             /* 21 Dec (diagnosis): one shape for every answer - Dx.Shape fills it */
-            public string Confidence = "", Basis = "", Verify = ""; public DateTime Started = DateTime.MinValue; public bool Led;
+            public string Confidence = "", Basis = "", Verify = ""; public DateTime Started = DateTime.MinValue; public bool Led, LedTested;   /* LedTested: the leading rule rests on a test run in this checkup, not on kept facts */
             public List<string> Affected = new List<string>(), Against = new List<string>(), Missing = new List<string>();
         }
         public static volatile Verdict LastVerdict;
@@ -336,7 +336,9 @@ namespace AdeeboMeter
             var rules = Decide.Rules().Where(r => Decide.Matches(r, d.Id, facts)).OrderByDescending(r => r.Lv == 3 ? -1 : r.Lv).ToList();
             var lead = rules.FirstOrDefault(r => r.Lead && r.Lv >= Math.Min(2, Math.Max(0, v.Lv == 3 ? 0 : v.Lv)));
             var worst = v.Why.FirstOrDefault(x => x.Name != "Verdict") ?? v.Why.FirstOrDefault();
-            v.Led = lead != null; foreach (var a in v.Areas.Where(a => a.Lv == 3)) if (!v.Missing.Contains(a.Name)) v.Missing.Add(a.Name);
+            v.Led = lead != null;
+            if (lead != null) { var fresh = new Verdict(); fresh.All.AddRange(v.All.Where(x => !x.Kept)); var ff = ToolFacts(fresh); v.LedTested = lead.When.Any(w => !w.StartsWith("!", StringComparison.Ordinal) && ff.ContainsKey(w)); }
+            foreach (var a in v.Areas.Where(a => a.Lv == 3)) if (!v.Missing.Contains(a.Name)) v.Missing.Add(a.Name);
             if (lead != null) { v.Sentence = Decide.Fill(lead.Finding, facts); v.Lv = Math.Max(lead.Lv, v.Lv == 3 ? 0 : v.Lv); }
             else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + worst.Name + (worst.Val != "" ? ": " + worst.Val : "");
             else v.Sentence = v.Areas.Any(a => a.Lv == 0) ? string.Format(L.T("Nothing wrong found in {0} areas."), v.Areas.Count(a => a.Lv == 0)) : L.T("Nothing could be checked.");

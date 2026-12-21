@@ -33,6 +33,7 @@ namespace AdeeboMeter
         public void Dispose() { Stop(); if (samplerT == null && probeT == null) { wake.Dispose(); stopping.Dispose(); } try { PcHealth.Release(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }   /* bug-hunt L-278: the health counters go at exit too */
         public readonly object L = new object();
         public Ring Cpu = new Ring(120), Mem = new Ring(120), Commit = new Ring(120), Disk = new Ring(120);
+        public Ring CpuUtil = new Ring(120);   /* % Processor Utility (Task Manager's CPU), NaN when Windows doesn't give it - shown only, never judged */
         public Ring Down = new Ring(120), Up = new Ring(120);
         public Ring GwPing = new Ring(30), NetPing = new Ring(30), Loss = new Ring(20), Dns = new Ring(12);
         public long NetTries, NetLostN; int icmpMiss;   /* internet probes and lost ones since the network last changed (the Loss lab needs more than 20) */
@@ -202,7 +203,9 @@ namespace AdeeboMeter
                 {
                     long di = idle - pIdle, tot = (kern - pKern) + (user - pUser); double timeBusy = tot > 0 ? Clamp((tot - di) * 100.0 / tot) : 0;
                     var cq = cpuPdh; bool got = false; try { got = cq != null && cq.Read(cpuV) && !double.IsNaN(cpuV[0]); } catch (Exception e) { if (e is OutOfMemoryException) throw; got = false; }
-                    Cpu.Add(got ? Clamp(cpuV[0]) : timeBusy);   /* 21 Dec: utility when Windows gives it, else time-based */
+                    // the verdicts and the kept history stay time-based (their limits were set on it; utility is busy x speed, so a held-back
+                    // processor would never read maxed); Task Manager's utility is kept beside it for a page that shows it as such
+                    Cpu.Add(timeBusy); CpuUtil.Add(got ? Clamp(cpuV[0]) : double.NaN);
                 }
                 pIdle = idle; pKern = kern; pUser = user; cpuInit = true;
             }

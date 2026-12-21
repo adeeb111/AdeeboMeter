@@ -136,6 +136,7 @@ namespace AdeeboMeter
         {
             var l = Speeds(); if (l.Count < 3) return "";
             var last = l[l.Count - 1]; double now = P(last, 2); if (double.IsNaN(now) || last.Length < 2) return "";
+            DateTime at; if (!DateTime.TryParseExact(last[0], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out at) || (DateTime.Now - at).TotalHours > 24) return "";   /* an old test says nothing about now */
             var before = l.Take(l.Count - 1).Where(x => x.Length > 2 && x[1] == last[1]).Select(x => P(x, 2)).Where(v => !double.IsNaN(v)).Reverse().Take(5).OrderBy(v => v).ToList();
             if (before.Count < 2) return ""; double usual = before[before.Count / 2]; if (now >= usual * 0.67) return "";
             string why = ""; double oc = P(last, 5), sh = P(last, 7);
@@ -157,7 +158,7 @@ namespace AdeeboMeter
             {
                 r.Add(R(!g.Integrated && g.MemPct() >= Limits.GpuMemFull ? 1 : 0, "Graphics card memory", g.Integrated ? GpuNow.Gb(g.SharedUsedMb) + " borrowed from the PC" : GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb) + " used", ""));
                 var o = g.Apps.FirstOrDefault(a => a.DedMb >= 1024 && a.Name.IndexOf("ollama", StringComparison.OrdinalIgnoreCase) < 0);
-                if (o != null) r.Add(R(1, "Also on the card", o.Name + " holds " + GpuNow.Gb(o.DedMb), "Closing it gives the model that room."));
+                if (o != null) r.Add(R((!g.Integrated && g.MemPct() >= Limits.GpuMemFull) || oc >= 20 ? 1 : 0, "Also on the card", o.Name + " holds " + GpuNow.Gb(o.DedMb), "Closing it gives the model that room."));
             }
             else r.Add(new[] { "3", "Graphics card", "not readable on this PC", "", "u" });
             string sl = Slower(); var sp = Speeds();
@@ -165,7 +166,8 @@ namespace AdeeboMeter
             else if (sp.Count > 0) { var l = sp[sp.Count - 1]; r.Add(R(0, "Last speed test", (l.Length > 2 ? l[2] : "?") + " tok/s · " + (l.Length > 1 ? l[1] : "") + " · " + l[0].Replace('T', ' '), "")); }
             else r.Add(R(3, "Last speed test", "none yet - AI & Agents › Speed test", ""));
             int bad = r.Count(x => x[0] == "1" || x[0] == "2");
-            r.Insert(0, R(bad > 0 ? 1 : 0, "Verdict", !double.IsNaN(oc) && oc >= 20 ? Math.Round(oc).ToString(CultureInfo.InvariantCulture) + "% of the model runs on the processor - that's why it's slow." : sl != "" ? "Slower than usual: " + sl + "." : bad > 0 ? "The graphics card is short of room for the model." : "Nothing slowing the model was found right now.", ""));
+            bool unread = !Cfg.AiLook || ps.Count == 0;   /* no model was read: "nothing found" would be a guess */
+            r.Insert(0, R(bad > 0 ? 1 : unread ? 3 : 0, "Verdict", !double.IsNaN(oc) && oc >= 20 ? Math.Round(oc).ToString(CultureInfo.InvariantCulture) + "% of the model runs on the processor - that's why it's slow." : sl != "" ? "Slower than usual: " + sl + "." : bad > 0 ? "The graphics card is short of room for the model." : unread ? "Not measured - no loaded model could be read (run the model, then check again)." : "Nothing slowing the model was found right now.", ""));
             return r;
         }
         static double P(string[] r, int i) { double v; return r.Length > i && double.TryParse(r[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }

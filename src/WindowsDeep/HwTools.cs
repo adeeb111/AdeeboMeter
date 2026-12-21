@@ -253,7 +253,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(dms) && dms > readMs) readMs = dms;
             var causes = new List<Tuple<double, string, string, string, string>>();   /* weight, what's full, what that does, the maths, why */
             // 1. memory
-            if (mem > 85 || (commit / limit) > Limits.CommitRed || faults > Limits.PagesAmber)
+            if (mem > 85 || (commit / limit) > Limits.CommitRed || (faults > Limits.PagesAmber && (mem > 80 || (commit / limit) > Limits.CommitAmber)))   /* pages read back alone are often files being opened */
             {
                 double waitMs = double.IsNaN(faults) ? double.NaN : faults * readMs;   /* each page read back waits for the disk */
                 var hogs = apps.OrderByDescending(a => a.Mem).Take(3).ToList();

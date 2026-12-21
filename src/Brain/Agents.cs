@@ -189,7 +189,7 @@ namespace AdeeboMeter
         }
         static void Measure(List<Grp> groups, List<Proc> procs, Now nw, Monitor m, DateTime t)
         {
-            var gsn = GpuNow.Fresh(70); var gpuMem = gsn == null || !gsn.Real ? null : gsn.PidMem; var gpuPct = gsn == null || !gsn.Real ? null : gsn.PidBusy; var card = AppTrack.GpuCard();   /* 21 Dec: the one GPU reader */ nw.GpuUsedMb = card[0]; nw.GpuTotalMb = card[1];
+            var gsn = GpuNow.Fresh(70); var gpuMem = gsn == null || !gsn.Real ? null : gsn.PidMem; var gpuPct = gsn == null || !gsn.Real || !gsn.Full ? null : gsn.PidBusy;   /* 21 Dec review: a light reading has no busy figures - not 0% */ var card = AppTrack.GpuCard();   /* 21 Dec: the one GPU reader */ nw.GpuUsedMb = card[0]; nw.GpuTotalMb = card[1];
             if (gpuPct != null) nw.GpuPctAll = Math.Min(100, gpuPct.Values.Sum());
             var ms = new Native.MEMORYSTATUSEX(); if (Native.GlobalMemoryStatusEx(ms)) { nw.RamMb = ms.ullTotalPhys / 1048576.0; nw.MemPct = 100.0 * (ms.ullTotalPhys - ms.ullAvailPhys) / Math.Max(1, ms.ullTotalPhys); }
             if (m != null) nw.CpuAll = m.Cpu.Last;
