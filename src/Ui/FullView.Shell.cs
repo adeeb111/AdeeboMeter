@@ -1617,6 +1617,7 @@ namespace AdeeboMeter
                     }
                 case "wc": return Wc(args, c);
                 case "tee": { string txt = c.Stdin ?? ""; foreach (var f in Files(args)) { string r = Real(Abs(f)); if (r == null) { Err(c, "tee: " + f + ": can't write there"); return 1; } if (!Writable(r, f, "tee", c)) return 1; if (Flags(args).Contains('a')) File.AppendAllText(r, txt); else File.WriteAllText(r, txt); } O(c, txt, ShFg); return 0; }
+                case "flowstep": return FlowStepCmd(args, c);   /* 21 Dec: Flow's own marker between steps (only in a run Flow started) - $? passes through */
                 case "echo":   /* #31: -n leaves the newline off; -e reads \n \t \\ escapes */
                     {
                         bool nl = true, esc = false; int k = 0;
@@ -2876,7 +2877,8 @@ namespace AdeeboMeter
                     Ui(delegate { term.Live(rows); });
                 }
                 if (live) Ui(delegate { term.EndLive(); });
-                if (err != null) { Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 2; }
+                if (err != null) { ToolLevel(t, null, 2); Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 2; }
+                ToolLevel(t, res, -1);   /* 21 Dec: $LEVEL (0 fine, 1 worth a look, 2 problem) for the next line - a flow's If reads it */
                 if (t.Id == "mtr" && mtrHops != null && c.Out.Screen) foreach (var r in MtrRows(mtrHops)) { foreach (var sg in r) O(c, sg.T, sg.C); O(c, "\n", ShFg); }
                 PrintRows(res, c);
                 var sb = new StringBuilder(); foreach (var o in res.Where(x => x != null && x.Length > 2 && !IsSecretRow(x))) sb.AppendLine((o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : "     ") + (o[1] == "" ? "" : ShareCell(o[1]) + ": ") + ShareCell(o[2]));

@@ -8328,3 +8328,218 @@ not seen running	pas vue en marche
 Internet use	Usage d'Internet
 Not seen running yet	Pas encore vues en marche
 watching since {0}	suivi depuis {0}
+"{0}" changes files - it runs only when you press Run	« {0} » modifie des fichiers - seulement quand vous appuyez sur Lancer
+(empty)	(vide)
+/data/flow-output · kept {0} days	/data/flow-output · gardé {0} jours
+A VPN connects	Un VPN se connecte
+A call starts	Un appel commence
+A game starts	Un jeu démarre
+A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly.	Une ligne que les étapes ne savent pas tenir (while, case…) reste une étape « ligne du Terminal », gardée telle quelle.
+Add a step here	Ajouter une étape ici
+Add as a Terminal line: {0}	Ajouter comme ligne du Terminal : {0}
+Added to your flows - it's on. Change anything, then Save.	Ajouté à vos flux - il est actif. Modifiez ce que vous voulez, puis Enregistrer.
+AdeeboMeter starts	AdeeboMeter démarre
+Against its last {0} runs: {1}	Par rapport à ses {0} dernières exécutions : {1}
+All flows	Tous les flux
+All outputs	Tous les résultats
+An app starts	Une app démarre
+Anything found	Quelque chose trouvé
+As a Terminal line	En ligne du Terminal
+Ask: {0}	Demander : {0}
+At most once in 10 minutes.	Au plus une fois toutes les 10 minutes.
+Decide	Décider
+Delete…	Supprimer…
+Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	Faites glisser une étape pour la déplacer. Ctrl+Z annule, Ctrl+D duplique, Suppr retire.
+Duplicate	Dupliquer
+Each of these	Chacun de ceux-ci
+Each of: {0}	Pour chacun de : {0}
+Each one is called	Chacun s'appelle
+Every day	Chaque jour
+Every day at {0}	Chaque jour à {0}
+Every few minutes	Toutes les quelques minutes
+Every how many minutes (5 or more)	Toutes les combien de minutes (5 ou plus)
+Every run, newest first	Chaque exécution, la plus récente d'abord
+Every {0} h	Toutes les {0} h
+Every {0} minutes	Toutes les {0} minutes
+Files of this run	Fichiers de cette exécution
+Flow	Flux
+Go the Yes way when it	Aller vers Oui quand elle
+History records…	L'historique enregistre…
+How many times (1-500)	Combien de fois (1-500)
+Idle for how many minutes	Inactif depuis combien de minutes
+If the PC was off at that time	Si le PC était éteint à cette heure
+If {0} {1}	Si {0} {1}
+It doesn't work	Ça ne marche pas
+It's running already.	Il tourne déjà.
+Its results	Ses résultats
+Keep the results	Garder les résultats
+Kept {0} days · {1} of {2} MB	Gardé {0} jours · {1} sur {2} Mo
+Last run	Dernière exécution
+Look at	Regarder
+Message	Message
+Missed (PC off)? Runs when it's next on	Manqué (PC éteint) ? Tourne au prochain allumage
+Missed (PC off)? Skipped	Manqué (PC éteint) ? Ignoré
+Network changes	Le réseau change
+New flow	Nouveau flux
+Next run: {0}	Prochaine exécution : {0}
+No flows yet - start from a ready-made one below, or + New flow.	Pas encore de flux - partez d'un flux tout prêt ci-dessous, ou + Nouveau flux.
+No other flow yet.	Pas encore d'autre flux.
+No runs kept yet - run a flow, or turn one on.	Aucune exécution gardée - lancez un flux, ou activez-en un.
+No steps yet - press + to add the first one.	Pas encore d'étapes - appuyez sur + pour ajouter la première.
+No, all fine	Non, tout va bien
+No, it's fine	Non, ça va
+No, something's wrong	Non, quelque chose ne va pas
+Not run	Non exécuté
+Nothing pops up: a finding is a line in History.	Rien ne surgit : une découverte est une ligne dans l'historique.
+Off - proposed by {0}, waits for you	Désactivé - proposé par {0}, vous attend
+Off - runs only when you press Run	Désactivé - tourne seulement quand vous appuyez sur Lancer
+On - runs by itself	Activé - tourne tout seul
+On its own it uses only checks that change nothing; a step that changes something waits for you to press Run.	Tout seul, il n'utilise que des vérifications qui ne changent rien ; une étape qui change quelque chose attend que vous appuyiez sur Lancer.
+Open a script…	Ouvrir un script…
+Open the PDF	Ouvrir le PDF
+Open the report	Ouvrir le rapport
+Output · {0} lines	Sortie · {0} lignes
+Pick a step to change it, or press + to add one.	Choisissez une étape pour la changer, ou appuyez sur + pour en ajouter une.
+Pick a step to change it; the results stay until the steps change.	Choisissez une étape pour la changer ; les résultats restent tant que les étapes ne changent pas.
+Proposed by {0}. Read the steps; turning it on makes it yours.	Proposé par {0}. Lisez les étapes ; l'activer le rend vôtre.
+Put a check before it - it reads what that found.	Placez une vérification avant - elle lit ce que celle-ci a trouvé.
+Reads what {0} found.	Lit ce que {0} a trouvé.
+Ready-made	Tout prêts
+Ready-made script:	Script tout prêt :
+Repeat {0} times	Répéter {0} fois
+Run now	Lancer maintenant
+Run the flow {0}	Lancer le flux {0}
+Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results).	Les exécutions de plus de {0} jours partent d'elles-mêmes, les plus anciennes d'abord si {1} Mo sont pleins. Un assistant lit les mêmes résultats (flow_results).
+Save as PDF	Enregistrer en PDF
+Save to make the change count.	Enregistrez pour que le changement compte.
+Saved report.pdf	report.pdf enregistré
+Search: ping, names, speed, ports, an app… or type any Terminal line	Chercher : ping, noms, vitesse, ports, une app… ou tapez une ligne du Terminal
+Seconds	Secondes
+Set {0}	Définir {0}
+Show a message	Afficher un message
+Skip this step for now	Sauter cette étape pour l'instant
+Some days	Certains jours
+Space runs low	L'espace manque
+Status now	État actuel
+Steer the flow	Diriger le flux
+Step {0} of {1}	Étape {0} sur {1}
+Steps, following the script	Étapes, d'après le script
+Stop here	S'arrêter ici
+Stopping…	Arrêt…
+Targets (spaces between them)	Cibles (espaces entre elles)
+Terminal line	Ligne du Terminal
+That time isn't one AdeeboMeter knows.	AdeeboMeter ne connaît pas cette heure.
+That would nest too deep.	Cela imbriquerait trop profondément.
+The PC is idle	Le PC est inactif
+The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data.	Le texte du Terminal (output.txt) est toujours gardé. Les exécutions partent après {0} jours, les plus anciennes d'abord au-delà de {1} Mo - Paramètres › Historique et données.
+The app's program (part of its name; commas between several)	Le programme de l'app (une partie du nom ; virgules entre plusieurs)
+The check (a Terminal line)	La vérification (une ligne du Terminal)
+The last run	La dernière exécution
+The steps stay on screen while it runs. Each run is kept in Outputs.	Les étapes restent à l'écran pendant l'exécution. Chaque exécution est gardée dans Résultats.
+Then	Ensuite
+This run	Cette exécution
+Time (24 h, e.g. 08:00)	Heure (24 h, ex. 08:00)
+Turn off	Désactiver
+Use it	L'utiliser
+Use one as it is, or open it and change it. Assistants can run them too.	Utilisez-en un tel quel, ou ouvrez-le et modifiez-le. Les assistants peuvent aussi les lancer.
+Wait {0} s	Attendre {0} s
+Weekdays at {0}	En semaine à {0}
+What each run keeps	Ce que garde chaque exécution
+When AdeeboMeter starts	Quand AdeeboMeter démarre
+When History records	Quand l'historique enregistre
+When History records: {0}	Quand l'historique enregistre : {0}
+When I press Run	Quand j'appuie sur Lancer
+When a VPN connects	Quand un VPN se connecte
+When a call starts	Quand un appel commence
+When a game starts	Quand un jeu démarre
+When free space drops below {0}%	Quand l'espace libre passe sous {0} %
+When free space on Windows' drive is under (%)	Quand l'espace libre du disque de Windows est sous (%)
+When it runs	Quand il tourne
+When the PC is idle {0} min	Quand le PC est inactif {0} min
+When the network changes	Quand le réseau change
+When {0} starts	Quand {0} démarre
+Windows' PDF printer isn't there - open the report and print it to PDF	L'imprimante PDF de Windows est absente - ouvrez le rapport et imprimez-le en PDF
+Yes, a problem	Oui, un problème
+Yes, delete this flow (its results stay)	Oui, supprimer ce flux (ses résultats restent)
+Yes, it's fine	Oui, ça va
+Yes, something to look at	Oui, quelque chose à voir
+a check of its own	sa propre vérification
+about as usual	comme d'habitude
+better than usual	mieux que d'habitude
+doesn't work	ne marche pas
+finds a problem	trouve un problème
+finds anything worth a look	trouve quelque chose à voir
+is fine	va bien
+made by {0}	fait par {0}
+next: {0} at {1}	prochain : {0} à {1}
+not run yet	pas encore exécuté
+not while gaming or in a call	pas pendant un jeu ou un appel
+on its event	à son événement
+pressed Run	Lancer appuyé
+run when it's next on	lancer au prochain allumage
+running now…	en cours…
+skip it	l'ignorer
+skipped	ignoré
+skipped for now	ignoré pour l'instant
+the Terminal's own text, kept with the run	le texte du Terminal, gardé avec l'exécution
+the step before	l'étape d'avant
+went the No way	est allé vers Non
+went the Yes way	est allé vers Oui
+worse than usual	pire que d'habitude
+{0} at {1}	{0} à {1}
+{0} changes something ({1}) - it runs only when you press Run	{0} change quelque chose ({1}) - seulement quand vous appuyez sur Lancer
+{0} needs a person at the PC	{0} a besoin d'une personne devant le PC
+{0} on	{0} actifs
+{0} sends test traffic - it runs only when you press Run	{0} envoie du trafic de test - seulement quand vous appuyez sur Lancer
+↑ ↓ to move, Enter adds it here, Esc closes.	↑ ↓ pour se déplacer, Entrée l'ajoute ici, Échap ferme.
+My flows	Mes flux
+Build	Construire
+Outputs	Résultats
+Steps	Étapes
+Script	Script
+Engineers	Ingénieurs
+Report (HTML)	Rapport (HTML)
+Results for agents (JSON)	Résultats pour les agents (JSON)
+PDF	PDF
+CSV	CSV
+A line in History if something's found	Une ligne dans l'historique si quelque chose est trouvé
+a dropout	une coupure
+Wi-Fi dropped	Wi-Fi perdu
+the router stopped answering	le routeur ne répond plus
+a new DNS server	un nouveau serveur DNS
+a security line	une ligne de sécurité
+a new start-up item	un nouvel élément au démarrage
+an app online for the first time	une app en ligne pour la première fois
+an update	une mise à jour
+If a step finds a problem	Si une étape trouve un problème
+If it finds anything worth a look	Si elle trouve quelque chose à voir
+Each of these targets	Chacune de ces cibles
+Run another flow	Lancer un autre flux
+Morning health	Santé du matin
+Weekly ISP report	Rapport FAI hebdomadaire
+Game ready	Prêt à jouer
+Call ready	Prêt pour l'appel
+Storage guard	Garde du stockage
+Security evening	Sécurité du soir
+VPN before and after	VPN avant et après
+Why did it drop?	Pourquoi ça a coupé ?
+Internet, PC, storage and security in one report.	Internet, PC, stockage et sécurité en un seul rapport.
+Your provider's week: dropouts, delay and speed.	La semaine de votre fournisseur : coupures, délai et vitesse.
+Delay, loss and what runs in the background.	Délai, pertes et ce qui tourne en arrière-plan.
+Internet, Teams' path and your headset before a call.	Internet, chemin de Teams et votre casque avant un appel.
+Free space, and what grew since yesterday.	Espace libre, et ce qui a grossi depuis hier.
+What changed on this PC today.	Ce qui a changé sur ce PC aujourd'hui.
+Delay and loss with the VPN, and whether it's the slow part.	Délai et pertes avec le VPN, et s'il est la partie lente.
+Router, internet and names right after a dropout.	Routeur, internet et noms juste après une coupure.
+My checks	Mes vérifications
+Checks	Vérifications
+didn't work	n'a pas marché
+not run	non exécuté
+Keep flow results for	Garder les résultats des flux
+Space for flow results	Espace pour les résultats des flux
+Over it, the oldest runs go first.	Au-delà, les exécutions les plus anciennes partent d'abord.
+1 GB	1 Go
+500 MB	500 Mo
+200 MB	200 Mo
+100 MB	100 Mo
+Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	Chaque exécution d'un flux (Terminal › Flux, Boîte à outils › Mes vérifications) dans /data/flow-output - son rapport, ses résultats et sa sortie. Actuellement {0}.

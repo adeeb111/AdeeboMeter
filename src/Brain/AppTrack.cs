@@ -269,6 +269,8 @@ namespace AdeeboMeter
             return r;
         }
         // what is open right now that says the user is busy: a game in front, a call
+        // 21 Dec (Flow's triggers): what is open now - {program, kind}; a call is {its app, "call"}
+        public static List<string[]> OpenNow() { lock (k) { var l = open.Values.Select(s => new[] { s.Name, s.Kind }).ToList(); if (call != null) l.Add(new[] { call.Name, "call" }); return l; } }
         public static int OpenCount() { lock (k) return open.Count + (call != null ? 1 : 0); }   /* sessions running now - written only when they end */
         public static string Busy() { lock (k) { var g = open.Values.FirstOrDefault(x => x.Kind == "game"); if (g != null) return "playing " + g.Name; return call != null ? "in a call (" + call.Name + ")" : ""; } }
     }

@@ -1011,6 +1011,40 @@ namespace AdeeboMeter
         }
         // the phone's hidden window goes after 3 quiet minutes (28 Nov, Adeeb: lighter) - it was kept for the whole session,
         // hours for a remembered phone; the next request builds it again
+        // 21 Dec (Flow): the flows that start by themselves - a time, an event, the PC idle. Looked at every 30 s; each runs in the
+        // open window (its steps on the page) or the never-shown one, only steps that change nothing (FlowBlocked), never two at once
+        DateTime flowTickAt = DateTime.MinValue, flowEvAt = DateTime.Now; bool flowFirst = true; string flowNet; bool flowVpn; HashSet<string> flowOpen;
+        void FlowTick()
+        {
+            if (quitting || (DateTime.UtcNow - flowTickAt).TotalSeconds < 30) return; flowTickAt = DateTime.UtcNow;
+            try
+            {
+                if (Flows.Starter == null) Flows.Starter = (name, who) => { string r = OnUi(() => FlowRunAuto(name, who == "you" ? "am flow_run in the Terminal" : "asked by " + who, who == "you" ? "" : who, who != "you") ?? "", 15000); return r == null ? "AdeeboMeter is busy - try again in a moment." : r == "" ? null : r; };
+                var flows = Flows.List(); var now = DateTime.Now;
+                var g = new Flows.Sig { FirstLook = flowFirst, IdleSec = DriveCheck.IdleSeconds(), Busy = AppTrack.Busy() };
+                // what changed since the last look
+                g.Events = Ledger.Events(flowEvAt).Where(e => e.T > flowEvAt).ToList(); flowEvAt = now;
+                var open = new HashSet<string>(AppTrack.OpenNow().Select(o => o[0] + "|" + o[1]), StringComparer.OrdinalIgnoreCase);
+                if (flowOpen != null) foreach (var o in open.Where(z => !flowOpen.Contains(z))) { int bar = o.LastIndexOf('|'); g.Started.Add(new[] { o.Substring(0, bar), o.Substring(bar + 1) }); }
+                flowOpen = open;
+                string net = Brain.NetKey ?? ""; g.NetChanged = flowNet != null && net != flowNet && net != "" && net != "offline"; flowNet = net;
+                bool vpn; lock (M.L) vpn = M.VpnUp; g.VpnUp = vpn && !flowVpn && !flowFirst; flowVpn = vpn;
+                try { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))); if (d.IsReady && d.TotalSize > 0) g.DiskFreePct = 100.0 * d.AvailableFreeSpace / d.TotalSize; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                flowFirst = false;
+                if (Cfg.Paused || flows.Count == 0) return;   /* recording paused: nothing starts by itself */
+                foreach (var d in Flows.Due(flows, now, g)) { string why = FlowRunAuto(d[0], d[1], "", true); if (why != null) Program.Log("flow " + d[0] + ": " + why); }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flows: " + e.Message); }
+        }
+        string FlowRunAuto(string name, string why, string by, bool unattended)
+        {
+            FullView fv = full != null && !full.IsDisposed ? full : null;
+            if (fv == null) { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } fv = remoteRunner; }
+            System.Threading.Interlocked.Increment(ref runnerBusy);
+            string w = fv.FlowStart(name, why, by, unattended, () => { System.Threading.Interlocked.Decrement(ref runnerBusy); runnerAt = DateTime.UtcNow; });
+            if (w != null) System.Threading.Interlocked.Decrement(ref runnerBusy);
+            return w;
+        }
         void RunnerTick()
         {
             if (remoteRunner == null || System.Threading.Volatile.Read(ref runnerBusy) > 0 || (DateTime.UtcNow - runnerAt).TotalMinutes < 3) return;
@@ -1127,7 +1161,7 @@ namespace AdeeboMeter
         }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
+            StandbyTick(); TraceAsks(); FlowTick(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             // widget L-1: a finger held still counts too - its lift after Esc then does nothing (TouchUp sees touchDrag cleared)
             if (dragFrom != null && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }

@@ -434,6 +434,93 @@ namespace AdeeboMeter
                 if (!Mcp.Tools.Any(t => t[0] == "app_passport" && t[3] == "1")) bad.Add("app_passport tool");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("flows 21 Dec: header, when, scheduler, kept runs, ready-made, skip, marks, agents, a real run", () =>
+            {
+                var bad = new List<string>(); string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-flows-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                Flows.Testing = true; Flows.DirOverride = System.IO.Path.Combine(tmp, "flows"); Flows.OutOverride = System.IO.Path.Combine(tmp, "out"); Flows.ResetForTest();
+                int keep0 = Cfg.FlowKeepDays, cap0 = Cfg.FlowCapMb;
+                try
+                {
+                    // the header
+                    Flows.Meta m; string body = Flows.Split("# @when weekly mon,fri 17:30\n# @out html,pdf\n# @on 0\n# @by Claude\n# @missed skip\nping 1.1.1.1 3\n", out m);
+                    if (body.Trim() != "ping 1.1.1.1 3" || m.When != "weekly mon,fri 17:30" || m.On || m.By != "Claude" || m.Missed != "skip" || !m.Out.Contains("pdf") || m.Out.Contains("json")) bad.Add("header read: " + m.When + " " + m.On + " " + string.Join(",", m.Out));
+                    Flows.Meta m2; string b2 = Flows.Split(Flows.Join(m, body), out m2); if (b2.Trim() != body.Trim() || m2.When != m.When || m2.By != "Claude" || m2.On) bad.Add("header round trip");
+                    // when
+                    foreach (var w in new[] { "manual", "daily 08:00", "weekly mon,fri 17:30", "every 30", "start", "network", "vpn", "game", "call", "app teams", "history inet", "idle 20", "disk 10" }) { var t = Flows.Trig.Parse(w); if (t == null || t.Text() != w || t.Say() == "") bad.Add("when " + w + " -> " + (t == null ? "null" : t.Text())); }
+                    foreach (var w in new[] { "daily 25:00", "every 1", "weekly xyz 08:00", "history flow", "disk 0", "bogus" }) if (Flows.Trig.Parse(w) != null) bad.Add("when accepted " + w);
+                    // the scheduler: a daily time, missed (run / skip), busy, events once in 10 minutes
+                    var day = DateTime.Today.AddDays(-DateTime.Today.Day % 7 == 0 ? 0 : 0);
+                    Func<string, string, string, Flows.Info> I = (name, when, missed) => new Flows.Info { Name = name, M = new Flows.Meta { When = when, Missed = missed }, T = Flows.Trig.Parse(when) };
+                    var flows = new List<Flows.Info> { I("am", "daily 08:00", "run"), I("late", "daily 06:00", "run"), I("skipper", "daily 06:00", "skip"), I("drop", "history inet", "run"), I("game", "game", "run"), I("hourly", "every 60", "run") };
+                    var g0 = new Flows.Sig(); Flows.Due(flows, day.AddHours(5), g0);   /* first seen at 05:00 */
+                    var d1 = Flows.Due(flows, day.AddHours(8).AddMinutes(5), new Flows.Sig()).Select(z => z[0]).ToList();
+                    if (!d1.Contains("am") || !d1.Contains("late") || d1.Contains("skipper") || !d1.Contains("hourly")) bad.Add("due at 08:05: " + string.Join(",", d1));
+                    var d2 = Flows.Due(flows, day.AddHours(8).AddMinutes(10), new Flows.Sig()).Select(z => z[0]).ToList(); if (d2.Contains("am") || d2.Contains("late")) bad.Add("ran twice the same day: " + string.Join(",", d2));
+                    var st = Flows.StateOf("skipper"); if (st == null || !st.Said.StartsWith("skipped", StringComparison.Ordinal)) bad.Add("a skipped time isn't said");
+                    var busy = Flows.Due(new List<Flows.Info> { I("busy", "daily 08:00", "run") }, day.AddHours(5), new Flows.Sig()); busy = Flows.Due(new List<Flows.Info> { I("busy", "daily 08:00", "run") }, day.AddHours(8).AddMinutes(1), new Flows.Sig { Busy = "playing x" }); if (busy.Count > 0) bad.Add("ran while gaming");
+                    var g1 = new Flows.Sig(); g1.Events.Add(new Ledger.E { Kind = "inet", Lv = 2, Text = "internet down", T = day.AddHours(9) }); g1.Started.Add(new[] { "valorant", "game" });
+                    var d3 = Flows.Due(flows, day.AddHours(9), g1).Select(z => z[0]).ToList(); if (!d3.Contains("drop") || !d3.Contains("game")) bad.Add("events: " + string.Join(",", d3));
+                    var d4 = Flows.Due(flows, day.AddHours(9).AddMinutes(5), g1).Select(z => z[0]).ToList(); if (d4.Contains("drop")) bad.Add("an event flow ran twice in 10 minutes");
+                    var g2 = new Flows.Sig(); g2.Events.Add(new Ledger.E { Kind = "flow", Lv = 2, Text = "flow x", T = day.AddHours(10) }); if (Flows.Due(new List<Flows.Info> { I("loop", "history inet", "run") }, day.AddHours(10), g2).Count > 0) bad.Add("a flow's own line started a flow");
+                    // ready-made: each is blocks (not line by line), and round-trips
+                    foreach (var r in Flows.Ready) { var bl = FullView.FlowParse(r[3]); if (bl.Count > 0 && bl[0].Kind == "note" && bl[0].Text.StartsWith("(", StringComparison.Ordinal)) bad.Add("ready-made " + r[0] + " isn't blocks"); if (FullView.FlowCanon(FullView.FlowScript(bl)) != FullView.FlowCanon(r[3])) bad.Add("ready-made " + r[0] + " changed"); if (Flows.Trig.Parse(r[1]) == null) bad.Add("ready-made " + r[0] + " when"); }
+                    // a skipped step
+                    var off = FullView.FlowParse("ping 1.1.1.1 3\n#off speedtest\necho \"x\"\n"); if (off.Count != 3 || !off[1].Off || off[1].Kind != "cmd" || FullView.FlowScript(off) != "ping 1.1.1.1 3\n#off speedtest\necho \"x\"\n") bad.Add("skip: " + FullView.FlowScript(off).Replace("\n", "\\n"));
+                    // the marks a run adds
+                    string mk = FullView.FlowMarkedForTest(Flows.Ready[0][3]); if (!mk.StartsWith("flowstep 1\n", StringComparison.Ordinal) || !mk.Contains("flowstep 2 yes") || !mk.Contains("flowstep 2 no") || !mk.EndsWith("flowstep end\n", StringComparison.Ordinal) || mk.Contains("# Morning")) bad.Add("marks: " + mk.Replace("\n", "\\n"));
+                    // kept runs: 90 days, then the cap
+                    var rec = new Flows.Rec { Flow = "t1", Why = "test", Start = DateTime.Now, Secs = 2, Worst = 1, Output = "out" }; rec.Steps.Add(new Flows.Step { N = 1, Title = "Ping", Cmd = "ping x", State = 1, Summary = "1 of 10 lost" });
+                    string dir = Flows.Keep(rec, new Flows.Meta()); if (!System.IO.File.Exists(System.IO.Path.Combine(dir, "results.json")) || !System.IO.File.Exists(System.IO.Path.Combine(dir, "report.html"))) bad.Add("kept files");
+                    var runs = Flows.Runs(null, 10); if (runs.Count != 1 || runs[0].Flow != "t1" || runs[0].Found != "1 worth a look" || runs[0].Worst != 1) bad.Add("runs read back: " + runs.Count);
+                    string old = System.IO.Path.Combine(Flows.OutDir, "t1", DateTime.Now.AddDays(-100).ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)); System.IO.Directory.CreateDirectory(old); System.IO.File.WriteAllText(System.IO.Path.Combine(old, "output.txt"), "x");
+                    Cfg.FlowKeepDays = 90; if (Flows.Prune(DateTime.Now) != 1 || System.IO.Directory.Exists(old) || !System.IO.Directory.Exists(dir)) bad.Add("90 days");
+                    for (int i = 1; i <= 3; i++) { string d = System.IO.Path.Combine(Flows.OutDir, "big", DateTime.Now.AddMinutes(-i).ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)); System.IO.Directory.CreateDirectory(d); System.IO.File.WriteAllBytes(System.IO.Path.Combine(d, "output.txt"), new byte[6 << 20]); }
+                    Cfg.FlowCapMb = 10; Flows.Prune(DateTime.Now); if (Flows.OutBytes() > 10L << 20 || !System.IO.Directory.Exists(dir)) bad.Add("the cap: " + Flows.OutBytes() + " (the newest must stay)");
+                    // the agents' questions
+                    var p = Flows.Answer("flow_propose", new Dictionary<string, object> { { "name", "monday-check" }, { "script", "ping 1.1.1.1 3\n" }, { "when", "weekly mon 07:30" } }, "Claude");
+                    Flows.Meta pm; string pw; if (!p.Item1 || Flows.Read("monday-check", out pm, out pw) == null || pm.On || pm.By != "Claude" || pm.When != "weekly mon 07:30") bad.Add("propose: " + p.Item2);
+                    var pr = Flows.Answer("flow_run", new Dictionary<string, object> { { "flow", "monday-check" } }, "Claude"); if (pr.Item1 || pr.Item2.IndexOf("waits", StringComparison.Ordinal) < 0) bad.Add("a proposed flow ran before the person turned it on: " + pr.Item2);
+                    Flows.Save("mine", new Flows.Meta(), "ping 1.1.1.1 3\n"); var p2 = Flows.Answer("flow_propose", new Dictionary<string, object> { { "name", "mine" }, { "script", "rm x\n" } }, "Claude"); if (p2.Item1) bad.Add("an assistant wrote over the person's flow");
+                    if (!Flows.Answer("flow_propose", new Dictionary<string, object> { { "name", "x" }, { "script", "ping a\n" }, { "when", "every 1" } }, "Claude").Item2.Contains("isn't one")) bad.Add("a bad when was saved");
+                    var fl = Flows.Answer("flow_list", new Dictionary<string, object>(), "Claude"); if (!fl.Item1 || !fl.Item2.Contains("monday-check") || !fl.Item2.Contains("morning-health")) bad.Add("flow_list");
+                    var fr = Flows.Answer("flow_results", new Dictionary<string, object> { { "flow", "t1" } }, "Claude"); if (!fr.Item1 || !fr.Item2.Contains("1 worth a look")) bad.Add("flow_results: " + fr.Item2);
+                    foreach (var t in Flows.Tools) if (!Memory.Tools.Contains(t) || !Mcp.Tools.Any(z => z[0] == t)) bad.Add(t + " not wired");
+                    if (Mcp.Tools.First(z => z[0] == "flow_run")[3] != "2" || Mcp.Tools.First(z => z[0] == "flow_propose")[3] != "2" || Mcp.Tools.First(z => z[0] == "flow_list")[3] != "1") bad.Add("flow tools' levels");
+                }
+                finally { Cfg.FlowKeepDays = keep0; Cfg.FlowCapMb = cap0; Flows.Testing = false; Flows.DirOverride = null; Flows.OutOverride = null; Flows.ResetForTest(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("flows 21 Dec: a real run on the page - each step's state, the No way, kept; a flow that deletes never runs by itself", () =>
+            {
+                var bad = new List<string>(); string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-flows-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                Flows.Testing = true; Flows.DirOverride = System.IO.Path.Combine(tmp, "flows"); Flows.OutOverride = System.IO.Path.Combine(tmp, "out"); Flows.ResetForTest();
+                try
+                {
+                    // a real run: a message, a tool, an If reading $LEVEL - each step's state, the No way taken, the run kept
+                    Flows.Save("real", new Flows.Meta(), "echo \"hello\"\nsubnet 10.0.0.0/24\nif [ $LEVEL -ge 2 ]; then\n  echo \"bad\"\nelse\n  echo \"good\"\nfi\n");
+                    Flows.Save("unsafe", new Flows.Meta(), "rm /data/x.txt\n");
+                    var fv = new FullView(null, M); fv.WindowState = System.Windows.Forms.FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); System.Windows.Forms.Application.DoEvents();
+                    try
+                    {
+                        bool done = false, done2 = false; string why = fv.FlowStart("real", "test", "", false, () => done = true), why2 = fv.FlowStart("unsafe", "test", "", true, () => done2 = true);
+                        if (why != null || why2 != null) bad.Add("didn't start: " + why + why2);
+                        var until = DateTime.UtcNow.AddSeconds(60); while ((!done || !done2) && DateTime.UtcNow < until) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(50); }
+                        var rr = fv.FlowRecForTest("real");
+                        if (rr == null) bad.Add("the run didn't finish");
+                        else
+                        {
+                            var ss = rr.Steps; string say = string.Join(" | ", ss.Select(z => z.N + ":" + z.Title + "=" + z.State + "/" + z.Branch + "/" + z.Summary));
+                            if (ss.Count != 5 || ss[0].State != 0 || ss[1].State != 0 || ss[2].Branch != "no" || ss[3].State != -1 || ss[4].State != 0 || ss[4].Summary != "good") bad.Add("steps: " + say);
+                            if (rr.Folder == "" || !System.IO.File.Exists(System.IO.Path.Combine(rr.Folder, "results.json"))) bad.Add("the run wasn't kept");
+                        }
+                        var ru = fv.FlowRecForTest("unsafe"); if (ru == null || ru.Blocked == "" || ru.Output.Contains("rm:")) bad.Add("a flow that deletes ran by itself");
+                        int ex; string lvl = fv.TestShell("false; flowstep 3; echo $?", out ex).Trim(); if (lvl != "1") bad.Add("flowstep outside a flow changed $?: " + lvl);
+                    }
+                    finally { fv.Close(); fv.Dispose(); }
+                }
+                finally { Flows.Testing = false; Flows.DirOverride = null; Flows.OutOverride = null; Flows.ResetForTest(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("history 20 Dec: the flight recorder's file stays small", () =>
             {
                 var bad = new List<string>(); var t0 = new DateTime(2026, 12, 20, 20, 0, 0); var rnd = new Random(7);
@@ -450,7 +537,7 @@ namespace AdeeboMeter
             T("history 20 Dec: agents and the Terminal ask the same memory", () =>
             {
                 var bad = new List<string>();
-                foreach (var name in Memory.Tools) { var def = Mcp.Tools.FirstOrDefault(x => x[0] == name); if (def == null) bad.Add(name + " isn't offered to assistants"); else if (def[3] != (name == "note_incident" || name == "mark_timeline" ? "2" : "1")) bad.Add(name + " is at level " + def[3]); }
+                foreach (var name in Memory.Tools) { var def = Mcp.Tools.FirstOrDefault(x => x[0] == name); if (def == null) bad.Add(name + " isn't offered to assistants"); else if (def[3] != (name == "note_incident" || name == "mark_timeline" || name == "flow_run" || name == "flow_propose" ? "2" : "1")) bad.Add(name + " is at level " + def[3]); }
                 foreach (var name in Memory.Tools) if (!Memory.Outputs.ContainsKey(name)) bad.Add(name + " has no output fields (Memory.Outputs)");   /* 21 Dec: one catalog entry per question */
                 if (Memory.Catalog().Count != Memory.Tools.Length) bad.Add("am catalog lists " + Memory.Catalog().Count + " of " + Memory.Tools.Length + " questions");
                 if (Memory.Answer("compare", new Dictionary<string, object> { { "metric", "speed" } }).Item1) bad.Add("compare took an unknown metric");

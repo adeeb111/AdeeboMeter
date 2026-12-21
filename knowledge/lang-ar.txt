@@ -8316,3 +8316,218 @@ not seen running	لم يُرَ يعمل
 Internet use	استخدام الإنترنت
 Not seen running yet	لم تُرَ تعمل بعد
 watching since {0}	المراقبة منذ {0}
+"{0}" changes files - it runs only when you press Run	"{0}" يغيّر ملفات - يعمل فقط عند الضغط على تشغيل
+(empty)	(فارغ)
+/data/flow-output · kept {0} days	/data/flow-output · يُحفظ {0} يومًا
+A VPN connects	يتصل VPN
+A call starts	تبدأ مكالمة
+A game starts	تبدأ لعبة
+A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly.	السطر الذي لا تستوعبه الخطوات (while، case…) يبقى خطوة سطر طرفية كما هو.
+Add a step here	أضف خطوة هنا
+Add as a Terminal line: {0}	أضف كسطر طرفية: {0}
+Added to your flows - it's on. Change anything, then Save.	أضيف إلى تدفقاتك - وهو مفعّل. غيّر ما تشاء ثم احفظ.
+AdeeboMeter starts	يبدأ AdeeboMeter
+Against its last {0} runs: {1}	مقارنةً بآخر {0} تشغيلات: {1}
+All flows	كل التدفقات
+All outputs	كل النتائج
+An app starts	يبدأ تطبيق
+Anything found	وُجد شيء
+As a Terminal line	كسطر طرفية
+Ask: {0}	اسأل: {0}
+At most once in 10 minutes.	مرة واحدة على الأكثر كل 10 دقائق.
+Decide	قرار
+Delete…	حذف…
+Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	اسحب خطوة لنقلها. Ctrl+Z تراجع، Ctrl+D تكرار، Delete حذف.
+Duplicate	تكرار
+Each of these	كلٌّ من هذه
+Each of: {0}	لكلٍّ من: {0}
+Each one is called	يُسمّى كل واحد
+Every day	كل يوم
+Every day at {0}	كل يوم الساعة {0}
+Every few minutes	كل بضع دقائق
+Every how many minutes (5 or more)	كل كم دقيقة (5 أو أكثر)
+Every run, newest first	كل تشغيل، الأحدث أولًا
+Every {0} h	كل {0} ساعة
+Every {0} minutes	كل {0} دقيقة
+Files of this run	ملفات هذا التشغيل
+Flow	تدفق
+Go the Yes way when it	اتجه إلى نعم عندما
+History records…	يسجّل السجل…
+How many times (1-500)	كم مرة (1-500)
+Idle for how many minutes	خامل لكم دقيقة
+If the PC was off at that time	إن كان الحاسوب مطفأً في ذلك الوقت
+If {0} {1}	إذا {0} {1}
+It doesn't work	لا يعمل
+It's running already.	إنه يعمل بالفعل.
+Its results	نتائجه
+Keep the results	احتفظ بالنتائج
+Kept {0} days · {1} of {2} MB	يُحفظ {0} يومًا · {1} من {2} ميغابايت
+Last run	آخر تشغيل
+Look at	انظر إلى
+Message	الرسالة
+Missed (PC off)? Runs when it's next on	فاته الوقت (الحاسوب مطفأ)؟ يعمل عند تشغيله التالي
+Missed (PC off)? Skipped	فاته الوقت (الحاسوب مطفأ)؟ يُتخطّى
+Network changes	تتغير الشبكة
+New flow	تدفق جديد
+Next run: {0}	التشغيل التالي: {0}
+No flows yet - start from a ready-made one below, or + New flow.	لا تدفقات بعد - ابدأ بتدفق جاهز أدناه، أو + تدفق جديد.
+No other flow yet.	لا يوجد تدفق آخر بعد.
+No runs kept yet - run a flow, or turn one on.	لا تشغيلات محفوظة بعد - شغّل تدفقًا أو فعّل واحدًا.
+No steps yet - press + to add the first one.	لا خطوات بعد - اضغط + لإضافة الأولى.
+No, all fine	لا، كل شيء بخير
+No, it's fine	لا، إنه بخير
+No, something's wrong	لا، هناك خطأ ما
+Not run	لم يُشغَّل
+Nothing pops up: a finding is a line in History.	لا شيء يظهر فجأة: أي نتيجة تصبح سطرًا في السجل.
+Off - proposed by {0}, waits for you	متوقف - اقترحه {0}، ينتظرك
+Off - runs only when you press Run	متوقف - يعمل فقط عند الضغط على تشغيل
+On - runs by itself	مفعّل - يعمل وحده
+On its own it uses only checks that change nothing; a step that changes something waits for you to press Run.	وحده لا يستخدم إلا فحوصًا لا تغيّر شيئًا؛ والخطوة التي تغيّر شيئًا تنتظر ضغطك على تشغيل.
+Open a script…	افتح نصًا برمجيًا…
+Open the PDF	افتح PDF
+Open the report	افتح التقرير
+Output · {0} lines	المخرجات · {0} سطرًا
+Pick a step to change it, or press + to add one.	اختر خطوة لتغييرها، أو اضغط + لإضافة واحدة.
+Pick a step to change it; the results stay until the steps change.	اختر خطوة لتغييرها؛ تبقى النتائج حتى تتغير الخطوات.
+Proposed by {0}. Read the steps; turning it on makes it yours.	اقترحه {0}. اقرأ الخطوات؛ تفعيله يجعله لك.
+Put a check before it - it reads what that found.	ضع فحصًا قبله - فهو يقرأ ما وجده ذلك الفحص.
+Reads what {0} found.	يقرأ ما وجده {0}.
+Ready-made	جاهزة
+Ready-made script:	نص جاهز:
+Repeat {0} times	كرّر {0} مرة
+Run now	شغّل الآن
+Run the flow {0}	شغّل التدفق {0}
+Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results).	التشغيلات الأقدم من {0} يومًا تُحذف وحدها، والأقدم أولًا إذا امتلأت {1} ميغابايت. يقرأ المساعد النتائج نفسها (flow_results).
+Save as PDF	احفظ بصيغة PDF
+Save to make the change count.	احفظ ليُعتمد التغيير.
+Saved report.pdf	حُفظ report.pdf
+Search: ping, names, speed, ports, an app… or type any Terminal line	ابحث: ping، أسماء، سرعة، منافذ، تطبيق… أو اكتب أي سطر طرفية
+Seconds	ثوانٍ
+Set {0}	عيّن {0}
+Show a message	اعرض رسالة
+Skip this step for now	تخطَّ هذه الخطوة الآن
+Some days	بعض الأيام
+Space runs low	تقل المساحة
+Status now	الحالة الآن
+Steer the flow	وجّه التدفق
+Step {0} of {1}	الخطوة {0} من {1}
+Steps, following the script	الخطوات، وفق النص البرمجي
+Stop here	توقف هنا
+Stopping…	جارٍ الإيقاف…
+Targets (spaces between them)	الأهداف (مسافات بينها)
+Terminal line	سطر طرفية
+That time isn't one AdeeboMeter knows.	هذا الوقت لا يعرفه AdeeboMeter.
+That would nest too deep.	سيكون التداخل عميقًا جدًا.
+The PC is idle	الحاسوب خامل
+The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data.	نص الطرفية (output.txt) يُحفظ دائمًا. تُحذف التشغيلات بعد {0} يومًا، والأقدم أولًا عند تجاوز {1} ميغابايت - الإعدادات › السجل والبيانات.
+The app's program (part of its name; commas between several)	برنامج التطبيق (جزء من اسمه؛ فواصل بين عدة أسماء)
+The check (a Terminal line)	الفحص (سطر طرفية)
+The last run	التشغيل الأخير
+The steps stay on screen while it runs. Each run is kept in Outputs.	تبقى الخطوات على الشاشة أثناء التشغيل. يُحفظ كل تشغيل في النتائج.
+Then	ثم
+This run	هذا التشغيل
+Time (24 h, e.g. 08:00)	الوقت (24 ساعة، مثل 08:00)
+Turn off	أوقف
+Use it	استخدمه
+Use one as it is, or open it and change it. Assistants can run them too.	استخدم واحدًا كما هو، أو افتحه وغيّره. يمكن للمساعدين تشغيلها أيضًا.
+Wait {0} s	انتظر {0} ث
+Weekdays at {0}	أيام الأسبوع الساعة {0}
+What each run keeps	ما يحفظه كل تشغيل
+When AdeeboMeter starts	عند بدء AdeeboMeter
+When History records	عندما يسجّل السجل
+When History records: {0}	عندما يسجّل السجل: {0}
+When I press Run	عند ضغطي على تشغيل
+When a VPN connects	عند اتصال VPN
+When a call starts	عند بدء مكالمة
+When a game starts	عند بدء لعبة
+When free space drops below {0}%	عندما تقل المساحة الحرة عن {0}%
+When free space on Windows' drive is under (%)	عندما تكون المساحة الحرة في قرص ويندوز أقل من (%)
+When it runs	متى يعمل
+When the PC is idle {0} min	عندما يكون الحاسوب خاملًا {0} دقيقة
+When the network changes	عند تغيّر الشبكة
+When {0} starts	عند بدء {0}
+Windows' PDF printer isn't there - open the report and print it to PDF	طابعة PDF في ويندوز غير موجودة - افتح التقرير واطبعه إلى PDF
+Yes, a problem	نعم، مشكلة
+Yes, delete this flow (its results stay)	نعم، احذف هذا التدفق (تبقى نتائجه)
+Yes, it's fine	نعم، إنه بخير
+Yes, something to look at	نعم، شيء يستحق النظر
+a check of its own	فحص خاص به
+about as usual	كالمعتاد
+better than usual	أفضل من المعتاد
+doesn't work	لا يعمل
+finds a problem	يجد مشكلة
+finds anything worth a look	يجد ما يستحق النظر
+is fine	بخير
+made by {0}	أنشأه {0}
+next: {0} at {1}	التالي: {0} الساعة {1}
+not run yet	لم يُشغَّل بعد
+not while gaming or in a call	ليس أثناء اللعب أو المكالمة
+on its event	عند حدثه
+pressed Run	ضُغط تشغيل
+run when it's next on	شغّله عند التشغيل التالي
+running now…	يعمل الآن…
+skip it	تخطَّه
+skipped	تم التخطي
+skipped for now	تم تخطيه الآن
+the Terminal's own text, kept with the run	نص الطرفية نفسه، محفوظ مع التشغيل
+the step before	الخطوة السابقة
+went the No way	اتجه إلى لا
+went the Yes way	اتجه إلى نعم
+worse than usual	أسوأ من المعتاد
+{0} at {1}	{0} الساعة {1}
+{0} changes something ({1}) - it runs only when you press Run	{0} يغيّر شيئًا ({1}) - يعمل فقط عند الضغط على تشغيل
+{0} needs a person at the PC	{0} يحتاج شخصًا أمام الحاسوب
+{0} on	{0} مفعّل
+{0} sends test traffic - it runs only when you press Run	{0} يرسل حركة اختبار - يعمل فقط عند الضغط على تشغيل
+↑ ↓ to move, Enter adds it here, Esc closes.	↑ ↓ للتنقل، Enter يضيفه هنا، Esc يغلق.
+My flows	تدفقاتي
+Build	بناء
+Outputs	النتائج
+Steps	الخطوات
+Script	النص البرمجي
+Engineers	المهندسون
+Report (HTML)	تقرير (HTML)
+Results for agents (JSON)	نتائج للوكلاء (JSON)
+PDF	PDF
+CSV	CSV
+A line in History if something's found	سطر في السجل إن وُجد شيء
+a dropout	انقطاع
+Wi-Fi dropped	انقطع الواي فاي
+the router stopped answering	توقف الموجّه عن الرد
+a new DNS server	خادم DNS جديد
+a security line	سطر أمان
+a new start-up item	عنصر بدء تشغيل جديد
+an app online for the first time	تطبيق متصل للمرة الأولى
+an update	تحديث
+If a step finds a problem	إذا وجدت خطوة مشكلة
+If it finds anything worth a look	إذا وجدت ما يستحق النظر
+Each of these targets	كل هدف من هذه الأهداف
+Run another flow	شغّل تدفقًا آخر
+Morning health	فحص الصباح
+Weekly ISP report	تقرير مزوّد الخدمة الأسبوعي
+Game ready	جاهز للعب
+Call ready	جاهز للمكالمة
+Storage guard	حارس التخزين
+Security evening	أمان المساء
+VPN before and after	VPN قبل وبعد
+Why did it drop?	لماذا انقطع؟
+Internet, PC, storage and security in one report.	الإنترنت والحاسوب والتخزين والأمان في تقرير واحد.
+Your provider's week: dropouts, delay and speed.	أسبوع مزوّدك: الانقطاعات والتأخير والسرعة.
+Delay, loss and what runs in the background.	التأخير والفقد وما يعمل في الخلفية.
+Internet, Teams' path and your headset before a call.	الإنترنت ومسار Teams وسماعتك قبل المكالمة.
+Free space, and what grew since yesterday.	المساحة الحرة وما كبر منذ الأمس.
+What changed on this PC today.	ما الذي تغيّر على هذا الحاسوب اليوم.
+Delay and loss with the VPN, and whether it's the slow part.	التأخير والفقد مع VPN، وهل هو الجزء البطيء.
+Router, internet and names right after a dropout.	الموجّه والإنترنت والأسماء مباشرة بعد الانقطاع.
+My checks	فحوصاتي
+Checks	الفحوصات
+didn't work	لم ينجح
+not run	لم يُشغَّل
+Keep flow results for	الاحتفاظ بنتائج التدفقات لمدة
+Space for flow results	مساحة نتائج التدفقات
+Over it, the oldest runs go first.	عند تجاوزها تُحذف التشغيلات الأقدم أولًا.
+1 GB	1 غيغابايت
+500 MB	500 ميغابايت
+200 MB	200 ميغابايت
+100 MB	100 ميغابايت
+Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	كل تشغيل لتدفق (الطرفية › تدفق، صندوق الأدوات › فحوصاتي) في /data/flow-output - تقريره ونتائجه ومخرجاته. الآن {0}.

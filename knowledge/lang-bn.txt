@@ -8316,3 +8316,218 @@ not seen running	চলতে দেখা যায়নি
 Internet use	ইন্টারনেট ব্যবহার
 Not seen running yet	এখনও চলতে দেখা যায়নি
 watching since {0}	{0} থেকে দেখা হচ্ছে
+"{0}" changes files - it runs only when you press Run	"{0}" ফাইল বদলায় - শুধু আপনি চালান চাপলে চলে
+(empty)	(খালি)
+/data/flow-output · kept {0} days	/data/flow-output · {0} দিন রাখা হয়
+A VPN connects	একটি VPN যুক্ত হয়
+A call starts	কল শুরু হয়
+A game starts	গেম শুরু হয়
+A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly.	যে লাইন ধাপে আঁটে না (while, case…) তা টার্মিনাল লাইনের ধাপ হিসেবে হুবহু থাকে।
+Add a step here	এখানে একটি ধাপ যোগ করুন
+Add as a Terminal line: {0}	টার্মিনাল লাইন হিসেবে যোগ করুন: {0}
+Added to your flows - it's on. Change anything, then Save.	আপনার ফ্লোতে যোগ হয়েছে - চালু আছে। যা চান বদলান, তারপর সংরক্ষণ করুন।
+AdeeboMeter starts	AdeeboMeter চালু হয়
+Against its last {0} runs: {1}	শেষ {0}টি চালানোর তুলনায়: {1}
+All flows	সব ফ্লো
+All outputs	সব ফলাফল
+An app starts	একটি অ্যাপ চালু হয়
+Anything found	কিছু পাওয়া গেছে
+As a Terminal line	টার্মিনাল লাইন হিসেবে
+Ask: {0}	জিজ্ঞাসা: {0}
+At most once in 10 minutes.	১০ মিনিটে বড়জোর একবার।
+Decide	সিদ্ধান্ত
+Delete…	মুছুন…
+Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	ধাপ সরাতে টেনে আনুন। Ctrl+Z পূর্বাবস্থা, Ctrl+D প্রতিলিপি, Delete সরায়।
+Duplicate	প্রতিলিপি
+Each of these	এগুলোর প্রতিটি
+Each of: {0}	প্রতিটির জন্য: {0}
+Each one is called	প্রতিটির নাম
+Every day	প্রতিদিন
+Every day at {0}	প্রতিদিন {0}-এ
+Every few minutes	কয়েক মিনিট পরপর
+Every how many minutes (5 or more)	কত মিনিট পরপর (৫ বা বেশি)
+Every run, newest first	প্রতিটি চালানো, নতুনটি আগে
+Every {0} h	প্রতি {0} ঘণ্টা
+Every {0} minutes	প্রতি {0} মিনিট
+Files of this run	এই চালানোর ফাইল
+Flow	ফ্লো
+Go the Yes way when it	হ্যাঁ পথে যান যখন এটি
+History records…	ইতিহাসে লেখা হয়…
+How many times (1-500)	কতবার (1-500)
+Idle for how many minutes	কত মিনিট নিষ্ক্রিয়
+If the PC was off at that time	সেই সময় পিসি বন্ধ থাকলে
+If {0} {1}	যদি {0} {1}
+It doesn't work	কাজ করে না
+It's running already.	এটি ইতিমধ্যে চলছে।
+Its results	এর ফলাফল
+Keep the results	ফলাফল রাখুন
+Kept {0} days · {1} of {2} MB	{0} দিন রাখা · {2} MB-এর {1}
+Last run	শেষ চালানো
+Look at	দেখুন
+Message	বার্তা
+Missed (PC off)? Runs when it's next on	বাদ পড়েছে (পিসি বন্ধ)? পরের বার চালু হলে চলে
+Missed (PC off)? Skipped	বাদ পড়েছে (পিসি বন্ধ)? বাদ দেওয়া হয়
+Network changes	নেটওয়ার্ক বদলায়
+New flow	নতুন ফ্লো
+Next run: {0}	পরের চালানো: {0}
+No flows yet - start from a ready-made one below, or + New flow.	এখনও কোনো ফ্লো নেই - নিচের তৈরি একটি দিয়ে শুরু করুন, বা + নতুন ফ্লো।
+No other flow yet.	এখনও আর কোনো ফ্লো নেই।
+No runs kept yet - run a flow, or turn one on.	এখনও কোনো চালানো রাখা নেই - একটি ফ্লো চালান বা চালু করুন।
+No steps yet - press + to add the first one.	এখনও কোনো ধাপ নেই - প্রথমটি যোগ করতে + চাপুন।
+No, all fine	না, সব ঠিক
+No, it's fine	না, ঠিক আছে
+No, something's wrong	না, কিছু গোলমাল
+Not run	চালানো হয়নি
+Nothing pops up: a finding is a line in History.	কিছু পপ-আপ হয় না: কোনো পাওয়া জিনিস ইতিহাসে একটি লাইন হয়।
+Off - proposed by {0}, waits for you	বন্ধ - {0} প্রস্তাব করেছে, আপনার অপেক্ষায়
+Off - runs only when you press Run	বন্ধ - শুধু চালান চাপলে চলে
+On - runs by itself	চালু - নিজে নিজে চলে
+On its own it uses only checks that change nothing; a step that changes something waits for you to press Run.	নিজে চললে শুধু এমন পরীক্ষা চালায় যা কিছু বদলায় না; যে ধাপ কিছু বদলায় তা আপনার চালান চাপার অপেক্ষায় থাকে।
+Open a script…	একটি স্ক্রিপ্ট খুলুন…
+Open the PDF	PDF খুলুন
+Open the report	রিপোর্ট খুলুন
+Output · {0} lines	আউটপুট · {0} লাইন
+Pick a step to change it, or press + to add one.	বদলাতে একটি ধাপ বাছুন, বা যোগ করতে + চাপুন।
+Pick a step to change it; the results stay until the steps change.	বদলাতে একটি ধাপ বাছুন; ধাপ না বদলানো পর্যন্ত ফলাফল থাকে।
+Proposed by {0}. Read the steps; turning it on makes it yours.	{0} প্রস্তাব করেছে। ধাপগুলো পড়ুন; চালু করলে এটি আপনার হবে।
+Put a check before it - it reads what that found.	এর আগে একটি পরীক্ষা রাখুন - সেটি যা পেয়েছে তা এটি পড়ে।
+Reads what {0} found.	{0} যা পেয়েছে তা পড়ে।
+Ready-made	তৈরি
+Ready-made script:	তৈরি স্ক্রিপ্ট:
+Repeat {0} times	{0} বার পুনরাবৃত্তি
+Run now	এখনই চালান
+Run the flow {0}	{0} ফ্লো চালান
+Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results).	{0} দিনের পুরোনো চালানো নিজে থেকে মুছে যায়, {1} MB ভরলে পুরোনোটা আগে। একজন সহকারী একই ফলাফল পড়ে (flow_results)।
+Save as PDF	PDF হিসেবে সংরক্ষণ
+Save to make the change count.	পরিবর্তন কার্যকর করতে সংরক্ষণ করুন।
+Saved report.pdf	report.pdf সংরক্ষিত
+Search: ping, names, speed, ports, an app… or type any Terminal line	খুঁজুন: ping, নাম, গতি, পোর্ট, একটি অ্যাপ… বা যেকোনো টার্মিনাল লাইন লিখুন
+Seconds	সেকেন্ড
+Set {0}	{0} সেট করুন
+Show a message	একটি বার্তা দেখান
+Skip this step for now	আপাতত এই ধাপ বাদ দিন
+Some days	কিছু দিন
+Space runs low	জায়গা কমে যায়
+Status now	এখনকার অবস্থা
+Steer the flow	ফ্লো চালনা
+Step {0} of {1}	{1}টির মধ্যে {0} নং ধাপ
+Steps, following the script	ধাপগুলো, স্ক্রিপ্ট অনুযায়ী
+Stop here	এখানে থামুন
+Stopping…	থামানো হচ্ছে…
+Targets (spaces between them)	লক্ষ্য (মাঝে স্পেস দিয়ে)
+Terminal line	টার্মিনাল লাইন
+That time isn't one AdeeboMeter knows.	এই সময় AdeeboMeter চেনে না।
+That would nest too deep.	এতে খুব গভীরে বাসা বাঁধবে।
+The PC is idle	পিসি নিষ্ক্রিয়
+The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data.	টার্মিনালের লেখা (output.txt) সবসময় রাখা হয়। {0} দিন পর চালানোগুলো মুছে যায়, {1} MB পার হলে পুরোনোটা আগে - সেটিংস › ইতিহাস ও ডেটা।
+The app's program (part of its name; commas between several)	অ্যাপের প্রোগ্রাম (নামের অংশ; একাধিক হলে কমা দিয়ে)
+The check (a Terminal line)	পরীক্ষা (একটি টার্মিনাল লাইন)
+The last run	শেষ চালানো
+The steps stay on screen while it runs. Each run is kept in Outputs.	চলার সময় ধাপগুলো পর্দায় থাকে। প্রতিটি চালানো ফলাফলে রাখা হয়।
+Then	তারপর
+This run	এই চালানো
+Time (24 h, e.g. 08:00)	সময় (২৪ ঘণ্টা, যেমন 08:00)
+Turn off	বন্ধ করুন
+Use it	ব্যবহার করুন
+Use one as it is, or open it and change it. Assistants can run them too.	যেমন আছে ব্যবহার করুন, বা খুলে বদলান। সহকারীরাও এগুলো চালাতে পারে।
+Wait {0} s	{0} সে অপেক্ষা
+Weekdays at {0}	সপ্তাহের কাজের দিনে {0}-এ
+What each run keeps	প্রতিটি চালানো যা রাখে
+When AdeeboMeter starts	AdeeboMeter চালু হলে
+When History records	ইতিহাসে লেখা হলে
+When History records: {0}	ইতিহাসে লেখা হলে: {0}
+When I press Run	আমি চালান চাপলে
+When a VPN connects	VPN যুক্ত হলে
+When a call starts	কল শুরু হলে
+When a game starts	গেম শুরু হলে
+When free space drops below {0}%	খালি জায়গা {0}%-এর নিচে নামলে
+When free space on Windows' drive is under (%)	উইন্ডোজের ড্রাইভে খালি জায়গা এর কম হলে (%)
+When it runs	কখন চলে
+When the PC is idle {0} min	পিসি {0} মিনিট নিষ্ক্রিয় থাকলে
+When the network changes	নেটওয়ার্ক বদলালে
+When {0} starts	{0} চালু হলে
+Windows' PDF printer isn't there - open the report and print it to PDF	উইন্ডোজের PDF প্রিন্টার নেই - রিপোর্ট খুলে PDF-এ প্রিন্ট করুন
+Yes, a problem	হ্যাঁ, একটি সমস্যা
+Yes, delete this flow (its results stay)	হ্যাঁ, এই ফ্লো মুছুন (ফলাফল থাকবে)
+Yes, it's fine	হ্যাঁ, ঠিক আছে
+Yes, something to look at	হ্যাঁ, দেখার মতো কিছু
+a check of its own	নিজস্ব একটি পরীক্ষা
+about as usual	সাধারণের মতোই
+better than usual	সাধারণের চেয়ে ভালো
+doesn't work	কাজ করে না
+finds a problem	একটি সমস্যা পায়
+finds anything worth a look	দেখার মতো কিছু পায়
+is fine	ঠিক আছে
+made by {0}	{0} বানিয়েছে
+next: {0} at {1}	পরের: {1}-এ {0}
+not run yet	এখনও চালানো হয়নি
+not while gaming or in a call	গেম বা কলের সময় নয়
+on its event	নিজের ঘটনায়
+pressed Run	চালান চাপা হয়েছে
+run when it's next on	পরের বার চালু হলে চালান
+running now…	এখন চলছে…
+skip it	বাদ দিন
+skipped	বাদ
+skipped for now	আপাতত বাদ
+the Terminal's own text, kept with the run	টার্মিনালের নিজের লেখা, চালানোর সাথে রাখা
+the step before	আগের ধাপ
+went the No way	না পথে গেছে
+went the Yes way	হ্যাঁ পথে গেছে
+worse than usual	সাধারণের চেয়ে খারাপ
+{0} at {1}	{0} {1}-এ
+{0} changes something ({1}) - it runs only when you press Run	{0} কিছু বদলায় ({1}) - শুধু চালান চাপলে চলে
+{0} needs a person at the PC	{0}-এর জন্য পিসির সামনে একজন মানুষ দরকার
+{0} on	{0}টি চালু
+{0} sends test traffic - it runs only when you press Run	{0} পরীক্ষার ট্রাফিক পাঠায় - শুধু চালান চাপলে চলে
+↑ ↓ to move, Enter adds it here, Esc closes.	↑ ↓ সরাতে, Enter এখানে যোগ করে, Esc বন্ধ করে।
+My flows	আমার ফ্লো
+Build	তৈরি
+Outputs	ফলাফল
+Steps	ধাপ
+Script	স্ক্রিপ্ট
+Engineers	প্রকৌশলী
+Report (HTML)	রিপোর্ট (HTML)
+Results for agents (JSON)	এজেন্টদের জন্য ফলাফল (JSON)
+PDF	PDF
+CSV	CSV
+A line in History if something's found	কিছু পাওয়া গেলে ইতিহাসে একটি লাইন
+a dropout	একটি বিচ্ছিন্নতা
+Wi-Fi dropped	Wi-Fi চলে গেছে
+the router stopped answering	রাউটার সাড়া দেওয়া বন্ধ করেছে
+a new DNS server	একটি নতুন DNS সার্ভার
+a security line	একটি নিরাপত্তা লাইন
+a new start-up item	একটি নতুন স্টার্ট-আপ আইটেম
+an app online for the first time	প্রথমবার অনলাইনে একটি অ্যাপ
+an update	একটি আপডেট
+If a step finds a problem	যদি কোনো ধাপ সমস্যা পায়
+If it finds anything worth a look	যদি দেখার মতো কিছু পায়
+Each of these targets	এই লক্ষ্যগুলোর প্রতিটি
+Run another flow	আরেকটি ফ্লো চালান
+Morning health	সকালের স্বাস্থ্য
+Weekly ISP report	সাপ্তাহিক ISP রিপোর্ট
+Game ready	খেলার জন্য প্রস্তুত
+Call ready	কলের জন্য প্রস্তুত
+Storage guard	স্টোরেজ পাহারা
+Security evening	সন্ধ্যার নিরাপত্তা
+VPN before and after	VPN আগে ও পরে
+Why did it drop?	কেন বিচ্ছিন্ন হলো?
+Internet, PC, storage and security in one report.	ইন্টারনেট, পিসি, স্টোরেজ ও নিরাপত্তা এক রিপোর্টে।
+Your provider's week: dropouts, delay and speed.	আপনার প্রোভাইডারের সপ্তাহ: বিচ্ছিন্নতা, দেরি ও গতি।
+Delay, loss and what runs in the background.	দেরি, হারানো প্যাকেট ও পেছনে কী চলছে।
+Internet, Teams' path and your headset before a call.	কলের আগে ইন্টারনেট, Teams-এর পথ ও আপনার হেডসেট।
+Free space, and what grew since yesterday.	খালি জায়গা, আর গতকাল থেকে কী বেড়েছে।
+What changed on this PC today.	আজ এই পিসিতে কী বদলেছে।
+Delay and loss with the VPN, and whether it's the slow part.	VPN-সহ দেরি ও হারানো প্যাকেট, আর এটিই ধীর অংশ কি না।
+Router, internet and names right after a dropout.	বিচ্ছিন্নতার ঠিক পরে রাউটার, ইন্টারনেট ও নাম।
+My checks	আমার পরীক্ষা
+Checks	পরীক্ষা
+didn't work	কাজ করেনি
+not run	চালানো হয়নি
+Keep flow results for	ফ্লোর ফলাফল রাখুন
+Space for flow results	ফ্লোর ফলাফলের জায়গা
+Over it, the oldest runs go first.	এর বেশি হলে পুরোনো চালানো আগে মুছে যায়।
+1 GB	1 GB
+500 MB	500 MB
+200 MB	200 MB
+100 MB	100 MB
+Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	প্রতিটি ফ্লো চালানো (টার্মিনাল › ফ্লো, টুলবক্স › আমার পরীক্ষা) /data/flow-output-এ - এর রিপোর্ট, ফলাফল ও আউটপুট। এখন {0}।

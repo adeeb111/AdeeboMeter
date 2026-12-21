@@ -11,7 +11,7 @@ namespace AdeeboMeter
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline" };
+        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline", "flow_list", "flow_results", "flow_run", "flow_propose" };
 
         internal static double Num(Dictionary<string, object> a, string key, double def)
         {
@@ -41,12 +41,15 @@ namespace AdeeboMeter
         {
             { "note_incident", "adds a note to an incident in AdeeboMeter's history (marked as from an assistant)" },
             { "mark_timeline", "adds a note to AdeeboMeter's timeline (marked as from an assistant)" },
-            { "snapshot", "keeps the measures in AdeeboMeter for 24 hours (the last 20)" }
+            { "snapshot", "keeps the measures in AdeeboMeter for 24 hours (the last 20)" },
+            { "flow_run", "runs one of the person's flows (its checks measure; the run's results are kept in /data/flow-output)" },
+            { "flow_propose", "saves a new flow in /data/flows, off until the person turns it on" }
         };
         // the fields each answer gives (its JSON's top level; note and coverage come with most) - the self-test holds every question to one
         internal static readonly Dictionary<string, string> Outputs = new Dictionary<string, string>
         {
             { "events_since", "after,events,ask_next_with_after,more_waiting" },
+            { "flow_list", "flows,ready_made,kept_days,note" }, { "flow_results", "runs,note" }, { "flow_run", "started,flow,note" }, { "flow_propose", "saved,flow,on,note" },
             { "incidents", "days,incidents" },
             { "compare", "metric,unit,today,week,usual_this_hour_of_the_week" },
             { "seen_before", "kind,counted_since,fixes_tried,times_in_the_year,last_7_days,last_time,incidents" },
@@ -101,6 +104,7 @@ namespace AdeeboMeter
         {
             if (tool == "sessions") { var se = Memory2.Answer(tool, a, m); return se.Item1 ? Tuple.Create(true, Proof.WithCoverage(tool, a, se.Item2)) : se; }
             if (Memory2.Tools.Contains(tool)) return Memory2.Answer(tool, a, m);
+            if (Flows.Tools.Contains(tool)) return Flows.Answer(tool, a, by);   /* 21 Dec: flows - the person's and the ready-made */
             if (AgentDoor.Tools.Contains(tool)) { var ad = AgentDoor.Answer(tool, a, m); return ad.Item1 && tool == "agent_history" ? Tuple.Create(true, Proof.WithCoverage(tool, a, ad.Item2)) : ad; }
             if (Proof.Tools.Contains(tool)) return Proof.Answer(tool, a, m, by);
             var plain = Answer0(tool, a, by); return plain.Item1 ? Tuple.Create(true, Proof.WithCoverage(tool, a, plain.Item2)) : plain;

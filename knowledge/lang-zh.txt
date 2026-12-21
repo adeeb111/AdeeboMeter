@@ -8308,3 +8308,218 @@ not seen running	没见运行
 Internet use	网络用量
 Not seen running yet	还没见运行
 watching since {0}	从 {0} 开始记录
+"{0}" changes files - it runs only when you press Run	"{0}" 会改动文件 - 只在你按运行时执行
+(empty)	(空)
+/data/flow-output · kept {0} days	/data/flow-output · 保留 {0} 天
+A VPN connects	VPN 连上时
+A call starts	开始通话时
+A game starts	游戏启动时
+A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly.	步骤装不下的行（while、case…）作为终端行步骤原样保留。
+Add a step here	在这里加一步
+Add as a Terminal line: {0}	作为终端行加入：{0}
+Added to your flows - it's on. Change anything, then Save.	已加入你的流程 - 已开启。随意修改后保存。
+AdeeboMeter starts	AdeeboMeter 启动时
+Against its last {0} runs: {1}	与最近 {0} 次运行相比：{1}
+All flows	所有流程
+All outputs	所有结果
+An app starts	某个应用启动时
+Anything found	有发现的
+As a Terminal line	作为终端行
+Ask: {0}	询问：{0}
+At most once in 10 minutes.	每 10 分钟最多一次。
+Decide	判断
+Delete…	删除…
+Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	拖动步骤即可移动。Ctrl+Z 撤销，Ctrl+D 复制，Delete 删除。
+Duplicate	复制
+Each of these	逐个
+Each of: {0}	逐个：{0}
+Each one is called	每个叫做
+Every day	每天
+Every day at {0}	每天 {0}
+Every few minutes	每隔几分钟
+Every how many minutes (5 or more)	每隔多少分钟（5 或更多）
+Every run, newest first	每次运行，最新的在前
+Every {0} h	每 {0} 小时
+Every {0} minutes	每 {0} 分钟
+Files of this run	本次运行的文件
+Flow	流程
+Go the Yes way when it	在以下情况走“是”
+History records…	历史记录到…
+How many times (1-500)	多少次（1-500）
+Idle for how many minutes	空闲多少分钟
+If the PC was off at that time	如果那时电脑关着
+If {0} {1}	如果 {0} {1}
+It doesn't work	不行
+It's running already.	已经在运行。
+Its results	它的结果
+Keep the results	保留结果
+Kept {0} days · {1} of {2} MB	保留 {0} 天 · {1} / {2} MB
+Last run	上次运行
+Look at	看
+Message	消息
+Missed (PC off)? Runs when it's next on	错过了（电脑关机）？下次开机时运行
+Missed (PC off)? Skipped	错过了（电脑关机）？跳过
+Network changes	网络变化时
+New flow	新流程
+Next run: {0}	下次运行：{0}
+No flows yet - start from a ready-made one below, or + New flow.	还没有流程 - 从下面的现成流程开始，或 + 新流程。
+No other flow yet.	还没有其他流程。
+No runs kept yet - run a flow, or turn one on.	还没有保留的运行 - 运行一个流程，或打开一个。
+No steps yet - press + to add the first one.	还没有步骤 - 按 + 加第一步。
+No, all fine	否，一切正常
+No, it's fine	否，没问题
+No, something's wrong	否，有问题
+Not run	未运行
+Nothing pops up: a finding is a line in History.	不会弹窗：发现会写成历史里的一行。
+Off - proposed by {0}, waits for you	关闭 - {0} 提议的，等你确认
+Off - runs only when you press Run	关闭 - 只在你按运行时运行
+On - runs by itself	开启 - 自动运行
+On its own it uses only checks that change nothing; a step that changes something waits for you to press Run.	自动运行时只用不改动任何东西的检查；会改动东西的步骤要等你按运行。
+Open a script…	打开脚本…
+Open the PDF	打开 PDF
+Open the report	打开报告
+Output · {0} lines	输出 · {0} 行
+Pick a step to change it, or press + to add one.	选一个步骤来修改，或按 + 添加。
+Pick a step to change it; the results stay until the steps change.	选一个步骤来修改；步骤不变时结果会一直显示。
+Proposed by {0}. Read the steps; turning it on makes it yours.	由 {0} 提议。先看步骤；打开后就归你了。
+Put a check before it - it reads what that found.	在它前面放一个检查 - 它会读那个检查的发现。
+Reads what {0} found.	读取 {0} 的发现。
+Ready-made	现成的
+Ready-made script:	现成脚本：
+Repeat {0} times	重复 {0} 次
+Run now	立即运行
+Run the flow {0}	运行流程 {0}
+Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results).	超过 {0} 天的运行会自动删除，{1} MB 满了就先删最旧的。助手读取的是同样的结果（flow_results）。
+Save as PDF	存为 PDF
+Save to make the change count.	保存后修改才生效。
+Saved report.pdf	已保存 report.pdf
+Search: ping, names, speed, ports, an app… or type any Terminal line	搜索：ping、域名、速度、端口、应用… 或输入任意终端行
+Seconds	秒
+Set {0}	设置 {0}
+Show a message	显示一条消息
+Skip this step for now	暂时跳过这一步
+Some days	某几天
+Space runs low	空间不足时
+Status now	当前状态
+Steer the flow	控制流程
+Step {0} of {1}	第 {0} 步，共 {1} 步
+Steps, following the script	步骤，跟随脚本
+Stop here	到此为止
+Stopping…	正在停止…
+Targets (spaces between them)	目标（用空格分隔）
+Terminal line	终端行
+That time isn't one AdeeboMeter knows.	AdeeboMeter 不认识这个时间。
+That would nest too deep.	嵌套太深了。
+The PC is idle	电脑空闲时
+The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data.	终端文本（output.txt）总会保留。运行在 {0} 天后删除，超过 {1} MB 时先删最旧的 - 设置 › 历史与数据。
+The app's program (part of its name; commas between several)	应用的程序（名字的一部分；多个用逗号分隔）
+The check (a Terminal line)	检查（一行终端命令）
+The last run	最近一次运行
+The steps stay on screen while it runs. Each run is kept in Outputs.	运行时步骤一直显示。每次运行都保存在结果里。
+Then	然后
+This run	本次运行
+Time (24 h, e.g. 08:00)	时间（24 小时制，如 08:00）
+Turn off	关闭
+Use it	使用
+Use one as it is, or open it and change it. Assistants can run them too.	直接用，或打开修改。助手也能运行它们。
+Wait {0} s	等待 {0} 秒
+Weekdays at {0}	工作日 {0}
+What each run keeps	每次运行保存什么
+When AdeeboMeter starts	AdeeboMeter 启动时
+When History records	历史记录到
+When History records: {0}	历史记录到：{0}
+When I press Run	我按运行时
+When a VPN connects	VPN 连上时
+When a call starts	开始通话时
+When a game starts	游戏启动时
+When free space drops below {0}%	剩余空间低于 {0}% 时
+When free space on Windows' drive is under (%)	Windows 所在盘剩余空间低于（%）时
+When it runs	何时运行
+When the PC is idle {0} min	电脑空闲 {0} 分钟时
+When the network changes	网络变化时
+When {0} starts	{0} 启动时
+Windows' PDF printer isn't there - open the report and print it to PDF	没有 Windows 的 PDF 打印机 - 打开报告后打印成 PDF
+Yes, a problem	是，有问题
+Yes, delete this flow (its results stay)	是，删除这个流程（结果保留）
+Yes, it's fine	是，没问题
+Yes, something to look at	是，有值得看的
+a check of its own	它自己的检查
+about as usual	和平常差不多
+better than usual	比平常好
+doesn't work	不行
+finds a problem	发现问题
+finds anything worth a look	发现值得看的
+is fine	没问题
+made by {0}	由 {0} 创建
+next: {0} at {1}	下一个：{1} 的 {0}
+not run yet	还没运行
+not while gaming or in a call	游戏或通话时不运行
+on its event	在它的事件发生时
+pressed Run	按了运行
+run when it's next on	下次开机时运行
+running now…	正在运行…
+skip it	跳过
+skipped	已跳过
+skipped for now	暂时跳过
+the Terminal's own text, kept with the run	终端本身的文本，随运行一起保存
+the step before	前一步
+went the No way	走了“否”
+went the Yes way	走了“是”
+worse than usual	比平常差
+{0} at {1}	{0} {1}
+{0} changes something ({1}) - it runs only when you press Run	{0} 会改动东西（{1}）- 只在你按运行时执行
+{0} needs a person at the PC	{0} 需要有人在电脑前
+{0} on	{0} 个已开启
+{0} sends test traffic - it runs only when you press Run	{0} 会发送测试流量 - 只在你按运行时执行
+↑ ↓ to move, Enter adds it here, Esc closes.	↑ ↓ 移动，Enter 加到这里，Esc 关闭。
+My flows	我的流程
+Build	编辑
+Outputs	结果
+Steps	步骤
+Script	脚本
+Engineers	工程师
+Report (HTML)	报告（HTML）
+Results for agents (JSON)	给智能体的结果（JSON）
+PDF	PDF
+CSV	CSV
+A line in History if something's found	有发现时在历史里记一行
+a dropout	一次断线
+Wi-Fi dropped	Wi-Fi 断了
+the router stopped answering	路由器不再回应
+a new DNS server	新的 DNS 服务器
+a security line	一条安全记录
+a new start-up item	新的开机启动项
+an app online for the first time	首次联网的应用
+an update	一次更新
+If a step finds a problem	如果某步发现问题
+If it finds anything worth a look	如果发现值得看的
+Each of these targets	逐个目标
+Run another flow	运行另一个流程
+Morning health	早间体检
+Weekly ISP report	每周运营商报告
+Game ready	游戏就绪
+Call ready	通话就绪
+Storage guard	存储守卫
+Security evening	晚间安全
+VPN before and after	VPN 前后对比
+Why did it drop?	为什么断了？
+Internet, PC, storage and security in one report.	网络、电脑、存储和安全，一份报告。
+Your provider's week: dropouts, delay and speed.	你运营商的这一周：断线、延迟和速度。
+Delay, loss and what runs in the background.	延迟、丢包和后台在跑什么。
+Internet, Teams' path and your headset before a call.	通话前的网络、Teams 路径和耳机。
+Free space, and what grew since yesterday.	剩余空间，以及昨天以来变大的东西。
+What changed on this PC today.	今天这台电脑上有什么变化。
+Delay and loss with the VPN, and whether it's the slow part.	用 VPN 时的延迟和丢包，以及它是不是慢的那一段。
+Router, internet and names right after a dropout.	断线后立刻查路由器、网络和域名。
+My checks	我的检查
+Checks	检查
+didn't work	没成功
+not run	未运行
+Keep flow results for	流程结果保留
+Space for flow results	流程结果的空间
+Over it, the oldest runs go first.	超过时先删最旧的运行。
+1 GB	1 GB
+500 MB	500 MB
+200 MB	200 MB
+100 MB	100 MB
+Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	每次流程运行（终端 › 流程，工具箱 › 我的检查）都在 /data/flow-output - 报告、结果和输出。现在 {0}。
