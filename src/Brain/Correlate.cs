@@ -1,0 +1,173 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+
+namespace AdeeboMeter
+{
+    // 21 Dec (Adeeb: "add worth adding"): making the kept records work together.
+    //   correlate       - for an incident: each measure before vs during (from its flight recording), the programs busiest then, what
+    //                     happened in the window, and the measures that moved most - a probable explanation, never a cause
+    //   anomalies       - now vs this hour's own normal (the last 4 weeks): the few most unusual measures, ranked
+    //   coverage        - how much of a time was actually recorded: minutes with a minute line, gaps, what this PC can't measure -
+    //                     added to the history answers too, so a missing record is never read as "nothing happened"
+    //   mark_timeline   - a note on the timeline ("restarted the router") from you or an agent; History shows it with the changes
+    // Rules on kept numbers - no model. Read-only but for the mark.
+    static class Proof
+    {
+        public static readonly string[] Tools = { "correlate", "anomalies", "coverage", "mark_timeline" };
+        static object R(double v, int d) { return double.IsNaN(v) ? (object)"" : Math.Round(v, d); }
+        static double Mid(List<double> l) { var x = l.Where(v => !double.IsNaN(v)).OrderBy(v => v).ToList(); return x.Count == 0 ? double.NaN : x[x.Count / 2]; }
+        public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, Monitor m, string by)
+        {
+            switch (tool)
+            {
+                case "correlate":
+                    {
+                        long id = (long)Memory.Num(a, "id", 0); var inc = Ledger.Incidents(DateTime.Now.AddYears(-1)).FirstOrDefault(i => i.Id == id);
+                        if (inc == null) return Tuple.Create(false, "No incident with id " + id + " in the kept year (incidents lists them).");
+                        return Tuple.Create(true, Json.Write(Correlate(inc)));
+                    }
+                case "anomalies": return Tuple.Create(true, Json.Write(Anomalies(m, (int)Math.Max(1, Math.Min(10, Memory.Num(a, "top", 5))))));
+                case "coverage":
+                    {
+                        double hours = Math.Max(0.25, Math.Min(24 * 365, Memory.Num(a, "hours", 24)));
+                        return Tuple.Create(true, Json.Write(Coverage(DateTime.Now.AddHours(-hours), DateTime.Now)));
+                    }
+                case "mark_timeline":
+                    {
+                        object tv; string text = a != null && a.TryGetValue("text", out tv) && tv is string ? ((string)tv).Trim() : "";
+                        if (text == "") return Tuple.Create(false, "Give the text of the mark.");
+                        if (text.Length > 200) text = text.Substring(0, 200);
+                        text = new string(text.Where(ch => !char.IsControl(ch)).ToArray());
+                        try { Notes.Log("mark", 0, text + " (" + by + ")", "", "changes"); } catch (Exception e) { if (e is OutOfMemoryException) throw; return Tuple.Create(false, "The mark couldn't be kept: " + e.Message); }
+                        return Tuple.Create(true, "Marked on the timeline at " + DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture) + ".");
+                    }
+            }
+            return Tuple.Create(false, "Unknown: " + tool);
+        }
+
+        // ---------- correlate: before vs during, from the incident's own seconds
+        static readonly string[] Cols = { "router_ms", "internet_ms", "internet_lost", "wifi_signal_pct", "link_mbps", "down_mbps", "up_mbps", "cpu_pct", "memory_pct" };
+        internal static Dictionary<string, object> Correlate(Ledger.Inc inc)
+        {
+            int total; var rows = Recorder.Read(inc.Id, 0, 100000, out total);
+            var before = new List<double[]>(); var during = new List<double[]>();
+            if (rows != null)
+                foreach (var s in rows.Skip(1))
+                {
+                    var c = s.Split(','); if (c.Length < 10) continue; DateTime t;
+                    if (!DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue;
+                    var v = new double[9]; for (int i = 0; i < 9; i++) { double d; v[i] = i == 2 ? (c[3] == "1" ? 1 : 0) : double.TryParse(c[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : double.NaN; }
+                    if (t < inc.Start) before.Add(v); else if (t <= inc.Last.AddSeconds(30)) during.Add(v);
+                }
+            var measures = new List<Tuple<string, double, double, double>>();   /* name, before, during, how much it moved (0 = not) */
+            for (int i = 0; i < 9; i++)
+            {
+                double b = i == 2 ? (before.Count == 0 ? double.NaN : 100.0 * before.Average(x => x[2])) : Mid(before.Select(x => x[i]).ToList());
+                double d = i == 2 ? (during.Count == 0 ? double.NaN : 100.0 * during.Average(x => x[2])) : Mid(during.Select(x => x[i]).ToList());
+                double moved = Moved(Cols[i], b, d); measures.Add(Tuple.Create(i == 2 ? "internet_lost_pct" : Cols[i], b, d, moved));
+            }
+            // the programs busiest in those hours, and sessions running then
+            var apps = AppHistory.Read(inc.Start.Date, "").Where(c => { DateTime t; return DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= inc.Start.AddHours(-1) && t <= inc.Last; })
+                .GroupBy(c => c[1]).Select(g => new { App = g.Key, Cpu = g.Max(c => P(c[2])), Mem = g.Max(c => P(c[3])) }).OrderByDescending(x => x.Cpu).Take(6).Select(x => (object)(x.App + " " + x.Cpu.ToString("0", CultureInfo.InvariantCulture) + "% cpu, " + x.Mem.ToString("0", CultureInfo.InvariantCulture) + " MB")).ToList();
+            Func<string, DateTime> T = v => { DateTime t; return v == "running" ? DateTime.Now : DateTime.TryParseExact(v, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t : DateTime.MinValue; };
+            var sessions = AppTrack.Read(inc.Start.AddDays(-1), "", "").Where(c => T(c[0]) <= inc.Last && T(c[1]) >= inc.Start).Select(c => (object)(c[2] + (c[3] != "" ? " (" + c[3] + ")" : ""))).Distinct().Take(10).ToList();
+            var agents = Agents.Read(inc.Start.AddDays(-1), "").Where(c => T(c[0]) <= inc.Last && T(c[1]) >= inc.Start).Select(c => (object)c[2]).Distinct().ToList();
+            var events = Ledger.Events(inc.Start.AddMinutes(-10)).Where(e => e.T <= inc.Last.AddMinutes(2) && e.Inc != inc.Id).OrderBy(e => e.T).Take(15).Select(e => (object)(e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " " + e.Text)).ToList();
+            var ranked = measures.Where(x => x.Item4 > 0).OrderByDescending(x => x.Item4).ToList();
+            string probable = ranked.Count == 0 ? "Nothing measured moved clearly." : Probable(ranked.Select(x => x.Item1).ToList(), measures.ToDictionary(x => x.Item1, x => x));
+            return new Dictionary<string, object> { { "incident", (double)inc.Id }, { "title", inc.Title }, { "start", inc.Start.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) },
+                { "measures", measures.Select(x => (object)new Dictionary<string, object> { { "measure", x.Item1 }, { "before", R(x.Item2, 1) }, { "during", R(x.Item3, 1) }, { "result", double.IsNaN(x.Item2) || double.IsNaN(x.Item3) ? "not measured" : x.Item4 > 0 ? "moved" : "stable" } }).ToList() },
+                { "moved_most", ranked.Take(3).Select(x => (object)x.Item1).ToList() }, { "probable", probable }, { "programs_busiest_then", apps }, { "sessions_then", sessions }, { "agents_then", agents }, { "events_around", events },
+                { "coverage", new Dictionary<string, object> { { "seconds_before", (double)before.Count }, { "seconds_during", (double)during.Count }, { "recording", rows == null ? "none - only incidents since 20 Dec have one" : "yes" } } },
+                { "note", "Things that moved together - a probable explanation, not proof of the cause." } };
+        }
+        static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
+        // how much a measure moved, 0 when within its usual wobble
+        internal static double Moved(string k, double b, double d)
+        {
+            if (double.IsNaN(b) || double.IsNaN(d)) return 0;
+            double diff = Math.Abs(d - b);
+            if (k.EndsWith("_ms", StringComparison.Ordinal)) return diff >= Math.Max(15, b * 0.5) ? diff / Math.Max(5, b) : 0;
+            if (k == "internet_lost_pct") return diff >= 2 ? diff / 2 : 0;
+            if (k.EndsWith("_pct", StringComparison.Ordinal)) return diff >= 15 ? diff / 15 : 0;
+            if (k.EndsWith("_mbps", StringComparison.Ordinal)) return diff >= Math.Max(2, b * 0.5) ? diff / Math.Max(1, b) : 0;
+            return 0;
+        }
+        // the plain-words reading of what moved: the network layer it points at
+        internal static string Probable(List<string> moved, Dictionary<string, Tuple<string, double, double, double>> m)
+        {
+            Func<string, bool> Up = k => moved.Contains(k) && m[k].Item3 > m[k].Item2; Func<string, bool> Down = k => moved.Contains(k) && m[k].Item3 < m[k].Item2;
+            if (Up("router_ms") || Down("wifi_signal_pct") || Down("link_mbps")) return "Inside your home: the router or Wi-Fi got slower together with everything else (router time up" + (Down("wifi_signal_pct") ? ", signal down" : "") + ").";
+            if ((Up("internet_ms") || Up("internet_lost_pct")) && (Up("up_mbps") || Up("down_mbps"))) return "Your own traffic: internet time rose while this PC was " + (Up("up_mbps") ? "uploading" : "downloading") + " much more - a full line, not a provider fault.";
+            if (Up("internet_ms") || Up("internet_lost_pct")) return "Beyond your router: the internet got slower or lost checks while the router stayed fine - your provider or further out.";
+            if (Up("cpu_pct") || Up("memory_pct")) return "This PC itself: the CPU or memory got much busier at that time.";
+            return "Some measures moved: " + string.Join(", ", moved.Take(3)) + ".";
+        }
+
+        // ---------- anomalies: now vs this hour's normal
+        internal static Dictionary<string, object> Anomalies(Monitor m, int top)
+        {
+            var snap = m != null ? m.Latest : null; var now = DateTime.Now;
+            var hist = Hourly.Read(now.AddDays(-28), now.AddHours(-1)).Where(h => h.T.Hour == now.Hour).ToList();
+            var cur = new Dictionary<string, double> { { "router_ms", snap != null ? snap.GwMs : double.NaN }, { "internet_ms", snap != null ? snap.Ping : double.NaN }, { "internet_lost_pct", snap != null ? snap.LossPct : double.NaN }, { "cpu_pct", m != null ? m.Cpu.Last : double.NaN }, { "memory_pct", m != null ? m.Mem.Last : double.NaN } };
+            var norm = new Dictionary<string, double> { { "router_ms", Mid(hist.Select(h => h.Gw).ToList()) }, { "internet_ms", Mid(hist.Select(h => h.Net).ToList()) }, { "internet_lost_pct", Mid(hist.Select(h => h.Loss).ToList()) }, { "cpu_pct", Mid(hist.Select(h => h.Cpu).ToList()) }, { "memory_pct", Mid(hist.Select(h => h.Mem).ToList()) } };
+            var found = new List<Tuple<double, string, object, object>>();
+            foreach (var k in cur.Keys) { double mv = Moved(k, norm[k], cur[k]); if (mv > 0) found.Add(Tuple.Create(mv, k + " " + (cur[k] > norm[k] ? "up" : "down") + ": " + R(cur[k], 1) + " now, " + R(norm[k], 1) + " usual at this hour", R(cur[k], 1), R(norm[k], 1))); }
+            // the graphics card's memory, the agents' process counts, free space on the system drive
+            var card = AppTrack.GpuCard(); if (!double.IsNaN(card[0]) && !double.IsNaN(card[1]) && card[1] > 0 && card[0] / card[1] >= 0.9) found.Add(Tuple.Create(5 + 10 * (card[0] / card[1] - 0.9), "GPU memory " + Math.Round(100 * card[0] / card[1]) + "% full", R(card[0], 0), R(card[1], 0)));
+            foreach (var ag in Agents.Current.List.Where(x => x.Problems.Count > 0)) found.Add(Tuple.Create(3.0, ag.Name + ": " + string.Join("; ", ag.Problems), (object)"", (object)""));
+            try { var root = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); var di = new DriveInfo(root); double pct = 100.0 * di.AvailableFreeSpace / Math.Max(1, di.TotalSize); if (pct < 10) found.Add(Tuple.Create(4 + (10 - pct), root + " has " + pct.ToString("0", CultureInfo.InvariantCulture) + "% free", (object)Math.Round(di.AvailableFreeSpace / 1073741824.0, 1), (object)"")); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            var list = found.OrderByDescending(x => x.Item1).Take(top).Select((x, i) => (object)new Dictionary<string, object> { { "rank", (double)(i + 1) }, { "finding", x.Item2 } }).ToList();
+            return new Dictionary<string, object> { { "anomalies", list }, { "normal_from", (double)hist.Count + " hours like this one (same hour, last 4 weeks)" }, { "note", list.Count == 0 ? "Nothing unusual compared with this hour's normal." : "Ranked by how far from its own normal - unusual, not necessarily wrong." } };
+        }
+
+        // ---------- coverage: how much of a time was recorded, and what this PC can't measure
+        internal static Dictionary<string, object> Coverage(DateTime from, DateTime to)
+        {
+            double asked = Math.Max(1, (to - from).TotalMinutes); int got = 0; double gap = 0, longest = 0; DateTime prev = from;
+            if (Cfg.History)
+                try
+                {
+                    for (var d = from.Date; d <= to.Date; d = d.AddDays(1))
+                    {
+                        var day = History.Load(d); if (day == null) continue;
+                        var dd = d; foreach (var t in day.M.Where(r => r.Length > 0 && !double.IsNaN(r[0])).Select(r => dd.AddSeconds(r[0])).Where(t => t >= from && t <= to).OrderBy(t => t)) { got++; double g = (t - prev).TotalMinutes - 1; if (g >= 2) { gap += g; longest = Math.Max(longest, g); } prev = t; }
+                    }
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            double tail = (to - prev).TotalMinutes - 1; if (tail >= 2) { gap += tail; longest = Math.Max(longest, tail); }
+            var missing = new List<object>();
+            if (!Cfg.History) missing.Add("history is off - nothing was recorded");
+            if (AppTrack.GpuNow() == null) missing.Add("per_program_gpu_memory (Windows has no such counter here)");
+            if (Cfg.AppsSec == 0) missing.Add("program_sessions (the program list is off)");
+            if (!Cfg.AiTokens) missing.Add("agent_tokens (Count tokens is off)");
+            missing.Add("agent_task_events (agents don't report their tasks to AdeeboMeter)");
+            double pct = Math.Min(100, 100.0 * got / asked);
+            return new Dictionary<string, object> { { "asked_minutes", Math.Round(asked) }, { "recorded_minutes", (double)got }, { "coverage_pct", Math.Round(pct) }, { "gap_minutes", Math.Round(gap) }, { "longest_gap_minutes", Math.Round(longest) },
+                { "not_measured_here", missing }, { "conclusion", pct >= 90 ? "good" : pct >= 50 ? "partial_evidence" : "little_evidence" }, { "note", "A gap is time AdeeboMeter wasn't running (or the PC was off) - nothing seen there doesn't mean nothing happened." } };
+        }
+        // the history answers get it too: events_since, differences, compare, daily_summary, incidents, sessions, agent_history
+        internal static string WithCoverage(string tool, Dictionary<string, object> a, string json)
+        {
+            double hours;
+            switch (tool)
+            {
+                case "events_since": case "differences": hours = Memory.Num(a, "hours", 24); break;
+                case "daily_summary": case "sessions": case "agent_history": case "incidents": hours = Memory.Num(a, "days", tool == "daily_summary" ? 1 : 7) * 24; break;
+                default: return json;
+            }
+            try
+            {
+                var d = Json.Parse(json) as Dictionary<string, object>; if (d == null) return json;
+                var c = Coverage(DateTime.Now.AddHours(-Math.Max(0.25, Math.Min(24 * 365, hours))), DateTime.Now); c.Remove("note"); d["coverage"] = c;
+                return Json.Write(d);
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return json; }
+        }
+    }
+}

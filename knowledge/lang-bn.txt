@@ -8077,3 +8077,63 @@ You're busy - keep agents light	আপনি ব্যস্ত - এজেন�
 {0} of {1} used	{1}-এর মধ্যে {0} ব্যবহৃত
 {0} ran during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
 {0} ran during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
+AI agents	AI এজেন্ট
+AI on your disk	আপনার ডিস্কে AI
+AI service	AI সার্ভিস
+Agent hours, last 7 days	এজেন্টের ঘণ্টা, গত 7 দিন
+Agents	এজেন্ট
+Agents ({0})	এজেন্ট ({0})
+Count tokens	টোকেন গুনুন
+Disk writes	ডিস্কে লেখা
+Each agent this week	এই সপ্তাহে প্রতিটি এজেন্ট
+GPU memory	GPU মেমরি
+GPU memory almost full	GPU মেমরি প্রায় পূর্ণ
+Hours today	আজকের ঘণ্টা
+Look at Ollama is off	Ollama দেখা বন্ধ
+Measured once a day with the daily checks.	প্রতিদিনের পরীক্ষার সাথে দিনে একবার মাপা হয়।
+My plans	আমার প্ল্যান
+No agent running now.	এখন কোনো এজেন্ট চলছে না।
+No agent sessions kept yet.	এখনো কোনো এজেন্ট সেশন রাখা হয়নি।
+No local model found.	কোনো লোকাল মডেল পাওয়া যায়নি।
+None yet - Test speed is on the Now tab.	এখনো নেই - গতি পরীক্ষা 'এখন' ট্যাবে।
+Nothing worth knowing this week.	এই সপ্তাহে জানার মতো কিছু নেই।
+On the CPU	CPU-তে
+One more agent or worker	আরও একটি এজেন্ট বা ওয়ার্কার
+Plans	প্ল্যান
+Power price	বিদ্যুতের দাম
+Power today	আজকের বিদ্যুৎ
+Ready for	প্রস্তুত
+Same file twice	একই ফাইল দুবার
+Speed tests	গতি পরীক্ষা
+Stop counting tokens	টোকেন গোনা বন্ধ করুন
+Test speed	গতি পরীক্ষা
+Tokens	টোকেন
+Tokens today	আজকের টোকেন
+What happened	কী ঘটেছে
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	আপনার বিদ্যুৎ বিলে এক kWh-এর দাম (যেমন 0.13)। প্রতিটি এজেন্ট প্রসেসর ও গ্রাফিক্স কার্ড কতটা ব্যস্ত রাখে তা থেকে বিদ্যুৎ অনুমান করা হয় - আসল ওয়াট শুধু যেখানে NVIDIA জানায়।
+Who's using this PC	এই পিসি কে ব্যবহার করছে
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	আপনার AI প্ল্যান ও প্রতিটির মাসিক খরচ, কমা দিয়ে আলাদা করে - যেমন: Claude Max 200, ChatGPT Plus 20। সরাতে খালি রাখুন।
+agent hours	এজেন্ট ঘণ্টা
+agents	এজেন্ট
+crashes	ক্র্যাশ
+estimated	আনুমানিক
+not known	জানা নেই
+not set	সেট করা নেই
+one short answer from your Ollama	আপনার Ollama থেকে একটি ছোট উত্তর
+per agent hour	প্রতি এজেন্ট ঘণ্টা
+plans	প্ল্যান
+power	বিদ্যুৎ
+tokens	টোকেন
+you and the rest	আপনি ও বাকিরা
+{0} ({1} to the internet)	{0} (ইন্টারনেটে {1})
+{0} failed	{0}টি ব্যর্থ
+{0} processes	{0}টি প্রসেস
+{0} tokens/s · first token {1} s · {2}	{0} টোকেন/সে · প্রথম টোকেন {1} সে · {2}
+working	কাজ করছে
+generating	তৈরি করছে
+idle	অলস
+on the GPU	GPU-তে
+partly on CPU	আংশিক CPU-তে
+not now	এখন নয়
+{0} worked during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} কাজ করছিল: {2}টি ল্যাগ স্পাইক
+{0} worked during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} কাজ করছিল: {2}টি ল্যাগ স্পাইক

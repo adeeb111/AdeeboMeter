@@ -11,7 +11,7 @@ namespace AdeeboMeter
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness" };
+        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "correlate", "anomalies", "coverage", "mark_timeline" };
 
         internal static double Num(Dictionary<string, object> a, string key, double def)
         {
@@ -35,7 +35,14 @@ namespace AdeeboMeter
         }
         public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, string by = "an assistant", Monitor m = null)   /* by: who a note is from - the Terminal says "you" */
         {
+            if (tool == "sessions") { var se = Memory2.Answer(tool, a, m); return se.Item1 ? Tuple.Create(true, Proof.WithCoverage(tool, a, se.Item2)) : se; }
             if (Memory2.Tools.Contains(tool)) return Memory2.Answer(tool, a, m);
+            if (AgentDoor.Tools.Contains(tool)) { var ad = AgentDoor.Answer(tool, a, m); return ad.Item1 && tool == "agent_history" ? Tuple.Create(true, Proof.WithCoverage(tool, a, ad.Item2)) : ad; }
+            if (Proof.Tools.Contains(tool)) return Proof.Answer(tool, a, m, by);
+            var plain = Answer0(tool, a, by); return plain.Item1 ? Tuple.Create(true, Proof.WithCoverage(tool, a, plain.Item2)) : plain;
+        }
+        static Tuple<bool, string> Answer0(string tool, Dictionary<string, object> a, string by)
+        {
             switch (tool)
             {
                 case "events_since":

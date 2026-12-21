@@ -256,7 +256,7 @@ namespace AdeeboMeter
             return all.Where(e => e.Id > after && (sev == "major" ? e.Sev == "M" : sev == "minor" ? e.Sev != "M" : true)).Take(Math.Max(1, Math.Min(100, limit))).ToList();
         }
         public static List<E> Recent(int days) { lock (k) { Ensure(); if (days <= 7) return week.Where(e => (DateTime.Now - e.T).TotalDays <= days).ToList(); } return Events(DateTime.Now.AddDays(-days)); }
-        internal static readonly string[] ChangeKinds = { "change", "update", "power", "fix", "startup", "security", "disk", "hardware" };   /* what Changes lists besides the network changes below */
+        internal static readonly string[] ChangeKinds = { "change", "update", "power", "fix", "startup", "security", "disk", "hardware", "mark" };   /* what Changes lists besides the network changes below */
         internal static readonly string[] NetChanges = { "net", "wifi", "vpn", "dns", "route" };
         public static List<E> Changes(DateTime from, DateTime to) { return Events(from).Where(e => e.T <= to && (ChangeKinds.Contains(e.Kind) || (NetChanges.Contains(e.Kind) && e.Lv != 2))).ToList(); }
         public static void Clear()

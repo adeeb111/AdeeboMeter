@@ -188,6 +188,71 @@ namespace AdeeboMeter
                 foreach (var tool in Memory2.Tools) { var r = Memory.Answer(tool, new Dictionary<string, object> { { "app", "chrome" } }); if (!r.Item1 || !r.Item2.StartsWith("{", StringComparison.Ordinal)) bad.Add(tool + ": " + r.Item2); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("ai agents 21 Dec: grouping, tokens, plans, fit, can I start, before and after", () =>
+            {
+                var bad = new List<string>();
+                // grouping: Claude Code's bash and git are Claude Code's; Ollama's runner is Ollama's; the Claude app is not Claude Code; Project ONE by its command line
+                Func<int, int, string, string, string, Agents.Proc> P = (pid, par, n, path, cmd) => new Agents.Proc { Pid = pid, Parent = par, Name = n, Path = path, Cmd = cmd };
+                var ps = new List<Agents.Proc> { P(1, 0, "explorer.exe", "", ""), P(10, 1, "claude.exe", @"C:\Users\a\.local\bin\claude.exe", ""), P(11, 10, "bash.exe", "", ""), P(12, 11, "git.exe", "", ""),
+                    P(20, 1, "ollama app.exe", "", ""), P(21, 20, "ollama.exe", "", ""), P(22, 21, "ollama_llama_server.exe", "", ""),
+                    P(30, 1, "claude.exe", @"C:\Users\a\AppData\Local\AnthropicClaude\app-1\claude.exe", ""), P(31, 30, "claude.exe", @"C:\Users\a\AppData\Local\AnthropicClaude\app-1\claude.exe", ""),
+                    P(40, 1, "python.exe", "", "python -m projectone.core"), P(41, 40, "python.exe", "", "python worker.py"), P(50, 1, "node.exe", "", "node server.js"), P(60, 10, "codex.exe", "", "") };
+                var gr = Agents.Group(ps);
+                Func<string, string> Ids = n => gr.ContainsKey(n) ? string.Join(",", gr[n].OrderBy(i => i)) : "-";
+                if (Ids("Claude Code") != "10,11,12") bad.Add("Claude Code: " + Ids("Claude Code"));
+                if (Ids("Ollama") != "20,21,22") bad.Add("Ollama: " + Ids("Ollama"));
+                if (Ids("Claude app") != "30,31") bad.Add("Claude app: " + Ids("Claude app"));
+                if (Ids("Project ONE") != "40,41") bad.Add("Project ONE by its command line: " + Ids("Project ONE"));
+                if (Ids("Codex") != "60") bad.Add("Codex started from Claude Code stays its own: " + Ids("Codex"));
+                if (gr.Values.Any(l => l.Contains(50) || l.Contains(1))) bad.Add("an unknown node or explorer is no agent");
+                // crash loop: the third crash in an hour says so
+                Agents.Testing = true; Agents.ResetForTest();
+                try { var t0 = DateTime.Now; Agents.CrashForTest("OpenClaw", t0); Agents.CrashForTest("OpenClaw", t0.AddMinutes(5)); Agents.CrashForTest("OpenClaw", t0.AddMinutes(9)); if (!Agents.TestSaid.Any(s => s.StartsWith("OpenClaw crashed 3 times in an hour", StringComparison.Ordinal))) bad.Add("crash loop: " + string.Join(" | ", Agents.TestSaid)); }
+                finally { Agents.Testing = false; Agents.ResetForTest(); }
+                // tokens: Claude Code counts each message once; Codex counts what its running total grew by
+                var cl = AgentTokens.Claude(new[] { "{\"timestamp\":\"2026-12-20T15:00:00Z\",\"message\":{\"id\":\"msg_A1\",\"usage\":{\"input_tokens\":10,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":5000,\"output_tokens\":40}}}",
+                    "{\"timestamp\":\"2026-12-20T15:00:01Z\",\"message\":{\"id\":\"msg_A1\",\"usage\":{\"input_tokens\":10,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":5000,\"output_tokens\":40}}}",
+                    "{\"timestamp\":\"2026-12-20T16:00:00Z\",\"message\":{\"id\":\"msg_B2\",\"usage\":{\"input_tokens\":5,\"output_tokens\":7}}}", "{\"type\":\"user\",\"message\":\"secret prompt\"}" });
+                var cs = cl.Values.Aggregate(new double[3], (s, v) => new[] { s[0] + v[0], s[1] + v[1], s[2] + v[2] });
+                if (cs[0] != 115 || cs[1] != 47 || cs[2] != 5000) bad.Add("Claude Code tokens: " + string.Join("/", cs));
+                double pi = 0, po = 0, pc = 0;
+                var cx = AgentTokens.Codex(new[] { "{\"timestamp\":\"2026-12-20T10:00:00Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"input_tokens\":1000,\"cached_input_tokens\":400,\"output_tokens\":100}}}}",
+                    "{\"timestamp\":\"2026-12-20T10:05:00Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"input_tokens\":1500,\"cached_input_tokens\":600,\"output_tokens\":180}}}}" }, ref pi, ref po, ref pc);
+                var xs = cx.Values.Aggregate(new double[3], (s, v) => new[] { s[0] + v[0], s[1] + v[1], s[2] + v[2] });
+                if (xs[0] != 900 || xs[1] != 180 || xs[2] != 600) bad.Add("Codex tokens: " + string.Join("/", xs));
+                // plans typed in a sentence
+                if (AiCost.Parse("Claude Max 200, ChatGPT Plus: $20.50, junk") != "Claude Max|200;ChatGPT Plus|20.5") bad.Add("plans: " + AiCost.Parse("Claude Max 200, ChatGPT Plus: $20.50, junk"));
+                // fit: 4.7 GB fits 8 GB free on the card; 9 GB only partly; 19 GB not with little memory free
+                var ms = new List<AgentLab.Model> { new AgentLab.Model { Name = "a", Mb = 4700 }, new AgentLab.Model { Name = "b", Mb = 9000 }, new AgentLab.Model { Name = "c", Mb = 19000 } };
+                AgentLab.Fit(ms, 8192, 8192, 16384);
+                if (string.Join(",", ms.Select(m => m.Fit)) != "gpu,partly,no") bad.Add("fit: " + string.Join(",", ms.Select(m => m.Fit)));
+                // can I start: an unknown kind is refused with the list; tests get a worker count; a local model without its size asks for it
+                if (AgentDoor.CanIStart("dance", double.NaN, double.NaN, null).Item1) bad.Add("an unknown work kind");
+                var tests = AgentDoor.CanIStart("tests", double.NaN, 100000, null); if (!tests.Item1 || !tests.Item2.Contains("\"verdict\":\"reduce\"") || !tests.Item2.Contains("\"workers\"")) bad.Add("100000 test workers: " + tests.Item2);
+                // before and after: memory free went up, internet time went down - improved; noise is "same"
+                var v1 = AgentDoor.Verify(new Dictionary<string, double> { { "memory_free_gb", 4 }, { "internet_ms", 180 }, { "cpu_pct", 40 } }, new Dictionary<string, double> { { "memory_free_gb", 9 }, { "internet_ms", 24 }, { "cpu_pct", 42 } }, DateTime.Now, DateTime.Now);
+                if ((string)v1["verdict"] != "improved") bad.Add("verify: " + v1["verdict"]);
+                var v2 = AgentDoor.Verify(new Dictionary<string, double> { { "cpu_pct", double.NaN } }, new Dictionary<string, double> { { "cpu_pct", double.NaN } }, DateTime.Now, DateTime.Now);
+                if ((string)v2["verdict"] != "inconclusive") bad.Add("verify with nothing measured: " + v2["verdict"]);
+                // the readiness short answer keeps only its few keys, and says what changed since the last ask
+                var full = new Dictionary<string, object> { { "verdict", "Looks free." }, { "cpu_pct", 10.0 }, { "evidence", "x" }, { "gpu_memory_total_mb", 1.0 } };
+                AgentDoor.Shape(full, "compact"); var second = AgentDoor.Shape(new Dictionary<string, object> { { "verdict", "Looks free." }, { "cpu_pct", 55.0 }, { "evidence", "x" }, { "gpu_memory_total_mb", 1.0 } }, "compact");
+                if (second.ContainsKey("evidence") || second.ContainsKey("gpu_memory_total_mb")) bad.Add("compact keeps only the short keys");
+                var ch = second.ContainsKey("changed_since_last_ask") ? string.Join(",", ((List<object>)second["changed_since_last_ask"]).Cast<string>()) : "";
+                if (ch != "cpu_pct") bad.Add("changed since the last ask: " + ch);
+                // what moved together: noise is stable; router up = inside the home; internet up while uploading = own traffic
+                if (Proof.Moved("internet_ms", 20, 26) != 0 || Proof.Moved("internet_ms", 20, 340) <= 0 || Proof.Moved("cpu_pct", 24, 29) != 0) bad.Add("moved vs noise");
+                Func<string, double, double, Tuple<string, double, double, double>> Mv = (k, b, d) => Tuple.Create(k, b, d, Proof.Moved(k, b, d));
+                var own = new[] { Mv("internet_ms", 18, 340), Mv("up_mbps", 2, 48), Mv("router_ms", 2, 3) }.ToDictionary(z => z.Item1, z => z);
+                if (!Proof.Probable(own.Values.Where(z => z.Item4 > 0).OrderByDescending(z => z.Item4).Select(z => z.Item1).ToList(), own).StartsWith("Your own traffic", StringComparison.Ordinal)) bad.Add("own traffic reading");
+                var home = new[] { Mv("internet_ms", 18, 300), Mv("router_ms", 2, 180) }.ToDictionary(z => z.Item1, z => z);
+                if (!Proof.Probable(home.Values.Where(z => z.Item4 > 0).Select(z => z.Item1).ToList(), home).StartsWith("Inside your home", StringComparison.Ordinal)) bad.Add("inside the home reading");
+                // coverage rides along on the history answers
+                var withCov = Proof.WithCoverage("events_since", new Dictionary<string, object> { { "hours", 2.0 } }, "{\"events\":[]}");
+                if (!withCov.Contains("\"coverage\"") || !withCov.Contains("\"recorded_minutes\"")) bad.Add("coverage on events_since: " + withCov);
+                foreach (var tool in new[] { "anomalies", "coverage" }) { var r = Memory.Answer(tool, new Dictionary<string, object>()); if (!r.Item1) bad.Add(tool + ": " + r.Item2); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("history 20 Dec: the flight recorder's file stays small", () =>
             {
                 var bad = new List<string>(); var t0 = new DateTime(2026, 12, 20, 20, 0, 0); var rnd = new Random(7);
@@ -204,7 +269,7 @@ namespace AdeeboMeter
             T("history 20 Dec: agents and the Terminal ask the same memory", () =>
             {
                 var bad = new List<string>();
-                foreach (var name in Memory.Tools) { var def = Mcp.Tools.FirstOrDefault(x => x[0] == name); if (def == null) bad.Add(name + " isn't offered to assistants"); else if (def[3] != (name == "note_incident" ? "2" : "1")) bad.Add(name + " is at level " + def[3]); }
+                foreach (var name in Memory.Tools) { var def = Mcp.Tools.FirstOrDefault(x => x[0] == name); if (def == null) bad.Add(name + " isn't offered to assistants"); else if (def[3] != (name == "note_incident" || name == "mark_timeline" ? "2" : "1")) bad.Add(name + " is at level " + def[3]); }
                 if (Memory.Answer("compare", new Dictionary<string, object> { { "metric", "speed" } }).Item1) bad.Add("compare took an unknown metric");
                 if (Memory.Answer("compare", new Dictionary<string, object> { { "metric", "internet" }, { "a", "today" }, { "b", "today" } }).Item2.IndexOf("today_again", StringComparison.Ordinal) < 0) bad.Add("compare with the same period twice");
                 if (Memory.Answer("seen_before", new Dictionary<string, object>()).Item1) bad.Add("seen_before without kind or id");

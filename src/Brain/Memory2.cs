@@ -90,7 +90,11 @@ namespace AdeeboMeter
                         d["ollama_models"] = Cfg.AiLook ? (object)AppTrack.ModelsNow : "Look at Ollama is off";
                         var open = Ledger.OpenNow(); d["open_incident"] = open == null ? (object)false : open.Title;
                         string say = busy != "" ? "The user is " + busy + " - wait, or keep it light." : open != null ? "Something is wrong right now (" + open.Title + ") - a heavy job may be blamed for it, or make it worse." : m != null && m.Cpu.Last > 70 ? "The CPU is busy - a heavy job now would slow the user down." : "Looks free.";
-                        d["verdict"] = say; return Tuple.Create(true, Json.Write(d));
+                        d["verdict"] = say;
+                        var act = AgentDoor.Activity(m); d["advice"] = act["advice"]; d["user"] = act["states"]; d["agents_running"] = (double)Agents.Current.List.Count;
+                        d["evidence"] = new Dictionary<string, object> { { "agents", Agents.Current.List.Select(x => (object)(x.Name + " " + x.Status + " " + Math.Round(x.Cpu) + "% cpu " + Math.Round(x.MemMb) + " MB")).ToList() }, { "idle_minutes", act["idle_minutes"] }, { "models_fit", AgentLab.Models().Select(x => (object)(x.Name + ": " + x.Fit)).ToList() } };
+                        string mode = Memory.Str(a, "mode"); if (mode != "standard" && mode != "evidence") mode = "compact";
+                        return Tuple.Create(true, Json.Write(AgentDoor.Shape(d, mode)));
                     }
             }
             return Tuple.Create(false, "Unknown: " + tool);

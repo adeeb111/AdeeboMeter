@@ -8077,3 +8077,63 @@ You're busy - keep agents light	Estás ocupado: agentes ligeros
 {0} of {1} used	{0} de {1} usados
 {0} ran during your call at {1}: {2} lag spikes	{0} se ejecutó durante tu llamada de las {1}: {2} picos de retraso
 {0} ran during your game at {1}: {2} lag spikes	{0} se ejecutó durante tu partida de las {1}: {2} picos de retraso
+AI agents	Agentes de IA
+AI on your disk	IA en tu disco
+AI service	Servicio de IA
+Agent hours, last 7 days	Horas de agentes, últimos 7 días
+Agents	Agentes
+Agents ({0})	Agentes ({0})
+Count tokens	Contar tokens
+Disk writes	Escrituras en disco
+Each agent this week	Cada agente esta semana
+GPU memory	Memoria de GPU
+GPU memory almost full	Memoria de GPU casi llena
+Hours today	Horas hoy
+Look at Ollama is off	Mirar Ollama está desactivado
+Measured once a day with the daily checks.	Se mide una vez al día con las comprobaciones diarias.
+My plans	Mis planes
+No agent running now.	Ningún agente en marcha ahora.
+No agent sessions kept yet.	Aún no hay sesiones de agentes guardadas.
+No local model found.	No se encontró ningún modelo local.
+None yet - Test speed is on the Now tab.	Ninguna aún: Probar velocidad está en la pestaña Ahora.
+Nothing worth knowing this week.	Nada que destacar esta semana.
+On the CPU	En la CPU
+One more agent or worker	Un agente o proceso más
+Plans	Planes
+Power price	Precio de la electricidad
+Power today	Electricidad hoy
+Ready for	Listo para
+Same file twice	El mismo archivo dos veces
+Speed tests	Pruebas de velocidad
+Stop counting tokens	Dejar de contar tokens
+Test speed	Probar velocidad
+Tokens	Tokens
+Tokens today	Tokens hoy
+What happened	Qué pasó
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	Lo que te cuesta un kWh, como en tu factura (por ejemplo 0.13). La electricidad se estima según lo ocupados que cada agente mantiene el procesador y la tarjeta gráfica; vatios reales solo donde NVIDIA los informa.
+Who's using this PC	Quién usa este PC
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	Tus planes de IA y lo que cuesta cada uno al mes, separados por comas; por ejemplo: Claude Max 200, ChatGPT Plus 20. Déjalo vacío para quitarlos.
+agent hours	horas de agentes
+agents	agentes
+crashes	fallos
+estimated	estimado
+not known	desconocido
+not set	sin definir
+one short answer from your Ollama	una respuesta corta de tu Ollama
+per agent hour	por hora de agente
+plans	planes
+power	electricidad
+tokens	tokens
+you and the rest	tú y el resto
+{0} ({1} to the internet)	{0} ({1} a internet)
+{0} failed	{0} fallidos
+{0} processes	{0} procesos
+{0} tokens/s · first token {1} s · {2}	{0} tokens/s · primer token {1} s · {2}
+working	trabajando
+generating	generando
+idle	inactivo
+on the GPU	en la GPU
+partly on CPU	en parte en la CPU
+not now	ahora no
+{0} worked during your call at {1}: {2} lag spikes	{0} trabajó durante tu llamada de las {1}: {2} picos de retraso
+{0} worked during your game at {1}: {2} lag spikes	{0} trabajó durante tu partida de las {1}: {2} picos de retraso

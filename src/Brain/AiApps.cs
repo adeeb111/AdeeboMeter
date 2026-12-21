@@ -18,6 +18,7 @@ namespace AdeeboMeter
             new[] { "LM Studio", @"%LOCALAPPDATA%\Programs\LM Studio" }, new[] { "LM Studio", @"%USERPROFILE%\.lmstudio" },
             new[] { "Jan", @"%LOCALAPPDATA%\Programs\Jan" }, new[] { "GPT4All", @"%LOCALAPPDATA%\nomic.ai\GPT4All" }, new[] { "GPT4All", @"%USERPROFILE%\gpt4all" },
             new[] { "Claude", @"%LOCALAPPDATA%\AnthropicClaude" }, new[] { "ChatGPT", @"%LOCALAPPDATA%\Packages\OpenAI.ChatGPT-Desktop_*" },
+            new[] { "Claude Code", @"%USERPROFILE%\.claude\projects" }, new[] { "Codex", @"%USERPROFILE%\.codex" }, new[] { "OpenClaw", @"%USERPROFILE%\.openclaw" }, new[] { "Gemini CLI", @"%USERPROFILE%\.gemini" },
             new[] { "AnythingLLM", @"%LOCALAPPDATA%\Programs\AnythingLLM" }, new[] { "KoboldCpp", @"%LOCALAPPDATA%\Programs\koboldcpp" } };
         static volatile string[] found = new string[0]; static DateTime next = DateTime.MinValue; static volatile bool busy;
         public static long Ver;   /* goes up when the list changes - the window rebuilds its bar */
