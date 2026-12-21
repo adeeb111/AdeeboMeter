@@ -56,6 +56,9 @@ namespace AdeeboMeter
             new[] { "app_compare", "A program before and after its last update (or two versions you name), or two programs: sessions, CPU, highest memory, and for games and calls the line (internet time, lag spikes per hour, loss). Input: app, other (a second program, optional), days (default 90).", "acmp", "1" },
             new[] { "storage_growth", "A drive over months, from the weekly drive check: used space then and now, the folders that grew most, the ones that grew steadily, caches that came back after being cleaned. Input: drive (default C), months (default 6).", "grow", "1" },
             new[] { "sites", "The pinned sites' history (only with Pinned sites' history on): per site the share of checks that worked, name lookup, connection and TLS times, certificate days left, and the failures. Input: site (part of a name), days (default 7).", "sites", "1" },
+            new[] { "security_events", "What changed on this PC that matters for security (My Security's list, from History): a program online for the first time or from Downloads, an app waiting for connections from the network on a new port, a new start-up item, the proxy or hosts file changed, a new DNS server, an app using the camera or microphone for the first time, an upload far over an app's usual. Read-only. Input: hours (default 24).", "sech", "1" },
+            new[] { "privacy_log", "Each use of the camera and the microphone (which app, from when to when, minutes), from Windows' own record, kept 90 days. Read-only. Input: days (default 7).", "privd", "1" },
+            new[] { "world_snapshot", "The last world threat snapshot (on Refresh only): the countries web attacks were aimed at and came from over the last 7 days and the 7 before (Cloudflare Radar), this PC's country, and the flaws attacked for real this week matched with this PC's apps. refresh=true takes a new one when World threat snapshot is on.", "world", "1" },
             new[] { "devices_and_drivers", "What is plugged in and how it runs, read once a day: USB devices, screens (resolution and refresh rate), network, sound, Bluetooth and graphics drivers with versions. Changes are in differences and events_since.", "", "1" },
             new[] { "readiness", "Is now a good time for heavy work on this PC? A short answer by default (mode=compact): the verdict, whether the user is busy, CPU, memory, free graphics card memory, agents running, an open incident, and which of those changed since your last ask. mode=standard adds more, mode=evidence everything behind it. Each answer has a cursor - pass it back (cursor=) to get what changed since that answer.", "ready", "1" },
             new[] { "agents", "The AI agents running now (Claude Code, Codex, OpenClaw, Ollama, Project ONE...): each with every process it started - CPU, memory, GPU memory and busy, processes, connections, the AI service's handshake time, status and problems (crash loop, GPU memory full, model partly on the CPU, agents fighting for the PC).", "", "1" },
@@ -213,6 +216,9 @@ namespace AdeeboMeter
             if (t[2] == "corr") { P("id", "number", "An incident id"); req.Add("id"); }
             if (t[2] == "anom") P("top", "number", "How many, default 5");
             if (t[2] == "cov") P("hours", "number", "How many hours back, default 24");
+            if (t[2] == "sech") P("hours", "number", "How many hours back, default 24 (up to 2160)");
+            if (t[2] == "privd") P("days", "number", "How many days, default 7 (up to 90)");
+            if (t[2] == "world") P("refresh", "boolean", "true: take a new snapshot first (only with World threat snapshot on)");
             if (t[2] == "markt") { P("text", "string", "The note"); req.Add("text"); }
             if (t[2] == "ahist") { P("agent", "string", "Part of an agent's name"); P("days", "number", "How many days, default 7"); }
             if (t[2] == "start") { P("work", "string", "coding_agent, local_model, build, tests, download or heavy"); P("size_gb", "number", "The model's or download's size"); P("workers", "number", "How many test workers you want"); req.Add("work"); }
@@ -543,7 +549,7 @@ namespace AdeeboMeter
                         return Tuple.Create(!said.StartsWith("Not", StringComparison.Ordinal), said);
                     }
                 case "status": return Tuple.Create(true, Json.Write(Status(m)));
-                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts": case "sessions": case "app_compare": case "storage_growth": case "sites": case "devices_and_drivers": case "readiness": case "agents": case "agent_history": case "ai_cost": case "can_i_start": case "activity": case "snapshot": case "verify": case "ai_lab": case "correlate": case "anomalies": case "coverage": case "mark_timeline":
+                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts": case "sessions": case "app_compare": case "storage_growth": case "sites": case "devices_and_drivers": case "readiness": case "security_events": case "privacy_log": case "world_snapshot": case "agents": case "agent_history": case "ai_cost": case "can_i_start": case "activity": case "snapshot": case "verify": case "ai_lab": case "correlate": case "anomalies": case "coverage": case "mark_timeline":
                     return Memory.Answer(tool, args, "an assistant", m);
                 case "recent_events":
                     {

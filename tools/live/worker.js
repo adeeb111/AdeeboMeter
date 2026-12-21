@@ -76,6 +76,25 @@ function iodaEvents(kind) {
   });
 }
 
+// 1.1.9 My Security › World: Cloudflare Radar's shares of web attacks per country for the last 7 days and the 7 before -
+// where they are aimed and where they come from ("comes from" is where the machine sits, never who is behind it). Read at
+// most every 3 hours with the Radar token kept as this worker's secret (RADAR_TOKEN, made by the owner in Cloudflare); one
+// shared copy for everyone, and nothing about the asker is sent anywhere. Without the secret the answer says "not set up".
+async function radarTop(env, which) {
+  const url = "https://api.cloudflare.com/client/v4/radar/attacks/layer7/top/locations/" + which + "?limit=100&dateRange=7d&dateRange=7dcontrol&format=json";
+  const r = await fetch(url, { headers: { "Authorization": "Bearer " + env.RADAR_TOKEN, "User-Agent": "AdeeboMeter-Live (+https://adeebometer.com)" }, signal: AbortSignal.timeout(9000), cf: { cacheTtl: -1 } });
+  if (!r.ok) throw new Error("radar answered " + r.status);
+  const res = (await r.json()).result || {};
+  const rows = a => (Array.isArray(a) ? a : []).map(x => { const c = Object.keys(x).find(k => /CountryAlpha2$/.test(k)), n = Object.keys(x).find(k => /CountryName$/.test(k)); return { cc: c ? String(x[c]).slice(0, 2) : "", name: n ? String(x[n]).slice(0, 60) : "", pct: num(x.value) }; }).filter(x => x.cc.length === 2 && x.pct != null);
+  const prev = new Map(rows(res.top_1).map(x => [x.cc, x.pct]));
+  return rows(res.top_0).map(x => ({ cc: x.cc, name: x.name, pct: x.pct, prev: prev.has(x.cc) ? prev.get(x.cc) : null }));
+}
+const threats = env => cached("radar", 3 * 3600, 2 * 86400, async () => {
+  if (!env || !env.RADAR_TOKEN) throw new Error("not set up");
+  const [target, origin] = await Promise.all([radarTop(env, "target"), radarTop(env, "origin")]);
+  return { target, origin };
+});
+
 // bug-hunt L-243: a real 0 stays 0 - only a missing or unreadable value is null
 const num = v => { if (v == null || v === "") return null; const n = +v; return Number.isFinite(n) ? n : null; };
 const pick = (o, ids, pre, post) => {
@@ -352,6 +371,11 @@ async function route(req, env) {
         const st = await Promise.all(STATUS.map(([n, host]) => cached("st:" + host, 120, 900, async () => { const j = await get("https://" + host + "/api/v2/status.json", 120); return { i: String((j.status || {}).indicator || ""), d: String((j.status || {}).description || "").slice(0, 120) }; })
           .then(e => ({ n, i: e.v.error ? "" : e.v.i, d: e.v.error ? "" : e.v.d }))));
         return reply(req, { at: Date.now(), countries: out(c), nets: out(a), services: st.filter(s => s.i && s.i !== "none") }, 300);
+      }
+      // 1.1.9 My Security › World: the attack shares above - asked only when someone presses Refresh in the app
+      case "/threats": {
+        const e = await threats(env), v = e.v || {};
+        return reply(req, { at: e.at || Date.now(), stale: e.stale ? 1 : 0, radar: v.error ? { error: v.why === "not set up" ? "not set up" : "source unavailable" } : v }, 900);
       }
       case "/ping": return reply(req, { colo: (req.cf && req.cf.colo) || "", now: Date.now() }, 0);   // now: lets the phone check its clock (AM-CG-376)
       // the phone app's "this phone" card: who carries this connection and whether it came over IPv6 - for this answer only,

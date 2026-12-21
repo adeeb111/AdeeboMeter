@@ -8162,3 +8162,72 @@ may just fit	tient peut-être juste
 A problem is open - keep agents light	Un problème est en cours - agents légers seulement
 1 process	1 processus
 1 agent hour	1 heure d'agent
+Aimed here: down from {0}% the week before	Visant ce pays : en baisse, {0} % la semaine d'avant
+Aimed here: the same as the week before	Visant ce pays : comme la semaine d'avant
+Aimed here: up from {0}% the week before	Visant ce pays : en hausse, {0} % la semaine d'avant
+All in History	Tout dans l'historique
+Apps online	Applis en ligne
+Asked only when you press Refresh. Nothing about this PC is sent.	Demandé seulement quand vous appuyez sur Actualiser. Rien sur ce PC n'est envoyé.
+Camera and microphone today	Caméra et micro aujourd'hui
+Changes today	Changements aujourd'hui
+Couldn't reach the threat snapshot:	Impossible d'obtenir l'instantané des menaces :
+Flaws attacked for real, new this week	Failles vraiment attaquées, nouvelles cette semaine
+From Windows' own record of each use. Kept 90 days on this PC, never sent.	D'après le relevé de Windows pour chaque usage. Gardé 90 jours sur ce PC, jamais envoyé.
+In use now	Utilisé maintenant
+Less	Moins
+Most attacks are aimed at	La plupart des attaques visent
+Most attacks come from	La plupart des attaques viennent de
+My Security	Ma sécurité
+No app used it in the last 7 days	Aucune appli ne l'a utilisé ces 7 derniers jours
+No figures in this snapshot.	Aucun chiffre dans cet instantané.
+No snapshot yet	Pas encore d'instantané
+None added this week	Aucune ajoutée cette semaine
+Not in use	Pas utilisé
+Not on this PC	Pas sur ce PC
+Not used today	Pas utilisé aujourd'hui
+Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone.	Rien n'a changé. Surveillés : nouvelles applis en ligne, ports, démarrage, proxy, fichier hosts, caméra et micro.
+Nothing to look at	Rien à regarder
+Off: My Security shows only the checkup and what other watchers wrote.	Désactivé : Ma sécurité ne montre que le bilan et ce que les autres surveillances ont noté.
+Off: My Security › World shows only the flaws attacked this week.	Désactivé : Ma sécurité › Monde ne montre que les failles attaquées cette semaine.
+On this PC ({0}) - update it	Sur ce PC ({0}) - mettez-le à jour
+On this PC ({0}) - updated since	Sur ce PC ({0}) - mis à jour depuis
+On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	Activé : Ma sécurité note les nouvelles applis qui attendent des connexions, les éléments de démarrage, les changements de proxy et du fichier hosts, chaque usage de la caméra et du micro et les gros envois - lu sur ce PC, jamais envoyé.
+On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	Activé : Ma sécurité › Monde obtient où les attaques web sont dirigées et d'où elles viennent seulement quand vous appuyez sur Actualiser - via le service Live d'adeebometer.com (chiffres publics de Cloudflare Radar). Rien sur votre PC n'est envoyé.
+Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	Seulement quand vous appuyez sur Actualiser dans Ma sécurité › Monde : adeebometer-live.orkoadeeb.workers.dev (chiffres publics d'attaques de Cloudflare Radar). Rien sur votre PC n'est envoyé.
+Open the checkup	Ouvrir le bilan
+Outlined: your country	Contour : votre pays
+Press Refresh for a snapshot.	Appuyez sur Actualiser pour un instantané.
+Privacy	Vie privée
+Run the checkup	Lancer le bilan
+Share of attacks aimed here	Part des attaques visant ce pays
+Share that comes from here	Part venant de ce pays
+Snapshot of the last 7 days · taken {0}	Instantané des 7 derniers jours · pris {0}
+The attack figures aren't set up on the Live service yet.	Les chiffres d'attaques ne sont pas encore configurés sur le service Live.
+The attack figures were unavailable - try again later.	Les chiffres d'attaques étaient indisponibles - réessayez plus tard.
+The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	Le bilan regarde les 12 verrous de Windows, les correctifs du mois et les applis aux failles attaquées. Rien n'est modifié.
+The threat snapshot didn't look right - kept the last one.	L'instantané des menaces semblait incorrect - le précédent est gardé.
+This PC's checks	Vérifications de ce PC
+Today on this PC	Aujourd'hui sur ce PC
+Turn on World threat snapshot	Activer l'instantané des menaces
+Turn on World threat snapshot in Settings › Privacy & online lookups first.	Activez d'abord l'instantané des menaces dans Paramètres › Confidentialité et recherches en ligne.
+Waiting for connections	En attente de connexions
+Watch my security is off - turn it on	Surveiller ma sécurité est désactivé - activez-le
+What changed in 24 hours	Ce qui a changé en 24 heures
+Where the machine sits - often a hijacked PC or a rented server - not who is behind it.	Là où se trouve la machine - souvent un PC piraté ou un serveur loué - pas qui est derrière.
+Where web attacks are aimed	Où visent les attaques web
+Where web attacks come from	D'où viennent les attaques web
+Windows' setting	Réglage Windows
+World	Monde
+World threat snapshot	Instantané des menaces mondiales
+last used	dernière utilisation
+under the top 100	hors des 100 premiers
+{0} more	{0} de plus
+used {0}× · {1} min · last {2}	utilisé {0}× · {1} min · dernier {2}
+Checkup	Bilan
+Watch my security	Surveiller ma sécurité
+Is this PC secure?	Ce PC est-il sûr ?
+Unwanted programs	Programmes indésirables
+Browser extensions	Extensions du navigateur
+Comes from	Vient de
+Aimed at	Vise
+This PC's locks, what changed, privacy and the world.	Les verrous de ce PC, ce qui a changé, la vie privée et le monde.

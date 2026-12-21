@@ -142,7 +142,7 @@ namespace AdeeboMeter
             for (int i = 0; i < Math.Max(pa.Count, pb.Count); i++) { long x = i < pa.Count ? pa[i] : 0, y = i < pb.Count ? pb[i] : 0; if (x != y) return x.CompareTo(y); }
             return 0;
         }
-        static bool Names(App a, Kev k)
+        internal static bool Names(App a, Kev k)
         {
             string n = a.Name.ToLowerInvariant(), p = k.Product.ToLowerInvariant().Trim();
             string[] al; if (Alias.TryGetValue(p.StartsWith("chromium", StringComparison.Ordinal) ? "chromium" : p, out al)) return al.Any(x => n.StartsWith(x, StringComparison.Ordinal));   /* every "Chromium ..." part (V8, Mojo, Skia, ANGLE) is Chrome's and Edge's too */

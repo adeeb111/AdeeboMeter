@@ -121,6 +121,7 @@ namespace AdeeboMeter
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
             try { Agents.Tick(m); AgentTokens.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents: " + e.Message); }   /* 21 Dec: the AI agents (each minute; every 5 s while their page is open) */
             try { SiteHist.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("site history: " + e.Message); }
+            try { SecWatch.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security watch: " + e.Message); }   /* 21 Dec: My Security's watchers */
             try { AppTrack.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sessions: " + e.Message); }   /* 21 Dec: each program's sessions */
             try { AppHistory.Minute(m.Latest); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }   /* 20 Dec: the busiest programs, kept by the hour */
             double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
@@ -145,7 +146,7 @@ namespace AdeeboMeter
         // hunt 19 H10-5: "Delete all saved history" - what Brain learned from it goes too (usage, normal, apps and devices seen)
         public static void ForgetAll()
         {
-            Usage.Forget(); Baseline.Forget(); Watch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
+            Usage.Forget(); Baseline.Forget(); Watch.Forget(); SecWatch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
             foreach (var f in new[] { "walk.txt", "watched-devices.txt", "charger.txt" }) Delete(f);
             try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */
         }

@@ -8142,3 +8142,72 @@ may just fit	可能刚好放得下
 A problem is open - keep agents light	有问题未解决 - 让智能体轻量运行
 1 process	1 个进程
 1 agent hour	1 小时智能体
+Aimed here: down from {0}% the week before	瞄准这里:比前一周的 {0}% 下降
+Aimed here: the same as the week before	瞄准这里:与前一周相同
+Aimed here: up from {0}% the week before	瞄准这里:比前一周的 {0}% 上升
+All in History	全部在历史中
+Apps online	联网的应用
+Asked only when you press Refresh. Nothing about this PC is sent.	只在你按刷新时获取。不会发送这台电脑的任何信息。
+Camera and microphone today	今天的摄像头和麦克风
+Changes today	今天的变化
+Couldn't reach the threat snapshot:	无法获取威胁快照:
+Flaws attacked for real, new this week	真实遭到攻击的漏洞,本周新增
+From Windows' own record of each use. Kept 90 days on this PC, never sent.	来自 Windows 自己对每次使用的记录。在这台电脑上保留 90 天,从不发送。
+In use now	正在使用
+Less	较少
+Most attacks are aimed at	攻击最多指向
+Most attacks come from	攻击最多来自
+My Security	我的安全
+No app used it in the last 7 days	过去 7 天没有应用使用过
+No figures in this snapshot.	此快照中没有数据。
+No snapshot yet	还没有快照
+None added this week	本周没有新增
+Not in use	未在使用
+Not on this PC	不在这台电脑上
+Not used today	今天未使用
+Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone.	没有变化。正在留意新联网的应用、端口、开机启动、代理、hosts 文件、摄像头和麦克风。
+Nothing to look at	没有需要查看的
+Off: My Security shows only the checkup and what other watchers wrote.	关闭:我的安全只显示检查结果和其他监视记录的内容。
+Off: My Security › World shows only the flaws attacked this week.	关闭:我的安全 › 世界只显示本周遭攻击的漏洞。
+On this PC ({0}) - update it	在这台电脑上({0})- 请更新
+On this PC ({0}) - updated since	在这台电脑上({0})- 之后已更新
+On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	开启:我的安全会记下等待连接的新应用、开机启动项、代理和 hosts 文件的更改、每次摄像头和麦克风的使用以及大量上传——在这台电脑上读取,从不发送。
+On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	开启:只有在你按刷新时,我的安全 › 世界才获取网络攻击指向哪里、来自哪里——来自 adeebometer.com 的 Live 服务(Cloudflare Radar 的公开数据)。不会发送你电脑的任何信息。
+Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	只在你在我的安全 › 世界中按刷新时:adeebometer-live.orkoadeeb.workers.dev(Cloudflare Radar 的公开攻击数据)。不会发送你电脑的任何信息。
+Open the checkup	打开检查
+Outlined: your country	描边的是:你的国家
+Press Refresh for a snapshot.	按刷新获取快照。
+Privacy	隐私
+Run the checkup	运行检查
+Share of attacks aimed here	瞄准这里的攻击占比
+Share that comes from here	来自这里的占比
+Snapshot of the last 7 days · taken {0}	过去 7 天的快照 · 获取于 {0}
+The attack figures aren't set up on the Live service yet.	Live 服务上还没有设置攻击数据。
+The attack figures were unavailable - try again later.	攻击数据暂不可用——请稍后再试。
+The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	检查会查看 Windows 的 12 道锁、本月的 Windows 修复以及有被攻击漏洞的应用。不会更改任何内容。
+The threat snapshot didn't look right - kept the last one.	威胁快照看起来不对——保留了上一份。
+This PC's checks	这台电脑的检查
+Today on this PC	今天在这台电脑上
+Turn on World threat snapshot	打开世界威胁快照
+Turn on World threat snapshot in Settings › Privacy & online lookups first.	请先在设置 › 隐私和在线查询中打开世界威胁快照。
+Waiting for connections	等待连接
+Watch my security is off - turn it on	监视我的安全已关闭——打开它
+What changed in 24 hours	24 小时内的变化
+Where the machine sits - often a hijacked PC or a rented server - not who is behind it.	机器所在的位置——通常是被劫持的电脑或租用的服务器——而不是幕后是谁。
+Where web attacks are aimed	网络攻击指向哪里
+Where web attacks come from	网络攻击来自哪里
+Windows' setting	Windows 设置
+World	世界
+World threat snapshot	世界威胁快照
+last used	上次使用
+under the top 100	不在前 100 名
+{0} more	还有 {0} 条
+used {0}× · {1} min · last {2}	使用 {0} 次 · {1} 分钟 · 最近 {2}
+Checkup	检查
+Watch my security	监视我的安全
+Is this PC secure?	这台电脑安全吗?
+Unwanted programs	不需要的程序
+Browser extensions	浏览器扩展
+Comes from	来自
+Aimed at	指向
+This PC's locks, what changed, privacy and the world.	这台电脑的锁、变化、隐私和世界。

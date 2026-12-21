@@ -137,7 +137,7 @@ namespace AdeeboMeter
             add("time", "clock", "time", "History", Cfg.History ? "Replay any minute, what changed, the week." : "History is off - turn it on to replay.", delegate { OpenNav("time"); });
             add("board", "board", "q.reach", "Service board", down.Count > 0 ? down.Count + " " + (down.Count == 1 ? "host is" : "hosts are") + " down now" : "Your hosts and ports, watched.", delegate { OpenToolFromHome("board"); });
             add("certcal", "cert", "q.padlock", "Certificates", certs.Count > 0 ? certs.Count + " ending within 30 days" : certAt == DateTime.MinValue ? "When your sites' certificates end." : "None ending within 30 days.", delegate { OpenToolFromHome("certcal"); });
-            add("security", "shield", "security", "Security", "This PC's locks, your network and sites.", delegate { OpenNav("security"); });
+            add("security", "shield", "security", "My Security", "This PC's locks, what changed, privacy and the world.", delegate { OpenNav("sec"); });
             add("story", "route", "story", "Network story", "Your traffic layer by layer, real packets.", delegate { OpenNav("story"); });
             add("learn", "book", "learn", "Learn", "Protocols, Windows inside, every term.", delegate { OpenNav("learn"); });
             add("netlab", "lab", "learn", "Network Lab", "Draw a network, break one thing. " + done + " of " + LabLink.Faults.Length + " faults seen.", delegate { OpenNav("lab"); });

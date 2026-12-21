@@ -1702,7 +1702,7 @@ TWO DEVICES, ONE ADDRESS	اثنين من الفتيات، عنوان واحد
 Tap the link that appears - the result opens with its charts, ready to copy, share or save as a PDF.	اضغط على الرابط الذي يظهر - النتيجة تفتح مع مخططاتها ، جاهزة لنسخها أو مشاركتها أو حفظها كصيغة PDF.
 Teams media relay	إرسال الإعلام الفريق
 Teams...	Teams...
-Ten made-up years. Each year you have $6,000 to put away - you choose where before you know what the year brings, just like real life. Surprises get paid from your safe money first; if that runs out, you have to sell index shares at whatever they're worth that day. At the end: you against two ghosts - one who kept it all in savings, one who panicked and sold in the crash.	عشر سنوات من الخيال كل عام لديك $6,000 لتضع - تختار أين قبل أن تعرف ما يجلب السنة، تماما مثل الحياة الحقيقية. يتم دفع المفاجآت من أموالك الأمانية أولاً، إذا انتهت تلك الميزانية، عليك بيع أسهم المؤشر بأي قيمة تكون في ذلك اليوم. في النهاية: أنت ضد شبحين - واحد الذي احتفظ بكل شيء في مدخرات، والآخر الذي ذعر وبيع في الحادث.
+Ten made-up years. Each year you have $6,000 to put away - you choose where before you know what the year brings, just like real life. Surprises get paid from your safe money first; if that runs out, you have to sell index shares at whatever they're worth that day. At the end: you against two ghosts - one who kept it all in savings, one who panicked and sold in the crash.	عشر سنوات من الخيال كل عام لديك $6,000 لتضع - تختار أين قبل أن تعرف ما يجلب السنة، تماما مثل الحياة الحقيقية. يتم دفع المفاجآت من أموالك الأمنية أولاً، إذا انتهت تلك الميزانية، عليك بيع أسهم المؤشر بأي قيمة تكون في ذلك اليوم. في النهاية: أنت ضد شبحين - واحد الذي احتفظ بكل شيء في مدخرات، والآخر الذي ذعر وبيع في الحادث.
 Ten years of money	عشر سنوات من المال
 Text files	ملفات نصية
 That didn't switch cleanly - your previous view is back, nothing lost.	لم يتغير ذلك بشكل واضح - نظرتك السابقة عادت، لا شيء ضائع.
@@ -8150,3 +8150,72 @@ may just fit	قد يتسع بالكاد
 A problem is open - keep agents light	هناك مشكلة قائمة - اجعل عمل الوكلاء خفيفًا
 1 process	1 عملية
 1 agent hour	1 ساعة وكيل
+Aimed here: down from {0}% the week before	الموجّهة إلى هنا: انخفضت من {0}% في الأسبوع السابق
+Aimed here: the same as the week before	الموجّهة إلى هنا: كما في الأسبوع السابق
+Aimed here: up from {0}% the week before	الموجّهة إلى هنا: ارتفعت من {0}% في الأسبوع السابق
+All in History	الكل في السجل
+Apps online	تطبيقات متصلة
+Asked only when you press Refresh. Nothing about this PC is sent.	يُطلب فقط عند الضغط على تحديث. لا يُرسل شيء عن هذا الكمبيوتر.
+Camera and microphone today	الكاميرا والميكروفون اليوم
+Changes today	تغييرات اليوم
+Couldn't reach the threat snapshot:	تعذّر الوصول إلى لقطة التهديدات:
+Flaws attacked for real, new this week	ثغرات تُهاجَم فعلًا، جديدة هذا الأسبوع
+From Windows' own record of each use. Kept 90 days on this PC, never sent.	من سجل Windows لكل استخدام. يُحفظ 90 يومًا على هذا الكمبيوتر ولا يُرسل أبدًا.
+In use now	قيد الاستخدام الآن
+Less	أقل
+Most attacks are aimed at	معظم الهجمات موجّهة إلى
+Most attacks come from	معظم الهجمات تأتي من
+My Security	أمني
+No app used it in the last 7 days	لم يستخدمه أي تطبيق في آخر 7 أيام
+No figures in this snapshot.	لا أرقام في هذه اللقطة.
+No snapshot yet	لا توجد لقطة بعد
+None added this week	لم يُضَف شيء هذا الأسبوع
+Not in use	غير مستخدم
+Not on this PC	ليس على هذا الكمبيوتر
+Not used today	لم يُستخدم اليوم
+Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone.	لم يتغير شيء. نراقب التطبيقات الجديدة المتصلة والمنافذ وبدء التشغيل والوكيل وملف hosts والكاميرا والميكروفون.
+Nothing to look at	لا شيء يستحق النظر
+Off: My Security shows only the checkup and what other watchers wrote.	متوقف: تعرض أمني الفحص وما سجّلته المراقبات الأخرى فقط.
+Off: My Security › World shows only the flaws attacked this week.	متوقف: تعرض أمني › العالم الثغرات المُهاجَمة هذا الأسبوع فقط.
+On this PC ({0}) - update it	على هذا الكمبيوتر ({0}) - حدّثه
+On this PC ({0}) - updated since	على هذا الكمبيوتر ({0}) - حُدّث بعدها
+On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	مفعّل: تسجّل أمني التطبيقات الجديدة التي تنتظر اتصالات وعناصر بدء التشغيل وتغييرات الوكيل وملف hosts وكل استخدام للكاميرا والميكروفون والرفع الكبير - يُقرأ على هذا الكمبيوتر ولا يُرسل أبدًا.
+On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	مفعّل: تجلب أمني › العالم وجهة هجمات الويب ومصدرها فقط عند الضغط على تحديث - من خدمة Live في adeebometer.com (أرقام Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
+Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	فقط عند الضغط على تحديث في أمني › العالم: adeebometer-live.orkoadeeb.workers.dev (أرقام هجمات Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
+Open the checkup	افتح الفحص
+Outlined: your country	المحدَّد: بلدك
+Press Refresh for a snapshot.	اضغط تحديث للحصول على لقطة.
+Privacy	الخصوصية
+Run the checkup	شغّل الفحص
+Share of attacks aimed here	حصة الهجمات الموجّهة إلى هنا
+Share that comes from here	الحصة القادمة من هنا
+Snapshot of the last 7 days · taken {0}	لقطة آخر 7 أيام · أُخذت {0}
+The attack figures aren't set up on the Live service yet.	أرقام الهجمات غير مُعدّة على خدمة Live بعد.
+The attack figures were unavailable - try again later.	كانت أرقام الهجمات غير متاحة - حاول لاحقًا.
+The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	يفحص الفحص أقفال Windows الـ 12 وإصلاحات هذا الشهر والتطبيقات ذات الثغرات المُهاجَمة. لا يُغيَّر شيء.
+The threat snapshot didn't look right - kept the last one.	لم تبدُ لقطة التهديدات صحيحة - احتفظنا بالسابقة.
+This PC's checks	فحوص هذا الكمبيوتر
+Today on this PC	اليوم على هذا الكمبيوتر
+Turn on World threat snapshot	فعّل لقطة التهديدات العالمية
+Turn on World threat snapshot in Settings › Privacy & online lookups first.	فعّل أولًا لقطة التهديدات العالمية في الإعدادات › الخصوصية والاستعلامات عبر الإنترنت.
+Waiting for connections	بانتظار اتصالات
+Watch my security is off - turn it on	مراقبة أمني متوقفة - فعّلها
+What changed in 24 hours	ما تغيّر خلال 24 ساعة
+Where the machine sits - often a hijacked PC or a rented server - not who is behind it.	مكان الجهاز - غالبًا كمبيوتر مخترَق أو خادم مستأجَر - وليس من يقف وراءه.
+Where web attacks are aimed	إلى أين تتجه هجمات الويب
+Where web attacks come from	من أين تأتي هجمات الويب
+Windows' setting	إعداد Windows
+World	العالم
+World threat snapshot	لقطة التهديدات العالمية
+last used	آخر استخدام
+under the top 100	خارج أول 100
+{0} more	{0} أخرى
+used {0}× · {1} min · last {2}	استُخدم {0}× · {1} د · آخرها {2}
+Checkup	الفحص
+Watch my security	مراقبة أمني
+Is this PC secure?	هل هذا الكمبيوتر آمن؟
+Unwanted programs	برامج غير مرغوبة
+Browser extensions	إضافات المتصفح
+Comes from	تأتي من
+Aimed at	موجّهة إلى
+This PC's locks, what changed, privacy and the world.	أقفال هذا الكمبيوتر وما تغيّر والخصوصية والعالم.

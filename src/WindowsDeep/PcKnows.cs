@@ -289,7 +289,7 @@ namespace AdeeboMeter
         // ================================================================ who used the camera, microphone or location?
         // Windows keeps the last time each app used them (the list behind Settings > Privacy). Only times - never what was seen,
         // heard or where.
-        internal sealed class Use { public string What = "", App = ""; public DateTime At; public bool Now; }
+        internal sealed class Use { public string What = "", App = ""; public DateTime At, Start, Stop; public bool Now; }   /* Start, Stop: the last use (1.1.9 My Security keeps each one) */
         const string Consent = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\";
         internal static List<Use> Uses(string what)
         {
@@ -317,7 +317,8 @@ namespace AdeeboMeter
         internal static Use UseOf(string what, string key, bool path, long start, long stop)
         {
             if (start <= 0) return null; DateTime at; try { at = DateTime.FromFileTimeUtc(stop > start ? stop : start).ToLocalTime(); } catch (ArgumentOutOfRangeException) { return null; }
-            return new Use { What = what, App = AppOf(key, path), At = at, Now = stop == 0 };
+            DateTime st = at, sp = DateTime.MinValue; try { st = DateTime.FromFileTimeUtc(start).ToLocalTime(); if (stop > start) sp = DateTime.FromFileTimeUtc(stop).ToLocalTime(); } catch (ArgumentOutOfRangeException) { }
+            return new Use { What = what, App = AppOf(key, path), At = at, Start = st, Stop = sp, Now = stop == 0 };
         }
         // "C:#Program Files#Zoom#bin#Zoom.exe" -> Zoom · "Microsoft.WindowsCamera_8wekyb3d8bbwe" -> Windows Camera
         internal static string AppOf(string key, bool path)

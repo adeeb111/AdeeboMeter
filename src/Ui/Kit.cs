@@ -127,7 +127,7 @@ namespace AdeeboMeter
         {
             { "home", Theme.C("#1155E0") }, { "toolbox", Theme.C("#B7791F") }, { "gamer", Theme.C("#E0484A") }, { "stream", Theme.C("#5B8C0A") }, { "sports", Theme.C("#C2410C") }, { "trade", Theme.C("#0F766E") }, { "ai", Theme.C("#5B6BD8") },
             { "time", Theme.C("#16967A") }, { "learn", Theme.C("#7A6FD8") }, { "story", Theme.C("#3A86D8") },
-            { "security", Theme.C("#CF4F7C") }, { "dest", Theme.C("#0E95A2") }, { "calc", Theme.C("#D0582E") },
+            { "security", Theme.C("#CF4F7C") }, { "sec", Theme.C("#CF4F7C") }, { "dest", Theme.C("#0E95A2") }, { "calc", Theme.C("#D0582E") },
             { "reports", Theme.C("#5F6B7A") }, { "mine", Theme.C("#8A5CD6") },
             // Toolbox questions (11.3): reach teal, slow amber, break red, network blue, join purple, keys pink, padlock green,
             // Windows grey, test traffic coral

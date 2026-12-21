@@ -22,7 +22,7 @@ namespace AdeeboMeter
             { "home", new[] { "Home", "home", "home" } }, { "outlook", new[] { "Outlook", "outlook", "outlook" } }, { "toolbox", new[] { "Toolbox", "tool", "toolbox" } },
             { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "app", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
             { "learn", new[] { "Learn", "learn", "learn" } },
-            { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "security" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
+            { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "care" } }, { "sec", new[] { "My Security", "shield", "secview" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
             { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
         };
         static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
@@ -31,7 +31,7 @@ namespace AdeeboMeter
             { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "appsCanvas", "apps" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
             { "insideList", "windows" }, { "insideInfo", "windows" }, { "labCanvas", "lab" }, { "learnList", "learn" }, { "learnInfo", "learn" },
             { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" }, { "outCanvas", "outages" }, { "mynetCanvas", "mynet" }, { "breakCanvas", "break" }, { "storageCanvas", "storage" },
-            { "sportsCanvas", "sports" }, { "aiCanvas", "ai" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
+            { "sportsCanvas", "sports" }, { "aiCanvas", "ai" }, { "secviewCanvas", "secview" }, { "privacyCanvas", "privacy" }, { "worldCanvas", "world" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
             { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "deeperCanvas", "dest" }, { "healthCanvas", "health" },
             { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
             { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" } };

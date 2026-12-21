@@ -172,7 +172,7 @@ namespace AdeeboMeter
             });
             T("data: PC Care's count, bar and tiles agree while it checks - never \"Couldn't check\" before a tile's turn", () =>
             {
-                var bad = new List<string>(); var areas = SectionSay.PcAreas.Select(a => a[0]).ToList();
+                var bad = new List<string>(); var areas = SectionSay.PcAreas.Where(a => a[0] != "security").Select(a => a[0]).ToList();   /* 21 Dec: Security is in My Security now - seven tiles */
                 Func<string[], string, int> step = (done, now) => FullView.CareStep(new HashSet<string>(done), true, now);
                 // the count is out of the eight areas on the bar, not the ten checks behind them
                 if (step(new string[0], "") != 1 || step(new[] { "disk" }, "pressure") != 2) bad.Add("count while checking: " + step(new string[0], "") + ", " + step(new[] { "disk" }, "pressure"));

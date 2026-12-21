@@ -22,7 +22,7 @@ namespace AdeeboMeter
         // 2 Dec ("put the 245 tools to work", the approved tile mockup): eight areas, each made of the Toolbox's own PC tools
         // (SectionSay.PcAreas). Opening the page runs one quick tool per area (CareRun); the area's other tools add their kept
         // answers (ToolMemory, 7 days) when someone ran them. An area with no answer at all is Unknown, never fine.
-        static string[][] CareCards { get { return SectionSay.PcAreas; } }
+        static string[][] CareCards { get { return SectionSay.PcAreas.Where(a => a[0] != "security").ToArray(); } }   /* 21 Dec: the Security tile lives in My Security › Overview now (its tools still run here, their answers shown there) */
         static readonly string[] CareRun = { "disk", "pressure", "fullspeed", "battery", "charger", "woke", "drivers", "winupdate", "crash", "bsod", "pcsecure", "unwanted", "browserext", "startup", "tidy" };   /* 1.1.9: fullspeed, charger, woke, browserext */   /* hunt 19 H4-2: Security's own check runs too */
         static string CareAreaOf(string tool) { var a = SectionSay.PcAreas.FirstOrDefault(z => z.Skip(4).Contains(tool)); return a != null ? a[0] : tool; }
         // 2 Dec Windows test ("1 of 10" beside an 8-part bar; "Waiting..." over "Couldn't check"): an area in the run going now is
@@ -37,7 +37,7 @@ namespace AdeeboMeter
         // "Checking this PC... n of 8": the area being checked now, out of the eight on the bar
         internal static int CareStep(ICollection<string> answered, bool busy, string now)
         {
-            return Math.Min(SectionSay.PcAreas.Length, SectionSay.PcAreas.Count(a => CareRunState(a[0], answered, busy, now) == 0) + 1);
+            return Math.Min(CareCards.Length, CareCards.Count(a => CareRunState(a[0], answered, busy, now) == 0) + 1);
         }
         string careArea = "";   /* the area opened under the tiles: its tools, each with its last answer */
         int careHot = -1;
@@ -230,7 +230,7 @@ namespace AdeeboMeter
             state = lv == 2 ? L.T("Problem") : lv == 1 ? L.T("Look") : L.T("Fine");
             line = lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
         }
-        List<SectionSay.Tile> CareTiles(Dictionary<string, List<string[]>> res) { return SectionSay.PcTiles(id => CareKept(res, id)); }
+        List<SectionSay.Tile> CareTiles(Dictionary<string, List<string[]>> res) { return SectionSay.PcTiles(id => CareKept(res, id)).Where(t => t.Id != "security").ToList(); }   /* 21 Dec: shown in My Security */
 
         void PaintCare(Graphics g)
         {
@@ -343,7 +343,7 @@ namespace AdeeboMeter
                 {
                     string sl = L.T("Security - Windows' locks, Windows fixes and apps with attacked flaws") + " ›"; var ss = g.MeasureString(sl, Draw.fBody); var sr = new RectangleF(x, y, Math.Min(w, ss.Width), ss.Height);
                     using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(sl, Draw.fBody, lb, sr, nowrap);
-                    Act(careCanvas, sr, delegate { OpenNav("security"); }); AccAt(careCanvas, Tuple.Create(sl, Rectangle.Round(sr), (Action)delegate { OpenNav("security"); }));
+                    Act(careCanvas, sr, delegate { OpenNav("sec"); }); AccAt(careCanvas, Tuple.Create(sl, Rectangle.Round(sr), (Action)delegate { OpenNav("sec"); }));
                     y += ss.Height + 22 * S;
                 }
 

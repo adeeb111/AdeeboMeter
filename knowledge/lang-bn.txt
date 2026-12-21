@@ -8150,3 +8150,72 @@ may just fit	হয়তো কোনোমতে আঁটবে
 A problem is open - keep agents light	একটি সমস্যা চলছে - এজেন্টের কাজ হালকা রাখুন
 1 process	1টি প্রসেস
 1 agent hour	1 ঘণ্টা এজেন্ট
+Aimed here: down from {0}% the week before	এখানে লক্ষ্য: আগের সপ্তাহের {0}% থেকে কমেছে
+Aimed here: the same as the week before	এখানে লক্ষ্য: আগের সপ্তাহের মতোই
+Aimed here: up from {0}% the week before	এখানে লক্ষ্য: আগের সপ্তাহের {0}% থেকে বেড়েছে
+All in History	সব ইতিহাসে
+Apps online	অনলাইনে থাকা অ্যাপ
+Asked only when you press Refresh. Nothing about this PC is sent.	শুধু রিফ্রেশ চাপলে চাওয়া হয়। এই পিসির কিছুই পাঠানো হয় না।
+Camera and microphone today	আজ ক্যামেরা ও মাইক্রোফোন
+Changes today	আজকের পরিবর্তন
+Couldn't reach the threat snapshot:	হুমকির স্ন্যাপশট পাওয়া যায়নি:
+Flaws attacked for real, new this week	সত্যিই আক্রান্ত ত্রুটি, এই সপ্তাহে নতুন
+From Windows' own record of each use. Kept 90 days on this PC, never sent.	প্রতিটি ব্যবহারের Windows-এর নিজস্ব রেকর্ড থেকে। এই পিসিতে 90 দিন রাখা হয়, কখনো পাঠানো হয় না।
+In use now	এখন ব্যবহার হচ্ছে
+Less	কম
+Most attacks are aimed at	বেশিরভাগ আক্রমণের লক্ষ্য
+Most attacks come from	বেশিরভাগ আক্রমণ আসে
+My Security	আমার নিরাপত্তা
+No app used it in the last 7 days	গত 7 দিনে কোনো অ্যাপ এটি ব্যবহার করেনি
+No figures in this snapshot.	এই স্ন্যাপশটে কোনো সংখ্যা নেই।
+No snapshot yet	এখনো কোনো স্ন্যাপশট নেই
+None added this week	এই সপ্তাহে কিছু যোগ হয়নি
+Not in use	ব্যবহার হচ্ছে না
+Not on this PC	এই পিসিতে নেই
+Not used today	আজ ব্যবহার হয়নি
+Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone.	কিছু বদলায়নি। নজরে আছে: নতুন অনলাইন অ্যাপ, পোর্ট, স্টার্ট-আপ, প্রক্সি, hosts ফাইল, ক্যামেরা ও মাইক্রোফোন।
+Nothing to look at	দেখার মতো কিছু নেই
+Off: My Security shows only the checkup and what other watchers wrote.	বন্ধ: আমার নিরাপত্তা শুধু চেকআপ আর অন্য নজরদারির লেখা দেখায়।
+Off: My Security › World shows only the flaws attacked this week.	বন্ধ: আমার নিরাপত্তা › বিশ্ব শুধু এই সপ্তাহে আক্রান্ত ত্রুটি দেখায়।
+On this PC ({0}) - update it	এই পিসিতে ({0}) - আপডেট করুন
+On this PC ({0}) - updated since	এই পিসিতে ({0}) - এর পরে আপডেট হয়েছে
+On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	চালু: আমার নিরাপত্তা নোট রাখে সংযোগের অপেক্ষায় থাকা নতুন অ্যাপ, স্টার্ট-আপ আইটেম, প্রক্সি ও hosts ফাইলের বদল, প্রতিটি ক্যামেরা ও মাইক্রোফোন ব্যবহার এবং বড় আপলোড - এই পিসিতেই পড়া হয়, কখনো পাঠানো হয় না।
+On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	চালু: আমার নিরাপত্তা › বিশ্ব শুধু রিফ্রেশ চাপলে আনে ওয়েব আক্রমণ কোথায় লক্ষ্য করে ও কোথা থেকে আসে - adeebometer.com-এর Live সেবা থেকে (Cloudflare Radar-এর প্রকাশ্য সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
+Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	শুধু আমার নিরাপত্তা › বিশ্ব-তে রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar-এর প্রকাশ্য আক্রমণের সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
+Open the checkup	চেকআপ খুলুন
+Outlined: your country	রেখা দেওয়া: আপনার দেশ
+Press Refresh for a snapshot.	স্ন্যাপশটের জন্য রিফ্রেশ চাপুন।
+Privacy	গোপনীয়তা
+Run the checkup	চেকআপ চালান
+Share of attacks aimed here	এখানে লক্ষ্য করা আক্রমণের ভাগ
+Share that comes from here	এখান থেকে আসা ভাগ
+Snapshot of the last 7 days · taken {0}	গত 7 দিনের স্ন্যাপশট · নেওয়া হয়েছে {0}
+The attack figures aren't set up on the Live service yet.	Live সেবায় আক্রমণের সংখ্যা এখনো চালু করা হয়নি।
+The attack figures were unavailable - try again later.	আক্রমণের সংখ্যা পাওয়া যায়নি - পরে আবার চেষ্টা করুন।
+The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	চেকআপ দেখে Windows-এর 12টি তালা, এ মাসের Windows ফিক্স আর আক্রান্ত ত্রুটিওয়ালা অ্যাপ। কিছুই বদলানো হয় না।
+The threat snapshot didn't look right - kept the last one.	হুমকির স্ন্যাপশট ঠিক মনে হয়নি - আগেরটি রাখা হয়েছে।
+This PC's checks	এই পিসির পরীক্ষা
+Today on this PC	আজ এই পিসিতে
+Turn on World threat snapshot	বিশ্ব হুমকির স্ন্যাপশট চালু করুন
+Turn on World threat snapshot in Settings › Privacy & online lookups first.	আগে সেটিংস › গোপনীয়তা ও অনলাইন খোঁজ-এ বিশ্ব হুমকির স্ন্যাপশট চালু করুন।
+Waiting for connections	সংযোগের অপেক্ষায়
+Watch my security is off - turn it on	আমার নিরাপত্তা নজর বন্ধ - চালু করুন
+What changed in 24 hours	24 ঘণ্টায় যা বদলেছে
+Where the machine sits - often a hijacked PC or a rented server - not who is behind it.	যন্ত্রটি কোথায় আছে - প্রায়ই হাইজ্যাক হওয়া পিসি বা ভাড়া করা সার্ভার - পেছনে কে আছে তা নয়।
+Where web attacks are aimed	ওয়েব আক্রমণ কোথায় লক্ষ্য করে
+Where web attacks come from	ওয়েব আক্রমণ কোথা থেকে আসে
+Windows' setting	Windows-এর সেটিং
+World	বিশ্ব
+World threat snapshot	বিশ্ব হুমকির স্ন্যাপশট
+last used	শেষ ব্যবহার
+under the top 100	শীর্ষ 100-এর বাইরে
+{0} more	আরও {0}
+used {0}× · {1} min · last {2}	{0}× ব্যবহার · {1} মিনিট · শেষ {2}
+Checkup	চেকআপ
+Watch my security	আমার নিরাপত্তায় নজর
+Is this PC secure?	এই পিসি কি নিরাপদ?
+Unwanted programs	অবাঞ্ছিত প্রোগ্রাম
+Browser extensions	ব্রাউজার এক্সটেনশন
+Comes from	আসে
+Aimed at	লক্ষ্য
+This PC's locks, what changed, privacy and the world.	এই পিসির তালা, যা বদলেছে, গোপনীয়তা আর বিশ্ব।

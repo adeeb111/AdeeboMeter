@@ -290,6 +290,65 @@ namespace AdeeboMeter
                 foreach (var tool in new[] { "anomalies", "coverage" }) { var r = Memory.Answer(tool, new Dictionary<string, object>()); if (!r.Item1) bad.Add(tool + ": " + r.Item2); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("my security 21 Dec: section, listeners, learning, proxy, hosts, start-up, camera, uploads, world snapshot, tools", () =>
+            {
+                var bad = new List<string>();
+                if (FullView.SecOfForTest("security") != "sec" || FullView.SecOfForTest("conn") != "sec" || FullView.SecOfForTest("secview") != "sec" || FullView.SecOfForTest("world") != "sec" || FullView.SecOfForTest("care") != "pc") bad.Add("My Security's pages");
+                if (FullView.CareCardsForTest().Any(a => a[0] == "security")) bad.Add("PC Care still has the Security tile");
+                if (!Cfg.NavClean("home,check,pc,sec,toolbox,shell,lab,stream,sports,trade,gamer,time,learn").Split(',').Contains("learn")) bad.Add("My Security pushed Learn off the bar");
+                if (SecWatch.ListenKey("svchost.exe", "127.0.0.1:5000", 5000) != null || SecWatch.ListenKey("x", "[::1]:80", 80) != null) bad.Add("loopback listener counted");
+                if (SecWatch.ListenKey("node.exe", "0.0.0.0:5173", 5173) != "listen|node.exe|5173" || SecWatch.ListenKey("svchost.exe", "0.0.0.0:49670", 49670) != "listen|svchost.exe|high") bad.Add("listener keys");
+                SecWatch.ResetForTest(); SecWatch.TestingSet(true);
+                try
+                {
+                    Func<string, string, int, Conn> C = (proc, local, port) => new Conn { Proc = proc, Local = local, LocalPort = port, State = "LISTEN", Key = proc + local };
+                    SecWatch.Listeners(new List<Conn> { C("svchost.exe", "0.0.0.0:135", 135) });
+                    if (SecWatch.Said.Count != 0) bad.Add("the first look said something (learning)");
+                    SecWatch.Listeners(new List<Conn> { C("svchost.exe", "0.0.0.0:135", 135), C("node.exe", "0.0.0.0:5173", 5173), C("app.exe", "127.0.0.1:9000", 9000), C("svchost.exe", "0.0.0.0:49700", 49700) });
+                    if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][1].Contains("node.exe") || !SecWatch.Said[0][1].Contains("5173")) bad.Add("a new listener: " + SecWatch.Said.Count);
+                    SecWatch.Said.Clear();
+                    SecWatch.Proxy(false, "", ""); SecWatch.Proxy(false, "", ""); if (SecWatch.Said.Count != 0) bad.Add("proxy learning");
+                    SecWatch.Proxy(true, "10.0.0.5:8080", ""); if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][1].Contains("10.0.0.5")) bad.Add("proxy set not said");
+                    SecWatch.Proxy(false, "", ""); if (SecWatch.Said.Count != 2 || !SecWatch.Said[1][1].Contains("off")) bad.Add("proxy off not said");
+                    SecWatch.Said.Clear();
+                    SecWatch.Hosts("# comment\n127.0.0.1 localhost\n"); SecWatch.Hosts("127.0.0.1   localhost # same\n\n"); if (SecWatch.Said.Count != 0) bad.Add("hosts: comments or spacing counted as a change");
+                    SecWatch.Hosts("127.0.0.1 localhost\n1.2.3.4 bank.example\n"); if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][2].Contains("2")) bad.Add("hosts change");
+                    if (SecWatch.HostsLines("#x\n a  b \n").Count != 1) bad.Add("hosts lines");
+                    SecWatch.Said.Clear();
+                    SecWatch.Startup(new List<string> { "OneDrive", "Teams" }); SecWatch.Startup(new List<string> { "OneDrive", "Teams", "Updater" });
+                    if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][1].Contains("Updater") || SecWatch.Said[0][0] != "startup") bad.Add("start-up item");
+                    SecWatch.Said.Clear();
+                    var t0 = DateTime.Today.AddHours(9);
+                    Func<string, string, DateTime, DateTime, bool, PcKnows.Use> U = (what, app, a, b, now) => new PcKnows.Use { What = what, App = app, Start = a, Stop = b, At = b == DateTime.MinValue ? a : b, Now = now };
+                    SecWatch.Cams(new List<PcKnows.Use> { U("webcam", "Teams", t0, DateTime.MinValue, true) });
+                    if (SecWatch.Said.Count != 0) bad.Add("camera learning");
+                    SecWatch.Cams(new List<PcKnows.Use> { U("webcam", "Teams", t0, t0.AddMinutes(42), false), U("microphone", "Zoom", t0.AddHours(2), DateTime.MinValue, true) });
+                    if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][1].Contains("Zoom") || !SecWatch.Said[0][1].Contains("microphone")) bad.Add("a new app on the microphone");
+                    var ss = SecWatch.Sessions(DateTime.Today);
+                    var teams = ss.FirstOrDefault(z => z.App == "Teams"); if (teams == null || teams.Open || Math.Abs((teams.Stop - teams.Start).TotalMinutes - 42) > 0.1) bad.Add("camera session not closed at 42 min");
+                    if (!ss.Any(z => z.App == "Zoom" && z.Open)) bad.Add("open microphone use");
+                    double usual;
+                    if (SecWatch.BigUpload(300L << 20, 300L << 20, out usual)) bad.Add("300 MB isn't big");
+                    if (!SecWatch.BigUpload(2L << 30, 2L << 30, out usual)) bad.Add("2 GB from an app that never uploaded");
+                    if (SecWatch.BigUpload(1L << 30, (1L << 30) + 29L * (400L << 20), out usual)) bad.Add("1 GB against a 400 MB a day usual is under 4x");
+                    if (!SecWatch.BigUpload(3L << 30, (3L << 30) + 29L * (300L << 20), out usual) || Math.Abs(usual - (300L << 20)) > 1) bad.Add("3 GB against 300 MB a day");
+                }
+                finally { SecWatch.TestingSet(false); SecWatch.ResetForTest(); }
+                var snap = WorldThreats.Parse("{\"at\":1766300000000,\"radar\":{\"target\":[{\"cc\":\"US\",\"name\":\"United States\",\"pct\":20.5,\"prev\":18},{\"cc\":\"CA\",\"name\":\"Canada\",\"pct\":2.1,\"prev\":1.6},{\"cc\":\"XXX\",\"pct\":1}],\"origin\":[{\"cc\":\"de\",\"name\":\"Germany\",\"pct\":9}]}}");
+                if (snap == null || snap.Target.Count != 2 || WorldThreats.Of(snap.Target, "CA") == null || WorldThreats.Of(snap.Target, "CA").Rank != 2 || Math.Abs(WorldThreats.Of(snap.Target, "CA").Prev - 1.6) > 1e-9 || WorldThreats.Of(snap.Origin, "DE") == null) bad.Add("snapshot parse");
+                var ns = WorldThreats.Parse("{\"at\":1,\"radar\":{\"error\":\"not set up\"}}"); if (ns == null || !ns.NotSetUp) bad.Add("not set up");
+                if (WorldThreats.Parse("{\"countries\":[]}") != null) bad.Add("a wrong answer taken as a snapshot");
+                var kev = new List<PcSecure.Kev> { new PcSecure.Kev { Cve = "CVE-1", Vendor = "RARLAB", Product = "WinRAR", Name = "WinRAR flaw", Added = DateTime.Today.AddDays(-2) }, new PcSecure.Kev { Cve = "CVE-2", Vendor = "Mozilla", Product = "Firefox", Name = "Firefox flaw", Added = DateTime.Today.AddDays(-3) }, new PcSecure.Kev { Cve = "CVE-3", Vendor = "Ivanti", Product = "Connect Secure", Name = "VPN flaw", Added = DateTime.Today.AddDays(-1) }, new PcSecure.Kev { Cve = "CVE-4", Vendor = "X", Product = "Old thing", Added = DateTime.Today.AddDays(-30) } };
+                var apps = new List<PcSecure.App> { new PcSecure.App { Name = "WinRAR 6.02 (64-bit)", Installed = DateTime.Today.AddDays(-100) }, new PcSecure.App { Name = "Mozilla Firefox (x64 en-US)", Installed = DateTime.Today } };
+                var fl = WorldThreats.Flaws(kev, apps, DateTime.Today, 7);
+                if (fl.Count != 3 || fl[0].Cve != "CVE-1" || fl[0].State != 2 || fl.First(f => f.Cve == "CVE-2").State != 0 || fl.First(f => f.Cve == "CVE-3").State != 3) bad.Add("flaws this week: " + string.Join(",", fl.Select(f => f.Cve + "=" + f.State)));
+                foreach (var tool in new[] { "security_events", "privacy_log", "world_snapshot" })
+                {
+                    if (!Mcp.Tools.Any(t => t[0] == tool && t[3] == "1")) bad.Add(tool + " missing or not read-only");
+                    var r = Memory.Answer(tool, new Dictionary<string, object>()); if (!r.Item1 || !(Json.Parse(r.Item2) is Dictionary<string, object>)) bad.Add(tool + " answer");
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("history 20 Dec: the flight recorder's file stays small", () =>
             {
                 var bad = new List<string>(); var t0 = new DateTime(2026, 12, 20, 20, 0, 0); var rnd = new Random(7);

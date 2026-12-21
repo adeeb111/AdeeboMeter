@@ -10,7 +10,7 @@ namespace AdeeboMeter
     // Read-only; the same rules as Memory.cs.
     static class Memory2
     {
-        public static readonly string[] Tools = { "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness" };
+        public static readonly string[] Tools = { "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot" };
         static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
         static object R(double v, int d) { return double.IsNaN(v) ? (object)"" : Math.Round(v, d); }
         static double Avg(IEnumerable<double> l) { var x = l.Where(v => !double.IsNaN(v)).ToList(); return x.Count == 0 ? double.NaN : x.Average(); }
@@ -21,6 +21,36 @@ namespace AdeeboMeter
         {
             switch (tool)
             {
+                // 21 Dec (My Security): what the security watchers and the older watchers wrote to History, read-only
+                case "security_events":
+                    {
+                        double hours = Math.Max(1, Math.Min(24 * 90, Memory.Num(a, "hours", 24)));
+                        var l = SecWatch.Changes(DateTime.Now.AddHours(-hours));
+                        var rows = l.Take(200).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "kind", e.Kind }, { "level", e.Lv == 2 ? "problem" : e.Lv == 1 ? "worth a look" : "info" }, { "text", e.Text } }).ToList();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", hours }, { "changes", rows }, { "count", (double)l.Count }, { "watching", Cfg.SecWatch && Cfg.History }, { "watched", "new apps online, apps waiting for connections, start-up items, proxy, hosts file, DNS server, camera and microphone, big uploads" }, { "note", !Cfg.History ? "History is off - nothing is kept." : !Cfg.SecWatch ? "Watch my security is off (Settings > History & data)." : l.Count > 200 ? "The newest 200 of " + l.Count + "." : "" } }));
+                    }
+                case "privacy_log":
+                    {
+                        int days = (int)Math.Max(1, Math.Min(90, Memory.Num(a, "days", 7)));
+                        var l = SecWatch.Sessions(DateTime.Today.AddDays(-days + 1)); var now = DateTime.Now;
+                        var rows = l.Select(s => (object)new Dictionary<string, object> { { "what", s.Sense == "webcam" ? "camera" : "microphone" }, { "app", s.App }, { "start", s.Start.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "end", s.Open ? "in use now" : s.Stop.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "minutes", Math.Round(((s.Open ? now : s.Stop) - s.Start).TotalMinutes, 1) } }).Reverse().Take(300).ToList();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "days", (double)days }, { "uses", rows }, { "note", !Cfg.SecWatch || !Cfg.History ? "Each use is kept only with Watch my security and History on." : "From Windows' own record of each use, kept 90 days on this PC." } }));
+                    }
+                case "world_snapshot":
+                    {
+                        bool refresh = a != null && a.ContainsKey("refresh") && a["refresh"] is bool && (bool)a["refresh"]; string said = "";
+                        if (refresh) said = WorldThreats.Refresh();
+                        var s = WorldThreats.Last(); string cc = WorldOutages.MyCountry();
+                        Func<List<WorldThreats.Share>, List<object>> top = l => l.Take(10).Select(x => (object)new Dictionary<string, object> { { "country", x.Name != "" ? x.Name : x.Cc }, { "code", x.Cc }, { "pct", Math.Round(x.Pct, 2) }, { "pct_week_before", R(x.Prev, 2) } }).ToList();
+                        var d = new Dictionary<string, object>();
+                        d["taken"] = s == null ? "" : s.Fetched.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                        d["period"] = "the last 7 days, compared with the 7 before (Cloudflare Radar, web attacks)";
+                        if (s != null && !s.NotSetUp) { d["aimed_at"] = top(s.Target); d["comes_from"] = top(s.Origin); var me = WorldThreats.Of(s.Target, cc); var mo = WorldThreats.Of(s.Origin, cc); d["your_country"] = new Dictionary<string, object> { { "code", cc }, { "aimed_here_pct", me == null ? (object)"" : Math.Round(me.Pct, 2) }, { "aimed_here_rank", me == null ? (object)"" : (double)me.Rank }, { "comes_from_here_pct", mo == null ? (object)"" : Math.Round(mo.Pct, 2) } }; }
+                        DateTime at; var kev = PcSecure.Load(out at);
+                        if (kev.Count > 0) d["flaws_this_week"] = WorldThreats.Flaws(kev, PcSecure.Installed(), DateTime.Now, 7).Take(20).Select(f => (object)new Dictionary<string, object> { { "cve", f.Cve }, { "name", f.Name }, { "product", f.Product }, { "added", f.Added.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) }, { "on_this_pc", f.State == 3 ? (object)false : f.App }, { "updated_since", f.State == 0 } }).ToList();
+                        d["note"] = said != "" ? said : s == null ? (WorldThreats.Allowed ? "No snapshot yet - ask again with refresh=true." : "World threat snapshot is off (Settings > Privacy & online lookups).") : s.NotSetUp ? "The attack figures aren't set up on the Live service yet." : "\"Comes from\" is where the attacking machine sits, not who is behind it.";
+                        return Tuple.Create(said == "" || s != null, Json.Write(d));
+                    }
                 case "sessions":
                     {
                         int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); string app = Memory.Str(a, "app"), kind = Memory.Str(a, "kind");
