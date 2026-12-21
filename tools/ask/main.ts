@@ -10,7 +10,7 @@
 import * as mindbot from './mindbot/index.js';
 import { mountMindBotUI, type MindBotUI, type MindBotUITurn, type MindBotUITheme } from './mindbot/ui.js';
 import type { Door, DoorTool } from './mindbot/door.js';
-import { askBot, checksFor } from '../../ask/adeeboask.js';
+import { askBot, checksFor, shellAnswer } from '../../ask/adeeboask.js';
 
 type Msg = Record<string, any>;
 const wv = (window as any).chrome && (window as any).chrome.webview;
@@ -27,7 +27,7 @@ function call(name: string, args: Msg, ms = 60000): Promise<Msg> {
   });
 }
 const tell = (m: Msg) => { if (wv) wv.postMessage(JSON.stringify(m)); };
-const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' ? 400000 : 60000) };
+const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' || name === 'shell_run' ? 400000 : 60000) };
 
 /* ---------------------------------------------------------------- the theme: AdeeboMeter's look on MindBot's screen
    (mindbot/ui's theme option: its colours, its font as Settings > Text has it, its corners, light or dark) */
@@ -208,11 +208,25 @@ async function makeDoor(agent: number): Promise<Door> {
     },
   }));
   const { registry } = await ready;
+  /* the planner (investigate) runs this agent's own shell: its folder, its classes, AdeeboMeter's yes for an act on the
+     exact line (the shell tool asks it), its traffic allowance */
+  const shell = {
+    run: async (command: string, o: { signal: AbortSignal }) => {
+      if (o && o.signal && o.signal.aborted) return { exit: 130, out: 'Stopped.' };
+      const t = await call('door_tool', { name: 'shell', args: { command, timeout_s: 300 }, agent }, 16 * 60000);
+      return shellAnswer(t.ok && t.data && t.data.ok === false ? { ok: false, data: String(t.data.text || '') } : t);
+    },
+    catalog: async () => { const c = await call('shell_catalog', {}, 30000); return c.ok && Array.isArray(c.data) ? c.data : []; },
+  };
   return createDoor({
+    shell,
     name: 'adeebometer', title: 'AdeeboMeter', version: String(registry.version || '1'), access: () => level, tools, timeoutMs: 16 * 60000,
     where: 'Settings, General, AI assistants', from: 'this PC\'s network and AdeeboMeter\'s measurements',
     ask: async q => (await ready).ab.answer(q) as any,
-    confirm: async (tool, args) => { const a = await call('door_allow', { title: tool.title, args }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
+    /* an act the planner chose (a command line given): the shell tool itself asks the person for that exact line, so the
+       yes is asked once, by AdeeboMeter */
+    confirm: async (tool: any, args: any, command?: string) => {
+      if (typeof command === 'string' && command) return true; const a = await call('door_allow', { title: tool.title, args }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
     /* the door's instructions, prompts and resources (MindBot's door from 51b6466 on; an older pin leaves them out) */
     instructions: 'Use `shell` with `help` to see everything AdeeboMeter can do.',
     prompts: [{ name: 'shell_help', title: 'What can AdeeboMeter do?', description: 'Start with the shell: help, then tools <word> and man <command>.',

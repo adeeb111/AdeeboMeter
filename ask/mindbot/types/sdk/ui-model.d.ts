@@ -1,3 +1,4 @@
+import type { Shell } from '../host';
 import type { Doc, MindBot, Offer, Reply } from '../index.js';
 import { DEFAULT_SETTINGS, PermissionDeniedError, RuntimePermissionGuard, type MindBotSettings, type RuntimePermission } from './permissions.js';
 export { DEFAULT_SETTINGS, PermissionDeniedError, RuntimePermissionGuard, type MindBotSettings, type RuntimePermission, };
@@ -39,6 +40,21 @@ export declare const ASK_MODES: readonly AskModeMeta[];
 export declare function normalizeTab(tab: string | undefined): MindBotTab;
 export declare function normalizeMode(mode: string | undefined): AskMode;
 export declare function modeMeta(mode: AskMode): AskModeMeta;
+/** A message tagged for one mode ("@Do rotate page 3", "@chat what is due"): that mode for this message only, the tag
+ *  taken off. null when it has no tag. */
+export declare function modeTag(text: string): {
+    mode: Exclude<AskMode, 'auto'>;
+    text: string;
+} | null;
+/** One mode offered after "@" at the start of the box. */
+export interface ModeSuggestion {
+    mode: Exclude<AskMode, 'auto'>;
+    label: string;
+    hint: string;
+}
+/** The modes to offer for what is typed so far: only while the box holds "@" and the start of a mode's name, and only
+ *  the modes this screen has (Connect when an app is connected). */
+export declare function modeSuggestions(typed: string, available: readonly AskMode[]): ModeSuggestion[];
 export declare function readSettings(storageKey: string, store?: Pick<Storage, 'getItem'>): MindBotSettings;
 export declare function writeSettings(storageKey: string, settings: MindBotSettings, store?: Pick<Storage, 'setItem'>): void;
 /** Extracts offers from a reply without ever executing them. */
@@ -54,6 +70,11 @@ export interface AskExecutionResult {
     proposedOffers: Offer[];
     allowExecution: boolean;
     pipelineNote: string;
+    /** Auto took the message for an order (the command rule) and answered it as Do, keeping nothing: 'sure' when
+     *  something here does it, 'unsure' when nothing does (then the person says which they meant). */
+    order?: 'sure' | 'unsure';
+    /** Do: whether something here does it (false: "I have nothing here that does that"). */
+    doable?: boolean;
 }
 /** Executes the actual Ask pipeline for the mode chosen. */
 export declare function executeAskMode(input: {
@@ -74,7 +95,16 @@ export declare function executeAskMode(input: {
         prev?: string;
         lastKind?: Reply['kind'];
         why: string[];
+        doing?: boolean;
     }) => Promise<Reply>;
+    /** Whether the message is an order by the command rule (its form, and the app's own doing words); without it,
+     *  `bot.isOrder`. Auto answers such a message as Do and keeps nothing of it. */
+    isOrder?: (text: string) => boolean | Promise<boolean>;
+    /** Do found nothing: the app's tools closest to the message, shown as buttons that open them. */
+    closestTools?: (text: string) => Offer[] | Promise<Offer[]>;
+    /** The app's shell (Host.run and Host.catalog): Do plans the order with its commands (investigate.ts), and `act` is
+     *  not asked. */
+    shell?: Shell | null;
 }): Promise<AskExecutionResult>;
 /** Tracks approved action executions with strict duplicate prevention, real outcomes, and AbortSignal cancellation. */
 export declare class ActionExecutionController {

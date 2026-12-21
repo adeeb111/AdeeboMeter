@@ -46,6 +46,15 @@ export function checksFor(reg, text, most) {
 }
 
 /** MindBot's host: what only AdeeboMeter has. */
+/** A shell answer from AdeeboMeter (bridge shell_run, or an agent's shell tool) as MindBot's ShellRun {exit, out, data}:
+ *  a refusal (a no, past the traffic allowance, a setting only the person sets) is exit 1 with its words as they are. */
+export function shellAnswer(r) {
+  if (!r || !r.ok) return { exit: 1, out: r && typeof r.data === 'string' ? r.data : 'AdeeboMeter did not answer.' };
+  const text = r.data && typeof r.data.text === 'string' ? r.data.text : '';
+  let o = null; try { o = JSON.parse(text); } catch { o = null; }
+  if (!o || typeof o.exit !== 'number') return { exit: r.data && r.data.ok === false ? 1 : 0, out: text };
+  return { exit: o.exit, out: String(o.out || ''), ...(o.data && typeof o.data === 'object' ? { data: o.data } : {}) };
+}
 export function makeHost(reg, bridge) {
   const persona = text => {
     const t = text.toLowerCase();
@@ -129,7 +138,15 @@ export function makeHost(reg, bridge) {
     propose: async text => ({ ...(await read(text)), from: 'rules' }),
     labelOf: id => { const c = (reg.checks || []).find(x => x.id === id); return c ? c.title : id; },
     environment: async () => { const r = await bridge.call('environment', {}); return r && r.ok ? r.data : null; },
-    busy: () => false
+    busy: () => false,
+    /* AdeeboMeter's shell, the one engine of its features (MindBot's Host.run and Host.catalog): Do, @Do, Auto's offers
+       and the planner run its command lines through shell_run, where an act waits for the person's yes on the strip
+       and test traffic counts against the 2-an-hour allowance (the same classes as the Terminal and the agents) */
+    run: async (command, o) => {
+      if (o && o.signal && o.signal.aborted) return { exit: 130, out: 'Stopped.' };
+      return shellAnswer(await bridge.call('shell_run', { command, timeout_s: 300 }));
+    },
+    catalog: async () => { const r = await bridge.call('shell_catalog', {}); return r && r.ok && Array.isArray(r.data) ? r.data : []; }
   };
 }
 

@@ -514,7 +514,9 @@ namespace AdeeboMeter
         internal static int ShellNeeds(string session, string cmd, out string why)
         {
             why = ""; var v = View(); if (v == null) return -1;
-            string w = ""; int n = v.AgentNeeds(session, cmd, out w); why = w; return n;
+            string w = ""; int n = v.AgentNeeds(session, cmd, out w);
+            int nv = w.IndexOf(FullView.NeverMark, StringComparison.Ordinal); if (nv >= 0) { string rest = w.Substring(nv + 1); int end = rest.IndexOf("; ", StringComparison.Ordinal); why = "Not run: " + (end >= 0 ? rest.Substring(0, end) : rest); return -2; }
+            why = w; return n;
         }
         internal static string ShellSay(string cmd) { string one = Program.Plain(cmd.Replace("\n", " ; ")); return one.Length > 300 ? one.Substring(0, 300) + "..." : one; }
         // runs it (the yes, if one was needed, was given): its answer as JSON {exit, out, cwd, truncated, data?}
@@ -530,6 +532,7 @@ namespace AdeeboMeter
         {
             string cmd = ShellText(args); if (cmd == "") return Tuple.Create(false, "Give command: one line or a script, e.g. help, tools dns, ping 1.1.1.1 4 (no control characters, at most 20,000 characters).");
             string session = "agent:" + (Session ?? "0"), why; int need = ShellNeeds(session, cmd, out why);
+            if (need == -2) return Tuple.Create(false, why);
             if (need < 0) return Tuple.Create(false, "AdeeboMeter's shell isn't ready yet - try again in a moment.");
             bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0; string said = ShellSay(cmd);
             if (act)
@@ -560,13 +563,14 @@ namespace AdeeboMeter
         internal static string ShellForAsk(Dictionary<string, object> args, bool yes)
         {
             string cmd = ShellText(args); if (cmd == "") throw new InvalidOperationException("No command.");
-            string why; int need = ShellNeeds("ask", cmd, out why); if (need < 0) throw new InvalidOperationException("AdeeboMeter's shell isn't ready yet - try again in a moment.");
+            string why; int need = ShellNeeds("ask", cmd, out why); if (need == -2) throw new InvalidOperationException(why); if (need < 0) throw new InvalidOperationException("AdeeboMeter's shell isn't ready yet - try again in a moment.");
             bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0;
             if (act && !yes) throw new InvalidOperationException("Not run: it needs your yes first.");
             if (traffic && !yes && TrafficUsed() >= TrafficPerHour) throw new InvalidOperationException("Not run: " + TrafficWarning());
             if (traffic) TrafficNote();
             fromAskRun = true; try { return ShellExec("ask", cmd, ShellTimeout(args), act && yes, traffic, null); } finally { fromAskRun = false; }
         }
+        internal static List<object> HostCatalog() { var v = View(); return v == null ? new List<object>() : v.HostCatalog(); }
         internal static List<object> Catalog(string word)
         {
             var v = View(); if (v == null) return new List<object>();

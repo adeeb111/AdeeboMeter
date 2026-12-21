@@ -65,6 +65,9 @@ export interface MindBot {
         issues: import('./proofread').Issue[];
         fixed: string;
     }>;
+    /** Whether a message is an order by the command rule (turn.ts: its form, imperative.ts, and the app's own doing words,
+     *  Host.doingWords): the screen answers it as Do and keeps nothing. Never throws. */
+    isOrder?(text: string): Promise<boolean>;
     /** your thumbs up (true) or down (false) on a reply it gave, by the reply's text */
     feedback(reply: string, up: boolean): Promise<void>;
     /** The language MindBot speaks now ('' is English): after "speak Bangla" or a message written in it, the app's own words
@@ -322,6 +325,6 @@ export type { Learned, LearnedFile, LearnedName } from './learned-view';
 export type { StudyStep } from './study-now';
 export type { Mind, MindChange, MindFact, MindNode, MindLink } from './my-mind';
 export type { PageStore, FolderStats } from './folder-index.js';
-/** A heavy job run in the app's own process (Host.run): the app's child process calls this with the job it was handed
+/** A heavy job run in the app's own process (Host.runHeavy): the app's child process calls this with the job it was handed
  *  and the same store, and sends back what it returns. Study runs here in-process (no second worker inside). */
 export declare function runJob(job: import('./host').HeavyJob, store?: KeptStore): Promise<unknown>;

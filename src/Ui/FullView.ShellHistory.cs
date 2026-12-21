@@ -28,6 +28,7 @@ namespace AdeeboMeter
             if (sub == "day")
             {
                 DateTime d = DateTime.Today; string ds = rest.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal));
+                if (ds != null && ds.Length > 10 && Regex.IsMatch(ds, @"^\d{4}-\d{2}-\d{2}")) ds = ds.Substring(0, 10);   /* a time from MindBot's reader: its day */
                 if (ds != null && !HistDay(ds, out d)) { Err(c, "history day: say a date as yyyy-mm-dd, today or yesterday"); return 2; }
                 from = d; to = d.AddDays(1); return HistReadings(from, to, 3600, json, "day " + d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), c, true);
             }
@@ -87,7 +88,17 @@ namespace AdeeboMeter
                 if (!a[i].StartsWith("-", StringComparison.Ordinal)) words.Add(a[i]);
             }
             string w = string.Join(" ", words).Trim().ToLowerInvariant();
-            if (w == "last night") { from = DateTime.Today.AddDays(DateTime.Now.Hour < 12 ? -1 : 0).AddHours(18); to = from.AddHours(12); if (to > DateTime.Now) to = DateTime.Now; }
+            var iso = Regex.Match(w, @"^(\d{4}-\d{2}-\d{2}(?:t\d{2}:\d{2}(?::\d{2})?)?)\.\.(\d{4}-\d{2}-\d{2}(?:t\d{2}:\d{2}(?::\d{2})?)?)?$");   /* MindBot's time reader: 2026-12-19T21:00..2026-12-19T22:00 */
+            if (iso.Success)
+            {
+                string[] fm = { "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd" };
+                if (!DateTime.TryParseExact(iso.Groups[1].Value.ToUpperInvariant(), fm, CultureInfo.InvariantCulture, DateTimeStyles.None, out from)) { err = "can't read " + iso.Groups[1].Value; return false; }
+                if (iso.Groups[2].Success && iso.Groups[2].Value != "" && !DateTime.TryParseExact(iso.Groups[2].Value.ToUpperInvariant(), fm, CultureInfo.InvariantCulture, DateTimeStyles.None, out to)) { err = "can't read " + iso.Groups[2].Value; return false; }
+                if (iso.Groups[2].Value.Length == 10) to = to.AddDays(1);
+                w = "";
+            }
+            if (w == "") { }
+            else if (w == "last night") { from = DateTime.Today.AddDays(DateTime.Now.Hour < 12 ? -1 : 0).AddHours(18); to = from.AddHours(12); if (to > DateTime.Now) to = DateTime.Now; }
             else if (w == "today" || w == "yesterday" || Regex.IsMatch(w, @"^\d{4}-\d{2}-\d{2}$")) { DateTime d; HistDay(w, out d); from = d; to = d.AddDays(1); }
             else if (w != "") { if (!HistTime(w, false, out from)) { err = "can't read \"" + w + "\" as a time - try last 2h, yesterday, yesterday 21:00, last night or --from 2026-12-19 18:00"; return false; } }
             if (f != null && !HistTime(f, false, out from)) { err = "can't read --from " + f; return false; }
@@ -136,9 +147,10 @@ namespace AdeeboMeter
                 (usualNet >= 0 && net >= 0 ? " · usual internet " + HMs(usualNet) + (net > usualNet * 1.5 + 5 ? " (worse than usual)" : net < usualNet * 0.8 ? " (better than usual)" : " (as usual)") : "") +
                 (usualBadPct >= 0 && mins > 0 ? " · bad " + Math.Round(100.0 * bad / mins, 1).ToString(CultureInfo.InvariantCulture) + "% of minutes, usually " + usualBadPct.ToString(CultureInfo.InvariantCulture) + "%" : "");
             List<Timeline.Ev> evs = withEvents ? HistEvs(from, to, null) : null;
+            HistNote(what, bad > 0 ? 2 : warn > 0 ? 1 : mins > 0 ? 0 : -1, summary);
             if (json)
             {
-                var o = new Dictionary<string, object> { { "what", what }, { "from", from.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "to", to.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "every_s", (double)every }, { "summary", summary },
+                var o = new Dictionary<string, object> { { "what", what }, { "level", bad > 0 ? "bad" : warn > 0 ? "warn" : "ok" }, { "from", from.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "to", to.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "every_s", (double)every }, { "summary", summary },
                     { "minutes", (double)mins }, { "bad_minutes", (double)bad }, { "warn_minutes", (double)warn }, { "internet_ms", net }, { "router_ms", gw }, { "loss_pct", loss }, { "usual_internet_ms", usualNet }, { "usual_bad_pct", usualBadPct },
                     { "worst_period", worst == null ? "" : worst.At.ToString(fmt, CultureInfo.InvariantCulture) },
                     { "rows", bs.Select(x => (object)new Dictionary<string, object> { { "at", x.At.ToString(fmt, CultureInfo.InvariantCulture) }, { "minutes", (double)x.Min }, { "level", (double)x.Worst }, { "bad_minutes", (double)x.Bad }, { "router_ms", Avg(x.Gw, x.NGw) }, { "internet_ms", Avg(x.Net, x.NNet) }, { "internet_max_ms", double.IsNaN(x.NetMax) ? -1 : x.NetMax }, { "loss_pct", Avg(x.Loss, x.NLoss) }, { "down_kbps", Avg(x.Down, x.NDown) }, { "up_kbps", Avg(x.Up, x.NDown) } }).ToList() },
@@ -152,6 +164,11 @@ namespace AdeeboMeter
             if (evs != null) { OL(c, evs.Count + " events", ShBlue); foreach (var e in evs.Take(80)) OL(c, "  " + e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + LvWord(e.Lv).PadRight(6) + (e.Kind ?? "").PadRight(8) + (e.Text ?? "")); }
             OL(c, summary, bad > 0 ? ShAmber : ShGreen);
             return bad > 0 ? 1 : 0;
+        }
+        void HistNote(string what, int lv, string summary)
+        {
+            var ag = tAgent; if (ag == null) return;
+            lock (ag.Tools) if (ag.Tools.Count < 50) ag.Tools.Add(new Dictionary<string, object> { { "tool", what }, { "verdict", lv == 2 ? "problem" : lv == 1 ? "worth a look" : lv == 0 ? "fine" : "not measured" }, { "headline", summary } });
         }
         static string LvWord(int lv) { return lv == 2 ? "bad" : lv == 1 ? "look" : lv == 0 ? "ok" : "info"; }
 
@@ -172,7 +189,8 @@ namespace AdeeboMeter
             var busiest = evs.Where(e => e.Lv == 2 || e.Lv == 1).GroupBy(e => new DateTime(e.T.Year, e.T.Month, e.T.Day, e.T.Hour, 0, 0)).OrderByDescending(g => g.Count(e => e.Lv == 2)).ThenByDescending(g => g.Count()).FirstOrDefault();
             var byKind = evs.GroupBy(e => e.Kind ?? "").OrderByDescending(g => g.Count()).Select(g => g.Key + " " + g.Count()).ToList();
             string summary = evs.Count + " " + (sub == "events" ? "events" : sub) + ": " + bad + " bad, " + warn + " worth a look" + (byKind.Count > 0 ? " · " + string.Join(", ", byKind.Take(6)) : "") + (busiest != null ? " · worst hour " + busiest.Key.ToString("yyyy-MM-dd HH:00", CultureInfo.InvariantCulture) + " (" + busiest.Count() + ")" : "");
-            if (json) { OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "what", sub }, { "from", from.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "to", to.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "summary", summary }, { "count", (double)evs.Count }, { "bad", (double)bad }, { "warn", (double)warn }, { "truncated", evs.Count > 500 }, { "events", EvRows(evs) }, { "levels", "0 fine, 1 worth a look, 2 problem, 3 information" } })); return bad > 0 ? 1 : 0; }
+            HistNote("history " + sub, bad > 0 ? 2 : warn > 0 ? 1 : 0, summary);
+            if (json) { OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "what", sub }, { "level", bad > 0 ? "bad" : warn > 0 ? "warn" : "ok" }, { "from", from.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "to", to.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "summary", summary }, { "count", (double)evs.Count }, { "bad", (double)bad }, { "warn", (double)warn }, { "truncated", evs.Count > 500 }, { "events", EvRows(evs) }, { "levels", "0 fine, 1 worth a look, 2 problem, 3 information" } })); return bad > 0 ? 1 : 0; }
             foreach (var e in evs.Skip(Math.Max(0, evs.Count - 200))) OL(c, e.T.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "  " + LvWord(e.Lv).PadRight(6) + (e.Kind ?? "").PadRight(8) + (e.Text ?? ""), e.Lv == 2 ? ShRed : e.Lv == 1 ? ShAmber : ShFg);
             if (evs.Count > 200) OL(c, "... the newest 200 of " + evs.Count + " (--json gives 500, or narrow the range)", ShDim);
             OL(c, summary, bad > 0 ? ShAmber : ShGreen);

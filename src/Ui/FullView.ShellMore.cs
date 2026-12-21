@@ -55,7 +55,7 @@ namespace AdeeboMeter
                 case "cal": return Cal(a, c);
                 case "file": return FileType(a, c);
                 // ping host N [ms] (no flags, a count after the host) is the Toolbox's sustained ping, as before - scripts use it; flags or a host alone: Linux's ping
-                case "ping": if (a.Count >= 2 && a.All(z => !z.StartsWith("-", StringComparison.Ordinal)) && Regex.IsMatch(a[1], @"^\d+$")) return ToolAs("ping", a, c, null); return Ping(a, c);
+                case "ping": if (a.Count >= 2 && a.All(z => z == "--json" || !z.StartsWith("-", StringComparison.Ordinal)) && Regex.IsMatch(a[1], @"^\d+$")) return ToolAs("ping", a, c, null); return Ping(a, c);
                 case "mtr": { var pos = Files(a); var h = pos.FirstOrDefault(z => !Regex.IsMatch(z, @"^\d+$")); if (h == null) { Err(c, "usage: mtr <host> [minutes]"); return 2; } var mins = pos.FirstOrDefault(z => Regex.IsMatch(z, @"^\d+$") && a.IndexOf(z) > 0 && a[a.IndexOf(z) - 1] != "-c"); return ToolAs("mtr", mins != null ? new List<string> { h, mins } : new List<string> { h }, c, null); }   /* -c N (Linux's count) is dropped; a plain number after the host is minutes, as the tool takes */
                 case "dig": return Dig(a, c);
                 case "whois": return Whois(a, c);

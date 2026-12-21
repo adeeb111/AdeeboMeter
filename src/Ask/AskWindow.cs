@@ -268,6 +268,7 @@ namespace AdeeboMeter
                 case "door_tools": Reply(id, true, AppTools.DoorTools()); return;
                 case "shell_run": ShellRun(id, args); return;
                 case "catalog": { string cw = S(args, "word"); Off(id, () => AppTools.Catalog(cw)); return; }
+                case "shell_catalog": Off(id, () => AppTools.HostCatalog()); return;   /* MindBot's Host.catalog shape */
                 case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; object ag0; string agent = args.TryGetValue("agent", out ag0) && ag0 is double ? ((double)ag0).ToString("0", CultureInfo.InvariantCulture) : "0"; DoorBusy(); Off(id, () => { AppTools.Session = agent; var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
                 case "door_allow": { string tt = S(args, "title"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; DoorBusy(); Off(id, () => new Dictionary<string, object> { { "yes", AppTools.Allow(tt, targs ?? new Dictionary<string, object>()) } }); return; }
                 case "hang": Program.Log("ask: MindBot held the page " + S(args, "ms") + " ms (" + Draw.Trunc(S(args, "doing"), 120) + ")"); Reply(id, true, ""); return;

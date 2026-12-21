@@ -236,7 +236,14 @@ namespace AdeeboMeter
                 var res = new Dictionary<string, object> { { "exit", (double)ex }, { "out", outp }, { "cwd", env.Cwd }, { "truncated", cut } };
                 if (stopped != null) res["stopped"] = stopped;
                 List<object> tools; lock (ag.Tools) tools = ag.Tools.ToList();
-                if (tools.Count > 0) res["data"] = new Dictionary<string, object> { { "tools", tools } };
+                if (tools.Count > 0)
+                {
+                    /* the worst finding on top, for a planner: verdict and level ('bad' stops it early - MindBot's investigate) */
+                    var vs = tools.OfType<Dictionary<string, object>>().Select(t => t.ContainsKey("verdict") ? t["verdict"] as string : null).Where(v => v != null).ToList();
+                    string lvl = vs.Contains("problem") ? "bad" : vs.Contains("worth a look") ? "warn" : vs.Contains("fine") ? "ok" : "unknown";
+                    var top = tools.OfType<Dictionary<string, object>>().FirstOrDefault(t => (t.ContainsKey("verdict") ? t["verdict"] as string : "") == (lvl == "bad" ? "problem" : lvl == "warn" ? "worth a look" : "fine"));
+                    res["data"] = new Dictionary<string, object> { { "level", lvl }, { "verdict", top != null && top.ContainsKey("headline") ? top["headline"] : "" }, { "tools", tools } };
+                }
                 return res;
             }
             finally { System.Threading.Monitor.Exit(env); }
@@ -331,6 +338,41 @@ namespace AdeeboMeter
             }
             return list;
         }
+        // MindBot's Host.catalog shape (ShellTool): name, group, what, inputs {name, type, required, positional, choices}, needs,
+        // time_s, outputs, related - the Toolbox tools and the app's own commands, the ones with words a planner can match
+        internal List<object> HostCatalog()
+        {
+            var list = new List<object>();
+            foreach (Dictionary<string, object> d in AgentCatalog().OfType<Dictionary<string, object>>().Where(x => (string)x["kind"] == "tool" && (bool)x["runs_headless"]))
+            {
+                var ins = ((List<object>)d["inputs"]).OfType<Dictionary<string, object>>().Select(i => (object)new Dictionary<string, object> { { "name", i["name"] }, { "type", HostType((string)i["type"]) }, { "required", !(bool)i["optional"] }, { "positional", true }, { "what", i["label"] + ((string)i["hint"] == "" ? "" : " - " + i["hint"]) } }).ToList();
+                var m = Regex.Match((string)d["time"], @"(\d+) ?s"); double ts = m.Success ? double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : ((string)d["time"]).StartsWith("nothing", StringComparison.Ordinal) ? 0 : ((string)d["time"]).Contains("minute") ? 60 : 3;
+                list.Add(new Dictionary<string, object> { { "name", d["name"] }, { "group", d["group"] }, { "what", d["title"] + ": " + d["answers"] }, { "inputs", ins }, { "needs", d["needs"] }, { "time_s", ts }, { "outputs", d["fields"] }, { "related", d["related"] } });
+            }
+            Func<string, string, bool, object> inp = (n, t, req) => new Dictionary<string, object> { { "name", n }, { "type", t }, { "required", req }, { "positional", true } };
+            foreach (var kv in ShAppCmds)
+            {
+                var w = new List<string>(); int need = AppCmdNeeds(kv.Key, kv.Key == "fix" ? new List<string> { "flush-dns" } : new List<string> { "x" }, w);
+                var ins = new List<object>(); if (kv.Value[1].Contains("<host")) ins.Add(inp("target", "target", true)); if (kv.Key == "outages") ins.Add(inp("days", "number", false));
+                if (kv.Key == "fix") ins.Add(new Dictionary<string, object> { { "name", "fix" }, { "type", "choice" }, { "required", true }, { "positional", true }, { "choices", ShFixes.Select(x => (object)x).ToList() } });
+                list.Add(new Dictionary<string, object> { { "name", kv.Key }, { "group", "AdeeboMeter" }, { "what", kv.Value[2] }, { "inputs", ins }, { "needs", NeedName(Math.Max(0, need)) }, { "time_s", need == NeedTraffic ? 30.0 : 1.0 } });
+            }
+            foreach (var h in new[] { new[] { "history readings", "router, internet delay, loss and the level over a time, per period, with the worst period and against the usual" }, new[] { "history events", "what happened over a time: drops, recoveries, verdicts, warnings" }, new[] { "history changes", "what changed over a time: network, Wi-Fi, route, DNS server, adapters" }, new[] { "history speed", "the speed tests over a time" }, new[] { "history streams", "the streams over a time" }, new[] { "history calls", "the calls over a time" } })
+                list.Add(new Dictionary<string, object> { { "name", h[0] }, { "group", "History" }, { "what", h[1] }, { "inputs", new List<object> { inp("when", "range", false) } }, { "needs", "look" }, { "time_s", 1.0 }, { "outputs", new List<object> { "summary", "level", "rows" } } });
+            list.Add(new Dictionary<string, object> { { "name", "history day" }, { "group", "History" }, { "what", "one day hour by hour, and its events" }, { "inputs", new List<object> { inp("date", "time", false) } }, { "needs", "look" }, { "time_s", 1.0 } });
+            list.Add(new Dictionary<string, object> { { "name", "history week" }, { "group", "History" }, { "what", "the last 7 days, with --compare against the 7 before" }, { "inputs", new List<object> { new Dictionary<string, object> { { "name", "compare" }, { "type", "bool" } } } }, { "needs", "look" }, { "time_s", 1.0 } });
+            list.Add(new Dictionary<string, object> { { "name", "whatswrong" }, { "group", "AdeeboMeter" }, { "what", "What's wrong? - the finding, what was seen, the next step" }, { "inputs", new List<object> { new Dictionary<string, object> { { "name", "flow" }, { "type", "choice" }, { "positional", true }, { "choices", DiagFlows.Select(x => (object)x).ToList() } }, inp("site", "target", false) } }, { "needs", "traffic" }, { "time_s", 20.0 } });
+            list.Add(new Dictionary<string, object> { { "name", "status" }, { "group", "AdeeboMeter" }, { "what", "right now: the verdict and the path PC, router, provider, names, internet" }, { "inputs", new List<object>() }, { "needs", "look" }, { "time_s", 0.0 } });
+            /* settings: each key as the settings file has it, with its values when it is a switch ("alerts=0|1"); never the AI assistants' own */
+            var keys = Cfg.Lines().Select(l => { int e = l.IndexOf('='); return e > 0 ? new[] { l.Substring(0, e), l.Substring(e + 1) } : null; }).Where(x => x != null && !ConfigLocked(x[0])).GroupBy(x => x[0]).Select(g => g.Last()).ToList();
+            list.Add(new Dictionary<string, object> { { "name", "config set" }, { "group", "Settings" }, { "what", "change one of AdeeboMeter's settings (config get lists them with their values)" }, { "inputs", new List<object> { new Dictionary<string, object> { { "name", "key" }, { "type", "choice" }, { "required", true }, { "positional", true }, { "choices", keys.Select(x => (object)(x[1] == "0" || x[1] == "1" ? x[0] + "=0|1" : x[0])).ToList() } }, inp("value", "text", true) } }, { "needs", "act" }, { "time_s", 0.0 }, { "related", new List<object> { "config get" } } });
+            list.Add(new Dictionary<string, object> { { "name", "config get" }, { "group", "Settings" }, { "what", "AdeeboMeter's settings and their values" }, { "inputs", new List<object> { inp("word", "text", false) } }, { "needs", "look" }, { "time_s", 0.0 } });
+            list.Add(new Dictionary<string, object> { { "name", "checkup" }, { "group", "AdeeboMeter" }, { "what", "a checkup: several checks in a row and one verdict (checkup list names them)" }, { "inputs", new List<object> { new Dictionary<string, object> { { "name", "id" }, { "type", "choice" }, { "required", true }, { "positional", true }, { "choices", Checkups.All().Select(d0 => (object)d0.Id).ToList() } }, inp("input", "target", false) } }, { "needs", "traffic" }, { "time_s", 60.0 }, { "outputs", new List<object> { "verdict", "level" } } });
+            list.Add(new Dictionary<string, object> { { "name", "explain" }, { "group", "AdeeboMeter" }, { "what", "what a word means (jitter, dns, packet loss)" }, { "inputs", new List<object> { inp("word", "text", true) } }, { "needs", "look" }, { "time_s", 0.0 } });
+            list.Add(new Dictionary<string, object> { { "name", "whatis" }, { "group", "PC" }, { "what", "what a Windows program is and whether it can be closed" }, { "inputs", new List<object> { inp("program", "text", true) } }, { "needs", "look" }, { "time_s", 0.0 } });
+            return list;
+        }
+        static string HostType(string t) { return t == "host" ? "target" : t == "integer" || t == "number" || t == "port" ? "number" : t == "path" ? "file" : "text"; }
         // an input's type, from its own label and hint
         static string InputType(string inp)
         {

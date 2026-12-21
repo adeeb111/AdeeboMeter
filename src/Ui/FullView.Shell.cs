@@ -1507,7 +1507,7 @@ namespace AdeeboMeter
             "ping", "mtr", "dig", "whois", "nc", "netcat", "telnet", "openssl", "iwconfig", "iw", "nmcli", "ethtool", "resolvectl", "lsof", "pgrep", "lsusb", "lspci", "dmesg", "journalctl", "systemctl", "service",
             "sensors", "vmstat", "iostat", "last", "hostnamectl", "timedatectl", "crontab", "tcpdump", "nmap", "pkill", "killall",
             /* 14 Dec */ "allow", "where", "peek", "redact", "numbers",
-            /* 21 Dec (FullView.ShellApp.cs) */ "mynet", "wherebreak", "dest", "pcreport", "pins", "pin", "unpin", "fix", "outages" };
+            /* 21 Dec (FullView.ShellApp.cs) */ "mynet", "wherebreak", "dest", "pcreport", "pins", "pin", "unpin", "fix", "outages", "explain", "whatis", "config" };
 
         [ThreadStatic] static bool shTextCmd;
         static readonly HashSet<string> ShTextCmds = new HashSet<string> { "seq", "sort", "grep", "egrep", "fgrep", "sed", "cut", "rev", "nl", "shuf", "uniq", "tr", "awk", "head", "tail", "cat", "tac", "wc", "paste", "column", "fold", "expand", "base64", "xxd", "od", "find", "ls", "tree", "du" };
@@ -2702,6 +2702,7 @@ namespace AdeeboMeter
         int ShVerdict(Checkups.Verdict v, ShCtx c)
         {
             if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 1; }
+            HistNote("checkup " + v.Id, v.Lv > 2 ? -1 : v.Lv, v.Sentence);   /* a planner's verdict and level (agents and Ask) */
             Func<int, Color> col = l => l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShGreen : ShDim;
             OL(c, ""); OL(c, Kit.Sent("VERDICT") + " · " + L.T(v.Title) + " · " + v.At.ToString("HH:mm", CultureInfo.CurrentCulture) + (v.Stopped ? " (stopped early)" : ""), ShBlue);
             OL(c, "  " + v.Sentence, col(v.Lv)); if (v.Also != "") OL(c, "  " + v.Also, ShDim);
@@ -2765,6 +2766,9 @@ namespace AdeeboMeter
             foreach (var ac in ShAppCmds.Values) h(ac[1], ac[2]);
             h("history readings|events|changes [range]", "the past from History: last 2h, yesterday, last night, --from/--to; history day · history week --compare; --json");
             h("<tool> ... --json", "any tool's rows as JSON (level, name, value, advice, evidence)");
+            h("status · whatswrong · checkup · verdict --json", "also evidence, tools, man, pages, debug --json: the same data as JSON");
+            h("config [get [word]] · config set <key> <value>", "settings as the settings file has them; set asks first (never the AI assistants' own)");
+            h("explain <word> · whatis <program>", "what a word means (jitter, dns) · what a Windows program is and whether it can be closed");
             OL(c, Kit.Sent("POWER"), ShBlue);
             h("cmd | grep x | sort | head", L.T("pipes; > file, >> file, < file, 2>/dev/null, &> file"));
             h("x=$(cmd) · $((n * 2)) · cut sed awk tr xargs", L.T("command output and sums in a line; the text tools"));
