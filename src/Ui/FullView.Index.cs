@@ -28,7 +28,8 @@ namespace AdeeboMeter
         static void SetPin(string id, bool on)
         {
             var l = MyPins(); l.Remove(id); if (on) l.Add(id);
-            Cfg.TbPins = string.Join(",", l.Distinct().Take(12)); Cfg.Save();
+            l = l.Distinct().ToList(); if (l.Count > 12) l = l.Skip(l.Count - 12).ToList();   /* 19 Dec (T72-2/T72-3): the newest pin stays - the oldest gives way */
+            Cfg.TbPins = string.Join(",", l); Cfg.Save();
         }
         string idxBackQ = null; int idxBackY;   /* Back from a tool returns to the same spot in the index */
         void OpenFromIndex(string id) { idxBackQ = tbQ; idxBackY = -tbCanvas.AutoScrollPosition.Y; tbSearch.Box.Text = ""; OpenTool(id); }
@@ -179,7 +180,7 @@ namespace AdeeboMeter
             if (!StarterPins.Contains(t.Id)) { var sr = PinStar(r); Kit.Icon(g, "star", new RectangleF(sr.X + 4 * S, sr.Y + 4 * S, 16 * S, 16 * S), MyPins().Contains(t.Id) ? Kit.Accent("mine") : (hot ? Theme.Sub : Theme.Line2)); right = sr.X - 6 * S; }
             if (tbLast.TryGetValue(t.Id, out last) && last.Rows != null && last.Rows.Count > 0)
             {
-                int lv = 0; foreach (var row in last.Rows) { int l; if (row.Length > 0 && int.TryParse(row[0], out l) && (l == 1 || l == 2) && l > lv) lv = l; }
+                int lv = ToolMemory.Level(new ToolMemory.Res { Rows = last.Rows });   /* 19 Dec (T15-14): the shared rule - a run that couldn't check anything is grey, not green */
                 string lt = last.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); var ls = g.MeasureString(lt, Draw.fSmall);
                 using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(lt, Draw.fSmall, mb, right - ls.Width, r.Y + (r.Height - ls.Height) / 2);
                 Draw.LvDot(g, lv, right - ls.Width - 12 * S, r.Y + r.Height / 2 - 4 * S, 8 * S, 8 * S); right -= ls.Width + 22 * S;

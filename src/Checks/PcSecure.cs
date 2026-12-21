@@ -33,13 +33,16 @@ namespace AdeeboMeter
         public static List<Kev> Parse(string json)
         {
             var l = new List<Kev>();
-            var d = Json.Parse(json ?? "") as Dictionary<string, object>; object v;
+            var d = Json.Parse(json ?? "") as Dictionary<string, object>; object v; var seenCve = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (d == null || !d.TryGetValue("vulnerabilities", out v) || !(v is List<object>)) return l;
             foreach (var o in (List<object>)v)
             {
                 var e = o as Dictionary<string, object>; if (e == null) continue;
                 Func<string, string> s = k => { object x; return e.TryGetValue(k, out x) && x != null ? Convert.ToString(x, CultureInfo.InvariantCulture) : ""; };
                 DateTime a; if (!DateTime.TryParseExact(s("dateAdded"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out a)) continue;
+                if (a > DateTime.Today.AddDays(2)) continue;   /* 19 Dec (T121-1): a date in the future isn't a real entry */
+                string cve0 = s("cveID"); if (cve0 != "" && !seenCve.Add(cve0)) continue;   /* T134-1: one entry per CVE - counts are flaws, not rows */
+                if (l.Count >= 5000) break;                    /* the real list is ~1,500 - 5,000 is room to grow, never 100,000 to match against every app */
                 l.Add(new Kev { Cve = Draw.Trunc(s("cveID"), 24), Vendor = Draw.Trunc(s("vendorProject"), 60), Product = Draw.Trunc(s("product"), 80), Name = Draw.Trunc(s("vulnerabilityName"), 120), Added = a, Ransom = s("knownRansomwareCampaignUse").Equals("Known", StringComparison.OrdinalIgnoreCase) });
             }
             return l;
@@ -58,23 +61,25 @@ namespace AdeeboMeter
             catch (IOException e) { Program.Log("kev: " + e.Message); return new List<Kev>(); }
             catch (UnauthorizedAccessException e) { Program.Log("kev: " + e.Message); return new List<Kev>(); }
         }
-        static volatile bool fetching; static DateTime lastTry = DateTime.MinValue;
+        static volatile bool fetching; static DateTime lastTry = Program.LastTried("kev");
         // from the app's slow tick (about once an hour): fetches only when it's on and the saved list is older than its period.
         // The look happens off the UI thread (the first read of the saved list parses ~1.5 MB); a saved list that doesn't read
         // (a damaged file) counts as none; a failed fetch (offline, a portal page) is tried again after 6 hours, not every hour.
         public static void Tick()
         {
-            if (!Applies || fetching || (DateTime.UtcNow - lastTry).TotalHours < 6) return;
+            if (!Applies || fetching || Clock.Since(lastTry).TotalHours < 6) return;
             fetching = true;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 try
                 {
-                    DateTime at; if (Load(out at).Count > 0 && (DateTime.Now - at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
-                    lastTry = DateTime.UtcNow;
-                    string j = HttpSmall.Get(KevUrl, 8192, null, null) ?? "";
-                    if (Parse(j).Count < 100) { Program.Log("kev: the list didn't look right - kept the old one"); return; }   /* never replace a good list with a broken answer */
-                    string tmp = KevFile + ".new"; File.WriteAllText(tmp, j); if (File.Exists(KevFile)) File.Delete(KevFile); File.Move(tmp, KevFile);
+                    DateTime at; int had = Load(out at).Count; if (had > 0 && Clock.Age(at).TotalDays < (Cfg.SecLists == "daily" ? 1 : 7)) return;
+                    lastTry = DateTime.UtcNow; Program.MarkTried("kev");
+                    string j = HttpSmall.Get(KevUrl, 32768, null, null) ?? "";   /* 19 Dec (H10-16): room to grow (1.5 MB today) - a cap hit is said in the log and in Settings' note */
+                    int got = Parse(j).Count;
+                    /* 19 Dec (T181-1): the list only grows - an answer much shorter than the one kept is a cut-down copy, not an update */
+                    if (got < 100 || got < had * 9 / 10) { Program.Log("kev: the list didn't look right (" + got + " entries, kept " + had + ") - kept the old one"); return; }   /* never replace a good list with a broken answer */
+                    string tmp = Program.TmpFor(KevFile); File.WriteAllText(tmp, j); Program.ReplaceFile(tmp, KevFile);
                     Program.Log("kev: list updated (" + (j.Length >> 10) + " KB)");
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kev: " + Draw.Trunc(e.Message, 80)); }
@@ -111,12 +116,13 @@ namespace AdeeboMeter
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
                     try
                     {
-                        using (var k = root.OpenSubKey(path)) if (k != null) foreach (var s in k.GetSubKeyNames().Take(3000))
+                        using (var k = root.OpenSubKey(path)) if (k != null) foreach (var s in k.GetSubKeyNames().Take(20000))   /* 19 Dec (T105-3): every installed app is compared, not the first 3,000 */
                                     using (var a = k.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture).Trim(); if (n == "" || n.Length > 200) continue;
                                         DateTime t; DateTime.TryParseExact(Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t);
-                                        if (seen.Add(n)) l.Add(new App { Name = n, Version = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim(), Installed = t });
+                                        string ver = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim();
+                                        if (seen.Add(n + "|" + ver)) l.Add(new App { Name = n, Version = ver, Installed = t });   /* 19 Dec (T53-1): a second copy at another version is its own entry - an old one can't hide behind the new */
                                     }
                     }
                     catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; Program.Log("pcsecure apps: " + e.Message); }
@@ -136,7 +142,7 @@ namespace AdeeboMeter
             for (int i = 0; i < Math.Max(pa.Count, pb.Count); i++) { long x = i < pa.Count ? pa[i] : 0, y = i < pb.Count ? pb[i] : 0; if (x != y) return x.CompareTo(y); }
             return 0;
         }
-        static bool Names(App a, Kev k)
+        internal static bool Names(App a, Kev k)
         {
             string n = a.Name.ToLowerInvariant(), p = k.Product.ToLowerInvariant().Trim();
             string[] al; if (Alias.TryGetValue(p.StartsWith("chromium", StringComparison.Ordinal) ? "chromium" : p, out al)) return al.Any(x => n.StartsWith(x, StringComparison.Ordinal));   /* every "Chromium ..." part (V8, Mojo, Skia, ANGLE) is Chrome's and Edge's too */
@@ -153,21 +159,25 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             foreach (var f in Fixed)
             {
-                var a = apps.FirstOrDefault(x => x.Name.ToLowerInvariant().StartsWith(f[0], StringComparison.Ordinal) && x.Version != "");
+                var a = apps.Where(x => x.Name.ToLowerInvariant().StartsWith(f[0], StringComparison.Ordinal) && x.Version != "").Aggregate((App)null, (p, q) => p == null || VerCmp(q.Version, p.Version) < 0 ? q : p);   /* 20 Dec: the oldest copy - with two installed, the new one hid the old one's flaw */
                 if (a != null && VerCmp(a.Version, f[1]) < 0 && !rows.Any(r => r[1] == a.Name))
                     rows.Add(R(2, a.Name, "version " + a.Version + " has " + f[2] + ", a flaw used in real attacks - fixed in " + f[1], "Update it from the maker's website (it doesn't update itself).", "i", ""));
             }
-            if (!haveList) { rows.Add(R(3, "Apps with attacked flaws", "no list yet - turn on Security lists (Settings › Privacy & online lookups) to compare your apps with CISA's list", "", "i", "settings")); return rows; }
+            if (!haveList) { rows.Add(R(3, "Apps with attacked flaws", kev.Count > 0 ? "no list from the last six weeks - the one kept is too old to vouch for anything; Security lists (Settings › Privacy & online lookups) fetches a new one" : "no list yet - turn on Security lists (Settings › Privacy & online lookups) to compare your apps with CISA's list", "", "i", "settings")); return rows; }   /* hunt 19 T4-1 */
             var recent = kev.Where(k => (today - k.Added).TotalDays <= 365).ToList();
+            /* 19 Dec (T130-1): every app is compared; the ones to check (amber) come before the ones updated after (grey), and past 12 rows the rest are counted */
+            var found = new List<string[]>();
             foreach (var a in apps)
             {
-                if (rows.Any(r => r[1] == a.Name)) continue;
+                if (rows.Any(r => r[1] == a.Name) || found.Any(r => r[1] == a.Name)) continue;
                 var hit = recent.Where(k => Names(a, k)).OrderByDescending(k => k.Added).ToList(); if (hit.Count == 0) continue;
                 var last = hit[0]; bool after = a.Installed != DateTime.MinValue && a.Installed >= last.Added;
-                rows.Add(after ? R(0, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year - updated " + a.Installed.ToString("d MMM", CultureInfo.InvariantCulture) + ", after the newest one", "", "i", "")
+                found.Add(after ? R(3, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year - installed or updated " + a.Installed.ToString("d MMM", CultureInfo.InvariantCulture) + ", after the newest one was listed", "That date alone doesn't prove the fix is in - check it's the maker's latest version.", "i", "")   /* final check: an install date isn't the fixed version */
                     : R(1, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year (newest " + last.Cve + ", " + last.Added.ToString("d MMM", CultureInfo.InvariantCulture) + ") - check you have the latest version", "Most apps update from their own Help › About page or the maker's website.", "i", ""));
-                if (rows.Count >= 12) break;
             }
+            var ordered = found.OrderBy(r => r[0] == "1" ? 0 : 1).ToList(); int room = Math.Max(0, 12 - rows.Count);
+            rows.AddRange(ordered.Take(room));
+            if (ordered.Count > room) rows.Add(R(ordered.Skip(room).Any(r => r[0] == "1") ? 1 : 3, "More apps", "+" + (ordered.Count - room) + " more on CISA's list this year", "", "i", ""));
             if (rows.Count == 0) rows.Add(R(0, "Apps with attacked flaws", "none of your " + apps.Count + " apps is on CISA's list this year", "", "i", ""));
             return rows;
         }
@@ -186,12 +196,12 @@ namespace AdeeboMeter
                 var c = Security.All.FirstOrDefault(x => x.Id == id); if (c == null) continue;
                 rows.AddRange(Security.RunOne(c, m, null));
             }
-            DateTime at; var kev = Load(out at); bool have = kev.Count > 0;
+            DateTime at; var kev = Load(out at); bool have = kev.Count > 0 && Clock.Age(at).TotalDays <= 45;   /* hunt 19 T4-1: a list over six weeks old vouches for nothing this year */
             if (run != null) run.Status = L.T("Checking this month's Windows fixes...");
             rows.Add(R(-1, "WINDOWS FIXES", "", "", "", ""));
             rows.Add(PatchRow(DateTime.Now, Security.LastHotfix(), kev, have));
             if (run != null && !run.Stop) { run.Status = L.T("Comparing your apps with CISA's list..."); rows.Add(R(-1, "APPS", "", "", "", "")); rows.AddRange(AppRows(Installed(), kev, DateTime.Now, have)); }
-            rows.Add(R(3, "CISA's list", have ? kev.Count + " flaws, fetched " + at.ToString("d MMM", CultureInfo.InvariantCulture) : Applies ? "on its way - it comes with the next hourly look" : "off - nothing is downloaded", "", "i", "settings"));
+            rows.Add(R(3, "CISA's list", kev.Count > 0 ? kev.Count + " flaws, fetched " + at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + (have ? "" : " - too old to compare") : Applies ? "on its way - it comes with the next hourly look" : "off - nothing is downloaded", "", "i", "settings"));
             return Verdict(rows, run != null && run.Stop);
         }
         internal static List<string[]> Verdict(List<string[]> rows, bool stopped)
@@ -199,13 +209,18 @@ namespace AdeeboMeter
             var bad = rows.Where(r => Lv(r) == 1 || Lv(r) == 2).OrderByDescending(Lv).ToList();
             // review 2 Dec: three answers, never "secure" - nothing risky found, some of it not checked, or things to fix. A check
             // finds known risks; it can't prove a PC is safe.
-            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && (r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
-            string v = bad.Count == 0 ? "Nothing risky found in its settings, its Windows fixes or your apps" + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
+            // 19 Dec PC review: a list turned off is a choice, not a part that couldn't be checked; the "CISA's list" row only
+            // describes the list - the apps row already counts a missing or too-old one (it was counted twice)
+            bool listOff = rows.Any(r => r.Length > 2 && r[1] == "CISA's list" && r[2].StartsWith("off", StringComparison.Ordinal));
+            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && r[1] != "CISA's list" && !r[2].StartsWith("off", StringComparison.Ordinal) && !(listOff && r[2].StartsWith("no list yet", StringComparison.Ordinal))
+                && ((r.Length > 4 && r[4] == "u") || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
+            string v = bad.Count == 0 && stopped ? "Stopped early - nothing risky in what was checked, but not every part ran"   /* 19 Dec (T15-12) */
+                : bad.Count == 0 ? (listOff ? "Nothing risky found in its settings or its Windows fixes - your apps aren't compared with CISA's list (Security lists is off)" : "Nothing risky found in its settings, its Windows fixes or your apps") + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
                 : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
                 : bad.Count + (bad.Count == 1 ? " small thing" : " small things") + " to look at - first: " + bad[0][1] + ": " + bad[0][2];
             var top = new List<string[]>();
             if (stopped) top.Add(R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i", ""));
-            top.Add(R(bad.Count == 0 ? (unk > 0 ? 3 : 0) : Lv(bad[0]), "Verdict", v, bad.Count > 0 ? "Each row's Fix opens the Windows page where you change it." : "It looks for known risks - no check can prove a PC is safe.", "i", bad.Count > 0 ? bad[0][5] : ""));
+            top.Add(R(bad.Count == 0 ? (unk > 0 || stopped ? 3 : 0) : Lv(bad[0]), "Verdict", v, bad.Count > 0 ? "Each row's Fix opens the Windows page where you change it." : "It looks for known risks - no check can prove a PC is safe.", "i", bad.Count > 0 ? bad[0][5] : ""));
             top.AddRange(rows); return top;
         }
     }

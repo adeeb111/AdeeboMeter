@@ -37,8 +37,10 @@ namespace AdeeboMeter
         }
         void SizeBuddySheet()
         {
-            int rows = 3 + (buddyMore ? (Lines.Personas.Length - Lines.Featured + 2) / 3 : 0);
-            int w = Math.Min(Sc(720), ClientSize.Width - Sc(24)), h = Sc(240) + (Lines.Faith != "off" ? Sc(130) : 0) + rows * Sc(68);   /* + the words-of-comfort bar   // the bubble, the moods, the voices, the footer */
+            int w = Math.Min(Sc(720), ClientSize.Width - Sc(24));
+            int cols = w - 4 - Sc(36) > Sc(560) ? 3 : 2;   /* 19 Dec (T21-3): the same column count the paint uses (card width less its margins) */
+            int rows = (Lines.Featured + 1 + cols - 1) / cols + (buddyMore ? (Lines.Personas.Length - Lines.Featured + cols - 1) / cols : 0);
+            int h = Sc(240) + (Lines.Faith != "off" ? Sc(130) : 0) + rows * Sc(68);   /* + the words-of-comfort bar   // the bubble, the moods, the voices, the footer */
             int right = dotsBtn.Right;   /* under the ⋯ menu button */
             buddySheet.Bounds = new Rectangle(Math.Max(Sc(12), right - w), header.Bottom + Sc(6), w, Math.Min(h, ClientSize.Height - header.Bottom - Sc(20)));
             buddySheet.AutoScroll = true; buddySheet.AutoScrollMinSize = new Size(0, h > buddySheet.Height ? h : 0);   /* AM-CG-178 */
@@ -50,7 +52,7 @@ namespace AdeeboMeter
         }
         // the voice card under the mouse (for the preview line)
         readonly System.Collections.Generic.List<Tuple<RectangleF, string>> voiceRects = new System.Collections.Generic.List<Tuple<RectangleF, string>>();
-        string VoiceAt(Point p) { foreach (var t in voiceRects) if (t.Item1.Contains(p)) return t.Item2; return ""; }
+        string VoiceAt(Point p) { var sp = buddySheet != null ? buddySheet.AutoScrollPosition : Point.Empty; var q = new PointF(p.X - sp.X, p.Y - sp.Y); foreach (var t in voiceRects) if (t.Item1.Contains(q)) return t.Item2; return ""; }   /* T95-3: the rects are in painted (unscrolled) coordinates, as Act does */
 
         void PaintBuddySheet(Graphics g)
         {
@@ -136,6 +138,9 @@ namespace AdeeboMeter
                 Act(buddySheet, nr, delegate { Lines.Persona = "none"; Voice.Serious = false; Cfg.Save(); Invalidate(true); buddySheet.Invalidate(); });
                 string ct = L.T("Companion settings ›"); var cs = g.MeasureString(ct, Draw.fBodyB); var cr = new RectangleF(x + w - cs.Width, y, cs.Width, cs.Height);
                 g.DrawString(ct, Draw.fBodyB, lb, cr.X, cr.Y); Act(buddySheet, cr, delegate { HideBuddySheet(); OpenSettingsAt("Companion"); });
+                // 19 Dec (T21-3): what was painted sets the scroll height - two columns of voices or wrapped chips are never cut off
+                int need = (int)(y + ms.Height + 16 * S);   /* content coordinates: the paint is already moved by the scroll */
+                if (need > buddySheet.ClientSize.Height + 2 && Math.Abs(need - buddySheet.AutoScrollMinSize.Height) > 2) { int keep = need; BeginInvoke((Action)delegate { if (!buddySheet.IsDisposed) buddySheet.AutoScrollMinSize = new Size(0, keep); }); }
             }
         }
 

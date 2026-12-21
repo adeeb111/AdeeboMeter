@@ -91,7 +91,7 @@ namespace AdeeboMeter
         static readonly Regex objRx = new Regex("\\{[^{}]*\"latitude\"[^{}]*\\}"), strRx = new Regex("\"(name|country|admin1)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\""), numRx = new Regex("\"(latitude|longitude)\"\\s*:\\s*(-?[0-9.]+)");
         public static List<Place> ParsePlaces(string json, string typed)
         {
-            var list = new List<Place>(); var parts = (typed ?? "").Split(',').Skip(1).Select(z => z.Trim().ToLowerInvariant()).Where(z => z != "").ToList();
+            var list = new List<Place>(); var seenNames = new HashSet<string>(StringComparer.Ordinal); var parts = (typed ?? "").Split(',').Skip(1).Select(z => z.Trim().ToLowerInvariant()).Where(z => z != "").ToList();
             foreach (Match o in objRx.Matches(json ?? ""))
             {
                 var d = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -104,8 +104,8 @@ namespace AdeeboMeter
                 var names = new[] { nm, a1, co }.Where(z => !string.IsNullOrEmpty(z) && z != null).Distinct().ToList();
                 string full = string.Join(", ", names);
                 if (parts.Count > 0 && !parts.All(pt => names.Any(z => z.IndexOf(pt, StringComparison.OrdinalIgnoreCase) >= 0))) continue;   /* "Ottawa, Illinois" keeps only Illinois */
-                if (list.Any(z => z.Name == full)) continue;
-                list.Add(new Place { Name = full, Lat = la, Lon = lo });
+                if (!seenNames.Add(full)) continue;   /* 19 Dec (T121-2): a set, and parsing stops at 8 - all the UI shows */
+                list.Add(new Place { Name = full, Lat = la, Lon = lo }); if (list.Count >= 8) break;
             }
             return list.Take(8).ToList();
         }
@@ -170,13 +170,14 @@ namespace AdeeboMeter
         public static bool NeedFetch(List<Hour> have, DateTime fetched, DateTime nowUtc, string acc)
         {
             if (have == null || have.Count == 0) return true;
+            if (fetched > nowUtc.AddMinutes(5)) return true;   /* 19 Dec (T26-1): kept with a time ahead of now - the clock moved; fetched again */
             if ((have.Max(h => h.Utc) - nowUtc).TotalHours < 24) return true;                       /* less than a day of forecast left */
             if (have.Count(h => h.Utc > nowUtc && h.Utc <= nowUtc.AddHours(24) && h.Code >= 0 && !double.IsNaN(h.Temp)) < 18) return true;   /* AM-CG-163: holes or unknown hours in the next day */
             if (acc == "hourly") return (nowUtc - fetched).TotalMinutes >= 60;                          /* 24 Nov: the Weather widget is showing - once an hour */
             return acc == "better" && (nowUtc - fetched).TotalHours >= BetterHours;                  /* Better: every 6 hours while the PC is on */
         }
         // only the last day and what's ahead: 3-4 days at most
-        public static List<Hour> Trim(List<Hour> l, DateTime nowUtc) { return l.Where(h => h.Utc >= nowUtc.AddHours(-24) && h.Utc <= nowUtc.AddDays(4)).OrderBy(h => h.Utc).ToList(); }
+        public static List<Hour> Trim(List<Hour> l, DateTime nowUtc) { return l.Where(h => h.Utc >= nowUtc.AddHours(-24) && h.Utc <= nowUtc.AddDays(4)).GroupBy(h => h.Utc).Select(g => g.First()).OrderBy(h => h.Utc).Take(200).ToList(); }   /* 19 Dec (T128-1): one entry per hour, at most 200 */
 
         // called from the widget's tick: cheap - looks once a minute, asks the internet only when NeedFetch says so
         public static volatile bool Hourly;   /* set by the corner while the Weather widget shows or could take over */
@@ -200,16 +201,22 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    int po; var l = Trim(ParseForecast(Get(ForecastUrl(p)), out po), DateTime.UtcNow); PlaceOffset = po;
+                    int po; var l = Trim(ParseForecast(Get(ForecastUrl(p)), out po), DateTime.UtcNow);
                     if (l.Count == 0) throw new InvalidDataException("no hours in the answer");
                     // AM-CG-160: removed, switched off or changed while this was out - keep nothing of it
                     if (g0 != gen || !Cfg.WeatherOn || Cfg.WeatherPlace != place) return;
-                    lock (k) { hours = l; fetchedUtc = DateTime.UtcNow; forPlace = place; } Note = ""; Save();
+                    PlaceOffset = po;   /* 20 Dec: only for an answer that is kept - a stale one set another place's time zone */
+                    lock (k)
+                    {   /* 19 Dec (T181-2): a short answer updates the hours it carries - later hours already known for this place stay */
+                        if (forPlace == place && hours.Count > 0) { var end = l.Max(h => h.Utc); l = Trim(l.Concat(hours.Where(h => h.Utc > end)).ToList(), DateTime.UtcNow); }
+                        hours = l; fetchedUtc = DateTime.UtcNow; forPlace = place;
+                    }
+                    Note = ""; Save();
                     Program.Log("weather: " + l.Count + " hours");   /* AM-CG-164: never the place's name in the log */
                 }
                 catch (InvalidDataException e) { if (g0 == gen) Note = string.Format(L.T("The answer from {0} didn't make sense - trying again in half an hour."), ApiHost); Program.Log("weather: " + e.Message); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; if (g0 == gen) Note = string.Format(L.T("Couldn't reach {0} - trying again in half an hour."), ApiHost); Program.Log("weather: " + e.GetType().Name); }
-                finally { busy = false; if (again) { again = false; if (Cfg.WeatherPlace != place) Fetch(); } }
+                finally { busy = false; if (again) { again = false; if (Cfg.WeatherOn && Cfg.WeatherPlace != place) Fetch(); } }   /* 20 Dec: not after Weather was turned off */
             }) { IsBackground = true, Name = "weather" }.Start();
         }
         static string Get(string url) { return HttpSmall.Get(url, 300); }   /* AM-CG-165: capped while reading */

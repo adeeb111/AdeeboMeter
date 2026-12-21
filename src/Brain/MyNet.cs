@@ -30,6 +30,7 @@ namespace AdeeboMeter
         public sealed class Addr { public string Ip, App, Cc; public int Port, Conns; public bool Open; }   /* one remote address: its busiest app and port */
         public sealed class View
         {
+            internal View Copy() { return (View)MemberwiseClone(); }   /* readers keep the one they hold - a change is a new view (20 Dec) */
             public int Gen, Secs, Samples, Unique, Active, Truncated, Unplaced, NoList; public State State; public string Error = "";
             public int Secure, Web, OtherPort, V4, V6;   /* the kept connections by remote port (443 / 80 / the rest) and by address family */
             public List<Addr> Top = new List<Addr>();   /* the busiest remote addresses, up to 8 */
@@ -51,7 +52,8 @@ namespace AdeeboMeter
         {
             Thread old; int g;
             lock (k) { old = worker; stop = true; g = ++gen; }
-            if (old != null && old.IsAlive && old != Thread.CurrentThread) old.Join(1500);
+            /* 19 Dec (H5-16): never waited for on the window's thread - the old worker sees the new generation and ends by itself; its
+               samples are dropped by the generation check, and the country lists are counted per worker (Use/Release) */
             lock (k)
             {
                 if (g != gen) return;   /* a newer Start came in while waiting */
@@ -66,40 +68,54 @@ namespace AdeeboMeter
         // forget the session (the page's Clear, and quitting)
         public static void Clear() { lock (k) { stop = true; gen++; view = new View { Gen = gen, State = State.Idle }; } Version++; }   /* the worker gives the country lists back itself (RirCountry.Use / Release) */
 
+        internal static bool Closing(string st) { return st == "TIME_WAIT" || st == "FIN_WAIT1" || st == "FIN_WAIT2" || st == "CLOSE_WAIT" || st == "CLOSING" || st == "LAST_ACK" || st == "CLOSED" || st == "DELETE_TCB"; }
         static void Run(Monitor m, int g, int secs)
         {
             var flows = new Dictionary<string, Flow>(StringComparer.Ordinal); var over = new HashSet<string>(StringComparer.Ordinal);   /* past the cap: counted once each (review 5 Dec - they were counted again every second) */
             var ccFlows = new Dictionary<string, int>(StringComparer.Ordinal); var appFlows = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var t0 = Clock.Mono; int samples = 0, truncated = 0; string err = "";
             bool lists = Cfg.WorldCc && RirCountry.Fresh(); if (lists) RirCountry.Use();
+            var lastOpen = new HashSet<string>(StringComparer.Ordinal);   /* hunt 19 H1-18/H5-4: what was open in the last good sample - the stopped view keeps it */
             try
             {
                 while (true)
                 {
                     var tick = Clock.Mono;
+                    // hunt 19 H5-9: country lists that land (or are turned off) during a watch apply to it
+                    bool want = Cfg.WorldCc && RirCountry.Fresh();
+                    if (want != lists)
+                    {
+                        if (want) RirCountry.Use(); else RirCountry.Release();
+                        lists = want; ccFlows.Clear();
+                        foreach (var f0 in flows.Values) { f0.Cc = lists ? RirCountry.Country(f0.Ip) : ""; int n0; ccFlows.TryGetValue(f0.Cc, out n0); ccFlows[f0.Cc] = n0 + 1; }
+                        if (over.Count > 0) { int n1; ccFlows.TryGetValue("", out n1); ccFlows[""] = n1 + over.Count; }
+                    }
                     Dictionary<int, string> names; lock (m.L) names = m.PidNames;
                     List<Conn> now;
                     try { now = Tables.Tcp(false, names); err = ""; }
                     catch (InvalidOperationException e) { now = null; err = e.Message; }
                     if (now != null)
                     {
-                        samples++; var stamp = DateTime.Now; var seen = new HashSet<string>(StringComparer.Ordinal);
+                        samples++; var stamp = DateTime.Now; HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal), open = new HashSet<string>(StringComparer.Ordinal);
                         foreach (var c in now)
                         {
                             if (!Online.Shareable(c.RemoteIp) || c.State == "LISTEN") continue;
                             string key = c.Proto + "|" + c.RemoteIp + "|" + c.RemotePort + "|" + c.LocalPort + "|" + c.Pid;   /* one connection: the same app reaching the same server again is a new one */
                             if (!seen.Add(key)) continue;
+                            if (!Closing(c.State)) open.Add(key);   /* hunt 19 H5-12: TIME_WAIT and the other closing states happened, but aren't open now */
                             Flow f;
                             if (flows.TryGetValue(key, out f)) { f.Last = stamp; f.Seen++; continue; }
                             if (over.Contains(key)) continue;
+                            if (flows.Count >= MaxFlows && over.Count >= 200000) continue;   /* 19 Dec (H1-32): both full - can't tell new from seen, so nothing more is counted (never once a second) */
                             string app = AppName(c.Proc), cc = lists ? RirCountry.Country(c.RemoteIp) : "";
                             int n; ccFlows.TryGetValue(cc, out n); ccFlows[cc] = n + 1; appFlows.TryGetValue(app, out n); appFlows[app] = n + 1;
                             if (flows.Count >= MaxFlows) { truncated++; if (over.Count < 200000) over.Add(key); continue; }   /* counted above, not kept in detail */
                             flows[key] = new Flow { Key = key, Ip = c.RemoteIp, Port = c.RemotePort, App = app, Cc = cc, First = stamp, Last = stamp, Seen = 1 };
                         }
-                        Publish(g, secs, flows, seen, ccFlows, appFlows, samples, truncated, lists, err, (Clock.Mono - t0).TotalSeconds, false);
+                        lastOpen = open;
+                        Publish(g, secs, flows, open, ccFlows, appFlows, samples, truncated, lists, err, (Clock.Mono - t0).TotalSeconds, false);
                     }
-                    else Publish(g, secs, flows, new HashSet<string>(), ccFlows, appFlows, samples, truncated, lists, err, (Clock.Mono - t0).TotalSeconds, false);
+                    else Publish(g, secs, flows, lastOpen, ccFlows, appFlows, samples, truncated, lists, err, (Clock.Mono - t0).TotalSeconds, false);
                     double el = (Clock.Mono - t0).TotalSeconds;
                     if (secs == 0 || (secs > 0 && el >= secs)) break;
                     bool st; lock (k) st = stop || g != gen; if (st) break;
@@ -107,13 +123,13 @@ namespace AdeeboMeter
                     for (int w = 0; w < wait; w += 50) { Thread.Sleep(50); lock (k) st = stop || g != gen; if (st) break; }
                     lock (k) st = stop || g != gen; if (st) break;
                 }
-                Publish(g, secs, flows, new HashSet<string>(), ccFlows, appFlows, samples, truncated, lists, err, (Clock.Mono - t0).TotalSeconds, true);
+                Publish(g, secs, flows, lastOpen, ccFlows, appFlows, samples, truncated, lists, err, (Clock.Mono - t0).TotalSeconds, true);
             }
             catch (Exception e)
             {
                 if (e is OutOfMemoryException) throw;
                 Program.Log("my internet: " + e.Message);
-                lock (k) if (g == gen) { view.State = State.Failed; view.Error = Draw.Trunc(e.Message, 120); }
+                lock (k) if (g == gen) { var fv = view.Copy(); fv.State = State.Failed; fv.Error = Draw.Trunc(e.Message, 120); view = fv; }
                 Version++;
             }
             finally { if (lists) RirCountry.Release(); }
@@ -134,6 +150,8 @@ namespace AdeeboMeter
                     Ips = grp.OrderByDescending(f => f.Last).Select(f => f.Ip).Distinct().Take(12).ToList()
                 });
             }
+            /* 20 Dec: a country first seen past the 5,000 kept in detail is still a place - its count, without apps or addresses */
+            foreach (var cf in ccFlows) if (cf.Key != "" && cf.Value > 0 && !v.Places.Any(p => p.Cc == cf.Key)) v.Places.Add(new Place { Cc = cf.Key, Flows = cf.Value });
             v.Places = v.Places.OrderByDescending(p => p.Flows).ToList();
             // review 5 Dec: one pass over the connections for every app's open-now and countries (it scanned them twice per app, each second)
             var act = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); var ctr = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
@@ -156,11 +174,12 @@ namespace AdeeboMeter
             {
                 Ip = a.Key, Conns = a.Count(), Cc = a.First().Cc, Open = a.Any(f => active.Contains(f.Key)),
                 App = a.GroupBy(f => f.App).OrderByDescending(z => z.Count()).First().Key,
-                Port = a.GroupBy(f => f.Port).OrderByDescending(z => z.Count()).First().Key
+                Port = a.Where(f => f.App == a.GroupBy(z => z.App).OrderByDescending(z => z.Count()).First().Key).GroupBy(f => f.Port).OrderByDescending(z => z.Count()).First().Key   /* 19 Dec: the port the shown app uses, not another app's */
             }).OrderByDescending(a => a.Conns).ThenByDescending(a => a.Open).ThenBy(a => a.Ip, StringComparer.Ordinal).Take(8).ToList();
             var unplaced = flows.Values.Where(f => f.Cc == "").ToList();
-            if (lists) { v.Unplaced = unplaced.Count; v.UnplacedRows = unplaced.OrderByDescending(f => f.Last).Take(30).Select(f => new[] { f.Ip, f.App, Unplaceable(f.Ip) }).ToList(); }
-            else v.NoList = unplaced.Count;
+            int unAll; ccFlows.TryGetValue("", out unAll); unAll = Math.Max(unAll, unplaced.Count);   /* the ones past the cap too */
+            if (lists) { v.Unplaced = unAll; v.UnplacedRows = unplaced.OrderByDescending(f => f.Last).Take(30).Select(f => new[] { f.Ip, f.App, Unplaceable(f.Ip) }).ToList(); }
+            else v.NoList = unAll;
             lock (k)
             {
                 if (g != gen) return;   /* an older session's late sample */

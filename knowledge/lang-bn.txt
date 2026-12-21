@@ -553,7 +553,6 @@ Adeebo Award	Adeebo Award
 Network detective	নেটওয়ার্ক গোয়েন্দা
 Packet whisperer	প্যাকেট বিশেষজ্ঞ
 +2, or +4 for the longer tests	+2, লম্বা পরীক্ষায় +4
-+3, once	+3, একবার
 +2	+2
 Answer its Check yourself question right first time	«নিজে পরীক্ষা করুন»-এর প্রশ্নে প্রথমবারেই সঠিক উত্তর দিন
 Meet a lab's challenge	ল্যাবের চ্যালেঞ্জ পূরণ করুন
@@ -988,14 +987,14 @@ DONE	সম্পন্ন
 By question	প্রশ্ন অনুযায়ী
 All tools (list)	সব টুল (তালিকা)
 Filter by app, host, IP or port	অ্যাপ, হোস্ট, IP বা পোর্ট দিয়ে বাছুন
-host, IP or URL - e.g. github.com:443	host, IP বা URL—যেমন github.com:443
+host, IP or URL - e.g. cloudflare.com:443	host, IP বা URL—যেমন cloudflare.com:443
 Find a process or app	প্রক্রিয়া বা অ্যাপ খুঁজুন
 Site, app or server - e.g. outlook.office.com	সাইট, অ্যাপ বা সার্ভার—যেমন outlook.office.com
 Find a process	প্রক্রিয়া খুঁজুন
 Search: DNS, TCP, svchost, jitter...	খুঁজুন: DNS, TCP, svchost, jitter...
 Find a feature... mtr, dns, wifi, certificate	সুবিধা খুঁজুন... mtr, dns, wifi, certificate
 Your website or mail domain (optional)	আপনার সাইট বা ইমেইলের ডোমেইন (ইচ্ছাধীন)
-Or type a site - e.g. github.com	অথবা সাইট লিখুন—যেমন github.com
+Or type a site - e.g. cloudflare.com	অথবা সাইট লিখুন—যেমন cloudflare.com
 Room name - e.g. Kitchen	ঘরের নাম—যেমন রান্নাঘর
 Pre-call check	কলের আগের পরীক্ষা
 DNS speed test	DNS গতি পরীক্ষা
@@ -1533,7 +1532,7 @@ No dips in the last 30 days.	গত 30 দিনে সংযোগের মা
 No games today.	আজ কোনো গেম খেলা হয়নি।
 No history yet - it builds up while AdeeboMeter runs (History on).	এখনও কোনো ইতিহাস নেই। History চালু থাকলে AdeeboMeter চলার সময় তথ্য জমা হবে।
 No internet - the card goes the next time AdeeboMeter starts online.	ইন্টারনেট নেই—AdeeboMeter পরেরবার অনলাইনে চালু হলে কার্ড যাবে।
-No internet right now - it goes the next time AdeeboMeter starts online.	এখন ইন্টারনেট নেই—AdeeboMeter পরেরবার অনলাইনে চালু হলে যাবে।
+No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	এখন ইন্টারনেট নেই - পরের বার AdeeboMeter অনলাইনে চালু হলে যাবে; রাখা কপি থেকে নাম, ফোল্ডার আর ঠিকানা বাদ দেওয়া হবে।
 No moves - this PC stayed on one access point.	বদলায়নি—এই পিসি একই অ্যাকসেস পয়েন্টে ছিল।
 No seal	সিল নেই
 None - the mood talks on its own	কোনোটিই নয়—মেজাজ অনুযায়ী নিজে কথা বলে
@@ -2214,7 +2213,6 @@ switch / access point	সুইচ / অ্যাকসেস পয়েন্
 talks like: 	কথার ধরন: 
 teams you follow	আপনি যে দল অনুসরণ করেন
 test packet, stamped T1	পরীক্ষার প্যাকেট, T1 সময় দেওয়া
-th: cap reached	তম: সীমায় পৌঁছেছে
 that would be a leak	সেটি লিক হতো
 the	ওপরের
 the .adeebo file	.adeebo ফাইল
@@ -4137,7 +4135,6 @@ Different words, no words on your phone, or you didn't just scan the code? Press
 Draw your network, see the path, break one thing.	নেটওয়ার্ক আঁকুন, পথ দেখুন, একটি সংযোগে সমস্যা তৈরি করে পরীক্ষা করুন।
 Drops this week	এই সপ্তাহের ড্রপ
 Dry	বৃষ্টির সম্ভাবনা নেই
-During the test (Mb/s, one point a second)	পরীক্ষার সময় (Mb/s, প্রতি সেকেন্ডে একটি বিন্দু)
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	উদাহরণ—এই ফলে তারিখসহ কোনো ঘটনা নেই
 EXAMPLE - RUN IT FOR YOURS	উদাহরণ—নিজেরটা দেখতে চালান
 Each line says what it's based on. With too little history, it says so instead of guessing.	প্রতিটি লাইন বলে সেটি কিসের ভিত্তিতে। ইতিহাস কম থাকলে আন্দাজ না করে সেটাই বলে।
@@ -4155,7 +4152,7 @@ Follow teams...	দল অনুসরণ করুন...
 Follow your teams	আপনার দলগুলো অনুসরণ করুন
 Football · football-data.org	ফুটবল · football-data.org
 From ESPN's free scoreboards, updated once a day.	ESPN-এর ফ্রি স্কোরবোর্ড থেকে, দিনে একবার হালনাগাদ।
-From the Bank of Canada: official, free, no account. Fetched only while this page is open, at most once after each day's update. Off until you turn it on.	ব্যাংক অব কানাডা থেকে: সরকারি, ফ্রি, অ্যাকাউন্ট লাগে না। শুধু এই পেজ খোলা থাকলে আনা হয়, প্রতিদিনের হালনাগাদের পর বড়জোর একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
+From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	ব্যাংক অব কানাডা থেকে: সরকারি, ফ্রি, অ্যাকাউন্ট লাগে না। এই পেজ খোলা থাকলে বা উইজেটে মুদ্রা দেখালে আনা হয়, প্রতিদিনের হালনাগাদের পর বড়জোর একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
 From your Financial Modeling Prep key · delayed while markets are open	আপনার Financial Modeling Prep কী থেকে · বাজার খোলা থাকলে দেরিতে
 GO TO	যান
 Good	ভালো
@@ -5047,7 +5044,7 @@ access points nearby	কাছাকাছি অ্যাক্সেস পয
 Everything AdeeboMeter observed	AdeeboMeter যা যা দেখেছে
 The whole session · download (green) · stream server delay (purple) · dips shaded	পুরো সেশন · ডাউনলোড (সবুজ) · স্ট্রিম সার্ভারের দেরি (বেগুনি) · পতনগুলো ছায়া করা
 tool	টুল
-No account, no telemetry, no updates, no ads, no crash reports. It never listens on a port - and checks that about itself every time it starts.	অ্যাকাউন্ট, টেলিমেট্রি, আপডেট, বিজ্ঞাপন বা ক্র্যাশ রিপোর্ট নেই। কখনো কোনো পোর্টে শোনে না - আর প্রতিবার চালু হলে নিজেই তা যাচাই করে।
+No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	অ্যাকাউন্ট, টেলিমেট্রি, স্বয়ংক্রিয় আপডেট, বিজ্ঞাপন বা ক্র্যাশ রিপোর্ট নেই। কখনো সংযোগের অপেক্ষায় থাকে না - আর চলার সময় নিজেই তা যাচাই করে।
 No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	অ্যাকাউন্ট নেই। টেলিমেট্রি নেই। আড়ি পাতে না। পাঠানো প্রতিটি প্যাকেট নিচে লেখা আছে, প্রতিটিই বন্ধ করতে পারেন।
 Open as script	স্ক্রিপ্ট হিসেবে খুলুন
 Open in Network Lab	নেটওয়ার্ক ল্যাব-এ খুলুন
@@ -5378,12 +5375,12 @@ Nothing measured yet - pick your broker and press Check my line.	এখনো �
 Off - it needs your own key.	বন্ধ - আপনার নিজের কী লাগবে।
 Off - nothing is asked until you turn scores on.	বন্ধ - স্কোর চালু না করা পর্যন্ত কিছুই চাওয়া হয় না।
 Off - your IT team turned the phone link off.	বন্ধ - আপনার আইটি টিম ফোন লিংক বন্ধ করেছে।
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	শুধু যখন মার্কেটস খোলা (বা সন্ধ্যার সারাংশ চালু) এবং নতুন সংখ্যা আসার কথা: আপনার তালিকার প্রতিটি মুদ্রার জন্য একটি অনুরোধ (প্রথমবার 2017 থেকে ইতিহাস) এবং প্রায় সাপ্তাহিক পণ্যসূচক, নীতি সুদহার ও মূল্যস্ফীতি, bankofcanada.ca থেকে। কোনো অ্যাকাউন্ট নেই, আপনার সম্পর্কে কিছু পাঠানো হয় না।
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	শুধু যখন মার্কেটস খোলা (বা সন্ধ্যার সারাংশ চালু, বা কোণের উইজেট কোনো মুদ্রা দেখায়) এবং নতুন সংখ্যা আসার কথা: আপনার তালিকার প্রতিটি মুদ্রার জন্য একটি অনুরোধ (প্রথমবার 2017 থেকে ইতিহাস) এবং প্রায় সাপ্তাহিক পণ্যসূচক, নীতি সুদহার ও মূল্যস্ফীতি, bankofcanada.ca থেকে। কোনো অ্যাকাউন্ট নেই, আপনার সম্পর্কে কিছু পাঠানো হয় না।
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	শুধু যখন আপনি 'QR কোড দেখান' চাপেন, বা মনে রাখা কোনো ফোন যুক্ত হয়: AdeeboMeter-এর রিলে (adeebometer-remote.orkoadeeb.workers.dev) দিয়ে একটি সিল করা সংযোগ। রিলে বার্তা পৌঁছে দেয়, পড়তে পারে না।
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	শুধু যখন 'আমার স্ট্রিম পরীক্ষা করুন' চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং তার ভিডিওর সর্বোচ্চ 30 সেকেন্ড, সেই লিংকের নিজের সার্ভার থেকে।
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	শুধু চালালে: আপনার বেছে নেওয়া গন্তব্যে বেছে নেওয়া মিনিট ধরে একটি MTR; পথের প্রতিটি রাউটারের জন্য একটি রিভার্স নাম খোঁজ (আপনার নিজের DNS সার্ভারে); 192.168.100.1-এর কেবল মডেম থেকে সর্বোচ্চ 4টি পেজ পড়া (সিগন্যাল পেজ); আপনার পাবলিক IP (www.cloudflare.com/cdn-cgi/trace-এ একটি অনুরোধ) শুধু আপনি হ্যাঁ লিখলে। লেখা হোস্টের পাশে তুলনার জন্য 1.1.1.1-ও ট্রেস করা হয়।
 Phone link	ফোন লিংক
-Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures, about every 5 minutes while the Sports page is open. Nothing about you is sent.	সেভ করলে স্কোর চালু হয়: তখন স্পোর্টস পেজ খোলা থাকা অবস্থায় প্রায় প্রতি 5 মিনিটে AdeeboMeter NHL, ESPN ও BBC Sport-এর কাছে দিনের খেলার সূচি চায়। আপনার সম্পর্কে কিছু পাঠানো হয় না।
+Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	সংরক্ষণ করলে স্কোর চালু হয়: AdeeboMeter তখন NHL, ESPN ও BBC Sport-এর কাছে দিনের খেলাগুলো জানতে চায় - প্রায় প্রতি 30 মিনিটে, আর আপনার অনুসরণ করা খেলা চলাকালীন বা শুরুর আগে প্রতি 1 থেকে 5 মিনিটে। আপনার সম্পর্কে কিছুই পাঠানো হয় না।
 Service board watch	সার্ভিস বোর্ড নজরদারি
 Show the PNG in its folder	PNG ফাইলটি তার ফোল্ডারে দেখান
 Spike	স্পাইক
@@ -5917,7 +5914,7 @@ no drops today	আজ কোনো বিচ্ছিন্নতা নেই
 Stormy: the internet has been out since {0}.	ঝড়ো: {0} থেকে ইন্টারনেট বন্ধ।
 Quick tip, boss: Esc, minimise, the X or Back to corner all take you back to the corner widget - I keep watching. Exit lives in the tray icon (right-click).	ছোট্ট টিপ, বস: Esc, মিনিমাইজ, X বা কোণায় ফিরে যান - সবই আপনাকে কোণের উইজেটে ফিরিয়ে নেয়; আমি নজর রাখতে থাকি। বন্ধ করতে ট্রে আইকনে রাইট-ক্লিক করুন।
 App update	অ্যাপ আপডেট
-Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched only while this page is open, at most once a day. Off until you turn it on.	ব্যাংক অফ কানাডার হার আপনার মুদ্রায় রূপান্তরিত, যেগুলো তারা দেয় না সেগুলোর জন্য open.er-api.com: বিনামূল্যে, অ্যাকাউন্ট ছাড়া। শুধু এই পাতা খোলা থাকলে আনা হয়, দিনে সর্বোচ্চ একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
+Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.	ব্যাংক অফ কানাডার হার আপনার মুদ্রায় রূপান্তরিত, যেগুলো তারা দেয় না সেগুলোর জন্য open.er-api.com: বিনামূল্যে, অ্যাকাউন্ট ছাড়া। এই পাতা খোলা থাকলে বা উইজেটে মুদ্রা দেখালে আনা হয়, দিনে সর্বোচ্চ একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
 Beyond them	তাদের পরে
 The destination	গন্তব্য
 Their first hop	তাদের প্রথম হপ
@@ -6579,13 +6576,13 @@ Online lookups are off on this PC	এই পিসিতে অনলাইন �
 Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	শুধু আমার ইন্টারনেট › বিশ্বের বিভ্রাট-এ রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (IODA-র পাবলিক বিভ্রাট ডেটা, স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Outage map	বিভ্রাটের মানচিত্র
 Outages	বিভ্রাট
-Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	বিশ্বের বিভ্রাট পেতে রিফ্রেশ চাপুন - adeebometer.com-এ একটি অনুরোধ, এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
+Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	বিশ্বের বিভ্রাট পেতে রিফ্রেশ চাপুন - adeebometer-live.orkoadeeb.workers.dev-এ একটি অনুরোধ, এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Reading History...	ইতিহাস পড়া হচ্ছে...
 Refresh	রিফ্রেশ
 Refreshing...	রিফ্রেশ হচ্ছে...
 Reported at the same time - so it wasn't you	একই সময়ে জানানো হয়েছে - তাই সমস্যা আপনার দিকে ছিল না
 Reported only	শুধু জানানো
-Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	জানানো বিভ্রাট: IODA (জর্জিয়া টেক) আর সেবাগুলোর নিজস্ব স্ট্যাটাস পেজ, adeebometer.com হয়ে। একটি নেটওয়ার্ক কিছু গ্রাহকের জন্য বন্ধ থাকতে পারে, সবার জন্য নয়।
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	জানানো বিভ্রাট: IODA (জর্জিয়া টেক) আর সেবাগুলোর নিজস্ব স্ট্যাটাস পেজ, adeebometer-live.orkoadeeb.workers.dev হয়ে। একটি নেটওয়ার্ক কিছু গ্রাহকের জন্য বন্ধ থাকতে পারে, সবার জন্য নয়।
 Seen here	এখানে দেখা
 Seen here + reported	এখানে দেখা + জানানো
 Seen here only	শুধু এখানে দেখা
@@ -6987,7 +6984,7 @@ Internet traffic	ইন্টারনেট ট্রাফিক
 World outages	বিশ্বের বিভ্রাট
 Break	বিচ্ছেদ
 One press finds where your connection breaks, then checks every layer from the link to the web.	এক চাপে খুঁজে পায় আপনার সংযোগ কোথায় ভাঙছে, তারপর লিংক থেকে ওয়েব পর্যন্ত প্রতিটি স্তর যাচাই করে।
-Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	মেমরি {0} মিনিট ধরে প্রায় পূর্ণ - এই পিসির জন্য স্বাভাবিক, কিছুই ধীর হচ্ছে না। {1} বন্ধ করলে সবচেয়ে বেশি খালি হয়।
+Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	মেমরি বেশ কিছুক্ষণ ধরে বেশি ({0}%) - এই পিসির জন্য স্বাভাবিক, কিছুই ধীর হচ্ছে না। {1} বন্ধ করলে সবচেয়ে বেশি খালি হয়।
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	মেমরি প্রায় পূর্ণ ({0}%) কিন্তু Windows সামলে নিচ্ছে - {1} সবচেয়ে বেশি ব্যবহার করে।
 Couldn't get the country lists	দেশের তালিকা পাওয়া যায়নি
 Countries are off - say Yes there to see them	দেশ দেখানো বন্ধ - দেখতে সেখানে হ্যাঁ বলুন
@@ -7058,7 +7055,7 @@ Search still works below	নিচে খোঁজা আগের মতোই 
 Enter	এন্টার
 live numbers, nothing sent	লাইভ সংখ্যা, কিছুই পাঠানো হয় না
 Apps you don't use	যেসব অ্যাপ আপনি ব্যবহার করেন না
-Big files untouched for 6 months	6 মাস ধরে না ছোঁয়া বড় ফাইল
+Big files not changed for 6 months	6 মাস ধরে বদলায়নি এমন বড় ফাইল
 Blue: counted ({0})	নীল: গোনা হয়েছে ({0})
 Can't see 1 folder	1টি ফোল্ডার দেখা যাচ্ছে না
 Can't see {0} folders	{0}টি ফোল্ডার দেখা যাচ্ছে না
@@ -7066,7 +7063,7 @@ Click a block to go in; a block with nothing more inside opens in Explorer.	ভ�
 Data folder	ডেটা ফোল্ডার
 Downloads	ডাউনলোড
 Files in this folder	এই ফোল্ডারের ফাইল
-Grey: can't see ({0}) - Windows' own space and folders this account can't read	ধূসর: দেখা যাচ্ছে না ({0}) - Windows-এর নিজের জায়গা আর যে ফোল্ডার এই অ্যাকাউন্ট পড়তে পারে না
+Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	ধূসর: দেখা যাচ্ছে না ({0}) - Windows-এর নিজের জায়গা, ফাইল সিস্টেমের নিজের অংশ আর যে ফোল্ডার এই অ্যাকাউন্ট পড়তে পারে না
 Install	ইনস্টল
 Install folder	ইনস্টল ফোল্ডার
 Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিক ঠিক গোনা হয়। ক্যাশ আর ডেটা হলো AppData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে খোঁজা - আনুমানিক, বা কিছু না মিললে «দেখা যাচ্ছে না»।
@@ -7086,7 +7083,7 @@ Scanned {0} · {1} files in {2}	স্ক্যান হয়েছে {0} · 
 Scanning... {0} files · {1} counted	স্ক্যান হচ্ছে... {0}টি ফাইল · {1} গোনা হয়েছে
 Show all {0}	সব {0}টি দেখান
 Show fewer	কম দেখান
-Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	আকার মানে ফাইলগুলোতে যা আছে। লিংক আর জাংশন অনুসরণ করা হয় না, তাই কিছুই দুবার গোনা হয় না।
+Sizes are what the files hold. Links and junctions aren't followed.	আকার মানে ফাইলগুলোতে যা আছে। লিংক ও জাংশন অনুসরণ করা হয় না।
 Stopped - nothing was kept. Scan again when you like.	থেমেছে - কিছুই রাখা হয়নি। যখন খুশি আবার স্ক্যান করুন।
 Temp files	টেম্প ফাইল
 The first look takes a few minutes. You can use the rest of the app meanwhile.	প্রথমবার দেখতে কয়েক মিনিট লাগে। এর মধ্যে অ্যাপের বাকিটা ব্যবহার করতে পারেন।
@@ -7113,7 +7110,6 @@ update leftovers, thumbnails, old Windows files - Windows' own Storage settings	
 {0} used of {1} · {2} free	{1}-এর মধ্যে {0} ব্যবহৃত · {2} খালি
 {0} years	{0} বছর
 My storage	আমার স্টোরেজ
-Looked at when you open this page, at most once a day. Nothing is deleted for you.	এই পাতা খুললে দেখা হয়, দিনে বড়জোর একবার। আপনার হয়ে কিছুই মোছা হয় না।
 Videos	ভিডিও
 Pictures	ছবি
 Music	গান
@@ -7138,3 +7134,1432 @@ Happened	ঘটেছে
 everything on this PC and network for 7 days	৭ দিন ধরে এই পিসি ও নেটওয়ার্কের সবকিছু
 Ask wants to:	Ask যা করতে চায়:
 Ask about this	এ বিষয়ে Ask-কে জিজ্ঞেস করুন
+last linked	শেষ সংযোগ
+A phone not linked for 30 days is forgotten.	30 দিন সংযোগ না হলে ফোনটি ভুলে যাওয়া হয়।
+Home network for assistants	সহকারীদের জন্য হোম নেটওয়ার্ক
+Blocked	বন্ধ
+Allowed	অনুমোদিত
+Allowed: an assistant can point checks at your router and other devices at home.	অনুমোদিত: সহকারী আপনার রাউটার ও বাড়ির অন্য ডিভাইসে পরীক্ষা চালাতে পারে।
+Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	বন্ধ: সহকারীর পরীক্ষা শুধু ইন্টারনেটে যায়, এই পিসি বা বাড়ির ডিভাইসে কখনো নয়।
+1 crash in 30 days	30 দিনে 1 বার ক্র্যাশ
+Apps: {0} in {1} apps	অ্যাপ: {1}টি অ্যাপে {0}
+By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	প্রতিটি ফাইল শেষ কবে বদলেছে সেই অনুযায়ী। Windows ও ইনস্টল করা প্রোগ্রাম বাদ - এগুলো আপনার ফাইল ও আপনার অ্যাপের ডেটা।
+Each app's install, data, cache and logs	প্রতিটি অ্যাপের ইনস্টল, ডেটা, ক্যাশ ও লগ
+Find an app	অ্যাপ খুঁজুন
+How old your files are	আপনার ফাইলগুলো কত পুরোনো
+Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিকঠাক গোনা হয়। ডেটা, ক্যাশ ও লগ হলো AppData, ProgramData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে - "প্রায়", বা না মিললে "দেখা যায় না"।
+Install sizes are Windows' own estimates until My storage scans this drive.	আমার স্টোরেজ এই ড্রাইভ স্ক্যান না করা পর্যন্ত ইনস্টলের মাপ Windows-এর নিজের আনুমানিক হিসাব।
+Logs	লগ
+My apps	আমার অ্যাপ
+No app matches that.	কোনো অ্যাপ মেলেনি।
+Scan again in My storage	আমার স্টোরেজে আবার স্ক্যান করুন
+Scan in My storage	আমার স্টোরেজে স্ক্যান করুন
+Sizes from My storage's scan of {0}, {1}.	আমার স্টোরেজের {0} স্ক্যান থেকে মাপ, {1}।
+Sort by	সাজান
+installed {0}	ইনস্টল {0}
+no crashes in 30 days	30 দিনে কোনো ক্র্যাশ নেই
+running	চলছে
+running: {0} memory	চলছে: {0} মেমরি
+signed by {0}	{0} স্বাক্ষর করেছে
+starts with Windows	Windows-এর সাথে চালু হয়
+{0} apps · {1}	{0}টি অ্যাপ · {1}
+{0} crashes in 30 days	30 দিনে {0} বার ক্র্যাশ
+{0}% CPU	{0}% CPU
+Virtual machines	ভার্চুয়াল মেশিন
+Code	কোড
+This week	এই সপ্তাহে
+This year	এই বছরে
+Older	আরও পুরোনো
+Size	আকার
+What each app takes on the disk, and what it's doing. Nothing is changed for you.	প্রতিটি অ্যাপ ডিস্কে কতটা নেয় আর কী করছে। আপনার হয়ে কিছুই বদলানো হয় না।
+no signature in its file	ফাইলে কোনো স্বাক্ষর নেই
+no AppData folder matches its name	এর নামের সাথে AppData-র কোনো ফোল্ডার মেলেনি
+Biggest folders on {0}	{0}-এর সবচেয়ে বড় ফোল্ডার
+Checked {0}	পরীক্ষা হয়েছে {0}
+Checking {0}	{0} পরীক্ষা হচ্ছে
+Code folders	কোড ফোল্ডার
+Compared with the check on {0}.	{0}-এর পরীক্ষার তুলনায়।
+Games and virtual machines	গেম ও ভার্চুয়াল মেশিন
+In the cloud	ক্লাউডে
+Leftovers from removed apps	মুছে ফেলা অ্যাপের অবশিষ্ট
+Memory ran short during the check, so fewer folders are listed; the totals are complete.	পরীক্ষার সময় মেমরি কম ছিল, তাই কম ফোল্ডার দেখানো হয়েছে; মোট হিসাব সম্পূর্ণ।
+No installed app matches these names. Look inside before deleting.	কোনো ইনস্টল করা অ্যাপের সঙ্গে এই নাম মেলে না। মোছার আগে ভেতরে দেখে নিন।
+Not a leftover	অবশিষ্ট নয়
+Off: drives are checked only when you press Scan now in My storage.	বন্ধ: শুধু আমার স্টোরেজে এখনই স্ক্যান চাপলে ড্রাইভ পরীক্ষা হয়।
+On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	চালু: পিসি অলস ও চার্জে থাকলে সপ্তাহে একবার ধীরে পরীক্ষা - প্রায় ২-৩% সিপিইউ, আপনি পিসি ব্যবহার করলে বা খেললে থেমে থাকে। কখনো আপনার ফাইল খোলে না বা ক্লাউড ফাইল ডাউনলোড করে না। আমার স্টোরেজ ও আমার অ্যাপে দেখা যায়।
+Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	শুধু-অনলাইন ফাইল কখনো খোলা বা ডাউনলোড হয় না। "এই পিসিতে রাখা" আসল জায়গা নেয়; ক্লাউড অ্যাপ তা খালি করতে পারে।
+Open {0}	{0} খুলুন
+Press Scan now to see what fills this drive.	এই ড্রাইভ কী দিয়ে ভরা দেখতে এখনই স্ক্যান চাপুন।
+Scan now	এখনই স্ক্যান
+Sizes from My storage's check of {0}, {1}.	আমার স্টোরেজের {0} পরীক্ষা থেকে আকার, {1}।
+Stopped - the next check goes on from where it stopped.	থেমেছে - পরের পরীক্ষা যেখানে থেমেছিল সেখান থেকে চলবে।
+Stopped: this drive needs more memory than the app may use. The last check stays.	থেমেছে: এই ড্রাইভের জন্য অ্যাপের অনুমোদিত মেমরির চেয়ে বেশি লাগে। শেষ পরীক্ষাটি থাকছে।
+What grew since the last check	শেষ পরীক্ষার পর যা বেড়েছে
+When {0} fills up	{0} কবে ভরবে
+about {0} months	প্রায় {0} মাস
+about {0} weeks	প্রায় {0} সপ্তাহ
+about {0} years	প্রায় {0} বছর
+at {0} a week, from {1} checks	সপ্তাহে {0} হারে, {1}টি পরীক্ষা থেকে
+cloud drive	ক্লাউড ড্রাইভ
+full in about {0} months	প্রায় {0} মাসে ভরবে
+full in about {0} weeks	প্রায় {0} সপ্তাহে ভরবে
+full · {0}	পূর্ণ · {0}
+in the cloud, not checked	ক্লাউডে, পরীক্ষা হয়নি
+kept on this PC	এই পিসিতে রাখা
+largest	সবচেয়ে বড়
+next check in about {0} days, while the PC is idle	পরের পরীক্ষা প্রায় {0} দিনে, পিসি অলস থাকলে
+next check the next time the PC is idle	পরের পরীক্ষা পিসি পরের বার অলস হলে
+probably	সম্ভবত
+showing the check from {0} until it's done	শেষ না হওয়া পর্যন্ত {0}-এর পরীক্ষা দেখানো হচ্ছে
+slowly, so the PC stays quick	ধীরে, যাতে পিসি দ্রুত থাকে
+the first check takes a few minutes	প্রথম পরীক্ষায় কয়েক মিনিট লাগে
+virtual disk	ভার্চুয়াল ডিস্ক
+weekly check is off (Settings)	সাপ্তাহিক পরীক্ষা বন্ধ (সেটিংস)
+yesterday	গতকাল
+{0} days ago	{0} দিন আগে
+{0} folders	{0}টি ফোল্ডার
+{0} folders not listed	{0}টি ফোল্ডার তালিকাভুক্ত নয়
+{0} is online only (cloud) and takes no space here.	{0} শুধু অনলাইনে (ক্লাউড) আছে, এখানে জায়গা নেয় না।
+{0} of {1}	{1}-এর মধ্যে {0}
+{0} only in the cloud	শুধু ক্লাউডে {0}
+{0} {1}% full	{0} {1}% পূর্ণ
+Checked once a week while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে সপ্তাহে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
+Check my drives every week	প্রতি সপ্তাহে আমার ড্রাইভ পরীক্ষা
+line numbers on the right	ডানে লাইন নম্বর
+matches with line numbers · passwords and keys masked (the file isn't changed)	লাইন নম্বরসহ মিল · পাসওয়ার্ড ও কী লুকানো (ফাইল বদলায় না)
+what you can read and write · make a folder writable (asked once)	কী পড়তে ও লিখতে পারবেন · একটি ফোল্ডারে লেখার অনুমতি (একবার জিজ্ঞেস করা হয়)
+Drive encryption	ড্রাইভ এনক্রিপশন
+User Account Control	ইউজার অ্যাকাউন্ট কন্ট্রোল
+Windows version still supported	উইন্ডোজ সংস্করণ এখনও সমর্থিত
+SMBv1	SMBv1
+SMB signing	SMB সাইনিং
+Remote Assistance	রিমোট অ্যাসিস্ট্যান্স
+Name broadcasts (LLMNR, NetBIOS, mDNS)	নাম সম্প্রচার (LLMNR, NetBIOS, mDNS)
+Automatic proxy detection (WPAD)	স্বয়ংক্রিয় প্রক্সি শনাক্তকরণ (WPAD)
+Open to the network	নেটওয়ার্কে খোলা
+Trusted root certificates	বিশ্বস্ত রুট সার্টিফিকেট
+Programs that start with Windows	উইন্ডোজের সঙ্গে চালু হওয়া প্রোগ্রাম
+Scheduled tasks	নির্ধারিত কাজ
+Sign-in secrets protection	সাইন-ইন গোপন তথ্যের সুরক্ষা
+Memory integrity	মেমরি ইন্টিগ্রিটি
+SmartScreen	SmartScreen
+AutoPlay	অটোপ্লে
+Everyday account	প্রতিদিনের অ্যাকাউন্ট
+Screen lock	স্ক্রিন লক
+Saved open Wi-Fi networks	সংরক্ষিত খোলা ওয়াই-ফাই নেটওয়ার্ক
+PowerShell script policy	PowerShell স্ক্রিপ্ট নীতি
+Defender definitions	Defender সংজ্ঞা
+Old encryption (TLS 1.0/1.1)	পুরনো এনক্রিপশন (TLS 1.0/1.1)
+PowerShell 2.0	PowerShell 2.0
+This Wi-Fi's security	এই ওয়াই-ফাইয়ের নিরাপত্তা
+DNS honesty	DNS-এর সততা
+Encrypted traffic inspected?	এনক্রিপ্টেড ট্রাফিক পরীক্ষা করা হচ্ছে?
+ARP spoofing signs	ARP স্পুফিংয়ের লক্ষণ
+A second DHCP server	দ্বিতীয় একটি DHCP সার্ভার
+Router UPnP	রাউটারের UPnP
+Router admin page over http	http-এ রাউটারের অ্যাডমিন পেজ
+Router old services	রাউটারের পুরনো সার্ভিস
+Public IPv6 address	পাবলিক IPv6 ঠিকানা
+DNS leak on VPN	VPN-এ DNS লিক
+New devices	নতুন ডিভাইস
+Certificate expiring	সার্টিফিকেটের মেয়াদ শেষ হচ্ছে
+Old TLS still accepted	পুরনো TLS এখনও গৃহীত
+Security headers	সিকিউরিটি হেডার
+SPF, DKIM and DMARC	SPF, DKIM ও DMARC
+This is my own network, or I'm allowed to send test traffic to it	এটি আমার নিজের নেটওয়ার্ক, অথবা এতে পরীক্ষামূলক ট্রাফিক পাঠানোর অনুমতি আমার আছে
+download the security lists on their own	নিজে থেকে নিরাপত্তা তালিকা ডাউনলোড করা
+let Terminal change files in: 	টার্মিনালকে এখানে ফাইল বদলাতে দিন: 
+look for a new version once a week	সপ্তাহে একবার নতুন সংস্করণ খোঁজা
+download the country list for the world map	বিশ্ব মানচিত্রের জন্য দেশের তালিকা ডাউনলোড করা
+fetch the world outage list	বিশ্বের বিভ্রাটের তালিকা আনা
+remind you before kickoffs (fetches the fixtures)	খেলা শুরুর আগে মনে করিয়ে দেওয়া (সূচি আনে)
+watch your broker in the evening session	সন্ধ্যার সেশনে আপনার ব্রোকার দেখা
+Ask	জিজ্ঞাসা
+{0} in Windows is the same files under a second name, counted once.	Windows-এ {0} একই ফাইল দ্বিতীয় নামে, একবারই গোনা হয়েছে।
+0, 1, 5, 6 or 10	0, 1, 5, 6 বা 10
+1 to 31	1 থেকে 31
+1 to 35 (empty = 7)	1 থেকে 35 (খালি = 7)
+1, 2 or 5 minutes	1, 2 বা 5 মিনিট
+1, 2, 3 or 4	1, 2, 3 বা 4
+1, 2, 4, 8 or 16	1, 2, 4, 8 বা 16
+1.1.1.1 or https://cloudflare-dns.com/dns-query	1.1.1.1 বা https://cloudflare-dns.com/dns-query
+10, 20 or 30	10, 20 বা 30
+15, 30 or 60	15, 30 বা 60
+20, 40, 80, 160 or 320	20, 40, 80, 160 বা 320
+200, 0xC8, 0b11001000, an IPv4 address or a MAC	200, 0xC8, 0b11001000, একটি IPv4 ঠিকানা বা MAC
+255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0, /22 বা ওয়াইল্ডকার্ড 0.0.3.255
+4, 5, 6 or 7	4, 5, 6 বা 7
+443 or 53	443 বা 53
+A game you added, or a host / IP	আপনার যোগ করা একটি গেম, বা একটি হোস্ট / IP
+A game you added, or a host / IP (empty = the game you play)	আপনার যোগ করা গেম, বা হোস্ট / IP (খালি = যে গেম খেলেন)
+A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP বা TRACE
+Account	অ্যাকাউন্ট
+Action (optional)	কাজ (ঐচ্ছিক)
+Add each month	প্রতি মাসে যোগ
+Advanced (optional)	উন্নত (ঐচ্ছিক)
+Also for me?	আমার জন্যও?
+Antenna gains	অ্যান্টেনা গেইন
+Bandwidth	ব্যান্ডউইথ
+Bank markup	ব্যাংকের মার্কআপ
+Bitrate in kbps	বিটরেট (kbps)
+Block	ব্লক
+Body (optional)	বডি (ঐচ্ছিক)
+Busy at once	একসাথে ব্যস্ত
+Buy price	কেনার দাম
+Capacity (optional)	ধারণক্ষমতা (ঐচ্ছিক)
+Capture file	ক্যাপচার ফাইল
+Capture file, or a type/code	ক্যাপচার ফাইল, বা একটি টাইপ/কোড
+Certificate	সার্টিফিকেট
+Changes each day (optional)	প্রতিদিন পরিবর্তন (ঐচ্ছিক)
+Channel width (MHz)	চ্যানেল প্রস্থ (MHz)
+Codec	কোডেক
+Codec (optional)	কোডেক (ঐচ্ছিক)
+Collector	কালেক্টর
+Community (default public)	কমিউনিটি (ডিফল্ট public)
+Console address	কনসোলের ঠিকানা
+Contract	চুক্তি
+Contracts	চুক্তিসমূহ
+Crop	ক্রপ
+DNS names and IPs, e.g. vpn.example.com, 10.0.0.5	DNS নাম ও IP, যেমন vpn.example.com, 10.0.0.5
+DSCP	DSCP
+Daily move	দৈনিক ওঠানামা
+Data size in bytes (optional)	ডেটার আকার বাইটে (ঐচ্ছিক)
+Days	দিন
+Delay variation	বিলম্বের তারতম্য
+Direction	দিক
+Disk size	ডিস্কের আকার
+Disks	ডিস্ক
+Distance and frequency	দূরত্ব ও ফ্রিকোয়েন্সি
+Domain	ডোমেইন
+Domain controller or domain	ডোমেইন কন্ট্রোলার বা ডোমেইন
+Domain controller or domain (empty = your domain)	ডোমেইন কন্ট্রোলার বা ডোমেইন (খালি = আপনার ডোমেইন)
+Domain or IP	ডোমেইন বা IP
+Drive (optional)	ড্রাইভ (ঐচ্ছিক)
+E1 or T1	E1 বা T1
+EF, AF41, CS6 or 0-63	EF, AF41, CS6 বা 0-63
+Entry price	প্রবেশ মূল্য
+Every ms (20-5000)	প্রতি ms (20-5000)
+Expected hash (optional)	প্রত্যাশিত হ্যাশ (ঐচ্ছিক)
+Extra servers to race (optional)	তুলনার জন্য বাড়তি সার্ভার (ঐচ্ছিক)
+Fees	ফি
+File	ফাইল
+File path	ফাইলের পথ
+File path (optional)	ফাইলের পথ (ঐচ্ছিক)
+File path, or paste the PEM text	ফাইলের পথ, বা PEM লেখা পেস্ট করুন
+Filter (optional)	ফিল্টার (ঐচ্ছিক)
+First saved result (.txt)	প্রথম সংরক্ষিত ফল (.txt)
+For	জন্য
+G711, G729 or Opus	G711, G729 বা Opus
+Game (optional)	গেম (ঐচ্ছিক)
+Gaming hours a day	দিনে গেমিংয়ের ঘণ্টা
+Gateway (optional)	গেটওয়ে (ঐচ্ছিক)
+Growth	বৃদ্ধি
+Growth a year	বছরে বৃদ্ধি
+H264, HEVC or AV1	H264, HEVC বা AV1
+Headers (optional)	হেডার (ঐচ্ছিক)
+Host	হোস্ট
+Hosts and ports	হোস্ট ও পোর্ট
+Hosts each subnet needs	প্রতি সাবনেটে দরকারি হোস্ট
+How long	কতক্ষণ
+How many (1-1000)	কতগুলো (1-1000)
+How many (1-50)	কতগুলো (1-50)
+How many (1-500)	কতগুলো (1-500)
+How many (10-2000)	কতগুলো (10-2000)
+How many (2-200)	কতগুলো (2-200)
+How many days to look back	কত দিন পিছনে দেখবে
+How many days to look back (1-180, empty = 30)	কত দিন পিছনে দেখবে (1-180, খালি = 30)
+IP	IP
+IP on your network	আপনার নেটওয়ার্কের IP
+IPv4 or IPv6	IPv4 বা IPv6
+Include my public IP? type yes (it asks Cloudflare once)	আমার পাবলিক IP যোগ করবেন? yes লিখুন (Cloudflare-কে একবার জিজ্ঞেস করে)
+Input	ইনপুট
+Inverter efficiency (optional)	ইনভার্টারের দক্ষতা (ঐচ্ছিক)
+Is this IP inside? (optional)	এই IP কি ভেতরে? (ঐচ্ছিক)
+Its intermediate / root files (optional, separate with ;)	এর ইন্টারমিডিয়েট / রুট ফাইল (ঐচ্ছিক, ; দিয়ে আলাদা)
+Keep watching every	প্রতি এত সময় পরপর দেখতে থাকুন
+Key	কী
+LTE or NR	LTE বা NR
+Label one (optional)	একটি লেবেল দিন (ঐচ্ছিক)
+Lanes (optional)	লেন (ঐচ্ছিক)
+Layers, top to bottom	স্তর, ওপর থেকে নিচে
+Level (optional)	লেভেল (ঐচ্ছিক)
+Link MTU	লিংক MTU
+Local HTTPS, Lab server or mTLS client	লোকাল HTTPS, ল্যাব সার্ভার বা mTLS ক্লায়েন্ট
+Long test (optional)	দীর্ঘ পরীক্ষা (ঐচ্ছিক)
+MAC	MAC
+MAC address	MAC ঠিকানা
+MIMO and modulation	MIMO ও মডুলেশন
+Mail domain	মেইল ডোমেইন
+Mask	মাস্ক
+Method	পদ্ধতি
+Minutes (1-60)	মিনিট (1-60)
+Month (optional)	মাস (ঐচ্ছিক)
+Move	ওঠানামা
+NR subcarrier spacing (kHz)	NR সাবক্যারিয়ার ব্যবধান (kHz)
+Name this moment	এই মুহূর্তের নাম দিন
+Name this run	এই রানের নাম দিন
+Name this run (Wi-Fi, Cable, Laptop)	এই রানের নাম দিন (Wi-Fi, কেবল, ল্যাপটপ)
+Name to ask for (optional, SNI)	যে নাম চাইবে (ঐচ্ছিক, SNI)
+Name to look for (optional)	যে নাম খুঁজবে (ঐচ্ছিক)
+Name: value; Name: value	নাম: মান; নাম: মান
+Number	সংখ্যা
+Options	অপশন
+Other DNS	অন্য DNS
+PCIe generation (optional)	PCIe প্রজন্ম (ঐচ্ছিক)
+Packet time (ms)	প্যাকেট সময় (ms)
+Packets (10-1000)	প্যাকেট (10-1000)
+Password	পাসওয়ার্ড
+Password (optional)	পাসওয়ার্ড (ঐচ্ছিক)
+Paste the text	লেখাটি পেস্ট করুন
+Payload	পেলোড
+Per	প্রতি
+Ping target (optional)	পিং লক্ষ্য (ঐচ্ছিক)
+Plan download	প্ল্যানের ডাউনলোড
+Plan upload (optional)	প্ল্যানের আপলোড (ঐচ্ছিক)
+Port	পোর্ট
+Port (optional, 22)	পোর্ট (ঐচ্ছিক, 22)
+Prefix	প্রিফিক্স
+Preset	প্রিসেট
+Price	দাম
+Prices	দামগুলো
+Program or DLL	প্রোগ্রাম বা DLL
+Purpose	উদ্দেশ্য
+Put them together? type yes	একসাথে করবেন? yes লিখুন
+RAID level	RAID লেভেল
+Rated TBW (optional)	রেটেড TBW (ঐচ্ছিক)
+Receiver sensitivity (optional)	রিসিভারের সংবেদনশীলতা (ঐচ্ছিক)
+Reflector	রিফ্লেক্টর
+Resolution and frame rate	রেজোলিউশন ও ফ্রেম রেট
+Risk per trade	প্রতি ট্রেডে ঝুঁকি
+SHA-256, SHA-1 or MD5	SHA-256, SHA-1 বা MD5
+STUN server	STUN সার্ভার
+Search your MIBs	আপনার MIB-এ খুঁজুন
+Second saved result (.txt)	দ্বিতীয় সংরক্ষিত ফল (.txt)
+Seconds (1-60)	সেকেন্ড (1-60)
+Seconds (10-120)	সেকেন্ড (10-120)
+SecureOn, 6 bytes like a MAC	SecureOn, MAC-এর মতো 6 বাইট
+Sell price	বেচার দাম
+Server (optional)	সার্ভার (ঐচ্ছিক)
+Shared secret	শেয়ার্ড সিক্রেট
+Shares	শেয়ার
+Show per	প্রতি হিসাবে দেখান
+Smoothing	মসৃণকরণ
+Split into	ভাগ করুন
+Start with	শুরুর পরিমাণ
+Stop price	স্টপ মূল্য
+Storage now	এখনকার স্টোরেজ
+Streams	স্ট্রিম
+Subject (optional)	বিষয় (ঐচ্ছিক)
+TCP window (optional)	TCP উইন্ডো (ঐচ্ছিক)
+TX and RX, e.g. 23 and 23 dBi	TX ও RX, যেমন 23 ও 23 dBi
+Target	লক্ষ্য
+Technology	প্রযুক্তি
+Test account and server	টেস্ট অ্যাকাউন্ট ও সার্ভার
+Text (optional)	লেখা (ঐচ্ছিক)
+Their key (optional)	তাদের কী (ঐচ্ছিক)
+Tick rate	টিক রেট
+Timeslots (optional)	টাইমস্লট (ঐচ্ছিক)
+To	প্রতি
+Transmit power	ট্রান্সমিট পাওয়ার
+Trap receiver	ট্র্যাপ রিসিভার
+Twitch, YouTube, Kick or an ingest host	Twitch, YouTube, Kick বা একটি ইনজেস্ট হোস্ট
+Type	ধরন
+Type (optional)	ধরন (ঐচ্ছিক)
+Type clear to delete this game's saved runs	এই গেমের সংরক্ষিত রান মুছতে clear লিখুন
+Type for files	ফাইলের জন্য ধরন
+URL	URL
+Unit	একক
+Uptime	আপটাইম
+User (optional)	ব্যবহারকারী (ঐচ্ছিক)
+Value	মান
+Video call hours a day	দিনে ভিডিও কলের ঘণ্টা
+Video hours a day	দিনে ভিডিওর ঘণ্টা
+Watch one (optional)	একটি নজরে রাখুন (ঐচ্ছিক)
+Website	ওয়েবসাইট
+What the seller said (optional)	বিক্রেতা যা বলেছিল (ঐচ্ছিক)
+When it broke	কখন নষ্ট হলো
+Which day	কোন দিন
+Which device (optional)	কোন ডিভাইস (ঐচ্ছিক)
+Which sample	কোন নমুনা
+Which session	কোন সেশন
+Which stream	কোন স্ট্রিম
+Wi-Fi generation	Wi-Fi প্রজন্ম
+Your iperf3 server	আপনার iperf3 সার্ভার
+Your upload (optional)	আপনার আপলোড (ঐচ্ছিক)
+a .adeebo or .p7m	একটি .adeebo বা .p7m
+a full path, or a name like notepad.exe	পূর্ণ পথ, বা notepad.exe-এর মতো নাম
+a website (port 443) or a DNS server (port 53)	একটি ওয়েবসাইট (পোর্ট 443) বা DNS সার্ভার (পোর্ট 53)
+both, upload or download	both, upload বা download
+code (share with a code) or recipient names, e.g. Munif, Lab team	code (কোড দিয়ে শেয়ার) বা প্রাপকদের নাম, যেমন Munif, Lab team
+does it fit in one packet?	এক প্যাকেটে আঁটে কি?
+e.g. -80 dBm	যেমন -80 dBm
+e.g. /56, /64 or a count like 4	যেমন /56, /64 বা 4-এর মতো সংখ্যা
+e.g. 1	যেমন 1
+e.g. 1 Gbps	যেমন 1 Gbps
+e.g. 1.1.1.1 or a DoH address (default 1.1.1.1)	যেমন 1.1.1.1 বা একটি DoH ঠিকানা (ডিফল্ট 1.1.1.1)
+e.g. 10 Mbps	যেমন 10 Mbps
+e.g. 10 TB	যেমন 10 TB
+e.g. 10 min (optional) - any two give the third	যেমন 10 মিনিট (ঐচ্ছিক) - যেকোনো দুটি দিলে তৃতীয়টি পাওয়া যায়
+e.g. 10.0.0.0/22	যেমন 10.0.0.0/22
+e.g. 10.0.0.1	যেমন 10.0.0.1
+e.g. 10.0.0.5	যেমন 10.0.0.5
+e.g. 10.0.0.5:5060	যেমন 10.0.0.5:5060
+e.g. 10.0.0.5:8080	যেমন 10.0.0.5:8080
+e.g. 10.1.2.3/22, 10.1.2.3 255.255.252.0 or 2001:db8::1/64 (empty = this PC's)	যেমন 10.1.2.3/22, 10.1.2.3 255.255.252.0 বা 2001:db8::1/64 (খালি = এই পিসির)
+e.g. 10.20.30.40 or a name	যেমন 10.20.30.40 বা একটি নাম
+e.g. 100 Mbps or 12 MB/s	যেমন 100 Mbps বা 12 MB/s
+e.g. 100 Mbps, 12 MB/s, 1 GiB or 90 min	যেমন 100 Mbps, 12 MB/s, 1 GiB বা 90 মিনিট
+e.g. 1080p60	যেমন 1080p60
+e.g. 18:40 or yesterday 18:40 (empty = the last outage)	যেমন 18:40 বা yesterday 18:40 (খালি = শেষ বিভ্রাট)
+e.g. 192.168.1.23	যেমন 192.168.1.23
+e.g. 192.168.1.40	যেমন 192.168.1.40
+e.g. 2	যেমন 2
+e.g. 2 4k, 1 call, 1 game	যেমন 2 4k, 1 call, 1 game
+e.g. 2 TB	যেমন 2 TB
+e.g. 2 x 12 V 9 Ah, or 216 Wh	যেমন 2 x 12 V 9 Ah, বা 216 Wh
+e.g. 20 MHz or 100 MHz	যেমন 20 MHz বা 100 MHz
+e.g. 20 Mbps	যেমন 20 Mbps
+e.g. 20 dBm	যেমন 20 dBm
+e.g. 200, 60, 12, 2	যেমন 200, 60, 12, 2
+e.g. 2001:db8:abcd::/48	যেমন 2001:db8:abcd::/48
+e.g. 208.67.222.222	যেমন 208.67.222.222
+e.g. 25565	যেমন 25565
+e.g. 3 h HD (or SD, 4K)	যেমন 3 h HD (or SD, 4K)
+e.g. 3 or 4	যেমন 3 বা 4
+e.g. 3% a month or 2 TB a year	যেমন মাসে 3% বা বছরে 2 TB
+e.g. 3/4, or v6 2/0	যেমন 3/4, বা v6 2/0
+e.g. 30 ms, or the range 20-70 ms	যেমন 30 ms, বা 20-70 ms পরিসর
+e.g. 300 Mbps	যেমন 300 Mbps
+e.g. 300 W	যেমন 300 W
+e.g. 3C:84:6A:12:34:56	যেমন 3C:84:6A:12:34:56
+e.g. 3c:22:fb:12:34:56	যেমন 3c:22:fb:12:34:56
+e.g. 4 TB	যেমন 4 TB
+e.g. 4.7 GB (optional)	যেমন 4.7 GB (ঐচ্ছিক)
+e.g. 40 TB	যেমন 40 TB
+e.g. 4x4 256QAM	যেমন 4x4 256QAM
+e.g. 5 km at 5.8 GHz	যেমন 5 km at 5.8 GHz
+e.g. 5% or 100 GB	যেমন 5% বা 100 GB
+e.g. 50 GB or 800 MB	যেমন 50 GB বা 800 MB
+e.g. 6	যেমন 6
+e.g. 64 KB	যেমন 64 KB
+e.g. 80 ms	যেমন 80 ms
+e.g. 85%	যেমন 85%
+e.g. 99.9%, or a downtime like 4 h a year	যেমন 99.9%, বা বছরে 4 ঘণ্টার মতো ডাউনটাইম
+e.g. Adeeb work	যেমন Adeeb কাজ
+e.g. CN=vpn.example.com, O=Example	যেমন CN=vpn.example.com, O=Example
+e.g. D (empty = the Windows drive)	যেমন D (খালি = Windows-এর ড্রাইভ)
+e.g. DNS, Tcpip or an event ID	যেমন DNS, Tcpip বা একটি ইভেন্ট ID
+e.g. Munif	যেমন Munif
+e.g. VPN off	যেমন VPN বন্ধ
+e.g. aa:bb:cc:dd:ee:ff = Living room TV	যেমন aa:bb:cc:dd:ee:ff = বসার ঘরের টিভি
+e.g. dc01 or mail.example.com	যেমন dc01 বা mail.example.com
+e.g. discord	যেমন discord
+e.g. example.com	যেমন example.com
+e.g. example.com or vpn.example.com:8443	যেমন example.com বা vpn.example.com:8443
+e.g. fortnite	যেমন fortnite
+e.g. fortnite (empty = the one you play)	যেমন fortnite (খালি = যেটা খেলেন)
+e.g. cloudflare.com	যেমন cloudflare.com
+e.g. cloudflare.com or an IP	যেমন cloudflare.com বা একটি IP
+e.g. cloudflare.com or https://203.0.113.5	যেমন cloudflare.com বা https://203.0.113.5
+e.g. cloudflare.com:443	যেমন cloudflare.com:443
+e.g. gmail.com	যেমন gmail.com
+e.g. https://example.com/api/health	যেমন https://example.com/api/health
+e.g. https://outlook.office.com	যেমন https://outlook.office.com
+e.g. i5, 16GB, 512GB SSD, RTX 3050	যেমন i5, 16GB, 512GB SSD, RTX 3050
+e.g. lab01.lab, 10.0.0.5	যেমন lab01.lab, 10.0.0.5
+e.g. labtest@10.0.0.5 or labtest@radius.lab:1812	যেমন labtest@10.0.0.5 বা labtest@radius.lab:1812
+e.g. local7.warning	যেমন local7.warning
+e.g. mail.example.com	যেমন mail.example.com
+e.g. mail.example.com, vpn.example.com (empty = the ones you watch)	যেমন mail.example.com, vpn.example.com (খালি = যেগুলো নজরে রাখেন)
+e.g. nas.local:445, mail.example.com:587 (empty = your pinned sites)	যেমন nas.local:445, mail.example.com:587 (খালি = আপনার পিন করা সাইট)
+e.g. nas01 or 192.168.1.20	যেমন nas01 বা 192.168.1.20
+e.g. netflix.com	যেমন netflix.com
+e.g. october, 2026-10 or this (empty = last month)	যেমন october, 2026-10 বা this (খালি = গত মাস)
+e.g. outlook.office.com	যেমন outlook.office.com
+e.g. outlook.office.com:443	যেমন outlook.office.com:443
+e.g. size 1472 df ttl 5 every 200 dscp ef compare	যেমন size 1472 df ttl 5 every 200 dscp ef compare
+e.g. smtp.office365.com:587	যেমন smtp.office365.com:587
+e.g. stun.example.com:3478	যেমন stun.example.com:3478
+e.g. tcp ipv4 wireguard pppoe ethernet, or a preset: web, game, call, dsl, vpn, office vpn	যেমন tcp ipv4 wireguard pppoe ethernet, বা একটি প্রিসেট: web, game, call, dsl, vpn, office vpn
+e.g. teams or chrome.exe	যেমন teams বা chrome.exe
+e.g. temperature, optic, fan	যেমন temperature, optic, fan
+e.g. time.windows.com or pool.ntp.org	যেমন time.windows.com বা pool.ntp.org
+e.g. valorant (empty = the one you play)	যেমন valorant (খালি = যেটা খেলেন)
+e.g. vpn.example.com or 10.0.0.5:8443	যেমন vpn.example.com বা 10.0.0.5:8443
+e.g. www.example.com	যেমন www.example.com
+e.g. www.google.com	যেমন www.google.com
+empty = 1500	খালি = 1500
+empty = 4455	খালি = 4455
+empty = 6000	খালি = 6000
+empty = the one on the Trading page	খালি = ট্রেডিং পাতারটি
+empty = your usual, auto, a city (vultr toronto), a file URL - or list / check	খালি = আপনার স্বাভাবিকটি, auto, একটি শহর (vultr toronto), ফাইলের URL - বা list / check
+empty for the list	তালিকার জন্য খালি রাখুন
+empty uses Windows' own stores	খালি রাখলে Windows-এর নিজস্ব স্টোর
+file path or pasted PEM	ফাইলের পথ বা পেস্ট করা PEM
+files (default), server or client	files (ডিফল্ট), server বা client
+fills in the commands	কমান্ডগুলো পূরণ করে
+for files shared with a code, or a key backup's passphrase	কোড দিয়ে শেয়ার করা ফাইলের জন্য, বা কী-ব্যাকআপের পাসফ্রেজ
+from OBS > Tools > WebSocket Server Settings (empty if none); never saved	OBS > Tools > WebSocket Server Settings থেকে (না থাকলে খালি); কখনো সংরক্ষিত হয় না
+from the drive's spec sheet, e.g. 600	ড্রাইভের স্পেক শিট থেকে, যেমন 600
+host or host:port	হোস্ট বা হোস্ট:পোর্ট
+host or host:port (1812)	হোস্ট বা হোস্ট:পোর্ট (1812)
+host or host:port (3389)	হোস্ট বা হোস্ট:পোর্ট (3389)
+host or host:port (49)	হোস্ট বা হোস্ট:পোর্ট (49)
+host or host:port (UDP 162)	হোস্ট বা হোস্ট:পোর্ট (UDP 162)
+host or host:port (UDP 2055)	হোস্ট বা হোস্ট:পোর্ট (UDP 2055)
+host or host:port (UDP 514)	হোস্ট বা হোস্ট:পোর্ট (UDP 514)
+host or host:port (UDP 862)	হোস্ট বা হোস্ট:পোর্ট (UDP 862)
+host:port	হোস্ট:পোর্ট
+iperf3 options: -P 4 -u -b 50M -l -w -S -O -M	iperf3 অপশন: -P 4 -u -b 50M -l -w -S -O -M
+its address or label, pinged every minute; -name stops	এর ঠিকানা বা লেবেল, প্রতি মিনিটে পিং; -নাম দিলে বন্ধ
+last, yesterday or a date (empty = the latest)	last, yesterday বা একটি তারিখ (খালি = সর্বশেষ)
+longer runs are a recording: a graph and a file you can keep	লম্বা রান একটি রেকর্ডিং: একটি গ্রাফ আর রাখার মতো একটি ফাইল
+may carry its own mask, e.g. 10.1.0.1/22	নিজের মাস্কসহ হতে পারে, যেমন 10.1.0.1/22
+minutes, e.g. 5 (empty = once, off = stop)	মিনিট, যেমন 5 (খালি = একবার, off = বন্ধ)
+name:port	নাম:পোর্ট
+no by default	ডিফল্টে no
+on the far side of the line	লাইনের অন্য প্রান্তে
+one of My keys, or a new name to make one	আমার কী-গুলোর একটি, বা নতুন বানাতে নতুন নাম
+or paste a run copied on another PC	বা অন্য পিসিতে কপি করা রান পেস্ট করুন
+part of its name, e.g. headset, mouse, disk	এর নামের অংশ, যেমন headset, mouse, disk
+path of a .pcap or .pcapng	একটি .pcap বা .pcapng-এর পথ
+path of the file	ফাইলের পথ
+standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)	standard (RSA, .p7m, সবখানে খোলে) বা P-384 (.adeebo, শুধু AdeeboMeter)
+text, or hex:0a0b0c	লেখা, বা hex:0a0b0c
+the .cer or .adeebokey they sent, to add them	তাদের পাঠানো .cer বা .adeebokey, যোগ করতে
+the file you meant to deploy	যে ফাইলটি ডিপ্লয় করতে চেয়েছিলেন
+the file your CA sent back, or paste it	আপনার CA যে ফাইল ফেরত পাঠিয়েছে, বা পেস্ট করুন
+the new file goes next to it	নতুন ফাইলটি এর পাশে যায়
+the server itself, or e.g. 1.1.1.1	সার্ভার নিজেই, বা যেমন 1.1.1.1
+the test account's (never your own)	টেস্ট অ্যাকাউন্টের (কখনো আপনার নিজের নয়)
+today, yesterday or a date (empty = the latest)	today, yesterday বা একটি তারিখ (খালি = সর্বশেষ)
+today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)	today, yesterday বা 2026-11-03-এর মতো তারিখ (খালি = গত 7 দিনের সবচেয়ে খারাপটি)
+type save for a new snapshot; empty compares with the saved one	নতুন স্ন্যাপশটের জন্য save লিখুন; খালি রাখলে সংরক্ষিতটির সঙ্গে তুলনা
+used once, never kept	একবার ব্যবহার, কখনো রাখা হয় না
+web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - or ports 80,443	web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - বা পোর্ট 80,443
+yes (default) or no	yes (ডিফল্ট) বা no
+yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes: 8 GB / 25 সেকেন্ড পর্যন্ত, সস্তা SSD-র ক্যাশ ড্রপ ধরে
+25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP	25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP
+A, AAAA, MX, TXT	A, AAAA, MX, TXT
+GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+text with \r\n, or hex:0a0b0c	\r\n সহ লেখা, বা hex:0a0b0c
+Answers are in English for now	উত্তরগুলো আপাতত ইংরেজিতে
+Company proxy	কোম্পানির প্রক্সি
+No proxy is set on this PC.	এই পিসিতে কোনো প্রক্সি সেট করা নেই।
+READY, WITH CARE - 	প্রস্তুত, সাবধানে - 
+READY? JITTER AND LOSS AREN'T MEASURED YET	প্রস্তুত? জিটার ও লস এখনো মাপা হয়নি
+Windows sends web requests through your proxy; if it asks, AdeeboMeter signs in to it as you (your Windows sign-in), as your browser does. Market data keys you typed travel in the request address to their service.	Windows ওয়েব অনুরোধ আপনার প্রক্সি দিয়ে পাঠায়; প্রক্সি চাইলে AdeeboMeter আপনার হয়ে (আপনার Windows সাইন-ইনে) তাতে সাইন ইন করে, যেমন ব্রাউজার করে। আপনার দেওয়া মার্কেট ডেটার কী অনুরোধের ঠিকানায় তাদের সার্ভিসে যায়।
+You have {0}. Look for a new version is on: once a week AdeeboMeter asks for the newest version's number - nothing is downloaded.	আপনার আছে {0}। নতুন সংস্করণ খোঁজা চালু: সপ্তাহে একবার AdeeboMeter সর্বশেষ সংস্করণের নম্বর জিজ্ঞেস করে - কিছুই ডাউনলোড হয় না।
+Your router answers - the internet check is off in Settings, so the internet isn't judged.	আপনার রাউটার সাড়া দিচ্ছে - সেটিংসে ইন্টারনেট চেক বন্ধ, তাই ইন্টারনেট যাচাই হচ্ছে না।
+Your router answers - the internet hasn't been checked lately.	আপনার রাউটার সাড়া দিচ্ছে - সম্প্রতি ইন্টারনেট চেক হয়নি।
+a new-version check once a week	সপ্তাহে একবার নতুন সংস্করণ চেক
+lost packets	হারানো প্যাকেট
+match times near your teams' games	আপনার দলের খেলার কাছাকাছি সময় ম্যাচের সময়সূচি
+older than a week, of {0} in all - PC Care clears these, after asking	এক সপ্তাহের পুরনো, মোট {0}-এর মধ্যে - PC Care জিজ্ঞেস করে মুছে দেয়
+reading today's history...	আজকের ইতিহাস পড়ছে...
+switch to the view "{0}" - it sets how often the background checks run	"{0}" ভিউতে যান - এটি ব্যাকগ্রাউন্ড চেক কত ঘন ঘন চলবে তা ঠিক করে
+the country lists once a month	মাসে একবার দেশের তালিকা
+the security lists once a day	দিনে একবার নিরাপত্তা তালিকা
+the security lists once a week	সপ্তাহে একবার নিরাপত্তা তালিকা
+the whole folder - check what you still need	পুরো ফোল্ডার - কী এখনো দরকার দেখে নিন
+the world outage list when the map is open	মানচিত্র খোলা থাকলে বিশ্ব বিভ্রাটের তালিকা
+turn the router check on (a ping to your router in the background)	রাউটার চেক চালু করুন (ব্যাকগ্রাউন্ডে রাউটারে একটি পিং)
+weak Wi-Fi	দুর্বল Wi-Fi
+your broker in the evening session	সন্ধ্যার সেশনে আপনার ব্রোকার
+The web works through the proxy - name lookups don't	প্রক্সির মাধ্যমে ওয়েব চলে - নাম খোঁজা চলে না
+Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers.	ব্রাউজার অফিসের প্রক্সি দিয়ে বের হয়, কিন্তু এই পিসির DNS সার্ভার সাড়া দেয় না, তাই যে অ্যাপ প্রক্সি ব্যবহার করে না সেগুলো তাদের সার্ভার খুঁজে পায় না।
+One part of the check still failed - see the red row.	পরীক্ষার একটি অংশ তবুও ব্যর্থ হয়েছে - লাল সারিটি দেখুন।
+the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	প্রক্সি একটি পরিচিত সাইটের হয়ে সাড়া দিয়েছে, আর আপনার DNS সার্ভারকে সরাসরি জিজ্ঞেস করা হয়েছিল, সাড়া দেয়নি
+{0} fine	{0}টি ঠিক আছে
+Fine before	আগে ঠিক ছিল
+Not sure	নিশ্চিত নয়
+See my LAN	আমার LAN দেখুন
+My path	আমার পথ
+VPN split	VPN ভাগ
+On 4G / 5G	4G / 5G-এ
+IPTV viewer	IPTV দর্শক
+Server owner	সার্ভারের মালিক
+PNG for OBS not saved	OBS-এর PNG সেভ হয়নি
+no permission to write there	সেখানে লেখার অনুমতি নেই
+the file is busy or the disk is full	ফাইলটি ব্যস্ত বা ডিস্ক ভর্তি
+That name has no letters or numbers left - try another.	এই নামে কোনো অক্ষর বা সংখ্যা নেই - অন্য নাম দিন।
+You have 12 views - remove one to make another.	আপনার ১২টি ভিউ আছে - নতুন বানাতে একটি সরান।
+keep online lookups on for {0} min each time	প্রতিবার {0} মিনিট অনলাইন খোঁজ চালু রাখুন
+{0} folders here can't be seen.	এখানে {0}টি ফোল্ডার দেখা যাচ্ছে না।
+counted	গোনা
+not read	পড়া যায়নি
+A small change after {0}	{0}-এর পরে ছোট পরিবর্তন
+Rain unknown	বৃষ্টির খবর নেই
+The forecast didn't say how likely rain is for any of the next 24 hours.	পূর্বাভাসে আগামী ২৪ ঘণ্টার বৃষ্টির সম্ভাবনা দেওয়া হয়নি।
+The network changed during this checkup (sleep or another network) - run it again for one clean answer.	এই চেকআপের সময় নেটওয়ার্ক বদলেছে (স্লিপ বা অন্য নেটওয়ার্ক) - পরিষ্কার উত্তরের জন্য আবার চালান।
+your service board every {0} min	আপনার সার্ভিস বোর্ড প্রতি {0} মিনিটে
+a ping a minute to each watched device	প্রতিটি নজরে রাখা ডিভাইসে মিনিটে একটি পিং
+the stream's server while something streams	কিছু স্ট্রিম চলার সময় স্ট্রিমের সার্ভার
+Stopped	থামানো হয়েছে
+Stopped before it finished - nothing more was sent.	শেষ হওয়ার আগেই থামানো হয়েছে - আর কিছু পাঠানো হয়নি।
+Another checkup is already running - try again when it's done.	আরেকটি চেকআপ ইতিমধ্যে চলছে - শেষ হলে আবার চেষ্টা করুন।
+no readings yet	এখনও কোনো রিডিং নেই
+Not measured - the stream's server never answered	মাপা হয়নি - স্ট্রিমের সার্ভার কখনও সাড়া দেয়নি
+Not enough was measured this week to tell.	এই সপ্তাহে বলার মতো যথেষ্ট মাপা হয়নি।
+Nothing you did hit a problem - though some of it wasn't measured.	আপনি যা করেছেন তার কোনোটিতে সমস্যা হয়নি - যদিও এর কিছু অংশ মাপা হয়নি।
+Couldn't list the installed apps	ইনস্টল করা অ্যাপগুলোর তালিকা পাওয়া যায়নি
+No answer from your broker yet - nothing measured.	আপনার ব্রোকার থেকে এখনও সাড়া নেই - কিছু মাপা হয়নি।
+Same certificate - not trusted	একই সার্টিফিকেট - বিশ্বস্ত নয়
+No real problem - but a few readings above are amber; keep an eye on them.	আসল কোনো সমস্যা নেই - তবে উপরের কয়েকটি রিডিং অ্যাম্বার; সেগুলোর দিকে নজর রাখুন।
+No problem in what could be read - some readings weren't available (see above).	যা পড়া গেছে তাতে কোনো সমস্যা নেই - কিছু রিডিং পাওয়া যায়নি (উপরে দেখুন)।
+{0} outage	{0}টি বিভ্রাট
+{0} outages	{0}টি বিভ্রাট
+{0} in all	মোট {0}
+longest {0} ({1})	সবচেয়ে দীর্ঘ {0} ({1})
+{0} stream	{0}টি স্ট্রিম
+{0} streams	{0}টি স্ট্রিম
+{0} trading day	{0} দিন ট্রেডিং
+{0} trading days	{0} দিন ট্রেডিং
+no dips	কোনো পতন নেই
+not measured - the server never answered	মাপা হয়নি - সার্ভার কখনও সাড়া দেয়নি
+{0} dip:	{0}টি পতন:
+{0} dips:	{0}টি পতন:
+{0} watched	{0} নজরে রাখা
+no rough minutes	কোনো খারাপ মিনিট নেই
+{0} rough minute:	{0}টি খারাপ মিনিট:
+{0} rough minutes:	{0}টি খারাপ মিনিট:
+Apart from the outages below, everything you did ran smooth.	নিচের বিভ্রাটগুলো ছাড়া, আপনি যা করেছেন সব ঠিকঠাক চলেছে।
+A smooth week - nothing you did hit a problem.	একটি নির্ঝঞ্ঝাট সপ্তাহ - আপনি যা করেছেন তার কোনোটিতে সমস্যা হয়নি।
+Most of this week's trouble: {0} ({1} of {2})	এই সপ্তাহের বেশিরভাগ সমস্যা: {0} ({2}টির মধ্যে {1}টি)
+This week's trouble, biggest share: {0} ({1} of {2})	এই সপ্তাহের সমস্যা, সবচেয়ে বড় অংশ: {0} ({2}টির মধ্যে {1}টি)
+{0} h	{0} ঘণ্টা
+{0} h {1} min	{0} ঘণ্টা {1} মিনিট
+Location off	লোকেশন বন্ধ
+All good	সব ঠিক আছে
+measuring...	মাপা হচ্ছে...
+Jitter (how much it wobbles)	জিটার (কতটা ওঠানামা করে)
+Lost pings to the router	রাউটারে হারানো পিং
+Link speed (falls as signal weakens)	লিংক স্পিড (সিগন্যাল দুর্বল হলে কমে)
+Adapter errors	অ্যাডাপ্টারের ত্রুটি
+Drops in the last 24 hours	গত 24 ঘণ্টায় বিচ্ছিন্নতা
+Healthy - calls and video will be fine.	সুস্থ - কল ও ভিডিও ঠিকঠাক চলবে।
+Usable, with rough patches - fine for browsing, calls may stutter.	চলনসই, মাঝে মাঝে সমস্যা - ব্রাউজিং ঠিক আছে, কল আটকে যেতে পারে।
+Struggling - expect stutters and drops.	সমস্যায় আছে - আটকে যাওয়া ও বিচ্ছিন্নতা আশা করুন।
+Not measured yet - the router hasn't answered a ping.	এখনও মাপা হয়নি - রাউটার কোনো পিংয়ের উত্তর দেয়নি।
+Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel.	কিছু পরামর্শ দেওয়ার মতো যথেষ্ট দেখা যায়নি - Windows ওয়াই-ফাই স্ক্যান বা আপনার চ্যানেল জানায়নি।
+Windows hides the Wi-Fi name, signal and nearby networks because location is off for desktop apps (on a work PC, IT usually sets this). AdeeboMeter judges your Wi-Fi from what Windows still shows: the link to your router, link speed, adapter errors and Windows' drop log.	ডেস্কটপ অ্যাপের জন্য লোকেশন বন্ধ থাকায় Windows ওয়াই-ফাইয়ের নাম, সিগন্যাল ও আশেপাশের নেটওয়ার্ক লুকিয়ে রাখে (কাজের পিসিতে সাধারণত আইটি এটি সেট করে)। AdeeboMeter Windows যা এখনও দেখায় তা থেকে আপনার ওয়াই-ফাই বিচার করে: রাউটারের সাথে লিংক, লিংক স্পিড, অ্যাডাপ্টারের ত্রুটি ও Windows-এর বিচ্ছিন্নতার লগ।
+Windows' Wi-Fi power saving is set to maximum on battery.	ব্যাটারিতে Windows-এর ওয়াই-ফাই পাওয়ার সেভিং সর্বোচ্চে সেট করা।
+Windows' Wi-Fi power saving is set to maximum when plugged in.	প্লাগ ইন অবস্থায় Windows-এর ওয়াই-ফাই পাওয়ার সেভিং সর্বোচ্চে সেট করা।
+Windows' Wi-Fi power saving is set to medium on battery.	ব্যাটারিতে Windows-এর ওয়াই-ফাই পাওয়ার সেভিং মাঝারিতে সেট করা।
+Windows' Wi-Fi power saving is set to medium when plugged in.	প্লাগ ইন অবস্থায় Windows-এর ওয়াই-ফাই পাওয়ার সেভিং মাঝারিতে সেট করা।
+It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.	এটি প্রায়ই ল্যাপটপে বিচ্ছিন্নতা ও ধীরগতি ঘটায়। সমাধান: কন্ট্রোল প্যানেল → পাওয়ার অপশন → প্ল্যান সেটিংস পরিবর্তন → অ্যাডভান্সড → ওয়্যারলেস অ্যাডাপ্টার সেটিংস → পাওয়ার সেভিং মোড → ম্যাক্সিমাম পারফরম্যান্স।
+Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap).	আপনার রাউটার 2.4 GHz চ্যানেল {0}-এ আছে, যা ব্যস্ত প্রতিবেশীদের সাথে ভাগ হয়। চ্যানেল {1} অনেক শান্ত - রাউটারের ওয়াই-ফাই সেটিংসে বদলান (শুধু 1, 6 বা 11 ওভারল্যাপ এড়ায়)।
+Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router.	প্রতিবেশীরা 5 GHz চ্যানেল {0}-এ ভিড় করছে। এখানে চ্যানেল {1} খালি - আপনার রাউটারে সেট করুন।
+Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router.	প্রতিবেশীরা 5 GHz চ্যানেল {0}-এ ভিড় করছে। এখানে চ্যানেল {1} অনেক শান্ত - আপনার রাউটারে সেট করুন।
+You're on 2.4 GHz, but "{0}" is also on {1} here at {2}% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router.	আপনি 2.4 GHz-এ আছেন, কিন্তু "{0}" এখানে {1}-এও {2}% সিগন্যালে আছে - দ্রুততর ও কম ভিড়। নেটওয়ার্কটি ভুলে গিয়ে আবার যুক্ত হন, বা রাউটারে 5 GHz ব্যান্ডকে আলাদা নাম দিন।
+Your PC clings to a far access point ({0}%) while another one of "{1}" is at {2}% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher "Roaming aggressiveness" makes it switch by itself.	আপনার পিসি একটি দূরের অ্যাক্সেস পয়েন্টে ({0}%) আটকে আছে, অথচ "{1}"-এর আরেকটি কাছেই {2}%-এ আছে। ওয়াই-ফাই বন্ধ করে আবার চালু করলে এটি কাছেরটি বেছে নেয়; অ্যাডাপ্টারের অ্যাডভান্সড সেটিংসে বেশি "রোমিং অ্যাগ্রেসিভনেস" দিলে এটি নিজে থেকেই বদলায়।
+Same name as your network, but different hardware ({0}). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in.	আপনার নেটওয়ার্কের মতোই নাম, কিন্তু ভিন্ন হার্ডওয়্যার ({0})। সাধারণত আলাদা কেনা আরেকটি অ্যাক্সেস পয়েন্ট বা একই নামের প্রতিবেশীর রাউটার - তবে এটি নকলও হতে পারে। অপ্রত্যাশিত সাইন-ইন পেজ দেখালে সাইন ইন করবেন না।
+Switch the VPN off while you trade.	ট্রেড করার সময় VPN বন্ধ রাখুন।
+Every order takes the VPN's route first. Compare: check your line with it on, then off.	প্রতিটি অর্ডার আগে VPN-এর পথ দিয়ে যায়। তুলনা করুন: VPN চালু রেখে, তারপর বন্ধ করে আপনার লাইন পরীক্ষা করুন।
+Use a cable while the market is open.	বাজার খোলা থাকাকালীন কেবল ব্যবহার করুন।
+Your Wi-Fi signal is weak: dips start there.	আপনার ওয়াই-ফাই সিগন্যাল দুর্বল: পতন সেখান থেকেই শুরু হয়।
+{0} of this week's dips were on your Wi-Fi.	এই সপ্তাহের {0}টি পতন আপনার ওয়াই-ফাইতে ছিল।
+this week's sessions	এই সপ্তাহের সেশনগুলো
+signal {0}%	সিগন্যাল {0}%
+a VPN is connected	একটি VPN সংযুক্ত আছে
+Your provider had a dip this week.	এই সপ্তাহে আপনার প্রোভাইডারের একটি পতন হয়েছে।
+Your provider had {0} dips this week.	এই সপ্তাহে আপনার প্রোভাইডারের {0}টি পতন হয়েছে।
+If it happens again, make a report: it shows where the loss started.	আবার ঘটলে একটি রিপোর্ট বানান: এটি দেখায় কোথা থেকে লস শুরু হয়েছিল।
+Your broker's side was slow once this week.	এই সপ্তাহে একবার আপনার ব্রোকারের দিক ধীর ছিল।
+Your broker's side was slow {0} times this week.	এই সপ্তাহে {0} বার আপনার ব্রোকারের দিক ধীর ছিল।
+That part isn't your line. Their status page may say why.	ওই অংশটি আপনার লাইন নয়। তাদের স্ট্যাটাস পেজে কারণ থাকতে পারে।
+This PC is very busy.	এই পিসি খুব ব্যস্ত।
+Close what's using the processor before the open: a busy PC delays everything you click.	বাজার খোলার আগে যা প্রসেসর ব্যবহার করছে তা বন্ধ করুন: ব্যস্ত পিসি আপনার প্রতিটি ক্লিক দেরি করায়।
+This PC is ready.	এই পিসি প্রস্তুত।
+Nothing heavy is running.	ভারী কিছু চলছে না।
+Ready to trade	ট্রেডের জন্য প্রস্তুত
+Ready, with care	প্রস্তুত, সাবধানে
+Not ready	প্রস্তুত নয়
+Still checking	এখনও পরীক্ষা চলছে
+Couldn't find your broker	আপনার ব্রোকার খুঁজে পাওয়া যায়নি
+Pick your broker	আপনার ব্রোকার বেছে নিন
+Not watching right now	এখন নজর রাখা হচ্ছে না
+Press Check my line for a 20-second look.	২০ সেকেন্ডের এক নজরের জন্য Check my line চাপুন।
+The internet answers in {0} ms. Press Check my line to time your broker itself.	ইন্টারনেট {0} ms-এ উত্তর দেয়। আপনার ব্রোকারকে মাপতে Check my line চাপুন।
+Choose your broker below and AdeeboMeter checks the line to it.	নিচে আপনার ব্রোকার বেছে নিন, AdeeboMeter সেখানে পৌঁছানোর লাইন পরীক্ষা করবে।
+The broker's server name didn't resolve - check the address, or whether names work (DNS).	ব্রোকারের সার্ভারের নাম রিজলভ হয়নি - ঠিকানা দেখুন, বা নাম কাজ করছে কি না (DNS)।
+Your broker answers in {0} ms	আপনার ব্রোকার {0} ms-এ উত্তর দেয়
+{0} of {1} knocks lost	{1}টির মধ্যে {0}টি চেষ্টা হারিয়েছে
+no dips in {0} market days	{0} বাজার দিনে কোনো পতন নেই
+{0} of {1} market days had a dip	{1} বাজার দিনের মধ্যে {0} দিনে পতন হয়েছে
+Pending reboot	অপেক্ষমাণ রিস্টার্ট
+Power	পাওয়ার
+Wi-Fi neighbourhood	আশেপাশের ওয়াই-ফাই
+Below 20% free; plan a clean-up.	20%-এর কম খালি; পরিষ্কারের পরিকল্পনা করুন।
+Browsers go direct.	ব্রাউজার সরাসরি যায়।
+Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	ব্রাউজারগুলো এর মধ্য দিয়ে যায়। কোনো সাইট AdeeboMeter-এর পরীক্ষায় পাস করে কিন্তু ব্রাউজারে ব্যর্থ হলে প্রক্সিই সন্দেহভাজন।
+Consider a restart: it clears leaked memory and finishes updates.	রিস্টার্টের কথা ভাবুন: এটি লিক হওয়া মেমরি মুক্ত করে ও আপডেট শেষ করে।
+Direct to the internet.	সরাসরি ইন্টারনেটে।
+Memory is high; close unused apps.	মেমরি বেশি; অব্যবহৃত অ্যাপ বন্ধ করুন।
+Not throttled.	থ্রটল করা হয়নি।
+Nothing waiting.	কিছু অপেক্ষমাণ নেই।
+Plenty of room.	প্রচুর জায়গা।
+Room to spare.	যথেষ্ট জায়গা আছে।
+The adapter is clean.	অ্যাডাপ্টারে কোনো ত্রুটি নেই।
+Windows didn't let AdeeboMeter read it.	Windows AdeeboMeter-কে এটি পড়তে দেয়নি।
+Windows doesn't share the signal strength, so it can't be judged.	Windows সিগন্যালের শক্তি জানায় না, তাই বিচার করা যায় না।
+Windows only shares the Wi-Fi scan with apps that have location permission. Skipped.	Windows শুধু লোকেশন অনুমতি থাকা অ্যাপের সাথে ওয়াই-ফাই স্ক্যান শেয়ার করে। বাদ দেওয়া হয়েছে।
+Reinstall	আবার ইনস্টল করুন
+Just run it from here	শুধু এখান থেকে চালান
+Keep it	রেখে দিন
+Remove it anytime from Settings > Apps.	যেকোনো সময় Settings > Apps থেকে সরিয়ে ফেলুন।
+You're all set.	সব প্রস্তুত।
+AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.	AdeeboMeter এখন আপনার স্ক্রিনের নিচে ডান কোণে এবং আপনার স্টার্ট মেনুতে আছে।
+Click its tray icon, or press Ctrl+Alt+A, for the full story.	পুরো বিবরণের জন্য এর ট্রে আইকনে ক্লিক করুন, বা Ctrl+Alt+A চাপুন।
+That didn't work.	এটি কাজ করেনি।
+Remove AdeeboMeter?	AdeeboMeter সরাবেন?
+It stops, leaves your Start menu and stops starting with Windows. Its settings and history go too - your keys, points and own buddy lines stay.	এটি বন্ধ হয়, স্টার্ট মেনু থেকে সরে যায় এবং Windows-এর সাথে চালু হওয়া বন্ধ করে। এর সেটিংস ও হিস্টোরিও যায় - আপনার কী, পয়েন্ট ও নিজের বাডি লাইন থেকে যায়।
+AdeeboMeter is removed.	AdeeboMeter সরানো হয়েছে।
+Thanks for giving it a try.	চেষ্টা করে দেখার জন্য ধন্যবাদ।
+Lives quietly in the corner of your screen.	আপনার স্ক্রিনের কোণে চুপচাপ থাকে।
+No account. No telemetry. Never listens.	কোনো অ্যাকাউন্ট নেই। কোনো টেলিমেট্রি নেই। কখনও শোনে না।
+Installs just for you — no administrator rights.	শুধু আপনার জন্য ইনস্টল হয় — অ্যাডমিনিস্ট্রেটর অধিকার লাগে না।
+Open AdeeboMeter {0}	AdeeboMeter {0} খুলুন
+Update to {0}	{0}-এ আপডেট করুন
+You already have a newer version ({0}) - this download is older.	আপনার কাছে ইতিমধ্যে নতুন সংস্করণ ({0}) আছে - এই ডাউনলোডটি পুরোনো।
+You have {0}. Your settings come along.	আপনার কাছে {0} আছে। আপনার সেটিংস সঙ্গে আসবে।
+Making room...	জায়গা তৈরি হচ্ছে...
+Copying AdeeboMeter...	AdeeboMeter কপি হচ্ছে...
+Bringing your settings along...	আপনার সেটিংস আনা হচ্ছে...
+Adding it to Start and to Settings > Apps...	স্টার্ট ও Settings > Apps-এ যোগ করা হচ্ছে...
+Tidying up older versions...	পুরোনো সংস্করণগুলো গোছানো হচ্ছে...
+Closing AdeeboMeter...	AdeeboMeter বন্ধ হচ্ছে...
+Removing it from Start and Settings > Apps...	স্টার্ট ও Settings > Apps থেকে সরানো হচ্ছে...
+No route - Windows has nowhere to send it.	কোনো রুট নেই - Windows এটি কোথাও পাঠাতে পারে না।
+Same name, another file	একই নাম, অন্য ফাইল
+Programs with one name but different files - check the one that isn't where you expect.	একই নামের কিন্তু ভিন্ন ফাইলের প্রোগ্রাম - যেটি প্রত্যাশিত জায়গায় নেই সেটি পরীক্ষা করুন।
+Nothing to fix in the checks that ran.	যে পরীক্ষাগুলো চলেছে তাতে ঠিক করার কিছু নেই।
+{0} of {1} checks ran - press Run security checkup for all of them.	{1}টির মধ্যে {0}টি পরীক্ষা চলেছে - সবগুলোর জন্য নিরাপত্তা পরীক্ষা করুন চাপুন।
+Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	আগেই থামানো হয়েছে - যে ধাপগুলো চলেছে তাতে কোনো সমস্যা নেই। পূর্ণ উত্তরের জন্য আবার চালান।
+Stopped early - some steps didn't run.	আগেই থামানো হয়েছে - কিছু ধাপ চলেনি।
+Couldn't look inside Windows - trying again in a moment.	Windows-এর ভেতরে দেখা যায়নি - একটু পরে আবার চেষ্টা হবে।
+not added while the game's servers are being edited. Press Find my match server again when you're done.	গেমের সার্ভার সম্পাদনার সময় যোগ করা হয়নি। শেষ হলে আবার আমার ম্যাচের সার্ভার খুঁজুন চাপুন।
+an SMB request to the PC or NAS you type, signed in with your own Windows account	আপনি যে পিসি বা NAS লেখেন তাতে একটি SMB অনুরোধ, আপনার নিজের Windows অ্যাকাউন্টে
+DNS questions for your domain's controllers, then a connection to six ports on up to three of them	আপনার ডোমেইনের কন্ট্রোলারগুলোর জন্য DNS প্রশ্ন, তারপর সর্বোচ্চ তিনটির ছয়টি পোর্টে সংযোগ
+one TLS handshake to the site you type	আপনি যে সাইট লেখেন তার সাথে একটি TLS হ্যান্ডশেক
+nothing for an address; a DNS question when you type a name	ঠিকানার জন্য কিছু না; নাম লিখলে একটি DNS প্রশ্ন
+a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it	প্রতিটি নেটওয়ার্ক প্রিন্টারের নিজস্ব পোর্টে (9100, 631 বা 515) সংযোগ, Windows-এর জানা ঠিকানায়
+your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)	আপনার পাবলিক ঠিকানা, তার নেটওয়ার্ক ও প্রিফিক্স RIPEstat ও PeeringDB-তে (HTTPS-এ)
+one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	Microsoft-এর সংযোগ-পরীক্ষার পাতার একটি সাধারণ HTTP আনা এবং বানানো নামের জন্য একটি DNS প্রশ্ন
+Couldn't read one of the two snapshots - try again in a moment.	দুটি স্ন্যাপশটের একটি পড়া যায়নি - একটু পরে আবার চেষ্টা করুন।
+too quick to draw - the write finished inside a second	আঁকার জন্য খুব দ্রুত - লেখা এক সেকেন্ডের মধ্যেই শেষ
+don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	আপনার লেখা ঠিকানায় don't-fragment UDP প্যাকেট (পোর্ট 443-এ QUIC বা পোর্ট 53-এ DNS) - কোনো পিং নয়
+older	পুরোনো
+nothing - it reads what Windows logged about address conflicts	কিছু না - ঠিকানার দ্বন্দ্ব নিয়ে Windows যা লিখেছে তা পড়ে
+pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	আপনার লেখা ঠিকানায় বাড়তে থাকা হপ-সীমার পিং, তারপর প্রতিটি পাবলিক হপের ঠিকানা RIPEstat ও PeeringDB-তে (HTTPS-এ)
+a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	সাইটের IPv4 ও IPv6 ঠিকানার পোর্ট 443-এ সংযোগ (একটি DNS প্রশ্নের পর) - কোনো পিং নয়
+Couldn't read the route table just now - it's read again when you come back.	এখন রাউট টেবিল পড়া যায়নি - আপনি ফিরে এলে আবার পড়া হবে।
+Couldn't read History just now - tried again in a couple of minutes.	এখন ইতিহাস পড়া যায়নি - কয়েক মিনিট পরে আবার চেষ্টা হবে।
+Your broker refused	আপনার ব্রোকার সংযোগ প্রত্যাখ্যান করেছে
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	ব্রোকারের সার্ভার আছে, কিন্তু ওই পোর্টে কিছু উত্তর দিচ্ছে না - ব্রোকারের ঠিকানায় পোর্টটি দেখুন।
+TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP ঠিক আছে, কিন্তু নিরাপদ হ্যান্ডশেক ভেঙে গেছে - সার্ভারে পুরোনো TLS সংস্করণ, অথবা মাঝখানে কোনো প্রক্সি বা ফিল্টার এটি কেটে দিচ্ছে।
+TLS handshake failed: an old TLS version, or something in the path broke the handshake.	TLS হ্যান্ডশেক ব্যর্থ: পুরোনো TLS সংস্করণ, অথবা পথের কিছু হ্যান্ডশেক ভেঙে দিয়েছে।
+No way out from this PC was found	এই পিসি থেকে বেরোনোর কোনো পথ পাওয়া যায়নি
+The lab page couldn't be written to the data folder.	ল্যাবের পাতা ডেটা ফোল্ডারে লেখা যায়নি।
+This path is too big to hand over.	এই পথটি দেওয়ার জন্য অনেক বড়।
+The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window).	ল্যাব আপনার ব্রাউজারে আগে থেকেই খোলা - এর ট্যাবে যান (Edge পাওয়া যায়নি, তাই এটি নিজের জানালায় খোলা যায় না)।
+The lab couldn't be opened:	ল্যাব খোলা যায়নি:
+Riot's own network - regions are estimates until Find my match server finds yours.	Riot-এর নিজস্ব নেটওয়ার্ক - আমার ম্যাচ সার্ভার খুঁজুন আপনারটি না পাওয়া পর্যন্ত অঞ্চলগুলো আনুমানিক।
+Riot's own network - regions are estimates.	Riot-এর নিজস্ব নেটওয়ার্ক - অঞ্চলগুলো আনুমানিক।
+Valve's own server list - real relays, refreshed when you ask.	Valve-এর নিজস্ব সার্ভার তালিকা - আসল রিলে, আপনি চাইলে হালনাগাদ হয়।
+Runs in public cloud regions - these are the regions it uses.	পাবলিক ক্লাউড অঞ্চলে চলে - এগুলোই এর ব্যবহৃত অঞ্চল।
+Blizzard's own data centres - regions are estimates.	Blizzard-এর নিজস্ব ডেটা সেন্টার - অঞ্চলগুলো আনুমানিক।
+Mostly player-hosted sessions: this shows your path to the region, not to other players.	বেশিরভাগ খেলোয়াড়দের হোস্ট করা সেশন: এটি অঞ্চল পর্যন্ত আপনার পথ দেখায়, অন্য খেলোয়াড়দের পর্যন্ত নয়।
+Out on PS5 and Xbox since 19 Nov 2026 - no PC version announced yet.	19 Nov 2026 থেকে PS5 ও Xbox-এ এসেছে - পিসি সংস্করণের ঘোষণা এখনো হয়নি।
+Roblox's own data centres - regions are estimates.	Roblox-এর নিজস্ব ডেটা সেন্টার - অঞ্চলগুলো আনুমানিক।
+Add your server's address in Edit.	সম্পাদনায় আপনার সার্ভারের ঠিকানা যোগ করুন।
+ While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 কোণার উইজেট যতক্ষণ খেলা দেখায়, একই উৎস একই হারে, এই জানালা বন্ধ থাকলেও।
+every hour while the corner widget shows the weather (or rain-soon is on).	কোণার উইজেট আবহাওয়া দেখালে (বা বৃষ্টির সতর্কতা চালু থাকলে) প্রতি ঘণ্টায়।
+Nothing - the Gamer Zone is hidden, so its background checks are stopped.	কিছুই না - গেমিং জোন লুকানো, তাই এর পটভূমির পরীক্ষা বন্ধ।
+Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows এখান থেকে এক্সপ্লোরার আবার চালু করতে দেয়নি - টাস্কবার নতুন করতে সাইন আউট করে আবার সাইন ইন করুন।
+Off - your IT team switched online lookups off.	বন্ধ - আপনার আইটি দল অনলাইন খোঁজ বন্ধ করেছে।
+measured	মাপা হয়েছে
+some rooms on another network	কিছু ঘর অন্য নেটওয়ার্কে
+The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	পাঠানোর সময় ফাইলটি ছোট হয়ে গেছে - থামানো হলো। বদলানো শেষ হলে আবার পাঠান।
+Put this game back to the servers it came with? Your changes to it are removed.	এই গেমটিকে এর আসল সার্ভারে ফিরিয়ে নেবেন? এতে আপনার করা পরিবর্তন মুছে যাবে।
+Toronto closes	টরন্টো বন্ধ হয়
+Put the bar back to the default tabs? Your own order and added tabs go.	বারটি ডিফল্ট ট্যাবে ফিরিয়ে দেবেন? আপনার নিজের ক্রম ও যোগ করা ট্যাব চলে যাবে।
+for the inputs before your edit - run it again	আপনার সম্পাদনার আগের ইনপুটের জন্য - আবার চালান
+blocked going out	বাইরে যাওয়া আটকানো
+you and the destination	আপনি ও গন্তব্য
+not valid yet	এখনও বৈধ নয়
+One file at a time - {0} were dropped, none sent. Drop just one.	একবারে একটি ফাইল - {0}টি ছাড়া হয়েছে, কোনোটি পাঠানো হয়নি। শুধু একটি ছাড়ুন।
+cap reached on day {0}	{0} তারিখে সীমা পূর্ণ
+{0} not checked (stopped)	{0}টি পরীক্ষা হয়নি (থামানো হয়েছে)
+During the test (Mb/s, by time)	পরীক্ষার সময় (Mb/s, সময় অনুযায়ী)
+Already opening the lab - one moment.	ল্যাব খুলছে - এক মুহূর্ত।
+or more	বা তার বেশি
+in all	মোট
+Easy to read	সহজে পড়া যায়
+Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	সহজে পড়া যায়: Atkinson Hyperlegible, কম দৃষ্টির জন্য তৈরি - প্রতিটি অক্ষর ও সংখ্যা আলাদা দেখায়।
+Another room...	অন্য ঘর...
+Couldn't measure here - try again.	এখানে মাপা গেল না - আবার চেষ্টা করুন।
+Couldn't tell	বোঝা গেল না
+Couldn't tell from this walk	এই হাঁটা থেকে বোঝা গেল না
+Find the rooms with bad Wi-Fi, and why	কোন ঘরে Wi-Fi খারাপ এবং কেন, খুঁজে দেখুন
+Good so far - walk a few more rooms	এ পর্যন্ত ভালো - আরও কয়েকটি ঘরে যান
+Holding on to a far access point	দূরের অ্যাক্সেস পয়েন্ট ধরে আছে
+If the internet still feels slow, look at your provider, not the Wi-Fi.	তবুও ইন্টারনেট ধীর লাগলে Wi-Fi নয়, আপনার প্রোভাইডারকে দেখুন।
+Is my charger too weak?	আমার চার্জার কি দুর্বল?
+Is this PC running at full speed?	এই পিসি কি পুরো গতিতে চলছে?
+It isn't distance. Use 5 GHz, change the router's channel, and keep it away from microwaves and Bluetooth gear.	দূরত্ব কারণ নয়। 5 GHz ব্যবহার করুন, রাউটারের চ্যানেল বদলান, আর মাইক্রোওয়েভ ও Bluetooth যন্ত্র থেকে দূরে রাখুন।
+Last checked {0}. Check again to be sure.	শেষ পরীক্ষা {0}। নিশ্চিত হতে আবার পরীক্ষা করুন।
+Measure here	এখানে মাপুন
+Move the router to the middle of the home, or put a mesh point halfway to these rooms.	রাউটার বাড়ির মাঝখানে রাখুন, অথবা এই ঘরগুলোর মাঝপথে একটি মেশ পয়েন্ট বসান।
+Moved the router? Walk again and compare.	রাউটার সরিয়েছেন? আবার হেঁটে তুলনা করুন।
+New walk	নতুন হাঁটা
+No app on record	কোনো অ্যাপের রেকর্ড নেই
+Off: My PC and Security are checked when you open them.	বন্ধ: আমার পিসি ও নিরাপত্তা খোলার সময় পরীক্ষা হয়।
+On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	চালু: আমার পিসি, আমার ইন্টারনেট ও নিরাপত্তা খোলার আগেই চুপচাপ পরীক্ষা হয়। শুধু এই পিসি পড়ে, আর খেলা বা ব্যাটারিতে চলার সময় অপেক্ষা করে।
+Only your own router is asked. Kept on this PC.	শুধু আপনার নিজের রাউটারকে জিজ্ঞাসা করা হয়। এই পিসিতেই থাকে।
+Reading the battery's own meter...	ব্যাটারির নিজস্ব মিটার পড়া হচ্ছে...
+Reading this PC's parts...	এই পিসির যন্ত্রাংশ পড়া হচ্ছে...
+Same as the last walk	আগের হাঁটার মতোই
+See all	সব দেখুন
+Show me	দেখান
+Slow to reach the router	রাউটারে পৌঁছাতে ধীর
+Something you may not know	হয়তো জানেন না
+Strong signal, but the air is busy	সিগন্যাল ভালো, কিন্তু বাতাসে ভিড়
+That's the most rooms one walk holds.	এক হাঁটায় এর বেশি ঘর রাখা যায় না।
+The battery drains while it's plugged in. The charger or its cable can't keep up.	চার্জে লাগানো থাকলেও ব্যাটারি কমছে। চার্জার বা তার তাল রাখতে পারছে না।
+The router is slow to answer: {0}	রাউটার ধীরে উত্তর দিচ্ছে: {0}
+The signal doesn't reach well: {0}	সিগন্যাল ভালো পৌঁছায় না: {0}
+The signal is strong but the air is busy: {0}	সিগন্যাল ভালো কিন্তু বাতাসে ভিড়: {0}
+This PC isn't on Wi-Fi right now.	এই পিসি এখন Wi-Fi-তে নেই।
+This PC won't let go of a far access point: {0}	এই পিসি দূরের অ্যাক্সেস পয়েন্ট ছাড়ছে না: {0}
+Turn Wi-Fi off and on there. If it keeps happening, update the Wi-Fi driver.	সেখানে Wi-Fi বন্ধ করে আবার চালু করুন। বারবার হলে Wi-Fi ড্রাইভার আপডেট করুন।
+Turn on location for desktop apps to see whether it's the signal.	কারণ সিগন্যাল কি না জানতে ডেস্কটপ অ্যাপের জন্য লোকেশন চালু করুন।
+Type the room's name, or pick one below.	ঘরের নাম লিখুন, বা নিচ থেকে বেছে নিন।
+Walk my home	আমার বাড়ি ঘুরে দেখুন
+Weak signal	দুর্বল সিগন্যাল
+What can my browser extensions read?	আমার ব্রাউজার এক্সটেনশন কী পড়তে পারে?
+What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	যা শেষ হয়নি, পরের বার আগে হবে। ততক্ষণ পাতায় পুরোনো উত্তর ও তার বয়স দেখাবে।
+What woke this PC?	এই পিসিকে কে জাগাল?
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	কোন ঘরে Wi-Fi খারাপ এবং কেন - ল্যাপটপ নিয়ে ঘরে ঘরে যান
+Who used my camera, microphone or location?	কে আমার ক্যামেরা, মাইক্রোফোন বা লোকেশন ব্যবহার করেছে?
+Who used your camera, microphone and location	কে আপনার ক্যামেরা, মাইক্রোফোন ও লোকেশন ব্যবহার করেছে
+Why does my headset sound bad in calls?	কলে আমার হেডসেটের শব্দ খারাপ কেন?
+Windows hid the signal and the router didn't answer.	Windows সিগন্যাল লুকিয়েছে এবং রাউটার উত্তর দেয়নি।
+Windows hides the signal because location is off, so only the delay is measured. If the switch is grey, your company controls it.	লোকেশন বন্ধ থাকায় Windows সিগন্যাল লুকায়, তাই শুধু দেরি মাপা হয়। সুইচটি ধূসর হলে আপনার কোম্পানি তা নিয়ন্ত্রণ করে।
+Your Wi-Fi is good in every room you walked	যেসব ঘরে গেছেন সবখানেই Wi-Fi ভালো
+Your Wi-Fi is on the slow band, and the fast one is strong here.	আপনার Wi-Fi ধীর ব্যান্ডে আছে, অথচ এখানে দ্রুতটি শক্তিশালী।
+Your memory runs at about half speed: one stick instead of two.	আপনার মেমরি প্রায় অর্ধেক গতিতে চলছে: দুটির বদলে একটি স্টিক।
+Your network cable runs at a tenth of the usual speed. It's often just a bad cable.	আপনার নেটওয়ার্ক তার স্বাভাবিকের দশ ভাগের এক ভাগ গতিতে চলছে। প্রায়ই কারণ শুধু খারাপ তার।
+Your screen runs at {0} Hz. It can do {1} Hz.	আপনার স্ক্রিন {0} Hz-এ চলছে। এটি {1} Hz পারে।
+checked {0}	পরীক্ষা {0}
+using it now	এখন ব্যবহার করছে
+{0} is plugged in where it runs slow.	{0} এমন জায়গায় লাগানো যেখানে ধীরে চলে।
+{0} of {1} checks of this PC ran - press Check again for all of them.	এই পিসির {1}টির মধ্যে {0}টি পরীক্ষা হয়েছে - সব চালাতে "আবার পরীক্ষা করুন" চাপুন।
+{0}: stay still, {1} s left	{0}: স্থির থাকুন, আর {1} সেকেন্ড
+Health and fixes	স্বাস্থ্য ও সমাধান
+Path and reach	পথ ও সংযোগ
+Names and time	নাম ও সময়
+Over time and privacy	সময়ের সাথে ও গোপনীয়তা
+When I'm away	আমি দূরে থাকলে
+After 7:00	7:00-এর পরে
+After 12:00	12:00-এর পরে
+After 18:00	18:00-এর পরে
+After 22:00	22:00-এর পরে
+2 minutes	2 মিনিট
+5 minutes	5 মিনিট
+10 minutes	10 মিনিট
+Get the pages ready once a day	দিনে একবার পাতাগুলো প্রস্তুত রাখুন
+Daily check: at most	দৈনিক পরীক্ষা: সর্বোচ্চ
+Camera	ক্যামেরা
+Microphone	মাইক্রোফোন
+Location	লোকেশন
+Living room	বসার ঘর
+Bedroom	শোবার ঘর
+Kitchen	রান্নাঘর
+Office	অফিস ঘর
+Bathroom	বাথরুম
+Upstairs	উপরতলা
+Basement	বেসমেন্ট
+{0} parts slower than they could be	{0}টি অংশ সামর্থ্যের চেয়ে ধীর
+1 part slower than it could be	1টি অংশ সামর্থ্যের চেয়ে ধীর
+The charger can't keep up	চার্জার তাল রাখতে পারছে না
+Woke {0} times at night by itself	রাতে নিজে থেকে {0} বার জেগেছে
+Woke once at night by itself	রাতে নিজে থেকে একবার জেগেছে
+This PC woke up once at night by itself.	এই পিসি রাতে নিজে থেকে একবার জেগেছে।
+This PC woke up {0} times at night by itself.	এই পিসি রাতে নিজে থেকে {0} বার জেগেছে।
+{0} browser extension can read every page you open.	{0}টি ব্রাউজার এক্সটেনশন আপনার খোলা প্রতিটি পাতা পড়তে পারে।
+{0} browser extensions can read every page you open.	{0}টি ব্রাউজার এক্সটেনশন আপনার খোলা প্রতিটি পাতা পড়তে পারে।
+Stand in a room, pick its name, and keep still for 10 seconds.	একটি ঘরে দাঁড়ান, নাম বাছুন, আর 10 সেকেন্ড স্থির থাকুন।
+{0} dB better than the last walk	আগের হাঁটার চেয়ে {0} dB ভালো
+{0} dB worse than the last walk	আগের হাঁটার চেয়ে {0} dB খারাপ
+Got ready quietly once a day. Check again runs it in front of you.	দিনে একবার চুপচাপ প্রস্তুত হয়। "আবার পরীক্ষা করুন" চাপলে আপনার সামনেই চলে।
+The connection's quiet - but your PC has something for you below.	সংযোগ শান্ত - তবে নিচে আপনার পিসির জন্য একটা কিছু আছে।
+The connection is fine. Your PC has something worth a look below.	সংযোগ ঠিক আছে। নিচে আপনার পিসির একটি বিষয় দেখে নেওয়ার মতো।
+Other currencies' rates	অন্য মুদ্রার হার
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	শুধু Bank of Canada যে মুদ্রা প্রকাশ করে না তার জন্য (আপনার তালিকায়, বা আপনার নিজের বাজারের): দিনের হারের তালিকার জন্য open.er-api.com-এ দিনে সর্বোচ্চ একটি অনুরোধ। কোনো অ্যাকাউন্ট নেই, আপনার সম্পর্কে কিছু পাঠানো হয় না।
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিকঠাক গোনা হয়, অথবা যেখানে আমার স্টোরেজ তার ফোল্ডার গোনেনি সেখানে Windows-এর নিজের আন্দাজ ("প্রায়")। ডেটা, ক্যাশ ও লগ হলো AppData ও ProgramData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে - "প্রায়", বা না মিললে "দেখা যায় না"।
+at least 1 crash in 30 days	30 দিনে অন্তত 1 বার ক্র্যাশ
+at least {0} crashes in 30 days	30 দিনে অন্তত {0} বার ক্র্যাশ
+at the check on {0}	{0}-এর যাচাইয়ে
+couldn't read the crash log	ক্র্যাশ লগ পড়া যায়নি
+no crashes among the newest {0} crash reports	সর্বশেষ {0}টি ক্র্যাশ রিপোর্টে কোনো ক্র্যাশ নেই
+A newer copy ({0}) starts with Windows, not this one.	একটি নতুন কপি ({0}) Windows-এর সঙ্গে চালু হয়, এটি নয়।
+The installed copy (same version) starts with Windows, not this one.	ইনস্টল করা কপিটি (একই সংস্করণ) Windows-এর সঙ্গে চালু হয়, এটি নয়।
+Another copy of AdeeboMeter starts with Windows, not this one.	AdeeboMeter-এর আরেকটি কপি Windows-এর সঙ্গে চালু হয়, এটি নয়।
+Asking Windows...	Windows-কে জিজ্ঞেস করা হচ্ছে...
+Counted by Windows for this connection. It can run up to an hour behind.	এই সংযোগের জন্য Windows নিজে গোনে। এক ঘণ্টা পর্যন্ত পিছিয়ে থাকতে পারে।
+Data by app	অ্যাপ অনুযায়ী ডেটা
+More apps: {0}	আরও অ্যাপ: {0}
+New this week	এই সপ্তাহে নতুন
+Not connected. The counts are for the connection in use.	সংযোগ নেই। হিসাবটা যে সংযোগ চলছে সেটার।
+Nothing counted yet	এখনও কিছু গোনা হয়নি
+Open Windows' own list	Windows-এর নিজের তালিকা খুলুন
+Show less	কম দেখান
+Home PC	বাড়ির পিসি
+Strict	কড়া
+What matters on a home PC.	বাড়ির পিসিতে যা জরুরি।
+Also flags what a locked-down PC would turn off.	কড়া সুরক্ষার পিসিতে যা বন্ধ থাকত, তা-ও দেখায়।
+Windows didn't give the counts on this PC.	এই পিসিতে Windows হিসাবটা দেয়নি।
+Windows doesn't say which app	কোন অ্যাপ, Windows বলে না
+mostly sent	বেশিরভাগ পাঠানো
+Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	আপনার Wireshark ({0}) পুরোনো। wireshark.org থেকে আপডেট করুন: একটা খারাপ প্যাকেট পুরোনো সংস্করণ বন্ধ করে দিতে পারে।
+Wireshark up to date	Wireshark হালনাগাদ
+Packet capture driver (Npcap)	প্যাকেট ক্যাপচার ড্রাইভার (Npcap)
+Counts as major: a mark on the tray icon and a line on Home.	গুরুতর হিসেবে গণ্য: ট্রে আইকনে একটি চিহ্ন এবং হোমে একটি লাইন।
+Counts as minor: recorded in History only.	সাধারণ হিসেবে গণ্য: শুধু ইতিহাসে লেখা থাকে।
+Major	গুরুতর
+Minor	সাধারণ
+Patterns	ধরন
+Nothing here in the last 7 days.	গত ৭ দিনে এখানে কিছু নেই।
+Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	কিছুই হঠাৎ ভেসে ওঠে না। গুরুতর কিছু হলে ইতিহাস খোলা পর্যন্ত ট্রে আইকনে একটি ছোট চিহ্ন আর হোমে একটি লাইন থাকে। শুধু ব্রোকার আর খেলা শুরুর রিমাইন্ডার Windows নোটিফিকেশন হিসেবে আসে।
+Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	বন্ধ: কিছুই দেখানো হয় না - কোনো চিহ্ন, লাইন বা রিমাইন্ডার নয়। তবু সবকিছু ইতিহাসে লেখা থাকে।
+Open History	ইতিহাস খুলুন
+Internet down over 2 minutes	ইন্টারনেট ২ মিনিটের বেশি বন্ধ
+The same problem 3 times in 7 days	৭ দিনে একই সমস্যা ৩ বার
+Disk full within 7 days	৭ দিনের মধ্যে ডিস্ক ভরে যাবে
+Security turned off	নিরাপত্তা বন্ধ করা হয়েছে
+New at startup	স্টার্টআপে নতুন
+Slower than usual for 7 days	৭ দিন ধরে স্বাভাবিকের চেয়ে ধীর
+Disk health turned bad	ডিস্কের অবস্থা খারাপ হয়েছে
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	সব ইতিহাস মিলিয়ে। এর বেশি হলে সবচেয়ে পুরোনোটা আগে যায় (রেকর্ডিং, তারপর প্রোগ্রাম, তারপর রেকর্ড, তারপর পুরোনো মিনিট)।
+Drive walks	ড্রাইভ স্ক্যান
+Events, incidents and their recordings, the daily summary, the line's daily record.	ইভেন্ট, ঘটনা ও তাদের রেকর্ডিং, দৈনিক সারাংশ, লাইনের দৈনিক রেকর্ড।
+Minutes	মিনিট
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	বন্ধ। একটি গন্তব্য যাচাই-এ গন্তব্য পিন করুন, তারপর তাদের ইতিহাস রাখতে এটি চালু করুন।
+Off: AI apps are still followed by their CPU, memory and GPU memory.	বন্ধ: AI অ্যাপগুলো তবুও তাদের CPU, মেমরি ও GPU মেমরি দিয়ে অনুসরণ করা হয়।
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	চালু: প্রতি 10 মিনিটে প্রতিটি পিন করা গন্তব্য: নাম খোঁজা, সংযোগ ও TLS সময়, তার সার্টিফিকেট। কোনো পেজ চাওয়া হয় না।
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	চালু: Ollama চলার সময় মিনিটে একবার এই পিসির Ollama-কে জিজ্ঞেস করে কোন মডেল লোড আছে ও তাদের GPU মেমরি কত। কিছুই বাইরে যায় না।
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	প্রোগ্রামের সেশন (গেম, কল, AI অ্যাপ), প্রতি ঘণ্টার সবচেয়ে ব্যস্ত প্রোগ্রাম, পিন করা সাইট ও ফোল্ডারের বৃদ্ধি।
+Programs and sites	প্রোগ্রাম ও সাইট
+Records	রেকর্ড
+WHERE IT'S SAVED	কোথায় সংরক্ষিত
+pinned sites' connection every 10 min	প্রতি 10 মিনিটে পিন করা সাইটে সংযোগ
+Keep records for	রেকর্ড রাখুন
+Keep program records for	প্রোগ্রামের রেকর্ড রাখুন
+Space for history	ইতিহাসের জন্য জায়গা
+Pinned sites' history	পিন করা সাইটের ইতিহাস
+Look at Ollama	Ollama দেখুন
+1 year	1 বছর
+1 month	1 মাস
+AI & Agents	AI ও এজেন্ট
+AI	AI
+Agents: ask readiness before a big job.	এজেন্ট: বড় কাজের আগে readiness জিজ্ঞেস করুন।
+Found on this PC	এই পিসিতে পাওয়া গেছে
+Free for heavy work	ভারী কাজের জন্য খালি
+GPU memory free	খালি GPU মেমরি
+In a call	কলে আছেন
+Loaded models	লোড করা মডেল
+Look at Ollama is off.	Ollama দেখা বন্ধ আছে।
+No AI app ran today.	আজ কোনো AI অ্যাপ চলেনি।
+No model loaded.	কোনো মডেল লোড নেই।
+Not busy	ব্যস্ত নন
+Not known on this PC	এই পিসিতে জানা যায় না
+The PC is busy	পিসি ব্যস্ত
+You're busy - keep agents light	আপনি ব্যস্ত - এজেন্টের কাজ হালকা রাখুন
+{0} of {1} used	{1}-এর মধ্যে {0} ব্যবহৃত
+{0} ran during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
+{0} ran during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
+AI agents	AI এজেন্ট
+AI on your disk	আপনার ডিস্কে AI
+AI service	AI সার্ভিস
+Agent hours, last 7 days	এজেন্টের ঘণ্টা, গত 7 দিন
+Agents	এজেন্ট
+Agents ({0})	এজেন্ট ({0})
+Count tokens	টোকেন গুনুন
+Disk writes	ডিস্কে লেখা
+Each agent this week	এই সপ্তাহে প্রতিটি এজেন্ট
+GPU memory	GPU মেমরি
+GPU memory almost full	GPU মেমরি প্রায় পূর্ণ
+Hours today	আজকের ঘণ্টা
+Look at Ollama is off	Ollama দেখা বন্ধ
+Measured once a day with the daily checks.	প্রতিদিনের পরীক্ষার সাথে দিনে একবার মাপা হয়।
+My plans	আমার প্ল্যান
+No agent running now.	এখন কোনো এজেন্ট চলছে না।
+No agent sessions kept yet.	এখনো কোনো এজেন্ট সেশন রাখা হয়নি।
+No local model found.	কোনো লোকাল মডেল পাওয়া যায়নি।
+None yet - Test speed is on the Now tab.	এখনো নেই - গতি পরীক্ষা 'এখন' ট্যাবে।
+Nothing worth knowing this week.	এই সপ্তাহে জানার মতো কিছু নেই।
+On the CPU	CPU-তে
+One more agent or worker	আরও একটি এজেন্ট বা ওয়ার্কার
+Plans	প্ল্যান
+Power price	বিদ্যুতের দাম
+Power today	আজকের বিদ্যুৎ
+Ready for	প্রস্তুত
+Same file twice	একই ফাইল দুবার
+Speed tests	গতি পরীক্ষা
+Stop counting tokens	টোকেন গোনা বন্ধ করুন
+Test speed	গতি পরীক্ষা
+Tokens	টোকেন
+Tokens today	আজকের টোকেন
+What happened	কী ঘটেছে
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	আপনার বিদ্যুৎ বিলে এক kWh-এর দাম (যেমন 0.13)। প্রতিটি এজেন্ট প্রসেসর ও গ্রাফিক্স কার্ড কতটা ব্যস্ত রাখে তা থেকে বিদ্যুৎ অনুমান করা হয় - আসল ওয়াট শুধু যেখানে NVIDIA জানায়।
+Who's using this PC	এই পিসি কে ব্যবহার করছে
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	আপনার AI প্ল্যান ও প্রতিটির মাসিক খরচ, কমা দিয়ে আলাদা করে - যেমন: Claude Max 200, ChatGPT Plus 20। সরাতে খালি রাখুন।
+agent hours	এজেন্ট ঘণ্টা
+agents	এজেন্ট
+crashes	ক্র্যাশ
+estimated	আনুমানিক
+not known	জানা নেই
+not set	সেট করা নেই
+one short answer from your Ollama	আপনার Ollama থেকে একটি ছোট উত্তর
+per agent hour	প্রতি এজেন্ট ঘণ্টা
+plans	প্ল্যান
+power	বিদ্যুৎ
+tokens	টোকেন
+you and the rest	আপনি ও বাকিরা
+{0} ({1} to the internet)	{0} (ইন্টারনেটে {1})
+{0} failed	{0}টি ব্যর্থ
+{0} processes	{0}টি প্রসেস
+{0} tokens/s · first token {1} s · {2}	{0} টোকেন/সে · প্রথম টোকেন {1} সে · {2}
+working	কাজ করছে
+generating	তৈরি করছে
+idle	অলস
+on the GPU	GPU-তে
+partly on CPU	আংশিক CPU-তে
+not now	এখন নয়
+{0} worked during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} কাজ করছিল: {2}টি ল্যাগ স্পাইক
+{0} worked during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} কাজ করছিল: {2}টি ল্যাগ স্পাইক
+Watch AI agents	AI এজেন্ট দেখুন
+Check AI services	AI সার্ভিস যাচাই
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	চালু: Claude Code, Codex, Ollama ও অন্য এজেন্ট - তাদের প্রসেস, CPU, মেমরি ও GPU, এই পিসিতে মিনিটে একবার পড়া হয়।
+Off: nothing about AI agents is read or kept.	বন্ধ: AI এজেন্ট সম্পর্কে কিছুই পড়া বা রাখা হয় না।
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	চালু: ক্লাউড এজেন্ট কাজ করার সময় AdeeboMeter প্রতি 5 মিনিটে তার AI সার্ভিসে সংযোগ খুলে সময় মাপে। কিছুই পাঠানো হয় না।
+Off: only the agents' own connections are looked at.	বন্ধ: শুধু এজেন্টদের নিজেদের সংযোগ দেখা হয়।
+AI service connection every 5 min while an agent works	এজেন্ট কাজ করার সময় প্রতি 5 মিনিটে AI সার্ভিসে সংযোগ
+Watch AI agents is off.	AI এজেন্ট দেখা বন্ধ।
+not checked	যাচাই হয়নি
+may just fit	হয়তো কোনোমতে আঁটবে
+A problem is open - keep agents light	একটি সমস্যা চলছে - এজেন্টের কাজ হালকা রাখুন
+1 process	1টি প্রসেস
+1 agent hour	1 ঘণ্টা এজেন্ট
+Aimed here: down from {0}% the week before	এখানে লক্ষ্য: আগের সপ্তাহের {0}% থেকে কমেছে
+Aimed here: the same as the week before	এখানে লক্ষ্য: আগের সপ্তাহের মতোই
+Aimed here: up from {0}% the week before	এখানে লক্ষ্য: আগের সপ্তাহের {0}% থেকে বেড়েছে
+All in History	সব ইতিহাসে
+Apps online	অনলাইনে থাকা অ্যাপ
+Asked only when you press Refresh. Nothing about this PC is sent.	শুধু রিফ্রেশ চাপলে চাওয়া হয়। এই পিসির কিছুই পাঠানো হয় না।
+Camera and microphone today	আজ ক্যামেরা ও মাইক্রোফোন
+Changes today	আজকের পরিবর্তন
+Couldn't reach the threat snapshot:	হুমকির স্ন্যাপশট পাওয়া যায়নি:
+Flaws attacked for real, new this week	সত্যিই আক্রান্ত ত্রুটি, এই সপ্তাহে নতুন
+From Windows' own record of each use. Kept 90 days on this PC, never sent.	প্রতিটি ব্যবহারের Windows-এর নিজস্ব রেকর্ড থেকে। এই পিসিতে 90 দিন রাখা হয়, কখনো পাঠানো হয় না।
+In use now	এখন ব্যবহার হচ্ছে
+Less	কম
+Most attacks are aimed at	বেশিরভাগ আক্রমণের লক্ষ্য
+Most attacks come from	বেশিরভাগ আক্রমণ আসে
+My Security	আমার নিরাপত্তা
+No app used it in the last 7 days	গত 7 দিনে কোনো অ্যাপ এটি ব্যবহার করেনি
+No figures in this snapshot.	এই স্ন্যাপশটে কোনো সংখ্যা নেই।
+No snapshot yet	এখনো কোনো স্ন্যাপশট নেই
+None added this week	এই সপ্তাহে কিছু যোগ হয়নি
+Not in use	ব্যবহার হচ্ছে না
+Not on this PC	এই পিসিতে নেই
+Not used today	আজ ব্যবহার হয়নি
+Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone.	কিছু বদলায়নি। নজরে আছে: নতুন অনলাইন অ্যাপ, পোর্ট, স্টার্ট-আপ, প্রক্সি, hosts ফাইল, ক্যামেরা ও মাইক্রোফোন।
+Nothing to look at	দেখার মতো কিছু নেই
+Off: My Security shows only the checkup and what other watchers wrote.	বন্ধ: আমার নিরাপত্তা শুধু চেকআপ আর অন্য নজরদারির লেখা দেখায়।
+Off: My Security › World shows only the flaws attacked this week.	বন্ধ: আমার নিরাপত্তা › বিশ্ব শুধু এই সপ্তাহে আক্রান্ত ত্রুটি দেখায়।
+On this PC ({0}) - update it	এই পিসিতে ({0}) - আপডেট করুন
+On this PC ({0}) - updated since	এই পিসিতে ({0}) - এর পরে আপডেট হয়েছে
+On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	চালু: আমার নিরাপত্তা নোট রাখে সংযোগের অপেক্ষায় থাকা নতুন অ্যাপ, স্টার্ট-আপ আইটেম, প্রক্সি ও hosts ফাইলের বদল, প্রতিটি ক্যামেরা ও মাইক্রোফোন ব্যবহার এবং বড় আপলোড - এই পিসিতেই পড়া হয়, কখনো পাঠানো হয় না।
+On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	চালু: আমার নিরাপত্তা › বিশ্ব শুধু রিফ্রেশ চাপলে আনে ওয়েব আক্রমণ কোথায় লক্ষ্য করে ও কোথা থেকে আসে - adeebometer.com-এর Live সেবা থেকে (Cloudflare Radar-এর প্রকাশ্য সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
+Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	শুধু আমার নিরাপত্তা › বিশ্ব-তে রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar-এর প্রকাশ্য আক্রমণের সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
+Open the checkup	চেকআপ খুলুন
+Outlined: your country	রেখা দেওয়া: আপনার দেশ
+Press Refresh for a snapshot.	স্ন্যাপশটের জন্য রিফ্রেশ চাপুন।
+Privacy	গোপনীয়তা
+Run the checkup	চেকআপ চালান
+Share of attacks aimed here	এখানে লক্ষ্য করা আক্রমণের ভাগ
+Share that comes from here	এখান থেকে আসা ভাগ
+Snapshot of the last 7 days · taken {0}	গত 7 দিনের স্ন্যাপশট · নেওয়া হয়েছে {0}
+The attack figures aren't set up on the Live service yet.	Live সেবায় আক্রমণের সংখ্যা এখনো চালু করা হয়নি।
+The attack figures were unavailable - try again later.	আক্রমণের সংখ্যা পাওয়া যায়নি - পরে আবার চেষ্টা করুন।
+The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	চেকআপ দেখে Windows-এর 12টি তালা, এ মাসের Windows ফিক্স আর আক্রান্ত ত্রুটিওয়ালা অ্যাপ। কিছুই বদলানো হয় না।
+The threat snapshot didn't look right - kept the last one.	হুমকির স্ন্যাপশট ঠিক মনে হয়নি - আগেরটি রাখা হয়েছে।
+This PC's checks	এই পিসির পরীক্ষা
+Today on this PC	আজ এই পিসিতে
+Turn on World threat snapshot	বিশ্ব হুমকির স্ন্যাপশট চালু করুন
+Turn on World threat snapshot in Settings › Privacy & online lookups first.	আগে সেটিংস › গোপনীয়তা ও অনলাইন খোঁজ-এ বিশ্ব হুমকির স্ন্যাপশট চালু করুন।
+Waiting for connections	সংযোগের অপেক্ষায়
+Watch my security is off - turn it on	আমার নিরাপত্তা নজর বন্ধ - চালু করুন
+What changed in 24 hours	24 ঘণ্টায় যা বদলেছে
+Where the machine sits - often a hijacked PC or a rented server - not who is behind it.	যন্ত্রটি কোথায় আছে - প্রায়ই হাইজ্যাক হওয়া পিসি বা ভাড়া করা সার্ভার - পেছনে কে আছে তা নয়।
+Where web attacks are aimed	ওয়েব আক্রমণ কোথায় লক্ষ্য করে
+Where web attacks come from	ওয়েব আক্রমণ কোথা থেকে আসে
+Windows' setting	Windows-এর সেটিং
+World	বিশ্ব
+World threat snapshot	বিশ্ব হুমকির স্ন্যাপশট
+last used	শেষ ব্যবহার
+under the top 100	শীর্ষ 100-এর বাইরে
+{0} more	আরও {0}
+used {0}× · {1} min · last {2}	{0}× ব্যবহার · {1} মিনিট · শেষ {2}
+Checkup	চেকআপ
+Watch my security	আমার নিরাপত্তায় নজর
+Is this PC secure?	এই পিসি কি নিরাপদ?
+Unwanted programs	অবাঞ্ছিত প্রোগ্রাম
+Browser extensions	ব্রাউজার এক্সটেনশন
+Comes from	আসে
+Aimed at	লক্ষ্য
+This PC's locks, what changed, privacy and the world.	এই পিসির তালা, যা বদলেছে, গোপনীয়তা আর বিশ্ব।
+About the same	প্রায় একই
+App data limits	অ্যাপের ডেটা সীমা
+Before a VPN, a driver, a router or an update: mark now, compare after.	VPN, ড্রাইভার, রাউটার বা আপডেটের আগে: এখন চিহ্ন দিন, পরে তুলনা করুন।
+Before and after	আগে ও পরে
+Better since the mark	চিহ্নের পর থেকে ভালো
+Dismiss	সরান
+Expected	প্রত্যাশিত
+Mark again	আবার চিহ্ন দিন
+Mark now	এখন চিহ্ন দিন
+Marked {0}. The comparison starts 30 minutes after.	চিহ্ন দেওয়া হয়েছে {0}। তুলনা শুরু হবে 30 মিনিট পরে।
+Not enough history yet	এখনো যথেষ্ট ইতিহাস নেই
+One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked.	প্রতি অ্যাপে একটি, 30 দিনে GB - যেমন: Chrome=50; OneDrive=20। 80% ও 100%-এ ইতিহাসে একটি লাইন যায়। কিছুই আটকানো হয় না।
+Pause recording for 1 hour	1 ঘণ্টার জন্য রেকর্ডিং থামান
+Paused until {0}: nothing goes into the history. Data used still counts, for your cap.	{0} পর্যন্ত থামানো: ইতিহাসে কিছু যায় না। ব্যবহৃত ডেটা এখনো গোনা হয়, আপনার সীমার জন্য।
+Recording paused until {0} - resume	{0} পর্যন্ত রেকর্ডিং থামানো - আবার শুরু করুন
+Recording. Pause it for an hour or until tomorrow - nothing goes into the history meanwhile.	রেকর্ড হচ্ছে। এক ঘণ্টা বা কাল পর্যন্ত থামান - এর মধ্যে ইতিহাসে কিছু যাবে না।
+Remote session	রিমোট সেশন
+Resume recording (paused until {0})	রেকর্ডিং আবার শুরু করুন ({0} পর্যন্ত থামানো)
+Some better, some worse	কিছু ভালো, কিছু খারাপ
+While you were away: {0}	আপনি না থাকার সময়: {0}
+Worse since the mark	চিহ্নের পর থেকে খারাপ
+all of it watched	পুরোটা নজরে ছিল
+apps online for the first time: {0}	প্রথমবার অনলাইনে আসা অ্যাপ: {0}
+dropouts: {0}	সংযোগ বিচ্ছিন্ন: {0}
+marked {0}	চিহ্ন {0}
+new start-up items: {0}	নতুন স্টার্ট-আপ আইটেম: {0}
+nothing else happened	আর কিছু ঘটেনি
+security lines: {0}	নিরাপত্তার লাইন: {0}
+tomorrow	আগামীকাল
+updates: {0}	আপডেট: {0}
+watched {0} - the rest the PC was asleep or AdeeboMeter closed	{0} নজরে ছিল - বাকি সময় পিসি ঘুমিয়ে ছিল বা AdeeboMeter বন্ধ ছিল
+{0} marked expected - show them again	{0}টি প্রত্যাশিত চিহ্নিত - আবার দেখান
+Pause recording	রেকর্ডিং থামান
+Recording	রেকর্ড হচ্ছে
+Pause 1 hour	1 ঘণ্টা থামান
+Pause until tomorrow	কাল পর্যন্ত থামান
+Internet delay	ইন্টারনেটের দেরি
+Router delay	রাউটারের দেরি
+Lost packets	হারানো প্যাকেট
+"New since" starts once Watch my security has looked once.	"নতুন" দেখানো শুরু হবে আমার নিরাপত্তায় নজর একবার দেখার পরে।
+"{0}" isn't in the installed apps list.	"{0}" ইনস্টল করা অ্যাপের তালিকায় নেই।
+All apps	সব অ্যাপ
+Calls in 30 days	30 দিনে কল
+Camera this week	এই সপ্তাহে ক্যামেরা
+Connected now	এখন সংযুক্ত
+Crashes in 30 days	30 দিনে ক্র্যাশ
+Data in 30 days	30 দিনে ডেটা
+Last used	শেষ ব্যবহার
+Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	প্রথমে অ্যাপের নিজের ফোল্ডার, তারপর নাম দিয়ে মেলানো। এই পাতার জন্য নতুন কিছু সংগ্রহ করা হয় না।
+Memory that kept growing	ক্রমাগত বাড়তে থাকা মেমরি
+Microphone this week	এই সপ্তাহে মাইক্রোফোন
+Nothing in History names it in 30 days	30 দিনে ইতিহাসে এর নাম নেই
+On disk	ডিস্কে
+Open an app in All apps to see its passport.	পাসপোর্ট দেখতে সব অ্যাপ-এ একটি অ্যাপ খুলুন।
+Passport	পাসপোর্ট
+Reading your apps...	আপনার অ্যাপ পড়া হচ্ছে...
+Reliability and versions	নির্ভরযোগ্যতা ও সংস্করণ
+Starts with Windows	Windows-এর সাথে চালু হয়
+Versions seen	দেখা সংস্করণ
+Watching since {0}. A click opens the app's passport.	{0} থেকে নজরে। ক্লিক করলে অ্যাপের পাসপোর্ট খোলে।
+What starts with Windows	Windows-এর সাথে যা চালু হয়
+cache {0}	ক্যাশ {0}
+couldn't read	পড়া যায়নি
+data {0}	ডেটা {0}
+file not found	ফাইল পাওয়া যায়নি
+highest {0}	সর্বোচ্চ {0}
+highest {0}% · {1} h in 30 days	সর্বোচ্চ {0}% · 30 দিনে {1} ঘণ্টা
+in {0} sessions	{0}টি সেশনে
+kept growing	বাড়তে থাকে
+limit {0} GB	সীমা {0} GB
+new since {0}	{0} থেকে নতুন
+none from the network	নেটওয়ার্ক থেকে কোনোটি নয়
+not in Windows' count for this connection	এই সংযোগের Windows গণনায় নেই
+not seen running in 30 days	30 দিনে চলতে দেখা যায়নি
+not used	ব্যবহার হয়নি
+port	পোর্ট
+there since AdeeboMeter started watching	AdeeboMeter নজর শুরু করার সময় থেকেই আছে
+turned off	বন্ধ করা
+used {0}× · {1} min	{0}× ব্যবহার · {1} মিনিট
+version	সংস্করণ
+yes	হ্যাঁ
+{0} new in 30 days	30 দিনে {0}টি নতুন
+{0} places	{0}টি জায়গা
+{0} start with Windows	{0}টি Windows-এর সাথে চালু হয়
+{0} · {1} with lag spikes	{0} · {1}টিতে ল্যাগ স্পাইক
+My Apps	আমার অ্যাপ
+Places connected now	এখন সংযুক্ত জায়গা
+Sessions where memory kept growing	যে সেশনে মেমরি বাড়তে থাকে
+Installed	ইনস্টল করা
+Not seen running in 90 days	90 দিনে চলতে দেখা যায়নি
+named in a security or data line	নিরাপত্তা বা ডেটার লাইনে নাম আছে
+not seen running	চলতে দেখা যায়নি
+{0} seen running this week	এই সপ্তাহে {0}টি চলতে দেখা গেছে
+{0} you could free	{0} খালি করতে পারেন
+Internet use	ইন্টারনেট ব্যবহার
+Not seen running yet	এখনও চলতে দেখা যায়নি
+watching since {0}	{0} থেকে দেখা হচ্ছে
+"{0}" changes files - it runs only when you press Run	"{0}" ফাইল বদলায় - শুধু আপনি চালান চাপলে চলে
+(empty)	(খালি)
+/data/flow-output · kept {0} days	/data/flow-output · {0} দিন রাখা হয়
+A VPN connects	একটি VPN যুক্ত হয়
+A call starts	কল শুরু হয়
+A game starts	গেম শুরু হয়
+A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly.	যে লাইন ধাপে আঁটে না (while, case…) তা টার্মিনাল লাইনের ধাপ হিসেবে হুবহু থাকে।
+Add a step here	এখানে একটি ধাপ যোগ করুন
+Add as a Terminal line: {0}	টার্মিনাল লাইন হিসেবে যোগ করুন: {0}
+Added to your flows - it's on. Change anything, then Save.	আপনার ফ্লোতে যোগ হয়েছে - চালু আছে। যা চান বদলান, তারপর সংরক্ষণ করুন।
+AdeeboMeter starts	AdeeboMeter চালু হয়
+Against its last {0} runs: {1}	শেষ {0}টি চালানোর তুলনায়: {1}
+All flows	সব ফ্লো
+All outputs	সব ফলাফল
+An app starts	একটি অ্যাপ চালু হয়
+Anything found	কিছু পাওয়া গেছে
+As a Terminal line	টার্মিনাল লাইন হিসেবে
+Ask: {0}	জিজ্ঞাসা: {0}
+At most once in 10 minutes.	১০ মিনিটে বড়জোর একবার।
+Decide	সিদ্ধান্ত
+Delete…	মুছুন…
+Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	ধাপ সরাতে টেনে আনুন। Ctrl+Z পূর্বাবস্থা, Ctrl+D প্রতিলিপি, Delete সরায়।
+Duplicate	প্রতিলিপি
+Each of these	এগুলোর প্রতিটি
+Each of: {0}	প্রতিটির জন্য: {0}
+Each one is called	প্রতিটির নাম
+Every day	প্রতিদিন
+Every day at {0}	প্রতিদিন {0}-এ
+Every few minutes	কয়েক মিনিট পরপর
+Every how many minutes (5 or more)	কত মিনিট পরপর (৫ বা বেশি)
+Every run, newest first	প্রতিটি চালানো, নতুনটি আগে
+Every {0} h	প্রতি {0} ঘণ্টা
+Every {0} minutes	প্রতি {0} মিনিট
+Files of this run	এই চালানোর ফাইল
+Flow	ফ্লো
+Go the Yes way when it	হ্যাঁ পথে যান যখন এটি
+History records…	ইতিহাসে লেখা হয়…
+How many times (1-500)	কতবার (1-500)
+Idle for how many minutes	কত মিনিট নিষ্ক্রিয়
+If the PC was off at that time	সেই সময় পিসি বন্ধ থাকলে
+If {0} {1}	যদি {0} {1}
+It doesn't work	কাজ করে না
+It's running already.	এটি ইতিমধ্যে চলছে।
+Its results	এর ফলাফল
+Keep the results	ফলাফল রাখুন
+Kept {0} days · {1} of {2} MB	{0} দিন রাখা · {2} MB-এর {1}
+Last run	শেষ চালানো
+Look at	দেখুন
+Message	বার্তা
+Missed (PC off)? Runs when it's next on	বাদ পড়েছে (পিসি বন্ধ)? পরের বার চালু হলে চলে
+Missed (PC off)? Skipped	বাদ পড়েছে (পিসি বন্ধ)? বাদ দেওয়া হয়
+Network changes	নেটওয়ার্ক বদলায়
+New flow	নতুন ফ্লো
+Next run: {0}	পরের চালানো: {0}
+No flows yet - start from a ready-made one below, or + New flow.	এখনও কোনো ফ্লো নেই - নিচের তৈরি একটি দিয়ে শুরু করুন, বা + নতুন ফ্লো।
+No other flow yet.	এখনও আর কোনো ফ্লো নেই।
+No runs kept yet - run a flow, or turn one on.	এখনও কোনো চালানো রাখা নেই - একটি ফ্লো চালান বা চালু করুন।
+No steps yet - press + to add the first one.	এখনও কোনো ধাপ নেই - প্রথমটি যোগ করতে + চাপুন।
+No, all fine	না, সব ঠিক
+No, it's fine	না, ঠিক আছে
+No, something's wrong	না, কিছু গোলমাল
+Not run	চালানো হয়নি
+Nothing pops up: a finding is a line in History.	কিছু পপ-আপ হয় না: কোনো পাওয়া জিনিস ইতিহাসে একটি লাইন হয়।
+Off - proposed by {0}, waits for you	বন্ধ - {0} প্রস্তাব করেছে, আপনার অপেক্ষায়
+Off - runs only when you press Run	বন্ধ - শুধু চালান চাপলে চলে
+On - runs by itself	চালু - নিজে নিজে চলে
+On its own it uses only checks that change nothing; a step that changes something waits for you to press Run.	নিজে চললে শুধু এমন পরীক্ষা চালায় যা কিছু বদলায় না; যে ধাপ কিছু বদলায় তা আপনার চালান চাপার অপেক্ষায় থাকে।
+Open a script…	একটি স্ক্রিপ্ট খুলুন…
+Open the PDF	PDF খুলুন
+Open the report	রিপোর্ট খুলুন
+Output · {0} lines	আউটপুট · {0} লাইন
+Pick a step to change it, or press + to add one.	বদলাতে একটি ধাপ বাছুন, বা যোগ করতে + চাপুন।
+Pick a step to change it; the results stay until the steps change.	বদলাতে একটি ধাপ বাছুন; ধাপ না বদলানো পর্যন্ত ফলাফল থাকে।
+Proposed by {0}. Read the steps; turning it on makes it yours.	{0} প্রস্তাব করেছে। ধাপগুলো পড়ুন; চালু করলে এটি আপনার হবে।
+Put a check before it - it reads what that found.	এর আগে একটি পরীক্ষা রাখুন - সেটি যা পেয়েছে তা এটি পড়ে।
+Reads what {0} found.	{0} যা পেয়েছে তা পড়ে।
+Ready-made	তৈরি
+Ready-made script:	তৈরি স্ক্রিপ্ট:
+Repeat {0} times	{0} বার পুনরাবৃত্তি
+Run now	এখনই চালান
+Run the flow {0}	{0} ফ্লো চালান
+Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results).	{0} দিনের পুরোনো চালানো নিজে থেকে মুছে যায়, {1} MB ভরলে পুরোনোটা আগে। একজন সহকারী একই ফলাফল পড়ে (flow_results)।
+Save as PDF	PDF হিসেবে সংরক্ষণ
+Save to make the change count.	পরিবর্তন কার্যকর করতে সংরক্ষণ করুন।
+Saved report.pdf	report.pdf সংরক্ষিত
+Search: ping, names, speed, ports, an app… or type any Terminal line	খুঁজুন: ping, নাম, গতি, পোর্ট, একটি অ্যাপ… বা যেকোনো টার্মিনাল লাইন লিখুন
+Seconds	সেকেন্ড
+Set {0}	{0} সেট করুন
+Show a message	একটি বার্তা দেখান
+Skip this step for now	আপাতত এই ধাপ বাদ দিন
+Some days	কিছু দিন
+Space runs low	জায়গা কমে যায়
+Status now	এখনকার অবস্থা
+Steer the flow	ফ্লো চালনা
+Step {0} of {1}	{1}টির মধ্যে {0} নং ধাপ
+Steps, following the script	ধাপগুলো, স্ক্রিপ্ট অনুযায়ী
+Stop here	এখানে থামুন
+Stopping…	থামানো হচ্ছে…
+Targets (spaces between them)	লক্ষ্য (মাঝে স্পেস দিয়ে)
+Terminal line	টার্মিনাল লাইন
+That time isn't one AdeeboMeter knows.	এই সময় AdeeboMeter চেনে না।
+That would nest too deep.	এতে খুব গভীরে বাসা বাঁধবে।
+The PC is idle	পিসি নিষ্ক্রিয়
+The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data.	টার্মিনালের লেখা (output.txt) সবসময় রাখা হয়। {0} দিন পর চালানোগুলো মুছে যায়, {1} MB পার হলে পুরোনোটা আগে - সেটিংস › ইতিহাস ও ডেটা।
+The app's program (part of its name; commas between several)	অ্যাপের প্রোগ্রাম (নামের অংশ; একাধিক হলে কমা দিয়ে)
+The check (a Terminal line)	পরীক্ষা (একটি টার্মিনাল লাইন)
+The last run	শেষ চালানো
+The steps stay on screen while it runs. Each run is kept in Outputs.	চলার সময় ধাপগুলো পর্দায় থাকে। প্রতিটি চালানো ফলাফলে রাখা হয়।
+Then	তারপর
+This run	এই চালানো
+Time (24 h, e.g. 08:00)	সময় (২৪ ঘণ্টা, যেমন 08:00)
+Turn off	বন্ধ করুন
+Use it	ব্যবহার করুন
+Use one as it is, or open it and change it. Assistants can run them too.	যেমন আছে ব্যবহার করুন, বা খুলে বদলান। সহকারীরাও এগুলো চালাতে পারে।
+Wait {0} s	{0} সে অপেক্ষা
+Weekdays at {0}	সপ্তাহের কাজের দিনে {0}-এ
+What each run keeps	প্রতিটি চালানো যা রাখে
+When AdeeboMeter starts	AdeeboMeter চালু হলে
+When History records	ইতিহাসে লেখা হলে
+When History records: {0}	ইতিহাসে লেখা হলে: {0}
+When I press Run	আমি চালান চাপলে
+When a VPN connects	VPN যুক্ত হলে
+When a call starts	কল শুরু হলে
+When a game starts	গেম শুরু হলে
+When free space drops below {0}%	খালি জায়গা {0}%-এর নিচে নামলে
+When free space on Windows' drive is under (%)	উইন্ডোজের ড্রাইভে খালি জায়গা এর কম হলে (%)
+When it runs	কখন চলে
+When the PC is idle {0} min	পিসি {0} মিনিট নিষ্ক্রিয় থাকলে
+When the network changes	নেটওয়ার্ক বদলালে
+When {0} starts	{0} চালু হলে
+Windows' PDF printer isn't there - open the report and print it to PDF	উইন্ডোজের PDF প্রিন্টার নেই - রিপোর্ট খুলে PDF-এ প্রিন্ট করুন
+Yes, a problem	হ্যাঁ, একটি সমস্যা
+Yes, delete this flow (its results stay)	হ্যাঁ, এই ফ্লো মুছুন (ফলাফল থাকবে)
+Yes, it's fine	হ্যাঁ, ঠিক আছে
+Yes, something to look at	হ্যাঁ, দেখার মতো কিছু
+a check of its own	নিজস্ব একটি পরীক্ষা
+about as usual	সাধারণের মতোই
+better than usual	সাধারণের চেয়ে ভালো
+doesn't work	কাজ করে না
+finds a problem	একটি সমস্যা পায়
+finds anything worth a look	দেখার মতো কিছু পায়
+is fine	ঠিক আছে
+made by {0}	{0} বানিয়েছে
+next: {0} at {1}	পরের: {1}-এ {0}
+not run yet	এখনও চালানো হয়নি
+not while gaming or in a call	গেম বা কলের সময় নয়
+on its event	নিজের ঘটনায়
+pressed Run	চালান চাপা হয়েছে
+run when it's next on	পরের বার চালু হলে চালান
+running now…	এখন চলছে…
+skip it	বাদ দিন
+skipped	বাদ
+skipped for now	আপাতত বাদ
+the Terminal's own text, kept with the run	টার্মিনালের নিজের লেখা, চালানোর সাথে রাখা
+the step before	আগের ধাপ
+went the No way	না পথে গেছে
+went the Yes way	হ্যাঁ পথে গেছে
+worse than usual	সাধারণের চেয়ে খারাপ
+{0} at {1}	{0} {1}-এ
+{0} changes something ({1}) - it runs only when you press Run	{0} কিছু বদলায় ({1}) - শুধু চালান চাপলে চলে
+{0} needs a person at the PC	{0}-এর জন্য পিসির সামনে একজন মানুষ দরকার
+{0} on	{0}টি চালু
+{0} sends test traffic - it runs only when you press Run	{0} পরীক্ষার ট্রাফিক পাঠায় - শুধু চালান চাপলে চলে
+↑ ↓ to move, Enter adds it here, Esc closes.	↑ ↓ সরাতে, Enter এখানে যোগ করে, Esc বন্ধ করে।
+My flows	আমার ফ্লো
+Build	তৈরি
+Outputs	ফলাফল
+Steps	ধাপ
+Script	স্ক্রিপ্ট
+Engineers	প্রকৌশলী
+Report (HTML)	রিপোর্ট (HTML)
+Results for agents (JSON)	এজেন্টদের জন্য ফলাফল (JSON)
+PDF	PDF
+CSV	CSV
+A line in History if something's found	কিছু পাওয়া গেলে ইতিহাসে একটি লাইন
+a dropout	একটি বিচ্ছিন্নতা
+Wi-Fi dropped	Wi-Fi চলে গেছে
+the router stopped answering	রাউটার সাড়া দেওয়া বন্ধ করেছে
+a new DNS server	একটি নতুন DNS সার্ভার
+a security line	একটি নিরাপত্তা লাইন
+a new start-up item	একটি নতুন স্টার্ট-আপ আইটেম
+an app online for the first time	প্রথমবার অনলাইনে একটি অ্যাপ
+an update	একটি আপডেট
+If a step finds a problem	যদি কোনো ধাপ সমস্যা পায়
+If it finds anything worth a look	যদি দেখার মতো কিছু পায়
+Each of these targets	এই লক্ষ্যগুলোর প্রতিটি
+Run another flow	আরেকটি ফ্লো চালান
+Morning health	সকালের স্বাস্থ্য
+Weekly ISP report	সাপ্তাহিক ISP রিপোর্ট
+Game ready	খেলার জন্য প্রস্তুত
+Call ready	কলের জন্য প্রস্তুত
+Storage guard	স্টোরেজ পাহারা
+Security evening	সন্ধ্যার নিরাপত্তা
+VPN before and after	VPN আগে ও পরে
+Why did it drop?	কেন বিচ্ছিন্ন হলো?
+Internet, PC, storage and security in one report.	ইন্টারনেট, পিসি, স্টোরেজ ও নিরাপত্তা এক রিপোর্টে।
+Your provider's week: dropouts, delay and speed.	আপনার প্রোভাইডারের সপ্তাহ: বিচ্ছিন্নতা, দেরি ও গতি।
+Delay, loss and what runs in the background.	দেরি, হারানো প্যাকেট ও পেছনে কী চলছে।
+Internet, Teams' path and your headset before a call.	কলের আগে ইন্টারনেট, Teams-এর পথ ও আপনার হেডসেট।
+Free space, and what grew since yesterday.	খালি জায়গা, আর গতকাল থেকে কী বেড়েছে।
+What changed on this PC today.	আজ এই পিসিতে কী বদলেছে।
+Delay and loss with the VPN, and whether it's the slow part.	VPN-সহ দেরি ও হারানো প্যাকেট, আর এটিই ধীর অংশ কি না।
+Router, internet and names right after a dropout.	বিচ্ছিন্নতার ঠিক পরে রাউটার, ইন্টারনেট ও নাম।
+My checks	আমার পরীক্ষা
+Checks	পরীক্ষা
+didn't work	কাজ করেনি
+not run	চালানো হয়নি
+Keep flow results for	ফ্লোর ফলাফল রাখুন
+Space for flow results	ফ্লোর ফলাফলের জায়গা
+Over it, the oldest runs go first.	এর বেশি হলে পুরোনো চালানো আগে মুছে যায়।
+1 GB	1 GB
+500 MB	500 MB
+200 MB	200 MB
+100 MB	100 MB
+Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	প্রতিটি ফ্লো চালানো (টার্মিনাল › ফ্লো, টুলবক্স › আমার পরীক্ষা) /data/flow-output-এ - এর রিপোর্ট, ফলাফল ও আউটপুট। এখন {0}।
+At most every {0} min · {1} a day	বড়জোর প্রতি {0} মিনিটে · দিনে {1}
+How often, at most	সর্বোচ্চ কত ঘন ঘন
+It runs only when you press Run, or an assistant asks.	শুধু আপনি চালান চাপলে বা কোনো সহকারী চাইলে চলে।
+Minutes between runs	দুই চালানোর মাঝে মিনিট
+Not while gaming or in a call - it runs right after.	গেম বা কলের সময় নয় - ঠিক তার পরে চলে।
+On a schedule	সময়সূচি অনুযায়ী
+On an event	কোনো ঘটনায়
+Run it	চালান
+Runs a day	দিনে কতবার
+Runs while it's happening.	ঘটনা চলাকালীন চলে।
+Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	লাইন এক মিনিট স্থির হওয়া পর্যন্ত অপেক্ষা করে, তারপর সবকিছুর জন্য একবার চলে - তখন রাউটার ও ইন্টারনেট পরীক্ষা করা যায়।
+When Wi-Fi drops	Wi-Fi চলে গেলে
+When a call has trouble	কলে সমস্যা হলে
+When a game has a lag spike	গেমে ল্যাগ স্পাইক হলে
+When the connection keeps bouncing	সংযোগ বারবার পড়ে গেলে
+When the internet drops	ইন্টারনেট চলে গেলে
+When the router stops answering	রাউটার সাড়া না দিলে
+once it's back	ফিরে এলে
+right away	সঙ্গে সঙ্গে
+{0} of {1} runs today	আজ {1}টির মধ্যে {0}টি
+{0} of {1} runs today. Events while it runs are counted in its result, not queued.	আজ {1}টির মধ্যে {0}টি। চলার সময়ের ঘটনা ফলাফলে গোনা হয়, লাইনে জমে না।
+Internet drops	ইন্টারনেট চলে যায়
+Wi-Fi drops	Wi-Fi চলে যায়
+Router stops answering	রাউটার সাড়া দেয় না
+Connection keeps bouncing	সংযোগ বারবার পড়ে
+Game lag spike	গেমে ল্যাগ স্পাইক
+Call trouble	কলে সমস্যা
+Lag spike	ল্যাগ স্পাইক
+Right after a lag spike: the path, the delay and what else is busy.	ল্যাগ স্পাইকের ঠিক পরে: পথ, দেরি আর আর কী ব্যস্ত।
+Right after a call stutters: Teams' path, the delay and the headset.	কল আটকে গেলে ঠিক পরে: Teams-এর পথ, দেরি ও হেডসেট।

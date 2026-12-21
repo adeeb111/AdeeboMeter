@@ -72,7 +72,7 @@ namespace AdeeboMeter
         internal static string KindOf(Picks.LanDev d, out string group)
         {
             string k = (d.Kind ?? "").ToLowerInvariant(), mk = (d.Maker + " " + d.Model + " " + d.Name).ToLowerInvariant();
-            Func<string, bool> has = w => w.Split('|').Any(x => mk.Contains(x));
+            Func<string, bool> has = w => w.Split('|').Any(x => System.Text.RegularExpressions.Regex.IsMatch(mk, "(?<![a-z])" + System.Text.RegularExpressions.Regex.Escape(x) + ("|nas|ring|nest|tcl|vivo|echo|mesh|".Contains("|" + x + "|") ? "(?![a-z])" : "")));   /* a keyword starts a word; the short ones (nas, ring, nest...) are whole words: not Panasonic, Nassim, String, honest */
             if (d.Router) { group = "gear"; return "cpe"; }
             if (k.Contains("router") || has("ubiquiti|eero|tp-link deco|netgear orbi|access point|mesh|aruba|ruckus|meraki|mikrotik")) { group = "gear"; return "wifi"; }
             if (k.Contains("printer") || has("printer|epson|brother|canon|lexmark|kyocera|xerox")) { group = "print"; return "printer"; }
@@ -101,8 +101,9 @@ namespace AdeeboMeter
             var pc = (N)pcNode;
             var d = new D { Name = "My LAN - " + (string.IsNullOrEmpty(netLabel) ? "this network" : netLabel) };
             if (all.Count == 0) { d.Note = "Not connected to a network right now."; pc.X = 300; pc.Y = 200; d.Nodes.Add(pc); return Json(d); }
-            var drawn = all.Where(x => !x.Router).Take(LanMax).ToList(); int more = all.Count(x => !x.Router) - drawn.Count;
-            var router = all.FirstOrDefault(x => x.Router);
+            /* 19 Dec (T81-5): one router node - the one here now (newest first); any other entry for the router's address is drawn as a device, not lost */
+            var router = all.Where(x => x.Router).OrderByDescending(x => x.Here).FirstOrDefault();
+            var drawn = all.Where(x => x != router).Take(LanMax).ToList(); int more = all.Count(x => x != router) - drawn.Count;
             d.Note = all.Count + " devices seen on this network · " + all.Count(x => x.Here) + " here now · " + (asked == DateTime.MinValue ? "names: run Devices on this network once (or lab lan --ask in Terminal) to ask the devices who they are" : "names and times from " + Ago(asked)) +
                      (more > 0 ? " · " + LanMax + " drawn, the other " + more + " are in Devices on this network" : "") + ". White = here now, grey = seen before, amber = one you watch that isn't answering. Hover a device for its address and maker.";   /* LAB17-L12 */
             // the router on top, This PC beside it; each group a box below, packed in shelves
@@ -157,6 +158,8 @@ namespace AdeeboMeter
         sealed class Run { public string Target; public DateTime At; public List<PathTools.Hop> Hops; }
         static Run lastRun; static readonly object rk = new object();
         public static bool HasPath() { lock (rk) return lastRun != null; }
+        /* 19 Dec (T173-1): a trace stopped part-way isn't kept as "the last path" - it would draw a short path as the whole one */
+        public static void Remember(string target, List<PathTools.Hop> hops, bool stopped) { if (!stopped) Remember(target, hops); }
         public static void Remember(string target, List<PathTools.Hop> hops) { if (hops == null || hops.Count == 0) return; lock (rk) lastRun = new Run { Target = target, At = DateTime.Now, Hops = hops.ToList() }; }
         public static string Path(Monitor m)
         {
@@ -235,7 +238,7 @@ namespace AdeeboMeter
                 }
                 y0 += laneH + 40;
             }
-            d.Note = list.Count + " access points heard" + (drawn < list.Count ? " (" + drawn + " drawn - up to 5 loudest per channel, among the 40 loudest)" : "") + ". " + (mine != null ? "Yours is white; " : "") + "amber = a loud neighbour on a channel that overlaps yours. Hover one for details.";   /* R2-107: says what's really drawn */
+            d.Note = list.Count + (WlanApi.LastCapped ? "+" : "") + " access points heard" + (drawn < list.Count ? " (" + drawn + " drawn - up to 5 loudest per channel, among the 40 loudest)" : "") + ". " + (mine != null ? "Yours is white; " : "") + "amber = a loud neighbour on a channel that overlaps yours. Hover one for details.";   /* R2-107: says what's really drawn */
             return Json(d);
         }
         static string BandOf(WlanApi.Bss b) { return b.FreqMHz >= 5925 ? "6" : b.FreqMHz >= 4900 ? "5" : "2.4"; }

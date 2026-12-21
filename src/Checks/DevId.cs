@@ -33,8 +33,12 @@ namespace AdeeboMeter
             Action<string, Action<Info>> add = (ip, f) => { lock (fl) { Info i; if (!found.TryGetValue(ip, out i)) found[ip] = i = new Info(); f(i); } };
             var t1 = Task.Factory.StartNew(() => { try { Mdns(add, stop); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("devid mdns: " + e.Message); } });
             var t2 = Task.Factory.StartNew(() => { try { Ssdp(add, stop); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("devid ssdp: " + e.Message); } });
-            Task.WaitAll(new[] { t1, t2 }, 6000);
-            lock (fl) lock (k) { cache = new Dictionary<string, Info>(found); cachedAt = DateTime.UtcNow; return new Dictionary<string, Info>(found); }
+            bool done = Task.WaitAll(new[] { t1, t2 }, 6000);
+            /* 19 Dec (T67-2): only a finished identification is kept for 10 minutes; one cut short by the deadline is kept once the
+               late answers are in (a stopped run is never kept) */
+            Action keep = () => { if (stop != null && stop()) return; lock (fl) lock (k) { cache = new Dictionary<string, Info>(found); cachedAt = DateTime.UtcNow; } };
+            if (done) keep(); else Task.Factory.ContinueWhenAll(new[] { t1, t2 }, _ => keep());
+            lock (fl) return new Dictionary<string, Info>(found);
         }
 
         // the router's own name for an address (many home routers name devices after their DHCP request) - at most 1.5 s for all
@@ -51,7 +55,8 @@ namespace AdeeboMeter
                     try
                     {
                         IPAddress a; if (!IPAddress.TryParse(ip, out a)) continue;
-                        var he = Resolve.Entry(a, 1500); var h = he == null ? null : he.HostName;
+                        int left = (int)(end - DateTime.UtcNow).TotalMilliseconds; if (left < 50) return;   /* 19 Dec (H3-12): only the time that's left, never a fresh 1.5 s */
+                        var he = Resolve.Entry(a, left); var h = he == null ? null : he.HostName;
                         if (!string.IsNullOrEmpty(h) && h != ip && !Regex.IsMatch(h, @"^\d+[-.]\d+[-.]\d+[-.]\d+")) lock (l) res[ip] = Regex.Replace(h, @"\.(local|lan|home|localdomain|home\.arpa)\.?$", "", RegexOptions.IgnoreCase);
                     }
                     catch (Exception) { }   /* a thread of its own: nothing may escape it */
@@ -166,7 +171,8 @@ namespace AdeeboMeter
                     string xml;
                     using (var rs = rq.GetResponse()) using (var st = rs.GetResponseStream())
                     {
-                        var buf = new byte[65536]; int n = 0, r; while (n < buf.Length && (r = st.Read(buf, n, buf.Length - n)) > 0) n += r;
+                        var buf = new byte[65536]; int n = 0, r; var sw = System.Diagnostics.Stopwatch.StartNew();   /* T67-2: 5 s in all, not 2 s per trickled byte */
+                        while (n < buf.Length && sw.ElapsedMilliseconds < 5000 && (r = st.Read(buf, n, buf.Length - n)) > 0) n += r;
                         xml = Encoding.UTF8.GetString(buf, 0, n);
                     }
                     Func<string, string> tag = t => { var m = Regex.Match(xml, "<(?:[\\w-]+:)?" + t + "(?:\\s[^>]*)?>([^<]{1,80})</(?:[\\w-]+:)?" + t + "\\s*>", RegexOptions.IgnoreCase);   /* L-209: <ns:friendlyName xml:lang="en"> too */ return m.Success ? Clean(WebUtility.HtmlDecode(m.Groups[1].Value)) : ""; };
@@ -175,7 +181,7 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; }
             })).ToArray();
-            Task.WaitAll(tasks, 3000);
+            try { Task.WaitAll(tasks, 8000); } catch (AggregateException) { }   /* T67-2: as long as the 5 s reads can take - late answers aren't thrown away */
         }
         static bool Lan(IPAddress a) { var b = a.GetAddressBytes(); return b.Length == 4 && (b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254)); }
         static string Via(string had, string what) { return had.Contains(what) ? had : had == "" ? what : had + ", " + what; }
@@ -206,8 +212,16 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    Dictionary<string, string> ipOf = null; try { ipOf = Arp.Table().Where(e => e.Dynamic).GroupBy(e => e.Mac).ToDictionary(g => g.Key, g => g.First().Ip); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-                    Parallel.ForEach(list, new ParallelOptions { MaxDegreeOfParallelism = 8 }, w => { string ip; if (ipOf != null && ipOf.TryGetValue(w.Mac, out ip)) w.Ip = ip; w.Ms.Add(Monitor.PingMs(w.Ip)); });
+                    /* 19 Dec (T61-1): every address the device has is tried - its own last-known one first - and the one that answers is kept */
+                    Dictionary<string, List<string>> ipsOf = null; try { ipsOf = Arp.Table().Where(e => e.Dynamic).GroupBy(e => e.Mac).ToDictionary(g => g.Key, g => g.Select(e => e.Ip).Distinct().ToList()); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                    Parallel.ForEach(list, new ParallelOptions { MaxDegreeOfParallelism = 8 }, w =>
+                    {
+                        var tryIps = new List<string> { w.Ip }; List<string> more;
+                        if (ipsOf != null && ipsOf.TryGetValue(w.Mac, out more)) tryIps.AddRange(more.Where(a => a != w.Ip).Take(3));
+                        double ms = double.NaN;
+                        foreach (var a in tryIps) { if (string.IsNullOrEmpty(a)) continue; ms = Monitor.PingMs(a); if (!double.IsNaN(ms)) { w.Ip = a; break; } }
+                        w.Ms.Add(ms);
+                    });
                 }
                 finally { busy = false; }
             });

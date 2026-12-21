@@ -39,12 +39,12 @@ namespace AdeeboMeter
             { "azurevpn", new[] { "Azure VPN Client", "VPN" } }, { "f5fpclientw", new[] { "F5 BIG-IP Edge Client", "VPN" } } };
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
-        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool AdapterUp, FullTunnel, Zero; public IPAddress FarSide; }
+        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool RoutesUnread; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, WinHttp, FarIsDns; public IPAddress FarSide; }
         public static Info Detect()
         {
             var i = new Info();
             var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in Process.GetProcesses()) { try { running.Add(p.ProcessName); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } finally   /* carry-over: one protected process can't stop the VPN check */ { p.Dispose(); } }
+            foreach (var p in Process.GetProcesses()) { try { if (Clients.ContainsKey(p.ProcessName) && !Native.InstalledPlace(p.Id)) continue;   /* T65-1: a same-named file in Downloads isn't the company client */ running.Add(p.ProcessName); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } finally   /* carry-over: one protected process can't stop the VPN check */ { p.Dispose(); } }
             foreach (var kv in Clients) if (running.Contains(kv.Key) && !i.Products.Contains(kv.Value[0])) { i.Products.Add(kv.Value[0]); if (i.Kind == "" || kv.Value[1].StartsWith("zero", StringComparison.Ordinal)) i.Kind = kv.Value[1]; }
             i.Zero = i.Kind.StartsWith("zero", StringComparison.Ordinal);
             foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
@@ -58,22 +58,22 @@ namespace AdeeboMeter
                     try
                     {
                         var v4 = ip.GetIPv4Properties(); int idx = v4 != null ? v4.Index : -1;
-                        if (idx >= 0) i.FullTunnel = Routes.Read().Any(r => r.IfIndex == idx && (r.Prefix == 0 || (r.Prefix == 1 && (r.Dest == 0 || r.Dest == 0x80000000u))));
+                        var rt = Routes.Read(); if (rt.Count == 0) i.RoutesUnread = true;   /* 19 Dec (T132-1): an empty route table is a failed read - the tunnel's reach is then unknown */
+                        if (idx >= 0) i.FullTunnel = rt.Any(r => r.IfIndex == idx && (r.Prefix == 0 || (r.Prefix == 1 && (r.Dest == 0 || r.Dest == 0x80000000u))));
                     }
                     catch (NetworkInformationException) { }
+                i.FarIsDns = ip.DnsAddresses.Any(d => d.AddressFamily == AddressFamily.InterNetwork);   /* 19 Dec (T12-7): the row names what it timed */
                 i.FarSide = ip.DnsAddresses.FirstOrDefault(d => d.AddressFamily == AddressFamily.InterNetwork) ?? ip.GatewayAddresses.Select(g => g.Address).FirstOrDefault(g => g.AddressFamily == AddressFamily.InterNetwork && !g.Equals(IPAddress.Any));
                 break;
             }
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
-                    if (k != null)
-                    {
-                        if (Convert.ToInt32(k.GetValue("ProxyEnable", 0), CultureInfo.InvariantCulture) == 1) i.Proxy = Convert.ToString(k.GetValue("ProxyServer", ""), CultureInfo.InvariantCulture);
-                        i.Pac = Convert.ToString(k.GetValue("AutoConfigURL", ""), CultureInfo.InvariantCulture);
-                    }
+                var px = ProxyReg.Get();   /* T150-3: the effective setting (per-machine when policy says so) */
+                if (px.On) i.Proxy = px.Server;
+                i.Pac = px.Pac;
+                i.AutoDetect = px.AutoDetect;   /* hunt 19 T12-2: WPAD finds a proxy by itself */
             }
-            catch (Exception e) { if (!(e is System.Security.SecurityException || e is System.IO.IOException || e is UnauthorizedAccessException)) throw; }   /* bug-hunt L-286: an unreadable key is "couldn't read", never the end of the check */
+            catch (Exception e) { if (!(e is System.Security.SecurityException || e is System.IO.IOException || e is UnauthorizedAccessException)) throw; i.Unread = true; }   /* bug-hunt L-286: an unreadable key is "couldn't read", never the end of the check */
             return i;
         }
         static double Ms(IPAddress ip)
@@ -88,10 +88,15 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); run.Status = L.T("Looking for VPN and zero-trust clients...");
             var i = Detect();
             bool any = i.Products.Count > 0 || i.AdapterUp || i.Proxy != "" || i.Pac != "";
+            // hunt 19 T12-2: "straight to the internet" only when the proxy settings were read and Windows' own route says so; a
+            // proxy found by auto-detect, or settings that couldn't be read, are said instead of a green "none"
+            bool defaultViaVpnLike = false; try { var best = Routes.Read().Where(r => r.Prefix == 0).OrderBy(r => r.Metric).FirstOrDefault(); defaultViaVpnLike = best != null && best.Vpn; } catch (Exception e1) { if (e1 is OutOfMemoryException) throw; }
+            if (!any && (i.Unread || i.AutoDetect || defaultViaVpnLike)) { rows.Add(R(3, "VPN or company proxy", i.Unread ? "none found - the proxy settings couldn't be read" : i.AutoDetect ? "none set - but proxy auto-detect is on, so a proxy may be found on this network" : "none recognised - but the default route goes through a tunnel adapter", "", "w")); return rows; }
             if (!any) { rows.Add(R(0, "VPN or company proxy", "none - this PC goes straight to the internet", "", "w")); return rows; }
             if (i.Products.Count > 0) rows.Add(R(3, "Client running", string.Join(", ", i.Products) + " · " + i.Kind, i.Zero ? "Zero-trust clients send your traffic through the company's cloud security service - every site goes the long way round, by design." : "", "w"));
             rows.Add(R(3, "Tunnel adapter", i.AdapterUp ? i.Adapter : "none up" + (i.Zero ? " (normal for zero-trust clients - they capture traffic without a classic tunnel)" : " - the VPN isn't connected right now"), "", "w"));
-            if (i.AdapterUp) rows.Add(R(3, "What goes through it", i.FullTunnel ? "everything (full tunnel)" : "company traffic only (split tunnel)", i.FullTunnel ? "Your internet goes to the company first and out from there - YouTube and games included. That adds distance to everything." : "Internet sites go direct; only company addresses use the tunnel.", "w"));
+            if (i.AdapterUp && !i.FullTunnel && i.RoutesUnread) rows.Add(R(3, "What goes through it", "couldn't tell - the route table couldn't be read", "", "u"));   /* T132-1 */
+            else if (i.AdapterUp) rows.Add(R(3, "What goes through it", i.FullTunnel ? "everything (full tunnel)" : "company traffic only (split tunnel)", i.FullTunnel ? "Your internet goes to the company first and out from there - YouTube and games included. That adds distance to everything." : "Internet sites go direct; only company addresses use the tunnel.", "w"));
             if (i.Proxy != "") rows.Add(R(3, "Proxy", i.Proxy, "Web traffic goes to this proxy first.", "w"));
             if (i.Pac != "") rows.Add(R(3, "PAC script", i.Pac, "A script picks a proxy per site.", "w"));
             // the tunnel as its own layer
@@ -99,13 +104,17 @@ namespace AdeeboMeter
             if (i.AdapterUp && i.FarSide != null)
             {
                 run.Status = string.Format(L.T("Timing the tunnel (to {0})..."), i.FarSide);
-                double far = Median(i.FarSide, 7, () => run.Stop);
+                /* 19 Dec (T12-7): a median of the few that answered isn't the tunnel's time - under half answering is said, not timed */
+                int asked = 0, got = 0; var farL = new List<double>();
+                for (int k2 = 0; k2 < 7 && !run.Stop; k2++) { asked++; double v = Ms(i.FarSide); if (!double.IsNaN(v)) { got++; farL.Add(v); } System.Threading.Thread.Sleep(200); }
+                farL.Sort(); double far = got * 2 > asked && got > 0 ? farL[farL.Count / 2] : double.NaN;
+                string farName = i.FarIsDns ? "the VPN's DNS server" : "the VPN's gateway";
                 rows.Add(R(3, "-", "", "", "m"));
                 rows.Add(R(double.IsNaN(gw) ? 3 : gw > 20 ? 1 : 0, "Your router", double.IsNaN(gw) ? "-" : Math.Round(gw) + " ms", "", "m"));
-                rows.Add(R(double.IsNaN(far) ? 3 : far > 80 ? 2 : far > 40 ? 1 : 0, "The VPN's far side", double.IsNaN(far) ? "no answer from " + i.FarSide : Math.Round(far) + " ms (" + i.FarSide + ", the VPN's DNS server)", "", "m"));
-                rows.Add(R(double.IsNaN(net) ? 3 : 0, "The whole trip to the internet", double.IsNaN(net) ? "-" : Math.Round(net) + " ms", "", "m"));
+                rows.Add(R(double.IsNaN(far) ? 3 : far > 80 ? 2 : far > 40 ? 1 : 0, "The VPN's far side", double.IsNaN(far) ? (got > 0 ? "only " + got + " of " + asked + " answered (" + i.FarSide + ", " + farName + ")" : "no answer from " + i.FarSide) : Math.Round(far) + " ms (" + i.FarSide + ", " + farName + ")" + (got < asked ? " · " + (asked - got) + " of " + asked + " lost" : ""), "", "m"));
+                rows.Add(R(double.IsNaN(net) ? 3 : net > 150 ? 2 : net > 80 ? 1 : 0, "The whole trip to the internet",   /* T12-7: graded like the rest, never green at any time */ double.IsNaN(net) ? "-" : Math.Round(net) + " ms", "", "m"));
                 string verdict = Verdict(gw, far, net, i.FullTunnel);
-                if (verdict != "") rows.Add(R(verdict.StartsWith("Your VPN", StringComparison.Ordinal) ? 1 : 0, "What it means", verdict, "", "i"));
+                if (verdict != "") rows.Add(R(verdict.StartsWith("Your VPN", StringComparison.Ordinal) || verdict.StartsWith("The tunnel adds", StringComparison.Ordinal) ? 1 : 0, "What it means", verdict, "", "i"));
             }
             else if (i.Zero) rows.Add(R(3, "What it means", "With a zero-trust client the extra time is inside the service - compare the same site with the client paused (if your company allows it) using Before / after.", "", "i"));
             return rows;

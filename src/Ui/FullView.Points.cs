@@ -252,7 +252,7 @@ namespace AdeeboMeter
             { "Games", "game" }, { "Challenges", "star" }, { "Check yourself", "check" }, { "Learning paths", "go" }, { "Pages", "home" } };
         float PaintBadges(Graphics g, float x, float y, float w)
         {
-            var groups = PtAll().Where(i => i.Group != "").GroupBy(i => i.Group).ToList(); if (groups.Count == 0) return y;
+            var groups = PtAll().Where(i => i.Group != "" && !Points.NoEarn.Contains(i.Key) && !Points.Me.Tried(i.Key)).GroupBy(i => i.Group).ToList();   /* T91-3: tools that earn nothing never count against a badge */ if (groups.Count == 0) return y;
             using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("BADGES"), Draw.fTiny, muted, x, y); y += 22 * S;
             float bw = 104 * S, bh = 128 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0;   /* two lines for a name: "Hardware nerds" was cut to "Hardware ner…" (1.1.6 walk) */
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
@@ -312,7 +312,7 @@ namespace AdeeboMeter
                     y = PaintBadges(g, x, y, w);
                     // how to earn
                     g.DrawString(Kit.Sent("HOW TO EARN"), Draw.fTiny, muted, x, y); y += 20 * S;
-                    foreach (var h in new[] { new[] { "Open a tool's Example, then run it for real", "+2, or +4 for the longer tests" }, new[] { "Run a tool marked replay again, 10 minutes or more later", "+3, once" }, new[] { "Read a Learn topic to the end", "+2" }, new[] { "Answer its Check yourself question right first time", "+2" }, new[] { "Meet a lab's challenge", "+4" }, new[] { "Subnetting practice: 5 in a row, then 10 in a row", "+3, then +5" }, new[] { "Explain a packet journey of your own", "+3" }, new[] { "Use a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } })
+                    foreach (var h in new[] { new[] { "Open a tool's Example, then run it for real", "+2, or +4 for the longer tests" }, new[] { "Run a tool marked replay again, 10 minutes or more later", "+2, once" /* T94-3: Points.ReplayPts */ }, new[] { "Read a Learn topic to the end", "+2" }, new[] { "Answer its Check yourself question right first time", "+2" }, new[] { "Meet a lab's challenge", "+4" }, new[] { "Subnetting practice: 5 in a row, then 10 in a row", "+3, then +5" }, new[] { "Explain a packet journey of your own", "+3" }, new[] { "Use a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } })
                     {
                         g.DrawString(L.T(h[0]), Draw.fBody, ink, x, y); g.DrawString(L.T(h[1]), Draw.fBodyB, green, x + Math.Min(420 * S, w * 0.6f), y); y += 24 * S;
                     }
@@ -342,9 +342,9 @@ namespace AdeeboMeter
                 if (items.Count == 0) { g.DrawString(L.T("Nothing matches - try another word."), Draw.fBody, sub, x, y); y += 30 * S; }
                 foreach (var grp in items.GroupBy(i => i.Group))
                 {
-                    var all = PtAll().Where(i => i.Group == grp.Key).ToList(); int done = all.Count(i => Points.Me.Has(i.Key));
+                    var all = PtAll().Where(i => i.Group == grp.Key && !Points.NoEarn.Contains(i.Key) && !Points.Me.Tried(i.Key))   /* T94-4: a question answered wrong first time can't pay - not in the count */.ToList(); int done = all.Count(i => Points.Me.Has(i.Key));
                     y += 6 * S; g.DrawString(L.T(grp.Key), Draw.fTiny, muted, x, y);
-                    string dn = done + " " + L.T("of") + " " + all.Count + " " + L.T(grp.Key == "Learn" ? "read" : "done"); var ds = g.MeasureString(dn, Draw.fTiny);
+                    string dn = all.Count == 0 ? L.T("no points") : done + " " + L.T("of") + " " + all.Count + " " + L.T(grp.Key == "Learn" ? "read" : "done"); var ds = g.MeasureString(dn, Draw.fTiny);
                     g.DrawString(dn, Draw.fTiny, muted, x + w - ds.Width, y); y += 22 * S;
                     foreach (var it in grp)
                     {

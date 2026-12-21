@@ -58,7 +58,7 @@ export default {
     // at most 5 an hour and 20 a day from one address (the address itself is only hashed, never kept). R-L2: rolling windows,
     // not clock hours; R-L4: an IPv6 address counts by its /64 (privacy addresses rotate inside it)
     let ip = req.headers.get("CF-Connecting-IP") || "?";
-    if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":") + "::/64";
+    if (ip.includes(":")) ip = v6net(ip);   /* 20 Dec: a compressed address (2001:db8::1) is expanded first - split on ":" it gave the wrong /64 */
     if (env.LIMITER) { const { success } = await env.LIMITER.limit({ key: ip + "|" + from }); if (!success) return out(429, { ok: false, why: "a lot sent already - try again later" }); }
     const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + "|am")))).slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
     const now = Date.now(), tKey = "t:" + h;
@@ -112,3 +112,11 @@ export default {
     return out(200, { ok: true, number: made && made.number ? made.number : null });
   }
 };
+
+// an IPv6 address's /64, from any written form: "::" opened up to the full eight groups, each group without leading zeros
+function v6net(ip) {
+  const [head, tail = ""] = ip.split("%")[0].split("::");
+  const h = head ? head.split(":") : [], t = tail ? tail.split(":") : [];
+  const all = ip.includes("::") ? h.concat(Array(Math.max(0, 8 - h.length - t.length)).fill("0"), t) : h;
+  return all.slice(0, 4).map(g => (parseInt(g, 16) || 0).toString(16)).join(":") + "::/64";
+}

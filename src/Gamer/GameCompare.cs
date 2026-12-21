@@ -44,7 +44,7 @@ namespace AdeeboMeter
             return s.Rows.Count == 0 ? null : s;
         }
         static string Clean(string s) { s = new string((s ?? "").Where(c => !char.IsControl(c) && c != '|').ToArray()).Trim(); return s.Length > 40 ? s.Substring(0, 40) : s; }
-        static List<Saved> Load() { try { return File.Exists(FilePath) ? File.ReadLines(FilePath).Take(200)   /* L-91: never more than 200 lines read */.Select(ParseLine).Where(x => x != null).ToList() : new List<Saved>(); } catch (IOException) { return new List<Saved>(); } }
+        static List<Saved> Load() { try { return File.Exists(FilePath) ? File.ReadLines(FilePath).Take(200)   /* L-91: never more than 200 lines read */.Select(ParseLine).Where(x => x != null).ToList() : new List<Saved>(); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return null; } }   /* T114-3: null = couldn't read (never written over) */
         static void Store(List<Saved> all) { try { SafeFile.WriteText(FilePath, string.Join("\r\n", all.Select(Line)) + "\r\n"); }   /* L-92: temp file, then replace */ catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("game compare: " + e.Message); } }
 
         // input: game | a name for this run - or paste a run copied from another PC | "clear" to start over
@@ -55,6 +55,7 @@ namespace AdeeboMeter
                        ?? (q == "" ? Games.All.FirstOrDefault(z => z.Id == GamePing.Me.Playing) ?? Games.All.FirstOrDefault(z => Games.Monitored().Contains(z.Id)) : null);
             if (game == null) { rows.Add(R(2, "Game", "type a game you added - e.g. valorant", "", "u")); return rows; }
             var all = Load();
+            if (all == null) { rows.Add(R(2, "Saved runs", "couldn't read the file of saved runs - nothing was changed; try again in a moment", "", "u")); return rows; }   /* 19 Dec (T114-3) */
             if (string.Equals((clear ?? "").Trim(), "clear", StringComparison.OrdinalIgnoreCase)) { all.RemoveAll(z => z.Game == game.Id); Store(all); rows.Add(R(0, "Cleared", "the saved runs for " + game.Name, "", "u")); return rows; }
             string nm = (name ?? "").Trim();
             var pasted = ParseLine(nm);
@@ -85,7 +86,7 @@ namespace AdeeboMeter
                 foreach (var sv in servers) { var v = samples[sv.Name].ToArray(); s.Rows.Add(new RunRow { Server = sv.Name, Avg = GameStat.Avg(v), P95 = GameStat.Pct(v, 0.95), Jit = GameStat.Jitter(v), Loss = GameStat.Loss(v), N = v.Length }); }
                 all.Add(s);
             }
-            var mine = all.Where(z => z.Game == game.Id).ToList();
+            var mine = all.Where(z => z.Game == game.Id).OrderBy(z => z.T).ToList();   /* 19 Dec (T66-2): by when each run was made - a pasted older run isn't "the latest" */
             if (mine.Count > MaxRuns) { foreach (var old in mine.Take(mine.Count - MaxRuns)) all.Remove(old); mine = mine.Skip(mine.Count - MaxRuns).ToList(); }
             Store(all);
             // side by side: one row per server, each run's avg / 95% / jitter / loss

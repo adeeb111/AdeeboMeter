@@ -30,6 +30,15 @@ for d, _, fs in os.walk(os.path.join(root, 'src')):
         for m in re.finditer(r'L\.F\("((?:[^"\\]|\\.)*)"\s*,', t): want.add(m.group(1).replace('\\"', '"').replace('\\\\', '\\'))   # L.F(format, args): translated like L.T
         if f == 'FullView.Toolbox.cs':
             for m in re.finditer(r'T\("[a-z0-9]+", "([A-Z0-9 &/,\'?.-]+)", "((?:[^"\\]|\\.)*)"', t): want.add(m.group(1)); want.add(m.group(2))
+            # hunt 19 H9-3: each input box's label and hint ("Label - hint"), split the way the Toolbox draws them
+            for m in re.finditer(r'\bT\(\s*"[^"]+"\s*,\s*"(?:[^"\\]|\\.)*"\s*,\s*"(?:[^"\\]|\\.)*"\s*,\s*"((?:[^"\\]|\\.)*)"\s*,', t):
+                for inp in m.group(1).replace('\\"', '"').replace('\\\\', '\\').split('|'):
+                    if not inp: continue
+                    dash = inp.find(' - '); lab = inp[:dash] if dash > 0 else inp; cue = inp[dash + 3:] if dash > 0 else ''
+                    if cue == '' and len(lab) > 34:
+                        cue = lab; stops = [i for i in (lab.find(':'), lab.find('(')) if i >= 0]; sp = min(stops) if stops else -1; lab = lab[:sp].strip() if sp > 0 else 'Input'
+                    want.add(lab)
+                    if cue: want.add(cue)
 # 1 Dec (hunters17): names that reach L.T() as data, not as literals - the markets, their exchanges, the currencies, the
 # commodity groups, the football leagues and the sports. Read from the arrays that hold them.
 def _src(*p): return open(os.path.join(root, 'src', *p), encoding='utf-8').read()
@@ -73,7 +82,7 @@ lines.insert(at, '#coverage %d' % pct)
 open(path, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
 print('coverage line written')
 # the website's language tiles show the same number: <small data-cov="fr">78%</small> on every home page that has them
-for page in ('index.html', 'fr/index.html', 'es/index.html', 'bn/index.html', 'ar/index.html'):
+for page in ('index.html', 'fr/index.html', 'es/index.html', 'bn/index.html', 'ar/index.html', 'zh/index.html'):
     p = os.path.join(root, 'docs', page)
     if not os.path.exists(p): continue
     t = open(p, encoding='utf-8').read()

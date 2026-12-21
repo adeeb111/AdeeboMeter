@@ -56,12 +56,14 @@ namespace AdeeboMeter
             return l;
         }
         public static string FilePath { get { return Path.Combine(Program.DataDir, "speedservers.txt"); } }
-        static List<Server> all; static DateTime allStamp;
+        static volatile Tuple<DateTime, List<Server>> cache;
         static DateTime Stamp() { try { return File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) : DateTime.MinValue; } catch (Exception e) { if (e is IOException || e is UnauthorizedAccessException) return DateTime.MinValue; throw; } }
         // built-in + your own lines from speedservers.txt:  server|id|provider|where|download URL|upload URL (optional)
         public static List<Server> All()
         {
-            var a = all; DateTime st = Stamp(); if (a != null && st == allStamp) return a;   /* hunt-5: an edit to speedservers.txt counts at once - no restart */ allStamp = st;
+            // 19 Dec (T11-10): the list and the file time it was built from are kept together, swapped in one step - a reader never
+            // pairs an old list with a new stamp
+            DateTime st = Stamp(); var c = cache; if (c != null && st == c.Item1) return c.Item2;   /* hunt-5: an edit to speedservers.txt counts at once - no restart */
             var l = BuiltIn();
             try
             {
@@ -76,9 +78,9 @@ namespace AdeeboMeter
                     }
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("speed servers: " + e.Message); }
-            all = l; return l;
+            cache = Tuple.Create(st, l); return l;
         }
-        public static void Reload() { all = null; }
+        public static void Reload() { cache = null; }
         static string Clean(string s, int max) { s = new string((s ?? "").Where(ch => !char.IsControl(ch) && ch != '|').ToArray()).Trim(); return s.Length > max ? s.Substring(0, max) : s; }
         // http(s) only, a real host name or public address, no user name or password in it
         public static bool SafeUrl(string url)
@@ -142,10 +144,10 @@ namespace AdeeboMeter
             rows.Add(R(3, "How to choose", "type auto, an id or words (e.g. vultr toronto), or a file URL", "Your own servers: add lines to " + FilePath + "  as  server|id|provider|city|download URL|upload URL (optional)", ""));
             foreach (var g in l.GroupBy(s => s.Provider))
             {
-                rows.Add(R(-1, g.Key.ToUpperInvariant(), g.First().Up != "" ? "download and upload" : "download only", "", "m"));
+                rows.Add(R(-1, g.Key.ToUpperInvariant(), g.All(z => z.Up != "") ? "download and upload" : g.Any(z => z.Up != "") ? "download; upload on some" : "download only", "", "m"));   /* 19 Dec (T58-3): the whole group, not its first server */
                 foreach (var s in g)
                 {
-                    if (run.Stop) return rows;
+                    if (run.Expired) return rows;
                     string state = "";
                     if (check) { run.Status = string.Format(L.T("Checking {0}..."), s.Label); var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok = Head(s.Down); state = ok ? "answers · " + sw.ElapsedMilliseconds + " ms" : "no answer"; }
                     rows.Add(new[] { check ? (state.StartsWith("answers", StringComparison.Ordinal) ? "0" : "2") : "3", s.Where, s.Id + (state != "" ? " · " + state : ""), "", "m", "copy:" + s.Id });
@@ -202,18 +204,18 @@ IPAddress[] found;
                 if (!Reachable(ip)) { res.Error = srv.Host + " points to a private address (" + ip + ") - a speed test only goes to a server on the internet"; return res; }
                 if (run != null) run.Status = string.Format(L.T("Ping to {0}..."), srv.Label);
                 Now = res; Stage = 1;
-                res.Idle = Ping(ip, 10, () => run != null && run.Stop);
+                res.Idle = Ping(ip, 10, () => run != null && run.Expired);
                 // some providers' test-file servers have no HTTPS: then the file comes over plain HTTP (it's only test data, and
                 // nothing is sent) - the result says so
                 string downUrl = srv.Down;
                 WebExceptionStatus hw;
-                if (downUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !Head(downUrl, out hw) && hw == WebExceptionStatus.ConnectFailure && Head("http://" + downUrl.Substring(8))) { downUrl = "http://" + downUrl.Substring(8); res.Where = "over plain HTTP (this server has no HTTPS)"; }
+                if (downUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !Head(downUrl, out hw) && hw == WebExceptionStatus.ConnectFailure && Head("http://" + downUrl.Substring(8))) { downUrl = "http://" + downUrl.Substring(8); res.Where = "over plain HTTP - HTTPS couldn't connect (the server may have none, or something on the way blocks it)"; }   /* 19 Dec (T1-9): not asserted as the server's fault */
                 long down = 0, up = 0; var pd = new List<double>(); string colo = "";
                 if (run != null) run.Status = string.Format(L.T("Downloading from {0} for {1} s..."), srv.Label, Seconds);
                 Stage = 2; SetLive(double.NaN);
                 res.Down = Phase(downUrl, true, ip, run, pd, ref down, ref colo); res.LoadDown = Median(pd);
-                if (srv.Provider == "Cloudflare" && colo != "") res.Where = "data centre " + colo + Colo(colo);
-                if (run != null && run.Stop) { res.Error = "stopped"; return res; }
+                if (srv.Provider == "Cloudflare" && colo != "") res.Where = "data centre " + colo + Colo(colo) + (downUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? " · over plain HTTP" : "");   /* the plain-HTTP note isn't erased */
+                if (run != null && run.Expired) { res.Error = "stopped"; return res; }
                 if (srv.Up != "")
                 {
                     // the upload host may be another name: it gets the same check before a single byte goes to it
@@ -228,7 +230,7 @@ IPAddress[] found;
                         Stage = 3; SetLive(double.NaN);
                         var pu = new List<double>(); string c2 = "";
                         res.Up = Phase(srv.Up, false, up4[0], run, pu, ref up, ref c2);   /* 1.1.7 data ML-12: "ping while uploading" goes to the upload host, not the download one */ res.LoadUp = Median(pu);
-                        if (run != null && run.Stop) { res.Error = "stopped during the upload - nothing saved (about " + Math.Round(up / 1e6).ToString(CultureInfo.CurrentCulture) + " MB had been sent)"; return res; }
+                        if (run != null && run.Expired) { res.Error = "stopped during the upload - nothing saved (about " + Math.Round(up / 1e6).ToString(CultureInfo.CurrentCulture) + " MB had been sent)"; return res; }
                     }
                 }
                 else res.NoUpload = true;
@@ -269,8 +271,8 @@ IPAddress[] found;
             long bytes = 0, counted = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); long cap = (download ? MaxDownMB : MaxUpMB) * 1000000L;
             // hunt-5: the cap counts the measured bytes (after the warm-up second), with a hard ceiling at twice the cap - a line
             // over 850 Mb/s used to reach the cap inside the warm-up, measure nothing, and say the upload didn't take
-            Func<bool> done = () => sw.Elapsed.TotalSeconds >= Seconds || Interlocked.Read(ref counted) >= cap || Interlocked.Read(ref bytes) >= 2 * cap || (run != null && run.Stop);
-            int streams = download ? 4 : 3; var th = new List<Thread>(); int fails = 0; string seenColo = "";
+            Func<bool> done = () => sw.Elapsed.TotalSeconds >= Seconds || Interlocked.Read(ref counted) >= cap || Interlocked.Read(ref bytes) >= 2 * cap || (run != null && run.Expired);
+            int streams = download ? 4 : 3; var th = new List<Thread>(); int fails = 0, upOk = 0, refused = 0; string seenColo = "";   /* upOk / refused: uploads the server took / turned away (20 Dec) */
             var live = new HttpWebRequest[streams];   /* carry-over (round-2 L52): each stream's request in flight, so the end of the test can abort a stalled one */
             // .NET allows 2 connections per server by default - the other streams would just queue
             try { var sp = ServicePointManager.FindServicePoint(new Uri(url)); if (sp.ConnectionLimit < streams + 1) sp.ConnectionLimit = streams + 1; } catch (UriFormatException) { }
@@ -289,7 +291,7 @@ IPAddress[] found;
                             {
                                 req.Method = "POST"; req.ContentType = "application/octet-stream"; req.ContentLength = payload.Length; req.AllowWriteStreamBuffering = false;
                                 using (var o = req.GetRequestStream()) for (int off = 0; off < payload.Length && !done(); off += buf.Length) { int n = Math.Min(buf.Length, payload.Length - off); o.Write(payload, off, n); Interlocked.Add(ref bytes, n); if (sw.Elapsed.TotalSeconds >= 1) Interlocked.Add(ref counted, n); }
-                                using (var r2 = (HttpWebResponse)req.GetResponse()) if ((int)r2.StatusCode >= 300) throw new WebException("answered " + (int)r2.StatusCode);
+                                using (var r2 = (HttpWebResponse)req.GetResponse()) { if ((int)r2.StatusCode >= 300) { Interlocked.Increment(ref refused); throw new WebException("answered " + (int)r2.StatusCode); } Interlocked.Increment(ref upOk); }
                             }
                             else using (var resp = (HttpWebResponse)req.GetResponse()) using (var s = resp.GetResponseStream())
                             {
@@ -301,6 +303,7 @@ IPAddress[] found;
                         catch (Exception e)   /* a background thread: nothing may escape it (a bad URL, a protocol error...) */
                         {
                             if (e is OutOfMemoryException || e is ThreadAbortException) throw;
+                            var we = e as WebException; if (!download && we != null && we.Status == WebExceptionStatus.ProtocolError) Interlocked.Increment(ref refused);   /* a 4xx/5xx answer to the POST */
                             if (Interlocked.Increment(ref fails) > 6) return; Thread.Sleep(200);
                         }
                     }
@@ -323,6 +326,7 @@ IPAddress[] found;
             foreach (var t in th) t.Join(3000);
             lock (live) foreach (var rq in live) if (rq != null) try { rq.Abort(); } catch (Exception) { }   /* a stream stalled in a read ends now, not 8+ s later */
             foreach (var t in th) t.Join(9000);   /* a stream stuck in a read (8 s timeout) ends before the next test may start */ total = Interlocked.Read(ref bytes); if (seenColo != "") colo = seenColo;
+            if (!download && Volatile.Read(ref upOk) == 0 && Volatile.Read(ref refused) > 0) return double.NaN;   /* 20 Dec: bytes the server refused (403, 429, 500...) are not an upload speed */
             if (c > 0 && secs >= 0.05) return c * 8 / 1e6 / secs;
             long all = total; return all > 0 && el >= 0.2 ? all * 8 / 1e6 / el : double.NaN;   /* finished inside the warm-up: the whole run, ramp-up and all (a little low, never zero) */
         }

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Drawing;
 
 namespace AdeeboMeter
 {
@@ -45,7 +46,7 @@ namespace AdeeboMeter
                 var apps = new List<PcSecure.App> { new PcSecure.App { Name = "WinRAR 6.10 (64-bit)", Version = "6.10.0", Installed = new DateTime(2025, 1, 1) }, new PcSecure.App { Name = "Google Chrome", Version = "131.0", Installed = new DateTime(2026, 9, 20) }, new PcSecure.App { Name = "Notepad", Version = "1.0" } };
                 var ar = PcSecure.AppRows(apps, kev, now, true);
                 if (!ar.Any(r => r[0] == "2" && r[1].StartsWith("WinRAR", StringComparison.Ordinal))) bad.Add("old WinRAR not red");
-                if (!ar.Any(r => r[0] == "0" && r[1] == "Google Chrome")) bad.Add("Chrome updated after the newest Chromium flaw isn't green");
+                if (!ar.Any(r => r[0] == "3" && r[1] == "Google Chrome")) bad.Add("Chrome installed after the newest Chromium flaw is information (an install date doesn't prove the fix), not a problem or green");   /* final check M-4 */
                 if (ar.Any(r => r[1] == "Notepad")) bad.Add("an app on no list was flagged");
                 if (!PcSecure.AppRows(apps, kev, now, false).Any(r => r[1] == "Apps with attacked flaws" && r[0] == "3")) bad.Add("no list: doesn't say so");
                 if (Security.DefVerdict(DateTime.Now.AddDays(-10), DateTime.Now)[0][0] != "2" || Security.DefVerdict(DateTime.Now.AddHours(-3), DateTime.Now)[0][0] != "0" || Security.DefVerdict(DateTime.MinValue, DateTime.Now)[0][0] != "3") bad.Add("defender age");
@@ -228,6 +229,154 @@ namespace AdeeboMeter
                 var was = new Checkups.Verdict { At = DateTime.Now.AddMinutes(-10) }; was.Areas.Add(new Checkups.Area { Name = "Disk", Lv = 2 }); was.Areas.Add(new Checkups.Area { Name = "Memory", Lv = 1 });
                 var now = new Checkups.Verdict(); now.Areas.Add(new Checkups.Area { Name = "Disk", Lv = 0 }); now.Areas.Add(new Checkups.Area { Name = "Memory", Lv = 1 });
                 string since = Checkups.SinceText(was, now); if (!since.Contains("fixed: Disk") || !since.Contains("still there: Memory")) throw new InvalidOperationException("since: " + since);
+            });
+            // the well-dry hunt's Highs (14 Dec): Fine needs the area's own check, a problem from any judging tool shows, "All fine" only
+            // when every area was judged, Home's PC line needs half the areas, unmeasured network isn't fine, secrets by value, Ask shown
+            T("hunt 19 Highs: verdicts never green on unknowns, secrets by value, Ask in Ctrl+K", () =>
+            {
+                var bad = new List<string>();
+                Func<string, int, string, ToolMemory.Res> res = (id, lv, val) => new ToolMemory.Res { Id = id, At = DateTime.Now.AddHours(-1), Rows = new List<string[]> { new[] { lv.ToString(System.Globalization.CultureInfo.InvariantCulture), "Verdict", val, "", "w" } } };
+                var sec = SectionSay.PcTiles(id => id == "unwanted" ? res("unwanted", 0, "nothing unwanted") : null).First(z => z.Id == "security");
+                if (sec.Known && sec.Lv == 0) bad.Add("H4-2: Security Fine without its own check");
+                var sec2 = SectionSay.PcTiles(id => id == "unwanted" ? res("unwanted", 2, "adware found") : null).First(z => z.Id == "security");
+                if (!sec2.Known || sec2.Lv != 2) bad.Add("H4-2: a problem another tool found must still show");
+                var failedNow = new ToolMemory.Res { Id = "unwanted", At = DateTime.Now, Rows = new List<string[]> { new[] { "2", "Scan", "couldn't check", "", "u" } } };
+                var sec3 = SectionSay.PcTiles(id => id == "pcsecure" ? res("pcsecure", 0, "fine") : id == "unwanted" ? failedNow : null).First(z => z.Id == "security");
+                if (sec3.Known && sec3.Lv == 0 && !sec3.Failed) bad.Add("H5-2: a check that just failed hides behind an older fine one");
+                var rdy = SectionSay.Ready("gready", "Ready to play?", "game", "prematch", new[] { "prematch", "cpuheld" }, id => id == "prematch" ? res("prematch", 0, "fine") : id == "cpuheld" ? res("cpuheld", 2, "a core held at 100%") : null, 2);
+                if (rdy.Lv != 2) bad.Add("H5-1: Ready card Fine while cpuheld found a problem");
+                var one = SectionSay.PcTiles(id => id == "disk" ? res("disk", 0, "fine") : id == "battery" ? new ToolMemory.Res { Id = "battery", At = DateTime.Now, Rows = new List<string[]> { new[] { "3", "Battery", "no battery", "", "w" } } } : null);
+                if (SectionSay.RingVerdict(one).StartsWith("All fine", StringComparison.Ordinal)) bad.Add("H5-3: All fine with areas unchecked");
+                var home = SectionSay.HomePc(id => id == "disk" ? res("disk", 0, "fine") : null, 2);
+                if (home.Lv == 0) bad.Add("H5-3: Home says the PC is fine from 1 area of 8");
+                if (!FullView.SearchGroups.Contains("Ask") || !FullView.SearchGroups.Contains("Investigate")) bad.Add("H1-1: Ask or Investigate rows are filtered out of Ctrl+K");
+                var sn = new Snap { GwMs = double.NaN, Ping = 20, DnsMs = double.NaN, LossPct = double.NaN, Jitter = 2, Cpu = 5, Mem = 30 };
+                var a = Ask.Answer("slow", sn, double.NaN, double.NaN, 0);
+                if (a.Lv == 0) bad.Add("H1-5: \"" + a.Title + "\" with the router, names and loss unmeasured");
+                foreach (var v in new[] { "postgres://user:pa55@db.local/app", "Server=x;Database=y;User Id=u;Password=p", "http://me:secret@proxy:8080", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc" })
+                    if (!PcInside.SecretValue(v)) bad.Add("H10-2: not hidden: " + v);
+                if (PcInside.SecretValue("C:\\Windows\\system32") || PcInside.SecretValue("https://example.com/")) bad.Add("H10-2: a plain value hidden");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // 16 Dec (Adeeb checked these himself, also in 1.1.8): unknown is never fine, and no green stands over a failed part
+            T("unknown is never fine: proxy with DNS down, a silent path with loss at its last router, layers that couldn't be checked", () =>
+            {
+                var bad = new List<string>();
+                if (Levels.Combine(new[] { 0, 3, 0 }) != Levels.Unknown) bad.Add("fine + unknown combined to " + Levels.Combine(new[] { 0, 3, 0 }));
+                if (Levels.Combine(new[] { 0, 1, 3 }) != Levels.Look || Levels.Combine(new[] { 1, 2 }) != Levels.Bad || Levels.Combine(new[] { 0, 0 }) != Levels.Fine || Levels.Combine(new int[0]) != Levels.Unknown) bad.Add("Combine order");
+                // a working proxy, DNS not answering: not a sure green
+                var br = new BreakResult(); int[] lv = { 0, 0, 1, 2, 1, 3 }; for (int i = 0; i < 6; i++) br.Lv[i] = lv[i]; br.Proxied = true;
+                BreakCheck.Verdict(br, false);
+                if (br.Level == Levels.Fine) bad.Add("proxy + DNS down gave green: " + br.Verdict);
+                if (br.BreakAt != 3) bad.Add("proxy + DNS down didn't point at name lookups (" + br.BreakAt + ")");
+                // the same with DNS fine is still the proxy's green
+                var ok = new BreakResult(); int[] lv2 = { 0, 0, 1, 0, 1, 3 }; for (int i = 0; i < 6; i++) ok.Lv[i] = lv2[i]; ok.Proxied = true;
+                BreakCheck.Verdict(ok, false);
+                if (ok.Level != Levels.Fine || !ok.Sure) bad.Add("proxy with DNS fine lost its green: " + ok.Verdict);
+                // the guard on its own: a green over a failed row is lowered, whatever branch made it
+                var g = new BreakResult(); for (int i = 0; i < 6; i++) g.Lv[i] = 0; g.Lv[5] = 2; g.Level = 0; g.Sure = true; g.BreakAt = -1;
+                BreakCheck.NoAllClearOverAProblem(g);
+                if (g.Level == Levels.Fine || g.Sure) bad.Add("a green stood over a failed row");
+                // a silent destination with a little loss at the last router that answers: can't tell, not "no real loss"
+                Func<int, int, string, PathTools.Hop> H = (n, lost, ip) => { var h = new PathTools.Hop { N = n, Ip = ip, Sent = 100, Lost = lost }; h.Sum = 10 * (100 - lost); return h; };
+                var path = new List<PathTools.Hop> { H(1, 0, "10.0.0.1"), H(2, 0, "203.0.113.1"), H(3, 2, "198.51.100.7"), H(4, 100, "") };
+                int mlv; string mv = PathTools.MtrVerdict(path, out mlv);
+                if (mlv == 0 || mv.StartsWith("No real loss", StringComparison.Ordinal)) bad.Add("silent end + 2% at the last router: " + mv);
+                var clean = new List<PathTools.Hop> { H(1, 0, "10.0.0.1"), H(2, 0, "203.0.113.1"), H(3, 0, "198.51.100.7"), H(4, 100, "") };
+                PathTools.MtrVerdict(clean, out mlv); if (mlv != 0) bad.Add("a clean path to a silent destination lost its green (" + mlv + ")");
+                // the full check's summary: a layer that couldn't be checked is not "fine"
+                var lr = new LayerResult();
+                foreach (var ly in lr.Layers) { ly.State = 2; ly.Lv = 0; }
+                lr.Layers[3].Lv = 3;
+                string sum = FullView.LayerSummary(lr);
+                if (sum.Contains("all 8 layers fine") || !sum.Contains("couldn't be checked")) bad.Add("summary with an unknown layer: " + sum);
+                lr.Layers[3].Lv = 0; sum = FullView.LayerSummary(lr);
+                if (!sum.Contains("all 8 layers fine")) bad.Add("all fine no longer said: " + sum); lr.Layers[5].State = 0; sum = FullView.LayerSummary(lr); if (sum.Contains("all") || !sum.Contains("not checked")) bad.Add("stopped part-way said all fine (T94-7): " + sum);
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // 17 Dec: the two families from the agents' report - "unknown called fine" and "still checking shown as fine"
+            T("unknown is never fine: waiting is grey everywhere, a run that checked nothing isn't happy, no-such-name isn't green", () =>
+            {
+                var bad = new List<string>();
+                var sn = new Snap { Level = 0, Waiting = true }; if (sn.Shown != Levels.Unknown) bad.Add("waiting snap shows " + sn.Shown);
+                sn.Waiting = false; if (sn.Shown != 0) bad.Add("measured fine snap shows " + sn.Shown);
+                sn.Waiting = true; sn.Level = 2; if (sn.Shown != 2) bad.Add("a known problem while still checking shows " + sn.Shown);
+                var unk = new List<string[]> { new[] { "-1", "SECTION" }, new[] { "3", "a" }, new[] { "3", "b" } };
+                if (BuddyReact.ToolMood(unk) == "happy") bad.Add("a run that checked nothing made the buddy happy");
+                var ok = new List<string[]> { new[] { "0", "a" }, new[] { "3", "b" } }; if (BuddyReact.ToolMood(ok) != "happy") bad.Add("a run with a fine part isn't happy: " + BuddyReact.ToolMood(ok));
+                var red = new List<string[]> { new[] { "3", "a" }, new[] { "2", "b" } }; if (BuddyReact.ToolMood(red) != "tears") bad.Add("red run: " + BuddyReact.ToolMood(red));
+                if (StreamCheck.DnsFailText(System.Net.Sockets.SocketError.TimedOut).Contains("doesn't exist")) bad.Add("a DNS timeout was called no-such-name");
+                if (!StreamCheck.DnsFailText(System.Net.Sockets.SocketError.HostNotFound).Contains("doesn't exist")) bad.Add("host not found lost its words");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // 16 Dec (work PC flipped between 1.1, 1.1.5 and 1.1.8): "start with Windows" belongs to the newest copy that exists
+            T("autostart: the newest copy that exists keeps start with Windows, an older installed one never does", () =>
+            {
+                var bad = new List<string>();
+                Func<string, bool, string, string, bool, bool> keeps = (exe, ex, cv, mv, inst) => AppCtx.StartKeeper(exe, ex, cv, mv, inst) != null;
+                if (keeps("C:\\inst\\AdeeboMeter.exe", true, "1.1.0.0", "1.1.8.0", true)) bad.Add("an older installed copy kept it from 1.1.8");
+                if (keeps("C:\\dl\\AdeeboMeter.exe", true, "1.1.5.0", "1.1.8.0", false)) bad.Add("an older download kept it");
+                if (!keeps("C:\\new\\AdeeboMeter.exe", true, "1.1.8.0", "1.1.5.0", false)) bad.Add("an older copy took it from 1.1.8");
+                if (!keeps("C:\\inst\\AdeeboMeter.exe", true, "1.1.8.0", "1.1.8.0", true)) bad.Add("a download of the same version took it from the installed copy");
+                if (keeps("C:\\dl\\AdeeboMeter.exe", true, "1.1.8.0", "1.1.8.0", false)) bad.Add("a same-version download kept it from this copy");
+                if (keeps("C:\\gone\\AdeeboMeter.exe", false, "9.9.9.9", "1.1.8.0", true)) bad.Add("a copy that no longer exists kept it");
+                if (keeps("C:\\odd\\AdeeboMeter.exe", true, null, "1.1.8.0", false)) bad.Add("a copy with no version kept it");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // the well-dry hunt's Mediums (14 Dec): the pure parts, each at the source the fix went into
+            T("hunt 19 Mediums: Ask's negations and steady numbers, DNS answers, assistant tools, secrets, ranges, sight, presets, readiness", () =>
+            {
+                var bad = new List<string>();
+                if (!Ask.Denied("my internet is not slow") || !Ask.Denied("wifi isn't dropping anymore") || !Ask.Denied("who is on my network")) bad.Add("H1-7: a negated or who/which question read as sure");
+                if (Ask.Denied("internet not working") || Ask.Denied("I can't download anything") || Ask.Denied("why is my internet slow")) bad.Add("H1-7: a real problem read as negated");
+                var sn = new Snap { GwMs = 90, GwSteady = 3, Ping = 20, PingSteady = 20, DnsMs = 20, LossPct = 0, LossSteady = 0, Jitter = 2, Cpu = 5, Mem = 30, Waiting = false };
+                if (Ask.Answer("slow", sn, 4, 22, 0).Title.Contains("router")) bad.Add("H1-8: one spike blamed the router");
+                var mem = new Snap { GwMs = 3, Ping = 20, DnsMs = 20, LossPct = 0, Jitter = 2, Cpu = 30, Mem = 98, Waiting = false };
+                if (!Ask.Answer("slow", mem, 4, 22, 0).Title.Contains("memory")) bad.Add("H1-6: full memory not named");
+                if (DnsAsk.Answered(new List<string> { "NXDOMAIN" }) || !DnsAsk.Answered(new List<string> { "1.2.3.4" })) bad.Add("H4-5: no-such-name counted as an answer");
+                var br = new BreakResult(); for (int i = 0; i < 6; i++) br.Lv[i] = 0; br.Lv[3] = 2; br.Lv[4] = 2; BreakCheck.Verdict(br, false);
+                if (br.BreakAt != 3) bad.Add("T1-3: apps getting out hid a DNS break: " + br.Verdict);
+                if (!Mcp.Instant("status") || Mcp.Instant("run_check") || !Mcp.Measures("pc_report")) bad.Add("H1-11/H1-15: instant and measuring tools");
+                if (!MyNet.Closing("TIME_WAIT") || MyNet.Closing("ESTABLISHED")) bad.Add("H5-12: closing states");
+                foreach (var c in new[] { "curl -uadeeb:hunter2 https://x", "curl --cookie=SESSION=abc https://x", "curl -bSESSION=abc https://x" }) if (FullView.ShScrub(c).Contains("hunter2") || FullView.ShScrub(c).Contains("abc ")) bad.Add("H7-4: not masked: " + FullView.ShScrub(c));
+                if (FullView.ShScrub("cut -d, -f1 a.csv") != "cut -d, -f1 a.csv" || FullView.ShScrub("grep -F error log.txt") != "grep -F error log.txt") bad.Add("H7-4: an ordinary command masked");
+                var m6 = RirCountry.Merge6(new List<Tuple<ulong, ulong, string>> { Tuple.Create(100UL, 200UL, "CA"), Tuple.Create(150UL, 300UL, "US") });
+                if (!m6.Any(x => x.Item1 == 201UL && x.Item2 == 300UL && x.Item3 == "US")) bad.Add("H7-6: an overlapping range lost its tail");
+                if (FullView.Uncovered(FullView.Uncovered(new List<Rectangle> { new Rectangle(0, 0, 100, 100) }, new Rectangle(0, 0, 50, 100)), new Rectangle(50, 0, 50, 100)).Count != 0) bad.Add("H3-2: two halves don't cover");
+                if (Clock.Since(DateTime.UtcNow.AddHours(1)) != TimeSpan.MaxValue) bad.Add("T5-3: a clock set back waits");
+                if (Ring.Middle(new[] { 3.0, double.NaN, 90, 4 }) != 4) bad.Add("H1-8: middle");
+                var ev = WatchKit.Evidence(new WatchKit.Sample { Net = 300 }, "provider", ""); if (ev.Contains("fine")) bad.Add("T12-6: an unmeasured router called fine: " + ev);
+                var one = new List<WatchKit.Sample> { new WatchKit.Sample { T = DateTime.Now, Far = 20 } };
+                if (LineCheck.Decide(new LineCheck.Result(), one, new List<WatchKit.Session>(), 10, 15, false, -1, false, true).Verdict == "Ready to trade") bad.Add("T12-4: one knock is ready to trade");
+                int gw = Cfg.GwSec; string pre = Cfg.Preset;
+                try { Cfg.ApplyPreset("balanced"); if (!Cfg.MatchesPreset("balanced")) bad.Add("T8-1: a preset doesn't match itself"); Cfg.GwSec = 0; if (Cfg.MatchesPreset("balanced")) bad.Add("T8-1: router off still matches balanced"); }
+                finally { Cfg.GwSec = gw; Cfg.Preset = pre; }
+                if (Storage.OwnFolder(Storage.Norm(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows) == "" ? "C:\\Windows" : Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32"))) && Environment.GetFolderPath(Environment.SpecialFolder.Windows) != "") bad.Add("H2-11: System32 is an app's own folder");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // outstanding report (14 Dec): the helper never holds a giant line in memory; a check an assistant started stops when assistants are turned off
+            T("assistants: a giant message is skipped without holding it, a check stops when assistants are turned off", () =>
+            {
+                var big = new string('x', 3000000);
+                using (var rd = new StringReader(big + "\n{\"ok\":1}\r\n"))
+                {
+                    bool over; string a = Mcp.ReadBounded(rd, 1000000, out over);
+                    if (!over || a != "") throw new InvalidOperationException("the 3 MB line wasn't marked as too big");
+                    string b = Mcp.ReadBounded(rd, 1000000, out over);
+                    if (over || b != "{\"ok\":1}") throw new InvalidOperationException("the next message: " + b);
+                    if (Mcp.ReadBounded(rd, 1000000, out over) != null) throw new InvalidOperationException("no end");
+                }
+                int lv = Cfg.McpLevel; var gate = new System.Threading.ManualResetEventSlim(false); var cr0 = Mcp.CheckRun; var ca0 = Mcp.CheckAllowed; Mcp.CheckAllowed = null;
+                Mcp.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { gate.Wait(20000); done(id, new List<string[]>()); });
+                try
+                {
+                    Cfg.McpLevel = 2; Tuple<bool, string> res = null;
+                    var th = new System.Threading.Thread(() => { res = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "ping" } }, M); }); th.Start();
+                    System.Threading.Thread.Sleep(300); Cfg.McpLevel = 0;
+                    if (!th.Join(5000)) throw new InvalidOperationException("the check kept running after assistants were turned off");
+                    if (res == null || res.Item1 || res.Item2.IndexOf("turned off", StringComparison.Ordinal) < 0) throw new InvalidOperationException("answer: " + (res == null ? "none" : res.Item2));
+                }
+                finally { Cfg.McpLevel = lv; gate.Set(); Mcp.CheckRun = cr0; Mcp.CheckAllowed = ca0; }
             });
             T("PC review: temp folder guard, couldn't-check answers stay Unknown, space lines, updates, network start-up paths", () =>
             {
@@ -567,7 +716,7 @@ namespace AdeeboMeter
                 if (big.Count == 0) throw new InvalidOperationException("a huge max-age");
                 if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
             });
-            T("language fonts: English -> Arabic -> English puts the same type back, and Settings > Text switches Barlow and Segoe UI both ways", () =>
+            T("language fonts: English -> Arabic -> English puts the same type back, and Settings > Text switches Barlow, Segoe UI and Easy to read both ways", () =>
             {
                 string lang = L.Code; var saved = Draw.SaveFonts();
                 try
@@ -606,6 +755,13 @@ namespace AdeeboMeter
                         if (win != "Segoe UI" && Draw.fBody.FontFamily.Name == en.Split('/')[0] && en.Split('/')[0] != "Segoe UI") throw new InvalidOperationException("the Windows choice still draws in " + win);
                         L.Use("bn"); Draw.UseLanguageFonts(); L.Use("en"); Draw.UseLanguageFonts();
                         if (Draw.fBody.FontFamily.Name != win) throw new InvalidOperationException("Bangla and back left " + Draw.fBody.FontFamily.Name + ", not the chosen " + win);
+                        /* 19 Dec: Easy to read - Atkinson Hyperlegible from the exe, its digits all one width (live numbers never jitter) */
+                        Cfg.TextFont = "reading"; Draw.UseLanguageFonts();
+                        if (Draw.fBody.FontFamily.Name != Draw.ReadingName) throw new InvalidOperationException("Easy to read draws in " + Draw.fBody.FontFamily.Name);
+                        using (var bmp = new System.Drawing.Bitmap(8, 8)) using (var gg = System.Drawing.Graphics.FromImage(bmp)) using (var sf = (System.Drawing.StringFormat)System.Drawing.StringFormat.GenericTypographic.Clone())
+                        { float w1 = gg.MeasureString("1111", Draw.fBody, 999, sf).Width, w0 = gg.MeasureString("0000", Draw.fBody, 999, sf).Width; if (Math.Abs(w1 - w0) > 0.5f) throw new InvalidOperationException("Easy to read: 1111 is " + w1 + " px, 0000 is " + w0 + " - the digits aren't one width"); }
+                        L.Use("bn"); Draw.UseLanguageFonts(); L.Use("en"); Draw.UseLanguageFonts();
+                        if (Draw.fBody.FontFamily.Name != Draw.ReadingName) throw new InvalidOperationException("Bangla and back left " + Draw.fBody.FontFamily.Name + ", not Easy to read");
                         Cfg.TextFont = "brand"; Draw.UseLanguageFonts();
                         string again = Draw.fBody.FontFamily.Name + "/" + Draw.fBtn.FontFamily.Name;
                         if (again != en) throw new InvalidOperationException("AdeeboMeter's type came back as " + again + ", not " + en);
@@ -661,7 +817,7 @@ namespace AdeeboMeter
                     foreach (var t in all)
                     {
                         bool acts = Mcp.Tools.First(d => d[0] == (string)t["name"])[3] == "3";
-                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == acts) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
+                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == (acts || Memory.Changes.ContainsKey((string)t["name"]))) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
                         if (acts != ((string)t["description"]).StartsWith("ACTS", StringComparison.Ordinal)) throw new InvalidOperationException(t["name"] + ": a tool that changes things must say ACTS first");
                     }
                     string[] mayChange = { "kill", "end", "set", "fix", "delete", "write", "run_command", "change", "install", "flush", "pin" };
@@ -676,6 +832,12 @@ namespace AdeeboMeter
                     if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"end_process\",\"arguments\":{}}}").ContainsKey("error")) throw new InvalidOperationException("an unknown tool was run");
                     if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/list\"}").ContainsKey("error")) throw new InvalidOperationException("an unknown method got a result");
                     if (!rpc("{not json").ContainsKey("error")) throw new InvalidOperationException("bad JSON got no error");
+                    /* 21 Dec: one polling assistant gets its share (20 a minute), another still gets answers */
+                    lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
+                    { int okA = 0; for (int i = 0; i <= Mcp.PerCaller; i++) if (Mcp.Run("status", new Dictionary<string, object>(), M, null, "pid 1").Item1) okA++;
+                      if (okA != Mcp.PerCaller) throw new InvalidOperationException("one assistant got " + okA + " answers a minute, not " + Mcp.PerCaller);
+                      if (!Mcp.Run("status", new Dictionary<string, object>(), M, null, "pid 2").Item1) throw new InvalidOperationException("a second assistant was starved by the first"); }
+                    lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
                     // the app's side: each level refuses what's above it
                     if (Mcp.Run("whats_wrong", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look ran a check");
                     if (Mcp.Run("flush_dns", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look flushed DNS");
@@ -709,14 +871,57 @@ namespace AdeeboMeter
                     // Act: the user's No stops it; Yes lets it; "Don't ask" doesn't ask
                     Cfg.McpLevel = 3; Cfg.McpAsk = "popup"; string question = null; bool yes = false;
                     Mcp.AskHook = (what, mode) => { question = what + " / " + mode; return yes; };
+                    var resPrev = Mcp.Resolve; Mcp.Resolve = h => h == "selftest.example" ? new[] { System.Net.IPAddress.Parse("203.0.113.9") } : resPrev(h);   /* 19 Dec PC review: a name that doesn't resolve is refused before asking now - the made-up name gets a public test address */
                     lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x == "selftest.example");
                     if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question == null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("No didn't stop the pin (asked: " + question + ")");
+                    // 13 Dec: after a No nothing is asked for a minute
+                    question = null; yes = true;
+                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null) throw new InvalidOperationException("asked again straight after a No");
+                    Mcp.refusedUntil = DateTime.MinValue;
                     yes = true; question = null;
                     if (!Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || !Cfg.Pins.Contains("selftest.example") || !question.EndsWith("popup", StringComparison.Ordinal)) throw new InvalidOperationException("Yes didn't pin");
                     Cfg.McpAsk = "none"; question = null;
                     if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("Don't ask: still asked, or didn't unpin");
+                    Mcp.Resolve = resPrev;
                 }
-                finally { Mcp.AskHook = null; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                finally { Mcp.AskHook = null; Mcp.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+            });
+            // 13 Dec (Adeeb: "yes blocked"): an assistant's checks can't reach this PC or the home network unless allowed; a pin is
+            // kept as the card showed it
+            T("AI assistants (MCP): home network blocked unless allowed, pins kept clean", () =>
+            {
+                var bad = new List<string>(); bool homeWas = Cfg.McpHome; int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; var resWas = Mcp.Resolve; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
+                try
+                {
+                    Cfg.McpHome = false; lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
+                    Mcp.Resolve = h => h == "nas.example.com" ? new[] { System.Net.IPAddress.Parse("192.168.1.20") } : h == "rebind.example.com" ? new[] { System.Net.IPAddress.Parse("8.8.8.8"), System.Net.IPAddress.Parse("127.0.0.1") } : new[] { System.Net.IPAddress.Parse("93.184.216.34") };
+                    foreach (var t in new[] { "192.168.1.1", "10.0.0.5:22", "127.0.0.1", "[::1]:80", "[fe80::1%12]", "169.254.1.1", "100.64.0.1", "0.0.0.0", "224.0.0.1", "[::ffff:192.168.0.1]", "router", "nas.local", "localhost", "printer.lan", "nas.example.com", "rebind.example.com", "http://192.168.0.1/admin" })
+                    { string h0, e0; int p0; bool s0; if (DestCheck.Parse(t, out h0, out p0, out s0, out e0) && Mcp.HomeBlocked(t) == null) bad.Add("not blocked: " + t); }
+                    foreach (var t in new[] { "example.com", "8.8.8.8", "https://example.com/x", "[2606:4700::1111]:443" })
+                        if (Mcp.HomeBlocked(t) != null) bad.Add("blocked: " + t);
+                    if (Mcp.HomeBlocked("google", true) != null) bad.Add("a plain word input was blocked");
+                    Cfg.McpLevel = 3; Cfg.McpAsk = "none";
+                    if (Mcp.Run("check_destination", new Dictionary<string, object> { { "target", "192.168.1.1" } }, M).Item1) bad.Add("check_destination reached the router");
+                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "10.0.0.1" } }, M).Item1) bad.Add("a home address was pinned");
+                    Cfg.McpHome = true;
+                    if (Mcp.HomeBlocked("192.168.1.1") != null) bad.Add("allowed, still blocked");
+                    Cfg.McpHome = false;
+                    if (FullView.ImportAiOk("mcphome", "1", 3, "window")) bad.Add("an import opened the home network");
+                    if (!FullView.ImportAiOk("mcphome", "0", 3, "window")) bad.Add("an import couldn't close the home network");
+                    lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x.StartsWith("selftest2.example", StringComparison.Ordinal));
+                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example/some/path?x=1" } }, M);
+                    lock (Cfg.Pins) if (!Cfg.Pins.Contains("selftest2.example")) bad.Add("the pin wasn't kept clean: " + string.Join(", ", Cfg.Pins));
+                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest2.example:443" } }, M); lock (Cfg.Pins) if (Cfg.Pins.Count(x => x.StartsWith("selftest2.example", StringComparison.Ordinal)) != 1) bad.Add("the same destination pinned twice: " + string.Join(", ", Cfg.Pins));
+                    if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example" } }, M).Item1) bad.Add("unpin by another spelling failed");
+                    if (Mcp.PinText("example.com", 8443) != "example.com:8443" || Mcp.PinText("2001:db8::1", 443) != "[2001:db8::1]") bad.Add("pin text");
+                }
+                finally { Cfg.McpHome = homeWas; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; Mcp.Resolve = resWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                // phones: forgotten after 30 days without a link
+                var now = DateTime.UtcNow;
+                if (RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-40), Last = now.AddDays(-5) }, now)) bad.Add("a phone linked 5 days ago expired");
+                if (!RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-40) }, now)) bad.Add("a phone never linked for 40 days didn't expire");
+                if (RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-10) }, now)) bad.Add("a phone added 10 days ago expired");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             // security review 5 Dec (F1-F5): the pipe takes a second question while one is answered, refuses the network, the
             // helper trusts only its own user's AdeeboMeter, an import never gives an assistant more, the card shows a clean target
@@ -740,7 +945,7 @@ namespace AdeeboMeter
                     Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "https://example.com/" + new string('a', 150) + "?Allow=all" } }, M);
                     if (question == null || !question.EndsWith("example.com:443", StringComparison.Ordinal)) bad.Add("the card showed: " + question);
                 }
-                finally { Mcp.AskHook = null; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                finally { Mcp.AskHook = null; Mcp.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
                 // F1, F2, F4 - Windows only (Mono has no pipe security)
                 if (Environment.OSVersion.Platform == PlatformID.Win32NT)
                 {
@@ -798,6 +1003,7 @@ namespace AdeeboMeter
                     new object[] { "DNS server down",           0, 0, 0, 2, 0, 0, "",   3, 2, true },
                     new object[] { "the apps' servers down",    0, 0, 0, 0, 0, 2, "",   5, 1, true },
                     new object[] { "public servers firewalled", 0, 0, 1, 0, 2, 0, "",  -1, 1, true },
+                    new object[] { "IPv4 sites only, no app servers", 0, 0, 0, 0, 1, 1, "", -1, 1, false },
                     new object[] { "proxy-only company",        0, 0, 1, 0, 1, 3, "p", -1, 0, true },
                     new object[] { "hotel sign-in page",        0, 0, 0, 0, 2, 3, "c",  4, 2, true },
                     new object[] { "VPN broken",                0, 0, 1, 2, 2, 3, "v",  2, 2, false },
@@ -933,7 +1139,12 @@ namespace AdeeboMeter
                     Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", ""); Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
                     Notes.LogAt(DateTime.Now.AddDays(-8), "sys:selftest2", "power", 3, "Windows started", "", "");
                     Alerts.Show = delegate { shown++; }; Cfg.Alerts = false;
-                    Alerts.Raise("selftest-held", "net", 2, "The internet went quiet", "Self-test", "", "", 0);
+                    Alerts.Raise("broker", "trade", 1, "Slow connection to your broker", "Self-test", "", "", 0);   /* 20 Dec: one of the two kinds that still are balloons */
+                    var heldWhyWas = Alerts.HeldWhy; Cfg.Alerts = true; Alerts.HeldWhy = null;
+                    Alerts.Raise("selftest-quiet", "net", 2, "The internet went quiet", "Self-test 2", "", "", 0);   /* every other alert: recorded, never a balloon */
+                    Cfg.Alerts = false; Alerts.HeldWhy = heldWhyWas;
+                    var quietLine = Notes.Recent().FirstOrDefault(n => n.Text == "Self-test 2");
+                    if (quietLine == null || quietLine.Held != "") bad.Add("an alert that isn't a balloon wasn't recorded plainly (no 'held' reason)");
                     var r = Notes.Recent();
                     var wifi = r.Where(n => n.Kind == "wifi").ToList();
                     if (wifi.Count != 1 || wifi[0].Count != 3 || wifi[0].Times.Count != 3) bad.Add("three Wi-Fi drops weren't one line of 3 (" + wifi.Count + " lines" + (wifi.Count > 0 ? ", " + wifi[0].Count : "") + ")");
@@ -941,12 +1152,13 @@ namespace AdeeboMeter
                     if (r.Any(n => n.Title == "Windows started")) bad.Add("an 8-day-old entry was kept");
                     var held = r.FirstOrDefault(n => n.Text == "Self-test");
                     if (held == null || held.Held == "") bad.Add("a balloon held back (notifications off) wasn't kept with its reason");
-                    if (shown != 0) bad.Add("a balloon popped up with notifications off");
+                    if (shown != 0) bad.Add("a balloon popped up (notifications off, or an alert that is never a balloon)");
                     Notes.SaveNow(); Notes.Reload(); var back = Notes.Recent();
                     if (back.Count != r.Count || back.First(n => n.Kind == "wifi").Count != 3 || back.First(n => n.Kind == "wifi").Times.Count != 3 || !back.Any(n => n.Held != "")) bad.Add("read back from the file differently: " + back.Count + " lines, not " + r.Count);
                     Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
                     if (Notes.Recent().Count(n => n.Kind == "power" && n.Lv == 2) != 1) bad.Add("after reading back, the same Windows-log entry was added again");
                     if (PcEvents.Who(@"C:\Windows\servicing\TrustedInstaller.exe") != "Windows Update" || PcEvents.Who(@"C:\Windows\System32\shutdown.exe") != "a shutdown command") bad.Add("the restart reader didn't name who asked");
+                    if (PcEvents.Who(@"C:\Program Files\Acme Tools\acmeupd.exe (DESKTOP-1)").IndexOf("acmeupd", StringComparison.OrdinalIgnoreCase) < 0 || PcEvents.Who(@"C:\Windows\system32\winlogon.exe (DESKTOP-1)") != "you (Start menu)") bad.Add("the restart reader cut a path at its first space: " + PcEvents.Who(@"C:\Program Files\Acme Tools\acmeupd.exe (DESKTOP-1)"));   /* 19 Dec PC review */
                     Notes.Clear(); PcEvents.ReadLog();   /* Windows' System log, no admin: it reads, or says nothing - never throws */
                 }
                 finally
@@ -986,6 +1198,139 @@ namespace AdeeboMeter
                 if (LeakWatch.Verdict(rows, lines) != 0 || !lines.Last().Contains("steady")) bad.Add("a flat soak wasn't steady: " + lines.Last());
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // My storage and My apps (14 Dec): a game library is Games whatever its files are, a virtual disk a Virtual machine,
+            // a repository Code; files by age; an app's logs; the program an uninstall entry names (never its uninstaller)
+            T("My storage and My apps: games, virtual machines and code by purpose, file ages, app logs", () =>
+            {
+                var bad = new List<string>();
+                string box = Path.Combine(Path.GetTempPath(), "am-purpose-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(box, "steamapps", "common", "Game")); Directory.CreateDirectory(Path.Combine(box, "vm")); Directory.CreateDirectory(Path.Combine(box, "proj", ".git", "objects"));
+                    File.WriteAllBytes(Path.Combine(box, "steamapps", "common", "Game", "level.pak"), new byte[7000]);
+                    File.WriteAllBytes(Path.Combine(box, "steamapps", "common", "Game", "intro.mp4"), new byte[3000]);
+                    File.WriteAllBytes(Path.Combine(box, "vm", "disk.vhdx"), new byte[4000]);
+                    File.WriteAllBytes(Path.Combine(box, "proj", ".git", "objects", "ab12"), new byte[600]);
+                    File.WriteAllBytes(Path.Combine(box, "proj", "main.py"), new byte[400]);
+                    string old = Path.Combine(box, "proj", "notes.txt"); File.WriteAllBytes(old, new byte[200]); File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-500));
+                    var s = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
+                    if (s.TypeBytes[Storage.KGames] != 10000) bad.Add("games " + s.TypeBytes[Storage.KGames] + " (want 10000: the pak and the video in steamapps)");
+                    if (s.TypeBytes[Storage.KVm] != 4000) bad.Add("virtual machines " + s.TypeBytes[Storage.KVm]);
+                    if (s.TypeBytes[Storage.KCode] != 1000) bad.Add("code " + s.TypeBytes[Storage.KCode] + " (want 1000: .git and main.py)");
+                    if (s.TypeBytes[0] != 0) bad.Add("a game's video counted as Videos");
+                    if (s.AgeBytes[0] != 15000 || s.AgeBytes[Storage.Ages.Length - 1] != 200) bad.Add("ages " + string.Join(",", s.AgeBytes));
+                    var back = Storage.Load(Storage.Save(s));
+                    if (back == null || back.AgeBytes[0] != 15000 || back.TypeBytes[Storage.KGames] != 10000) bad.Add("ages or games didn't read back");
+                    if (Storage.Load(Storage.Save(s).Replace("storage\t3\n", "storage\t1\n")) != null) bad.Add("a walk kept in the old format must be walked again");
+                }
+                finally { try { Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                var now = DateTime.UtcNow;
+                if (Storage.AgeOf(now.AddHours(-2), now) != 0 || Storage.AgeOf(now.AddDays(-3), now) != 1 || Storage.AgeOf(now.AddDays(-20), now) != 2 || Storage.AgeOf(now.AddDays(-200), now) != 3 || Storage.AgeOf(now.AddDays(-900), now) != 4) bad.Add("age buckets");
+                if (!Storage.LogFolder("Logs") || !Storage.LogFolder("Crashpad") || Storage.LogFolder("Login")) bad.Add("log folders");
+                if (Storage.FolderKind("node_modules") != Storage.KCode || Storage.FolderKind("Epic Games") != Storage.KGames || Storage.FolderKind("Games and stuff") != -1) bad.Add("folder kinds");
+                if (Storage.ExeOf("\"C:\\Program Files\\App\\app.exe\",0") != "C:\\Program Files\\App\\app.exe" || Storage.ExeOf("C:\\Program Files\\App\\unins000.exe") != ""
+                    || Storage.ExeOf("C:\\App\\app.ico") != "" || Storage.ExeOf("app.exe") != "" || Storage.ExeOf("C:\\x\\Setup.exe,0") != "") bad.Add("the program in DisplayIcon");
+                var a1 = new Storage.App { Name = "Spotify", Publisher = "Spotify AB" };
+                var sc = new Storage.Scan(); sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\U\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 900, Cache = 500, Logs = 40 , Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                Storage.Fill(new List<Storage.App> { a1 }, sc);
+                if (a1.Data != 900 || a1.Cache != 500 || a1.Logs != 40) bad.Add("an app's data, cache and logs: " + a1.Data + "/" + a1.Cache + "/" + a1.Logs);
+                if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
+            });
+
+            // the weekly drive check (14 Dec): a walk stopped part-way goes on from its saved point and ends with the same totals as
+            // one walk; what a walk keeps doesn't grow with the number of files; the pace holds the walk to its share of the time;
+            // when a drive fills up, what grew, the biggest folders and leftovers of removed apps
+            T("Weekly drive check: a stopped walk goes on, memory and pace stay small, fills up, grew, biggest, leftovers", () =>
+            {
+                var bad = new List<string>();
+                string box = Path.Combine(Path.GetTempPath(), "am-check-" + Guid.NewGuid().ToString("N")), part = box + ".partial";
+                var saveEvery = Storage.SaveEvery; var linkRoots = Storage.LinkRootsFor;
+                try
+                {
+                    for (int i = 0; i < 40; i++)
+                    {
+                        string d = Path.Combine(box, "f" + i.ToString("00", CultureInfo.InvariantCulture)); Directory.CreateDirectory(Path.Combine(d, "sub"));
+                        for (int j = 0; j < 20; j++) File.WriteAllBytes(Path.Combine(d, "a" + j + (j % 3 == 0 ? ".mp4" : ".txt")), new byte[100 + i + j]);
+                        for (int j = 0; j < 5; j++) File.WriteAllBytes(Path.Combine(d, "sub", "b" + j + ".zip"), new byte[50 + j]);
+                    }
+                    Storage.LinkRootsFor = new[] { Path.Combine(box, "no-such-folder") }; Storage.SaveEvery = TimeSpan.Zero;
+                    var full = Storage.Run(box, new Storage.Progress(), null, TimeSpan.Zero, null);
+                    int calls = 0; var p1 = new Storage.Progress(); p1.Hold = () => { if (++calls == 3) p1.Stop = true; return 0; };
+                    var s1 = Storage.Run(box, p1, null, TimeSpan.Zero, part);
+                    if (!s1.Partial) bad.Add("the stopped walk didn't say it stopped");
+                    if (!File.Exists(part)) bad.Add("a stopped walk kept no saved point");
+                    else
+                    {
+                        var s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.Zero, part);
+                        if (s2.Partial) bad.Add("the walk that went on stopped too");
+                        if (s2.Files != full.Files || s2.Root.Bytes != full.Root.Bytes || s2.Folders != full.Folders) bad.Add("went on to " + s2.Files + " files, " + s2.Root.Bytes + " bytes, " + s2.Folders + " folders; one walk: " + full.Files + ", " + full.Root.Bytes + ", " + full.Folders);
+                        if (s2.TypeBytes.Sum() != full.TypeBytes.Sum() || s2.TypeBytes[0] != full.TypeBytes[0] || s2.AgeBytes.Sum() != full.AgeBytes.Sum()) bad.Add("kinds or ages differ after going on");
+                        if (s2.Root.Kids.Count != full.Root.Kids.Count || s2.Root.Kids.Sum(k => k.Bytes) != full.Root.Kids.Sum(k => k.Bytes)) bad.Add("the kept folders differ after going on");
+                        if (File.Exists(part)) bad.Add("the saved point stayed after the walk finished");
+                    }
+                    // what a walk keeps: the same with 6 times the files (only folders are kept, and few of them)
+                    var small = Storage.Save(full).Length;
+                    for (int i = 0; i < 40; i++) for (int j = 20; j < 120; j++) File.WriteAllBytes(Path.Combine(box, "f" + i.ToString("00", CultureInfo.InvariantCulture), "c" + j + ".txt"), new byte[10]);
+                    var proc = System.Diagnostics.Process.GetCurrentProcess(); var cpu0 = proc.TotalProcessorTime; var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var paced = new Storage.Progress { Duty = 1.5f };
+                    var big = Storage.Run(box, paced, null, TimeSpan.Zero, null); sw.Stop(); proc.Refresh();
+                    if (Storage.Save(big).Length > small + 400) bad.Add("what a walk keeps grew with the files: " + small + " -> " + Storage.Save(big).Length + " characters");
+                    double share = (proc.TotalProcessorTime - cpu0).TotalMilliseconds / Math.Max(1, sw.ElapsedMilliseconds) / Environment.ProcessorCount;
+                    if (Type.GetType("Mono.Runtime") == null && sw.ElapsedMilliseconds > 300 && share > 0.5) bad.Add("paced at 1.5 the walk still used " + (share * 100).ToString("0", CultureInfo.InvariantCulture) + "% of the PC");
+                    if (Storage.OnlineOnly(Path.Combine(box, "f00", "a1.txt"))) bad.Add("a plain local file taken as online only");
+                    // cloud folders, code and game piles, virtual disks: kept and read back
+                    var ex = Storage.Load(Storage.Save(full)); full.Clouds.Add(new Storage.Cloud { Name = "OneDrive", Path = "C:\\U\\OneDrive", Local = 12, Remote = 38, Unlisted = 2 });
+                    full.Piles.Add(new Storage.Pile { Kind = Storage.KCode, Name = "node_modules", Count = 14, Bytes = 5200, Top = "C:\\code\\site\\node_modules", TopBytes = 900 }); full.Vms.Add(new Storage.OldFile { Path = "C:\\vm\\disk.vhdx", Bytes = 2100 });
+                    ex = Storage.Load(Storage.Save(full));
+                    if (ex == null || ex.Clouds.Count != 1 || ex.Clouds[0].Remote != 38 || ex.Clouds[0].Unlisted != 2 || ex.Piles.Count != 1 || ex.Piles[0].Count != 14 || ex.Vms.Count != 1 || ex.Vms[0].Bytes != 2100) bad.Add("cloud, piles or virtual disks didn't read back");
+                }
+                finally
+                {
+                    Storage.SaveEvery = saveEvery; Storage.LinkRootsFor = linkRoots;
+                    try { Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+                // when it fills up: 476 GB, three weekly checks growing 3.4 GB a week from 106.8 GB used -> about 108 weeks
+                long gb = 1L << 30; var h = new DriveCheck.History(); var t = DateTime.UtcNow.AddDays(-14).Ticks;
+                h.Checks.Add(new[] { t, 100 * gb, 476 * gb }); h.Checks.Add(new[] { t + 7 * TimeSpan.TicksPerDay, (long)(103.4 * gb), 476 * gb }); h.Checks.Add(new[] { t + 14 * TimeSpan.TicksPerDay, (long)(106.8 * gb), 476 * gb });
+                var f = DriveCheck.FillsUp(h);
+                if (f == null || Math.Abs(f.Weeks - 108.6) > 1 || f.Checks != 3) bad.Add("fills up: " + (f == null ? "nothing" : f.Weeks.ToString("0.0", CultureInfo.InvariantCulture) + " weeks"));
+                var shrink = new DriveCheck.History(); shrink.Checks.Add(new[] { t, 100 * gb, 476 * gb }); shrink.Checks.Add(new[] { t + 7 * TimeSpan.TicksPerDay, 90 * gb, 476 * gb });
+                if (DriveCheck.FillsUp(shrink) != null) bad.Add("a shrinking drive got a date to fill up");
+                // what grew: a folder whose growth is one folder inside it gives way to that one
+                h.Before["C:\\U\\AppData\\Local"] = 20 * gb; h.Now["C:\\U\\AppData\\Local"] = 23 * gb;
+                h.Before["C:\\U\\AppData\\Local\\Docker"] = 9 * gb; h.Now["C:\\U\\AppData\\Local\\Docker"] = 12 * gb;
+                h.Before["C:\\U\\Downloads"] = 5 * gb; h.Now["C:\\U\\Downloads"] = 4 * gb;
+                var gr = DriveCheck.Grew(h, 6);
+                if (gr.Count != 2 || gr[0].Path != "C:\\U\\AppData\\Local\\Docker" || gr[0].Delta != 3 * gb || gr[1].Delta != -gb) bad.Add("what grew: " + string.Join(", ", gr.Select(c => c.Path + " " + c.Delta / gb)));
+                // the biggest folders and leftovers, from a made-up walk
+                var sc = new Storage.Scan(); sc.Root = new Storage.Node { Name = "C:\\", Path = "C:\\" };
+                var users = new Storage.Node { Name = "Users", Path = "C:\\Users", Bytes = 100 * gb }; var me = new Storage.Node { Name = "me", Path = "C:\\Users\\me", Bytes = 90 * gb };
+                users.Kids.Add(me); sc.Root.Kids.Add(users); sc.Root.Kids.Add(new Storage.Node { Name = "Games", Path = "C:\\Games", Bytes = 40 * gb });
+                sc.Data.Add(new Storage.DataDir { Name = "Zoom", Path = "C:\\Users\\me\\AppData\\Roaming\\Zoom", Level = 1, Bytes = 2 * gb, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                sc.Data.Add(new Storage.DataDir { Name = "Spotify", Path = "C:\\Users\\me\\AppData\\Roaming\\Spotify", Level = 1, Bytes = 3 * gb });
+                sc.Data.Add(new Storage.DataDir { Name = "Microsoft", Path = "C:\\Users\\me\\AppData\\Local\\Microsoft", Level = 1, Bytes = 5 * gb, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                sc.Data.Add(new Storage.DataDir { Name = "Tiny", Path = "C:\\Users\\me\\AppData\\Roaming\\Tiny", Level = 1, Bytes = 10L << 20, Newest = DateTime.UtcNow.AddDays(-200).Ticks });
+                sc.Data.Add(new Storage.DataDir { Name = "Slack", Path = "C:\\Users\\me\\AppData\\Roaming\\Slack", Level = 1, Bytes = gb, Newest = DateTime.UtcNow.AddDays(-2).Ticks });   /* written to this week: in use, not a leftover */
+                var big2 = DriveCheck.Biggest(sc, 5);
+                if (big2.Count == 0 || big2[0].Key != "C:\\Users\\me" || big2.Any(b => b.Key == "C:\\Users")) bad.Add("biggest: " + string.Join(", ", big2.Select(b => b.Key)));
+                var apps = Storage.Fill(new List<Storage.App> { new Storage.App { Name = "Spotify", Publisher = "Spotify AB" } }, sc);
+                var notLeft = Cfg.NotLeftover; Cfg.NotLeftover = "";
+                try
+                {
+                    var left = DriveCheck.Leftovers(sc, apps);
+                    if (left.Count != 1 || !left[0].Key.EndsWith("Zoom", StringComparison.Ordinal)) bad.Add("leftovers: " + string.Join(", ", left.Select(l => l.Key)) + " (want Zoom only: Spotify is installed, Microsoft is Windows', Tiny is small, Slack changed this week)");
+                    Cfg.NotLeftover = "C:\\Users\\me\\AppData\\Roaming\\Zoom";
+                    if (DriveCheck.Leftovers(sc, apps).Count != 0) bad.Add("\"Not a leftover\" didn't hide it");
+                }
+                finally { Cfg.NotLeftover = notLeft; }
+                // Ctrl+K: a disk question is the disk answer (no network needed), and it opens My storage
+                foreach (var q in new[] { "what's eating my disk", "my c drive is full", "where did my disk space go" }) { var gq = Ask.Understand(q); if (gq.Intent != "disk") bad.Add("\"" + q + "\" was taken as " + (gq.Intent == "" ? "nothing" : gq.Intent)); }
+                var da = Ask.Answer("disk", null, double.NaN, double.NaN, 0);
+                if (da.Acts.Count == 0 || da.Acts[0][1] != "storage") bad.Add("the disk answer doesn't open My storage");
+                if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
+            });
+
             // My storage (12 Dec): a real walk of a folder of its own - sizes, kinds, old big files, data folders, install folders -
             // then the kept text read back the same, the treemap filling its box, and apps matched only to their own folders
             T("My storage: walks a folder, keeps it, lays out the treemap and finds apps' own folders", () =>
@@ -1029,15 +1374,17 @@ namespace AdeeboMeter
                     s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
                     if (s2.Old.Count != 2 || Storage.Unreadable(s2)) bad.Add("a plain walk again: " + s2.Old.Count + " old (want 2: the zip and the file no longer marked system)");
                     // a hard link (Windows keeps one file under two names in WinSxS and System32): counted once, the extra name as shared
-                    string twin = Path.Combine(box, "Videos", "trip-again.mp4");
-                    if (StorageLink(twin, Path.Combine(box, "Videos", "trip.mp4")))
+                    // 19 Dec (H3-15): only files of 64 KB or more are opened to look for a second name - a small twin is counted as its own
+                    string film = Path.Combine(box, "Videos", "film.mkv"); File.WriteAllBytes(film, new byte[70000]);
+                    string twin = Path.Combine(box, "Videos", "film-again.mkv"), small = Path.Combine(box, "Videos", "trip-again.mp4");
+                    if (StorageLink(twin, film) && StorageLink(small, Path.Combine(box, "Videos", "trip.mp4")))
                     {
                         Storage.LinkRootsFor = new[] { box };
                         try { s2 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1)); } finally { Storage.LinkRootsFor = null; }
-                        if (s2.Counted != 46100 + 9000 || s2.Shared != 30000) bad.Add("hard link: counted " + s2.Counted + ", shared " + s2.Shared + " (want 55100 and 30000)");
+                        if (s2.Counted != 55100 + 70000 + 30000 || s2.Shared != 70000) bad.Add("hard link: counted " + s2.Counted + ", shared " + s2.Shared + " (want 155100 and 70000)");
                         var s3 = Storage.Run(box, new Storage.Progress(), null, TimeSpan.FromMinutes(1));
-                        if (s3.Shared != 0 || s3.Counted != 46100 + 9000 + 30000) bad.Add("outside the Windows folder links aren't looked for: counted " + s3.Counted);
-                        var back2 = Storage.Load(Storage.Save(s2)); if (back2 == null || back2.Shared != 30000) bad.Add("shared bytes didn't read back");
+                        if (s3.Shared != 0 || s3.Counted != 55100 + 70000 + 70000 + 30000) bad.Add("outside the Windows folder links aren't looked for: counted " + s3.Counted);
+                        var back2 = Storage.Load(Storage.Save(s2)); if (back2 == null || back2.Shared != 70000) bad.Add("shared bytes didn't read back");
                     }
                     if (!Storage.Unreadable(Storage.Run(Path.Combine(box, "not-there"), new Storage.Progress(), null, TimeSpan.FromMinutes(1)))) bad.Add("a drive that can't be read must not be kept as an empty walk");
                     // accuracy hunt 13 Dec: a sparse disk image counts what it holds, not its length; only real links are skipped
@@ -1072,7 +1419,7 @@ namespace AdeeboMeter
                 if (match("Spotify", "Spotify AB") != "Spotify") bad.Add("Spotify -> " + match("Spotify", "Spotify AB") + " (want Spotify, once)");
                 if (match("Microsoft Teams", "Microsoft Corporation") != "Microsoft\\Teams") bad.Add("Teams -> " + match("Microsoft Teams", "Microsoft Corporation"));
                 if (match("Notepad++", "Notepad++ Team") != "" || match("7-Zip 23.01 (x64)", "Igor Pavlov") != "") bad.Add("an app with no folder of its own must get none (\"can't see\")");
-                if (Storage.KindOf("a.MKV") != 0 || Storage.KindOf("x.vhdx") != 5 || Storage.KindOf("noext") != Storage.Kinds.Length - 1) bad.Add("kinds of file");
+                if (Storage.KindOf("a.MKV") != 0 || Storage.KindOf("x.vhdx") != Storage.KVm || Storage.KindOf("x.iso") != 5 || Storage.KindOf("noext") != Storage.Kinds.Length - 1) bad.Add("kinds of file");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("Ask: understands the question, knows it's English only, and answers from the live numbers", () =>
@@ -1092,7 +1439,7 @@ namespace AdeeboMeter
                 if (Ask.Given("buffer", true).Intent != "buffer" || !Ask.Given("buffer", true).Sure || Ask.Given("nonsense", true).Intent != "" || Ask.Given("slow", false).Sure) bad.Add("a problem MindBot read");
                 Func<double, double, double, double, double, Snap> snap = (gw, net, dns, loss, cpu) => new Snap { Waiting = false, GwMs = gw, Ping = net, DnsMs = dns, LossPct = loss, Jitter = 4, Cpu = cpu, Mem = 50, Disk = 5, Path = new[] { 0, 0, 0, 0, 0 } };
                 var a = Ask.Answer("slow", snap(3, 25, 842, 0, 10), 4, 22, 0);
-                if (a.Lv < 1 || !a.Title.StartsWith("Names", StringComparison.Ordinal) || !a.Acts.Any(x => x[1] == "tool:dns")) bad.Add("slow DNS: " + a.Title);
+                if (a.Lv < 1 || !a.Title.StartsWith("Names", StringComparison.Ordinal) || !a.Acts.Any(x => x[1] == "tool:dnsrace")) bad.Add("slow DNS: " + a.Title);
                 a = Ask.Answer("slow", snap(90, 120, 30, 0, 10), 4, 22, 0);
                 if (a.Lv != 2 || a.Title.IndexOf("router", StringComparison.Ordinal) < 0) bad.Add("slow router: " + a.Title);
                 a = Ask.Answer("slow", snap(4, 200, 30, 0, 10), 4, 22, 0);
@@ -1118,6 +1465,8 @@ namespace AdeeboMeter
                 if (vk("slow", Ask.Answer("slow", snap(4, 200, 30, 0, 10), 4, 22, 0)) != "inet.slow") bad.Add("voice: slow past the router isn't inet.slow");
                 if (vk("slow", Ask.Answer("slow", snap(90, 120, 30, 0, 10), 4, 22, 0)) != null) bad.Add("voice: a slow router got a provider line");
                 if (vk("slow", Ask.Answer("slow", snap(3, 25, 30, 0, 10), 4, 22, 0)) != "all.good") bad.Add("voice: all fine isn't all.good");
+                if (vk("pc", Ask.Answer("pc", snap(3, 25, 30, 0, 49), 4, 22, 0)) == "pc.busy") bad.Add("voice: a PC at 49% got the busy line (21 Dec bench)");
+                if (vk("pc", Ask.Answer("pc", snap(3, 25, 30, 0, 99), 4, 22, 0)) != "pc.busy") bad.Add("voice: a PC at 99% isn't pc.busy");
                 if (AskWindow.VoiceKey("slow", Ask.Answer("slow", snap(3, 25, 30, 0, 10), 4, 22, 0), 0, true) != "net.none") bad.Add("voice: offline isn't net.none");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });

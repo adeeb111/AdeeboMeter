@@ -37,8 +37,10 @@ namespace AdeeboMeter
         {
             if (Report.Active) return;   /* --report writes only the file it was asked for */
             if (!Cfg.History) return;
-            Write(FileFor(DateTime.Now, "ev"), DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + lv.ToString(CultureInfo.InvariantCulture) + "," + kind + "," + (text ?? "").Replace('\n', ' ').Replace("\r", ""));
+            var now = DateTime.Now;   /* 19 Dec: one clock read - just before midnight, the file and the time agree */
+            Write(FileFor(now, "ev"), now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + lv.ToString(CultureInfo.InvariantCulture) + "," + kind + "," + (text ?? "").Replace('\n', ' ').Replace("\r", ""));
         }
+        static readonly Dictionary<string, List<string>> waiting = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);   /* lines waiting for their file (guarded by k) */
         static string madeDir;   /* memory hunt 13 Dec: the history folder already made (guarded by k) */
         static void Write(string file, string line)
         {
@@ -48,9 +50,17 @@ namespace AdeeboMeter
                 {
                     // memory hunt 13 Dec: the folder is made once per folder (not on every line); if it went away meanwhile, made again and written once more
                     string dir = Dir; if (madeDir != dir) { Directory.CreateDirectory(dir); madeDir = dir; }
-                    try { File.AppendAllText(file, line + "\r\n"); }
-                    catch (DirectoryNotFoundException) { Directory.CreateDirectory(dir); File.AppendAllText(file, line + "\r\n"); }
-                    if ((DateTime.UtcNow - lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
+                    // 19 Dec: a line that couldn't be written (the day file open in another reader) waits and goes with the next one - never lost
+                    string text; List<string> mine; if (waiting.TryGetValue(file, out mine)) { mine.Add(line); text = string.Join("\r\n", mine) + "\r\n"; } else text = line + "\r\n";
+                    try { File.AppendAllText(file, text); waiting.Remove(file); }
+                    catch (DirectoryNotFoundException) { Directory.CreateDirectory(dir); File.AppendAllText(file, text); waiting.Remove(file); }
+                    catch (IOException)
+                    {
+                        if (mine == null) waiting[file] = mine = new List<string> { line };
+                        if (mine.Count > 240) mine.RemoveAt(0);   /* four hours at most */
+                        throw;
+                    }
+                    if (Clock.Since(lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
                 }
                 catch (Exception e) { Program.Log("history: " + e.Message); }
             }
@@ -60,6 +70,7 @@ namespace AdeeboMeter
         public static void Tidy()
         {
             // keeping 180 days: before the oldest days go, the six-month review is written once (Toolbox > Six months on your network)
+            try { Ledger.Nightly(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger nightly: " + e.Message); }   /* 20 Dec: the hourly lines, the slow week, the year kept */
             if (Cfg.HistoryDays >= 180) OverTime.BeforeRollOff();
             GameHistory.TidyNow();
             TidyData();
@@ -69,6 +80,11 @@ namespace AdeeboMeter
                 {
                     if (!Directory.Exists(Dir)) return;
                     var cut = DateTime.Today.AddDays(-(Math.Max(1, Cfg.HistoryDays) - 1));
+                    // hunt 19 T5-2: kept days count back from the newest day written, too - a clock set forward (or a long break) never
+                    // deletes the last days of history in one go; they leave as new days arrive
+                    DateTime newest = DateTime.MinValue;
+                    foreach (var f0 in Directory.GetFiles(Dir)) { string n0 = Path.GetFileName(f0); DateTime d0; if (n0.Length >= 10 && DateTime.TryParseExact(n0.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d0) && d0 <= DateTime.Today && d0 > newest) newest = d0; }
+                    if (newest != DateTime.MinValue) { var keepFrom = newest.AddDays(-(Math.Max(1, Cfg.HistoryDays) - 1)); if (keepFrom < cut) cut = keepFrom; }
                     foreach (var f in Directory.GetFiles(Dir))
                     try
                     {
@@ -115,7 +131,7 @@ namespace AdeeboMeter
         static DateTime dataTidied = DateTime.UtcNow;   /* start-up already tidied */
         public static void TidyDataSoon()
         {
-            if ((DateTime.UtcNow - dataTidied).TotalHours < 6) return; dataTidied = DateTime.UtcNow;
+            if (Clock.Since(dataTidied).TotalHours < 6) return; dataTidied = DateTime.UtcNow;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { TidyData(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("data tidy: " + e.Message); } });
         }
         public static void TidyData()
@@ -123,11 +139,17 @@ namespace AdeeboMeter
             string d = Program.DataDir;
             Prune(Path.Combine(d, "lab"), "chain-*.json", 30, 0);
             Prune(Path.Combine(d, "lab"), "world-*.json", 30, 0);
-            Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20);
-            Prune(Path.Combine(d, "outbox", "not-sent"), "*", 90, 0);
+            Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20); foreach (var fun in new[] { "Therapy-*.md", "Therapy-*.html", "Letter-*", "Roast-*.png" }) Prune(Path.Combine(d, "reports"), fun, 0, 20);   /* 19 Dec (cleanup pass): each run of the fun reports writes a new file - the newest 20 of each stay */
+            Prune(Path.Combine(d, "outbox", "not-sent"), "*", 0, 500);   /* final check M-6: a refused report kept here is the only copy - never deleted for its age, only past 500 */
             /* review r3: a save cut off by a power cut or a kill leaves <name>.<8 hex>.tmp / .old (SafeFile, ReplaceFile) - a day later they go */
             foreach (var dir in new[] { d, Program.WriteDir }.Distinct()) { Prune(dir, "*.????????.tmp", 1, 0); Prune(dir, "*.????????.old", 1, 0); }
+            /* 19 Dec (cleanup pass): every 6 h with History on or off, not only at start - leftovers of a run cut short, the
+               lab's Edge caches, and price history for a market you stopped watching 4 months ago */
+            Program.TidyTmp();
+            try { LabLink.TidyProfile(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab profile tidy: " + e.Message); }
+            foreach (var f in SafeFiles(d, "mk-*.txt")) if (!Path.GetFileName(f).StartsWith("mk-calls", StringComparison.OrdinalIgnoreCase) && Clock.Age(File.GetLastWriteTime(f)).TotalDays > 120) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
+        static string[] SafeFiles(string dir, string pattern) { try { return Directory.Exists(dir) ? Directory.GetFiles(dir, pattern) : new string[0]; } catch (IOException) { return new string[0]; } catch (UnauthorizedAccessException) { return new string[0]; } }
         // deletes files older than maxDays (0 = no age limit), and beyond the newest `keep` (0 = no count limit); returns how many went
         public static int Prune(string dir, string pattern, int maxDays, int keep)
         {
@@ -256,15 +278,17 @@ namespace AdeeboMeter
             for (int d = 0; d < 7; d++)
             {
                 var day = Load(DateTime.Today.AddDays(d - 6));
-                var sum = new double[24]; var cnt = new int[24];
+                var sum = new double[24]; var cnt = new int[24]; var known = new int[24]; var unknown = new int[24];
                 foreach (var r in day.M)
                 {
                     int h = Math.Min(23, (int)(r[0] / 3600)); int l = double.IsNaN(r[1]) ? -1 : (int)r[1];
+                    if (l >= 0 && l <= 2) known[h]++; else unknown[h]++;
                     if (l >= 0 && l <= 2 && l > lv[d, h]) lv[d, h] = l;
                     if (!double.IsNaN(r[5])) { sum[h] += r[5]; cnt[h]++; }
                 }
                 for (int h = 0; h < 24; h++) if (cnt[h] > 0) gw[d, h] = sum[h] / cnt[h];
-                foreach (var e in day.E) { int h = e.T.Hour; if (e.Lv >= 1 && (why[d, h] == null || e.Lv > whyLv[d, h])) { why[d, h] = (e.Kind ?? "") + "\u0001" + (e.Text ?? ""); whyLv[d, h] = e.Lv; } }
+                for (int h = 0; h < 24; h++) if (lv[d, h] == 0 && known[h] < unknown[h]) lv[d, h] = -1;   /* 19 Dec (T15-6): "all good" needs most of the hour measured - a few fine minutes among unknown ones are no data */
+                foreach (var e in day.E) { int h = e.T.Hour; if ((e.Lv == 1 || e.Lv == 2) && (why[d, h] == null || e.Lv > whyLv[d, h]))   /* T42-3: an information event (Lv3) never explains a bad hour */ { why[d, h] = (e.Kind ?? "") + "\u0001" + (e.Text ?? ""); whyLv[d, h] = e.Lv; } }
             }
             return lv;
         }

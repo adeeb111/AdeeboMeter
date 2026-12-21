@@ -4,7 +4,7 @@
 # "~ word: other other" teaches a word that means the same ("laggy" is "lag"). Lines are lower case; # is a comment.
 
 ~ internet: net web online connection connexion
-~ slow: sluggish crawling crawl laggy slowly snail ages forever
+~ slow: sluggish crawling crawl slowly snail ages forever
 ~ lag: lagging lags laggy latency ping spike spikes stutter stuttering rubberband rubberbanding hitch hitches delay
 ~ wifi: wi-fi wireless wlan signal hotspot
 ~ drop: drops dropping dropped disconnect disconnects disconnecting disconnected cuts cutting kicked
@@ -16,6 +16,7 @@
 ~ site: website websites page pages webpage url link app apps server
 ~ open: load loads reach connect access
 ~ pc: computer laptop desktop machine
+~ disk: drive drives storage space ssd hdd harddisk
 ~ hot: heat fan fans noisy loud overheating
 ~ vpn: tunnel globalprotect anyconnect zscaler forticlient wireguard openvpn
 ~ work: office company corporate
@@ -177,11 +178,6 @@ what is using my cpu
 my laptop is overheating
 memory is full
 why is my computer lagging
-my disk is full
-my drive is full
-c drive is full
-out of disk space
-not enough storage on my pc
 
 == full
 check everything
@@ -193,3 +189,20 @@ check my connection
 run a full check
 what's wrong
 is anything wrong
+
+== disk
+what's eating my disk
+what is taking up space
+where did my disk space go
+my disk is full
+my drive is full
+out of disk space
+c drive is full
+storage is full
+not enough space
+low disk space
+not enough storage on my pc
+what is using my storage
+how much space is left
+what takes space on my pc
+free up space

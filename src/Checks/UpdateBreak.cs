@@ -14,6 +14,8 @@ namespace AdeeboMeter
     static class UpdateBreak
     {
         public sealed class Change { public DateTime T; public string What = "", Kind = ""; }
+        /* one change per day, naming everything that installed that day (shared by the tool and the background line) */
+        static IEnumerable<Change> ByDay(List<Change> ch) { return ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Select(c => c.What).Distinct().Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Select(c => c.What).Distinct().Count() - 3) : "") /* T142-1: counted after the dedupe */, Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }); }
         public sealed class DayStat { public DateTime D; public double Ping = double.NaN, Gw = double.NaN; public int Drops, Minutes; }
         public sealed class Finding { public Change C; public double PingBefore = double.NaN, PingAfter = double.NaN, DropsBefore, DropsAfter; public bool Strong, Stayed, Step; public int Lv = 3; public string Text = ""; }
 
@@ -26,7 +28,7 @@ namespace AdeeboMeter
         public static List<Change> Changes(int days)
         {
             var l = new List<Change>(); string err; LastErr = "";
-            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", days * 24, 120, out err).Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || EvLog.Field(x.Xml, "updateTitle") != ""))
+            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", days * 24, 800, out err)   /* 19 Dec (T99-2): room past a fortnight of Defender and Store events - the cap came before the filter */.Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || EvLog.Field(x.Xml, "updateTitle") != ""))
             {
                 string t = EvLog.Field(e.Xml, "updateTitle");
                 if (Defender(t)) continue;   /* Defender's definitions arrive every day: they'd match any bad week, and they don't touch networking */
@@ -34,7 +36,7 @@ namespace AdeeboMeter
                 l.Add(new Change { T = e.T, What = app != null ? string.Format(L.T("{0} (Microsoft Store app)"), app) : t != "" ? Short(t) : L.T("a Windows update"),   /* i18n ML-4: what was installed, in the app's language */ Kind = app != null ? "app" : "update" });
             }
             if (!string.IsNullOrEmpty(err)) LastErr = err;   /* review 1.1.6 P3 #15 */
-            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20001", days * 24, 60, out err))
+            foreach (var e in EvLog.Recent("System", "Provider[@Name='Microsoft-Windows-UserPnp'] and EventID=20001", days * 24, 600, out err))   /* T99-2: USB plugs don't crowd out a network driver */
             {
                 // a driver that installed (status 0x0) for a device that can matter to the connection - not a USB stick,
                 // a phone, a printer or a mouse being plugged in
@@ -133,7 +135,7 @@ namespace AdeeboMeter
                 return rows;
             }
             // one finding per day (several updates often land together)
-            var byDay = ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Count() - 3) : ""), Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }).OrderByDescending(c => c.T).ToList();
+            var byDay = ByDay(ch).OrderByDescending(c => c.T).ToList();
             var fs = byDay.Select(c => Compare(c, Day)).ToList();
             var worst = Worst(fs);
             int alsoStrong = worst != null && worst.Strong ? fs.Count(f => f.Strong && f != worst && Math.Abs((f.C.T.Date - worst.C.T.Date).TotalDays) <= 2) : 0;
@@ -156,7 +158,7 @@ namespace AdeeboMeter
                     var ch = Changes(14); ChangeDays = ch.Select(c => c.T.Date).Distinct().ToList();
                     string s = "";
                     if (Cfg.History)
-                        foreach (var c in ch.GroupBy(x => x.T.Date).Select(gr => gr.First()).OrderBy(x => x.T))   /* earliest first */
+                        foreach (var c in ByDay(ch).OrderBy(x => x.T))   /* earliest first; 19 Dec (T64-1): every change of that day is named, not only the first */
                         { var f = Compare(c, Day); if (f.Strong && f.Stayed) { s = string.Format(L.T("Your connection got worse the day after {0} installed ({1}) and stayed that way"), c.What, c.T.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture)); break; } }
                     Strong = s;
                 }
@@ -165,7 +167,7 @@ namespace AdeeboMeter
             });
         }
         // the Windows Update service's start type (2 automatic, 3 manual, 4 off), -1 when it can't be read - no admin needed
-        static int WuStart()
+        internal static int WuStart()
         {
             try
             {

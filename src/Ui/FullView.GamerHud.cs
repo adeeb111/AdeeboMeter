@@ -57,7 +57,16 @@ namespace AdeeboMeter
             // sentence case like the rest of the app (review 24 Nov); the program's own name keeps its spelling
             string shown = verdict.StartsWith("WAIT - ", StringComparison.Ordinal) && verdict != "WAIT - SOMETHING IS USING YOUR LINE" ? Kit.Sent("WAIT - ") + verdict.Substring(7)
                 : verdict.StartsWith("EXPECT LAG - ", StringComparison.Ordinal) ? Kit.Sent(L.T("EXPECT LAG - ") + L.T(verdict.Substring(13))) : Kit.Sent(verdict);
-            { int ilv; string issue = LiveIssue(out ilv); if (issue != "" && vlv == 0) { shown = issue; vlv = ilv; } }   /* 2 Dec UX fix: the ping can be fine while DNS or the PC is not - the headline's problem wins over "ready" */
+            { int ilv; string issue = LiveIssue(out ilv); if (issue != "" && vlv == 0) { shown = issue; vlv = ilv; } }
+            // hunt 19 T15-3: "ready" agrees with its own readings - an amber ping, jitter, loss or a weak Wi-Fi makes it "ready, with care",
+            // and jitter or loss not measured yet keeps it from a green ready
+            if (vlv == 0)
+            {
+                int jl = double.IsNaN(s.Jitter) ? 3 : s.Jitter > 20 ? 2 : s.Jitter > 8 ? 1 : 0, ll = double.IsNaN(s.LossPct) ? 3 : s.LossPct > 0 ? 1 : 0, wl = kind == "Wi-Fi" ? (sig < 0 ? 3 : sig < 60 ? 1 : 0) : 0;
+                string why = plv == 1 ? L.T("ping") : jl >= 1 && jl < 3 ? L.T("jitter") : ll == 1 ? L.T("lost packets") : wl == 1 ? L.T("weak Wi-Fi") : "";
+                if (why != "") { shown = Kit.Sent(L.T("READY, WITH CARE - ")) + why; vlv = jl == 2 ? 2 : 1; }
+                else if (jl == 3 || ll == 3) { shown = Kit.Sent(L.T("READY? JITTER AND LOSS AREN'T MEASURED YET")); vlv = 3; }
+            }   /* 2 Dec UX fix: the ping can be fine while DNS or the PC is not - the headline's problem wins over "ready" */
             float px = x + 22 * S;
             using (var sub = new SolidBrush(Theme.Sub)) using (var ink = new SolidBrush(plv == 0 ? Theme.Ink : Theme.LvText(plv)))
             {

@@ -77,13 +77,15 @@ namespace AdeeboMeter
             var days = dayRx.Matches(json).Cast<Match>().ToList();
             for (int i = 0; i < days.Count; i++)
             {
-                DateTime d; if (!DateTime.TryParseExact(days[i].Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                DateTime d; if (!DateTime.TryParseExact(days[i].Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d > DateTime.Today.AddDays(1)) continue;   /* T26-6: never a day ahead of today */
+                if (d.Year < 1990 || d > DateTime.Today.AddDays(2)) continue;   /* 19 Dec (T126-1): only believable dates - and at most 20 years of days a series */
                 int from = days[i].Index + days[i].Length, to = i + 1 < days.Count ? days[i + 1].Index : json.Length;
                 foreach (Match v in valRx.Matches(json.Substring(from, to - from)))
                 {
                     double x; if (!double.TryParse(v.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out x) || double.IsNaN(x) || Math.Abs(x) > 1e7) continue;
                     Series s; if (!r.TryGetValue(v.Groups[1].Value, out s)) r[v.Groups[1].Value] = s = new Series { Code = v.Groups[1].Value };
                     if (s.D.Count > 0 && d <= s.LastDay) { if (d == s.LastDay) continue; }   /* one value a day; out-of-order rows are sorted below */
+                    if (s.D.Count >= 7300) continue;
                     s.D.Add(d); s.V.Add(x);
                 }
             }
@@ -145,6 +147,10 @@ namespace AdeeboMeter
         {
             Series s = what == "BCPI" ? Get("ENER") : what == "CANADA" ? Get("V39079") : Get(what);
             if (s == null || s.Count == 0) return true;
+            /* 19 Dec (T9-10): a partial answer isn't fresh - every group (and both Canada series) must be there */
+            if (what == "BCPI" && Groups.Any(gr => { var x = Get(gr); return x == null || x.Count == 0; })) return true;
+            if (what == "CANADA") { var cpi = Get("STATIC_TOTALCPICHANGE"); if (cpi == null || cpi.Count == 0) return true; }
+            if (s.LastDay > DateTime.Today.AddDays(1)) return true;   /* 19 Dec: a series dated ahead is from a wrong clock - fetched again, never fresh for ever */
             if (what == "BCPI") return s.LastDay < DateTime.Today.AddDays(-12);
             var et = Trading.EasternNow(); var want = et.TimeOfDay >= new TimeSpan(16, 45, 0) ? et.Date : et.Date.AddDays(-1);
             while (want.DayOfWeek == DayOfWeek.Saturday || want.DayOfWeek == DayOfWeek.Sunday) want = want.AddDays(-1);
@@ -263,8 +269,11 @@ namespace AdeeboMeter
             return r;
         }
         // fetch / load what FxIn(c) needs
+        // 19 Dec PC review: Day's numbers off ("Off until you turn it on") or online lookups off by IT - no currency request, whoever asks
+        internal static bool FxOnline { get { return Cfg.TradeFx && !Policy.NoOnline; } }
         public static void FetchFx(string c, Action done)
         {
+            if (!FxOnline) { LoadFx(c); return; }
             string h = MyMarket.Home;
             if (!(Boc(c) || c == "CAD") || !(Boc(h) || h == "CAD")) { MyMarket.ErFetch(done); return; }
             if (c != "CAD") Fetch("FX:" + c, done); if (h != "CAD" && h != c) Fetch("FX:" + h, done);
@@ -359,7 +368,8 @@ namespace AdeeboMeter
             new[] { "GCUSD", "Gold", "USD per ounce" }, new[] { "SIUSD", "Silver", "USD per ounce" }, new[] { "HGUSD", "Copper", "USD per pound" } };
         public static Dictionary<string, Quote> Quotes = new Dictionary<string, Quote>(); public static string QuoteNote = "";
         static volatile bool qBusy; static readonly DateTime[] qTried = { DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue };   /* [3]: your companies */   /* R2-066: the indexes and the futures each keep their own clock */
-        public static void QuoteKeyChanged() { qTried[0] = qTried[1] = qTried[2] = qTried[3] = DateTime.MinValue; }   /* R2-067: a new key is tried at once */
+        public static void QuoteKeyChanged() { qTried[0] = qTried[1] = qTried[2] = qTried[3] = DateTime.MinValue; System.Threading.Interlocked.Increment(ref keyGen); }
+        static int keyGen;   /* 19 Dec (T11-11): a round started with the old key writes nothing after the key changed */   /* R2-067: a new key is tried at once */
         // ---------- companies to follow (24 Nov, Adeeb: "how do I even add Anthropic, Google, Meta?"): well-known names to pick from,
         // by group - ticker, name, group, exchange. A name with "-" as its ticker has no public shares (it is shown, and says so).
         public static readonly string[][] Companies = {
@@ -397,7 +407,7 @@ namespace AdeeboMeter
             {
                 string k1 = Sports.Key("fmp"), k2 = Sports.Key("finnhub"), k3 = Sports.Key("twelve");
                 // PX-ML10: each service you have a key for is tried in turn until one finds something
-                if (k1 != "")
+                if (k1 != "" && Room("fmp"))   /* 20 Dec: the search counts against the free calls like a quote */
                 {
                 try
                 {
@@ -406,20 +416,20 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (!(e is System.Net.WebException || e is IOException)) throw; Program.Log("search: " + e.GetType().Name); }
                 }
-                if (res.Count == 0 && k2 != "")
+                if (res.Count == 0 && k2 != "" && Room("finnhub"))   /* 19 Dec (T9-11): searches count against the same per-minute and day caps */
                 {
                 try
                 {
-                    string b = HttpSmall.Get("https://finnhub.io/api/v1/search?q=" + Uri.EscapeDataString(q) + "&token=" + Uri.EscapeDataString(k2), 128);
+                    string b = HttpSmall.Get("https://finnhub.io/api/v1/search?q=" + Uri.EscapeDataString(q) + "&token=" + Uri.EscapeDataString(k2), 128); Spent("finnhub");
                     foreach (Match m in Regex.Matches(b ?? "", "\"description\"\\s*:\\s*\"([^\"]{1,80})\"[^{}]*?\"symbol\"\\s*:\\s*\"([^\"]{1,20})\"")) res.Add(new[] { m.Groups[2].Value, m.Groups[1].Value, "" });
                 }
                 catch (Exception e) { if (!(e is System.Net.WebException || e is IOException)) throw; Program.Log("search: " + e.GetType().Name); }
                 }
-                if (res.Count == 0 && k3 != "")
+                if (res.Count == 0 && k3 != "" && Room("twelve"))
                 {
                 try
                 {
-                    string b = HttpSmall.Get("https://api.twelvedata.com/symbol_search?symbol=" + Uri.EscapeDataString(q) + "&apikey=" + Uri.EscapeDataString(k3), 128);
+                    string b = HttpSmall.Get("https://api.twelvedata.com/symbol_search?symbol=" + Uri.EscapeDataString(q) + "&apikey=" + Uri.EscapeDataString(k3), 128); Spent("twelve");
                     foreach (Match m in Regex.Matches(b ?? "", "\\{[^{}]*?\"symbol\"\\s*:\\s*\"([^\"]{1,20})\"[^{}]*?\"instrument_name\"\\s*:\\s*\"([^\"]{1,80})\"[^{}]*?\"exchange\"\\s*:\\s*\"([^\"]{1,20})\"")) res.Add(new[] { m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value });
                 }
                 catch (Exception e) { if (!(e is System.Net.WebException || e is IOException)) throw; Program.Log("search: " + e.GetType().Name); }
@@ -561,10 +571,10 @@ namespace AdeeboMeter
             if (qBusy || Policy.NoOnline || (DateTime.UtcNow - qTried[qi]).TotalMinutes < EveryMin) return;
             if (!HasQuoteKey()) return;
             var todo = list.Where(Due).ToList(); if (todo.Count == 0) return;
-            qBusy = true; qTried[qi] = DateTime.UtcNow;
+            qBusy = true; qTried[qi] = DateTime.UtcNow; int gen = keyGen;
             new Thread(() =>
             {
-                int got = 0, unreached = 0; bool capped = false, limited = false, badKey = false;
+                int got = 0, unreached = 0; bool capped = false, limited = false, badKey = false; var badKeys = new HashSet<string>();   /* the services that refused their key this round */
                 var dead = new HashSet<string>();   /* PX-ML6: a service that failed this round isn't asked again this round */
                 var fails = new Dictionary<string, int>();   /* PX-ML3: failures counted per service, not per round */
                 try
@@ -586,13 +596,20 @@ namespace AdeeboMeter
                                 var hr = we.Response as System.Net.HttpWebResponse; if (hr != null) Spent(pv[0]);
                                 int code = hr == null ? 0 : (int)hr.StatusCode;
                                 if (code == 429) { limited = true; dead.Add(pv[0]); }
-                                else if (code == 401 || code == 403) { badKey = KeyCount() == 1; dead.Add(pv[0]); }
+                                else if (code == 401 || code == 403) { badKeys.Add(pv[0]); badKey = badKeys.Count >= KeyCount(); dead.Add(pv[0]); }   /* 20 Dec: every key refused, not only when there is one */
                                 else { int n; fails.TryGetValue(pv[0], out n); fails[pv[0]] = ++n; if (n >= 2 || hr == null) dead.Add(pv[0]); }
                                 Program.Log("quotes: " + pv[0] + " " + sym + " " + we.Status + (code > 0 ? " " + code : ""));
+                            }
+                            catch (Exception ex2)   /* 20 Dec: a redirect elsewhere or an oversized answer tries the next service - it ended the round */
+                            {
+                                if (!(ex2 is IOException || ex2 is InvalidDataException || ex2 is FormatException)) throw;
+                                int n; fails.TryGetValue(pv[0], out n); fails[pv[0]] = ++n; if (n >= 2) dead.Add(pv[0]);
+                                Program.Log("quotes: " + pv[0] + " " + sym + " " + ex2.GetType().Name);
                             }
                         }
                         if (!tried) { if (!Providers.Any(pv => Sports.Key(pv[0]) != "" && Covers(pv[0], sym))) continue; unreached++; if (unreached >= 3 && got == 0) break; continue; }
                         lock (k) { fetchedAt[sym] = DateTime.UtcNow; if (fetchedAt.Count > 120) foreach (var old in fetchedAt.Where(z => (DateTime.UtcNow - z.Value).TotalHours > 12).Select(z => z.Key).ToList()) { fetchedAt.Remove(old); Quotes.Remove(old); Hist.Remove(old); } }   /* hunters17 perf L4: symbols nobody fetched for 12 hours go */
+                        if (gen != keyGen) break;   /* the key changed while this round ran: its answers are the old key's */
                         if (q == null) { if (qi == 2) lock (k) { NoQuoteDay(); int n; noQuote.TryGetValue(sym, out n); noQuote[sym] = n + 1; } continue; }
                         if (string.IsNullOrEmpty(q.Ccy)) { var ex = Exchanges.FirstOrDefault(e => e.Name == Venue(sym)); q.Ccy = sym.EndsWith("USD", StringComparison.Ordinal) ? "USD" : ex != null ? ex.Ccy : "USD"; }   /* PX-ML7 */
                         if (qi == 2) lock (k) noQuote.Remove(sym);

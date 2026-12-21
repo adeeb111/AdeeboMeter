@@ -33,7 +33,7 @@ namespace AdeeboMeter
                     var end = DateTime.UtcNow.AddSeconds(20);   /* R2-147: a 20-second look, even against a host that drops knocks slowly */
                     for (int i = 0; i < 20 && ip != null && DateTime.UtcNow < end; i++)
                     {
-                        var t0 = DateTime.UtcNow; var s = new WatchKit.Sample { T = DateTime.Now, Far = GamePing.TcpMs(ip, port, (int)Math.Max(300, Math.Min(1500, (end - DateTime.UtcNow).TotalMilliseconds))) }; s.FarLost = double.IsNaN(s.Far); l.Add(s);
+                        var t0 = DateTime.UtcNow; var s = new WatchKit.Sample { T = DateTime.Now, Far = GamePing.TcpMs(ip, port, (int)Math.Max(300, Math.Min(1500, (end - DateTime.UtcNow).TotalMilliseconds))) }; s.FarLost = double.IsNaN(s.Far); s.Refused = s.FarLost && GamePing.LastRefused; l.Add(s);
                         int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) System.Threading.Thread.Sleep(wait);
                     }
                     if (ip == null) l.Add(new WatchKit.Sample { T = DateTime.Now, NoProbe = true, FarLost = true });
@@ -48,7 +48,7 @@ namespace AdeeboMeter
             // R2-070: the newest readings win - a check you just pressed over an older watch window; nothing older than 30 minutes
             List<WatchKit.Sample> recent; lock (Trading.k)
             {
-                var watch = Trading.Samples.Where(z => (DateTime.Now - z.T).TotalMinutes < 30).ToList();
+                var watch = Trading.Samples.Where(z => Clock.Age(z.T).TotalMinutes < 30).ToList();
                 bool manualFresh = (DateTime.Now - ManualAt).TotalMinutes < 30 && Manual.Count > 0;
                 recent = manualFresh && (watch.Count == 0 || ManualAt >= watch.Max(z => z.T)) ? Manual.ToList() : watch;
             }
@@ -62,6 +62,7 @@ namespace AdeeboMeter
         {
             var far = recent.Where(s => !double.IsNaN(s.Far)).Select(s => s.Far).ToList();
             int lost = recent.Count(s => s.FarLost && !s.NoProbe);   /* R2-012: "couldn't look it up" is not a lost knock */
+            if (recent.Count > 0 && recent.Any(s => !s.NoProbe) && recent.Where(s => !s.NoProbe).All(s => s.Refused) && hasBroker) { r.Verdict = "Your broker refused"; r.Line = "The broker's server is there, but nothing answers on that port - check the port in the broker's address."; return r; }   /* T167-2: refused isn't lost */
             if (recent.Count > 0 && recent.All(s => s.NoProbe) && hasBroker) { r.Verdict = "Couldn't find your broker"; r.Line = "The broker's server name didn't resolve - check the address, or whether names work (DNS)."; return r; }
             r.FarMs = far.Count == 0 ? double.NaN : far.OrderBy(x => x).ElementAt(far.Count / 2);
             var normals = days.Where(d => !double.IsNaN(d.FarNormal)).Select(d => d.FarNormal).ToList();
@@ -72,31 +73,35 @@ namespace AdeeboMeter
             if (far.Count == 0 && lost == 0)
             {
                 r.Verdict = double.IsNaN(net) ? "Not checked yet" : "Not watching right now";
-                r.Line = double.IsNaN(net) ? "Press Check my line for a 20-second look." : "The internet answers in " + net.ToString("0", CultureInfo.InvariantCulture) + " ms. Press Check my line to time your broker itself.";
+                r.Line = double.IsNaN(net) ? L.T("Press Check my line for a 20-second look.") : string.Format(L.T("The internet answers in {0} ms. Press Check my line to time your broker itself."), net.ToString("0", CultureInfo.InvariantCulture));
             }
             else
             {
                 int knocked = recent.Count(z => !z.NoProbe);
                 double ms = double.IsNaN(r.FarMs) ? 999 : r.FarMs, lossPct = knocked == 0 ? 0 : 100.0 * lost / knocked;
                 double s = 100;
-                if (ms > 40) s -= Math.Min(40, (ms - 40) / 4);                 /* every 4 ms over 40 costs a point, at most 40 */
+                /* 19 Dec (T84-1/T86-2/T87-2): the deductions keep growing - a line far past a threshold is "Not ready", never the same as one just past it */
+                if (ms > 40) s -= Math.Min(70, (ms - 40) / 4);                 /* every 4 ms over 40 costs a point (from ~320 ms: Not ready) */
                 if (!double.IsNaN(r.Usual) && ms > r.Usual * 1.5) s -= 10;     /* slower than this line usually is */
-                s -= Math.Min(40, lossPct * 8);                                /* each 1% lost costs 8 */
-                s -= Math.Min(15, (r.Days - r.DaysClean) * 4);                 /* dips on recent market days */
-                if (!double.IsNaN(cpu) && cpu > 85) s -= 8;
+                s -= Math.Min(70, lossPct * 8);                                /* each 1% lost costs 8 (from ~6%: Not ready) */
+                s -= Math.Min(30, (r.Days - r.DaysClean) * 4);                 /* dips on recent market days (every day dipping: never "Ready to trade") */
+                if (!double.IsNaN(cpu) && cpu > 85) s -= cpu >= 97 ? 25 : 8;   /* T89-4: a PC pinned at 100% is "Ready, with care" at best */
+                // hunt 19 T12-4: wobble counts too, and one lucky knock is not a verdict - "Ready to trade" needs a few
+                if (far.Count >= 3) { double mean = far.Average(), sd = Math.Sqrt(far.Sum(x => (x - mean) * (x - mean)) / far.Count); if (sd > 20) s -= Math.Min(20, (sd - 20) / 2); }
                 r.Score = (int)Math.Max(0, Math.Min(100, Math.Round(s)));
-                r.Verdict = r.Score >= 80 ? "Ready to trade" : r.Score >= 55 ? "Ready, with care" : "Not ready";
-                r.Line = "Your broker answers in " + (double.IsNaN(r.FarMs) ? "-" : r.FarMs.ToString("0", CultureInfo.InvariantCulture)) + " ms" + (lost > 0 ? ", " + lost + " of " + knocked + " knocks lost" : "") + (r.Days > 0 ? " · " + (r.DaysClean == r.Days ? "no dips in " + r.Days + " market days" : (r.Days - r.DaysClean) + " of " + r.Days + " market days had a dip") : "") + ".";
+                r.Verdict = knocked < 5 && r.Score >= 55 ? "Still checking" : r.Score >= 80 ? "Ready to trade" : r.Score >= 55 ? "Ready, with care" : "Not ready";
+                /* 19 Dec (T26-4): the line and the tips in your language - formats through L.T where numbers go in */
+                r.Line = string.Format(L.T("Your broker answers in {0} ms"), double.IsNaN(r.FarMs) ? "-" : r.FarMs.ToString("0", CultureInfo.InvariantCulture)) + (lost > 0 ? ", " + string.Format(L.T("{0} of {1} knocks lost"), lost, knocked) : "") + (r.Days > 0 ? " · " + (r.DaysClean == r.Days ? string.Format(L.T("no dips in {0} market days"), r.Days) : string.Format(L.T("{0} of {1} market days had a dip"), r.Days - r.DaysClean, r.Days)) : "") + ".";
             }
             var dips = days.SelectMany(d => d.Dips).ToList();
             var tips = new List<StreamCheck.Tip>();
-            if (vpn) tips.Add(new StreamCheck.Tip { Title = "Switch the VPN off while you trade.", Body = "Every order takes the VPN's route first. Compare: check your line with it on, then off.", Seen = "a VPN is connected" });
+            if (vpn) tips.Add(new StreamCheck.Tip { Title = "Switch the VPN off while you trade.", Body = "Every order takes the VPN's route first. Compare: check your line with it on, then off.", Seen = L.T("a VPN is connected") });
             int wifiDips = dips.Count(d => d.Blame == "wifi");
-            if (wifi && (wifiDips > 0 || (sig >= 0 && sig < 60))) tips.Add(new StreamCheck.Tip { Title = "Use a cable while the market is open.", Body = wifiDips > 0 ? wifiDips + " of this week's dips were on your Wi-Fi." : "Your Wi-Fi signal is weak: dips start there.", Seen = wifiDips > 0 ? "this week's sessions" : "signal " + sig + "%" });
+            if (wifi && (wifiDips > 0 || (sig >= 0 && sig < 60))) tips.Add(new StreamCheck.Tip { Title = "Use a cable while the market is open.", Body = wifiDips > 0 ? string.Format(L.T("{0} of this week's dips were on your Wi-Fi."), wifiDips) : "Your Wi-Fi signal is weak: dips start there.", Seen = wifiDips > 0 ? L.T("this week's sessions") : string.Format(L.T("signal {0}%"), sig) });
             int provDips = dips.Count(d => d.Blame == "provider");
-            if (provDips > 0) { var last = dips.Where(d => d.Blame == "provider").OrderByDescending(d => d.T).First(); tips.Add(new StreamCheck.Tip { Title = "Your provider had " + (provDips == 1 ? "a dip" : provDips + " dips") + " this week.", Body = "If it happens again, make a report: it shows where the loss started.", Seen = last.T.ToString(AdeeboMeter.Draw.Loc("ddd d, h:mm tt"), CultureInfo.CurrentCulture) }); }
+            if (provDips > 0) { var last = dips.Where(d => d.Blame == "provider").OrderByDescending(d => d.T).First(); tips.Add(new StreamCheck.Tip { Title = provDips == 1 ? "Your provider had a dip this week." : string.Format(L.T("Your provider had {0} dips this week."), provDips), Body = "If it happens again, make a report: it shows where the loss started.", Seen = last.T.ToString(AdeeboMeter.Draw.Loc("ddd d, h:mm tt"), CultureInfo.CurrentCulture) }); }
             int farDips = dips.Count(d => d.Blame == "far");
-            if (farDips > 0) tips.Add(new StreamCheck.Tip { Title = "Your broker's side was slow " + (farDips == 1 ? "once" : farDips + " times") + " this week.", Body = "That part isn't your line. Their status page may say why.", Seen = "this week's sessions" });
+            if (farDips > 0) tips.Add(new StreamCheck.Tip { Title = farDips == 1 ? "Your broker's side was slow once this week." : string.Format(L.T("Your broker's side was slow {0} times this week."), farDips), Body = "That part isn't your line. Their status page may say why.", Seen = L.T("this week's sessions") });
             if (!double.IsNaN(cpu) && cpu > 85) tips.Add(new StreamCheck.Tip { Title = "This PC is very busy.", Body = "Close what's using the processor before the open: a busy PC delays everything you click.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
             else if (!double.IsNaN(cpu)) tips.Add(new StreamCheck.Tip { Title = "This PC is ready.", Body = "Nothing heavy is running.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
             for (int i = 0; i < tips.Count; i++) tips[i].Rank = i + 1;

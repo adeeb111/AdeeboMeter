@@ -1,6 +1,7 @@
 # MindBot bugs found by the Ask pilot
 
-Ask is pinned to MindBot main **31472da** (13 Dec 2026), which has B1-B22. B23 and B24 were found on it and filed as MindBot issues.
+Ask is pinned to MindBot main **9614ea6** (21 Dec 2026). B23 is still open there (+34 MB a 100 turns); B24 looks fixed; B25 and
+B26 were found on it and filed. Before: main **31472da** (13 Dec 2026), which has B1-B22; B23 and B24 were found on it.
 MindBot commit for B1-B11: **8ec10b4**. The pin moved to **3e65c9a** (branch `claude/neutral-examples`, 8ec10b4 plus
 B12 and B13 below, no change to how it answers); B1-B11 are unchanged there (Windows bench, 12 Dec 2026).
 See `ask/MINDBOT-PIN.txt`.
@@ -51,6 +52,8 @@ Fixed in MindBot since: all of them, on MindBot branch `claude/ask-fixes` (each 
 | B22 | "my laptop gets hot when gaming" | Kept as a fact about the laptop: a trailing "when gaming" read as a rule. | A "when" ending something said of mine is when it happens; a problem is never kept as a fact. | Medium |
 | B23 | 100 turns in one visit (Ask pilot on main 31472da) | The chat screen adds every turn to the page and never takes old ones off; only a reload draws one page (40). Browser memory 81 -> 106 MB over 100 turns while the JS heap stayed 9.5 MB; 62 MB after a reload of the same chat. | Keep about two pages on screen while at the bottom; older ones come back on scroll. Filed: adeeb111/MindBot#2 | Medium |
 | B24 | "run a speed test", "talk like a pirate" (one-step plans) | "Speed test: here is what I'd do. 1. Speed test": the head and the only step say the same thing. | Skip the list, or a plain head, when the one step is the plan's name (text and html alike). Filed: adeeb111/MindBot#3 | Low |
+| B25 | "why is my download speed way lower than what i pay for", "is it my router or my isp", "why is my laptop so slow after the update" (main 9614ea6, 21 Dec bench) | General advice from know-how, no measure call, though each is close to the host's `slow` or `pc` problem. (First filed with "my disk is full" too: that was this repo's doing - the same sentences under `pc` and `disk` in knowledge/ask.txt; with them only under `disk` it is measured.) | A rewording close to one of the host's problems asks the host to measure. Filed: adeeb111/MindBot#8 | Low |
+| B26 | An offered check's "Approve" in the chat view (main 9614ea6) | With no `onOffer` / `onApprovePlan` given, nothing runs and the button says "Completed". (Ask now passes both, so it no longer shows there.) | No runner: no Approve box, or a disabled one; never "Completed" for something not run. Filed: adeeb111/MindBot#9 | Medium |
 
 Adapter fixes in this repo (not MindBot): "yes", "run it", "ok do that" after an offer bring up its Run card; "what is my ip", "my router's ip", "which dns", "wifi link speed / signal / name" are read live from the sampler (bridge call `netfacts`; the public address is never looked up from the chat).
 | — | Windows test run (`npx vitest run`): 982 pass, the same 7 tests in 8 files fail at 3e65c9a and at 8ec10b4 | cpu-budget, examiner-seal, folder-index, general-plain-node, node-reread-changed, restraint, restraint-review, v2-runtime: symlinks (EPERM without admin or Developer Mode), SIGKILL (Windows has none), a CPU budget timed on another machine. | Skip or adapt those on Windows. | Low: environment, not MindBot |

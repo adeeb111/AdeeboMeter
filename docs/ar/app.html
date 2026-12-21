@@ -422,6 +422,7 @@ textarea.in{resize:vertical;min-height:120px}
     return new Promise(function (done) {
       var settled = false, sock = null, q = Promise.resolve();
       function fin(v) { if (!settled) { settled = true; done(v); } }
+  var sockWhy = "";   /* 20 Dec: a reason given before closing (a wrong key, a refusal) - onclose kept overwriting it */
       (async function () {
         if (!subtle || !window.WebSocket) { phase = "ended"; why = "This browser can't do the encryption - open the link in Safari or Chrome."; draw(); fin(false); return; }
         if (ws) { var old = ws; ws = null; try { old.close(); } catch (e) {} }
@@ -429,9 +430,9 @@ textarea.in{resize:vertical;min-height:120px}
         var auth = await hkdf(sec, te.encode("pair"), "adeebometer remote v1 auth", 32);
         var kp = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
         var pk = new Uint8Array(await subtle.exportKey("raw", kp.publicKey));
-        ws = sock = new WebSocket(RELAY.replace(/^http/, "ws") + "/room/" + rm + "?role=phone");
+        sockWhy = ""; ws = sock = new WebSocket(RELAY.replace(/^http/, "ws") + "/room/" + rm + "?role=phone");
         // bounded: a remembered room answers in seconds; a code waits for you to say yes on the PC (the code lasts 2 minutes)
-        setTimeout(function () { if (!tx && !settled) { if (!quiet) why = "Your PC didn't answer in time - make a new code on the PC and scan it again."; try { sock.close(); } catch (e) {} fin(false); } }, quiet ? 8000 : 150000);
+        setTimeout(function () { if (!tx && !settled) { if (!quiet) why = sockWhy = "Your PC didn't answer in time - make a new code on the PC and scan it again."; try { sock.close(); } catch (e) {} fin(false); } }, quiet ? 8000 : 150000);
         sock.onopen = function () {
           (async function () {
             if (!quiet) { phase = "asking"; draw(); }
@@ -442,37 +443,37 @@ textarea.in{resize:vertical;min-height:120px}
       sock.onclose = function () {
         if (!tx) { fin(false); if (quiet) return; }
         if (ws !== sock) return;
-        var was = phase; phase = "ended"; why = was === "live" ? "The session ended - the PC closed it, 30 minutes passed, or the connection dropped." : was === "asking" ? "Not connected - the code may have expired (2 minutes), the PC said no, or another phone is connected." : "Couldn't reach the relay."; tx = rx = null; busy = ""; keepAwake(false); document.body.classList.remove("wg"); if (view === "widget") S.tab = "pc"; draw(); };
+        var was = phase; phase = "ended"; why = sockWhy ? sockWhy : was === "live" ? "The session ended - the PC closed it, 30 minutes passed, or the connection dropped." : was === "asking" ? "Not connected - the code may have expired (2 minutes), the PC said no, or another phone is connected." : "Couldn't reach the relay."; tx = rx = null; busy = ""; keepAwake(false); document.body.classList.remove("wg"); if (view === "widget") S.tab = "pc"; draw(); };
         // one message at a time, in order: each waits for the one before it to be opened and handled
-        sock.onmessage = function (ev) { q = q.then(function () { return handle(ev); }).catch(function () { if (ws === sock) { why = "A message couldn't be read - the session was closed to be safe."; try { sock.close(); } catch (e) {} } }); };
+        sock.onmessage = function (ev) { q = q.then(function () { return handle(ev); }).catch(function () { if (ws === sock) { why = sockWhy = "A message couldn't be read - the session was closed to be safe."; try { sock.close(); } catch (e) {} } }); };
         async function handle(ev) {
         var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (!tx) {
-          if (m.t === "no") { why = "The PC said no."; sock.close(); return; }
+          if (m.t === "no") { why = sockWhy = "The PC said no."; sock.close(); return; }
           if (m.t === "key" && !keyPk) {   /* the PC's key early, so both can show the matching words before you press Allow */
             var kp2 = unb64u(m.pk || "");
-            if (kp2.length !== 65 || !same(unb64u(m.mac || ""), await hmac(auth, cat2(te.encode("key"), pk, kp2)))) { why = "This isn't your PC - its key wasn't signed with your code."; sock.close(); return; }
+            if (kp2.length !== 65 || !same(unb64u(m.mac || ""), await hmac(auth, cat2(te.encode("key"), pk, kp2)))) { why = sockWhy = "This isn't your PC - its key wasn't signed with your code."; sock.close(); return; }
             // security recheck R-1: this page asked for six words - fewer is a downgrade, and a PC that signs the count (mac2) must sign 2
-            if (m.wv !== 2 || m.mac2 == null || !same(unb64u(m.mac2 || ""), await hmac(auth, cat2(te.encode("key2|2"), pk, kp2)))) { why = "The PC offered fewer matching words than this page asked for - the session was closed to be safe. Update AdeeboMeter on the PC and scan again."; sock.close(); return; }
+            if (m.wv !== 2 || m.mac2 == null || !same(unb64u(m.mac2 || ""), await hmac(auth, cat2(te.encode("key2|2"), pk, kp2)))) { why = sockWhy = "The PC offered fewer matching words than this page asked for - the session was closed to be safe. Update AdeeboMeter on the PC and scan again."; sock.close(); return; }
             keyPk = kp2; pcWords = await wordsOf(sec, pk, kp2, 2); draw(); return;
           }
           if (m.t !== "ok") return;
-          if (!quiet && !keyPk) { why = "The PC skipped the matching words - the session was closed to be safe."; sock.close(); return; }   /* review 1.1.6: a code session always shows the words first */
+          if (!quiet && !keyPk) { why = sockWhy = "The PC skipped the matching words - the session was closed to be safe."; sock.close(); return; }   /* review 1.1.6: a code session always shows the words first */
           var pcPk = unb64u(m.pk || "");
-          if (pcPk.length !== 65 || !same(unb64u(m.mac || ""), await hmac(auth, cat2(te.encode("ok"), pk, pcPk)))) { why = "This isn't your PC - the answer wasn't signed with your key."; sock.close(); return; }
+          if (pcPk.length !== 65 || !same(unb64u(m.mac || ""), await hmac(auth, cat2(te.encode("ok"), pk, pcPk)))) { why = sockWhy = "This isn't your PC - the answer wasn't signed with your key."; sock.close(); return; }
           /* hunters17: the version is believed only when the PC signed it too (mac2, 1.1.8); an older app's unsigned v is ignored */
           var vSigned = m.mac2 != null && m.v != null && same(unb64u(m.mac2 || ""), await hmac(auth, cat2(te.encode("ok|" + (+m.v)), pk, pcPk)));
           if (!vSigned) m.v = null;
           if (m.v && +m.v > PROTO) { why = "Your PC has a newer AdeeboMeter than this page. Close the app and open it again to update (it updates itself when it's online)."; if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (g) { if (g) g.update(); }); sock.close(); return; }
 
-          if (keyPk && !same(keyPk, pcPk)) { why = "The PC's key changed after the words were shown - the session was closed to be safe."; sock.close(); return; }
+          if (keyPk && !same(keyPk, pcPk)) { why = sockWhy = "The PC's key changed after the words were shown - the session was closed to be safe."; sock.close(); return; }
           pcWords = "";
           var pcKey = await subtle.importKey("raw", pcPk, { name: "ECDH", namedCurve: "P-256" }, false, []);
           var z = new Uint8Array(await subtle.digest("SHA-256", await subtle.deriveBits({ name: "ECDH", public: pcKey }, kp.privateKey, 256)));
           tx = await lane(sec, z, 2); rx = await lane(sec, z, 1); phase = "live"; draw(); fin(true); return;
         }
         var plain = m.s ? await rx.open(m.s) : null;
-        if (plain === null) { why = "A message didn't check out - the session was closed to be safe."; sock.close(); return; }
+        if (plain === null) { why = sockWhy = "A message didn't check out - the session was closed to be safe."; sock.close(); return; }
         var c; try { c = JSON.parse(plain); } catch (e) { return; }
         got(c);
       }
@@ -586,9 +587,9 @@ textarea.in{resize:vertical;min-height:120px}
     if (!f.size) return toast("That file is empty - nothing to send");   /* AM-CG-371 */
     var o = outF = { id: b64u(crypto.getRandomValues(new Uint8Array(9))), name: f.name, size: f.size, acked: -1, sent: 0 }; xmsg = "Waiting for you to accept on the PC..."; draw();
     await send({ t: "fput", id: o.id, name: f.name, size: f.size });
-    if (!await until(function () { return o.ok || o.no || o.cancel; }, 120000) || !o.ok) { xmsg = o.no ? trFormat("Not sent: {why}.", { why: tr(o.why || "the PC said no") }) : tr("The PC didn't answer."); outF = null; draw(); return; }
+    if (!await until(function () { return o.ok || o.no || o.cancel; }, 120000) || !o.ok) { if (!o.no) send({ t: "fcancel", id: o.id });   /* 20 Dec: the PC is told - it kept waiting for a file that stopped */ xmsg = o.no ? trFormat("Not sent: {why}.", { why: tr(o.why || "the PC said no") }) : tr("The PC didn't answer."); outF = null; draw(); return; }
     for (var off = 0, n = 0; off < f.size; off += PIECE, n++) {
-      if (!await until(function () { return n - o.acked <= 24 || o.cancel; }, 60000) || o.cancel || !tx) { xmsg = "Stopped."; outF = null; draw(); return; }
+      if (!await until(function () { return n - o.acked <= 24 || o.cancel; }, 60000) || o.cancel || !tx) { if (tx) send({ t: "fcancel", id: o.id }); xmsg = "Stopped."; outF = null; draw(); return; }
       var part = new Uint8Array(await f.slice(off, off + PIECE).arrayBuffer());
       if (!await send({ t: "fdat", id: o.id, n: n, d: b64(part) })) { outF = null; return; }
       o.sent += part.length; if (n % 10 === 0) { xmsg = trFormat("Sending {name}... {p}%", { name: f.name, p: Math.round(100 * o.sent / f.size) }); draw(); }
@@ -907,7 +908,7 @@ textarea.in{resize:vertical;min-height:120px}
     t.sort(function (a, b) { return a - b; });
     return { med: t.length ? Math.round(t[Math.floor(t.length / 2)]) : null, jit: t.length > 1 ? Math.round(t[t.length - 1] - t[0]) : null, n: t.length, fail: fail, at: Date.now() };
   }
-  function lvOf(r, good, ok) { return !r || r.med == null ? 3 : r.med < good && (r.jit == null || r.jit < 30) ? 0 : r.med < ok && (r.jit == null || r.jit < 80) ? 1 : 2; }
+  function lvR(r, good, ok) { return !r || r.med == null ? 3 : r.med < good && (r.jit == null || r.jit < 30) ? 0 : r.med < ok && (r.jit == null || r.jit < 80) ? 1 : 2; }
   var measuring = "";
   async function measure(kind) {
     if (measuring) return; measuring = kind; draw();
@@ -916,18 +917,18 @@ textarea.in{resize:vertical;min-height:120px}
         var g = pick(GAMES, S.game) || GAMES[0], out = await Promise.all(gregs(g).map(function (r) { return timeHost("https://dynamodb." + r[2] + ".amazonaws.com/", 4).then(function (x) { x.r = r; return x; }); }));
         out.sort(function (a, b) { return (a.med == null ? 1e9 : a.med) - (b.med == null ? 1e9 : b.med); });
         DAY.game[g[0]] = { at: Date.now(), regs: out.map(function (x) { return [x.r[0], x.r[1], x.med, x.jit, x.n]; }) };
-        var b = out[0]; addAct("gaming", g[1] + ": lowest delay " + (b.med != null ? b.med + " ms" : "not measured"), b.med != null ? b.r[0] + (b.jit != null ? " · spread " + b.jit + " ms" : "") : "No region answered", lvOf(b, 60, 120));
+        var b = out[0]; addAct("gaming", g[1] + ": lowest delay " + (b.med != null ? b.med + " ms" : "not measured"), b.med != null ? b.r[0] + (b.jit != null ? " · spread " + b.jit + " ms" : "") : "No region answered", lvR(b, 60, 120));
       } else if (kind === "svc" || kind === "call") {
         var L = kind === "svc" ? SVC.filter(function (x) { return mySvc.indexOf(x[0]) >= 0; }) : CALL.filter(function (x) { return myCalls.indexOf(x[0]) >= 0; });
         var res = await Promise.all(L.map(function (x) { return timeHost(x[3], 5); }));
         var store = kind === "svc" ? DAY.svc : DAY.call, good = 0, bad = [];
-        L.forEach(function (x, i) { store[x[0]] = res[i]; var l = lvOf(res[i], kind === "svc" ? 80 : 100, 200); if (l === 0) good++; else bad.push(x[1]); });
+        L.forEach(function (x, i) { store[x[0]] = res[i]; var l = lvR(res[i], kind === "svc" ? 80 : 100, 200); if (l === 0) good++; else bad.push(x[1]); });
         addAct(kind === "svc" ? "stream" : "calls", (kind === "svc" ? "Streaming: " : "Calls: ") + good + " of " + L.length + " low, steady delay", bad.length ? bad.join(", ") + (bad.length > 1 ? " were" : " was") + " slower or jumpy" : "All steady", good === L.length ? 0 : good ? 1 : 2);
       } else if (kind === "trade") {
         var rs = await Promise.all([timeHost("https://dynamodb.ca-central-1.amazonaws.com/", 4), timeHost("https://dynamodb.us-east-1.amazonaws.com/", 4)]);
         var all = null; try { var res2 = await tfetch(LIVE + "/all", 8000); if (res2.ok) all = await res2.json(); } catch (e) {}
         DAY.trade = { at: Date.now(), ca: rs[0], us: rs[1], m: all && all.markets || (DAY.trade && DAY.trade.m) || null };
-        addAct("trade", "Line to the markets", "Canada " + (rs[0].med != null ? rs[0].med + " ms" : "–") + " · US East " + (rs[1].med != null ? rs[1].med + " ms" : "–"), Math.max(lvOf(rs[0], 60, 120), lvOf(rs[1], 60, 120)));
+        addAct("trade", "Line to the markets", "Canada " + (rs[0].med != null ? rs[0].med + " ms" : "–") + " · US East " + (rs[1].med != null ? rs[1].med + " ms" : "–"), Math.max(lvR(rs[0], 60, 120), lvR(rs[1], 60, 120)));
       }
     } catch (e) {}
     keepDay(); measuring = ""; draw();
@@ -936,7 +937,6 @@ textarea.in{resize:vertical;min-height:120px}
   // ---- pieces of Home
   function vrow() { var v = vdef(S.view); return '<div class="vrow"><button class="vchip" data-act="sheet" data-s="view">' + ic(v[1], 20) + '<small>' + esc(tr("Activity view")) + '</small><b>' + v[2] + '</b>' + ic("cdown", 18) + '</button></div>'; }
   function meta(r, who) { return (who || "This phone") + (r && r.at ? " · " + hm(r.at) : "") + (r && r.n ? " · " + r.n + " tries" : ""); }
-  function ms(v) { return v == null ? "–" : v + '<small> ms</small>'; }
   function dialSvg(deg) { return '<svg class="dial" viewBox="0 0 400 200" aria-hidden="true"><line class="tick" x1="362.0" y1="190.0" x2="376.0" y2="190.0"/><line class="tick" x1="359.5" y1="161.9" x2="367.4" y2="160.5"/><line class="tick" x1="352.2" y1="134.6" x2="359.7" y2="131.9"/><line class="tick" x1="340.3" y1="109.0" x2="352.4" y2="102.0"/><line class="tick" x1="324.1" y1="85.9" x2="330.2" y2="80.7"/><line class="tick" x1="304.1" y1="65.9" x2="309.3" y2="59.8"/><line class="tick" x1="281.0" y1="49.7" x2="288.0" y2="37.6"/><line class="tick" x1="255.4" y1="37.8" x2="258.1" y2="30.3"/><line class="tick" x1="228.1" y1="30.5" x2="229.5" y2="22.6"/><line class="tick" x1="200.0" y1="28.0" x2="200.0" y2="14.0"/><line class="tick" x1="171.9" y1="30.5" x2="170.5" y2="22.6"/><line class="tick" x1="144.6" y1="37.8" x2="141.9" y2="30.3"/><line class="tick" x1="119.0" y1="49.7" x2="112.0" y2="37.6"/><line class="tick" x1="95.9" y1="65.9" x2="90.7" y2="59.8"/><line class="tick" x1="75.9" y1="85.9" x2="69.8" y2="80.7"/><line class="tick" x1="59.7" y1="109.0" x2="47.6" y2="102.0"/><line class="tick" x1="47.8" y1="134.6" x2="40.3" y2="131.9"/><line class="tick" x1="40.5" y1="161.9" x2="32.6" y2="160.5"/><line class="tick" x1="38.0" y1="190.0" x2="24.0" y2="190.0"/><g fill="none" stroke-width="18" stroke-linecap="round"><path d="M61.4 170.5A140 140 0 0 1 113.8 79.7" stroke="#5EF2B0"/><path d="M147.6 60.2A140 140 0 0 1 252.4 60.2" stroke="#FCD34D"/><path d="M286.2 79.7A140 140 0 0 1 338.6 170.5" stroke="#FFB4AA"/></g><g class="needle" style="--r:' + deg + 'deg"><line x1="200" y1="190" x2="200" y2="70" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g><circle cx="200" cy="190" r="12" fill="#fff"/></svg>'; }
   function verdictEveryday() {
     if (!me) { if (!phoneBusy) setTimeout(function () { if (!me && !phoneBusy) phoneCheck(); }, 50); return '<div class="card vcard face"><div class="tag2"><span class="lc" data-i18n="THIS PHONE">THIS PHONE</span></div>' + dialSvg(-84) + '<div class="vh"><span data-i18n="Measuring...">' + esc(tr("Measuring...")) + '</span></div><div style="color:var(--sub)"><span data-i18n="A few seconds.">' + esc(tr("A few seconds.")) + '</span></div><button class="btn" disabled>' + ic("refresh", 18) + ' ' + esc(tr("Measuring...")) + '</button></div>'; }
@@ -949,7 +949,7 @@ textarea.in{resize:vertical;min-height:120px}
   }
   function gameCards() {
     return '<div class="hrow"><b>Your games</b><button class="lnk" data-act="sheet" data-s="games">Edit</button></div><div class="gscroll">' + myGames.map(function (id) {
-      var g = pick(GAMES, id); if (!g) return ""; var r = DAY.game[id], b = r && r.regs[0], l = b ? lvOf({ med: b[2], jit: b[3] }, 60, 120) : -1;
+      var g = pick(GAMES, id); if (!g) return ""; var r = DAY.game[id], b = r && r.regs[0], l = b ? lvR({ med: b[2], jit: b[3] }, 60, 120) : -1;
       return '<button class="gcard' + (id === S.game ? " on" : "") + '" style="--g:' + g[2] + '" data-game="' + id + '"><span class="gtop">' + ic("game", 22) + '</span><b>' + esc(g[1]) + '</b><small>' + (b ? esc(b[0]) : g[3] ? "Region estimate" : "Not checked today") + '</small>' + (b && b[2] != null ? '<span class="gst ' + (l === 0 ? "ok" : l === 1 ? "warn" : "bad") + '">' + (l === 0 ? "✓ " : "! ") + b[2] + ' ms</span>' : '<span class="gst off">Tap to check</span>') + '</button>';
     }).join("") + '</div>';
   }
@@ -957,16 +957,16 @@ textarea.in{resize:vertical;min-height:120px}
     var g = pick(GAMES, S.game) || GAMES[0], r = DAY.game[g[0]], a = gameCards();
     if (!r) a += '<div class="card vcard"><div class="tag2">' + esc(g[1].toUpperCase()) + '</div><div class="vh">Not checked yet today</div><div style="color:var(--sub);font-size:14px">' + esc(trFormat("Times {n} server regions from this phone - about 10 seconds.", { n: gregs(g).length })) + '</div></div>';
     else {
-      var b = r.regs[0], l = lvOf({ med: b[2], jit: b[3] }, 60, 120), mx = Math.max.apply(null, r.regs.slice(0, 4).map(function (x) { return x[2] || 0; }).concat([1]));
+      var b = r.regs[0], l = lvR({ med: b[2], jit: b[3] }, 60, 120), mx = Math.max.apply(null, r.regs.slice(0, 4).map(function (x) { return x[2] || 0; }).concat([1]));
       a += '<div class="card vcard"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><div class="tag2">' + esc(g[1].toUpperCase()) + ' · ' + esc(tr("LOWEST MEASURED DELAY")) + '</div><div class="vbig">' + ms(b[2]) + '</div><div style="color:var(--sub);font-size:13px">' + esc(b[0] + " · " + b[1]) + ' · ' + esc(trFormat("spread {v} ms · this phone · {t}", { v: b[3], t: hm(r.at) })) + '</div></div><span class="badge' + (l === 0 ? "" : l === 1 ? " warn" : " bad") + '">' + (l === 0 ? "✓ Low delay" : l === 1 ? "! Some delay" : "! High delay") + '</span></div>' +
-        '<div class="bars">' + r.regs.slice(0, 4).map(function (x) { var ll = lvOf({ med: x[2], jit: x[3] }, 60, 120); return '<div><span>' + esc(x[0]) + '</span><i style="--w:' + Math.round(100 * (x[2] || mx) / (mx * 1.15)) + '%;--c:var(' + (ll === 0 ? "--green" : ll === 1 ? "--amber" : "--red") + ')"></i><b>' + (x[2] == null ? "–" : x[2]) + '</b></div>'; }).join("") + '</div>' +
+        '<div class="bars">' + r.regs.slice(0, 4).map(function (x) { var ll = lvR({ med: x[2], jit: x[3] }, 60, 120); return '<div><span>' + esc(x[0]) + '</span><i style="--w:' + Math.round(100 * (x[2] || mx) / (mx * 1.15)) + '%;--c:var(' + (ll === 0 ? "--green" : ll === 1 ? "--amber" : "--red") + ')"></i><b>' + (x[2] == null ? "–" : x[2]) + '</b></div>'; }).join("") + '</div>' +
         (g[5] === "m" ? '<p class="fine">' + esc(trFormat("To the big cloud city nearest each of {g}'s server regions - an estimate of distance.", { g: g[1] }) + " " + tr(g[4] && g[0] !== "freefire" ? "If the game lets you pick a server, pick the lowest." : g[0] === "freefire" ? "Free Fire puts you in your account's region." : "The game picks the server for you.")) + '</p>' : g[3] ? '<p class="fine">' + esc(trFormat("{g} uses its own relays, which a browser can't reach - these are the nearby cloud regions.", { g: g[1] })) + '</p>' : '<p class="fine">To the cloud region next to the servers - an estimate. Real game ping and whose lag it is: on your PC.</p>') + '</div>';
     }
     return a + '<div class="btns"><button class="btn" data-act="measure" data-k="game"' + (measuring ? " disabled" : "") + '>' + ic("game", 18) + (measuring === "game" ? " " + esc(tr("Checking...")) : " " + esc(tr("Measure now"))) + '</button><button class="btn ghost" data-go="walk">' + ic("walk", 18) + ' Wi-Fi walk</button></div>';
   }
   function svcCards(list, store, kind) {
     var good = 0, done = 0, at = 0;
-    var cards = list.map(function (x) { var r = store[x[0]], l = r ? lvOf(r, kind === "svc" ? 80 : 100, 200) : -1; if (r) { done++; at = Math.max(at, r.at); if (l === 0) good++; }
+    var cards = list.map(function (x) { var r = store[x[0]], l = r ? lvR(r, kind === "svc" ? 80 : 100, 200) : -1; if (r) { done++; at = Math.max(at, r.at); if (l === 0) good++; }
       return '<div class="gcard sv" style="--g:' + x[2] + '"><span class="gtop">' + ic(kind === "svc" ? "play" : "headset", 20) + '</span><b>' + esc(x[1]) + '</b><small>' + (r ? (r.med == null ? "didn't answer" : r.med + " ms · " + (r.jit < 30 ? "steady" : "jumpy")) : "not checked today") + '</small>' + (r ? '<span class="gst ' + (l === 0 ? "ok" : l === 1 ? "warn" : "bad") + '">' + (l === 0 ? "✓ Steady" : r.med == null ? "! No answer" : "! Jumpy") + '</span>' : '') + '</div>'; }).join("");
     return { cards: cards, good: good, done: done, at: at };
   }
@@ -986,7 +986,7 @@ textarea.in{resize:vertical;min-height:120px}
     var a = '<div class="card list">' + [["Toronto (TSX)"], ["New York (NYSE, Nasdaq)"]].map(function (x) { return '<div class="row" style="cursor:default"><span class="vdot sm ' + (open ? "ok" : "warn") + '">' + ic("clock", 16) + '</span><div class="tx"><b>' + x[0] + '</b><span>' + st + '</span></div></div>'; }).join("") + '</div>';
     var T = DAY.trade, m = T && T.m, fx = m && m.fx && m.fx.items ? m.fx.items.filter(function (i) { return i.c === "USD" || i.c === "EUR"; }) : [], ix = m && m.idx && m.idx.items ? m.idx.items.filter(function (i) { return i.c === "ENER" || i.c === "BCPI"; }) : [];
     var NM = { USD: "US dollar", EUR: "Euro", ENER: "Energy (oil, gas)", BCPI: "All commodities" };
-    if (fx.length || ix.length) a += '<div class="hrow"><b>Today\'s numbers</b><span class="fineh">Bank of Canada</span></div><div class="card list">' + fx.concat(ix).map(function (i) { var up = i.p != null && i.v > i.p, dn = i.p != null && i.v < i.p; return '<div class="row" style="cursor:default"><div class="tx"><b>' + esc(tr(NM[i.c])) + '</b><span>' + esc(i.c.length === 3 ? trFormat("1 {c} in CAD", { c: i.c }) : tr("index, week before → now")) + '</span></div><b>' + (i.v < 10 ? i.v.toFixed(4) : i.v.toFixed(1)) + (up ? ' <span style="color:var(--green)">▲</span>' : dn ? ' <span style="color:var(--red)">▼</span>' : '') + '</b></div>'; }).join("") + '</div>';
+    if (fx.length || ix.length) a += '<div class="hrow"><b>Today\'s numbers</b><span class="fineh">Bank of Canada</span></div><div class="card list">' + fx.concat(ix).map(function (i) { var up = i.p != null && i.v > i.p, dn = i.p != null && i.v < i.p; return '<div class="row" style="cursor:default"><div class="tx"><b>' + esc(tr(NM[i.c])) + '</b><span>' + esc(i.c.length === 3 ? trFormat("1 {c} in CAD", { c: i.c }) : tr("index, week before → now")) + '</span></div><b>' + (i.v == null ? '–' : i.v < 10 ? i.v.toFixed(4) : i.v.toFixed(1)) + (up ? ' <span style="color:var(--green)">▲</span>' : dn ? ' <span style="color:var(--red)">▼</span>' : '') + '</b></div>'; }).join("") + '</div>';
     if (T) a += '<div class="card vcard"><div class="tag2">' + esc(tr("YOUR LINE TO THE MARKETS")) + ' · ' + esc(tr("THIS PHONE")) + ' · ' + hm(T.at) + '</div><div class="big3"><div><small>Canada cloud</small><b>' + ms(T.ca.med) + '</b></div><div><small>US East cloud</small><b>' + ms(T.us.med) + '</b></div><div><small>' + esc(tr("Delay variation")) + '</small><b>' + ms(Math.max(T.ca.jit || 0, T.us.jit || 0)) + '</b></div></div><p class="fine">Your broker\'s own line: on your PC (Trading).</p></div>';
     return a + '<button class="btn" data-act="measure" data-k="trade"' + (measuring ? " disabled" : "") + '>' + ic("refresh", 18) + (measuring === "trade" ? " Checking..." : T ? " Check again" : " Check my line and today's numbers") + '</button>';
   }
@@ -1235,7 +1235,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (c[1] === "ports") return portsView();
     var v = CV[c[1]] || c[4].map(function (f) { return f[1]; });
     var fxNote = "";
-    if (c[1] === "fxconv" || c[1] === "perunit") { feedRates(); if (!Object.keys(AMCALC.rates.list).length) fxNote = feedRates.busy ? '<p class="fine">' + ic("refresh", 14) + ' Getting today\'s Bank of Canada rates…</p>' : feedRates.failed ? '<div class="card"><b>Couldn\'t get today\'s rates</b><p class="fine" style="margin:4px 0 10px">This phone needs the internet for the Bank of Canada\'s rates once a day.</p><button class="btn ghost" data-act="fxretry">' + ic("refresh", 18) + ' Try again</button></div>' : ""; }   /* FRESH-090 */
+    if ((c[1] === "fxconv" || c[1] === "perunit") && window.AMCALC) { feedRates(); if (!Object.keys(AMCALC.rates.list).length) fxNote = feedRates.busy ? '<p class="fine">' + ic("refresh", 14) + ' Getting today\'s Bank of Canada rates…</p>' : feedRates.failed ? '<div class="card"><b>Couldn\'t get today\'s rates</b><p class="fine" style="margin:4px 0 10px">This phone needs the internet for the Bank of Canada\'s rates once a day.</p><button class="btn ghost" data-act="fxretry">' + ic("refresh", 18) + ' Try again</button></div>' : ""; }   /* FRESH-090 */
     return hdr(esc(c[3]), esc(gname(c[0])) + " · the same maths as the PC", "tools") +
       '<div class="card">' + c[4].map(function (f, k) { return '<label class="k" for="cin' + k + '">' + esc(f[0]) + '</label><input class="in" id="cin' + k + '" data-cin="' + k + '" value="' + esc(v[k] || "") + '" placeholder="' + esc(f[2] || f[1] || "") + '" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'; }).join("") +
       (c[1] === "stack" ? '<div class="mini" style="grid-template-columns:repeat(3,1fr);margin-top:2px">' + ["web", "game", "call", "dsl", "vpn", "office vpn"].map(function (p) { return '<button data-cpre="' + p + '">' + p + '</button>'; }).join("") + '</div>' : '') + '</div>' +
@@ -1279,8 +1279,8 @@ textarea.in{resize:vertical;min-height:120px}
     return s.split(".").every(function (l) { return /^[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?$/.test(l); }) ? s : "";   /* AM-CG-397: no empty labels */
   }
   var TYPES = { 1: "A", 28: "AAAA", 15: "MX", 16: "TXT", 5: "CNAME", 2: "NS", 257: "CAA", 6: "SOA" };
-  var T = {};   /* each tool's state: what was typed and its last answer (this visit only) */
-  function tst(k) { return T[k] || (T[k] = {}); }
+  var T = new Map();   /* each tool's state: what was typed and its last answer (this visit only) */
+  function tst(k) { if (!T.has(k)) T.set(k, {}); return T.get(k); }
   async function runTool(k) {
     if (RUN2[k]) return run2(k);
     var st = tst(k); if (st.busy) return; st.busy = 1; st.err = ""; draw();
@@ -1393,7 +1393,7 @@ textarea.in{resize:vertical;min-height:120px}
   TOOLV.regions = function () {
     var st = tst("regions"), r = st.res, a = '<p class="fine" style="margin:0 2px 12px">Delay to ' + REG.length + ' cloud regions around the world, from this phone. Handy for a VPN, travel, or choosing a game server.</p>' + errBox("regions") + btn("regions", "Check the world");
     if (r) { var mx = Math.max.apply(null, r.o.map(function (x) { return x.med || 0; }).concat([1]));
-      a += '<div class="card vcard" style="margin-top:14px">' + stamp(r.at, "4 TRIES EACH") + '<div class="vh">' + (r.o[0].med != null ? esc(trFormat("Nearest: {region}", { region: r.o[0].r[0] + " · " + r.o[0].r[1] })) : "No region answered - check the connection") + '</div><div class="bars">' + r.o.map(function (x) { var l = lvOf(x, 60, 150); return '<div><span>' + esc(x.r[1]) + '</span><i style="--w:' + Math.round(100 * (x.med || mx) / (mx * 1.1)) + '%;--c:var(' + (l === 0 ? "--green" : l === 1 ? "--amber" : "--red") + ')"></i><b>' + (x.med == null ? "–" : x.med) + '</b></div>'; }).join("") + '</div><p class="fine">' + esc(tr("Light in fibre needs about 1 ms per 100 km each way, so far regions are slow for everyone.")) + '</p></div>'; }
+      a += '<div class="card vcard" style="margin-top:14px">' + stamp(r.at, "4 TRIES EACH") + '<div class="vh">' + (r.o[0].med != null ? esc(trFormat("Nearest: {region}", { region: r.o[0].r[0] + " · " + r.o[0].r[1] })) : "No region answered - check the connection") + '</div><div class="bars">' + r.o.map(function (x) { var l = lvR(x, 60, 150); return '<div><span>' + esc(x.r[1]) + '</span><i style="--w:' + Math.round(100 * (x.med || mx) / (mx * 1.1)) + '%;--c:var(' + (l === 0 ? "--green" : l === 1 ? "--amber" : "--red") + ')"></i><b>' + (x.med == null ? "–" : x.med) + '</b></div>'; }).join("") + '</div><p class="fine">' + esc(tr("Light in fibre needs about 1 ms per 100 km each way, so far regions are slow for everyone.")) + '</p></div>'; }
     return hdr("How far is the internet?", "Delay to the world's cloud regions", "tools") + a;
   };
   TOOLV.who = function () {
@@ -1499,7 +1499,7 @@ textarea.in{resize:vertical;min-height:120px}
     var g = guideOf(S.guide); if (!g) return TOOLV.isdown();
     return hdr(g[1], esc(trFormat("{summary} · step by step", {summary:tr(g[2])})), "tools") + '<div class="card list">' + g[3].map(function (s, i) { return '<button class="row" data-step="' + esc(s[1]) + '"><span class="vdot sm off" style="font-weight:800">' + (i + 1) + '</span><span class="tx"><b>' + esc(s[0]) + '</b>' + (s[2] ? '<span>' + esc(s[2]) + '</span>' : '') + '</span>' + ic("chev", 18) + '</button>'; }).join("") + '</div><p class="fine">' + esc(tr("Each step opens a check on this phone; Back brings you here.")) + '</p>';
   };
-  VIEWS.tool = function () { var f = TOOLV[S.tool]; return f ? f() + alsoPc(S.tool) : VIEWS.tools(); };
+  VIEWS.tool = function () { var f = new Map(Object.entries(TOOLV)).get(S.tool); return typeof f === "function" ? f() + alsoPc(S.tool) : VIEWS.tools(); };
   function rowsCard(rows) { return '<div class="card">' + rowsHtml(rows) + '</div>'; }
 
   // ---- the Tools tab: the phone's toolbox first; your PC's tools at the top when one is connected
@@ -1982,7 +1982,7 @@ textarea.in{resize:vertical;min-height:120px}
   // Sizes grow until a transfer takes long enough to be honest, within a data budget (smaller on mobile data).
   var SPD = "https://speed.cloudflare.com";
   function spdCell() { var c = navigator.connection; return !!(c && (c.type === "cellular" || c.saveData)); }
-  function pct(v, p) { if (!v.length) return null; v = v.slice().sort(function (a, b) { return a - b; }); return v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))]; }
+  function pctl(v, p) { if (!v.length) return null; v = v.slice().sort(function (a, b) { return a - b; }); return v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))]; }
   function rtOf(u, t0, t1) { var e = performance.getEntriesByName(u)[0]; return e && e.responseStart > 0 && e.requestStart > 0 ? { ttfb: e.responseStart - e.requestStart, body: e.responseEnd > e.responseStart ? e.responseEnd - e.responseStart : null } : { ttfb: t1 - t0, body: null }; }
   async function spdPing() { var u = SPD + "/__down?bytes=0&r=" + Math.random(), t0 = performance.now(); var r = await tfetch(u, 5000); if (!r.ok) throw new Error("http " + r.status); await lim(r.arrayBuffer(), 4000); return rtOf(u, t0, performance.now()).ttfb; }
   async function spdDown(n, lat) { var u = SPD + "/__down?bytes=" + n + "&r=" + Math.random(), t0 = performance.now(); var r = await tfetch(u, 40000); if (!r.ok) throw new Error("http " + r.status); var got = (await lim(r.arrayBuffer(), 40000)).byteLength; if (got < n * 0.9) throw new Error("short transfer"); var t1 = performance.now(), rt = rtOf(u, t0, t1), ms = rt.body != null && rt.body > 5 ? rt.body : Math.max(1, t1 - t0 - (lat || 0)); return got * 8 / ms / 1000; }
@@ -1997,7 +1997,7 @@ textarea.in{resize:vertical;min-height:120px}
     var o = st.live = { phase: "Delay", at: Date.now(), cell: cell, down: [], up: [], idle: [], load: [] }, redraw = function () { if (S.tool === "speed" && S.tab === "tool") draw(); };
     for (var i = 0; i < 8; i++) { try { o.idle.push(await spdPing()); } catch (e) {} }
     if (o.idle.length < 3) throw fail("Cloudflare's speed test servers didn't answer - check the connection.");
-    var lat = pct(o.idle, 0.5); o.phase = "Download"; redraw();
+    var lat = pctl(o.idle, 0.5); o.phase = "Download"; redraw();
     var pinging = true, pl = (async function () { while (pinging) { try { o.load.push(await spdPing()); } catch (e) {} await new Promise(function (z) { setTimeout(z, 250); }); } })();
     var DS = [[1e5, 1], [1e6, 3], [1e7, 3], [2.5e7, 3]], dFail = 0;
     try { for (var a = 0; a < DS.length; a++) for (var b = 0; b < DS[a][1]; b++) { if (used + DS[a][0] > budD || Date.now() - t0 > 20000) break; var m; try { m = await spdDown(DS[a][0], lat); } catch (e) { used += DS[a][0]; if (++dFail >= 2) throw e; continue; }   /* hunters17: one short download that fails is skipped - two in a row stop the test */ used += DS[a][0]; o.down.push([DS[a][0], m]); o.dnow = m; redraw(); if (DS[a][0] * 8 / (m * 1e6) < 0.25 && a < DS.length - 1) break; } }   /* a transfer over in a blink: on to the next size */
@@ -2005,7 +2005,7 @@ textarea.in{resize:vertical;min-height:120px}
     o.phase = "Upload"; redraw(); var usedU = 0, t1 = Date.now(), US = [[1e5, 1], [1e6, 3], [1e7, 2]];
     for (var c2 = 0; c2 < US.length; c2++) for (var d2 = 0; d2 < US[c2][1]; d2++) { if (usedU + US[c2][0] > budU || Date.now() - t1 > 15000) break; try { var mu = await spdUp(US[c2][0], lat); usedU += US[c2][0]; o.up.push([US[c2][0], mu]); o.unow = mu; redraw(); if (US[c2][0] * 8 / (mu * 1e6) < 0.25 && c2 < US.length - 1) break; } catch (e) { break; } }
     var big = function (L) { var x = L.filter(function (p) { return p[0] >= 1e6; }); return (x.length ? x : L).map(function (p) { return p[1]; }); };
-    var res = { at: Date.now(), cell: cell, down: pct(big(o.down), 0.9), up: pct(big(o.up), 0.9), idle: Math.round(lat), load: o.load.length ? Math.round(pct(o.load, 0.5)) : null, used: used + usedU };
+    var res = { at: Date.now(), cell: cell, down: pctl(big(o.down), 0.9), up: pctl(big(o.up), 0.9), idle: Math.round(lat), load: o.load.length ? Math.round(pctl(o.load, 0.5)) : null, used: used + usedU };
     res.bloat = res.load != null ? Math.max(0, res.load - res.idle) : null;
     st.live = null; st.res = res;
     addAct("everyday", "Speed test: " + fmtM(res.down) + " down, " + fmtM(res.up) + " up", "delay " + res.idle + " ms" + (res.bloat != null ? " · +" + res.bloat + " ms when busy" : ""), res.down == null ? 2 : res.down < 10 ? 1 : 0);
@@ -2017,7 +2017,7 @@ textarea.in{resize:vertical;min-height:120px}
     var st = tst("speed"), r = st.res, L = st.live, cell = spdCell();
     var a = '<p class="fine" style="margin:0 2px 12px">' + esc(tr("Runs against Cloudflare. Nothing goes through AdeeboMeter.")) + '</p>' + errBox("speed") +
       '<button class="btn" data-run="speed"' + (st.busy ? " disabled" : "") + '>' + esc(st.busy ? (L ? tr(L.phase) + "..." : tr("Testing...")) : tr("Start the test")) + '</button><p class="fine" style="text-align:center;margin:6px 0 0">' + esc(tr(cell ? "On mobile data: uses up to about 40 MB" : "Uses up to about 130 MB of data - less on slow lines")) + '</p>';
-    if (L) a += '<div class="card vcard face" style="margin-top:14px"><div class="tag2">' + esc(tr("MEASURING")) + ' · ' + esc(tr(L.phase)) + '</div>' + speedDial(L.phase === "Upload" ? L.unow : L.dnow) + '<div class="big3"><div><small>' + esc(tr("Delay")) + '</small><b>' + ms(L.idle.length ? Math.round(pct(L.idle, 0.5)) : null) + '</b></div><div><small>' + esc(tr("Download")) + '</small><b>' + (L.dnow ? fmtM(L.dnow).replace(" Mbps", '<small> Mbps</small>') : "–") + '</b></div><div><small>' + esc(tr("Upload")) + '</small><b>' + (L.unow ? fmtM(L.unow).replace(" Mbps", '<small> Mbps</small>') : "–") + '</b></div></div></div>';
+    if (L) a += '<div class="card vcard face" style="margin-top:14px"><div class="tag2">' + esc(tr("MEASURING")) + ' · ' + esc(tr(L.phase)) + '</div>' + speedDial(L.phase === "Upload" ? L.unow : L.dnow) + '<div class="big3"><div><small>' + esc(tr("Delay")) + '</small><b>' + ms(L.idle.length ? Math.round(pctl(L.idle, 0.5)) : null) + '</b></div><div><small>' + esc(tr("Download")) + '</small><b>' + (L.dnow ? fmtM(L.dnow).replace(" Mbps", '<small> Mbps</small>') : "–") + '</b></div><div><small>' + esc(tr("Upload")) + '</small><b>' + (L.unow ? fmtM(L.unow).replace(" Mbps", '<small> Mbps</small>') : "–") + '</b></div></div></div>';
     if (r && !L) { var g = bloatG(r.bloat), dn = r.down || 0, up = r.up || 0;
       a += '<div class="card vcard face" style="margin-top:14px">' + stamp(r.at, (r.cell ? esc(tr("MOBILE DATA")) + " · " : "") + '<span class="keep">Cloudflare</span>') + speedDial(r.down) + '<div class="big3"><div><small>' + esc(tr("Download")) + '</small><b>' + fmtM(r.down).replace(" Mbps", '<small> Mbps</small>') + '</b></div><div><small>' + esc(tr("Upload")) + '</small><b>' + fmtM(r.up).replace(" Mbps", '<small> Mbps</small>') + '</b></div><div><small>' + esc(tr("Delay")) + '</small><b>' + ms(r.idle) + '</b></div></div>' +
         '<p class="fine">' + esc(trFormat("{amount} MB used. The speed is the 90th percentile of the bigger transfers, the way Cloudflare reports it.", { amount: Math.round(r.used / 1e6) })) + '</p></div>' +
@@ -2079,7 +2079,7 @@ textarea.in{resize:vertical;min-height:120px}
     send({ t: "pres", rid: rid, head: head, r: flat, up: upv });
   }
   async function answerAsk(c) {
-    var k = String(c.k || ""), q = String(c.q || "").slice(0, 200), rid = String(c.rid || "").slice(0, 16), head = "", rows = [];
+    var k = String(c.k || ""), q = String(c.q || "").slice(0, 200), rid = String(c.rid || "").slice(0, 16), head = "", rows = [], upv = "";   /* 20 Dec: the up/down verdict goes back here too, not only from answerRun */
     if (!rid || ASKN >= 2) return;
     if (k.indexOf("run:") === 0) return answerRun(k.slice(4), q, rid);
     if (["check", "isdown", "week"].indexOf(k) < 0) return; ASKN++;
@@ -2087,7 +2087,7 @@ textarea.in{resize:vertical;min-height:120px}
     try {
       if (k === "check") { var r = await phoneCheck(); rows = phoneRows(r); head = (r.type === "cellular" ? "On mobile data" : r.type === "wifi" ? "On Wi-Fi" : "This phone") + (r.org ? " · " + r.org : ""); }
       else if (k === "isdown") { var h = hostOf(q); if (!h) { head = "Not a website name"; } else { var st = tst("isdown"); st.q = h; await runTool("isdown"); var x = st.res;
-        if (!x || x.h !== h) head = "Couldn't check from this phone"; else { var up = x.t.n > 0; head = (up ? "Up from this phone" : "Not reachable from this phone") + (up ? " (" + x.t.med + " ms)" : "");
+        if (!x || x.h !== h) head = "Couldn't check from this phone"; else { var up = x.t.n > 0; upv = up ? "1" : "0"; head = (up ? "Up from this phone" : "Not reachable from this phone") + (up ? " (" + x.t.med + " ms)" : "");
           var ty = navigator.connection && navigator.connection.type; rows = [[up ? (x.t.fail ? "1" : "0") : "2", "Reached it", x.t.n + " of " + (x.t.n + x.t.fail) + " tries", ""], [x.cf && ans(x.cf, "A").length ? "0" : "2", "Name lookup", x.cf && x.cf.Status === 3 ? "no such name" : ans(x.cf, "A").length + " address(es)", ""], ["3", tr("Phone connected over"), ty === "cellular" ? "mobile data" : ty === "wifi" ? "Wi-Fi" : tr("unknown (iPhone doesn't say)"), ""]]; } } }
       else if (k === "week") { var w = weekSum(); head = w.n ? w.n + " " + tr("checks in 7 days") + (w.med != null ? " · " + trFormat("typical {v} ms", { v: w.med }) : "") : "No checks on the phone this week";
         rows = w.days.filter(function (d) { return d.n; }).map(function (d) { return [d.bad ? "2" : d.med == null ? "3" : d.med < 60 ? "0" : d.med < 150 ? "1" : "2", d.dn, (d.med == null ? "no timing" : d.med + " ms") + " · " + d.n + " check" + (d.n > 1 ? "s" : ""), d.bad ? "a check found real trouble" : ""]; });
@@ -2095,7 +2095,7 @@ textarea.in{resize:vertical;min-height:120px}
     } catch (e) { head = head || "The check didn't finish on the phone"; }
     finally { ASKN--; }
     var flat = []; rows.slice(0, 40).forEach(function (x) { flat.push(String(x[0]), String(x[1] || ""), String(x[2] || ""), String(x[3] || "")); });
-    send({ t: "pres", rid: rid, head: head, r: flat });
+    send({ t: "pres", rid: rid, head: head, r: flat, up: upv });
   }
   var PT = [["CHECK FROM THIS PHONE", [["phone", "speedo", "My connection", "Delay, steadiness, provider, IPv6"], ["journey", "speedo", "Signal journey", "Record your field test screen - strength, quality, cells, antennas"], ["speed", "chart", "Speed test", "Download, upload and lag under load"], ["isdown", "globe", "Is it down or just me?", "Time any website from here"], ["watch", "chart", "Watch my connection", "Catches dropouts over a few minutes"], ["compare", "signal", "Wi-Fi vs mobile data", "Is it your Wi-Fi or your provider?"], ["restart", "refresh", "Before and after", "Did restarting the router help?"], ["regions", "globe", "How far is the internet?", "Delay to the world's cloud regions"], ["walk", "walk", "Wi-Fi walk", "Find the best room"], ["@view", "game", "Game, call or stream check", "Pick a view on Home"], ["week", "chart", "My week", "Your checks over 7 days - on this phone only"]]],
     ["SAFE AND PRIVATE", [["wifisafe", "lock", "Is this Wi-Fi safe?", "Hotel, cafe, airport"], ["vpnleak", "lock", "VPN leak check", "Does your real address slip out?"], ["stun", "router", "Calls, games and NAT", "Your public address, how strict your NAT is"], ["v6v4", "signal", "IPv6 vs IPv4", "Do you have IPv6, and is it faster?"]]],
@@ -2215,7 +2215,7 @@ textarea.in{resize:vertical;min-height:120px}
   function scanStop() { clearInterval(scanT); scanT = 0; if (scanSt) { scanSt.getTracks().forEach(function (t) { t.stop(); }); scanSt = null; } var o = $("scanov"); if (o) { var v = $("scanv"); if (v) v.srcObject = null; o.hidden = true; } }
   function scanGot(text) {
     var h = String(text).split("#")[1] || "", p = h.split(".");
-    if (/adeebometer\.com\//i.test(text) && p.length === 2 && /^[A-Za-z0-9_-]{22}$/.test(p[0]) && /^[A-Za-z0-9_-]{43}$/.test(p[1])) {
+    if (/^https:\/\/(www\.)?adeebometer\.com\//i.test(text) && p.length === 2 && /^[A-Za-z0-9_-]{22}$/.test(p[0]) && /^[A-Za-z0-9_-]{43}$/.test(p[1])) {
       scanStop(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
       room = p[0]; secret = unb64u(p[1]); S.tab = "home"; draw();
       start(room, secret, false).catch(function () { phase = "ended"; why = tr("This browser blocked the encryption - try Safari or Chrome."); draw(); });

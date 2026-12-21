@@ -76,6 +76,7 @@ namespace AdeeboMeter
                                 var d = at.Date.AddDays(-7 * w); if (d >= DateTime.Today) continue;
                                 var day = History.Load(d); double from = at.TimeOfDay.TotalSeconds, to = from + hours * 3600;
                                 var rows = day.M.Where(r => r[0] >= from && r[0] < to).ToList();
+                                if (to > 86400 && d.AddDays(1) < DateTime.Today) rows.AddRange(History.Load(d.AddDays(1)).M.Where(r => r[0] < to - 86400));   /* 19 Dec: a game at 23:00 runs past midnight - the next day's hours count too */
                                 var ms = rows.Select(r => r[6]).Where(v => !double.IsNaN(v) && v > 0 && v < 5000).ToList(); var loss = rows.Select(r => r[11]).Where(v => !double.IsNaN(v)).ToList();
                                 l.Add(new Slot { Day = d, Ms = ms.Count >= 10 ? Median(ms) : double.NaN, Loss = loss.Count > 0 ? loss.Average() : double.NaN, Minutes = rows.Count });
                             }

@@ -18,8 +18,18 @@ namespace AdeeboMeter
         internal string ExampleCheck()
         {
             EnsureToolbox(); var bad = new List<string>();
+            foreach (var id in RemoteUndecided()) bad.Add(id + ": not decided for the phone and assistants (RemoteYes or RemoteStaysHere)");   /* 19 Dec (T14-4) */
+            foreach (var id in ChangesUndecided()) bad.Add(id + ": what it changes isn't decided (ChangesOf or ChangesNone in FullView.ToolAgent.cs)");   /* 21 Dec: the agent audit */
+            foreach (var id in ChangesOf.Keys.Concat(ChangesNone).Concat(ChangesWhen.Keys).Concat(PersonOnly)) if (!Tools2().Any(t => t.Id == id)) bad.Add(id + ": in FullView.ToolAgent.cs but no such tool");
+            foreach (var id in ChangesOf.Keys) if (ChangesNone.Contains(id)) bad.Add(id + ": both changes something and nothing");
+            foreach (var id in PersonOnly) if (RemoteYes.Contains(id)) bad.Add(id + ": needs a person at the PC but is offered to the phone and assistants");
+            foreach (var t in Tools2()) { string w = ToolWhat(t.Id, L.T(t.Title), t.Group); if (w.Length < 40 || !w.Contains("Returns")) bad.Add(t.Id + ": its agent description says too little: " + w); }
+            { var dig = Tools2().First(t => t.Id == "dig"); var ch = InputChoices(dig.Inputs[1]); if (!ch.Contains("MX") || !ch.Contains("TXT") || ch.Count < 10) bad.Add("dig's record type has choices " + string.Join("/", ch)); }
+            { var nk = Tools2().First(t => t.Id == "newkey"); var ch = InputChoices(nk.Inputs[1]); if (string.Join("/", ch) != "files/server/client") bad.Add("newkey's purpose has choices " + string.Join("/", ch)); }
+            if (InputChoices("Name - e.g. cloudflare.com or an IP").Count > 0) bad.Add("an example was read as choices");
             foreach (var t in Tools2())
             {
+                if (Explain.Term("tb." + t.Id) == null) bad.Add(t.Id + ": no tb. term in terms.txt (F1 would say nothing)");   /* 19 Dec (T10-2): every tool explains itself */
                 var ex = Examples.Get(t.Id); if (ex == null) { bad.Add(t.Id + ": no example"); continue; }
                 if (ex.Rows.Count == 0) bad.Add(t.Id + ": no rows");
                 if (ex.In.Length > t.Inputs.Length) bad.Add(t.Id + ": " + ex.In.Length + " inputs for " + t.Inputs.Length + " boxes");
@@ -31,6 +41,12 @@ namespace AdeeboMeter
                     System.Net.IPAddress ip; string h = v.Split('/')[0];
                     if (t.Id != "subnet" && System.Net.IPAddress.TryParse(h, out ip) && h.Contains(".") && !(h.StartsWith("192.0.2.", StringComparison.Ordinal) || h.StartsWith("198.51.100.", StringComparison.Ordinal) || h.StartsWith("203.0.113.", StringComparison.Ordinal))) bad.Add(t.Id + ": fills in " + v);
                     string host = v.IndexOf("://", StringComparison.Ordinal) > 0 ? new Uri(v).Host : v;
+                    /* 19 Dec (T58-1): host:port, host/path and [IPv6] are judged as the host they name */
+                    host = host.Split('/')[0].Trim();
+                    if (host.StartsWith("[", StringComparison.Ordinal) && host.Contains("]")) host = host.Substring(1, host.IndexOf(']') - 1);
+                    else if (host.Count(ch => ch == ':') == 1) host = host.Substring(0, host.IndexOf(':'));
+                    System.Net.IPAddress ip6;
+                    if (t.Id != "subnet" && host.Contains(":") && System.Net.IPAddress.TryParse(host, out ip6) && ip6.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && !host.StartsWith("2001:db8", StringComparison.OrdinalIgnoreCase) && !ip6.IsIPv6LinkLocal && !System.Net.IPAddress.IsLoopback(ip6)) bad.Add(t.Id + ": IPv6 " + host + " isn't a documentation address (2001:db8::/32)");
                     if (t.Id != "b64" && !host.Contains("\\") && !host.Contains(" ") && System.Text.RegularExpressions.Regex.IsMatch(host, @"^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) && !System.Text.RegularExpressions.Regex.IsMatch(host, @"(^|\.)example\.(com|net|org)$|\.(pcapng|pcap|crt|cer|pfx|csr|zip|pdf|adeebo|txt)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) bad.Add(t.Id + ": fills in " + v);
                 }
                 foreach (var r in ex.Rows) { int lv; if (!int.TryParse(r[0], out lv) || lv < -1 || lv > 3) bad.Add(t.Id + ": level " + r[0]); if (r[4] != "" && Evidence.Label(r[4]) == "") bad.Add(t.Id + ": evidence " + r[4]); }

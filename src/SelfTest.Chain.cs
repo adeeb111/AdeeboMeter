@@ -32,22 +32,30 @@ namespace AdeeboMeter
                 }
                 // the upstream tree comes from its file (under a week) with no lookup; "fresh" (Redraw) skips the file
                 string asn = "64999", cf = Path.Combine(Program.DataDir, "lab", "chain-" + asn + ".json");
+                byte[] had = null; DateTime hadAt = DateTime.MinValue;   /* 19 Dec (T21-1): a file of this name the user kept comes back as it was */
+                try { if (File.Exists(cf)) { had = File.ReadAllBytes(cf); hadAt = File.GetLastWriteTimeUtc(cf); } } catch (IOException) { }
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(cf));
                     File.WriteAllText(cf, "\"up\":[{\"asn\":\"64510\",\"name\":\"Kept\",\"power\":5,\"top\":true}],\"upAll\":1");
                     File.SetLastWriteTimeUtc(cf, DateTime.UtcNow.AddDays(-6));
                     if (!WorldChain.Upstreams(asn, () => false, false).Contains("\"Kept\"")) bad.Add("a 6-day-old upstream file wasn't used");
-                    File.SetLastWriteTimeUtc(cf, DateTime.UtcNow.AddDays(-8));
-                    if (!Online.On && WorldChain.Upstreams(asn, () => false, false).Contains("\"Kept\"")) bad.Add("an 8-day-old upstream file was still used");
-                    File.SetLastWriteTimeUtc(cf, DateTime.UtcNow);
-                    if (!Online.On && WorldChain.Upstreams(asn, () => false, true).Contains("\"Kept\"")) bad.Add("Redraw used the saved upstreams");
+                    var onUntil = Online.UntilForTest; Online.UntilForTest = DateTime.MinValue;   /* 19 Dec: lookups held off so these two always run - nothing is fetched */
+                    try
+                    {
+                        File.SetLastWriteTimeUtc(cf, DateTime.UtcNow.AddDays(-8));
+                        if (WorldChain.Upstreams(asn, () => false, false).Contains("\"Kept\"")) bad.Add("an 8-day-old upstream file was still used");
+                        File.SetLastWriteTimeUtc(cf, DateTime.UtcNow);
+                        if (WorldChain.Upstreams(asn, () => false, true).Contains("\"Kept\"")) bad.Add("Redraw used the saved upstreams");
+                    }
+                    finally { Online.UntilForTest = onUntil; }
                 }
-                finally { try { File.Delete(cf); } catch (IOException) { } }
+                finally { try { if (had != null) { File.WriteAllBytes(cf, had); File.SetLastWriteTimeUtc(cf, hadAt); } else File.Delete(cf); } catch (IOException) { } }
                 // the drawing per network: saved, found again with the live layer read anew, and another network has none
                 string key = "selftest-net-" + Guid.NewGuid().ToString("N");
                 string world = "{\"kind\":\"world\",\"at\":\"1 Dec 10:00\",\"chain\":" + j + ",\"conns\":{\"state\":\"OLD\"}}";
                 WorldChain.Save(key, world);
+                var onUntil2 = Online.UntilForTest; Online.UntilForTest = DateTime.MinValue;   /* this drawing was made offline: read it back with lookups off (with them on it's drawn again - T177-1) */
                 try
                 {
                     if (!WorldChain.HasSaved(key) || WorldChain.HasSaved(key + "x") || WorldChain.HasSaved("offline") || WorldChain.HasSaved("")) bad.Add("HasSaved");
@@ -62,7 +70,7 @@ namespace AdeeboMeter
                     }
                     if (WorldChain.Saved(M, key + "x") != null) bad.Add("another network got this one's drawing");
                 }
-                finally { WorldChain.Forget(key); }
+                finally { WorldChain.Forget(key); Online.UntilForTest = onUntil2; }
                 // the page: the switch, the chain drawing, the side panel out of the way in Chain
                 var html = LabLink.PageText();
                 foreach (var need in new[] { "id=\"wModeChain\"", "id=\"wModeMap\"", "function chain(", "top of the internet", "body.wchain #wLayers,body.wchain #wZoom,body.wchain #wSide{display:none}" })

@@ -19,7 +19,7 @@ namespace AdeeboMeter
             public double T; public string SrcMac = "";
             public IPAddress Src, Dst; public int Proto = -1, SrcPort, DstPort, Ttl;
             public byte[] Payload = Array.Empty<byte>();   /* UDP payload, or the ICMP / ICMPv6 message (type, code, checksum, rest) */
-            public bool V6;
+            public bool V6, FirstFragment;   /* FirstFragment: more of this datagram follows in other packets - its payload here is only a part (T66-3) */
             // for the packet journey: absolute time (s since 1970), size on the wire, IP length, DSCP and the TCP header
             public double Abs; public int Len, IpLen, Dscp = -1, Flags, Win, PayLen; public uint Seq, Ack;
         }
@@ -151,20 +151,24 @@ namespace AdeeboMeter
         {
             if (o + 20 > end || (b[o] >> 4) != 4) return null;
             int ihl = (b[o] & 15) * 4, tot = b[o + 2] << 8 | b[o + 3]; if (ihl < 20 || o + ihl > end) return null;
+            /* 19 Dec (T67-8): a total length of 0 is what offload leaves in a capture taken on the sending PC - the frame's own end is used */
+            if (tot == 0) tot = end - o;
             int stop = Math.Min(end, o + Math.Max(tot, ihl));
             var k = new Pkt { Proto = b[o + 9], Ttl = b[o + 8], Src = new IPAddress(Sub(b, o + 12, 4)), Dst = new IPAddress(Sub(b, o + 16, 4)), IpLen = tot, Dscp = b[o + 1] >> 2 };
             if (((b[o + 6] & 0x1F) << 8 | b[o + 7]) != 0) return k;   /* a later fragment: no transport header in it */
+            if ((b[o + 6] & 0x20) != 0) k.FirstFragment = true;   /* More Fragments set at offset 0 */
             L4(k, b, o + ihl, stop, o); return k;
         }
         static Pkt V6(byte[] b, int o, int end)
         {
             if (o + 40 > end || (b[o] >> 4) != 6) return null;
-            int stop = Math.Min(end, o + 40 + (b[o + 4] << 8 | b[o + 5])); int nh = b[o + 6], p = o + 40;
-            var k = new Pkt { V6 = true, Ttl = b[o + 7], Src = new IPAddress(Sub(b, o + 8, 16)), Dst = new IPAddress(Sub(b, o + 24, 16)), IpLen = 40 + (b[o + 4] << 8 | b[o + 5]), Dscp = ((b[o] & 15) << 4 | b[o + 1] >> 4) >> 2 };
+            int plen = b[o + 4] << 8 | b[o + 5]; if (plen == 0) plen = end - o - 40;   /* 20 Dec: 0 is what send offload leaves (as V4 above) - the frame's own end is used */
+            int stop = Math.Min(end, o + 40 + plen); int nh = b[o + 6], p = o + 40;
+            var k = new Pkt { V6 = true, Ttl = b[o + 7], Src = new IPAddress(Sub(b, o + 8, 16)), Dst = new IPAddress(Sub(b, o + 24, 16)), IpLen = 40 + plen, Dscp = ((b[o] & 15) << 4 | b[o + 1] >> 4) >> 2 };
             for (int guard = 0; guard < 8 && (nh == 0 || nh == 43 || nh == 60 || nh == 44); guard++)
             {
                 if (p + 8 > stop) return k;
-                int n2 = b[p]; int l = nh == 44 ? 8 : (b[p + 1] + 1) * 8; if (nh == 44 && ((b[p + 2] << 8 | b[p + 3]) & 0xFFF8) != 0) { k.Proto = 44; return k; }
+                int n2 = b[p]; int l = nh == 44 ? 8 : (b[p + 1] + 1) * 8; if (nh == 44 && ((b[p + 2] << 8 | b[p + 3]) & 0xFFF8) != 0) { k.Proto = 44; return k; } if (nh == 44 && (b[p + 3] & 1) != 0) k.FirstFragment = true;
                 nh = n2; p += l;
             }
             k.Proto = nh; L4(k, b, p, stop, o); return k;
@@ -172,7 +176,7 @@ namespace AdeeboMeter
         static void L4(Pkt k, byte[] b, int o, int stop, int ipStart)
         {
             if (o > stop) return;
-            if (k.Proto == 17 && o + 8 <= stop) { k.SrcPort = b[o] << 8 | b[o + 1]; k.DstPort = b[o + 2] << 8 | b[o + 3]; k.Payload = Sub(b, o + 8, stop - o - 8); k.PayLen = Math.Max(0, (b[o + 4] << 8 | b[o + 5]) - 8); }
+            if (k.Proto == 17 && o + 8 <= stop) { k.SrcPort = b[o] << 8 | b[o + 1]; k.DstPort = b[o + 2] << 8 | b[o + 3]; k.Payload = k.FirstFragment ? Array.Empty<byte>() : Sub(b, o + 8, stop - o - 8); k.PayLen = Math.Max(0, (b[o + 4] << 8 | b[o + 5]) - 8); }   /* a part of a datagram is never decoded as the whole */
             else if (k.Proto == 6 && o + 20 <= stop)
             {
                 k.SrcPort = b[o] << 8 | b[o + 1]; k.DstPort = b[o + 2] << 8 | b[o + 3];

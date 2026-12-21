@@ -107,7 +107,7 @@ namespace AdeeboMeter
             stop = false; stopping.Reset(); Trading.Resume();
             Events.Add(3, "app", "AdeeboMeter started");
             addrHandler = delegate { netChanged = true; wake.Set(); };
-            availHandler = delegate(object o, NetworkAvailabilityEventArgs e) { Events.Add(e.IsAvailable ? 0 : 2, "net", e.IsAvailable ? "Network is back" : Voice.P("Every network connection just dropped.", "All network connections dropped.")); netHard = true; netChanged = true; wake.Set(); };
+            availHandler = delegate(object o, NetworkAvailabilityEventArgs e) { Events.Add(e.IsAvailable ? 0 : 2, "net", e.IsAvailable ? "Network is back" : Voice.P("Every network connection just dropped.", "All network connections dropped.")); netChanged = true; wake.Set(); };   /* 19 Dec (T5-11): a soft change - the same network coming back keeps its rings, so a flapping link reaches the outage log; another network is still started afresh (StillSameNet) */
             try { NetworkChange.NetworkAddressChanged += addrHandler; NetworkChange.NetworkAvailabilityChanged += availHandler; } catch { }
             RefreshInterfaces();
             var s = new Thread(SamplerLoop); s.IsBackground = true; s.Name = "sampler"; s.Priority = ThreadPriority.BelowNormal; samplerT = s; s.Start();
@@ -150,7 +150,7 @@ namespace AdeeboMeter
                 try
                 {
                     var q = DiskPdh.Open();
-                    if (q != null) { if (stopping.WaitOne(0)) { q.Dispose(); return; } pdh = q; return; }
+                    if (q != null) { if (stopping.WaitOne(0)) { q.Dispose(); return; } pdh = q; if (stopping.WaitOne(0)) { var pq0 = System.Threading.Interlocked.Exchange(ref pdh, null); if (pq0 != null) pq0.Dispose(); } return; }   /* 20 Dec: Stop between the check and the set left it open */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("disk pdh: " + e.Message); }
                 PerformanceCounter r = null, w = null, i = null;
@@ -220,7 +220,10 @@ namespace AdeeboMeter
                     if (pRx >= 0 && rx >= pRx && tx >= pTx)
                     {
                         double sec = Math.Max(0.2, (now - pNetT).TotalSeconds);
-                        Down.Add((rx - pRx) * 8 / sec / 1e6); Up.Add((tx - pTx) * 8 / sec / 1e6); DownBytesTotal += rx - pRx;
+                        /* 19 Dec (T85-4): after a gap (sleep, a stall) the graph starts again - one sample averaged over hours isn't "the last 30 seconds" */
+                        if (sec > 10) { Down.Clear(); Up.Clear(); }
+                        else { Down.Add((rx - pRx) * 8 / sec / 1e6); Up.Add((tx - pTx) * 8 / sec / 1e6); }
+                        DownBytesTotal += rx - pRx;
                         // today's totals for the speed widget (like DU Meter): reset at midnight, this adapter's bytes while AdeeboMeter runs
                         if (DateTime.Today != dayOf) { dayOf = DateTime.Today; DayDown = 0; DayUp = 0; }
                         DayDown += rx - pRx; DayUp += tx - pTx;
@@ -250,6 +253,14 @@ namespace AdeeboMeter
             return ok.Count == 0 ? double.NaN : ok[(ok.Count - 1) / 2];
         }
 
+        int powerSlow = 1; DateTime powerAt = DateTime.MinValue;
+        int PowerSlow(DateTime now)   /* read once a minute: 1 plugged in, 2 on battery, 3 with battery saver */
+        {
+            if ((now - powerAt).TotalSeconds < 60) return powerSlow; powerAt = now;
+            try { Native.SYSTEM_POWER_STATUS ps; powerSlow = !Native.GetSystemPowerStatus(out ps) ? 1 : ps.SystemStatusFlag == 1 ? 3 : ps.ACLineStatus == 0 ? 2 : 1; }
+            catch (EntryPointNotFoundException) { powerSlow = 1; }
+            return powerSlow;
+        }
         // ---------- probe: pings, DNS, Wi-Fi, processes, call detection
         void ProbeLoop()
         {
@@ -264,6 +275,9 @@ namespace AdeeboMeter
                     bool fast = vf || CallLikely || (Streams.Active && Cfg.Preset != "penny");   /* a stream playing counts like a call: the internet check every 5 s */
                     // Every interval comes from Settings; the open engineer view (or a call) always gets the fast pace.
                     int gwSec = Cfg.GwSec == 0 ? 0 : Waking(t0) && double.IsNaN(wakeGw) ? 1 : vf ? (Cfg.GwSec >= 30 ? 5 : 2) : Cfg.GwSec,   /* Penny stays light with the window open too */   /* just woke: every second until the router answers */   /* Off means off, view open or not */ netSec = Cfg.NetSec == 0 || Policy.NoInternetCheck ? 0 : Waking(t0) && !double.IsNaN(wakeGw) ? WakeStepSec(t0) : fast ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec,   /* the open view or a call: every 5 s at most */   /* the internet check off means off, view open or not */ wifiSec = Cfg.WifiSec == 0 ? 0 : vf ? 10 : Cfg.WifiSec, appsSec = Cfg.AppsSec == 0 ? 0 : vf ? 2 : Cfg.AppsSec, procSec = ProcEvery(Cfg.AppsSec, vf, ProcsTab, AppsShown);
+                    // 19 Dec (T5-14): on battery the background pace eases off - twice as slow unplugged, three times with battery saver on.
+                    // Never for the open window, a call or a stream: those keep their pace.
+                    if (!fast) { int pm = PowerSlow(t0); bool wk = Waking(t0); if (pm > 1) { gwSec = BatteryPace(gwSec, pm, wk); netSec = BatteryPace(netSec, pm, wk); wifiSec *= pm; appsSec *= pm; } }   /* 19 Dec PC review: not in the 2 minutes after a wake - "router back" was found up to 3x slower */
                     GwSecNow = gwSec; NetSecNow = netSec;   /* the pace the rings fill at (the overlay plots them by time) */
                     /* review r2: an address event alone (a VPN reconnecting, a new IPv6 prefix, a DHCP renew) isn't a new network - everything
                        is asked afresh only when the adapter or the router changed, after waking, or when every connection dropped */
@@ -324,7 +338,7 @@ namespace AdeeboMeter
                     if (wifiSec > 0 && (t0 - lastWifi).TotalSeconds >= wifiSec - 0.2) { lastWifi = t0; var cm = Cost.Start(); ProbeWifi(); Cost.Stop("probe.wifi", cm); if (!StillSameNet()) { netChanged = true; wake.Set(); } }
                     if (appsSec > 0 && (t0 - lastConnT).TotalSeconds >= appsSec - 0.2) { var cm = Cost.Start(); ProbeConns(); Cost.Stop("probe.connections", cm); }
                     if (procSec > 0 && (t0 - lastProc).TotalSeconds >= procSec - 0.2) { lastProc = t0; var cm = Cost.Start(); ProbeProcesses(lastCpu, ref lastProcT); Cost.Stop("probe.programs", cm); }
-                    if (Cfg.Call || ViewOpen) { var cm = Cost.Start(); ProbeCall(); Cost.Stop("probe.call", cm); } else lock (L) CallLikely = false;
+                    if (Cfg.Call || (ViewOpen && ViewActive)) { var cm = Cost.Start(); ProbeCall(); Cost.Stop("probe.call", cm); } else lock (L) CallLikely = false;
                     if (Streams.Active) { var cm = Cost.Start(); Streams.Tick(this); Cost.Stop("probe.stream", cm); }
                     if (Cfg.TradeLive) Trading.Ensure(this);   /* market open: the broker check runs on its own thread, every 2 s   // a stream playing: one look at the whole path every 5 s */
                 }
@@ -543,10 +557,16 @@ namespace AdeeboMeter
                     if (dnsFrom != null)
                         foreach (var d in dnsFrom.GetIPProperties().DnsAddresses)
                             if (d.AddressFamily == AddressFamily.InterNetwork) { DnsServer = d.ToString(); break; }
+                    if (DnsServer == "" && dnsFrom != null)   /* 20 Dec: an IPv6-only network has a DNS server too */
+                        foreach (var d in dnsFrom.GetIPProperties().DnsAddresses)
+                            if (d.AddressFamily == AddressFamily.InterNetworkV6 && !d.IsIPv6LinkLocal && !d.IsIPv6SiteLocal) { DnsServer = d.ToString(); break; }
                     LocalIp = "";
                     if (best != null)
                         foreach (var ua in best.GetIPProperties().UnicastAddresses)
                             if (ua.Address.AddressFamily == AddressFamily.InterNetwork) { LocalIp = ua.Address.ToString(); break; }
+                    if (LocalIp == "" && best != null)   /* 20 Dec: IPv6 only - the PC's own global address, never the link-local one */
+                        foreach (var ua in best.GetIPProperties().UnicastAddresses)
+                            if (ua.Address.AddressFamily == AddressFamily.InterNetworkV6 && !ua.Address.IsIPv6LinkLocal && !ua.Address.IsIPv6Teredo) { LocalIp = ua.Address.ToString(); break; }
                 }
                 string a2, k2, g2, d2, v2, ip2; bool vp2; lock (L) { a2 = Adapter; k2 = AdapterKind; g2 = Gateway; d2 = DnsServer; vp2 = VpnUp; v2 = VpnName; ip2 = LocalIp; }
                 IfEvents(a2, k2, g2, d2, vp2, v2, ip2);
@@ -599,7 +619,7 @@ namespace AdeeboMeter
         }
 
         // adapters, the router's MAC and the ISP: every 10 s, every minute on Penny (a cable or Wi-Fi change still wakes the loop at once)
-        int IfEvery { get { return Cfg.Preset == "penny" ? 60 : ViewOpen ? 10 : 30; } }   /* adapters, the ARP table and drives: 10 s with the window open, 30 s otherwise */
+        int IfEvery { get { return Cfg.Preset == "penny" ? 60 : ViewOpen && ViewActive ? 10 : 30; } }   /* 19 Dec (H3-9): a covered window is paced like a closed one */   /* adapters, the ARP table and drives: 10 s with the window open, 30 s otherwise */
         void ProbeDns()
         {
             int r0 = resumes; double ms; int rc = DnsTime("www.microsoft.com", out ms);
@@ -689,11 +709,13 @@ namespace AdeeboMeter
         string gwMacKey = "", gwMac = ""; readonly Dictionary<string, DateTime> gwMacSeen = new Dictionary<string, DateTime>();
         // after sleep the PC may wake on another network with the same router address: start fresh, as on a network change
         volatile int resumes;
+        public int Epoch { get { return netGen + resumes; } }   /* 19 Dec (T5-8): changes with every new network and every wake - a run that sees it change measured two networks */
         public void Resumed() { resumes++; wlanApiOk = true; wlanApiFails = 0; netHard = true; netChanged = true; wakeAt = Clock.Mono; wakeGw = double.NaN; wake.Set(); }
         // the wake-up report: seconds from waking until the router, then DNS, answered - logged once per wake as a "wake" event
         DateTime wakeAt = DateTime.MinValue; double wakeGw = double.NaN;
         // review 1.1.6 P1 #9: while waiting for DNS after a wake, back off - every 1, 2, 4, 8 then 16 s - not a lookup and a ping every second for 2 minutes
         int WakeStepSec(DateTime t0) { int k = Math.Max(0, Math.Min(4, (int)((t0 - wakeAt).TotalSeconds / 10))); return 1 << k; }
+        internal static int BatteryPace(int sec, int pm, bool waking) { return waking || pm <= 1 ? sec : sec * pm; }   /* the wake steps (1 s, then 1-16 s) keep their pace on battery */
         bool Waking(DateTime t0) { return wakeAt != DateTime.MinValue && (t0 - wakeAt).TotalSeconds < 120; }
         void WakeStep(DateTime t0, bool gwOk, bool dnsOk)
         {
@@ -944,7 +966,9 @@ namespace AdeeboMeter
                 {
                     string outp = Job.Run(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), "/displaydns", 5000) ?? "";
                     // Some Windows builds keep the DNS cache admin-only. Then stop asking: names come from live capture instead.
-                    if (outp.IndexOf("elevation", StringComparison.OrdinalIgnoreCase) >= 0) { dnsCacheLocked = true; Program.Log("DNS cache is admin-only on this PC"); }
+                    /* 19 Dec (T172-3): ipconfig's refusal is in the Windows language - a short answer (a heading and a sentence) with no record separators (dashes) or addresses is the refusal in any language; an empty cache is the heading alone */
+                    bool refusal = outp.IndexOf("elevation", StringComparison.OrdinalIgnoreCase) >= 0 || (outp.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Count(z => z.Trim() != "") >= 2 && outp.Length < 600 && outp.IndexOf("-----", StringComparison.Ordinal) < 0 && !System.Text.RegularExpressions.Regex.IsMatch(outp, @"\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b"));
+                    if (refusal) { dnsCacheLocked = true; Program.Log("DNS cache is admin-only on this PC"); }
                     else { ParseDisplayDns(outp, map); emptyDisplayDns = map.Count == 0 ? emptyDisplayDns + 1 : 0; }
                 }
                 catch (Exception ex) { Program.Log("displaydns: " + ex.Message); }
@@ -1099,18 +1123,19 @@ namespace AdeeboMeter
             else if (isp == 2 || inet == 2) Set(2, Voice.Red("Not you, not your PC - the internet past your router" + (vpn ? " / VPN" : "") + " is having a bad day.", AdeeboMeter.L.F(vpn ? "The internet past your router / VPN is slow. Your PC and {0} are fine." : "The internet past your router is slow. Your PC and {0} are fine.", linkName)));
             else if (dn == 2) Set(2, dnsFail ? Voice.Red("The internet's there but DNS lost the phone book - sites won't open by name.", "Sites won't open by name - DNS isn't answering.") : Voice.Red("DNS is taking the scenic route (" + dns.ToString("0", CultureInfo.CurrentCulture) + " ms) - pages will be slow to start.", string.Format(AdeeboMeter.L.T("Pages are slow to start - DNS takes {0} ms."), dns.ToString("0", CultureInfo.CurrentCulture))));
             else if (tcpOnlyNow && pc < 2) { Set(0, AdeeboMeter.L.T("Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.")); waiting = true; }
-            else if (call) Set(0, Voice.P("Call looks smooth. Go impress them.", "Call quality is good."));
+            else if (call && pc < 1 && link < 1 && isp < 1 && dn < 1 && inet < 1) Set(0, Voice.P("Call looks smooth. Go impress them.", "Call quality is good."));   /* hunt 19 T15-1: a slow leg or a busy PC is said, even in a call */
             else if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.", apipaNow));
             else if ((memCalm && link != 1 && isp != 1 && dn != 1 && inet != 1) || (pc == 1 && memHigh && cpuLv == 0))   /* calm memory never hides a slow network */
             {
-                double calmMin = (Clock.Mono - memSince).TotalMinutes;
-                if (memCalm) Set(0, AdeeboMeter.L.F("Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.", ((int)calmMin).ToString(CultureInfo.CurrentCulture), hogsT));
+                if (memCalm) Set(0, AdeeboMeter.L.F("Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT));   /* 19 Dec (T1-7): the reading now, not minutes the state doesn't really count */
                 else Set(1, AdeeboMeter.L.F("Memory is nearly full ({0}%) but Windows is coping - {1} use the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT));
             }
             else if (pc == 1) Set(1, Voice.P("Busy, but holding. Maybe don't open another big app just yet.", "Busy but fine. Avoid opening big apps for now."));
             else if (link == 1 || isp == 1 || dn == 1 || inet == 1) Set(1, Voice.P("Network's a bit sleepy; your PC is fine.", "Network a bit slow; your PC is fine."));
             // review 1.1.6 D1 #1: nothing past this PC measured yet (or every check is off) - say so, never a green "all quiet" from no data
             else if (link == 3 && isp == 3 && dn == 3 && inet == 3) { Set(0, Cfg.NetSec == 0 && Cfg.GwSec == 0 ? AdeeboMeter.L.T("Nothing measured - the router and internet checks are off in Settings.") : AdeeboMeter.L.T("Checking your connection...")); waiting = true; }
+            // hunt 19 T15-1: the internet leg not measured (its check off or stale) - never "All quiet" over it
+            else if ((inet == 3 || isp == 3) && link == 0) { Set(0, Cfg.NetSec == 0 ? AdeeboMeter.L.T("Your router answers - the internet check is off in Settings, so the internet isn't judged.") : AdeeboMeter.L.T("Your router answers - the internet hasn't been checked lately.")); waiting = true; }
             else Set(0, Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet."));
             // the Investigate check that fits the headline's cause: a red PC first, then a lost or weak link (drops) vs a slow gateway (slow), then DNS, then a call in progress
             bool linkDown = offline || link == 2 && (double.IsNaN(gw) || hasWifi && sig >= 0 && sig < 30);
@@ -1130,7 +1155,8 @@ namespace AdeeboMeter
                 if (!gwFlag && gwBaseN >= 10) gwBase = gw > gwBase ? gwBase * 0.99 + gw * 0.01 : gwBase * 0.9 + gw * 0.1;
             }
             // red in / out
-            if (prevLevel >= 0 && level == 2 && prevLevel != 2) Events.Add(2, "verdict", headline);
+            int part = pc == 2 ? 0 : link == 2 ? 1 : dn == 2 && inet < 2 && isp < 2 ? 3 : isp == 2 || inet == 2 ? 2 : -1;   /* which part made it red */
+            if (prevLevel >= 0 && level == 2 && prevLevel != 2) Events.Add(2, "verdict", headline, part);
             else if (prevLevel == 2 && level != 2) { Events.Add(0, "verdict", Voice.P("Back to normal.", "Recovered.") + " " + headline); if (redFrom != DateTime.MinValue) Moments.Back(DateTime.Now - redFrom); }
             if (level == 2 && prevLevel != 2) redFrom = DateTime.Now; else if (level != 2) redFrom = DateTime.MinValue;
             prevLevel = level;
@@ -1211,7 +1237,7 @@ namespace AdeeboMeter
             var s = new Snap { Level = level, Headline = headline ?? AdeeboMeter.L.T("Waking up... give me ten seconds, boss."), Flow = flow, Countdown = countdown, Path = path, Hint = hint, Recent = Events.Recent(3) };
             s.Waiting = waiting && level == 0; s.Offline = offlineNow;
             s.Chip = level == 2 ? Voice.ByLevel(2, "Needs you", "Problem") /* hunters13 display L-3: a real problem is named plainly */ : level == 1 ? AdeeboMeter.L.T("Busy") : s.Waiting ? AdeeboMeter.L.T("Checking") : Voice.P("All quiet", "OK");
-            if (level == 0) { string eve = Trading.EveningLine() ?? Views.ChipLine(); if (eve != null) s.Chip = eve; }
+            if (level == 0 && !s.Waiting) { string eve = Trading.EveningLine() ?? Views.ChipLine(); if (eve != null) s.Chip = eve; }   /* 17 Dec: never over "Checking" */
             var rm = Remote.Now; if (rm != null && rm.Active) s.Chip = AdeeboMeter.L.T("Phone linked") + " · " + s.Chip;   /* hunters12 display ML-2: words, not an emoji the font can't draw */   /* the widget shows a phone is connected, the whole time   // opt-in: the day's close, 17:30-19:00 - a problem always wins */
             s.Cpu = Cpu.Last; s.Mem = Mem.Last; s.Disk = Disk.Last; s.Down = Down.Last; s.Up = Up.Last;
             s.DownHist = Down.Values(60); s.UpHist = Up.Values(60);
@@ -1227,6 +1253,8 @@ namespace AdeeboMeter
                 s.Call = CallLikely; readMB = DiskReadMBs; writeMB = DiskWriteMBs; downTot = DownBytesTotal; s.TodayDown = DayDown; s.TodayUp = DayUp;
             }
             s.Ping = net; s.Jitter = jit; s.LossPct = loss; s.DnsMs = dns; s.GwMs = gw; s.NetHist = NetPing.Values(60);
+            s.GwSteady = Ring.Middle(GwPing.Values(5)); s.PingSteady = Ring.Middle(NetPing.Values(5)); s.DnsSteady = Ring.Middle(Dns.Values(5)); s.CpuSteady = Ring.Middle(Cpu.Values(5));
+            s.LossSteady = double.IsNaN(loss) ? double.NaN : Loss.Avg(30) * 100;
             s.PathLabel = new[] { "PC", hasWifi ? "Wi-Fi" : "LAN", vpn ? "VPN" : "ISP", "DNS", "Internet" };
             string[] word = { "OK", "Slow", "Problem here", "Unknown" };
             s.PathMain = new[]

@@ -19,7 +19,7 @@ namespace AdeeboMeter
     {
         public const string Url = "https://adeebometer-relay.orkoadeeb.workers.dev/send";   /* tools/relay/worker.js on Cloudflare */
         public static bool Ready { get { return !Policy.NoOnline; } }   /* bug-hunt L-294: Url is a constant - only the policy decides */
-        public sealed class Result { public bool Ok, Queued; public int Number; public string Why = ""; }
+        public sealed class Result { public bool Ok, Queued, Thrown; public int Number, Code; public string Why = ""; }   /* Code: the HTTP status when the relay refused */
 
         // one JSON object, built by hand (no library): kind bug / feedback / hof
         public static string Json(string kind, string title, string body, Dictionary<string, string> card)
@@ -34,10 +34,10 @@ namespace AdeeboMeter
         }
         static string Esc(string s)
         {
-            var sb = new StringBuilder();
-            foreach (char c in s ?? "") { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c == '\n') sb.Append("\\n"); else if (c == '\r') continue; else if (c == '\t') sb.Append("\\t"); else if (c < ' ') continue; else sb.Append(c); }
-            return sb.ToString();
-        }
+            /* the report keeps its lines and tabs; other control characters (and \r) are dropped, as before - then the one JSON writer */
+            string clean = new string((s ?? "").Where(c => c == '\n' || c == '\t' || c >= 0x20).ToArray());
+            string w = global::AdeeboMeter.Json.Write(clean); return w.Substring(1, w.Length - 2).Replace("\\u000a", "\\n").Replace("\\u0009", "\\t");
+        }   /* 19 Dec (T13-8): the one JSON writer - controls, <>&, line separators and every surrogate escaped, never a lone half left raw */
         // what the outbox keeps: a bug report's or feedback's own words (title, body) cleaned of names, paths and addresses;
         // everything else as it was. Review: scrubbing the whole JSON broke Hall of Fame cards (a name equal to the PC name,
         // "J.Smith" taken for a host) and could break the JSON itself (a path running into an escaped quote). A card is never touched.
@@ -68,15 +68,15 @@ namespace AdeeboMeter
             {
                 Result r;
                 try { r = Post(json); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; r = new Result { Why = e.Message }; }
-                if (!r.Ok && (r.Why == "offline" || Retryable(r.Why))) { r.Queued = Keep(ForDisk(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
+                catch (Exception e) { if (e is OutOfMemoryException) throw; r = new Result { Why = e.Message, Thrown = true }; }
+                if (!r.Ok && (r.Why == "offline" || Retryable(r) || r.Thrown)) {   /* 19 Dec (H7-9): an unexpected failure is kept to send later too, never dropped */ r.Queued = Keep(ForDisk(json)); if (!r.Queued) r.Why = "couldn't keep it to send later"; }   /* cleaned before it touches the disk */
                 if (done != null) done(r);
             }) { IsBackground = true, Name = "relay" }.Start();
         }
         static Result Post(string json)
         {
             if (!Ready) return new Result { Why = Policy.NoOnline ? "turned off by your IT team" : "not set up yet" };
-            if (json.Length > 11000) return new Result { Why = "too long" };
+            if (Encoding.UTF8.GetByteCount(json) > 11000) return new Result { Why = "too long" };   /* bytes, as the relay counts them */
             try
             {
                 var q = (HttpWebRequest)WebRequest.Create(Url); q.Method = "POST"; q.ContentType = "application/json"; q.Timeout = 15000; q.ReadWriteTimeout = 15000;
@@ -91,7 +91,7 @@ namespace AdeeboMeter
                 var hr = e.Response as HttpWebResponse;
                 if (hr == null) return new Result { Why = "offline" };   /* no answer at all: try again later */
                 string body = ""; try { using (var rd = new StreamReader(hr.GetResponseStream())) body = Head(rd); } catch (IOException) { }
-                var r = Parse(body); if (r.Why == "") r.Why = "the relay said " + (int)hr.StatusCode; return r;
+                var r = Parse(body); r.Code = (int)hr.StatusCode; if (r.Why == "") r.Why = "the relay said " + r.Code; return r;
             }
         }
         // security recheck SECN-3: the relay's answer is a few dozen characters - read 16 KB at most, so a broken or hostile relay can't fill memory
@@ -120,15 +120,20 @@ namespace AdeeboMeter
             {
                 Directory.CreateDirectory(Box);
                 var old = new DirectoryInfo(Box).GetFiles("*.json").OrderBy(f => f.LastWriteTimeUtc).ToList();
-                while (old.Count >= 3) { old[0].Delete(); old.RemoveAt(0); }
-                SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + ".json"), json);   /* bug-hunt L-293: never a half-written report */
+                /* 19 Dec (T60-2): the same report pressed twice is kept once, and a full outbox refuses the new one (the caller says so)
+                   instead of silently deleting a report the user was told would go */
+                foreach (var f in old) { try { if (File.ReadAllText(f.FullName) == json) return true; } catch (IOException) { } }
+                if (old.Count >= 3) return false;
+                SafeFile.WriteText(Path.Combine(Box, DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".json"), json);   /* 19 Dec (H7-8): two in the same millisecond both kept */   /* bug-hunt L-293: never a half-written report */
                 return true;
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return false; }
         }
         // at start (once online): send what waited; a week-old report is dropped
         // a 5xx or 429 from the relay is a busy moment, not a refusal: the report waits in the outbox instead of being dropped
-        static bool Retryable(string why) { int c; return why != null && why.StartsWith("the relay said ", StringComparison.Ordinal) && int.TryParse(why.Substring(15).Trim(), out c) && (c >= 500 || c == 429); }
+        // 20 Dec: by the status code - the relay always gives its own reason, so the old "the relay said 503" text never matched
+        static bool Retryable(Result r) { return r.Code >= 500 || r.Code == 429; }
+        static bool RetryableText(string why) { int c; return why != null && why.StartsWith("the relay said ", StringComparison.Ordinal) && int.TryParse(why.Substring(15).Trim(), out c) && (c >= 500 || c == 429); }
         public static void Flush()
         {
             if (!Ready) return;
@@ -142,7 +147,7 @@ namespace AdeeboMeter
                         if ((DateTime.UtcNow - f.LastWriteTimeUtc).TotalDays > 7) { f.Delete(); continue; }
                         if (f.Length > 2 << 20) { f.Delete(); Program.Log("outbox: dropped an oversized file"); continue; }   /* hunters17: a report is never 2 MB - an out-of-memory here would end the app */
                         var r = Post(File.ReadAllText(f.FullName));
-                        if (r.Why == "offline" || Retryable(r.Why)) return;   /* still no internet, or the relay busy for a moment (bug-hunt M-24): next time */
+                        if (r.Why == "offline" || Retryable(r)) return;   /* still no internet, or the relay busy for a moment (bug-hunt M-24): next time */
                         if (r.Ok) { f.Delete(); Program.Log("outbox: sent #" + r.Number); continue; }
                         // hunt-5: refused for good - kept in outbox\not-sent (with the reason) and said once, not deleted in silence:
                         // a Hall of Fame card's claim lives only in this file

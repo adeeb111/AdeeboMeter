@@ -65,37 +65,51 @@ namespace AdeeboMeter
             procConnBusy = true;
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Listing this program's connections")); try { 
-                List<Conn> l = null; try { l = M.Connections(true).Where(c => c.Proc == name).ToList(); } catch (Exception e) { Program.Log("app connections: " + e.Message); }
+                List<Conn> l = null; try { l = M.Connections(true).Where(c => c.Proc == name).ToList(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app connections: " + e.Message); l = ConnUnread; }   /* 19 Dec (T129-2): a failed read says so - never "reading..." forever */
                 try { BeginInvoke((Action)delegate { procConnBusy = false; if (procSel == name) { procConns = l; procInfo.Invalidate(); } }); } catch (InvalidOperationException) { procConnBusy = false; }
             } finally { __bz.End(); } });
         }
+        static readonly List<Conn> ConnUnread = new List<Conn>();
         static readonly string[] ConnReading = { "Connections", "reading..." }, ConnNone = { "Connections", "none right now - it isn't using the network" }, ConnMore = { "", "... and more - Monitor › Connections shows them all" };
         static List<string[]> ConnRows(List<Conn> l)
         {
             var rows = new List<string[]>();
             if (l == null) { rows.Add(ConnReading); return rows; }
-            var tcp = l.Where(c => c.Proto != "UDP" && c.State != "LISTEN").ToList(); var lis = l.Where(c => c.State == "LISTEN").ToList(); var udp = l.Where(c => c.Proto == "UDP").ToList();
+            if (ReferenceEquals(l, ConnUnread)) { rows.Add(new[] { "Connections", "couldn't read Windows' connection table just now - pick the program again" }); return rows; }
+            var tcp = l.Where(c => c.Proto != "UDP" && c.State != "LISTEN" && c.State != "BOUND").ToList();   /* T152-1: an idle bound socket isn't a connection */ var lis = l.Where(c => c.State == "LISTEN").ToList(); var udp = l.Where(c => c.Proto == "UDP").ToList(); var uports = udp.Select(c => c.LocalPort).Distinct().OrderBy(p => p).ToList();
             if (l.Count == 0) { rows.Add(ConnNone); return rows; }
-            foreach (var g in tcp.GroupBy(c => (c.Host != "" ? c.Host : c.RemoteIp) + ":" + c.RemotePort.ToString(CultureInfo.InvariantCulture)).OrderByDescending(g => g.Count()).Take(20))
+            /* 19 Dec (T94-5): every "and more" counts the same grouping it caps */
+            var tg = tcp.GroupBy(c => (c.Host != "" ? c.Host : c.RemoteIp) + ":" + c.RemotePort.ToString(CultureInfo.InvariantCulture)).OrderByDescending(g => g.Count()).ToList();
+            foreach (var g in tg.Take(20))
                 rows.Add(new[] { "TCP to", g.Key + (g.Count() > 1 ? "  × " + g.Count() : "") + "  ·  " + string.Join(", ", g.Select(c => c.State).Distinct()) });
-            if (tcp.Count > 0 && tcp.GroupBy(c => c.RemoteIp + ":" + c.RemotePort).Count() > 20) rows.Add(ConnMore);
+            if (tg.Count > 20) rows.Add(ConnMore);
             foreach (var c in lis.OrderBy(c => c.LocalPort).Take(10))
             {
                 bool all = c.Local.StartsWith("0.0.0.0", StringComparison.Ordinal) || c.Local.StartsWith("[::]", StringComparison.Ordinal);
                 rows.Add(new[] { "Listens on", "TCP port " + c.LocalPort.ToString(CultureInfo.InvariantCulture) + (all ? " - open to other devices (if Windows Firewall lets them in)" : c.Local.StartsWith("127.", StringComparison.Ordinal) || c.Local.StartsWith("[::1]", StringComparison.Ordinal) ? " - this PC only" : " - on " + c.Local) });
             }
-            if (udp.Count > 0) rows.Add(new[] { "UDP ports", string.Join(", ", udp.Select(c => c.LocalPort).Distinct().OrderBy(p => p).Take(16).Select(p => p.ToString(CultureInfo.InvariantCulture))) + (udp.Count > 16 ? " ..." : "") + "  ·  calls, games, DNS and discovery use UDP" });
+            if (lis.Count > 10) rows.Add(new[] { "Listens on", "+" + (lis.Count - 10).ToString(CultureInfo.InvariantCulture) + " more ports" });
+            if (udp.Count > 0) rows.Add(new[] { "UDP ports", string.Join(", ", uports.Take(16).Select(p => p.ToString(CultureInfo.InvariantCulture))) + (uports.Count > 16 ? " +" + (uports.Count - 16).ToString(CultureInfo.InvariantCulture) + " more" : "") + "  ·  calls, games, DNS and discovery use UDP" });
             return rows;
         }
         void SelectProc(AppStat a)
         {
-            procSel = a.Name; procFacts = null; procPathSel = ""; procConns = null; LoadProcConns(a.Name); procInfo.AutoScrollPosition = Point.Empty; procList.Invalidate(); procInfo.Invalidate();
+            procSel = a.Name; procFacts = null; procPathSel = ""; procConns = null; procOther = null; LoadProcConns(a.Name); procInfo.AutoScrollPosition = Point.Empty; procList.Invalidate(); procInfo.Invalidate();
             string name = a.Name; int pid = a.Pid;
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Reading this program's details")); try { 
                 string path = ""; try { path = Native.ExePath(pid); } catch { }
                 var f = Explain.FileFacts(path);
-                try { BeginInvoke((Action)delegate { if (procSel == name) { procFacts = f; procPathSel = path; procInfo.Invalidate(); } }); } catch { }
+                /* 19 Dec (T55-1): copies sharing this name, from another folder, are named - one with the same name can't hide inside the real one's row */
+                List<string> other = null;
+                try
+                {
+                    Dictionary<int, string> pn; lock (M.L) pn = M.PidNames;
+                    var paths = (pn ?? new Dictionary<int, string>()).Where(kv => kv.Value == name && kv.Key != pid).Take(30).Select(kv => { try { return Native.ExePath(kv.Key) ?? ""; } catch { return ""; } }).Where(z => z != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                    other = paths.Where(z => !string.Equals(z, path, StringComparison.OrdinalIgnoreCase)).Take(5).ToList();
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                try { BeginInvoke((Action)delegate { if (procSel == name) { procFacts = f; procPathSel = path; procOther = other; procInfo.Invalidate(); } }); } catch { }
             } finally { __bz.End(); } });
         }
         sealed class ProcRow { public AppStat A; public Explain.Entry E; public string C; }
@@ -188,6 +202,7 @@ namespace AdeeboMeter
                 var e = ProcEntry(a.Name, procFacts, procPathSel);
                 string facts = a.Count + (a.Count == 1 ? " copy" : " copies") + "   ·   " + Draw.MemStr(a.Mem) + " memory   ·   " + a.Cpu.ToString("0.0", CultureInfo.CurrentCulture) + "% CPU";
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(facts, Draw.fMonoS, mb, x, y); y += 22 * S;
+                { string pn = a.Name; MsLink(g, procInfo, L.T("Passport") + (L.IsRtl ? " ‹" : " ›"), x, y, delegate { OpenPassportByName(pn); }); y += 24 * S; }   /* 21 Dec: My Apps › Passport */
                 y = ExplainPaint.Paint(g, e, x, y, w, false);
                 y += 10 * S;
                 var rows = new List<string[]>();
@@ -195,6 +210,7 @@ namespace AdeeboMeter
                 if (procFacts != null && procFacts[0] != "") rows.Add(new[] { "Describes itself as", procFacts[0] });
                 if (procFacts != null && procFacts[1] != "") rows.Add(new[] { "Publisher", procFacts[1] });
                 if (procFacts != null) rows.Add(new[] { L.T("Where it lives"), Explain.WhereText(procPathSel == "" ? "" : procFacts[3]) });
+                if (procOther != null && procOther.Count > 0) rows.Add(new[] { L.T("Same name, another file"), string.Join("\n", procOther) + "\n" + L.T("Programs with one name but different files - check the one that isn't where you expect.") });
                 y = ExplainPaint.Section(g, "ON THIS PC", rows, x, y, w);
                 y += 6 * S;
                 y = ExplainPaint.Section(g, "ITS CONNECTIONS RIGHT NOW", ConnRows(procConns), x, y, w);

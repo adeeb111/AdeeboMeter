@@ -38,7 +38,7 @@ namespace AdeeboMeter
                 var e = new PROCESSENTRY32 { dwSize = Marshal.SizeOf(typeof(PROCESSENTRY32)) };
                 if (Process32FirstW(h, ref e))
                     do { var p = new P { Pid = e.th32ProcessID, Parent = e.th32ParentProcessID, Name = e.szExeFile, Threads = e.cntThreads }; all.Add(p); byPid[p.Pid] = p; }
-                    while (Process32NextW(h, ref e) && all.Count < 5000);
+                    while (Process32NextW(h, ref e) && all.Count < 50000);   /* T143-1: a guard against a broken snapshot, far past any real PC */
             }
             finally { Native.CloseHandle(h); }
             // Windows reuses process ids: a "parent" that started after its child is a newcomer with the old parent's id
@@ -64,12 +64,21 @@ namespace AdeeboMeter
             }
             return roots;
         }
+        static bool StartsThis(P p, string where)
+        {
+            int sep = where.IndexOf('\u0001'); string cmd = sep >= 0 ? where.Substring(sep + 1) : "";
+            string path; try { path = Native.ExePath(p.Pid); } catch (Exception e) { if (e is OutOfMemoryException) throw; path = ""; }
+            if (path == "" || cmd.IndexOf('\\') < 0) return true;   /* can't compare: the name is all there is */
+            string ex; try { ex = Environment.ExpandEnvironmentVariables(cmd); } catch (ArgumentException) { ex = cmd; }
+            return ex.IndexOf(path, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
         // "Started by explorer.exe (you, from the Start menu or taskbar)" etc.
         public static string WhyStarted(P p, Dictionary<int, P> by, Dictionary<string, string> startup)
         {
             string n = (p.Name ?? "").ToLowerInvariant(); P par; by.TryGetValue(p.Parent, out par);
             string pn = par != null ? par.Name.ToLowerInvariant() : "";
-            string where; if (startup != null && startup.TryGetValue(n, out where)) return "It's set to start with Windows (added in " + where + ") - that's the likely start; it can also have been opened by hand.";   /* PC-063: the setting, not proof of this launch */
+            /* 19 Dec (T16-6): the startup entry counts only when it points at this file (when both paths are known) */
+            string where; if (startup != null && startup.TryGetValue(n, out where) && StartsThis(p, where)) return "It's set to start with Windows (added in " + where.Split('\u0001')[0] + ") - that's the likely start; it can also have been opened by hand.";   /* PC-063: the setting, not proof of this launch */
             if (pn == "services.exe") return "A Windows service - started by the Service Control Manager (services.exe).";
             if (pn == "svchost.exe") return "Started by a Windows service (svchost) - often a scheduled task or a background helper.";
             if (pn == "explorer.exe") return "You started it (Start menu, taskbar, a shortcut or a double-click) - Explorer is its parent.";
@@ -196,19 +205,28 @@ namespace AdeeboMeter
         }
         internal static string ExeOf(string cmd)
         {
+            string exe = PathOf(cmd); int cut = Math.Max(exe.LastIndexOf('\\'), exe.LastIndexOf('/'));
+            return cut >= 0 ? exe.Substring(cut + 1) : exe;
+        }
+        // the program's full path, as the command names it (env variables expanded) - 21 Dec PC test: the Start-up page checked
+        // the bare file name for a signature, so every program there said "file not found"
+        internal static string PathOf(string cmd)
+        {
             if (string.IsNullOrEmpty(cmd)) return "";
             // PC-064: unquoted, the program ends at ".exe" followed by a space or the end - not at a folder called "x.exe.backup"
-            cmd = cmd.Trim(); var me = System.Text.RegularExpressions.Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            // 21 Dec PC test: ASUS pads its Run value with NULs - Trim() leaves them, and the name came out as "Program"
+            cmd = cmd.Replace('\0', ' ').Trim(); var me = System.Text.RegularExpressions.Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             string exe = cmd.StartsWith("\"", StringComparison.Ordinal) ? cmd.Substring(1, Math.Max(0, cmd.IndexOf('"', 1) - 1)) : me.Success ? me.Groups[1].Value : cmd.Split(' ')[0];   /* unquoted "C:\Program Files\...\x.exe -s": up to the .exe */
-            // a stray quote or tab in a Run value must not hide it (and every entry after it): take the last part by hand
-            exe = exe.Trim('"', ' ', '\t'); int cut = Math.Max(exe.LastIndexOf('\\'), exe.LastIndexOf('/'));
-            return cut >= 0 ? exe.Substring(cut + 1) : exe;
+            // a stray quote or tab in a Run value must not hide it (and every entry after it)
+            exe = exe.Trim('"', ' ', '\t');
+            try { exe = Environment.ExpandEnvironmentVariables(exe); } catch (ArgumentException) { }
+            return exe;
         }
         // exe name (lower case) → where it's started from, for "why did it start?"
         public static Dictionary<string, string> ByExe()
         {
             var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var it in List()) if (it.Exe != "" && !it.Off && !d.ContainsKey(it.Exe.ToLowerInvariant())) d[it.Exe.ToLowerInvariant()] = it.Where;   /* PC-063: a switched-off entry didn't start anything */
+            foreach (var it in List()) if (it.Exe != "" && !it.Off && !d.ContainsKey(it.Exe.ToLowerInvariant())) d[it.Exe.ToLowerInvariant()] = it.Where + "\u0001" + (it.Command ?? "");   /* T16-6: the command rides along, so a same-named exe elsewhere isn't credited */   /* PC-063: a switched-off entry didn't start anything */
             return d;
         }
     }

@@ -16,24 +16,29 @@ namespace AdeeboMeter
         const int TmPinMax = 64;
         static List<DateTime> tmPins;
         static string TmPinFile { get { return Path.Combine(Program.DataDir, "time-pins.txt"); } }
+        static DateTime tmPinsRetry = DateTime.MinValue;
         static List<DateTime> TmPins()
         {
             if (tmPins != null) return tmPins;
-            tmPins = new List<DateTime>();
+            if (Clock.Mono < tmPinsRetry) return new List<DateTime>();
+            /* 19 Dec (T56-3): a big file is read to its newest pins (not skipped); a read that fails is tried again in a minute, not cached as "no pins" */
+            var got = new HashSet<DateTime>(); int bad = 0;
             try
             {
-                if (File.Exists(TmPinFile) && new FileInfo(TmPinFile).Length < 64 * 1024)
-                    foreach (var l in File.ReadAllLines(TmPinFile))
+                if (File.Exists(TmPinFile))
+                    foreach (var l in File.ReadLines(TmPinFile).Take(200000))
                     {
-                        DateTime t; if (DateTime.TryParseExact(l.Trim(), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && !tmPins.Contains(t)) tmPins.Add(t);
+                        DateTime t; if (DateTime.TryParseExact(l.Trim(), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) got.Add(t); else if (l.Trim() != "") bad++;
                     }
             }
-            catch (Exception e) { Program.Log("tmPins: " + e.Message); }
-            tmPins = tmPins.OrderBy(t => t).Skip(Math.Max(0, tmPins.Count - TmPinMax)).ToList();
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tmPins: " + e.Message + " - tried again in a minute"); tmPinsRetry = Clock.Mono.AddMinutes(1); return new List<DateTime>(); }
+            if (bad > 0 || got.Count > TmPinMax) Program.Log("tmPins: " + got.Count + " kept (newest " + TmPinMax + " shown), " + bad + " lines not understood");
+            tmPins = got.OrderBy(t => t).Skip(Math.Max(0, got.Count - TmPinMax)).ToList();
             return tmPins;
         }
         static void SaveTmPins()
         {
+            if (tmPins == null) { Program.Log("tmPins: not saved - the kept pins couldn't be read, so writing would erase them"); return; }
             try { SafeFile.WriteText(TmPinFile, string.Join("\r\n", TmPins().Select(t => t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)).ToArray())); }
             catch (Exception e) { Program.Log("tmPins: " + e.Message); }
         }
@@ -41,24 +46,32 @@ namespace AdeeboMeter
 
         // "now" for the comparison: the newest minute history wrote today, re-read at most once a minute
         // review (perf): read on a worker, never inside paint - the comparison shows once today's file is in
-        static volatile History.Day tmNowDay; static DateTime tmNowAt = DateTime.MinValue; static int tmNowBusy;
+        sealed class TmNowDay { public History.Day D; public DateTime For; }
+        static volatile TmNowDay tmNow; static DateTime tmNowAt = DateTime.MinValue; static int tmNowBusy;
         double[] TmPinNow(out string net, out DateTime at)
         {
             net = ""; at = DateTime.MinValue;
-            if (((DateTime.UtcNow - tmNowAt).TotalSeconds > 60 || tmNowDay == null) && System.Threading.Interlocked.CompareExchange(ref tmNowBusy, 1, 0) == 0)
+            if (((DateTime.UtcNow - tmNowAt).TotalSeconds > 60 || tmNow == null) && System.Threading.Interlocked.CompareExchange(ref tmNowBusy, 1, 0) == 0)
             {
                 tmNowAt = DateTime.UtcNow;
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
                 {
-                    try { var day = History.Load(DateTime.Today); if (day != null) tmNowDay = day; }
+                    try { var today = DateTime.Today; var day = History.Load(today); if (day != null) tmNow = new TmNowDay { D = day, For = today }; }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tmPins: " + e.Message); }
                     finally { tmNowBusy = 0; }
                     try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { if (replayCanvas != null && !replayCanvas.IsDisposed) replayCanvas.Invalidate(); }); }
                     catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; }
                 });
             }
-            var d = tmNowDay; if (d == null || d.M.Count == 0) return null;
-            int i = d.M.Count - 1; net = i < d.Net.Count ? d.Net[i] : ""; at = DateTime.Today.AddSeconds(d.M[i][0]); return d.M[i];
+            var c = tmNow; if (c == null) return null;
+            return TmDayRow(c.D, c.For, DateTime.Today, out net, out at);
+        }
+
+        internal static double[] TmDayRow(History.Day d, DateTime dayOf, DateTime today, out string net, out DateTime at)
+        {
+            net = ""; at = DateTime.MinValue;
+            if (d == null || d.M.Count == 0 || dayOf.Date != today.Date) return null;   /* a day loaded for another date is not "now" */
+            int i = d.M.Count - 1; net = i < d.Net.Count ? d.Net[i] : ""; at = dayOf.Date.AddSeconds(d.M[i][0]); return d.M[i];
         }
 
         // drawn under the plain-words box of History; returns the new y
@@ -77,14 +90,23 @@ namespace AdeeboMeter
             Act(replayCanvas, pr, delegate { var l = TmPins(); if (l.Contains(m)) l.Remove(m); else { l.Add(m); l.Sort(); while (l.Count > TmPinMax) l.RemoveAt(0); } SaveTmPins(); replayCanvas.Invalidate(); });
             cx += pr.Width + 10 * S;
             // the other tmPins: click to go there (newest first)
-            foreach (var p in ps.Where(t => t != m).OrderByDescending(t => t).Take(8))
+            /* 19 Dec (T100-4): pins that don't fit get a "+N older" chip - it goes to the newest one not shown, so every pin can be reached */
+            var others = ps.Where(t => t != m).OrderByDescending(t => t).ToList(); int shownN = 0; float moreW = g.MeasureString("+00 " + L.T("older"), Draw.fSmall).Width + 18 * S;
+            foreach (var p in others.Take(8))
             {
                 string ct = p.Date == DateTime.Today ? p.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : p.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture);
-                var cs = g.MeasureString(ct, Draw.fSmall); if (cx + cs.Width + 18 * S > x + w) break;
+                var cs = g.MeasureString(ct, Draw.fSmall); if (cx + cs.Width + 18 * S + (others.Count > shownN + 1 ? moreW : 0) > x + w) break;
+                shownN++;
                 var cr = new RectangleF(cx, y + 3 * S, cs.Width + 18 * S, 24 * S); Theme.Stroke(g, cr, 12 * S, Theme.Line, 1);
                 using (var tb = new SolidBrush(Theme.Ink)) g.DrawString(ct, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - cs.Height) / 2);
                 var pp = p; Act(replayCanvas, cr, delegate { string keep = replayFrom, back = replayBack; replayDay = pp.Date; replayData = null; ReplayAt(pp.TimeOfDay.TotalSeconds / 86400.0); replayFrom = keep; replayBack = back; replayCanvas.Invalidate(); });
                 cx += cr.Width + 6 * S;
+            }
+            if (others.Count > shownN)
+            {
+                string mt = "+" + (others.Count - shownN) + " " + L.T("older"); var ms2 = g.MeasureString(mt, Draw.fSmall); var mr = new RectangleF(cx, y + 3 * S, ms2.Width + 18 * S, 24 * S);
+                Theme.Stroke(g, mr, 12 * S, Theme.Line, 1); using (var tb = new SolidBrush(Theme.Sub)) g.DrawString(mt, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - ms2.Height) / 2);
+                var nextP = others[shownN]; Act(replayCanvas, mr, delegate { string keep = replayFrom, back = replayBack; replayDay = nextP.Date; replayData = null; ReplayAt(nextP.TimeOfDay.TotalSeconds / 86400.0); replayFrom = keep; replayBack = back; replayCanvas.Invalidate(); });
             }
             y += 40 * S;
             if (!pinned) return y;

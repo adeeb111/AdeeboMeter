@@ -53,6 +53,49 @@ namespace AdeeboMeter
                 r = run("{x = $1; y = $2; print (x < y)}", "10 9"); if (r != "0") bad.Add("fields still compare as numbers: " + r);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // 17 Dec (a 41 MB modem log in Terminal): line-by-line commands read any size, a pasted session keeps its commands,
+            // ls -l is Linux's own columns
+            T("Terminal: big files stream through cat/sed/cut/uniq/nl, a pasted session keeps only its commands, ls -l is Linux's", () =>
+            {
+                var bad = new List<string>(); int dr;
+                var sess = new List<string> { "user@box:~$ ls -l", "total 8", "-rw-r--r-- 1 me me 120 Dec 17 12:30 a (copy).txt", "user@box:~$ for x in 1 2; do", "> echo $x", "> done", "1", "2", "PS C:\\Users\\me> dir" };
+                var k = FullView.TranscriptCommands(sess, out dr);
+                if (k == null || k.Count != 3 || k[0] != "ls -l" || k[1] != "for x in 1 2; do\necho $x\ndone" || k[2] != "dir" || dr != 4) bad.Add("session: " + (k == null ? "null" : string.Join(" | ", k)) + " dropped " + dr);
+                if (FullView.TranscriptCommands(new List<string> { "cd /data", "grep x f" }, out dr) != null) bad.Add("a plain script was taken for a session");
+                if (FullView.TranscriptCommands(new List<string> { "user@box:~$ cd /data", "user@box:/data$ ls" }, out dr) != null) bad.Add("prompts only should stay with CopiedPrompt");
+                var hs = new[] { new object[] { 0L, "0" }, new object[] { 1023L, "1023" }, new object[] { 1024L, "1.0K" }, new object[] { 4097L, "4.1K" }, new object[] { 43000000L, "42M" }, new object[] { 10L * 1048576 - 1, "10M" } };
+                foreach (var h in hs) { string got = FullView.LsHuman((long)h[0]); if (got != (string)h[1]) bad.Add("ls -h " + h[0] + ": " + got + " not " + h[1]); }
+                var now = new DateTime(2026, 12, 17, 12, 0, 0);
+                if (FullView.LsWhen(new DateTime(2026, 12, 3, 9, 5, 0), now) != "Dec  3 09:05") bad.Add("ls date recent: " + FullView.LsWhen(new DateTime(2026, 12, 3, 9, 5, 0), now));
+                if (FullView.LsWhen(new DateTime(2025, 1, 30, 9, 5, 0), now) != "Jan 30  2025") bad.Add("ls date old: " + FullView.LsWhen(new DateTime(2025, 1, 30, 9, 5, 0), now));
+                var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                long cap0 = FullView.ShReadCap; string bd = Path.Combine(Program.DataDir, "selftest-big"); Directory.CreateDirectory(bd);
+                try
+                {
+                    fv.TestShellReset();
+                    var big = new StringBuilder(); for (int i = 1; i <= 400; i++) big.Append("t" + i + " a,b,c\r\n"); big.Append("t400 a,b,c\r\n");
+                    File.WriteAllText(Path.Combine(bd, "log.txt"), big.ToString());
+                    FullView.ShReadCap = 1000;   /* the file is "big" now: about 4 KB */
+                    int ex; string o;
+                    o = fv.TestShell("cd /data/selftest-big; sed -n '/^t399 /,$p' log.txt", out ex);
+                    if (ex != 0 || o.Trim() != "t399 a,b,c\nt400 a,b,c\nt400 a,b,c") bad.Add("sed on a big file: exit " + ex + " [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; sed -n '$p' log.txt", out ex); if (o.Trim() != "t400 a,b,c") bad.Add("sed $ streamed: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; cut -d, -f2 log.txt | wc -l", out ex); if (o.Trim() != "401") bad.Add("cut on a big file: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; uniq -d log.txt", out ex); if (o.Trim() != "t400 a,b,c") bad.Add("uniq on a big file: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; nl log.txt | tail -1", out ex); if (!o.Contains("401") || !o.Contains("t400")) bad.Add("nl on a big file: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; cat log.txt | tail -1", out ex); if (ex != 0 || o.Trim() != "t400 a,b,c") bad.Add("cat on a big file: exit " + ex + " [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; sort log.txt", out ex); if (ex == 0 || !o.Contains("needs the file whole")) bad.Add("sort on a big file should still say it's too big: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; sed -n 1p nothere.txt log.txt", out ex); if (ex == 0 || o.Contains("t1 ")) bad.Add("sed with a missing file wrote lines first");
+                    FullView.ShReadCap = cap0;
+                    o = fv.TestShell("cd /data/selftest-big; ls -l", out ex);
+                    var row = o.Split('\n').FirstOrDefault(z => z.EndsWith("log.txt", StringComparison.Ordinal));
+                    if (!o.StartsWith("total ", StringComparison.Ordinal) || row == null || !System.Text.RegularExpressions.Regex.IsMatch(row, @"^-rw-r--r-- 1 \S+ \S+ +\d+ [A-Z][a-z]{2} [ \d]\d (\d\d:\d\d| \d{4}) log\.txt$")) bad.Add("ls -l isn't Linux's: [" + o.Trim() + "]");
+                    o = fv.TestShell("cd /data/selftest-big; ls -lh", out ex); row = o.Split('\n').FirstOrDefault(z => z.EndsWith("log.txt", StringComparison.Ordinal));
+                    if (row == null || !System.Text.RegularExpressions.Regex.IsMatch(row, @" 4\.6K ")) bad.Add("ls -lh size: [" + row + "]");
+                }
+                finally { FullView.ShReadCap = cap0; try { Directory.Delete(bd, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } fv.TestShellReset(); fv.Close(); fv.Dispose(); Application.DoEvents(); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("shell: xxd -c and ls keep to what they show (hunters17 lows)", () =>
             {
                 var bad = new List<string>();
@@ -63,12 +106,12 @@ namespace AdeeboMeter
                     // hunters17 lows: xxd -c clamped, awk's NF and big numbers, ls keeps only what it shows
                     int ex2; string o2;
                     o2 = fv.TestShell("echo hi | xxd -c 2000000000", out ex2); if (ex2 != 0 || o2.Length > 2000 || o2.IndexOf("6869", StringComparison.Ordinal) < 0) bad.Add("xxd -c 2000000000: exit " + ex2 + ", " + o2.Length + " chars");
-                    string lsd = Path.Combine(Program.DataDir, "selftest-ls"); Directory.CreateDirectory(lsd);
+                    string lsn = "selftest-ls-" + Guid.NewGuid().ToString("N").Substring(0, 8), lsd = Path.Combine(Program.DataDir, lsn);   /* T21-1 */ Directory.CreateDirectory(lsd);
                     try
                     {
                         foreach (var n in new[] { "b.txt", "A.txt", "c.txt" }) File.WriteAllText(Path.Combine(lsd, n), n); Directory.CreateDirectory(Path.Combine(lsd, "zdir"));
-                        o2 = fv.TestShell("cd /data/selftest-ls; ls -1", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "zdir,A.txt,b.txt,c.txt") bad.Add("ls order: " + o2.Replace("\n", ","));
-                        o2 = fv.TestShell("cd /data/selftest-ls; ls -1r", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "c.txt,b.txt,A.txt,zdir") bad.Add("ls -r order: " + o2.Replace("\n", ","));
+                        o2 = fv.TestShell("cd /data/" + lsn + "; ls -1", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "zdir,A.txt,b.txt,c.txt") bad.Add("ls order: " + o2.Replace("\n", ","));
+                        o2 = fv.TestShell("cd /data/" + lsn + "; ls -1r", out ex2); if (string.Join(",", o2.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)) != "c.txt,b.txt,A.txt,zdir") bad.Add("ls -r order: " + o2.Replace("\n", ","));
                     }
                     finally { try { Directory.Delete(lsd, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                 }
@@ -96,11 +139,12 @@ namespace AdeeboMeter
                 {
                     var fv = new FullView(icon, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
                     string outside = Path.Combine(Path.GetTempPath(), "am-qa-shell-" + Guid.NewGuid().ToString("N").Substring(0, 8)), victim = Path.Combine(outside, "victim.txt");
-                    string dfile = Path.Combine(Program.DataDir, "selftest-qa-sed.txt"), side = dfile + ".adeeboshell-save";
+                    string dn = "selftest-qa-sed-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".txt", dfile = Path.Combine(Program.DataDir, dn), side = dfile + ".adeeboshell-save";   /* T21-1 */
                     try
                     {
                         // the cases run on a 1 MB stack; each one must answer with its cap's message, never overflow
                         Exception died = null;
+                        var capsBad = new List<string>(); var capsGiveUp = new[] { 0 };
                         var th = new Thread(() =>
                         {
                             try
@@ -130,10 +174,11 @@ namespace AdeeboMeter
                                 };
                                 foreach (var cs in cases)
                                 {
+                                    if (System.Threading.Volatile.Read(ref capsGiveUp[0]) == 1) break;   /* 19 Dec (T65-2): the test gave up waiting - stop before the window goes */
                                     fv.TestShellReset(); int ex; string got;
                                     try { got = fv.TestShell(cs[0], out ex).Trim(); } catch (Exception e) { if (e is OutOfMemoryException) throw; got = "threw " + e.GetType().Name + ": " + e.Message; }
                                     if (!(cs[1].Contains("\n") || char.IsDigit(cs[1][0]) ? got.EndsWith(cs[1], StringComparison.Ordinal) : got.Contains(cs[1])))
-                                        bad.Add("\"" + (cs[0].Length > 60 ? cs[0].Substring(0, 60) + "..." : cs[0]) + "\" gave \"" + (got.Length > 160 ? got.Substring(0, 160) + "..." : got).Replace("\n", "\\n") + "\"");
+                                        lock (capsBad) capsBad.Add("\"" + (cs[0].Length > 60 ? cs[0].Substring(0, 60) + "..." : cs[0]) + "\" gave \"" + (got.Length > 160 ? got.Substring(0, 160) + "..." : got).Replace("\n", "\\n") + "\"");
                                 }
                                 int ex0; fv.TestShell("unalias " + string.Join(" ", Enumerable.Range(1, 301).Select(i => "qa" + i)) + " 2>/dev/null", out ex0);
                             }
@@ -141,7 +186,8 @@ namespace AdeeboMeter
                         }, 1024 * 1024) { IsBackground = true, Name = "selftest shell caps" };
                         th.Start();
                         var sw = System.Diagnostics.Stopwatch.StartNew(); while (th.IsAlive && sw.ElapsedMilliseconds < 60000) { Application.DoEvents(); Thread.Sleep(20); }
-                        if (th.IsAlive) bad.Add("the cases didn't finish in 60 s");
+                        if (th.IsAlive) { System.Threading.Volatile.Write(ref capsGiveUp[0], 1); bad.Add("the cases didn't finish in 60 s"); th.Join(15000); }
+                        lock (capsBad) bad.AddRange(capsBad);   /* the worker kept its own list - never two threads on one */
                         if (died != null) bad.Add("a case threw " + died.GetType().Name + ": " + died.Message);
                         sb.AppendLine("      caps checked in " + sw.ElapsedMilliseconds + " ms on a 1 MB stack");
 
@@ -152,7 +198,7 @@ namespace AdeeboMeter
                         catch (System.ComponentModel.Win32Exception) { }
                         if (linked)
                         {
-                            fv.TestShellReset(); int ex1; fv.TestShell("cd /data; sed -i s/hi/yo/ selftest-qa-sed.txt", out ex1);
+                            fv.TestShellReset(); int ex1; fv.TestShell("cd /data; sed -i s/hi/yo/ " + dn + "", out ex1);
                             if (File.ReadAllText(victim) != "outside\n") bad.Add("sed -i wrote through a hard link planted at its temp name (outside /data)");
                         }
                         else sb.AppendLine("      (no hard link could be made here - the temp-name part wasn't tested)");
@@ -163,6 +209,69 @@ namespace AdeeboMeter
                         try { if (File.Exists(side)) File.Delete(side); if (File.Exists(dfile)) File.Delete(dfile); if (Directory.Exists(outside)) Directory.Delete(outside, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                         fv.Close(); fv.Dispose(); Application.DoEvents();
                     }
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // 14 Dec (Adeeb's day with tech-support files): a copied prompt or a placeholder isn't run; secrets masked; a folder he
+            // allows is writable; a command that fails writes no empty file; plain output coloured; Tab quotes a name with a space
+            T("shell at work: copied prompts and placeholders aren't run, secrets are masked", () =>
+            {
+                var bad = new List<string>(); string why;
+                foreach (var kv in new[] { new[] { "user@host:~$ ls -l", "ls -l" }, new[] { "[me@box tmp]$ cat f", "cat f" }, new[] { "PS C:\\Users\\me> dir", "dir" }, new[] { "C:\\x>ping 1.1.1.1", "ping 1.1.1.1" }, new[] { "A:node1# show router interface", "show router interface" }, new[] { "$ grep x f", "grep x f" } })
+                { string f = FullView.CopiedPrompt(kv[0], out why); if (f != kv[1]) bad.Add("copied prompt \"" + kv[0] + "\" -> \"" + (f ?? "(run)") + "\""); }
+                foreach (var ok in new[] { "ls -l", "echo $HOME", "grep -E 'a|b' f > out.txt", "cd ..", "x=1; echo $x" }) if (FullView.CopiedPrompt(ok, out why) != null) bad.Add("\"" + ok + "\" taken for a copied prompt or placeholder");
+                if (FullView.CopiedPrompt("grep error ...", out why) == null || why == null || FullView.CopiedPrompt("cat <file>", out why) == null) bad.Add("a placeholder (... or <file>) runs");
+                int hits; string red = FullView.Redact("password \"Secr3t!\"\nsnmp community public\nconfigure system security user admin password \"$2y$10$abcdefghijkl\" hash2\nauthentication-key \"xyz\"\nhostname r1", out hits);
+                if (red.Contains("Secr3t") || red.Contains("public") || red.Contains("abcdefghijkl") || red.Contains("xyz") || !red.Contains("hostname r1") || hits < 4) bad.Add("redact: " + hits + " - " + red.Replace("\n", " | "));
+                /* 19 Dec PC review: Cisco's type digit before the secret, and server keys */
+                red = FullView.Redact("enable secret 5 $1$mERr$hx5rVt7rPNoS4wqbXKX7m0\nusername bob privilege 15 password 7 0822455D0A16\ntacacs-server key 7 060506324F41\nradius-server host 10.0.0.5 key cisco123\n ip ospf message-digest-key 1 md5 7 13061E010803\nhostname r2", out hits);
+                foreach (var leak in new[] { "hx5rVt7rPNoS4wqbXKX7m0", "0822455D0A16", "060506324F41", "cisco123", "13061E010803" }) if (red.Contains(leak)) bad.Add("redact left " + leak + ": " + red.Replace("\n", " | "));
+                if (!red.Contains("hostname r2") || !red.Contains("username bob")) bad.Add("redact ate ordinary text: " + red.Replace("\n", " | "));
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("shell at work: allowed folders, no empty file on failure, colours, numbers", () =>
+            {
+                var bad = new List<string>();
+                var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                string box = Path.Combine(Path.GetTempPath(), "am-allow-" + Guid.NewGuid().ToString("N")), was = Cfg.ShWrite;
+                try
+                {
+                    fv.TestShellReset(); int ex; string o;
+                    Directory.CreateDirectory(box);
+                    if (FullView.InWritable(Path.Combine(box, "out.txt"))) bad.Add("a folder nobody allowed is writable");
+                    Cfg.ShWrite = box;
+                    if (!FullView.InWritable(Path.Combine(box, "out.txt")) || !FullView.InWritable(Path.Combine(box, "sub", "x.txt"))) bad.Add("an allowed folder isn't writable");
+                    if (FullView.InWritable(Path.Combine(Path.GetDirectoryName(box), "elsewhere.txt"))) bad.Add("beside the allowed folder is writable too");
+                    if (FullView.NotAllowable(Path.GetPathRoot(box)) == null) bad.Add("a whole drive can be allowed");
+                    // a failing command leaves no empty file; a working one writes; > on a file a command reads keeps what it read
+                    string f1 = Path.Combine(Program.DataDir, "selftest-fail.txt"), f2 = Path.Combine(Program.DataDir, "selftest-ok.txt");
+                    try
+                    {
+                        File.Delete(f1); File.Delete(f2);
+                        o = fv.TestShell("cat /data/no-such-file-here > /data/selftest-fail.txt", out ex);
+                        if (ex == 0 || File.Exists(f1)) bad.Add("a failed command left " + (File.Exists(f1) ? "an empty file" : "exit 0"));
+                        if (o.IndexOf("nothing written", StringComparison.Ordinal) < 0) bad.Add("a failed redirect didn't say nothing was written: " + o.Trim());
+                        o = fv.TestShell("echo b > /data/selftest-ok.txt; echo a >> /data/selftest-ok.txt; sort /data/selftest-ok.txt > /data/selftest-ok.txt", out ex);
+                        string got = File.Exists(f2) ? File.ReadAllText(f2).Replace("\r", "") : "(none)";
+                        if (got != "a\nb\n") bad.Add("sort f > f gave \"" + got.Replace("\n", "|") + "\"");
+                    }
+                    finally { try { File.Delete(f1); File.Delete(f2); } catch (IOException) { } }
+                    // colours: an address, a failure and a time each their own piece
+                    var hl = fv.ShHighlight("12:01:02 ping 10.0.0.1 failed after 12 ms");
+                    if (hl == null || hl.Count < 6 || hl.Select(z => z.C).Distinct().Count() < 4) bad.Add("colours: " + (hl == null ? "none" : string.Join(" | ", hl.Select(z => z.T))));
+                    if (fv.ShHighlight("nothing to colour here") != null) bad.Add("plain words were coloured");
+                }
+                finally
+                {
+                    Cfg.ShWrite = was; fv.TestShellReset(); fv.Close(); fv.Dispose(); Application.DoEvents();
+                    try { Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+                // the numbers are painted, never part of the text that Copy takes
+                using (var font = new System.Drawing.Font(System.Drawing.FontFamily.GenericMonospace, 10f))
+                using (var tv = new TermView(font) { Width = 600, Height = 300 })
+                {
+                    tv.NumberStart(); tv.Write("one\ntwo\n", System.Drawing.Color.White); tv.NumberStop();
+                    if (tv.AllText() != "one\ntwo\n") bad.Add("the text changed with numbers on: " + tv.AllText().Replace("\n", "|"));
                 }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });

@@ -29,6 +29,9 @@ namespace AdeeboMeter
         string RV(string prefix) { var r = RRow(prefix); return r == null ? "" : r[2]; }
         int RLv(string prefix) { var r = RRow(prefix); int v; return r != null && int.TryParse(r[0], out v) && v >= 1 && v <= 2 ? v : -1; }
         static int Lv(string[] r) { int v; return r != null && int.TryParse(r[0], out v) && v >= 1 && v <= 2 ? v : -1; }
+        // 19 Dec (T30-2): a row's colour - grey for a step that couldn't be checked, never the green of a pass
+        static bool Unk(string[] r) { return r != null && r.Length > 0 && r[0] == "3"; }
+        static Color LvC(string[] r) { int l = Lv(r); return l == 2 ? Theme.Red : l == 1 ? Theme.Amber : Unk(r) ? Theme.Muted : Theme.Green; }
         static string P(string v, int i) { var p = (v ?? "").Split(Dot, StringSplitOptions.None); return i < p.Length ? p[i].Trim() : ""; }
         static string Or(string a, string b) { return string.IsNullOrEmpty(a) ? b : a; }
         static string Cut(string s, int n) { s = s ?? ""; if (s.Length <= n) return s; int k = n - 1; if (k > 0 && char.IsHighSurrogate(s[k - 1])) k--; return s.Substring(0, k) + "…"; }   /* bug-hunt ML-174: never half an emoji */
@@ -49,6 +52,7 @@ namespace AdeeboMeter
                     {
                         string t = Tg("mail.example.com:587"), h = HostOf(t), port = PortOf(t, "587"); var b = Res().FirstOrDefault(o => Regex.IsMatch(o[1], @"^(SMTP|IMAP|POP)", RegexOptions.IgnoreCase));
                         // bug-hunt ML-183: the row is "SMTP greeting (12 ms)" - the kind and the time are in its name, the port is the one you typed
+                        if (b == null && st == "YOUR RESULT") return y;   /* 19 Dec (T122-7): no greeting was read - no made-up STARTTLS exchange */
                         string proto = b != null ? b[1].Split(' ')[0] : "SMTP", banner = b != null ? b[2] : ran ? L.T("(no greeting read)") : "220 " + h + " ESMTP",   /* R2-204: never an invented greeting after a run */ tls = RV("STARTTLS"), offers = RV("Offers"), cert = RV("Certificate");
                         string auth = Regex.Match(offers, @"AUTH[ =][A-Z0-9 \-]+").Value.Trim();
                         double gms = b != null ? VNum(b[1], @"\((\d+)\s*ms\)") : double.NaN;
@@ -72,7 +76,8 @@ namespace AdeeboMeter
                     {
                         // bug-hunt ML-185: EngPack.SmtpPath's own rows - "MX", then per server "Got as far as", the greeting ("SMTP greeting (N ms)"), "STARTTLS"
                         // R2-090: up to two servers - the picture follows the first one that answered, not just the first one tried
-                        var fars = Res().Where(o => o[1].StartsWith("Got as far as", StringComparison.Ordinal)).ToList(); int okAt = fars.FindIndex(o => o[2].IndexOf("FAILED", StringComparison.Ordinal) < 0);
+                        var fars = Res().Where(o => o[1].StartsWith("Got as far as", StringComparison.Ordinal)).ToList();
+                        if (fars.Count == 0 && st == "YOUR RESULT") return y;   /* 19 Dec (T111-3): no mail server was reached - no made-up conversation */ int okAt = fars.FindIndex(o => o[2].IndexOf("FAILED", StringComparison.Ordinal) < 0);
                         var grs = Res().Where(o => o.Length > 2 && o[1].StartsWith("SMTP greeting", StringComparison.Ordinal)).ToList(); var tlss = Res().Where(o => o[1].StartsWith("STARTTLS", StringComparison.OrdinalIgnoreCase)).ToList();
                         string d = HostOf(Tg("example.com")), mx = RV("MX"), far = okAt >= 0 ? fars[okAt][2] : RV("Got as far as"), tls = tlss.Count == 0 ? "" : tlss[Math.Min(Math.Max(0, okAt), tlss.Count - 1)][2]; string mxh = Or(Regex.Replace(P(mx, 0), @"\s*\(.*$", ""), "mx1." + d);
                         var gr = grs.Count == 0 ? null : grs[Math.Min(Math.Max(0, okAt), grs.Count - 1)]; bool failed = fars.Count > 0 ? okAt < 0 : far.IndexOf("FAILED", StringComparison.Ordinal) >= 0;
@@ -96,6 +101,7 @@ namespace AdeeboMeter
                     {
                         // bug-hunt M-28: Protocols.Ssh writes one row, "host:port (N ms)", its value the banner (or why it failed); it never reads a host key
                         string h = HostOf(Tg("192.0.2.10")); var row = Res().FirstOrDefault(o => o.Length > 2 && o[1].StartsWith(h + ":", StringComparison.OrdinalIgnoreCase)); string v = row == null ? "" : row[2] + " " + row[1]; int rlv = -1; if (row != null) int.TryParse(row[0], out rlv);
+                        if (row == null && st == "YOUR RESULT") return y;   /* 19 Dec (T111-4): no knock on the server - no made-up SSH exchange */
                         bool failed = row != null && !row[2].StartsWith("SSH-", StringComparison.Ordinal); who = new[] { L.T("This PC"), h };
                         s.Add(X(0, 1, L.T("hello (SYN)"), "TCP " + PortOf(Tg(""), "22"), double.NaN));
                         s.Add(Rd(X(1, 0, failed ? L.T("no SSH answer") : L.T("hello back (SYN-ACK)"), failed ? Cut(row[2], 40) : L.T("the port is open"), RowMs(v)), rlv >= 1 && rlv <= 2 ? rlv : -1));
@@ -111,6 +117,7 @@ namespace AdeeboMeter
                         // bug-hunt ML-184: MoreTools.Rdp says "Network Level Authentication" or "NLA with early user check" - and "(no NLA)" for plain TLS
                         string h = HostOf(Tg("pc01.example.net")), v = RV("Remote Desktop"); bool nla = !ran || (Regex.IsMatch(v, @"Network Level Authentication|NLA with") && v.IndexOf("no NLA", StringComparison.Ordinal) < 0); who = new[] { L.T("This PC"), h };
                         var prow = Res().FirstOrDefault(o => o.Length > 2 && Regex.IsMatch(o[1], @":\d+$")); string rport = prow != null ? prow[1].Substring(prow[1].LastIndexOf(':') + 1) : PortOf(Tg(""), "3389");
+                        if (prow == null && st == "YOUR RESULT") return y;   /* T111-5: nothing was knocked on - no "3389 open" */
                         s.Add(X(0, 1, L.T("hello (SYN)"), "TCP " + rport, double.NaN));
                         s.Add(Rd(X(1, 0, prow != null ? Cut(prow[2], 40) : L.T("3389 open"), L.T("something listens there"), prow != null ? VNum(prow[2], @"\((\d+)\s*ms\)") : double.NaN), prow != null ? Lv(prow) : -1));
                         s.Add(X(0, 1, L.T("Remote Desktop, please"), "X.224 Connection Request", double.NaN));
@@ -152,7 +159,8 @@ namespace AdeeboMeter
                     break;
                 case "teams":
                     {
-                        string u = RV("UDP"), nat = RV("NAT"); who = new[] { L.T("This PC"), L.T("your router (NAT)"), L.T("Teams media relay") };
+                        string u = RV("UDP"), nat = RV("NAT"); if (u == "" && st == "YOUR RESULT") return y;   /* 19 Dec (T106-4): the test couldn't start - no "UDP gets through" */
+                        who = new[] { L.T("This PC"), L.T("your router (NAT)"), L.T("Teams media relay") };
                         s.Add(X(0, 2, L.T("media test packet"), "UDP 3478-3481", double.NaN));
                         s.Add(Rd(X(2, 0, Or(P(u, 0), L.T("echo - UDP gets through")), L.T("calls can use UDP: smooth"), RowMs(u)), RLv("UDP")));
                         s.Add(X(0, 2, L.T("second test, another port"), L.T("does the router keep the same outside port?"), double.NaN));
@@ -183,6 +191,7 @@ namespace AdeeboMeter
                 // ---------------------------------------------------------------- one-way: sent, and never answered
                 case "syslog": case "trap": case "netflow":
                     {
+                        if (RV("Sent") == "" && st == "YOUR RESULT") return y;   /* 19 Dec (T109-4): nothing was sent (refused, gate unticked) - no "SENT" picture */
                         string sent = RV("Sent"), h = HostOf(Tg("192.0.2.20")); string port = id == "syslog" ? "UDP 514" : id == "trap" ? "UDP 162" : "UDP 2055";
                         string tp = PortOf(Tg(""), ""); if (tp != "") port = "UDP " + tp;   /* bug-hunt L-348: the collector's port is the one you typed (host:port) - the record's own ports are inside the message */
                         string what = id == "syslog" ? "<" + L.T("priority") + "> " + Or(VisIn().Length > 1 ? VisIn()[1] : "", "AdeeboMeter test") : id == "trap" ? L.T("SNMP test trap") : L.T("NetFlow test record");
@@ -195,6 +204,7 @@ namespace AdeeboMeter
                     break;
                 case "wol":
                     {
+                        if (RV("Sent") == "" && st == "YOUR RESULT") return y;   /* T109-4 */
                         string sent = RV("Sent"); string mac = Regex.Match(sent, @"([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}").Value; if (mac == "") mac = Or(VisIn()[0], "02:00:5E:12:34:56");
                         string bc = Regex.Match(sent, @"\d+\.\d+\.\d+\.\d+:\d+").Value; who = new[] { L.T("This PC"), L.T("the sleeping PC"), L.T("everyone else") };
                         s.Add(Bc(0, 2, L.T("magic packet: FF×6, then") + " " + mac + " ×16", L.T("broadcast") + " · " + Or(bc, "UDP 9")));
@@ -224,6 +234,7 @@ namespace AdeeboMeter
                         string t = Tg("192.0.2.10:8080"), h = HostOf(t), port = PortOf(t, id == "udpsend" ? "5060" : "8080"), pay = VisIn().Length > 1 ? VisIn()[1].Replace("\\r\\n", " ↵ ").Trim() : "";
                         // bug-hunt ML-199: Lab.Udp's "Sent to a:p (UDP)" and "Answer" rows; Lab.Tcp's "a:p" (connected in N ms / refused) and "Sent N bytes, got back"
                         var con = Res().FirstOrDefault(o => o.Length > 2 && Regex.IsMatch(o[1], @"^\S+:\d+$")); var sentRow = RRow("Sent to "); string ans = id == "udpsend" ? RV("Answer") : RV("Sent ").Length > 0 ? RV("Sent ") : RV("Got (without sending)");
+                        if (con == null && sentRow == null && st == "YOUR RESULT") return y;   /* 19 Dec (T111-6): nothing was sent (refused, not found) - no made-up exchange */
                         bool conOk = con == null || con[2].StartsWith("connected", StringComparison.Ordinal); who = new[] { L.T("This PC"), h };
                         if (id == "tcpsend") { s.Add(X(0, 1, "SYN", "TCP " + port, double.NaN)); s.Add(Rd(X(1, 0, conOk ? "SYN-ACK" : L.T("(no SYN-ACK)"), con != null ? Cut(con[2], 50) : L.T("connected"), con != null ? VNum(con[2], @"(\d+) ms") : double.NaN), con != null ? Lv(con) : -1)); if (conOk) s.Add(X(0, 1, "ACK", L.T("open"), double.NaN)); }
                         if (id == "udpsend" || conOk)
@@ -273,6 +284,7 @@ namespace AdeeboMeter
                 // ---------------------------------------------------------------- speed and quality, measured
                 case "twamp":
                     {
+                        if (RV("Round trip") == "" && st == "YOUR RESULT") return y;   /* T111-6 */
                         string rt = RV("Round trip"), ow = Or(RV("One-way"), RV("One way"));   /* L-347: the row is "One-way delay" */ double o1 = VNum(ow, @"out\s*([0-9.]+)"), b1 = VNum(ow, @"back\s*([0-9.]+)");
                         who = new[] { L.T("This PC (sender)"), L.T("reflector") + " " + HostOf(Tg("192.0.2.7")) };
                         s.Add(X(0, 1, L.T("test packet, stamped T1"), "UDP 862 · TWAMP-light", o1));
@@ -285,6 +297,7 @@ namespace AdeeboMeter
                     {
                         // bug-hunt ML-196: Toolkit.DscpPing's rows are "DSCP 46 (EF)" and "Unmarked (0)", each "median N ms · N of N lost"
                         var mk = res.FirstOrDefault(o => o.Length > 2 && o[1].StartsWith("DSCP ", StringComparison.Ordinal)); string un = RV("Unmarked"), mean = RV("Was it really marked?");
+                        if (mk == null && un == "" && st == "YOUR RESULT") return y;   /* 19 Dec (T122-8): nothing was pinged (refused, lab off) - no made-up marked pings */
                         string tag = mk != null ? mk[1].Substring(5) : "EF (46)"; who = new[] { L.T("This PC"), L.T("your router"), L.T("provider"), HostOf(Tg("192.0.2.1")) };
                         s.Add(X(0, 1, L.T("ping marked") + " " + tag, L.T("'please treat me as voice'"), double.NaN));
                         s.Add(X(1, 2, L.T("mark kept on your side"), "", double.NaN));
@@ -310,7 +323,9 @@ namespace AdeeboMeter
                     break;
                 case "udpmtu":
                     {
-                        string big = RV("Biggest"), how = RV("How"); double n = VNum(big, @"([0-9]+)\s*bytes"); if (double.IsNaN(n)) n = 1452;
+                        string big = RV("Biggest"), how = RV("How"); double n = VNum(big, @"([0-9]+)\s*bytes");
+                        if (double.IsNaN(n) && st == "YOUR RESULT") return y;   /* 19 Dec (T111-2): no size measured (refused, stopped, no answer) - no made-up 1452 */
+                        if (double.IsNaN(n)) n = 1452;
                         who = new[] { L.T("This PC"), L.T("the path"), HostOf(Tg("example.com")) };
                         s.Add(X(0, 2, "1500 " + L.T("bytes, Don't Fragment"), Cut(Or(P(how, 0), "QUIC · UDP 443"), 50), double.NaN));
                         if (n < 1500) s.Add(Rd(X(1, 0, L.T("too big - dropped"), L.T("or 'fragmentation needed' from a router"), double.NaN), 1));
@@ -324,7 +339,8 @@ namespace AdeeboMeter
                 // ---------------------------------------------------------------- the proxy and the VPN: which way
                 case "proxy":
                     {
-                        string fixedP = RV("Fixed proxy"), set = Or(fixedP == "off" ? "" : fixedP, RV("PAC file")), goes = RV("This URL goes"), why = "";   /* R2-095: "off" is the sentinel, not a setting; WhyFails.Proxy has no Why row */   /* L-349: WhyFails.Proxy's own row names */ string u = HostOf(Tg("www.example.com"));
+                        string fixedP = RV("Fixed proxy"), set = Or(fixedP == "off" ? "" : fixedP, RV("PAC file")), goes = RV("This URL goes"), why = "";
+                        if ((goes == "" || goes.StartsWith("couldn't", StringComparison.Ordinal)) && st == "YOUR RESULT") return y;   /* 19 Dec (T115-3): Windows wasn't asked - no made-up route */   /* R2-095: "off" is the sentinel, not a setting; WhyFails.Proxy has no Why row */   /* L-349: WhyFails.Proxy's own row names */ string u = HostOf(Tg("www.example.com"));
                         bool direct = goes.StartsWith("DIRECT", StringComparison.OrdinalIgnoreCase) || (!ran); var pm = Regex.Match(goes + " " + why, @"([\w.-]+:\d{2,5})"); string px = pm.Success ? pm.Groups[1].Value : "proxy:8080";
                         string pac = Regex.Match(set, @"https?://[^\s)]+").Value;
                         who = direct ? new[] { L.T("This PC"), L.T("proxy script (PAC)"), u } : new[] { L.T("This PC"), L.T("proxy script (PAC)"), px, u };
@@ -347,6 +363,7 @@ namespace AdeeboMeter
                             if (leak) { s.Add(Rd(X(0, 2, what + " - " + L.T("outside the tunnel"), Cut(o[2], 60), double.NaN), 2)); s.Add(Rd(X(2, 3, L.T("from your real address"), L.T("your provider sees it"), double.NaN), 2)); }
                             else { s.Add(Lk(X(0, 1, what + " - " + L.T("into the tunnel"), Cut(o[2], 60), double.NaN))); }
                         }
+                        if (s.Count == 0 && st == "YOUR RESULT") return y;   /* 19 Dec (T104/T106): a result the picture can't draw gets no picture - never the made-up one under YOUR RESULT (RC-002) */ 
                         if (s.Count == 0) { s.Add(Lk(X(0, 1, L.T("IPv4 - into the tunnel"), L.T("hidden from your provider"), double.NaN))); s.Add(X(0, 2, L.T("IPv6 or DNS outside the tunnel?"), L.T("that would be a leak"), double.NaN)); s[1].Lv = 1; }
                         else s.Add(Lk(X(1, 3, L.T("out from the VPN's exit"), "", double.NaN)));
                         string seen = RV("The internet sees"); if (seen != "") s.Add(Rd(X(3, 0, L.T("the internet sees you as") + " " + seen, Cut(RRow("The internet sees").Length > 3 ? RRow("The internet sees")[3] : "", 60), double.NaN), RLv("The internet sees")));
@@ -358,6 +375,7 @@ namespace AdeeboMeter
                 case "ping6":
                     {
                         // bug-hunt ML-200: SysTools.Ping6's row is "Ping <address>" = "N of 10 answered · min N ms · median N ms", then "Path MTU (IPv6)"
+                        if (RRow("Ping ") == null && st == "YOUR RESULT") return y;   /* 19 Dec (T106-5): nothing was pinged - no made-up neighbour steps */
                         var pr = RRow("Ping "); string addr = pr != null ? pr[1].Substring(5) : "2001:db8::10", path = RV("Path MTU"), r6 = pr != null ? pr[2] : ""; var fail = RRow("IPv6 address");
                         who = new[] { L.T("This PC"), L.T("router") + " fe80::1", HostOf(Tg("example.com")) };
                         s.Add(Bc(0, 1, L.T("Neighbour Solicitation: who has fe80::1?"), "ICMPv6 135 · multicast"));
@@ -464,6 +482,7 @@ namespace AdeeboMeter
                 case "radiuslab":
                     {
                         var r = res.FirstOrDefault(o => o[1].StartsWith("Access-", StringComparison.OrdinalIgnoreCase)); string from = RV("Sent from"), attr = RV("Attributes");
+                        if (r == null && from == "" && st == "YOUR RESULT") return y;   /* T111-6: no request went out */
                         string t = Tg("labtest@192.0.2.30"), user = t.Contains("@") ? t.Split('@')[0] : "labtest"; who = new[] { L.T("This PC") + (from != "" ? " " + from.Split(' ')[0] : ""), HostOf(t) };
                         s.Add(X(0, 1, "Access-Request: " + user, L.T("UDP 1812 · password hidden with the shared secret"), double.NaN));
                         s.Add(Rd(X(1, 0, r != null ? r[1] : "Access-Accept / Reject", Cut(r != null ? r[2] : L.T("silence = wrong secret or not a known client"), 60), r != null ? (double.IsNaN(RowMs(r[1])) ? RowMs(r[2]) : RowMs(r[1])) : double.NaN), Lv(r)));   /* L-350: the time is in the row's name ("Access-Accept in 45 ms") */
@@ -474,6 +493,7 @@ namespace AdeeboMeter
                 case "https": case "certlive":
                     {
                         string h = HostOf(Tg("www.example.com")); who = new[] { L.T("This PC"), h }; string ver = RV("TLS version");
+                        if (id == "https" && ver == "" && RRow("Certificate") == null && st == "YOUR RESULT") return y;   /* 19 Dec (T111-7): no handshake happened - no made-up sealed connection */
                         if (id == "certlive")
                         {
                             // bug-hunt ML-201: CertKeys.Live's rows - "The server presents" (the same or a DIFFERENT certificate), the chain it sent ("Intermediate" / "Root"), "Windows trusts it"

@@ -234,7 +234,7 @@ namespace AdeeboMeter
             double net, jit, loss; double[] hist; lock (M.L) { net = M.NetPing.Avg(30); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
             var okv = hist.Where(v => !double.IsNaN(v)).ToList(); jit = okv.Count >= 3 ? Enumerable.Range(1, okv.Count - 1).Average(i => Math.Abs(okv[i] - okv[i - 1])) : double.NaN;
             int lv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 50 || jit > 20 ? 1 : 0;
-            int silv; bool sIssue = LiveIssue(out silv) != ""; if (sIssue && silv > lv) lv = silv;   /* review r2: ping can be fine while DNS fails - the headline's problem wins over "Stable" */
+            int silv; bool sIssue = LiveIssue(out silv) != ""; if (sIssue && (lv == 3 || silv > lv)) lv = silv;   /* 19 Dec (T45-3): a live problem beats "not measured" too (3 isn't worse than 1 or 2) */   /* review r2: ping can be fine while DNS fails - the headline's problem wins over "Stable" */
             Paper.Pill(g, sIssue && lv >= 1 ? L.T("Problem") : lv == 0 ? L.T("Stable") : lv == 1 ? L.T("Busy") : lv == 2 ? L.T("Unsteady") : L.T("Checking"), x + w / 2, y + 50 * S, Paper.Lv(lv) == Paper.Up ? Paper.Green : Paper.Lv(lv));
             float dy = y + 88 * S;
             foreach (var kv in new[] { new[] { L.T("Latency:"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Jitter:"), double.IsNaN(jit) ? "-" : jit.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Packet loss:"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" } }) { MkSpText(g, kv[0], Paper.BodyB, Paper.Head, x + 16 * S, dy); MkSpText(g, kv[1], Paper.Body, Paper.Ink, x + 140 * S, dy); dy += 24 * S; }
@@ -287,7 +287,7 @@ namespace AdeeboMeter
                 MkSpText(g, s.Day.ToString(AdeeboMeter.Draw.Loc("MMM d"), CultureInfo.CurrentCulture), Draw.fTiny, Paper.Muted, bx - 4 * S, ch.Bottom + 4 * S);
             }
             // the outlook beside it: from those weeks only
-            double med = ok.Select(s => s.Ms).OrderBy(v => v).ElementAt(ok.Count / 2); bool lossy = ok.Any(s => !double.IsNaN(s.Loss) && s.Loss >= 2);
+            double med = ok.Select(s => s.Ms).OrderBy(v => v).ElementAt(ok.Count / 2); bool lossy = slots.Any(s => !double.IsNaN(s.Loss) && s.Loss >= 2) || slots.Any(s => double.IsNaN(s.Ms) && !double.IsNaN(s.Loss));   /* 19 Dec (T114-2): a week the line was down at this hour (no answers, loss recorded) counts as a drop */
             float ox = x + w * 0.66f; MkSpText(g, L.T("Outlook for kick-off"), Paper.Head3, Paper.Head, ox, y + 58 * S);
             Paper.Pill(g, ok.Count < 3 ? L.T("Too little history") : lossy ? L.T("Watch out") : med < 50 ? L.T("Good") : L.T("Fair"), ox + 80 * S, y + 88 * S, ok.Count < 3 ? Paper.Muted : lossy ? Paper.Amber : med < 50 ? Paper.Green : Paper.Amber);
             float ty = y + 128 * S;
@@ -300,7 +300,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 250 * S); Paper.Desk(g, r);
             float ty = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Before Kick-off", L.T("what to prepare")) + 8 * S;
             double net, cpu; lock (M.L) { net = M.NetPing.Avg(10); cpu = M.Cpu.Avg(10); }
-            var last = StreamCheck.Last; bool tested = last != null && (DateTime.Now - last.When).TotalHours < 12 && last.Score >= 55;
+            var last = StreamCheck.Last; bool tested = last != null && Clock.Age(last.When).TotalHours < 12 && last.Score >= 55;
             var items = new List<Tuple<int, string, Action>> {
                 Tuple.Create(double.IsNaN(net) ? -1 : net < 80 ? 1 : 0, double.IsNaN(net) ? L.T("Checking your network...") : net < 80 ? L.T("Your network is stable - no action needed.") : L.T("Your network is slow right now."), (Action)null),
                 Tuple.Create(double.IsNaN(cpu) ? -1 : cpu < 70 ? 1 : 0, double.IsNaN(cpu) ? L.T("Checking your PC...") : cpu < 70 ? L.T("Your PC is ready for streaming.") : L.T("Your PC is busy: close heavy apps."), (Action)null),
@@ -505,10 +505,11 @@ namespace AdeeboMeter
             // the test itself
             if (res.Samples.Count >= 2)
             {
-                var ch = new RectangleF(qx + 16 * S, qr.Bottom - 110 * S, qw - 32 * S, 80 * S); MkSpText(g, L.T("During the test (Mb/s, one point a second)"), Paper.Small, Paper.Muted, ch.X, ch.Y - 20 * S);
+                var ch = new RectangleF(qx + 16 * S, qr.Bottom - 110 * S, qw - 32 * S, 80 * S); MkSpText(g, L.T("During the test (Mb/s, by time)"), Paper.Small, Paper.Muted, ch.X, ch.Y - 20 * S);
                 double mx = Math.Max(res.Samples.Max(), res.Best != null ? res.Best.Bw / 1e6 : 0) * 1.15;
                 if (res.Best != null) { float ny = ch.Bottom - (float)(res.Best.Bw / 1e6 / mx) * ch.Height; using (var dp = new Pen(Paper.Red, 1.4f * S) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) g.DrawLine(dp, ch.X, ny, ch.Right, ny); MkSpText(g, StreamCheck.Short(res.Best) + " " + L.T("needs") + " " + (res.Best.Bw / 1e6).ToString("0.0", CultureInfo.CurrentCulture), Draw.fTiny, Paper.Red, ch.X + 4 * S, ny - 16 * S); }
-                var pts = res.Samples.Select((v, i) => new PointF(ch.X + ch.Width * i / (res.Samples.Count - 1), ch.Bottom - (float)(v / mx) * ch.Height)).ToArray();
+                bool timed = res.SampleT.Count == res.Samples.Count; double t0s = timed ? res.SampleT[0] : 0, tsp = timed ? Math.Max(0.1, res.SampleT[res.SampleT.Count - 1] - t0s) : 1;   /* T95-2: by time - a stall is as wide as it lasted */
+                var pts = res.Samples.Select((v, i) => new PointF(ch.X + ch.Width * (timed ? (float)((res.SampleT[i] - t0s) / tsp) : (float)i / (res.Samples.Count - 1)), ch.Bottom - (float)(v / mx) * ch.Height)).ToArray();
                 using (var lp = new Pen(Paper.Navy, 2.4f * S)) g.DrawLines(lp, pts);
             }
             y = Math.Max(vr.Bottom, qr.Bottom) + 16 * S;

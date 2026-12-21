@@ -60,9 +60,12 @@ namespace AdeeboMeter
             var m = Regex.Match(xml ?? "", "<Data Name=['\"]" + Regex.Escape(name) + "['\"]>([^<]*)</Data>");
             return m.Success ? System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Trim() : "";
         }
-        public static List<Ev> Recent(string log, string ids, double hours, int max, out string err)
+        /* 19 Dec (simplification pass): a read stops at `max` - Capped says whether there were more, so a caller says "at least"
+           instead of each one guessing from Count >= max (a dozen findings were that guess missing) */
+        public sealed class EvList : List<Ev> { public bool Capped; }
+        public static EvList Recent(string log, string ids, double hours, int max, out string err)
         {
-            var list = new List<Ev>(); err = "";
+            var list = new EvList(); err = "";
             string q = "*[System[" + (ids != "" ? "(" + ids + ") and " : "") + "TimeCreated[timediff(@SystemTime) <= " + ((long)(hours * 3600000)).ToString(CultureInfo.InvariantCulture) + "]]]";
             IntPtr res = IntPtr.Zero; var pubs = new Dictionary<string, IntPtr>();
             try
@@ -87,10 +90,12 @@ namespace AdeeboMeter
                             IntPtr ph; if (!pubs.TryGetValue(pm.Groups[1].Value, out ph)) { ph = EvtOpenPublisherMetadata(IntPtr.Zero, pm.Groups[1].Value, null, 0, 0); pubs[pm.Groups[1].Value] = ph; }
                             ev.Text = Format(ph, evs[0]);
                         }
+                        if (ev.T > DateTime.Now.AddMinutes(5)) continue;   /* 19 Dec (T31-1): stamped ahead of now (the clock moved) - the time filter can't tell it's old, so it's left out */
                         list.Add(ev);
                     }
                     finally { EvtClose(evs[0]); }
                 }
+                if (list.Count >= max && EvtNext(res, 1, evs, 1000, 0, out got) && got == 1) { list.Capped = true; EvtClose(evs[0]); }   /* one more there: the read was cut */
             }
             catch (Exception e) { err = Draw.Trunc(e.Message, 80); }
             finally { if (res != IntPtr.Zero) EvtClose(res); foreach (var ph in pubs.Values) if (ph != IntPtr.Zero) EvtClose(ph); }
@@ -104,10 +109,11 @@ namespace AdeeboMeter
             string r = m.Success ? m.Groups[1].Value : text.Split('\n')[0];
             return Draw.Trunc(r.Trim().TrimEnd('.'), 110);
         }
+        public const int DropsCap = 100, DhcpCap = 50;   /* T99-7: enough to count a bad day; the page draws 12 and says the rest */
         public static List<string[]> WifiDrops(double hours, out string err)
         {
             var rows = new List<string[]>();
-            foreach (var e in Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8003 or EventID=8002", hours, 12, out err))
+            foreach (var e in Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8003 or EventID=8002", hours, DropsCap, out err))
             {
                 string why = Field(e.Xml, e.Id == 8002 ? "FailureReason" : "Reason"); if (why == "") why = ReasonOf(e.Text);
                 string ssid = Field(e.Xml, "SSID");
@@ -118,7 +124,7 @@ namespace AdeeboMeter
         public static List<string[]> DhcpProblems(double hours, out string err)
         {
             var rows = new List<string[]>();
-            foreach (var e in Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=2 or Level=3", hours, 8, out err))
+            foreach (var e in Recent("Microsoft-Windows-Dhcp-Client/Admin", "Level=2 or Level=3", hours, DhcpCap, out err))
                 rows.Add(new[] { e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), Draw.Trunc((e.Text != "" ? e.Text : "DHCP event " + e.Id).Split('\n')[0].Trim(), 110), "1" });
             return rows;
         }
@@ -154,8 +160,11 @@ namespace AdeeboMeter
 
         // Saved Wi-Fi profiles as Windows stores them (XML, the same words in every language): name, open (no security),
         // joins by itself. null when the Wi-Fi service isn't there. Passwords are never asked for (no plaintext flag).
-        public static List<Tuple<string, bool, bool>> Profiles()
+        public static List<Tuple<string, bool, bool>> Profiles() { int unread; return Profiles(out unread); }
+        /* 19 Dec (T125-1): unread = saved networks (or adapters' lists) Windows wouldn't give - "none open" isn't said over them */
+        public static List<Tuple<string, bool, bool>> Profiles(out int unread)
         {
+            unread = 0;
             IntPtr h = IntPtr.Zero, ifl = IntPtr.Zero; var res = new List<Tuple<string, bool, bool>>(); var seen = new HashSet<string>();
             try
             {
@@ -165,16 +174,17 @@ namespace AdeeboMeter
                 for (int i = 0; i < n && i < 8; i++)
                 {
                     var gb = new byte[16]; Marshal.Copy(ifl + 8 + i * 532, gb, 0, 16); var g = new Guid(gb);
-                    IntPtr pl; if (WlanGetProfileList(h, ref g, IntPtr.Zero, out pl) != 0) continue;
+                    IntPtr pl; if (WlanGetProfileList(h, ref g, IntPtr.Zero, out pl) != 0) { unread++; continue; }
                     try
                     {
                         int cnt = Marshal.ReadInt32(pl);
+                        if (cnt > 100) unread += cnt - 100;
                         for (int j = 0; j < cnt && j < 100; j++)
                         {
                             string name = Marshal.PtrToStringUni(pl + 8 + j * 516);   /* WLAN_PROFILE_INFO: WCHAR[256] + flags */
                             if (string.IsNullOrEmpty(name) || !seen.Add(name)) continue;
                             IntPtr x; int flags = 0, acc;
-                            if (WlanGetProfile(h, ref g, name, IntPtr.Zero, out x, ref flags, out acc) != 0) continue;
+                            if (WlanGetProfile(h, ref g, name, IntPtr.Zero, out x, ref flags, out acc) != 0) { unread++; continue; }
                             string xml; try { xml = Marshal.PtrToStringUni(x) ?? ""; } finally { WlanFreeMemory(x); }
                             bool open = Regex.IsMatch(xml, @"<authentication>\s*open\s*</authentication>", RegexOptions.IgnoreCase) && Regex.IsMatch(xml, @"<encryption>\s*none\s*</encryption>", RegexOptions.IgnoreCase);
                             bool auto = Regex.IsMatch(xml, @"<connectionMode>\s*auto\s*</connectionMode>", RegexOptions.IgnoreCase);
@@ -207,10 +217,10 @@ namespace AdeeboMeter
                 if (WlanEnumInterfaces(h, IntPtr.Zero, out ifl) != 0) return -1;
                 int n = Marshal.ReadInt32(ifl); if (n <= 0) return -2;
                 Guid want; bool hasWant = Guid.TryParse(prefer ?? "", out want);
-                int pick = -1;
-                for (int i = 0; i < n && i < 8 && hasWant; i++) { var gi = new byte[16]; Marshal.Copy(ifl + 8 + i * 532, gi, 0, 16); if (new Guid(gi) == want) { pick = i; break; } }
-                for (int i = 0; i < n && i < 8 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) == 1) pick = i;   /* WLAN_INTERFACE_INFO.isState: 1 = connected */
-                for (int i = 0; i < n && i < 8 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) != 4) pick = i;   /* reconnecting (associating...) beats an idle one that's disconnected */
+                int pick = -1;   /* T140-2: up to 64 adapters - a 9th one connected is still found */
+                for (int i = 0; i < n && i < 64 && hasWant; i++) { var gi = new byte[16]; Marshal.Copy(ifl + 8 + i * 532, gi, 0, 16); if (new Guid(gi) == want) { pick = i; break; } }
+                for (int i = 0; i < n && i < 64 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) == 1) pick = i;   /* WLAN_INTERFACE_INFO.isState: 1 = connected */
+                for (int i = 0; i < n && i < 64 && pick < 0; i++) if (Marshal.ReadInt32(ifl + 8 + i * 532 + 528) != 4) pick = i;   /* reconnecting (associating...) beats an idle one that's disconnected */
                 if (pick < 0) pick = 0;
                 var gb = new byte[16]; Marshal.Copy(ifl + 8 + pick * 532, gb, 0, 16); var g = new Guid(gb);
                 int st = Marshal.ReadInt32(ifl + 8 + pick * 532 + 528);
@@ -240,10 +250,12 @@ namespace AdeeboMeter
 
         public sealed class Bss { public string Bssid = "", Ssid = "", Sec = ""; public int Rssi, FreqMHz, Channel, Width = 20; public bool K, V, R; public string Band = ""; }
         static DateTime lastScan = DateTime.MinValue;
+        public static void ScanSoon() { lastScan = DateTime.MinValue; }   /* 1.1.9: the next List(true) asks for a fresh scan even within the minute (Walk my home, once a room) */
 
+        public static volatile bool LastCapped;   /* T136-2: the last List stopped at 400 - there were more */
         public static List<Bss> List(bool scan, out string err)
         {
-            var res = new List<Bss>(); err = ""; IntPtr h = IntPtr.Zero, ifl = IntPtr.Zero;
+            var res = new List<Bss>(); err = ""; LastCapped = false; IntPtr h = IntPtr.Zero, ifl = IntPtr.Zero;
             try
             {
                 int ver; if (WlanOpenHandle(2, IntPtr.Zero, out ver, out h) != 0) { err = "Wi-Fi service not available"; return res; }
@@ -260,7 +272,7 @@ namespace AdeeboMeter
                     {
                         int total = Marshal.ReadInt32(bl, 0), cnt = Marshal.ReadInt32(bl, 4);   /* dwTotalSize, dwNumberOfItems */
                         // bug-hunt L-275: only entries (and their IEs) inside the buffer Windows says it filled
-                        for (int j = 0; j < cnt && j < 400 && 8 + (j + 1) * 360 <= total; j++) res.Add(ParseEntry(bl + 8 + j * 360, total - (8 + j * 360)));   /* WLAN_BSS_ENTRY is 360 bytes */
+                        if (cnt > 400) LastCapped = true; for (int j = 0; j < cnt && j < 400 && 8 + (j + 1) * 360 <= total; j++) res.Add(ParseEntry(bl + 8 + j * 360, total - (8 + j * 360)));   /* WLAN_BSS_ENTRY is 360 bytes */
                     }
                     finally { WlanFreeMemory(bl); }
                 }
@@ -382,17 +394,23 @@ namespace AdeeboMeter
     {
         [DllImport("iphlpapi.dll")] static extern int GetIpNetTable(IntPtr table, ref int size, bool order);
         public sealed class Entry { public string Ip = "", Mac = ""; public int IfIndex; public bool Dynamic; }
-        public static List<Entry> Table()
+        /* 19 Dec (T127-2): a table Windows wouldn't give throws - "couldn't read" can never pass for "nobody on the network" */
+        public static List<Entry> Table() { bool failed; var l = Table(out failed); if (failed) throw new System.IO.IOException("Windows didn't hand over the neighbour (ARP) table"); return l; }
+        /* 19 Dec (T123-1): failed = Windows wouldn't give the table (an error, not an empty one - 232 "no data" is a real empty table) */
+        public static volatile bool LastCapped;   /* T140-3: the last Table stopped at 4000 rows - there were more */
+        public static List<Entry> Table(out bool failed)
         {
-            var list = new List<Entry>(); int size = 0;
+            var list = new List<Entry>(); int size = 0; failed = false; LastCapped = false;
             int rc0 = GetIpNetTable(IntPtr.Zero, ref size, true);
-            if (rc0 != 122 && rc0 != 0) return list;
+            if (rc0 == 232) return list;
+            if (rc0 != 122 && rc0 != 0) { failed = true; return list; }
             if (size <= 0) return list;
             size += 1024; IntPtr buf = Marshal.AllocHGlobal(size);
             try
             {
-                if (GetIpNetTable(buf, ref size, true) != 0) return list;
+                if (GetIpNetTable(buf, ref size, true) != 0) { failed = true; return list; }
                 int n = Marshal.ReadInt32(buf);
+                if (n > 4000) LastCapped = true;
                 for (int i = 0; i < n && i < 4000; i++)
                 {
                     IntPtr r = buf + 4 + i * 24;   /* MIB_IPNETROW: index, physLen, phys[8], addr, type */
@@ -413,6 +431,8 @@ namespace AdeeboMeter
     // Ask one specific DNS server (used only during a check you start, to spot filtered or tampered answers).
     static class DnsAsk
     {
+        // hunt 19 H4-5: real addresses came back (the "no such name" answer is not one)
+        public static bool Answered(List<string> a) { return a != null && a.Any(x => x != "NXDOMAIN"); }
         public static List<string> Ask(string name, string server, int timeoutMs, out string err)
         {
             err = ""; IPAddress srv;
@@ -422,6 +442,7 @@ namespace AdeeboMeter
                 var t6 = Task.Factory.StartNew(() => Toolkit.Query(srv, name, 1, true));
                 if (!t6.Wait(timeoutMs) || t6.Result == null) { err = "no answer"; return new List<string>(); }
                 if (t6.Result.Rcode == 3) return new List<string> { "NXDOMAIN" };
+                if (t6.Result.Rcode != 0) { err = "answered with an error (code " + t6.Result.Rcode + ")"; return new List<string>(); }   /* hunt 19: SERVFAIL or REFUSED is no answer, not an empty one */
                 return t6.Result.Rrs.Where(r => r.Section == 1 && r.Type == "A").Select(r => r.Data).ToList();
             }
             var t = Task.Factory.StartNew(() =>
@@ -490,6 +511,7 @@ namespace AdeeboMeter
     {
         public bool Wifi, LocationBlocked, Advice; public string Verdict = "", Adapter = ""; public int Level;
         public List<string[]> Radio = new List<string[]>(), Quality = new List<string[]>(), Address = new List<string[]>(), Traffic = new List<string[]>();
+        public int LanMore;   /* T113-2: devices past the 40 listed */
         public List<Ap> Aps = new List<Ap>(); public int MyChannel = -1; public string MyBand = "", MyBssid = "";
         public List<string[]> Drops = new List<string[]>(), Dhcp = new List<string[]>(), Lan = new List<string[]>(); public string DropsErr = "", DhcpErr = "";
         public DateTime At = DateTime.Now;
@@ -498,6 +520,12 @@ namespace AdeeboMeter
     static class LinkInfo
     {
         static string[] Row(params string[] v) { return v; }
+        // 19 Dec PC review: jitter is judged from 10 answered pings or more - what Home and the call verdict use (Jitter(10));
+        // fewer is "still measuring", grey, and says nothing about calls
+        internal const int JitterMinPings = 10;
+        internal static bool JitterJudged(double jit, int answered) { return !double.IsNaN(jit) && answered >= JitterMinPings; }
+        // loss too: from 10 pings sent - fewer is "still measuring" (none answered at all is still said: the router row is red)
+        internal static bool LossJudged(int sent, int answered) { return sent >= JitterMinPings || (sent > 0 && answered == 0); }
         static readonly Regex kv = new Regex(@"^\s*([^:]+?)\s*:\s*(.*?)\s*$");
         public static Dictionary<string, string> Fields(string text)
         {
@@ -579,8 +607,10 @@ namespace AdeeboMeter
         public static string Gen(string radio)
         {
             radio = (radio ?? "").ToLowerInvariant();
-            if (radio.Contains("be")) return "Wi-Fi 7"; if (radio.Contains("ax")) return "Wi-Fi 6 / 6E"; if (radio.Contains("ac")) return "Wi-Fi 5";
-            if (radio.Contains("802.11n")) return "Wi-Fi 4"; if (radio != "") return "older Wi-Fi"; return "";
+            // 19 Dec (H7-19): the standard's letters as a word (802.11be, or "be" alone) - never "be" inside another word
+            var m = Regex.Match(radio, @"(?:802\.11\s*|\b)(be|ax|ac|n)\b"); string c = m.Success ? m.Groups[1].Value : "";
+            if (c == "be") return "Wi-Fi 7"; if (c == "ax") return "Wi-Fi 6 / 6E"; if (c == "ac") return "Wi-Fi 5";
+            if (c == "n" && radio.Contains("802.11")) return "Wi-Fi 4"; if (radio != "") return "older Wi-Fi"; return "";
         }
         // netsh wlan show networks mode=bssid -> one Ap per BSSID
         public static List<Ap> ParseNetworks(string text)
@@ -612,7 +642,7 @@ namespace AdeeboMeter
             if (a <= 0 || b <= 0) return false;
             return band.StartsWith("2.4", StringComparison.Ordinal) ? Math.Abs(a - b) < 5 : a == b;
         }
-        static string Rate(long bps) { return bps <= 0 ? "-" : bps >= 1000000000 ? (bps / 1e9).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : (bps / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s"; }
+        static string Rate(long bps) { return bps <= 0 ? "-" : Math.Round(bps / 1e6) >= 1000 ? (bps / 1e9).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : bps < 1000000 ? (bps / 1e6).ToString("0.##", CultureInfo.CurrentCulture) + " Mb/s" : (bps / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s"; }   /* T13-9 */
         static string Count(long v) { return v.ToString("N0", CultureInfo.CurrentCulture); }
 
         static readonly Dictionary<string, string> lanNames = new Dictionary<string, string>(); static DateTime lanAt = DateTime.MinValue;
@@ -727,6 +757,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("link addr: " + e.Message); }
 
+            bool statsUnread = false;
             // ---- traffic and errors
             try
             {
@@ -738,7 +769,7 @@ namespace AdeeboMeter
                 s.Traffic.Add(new[] { "Dropped packets (discards)", Count(disc), disc > 1000 ? "1" : "0" });
                 if (err > 100) { lv = Math.Max(lv, 1); notes.Add(s.Wifi ? "The adapter has counted " + Count(err) + " damaged packets - radio interference or a driver issue." : "The adapter has counted " + Count(err) + " damaged packets - try another cable or dock port."); }
             }
-            catch (Exception e) { Program.Log("link stats: " + e.Message); }
+            catch (Exception e) { Program.Log("link stats: " + e.Message); statsUnread = true; }
 
             // ---- driver age
             var drv = DriverInfo.Of(nic.Id);
@@ -760,19 +791,26 @@ namespace AdeeboMeter
             try
             {
                 int ifIndex = nic.GetIPProperties().GetIPv4Properties().Index;
-                var arp = Arp.Table().Where(e => e.IfIndex == ifIndex && e.Dynamic && DestCheck.Kind(e.Ip) != "public").Take(40).ToList();
+                string gwIp = ""; try { var gwa = nic.GetIPProperties().GatewayAddresses.FirstOrDefault(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); if (gwa != null) gwIp = gwa.Address.ToString(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                /* 19 Dec (T113-2): the router first, then by address - the 40 kept are chosen after the order, so the router is never the one cut */
+                var arpAll = Arp.Table().Where(e => e.IfIndex == ifIndex && e.Dynamic && DestCheck.Kind(e.Ip) != "public").OrderBy(e => e.Ip == gwIp ? 0 : 1).ThenBy(e => { System.Net.IPAddress a; return System.Net.IPAddress.TryParse(e.Ip, out a) ? (long)(uint)System.Net.IPAddress.NetworkToHostOrder(BitConverter.ToInt32(a.GetAddressBytes(), 0)) : long.MaxValue; }).ToList();
+                var arp = arpAll.Take(40).ToList(); s.LanMore = Math.Max(0, arpAll.Count - 40);
                 var ptr = new Dictionary<string, string>();
                 if ((DateTime.UtcNow - lanAt).TotalMinutes < 5) lock (lanNames) foreach (var kv in lanNames) ptr[kv.Key] = kv.Value;
+                /* 19 Dec (T67-6): only real names are kept (an empty answer is asked again next time), and a name that arrives after
+                   the 2.5 s wait still lands in the kept list for the next paint */
+                lock (lanNames) if ((DateTime.UtcNow - lanAt).TotalMinutes >= 5) { lanNames.Clear(); lanAt = DateTime.UtcNow; }
                 var tasks = arp.Where(e => !ptr.ContainsKey(e.Ip)).Select(e => Task.Factory.StartNew(() => { try { return Tuple.Create(e.Ip, Native.PtrName(e.Ip)); } catch { return Tuple.Create(e.Ip, ""); } })).ToArray();
+                foreach (var t in tasks) t.ContinueWith(tt => { if (tt.Status == TaskStatus.RanToCompletion && !string.IsNullOrEmpty(tt.Result.Item2)) lock (lanNames) lanNames[tt.Result.Item1] = tt.Result.Item2; });
                 try { Task.WaitAll(tasks, 2500); } catch (AggregateException) { }
-                foreach (var t in tasks) if (t.Status == TaskStatus.RanToCompletion) ptr[t.Result.Item1] = t.Result.Item2;
-                lock (lanNames) { if ((DateTime.UtcNow - lanAt).TotalMinutes >= 5) { lanNames.Clear(); lanAt = DateTime.UtcNow; } foreach (var kv in ptr) lanNames[kv.Key] = kv.Value; }
+                foreach (var t in tasks) if (t.Status == TaskStatus.RanToCompletion && t.Result.Item2 != "") ptr[t.Result.Item1] = t.Result.Item2;
                 foreach (var e in arp.OrderBy(e => e.Ip == gw ? 0 : 1).ThenBy(e => e.Ip.Split('.').Select(x => x.PadLeft(3, '0')).Aggregate((a, b) => a + b), StringComparer.Ordinal))
                 {
                     string nm; ptr.TryGetValue(e.Ip, out nm);
                     string what = e.Ip == gw ? "your router" : Arp.Randomised(e.Mac) ? "private (random) address - usually a phone or laptop" : "";
                     s.Lan.Add(new[] { string.IsNullOrEmpty(nm) ? e.Ip : nm.Split('.')[0] + "  (" + e.Ip + ")", e.Mac, what });
                 }
+                if (s.LanMore > 0) s.Lan.Add(new[] { "+" + s.LanMore + " more", "", "not listed here - the router's own device list has them all" });   /* T113-2 */
             }
             catch (Exception ex) { Program.Log("lan: " + ex.Message); }
 
@@ -782,19 +820,24 @@ namespace AdeeboMeter
             if (pings.Length > 0)
             {
                 double loss = 100.0 * (pings.Length - good.Length) / pings.Length;
-                double jit = 0; for (int i = 1; i < good.Length; i++) jit += Math.Abs(good[i] - good[i - 1]); jit = good.Length > 1 ? jit / (good.Length - 1) : 0;
-                s.Quality.Add(new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length > 0 && good.Average() > 30 ? "1" : "0" });
-                s.Quality.Add(new[] { "Jitter", jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms", jit > 20 ? "2" : jit > 8 ? "1" : "0" });
-                s.Quality.Add(new[] { "Loss", loss.ToString("0", CultureInfo.CurrentCulture) + "%", loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
+                double jit = GameStat.Jitter(pings);   /* 19 Dec (T16-5): replies that really followed each other; none at all is "not measured", never 0 */
+                s.Quality.Add(new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length == 0 ? "2" : good.Average() > 30 ? "1" : "0" });
+                bool jitSure = JitterJudged(jit, good.Length);   /* 19 Dec PC review: "high (40 ms) - calls will feel choppy" from 3 pings just after opening, Home said 2-7 ms */
+                s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms" + (jitSure ? "" : " (still measuring)"), !jitSure ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
+                bool lossSure = LossJudged(pings.Length, good.Length);   /* 19 Dec PC review: one lost ping of 3 just after opening was "33% - in the room" */
+                s.Quality.Add(new[] { "Loss", loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (lossSure ? "" : " (still measuring)"), !lossSure ? "3" : loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
                 s.Quality.Add(new[] { "Based on", good.Length + " of the last " + pings.Length + " router pings" });
-                if (loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The problem is in the room, not on the internet.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
-                else if (jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
+                if (lossSure && loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The problem is in the room, not on the internet.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
+                else if (jitSure && jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
+                if (!jitSure || !lossSure) statsUnread = true;   /* not "great shape" from a handful of pings either */
             }
-            else s.Quality.Add(Row("Router answers in", "router ping is off (Settings)"));
+            else { s.Quality.Add(Row("Router answers in", "router ping is off (Settings)")); statsUnread = true; }
 
             if (noGw) { lv = 2; notes.Insert(0, Voice.P("You're connected to the network, but there's no router (gateway) to reach anything beyond it. Usually DHCP failed, or the network is local-only.", "Connected, but no default gateway.")); }
             s.Level = lv;
-            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : unknownAir ? "Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured." : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
+            /* 19 Dec (T15-11): "great shape" only when every row is clean and was read - an amber row or one not measured gets plainer words */
+            bool amber = s.Quality.Concat(s.Traffic).Any(r => r.Length > 2 && (r[2] == "1" || r[2] == "2"));
+            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : amber ? "No real problem - but a few readings above are amber; keep an eye on them." : statsUnread ? "No problem in what could be read - some readings weren't available (see above)." : unknownAir ? "Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured." : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
             if (s.LocationBlocked) { s.Level = Math.Max(s.Level, 1); s.Verdict = Voice.P("Windows is hiding the Wi-Fi details until you allow location for desktop apps (Settings > Privacy & security > Location > Let desktop apps access your location). Annoying, but that's how Windows 11 protects where you are.", "Wi-Fi details need location access: Settings > Privacy & security > Location > Let desktop apps access your location.") + (notes.Count > 0 ? "\n" + notes[0] : ""); }
             return s;
         }

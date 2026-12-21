@@ -18,6 +18,7 @@ namespace AdeeboMeter
         static DateTime until = DateTime.MinValue; static readonly object k = new object();
         static readonly Dictionary<string, object> cache = new Dictionary<string, object>(); static long cachedChars;
         public static bool On { get { return DateTime.UtcNow < until; } }
+        internal static DateTime UntilForTest { get { return until; } set { until = value; } }   /* the self-test holds lookups off for a moment, then puts them back */
         public static TimeSpan Left { get { var l = until - DateTime.UtcNow; return l < TimeSpan.Zero ? TimeSpan.Zero : l; } }
         public static void Start() { if (Policy.NoOnline) { Program.Log("online lookups: off by policy"); return; } until = DateTime.UtcNow.AddMinutes(Math.Max(5, Math.Min(180, Cfg.OnlineMin))); Program.Log("online lookups on for " + Cfg.OnlineMin + " min"); }
         public static void Stop() { until = DateTime.MinValue; lock (k) { cache.Clear(); cachedChars = 0; } Program.Log("online lookups off"); }
@@ -49,7 +50,8 @@ namespace AdeeboMeter
                 using (var s = resp.GetResponseStream()) using (var r = new StreamReader(s, Encoding.UTF8))
                 {
                     var sb = new StringBuilder(); var buf = new char[16384]; int n;   /* read at most 4 MB, in small pieces - never the whole thing first */
-                    while ((n = r.Read(buf, 0, buf.Length)) > 0) { sb.Append(buf, 0, n); if (sb.Length > 1500000) return null; }   /* review 1.1.6 P2 #11: 1.5 M characters at most (an answer that big parses to ~10 MB) */
+                    var end = DateTime.UtcNow.AddSeconds(30);   /* 19 Dec (T2-8): 30 s in all - a slow drip never holds the lookup for ever */
+                    while ((n = r.Read(buf, 0, buf.Length)) > 0) { sb.Append(buf, 0, n); if (sb.Length > 1500000 || DateTime.UtcNow > end) return null; }   /* review 1.1.6 P2 #11: 1.5 M characters at most (an answer that big parses to ~10 MB) */
                     var text = sb.ToString();
                     var o = Json.Parse(text); if (o != null && text.Length <= 300000) lock (k)   /* hunters17 NET-L4: a failed parse is tried again next time, never remembered */ { if (cache.Count >= 150 || cachedChars + text.Length > 3000000) { cache.Clear(); cachedChars = 0; } cache[url] = o; cachedChars += text.Length; } return o;   /* big answers aren't kept; at most 150 small ones and 3 M characters (one My internet map is ~60 lookups - 40 emptied it halfway) */
                 }
@@ -104,7 +106,8 @@ namespace AdeeboMeter
             var ns = P(Get("https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS" + Uri.EscapeDataString(asn)), "data.neighbours") as List<object>;
             if (ns == null) return l;
             foreach (var o in ns) { int pw; int.TryParse(S(o, "power"), out pw); l.Add(new Nb { Asn = S(o, "asn"), Type = S(o, "type"), Power = pw }); }
-            l = l.Where(n => n.Asn != "").OrderBy(n => n.Type == "left" ? 0 : n.Type == "right" ? 2 : 1).ThenByDescending(n => n.Power).ToList();
+            l = l.Where(n => n.Asn != "").GroupBy(n => n.Type + "|" + n.Asn).Select(g => g.OrderByDescending(n => n.Power).First())   /* 19 Dec (T131-3): one row per network */
+                 .OrderBy(n => n.Type == "left" ? 0 : n.Type == "right" ? 2 : 1).ThenByDescending(n => n.Power).ToList();
             var keep = l.Where(n => n.Type == "left").Take(top).Concat(l.Where(n => n.Type == "uncertain").Take(top)).Concat(l.Where(n => n.Type == "right").Take(top)).ToList();
             foreach (var n in keep) n.Name = AsName(n.Asn);
             return keep;
@@ -116,6 +119,7 @@ namespace AdeeboMeter
             var ns = P(Get("https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS" + Uri.EscapeDataString(asn)), "data.neighbours") as List<object>;
             if (ns == null) { all = -1; return l; }   /* -1: no answer (not "no upstreams") */
             foreach (var o in ns) { if (S(o, "type") != "left") continue; int pw; int.TryParse(S(o, "power"), out pw); string a = S(o, "asn"); if (a != "") l.Add(new Nb { Asn = a, Type = "left", Power = pw }); }
+            l = l.GroupBy(n => n.Asn).Select(g => g.OrderByDescending(n => n.Power).First()).ToList();   /* T131-3 */
             all = l.Count; l = l.OrderByDescending(n => n.Power).Take(top).ToList();
             foreach (var n in l) n.Name = AsName(n.Asn);
             return l;
@@ -203,7 +207,9 @@ namespace AdeeboMeter
                 if (n.Asn != "" && n.Asn != prevAs) { prevAs = n.Asn; prevName = n.Name; }
             }
             // per network: how much delay each one added
-            var per = hops.Where(h => h.Owner != "" && h.Rtt >= 0).GroupBy(h => h.Owner).Select(g => Tuple.Create(g.Key, g.Max(x => x.Rtt))).ToList();
+            /* 19 Dec (T58-4): consecutive runs of one network, in path order - a path that leaves a network and comes back is two stretches, not one */
+            var per = new List<Tuple<string, long>>();
+            foreach (var h in hops.Where(h => h.Owner != "" && h.Rtt >= 0)) { if (per.Count > 0 && per[per.Count - 1].Item1 == h.Owner) per[per.Count - 1] = Tuple.Create(h.Owner, Math.Max(per[per.Count - 1].Item2, (long)h.Rtt)); else per.Add(Tuple.Create(h.Owner, (long)h.Rtt)); }
             long before = 0; var parts = new List<string>();
             foreach (var p in per) { parts.Add(p.Item1.Split(' ').Skip(1).FirstOrDefault() + " +" + Math.Max(0, p.Item2 - before) + " ms"); before = Math.Max(before, p.Item2); }
             if (parts.Count > 0) rows.Insert(0, new[] { "3", "Delay by network", string.Join("  →  ", parts), "Where the milliseconds are added - call the network with the big number, not the others.", "i" });
@@ -212,7 +218,7 @@ namespace AdeeboMeter
             if (last != null)
             {
                 var n = Owner(last.Ip); string rp = Rpki(n.Asn, n.Prefix); int upd = n.Prefix != "" ? UpdatesLastHours(n.Prefix, 1) : -1;
-                rows.Add(new[] { rp == "invalid" ? "2" : "0", "Destination route", (n.Prefix != "" ? n.Prefix : last.Ip) + " announced by AS" + n.Asn + " " + n.Name + " · RPKI: " + (rp == "" ? "unknown" : rp), rp == "invalid" ? "The announcement doesn't match what the owner signed - a leak or hijack. If the site misbehaves, this is why." : "", "i" });
+                rows.Add(new[] { rp == "invalid" ? "2" : rp == "valid" ? "0" : "3", "Destination route",   /* 19 Dec (T132-2): only "valid" is green - unknown or unsigned is grey */ (n.Prefix != "" ? n.Prefix : last.Ip) + " announced by AS" + n.Asn + " " + n.Name + " · RPKI: " + (rp == "" ? "unknown" : rp), rp == "invalid" ? "The announcement doesn't match what the owner signed - a leak or hijack. If the site misbehaves, this is why." : "", "i" });
                 if (upd >= 0) rows.Add(new[] { upd > 50 ? "1" : "0", "Route changes", upd + " BGP updates for this prefix in the last hour", upd > 50 ? "The route is moving a lot right now - an outage or maintenance somewhere; problems may come and go." : "Quiet - the route is stable.", "i" });
             }
             string me = MyIp();

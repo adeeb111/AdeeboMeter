@@ -10,9 +10,11 @@ using System.Threading.Tasks;
 
 namespace AdeeboMeter
 {
-    // ================================================================== alerts: only when there's something to do
-    // A Windows notification from the tray icon. Each kind at most once per cooldown; quiet hours and presenting are honoured
-    // by whoever shows it (AppCtx). Never information for its own sake.
+    // ================================================================== alerts: recorded, never popped up
+    // 20 Dec (Adeeb: "no pop up stays, we should never disturb someone's normal use, we are silent observers"): every alert is a
+    // line in What's happened and the event log - nothing more. Two kinds still show as a Windows notification, because people
+    // asked for them as reminders: a slow connection to the broker (Trading) and a match about to start (Sports). Both behind
+    // their own switch and the Notifications switch; quiet hours and presenting still hold them.
     static class Alerts
     {
         public static Action<string, string> Show = delegate { };   /* (title, text) - set by AppCtx */
@@ -24,17 +26,19 @@ namespace AdeeboMeter
         // balloon per key per cooldown, shown or held). Returns true when it was recorded.
         public static bool Raise(string key, string kind, int lv, string title, string text, string act, string more, int cooldownMin)
         {
-            string held = !Cfg.Alerts ? L.T("Held: notifications are off in Settings") : HeldWhy != null ? (HeldWhy() ?? "") : "";
+            bool balloon = Balloon(key);
+            string held = !balloon ? "" : !Cfg.Alerts ? L.T("Held: notifications are off in Settings") : HeldWhy != null ? (HeldWhy() ?? "") : "";
             lock (last)
             {
-                DateTime t; if (last.TryGetValue(key, out t) && (DateTime.UtcNow - t).TotalMinutes < cooldownMin) return false;
+                DateTime t; if (last.TryGetValue(key, out t) && Clock.Since(t).TotalMinutes < cooldownMin) return false;
                 last[key] = DateTime.UtcNow;
                 if (last.Count > 200) foreach (var old in last.Where(kv => (DateTime.UtcNow - kv.Value).TotalDays > 1).Select(kv => kv.Key).ToList()) last.Remove(old);   /* bug-hunt L-55: a day-old cooldown is over */
             }
             try { Notes.Add(kind, lv, title, text, act, more, held); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("notes: " + e.Message); }
-            if (held == "") try { Show(title, text); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("alert: " + e.Message); }
+            if (balloon && held == "") try { Show(title, text); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("alert: " + e.Message); }
             return true;
         }
+        internal static bool Balloon(string key) { return key == "broker" || key.StartsWith("kickoff|", StringComparison.Ordinal); }
         // Windows drops in a row, internet gone, router hardware changed: learned from the timeline as it happens
         static readonly List<DateTime> drops = new List<DateTime>();
         // 1.1.8: the router is blamed only as Monitor blames it (a home router that missed 3 pings in a row - it writes that note just
@@ -57,10 +61,11 @@ namespace AdeeboMeter
         }
     }
 
-    // ================================================================== meeting replay - numbers only, in memory, never saved
+    // ================================================================== meeting replay - numbers only
     // While a Teams call runs it keeps one small row a second (delay, loss, signal, link rate, traffic) and the network events.
-    // When the call ends it says, in one sentence, what (if anything) went wrong - then forgets the rows. Nothing about the call
-    // is written to disk; the sentence lives only in this session's memory.
+    // When the call ends it says, in one sentence, what (if anything) went wrong - then forgets the rows. The replay itself writes
+    // nothing to disk. 20 Dec (Adeeb: "we should keep records, no harm in it"): if a problem opens an incident during a call, the
+    // flight recorder (Recorder.cs) keeps those minutes' numbers with the incident like any other - numbers only, nothing else.
     static class Calls
     {
         sealed class S { public DateTime T; public double Gw, Net, Down, Up; public int Sig, Rate; }
@@ -75,12 +80,13 @@ namespace AdeeboMeter
                 if (call)
                 {
                     if (!inCall) { inCall = true; started = DateTime.Now; startedUtc = DateTime.UtcNow; rows.Clear(); evs.Clear(); }
-                    if (rows.Count < 4 * 3600) rows.Add(new S { T = DateTime.Now, Gw = gw, Net = net, Sig = sig, Rate = rate, Down = down, Up = up });
+                    if (rows.Count >= 4 * 3600) rows.RemoveAt(0);   /* 19 Dec (H1-36): the last 4 hours, rolling - the summary says so */
+                    rows.Add(new S { T = DateTime.Now, Gw = gw, Net = net, Sig = sig, Rate = rate, Down = down, Up = up });
                 }
                 else if (inCall) { inCall = false; Summarise(); rows.Clear(); evs.Clear(); }
             }
         }
-        public static void OnEvent(Timeline.Ev e) { lock (k) if (inCall && (e.Kind == "wifi" || e.Kind == "net" || e.Kind == "inet" || e.Kind == "gw" || e.Kind == "vpn")) evs.Add(e); }
+        public static void OnEvent(Timeline.Ev e) { lock (k) if (inCall && evs.Count < 500 && (e.Kind == "wifi" || e.Kind == "net" || e.Kind == "inet" || e.Kind == "gw" || e.Kind == "vpn")) evs.Add(e); }
         static void Summarise()
         {
             if (rows.Count < 20) return;
@@ -99,7 +105,7 @@ namespace AdeeboMeter
             else if (upBusy > 20) { lv = 1; s = "Something was uploading for " + upBusy.ToString("0", CultureInfo.CurrentCulture) + "% of the call (more than 3 Mb/s) - OneDrive or a backup competing with your call."; }
             else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - the trouble was past your router (provider or VPN)."; }
             else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
-            else s = "Your " + mins + "-minute call at " + when + " had a clean network the whole way.";
+            else s = "Your " + mins + "-minute call at " + when + " had a clean network " + (mins > 240 ? "for its last 4 hours." : "the whole way.");
             lock (Summaries)   /* readers lock the list itself (History page, Investigate) - so must the writer */
             {
                 Summaries.Insert(0, new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), s, lv.ToString(CultureInfo.InvariantCulture) });
@@ -115,6 +121,7 @@ namespace AdeeboMeter
         public sealed class Sug { public DateTime T; public string App = "", Path = "", Why = "", How = ""; public int Lv; }
         public static readonly List<Sug> List = new List<Sug>();
         static Dictionary<string, DateTime> seen; static HashSet<string> night; static DateTime learnStart; static readonly object k = new object(); static DateTime saved = DateTime.MinValue;
+        public static void Forget() { lock (k) { seen = null; night = null; dirty = false; Store.Delete("seen-apps.txt"); } }
         static void Load()
         {
             if (seen != null) return;
@@ -131,7 +138,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]> { new[] { "#learn", learnStart.ToString("o", CultureInfo.InvariantCulture) } };
             rows.AddRange(seen.Select(kv => new[] { kv.Key, kv.Value.ToString("o", CultureInfo.InvariantCulture), night.Contains(kv.Key) ? "n" : "" }));
-            Store.Write("seen-apps.txt", rows);
+            if (Cfg.History) Store.Write("seen-apps.txt", rows);   /* 19 Dec (T8-7): History off writes nothing to disk */
         }
         static bool Learning { get { return (DateTime.UtcNow - learnStart).TotalHours < 24; } }
         // title: what happened, said whole ("setup.exe went online from your Downloads folder"); text: what it means for you;
@@ -164,7 +171,7 @@ namespace AdeeboMeter
             if (!Cfg.Watch) return;
             lock (k)
             {
-                Load(); bool changed = false; var now = DateTime.Now; bool atNight = now.Hour < 5;
+                Load(); bool changed = dirty; var now = DateTime.Now; bool atNight = now.Hour < 5;   /* 20 Dec: a change held back by the 30 s wait is still saved later */
                 livePids.Clear();
                 foreach (var g in list.Where(c => c.State == "ESTABLISHED" && IsPublic(c.RemoteIp)).GroupBy(c => c.Pid))
                 {
@@ -172,7 +179,9 @@ namespace AdeeboMeter
                     // memory hunt 13 Dec: a program's path (and its unversioned key) is read once per pid, not every 5 s for every
                     // connected program (OpenProcess + QueryFullProcessImageName + a regex); pids gone from this pass are pruned below
                     livePids.Add(g.Key);
-                    string[] pk; if (!pidPath.TryGetValue(g.Key, out pk)) { string ep = Native.ExePath(g.Key); pk = new[] { ep, ep == "" ? "" : Unversioned(ep) }; pidPath[g.Key] = pk; }
+                    // 19 Dec (H1-35): the cache holds the program's name too - a pid Windows reused for another program is read again
+                    string pname = g.First().Proc ?? "";
+                    string[] pk; if (!pidPath.TryGetValue(g.Key, out pk) || pk.Length < 3 || !string.Equals(pk[2], pname, StringComparison.OrdinalIgnoreCase)) { string ep = Native.ExePath(g.Key); pk = new[] { ep, ep == "" ? "" : Unversioned(ep), pname }; if (ep != "") pidPath[g.Key] = pk; }   /* H3-11: a path not read yet (still starting) is asked again next pass, never believed */
                     string path = pk[0]; if (path == "") continue;
                     var c0 = g.First();
                     // versioned folders (Teams, Discord, updaters: "app-1.0.9", "MSTeams_24123.1.2_x64") are the same app after an update
@@ -196,18 +205,18 @@ namespace AdeeboMeter
                     }
                 }
                 if (pidPath.Count > livePids.Count) { foreach (var gone in pidPath.Keys.Where(x => !livePids.Contains(x)).ToList()) pidPath.Remove(gone); }   /* memory hunt 13 Dec: a closed program's pid is forgotten (pid reuse) */
-                if (changed && (DateTime.UtcNow - saved).TotalSeconds > 30) { saved = DateTime.UtcNow; Save(); }
+                if (changed && (DateTime.UtcNow - saved).TotalSeconds > 30) { saved = DateTime.UtcNow; Save(); dirty = false; } else dirty = changed;
             }
         }
         // memory hunt 13 Dec: pid -> { exe path, unversioned key } for the programs connected last pass (guarded by k)
         static readonly Dictionary<int, string[]> pidPath = new Dictionary<int, string[]>(); static readonly HashSet<int> livePids = new HashSet<int>();
         // a big upload you didn't start (not during a call): flagged with the programs that were connected
-        static int busySec; static DateTime upWarned = DateTime.MinValue;
+        static int busySec; static DateTime upWarned = DateTime.MinValue; static bool dirty;   /* dirty: seen/night changed but not saved yet (guarded by k) */
         public static void Upload(Monitor m, double upMbps, bool call)
         {
             if (!Cfg.Watch) return;
             busySec = !double.IsNaN(upMbps) && upMbps > 5 && !call ? busySec + 1 : 0;
-            if (busySec == 60 && (DateTime.UtcNow - upWarned).TotalMinutes > 30)
+            if (busySec >= 60 && (DateTime.UtcNow - upWarned).TotalMinutes > 30)   /* 20 Dec: >= - an upload that began during the 30-minute quiet was never flagged */
             {
                 upWarned = DateTime.UtcNow;
                 // bug-hunt ML-41: the programs holding the most connections to the internet - busy CPU isn't uploading
@@ -237,6 +246,7 @@ namespace AdeeboMeter
         public static DateTime QuietUntil = DateTime.MinValue;   /* after a ping sweep: learn what it found, without "new device" alerts */
         static Dictionary<string, DateTime> netSince;
         // Every new device is listed (What changed) and in Devices on this network - never announced.
+        public static void Forget() { lock (k) { known = null; netSince = null; Store.Delete("devices.txt"); Store.Delete("device-nets.txt"); } }
         public static void Check(Monitor m)
         {
             // bug-hunt ML-83: the device lists are history too - History off deletes them (like air.txt), and they never grow without end
@@ -247,7 +257,7 @@ namespace AdeeboMeter
             try { Picks.SeeDevices(key, table, gw); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("inventory: " + e.Message); }
             lock (k)
             {
-                if (known == null) { known = new Dictionary<string, HashSet<string>>(); foreach (var r in Store.Read("devices.txt")) { HashSet<string> s; if (!known.TryGetValue(r[0], out s)) known[r[0]] = s = new HashSet<string>(); s.Add(r[1]); } }
+                if (known == null) { known = new Dictionary<string, HashSet<string>>(); foreach (var r in Store.Read("devices.txt", 40000))   /* 40 networks x 1,000: all of what it may write */ { HashSet<string> s; if (!known.TryGetValue(r[0], out s)) known[r[0]] = s = new HashSet<string>(); s.Add(r[1]); } }
                 if (netSince == null) { netSince = new Dictionary<string, DateTime>(); foreach (var r in Store.Read("device-nets.txt")) { DateTime t; if (r.Length > 1 && DateTime.TryParse(r[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t)) netSince[r[0]] = t; } }
                 HashSet<string> set; bool first = !known.TryGetValue(key, out set); if (first) known[key] = set = new HashSet<string>();
                 DateTime since; if (!netSince.TryGetValue(key, out since)) { since = DateTime.Now; netSince[key] = since; Store.Write("device-nets.txt", netSince.Select(kv => new[] { kv.Key, kv.Value.ToString("o", CultureInfo.InvariantCulture) }).ToList()); }
@@ -268,8 +278,8 @@ namespace AdeeboMeter
                 }
                 if (newHere > 10) m.Events.Add(3, "lan", (newHere - 10) + " more devices seen for the first time on " + label + " (after a sweep, or a busy network)");
                 // at most 40 networks (the ones met longest ago go) and 1,000 addresses each (private, random addresses go first)
-                foreach (var old in netSince.OrderByDescending(kv => kv.Value).Skip(40).Select(kv => kv.Key).Where(z => z != key).ToList()) { netSince.Remove(old); known.Remove(old); changed = true; }
-                if (set.Count > 1000) { set.RemoveWhere(Arp.Randomised); if (set.Count > 1000) { var live = new HashSet<string>(table.Select(x => x.Mac)); set.RemoveWhere(x => !live.Contains(x)); } changed = true; }   /* round 6 H6-L9: over 1,000 - the devices here now stay known; never "the whole LAN is new" */
+                foreach (var old in netSince.Where(kv => kv.Key != key).OrderByDescending(kv => kv.Value).Skip(39).Select(kv => kv.Key).ToList()) { netSince.Remove(old); known.Remove(old); changed = true; }   /* 19 Dec (H1-44): 39 others + this one = 40 */
+                if (set.Count > 1000) { set.RemoveWhere(Arp.Randomised); if (set.Count > 1000) { var live = new HashSet<string>(table.Select(x => x.Mac)); set.RemoveWhere(x => !live.Contains(x)); } if (set.Count > 1000) { var keep = new HashSet<string>(set.Take(1000)); set.RemoveWhere(x => !keep.Contains(x)); } changed = true; }   /* round 6 H6-L9: over 1,000 - the devices here now stay known; never "the whole LAN is new" */
                 if (changed) Store.Write("device-nets.txt", netSince.Select(kv => new[] { kv.Key, kv.Value.ToString("o", CultureInfo.InvariantCulture) }).ToList());
                 if (changed) Store.Write("devices.txt", known.SelectMany(kv => kv.Value.Select(mac => new[] { kv.Key, mac })).ToList());
             }
@@ -281,7 +291,7 @@ namespace AdeeboMeter
     static class Pinned
     {
         public static readonly Ring Ms = new Ring(2880);   /* 24 h at one ping per 30 s (NaN = no answer) */
-        public static volatile string Host = ""; static DateTime last = DateTime.MinValue; static volatile bool busy;
+        public static volatile string Host = ""; public static volatile bool Unresolved; static DateTime last = DateTime.MinValue; static volatile bool busy;
         public static void Tick()
         {
             string pin; lock (Cfg.Pins) pin = Cfg.Pins.FirstOrDefault();   /* bug-hunt L-52: under the lock the list's comment asks for */
@@ -290,7 +300,16 @@ namespace AdeeboMeter
             last = Clock.Mono; busy = true; string h; int port; bool tls; string err;
             if (!DestCheck.Parse(pin, out h, out port, out tls, out err)) { busy = false; return; }
             if (h != Host) { Host = h; Ms.Clear(); }   /* bug-hunt L-53: a new destination starts a new day's line */
-            Task.Factory.StartNew(() => { try { Ms.Add(Monitor.PingMs(h)); } finally { busy = false; } });
+            Task.Factory.StartNew(() =>
+            {
+                try
+                {   /* 19 Dec (T169-2): a name that doesn't resolve isn't a lost ping - said on the card, nothing filed */
+                    System.Net.IPAddress ip0; bool lit = System.Net.IPAddress.TryParse(h, out ip0);
+                    if (!lit && Resolve.Addresses(h, 3000).Length == 0) { Unresolved = true; return; }
+                    Unresolved = false; Ms.Add(Monitor.PingMs(h));
+                }
+                finally { busy = false; }
+            });
         }
     }
 
@@ -308,11 +327,12 @@ namespace AdeeboMeter
         {
             if (s == null) return "";
             string user = Environment.UserName, home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (!string.IsNullOrEmpty(home)) s = s.Replace(home, "%USERPROFILE%");
+            if (!string.IsNullOrEmpty(home)) s = s.Replace(home, "\u0004");   /* 19 Dec (T124-2): a placeholder no username can match; written as %USERPROFILE% at the end */
             if (!string.IsNullOrEmpty(user) && user.Length > 2) s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z0-9])" + System.Text.RegularExpressions.Regex.Escape(user) + @"(?![A-Za-z0-9])", "<user>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);   /* bug-hunt L-54: the name as a word, not inside others */
             // any other folder (D:\Clients\..., a share, OneDrive): only the file's own name is kept
             // (folder names with spaces too: everything up to the last backslash on the line, stopping only at a quote or a colon)
-            s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z])([A-Za-z]:\\|\\\\|%USERPROFILE%\\)[^""'<>|:*?\r\n]*\\", "<folder>\\");
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![A-Za-z])([A-Za-z]:\\|\\\\|\u0004\\)[^""'<>|:*?\r\n]*\\", "<folder>\\");
+            s = s.Replace("\u0004", "%USERPROFILE%");
             return s.Length > 6000 ? s.Substring(0, 6000) : s;
         }
         // only AdeeboMeter's own pages (the website, the source on GitHub) and Adeeb's PayPal donation link ever open

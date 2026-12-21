@@ -19,7 +19,7 @@ namespace AdeeboMeter
         {
             { "everyday", new[] { "home", "", "home" } }, { "gamer", new[] { "gamer", "", "game" } }, { "streamer", new[] { "stream", "", "app" } },
             { "trader", new[] { "trade", "", "traffic" } }, { "engineer", new[] { "toolbox", "", "settings" } }, { "everything", new[] { "learn", "", "layout" } },
-            { "play-watch", new[] { "gamer", "stream", "game" } }, { "play-trade", new[] { "gamer", "trade", "game" } }, { "watch-trade", new[] { "stream", "trade", "app" } }
+            { "play-watch", new[] { "gamer", "stream", "game" } }, { "play-trade", new[] { "gamer", "trade", "game" } }, { "watch-trade", new[] { "stream", "trade", "app" } }, { "sports", new[] { "sports", "", "star" } }   /* T94-2: the Sports view's own colour and icon (as its page) */
         };
         static string[] LookOf(string id) { string[] l; return ViewLook.TryGetValue(id, out l) ? l : new[] { "mine", "", "mood" }; }
         void SyncViewBtn() { var l = LookOf(Cfg.View); viewBtn.Set(Cfg.View == "" ? L.T("My setup") : Views.NameOf(Cfg.View), l[0], l[1] == "" ? l[0] : l[1], l[2]); }
@@ -53,6 +53,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
                 g.DrawString(L.T("Choose your view"), Draw.fTitle, ink, x, y);
+                if (viewNote != "") using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(viewNote, Draw.fSmall, nb, x + g.MeasureString(L.T("Choose your view"), Draw.fTitle).Width + 16 * S, y + 10 * S);
                 string cl = L.T("Close"); var cs = g.MeasureString(cl, Draw.fBodyB); var cr = new RectangleF(x + w - cs.Width, y + 4 * S, cs.Width, cs.Height);
                 g.DrawString(cl, Draw.fBodyB, sub, cr.X, cr.Y); Act(viewSheet, cr, HideViewSheet);
                 y += 36 * S;
@@ -140,7 +141,7 @@ namespace AdeeboMeter
             }
             if (s.Mode == "pro") pages.Add(L.T("every tool"));
             string pace = s.Preset == "penny" ? L.T("Penny - the lightest touch") : s.Preset == "gamer" ? L.T("Gamer - game servers every ") + s.GameBg + " s" : s.Preset == "custom" ? L.T("your own mix") : L.T("Balanced - trouble seen in seconds");
-            string corner = s.Widget == "gamer" ? L.T("ping to your game") : s.Widget == "engineer" ? L.T("the engineer's card") : s.Widget == "speed" ? L.T("speeds") : s.Widget == "speedstatus" ? L.T("speed + status") : s.Widget == "speedapps" ? L.T("speeds and busy apps") : s.Widget == "calls" ? L.T("call quality") : s.Widget == "everyday" ? L.T("the everyday card") : L.T("game ping while a game you added is open, call quality in a call, else speed + status");
+            string corner = s.Widget == "gamer" ? L.T("ping to your game") : s.Widget == "engineer" ? L.T("the engineer's card") : s.Widget == "speed" ? L.T("speeds") : s.Widget == "speedstatus" ? L.T("speed + status") : s.Widget == "speedapps" ? L.T("speeds and busy apps") : s.Widget == "calls" ? L.T("call quality") : s.Widget == "everyday" ? L.T("the everyday card") : s.Widget == "markets" ? L.T("Markets") : s.Widget == "sports" ? L.T("Sports") : s.Widget == "data" ? L.T("Data use") : s.Widget == "weather" ? L.T("Weather") : s.Widget == "mine" ? L.T("My widget") : L.T("game ping while a game you added is open, call quality in a call, else speed + status");
             return new[] { new[] { L.T("Featured pages: "), string.Join(", ", pages) }, new[] { L.T("Background checks: "), pace + (s.Details ? " · Details on" : "") }, new[] { L.T("Corner widget: "), corner } };
         }
 
@@ -197,11 +198,16 @@ namespace AdeeboMeter
             Theme.Fill(g, new RectangleF(track.X + (track.Width * 0.7f) * t, track.Y, track.Width * 0.3f, track.Height), 2.5f * S, Kit.Accent(look[1] == "" ? look[0] : look[1]));
         }
 
+        string viewNote = "";
         void MakeView()
         {
             string n = Ask(L.T("A name for this view (what's on now: pages, pace, widget)"), ""); if (string.IsNullOrWhiteSpace(n)) return;
-            if (Views.Make(n) == null) return;
-            Cfg.Save(); AfterView(); if (viewSheet != null) viewSheet.Invalidate();
+            if (Views.Make(n) == null)
+            {   /* 19 Dec (T8-12): said, never a silent dead end */
+                viewNote = Views.Clean(n) == "" ? L.T("That name has no letters or numbers left - try another.") : L.T("You have 12 views - remove one to make another.");
+                if (viewSheet != null) viewSheet.Invalidate(); return;
+            }
+            viewNote = ""; Cfg.Save(); AfterView(); if (viewSheet != null) viewSheet.Invalidate();
         }
         // after a switch: tabs, pages, the Details switch, the pace and the widget all follow
         void AfterView()

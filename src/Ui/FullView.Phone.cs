@@ -24,7 +24,7 @@ namespace AdeeboMeter
         Bitmap phoneQr; string phoneQrFor = "";
         DateTime phoneCopied = DateTime.MinValue;
         RectangleF phLive = RectangleF.Empty;   /* the countdown lines on screen, from the last paint - the 1 s tick repaints only these */
-        void PhLive(Graphics g, RectangleF r) { r.Offset(g.Transform.OffsetX, g.Transform.OffsetY); phLive = phLive.IsEmpty ? r : RectangleF.Union(phLive, r); }
+        void PhLive(Graphics g, RectangleF r) { using (var t = g.Transform) r.Offset(t.OffsetX, t.OffsetY); phLive = phLive.IsEmpty ? r : RectangleF.Union(phLive, r); }
 
         // ---- screen peek: draw one of AdeeboMeter's pages off-screen (this is the hidden copy of the window the phone uses, so the
         // window you may be looking at never changes) and hand it over as a JPEG, at most 1200 px wide
@@ -104,7 +104,9 @@ namespace AdeeboMeter
             phoneCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPhone(e.Graphics); }; Wire(phoneCanvas);
             // drop a file anywhere on the page: it goes to the linked phone
             phoneCanvas.DragEnter += (s, e) => { e.Effect = PhoneOn() && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; };
-            phoneCanvas.DragDrop += (s, e) => { var f = e.Data.GetData(DataFormats.FileDrop) as string[]; var r = Remote.Now; if (f != null && f.Length > 0 && r != null && r.St == Remote.State.Paired && File.Exists(f[0])) r.SendFile(f[0]); };
+            phoneCanvas.DragDrop += (s, e) => { var f = e.Data.GetData(DataFormats.FileDrop) as string[]; var r = Remote.Now; if (f == null || f.Length == 0 || r == null || r.St != Remote.State.Paired) return;
+                if (f.Length > 1) { var h = r.SendState; if (h != null) h(string.Format(L.T("One file at a time - {0} were dropped, none sent. Drop just one."), f.Length)); return; }   /* T90-5: never one sent and the rest silently left */
+                if (File.Exists(f[0])) r.SendFile(f[0]); };
             phonePage.Controls.Add(phoneCanvas);
             // the link button, left of the buddy in the top line
             if (header != null) { linkBtn = new LinkPill(); linkBtn.Click += delegate { LinkClicked(); }; header.Controls.Add(linkBtn); linkBtn.Sync(); }
@@ -242,12 +244,13 @@ namespace AdeeboMeter
             foreach (var p in ph)
             {
                 using (var b = new SolidBrush(Theme.Ink)) g.DrawString(p.Name != "" ? p.Name : L.T("A phone"), Draw.fBodyB, b, x + 22 * S, ry);
-                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("added") + " " + p.Added.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + (r != null && r.Known != null && r.Known.Id == p.Id && r.St == Remote.State.Paired ? " · " + L.T("linked now") : ""), Draw.fSmall, m, x + 22 * S, ry + 20 * S);
+                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("added") + " " + p.Added.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + (p.Last > p.Added ? " · " + L.T("last linked") + " " + p.Last.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : "") + (r != null && r.Known != null && r.Known.Id == p.Id && r.St == Remote.State.Paired ? " · " + L.T("linked now") : ""), Draw.fSmall, m, x + 22 * S, ry + 20 * S);
                 string rm = L.T("Remove"); var rz = g.MeasureString(rm, Draw.fBodyB); var rr = new RectangleF(x + w - 22 * S - rz.Width, ry + 8 * S, rz.Width, rz.Height);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(rm, Draw.fBodyB, lb, rr.X, rr.Y);
                 string id = p.Id; Act(phoneCanvas, rr, delegate { RemotePhones.Remove(id); var now = Remote.Now; if (now != null && now.Known != null && now.Known.Id == id) now.End("forgotten"); PhoneHub.Fire(); });
                 ry += 48 * S;
             }
+            if (ph.Count > 0) ry = PhText(g, L.T("A phone not linked for 30 days is forgotten."), Draw.fSmall, Theme.Muted, x + 22 * S, ry - 6 * S, w - 44 * S) + 6 * S;
             // bug-hunt ML-111: the remembered phones' waiting room is your choice - off, nothing goes to the relay until you make a code
             if (ph.Count > 0)
             {

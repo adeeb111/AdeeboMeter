@@ -27,6 +27,7 @@ namespace AdeeboMeter
 
         // ---------- 1. Certificate chain compare: the same site from two places (VPN on / off, home / office, proxy / direct)
         public sealed class CertSnap { public string Host = "", Name = "", Trust = ""; public DateTime T; public List<string[]> Chain = new List<string[]>(); }   /* chain: subject, issuer, sha256, expires */
+        static readonly object histLock = new object();   /* T7-5: cert-compare and RADIUS histories */
         static string CertFile { get { return Path.Combine(Program.DataDir, "cert-compare.txt"); } }
         public static string CertLine(CertSnap s) { return "snap|" + s.Host + "|" + Clean(s.Name, 40) + "|" + s.T.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) + "|" + Clean(s.Trust, 80) + "|" + string.Join(";", s.Chain.Select(c => string.Join("~", c.Select(x => Clean(x, 120))))); }
         public static CertSnap ParseCert(string l)
@@ -49,7 +50,7 @@ namespace AdeeboMeter
             {
                 using (var tc = Toolkit.Open(h, port, 6000))
                 {
-                    if (tc == null) { rows.Add(R(2, snap.Host, "couldn't connect in 6 s", "", "m")); return rows; }
+                    if (tc == null) { rows.Add(R(2, snap.Host, "couldn't connect - " + (Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer in 6 s"), "", "m")); return rows; }
                     using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) =>
                     {
                         errs = e;
@@ -64,10 +65,15 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is SocketException || e is IOException || e is AggregateException || e is TimeoutException || e is System.Security.Authentication.AuthenticationException)) throw; if (snap.Chain.Count == 0) { rows.Add(R(2, snap.Host, "TLS failed: " + Draw.Trunc(e.Message, 100), "", "m")); return rows; } }
             snap.Trust = errs == SslPolicyErrors.None ? "trusted by Windows" : "NOT trusted: " + errs;
-            var all = new List<CertSnap>(); try { if (File.Exists(CertFile)) all = File.ReadAllLines(CertFile).Take(200).Select(ParseCert).Where(x => x != null).ToList(); } catch (IOException) { }
-            var prev = all.Where(x => x.Host == snap.Host).LastOrDefault();
+            CertSnap prev;
+            lock (histLock)   /* 19 Dec (T7-5): one read-modify-write at a time; read lazily (Take stops reading), written whole then renamed */
+            {
+            /* 19 Dec (T74-1): a history that couldn't be read is never written over with this run alone */
+            var all = new List<CertSnap>(); bool histUnread = false; try { if (File.Exists(CertFile)) all = File.ReadLines(CertFile).Take(200).Select(ParseCert).Where(x => x != null).ToList(); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; histUnread = true; }
+            prev = all.Where(x => x.Host == snap.Host).LastOrDefault();
             all.Add(snap); all = all.Skip(Math.Max(0, all.Count - 40)).ToList();
-            try { File.WriteAllLines(CertFile, all.Select(CertLine)); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            if (!histUnread) try { SafeFile.WriteText(CertFile, string.Join("\r\n", all.Select(CertLine)) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            }
             rows.Add(R(errs == SslPolicyErrors.None ? 0 : 2, snap.Name, snap.Trust, "", "m"));
             for (int i = 0; i < snap.Chain.Count; i++) rows.Add(R(3, i == 0 ? "Site certificate" : i == snap.Chain.Count - 1 && snap.Chain[i][0] == snap.Chain[i][1] ? "Root" : "Intermediate", snap.Chain[i][0] + " · from " + snap.Chain[i][1] + " · expires " + snap.Chain[i][3], "SHA-256 " + snap.Chain[i][2] + (i == 0 && snap.Chain[i].Length > 4 && snap.Chain[i][4] != "" ? " · names: " + snap.Chain[i][4] : ""), "m"));
             if (prev == null) { rows.Add(R(3, "Next", "now change one thing - VPN on / off, another network, the proxy - and run again with another name", "", "")); return rows; }
@@ -81,6 +87,7 @@ namespace AdeeboMeter
         public static string[] CertVerdict(CertSnap a, CertSnap b)
         {
             if (a.Chain.Count == 0 || b.Chain.Count == 0) return R(3, "Compared", "-", "", "i");
+            if (a.Chain[0][2] == b.Chain[0][2] && !(a.Trust ?? "").StartsWith("trusted", StringComparison.Ordinal)) return R(2, "Same certificate - not trusted", "both runs got the same site certificate (" + a.Chain[0][0] + "), and Windows doesn't trust it: " + a.Trust, "The same on both paths, so nothing between them swaps it - the certificate itself is the problem (expired, wrong name, or an inspecting proxy on both).", "i");   /* 19 Dec (T15-5) */
             if (a.Chain[0][2] == b.Chain[0][2]) return R(0, "Same certificate", "both runs got exactly the same site certificate (" + a.Chain[0][0] + ")", "Nothing in the middle changes this site's encryption on either path.", "i");
             if (a.Chain[0][1] != b.Chain[0][1])
             {
@@ -113,7 +120,11 @@ namespace AdeeboMeter
                 rows.Add(R(3, "Network sign-in (802.1X)", e1 != "" && e2 != "" ? "Windows wouldn't show its sign-in log here: " + e1 : "no 802.1X sign-in in the last 2 days", "Home networks with a Wi-Fi password don't use 802.1X - company networks (WPA2-Enterprise, or a cable that asks you to sign in) do.", e1 != "" ? "u" : "w"));
                 return rows;
             }
-            rows.Add(R(-1, "TIMELINE · LAST 2 DAYS", all.Count + " events", "", "w"));
+            /* T99-3: a capped read says so - the newest 40 of a kind, from when - and the rows left out above the 25 shown are counted */
+            var capNote = new List<string>(); Func<EvLog.EvList, string, string> capOf = (l, nm) => l.Capped ? nm + " from " + l.Min(e => e.T).ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : null;
+            string c1 = capOf(wl, "Wi-Fi"), c2 = capOf(wd, "cable"); if (c1 != null) capNote.Add(c1); if (c2 != null) capNote.Add(c2);
+            rows.Add(R(-1, "TIMELINE · LAST 2 DAYS", (capNote.Count > 0 ? "at least " : "") + all.Count + " events" + (capNote.Count > 0 ? " (only the newest 40 of a kind were read: " + string.Join(", ", capNote) + ")" : ""), "", "w"));
+            if (all.Count > 25) rows.Add(R(3, "Earlier", "+" + (all.Count - 25).ToString(CultureInfo.InvariantCulture) + " events before these", "", "w"));
             foreach (var x in all.Skip(Math.Max(0, all.Count - 25)))
             {
                 var e = x.Item2; string kind = Kind(e); int lv = kind == "failed" ? 2 : kind == "succeeded" ? 0 : 3;
@@ -135,7 +146,8 @@ namespace AdeeboMeter
         internal static string Kind(EvLog.Ev e)
         {
             string t = (e.Text ?? "").ToLowerInvariant();
-            if (e.Id == 8003 || (e.Id == 15503 && t.Contains("disconnect"))) return "disconnected";   /* R2-142: 8003 is always a disconnect (WLAN AutoConfig); 15503 only when its text says so   // the tool run, 22 Nov: "has successfully disconnected" read as a sign-in that worked */
+            if (e.Id == 8003 || e.Id == 15503) return "disconnected";   /* 19 Dec (T172-1): by the event's number - the text is in Windows' display language */
+            if (e.Id == 15514) return "failed";   /* R2-142: 8003 is always a disconnect (WLAN AutoConfig); 15503 only when its text says so   // the tool run, 22 Nov: "has successfully disconnected" read as a sign-in that worked */
             if (e.Id == 8002 || e.Id == 12013 || e.Id == 15502 || e.Id == 11006 || t.Contains("failed") || t.Contains("failure")) return "failed";
             if (e.Id == 8001 || e.Id == 12012 || e.Id == 15501 || t.Contains("succeeded") || t.Contains("successfully")) return "succeeded";
             return "started";
@@ -143,17 +155,20 @@ namespace AdeeboMeter
         static string[] Next(string text, string act) { return new[] { "3", "Next", text, "", "", act }; }
         static string Category(string t)
         {
-            t = (t ?? "").ToLowerInvariant();
-            if (t.Contains("profile")) return "profile";
+            /* 19 Dec (T178-1): the event's own reason first, and its "Profile Name:" field never counts as a profile problem */
+            string why = Reason(t); t = (why != "" ? why : Regex.Replace(t ?? "", @"profile\s*name\s*:[^\r\n]*", "", RegexOptions.IgnoreCase)).ToLowerInvariant();
             if (t.Contains("certificate") || t.Contains("trust") || t.Contains("0x80092013") || t.Contains("0x800b0109")) return "cert";
             if (t.Contains("timeout") || t.Contains("timed out") || t.Contains("no response") || t.Contains("did not respond")) return "timeout";
             if (t.Contains("reject") || t.Contains("denied") || t.Contains("credential") || t.Contains("password")) return "reject";
+            if (t.Contains("profile")) return "profile";
             return "";
         }
         static string Reason(string t) { var m = Regex.Match(t ?? "", @"(Failure Reason|Reason Code|Reason|Error)\s*:\s*([^\r\n]+)", RegexOptions.IgnoreCase); return m.Success ? m.Groups[2].Value.Trim() : ""; }
         static string Hint(string t)
         {
-            t = (t ?? "").ToLowerInvariant();
+            /* 19 Dec (T180-1): the "Profile Name:" field is in every event - it's not a reason; the event's own reason comes first when it has one */
+            string why = Reason(t); string all = Regex.Replace(t ?? "", @"profile\s*name\s*:[^\r\n]*", "", RegexOptions.IgnoreCase);
+            t = (why != "" ? why + " " + all : all).ToLowerInvariant();
             if (t.Contains("certificate") && t.Contains("expired")) return "a certificate has expired (this PC's or the sign-in server's) - IT needs to renew it.";
             if (t.Contains("certificate") || t.Contains("trust") || t.Contains("0x80092013") || t.Contains("0x800b0109")) return "the PC doesn't trust the sign-in server's certificate, or has no valid certificate of its own - an IT setting.";
             if (t.Contains("credential") || t.Contains("password") || t.Contains("logon") || t.Contains("0x8009030c")) return "wrong or expired user name / password for the network.";
@@ -214,8 +229,21 @@ namespace AdeeboMeter
                 rows.Add(R(double.IsNaN(n) ? 2 : 0, "6. Internet", double.IsNaN(n) ? "no answer from the internet check" : Math.Round(n) + " ms" + (tcp ? " (TCP - ping is blocked here)" : ""), double.IsNaN(n) ? "A company network may only allow the internet through a proxy - see VPN and company proxy." : "", "m"));
                 if (nRan && double.IsNaN(n)) stopAt = "the way out to the internet";
             }
-            rows.Insert(0, R(stopAt == "" ? 0 : 2, "Verdict", stopAt == "" ? "This PC joined the network and reaches the internet - every step checks out." : "It stops at " + stopAt + ". The steps after it can't work until that one does.", "", "i"));
+            rows.Insert(0, JoinVerdict(rows, stopAt));
             return rows;
+        }
+        // hunt 19 T9-1: steps not checked yet are said - the internet is never vouched for on a step that didn't run.
+        // 19 Dec PC review: only the internet step (6) decides "reaches the internet" - a router not pinged yet or DNS not
+        // timed yet is said, but doesn't grey a verdict the internet step measured
+        internal static string[] JoinVerdict(List<string[]> rows, string stopAt)
+        {
+            if (stopAt != "") return R(2, "Verdict", "It stops at " + stopAt + ". The steps after it can't work until that one does.", "", "i");
+            var notRun = rows.Where(x => x.Length > 2 && x[0] == "3" && !x[1].StartsWith("2.", StringComparison.Ordinal) && x[1].Length > 3 && char.IsDigit(x[1][0])).Select(x => x[1].Substring(3).ToLowerInvariant()).ToList();
+            bool netOk = rows.Any(x => x.Length > 2 && x[0] == "0" && x[1].StartsWith("6.", StringComparison.Ordinal));
+            if (notRun.Count == 0) return R(0, "Verdict", "This PC joined the network and reaches the internet - every step checks out.", "", "i");
+            string list = string.Join(", ", notRun) + (notRun.Count == 1 ? " wasn't" : " weren't") + " checked yet";
+            if (netOk) return R(0, "Verdict", "This PC joined the network and reaches the internet - " + list + ".", "", "i");
+            return R(3, "Verdict", "This PC joined the network - " + list + ", so whether it reaches the internet isn't known.", "", "i");
         }
 
         // ---------- 4. RADIUS client lab (PAP) with before / after
@@ -307,16 +335,22 @@ namespace AdeeboMeter
                 if (signed && !hasMa) rows.Add(R(1, "Message-Authenticator", "the reply doesn't carry one", "Its signature is only the older Response Authenticator - not hardened against BlastRADIUS (CVE-2024-3596). Turn on require_message_authenticator on the server, or update it.", "m"));
             }
             // before / after: this run is kept (without any secret) to compare with the next one
-            string line = "aaa|" + h + ":" + port + "|" + DateTime.Now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) + "|" + code + "|" + ms + "|" + string.Join(";", attrRows.Select(r => Clean(r[1], 40) + "=" + Clean(r[2], 60)));
-            var hist = new List<string>(); try { if (File.Exists(AaaFile)) hist = File.ReadAllLines(AaaFile).Where(l => l.StartsWith("aaa|", StringComparison.Ordinal)).ToList(); } catch (IOException) { }
-            var prevSame = hist.LastOrDefault(l => l.Split('|')[1] == h + ":" + port); var prevOther = hist.LastOrDefault(l => l.Split('|')[1] != h + ":" + port);
-            hist.Add(line); try { File.WriteAllLines(AaaFile, hist.Skip(Math.Max(0, hist.Count - 30))); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            string line = "aaa|" + h + ":" + port + "|" + DateTime.Now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) + "|" + code + "|" + ms + "|" + string.Join(";", attrRows.Select(r => Clean(r[1], 40) + "=" + Clean(r[2], 60))) + "|" + (signed ? "s" : "u");   /* 19 Dec (T169-3): whether the attributes were read from a signed reply */
+            var hist = new List<string>(); string prevSame, prevOther;
+            lock (histLock)
+            {
+            bool aaaUnread = false; try { if (File.Exists(AaaFile)) hist = File.ReadLines(AaaFile).Take(200).Where(l => l.StartsWith("aaa|", StringComparison.Ordinal)).ToList(); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; aaaUnread = true; }   /* T74-1 */
+            prevSame = hist.LastOrDefault(l => l.Split('|')[1] == h + ":" + port); prevOther = hist.LastOrDefault(l => l.Split('|')[1] != h + ":" + port);
+            hist.Add(line); if (!aaaUnread) try { SafeFile.WriteText(AaaFile, string.Join("\r\n", hist.Skip(Math.Max(0, hist.Count - 30))) + "\r\n"); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            }
             foreach (var prev in new[] { prevSame, prevOther }.Where(x => x != null))
             {
                 var p = prev.Split('|'); if (p.Length < 6) continue;
                 rows.Add(R(-1, (prev == prevSame ? "BEFORE / AFTER · " : "THE OTHER SERVER · ") + p[1], "earlier run " + When(p[2]), "", "m"));
                 Func<string, string> took = t => t.StartsWith("-", StringComparison.Ordinal) || t == "" ? "no answer" : t + " ms";   /* bug-hunt L-217: a timeout has no time */
                 rows.Add(R(p[3] == code ? 0 : 1, "Answer", p[3] + " (" + took(p[4]) + ")  >  " + code + " (" + took(ms.ToString(CultureInfo.InvariantCulture)) + ")", p[3] != code ? "The answer changed - a policy, the account or the server changed in between." : "", "m"));
+                bool prevSigned = p.Length > 6 ? p[6] == "s" : p[5] != "";
+                if (!signed || !prevSigned) { rows.Add(R(3, "Attributes", "not compared - " + (!signed ? "this run" : "that run") + " had no signed answer to read them from", "", "m")); continue; }
                 var before = p[5] == "" ? Array.Empty<string>() : p[5].Split(';'); var after = attrRows.Select(r => Clean(r[1], 40) + "=" + Clean(r[2], 60)).ToArray();
                 var gone = before.Except(after).ToList(); var added = after.Except(before).ToList();
                 if (gone.Count + added.Count > 0) rows.Add(R(1, "Attributes changed", (gone.Count > 0 ? "no longer: " + string.Join(", ", gone) : "") + (gone.Count > 0 && added.Count > 0 ? " · " : "") + (added.Count > 0 ? "new: " + string.Join(", ", added) : ""), "", "m"));
@@ -357,9 +391,12 @@ namespace AdeeboMeter
             if (dns == null) { rows.Add(R(2, "DNS", "this PC has no DNS server to ask", "", "w")); return rows; }
             run.Status = string.Format(L.T("Asking for {0}'s mail servers (MX)..."), d);
             var msg = Toolkit.Query(dns, d, 15, true);
-            var mx = msg == null ? new List<string[]>() : msg.Rrs.Where(r => r.Type == "MX" && r.Section == 1).Select(r => r.Data.Split(' ')).Where(x => x.Length == 2).OrderBy(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList();
+            var mx = msg == null ? new List<string[]>() : msg.Rrs.Where(r => r.Type == "MX" && r.Section == 1).Select(r => r.Data.Split(' ')).Where(x => x.Length == 2).GroupBy(x => x[1].TrimEnd('.').ToLowerInvariant()).Select(g => g.OrderBy(x => int.Parse(x[0], CultureInfo.InvariantCulture)).First()).OrderBy(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList()   /* 19 Dec (T134-2): one row per mail server */;
             if (mx.Count > 0 && mx.Any(x => x[1].Trim('.') == "") && mx.Any(x => x[1].Trim('.') != "")) mx = mx.Where(x => x[1].Trim('.') != "").ToList();   /* R2-140: a null MX beside a real one (against RFC 7505) - the real ones are tested */
             if (mx.Count > 0 && mx.All(x => x[1].Trim('.') == "")) { rows.Add(R(1, "MX", d + " accepts no mail - it publishes a \"null MX\" (RFC 7505)", "The owner says on purpose that nobody should send mail to this domain - nothing to test.", "m")); return rows; }   /* tool-run 22 Nov: example.com showed "MX:  (0)" */
+            /* 19 Dec (T120-4): a failed lookup or a domain that doesn't exist is said as that, never as "no MX records" */
+            if (msg != null && (msg.Rcode == 2 || msg.Rcode == 5)) { rows.Add(R(3, "MX", "couldn't check - " + dns + " answered " + (msg.Rcode == 2 ? "SERVFAIL" : "REFUSED") + " for " + d, "Try again, or another DNS server.", "m")); return rows; }
+            if (msg != null && msg.Rcode == 3) { rows.Add(R(2, "MX", d + " doesn't exist (no such domain)", "Check the spelling.", "m")); return rows; }
             if (mx.Count == 0) { rows.Add(R(2, "MX", msg == null ? "no answer from " + dns : "no MX records - mail to " + d + " goes to the domain itself, or nowhere", "", "m")); return rows; }
             rows.Add(R(0, "MX", string.Join(" · ", mx.Take(5).Select(x => x[1].TrimEnd('.') + " (" + x[0] + ")")), "Senders try the lowest number first.", "m"));
             if (mx.Count > 2) rows.Add(R(3, "Tested", "the first 2 of " + mx.Count + " mail servers (the lowest numbers - the ones senders try first)", "", "m"));   /* bug-hunt L-216 */

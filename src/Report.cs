@@ -54,17 +54,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("--report settings: " + e.Message); }
         }
-        static string Q(string s)
-        {
-            var sb = new StringBuilder("\"");
-            foreach (char c in s ?? "")
-            {
-                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
-                else if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
-                else sb.Append(c);
-            }
-            return sb.Append('"').ToString();
-        }
+        static string Q(string s) { return global::AdeeboMeter.Json.Write(s ?? ""); }   /* 19 Dec (T13-8): the one JSON writer - controls, <>&, line separators and every surrogate escaped, never a lone half left raw */
         // the monitor's DNS probe runs on the internet check's pace and may not have run in a short window: then the time
         // What's wrong? measured itself (its "5. Names" step), so the JSON never says null next to "names work"
         static double DnsMs(Monitor m, GuideRun r)
@@ -103,7 +93,7 @@ namespace AdeeboMeter
               .Append(", \"jitter\": ").Append(N(m.NetPing.Jitter(10))).Append(", \"dns\": ").Append(N(DnsMs(m, r))).Append(" },\n");
             sb.Append("  \"observed\": [\n");
             var obs = r.ObservedCopy();
-            for (int i = 0; i < obs.Count; i++) sb.Append("    { \"what\": ").Append(Q(obs[i][2])).Append(", \"value\": ").Append(Q(obs[i][3])).Append(", \"level\": ").Append(obs[i][1]).Append(", \"evidence\": ").Append(Q(obs[i][0])).Append(" }").Append(i < obs.Count - 1 ? ",\n" : "\n");
+            for (int i = 0; i < obs.Count; i++) sb.Append("    { \"what\": ").Append(Q(obs[i][2])).Append(", \"value\": ").Append(Q(obs[i][3])).Append(", \"level\": ").Append(System.Text.RegularExpressions.Regex.IsMatch(obs[i][1] ?? "", "^-?[0-9]{1,2}$") ? obs[i][1] : "null").Append(", \"evidence\": ").Append(Q(obs[i][0])).Append(" }").Append(i < obs.Count - 1 ? ",\n" : "\n");
             sb.Append("  ],\n  \"next\": [").Append(string.Join(", ", r.Next.Select(Q))).Append("],\n");
             sb.Append("  \"policy\": ").Append(Q(Policy.File)).Append("\n}\n");
             return sb.ToString();

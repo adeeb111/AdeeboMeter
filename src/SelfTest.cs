@@ -353,7 +353,7 @@ namespace AdeeboMeter
                 var cx = MarketData.CrossSeries(sa, sb2, "USD/MXN");
                 if (cx == null || cx.Count != 2 || Math.Abs(cx.V[0] - 1.41 / 0.0935) > 1e-9 || Math.Abs(cx.V[1] - 1.41 / 0.0940) > 1e-9) throw new InvalidOperationException("cross series");
                 if (MyMarket.Japan(new DateTime(2026, 9, 22)) == "" || MyMarket.Japan(new DateTime(2027, 5, 4)) == "" || MyMarket.Japan(new DateTime(2026, 11, 24)) != "" || MyMarket.Japan(new DateTime(2025, 5, 6)) != "Substitute holiday") throw new InvalidOperationException("Japan holidays");
-                if (MyMarket.Holiday("London", new DateTime(2026, 12, 28)) != "Boxing Day" || MyMarket.Holiday("Riyadh", new DateTime(2027, 3, 9)) != "Eid al-Fitr" || MyMarket.Holiday("Shanghai", new DateTime(2027, 2, 8)) != null || MyMarket.Holiday("Mumbai", DateTime.Today) != null || MyMarket.Holiday("Mexico City", new DateTime(2026, 11, 16)) != "Revolution Day") throw new InvalidOperationException("exchange holidays");
+                if (MyMarket.Holiday("London", new DateTime(2026, 12, 28)) != "Boxing Day" || MyMarket.Holiday("Riyadh", new DateTime(2027, 3, 9)) != "Eid al-Fitr" || MyMarket.Holiday("Shanghai", new DateTime(2027, 2, 8)) != "Spring Festival" || MyMarket.Holiday("Shanghai", new DateTime(2028, 2, 8)) != null || MyMarket.Holiday("Mumbai", DateTime.Today) != null || MyMarket.Holiday("Mexico City", new DateTime(2026, 11, 16)) != "Revolution Day") throw new InvalidOperationException("exchange holidays");
                 /* 29 Nov: the new markets - Carnival from Easter, a weekend Australia Day moved, Midsummer Eve on its Friday, Lagos unknown */
                 if (MyMarket.Holiday("São Paulo", new DateTime(2027, 2, 9)) != "Carnival" || MyMarket.Holiday("São Paulo", new DateTime(2026, 11, 20)) != "Black Consciousness Day" || MyMarket.Holiday("São Paulo", new DateTime(2026, 11, 30)) != ""
                     || MyMarket.Holiday("Sydney", new DateTime(2025, 1, 27)) != "Australia Day" || MyMarket.Holiday("Sydney", new DateTime(2026, 12, 28)) != "Boxing Day" || MyMarket.Holiday("Stockholm", new DateTime(2026, 6, 19)) != "Midsummer Eve"
@@ -600,6 +600,17 @@ namespace AdeeboMeter
                 if (lane.Open(fr) != null) throw new InvalidOperationException("a replayed frame opened");
                 var bad = new RemoteCrypto.Lane(secret, z, 1); var bb = RemoteCrypto.Unb64u(fr); bb[30] ^= 1; if (bad.Open(RemoteCrypto.B64u(bb)) != null) throw new InvalidOperationException("a changed frame opened");
                 var a1 = new RemoteCrypto.Lane(secret, z, 2); var b1 = new RemoteCrypto.Lane(secret, z, 2); if (b1.Open(a1.Seal("hello")) != "hello") throw new InvalidOperationException("round trip");
+                // 13 Dec: a gap is waited for (Adeeb: "wait for a few minutes"), in order; given up after WaitGap, never closes the session
+                var sa = new RemoteCrypto.Lane(secret, z, 2); var sb2 = new RemoteCrypto.Lane(secret, z, 2); var t0 = DateTime.UtcNow;
+                string f1 = sa.Seal("1"), f2 = sa.Seal("2"), f3 = sa.Seal("3"), f4 = sa.Seal("4"), f5 = sa.Seal("5");
+                if (string.Join(",", sb2.Take(f1, t0)) != "1") throw new InvalidOperationException("gap: the first didn't open");
+                if (sb2.Take(f3, t0).Count != 0 || sb2.Held != 1) throw new InvalidOperationException("gap: a message after a gap wasn't held");
+                if (string.Join(",", sb2.Take(f2, t0.AddSeconds(30))) != "2,3") throw new InvalidOperationException("gap: the late one didn't come first, in order");
+                if (sb2.Take(f5, t0.AddSeconds(31)).Count != 0) throw new InvalidOperationException("gap: 5 went before 4");
+                if (sb2.Due(t0.AddMinutes(2)).Count != 0) throw new InvalidOperationException("gap: given up on before the wait");
+                if (string.Join(",", sb2.Due(t0.AddMinutes(4))) != "5" || sb2.Missed != 1) throw new InvalidOperationException("gap: not given up on after the wait");
+                if (sb2.Take(f4, t0.AddMinutes(5)) == null || sb2.Take(f4, t0.AddMinutes(5)).Count != 0) throw new InvalidOperationException("gap: a message given up on opened late, or closed the session");
+                var tampered = RemoteCrypto.Unb64u(sa.Seal("6")); tampered[30] ^= 1; if (sb2.Take(RemoteCrypto.B64u(tampered), t0.AddMinutes(5)) != null) throw new InvalidOperationException("gap: a changed frame wasn't refused");
             });
             T("never listens", () => { if (Tables.OwnListener()) throw new InvalidOperationException("AdeeboMeter owns a listening socket"); });
             T("destination input validation", () =>
@@ -856,10 +867,10 @@ namespace AdeeboMeter
                 if (FullView.BoxLabel("Target - e.g. github.com") != "Target") throw new InvalidOperationException(FullView.BoxLabel("Target - e.g. github.com"));
                 if (FullView.BoxLabel("Wi-Fi name") != "Wi-Fi name") throw new InvalidOperationException("Wi-Fi");
             });
-            T("Security: 47 checks, end-of-support dates and site names read right", () =>
+            T("Security: 49 checks, end-of-support dates and site names read right", () =>
             {
                 var bad = new List<string>();
-                if (Security.All.Count != 47 || Security.All.Select(c => c.Id).Distinct().Count() != 47) bad.Add("count " + Security.All.Count);
+                if (Security.All.Count != 49 || Security.All.Select(c => c.Id).Distinct().Count() != 49) bad.Add("count " + Security.All.Count);
                 var d = new DateTime(2026, 11, 9);
                 if (Security.VersionVerdict("19045", "Professional", "22H2", d)[0][0] != "2") bad.Add("win10 should be ended");
                 if (Security.VersionVerdict("22631", "Enterprise", "23H2", d)[0][0] != "1") bad.Add("23H2 enterprise ends tomorrow");
@@ -899,7 +910,7 @@ namespace AdeeboMeter
                 if (GamePing.Me.Plan(gs, new HashSet<string>(), null).Count != 0) bad.Add("probes a game nobody clicked");
                 if (!GamePing.Blame(90, 30, 45, 4).StartsWith("your Wi-Fi", StringComparison.Ordinal) || GamePing.Blame(4, 150, 80, 4) != "your provider" || !GamePing.Blame(4, 20, 80, 4).StartsWith("past your provider", StringComparison.Ordinal)) bad.Add("blame");
                 if (GameStat.Grade(34, 2, 0) != "Competitive" || GameStat.Grade(80, 9, 1) != "Casual" || GameStat.Grade(140, 3, 0) != "Laggy" || GameStat.Grade(double.NaN, 0, 100) != "No reply") bad.Add("grade");
-                if (Math.Abs(GameStat.Jitter(new[] { 10.0, 14, 10, double.NaN, 12 }) - (4 + 4 + 2) / 3.0) > 0.01 || GameStat.Loss(new[] { 1.0, double.NaN, 2, double.NaN }) != 50) bad.Add("jitter/loss");
+                if (Math.Abs(GameStat.Jitter(new[] { 10.0, 14, 10, double.NaN, 12 }) - (4 + 4) / 2.0) > 0.01 || GameStat.Loss(new[] { 1.0, double.NaN, 2, double.NaN }) != 50) bad.Add("jitter/loss");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join(", ", bad));
             });
             T("match report removes internal addresses, hardware addresses and the Wi-Fi name", () =>
@@ -990,6 +1001,10 @@ namespace AdeeboMeter
             {
                 if (M365.Role("login.microsoftonline.com", "", 443) != "Sign-in" || M365.Role("eu.trouter.teams.microsoft.com", "", 443) == "") throw new InvalidOperationException("a real name lost its role");
                 foreach (var h in new[] { "msauth.evil.example", "notskype.com.attacker.net", "myoffice.com.example.net" }) if (M365.Role(h, "", 443) != "") throw new InvalidOperationException(h + " got a Microsoft role");
+            });
+            T("Microsoft 365 Settings hosts win over the broader Microsoft rules", () =>
+            {
+                if (M365.Role("config.teams.microsoft.com", "", 443) != "Settings" || M365.Role("config.office.com", "", 443) != "Settings") throw new InvalidOperationException("config hosts got the wrong role");
             });
             T("code keys: Windows' fast PBKDF2 gives the same bytes as the managed one", () =>
             {
@@ -1367,7 +1382,8 @@ namespace AdeeboMeter
                 var w = AirLog.Analyse(rows);
                 if (w.MyChannel != 6 || w.DaysSeen.Count != 3) bad.Add("my channel " + w.MyChannel + " days " + w.DaysSeen.Count);
                 string win0, win2; w.Winner.TryGetValue(d0, out win0); w.Winner.TryGetValue(d0.AddDays(2), out win2);
-                if (win0 != "you" || win2 != "Neighbour") bad.Add("winners " + win0 + " / " + win2);
+                string win2n = w.Nets.Where(n => n.Key == win2).Select(n => n.Name).FirstOrDefault();   /* the winner is kept by its group key (two same-named access points stay two) */
+                if (win0 != "you" || win2n != "Neighbour") bad.Add("winners " + win0 + " / " + win2n);
                 var nb = w.Nets.FirstOrDefault(n => n.Name == "Neighbour"); if (nb == null || nb.Moved == "") bad.Add("the move onto channel 6 not seen");
                 if (w.Nets.Any(n => n.Name == "Far" && n.Moved != "")) bad.Add("Far moved?");
                 if (w.Quiet != 1) bad.Add("quietest " + w.Quiet);
@@ -1778,6 +1794,12 @@ namespace AdeeboMeter
                                 new[] { "cat /etc/hostname | wc -l", "1" },
                                 new[] { "systemctl stop Dhcp 2>/dev/null; echo $?; pkill x 2>/dev/null; echo $?", "1\n1" },
                                 new[] { "tool subnet 10.1.2.3/22 | grep -c 10.1.0.0", "~1" },
+                                /* 21 Dec (the agent audit): the features that had no command, and the questions' catalog */
+                                new[] { "am catalog | jq length", Memory.Tools.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) },   /* 21 Dec: every question in the catalog - My Security added three */
+                                new[] { "am catalog | grep -o 'keeps the measures in AdeeboMeter'", "keeps the measures in AdeeboMeter" },
+                                new[] { "capture | head -1", "~capture:" },
+                                new[] { "capture summary 2>&1; echo rc=$?", "~rc=1" },
+                                new[] { "replay x 2>&1; echo rc=$?", "rc=2" },
                             };
                             foreach (var cs0 in cases)
                             {
@@ -1811,7 +1833,7 @@ namespace AdeeboMeter
                             string shapeFile = System.IO.Path.Combine(Program.DataDir, "selftest-shape.txt");
                             try { if (!fv.TestShapeRoundTrip(shapeFile)) bad.Add("editor: saving changed the file's BOM, line endings, tabs or last line"); } finally { try { System.IO.File.Delete(shapeFile); } catch (System.IO.IOException) { } }
                         }
-                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab" };   /* bug-hunt R2-020: every page, settings/about/points/shell included */
+                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab", "ai", "secview", "privacy", "world", "passport", "startup" };   /* bug-hunt R2-020: every page, settings/about/points/shell included */
                         foreach (var dark in new[] { false, true })
                         {
                             Theme.Apply(dark); fv.Invalidate(true);
@@ -2141,7 +2163,7 @@ namespace AdeeboMeter
             T("your week, the provider's evidence, lessons, the first question and the bug report", () =>
             {
                 var t0 = new DateTime(2026, 11, 10, 20, 0, 0);
-                Func<string, string, string[], WatchKit.Session> sess = (mode, what, blames) => { var x = new WatchKit.Session { Mode = mode, What = what, Far = "wealthsimple.com", Start = t0, End = t0.AddHours(2) }; foreach (var bl in blames) x.Dips.Add(new WatchKit.Dip { T = t0.AddMinutes(10), Secs = 20, Blame = bl, Evidence = "test" }); return x; };
+                Func<string, string, string[], WatchKit.Session> sess = (mode, what, blames) => { var x = new WatchKit.Session { Mode = mode, What = what, Far = "wealthsimple.com", Start = t0, End = t0.AddHours(2) }; x.Line.Add(new[] { 0f, 20f, 30f });   /* a watched session: its server answered */ foreach (var bl in blames) x.Dips.Add(new WatchKit.Dip { T = t0.AddMinutes(10), Secs = 20, Blame = bl, Evidence = "test" }); return x; };
                 var st = new List<WatchKit.Session> { sess("stream", "Netflix", new[] { "wifi", "wifi", "provider" }), sess("stream", "YouTube", Array.Empty<string>()) };
                 var tr = new List<WatchKit.Session> { sess("trade", "wealthsimple.com", new[] { "wifi" }) };
                 var gm = new List<GameHistory.Row> { new GameHistory.Row { T = t0, Game = "valorant", Server = "NA", Avg = 40, P95 = 200, Loss = 0, Gw = 5 }, new GameHistory.Row { T = t0.AddMinutes(1), Game = "valorant", Server = "NA", Avg = 40, P95 = 45, Loss = 0, Gw = 4 } };
@@ -2152,6 +2174,9 @@ namespace AdeeboMeter
                 if (Weekly.Text(r).Split('\n').Length < 5) throw new InvalidOperationException("weekly text");
                 var quiet = Weekly.Build(new List<WatchKit.Session> { sess("stream", "Netflix", Array.Empty<string>()) }, new List<WatchKit.Session>(), new List<GameHistory.Row>(), new List<Outages.O>(), t0.Date.AddDays(-6), t0);
                 if (quiet.Head.IndexOf("smooth", StringComparison.Ordinal) < 0 || quiet.Lv != 0) throw new InvalidOperationException("a quiet week: " + quiet.Head);
+                var unheard = new WatchKit.Session { Mode = "stream", What = "Netflix", Start = t0, End = t0.AddHours(1) };   /* 19 Dec (T12-18): never answered - not a smooth week */
+                var nr = Weekly.Build(new List<WatchKit.Session> { unheard }, new List<WatchKit.Session>(), new List<GameHistory.Row>(), new List<Outages.O>(), t0.Date.AddDays(-6), t0);
+                if (nr.Head.IndexOf("smooth", StringComparison.Ordinal) >= 0 || nr.Lv != 3) throw new InvalidOperationException("an unmeasured week: " + nr.Head);
                 if (Weekly.Build(new List<WatchKit.Session>(), new List<WatchKit.Session>(), new List<GameHistory.Row>(), new List<Outages.O>(), t0, t0).Parts.Count != 0) throw new InvalidOperationException("no records: no card");
                 // every verdict has a lesson, and every lesson exists in Learn
                 foreach (var bl in new[] { "pc", "wifi", "home", "provider", "far", "unsure" }) foreach (var mode in new[] { "stream", "trade" }) { var l = WatchKit.Lesson(bl, mode); if (Knowledge.Topic(l[0]) == null) throw new InvalidOperationException("lesson missing: " + l[0]); }
@@ -2178,7 +2203,7 @@ namespace AdeeboMeter
                     Views.Load(""); Cfg.View = "";
                     if (!Views.Switch("gamer") || Cfg.View != "gamer" || Cfg.Off("gamer") || !Cfg.Off("trade") || Cfg.Preset != "gamer" || Cfg.GameBgSec != 10) throw new InvalidOperationException("gamer view: " + Views.Current().Line());
                     Cfg.SetOff("trade", false); Views.Remember();   /* the gamer wants to learn trading: Trading on, in the Gamer view */
-                    if (!Cfg.Nav.StartsWith("home,check,pc,gamer", StringComparison.Ordinal)) throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after Home and the two groups, 28 Nov): " + Cfg.Nav);
+                    if (!Cfg.Nav.StartsWith("home,check,pc,myapps,sec,gamer", StringComparison.Ordinal)) throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after Home and the four groups, 21 Dec): " + Cfg.Nav);
                     foreach (var b in Views.BuiltIn) foreach (var sec in Cfg.Hideable) if (!Views.Default(b[0]).Hidden.Contains(sec) && Views.Default(b[0]).Nav.IndexOf(sec, StringComparison.Ordinal) < 0 && b[0] != "engineer") throw new InvalidOperationException(b[0] + " shows " + sec + " but not in its bar");
                     Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "") throw new InvalidOperationException("engineer view");
                     Views.Switch("gamer"); if (Cfg.Off("trade")) throw new InvalidOperationException("the Gamer view forgot Trading was turned on");
@@ -2249,7 +2274,7 @@ namespace AdeeboMeter
                     Cfg.WUnits = "bytes"; if (Draw.Rate(100, true) != (12.5).ToString("0", CultureInfo.CurrentCulture) + " MB/s") bad.Add("rates in bytes: " + Draw.Rate(100, true));
                 }
                 finally { Cfg.WUnits = u0; Cfg.WidgetStyle = w0; }
-                var r = new GuideRun(); bool sp = Investigate.CheckupSpeed; Investigate.CheckupSpeed = false;
+                var r = new GuideRun(); bool sp = Investigate.CheckupSpeed; Investigate.CheckupSpeed = false; Investigate.SpeedTicked = true;   /* the tick, as Home sets it (hunt 19 T1-2) */
                 try { Investigate.Run("full", M, r, delegate { }); } finally { Investigate.CheckupSpeed = sp; }
                 var obs = r.ObservedCopy(); sb.AppendLine("      full checkup: " + obs.Count + " facts, verdict level " + r.Lv + ": " + Draw.Trunc(r.Finding, 90));
                 if (!r.Done || r.Finding == "" || !obs.Any(o => o[2].StartsWith("1. This PC", StringComparison.Ordinal)) || !obs.Any(o => o[2].StartsWith("3. ", StringComparison.Ordinal)) || !r.NotEst.Any(n => n.Contains("speed test"))) bad.Add("full checkup layers missing: " + string.Join(" | ", obs.Select(o => o[2]).Take(6)));
@@ -2294,13 +2319,26 @@ namespace AdeeboMeter
                 if (Calc.Raid("10", "5", "4 TB")[0][0] != "2" || Calc.Raid("5", "2", "4 TB")[0][0] != "2") bad.Add("RAID refusals");
                 if (!Calc.LinkBudget("20 dBm", "23 and 23", "5 km at 5.8 GHz", "-80")[0][2].StartsWith("-55", StringComparison.Ordinal)) bad.Add("link budget");
                 if (Calc.Ups("1500 VA", "300 W", "")[0][0] != "2") bad.Add("UPS from VA alone should ask for Wh");
-                if (Calc.Plan("300 Mbps", "", "2 4k, 1 call")[0][0] != "0" || Calc.Plan("10 Mbps", "", "2 4k")[0][0] != "2") bad.Add("plan");
+                if (Calc.Plan("300 Mbps", "", "2 4k, 1 call")[0][0] != "0" || Calc.Plan("10 Mbps", "", "2 4k")[0][0] != "2") bad.Add("plan"); if (Calc.DataUse("3h30m HD", "", "")[0][2] != "319 GB" || Calc.DataUse("1 h 30 min HD", "", "")[0][2] != "137 GB") bad.Add("data use: 3h30m summed (T90-3)");
                 foreach (var junk in new[] { "", "zzz", "-1", "999999999999999999999", "1e400", "/", "::" })
                 {
                     Calc.Wildcard(junk); Calc.V6Split(junk, junk); Calc.Bdp(junk, junk, junk); Calc.Units(junk); Calc.Cellular(junk, junk, junk, junk); Calc.WifiRate(junk, junk, junk); Calc.LinkBudget(junk, junk, junk, junk);
                     Calc.Raid(junk, junk, junk); Calc.Backup(junk, junk, junk); Calc.Ups(junk, junk, junk); Calc.Sla(junk); Calc.Growth(junk, junk, junk); Calc.Stream(junk, junk, junk); Calc.DataUse(junk, junk, junk); Calc.Plan(junk, junk, junk); Calc.Tdm(junk, junk); Calc.JitterBuf(junk, junk, junk);
                 }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("cleanup: a run cut short leaves nothing behind for long (disk test file, TEMP reports, the du folder)", () =>
+            {
+                string tmp = Path.GetTempPath(), f1 = Path.Combine(tmp, "AdeeboMeter-disktest-st0000.tmp"), f2 = Path.Combine(tmp, "adeebometer-gp-st0000.xml"), f3 = Path.Combine(tmp, "AdeeboMeter-disktest-st0001.tmp"), d1 = Path.Combine(tmp, "am-du-st000000");
+                try
+                {
+                    File.WriteAllText(f1, "x"); File.WriteAllText(f2, "x"); File.WriteAllText(f3, "x"); Directory.CreateDirectory(d1); File.WriteAllText(Path.Combine(d1, "a.bin"), "x");
+                    var old = DateTime.Now.AddDays(-2); File.SetLastWriteTime(f1, old); File.SetLastWriteTime(f2, old); Directory.SetLastWriteTime(d1, old);
+                    Program.TidyTmp();
+                    var bad = new List<string>(); if (File.Exists(f1)) bad.Add("old disk test file kept"); if (File.Exists(f2)) bad.Add("old gpresult file kept"); if (Directory.Exists(d1)) bad.Add("old du folder kept"); if (!File.Exists(f3)) bad.Add("a disk test file from today was deleted");
+                    if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+                }
+                finally { foreach (var f in new[] { f1, f2, f3 }) try { File.Delete(f); } catch (IOException) { } try { if (Directory.Exists(d1)) Directory.Delete(d1, true); } catch (IOException) { } }
             });
             T("wave 4: UDP MTU packets, neighbour filter, speed grade, mode setting", () =>
             {
@@ -2345,6 +2383,17 @@ namespace AdeeboMeter
                 string j = Report.Json(new Monitor(), r, 1);
                 var o = Json.Parse(j) as Dictionary<string, object>;
                 if (o == null || Convert.ToString(o["verdict"], CultureInfo.InvariantCulture) != "warning" || !(o["observed"] is List<object>)) throw new InvalidOperationException("report JSON: " + j);
+            });
+            T("policy reset clears phone_remote too", () =>
+            {
+                try
+                {
+                    Policy.Reset(); Policy.Parse(new[] { "phone_remote = off" });
+                    if (!Policy.NoPhone || !Policy.NoRemote) throw new InvalidOperationException("phone_remote not set");
+                    Policy.Reset();
+                    if (Policy.NoPhone || Policy.NoRemote) throw new InvalidOperationException("Reset kept NoPhone");
+                }
+                finally { Policy.Reset(); }
             });
             T("side-by-side runs: line round-trip, junk refused, verdict", () =>
             {
@@ -2659,8 +2708,26 @@ namespace AdeeboMeter
             });
             T("memory after everything", () =>
             {
-                GC.Collect(); GC.WaitForPendingFinalizers();
-                using (var p = Process.GetCurrentProcess()) { long mb = p.PrivateMemorySize64 / 1048576; sb.AppendLine("      private " + mb + " MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)"); if (mb > 120) throw new InvalidOperationException(mb + " MB"); }
+                /* 19 Dec: the large-object heap is compacted once before measuring. Note: on the GitHub Windows runner the same code read
+                   76 MB on one run and 121 MB on the next with only 6 MB of .NET memory - the swing is native (drivers, the runner's
+                   image), not this app's objects */
+                /* 19 Dec PC test (Adeeb: "fix the memory check"): on his PC the same build read 122, 76, 122 and 120 MB private -
+                   a coin toss at the old 120 MB line. Private bytes hold whatever native memory Windows hasn't taken back yet. What
+                   this app's own code can leak is its .NET objects (and handles - checked in "GDI / user handles"), so that is the
+                   gate now; private bytes stay as a backstop for a gross jump, after the native heaps hand back their free space */
+                System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                long managed = GC.GetTotalMemory(true) / 1048576;
+                long before; using (var p0 = Process.GetCurrentProcess()) before = p0.PrivateMemorySize64 / 1048576;
+                try { var heaps = new IntPtr[256]; uint n = GetProcessHeaps((uint)heaps.Length, heaps); for (int i = 0; i < n && i < heaps.Length; i++) HeapCompact(heaps[i], 0); }
+                catch (EntryPointNotFoundException) { }
+                using (var p = Process.GetCurrentProcess())
+                {
+                    long mb = p.PrivateMemorySize64 / 1048576;
+                    sb.AppendLine("      .NET objects " + managed + " MB (limit 40) · private " + mb + " MB (" + before + " before the native heaps were compacted; backstop 160 - every page and tool has just been opened at once; widget alone is ~40)");
+                    if (managed > 40) throw new InvalidOperationException(".NET objects " + managed + " MB - something this app made is being kept");
+                    if (mb > 160) throw new InvalidOperationException("private " + mb + " MB");
+                }
             });
             AreaTests(T, sb, M);   /* the QA-round checks, one file per area (SelfTest.Areas.cs) */
             T("install: paths, settings line, icon", () =>

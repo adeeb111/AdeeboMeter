@@ -51,12 +51,14 @@ namespace AdeeboMeter
                 try { BeginInvoke((Action)(() => { outMsg = r; outMapKey = ""; outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
             }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
         }
+        DateTime outConnsFailed = DateTime.MinValue;   /* T132-3: the History read failed - said so, and tried again later */
         void OutCompare(bool again)
         {
+            if (outConns != null && outConns.Count == 0 && outConnsFailed != DateTime.MinValue && Clock.Age(outConnsFailed).TotalMinutes >= 2) again = true;
             if (outConnsBusy || outConns != null && !again) return; outConnsBusy = true;
             new System.Threading.Thread(() =>
             {
-                List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = new List<WorldOutages.Conn>(); }
+                List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); outConnsFailed = DateTime.MinValue; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = new List<WorldOutages.Conn>(); outConnsFailed = DateTime.Now; }
                 finally { outConnsBusy = false; }
                 try { BeginInvoke((Action)(() => { outConns = l; outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
             }) { IsBackground = true, Name = "compare", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
@@ -86,7 +88,7 @@ namespace AdeeboMeter
                     if (WorldOutages.Allowed)
                     {
                         var rb = MkPill(g, rl, x + w - rw, y, false); if (!outBusy) { Act(outCanvas, rb, OutRefresh); AccAt(outCanvas, Tuple.Create(rl, Rectangle.Round(rb), (Action)OutRefresh)); }
-                        string when = snap == null ? L.T("Not fetched yet") : L.T("updated") + " " + Ago(snap.At);
+                        string when = snap == null ? L.T("Not fetched yet") : L.T("updated") + " " + Ago(snap.Fetched);   /* 19 Dec (H5-22): when this PC fetched it - the rows age by the same clock */
                         var ws = g.MeasureString(when, Draw.fSmall); g.DrawString(when, Draw.fSmall, muted, rb.X - ws.Width - 10 * S, y + 8 * S);
                     }
                     else
@@ -127,7 +129,7 @@ namespace AdeeboMeter
             var box = new RectangleF(x, y, mapW, mapH + 44 * S); Kit.Box(g, box, 14 * S);
             var mr = new RectangleF(x + 12 * S, y + 12 * S, mapW - 24 * S, mapH - 24 * S * (MapTop - MapBottom) / 360f);
             string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
-            var mineNet = snap != null ? WorldOutages.Mine(snap.Nets, asn) : null; var mineCc = snap != null ? WorldOutages.Mine(snap.Countries, cc) : null;
+            var mineNet = snap != null ? WorldOutages.MineAt(snap.Nets, asn, DateTime.Now, DateTime.Now, snap.Fetched) : null; var mineCc = snap != null ? WorldOutages.MineAt(snap.Countries, cc, DateTime.Now, DateTime.Now, snap.Fetched) : null;   /* final check M-3: an outage that ended isn't rung as yours now */
             // the map: drawn once per size, theme and list into a bitmap
             string key = (int)mr.Width + "x" + (int)mr.Height + (Theme.Dark ? "d" : "l") + (snap != null ? snap.At.Ticks.ToString(CultureInfo.InvariantCulture) : "-");
             if (outMapBmp == null || outMapKey != key)
@@ -161,10 +163,10 @@ namespace AdeeboMeter
             var rows = new List<Tuple<int, string, string>>();   /* level (0 fine, 1 slow, 2 outage, 4 reported), title, line */
             var here = Outages.Last(M, 1); var now = here.FirstOrDefault(o => o.Ongoing);
             int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: never "fine" while the headline names a problem */
-            rows.Add(Tuple.Create(now != null ? 2 : issue != "" ? ilv : 0, L.T("This PC"), now != null ? L.T("no internet right now") : issue != "" ? issue + (here.Count > 0 ? " · " + string.Format(L.T("{0} outage(s) today"), here.Count) : "") : here.Count > 0 ? string.Format(L.T("fine now · {0} outage(s) today"), here.Count) : L.T("fine right now")));
+            rows.Add(Tuple.Create(now != null ? 2 : issue != "" ? ilv : !Outages.Ready && here.Count == 0 ? 3 : 0, L.T("This PC"), now != null ? L.T("no internet right now") : issue != "" ? issue + (here.Count > 0 ? " · " + string.Format(L.T("{0} outage(s) today"), here.Count) : "") : here.Count > 0 ? string.Format(L.T("fine now · {0} outage(s) today"), here.Count) : Outages.Ready ? L.T("fine right now") : L.T("reading today's history...")));
             if (snap != null)
             {
-                bool stale = (DateTime.Now - snap.Fetched).TotalHours >= 2;   /* IDEA-001: a list 2 h+ old doesn't vouch for now */
+                bool stale = Clock.Age(snap.Fetched).TotalHours >= 2;   /* 19 Dec (T23-2): a time ahead is never fresh */   /* IDEA-001: a list 2 h+ old doesn't vouch for now */
                 rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : stale ? 3 : 0, L.T("Your provider"), asn == "" ? L.T("draw My internet once so it knows your provider") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : stale ? string.Format(L.T("nothing in the list from {0} - press Refresh"), Ago(snap.Fetched)) : L.T("nothing reported")));
                 if (mineCc != null) rows.Add(Tuple.Create(4, mineCc.Name, string.Format(L.T("reported since {0}"), OutWhen(mineCc.Start))));
                 foreach (var c in snap.Countries.Where(e => e != mineCc).Take(3)) rows.Add(Tuple.Create(4, c.Name, string.Format(L.T("since {0} · {1}"), OutWhen(c.Start), OutLen(c.Min))));
@@ -178,7 +180,7 @@ namespace AdeeboMeter
             {
                 var hitEv = snap == null ? null : snap.Countries.FirstOrDefault(e => e.Code.Equals(pl.Cc, StringComparison.OrdinalIgnoreCase));
                 string cn = string.Format(L.T("{0} connections"), pl.Flows.ToString("N0", CultureInfo.CurrentCulture));
-                bool old = snap != null && (DateTime.Now - snap.Fetched).TotalHours >= 2;   /* IDEA-001: an old list can't say "nothing now" - grey, with its age */
+                bool old = snap != null && Clock.Age(snap.Fetched).TotalHours >= 2;   /* IDEA-001: an old list can't say "nothing now" - grey, with its age */
                 rows.Add(Tuple.Create(snap == null ? 3 : hitEv != null ? 4 : old ? 3 : 0, CountryName(pl.Cc),
                     cn + " · " + (snap == null ? L.T("outages not checked") : hitEv != null ? string.Format(L.T("reported since {0}"), OutWhen(hitEv.Start)) : old ? string.Format(L.T("nothing in the list from {0} - press Refresh"), Ago(snap.Fetched)) : L.T("nothing reported"))));
             }
@@ -210,7 +212,7 @@ namespace AdeeboMeter
                     py += 46 * S;
                 }
             y = Math.Max(box.Bottom, side.Bottom) + 14 * S;
-            if (snap == null) { g.DrawString(WorldOutages.Allowed ? L.T("Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.") : L.T("The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw."), Draw.fSmall, muted, new RectangleF(x, y, w, 40 * S)); y += 40 * S; }
+            if (snap == null) { g.DrawString(WorldOutages.Allowed ? L.T("Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.") : L.T("The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw."), Draw.fSmall, muted, new RectangleF(x, y, w, 40 * S)); y += 40 * S; }
             // the earlier looks: one line each, kept on this PC
             var log = WorldOutages.Log(5);
             if (log.Count > 1)
@@ -222,7 +224,7 @@ namespace AdeeboMeter
                     using (var lb = new SolidBrush(l.Provider ? Theme.LvText(2) : Theme.Sub)) g.DrawString(t, Draw.fSmall, lb, new RectangleF(x, y, w, 18 * S), nowrap); y += 22 * S;
                 }
             }
-            g.DrawString(L.T("Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others."), Draw.fSmall, muted, new RectangleF(x, y + 6 * S, w, 40 * S));
+            g.DrawString(L.T("Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others."), Draw.fSmall, muted, new RectangleF(x, y + 6 * S, w, 40 * S));
             return y + 46 * S;
         }
 
@@ -285,7 +287,7 @@ namespace AdeeboMeter
             var l = outConns;
             if (l == null) { g.DrawString(L.T("Reading History..."), Draw.fBody, muted, x, y); return y + 30 * S; }
             if (!Cfg.History) { g.DrawString(L.T("History is off in Settings, so there's nothing to compare."), Draw.fBody, muted, x, y); return y + 30 * S; }
-            if (l.Count == 0) { g.DrawString(L.T("Not enough History yet - each connection needs at least half an hour."), Draw.fBody, muted, x, y); return y + 30 * S; }
+            if (l.Count == 0) { g.DrawString(L.T(outConnsFailed != DateTime.MinValue ? "Couldn't read History just now - tried again in a couple of minutes." : "Not enough History yet - each connection needs at least half an hour."), Draw.fBody, muted, x, y); return y + 30 * S; }   /* 19 Dec (T132-3) */
             int cols = w > 1000 * S ? 4 : w > 720 * S ? 3 : w > 460 * S ? 2 : 1; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 228 * S;
             double maxD = Math.Max(1, l.Where(c => !double.IsNaN(c.DelayMs)).Select(c => c.DelayMs).DefaultIfEmpty(1).Max()), maxL = Math.Max(1, l.Where(c => !double.IsNaN(c.Loss)).Select(c => c.Loss).DefaultIfEmpty(1).Max()), maxT = Math.Max(1, l.Where(c => !double.IsNaN(c.TopMbps)).Select(c => c.TopMbps).DefaultIfEmpty(1).Max()), maxO = Math.Max(1, l.Max(c => c.Dropouts));
             for (int i = 0; i < l.Count; i++)

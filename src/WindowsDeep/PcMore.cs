@@ -98,10 +98,10 @@ namespace AdeeboMeter
             if (err != "") return new List<string[]> { R(3, "System log", err, "", "w") };
             var list = new List<Tuple<DateTime, int, string>>();
             foreach (var e in evs) list.Add(Tuple.Create(e.T, e.Id, e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : EvLog.Field(e.Xml, "BugcheckCode")));
-            return BsodRows(list);
+            return BsodRows(list, evs.Capped);
         }
         // pure, for the self-test: (when, event id, code text) newest first -> rows
-        internal static List<string[]> BsodRows(List<Tuple<DateTime, int, string>> evs)
+        internal static List<string[]> BsodRows(List<Tuple<DateTime, int, string>> evs, bool capped = false)
         {
             var rows = new List<string[]>();
             var blue = evs.Where(e => e.Item2 == 1001).Select(e => Tuple.Create(e.Item1, Code(e.Item3))).ToList();
@@ -116,9 +116,12 @@ namespace AdeeboMeter
             string v = blue.Count == 0 && cut.Count == 0 ? "No blue screens and no sudden restarts in 30 days"
                      : (blue.Count > 0 ? blue.Count + (blue.Count == 1 ? " blue screen" : " blue screens") : "no blue screens") + (cut.Count > 0 ? " · " + cut.Count + " sudden " + (cut.Count == 1 ? "restart" : "restarts") + " (power lost or held power button)" : "") + " in 30 days"
                        + (same != null ? " - the same code " + same.Count() + " times: " + Name(same.Key) : "");
+            if (capped) v = "at least " + v + " (the newest 200 events were read)";   /* T96-3: the log read stops at 200 */
             rows.Add(R(lv, "Verdict", v, same != null ? Hint(same.Key) : blue.Count > 0 ? Hint(blue[0].Item2) : cut.Count > 0 ? "Restarts without a blue screen: power cut, a loose cable, or a battery or power supply that gives up under load." : "", "w"));
             foreach (var b in blue.Take(12)) rows.Add(R(2, b.Item1.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Name(b.Item2), Hint(b.Item2), "w"));
+            if (blue.Count > 12) rows.Add(R(3, "Earlier blue screens", "+" + (blue.Count - 12).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + blue[blue.Count - 1].Item1.ToString(Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), "", "w"));   /* T95-5: the rest are said, with the first one */
             foreach (var c in cut.Take(6)) rows.Add(R(1, c.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "restarted without shutting down", "", "w"));
+            if (cut.Count > 6) rows.Add(R(3, "Earlier sudden restarts", "+" + (cut.Count - 6).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + cut[cut.Count - 1].ToString(Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), "", "w"));
             return rows;
         }
         // "0x0000009f (0x0000000000000003, ...)" or a decimal "159" -> 0x9F
@@ -174,7 +177,7 @@ namespace AdeeboMeter
                 using (var s = Native.Searcher("SELECT State FROM Win32_Service WHERE Name='Spooler'"))
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o) spooler = Convert.ToString(o["State"], CultureInfo.InvariantCulture) ?? "";
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("printers: " + e.Message); if (list.Count == 0) return new List<string[]> { R(3, "Printers", "Windows didn't list them: " + e.Message, "", "w") }; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("printers: " + e.Message); if (list.Count > 0 && spooler == "") spooler = "unread";   /* 19 Dec (T25-4): the queue or the Spooler wasn't read - no "nothing stuck" */ if (list.Count == 0) return new List<string[]> { R(3, "Printers", "Windows didn't list them: " + e.Message, "", "w") }; }
             var reach = new Dictionary<string, bool>(); var until = DateTime.UtcNow.AddSeconds(8);   /* review: at most 5 printers, 8 s in all */
             foreach (var p in list.Where(x => !Virtual(x.Name)).OrderByDescending(x => x.Default).Take(5))
             {
@@ -188,7 +191,7 @@ namespace AdeeboMeter
         static int I(object o) { try { return o == null ? 0 : Convert.ToInt32(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
         static bool Tcp(string ip, int port)
         {
-            try { using (var c = new TcpClient()) { var t = c.BeginConnect(ip, port, null, null); bool ok; using (t.AsyncWaitHandle) ok = t.AsyncWaitHandle.WaitOne(1200) && c.Connected; try { if (ok) c.EndConnect(t); } catch (SocketException) { ok = false; } return ok; } }
+            try { using (var c = new TcpClient()) { var t = c.BeginConnect(ip, port, null, null); bool ok; var twh = t.AsyncWaitHandle; bool fin = twh.WaitOne(1200); ok = fin && c.Connected; if (fin || !Toolkit.OnMono) twh.Close(); try { if (ok) c.EndConnect(t); } catch (SocketException) { ok = false; } return ok; } }
             catch (SocketException) { return false; } catch (ObjectDisposedException) { return false; }
         }
         // the printer's own address in its port name: "IP_192.168.1.40", "192.168.1.40", "192.168.1.40_1" (WSD and USB ports have none)
@@ -207,6 +210,7 @@ namespace AdeeboMeter
         internal static List<string[]> PrinterRows(List<Prn> list, string spooler, Dictionary<string, bool> reach)
         {
             var rows = new List<string[]>(); var real = list.Where(p => !Virtual(p.Name)).OrderByDescending(p => p.Default).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            bool unread = spooler == "unread"; if (unread) spooler = "";
             bool spOk = spooler == "" || spooler.Equals("Running", StringComparison.OrdinalIgnoreCase);
             var probs = new List<Tuple<Prn, string>>();
             foreach (var p in real)
@@ -214,24 +218,33 @@ namespace AdeeboMeter
                 bool r; string why = Problem(p, reach.TryGetValue(p.Name, out r) ? (bool?)r : null);
                 probs.Add(Tuple.Create(p, why));
             }
-            var first = !spOk ? null : probs.FirstOrDefault(x => x.Item2 != "" && x.Item1.Default) ?? probs.FirstOrDefault(x => x.Item2 != "");
+            var first = !spOk ? null : probs.FirstOrDefault(x => (PrnLv(x.Item2) == 1 || PrnLv(x.Item2) == 2) && x.Item1.Default) ?? probs.FirstOrDefault(x => PrnLv(x.Item2) == 1 || PrnLv(x.Item2) == 2)
+                        ?? probs.FirstOrDefault(x => PrnLv(x.Item2) == 3 && x.Item1.Default);
             string verdict = !spOk ? "The print service (Spooler) is " + spooler.ToLowerInvariant() + " - nothing prints until it runs"
                            : real.Count == 0 ? "No printer is set up on this PC (only PDF and similar)"
                            : first != null ? first.Item1.Name + ": " + first.Item2 : (real.Any(p => p.Default) ? real.First(p => p.Default).Name + " is ready" : "Printers look ready") + " - nothing stuck";
-            rows.Add(R(!spOk ? 2 : first != null ? (Minor(first.Item2) ? 1 : 2) : 0, "Verdict", verdict, !spOk ? "Restart the PC, or Services › Print Spooler › Start (may need IT)." : first != null ? Fix(first.Item2) : "", "w"));
-            foreach (var x in probs.Take(10))
-                rows.Add(R(x.Item2 != "" ? (Minor(x.Item2) ? 1 : 2) : 0, x.Item1.Name + (x.Item1.Default ? " (default)" : ""), x.Item2 != "" ? x.Item2 : "ready" + (x.Item1.Jobs > 0 ? " · " + x.Item1.Jobs + " waiting" : ""), "", "w"));
+            if (unread && spOk && first == null) verdict = (real.Any(p => p.Default) ? real.First(p => p.Default).Name : "Printers") + ": no problem found - but the print queue or the Spooler couldn't be read";
+            rows.Add(R(!spOk ? 2 : first != null ? PrnLv(first.Item2) : unread ? 3 : 0, "Verdict", verdict, !spOk ? "Restart the PC, or Services › Print Spooler › Start (may need IT)." : first != null ? Fix(first.Item2) : "", "w"));
+            /* T96-6: the printer the verdict names is always in the list, and the rest are counted */
+            var shown = probs.Take(10).ToList(); if (first != null && !shown.Contains(first)) { shown.RemoveAt(shown.Count - 1); shown.Insert(0, first); }
+            if (probs.Count > shown.Count) rows.Add(R(3, "Printers", probs.Count + " in all - " + shown.Count + " shown, problems first", "", "w"));
+            foreach (var x in shown)
+                rows.Add(R(PrnLv(x.Item2), x.Item1.Name + (x.Item1.Default ? " (default)" : ""), x.Item2 != "" ? x.Item2 : "ready" + (x.Item1.Jobs > 0 ? " · " + x.Item1.Jobs + " waiting" : ""), "", "w"));
             int virt = list.Count - real.Count; if (virt > 0) rows.Add(R(3, "Not real printers", virt + " (PDF, XPS, OneNote) - left out", "", "w"));
             return rows;
         }
         static bool Minor(string why) { return why.StartsWith("low on", StringComparison.Ordinal); }   /* low paper or toner still prints */
+        const string UnkWhy = "Windows can't tell its state - print a test page to be sure";
+        static int PrnLv(string why) { return why == "" ? 0 : why == UnkWhy ? 3 : Minor(why) ? 1 : 2; }
         static string Problem(Prn p, bool? reachable)
         {
             if (p.StuckJobs > 0) return p.StuckJobs + (p.StuckJobs == 1 ? " document is stuck" : " documents are stuck") + " in the queue";
             if (p.Offline) return "set to Use printer offline";
             if (p.Error >= 3 && p.Error < Errs.Length && Errs[p.Error] != "") return Errs[p.Error];
             if (p.Status == 7) return "offline";
+            if (p.Status == 6) return "stopped printing (Windows says so)";   /* 19 Dec (T94-1) */
             if (reachable == false) return "doesn't answer on the network";
+            if (p.Status == 1 || p.Status == 2 || p.Error == 1) return UnkWhy;   /* "other" / "unknown": not shown as ready */
             return "";
         }
         static string Fix(string why)

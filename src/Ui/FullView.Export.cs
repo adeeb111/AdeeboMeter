@@ -31,6 +31,7 @@ namespace AdeeboMeter
             animTimer = calcTimer = null; jTimer = labTimer = sparkT = switchTimer = symAnim = gaugeAnim = null;
             if (qrBmp != null) { qrBmp.Dispose(); qrBmp = null; }
             OutagesHidden();   /* review: the outage map's bitmap goes with the window */
+            { var ic = appsIcons; appsIcons = null; if (ic != null) foreach (var b in ic.Values) if (b != null) b.Dispose(); }   /* 20 Dec: My apps' icons too (up to 400) */
             foreach (var b in navBmps.Values) b.Dispose(); navBmps.Clear();
             foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear();   /* AM-CG-210: the widget previews too */
             PhoneX = null; PhoneR = null; PhoneP = null; PhoneB = null; PhoneKind = "";   /* statics: don't keep the last view's data alive */
@@ -39,7 +40,7 @@ namespace AdeeboMeter
         internal static void WriteSafe(string path, string text, bool bom)
         {
             string tmp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".", "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp");
-            try { File.WriteAllText(tmp, text, new UTF8Encoding(bom)); if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path); }
+            try { var enc = new UTF8Encoding(bom); var pre = enc.GetPreamble(); var body = enc.GetBytes(text ?? ""); using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { f.Write(pre, 0, pre.Length); f.Write(body, 0, body.Length); f.Flush(true); }   /* T7-4: on the disk before the rename */ if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path); }
             finally { try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         }
         // a short note beside the links after a save or a copy
@@ -214,9 +215,23 @@ namespace AdeeboMeter
         List<string[]> ResRows() { return ShareRows().Where(o => o[0] != "-2").ToList(); }
 
         // ---------- draw.io: an uncompressed mxGraph file - every actor, step, hop, lane and row a separate shape
-        static string Xa(string s) { return System.Security.SecurityElement.Escape(s ?? "") ?? ""; }
+        static string Xa(string s) { return System.Security.SecurityElement.Escape(XmlOk(s)) ?? ""; }
+        // 19 Dec (T13-3): only characters XML 1.0 allows - a NUL or ESC in a banner or host name made the whole .drawio unreadable
+        internal static string XmlOk(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) { sb.Append(c).Append(s[++i]); continue; }
+                if (char.IsSurrogate(c) || c == '\uFFFE' || c == '\uFFFF' || (c < 0x20 && c != '\t' && c != '\n' && c != '\r')) continue;
+                sb.Append(c);
+            }
+            return sb.ToString();
+        }
         // a label as draw.io wants it with html=1: each line HTML-escaped, lines joined by <br>, then escaped for the XML attribute
-        static string Hv(string v) { return Xa(string.Join("<br>", (v ?? "").Split('\n').Select(System.Net.WebUtility.HtmlEncode).ToArray())); }
+        static string Hv(string v) { return Xa(string.Join("<br>", XmlOk(v).Split('\n').Select(System.Net.WebUtility.HtmlEncode).ToArray())); }
         static string LvFill(int lv) { return lv == 2 ? "#FDE7E9" : lv == 1 ? "#FFF4D6" : lv == 0 ? "#E6F4EA" : "#EEF1F5"; }
         static string LvLine(int lv) { return lv == 2 ? "#CF222E" : lv == 1 ? "#BF8700" : lv == 0 ? "#2DA44E" : "#6B7685"; }
         internal string DrawIo()
@@ -236,7 +251,7 @@ namespace AdeeboMeter
                         for (int i = 0; i < act.Length; i++) { box(act[i], "rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF1F5;strokeColor=#E3E8EF;fontStyle=1;", 40 + i * gap, top, 160, 36); line("", "endArrow=none;dashed=1;html=1;strokeColor=#B4BDC9;", 120 + i * gap, top + 36, 120 + i * gap, bottom); }
                         for (int i = 0; i < st.Count; i++)
                         {
-                            var s = st[i]; int to = s.All ? act.Length - 1 : s.To; double y = top + 70 + i * rowH, x1 = 120 + s.From * gap, x2 = 120 + to * gap; string c = s.Lv == 2 ? "#CF222E" : s.Lv == 1 ? "#BF8700" : to < s.From ? "#2DA44E" : "#1F6FEB";
+                            var s = st[i]; int to = s.All ? act.Length - 1 : s.To; double y = top + 70 + i * rowH, x1 = 120 + s.From * gap, x2 = 120 + to * gap; string c = s.Lv == 2 ? "#CF222E" : s.Lv == 1 ? "#BF8700" : s.Lv == 3 ? "#8C959F" : to < s.From ? "#2DA44E" : "#1F6FEB";   /* T54-1: the same grey as on screen */
                             string v = (s.Sealed ? "\U0001F512 " : "") + s.Label + (s.Detail != "" ? "\n" + s.Detail : "") + (double.IsNaN(s.Ms) ? "" : "  (" + Nm(s.Ms) + " ms)");
                             if (s.From == to) box(v, Txt + "fontColor=" + c + ";", x1 + 10, y - 18, 300, 40);
                             else line(v, "endArrow=block;endFill=1;html=1;strokeWidth=2;strokeColor=" + c + ";fontSize=11;labelBackgroundColor=#FFFFFF;" + (s.All ? "dashed=1;" : ""), x1, y, x2, y);
@@ -297,11 +312,7 @@ namespace AdeeboMeter
         }
 
         // ---------- the data: JSON (the picture's own data + every row) and CSV (the rows)
-        static string Js(string s)
-        {
-            var sb = new StringBuilder("\""); foreach (char c in s ?? "") { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture)); else sb.Append(c); }
-            return sb.Append('"').ToString();
-        }
+        static string Js(string s) { return global::AdeeboMeter.Json.Write(s ?? ""); }   /* 19 Dec (T13-8): the one JSON writer - controls, <>&, line separators and every surrogate escaped, never a lone half left raw */
         static string Jn(double v) { return double.IsNaN(v) || double.IsInfinity(v) ? "null" : v.ToString("0.###", CultureInfo.InvariantCulture); }
         internal string Json()
         {

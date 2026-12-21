@@ -41,18 +41,18 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
 
 ## 13 Dec 2026: MindBot main 31472da (three bench runs, this PC)
 
-| | 12 Dec (061a951) | 13 Dec (31472da) |
-|---|---|---|
-| Browser, Ask open and idle | 50-57 MB | 58-68 MB |
-| Browser, peak answering 33 questions | 85-94 MB | 82-86 MB |
-| Browser, after 100 more turns | - | 104-106 MB (B23: the chat never takes old turns off the page) |
-| Browser, resting / closed | 0 / 0 | 0 / 0 |
-| AdeeboMeter.exe: widget / peak / closed +30 s | 37 / 48 / 45 MB | 42 / 62-68 / 51-57 MB |
-| CPU, widget alone (of one core) | - | 3-5% |
-| CPU, Ask open and quiet: app / browser | - | 2-4% / 1-5% |
-| CPU, minimized before resting: browser | - | 0.2-0.3% |
-| Answers (median of 100 turns) | 10-100 ms | 34-36 ms |
-| Window thread, longest wait while answering | 75 ms | 206 ms (a check finishing) |
+| | 12 Dec (061a951) | 13 Dec (31472da) | 21 Dec (9614ea6, two runs) |
+|---|---|---|---|
+| Browser, Ask open and idle | 50-57 MB | 58-68 MB | 62 MB |
+| Browser, peak answering 33 questions | 85-94 MB | 82-86 MB | 106-118 MB |
+| Browser, after 100 more turns | - | 104-106 MB (B23: the chat never takes old turns off the page) | 127-136 MB (B23 still: +34 MB a 100 turns) |
+| Browser, resting / closed | 0 / 0 | 0 / 0 | 0 / 0 (once 2 processes left at +2 s, gone by +10 s) |
+| AdeeboMeter.exe: widget / peak / closed +30 s | 37 / 48 / 45 MB | 42 / 62-68 / 51-57 MB | 55-56 / 62 / 59 MB |
+| CPU, widget alone (of one core) | - | 3-5% | 3-4% |
+| CPU, Ask open and quiet: app / browser | - | 2-4% / 1-5% | 2-3% / 1-3% |
+| CPU, minimized before resting: browser | - | 0.2-0.3% | 0.6-0.8% |
+| Answers (median of 100 turns) | 10-100 ms | 34-36 ms | 56-58 ms |
+| Window thread, longest wait while answering | 75 ms | 206 ms (a check finishing) | 68-92 ms; opening Ask 482-933 ms |
 
 - New in 31472da and used here: `notPrivate` (IP, MAC and host names are shown, it's a network app), `words.own`,
   `onHang` (MindBot holding the page 3 s or more is written to AdeeboMeter's log), `actsOnFiles: false`.
@@ -71,6 +71,30 @@ Fixed here on 13 Dec:
 - The approval strip uses the app's pill buttons and plain weights.
 - Bench: CPU per phase, 100 more turns, a picture of a measured answer and of the strip; pictures no longer stall the
   window thread.
+
+## 21 Dec 2026: MindBot main 9614ea6, dev-1.1.9 merged in (two bench runs, this PC)
+
+Numbers in the table above. Run 2 started with an empty Ask profile (the old one set aside and put back after).
+- Worse than 13 Dec: the browser at its peak (+20-30 MB), B23's growth, the median answer (56-58 ms, was 34-36) and
+  opening Ask, which holds the window thread up to 0.5-0.9 s (the first open of a new profile is the slow one). The app
+  itself stays at 55-62 MB.
+- Fixed here (AdeeboMeter's side): the Memory map drew black circles and unreadable names - MindBot's screens' styles
+  moved into its SDK (31449b9) and tools/ask/build.mjs copied site/style.css without them; it now adds them the way
+  MindBot's own site build does. An offered check showed two buttons - MindBot's new Approve box and this page's own
+  chip - and MindBot's said "Completed" without running anything (no runner given): its Approve now runs the check
+  through the window's Run / Not now, the page's chip only in Chat mode. The voice line said "PC's maxed out" over
+  CPU 49% and memory 70% (a disk finding made the level amber): the busy line now needs the CPU or memory figure itself.
+- The 20 questions: 16 measured, 4 by MindBot alone. Measured ones were right for this PC (all fine; once the compiler
+  had the CPU at 100%, the PC answers named VBCSCompiler). By MindBot alone: download below the plan, router or ISP,
+  slow after the update and the VPN got sound general advice without the live numbers (B25, low). "my disk is full"
+  was answered alone too until the branch's disk sentences were taken out of `pc` (dev has a `disk` problem with them:
+  given both, MindBot measured neither); now "C: has 32 GB left · C: used: 92%".
+- B24 looks fixed: "run a speed test" says "Here is what I'd do: Speed test." B23 is still open.
+- Remember, "what did i tell you", "forget that" (asks yes or no): right, with nothing else kept. Rest and wake: 139
+  turns kept, ready in 1.0-1.1 s. Closed: no browser left.
+- Not covered by the bench, left for hands: Run working only after 1 s and Esc as Not now on the strip, Ctrl+K opening
+  in Ask (self-tested: Ask.Problems / Ask.Given), the Memory tab's undo, and an on/off switch for Ask (there is none on
+  the branch yet - every app is meant to get one, off by default).
 
 ## Windows results (this PC, 12 Dec 2026)
 

@@ -100,7 +100,7 @@ namespace AdeeboMeter
                 case "srvchange":
                     {
                         var ev = new List<string[]>(); string since = res.Where(o => o[1].StartsWith("Since ", StringComparison.Ordinal)).Select(o => o[1].Substring(6)).FirstOrDefault() ?? "";
-                        var all = VisRows().Where(o => o.Length > 2).ToList(); foreach (var o in all.TakeWhile(o => o[0] != "-1").Where(o => o[2].Contains("→"))) ev.Add(new[] { L.T("now"), o[1] + ": " + o[2], o[1].StartsWith("Certificate expires", StringComparison.Ordinal) || o[1] == "Open ports" ? "2" : "1" });
+                        var all = VisRows().Where(o => o.Length > 2).ToList(); foreach (var o in all.TakeWhile(o => o[0] != "-1").Where(o => o[2].Contains("→"))) ev.Add(new[] { L.T("now"), o[1] + ": " + o[2], Lv(o).ToString(CultureInfo.InvariantCulture) });   /* 19 Dec (T162-1): the producer's own level */
                         bool inPast = false; foreach (var o in all) { if (o[0] == "-1") { inPast = o[1] == "EARLIER CHANGES"; continue; } if (inPast) ev.Add(new[] { o[1], o[2], "3" }); }
                         if (ev.Count == 0) ev.Add(new[] { L.T("now"), res.Count > 0 ? res[0][1] + ": " + res[0][2] : L.T("first check - nothing to compare yet"), "0" });
                         return Timeline(g, x, y, w, st, Kit.Sent("WHAT CHANGED ON") + " " + Or(VisIn()[0], "THE SERVER").ToUpperInvariant() + (since != "" ? " · " + Kit.Sent("SINCE") + " " + since.ToUpperInvariant() : ""), ev, "Each check keeps a snapshot: DNS records, open ports, certificate, banners. A change right after a deploy is expected; one nobody made is worth a question.");
@@ -111,8 +111,13 @@ namespace AdeeboMeter
                     {
                         var lanes = res.Where(o => o[1].Contains(":") && o[1] != "Up right now").Select(o => Tuple.Create(o[1], RowMs(o[2]), VNum(o[2], @"max\s*([0-9.]+)"), Lv(o))).ToList();
                         foreach (var o in res.Where(o => Lv(o) == 2 && o[1].Contains(":"))) lanes.RemoveAll(l => l.Item1 == o[1]);
-                        var down = res.Where(o => Lv(o) == 2 && o[1].Contains(":")).Select(o => o[1]).ToList();
-                        return RaceCard(g, x, y, w, st, "SERVICE BOARD - " + Or(RV("Up right now"), "").ToUpperInvariant() + " UP", lanes, down.Count > 0 ? L.T("Down:") + " " + string.Join(", ", down.ToArray()) : "Blue: the average handshake. Purple: the slowest of 5 tries. Every service answered.");
+                        var down = res.Where(o => Lv(o) == 2 && o[1].Contains(":") && o[2].StartsWith("down", StringComparison.Ordinal)).Select(o => o[1]).ToList();
+                        /* 19 Dec (T164-3): entries never contacted (not a host, over the 16, stopped) are "not checked", never "down" or "every service answered" */
+                        int notChecked = res.Count(o => o.Length > 2 && o[2].StartsWith("not a host", StringComparison.Ordinal)) ; double tooMany = VNum(RV("Too many"), @"^([0-9]+)"); if (!double.IsNaN(tooMany)) notChecked += (int)tooMany;
+                        bool stoppedRun = RV("Up right now").Contains("stopped") || RV("Up right now").Contains("before you stopped");
+                        string foot = down.Count > 0 ? L.T("Down:") + " " + string.Join(", ", down.ToArray()) : "Blue: the average handshake. Purple: the slowest of 5 tries. " + (notChecked > 0 || stoppedRun ? "Every service checked answered." : "Every service answered.");
+                        if (notChecked > 0) foot += " · " + notChecked + " not checked";
+                        return RaceCard(g, x, y, w, st, "SERVICE BOARD - " + Or(RV("Up right now"), "").ToUpperInvariant() + " UP", lanes, foot);
                     }
                 case "golive":
                     {
@@ -139,6 +144,7 @@ namespace AdeeboMeter
 
                 // ---------------------------------------------------------------- keys: two halves
                 case "keys": case "newkey": case "recipients": case "selfsigned": case "csrmake":
+                    if ((tbSel == "newkey" || tbSel == "selfsigned" || tbSel == "csrmake") && st == "YOUR RESULT" && !Res().Any(o => o.Length > 0 && o[0] == "0")) return y;   /* 19 Dec (T117-4): nothing was made - no key pair drawn */
                     return KeyPair(g, x, y, w, st);
                 case "hashf":
                     return HashPic(g, x, y, w, st);
@@ -161,7 +167,7 @@ namespace AdeeboMeter
                 var ev = Res().Where(o => System.Text.RegularExpressions.Regex.IsMatch(o[1], @"^\d{1,2}:\d{2}")).Select(o => new[] { o[1], o[2], Lv(o).ToString(CultureInfo.InvariantCulture) }).ToList();
                 return Timeline(g, x, y, w, st, trade ? "THE SESSION, SLOW MOMENT BY SLOW MOMENT" : "THE STREAM, DROP BY DROP", ev, Or(RV(trade ? "Slow moments" : "Drops"), "Each moment with who caused it - your PC, the Wi-Fi, home, the provider or the far end."));
             }
-            var r = VisCard(g, x, y, w, 250 * S, trade ? Kit.Sent("THE SESSION") + " · " + WatchKit.BlameName("far", s.Far).ToUpperInvariant() : Kit.Sent("THE STREAM") + " · " + s.What.ToUpperInvariant(), st);
+            var r = VisCard(g, x, y, w, 250 * S, trade ? Kit.Sent("THE SESSION") + " · " + L.T(WatchKit.BlameName("far", s.Far)).ToUpperInvariant() : Kit.Sent("THE STREAM") + " · " + s.What.ToUpperInvariant(), st);
             float gx = r.X + 50 * S, gy = r.Y + 40 * S, gw = r.Width - 70 * S, gh = 130 * S; double mins = Math.Max(1, s.Length.TotalMinutes); int idx = trade ? 2 : 1;
             var vals = s.Line.Where(p => p.Length > idx && p[idx] >= 0).Select(p => (double)p[idx]).ToList(); double max = Math.Max(trade ? 20 : 5, vals.Count > 0 ? vals.Max() * 1.15 : 1);
             Func<double, float> X = m => gx + gw * (float)Math.Max(0, Math.Min(1, m / mins)); Func<double, float> Y = v => gy + gh - gh * (float)Math.Min(1, v / max);
@@ -177,7 +183,7 @@ namespace AdeeboMeter
             VText(g, max.ToString("0", CultureInfo.CurrentCulture) + (trade ? " ms" : " Mb/s"), Draw.fTiny, Theme.Sub, r.X + 8 * S, gy - 4 * S);
             VText(g, s.Start.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, Theme.Sub, gx, gy + gh + 4 * S); var es = s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); VText(g, es, Draw.fTiny, Theme.Sub, gx + gw - g.MeasureString(es, Draw.fTiny).Width, gy + gh + 4 * S);
             float lx = gx; var tally = s.Tally();
-            foreach (var kv in tally.Where(z => z.Value > 0)) { Color c; if (!BlameCol.TryGetValue(kv.Key, out c)) c = VSlate; Theme.Fill(g, new RectangleF(lx, gy + gh + 24 * S, 12 * S, 10 * S), 3 * S, c); string t = kv.Value + " " + WatchKit.BlameName(kv.Key, s.Far); VText(g, t, Draw.fSmall, Theme.Ink, lx + 16 * S, gy + gh + 21 * S); lx += 40 * S + g.MeasureString(t, Draw.fSmall).Width; }
+            foreach (var kv in tally.Where(z => z.Value > 0)) { Color c; if (!BlameCol.TryGetValue(kv.Key, out c)) c = VSlate; Theme.Fill(g, new RectangleF(lx, gy + gh + 24 * S, 12 * S, 10 * S), 3 * S, c); string t = kv.Value + " " + L.T(WatchKit.BlameName(kv.Key, s.Far));   /* 19 Dec: drawn in the app, so translated */ VText(g, t, Draw.fSmall, Theme.Ink, lx + 16 * S, gy + gh + 21 * S); lx += 40 * S + g.MeasureString(t, Draw.fSmall).Width; }
             VFoot(g, r, trade ? "The line is the broker's answer time each minute; each band is a slow moment, coloured by who caused it." : "The line is the download each minute; each band is a drop, coloured by who caused it.");
             return r.Bottom + 14 * S;
         }
@@ -267,7 +273,7 @@ namespace AdeeboMeter
             using (var p = new Pen(Theme.Blue, 2 * S) { DashStyle = DashStyle.Dot }) g.DrawLine(p, X(days), Y(used), X(dim), Y(used / days * dim));
             using (var b = new SolidBrush(Theme.Blue)) g.FillEllipse(b, X(days) - 5 * S, Y(used) - 5 * S, 10 * S, 10 * S);
             VText(g, L.T("today:") + " " + used.ToString("0", CultureInfo.CurrentCulture) + " GB", Draw.fBodyB, Theme.Ink, X(days) + 8 * S, Y(used) + 2 * S);
-            if (!double.IsNaN(day) && day <= dim) { using (var b = new SolidBrush(Theme.Red)) g.FillEllipse(b, X(day) - 6 * S, Y(cap) - 6 * S, 12 * S, 12 * S); VTextC(g, L.T("the") + " " + day.ToString("0", CultureInfo.CurrentCulture) + L.T("th: cap reached"), Draw.fBodyB, Theme.Red, X(day), Y(cap) + 8 * S, 160 * S); }
+            if (!double.IsNaN(day) && day <= dim) { using (var b = new SolidBrush(Theme.Red)) g.FillEllipse(b, X(day) - 6 * S, Y(cap) - 6 * S, 12 * S, 12 * S); VTextC(g, string.Format(L.T("cap reached on day {0}"), day.ToString("0", CultureInfo.CurrentCulture))   /* T90-6: no "1th" - the day as a number */, Draw.fBodyB, Theme.Red, X(day), Y(cap) + 8 * S, 160 * S); }
             VText(g, "1", Draw.fTiny, Theme.Sub, gx, gy + gh + 4 * S); VText(g, dim.ToString(CultureInfo.CurrentCulture), Draw.fTiny, Theme.Sub, gx + gw - 12 * S, gy + gh + 4 * S);
             g.SmoothingMode = sm; VFoot(g, r, Or(RRow("At this pace") != null && RRow("At this pace").Length > 3 ? pace + " - " + RRow("At this pace")[3] : pace, "The solid line is what you used; the dotted line is where the same pace ends the month."));
             return r.Bottom + 14 * S;
@@ -275,7 +281,7 @@ namespace AdeeboMeter
         // a key pair: the private half stays on this PC (Windows keeps it), the public half travels to whoever needs it
         float KeyPair(Graphics g, float x, float y, float w, string st)
         {
-            var res = Res(); string name, detail, trust = ""; var people = new List<string>();
+            var res = Res(); string name, detail, trust = ""; var people = new List<string>(); int morePeople = 0;
             switch (tbSel)
             {
                 case "keys":
@@ -285,7 +291,7 @@ namespace AdeeboMeter
                         name = k != null ? k[1] : (res.Count > 0 ? L.T("no key yet") : "MY KEY"); detail = k != null ? k[2] : RV("My keys"); break;
                     }
                 case "newkey": name = Or(VisIn()[0], "new key"); detail = Or(RV("Made"), ""); break;
-                case "recipients": name = L.T("your key"); detail = Or(RV("SAVED RECIPIENTS"), ""); people = res.Where(o => o[0] != "0" && o[1] != "SAVED RECIPIENTS").Select(o => o[1] + " · " + P(o[2], 0)).Take(4).ToList(); break;
+                case "recipients": name = L.T("your key"); detail = Or(RV("SAVED RECIPIENTS"), ""); { var allP = res.Where(o => o[0] != "0" && o[1] != "SAVED RECIPIENTS").Select(o => o[1] + " · " + P(o[2], 0)).ToList(); people = allP.Take(4).ToList(); morePeople = allP.Count - people.Count; } break;   /* T89-5: the rest are said */
                 case "selfsigned": name = Or(P(RV("Made"), 0), "lab01.lab"); detail = RV("Made"); trust = RV("Trust"); break;
                 default: name = Or(VisIn()[0], "vpn-2027"); detail = RV("CSR"); break;
             }
@@ -305,6 +311,7 @@ namespace AdeeboMeter
                 if (WindowsAnimates()) { float f = Wrap((float)AnimT * 0.5f + i * 0.3f, 1f); var pt = Bez(new PointF(px0, cy), new PointF(px0 + 40 * S, cy), new PointF(px1 - 40 * S, ty), new PointF(px1, ty), f); Kit.Icon(g, "key", new RectangleF(pt.X - 8 * S, pt.Y - 8 * S, 16 * S, 16 * S), Theme.Green); }
             }
             g.SmoothingMode = sm;
+            if (morePeople > 0) VText(g, "+" + morePeople.ToString(CultureInfo.CurrentCulture) + " " + L.T("more"), Draw.fSmall, Theme.Sub, px1 + 38 * S, r.Y + 70 * S + (people.Count - 1) * 40 * S + 16 * S);
             VFoot(g, r, trust != "" ? Cut(trust, 120) : Cut(detail, 140) + (detail != "" ? " - " : "") + L.T("What's locked with the public half only the private half opens."));
             return r.Bottom + 14 * S;
         }
@@ -328,6 +335,7 @@ namespace AdeeboMeter
         // a file's fingerprint: change one byte and the whole hash changes; compare it with the one the site published
         float HashPic(Graphics g, float x, float y, float w, string st)
         {
+            if (st == "YOUR RESULT" && RV("SHA-256") == "") return y;   /* 19 Dec (T109-2): no hash read (stopped, unreadable) - no made-up fingerprint, no "does NOT match" */
             string file = System.IO.Path.GetFileName(Or(VisIn()[0], "tool.zip")), h = Or(RV("SHA-256"), "3f2a9c…e71b"), want = VisIn().Length > 1 ? VisIn()[1].Trim() : ""; var r = VisCard(g, x, y, w, 200 * S, "THE FILE'S FINGERPRINT", st);
             var doc = new RectangleF(r.X + 30 * S, r.Y + 50 * S, 70 * S, 86 * S); Theme.Fill(g, doc, 6 * S, Theme.Soft); Kit.Icon(g, "report", new RectangleF(doc.X + 20 * S, doc.Y + 20 * S, 30 * S, 30 * S), Theme.Blue); VTextC(g, Cut(file, 20), Draw.fTiny, Theme.Sub, doc.X + doc.Width / 2, doc.Bottom + 6 * S, 140 * S);
             float hx = doc.Right + 70 * S; using (var p = new Pen(Theme.Ink, 2 * S)) { p.CustomEndCap = Cap45; g.DrawLine(p, doc.Right + 10 * S, doc.Y + 43 * S, hx - 10 * S, doc.Y + 43 * S); } VTextC(g, "SHA-256", Draw.fTiny, Theme.Sub, (doc.Right + hx) / 2, doc.Y + 22 * S, 80 * S);
@@ -344,7 +352,7 @@ namespace AdeeboMeter
         // two runs, two PCs, two chains, two formats: side by side, the differences marked
         float TwoCols(Graphics g, float x, float y, float w, string st)
         {
-            var res = Res(); string la, lb, cap; var rows = new List<string[]>();   /* what, left, right, level */
+            var res = Res(); string la, lb, cap; var rows = new List<string[]>(); int unseen = 0;   /* what, left, right, level */
             switch (tbSel)
             {
                 case "certconv": la = "PEM (text)"; lb = "DER (binary)"; cap = "THE SAME CERTIFICATE, TWO WAYS OF WRITING IT"; rows.Add(new[] { L.T("file"), System.IO.Path.GetFileName(Or(VisIn()[0], "server.crt")), Or(System.IO.Path.GetFileName(Or(Res().Where(o => o.Length > 2 && o[1].EndsWith(" written", StringComparison.Ordinal)).Select(o => o[2]).FirstOrDefault(), "").Trim()), "server.der")   /* L-356: CertTools names the row "PEM (text) written" / "DER (binary) written" */, "0" }); rows.Add(new[] { L.T("looks like"), "-----BEGIN CERTIFICATE-----", "30 82 01 E8 30 82 …", "-1" }); rows.Add(new[] { L.T("inside"), L.T("the same certificate"), L.T("the same certificate"), "0" }); break;
@@ -367,7 +375,8 @@ namespace AdeeboMeter
                         // bug-hunt ML-229: MoreTools.TwoPc - "a.txt vs b.txt" = "N rows · N differ", then each differing row "first   |   second"
                         var head = res.FirstOrDefault(o => o.Length > 2 && o[1].Contains(" vs ")); var parts = head != null ? head[1].Split(new[] { " vs " }, StringSplitOptions.None) : null;
                         la = parts != null ? System.IO.Path.GetFileNameWithoutExtension(parts[0]) : System.IO.Path.GetFileNameWithoutExtension(Or(VisIn()[0], "laptop")); lb = parts != null && parts.Length > 1 ? System.IO.Path.GetFileNameWithoutExtension(parts[1]) : System.IO.Path.GetFileNameWithoutExtension(VisIn().Length > 1 && VisIn()[1] != "" ? VisIn()[1] : "desktop"); cap = "TWO PCS, SIDE BY SIDE";
-                        foreach (var o in res.Where(o => o.Length > 2 && o[2].Contains("   |   ")).Take(12)) { var v = o[2].Split(new[] { "   |   " }, StringSplitOptions.None); rows.Add(new[] { o[1], Cut(v[0], 30), Cut(v.Length > 1 ? v[1] : "", 30), "1" }); }
+                        var dif2 = res.Where(o => o.Length > 2 && o[2].Contains("   |   ")).ToList(); unseen = Math.Max(0, dif2.Count - 12);   /* T89-6: "+N more" counts what wasn't taken too */
+                        foreach (var o in dif2.Take(12)) { var v = o[2].Split(new[] { "   |   " }, StringSplitOptions.None); rows.Add(new[] { o[1], Cut(v[0], 30), Cut(v.Length > 1 ? v[1] : "", 30), "1" }); }
                         if (rows.Count == 0 && head != null) rows.Add(new[] { L.T("every row"), "=", "=", "0" });
                     }
                     break;
@@ -378,7 +387,8 @@ namespace AdeeboMeter
                         if (cmp != null) { var lm = Regex.Matches(cmp[1], "\"([^\"]+)\""); la = lm.Count > 0 ? lm[0].Groups[1].Value : L.T("before"); lb = lm.Count > 1 ? lm[1].Groups[1].Value : L.T("after"); }
                         else { la = saved != null ? Regex.Match(saved[1], "\"([^\"]+)\"").Groups[1].Value : L.T("before"); lb = L.T("after (run it again)"); }
                         cap = "BEFORE AND AFTER - " + la.ToUpperInvariant() + " vs " + lb.ToUpperInvariant();
-                        foreach (var o in res.Where(o => o.Length > 2 && o != saved && o != cmp).Take(14))
+                        var rest2 = res.Where(o => o.Length > 2 && o != saved && o != cmp).ToList(); unseen = rest2.Skip(14).Count(o => o[2].Contains("  ->  ") || o[2].EndsWith(" (same)", StringComparison.Ordinal) || cmp == null);
+                        foreach (var o in rest2.Take(14))
                         {
                             if (o[2].Contains("  ->  ")) { var v = o[2].Split(new[] { "  ->  " }, StringSplitOptions.None); rows.Add(new[] { o[1], Cut(v[0], 30), Cut(v.Length > 1 ? v[1] : "", 30), "1" }); }
                             else if (o[2].EndsWith(" (same)", StringComparison.Ordinal)) { string v = Cut(o[2].Substring(0, o[2].Length - 7), 30); rows.Add(new[] { o[1], v, v, "0" }); }
@@ -388,7 +398,7 @@ namespace AdeeboMeter
                     break;
             }
             if (rows.Count == 0) rows.Add(new[] { L.T("(run it to compare)"), "", "", "-1" });
-            int moreR = rows.Count - 7; rows = rows.Take(7).ToList(); if (moreR > 0) cap += "  ·  +" + moreR + " " + L.T("more");   /* L-353 */
+            int moreR = rows.Count - 7 + unseen; rows = rows.Take(7).ToList(); if (moreR > 0) cap += "  ·  +" + moreR + " " + L.T("more");   /* L-353 */
             var r = VisCard(g, x, y, w, 80 * S + rows.Count * 34 * S + 44 * S, cap, st);
             float kx = r.X + 18 * S, ax = r.X + 160 * S, cw = (r.Right - ax - 30 * S) / 2, ty = r.Y + 44 * S;
             Theme.Fill(g, new RectangleF(ax, ty, cw - 8 * S, 24 * S), 6 * S, Theme.Soft); Theme.Fill(g, new RectangleF(ax + cw, ty, cw - 8 * S, 24 * S), 6 * S, Theme.Soft);

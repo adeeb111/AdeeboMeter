@@ -14,8 +14,12 @@ namespace AdeeboMeter
     static class Inspection
     {
         // "" = not inspected (or can't tell); otherwise the name of the root that signed it
-        public static string InspectedBy(X509Certificate2 leaf)
+        public static string InspectedBy(X509Certificate2 leaf) { bool sure; return InspectedBy(leaf, out sure); }
+        // 19 Dec (T4-5): sure = false when it couldn't tell (the chain doesn't reach a root this PC trusts, or reading it failed) -
+        // a caller that says "not opened on the way" needs sure
+        public static string InspectedBy(X509Certificate2 leaf, out bool sure)
         {
+            sure = false;
             try
             {
                 /* Walked with this PC's own stores only. Windows' chain builder (X509Chain) would download a missing
@@ -23,7 +27,7 @@ namespace AdeeboMeter
                 bool missing, trusted; string missingName;
                 var chain = CertChain.Walk(leaf, new List<X509Certificate2>(), out missing, out trusted, out missingName);
                 if (missing || !trusted || chain.Count == 0) return "";   /* doesn't reach a root this PC trusts: can't tell */
-                var root = chain[chain.Count - 1].Cert;
+                var root = chain[chain.Count - 1].Cert; sure = true;
                 if (OnPublicList(root)) return "";
                 return root.GetNameInfo(X509NameType.SimpleName, false);
             }
@@ -31,15 +35,15 @@ namespace AdeeboMeter
         }
         // Windows' own list of every root Microsoft trusts (the Certificate Trust List it downloads with its updates) is kept in
         // the registry, signed by Microsoft: a public root newer than this version's snapshot is found there. Read once.
-        static byte[] ctl; static readonly object ctlLock = new object();
+        static byte[] ctl; static DateTime ctlAt; static readonly object ctlLock = new object();   /* T66-1: an empty read is tried again after 10 min */
         static bool InWindowsList(X509Certificate2 root)
         {
             byte[] tp; try { tp = root.GetCertHash(); } catch (System.Security.Cryptography.CryptographicException) { return false; }
             lock (ctlLock)
             {
-                if (ctl == null)
+                if (ctl == null || (ctl.Length == 0 && Clock.Age(ctlAt).TotalMinutes >= 10))
                 {
-                    ctl = Array.Empty<byte>();
+                    ctl = Array.Empty<byte>(); ctlAt = DateTime.Now;
                     try
                     {
                         using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate"))

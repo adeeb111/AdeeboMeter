@@ -38,7 +38,7 @@ namespace AdeeboMeter
                 return new State { Mode = p[0] == "pro" ? "pro" : "simple", Hidden = string.Join(",", p[1].Split('+').Where(z => Cfg.Hideable.Contains(z)).Distinct()), Preset = p[2] == "penny" || p[2] == "gamer" || p[2] == "custom" ? p[2] : "balanced", Widget = WidgetOk(p[3]), Details = p[4] == "1", Call = p[5] == "1", Gw = n[0], Net = n[1], Wifi = n[2], Apps = n[3], GameBg = n[4], GameSrv = Math.Max(1, Math.Min(5, n[5])), Nav = p.Length > 12 && p[12] != "" ? Cfg.NavClean(p[12].Replace("+", ",")) : "" };
             }
         }
-        static string WidgetOk(string w) { return w == "everyday" || w == "gamer" || w == "calls" || w == "engineer" || w == "speed" || w == "speedstatus" || w == "speedapps" || w == "sports" ? w : "auto"; }
+        static string WidgetOk(string w) { return w != null && w != "" && AdeeboMeter.Corner.Known(w) ? w : "auto"; }   /* 19 Dec (T8-4): every style Settings offers (Markets, Data use, Weather, My widget too) - the same list wstyle accepts */
         // a ready-made view as it starts (the person's changes are kept on top of it)
         // 28 Nov (Adeeb: "why do I see sports in game and other places"): Sports is hideable now - shown only in its own view and in Everything
         public static State Default(string id)
@@ -46,16 +46,16 @@ namespace AdeeboMeter
             State s; string hideAll = "stream,trade,gamer,sports";
             switch (id)
             {
-                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = "home,check,pc,toolbox,shell,lab,time,learn" }; Pace(s, "penny"); break;
-                case "gamer": s = new State { Hidden = "stream,trade,sports", Widget = "gamer", Nav = "home,check,pc,gamer,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "streamer": s = new State { Hidden = "trade,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,stream,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "trader": s = new State { Hidden = "stream,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "sports": s = new State { Hidden = "stream,trade,gamer", Widget = "sports", Nav = "home,check,pc,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "engineer": s = new State { Mode = "pro", Hidden = "", Widget = "engineer", Details = true, Nav = "home,toolbox,shell,lab,check,pc,time,learn" }; Pace(s, "balanced"); break;
-                case "everything": s = new State { Mode = "pro", Hidden = "", Widget = "auto", Nav = "home,check,pc,gamer,stream,trade,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "play-watch": s = new State { Hidden = "trade,sports", Widget = "auto", Nav = "home,check,pc,gamer,stream,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "play-trade": s = new State { Hidden = "stream,sports", Widget = "auto", Nav = "home,check,pc,gamer,trade,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "watch-trade": s = new State { Hidden = "gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,stream,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,toolbox,shell,lab,time,learn" }; Pace(s, "penny"); break;
+                case "gamer": s = new State { Hidden = "stream,trade,sports", Widget = "gamer", Nav = "home,check,pc,myapps,sec,gamer,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "streamer": s = new State { Hidden = "trade,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "trader": s = new State { Hidden = "stream,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "sports": s = new State { Hidden = "stream,trade,gamer", Widget = "sports", Nav = "home,check,pc,myapps,sec,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "engineer": s = new State { Mode = "pro", Hidden = "", Widget = "engineer", Details = true, Nav = "home,toolbox,shell,lab,check,pc,myapps,sec,ai,time,learn" }; Pace(s, "balanced"); break;
+                case "everything": s = new State { Mode = "pro", Hidden = "", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,stream,trade,sports,toolbox,shell,lab,ai,time,learn" }; Pace(s, "balanced"); break;   /* 21 Dec (Adeeb): AI & Agents in Everything, always */
+                case "play-watch": s = new State { Hidden = "trade,sports", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,stream,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "play-trade": s = new State { Hidden = "stream,sports", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,trade,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "watch-trade": s = new State { Hidden = "gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
                 default: return null;
             }
             return s;
@@ -107,7 +107,7 @@ namespace AdeeboMeter
             lock (k) foreach (var id in kept.Keys.ToList()) { var s = State.Parse(kept[id][1]); if (s == null || s.Nav == "") continue; string n = fix(s.Nav); if (n != s.Nav) { s.Nav = n; kept[id] = new[] { kept[id][0], s.Line() }; } }
         }
         static bool IdOk(string id) { return id.Length > 0 && id.Length <= 24 && id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'); }
-        static string Clean(string n) { n = new string((n ?? "").Where(c => !char.IsControl(c) && c != '~' && c != '|' && c != '/').ToArray()).Trim(); return n.Length > 30 ? n.Substring(0, 30) : n; }
+        internal static string Clean(string n) { n = new string((n ?? "").Where(c => !char.IsControl(c) && c != '~' && c != '|' && c != '/').ToArray()).Trim(); return n.Length > 30 ? n.Substring(0, 30) : n; }
         public static bool IsBuiltIn(string id) { return BuiltIn.Any(b => b[0] == id); }
         public static string NameOf(string id)
         {

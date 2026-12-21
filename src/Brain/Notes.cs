@@ -16,7 +16,12 @@ namespace AdeeboMeter
     // What changed > Worth a look lists them. Kept in notes.txt in the data folder, never sent anywhere; Clear empties it.
     static class Notes
     {
-        public sealed class N { public DateTime T; public string Kind = "", Title = "", Text = "", More = "", Act = "", Held = "", Key = ""; public int Lv, Count = 1; public bool Quiet; public List<DateTime> Times = new List<DateTime>(); }
+        public sealed class N { public DateTime T; public string Kind = "", Title = "", Text = "", More = "", Act = "", Held = "", Key = ""; public int Lv, Count = 1; public bool Quiet; public string Sev = ""; public List<DateTime> Times = new List<DateTime>();
+            public N Of;   /* a copy handed out by Recent: the live line it was made of (the page keeps "open" by that) */
+            // 19 Dec PC review: Put changes a line's Times (Add, RemoveAt, Sort) on a worker while the page paints it - Recent
+            // hands out copies, so a paint never walks a list being changed ("Collection was modified" in OnPaint)
+            internal N Copy() { var c = (N)MemberwiseClone(); c.Times = new List<DateTime>(Times); c.Of = Of ?? this; return c; }
+        }
         public const int KeepDays = 7, Max = 1500, FoldHours = 3, TimesKept = 40;
         static List<N> all; static readonly object k = new object(); static int saving;
         public static volatile int Version;   /* bumped by every change: the page redraws when it moves */
@@ -63,6 +68,8 @@ namespace AdeeboMeter
                 int at = all.FindIndex(o => o.T <= n.T); all.Insert(at < 0 ? all.Count : at, n);
                 Trim();
             }
+            // 20 Dec: the event log gets every line (the one place they all pass) - its id, major or minor, its incident
+            try { var e = Ledger.Record(t, n.Kind, lv, title, text, quiet); if (e != null && e.Sev != "") lock (k) { if (n.Sev != "M") n.Sev = e.Sev; } } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("ledger: " + ex.Message); }
             Version++;
             SaveSoon();
             return n;
@@ -74,10 +81,16 @@ namespace AdeeboMeter
         // newest first, the last 7 days
         public static List<N> Recent()
         {
-            lock (k) { Load(); Trim(); return all.ToList(); }
+            lock (k) { Load(); Trim(); return all.Select(n => n.Copy()).ToList(); }   /* copies, made under the lock - see N.Copy */
         }
         public static int Since(DateTime t) { lock (k) { Load(); return all.Count(n => n.T > t); } }
         public static void Clear() { lock (k) { Load(); all.Clear(); } Version++; SaveSoon(); }
+        // a line found major later (the internet down for 2 minutes): the line of that kind that has that time
+        public static void MarkMajor(string kind, DateTime t)
+        {
+            lock (k) { Load(); foreach (var n in all) if (n.Kind == kind && n.Times.Any(x => Math.Abs((x - t).TotalSeconds) < 2)) n.Sev = "M"; }
+            Version++; SaveSoon();
+        }
 
         static string One(string s) { return (s ?? "").Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ').Trim(); }
         static void Trim()
@@ -100,6 +113,7 @@ namespace AdeeboMeter
                 if (r.Length > 9) n.Key = r[9];
                 if (r.Length > 10) foreach (var ts in r[10].Split(',')) { DateTime x; if (DateTime.TryParse(ts, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out x)) n.Times.Add(x.ToLocalTime()); }
                 if (n.Times.Count == 0) n.Times.Add(n.T);
+                if (r.Length > 12) n.Sev = r[12];
                 int c; n.Count = r.Length > 11 && int.TryParse(r[11], NumberStyles.Integer, CultureInfo.InvariantCulture, out c) ? Math.Max(1, c) : n.Times.Count;
                 all.Add(n);
             }
@@ -107,6 +121,7 @@ namespace AdeeboMeter
             Trim();
         }
         // written off the caller's thread (a balloon can be raised from the window thread); several adds in a row write once
+        static readonly object writeLock = new object();
         static void SaveSoon()
         {
             if (Interlocked.CompareExchange(ref saving, 1, 0) != 0) return;
@@ -117,9 +132,12 @@ namespace AdeeboMeter
                 {
                     Thread.Sleep(500);
                     Interlocked.Exchange(ref saving, 0);
-                    List<string[]> rows;
-                    lock (k) rows = (all ?? new List<N>()).Select(n => Row(n)).ToList();
-                    if (file == File) Store.Write(file, rows);
+                    lock (writeLock)   /* 20 Dec: one write at a time - a second save could start while this one wrote */
+                    {
+                        List<string[]> rows;
+                        lock (k) rows = (all ?? new List<N>()).Select(n => Row(n)).ToList();
+                        if (file == File) Store.Write(file, rows);
+                    }
                 }
                 catch (Exception e) { Interlocked.Exchange(ref saving, 0); if (e is OutOfMemoryException) throw; Program.Log("notes: " + e.Message); }
             });
@@ -127,7 +145,7 @@ namespace AdeeboMeter
         static string[] Row(N n)
         {
             return new[] { n.T.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture), n.Kind, n.Lv.ToString(CultureInfo.InvariantCulture), n.Title, n.Text, n.Act, n.More, n.Held,
-                n.Quiet ? "1" : "", n.Key, string.Join(",", n.Times.Select(x => x.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture))), n.Count.ToString(CultureInfo.InvariantCulture) };
+                n.Quiet ? "1" : "", n.Key, string.Join(",", n.Times.Select(x => x.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture))), n.Count.ToString(CultureInfo.InvariantCulture), n.Sev };
         }
         // the self-test: forget what's in memory so the file is read again
         internal static void Reload() { lock (k) all = null; }

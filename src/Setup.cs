@@ -331,6 +331,15 @@ namespace AdeeboMeter
             fBtn = new Font(semi, Draw.Px(14 * S), semiStyle, GraphicsUnit.Pixel);
             fSmall = new Font(text, Draw.Px(11.5f * S), FontStyle.Regular, GraphicsUnit.Pixel);
             Setup.Installed(out instVer, out instExe);
+            /* 19 Dec (T29-1): the language you chose in AdeeboMeter (an update finds it in your settings), else Windows' own */
+            try
+            {
+                string code = "", sf = Setup.InstalledSettings();
+                if (sf != null && File.Exists(sf)) foreach (var line in File.ReadLines(sf).Take(400)) if (line.StartsWith("lang=", StringComparison.Ordinal)) { code = line.Substring(5).Trim(); break; }
+                if (code == "") code = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+                L.Use(code);
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("setup language: " + e.Message); }
             autoStart = Setup.InstalledAutoStart(instExe);   /* an update keeps your choice; a first install starts on */
             st = remove ? St.AskRemove : St.Offer;
             Text = remove ? "Remove AdeeboMeter" : "AdeeboMeter";
@@ -389,11 +398,12 @@ namespace AdeeboMeter
             bool h = hover == key;
             if (filled) Theme.Fill(g, r, 10 * S, h ? ControlPaint.Dark(bg, 0.08f) : bg);
             else if (h) Theme.Fill(g, r, 10 * S, Theme.Soft);
-            TextRenderer.DrawText(g, label, filled ? fBtn : fBody, Rectangle.Round(r), fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, L.T(label), filled ? fBtn : fBody,   /* 19 Dec (T29-1): in your language */ Rectangle.Round(r), fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
         static void Center(Graphics g, string s, Font f, Color c, float y, float w)
         {
-            TextRenderer.DrawText(g, s, f, new Rectangle(0, (int)y, (int)w, (int)(f.Height * 3)), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+            int m = (int)(w * 0.08f);   /* a margin each side: long lines wrap inside the card, never against its edge */
+            TextRenderer.DrawText(g, L.T(s), f, new Rectangle(m, (int)y, (int)w - 2 * m, (int)(f.Height * 3)), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -431,20 +441,20 @@ namespace AdeeboMeter
                 for (int i = 0; i < 3; i++)
                 {
                     using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, bx, y + 5 * S, 9 * S, 9 * S);
-                    TextRenderer.DrawText(g, lines[i], fBody, new Point((int)(bx + 22 * S), (int)y), Theme.Sub, TextFormatFlags.NoPadding);
+                    TextRenderer.DrawText(g, L.T(lines[i]), fBody, new Point((int)(bx + 22 * S), (int)y), Theme.Sub, TextFormatFlags.NoPadding);
                     y += 28 * S;
                 }
                 y += 14 * S;
                 // Start with Windows - a switch
                 var sw = new RectangleF(W - 58 * S - 42 * S, y, 42 * S, 24 * S); Hot("auto", new RectangleF(bx, y - 4 * S, W - 2 * bx, 32 * S));
-                TextRenderer.DrawText(g, "Start with Windows", fBody, new Point((int)bx, (int)(y + 2 * S)), Theme.Ink, TextFormatFlags.NoPadding);
+                TextRenderer.DrawText(g, L.T("Start with Windows"), fBody, new Point((int)bx, (int)(y + 2 * S)), Theme.Ink, TextFormatFlags.NoPadding);
                 Theme.Fill(g, sw, 12 * S, autoStart ? Theme.Green : Theme.Rail);
                 using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, autoStart ? sw.Right - 21 * S : sw.X + 3 * S, sw.Y + 3 * S, 18 * S, 18 * S);
                 y += 52 * S;
-                string main = Same ? "Open AdeeboMeter" : Newer ? "Open AdeeboMeter " + instVer : Upgrade ? "Update to " + Program.Version : "Install";
+                string main = Same ? "Open AdeeboMeter" : Newer ? string.Format(L.T("Open AdeeboMeter {0}"), instVer) : Upgrade ? string.Format(L.T("Update to {0}"), Program.Version) : "Install";
                 Btn(g, "main", new RectangleF(bx, y, W - 2 * bx, 46 * S), main, Theme.Blue, Color.White, true); y += 54 * S;
                 Btn(g, "here", new RectangleF(bx, y, W - 2 * bx, 32 * S), Same ? "Reinstall" : "Just run it from here", Theme.Card, Theme.Muted, false);
-                string foot = Newer ? "You already have a newer version (" + instVer + ") - this download is older." : Upgrade ? "You have " + instVer + ". Your settings come along." : "Remove it anytime from Settings > Apps.";
+                string foot = Newer ? string.Format(L.T("You already have a newer version ({0}) - this download is older."), instVer) : Upgrade ? string.Format(L.T("You have {0}. Your settings come along."), instVer) : "Remove it anytime from Settings > Apps.";
                 Center(g, foot, fSmall, Theme.Muted, H - 34 * S, W);
             }
             else if (st == St.Working)
@@ -457,7 +467,7 @@ namespace AdeeboMeter
             else if (st == St.Done)
             {
                 Center(g, "You're all set.", fTag, Theme.Green, y, W); y += fTag.Height + 22 * S;
-                Center(g, "AdeeboMeter is now in the bottom-right corner\nof your screen, and in your Start menu.", fBody, Theme.Sub, y, W); y += 70 * S;
+                Center(g, "AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.", fBody, Theme.Sub, y, W); y += 70 * S;
                 Center(g, "Click its tray icon, or press Ctrl+Alt+A, for the full story.", fSmall, Theme.Muted, y, W); y += 34 * S;
                 // where to look: a little screen with the card in its corner
                 var scr = new RectangleF((W - 150 * S) / 2, y, 150 * S, 92 * S);
@@ -476,7 +486,7 @@ namespace AdeeboMeter
             else if (st == St.AskRemove)
             {
                 Center(g, "Remove AdeeboMeter?", fTag, Theme.Ink, y, W); y += fTag.Height + 16 * S;
-                Center(g, "It stops, leaves your Start menu and stops starting\nwith Windows. Its settings and history go too -\nyour keys, points and own buddy lines stay.", fBody, Theme.Sub, y, W);
+                Center(g, "It stops, leaves your Start menu and stops starting with Windows. Its settings and history go too - your keys, points and own buddy lines stay.", fBody, Theme.Sub, y, W);
                 Btn(g, "main", new RectangleF(58 * S, H - 104 * S, W - 116 * S, 46 * S), "Remove", Theme.Red, Color.White, true);
                 Btn(g, "close2", new RectangleF(58 * S, H - 52 * S, W - 116 * S, 32 * S), "Keep it", Theme.Card, Theme.Muted, false);
             }
@@ -541,7 +551,7 @@ namespace AdeeboMeter
             st = St.Working; progress = 0; stepText = remove ? "Removing..." : "Installing..."; Invalidate();
             Action<string, float> step = delegate(string t, float p)
             {
-                try { BeginInvoke((Action)delegate { stepText = t; progress = p; Invalidate(); }); } catch { }
+                try { BeginInvoke((Action)delegate { stepText = L.T(t); progress = p; Invalidate(); }); } catch { }
                 Thread.Sleep(220);      /* long enough to read each step */
             };
             Task.Factory.StartNew(() =>

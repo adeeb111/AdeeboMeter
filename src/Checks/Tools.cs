@@ -25,15 +25,16 @@ namespace AdeeboMeter
             try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) try { var p = n.GetIPProperties().GetIPv4Properties(); if (p != null) d[p.Index] = n; } catch { } } catch { }
             return d;
         }
+        public static volatile bool LastCapped;   /* T140-1: the last Read stopped at 5000 rows - there were more */
         public static List<R> Read()
         {
-            var list = new List<R>(); int size = 0; var nics = Nics();
+            LastCapped = false; var list = new List<R>(); int size = 0; var nics = Nics();
             if (GetIpForwardTable(IntPtr.Zero, ref size, true) != 122 || size <= 0) return list;
             size += 4096; IntPtr buf = Marshal.AllocHGlobal(size);
             try
             {
                 if (GetIpForwardTable(buf, ref size, true) != 0) return list;
-                int n = Marshal.ReadInt32(buf);
+                int n = Marshal.ReadInt32(buf); if (n > 5000) LastCapped = true;
                 for (int i = 0; i < n && i < 5000; i++)
                 {
                     IntPtr r = buf + 4 + i * 56;   /* MIB_IPFORWARDROW: 14 DWORDs */
@@ -81,7 +82,9 @@ namespace AdeeboMeter
             Action<bool, string, string, string, string> A = delegate(bool ok, string name, string yes, string no, string fix) { r.Add(new[] { ok ? "0" : "1", name, ok ? yes : no, ok ? "" : fix }); };
             NetworkInterface nic; lock (m.L) nic = m.Primary;
             string wl = ""; try { wl = Job.Run(Job.Netsh, "wlan show interfaces", 4000); } catch { }
-            bool wifiHw = wl.IndexOf("There is no wireless interface", StringComparison.OrdinalIgnoreCase) < 0 && wl.Trim() != "";
+            bool wifiHw;   /* 19 Dec (T172-2): the adapter list, not netsh's words (they're in the Windows language) */
+            try { wifiHw = NetworkInterface.GetAllNetworkInterfaces().Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211); }
+            catch (NetworkInformationException) { wifiHw = wl.IndexOf("There is no wireless interface", StringComparison.OrdinalIgnoreCase) < 0 && wl.Trim() != ""; }
             bool loc = !LinkInfo.Blocked(wl);
             if (!wifiHw) r.Add(NoWifi);
             else A(loc, "Wi-Fi name, signal and channel", "available", "hidden - location is off for desktop apps", "Settings → Privacy & security → Location → Let desktop apps access your location. On a work PC IT may lock this; Wi-Fi health still works from the router link, link speed and drops.");
@@ -93,9 +96,9 @@ namespace AdeeboMeter
             string err; EvLog.WifiDrops(1, out err);
             A(err == "", "Windows' Wi-Fi drop log", "readable", "not readable" + (err != "" ? " (" + Draw.Trunc(err, 40) + ")" : ""), "Your IT may restrict event logs. Drops still show from AdeeboMeter's own watch.");
             int routes = 0; try { routes = Routes.Read().Count; } catch { }
-            A(routes > 0, "Routing table", routes + " routes", "not readable", "Unusual - nothing to fix.");
-            int arp = 0; try { arp = Arp.Table().Count; } catch { }
-            A(arp > 0, "Devices your PC has talked to (ARP)", arp + " devices", "empty", "Normal right after connecting.");
+            A(routes > 0, "Routing table", routes + (Routes.LastCapped ? "+" : "") + " routes", "not readable", "Unusual - nothing to fix.");
+            int arp = -1; try { arp = Arp.Table().Count(e => e.Dynamic);   /* T154-1: only learned entries are devices talked to */ } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* T127-2: -1 = not readable */
+            A(arp > 0, "Devices your PC has talked to (ARP)", arp + (Arp.LastCapped ? "+" : "") + " devices", arp < 0 ? "not readable" : "empty", "Normal right after connecting.");
             A(!m.dnsCacheLocked, "Names from Windows' DNS cache", "readable", "admin-only on this PC", "Names then come from live capture (with Wireshark). Nothing to fix.");
             int total = 0, hidden = 0;
             foreach (var p in Process.GetProcesses()) { try { total++; if (p.Id > 4 && Native.ExePath(p.Id) == "") hidden++; } catch { } finally { p.Dispose(); } }
@@ -122,15 +125,15 @@ namespace AdeeboMeter
                     up.Add(m.Up.Last); down.Add(m.Down.Last);
                     int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) Thread.Sleep(wait);
                 }
-            Func<List<double>, double> loss = l => l.Count == 0 ? 0 : 100.0 * l.Count(double.IsNaN) / l.Count;
+            Func<List<double>, double> loss = l => l.Count == 0 ? double.NaN : 100.0 * l.Count(double.IsNaN) / l.Count;   /* 19 Dec (T18-3): nothing asked is not 0% loss */
             Func<List<double>, double> avg = l => { var o = l.Where(v => !double.IsNaN(v)).ToList(); return o.Count == 0 ? double.NaN : o.Average(); };
             Func<List<double>, double> jit = l => { var o = l.Where(v => !double.IsNaN(v)).ToList(); return o.Count < 3 ? double.NaN : o.Zip(o.Skip(1), (a, b) => Math.Abs(a - b)).Average(); };
             double nl = loss(n), na = avg(n), nj = jit(n), gl = loss(g), ga = avg(g), ua = up.Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Average();
             var r = new List<string[]>();
-            int lv = nl > 3 || nj > 30 || na > 250 ? 2 : nl > 0 || nj > 15 || na > 120 || ua > 3 ? 1 : 0;
+            int lv = nl > 3 || nj > 30 || na > 250 ? 2 : nl > 0 || nj > 15 || na > 120 || ua > 3 || (gl > 0 && !double.IsNaN(ga)) ? 1 : 0;   /* T18-3: a router that answers but loses some is the room's Wi-Fi - a risk for the call */
             string verdict = lv == 0 ? "Good for a video call." : lv == 1 ? "OK for a call, with risks - see below." : "Not great for a call right now.";
-            r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, ua > 3 ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : gl > 0 ? "Your Wi-Fi itself is dropping packets - move closer to the router or use a cable." : nl > 0 ? "Packets get lost past your router - your provider or VPN. Audio may clip." : "" });
-            r.Add(new[] { gl > 0 ? "1" : "0", "Your router", double.IsNaN(ga) ? "no answer" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%", "" });
+            r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, ua > 3 ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : gl > 0 && !double.IsNaN(ga) ? "Your Wi-Fi itself is dropping packets - move closer to the router or use a cable." : nl > 0 ? "Packets get lost past your router - your provider or VPN. Audio may clip." : "" });
+            r.Add(new[] { gw == "" ? "3" : double.IsNaN(ga) ? "3" : gl > 0 ? "1" : "0", "Your router"   /* 20 Dec: a router that never answers ping isn't losing packets */, gw == "" ? "no router to ask" : double.IsNaN(ga) ? "no answer (many routers ignore ping)" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%", "" });
             r.Add(new[] { nl > 0 ? "1" : "0", "The internet (" + tgt + ")", double.IsNaN(na) ? "no answer" : na.ToString("0", CultureInfo.CurrentCulture) + " ms · jitter " + (double.IsNaN(nj) ? "-" : nj.ToString("0", CultureInfo.CurrentCulture)) + " ms · loss " + nl.ToString("0", CultureInfo.CurrentCulture) + "%", "Calls want under 150 ms, jitter under 30 ms and no loss." });
             r.Add(new[] { ua > 3 ? "1" : "0", "Your upload in use", ua.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s", "A video call needs about 1.5-4 Mb/s of upload to itself." });
             r.Add(new[] { "3", "Latency under load", Bloat.Story(), "" });
@@ -154,7 +157,7 @@ namespace AdeeboMeter
                 {
                     string err; var sw = Stopwatch.StartNew();
                     var ans = DnsAsk.Ask(name, s[0], 2000, out err);
-                    if (ans == null || ans.Count == 0) fails++; else times.Add(sw.Elapsed.TotalMilliseconds);
+                    if (!DnsAsk.Answered(ans)) fails++; else times.Add(sw.Elapsed.TotalMilliseconds);   /* "no such name" for these is a failure too */
                 }
                 times.Sort();
                 res.Add(Tuple.Create(s[1], times.Count > 0 ? times[times.Count / 2] : double.NaN, fails));
@@ -165,6 +168,10 @@ namespace AdeeboMeter
                 r.Add(new[] { double.IsNaN(t.Item2) ? "2" : t == best ? "0" : "3", t.Item1, double.IsNaN(t.Item2) ? "no answers" : t.Item2.ToString("0", CultureInfo.CurrentCulture) + " ms typical" + (t.Item3 > 0 ? " · " + t.Item3 + " failed" : ""), t == best ? "Fastest here." : "" });
             if (me != null && best != null && me != best && mine != "" && !double.IsNaN(me.Item2) && me.Item2 - best.Item2 > 15)
                 r.Insert(0, new[] { "1", "Verdict", "Switching would save about " + (me.Item2 - best.Item2).ToString("0", CultureInfo.CurrentCulture) + " ms per new website", "Change DNS in Settings → Network → your connection → DNS server assignment (on a work PC, leave it: company DNS is often required)." });
+            // hunt 19 T14-2: no DNS server of yours, yours not answering, or nobody answering - never "as quick as the public ones"
+            else if (mine == "") r.Insert(0, new[] { "3", "Verdict", "No DNS server of yours to compare - Windows didn't say which one this PC uses", "", "u" });
+            else if (best == null) r.Insert(0, new[] { "2", "Verdict", "No DNS server answered - names can't be looked up from here", "Check the connection first (What's wrong?).", "w" });
+            else if (me != null && double.IsNaN(me.Item2)) r.Insert(0, new[] { "2", "Verdict", "Your DNS server didn't answer, while " + best.Item1 + " did", "Use another DNS server in Settings → Network → your connection, or restart the router.", "w" });
             else r.Insert(0, DnsFine);
             return r;
         }
@@ -186,7 +193,9 @@ namespace AdeeboMeter
             var r = new List<string[]>();
             if (!anyVpn) { r.Add(NoVpn); return r; }
             int v = tally.Values.Sum(t => t[0]), d = tally.Values.Sum(t => t[1]);
-            r.Add(new[] { "0", "Verdict", v + " connections through the VPN · " + d + " straight out", d > 0 && v > 0 ? "Your VPN is a split tunnel: company traffic goes through it, the rest (often Teams media and Office 365) goes direct - that's normal and usually faster." : d == 0 ? "Everything goes through the VPN (full tunnel)." : "Nothing currently uses the VPN." });
+            /* 19 Dec (T18-2): no connection to judge is no verdict; nothing through an up VPN is worth a look */
+            if (v == 0 && d == 0) { r.Add(new[] { "3", "Verdict", "no open internet connections right now (IPv4)", "Open the app or site you care about, then run this again." }); return r; }
+            r.Add(new[] { v == 0 ? "1" : "0", "Verdict", v + " connections through the VPN · " + d + " straight out", d > 0 && v > 0 ? "Your VPN is a split tunnel: company traffic goes through it, the rest (often Teams media and Office 365) goes direct - that's normal and usually faster." : d == 0 ? "Everything goes through the VPN (full tunnel)." : "Nothing currently uses the VPN." });
             foreach (var kv in tally.OrderByDescending(x => x.Value[0] + x.Value[1]))
                 r.Add(new[] { "3", kv.Key, (kv.Value[0] > 0 ? kv.Value[0] + " via VPN" : "") + (kv.Value[0] > 0 && kv.Value[1] > 0 ? " · " : "") + (kv.Value[1] > 0 ? kv.Value[1] + " direct" : ""), "" });
             return r;

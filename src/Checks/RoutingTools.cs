@@ -69,11 +69,12 @@ namespace AdeeboMeter
         public static List<string[]> Neighbours(Monitor m)
         {
             var rows = new List<string[]>(); string gw; lock (m.L) gw = m.Gateway;
-            List<Arp.Entry> t; try { t = Arp.Table(); } catch { t = new List<Arp.Entry>(); }
+            List<Arp.Entry> t; try { t = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; t = new List<Arp.Entry>(); rows.Add(R(3, "Neighbour table", "couldn't read it just now", "", "u")); }   /* T127-2 */
             var names = new Dictionary<int, string>();
             try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) try { names[n.GetIPProperties().GetIPv4Properties().Index] = n.Name; } catch { } } catch { }
             var list = t.OrderBy(e => e.IfIndex).ThenBy(e => { IPAddress a; return IPAddress.TryParse(e.Ip, out a) ? BitConverter.ToUInt32(a.GetAddressBytes().Reverse().ToArray(), 0) : 0; }).ToList();
-            rows.Add(R(3, "Neighbours", list.Count + " devices this PC has talked to recently", "Windows keeps each for a few minutes after the last packet. A ping sweep (Network devices) fills it with everyone who answers.", "w"));
+            int nDyn = list.Count(e => e.Dynamic), nFixed = list.Count - nDyn;   /* T152-2: fixed entries aren't "talked to recently" */
+            rows.Add(R(3, "Neighbours", nDyn + " devices this PC has talked to recently" + (nFixed > 0 ? " · " + nFixed + " fixed entries" : ""), "Windows keeps each for a few minutes after the last packet. A ping sweep (Network devices) fills it with everyone who answers.", "w"));
             foreach (var e in list.Take(200))
             {
                 string g, v = Virtual(e.Mac, out g), name; names.TryGetValue(e.IfIndex, out name);
@@ -148,14 +149,16 @@ namespace AdeeboMeter
             string filter = discovery ? DiscFilter : Filter; var fields = discovery ? DiscFields : Fields;
             string ifc = "\\Device\\NPF_{" + g.ToString().ToUpperInvariant() + "}";
             // in pieces of up to 15 s, so Stop is honoured within one piece (tshark itself can't be told to stop early)
+            int listened = 0; string cutShort = "";
             Func<string[], int, string> go1 = (f, n) => { try { return Job.Run(LiveCapture.Tshark, "-i \"" + ifc + "\" -n -a duration:" + n.ToString(CultureInfo.InvariantCulture) + " -f \"" + filter + "\" -T fields -E separator=| " + string.Join(" ", f.Select(x => "-e " + x)), (n + 15) * 1000) ?? ""; } catch (Exception e) { return "ERR " + e.Message; } };
             Func<string[], string> go = f =>
             {
-                var sb = new StringBuilder(); int left = secs;
+                var sb = new StringBuilder(); int left = secs; listened = 0; cutShort = "";   /* 19 Dec (T12-16): what was really listened to */
                 while (left > 0 && !run.Stop)
                 {
                     int n = Math.Min(15, left); string part = go1(f, n); left -= n;
-                    if (part.StartsWith("ERR ", StringComparison.Ordinal) || part.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) return sb.Length == 0 ? part : sb.ToString();
+                    if (part.StartsWith("ERR ", StringComparison.Ordinal) || part.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) { if (sb.Length > 0) cutShort = part.StartsWith("ERR ", StringComparison.Ordinal) ? part.Substring(4) : part; return sb.Length == 0 ? part : sb.ToString(); }
+                    listened += n;
                     sb.Append(part); if (!part.EndsWith("\n", StringComparison.Ordinal) && part != "") sb.Append('\n');
                     run.Status = string.Format(L.T("Listening... {0} of {1} s"), (secs - left), secs);
                 }
@@ -170,8 +173,11 @@ namespace AdeeboMeter
             {
                 var f = line.TrimEnd('\r').Split('|'); if (f.Length < 4 || f[0] == "") continue;
                 string k = discovery ? DiscKind(f[0]) : Kind(f[0]); if (k == "") continue;
-                List<string[]> l; if (!seen.TryGetValue(k, out l)) { l = new List<string[]>(); seen[k] = l; } if (l.Count < 200) l.Add(f); int hc; heard.TryGetValue(k, out hc); heard[k] = hc + 1;
+                List<string[]> l; if (!seen.TryGetValue(k, out l)) { l = new List<string[]>(); seen[k] = l; } /* 19 Dec (T81-2): past the first 200, a packet from a sender (or DHCP server id) not seen yet is still kept - a second server heard late counts */
+                Func<string[], string> who = x => (x.Length > 10 && x[10].Trim() != "" ? x[10].Trim() : "") + "|" + (x[2] != "" ? x[2] : x[3] != "" ? x[3] : x[1]);
+                if (l.Count < 200 || (l.Count < 1000 && !l.Any(x => who(x) == who(f)))) l.Add(f); int hc; heard.TryGetValue(k, out hc); heard[k] = hc + 1;
             }
+            if (seen.Count == 0 && (run.Stop || cutShort != "" || listened < secs)) { rows.Add(R(3, "Heard nothing", "in " + listened + " of " + secs + " s - " + (run.Stop ? "stopped by you" : "the capture ended early" + (cutShort != "" ? ": " + Draw.Trunc(cutShort, 60) : "")) + ", so this isn't a full listen", "", "u")); return rows; }
             if (seen.Count == 0) rows.Add(discovery ? R(0, "Heard nothing", "no mDNS, SSDP, LLMNR or NetBIOS in " + secs + " s", "A quiet, well-run network - or one that blocks multicast between devices (common on guest Wi-Fi).", "m") : R(0, "Heard nothing", "no routing protocol, redundancy or switch control traffic in " + secs + " s", "That's how a user segment should look: routers keep their protocols on their own links.", "m"));
             if (discovery) rows.AddRange(Things(seen.Values.SelectMany(v => v)));
             foreach (var kv in seen.OrderBy(x => Order(x.Key)))
@@ -237,7 +243,7 @@ namespace AdeeboMeter
                 // A question (dns.qry.name, field 4) is a phone looking for a Chromecast, not a Chromecast.
                 string all = string.Join(" ", f.Skip(5)).ToLowerInvariant(); if (all.Trim() == "") continue;
                 string who = f.Length > 2 && f[2] != "" ? f[2] : f.Length > 3 ? f[3] : "";
-                for (int i = 0; i < ThingKinds.Length; i++) if (all.Contains(ThingKinds[i][0])) { HashSet<string> h; if (!found.TryGetValue(i, out h)) { h = new HashSet<string>(); found[i] = h; } if (who != "" && h.Count < 4) h.Add(who); }
+                for (int i = 0; i < ThingKinds.Length; i++) if (all.Contains(ThingKinds[i][0])) { HashSet<string> h; if (!found.TryGetValue(i, out h)) { h = new HashSet<string>(); found[i] = h; } if (who != "" && h.Count < 64) h.Add(who); }
             }
             var rows = new List<string[]>();
             if (found.Count == 0) return rows;
@@ -246,7 +252,7 @@ namespace AdeeboMeter
             foreach (var kv in found.OrderBy(x => x.Key))
             {
                 var t = ThingKinds[kv.Key]; if (!named.Add(t[1])) continue; int lv = t[0] == "internetgatewaydevice" || t[0] == "_ssh" ? 1 : 3;
-                rows.Add(R(lv, t[1], kv.Value.Count > 0 ? string.Join(", ", kv.Value) : "heard on the network", t[2], "m"));
+                rows.Add(R(lv, t[1], kv.Value.Count > 0 ? string.Join(", ", kv.Value.Take(4)) + (kv.Value.Count > 4 ? " +" + (kv.Value.Count - 4) + (kv.Value.Count >= 64 ? " or more" : " more") : "") : "heard on the network", t[2], "m"));   /* T96-5: the rest are counted */
             }
             rows.Add(R(3, "Look, don't touch", "AdeeboMeter only listens to what these devices announce", "It never sends them commands or asks for their passwords - control stays in each device's own app.", "i"));
             return rows;

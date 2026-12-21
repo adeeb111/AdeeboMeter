@@ -19,6 +19,24 @@ namespace AdeeboMeter
                 try { System.Text.RegularExpressions.Regex.IsMatch(new string('a', 40) + "!", "^(a+)+$"); } catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { stopped = true; }
                 if (!stopped || sw.Elapsed > Program.RegexTimeout + TimeSpan.FromSeconds(5)) throw new InvalidOperationException("a runaway regex wasn't stopped by the default timeout (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)");
             });
+            T("core: the widget trace file rolls at 256 KB like the log, not grow forever", () =>
+            {
+                bool was = Program.WidgetTrace;
+                string p = System.IO.Path.Combine(Program.WriteDir, "widget-trace.txt");
+                string old = p + ".1";
+                try
+                {
+                    Program.WidgetTrace = true;
+                    System.IO.File.WriteAllText(p, new string('x', 300 * 1024));
+                    AppCtx.Trace("test line");
+                    if (new System.IO.FileInfo(p).Length > 256 * 1024) throw new InvalidOperationException("widget-trace.txt is " + new System.IO.FileInfo(p).Length + " bytes after a write: no roll");
+                }
+                finally
+                {
+                    Program.WidgetTrace = was;
+                    try { System.IO.File.Delete(p); if (System.IO.File.Exists(old)) System.IO.File.Delete(old); } catch (System.IO.IOException) { }
+                }
+            });
             T("core: the Doctor and Update Break pick the same suspect - among equals the earliest (CORE-M1)", () =>
             {
                 Func<int, bool, int, UpdateBreak.Finding> f = (lv, stayed, day) => new UpdateBreak.Finding { Lv = lv, Stayed = stayed, Strong = lv == 2, Step = true, C = new UpdateBreak.Change { T = new DateTime(2026, 11, day, 9, 0, 0), What = "d" + day } };

@@ -17,7 +17,7 @@ export declare const hello: () => Promise<string>;
 export declare const NOTHING_TOLD = "Nothing yet. Tell me your name, something to remember, or a date.";
 export { appName } from './host';
 export { NO_INDEX } from './assemble';
-export declare const NOT_FOUND = "I couldn't find that in your files.";
+export declare const NOT_FOUND = "I couldn't find that in your files. If it's in a file I haven't read, add that file or its folder.";
 export declare const cite: (p: {
     path: string;
     name: string;
@@ -45,4 +45,3 @@ export declare const waited: (src: Sources, late?: () => void) => Sources['ask']
 export declare function thread(): Msg[];
 /** Kept under its budget (memory.ts): the oldest messages go first. */
 export declare function keep(l: Msg[]): void;
-export declare function clearThread(): void;

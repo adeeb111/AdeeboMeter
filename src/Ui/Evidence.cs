@@ -14,11 +14,11 @@ namespace AdeeboMeter
     {
         public static string Label(string c)
         {
-            switch (c) { case "m": return "measured"; case "w": return "Windows-reported"; case "p": return "seen in packets"; case "i": return "inferred"; case "u": return "unavailable"; default: return ""; }
+            switch (c) { case "m": case "h": return "measured";   /* 19 Dec (T10-9): h = measured earlier, from history */ case "w": return "Windows-reported"; case "p": return "seen in packets"; case "i": return "inferred"; case "u": return "unavailable"; default: return ""; }
         }
         public static Color Col(string c)
         {
-            switch (c) { case "m": return Theme.Green; case "w": return Theme.Blue; case "p": return Color.FromArgb(150, 110, 230); case "i": return Theme.Amber; default: return Theme.Grey; }
+            switch (c) { case "m": case "h": return Theme.Green; case "w": return Theme.Blue; case "p": return Color.FromArgb(150, 110, 230); case "i": return Theme.Amber; default: return Theme.Grey; }
         }
         public static string Key(string c) { return "ev." + Label(c); }
 

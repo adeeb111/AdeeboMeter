@@ -23,7 +23,7 @@ namespace AdeeboMeter
             new[] { "site", "A site or app won't open", "site", "open load loading reach website site page app won't wont cannot can't error", "open-website" },
             new[] { "vpn", "Trouble on VPN or the work network", "vpn", "vpn work office corporate remote", "mtu" },
             new[] { "trade", "Broker or trading app lags", "slow", "broker trade trading order orders quotes stock", "inv-connection" },
-            new[] { "pc", "My PC is slow", "pc", "pc computer laptop freeze frozen hot fan cpu memory", "background-chatter" },
+            new[] { "pc", "My PC is slow", "pc", "pc computer laptop freeze frozen hot fan cpu memory slow", "background-chatter" },   /* 19 Dec (T3-9): "my PC is slow" opens the PC case - "pc" and "slow" both count here */
             new[] { "full", "Check everything", "full", "everything full checkup check all whole", "apps-internet" } };
         static readonly char[] Sep = { ' ', ',', '.', '!', '?', '-', '/' };
         // the best symptom for what someone typed, or null: at least one meaningful word must hit, and plain tool names
@@ -70,7 +70,7 @@ namespace AdeeboMeter
         public static int Sure(GuideRun r)
         {
             if (r == null || !r.Done) return 0; var o = r.ObservedCopy();
-            if (r.Lv == 0) return o.Count >= 3 ? 3 : 2;
+            if (r.Lv == 0) { int m0 = o.Count(z => z[0] == "m"); int s0 = m0 >= 3 ? 3 : m0 >= 1 ? 2 : 1; if (r.NotEst.Count >= 3) s0--; return Math.Max(1, s0); }   /* 19 Dec (T3-10): an all-clear is as sure as what was measured, less what's left open */
             if (r.Lv == 3 || r.Lv < 0) return 1;
             int back = o.Count(z => z[1] == "1" || z[1] == "2"), measured = o.Count(z => (z[1] == "1" || z[1] == "2") && z[0] == "m");
             int s = back >= 3 ? 3 : back >= 1 ? 2 : 1; if (measured >= 2 && r.Lv == 2) s++; if (r.NotEst.Count >= 3) s--;

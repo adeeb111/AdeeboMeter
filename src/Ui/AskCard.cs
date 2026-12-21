@@ -25,13 +25,18 @@ namespace AdeeboMeter
         {
             using (var a = new AskCard(text, caption, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2))
             using (var t = new Timer { Interval = Math.Max(1000, ms) })
+            using (var arm = new Timer { Interval = 1000 })
             {
                 t.Tick += delegate { t.Stop(); if (!a.IsDisposed) { a.DialogResult = DialogResult.No; a.Close(); } };
                 t.Start();
+                // 13 Dec review M2: Yes works only after a second - a click or Enter meant for another window can't approve
+                var yes = a.btns.Find(b => b.Tag is DialogResult && (DialogResult)b.Tag == DialogResult.Yes);
+                if (yes != null) { yes.Enabled = false; a.armed = false; arm.Tick += delegate { arm.Stop(); if (!yes.IsDisposed) { yes.Enabled = true; yes.Invalidate(); } a.armed = true; }; arm.Start(); }
                 if (owner == null) { a.TopMost = true; a.StartPosition = FormStartPosition.CenterScreen; return a.ShowDialog(); }
                 return a.ShowDialog(owner);
             }
         }
+        bool armed = true;   /* false for a second after a timed card opens: Enter can't pick Yes yet */
         readonly string msg, cap; readonly MessageBoxIcon icon; readonly List<PillButton> btns = new List<PillButton>(); DialogResult esc;
         static float S { get { return Draw.S; } }
         AskCard(string text, string caption, MessageBoxButtons b, MessageBoxIcon i, MessageBoxDefaultButton d)
@@ -58,11 +63,14 @@ namespace AdeeboMeter
             int maxH = (int)(Screen.FromPoint(Cursor.Position).WorkingArea.Height * 0.85);
             if (h > maxH)
             {
+                /* 19 Dec (T72-1): the cut is made in the middle - the last paragraph (the question, what OK means) always stays */
                 var lines = msg.Replace("\r\n", "\n").Split('\n').ToList(); int cut = 0;
+                int gap = lines.LastIndexOf(""); var tail = gap > 0 && lines.Count - gap <= 4 ? lines.Skip(gap).ToList() : lines.Skip(lines.Count - 1).ToList();
+                lines = lines.Take(lines.Count - tail.Count).ToList();
                 while (lines.Count > 3 && h > maxH)
                 {
                     lines.RemoveAt(lines.Count - 1); cut++;
-                    msg = string.Join("\n", lines) + "\n… (" + cut + " " + L.T("more lines") + ")";
+                    msg = string.Join("\n", lines) + "\n… (" + cut + " " + L.T("more lines") + ")\n" + string.Join("\n", tail);
                     th = Draw.Measure(msg, Draw.fBody, (int)tw).Height; h = (int)(28 * S + ch + Math.Max(th, 44 * S) + 26 * S + bh + 22 * S);
                 }
                 h = Math.Min(h, maxH);
@@ -77,7 +85,7 @@ namespace AdeeboMeter
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) { DialogResult = esc; Close(); e.Handled = true; return; }
-            if (e.KeyCode == Keys.Enter) { var f = btns.Find(x => x.Focused) ?? btns.Find(x => x.Kind == PillButton.K.Primary); if (f != null) { DialogResult = (DialogResult)f.Tag; Close(); } e.Handled = true; return; }
+            if (e.KeyCode == Keys.Enter) { var f = btns.Find(x => x.Focused) ?? btns.Find(x => x.Kind == PillButton.K.Primary); if (f != null && (!f.Enabled || !armed && (DialogResult)f.Tag == DialogResult.Yes)) { e.Handled = true; return; } if (f != null) { DialogResult = (DialogResult)f.Tag; Close(); } e.Handled = true; return; }
             if (e.KeyCode == Keys.Left || e.KeyCode == Keys.Right) { int i = btns.FindIndex(x => x.Focused); if (i >= 0) btns[(i + (e.KeyCode == Keys.Right ? 1 : btns.Count - 1)) % btns.Count].Focus(); e.Handled = true; return; }
             base.OnKeyDown(e);
         }

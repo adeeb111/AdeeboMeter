@@ -31,7 +31,7 @@ namespace AdeeboMeter
         {
             public string Host = "", Kind = "", Error = ""; public bool Secure, CertOk, IsPage, Downgraded;   /* Secure: the connection really used was https (SEC-02) */
             public double DnsMs = double.NaN, ServerMs = double.NaN, Mbps = double.NaN, Low = double.NaN, TestSecs;
-            public List<double> Samples = new List<double>(); public int DipAt = -1;
+            public List<double> Samples = new List<double>(), SampleT = new List<double>(); public int DipAt = -1;   /* SampleT: seconds into the test, one per sample (T95-2) */
             public List<Variant> Ladder = new List<Variant>(); public Variant Best;   /* Best: the top quality that plays smoothly */
             public int Score = -1; public string Verdict = "", Line = "";
             public string[] Hops = new string[5], HopNote = new string[5]; public int[] HopLv = { 3, 3, 3, 3, 3 };
@@ -55,7 +55,7 @@ namespace AdeeboMeter
         static readonly Regex attrRx = new Regex("([A-Z0-9-]+)=(\"[^\"]*\"|[^,]*)");
         public static List<Variant> ParseHls(string text)
         {
-            var l = new List<Variant>(); var lines = (text ?? "").Replace("\r", "").Split('\n');
+            var l = new List<Variant>(); var seen = new HashSet<string>(); var lines = (text ?? "").Replace("\r", "").Split('\n');
             for (int i = 0; i < lines.Length; i++)
             {
                 if (!lines[i].StartsWith("#EXT-X-STREAM-INF:", StringComparison.Ordinal)) continue;
@@ -69,7 +69,7 @@ namespace AdeeboMeter
                     else if (key == "FRAME-RATE" && double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f) && f > 0 && f < 500) v.Fps = f;
                 }
                 for (int j = i + 1; j < lines.Length; j++) { var u = lines[j].Trim(); if (u == "" || u.StartsWith("#", StringComparison.Ordinal)) continue; v.Uri = u; break; }
-                if (v.Bw > 0 && v.Uri != "" && !l.Any(x => x.Bw == v.Bw && x.H == v.H)) l.Add(v);
+                if (v.Bw > 0 && v.Uri != "" && seen.Add(v.Bw + "x" + v.H)) { l.Add(v); if (l.Count >= 200) break; }   /* 19 Dec (T119-1): a set, and at most 200 qualities */
             }
             return l.OrderByDescending(v => v.Bw).ToList();
         }
@@ -78,9 +78,14 @@ namespace AdeeboMeter
         // no player mixes them)
         static string VideoSet(string text)
         {
-            foreach (Match m in Regex.Matches(text ?? "", "<AdaptationSet\\b[\\s\\S]*?</AdaptationSet>", RegexOptions.IgnoreCase))
+            // 19 Dec (T7-1): found with IndexOf, one pass - a lazy regex rescanned to the end from every unclosed opener
+            string t = text ?? ""; int at = 0;
+            while (true)
             {
-                string set = m.Value, head = Regex.Match(set, "<AdaptationSet\\b[^>]*>", RegexOptions.IgnoreCase).Value;
+                int a = t.IndexOf("<AdaptationSet", at, StringComparison.OrdinalIgnoreCase); if (a < 0) break;
+                int b = t.IndexOf("</AdaptationSet>", a, StringComparison.OrdinalIgnoreCase); if (b < 0) break;   /* no close: no later set can close either */
+                at = b + 16;
+                string set = t.Substring(a, at - a), head = Regex.Match(set, "<AdaptationSet\\b[^>]*>", RegexOptions.IgnoreCase).Value;
                 if (head.IndexOf("audio", StringComparison.OrdinalIgnoreCase) >= 0 || head.IndexOf("text", StringComparison.OrdinalIgnoreCase) >= 0 && head.IndexOf("video", StringComparison.OrdinalIgnoreCase) < 0) continue;
                 if (ParseReps(set).Count > 0) return set;
             }
@@ -89,7 +94,7 @@ namespace AdeeboMeter
         public static List<Variant> ParseDash(string text) { return ParseReps(VideoSet(text)); }
         static List<Variant> ParseReps(string text)
         {
-            var l = new List<Variant>();
+            var l = new List<Variant>(); var seen = new HashSet<string>();
             foreach (Match m in repRx.Matches(text ?? ""))
             {
                 string a = m.Groups[1].Value; Func<string, string> at = n => { var x = Regex.Match(a, "\\b" + n + "=\"([^\"]*)\""); return x.Success ? x.Groups[1].Value : ""; };
@@ -100,7 +105,7 @@ namespace AdeeboMeter
                 string fr = at("frameRate"); if (fr.Contains("/")) { var p = fr.Split('/'); double n0, d0; if (double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out n0) && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out d0) && d0 > 0) f = n0 / d0; } else double.TryParse(fr, NumberStyles.Float, CultureInfo.InvariantCulture, out f);
                 if (h <= 0 && w <= 0 && at("mimeType") == "") continue;   /* a representation that says nothing about video */
                 var v = new Variant { Bw = b, W = Math.Max(0, w), H = Math.Max(0, h), Fps = f > 0 && f < 500 ? f : 0, Uri = at("id") };
-                if (!l.Any(x => x.Bw == v.Bw && x.H == v.H)) l.Add(v);
+                if (seen.Add(v.Bw + "x" + v.H)) { l.Add(v); if (l.Count >= 200) break; }   /* T119-1 */
             }
             return l.OrderByDescending(v => v.Bw).ToList();
         }
@@ -117,7 +122,7 @@ namespace AdeeboMeter
             else
             {
                 int best = ladder.FindIndex(v => Plays(v, typical, low) == 0);
-                s = best < 0 ? 50 * Math.Min(1, lo / (ladder[ladder.Count - 1].Bw / 1e6 * 1.2)) : 60 + 40.0 * (ladder.Count - 1 - best) / Math.Max(1, ladder.Count - 1);
+                s = best < 0 ? 50 * Math.Min(1, lo / (ladder[ladder.Count - 1].Bw / 1e6 * 1.2)) : ladder.Count == 1 ? 100 : 60 + 40.0 * (ladder.Count - 1 - best) / (ladder.Count - 1);   /* T90-1: the only quality playing smoothly is the top one */
             }
             if (dip) s -= 8; if (!double.IsNaN(serverMs) && serverMs > 400) s -= 6;
             return (int)Math.Max(0, Math.Min(100, Math.Round(s)));
@@ -147,10 +152,11 @@ namespace AdeeboMeter
         {
             var we = e as WebException;
             if (we != null && we.Status == WebExceptionStatus.TrustFailure) return "The secure connection failed: the server's certificate isn't valid.";
-            if (we != null && we.Status == WebExceptionStatus.NameResolutionFailure) return "The server's name doesn't exist (DNS found nothing).";
+            if (we != null && we.Status == WebExceptionStatus.NameResolutionFailure) return "DNS couldn't find the server's name - it may not exist, or your DNS didn't answer.";
             if (we != null && we.Status == WebExceptionStatus.Timeout) return "The server didn't answer within 10 seconds.";
             if (we != null && we.Response is HttpWebResponse) { int c = (int)((HttpWebResponse)we.Response).StatusCode; return c == 403 || c == 401 ? "The server refused (" + c + "): the link may have expired, or only works in its own app." : c == 404 ? "The server says the stream isn't there (404): the link may be old." : "The server answered with an error (" + c + ")."; }
             if (e is SocketException) return "The server couldn't be reached.";
+            if (e is RegexMatchTimeoutException) return "The server's answer was too tangled to read in time.";   /* T7-1 */
             return "The check stopped: " + e.GetType().Name + ".";
         }
         // SEC-01 (security hunt, 22 Nov): the link you paste may go where you choose (a home IPTV box is fine), but everything the
@@ -201,11 +207,14 @@ namespace AdeeboMeter
             }
             throw new WebException("more than 5 redirects", WebExceptionStatus.ProtocolError);
         }
-        static string Text(Uri u, Result r, bool timeIt)
+        // u comes back as where the answer really came from (20 Dec): a playlist's relative links are read against the address
+        // after any redirect, as a player does - against the first one they pointed at the wrong server
+        static string Text(ref Uri u, Result r, bool timeIt)
         {
             var sw = Stopwatch.StartNew();
             using (var resp = Get(u, r))
             {
+                if (resp.ResponseUri != null) u = resp.ResponseUri;
                 if (timeIt) { r.ServerMs = sw.Elapsed.TotalMilliseconds; r.CertOk = r.Secure && !r.Downgraded && resp.ResponseUri.Scheme == "https"; }   /* SEC-02: the connection actually used */
                 string ct = resp.ContentType ?? "";
                 using (var s = resp.GetResponseStream())
@@ -218,13 +227,20 @@ namespace AdeeboMeter
                 }
             }
         }
+        // a failed lookup in words: only "host not found" means the name doesn't exist; a timeout or "try again" means DNS didn't answer
+        internal static string DnsFailText(SocketError code)
+        {
+            if (code == SocketError.HostNotFound) return "The server's name doesn't exist (DNS found nothing).";
+            if (code == SocketError.TimedOut || code == SocketError.TryAgain || code == SocketError.NoRecovery) return "Your DNS didn't answer for the server's name in time - it's not known whether the name exists.";
+            return "Looking up the server's name failed (" + code + ").";
+        }
         static void Run(Uri u, Result r, Monitor m)
         {
             var sw = Stopwatch.StartNew();
             try { Resolve.Strict(u.DnsSafeHost, 5000); r.DnsMs = sw.Elapsed.TotalMilliseconds; }   /* 5 s at most (hang hunt 13 Dec) */
-            catch (SocketException) { r.Error = "The server's name doesn't exist (DNS found nothing)."; return; }
+            catch (SocketException se) { r.Error = DnsFailText(se.SocketErrorCode); return; }   /* 17 Dec (T16-3): a timeout isn't "no such name" */
             Step = "Asking the server"; Progress = 0.05;
-            string body = Text(u, r, true);
+            string body = Text(ref u, r, true);
             if (r.Kind == "page" || r.Kind == "other") { r.IsPage = true; return; }
             Step = "Reading the qualities"; Progress = 0.1;
             Uri media = null; List<string> segs = null;
@@ -235,12 +251,12 @@ namespace AdeeboMeter
                 {
                     // hunt-5: the top quality's playlist missing (404, expired) falls to the next one down, as a player does
                     media = null; Exception miss = null;
-                    foreach (var v in r.Ladder.Take(4)) { try { var mu = new Uri(u, v.Uri); body = Text(mu, r, false); media = mu; break; } catch (WebException we) { miss = miss ?? we; } }
+                    foreach (var v in r.Ladder.Take(4)) { try { var mu = new Uri(u, v.Uri); body = Text(ref mu, r, false); media = mu; break; } catch (WebException we) { miss = miss ?? we; } }
                     if (media == null) throw miss ?? new WebException("no quality's playlist could be read");
                 }
-                else media = u;
+                else media = u;   /* already the address after any redirect */
                 segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList();
-                if (segs.Count > 0 && segs[0].EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) { media = new Uri(media, segs[0]); body = Text(media, r, false); segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); }
+                if (segs.Count > 0 && segs[0].EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) { media = new Uri(media, segs[0]); body = Text(ref media, r, false); segs = body.Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); }
                 if (r.Ladder.Count == 0) { var dur = Regex.Matches(body, "#EXTINF:([0-9.]+)").Cast<Match>().Select(x => { double d; return double.TryParse(x.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; }).ToList(); if (dur.Count > 0) r.Line = "A single-quality stream: what it needs is measured from its own pieces."; }
                 segs = segs.Skip(Math.Max(0, segs.Count - 8)).ToList();   /* live: the newest pieces */
             }
@@ -268,7 +284,7 @@ namespace AdeeboMeter
                             {
                                 total += n;
                                 double now = t0.Elapsed.TotalSeconds;
-                                if (now - lastMark >= 0.5) { r.Samples.Add((total - lastBytes) * 8 / 1e6 / (now - lastMark)); at.Add(now); lastMark = now; lastBytes = total; Progress = 0.1 + 0.9 * Math.Min(1, now / 30); }
+                                if (now - lastMark >= 0.5) { r.Samples.Add((total - lastBytes) * 8 / 1e6 / (now - lastMark)); r.SampleT.Add(now); at.Add(now); lastMark = now; lastBytes = total; Progress = 0.1 + 0.9 * Math.Min(1, now / 30); }
                                 if (now >= 30 || total >= Cap) break;
                             }
                         }
@@ -284,7 +300,7 @@ namespace AdeeboMeter
                 if (inRow >= 3)
                 {
                     // live HLS: the pieces moved on - read the playlist again for the newest ones, once in a row
-                    if (r.Kind == "HLS" && media != null && inRow == 3) { try { var fresh = Text(media, r, false).Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); if (fresh.Count > 0) { segs = fresh.Skip(Math.Max(0, fresh.Count - 8)).ToList(); inRow = 0; continue; } } catch (Exception e) { if (!(e is WebException || e is IOException)) throw; } }
+                    if (r.Kind == "HLS" && media != null && inRow == 3) { try { var m2 = media; var fresh = Text(ref m2, r, false).Replace("\r", "").Split('\n').Select(z => z.Trim()).Where(z => z != "" && !z.StartsWith("#", StringComparison.Ordinal)).ToList(); if (fresh.Count > 0) { segs = fresh.Skip(Math.Max(0, fresh.Count - 8)).ToList(); inRow = 0; continue; } } catch (Exception e) { if (!(e is WebException || e is IOException)) throw; } }
                     break;
                 }
             }
@@ -316,8 +332,9 @@ namespace AdeeboMeter
                     if (segS > 0 && since > 0) start += Math.Max(0, (int)(since / segS) - 8);   /* a few pieces behind the live edge: they're surely there */
                 }
             }
-            Func<int, string> num = n => Regex.Replace(media, "\\$Number(%0(\\d+)d)?\\$", m => m.Groups[2].Success ? n.ToString("D" + m.Groups[2].Value, CultureInfo.InvariantCulture) : n.ToString(CultureInfo.InvariantCulture));
-            return Enumerable.Range(start, 6).Select(n => num(n).Replace("$RepresentationID$", v.Uri).Replace("$Bandwidth$", v.Bw.ToString(CultureInfo.InvariantCulture))).ToList();
+            string media0 = media.Replace("$$", "\u0003");   /* 19 Dec (T116-2): DASH's $$ is a literal $ - kept out of the substitutions */
+            Func<int, string> num = n => Regex.Replace(media0, "\\$Number(%0(\\d{1,2})d)?\\$", m => m.Groups[2].Success ? n.ToString("D" + m.Groups[2].Value, CultureInfo.InvariantCulture) : n.ToString(CultureInfo.InvariantCulture));
+            return Enumerable.Range(start, 6).Select(n => num(n).Replace("$RepresentationID$", v.Uri).Replace("$Bandwidth$", v.Bw.ToString(CultureInfo.InvariantCulture)).Replace("\u0003", "$")).ToList();
         }
         // ---------- the verdict, the way along and the tips (each from a measurement taken now)
         static void Decide(Result r, Monitor m)
@@ -329,10 +346,10 @@ namespace AdeeboMeter
             if (wifi && myBssid != "") try { string werr; var me = WlanApi.List(false, out werr).FirstOrDefault(b => string.Equals(b.Bssid.Replace('-', ':'), myBssid.Replace('-', ':'), StringComparison.OrdinalIgnoreCase)); if (me != null) band = me.Band ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             int chn; bool fiveG = band != "" ? band != "2.4 GHz" : int.TryParse(ch, out chn) && chn > 14;
             r.Hops[0] = "This PC"; r.HopLv[0] = double.IsNaN(cpu) ? 3 : cpu > 85 ? 1 : 0; r.HopNote[0] = double.IsNaN(cpu) ? "-" : "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%";
-            r.Hops[1] = wifi ? "Wi-Fi" : "Cable"; r.HopLv[1] = wifi ? (sig >= 0 && sig < 50 ? 2 : sig >= 0 && (sig < 70 || !fiveG) ? 1 : 0) : 0;
+            r.Hops[1] = wifi ? "Wi-Fi" : "Cable"; r.HopLv[1] = m == null ? 3 : wifi ? (sig < 0 ? 3 : sig < 50 ? 2 : sig < 70 || !fiveG ? 1 : 0) : 0;   /* T15-4: a signal not read is unknown, not good */
             r.HopNote[1] = wifi ? (sig >= 0 ? (sig >= 70 ? "signal good" : sig >= 50 ? "signal fair" : "signal weak") + (band != "" ? " · " + band : ch != "" ? (fiveG ? " · 5 GHz" : " · 2.4 GHz") : "") : "signal unknown") : "wired";
             r.Hops[2] = "Router"; r.HopLv[2] = double.IsNaN(gw) ? 3 : gw > 20 ? 1 : 0; r.HopNote[2] = double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.InvariantCulture) + " ms";
-            r.Hops[3] = "Your provider"; r.HopLv[3] = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 80 ? 1 : 0; r.HopNote[3] = double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.InvariantCulture) + " ms" + (!double.IsNaN(loss) && loss >= 1 ? " · " + loss.ToString("0", CultureInfo.InvariantCulture) + "% loss" : " · no loss");
+            r.Hops[3] = "Your provider"; r.HopLv[3] = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 80 ? 1 : 0; r.HopNote[3] = double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.InvariantCulture) + " ms" + (double.IsNaN(loss) ? "" : loss >= 1 ? " · " + loss.ToString("0", CultureInfo.InvariantCulture) + "% loss" : " · no loss");   /* 19 Dec (T15-4): no loss only when loss was measured */
             r.Hops[4] = "Stream server"; r.HopLv[4] = r.Error != "" ? 2 : double.IsNaN(r.ServerMs) ? 3 : r.ServerMs > 400 ? 1 : 0; r.HopNote[4] = r.Error != "" ? "not reached" : double.IsNaN(r.ServerMs) ? "-" : r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms" + (r.Secure ? " · secure" : " · not encrypted");
             if (r.Error != "") { r.Score = 0; r.Verdict = "Not ready"; r.Line = r.Error; }
             else if (r.IsPage) { r.Score = -1; r.Verdict = "Server reachable"; r.Line = "This is a web page, not the stream itself. The page answers in " + r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms. For the full check, paste the stream's own address (it ends in .m3u8 or .mpd)."; }
@@ -341,7 +358,9 @@ namespace AdeeboMeter
             {
                 r.Score = Score(r.Ladder, r.Mbps, r.Low, r.ServerMs, r.DipAt >= 0);
                 r.Best = r.Ladder.FirstOrDefault(v => Plays(v, r.Mbps, r.Low) == 0);
-                if (r.Ladder.Count == 0) { r.Verdict = r.Mbps >= 6 ? "Ready" : r.Mbps >= 3 ? "Ready with care" : "Not ready"; r.Line = "Video came in at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
+                /* 19 Dec (T93-1): the same yardstick as the score - the slow moments (20th percentile), not the median */
+                double lo0 = double.IsNaN(r.Low) ? r.Mbps : r.Low;
+                if (r.Ladder.Count == 0) { r.Verdict = lo0 >= 6 ? "Ready" : lo0 >= 3 || r.Mbps >= 6 ? "Ready with care" : "Not ready";   /* the way along is weighed below */ r.Line = "Video came in at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
                 else if (r.Best == null) { r.Verdict = "Not ready"; r.Line = "Even the lowest quality (" + r.Ladder.Last().Name + ") would buffer at " + r.Mbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mb/s."; }
                 else
                 {
@@ -349,6 +368,8 @@ namespace AdeeboMeter
                     r.Line = r.Best == r.Ladder[0] ? "Every quality this stream offers should play smoothly." : Short(r.Ladder[0]) + " would stutter right now. " + Short(r.Best) + " plays smoothly.";
                 }
             }
+            // 19 Dec (T15-4): a red step on the way (weak Wi-Fi, a server that wasn't reached) never sits under a plain "Ready"
+            if (r.Error == "" && !r.IsPage && r.Verdict.StartsWith("Ready", StringComparison.Ordinal) && r.Verdict != "Ready with care" && r.HopLv.Any(l => l == 2)) r.Verdict = "Ready with care";
             // tips, most helpful first; nothing is said that wasn't measured
             var tips = new List<Tip>();
             if (r.Error != "") tips.Add(new Tip { Title = "Check the link itself.", Body = r.Error, Seen = "the server's own answer" });
@@ -397,15 +418,20 @@ namespace AdeeboMeter
         {
             try
             {
-                if (!File.Exists(LinksFile) || new FileInfo(LinksFile).Length > 256 * 1024) return new List<string[]>();
+                if (!File.Exists(LinksFile)) return new List<string[]>();
+                if (new FileInfo(LinksFile).Length > 256 * 1024) { linksUnread = true; return new List<string[]>(); }
                 var t = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(LinksFile), null, DataProtectionScope.CurrentUser));
                 return t.Split('\n').Select(l => l.Split('\t')).Where(p => p.Length == 2 && p[1] != "").Take(12).ToList();
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; return new List<string[]>(); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("stream links: couldn't open the saved file - " + e.GetType().Name); linksUnread = true; return new List<string[]>(); }
         }
+        static volatile bool linksUnread;
         public static void SaveLink(string label, string url)
         {
-            var l = Links0().Where(p => p[1] != url).ToList(); linksC = null; l.Insert(0, new[] { (label ?? "").Replace("\t", " ").Replace("\n", " "), url.Replace("\t", "").Replace("\n", "") });
+            linksUnread = false; var l0 = Links0();
+            /* 19 Dec (T51-2): a saved-links file that exists but couldn't be opened is never overwritten - it may open again tomorrow; it's set aside first */
+            if (linksUnread) { try { SafeFile.Aside(LinksFile); } catch (Exception e) { if (e is OutOfMemoryException) throw; return; } if (File.Exists(LinksFile)) return; }
+            var l = l0.Where(p => p[1] != url).ToList(); linksC = null; l.Insert(0, new[] { (label ?? "").Replace("\t", " ").Replace("\n", " "), url.Replace("\t", "").Replace("\n", "") });
             try { File.WriteAllBytes(LinksFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(string.Join("\n", l.Take(12).Select(p => p[0] + "\t" + p[1]))), null, DataProtectionScope.CurrentUser)); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is CryptographicException)) throw; }
         }

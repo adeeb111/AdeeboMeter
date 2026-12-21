@@ -31,11 +31,16 @@ namespace AdeeboMeter
             new System.Threading.Thread(() =>
             {
                 string best = null; double bestMs = double.MaxValue;
-                foreach (var sv in SpeedTest.All())
+                var svs = SpeedTest.All();   /* 19 Dec (H3-17): every server's name at once, 4 s for all */
+                var look = svs.Select(sv0 => System.Threading.Tasks.Task.Factory.StartNew(() => { try { return Resolve.Addresses(sv0.Host, 3000).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; } })).ToArray();
+                try { System.Threading.Tasks.Task.WaitAll(look, 4000); } catch (AggregateException) { }
+                int si = 0;
+                foreach (var sv in svs)
                 {
+                    var lk = look[si++];
                     try
                     {
-                        var ip = Resolve.Addresses(sv.Host, 3000).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork); if (ip == null || !SpeedTest.Reachable(ip)) continue;   /* never into this PC or the LAN */
+                        var ip = lk.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? lk.Result : null; if (ip == null || !SpeedTest.Reachable(ip)) continue;   /* never into this PC or the LAN */
                         var r = Icmp.Echo(ip, 32, 64, false, 800, false); double ms = r.Status == Icmp.Ok && r.Rtt >= 0 ? r.Rtt : GamePing.TcpMs(ip, 443, 800);
                         if (!double.IsNaN(ms) && ms < bestMs) { bestMs = ms; best = sv.Id; }
                     }
@@ -45,6 +50,7 @@ namespace AdeeboMeter
                 {
                     BeginInvoke((Action)delegate
                     {
+                        if (IsDisposed) return;
                         speedFinding = false;
                         if (best != null) { Cfg.SpeedServer = best == "cloudflare" ? "auto" : best; Cfg.Save(); var bs = SpeedTest.Pick(best); speedNote = L.T("Closest:") + " " + (best == "cloudflare" ? "Cloudflare" : bs != null ? bs.Label : best) + " (" + Math.Round(bestMs).ToString(CultureInfo.CurrentCulture) + " ms) - " + L.T("picked. Press Test my speed."); } else speedErr = L.T("no server answered - is the internet down?");
                         overviewCanvas.Invalidate();
@@ -161,6 +167,7 @@ namespace AdeeboMeter
             else if (go.StartsWith("tool:", StringComparison.Ordinal) || go.StartsWith("run:", StringComparison.Ordinal))
             {
                 // 28 Nov: "tool:mtr|1.1.1.1" opens it with the boxes filled; "run:" also starts it (a button that says Check runs the check)
+                if (tbBusy) { tab = "toolbox"; ShowTab(); SyncNav(); return; }   /* 20 Dec: a tool is running - it stays, its boxes aren't written over */
                 var p = go.Substring(go.IndexOf(':') + 1).Split('|'); tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(p[0]);
                 for (int i = 1; i < p.Length && i - 1 < tbBoxes.Count; i++) if (tbBoxes[i - 1] != null) tbBoxes[i - 1].Box.Text = p[i];
                 if (go.StartsWith("run:", StringComparison.Ordinal) && !tbBusy) StartTool();
@@ -168,10 +175,13 @@ namespace AdeeboMeter
             else if (go != "") { tab = go; ShowTab(); SyncNav(); }   /* any page by its id (doctor, health, dest...) */
         }
 
-        float PaintHomePc(Graphics g, float x, float y, float w)
+        SectionSay.Say HomePcSay()
         {
             double up = 0; try { up = Native.GetTickCount64() / 86400000.0; } catch (EntryPointNotFoundException) { }
-            var s = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), up);
+            return SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), up);
+        }
+        float PaintHomePc(Graphics g, float x, float y, float w, SectionSay.Say s)
+        {
             var r = new RectangleF(x, y - 8 * S, w, 34 * S);
             Theme.Fill(g, r, 10 * S, Theme.Soft);   /* polish: a quiet line - the dot carries the colour */
             Draw.LvDot(g, s.Lv, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
@@ -179,6 +189,61 @@ namespace AdeeboMeter
             using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
                 g.DrawString(s.Text + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S, 22 * S), nw);
             string go = s.Go; Act(overviewCanvas, r, delegate { FixGo(go); }); overviewCanvas.Acc.Add(Tuple.Create(s.Text, Rectangle.Round(r), (Action)delegate { FixGo(go); }));   /* screen readers hear it */
+            return y + r.Height + 10 * S;
+        }
+        // 14 Dec: a drive nearly full, or filling within 3 months by the weekly checks - one quiet line, only then. Worked out
+        // off the window's thread every 10 minutes (the drives and the history files are read there)
+        string homeDisk = ""; float homeDiskFrac; DateTime homeDiskAt = DateTime.MinValue; volatile bool homeDiskBusy;
+        // 19 Dec PC review: a slowly growing drive said "full in about 230 months" - beyond five years (My storage's own 260
+        // weeks) it's no forecast, just the fill
+        internal static string HomeDiskForecast(double weeks)
+        {
+            if (double.IsNaN(weeks) || weeks < 0 || weeks > 260) return "";
+            return weeks < 8 ? string.Format(L.T("full in about {0} weeks"), Math.Max(1, (int)Math.Round(weeks)).ToString(CultureInfo.CurrentCulture)) : string.Format(L.T("full in about {0} months"), ((int)Math.Round(weeks / 4.35)).ToString(CultureInfo.CurrentCulture));
+        }
+        // 19 Dec PC review: "All quiet. Nothing to fix - go get coffee." sat right above a red "This PC · Storage · needs attention"
+        // line and a 93% full drive - the verdict is the connection's, so with the PC's line amber or red it doesn't say "nothing to fix"
+        internal static string HomeHead(string head, int level, int pcLv, bool diskLine)
+        {
+            if (level != 0 || !(pcLv == 1 || pcLv == 2 || diskLine)) return head;
+            if (head != Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet.")) return head;
+            return Voice.P("The connection's quiet - but your PC has something for you below.", "The connection is fine. Your PC has something worth a look below.");
+        }
+        float PaintHomeDisk(Graphics g, float x, float y, float w)
+        {
+            if (!homeDiskBusy && (DateTime.UtcNow - homeDiskAt).TotalMinutes > 10)
+            {
+                homeDiskBusy = true; homeDiskAt = DateTime.UtcNow;
+                Task.Factory.StartNew(() =>
+                {
+                    string t = ""; float f = 0;
+                    try
+                    {
+                        foreach (var d in Storage.Drives())
+                        {
+                            if (Storage.CloudDrive(d)) continue;
+                            long tot = d.TotalSize, free = d.TotalFreeSpace; if (tot <= 0) continue;
+                            double used = (tot - free) / (double)tot; var fill = DriveCheck.FillsUp(DriveCheck.HistoryOf(d.Name));
+                            if (used < 0.85 && (fill == null || fill.Weeks > 13)) continue;
+                            string fc = fill != null ? HomeDiskForecast(fill.Weeks) : "";
+                            t = string.Format(L.T("{0} {1}% full"), d.Name.TrimEnd('\\'), ((int)Math.Round(used * 100)).ToString(CultureInfo.CurrentCulture)) + (fc != "" ? " · " + fc : "");
+                            f = (float)used; break;
+                        }
+                    }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("home disk: " + e.Message); }
+                    try { BeginInvoke((Action)delegate { homeDiskBusy = false; bool changed = t != homeDisk; homeDisk = t; homeDiskFrac = f; if (changed && tab == "overview") overviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { homeDiskBusy = false; }
+                });
+            }
+            if (homeDisk == "") return y;
+            var r = new RectangleF(x, y - 8 * S, w, 34 * S);
+            Theme.Fill(g, r, 10 * S, Theme.Soft);
+            Draw.LvDot(g, 1, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
+            float bw = Math.Min(160 * S, w * 0.22f);
+            using (var tb = new SolidBrush(Theme.Ink)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                g.DrawString(homeDisk + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S - bw - 12 * S, 22 * S), nw);
+            var bar = new RectangleF(r.Right - 20 * S - bw, r.Y + 15 * S, bw, 5 * S); Theme.Fill(g, bar, 2.5f * S, Theme.Track);
+            Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * homeDiskFrac), bar.Height), 2.5f * S, Theme.Amber);
+            Act(overviewCanvas, r, delegate { tab = "storage"; ShowTab(); SyncNav(); }); overviewCanvas.Acc.Add(Tuple.Create(homeDisk, Rectangle.Round(r), (Action)delegate { tab = "storage"; ShowTab(); SyncNav(); }));
             return y + r.Height + 10 * S;
         }
         // the weather sentence reads the outage log (files, when History is on): never on the paint, never more than twice a minute
@@ -301,12 +366,29 @@ namespace AdeeboMeter
                     Act(overviewCanvas, nr, delegate { SetLayout("classic"); });
                     y += cr.Height + 14 * S;
                 }
+                // 20 Dec: something major that hasn't been seen - one quiet line, a click opens History (nothing ever pops up)
+                string major = Cfg.Alerts ? Ledger.Pending : "";
+                if (major != "")
+                {
+                    string lead = L.T("Major"), when = Ledger.PendingAt.Date == DateTime.Today ? Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture);
+                    string go = L.T("Open History"); var gs = g.MeasureString(go, Draw.fBtn);
+                    float lw = w - 48 * S - gs.Width - 30 * S; string words = lead + ": " + major + "  ·  " + when;
+                    float lh = Math.Min(g.MeasureString(words, Draw.fBody, (int)lw).Height, 44 * S), mh = Math.Max(44 * S, lh + 18 * S);
+                    var mr = new RectangleF(x, y, w, mh); Theme.Fill(g, mr, 12 * S, Theme.Soft); Theme.Stroke(g, mr, 12 * S, Theme.Lv(2), 1);
+                    Draw.LvDot(g, 2, mr.X + 16 * S, mr.Y + (mh - 12 * S) / 2, 12 * S, 12 * S);
+                    using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(words, Draw.fBody, mb, new RectangleF(mr.X + 38 * S, mr.Y + (mh - lh) / 2, lw, lh + 2));
+                    var gr = new RectangleF(mr.Right - gs.Width - 30 * S, mr.Y + (mh - 30 * S) / 2, gs.Width + 18 * S, 30 * S);
+                    Theme.Fill(g, gr, 10 * S, Theme.Soft); Theme.Stroke(g, gr, 10 * S, Theme.Line, 1); using (var gb = new SolidBrush(Theme.Sub)) g.DrawString(go, Draw.fBtn, gb, gr.X + 9 * S, gr.Y + (30 * S - gs.Height) / 2);
+                    Act(overviewCanvas, gr, delegate { tab = "changes"; ShowTab(); SyncNav(); }, go);
+                    y += mh + 12 * S;
+                }
                 // the verdict, and right under it the four numbers (Adeeb, 22 Nov: the path strip and a separate "Right now" row said the
                 // same thing twice - one card now: the headline, the weather sentence, the four live tiles, the connection line)
                 double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.Dns.Avg(6);
                 string kind, ssid, adapter, ip, gate, dnsSrv, speed, vpnName; bool vpn; int sig, mtu;
                 lock (M.L) { kind = M.AdapterKind; ssid = M.Ssid; adapter = M.Adapter; ip = M.LocalIp; gate = M.Gateway; dnsSrv = M.DnsServer; speed = M.LinkSpeed; vpn = M.VpnUp; vpnName = M.VpnName; sig = M.WifiSignal; mtu = M.PrimaryMtu; }
                 Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
+                var pcSay = HomePcSay();   /* 19 Dec PC review: read once - the headline and the PC line under it agree */
                 {
                     // 24 Nov (the approved mockup): the gauge on the left, the answer in big type beside it
                     float gaugeW = w > 760 * S ? 150 * S : 0, ix = x + 20 * S + gaugeW, iw = w - 40 * S - gaugeW;
@@ -314,7 +396,7 @@ namespace AdeeboMeter
                     // with Hide says what it hid and carries a Show again button; the reading still shows it in colour.
                     bool hid = ProblemHidden(s); bool problem = (s.Level == 1 || s.Level == 2) && !hid;
                     double hv; string hk = hid ? ProblemKind(s, out hv) : null, kn = hid ? KindName(hk) : "";
-                    string head = !hid ? s.Headline : string.Format(L.T("{0} hidden. Everything else looks fine."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
+                    string head = !hid ? HomeHead(s.Headline, s.Level, pcSay.Lv, homeDisk != "") : string.Format(L.T("{0} hidden. Everything else looks fine."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
                     float aw = problem || hid ? PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, true) : 0;
                     float hw0 = Math.Max(120 * S, iw - aw - (aw > 0 ? 16 * S : 0));
                     float hh = Draw.Measure(head, Draw.fBig, (int)hw0).Height;
@@ -325,7 +407,7 @@ namespace AdeeboMeter
                     float tilesH = (cols >= 5 ? 1 : 2) * (th + 8 * S) - 8 * S;
                     var vr = new RectangleF(x, y, w, 15 * S + hh + 6 * S + wh + 10 * S + tilesH + 12 * S + 22 * S + 12 * S);
                     Kit.Box(g, vr, 14 * S);
-                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 28 * S, y + 22 * S, gaugeW - 40 * S, 64 * S), problem ? s.Level : 0);
+                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 28 * S, y + 22 * S, gaugeW - 40 * S, 64 * S), s.Shown);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
                     if (problem || hid) PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, false);
                     using (var hb = new SolidBrush(Theme.Ink)) g.DrawString(head, Draw.fBig, hb, new RectangleF(ix, y + 15 * S, hw0, hh + 6));   /* ink: the gauge and the reading carry the colour */
                     if (wx != "") { g.DrawString(wx, Draw.fBody, sub, new RectangleF(ix, y + 21 * S + hh, hw0, wh)); Hint(overviewCanvas, new RectangleF(ix, y + 21 * S + hh, hw0, wh), "ov.WEATHER"); }
@@ -341,7 +423,7 @@ namespace AdeeboMeter
                 }
                 // 2 Dec ("put the tools to work"): the PC's line under the network's verdict - from the PC tools' kept answers, never a
                 // run of its own; a PC never checked says so (Unknown is not fine), and 14+ days without a restart is worth a look
-                y = PaintHomePc(g, x, y, w); OvLap("pc");
+                y = PaintHomePc(g, x, y, w, pcSay); y = PaintHomeDisk(g, x, y, w); y = PaintFinding(g, x, y, w); OvLap("pc");
                 // then the do-everything button, then the front door (Adeeb, 22 Nov: verdict on top, Full checkup, then "What's going on?")
                 y = PaintQuickChecks(g, x, y, w); OvLap("quick");   /* 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP */
                 // 28 Nov (Adeeb: fewer doors): the Full checkup card went - "Check my connection" above runs it

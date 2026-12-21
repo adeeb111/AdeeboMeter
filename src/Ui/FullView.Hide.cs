@@ -39,7 +39,12 @@ namespace AdeeboMeter
                 bool mem = !double.IsNaN(s.Mem) && s.Mem >= 85 && (double.IsNaN(s.Cpu) || s.Mem - 85 >= s.Cpu - 85);
                 val = mem ? s.Mem : s.Cpu; return mem ? "pc.mem" : "pc.cpu";
             }
-            for (int i = 1; i < s.Path.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2) return "net." + i.ToString(CultureInfo.InvariantCulture);
+            for (int i = 1; i < s.Path.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2)
+            {
+                /* 19 Dec (T16-3): each network kind carries its own number, so "comes back if it gets worse" can come true */
+                val = i == 1 ? s.GwSteady : i == 2 ? s.PingSteady : i == 3 ? s.DnsSteady : !double.IsNaN(s.LossSteady) && s.LossSteady > 0 ? 1000 + s.LossSteady : s.PingSteady;
+                return "net." + i.ToString(CultureInfo.InvariantCulture);
+            }
             return "other";
         }
         static string KindName(string kind)
@@ -52,16 +57,21 @@ namespace AdeeboMeter
                 default: return L.T("this kind of warning");
             }
         }
+        /* 19 Dec (T102-2): the path legs that are bad now, as "1234"-style digits - a leg that wasn't bad when the warning was hidden brings it back */
+        static string BadLegs(Snap s) { var sb = new System.Text.StringBuilder(); if (s != null && s.Path != null) for (int i = 0; i < s.Path.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2) sb.Append((char)('0' + i)); return sb.ToString(); }
         // is Home's lead problem hidden right now?
         static bool ProblemHidden(Snap s)
         {
             double v; string k = ProblemKind(s, out v); if (k == null) return false;
             if (("," + (Cfg.HideNever ?? "") + ",").Contains("," + k + ",")) return true;
-            var p = (Cfg.HideProblem ?? "").Split('|'); if (p.Length < 5 || p[0] != k) return false;
+            /* 19 Dec (T103-7): one hide per kind (";" between them) - hiding a second warning never brings back the first */
+            var entry = (Cfg.HideProblem ?? "").Split(';').FirstOrDefault(e => e.StartsWith(k + "|", StringComparison.Ordinal)); if (entry == null) return false;
+            var p = entry.Split('|'); if (p.Length < 5 || p[0] != k) return false;
             int lv; double was; int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv);
             if (s.Level > lv) return false;
-            if (double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out was) && !double.IsNaN(v) && v > was + 5) return false;
+            if (double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out was) && !double.IsNaN(v) && (k.StartsWith("pc.", StringComparison.Ordinal) ? v > was + 5 : v > was * 1.5 + 5)) return false;   /* ms: half as slow again (and 5 ms) is worse */
             if (p[1] == "day" && p[4] != DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture)) return false;
+            if (p.Length >= 6 && BadLegs(s).Any(ch => p[5].IndexOf(ch) < 0)) return false;   /* something new broke */
             return true;
         }
         bool pcHidden { get { double v; var k = ProblemKind(snap, out v); return k != null && k.StartsWith("pc.", StringComparison.Ordinal) && ProblemHidden(snap); } }
@@ -69,13 +79,13 @@ namespace AdeeboMeter
         {
             double v; string k = ProblemKind(snap, out v); if (k == null) return;
             if (mode == "never") Cfg.HideNever = string.Join(",", (Cfg.HideNever ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Concat(new[] { k }).Distinct());
-            else Cfg.HideProblem = k + "|" + mode + "|" + (double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture)) + "|" + snap.Level.ToString(CultureInfo.InvariantCulture) + "|" + DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            else Cfg.HideProblem = string.Join(";", (Cfg.HideProblem ?? "").Split(';').Where(e => e != "" && !e.StartsWith(k + "|", StringComparison.Ordinal)).Concat(new[] { k + "|" + mode + "|" + (double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture)) + "|" + snap.Level.ToString(CultureInfo.InvariantCulture) + "|" + DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + BadLegs(snap) }).Where(e => { var f = e.Split('|'); return f.Length < 5 || f[1] != "day" || f[4] == DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture); }));   /* T102-2: which legs were bad when hidden; yesterday's day-hides dropped */
             Cfg.Save(); if (overviewCanvas != null) overviewCanvas.Invalidate();
         }
         void UnhideProblem()
         {
             double v; string k = ProblemKind(snap, out v);
-            Cfg.HideProblem = ""; if (k != null) Cfg.HideNever = string.Join(",", (Cfg.HideNever ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Where(z => z != k));
+            Cfg.HideProblem = k == null ? "" : string.Join(";", (Cfg.HideProblem ?? "").Split(';').Where(e => e != "" && !e.StartsWith(k + "|", StringComparison.Ordinal))); if (k != null) Cfg.HideNever = string.Join(",", (Cfg.HideNever ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Where(z => z != k));
             Cfg.Save(); if (overviewCanvas != null) overviewCanvas.Invalidate();
         }
         // the buttons on Home's card when it leads with a problem: Hide ▾ · See what's running (a PC problem) · Investigate.

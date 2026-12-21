@@ -23,7 +23,7 @@ set "RSP=obj\build.rsp"
 >> "%RSP%" echo /recurse:src\*.cs
 for %%F in (knowledge\*.txt) do >> "%RSP%" echo /resource:obj\%%~nF.gz,AdeeboMeter.knowledge.%%~nF.gz
 rem the fonts (assets\fonts, SIL Open Font License) ride compressed the same way - without them the app falls back to Segoe UI
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem assets\fonts\*.ttf | ForEach-Object { $b=[IO.File]::ReadAllBytes($_.FullName); $o=[IO.File]::Create('obj\'+$_.BaseName+'.ttf.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close() }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; Get-ChildItem assets\fonts\*.ttf | ForEach-Object { $b=[IO.File]::ReadAllBytes($_.FullName); $o=[IO.File]::Create('obj\'+$_.BaseName+'.ttf.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close() }" || goto fail
 for %%F in (assets\fonts\*.ttf) do >> "%RSP%" echo /resource:obj\%%~nF.ttf.gz,AdeeboMeter.font.%%~nF.gz
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=[IO.File]::ReadAllBytes('docs\lab.html'); $o=[IO.File]::Create('obj\lab.html.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close()" || goto fail
 >> "%RSP%" echo /resource:obj\lab.html.gz,AdeeboMeter.lab.html.gz

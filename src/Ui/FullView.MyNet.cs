@@ -31,6 +31,7 @@ namespace AdeeboMeter
         }
         void MyNetShown()
         {
+            AppBytes.Refresh();   /* 1.1.9: Windows' own counts, asked off the window's thread */
             if (MyNet.Current.State == MyNet.State.Idle) MyNet.Start(M, 0);   /* one snapshot: a local table read, nothing leaves the PC */
             if (Cfg.WorldCc && !RirCountry.Fresh() && RirCountry.LastError == "") { RirCountry.Refresh(); mnWaitLists = true; }   /* after a failed download: only when you press Try again */
         }
@@ -45,7 +46,7 @@ namespace AdeeboMeter
         void MyNetTick()
         {
             if (mnWaitLists && !RirCountry.Busy) { mnWaitLists = false; if (Cfg.WorldCc && RirCountry.Fresh() && !MyNet.Current.Running) MyNet.Start(M, 0); if (tab == "mynet" && mynetCanvas != null) mynetCanvas.Invalidate(); }
-            if (tab == "mynet" && mynetCanvas != null && MyNet.Version != mnVer) { mnVer = MyNet.Version; mynetCanvas.Invalidate(); }
+            if (tab == "mynet" && mynetCanvas != null && (MyNet.Version != mnVer || AppBytes.Version != dbaVer)) { mnVer = MyNet.Version; dbaVer = AppBytes.Version; mynetCanvas.Invalidate(); }
         }
         static string ModeName(int secs) { return secs == MyNet.Live ? L.T("Live") : secs == 0 ? L.T("Snapshot") : secs == 30 ? L.T("30 s") : secs == 60 ? L.T("1 min") : L.T("2 min"); }
         internal static string MyNetStatus(MyNet.View v)
@@ -63,6 +64,8 @@ namespace AdeeboMeter
             float x = 18 * S, y = 16 * S, w = mynetCanvas.ClientSize.Width - 36 * S;
             var v = MyNet.Current; var ranks = AppRanks(v);
             y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
+
+            y = PaintDataByApp(g, x, y, w);   /* 1.1.9: what ate my internet, first (FullView.DataByApp.cs) */
 
             // ---- the controls: a snapshot, three timed watches, Live; Stop while it runs; the Explorer
             float bx = x, by = y;
@@ -100,7 +103,7 @@ namespace AdeeboMeter
                 using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(t, Draw.fBody, eb, x, y);
                 var tr = new RectangleF(x + ts.Width, y, g.MeasureString(L.T("Try again"), Draw.fBody).Width, ts.Height);
                 using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fBody, lb, tr.X, tr.Y);
-                Act(mynetCanvas, tr, delegate { RirCountry.Refresh(); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Try again"));
+                Act(mynetCanvas, tr, delegate { RirCountry.Refresh(true); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Try again"));
                 y += 30 * S;
             }
 
@@ -132,6 +135,7 @@ namespace AdeeboMeter
             float sx = wide ? box.Right + 14 * S : x, sy = wide ? y : leftBottom + 14 * S;
             sy = MyNetSide(g, sx, sy, sideW, v, ranks);
             float bottom = Math.Max(leftBottom, sy) + 24 * S;
+            bottom = PaintToolGroups(g, mynetCanvas, x, bottom, w, NetToolGroups);   /* 1.1.9: the network tools, one click away */
             mynetCanvas.AutoScrollMinSize = new Size(0, (int)(bottom + 20 * S));
         }
 
@@ -173,7 +177,7 @@ namespace AdeeboMeter
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fHead, ib, x + 44 * S, y + 14 * S);
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(b, Draw.fSmall, mb, new RectangleF(x + 16 * S, y + 42 * S, w - 32 * S, bh + 4));
             var yes = MkPill(g, L.T("Yes, show countries"), x + 16 * S, card.Bottom - 46 * S, true);
-            Act(mynetCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Yes, show countries"));
+            Act(mynetCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Yes, show countries"));
             var no = MkPill(g, L.T("Not now"), yes.Right + 8 * S, yes.Y, false);
             Act(mynetCanvas, no, delegate { mnAskedNo = true; mynetCanvas.Invalidate(); }, L.T("Not now"));
             return card.Bottom + 20 * S;
@@ -187,10 +191,10 @@ namespace AdeeboMeter
             var a = me == null ? PointF.Empty : WorldMap.Proj(me.Lon, me.Lat, mr); int topN = v.Places.Count > 0 ? Math.Max(1, v.Places.Max(p => p.Flows)) : 1;
             foreach (var p in v.Places.Take(max).Reverse())   /* the biggest drawn last, on top */
             {
-                var c = WorldMap.Find(p.Cc); if (c == null || c == me) continue;
+                var c = WorldMap.Find(p.Cc); if (c == null) continue;
                 var b = WorldMap.Proj(c.Lon, c.Lat, mr); float share = (float)(Math.Log(1 + p.Flows) / Math.Log(1 + topN));
                 var col = AppColor(ranks, p.Apps.Count > 0 ? p.Apps[0].Key : null);
-                if (me == null) { using (var db0 = new SolidBrush(Color.FromArgb(p.Active > 0 ? 230 : 150, col))) g.FillEllipse(db0, b.X - (3 + 3 * share) * S, b.Y - (3 + 3 * share) * S, (6 + 6 * share) * S, (6 + 6 * share) * S); continue; }
+                if (me == null || c == me) {   /* 19 Dec (H5-25): your own country gets its dot too - no line to itself */ using (var db0 = new SolidBrush(Color.FromArgb(p.Active > 0 ? 230 : 150, col))) g.FillEllipse(db0, b.X - (3 + 3 * share) * S, b.Y - (3 + 3 * share) * S, (6 + 6 * share) * S, (6 + 6 * share) * S); continue; }
                 var mid = new PointF((a.X + b.X) / 2, Math.Min(a.Y, b.Y) - Math.Abs(b.X - a.X) * 0.18f - 6 * S);
                 int alpha = (int)(110 + 100 * share + (p.Active > 0 ? 40 * glow : 0)); alpha = Math.Max(60, Math.Min(245, alpha));
                 using (var pen = new Pen(Color.FromArgb(alpha, col), (1.2f + 2f * share) * S))

@@ -200,7 +200,8 @@ namespace AdeeboMeter
             {
                 byte[] k = Convert.FromBase64String(kv.Key); if (k.Length < 3 || k[0] != (byte)'_') continue;
                 int z = Array.IndexOf(k, (byte)0); if (z < 0 || z + 1 >= k.Length) continue;
-                string key = Text(k, z + 1);
+                string key = Text(k, z + 1), origin = Encoding.ASCII.GetString(k, 1, z - 1);
+                if (!origin.StartsWith("file://", StringComparison.OrdinalIgnoreCase)) continue;   /* 19 Dec (H7-11): only the lab's own page (file://) - a website's keys never count */
                 if (key.StartsWith(prefix, StringComparison.Ordinal)) o[key] = Text(kv.Value, 0);
             }
             return o;

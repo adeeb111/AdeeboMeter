@@ -32,8 +32,8 @@ namespace AdeeboMeter
                         s => { ckStatus = s; try { BeginInvoke((Action)guideCanvas.Invalidate); } catch (InvalidOperationException) { } }, () => ckStop || IsDisposed);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup " + d.Id + ": " + e); }
-                finally { ckBusy = false; }
-                try { BeginInvoke((Action)(() => { ckVerdict = v; guideCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
+                /* 19 Dec (T11-1): the verdict is posted first and busy is cleared with it, on the UI thread - no new run can start in between */
+                try { BeginInvoke((Action)(() => { ckVerdict = v; ckBusy = false; guideCanvas.Invalidate(); })); } catch (InvalidOperationException) { ckBusy = false; }
             }) { IsBackground = true, Name = "checkup", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
         }
 
@@ -84,7 +84,7 @@ namespace AdeeboMeter
                 bool two = w > 820 * S; float lw = two ? w * 0.58f : w, rw = two ? w - lw - 12 * S : w;
                 float wy = y, rowH = 52 * S;
                 var why = new RectangleF(x, wy, lw, 40 * S + Math.Max(1, v.Why.Count) * rowH); Kit.Box(g, why, 14 * S);
-                g.DrawString(L.T("Why"), Draw.fBodyB, sub, x + 16 * S, wy + 12 * S); float ry = wy + 40 * S;
+                g.DrawString(L.T("Why") + (v.WhyMore > 0 ? "  ·  " + string.Format(L.T("+{0} more"), v.WhyMore) : ""), Draw.fBodyB, sub, x + 16 * S, wy + 12 * S);   /* T55-2: the cut is said */ float ry = wy + 40 * S;
                 if (v.Why.Count == 0) g.DrawString(L.T("Nothing found that needs you."), Draw.fBody, muted, x + 16 * S, ry + 8 * S);
                 using (var lp = new Pen(Theme.Line2))
                     foreach (var f in v.Why)

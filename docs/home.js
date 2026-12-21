@@ -61,7 +61,7 @@
   var ln = document.getElementById("hu-learn"), ls = document.getElementById("hu-lesson");
   if (ln && ls) {
     var L = []; try { L = JSON.parse(ln.getAttribute("data-lessons") || "[]"); } catch (e) { L = []; }
-    if (L.length) { var t = L[Math.floor(Date.now() / 864e5) % L.length]; ls.href = ls.href.replace(/\?w=.*$/, "?w=" + t[0]); ls.querySelector("b").textContent = t[1]; }
+    if (L.length) { var t = L[Math.floor(Date.now() / 864e5) % L.length]; ls.href = ls.href.replace(/\?w=.*$/, "?w=" + encodeURIComponent(t[0])); ls.querySelector("b").textContent = t[1]; }
   }
   var td = document.getElementById("hu-today");
   if (td && window.fetch) {
@@ -75,7 +75,8 @@
       });
     };
     var kept = null; try { kept = JSON.parse(rd("am-hu-ix") || "null"); } catch (e) { kept = null; }
-    if (kept && Date.now() - kept.at < 216e5) show(kept.ix);
+    var age = kept ? Date.now() - kept.at : -1;
+    if (kept && age >= -3e5 && age < 216e5) show(kept.ix); /* a copy dated ahead (clock moved) is fetched again (T20-6) */
     else fetch("https://adeebometer-live.orkoadeeb.workers.dev/markets", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { var ix = d && d.idx ? { s: { ENER: (d.idx.s || {}).ENER, BCPI: (d.idx.s || {}).BCPI } } : null; if (!ix) return; try { localStorage.setItem("am-hu-ix", JSON.stringify({ at: Date.now(), ix: ix })); } catch (e) {} show(ix); })

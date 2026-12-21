@@ -23,7 +23,7 @@ namespace AdeeboMeter
     static class Protocols
     {
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
-        static string Ms(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture) + " ms"; }
+        static string Ms(double v) { return double.IsNaN(v) ? "-" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", CultureInfo.CurrentCulture) + " ms"; }
         static bool Split(string target, int defPort, out string host, out int port) { return Lab.Split(target, defPort, out host, out port); }   /* one splitter for every tool */
         static IPAddress Addr(string host) { IPAddress a; if (IPAddress.TryParse(host, out a)) return a; try { return Resolve.Addresses(host).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault(); } catch { return null; } }
         static int Int(string s, int def, int lo, int hi) { int v; return int.TryParse((s ?? "").Trim(), out v) ? Math.Max(lo, Math.Min(hi, v)) : def; }
@@ -41,7 +41,7 @@ namespace AdeeboMeter
         public static List<string[]> TcpPing(string target, string countIn, Toolkit.Run run)
         {
             var rows = new List<string[]>(); string h; int p;
-            if (!Split(target, 443, out h, out p)) { rows.Add(R(2, "Target", "type host:port, e.g. github.com:443", "", "u")); return rows; }
+            if (!Split(target, 443, out h, out p)) { rows.Add(R(2, "Target", "type host:port, e.g. cloudflare.com:443", "", "u")); return rows; }
             var a = Addr(h); if (a == null) { rows.Add(R(2, "Name", "couldn't find " + h, "", "m")); return rows; }
             int n = Int(countIn, 20, 1, 500); run.SeriesUnit = "ms";
             for (int i = 0; i < n && !run.Stop; i++)
@@ -87,7 +87,7 @@ namespace AdeeboMeter
                         var buf = new byte[16384]; int r = st.Read(buf, 0, buf.Length); t[3] = sw.Elapsed.TotalMilliseconds;
                         long total = r; int head = r;   /* carry-over (round-2 L122): the status line can come in pieces - keep reading until its end */
                         while (r > 0 && head < 64 && Array.IndexOf(buf, (byte)'\n', 0, head) < 0) { r = st.Read(buf, head, buf.Length - head); head += r; total += r; }
-                        status = head > 12 ? Encoding.ASCII.GetString(buf, 0, Math.Min(head, 40)).Split('\r')[0] : ""; var dlBy = DateTime.UtcNow.AddSeconds(30); while (r > 0 && total < 4 << 20 && DateTime.UtcNow < dlBy && !run.Stop) { r = st.Read(buf, 0, buf.Length); total += r; }   /* 4 MB or 30 s, whichever first */
+                        status = head > 12 ? Encoding.ASCII.GetString(buf, 0, Math.Min(head, 40)).Split('\r', '\n')[0] : "";   /* 20 Dec: a bare \n ends the line too */ var dlBy = DateTime.UtcNow.AddSeconds(30); while (r > 0 && total < 4 << 20 && DateTime.UtcNow < dlBy && !run.Stop) { r = st.Read(buf, 0, buf.Length); total += r; }   /* 4 MB or 30 s, whichever first */
                         t[4] = sw.Elapsed.TotalMilliseconds; st.Dispose();
                     }
                     all.Add(t); run.Add(t[4]);
@@ -102,7 +102,9 @@ namespace AdeeboMeter
                 rows.Add(R(3, "Name (DNS)", col(0), "", "m")); rows.Add(R(3, "Connect (TCP)", col(1), "", "m")); if (u.Scheme == "https") rows.Add(R(3, "Lock (TLS)", col(2), "", "m"));   /* plain http has no lock to time */
                 rows.Add(R(3, "First byte (server thinking)", col(3), "", "m")); rows.Add(R(3, "Download the rest", col(4), "", "m"));
                 var tot = all.Select(x => x[4]).OrderBy(x => x).ToList();
-                rows.Insert(0, R(tot[tot.Count / 2] > 1500 ? 1 : 0, "Total", "median " + Ms(tot[tot.Count / 2]) + " over " + all.Count + " requests", "Each step's spread tells you where it varies: name (DNS cache), connect (distance / loss), lock, first byte (the server), the rest (bandwidth).", "m"));
+                /* 19 Dec (T123-3): a fast error page isn't a healthy site - the headline is amber when the answer was an error */
+                bool errStatus = firstStatus != "" && !(firstStatus.Contains(" 2") || firstStatus.Contains(" 3"));
+                rows.Insert(0, R(tot[tot.Count / 2] > 1500 || errStatus ? 1 : 0, "Total", "median " + Ms(tot[tot.Count / 2]) + " over " + all.Count + " requests" + (errStatus ? " - but the site answered " + firstStatus.Trim() : ""), "Each step's spread tells you where it varies: name (DNS cache), connect (distance / loss), lock, first byte (the server), the rest (bandwidth).", "m"));
             }
             return rows;
         }
@@ -231,7 +233,9 @@ namespace AdeeboMeter
                     var rd = new Lines(st, 20, run); var wr = new StreamWriter(st, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
                     string banner = rd.Next() ?? "";
                     rows.Add(R(banner.StartsWith("220", StringComparison.Ordinal) || banner.StartsWith("* OK", StringComparison.Ordinal) || banner.StartsWith("+OK", StringComparison.Ordinal) ? 0 : 1, kind + " greeting (" + sw.ElapsedMilliseconds + " ms)", Draw.Trunc(banner, 140), "", "m"));
-                    if (kind == "SMTP")
+                    /* 19 Dec (T123-4): a server that refused at its greeting (554, a tarpit, a block) isn't asked anything more - the refusal is the answer */
+                    if (kind == "SMTP" && !banner.StartsWith("220", StringComparison.Ordinal)) { rows.Add(R(2, "Refused", "the server refused at its greeting - nothing more was asked", "A 554 (or any non-220) greeting means no mail service for this PC: blocked address, wrong server, or a tarpit.", "m")); }
+                    else if (kind == "SMTP")
                     {
                         wr.WriteLine("EHLO adeebometer.local"); var caps = new List<string>(); string l; while ((l = rd.Next()) != null && caps.Count < 50) { caps.Add(l.Length > 4 ? l.Substring(4) : l); if (l.Length < 4 || l[3] != '-') break; }
                         rows.Add(R(3, "Offers", string.Join(" · ", caps.Skip(1).Take(12)), "", "m"));
@@ -279,7 +283,7 @@ namespace AdeeboMeter
         static string SshAge(string banner)
         {
             /* hunters17: the 2023-25 flaws too, and the patch level (9.9p2 fixes what 9.9p1 has) */
-            var m = System.Text.RegularExpressions.Regex.Match(banner ?? "", @"OpenSSH_(\d+)\.(\d+)(?:p(\d+))?"); if (!m.Success) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(banner ?? "", @"OpenSSH_(\d{1,4})\.(\d{1,4})(?:p(\d{1,4}))?");   /* 20 Dec: bounded - an 11-digit version threw */ if (!m.Success) return null;
             int v = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * 100 + int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
             int pl = m.Groups[3].Success ? int.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
             string ver = "OpenSSH " + m.Groups[1].Value + "." + m.Groups[2].Value + (m.Groups[3].Success ? "p" + pl : "");
@@ -315,7 +319,8 @@ namespace AdeeboMeter
                     for (int i = 0; i < SysOids.Length && i < vals.Count; i++) rows.Add(R(3, SysOids[i][1], vals[i], "", "m"));
                 }
             }
-            catch (SocketException) { rows.Add(R(2, h + ":" + p, "no answer in 3 s", "Wrong community string, SNMP off, an access list that doesn't include your PC, or UDP 161 blocked - a device stays silent in all four cases.", "m")); }
+            catch (SocketException se) { if (se.SocketErrorCode == SocketError.ConnectionReset) { rows.Add(R(2, h + ":" + p, "nothing listens on UDP " + p + " there (port unreachable)", "SNMP is off on that device, or it listens on another port.", "m")); return rows; }   /* 19 Dec (T158-3): an ICMP refusal isn't silence */
+                rows.Add(R(2, h + ":" + p, "no answer in 3 s", "Wrong community string, SNMP off, an access list that doesn't include your PC, or UDP 161 blocked - a device stays silent in all four cases.", "m")); }
             return rows;
         }
         // A real answer to our GET: SEQUENCE { version 1, community, GetResponse { request-id, error-status 0, ... } }
@@ -410,7 +415,8 @@ namespace AdeeboMeter
             var a = Addr(h); if (a == null) { rows.Add(R(2, "Name", "couldn't find " + h, "", "m")); return rows; }
             string notOne = Lab.NotOne(a); if (notOne != "") { rows.Add(R(2, "Collector", notOne, "A test message goes to one collector only - never to a whole network.", "")); return rows; }
             string msg = "<" + (fac * 8 + sev).ToString(CultureInfo.InvariantCulture) + ">1 " + DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) + " " + Environment.MachineName + " AdeeboMeter - - - " + (string.IsNullOrWhiteSpace(text) ? "AdeeboMeter test message" : Regex.Replace(text.Trim(), @"[\r\n\t\x00-\x1f]", " ").Substring(0, Math.Min(400, text.Trim().Length)));
-            using (var u = new UdpClient(a.AddressFamily)) { var b = Encoding.UTF8.GetBytes(msg); u.Send(b, b.Length, new IPEndPoint(a, p)); }
+            try { using (var u = new UdpClient(a.AddressFamily)) { var b = Encoding.UTF8.GetBytes(msg); u.Send(b, b.Length, new IPEndPoint(a, p)); } }
+            catch (SocketException e) { rows.Add(R(2, "Collector", "couldn't send to " + a + ":" + p + " - " + e.SocketErrorCode, "No route from this PC (an IPv6 address on an IPv4-only network, or the network is down).", "m")); return rows; }   /* 20 Dec: it threw out of the tool */
             rows.Add(R(0, "Sent to " + a + ":" + p + " (UDP)", msg, "Syslog over UDP never confirms - look for it on the collector (facility " + Facilities[fac] + ", severity " + Severities[sev] + ").", "m"));
             return rows;
         }
@@ -441,7 +447,8 @@ namespace AdeeboMeter
                         !good ? "The reply didn't check out: " + why + "." : expected ? "" : "The server may handle Status-Server as a normal request - check that status_server is enabled (FreeRADIUS) and that this PC is a client.", "m"));
                 }
             }
-            catch (SocketException) { Array.Clear(sec, 0, sec.Length); rows.Add(R(2, h + ":" + p, "no answer in 3 s", "RADIUS servers stay silent for: a wrong shared secret, a client (NAS) entry that doesn't include this PC's address, Status-Server not enabled, or UDP " + p + " blocked. FreeRADIUS: status_server = yes and a client entry for this PC.", "m")); }
+            catch (SocketException se) { Array.Clear(sec, 0, sec.Length); if (se.SocketErrorCode == SocketError.ConnectionReset) { rows.Add(R(2, h + ":" + p, "nothing listens on UDP " + p + " there (port unreachable)", "No RADIUS server on that port - check the port (1812, or 1645 on old setups) and that the service runs.", "m")); return rows; }
+                rows.Add(R(2, h + ":" + p, "no answer in 3 s", "RADIUS servers stay silent for: a wrong shared secret, a client (NAS) entry that doesn't include this PC's address, Status-Server not enabled, or UDP " + p + " blocked. FreeRADIUS: status_server = yes and a client entry for this PC.", "m")); }
             finally { Array.Clear(sec, 0, sec.Length); }   /* every exit, including ones that aren't socket errors */
             return rows;
         }
@@ -502,13 +509,15 @@ namespace AdeeboMeter
             var res = new List<double[]>(); int sentN = 0;   /* sseq, t1, t2, t3, t4, rseq (ms since 1900); sentN: really sent (Stop ends early) */
             using (var u = new UdpClient(a.AddressFamily))
             {
-                u.Client.ReceiveTimeout = 1000; u.Connect(a, p);
+                u.Client.ReceiveTimeout = 1000;
+                try { u.Connect(a, p); } catch (SocketException e) { rows.Add(R(2, "Reflector", "no route to " + a + ":" + p + " - " + e.SocketErrorCode, "", "m")); return rows; }   /* 20 Dec */
                 var wall0 = DateTime.UtcNow; var mono = Stopwatch.StartNew();   /* L-15: times from a steady clock anchored once, so a clock change mid-run can't skew them */
                 for (int i = 0; i < n && !run.Stop; i++)
                 {
                     var pkt = new byte[41]; pkt[0] = (byte)(i >> 24); pkt[1] = (byte)(i >> 16); pkt[2] = (byte)(i >> 8); pkt[3] = (byte)i;
                     var t1 = wall0 + mono.Elapsed; WriteNtp(pkt, 4, t1); pkt[12] = 0; pkt[13] = 1;   /* error estimate (RFC 4656): S bit 0 = this PC can't promise its clock is synced to UTC; scale 0, multiplier 1 (a multiplier of 0 isn't allowed) */
-                    u.Send(pkt, pkt.Length); sentN++; var sw = Stopwatch.StartNew();
+                    try { u.Send(pkt, pkt.Length); } catch (SocketException) { run.Add(double.NaN); continue; }   /* 20 Dec: an unreachable answer from the last packet makes the next Send throw - counted as lost */
+                    sentN++; var sw = Stopwatch.StartNew();
                     try
                     {
                         while (sw.ElapsedMilliseconds < 1000)

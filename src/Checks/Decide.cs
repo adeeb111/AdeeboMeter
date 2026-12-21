@@ -42,7 +42,11 @@ namespace AdeeboMeter
             foreach (var w in r.When) { bool not = w.StartsWith("!", StringComparison.Ordinal); string n = not ? w.Substring(1) : w; if (facts.ContainsKey(n) == not) return false; }
             return r.When.Length > 0;
         }
-        public static string Fill(string text, Dictionary<string, string> facts) { foreach (var kv in facts) text = text.Replace("{" + kv.Key + "}", kv.Value); return text; }
+        /* 19 Dec (T119-2): one pass over the text - a value put in (a feed's name with braces in it) is never read again as a {key} */
+        public static string Fill(string text, Dictionary<string, string> facts)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\{([^{}\s]+)\}", m => { string v; return facts.TryGetValue(m.Groups[1].Value, out v) ? v : m.Value; });
+        }
 
         // ---------- the facts: what's already known, read from what the app keeps (a few files and the live monitor)
         public static Dictionary<string, string> Facts(Monitor m)
@@ -58,7 +62,7 @@ namespace AdeeboMeter
             Try(() =>
             {
                 // fresh by this PC's own clock at the fetch (the server's time can be off from it)
-                var s = WorldOutages.Last(); bool fresh = s != null && (DateTime.Now - s.Fetched).TotalHours < 6 && s.Fetched <= DateTime.Now.AddMinutes(5);
+                var s = WorldOutages.Last(); bool fresh = s != null && Clock.Age(s.Fetched).TotalHours < 6 && s.Fetched <= DateTime.Now.AddMinutes(5);
                 if (!fresh) f["world_stale"] = s == null ? L.T("never fetched") : hm(s.Fetched);
                 if (fresh)
                 {
@@ -80,7 +84,7 @@ namespace AdeeboMeter
                 if (wifi) f["on_wifi"] = "1";
                 if (wifi && sig >= 0 && sig < 50) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
                 if (dnsBad) f["dns_failing"] = "1";
-                var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && (DateTime.Now - e.T).TotalHours < 24 && IsGwMoved(e.Text)).Select(e => e.Text).FirstOrDefault(); if (gw != null) f["gw_moved"] = gw;   /* newest first; the router's latency notes share the kind */
+                var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && Clock.Age(e.T).TotalHours < 24 && IsGwMoved(e.Text)).Select(e => e.Text).FirstOrDefault(); if (gw != null) f["gw_moved"] = gw;   /* newest first; the router's latency notes share the kind */
             });
             Try(() => { int n = RoamCount(Investigate.Roams(m)); if (n >= 6) f["roams_many"] = n.ToString(CultureInfo.CurrentCulture); });
             Try(() =>
@@ -95,7 +99,7 @@ namespace AdeeboMeter
             {
                 var cs = FullView.SecVisualNow; if (cs == null) return;   /* the last security checkup's picture (My PC › Security) */
                 if (cs.Patch != null && cs.Patch[0] == "2") f["fixes_missing"] = cs.Patch[2];
-                int bad = cs.Fix.Count(t => t.Item2[0] == "2"); if (bad > 0) f["pc_risky"] = bad.ToString(CultureInfo.CurrentCulture);
+                int bad = cs.Risky;   /* at the Home level, whatever the Security page is set to */ if (bad > 0) f["pc_risky"] = bad.ToString(CultureInfo.CurrentCulture);
             });
             // the tools' own kept answers (a day at most): "clock:2" when the clock check last found a problem (2 Dec - every
             // tool someone ran can now tell What's wrong what it saw)
@@ -124,13 +128,13 @@ namespace AdeeboMeter
         {
             if (r.LinkDead && !facts.ContainsKey("link_dead")) { facts = new Dictionary<string, string>(facts, StringComparer.Ordinal); facts["link_dead"] = "1"; }   /* the flow found the link or router dead: no reported outage leads */
             var hits = Rules().Where(x => Matches(x, flow, facts)).OrderByDescending(x => x.Lv == 3 ? -1 : x.Lv).ToList(); if (hits.Count == 0) return;
-            var seen = new HashSet<string>(r.ObservedCopy().Select(o => o[2]), StringComparer.Ordinal);
+            var seen = new HashSet<string>(r.ObservedCopy().Select(o => o[2]), StringComparer.Ordinal); int at = 0;
             foreach (var h in hits.Take(6))
             {
                 string text = Fill(h.Finding, facts), what = L.T("Also known");
                 if (!seen.Add(what + ":" + text)) continue;
                 r.Obs("i", h.Lv, what, text);
-                if (h.Next != "") { string n = Fill(h.Next, facts); if (!r.Next.Contains(n)) r.Next.Insert(0, n); }
+                if (h.Next != "") { string n = Fill(h.Next, facts); if (!r.Next.Contains(n)) r.Next.Insert(at++, n); }   /* 19 Dec (H5-13): in the rules' order, strongest first - ahead of the flow's own steps */
             }
             var lead = hits.FirstOrDefault(x => x.Lead && x.Lv >= Math.Max(0, r.Lv == 3 ? 0 : r.Lv));
             if (lead != null) r.Conclude(Math.Max(lead.Lv, r.Lv == 3 ? 0 : r.Lv), Fill(lead.Finding, facts) + (r.Finding != "" ? " " + r.Finding : ""));

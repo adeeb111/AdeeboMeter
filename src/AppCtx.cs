@@ -48,7 +48,7 @@ namespace AdeeboMeter
         DateTime lastCover = DateTime.MinValue;
         string hoverKey = ""; bool presenting; int uiTick, drawnVersion = -1; string drawnKey = "", lastChip = "", lastSpeed = "", lastOther = ""; int lastLevel = -1; DateTime speedAt = DateTime.MinValue, otherAt = DateTime.MinValue;   /* the strip's two clocks (2 s / 5 s) */
         ToolStripMenuItem miWidget, miBig;
-        readonly string settingsPath;
+        string settingsPath;   /* not readonly: moves to AppData if the folder is lost mid-run (T5-5) */
         EventWaitHandle openEvt, ackEvt, quitEvt;
         HotKey hotkey; UserPreferenceChangedEventHandler prefHandler;
         readonly bool forcedByArgs = Program.ForceTheme >= 0;
@@ -57,6 +57,7 @@ namespace AdeeboMeter
 
         public AppCtx()
         {
+            var cs0 = Cost.Start();   /* 19 Dec (perf): start-up steps are counted by name - the first cpu line comes after a minute */
             float sc; using (var g = Graphics.FromHwnd(IntPtr.Zero)) sc = g.DpiX / 96f;
             Draw.Init(sc); Draw.Base = sc; Draw.ViewBase = sc;
             Program.Log("screen scale " + sc.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + (Native.PerMonitor ? ", follows each screen" : ", fixed at start (older Windows)"));
@@ -65,18 +66,21 @@ namespace AdeeboMeter
             settingsPath = Path.Combine(Program.WriteDir, "AdeeboMeter.settings");
             try { string old = Path.Combine(Program.WriteDir, OldName + ".settings"); if (!File.Exists(settingsPath) && File.Exists(old)) File.Copy(old, settingsPath); } catch (Exception e) { Program.Log("settings migrate: " + e.Message); }
             Cfg.ApplyPreset("balanced");
-            LoadSettings(); ApplyAutoStart();
+            LoadSettings(); if (!settingsHeld) ApplyAutoStart();   /* 19 Dec PC review: settings unread - the choice isn't known, so the Run key is left alone */
             Draw.UseLanguageFonts();
             if (!Cfg.SidebarTried) Cfg.Layout = "sidebar";   /* 1.1.5: the sidebar is the default look; whoever chose a layout keeps theirs (Classic is in ⋯ and Settings) */
             Cfg.Save = SaveSettings; Cfg.SetTheme = SetTheme; Cfg.GetTheme = () => Program.ForceTheme;
-            Cfg.SetAutoStart = delegate(bool on) { if (Program.Packaged) { StoreStartup.Open(); return; } autoStart = on; ApplyAutoStart(); SaveSettings(); }; Cfg.GetAutoStart = () => Program.Packaged ? StoreStartup.On : autoStart;
+            Cfg.SetAutoStart = delegate(bool on) { if (Program.Packaged) { StoreStartup.Open(); return; } autoStart = on; ApplyAutoStart(); SaveSettings(); }; Cfg.GetAutoStart = () => Program.Packaged ? StoreStartup.On : AutoStartNow();
+            if (settingsHeld) heldBase = SettingsText();   /* 19 Dec PC review: what this run started from - a later save keeps only what differs, over the real file */
             Theme.Apply(Program.WantDark());
-            Program.CleanCaptures(); FileCrypt.SweepParts();
+            Program.CleanCaptures(); FileCrypt.SweepParts(); DriveCheck.Wire(M); SoftRun.Wire(M);
             Microsoft.Win32.SystemEvents.SessionEnding += OnSessionEnding;
+            Cost.Stop("start.setup", cs0); cs0 = Cost.Start();
             M.Start(); GamePing.Me.Start(M);   /* the Gamer Zone sends nothing until a game is clicked */
 
             // 23 Nov polish: seven items with the verdict on top, in AdeeboMeter's colours (Menus.cs). Theme, Serious mode and
             // Start with Windows live in Settings - set once, not daily; the widget's choices sit under Corner widget ›.
+            Cost.Stop("start.monitor", cs0); cs0 = Cost.Start();
             var menu = Menus.Make(); menu.RightToLeft = L.IsRtl ? RightToLeft.Yes : RightToLeft.No;
             var miFull = new ToolStripMenuItem(L.T("Open AdeeboMeter")); miFull.Font = Draw.fBodyB; miFull.Click += delegate { OpenFull(); };
             var miSettings = new ToolStripMenuItem(L.T("Settings...")); miSettings.Click += delegate { OpenFull(); if (full != null) full.ShowPage("settings"); };
@@ -112,6 +116,9 @@ namespace AdeeboMeter
             var miSlow = new ToolStripMenuItem(L.T("Check now")); miSlow.Click += delegate { OpenFull(); if (full != null && !full.IsDisposed) full.StartCheckup(); };
             var miIsp = new ToolStripMenuItem(L.T("Send to my ISP")); miIsp.Click += delegate { OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool("ispreport", false); };
             var miPhone = new ToolStripMenuItem(L.T("Your phone...")); miPhone.Click += delegate { OpenRemote(); };
+            /* 21 Dec (My Security): pause recording for an hour, or resume - the same switch as Settings > History & data */
+            var miPause = new ToolStripMenuItem(L.T("Pause recording for 1 hour")); miPause.Click += delegate { Cfg.PausedUntil = Cfg.Paused ? DateTime.MinValue : DateTime.Now.AddHours(1); Cfg.Save(); };
+            menu.Opening += delegate { miPause.Text = Cfg.Paused ? string.Format(L.T("Resume recording (paused until {0})"), Cfg.PausedUntil.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : L.T("Pause recording for 1 hour"); miPause.Visible = Cfg.History; };
             PhoneHub.Start = delegate { try { marshal.BeginInvoke((Action)OpenRemote); } catch (InvalidOperationException) { } };
             PhoneHub.Show = kind => { try { marshal.BeginInvoke((Action)ShowPhonePage); } catch (InvalidOperationException) { } };
             try { slowKey = new HotKey(Keys.S, FeltSlow); if (!slowKey.Ok) Program.Log("Ctrl+Alt+S is taken by another app"); } catch (Exception e) { Program.Log("slow hotkey: " + e.Message); }   /* taken = just the menu item */
@@ -124,15 +131,15 @@ namespace AdeeboMeter
             foreach (var sub in new[] { miCorner, miStyle, miScreen }) Menus.Style(sub.DropDown);
             menu.Items.Add(new ToolStripSeparator());
             var miAsk = new ToolStripMenuItem("Ask (pilot)"); miAsk.Click += delegate { AskWindow.Show(M); };   /* pilot branch only: a name, so no translation */
-            menu.Items.Add(miFull); menu.Items.Add(miAsk); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(miFull); menu.Items.Add(miAsk); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(miPause); menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miCorner); menu.Items.Add(miSettings); menu.Items.Add(new ToolStripSeparator()); if (Setup.RunningInstalled) menu.Items.Add(miRemove); menu.Items.Add(miExit);
             menu.Opened += delegate { LayeredForm.HoldTop = true; }; menu.Closed += delegate { LayeredForm.HoldTop = false; };
             menu.Opening += delegate { var ls = M.Latest; miState.Text = "AdeeboMeter " + Program.Version + (NewVersion.Latest != "" ? "  ·  " + string.Format(L.T("{0} is out"), NewVersion.Latest) : ""); ((Menus.Row)miState).Line = ls == null ? "" : (ls.Level == 1 || ls.Level == 2 ? "● " : "") + ls.Headline;
                 bool past = ls != null && ls.Path.Length > 2 && (ls.Path[0] == 0 || ls.Path[0] == 3) && ls.Path.Skip(2).Any(p => p == 1 || p == 2); miIsp.Visible = past;
                 miHold.Text = Corner.Holding ? L.T("Stop holding") : L.T("Hold this"); miBack.Visible = Corner.TakenOver || Corner.Holding; miWidget.Text = widgetOn ? L.T("Hide widget (keep tray icon)") : L.T("Show widget"); miBig.Checked = Cfg.BigWidget; };
 
-            tray.Icon = Theme.MakeIcon(Math.Max(16, (int)(16 * sc)));
-            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = MenuBack(menu.Items); menu.Opening += delegate { if (L.Code == menuLang) menuBack = MenuBack(menu.Items); };   /* items added since are covered too */
+            trayPx = Math.Max(16, (int)(16 * sc)); tray.Icon = Theme.MakeIcon(trayPx);
+            tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = MenuBack(menu.Items); menu.Opening += delegate { if (L.Code == menuLang && MenuNew(menu.Items, menuBack)) menuBack = MenuBack(menu.Items); };   /* 19 Dec (H3-8): the language map is built again only when the menu has a text it hasn't seen */   /* items added since are covered too */
             tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenFull(); };
             tray.Visible = true;
             // Alerts: only when there's something to do; never at night (Settings) or while you present / play full screen.
@@ -161,16 +168,17 @@ namespace AdeeboMeter
                 if (balloonTool != null) { string t = balloonTool; balloonTool = null; OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool(t, true); return; }
                 OpenFull();
             };
+            Cost.Stop("start.tray", cs0); cs0 = Cost.Start();
             Relay.Flush();   /* reports written while offline go now */
             ToolMemory.Warm();   /* 2 Dec: the kept answers Home, PC Care and the sections show, read once off the window thread (small) */
             // review 2 Dec: the tidy and the first outage list (7 days of History and the Wi-Fi log) wait 45 s on a light PC, on one
             // low-priority thread - they no longer compete with Windows' own start-up
             new System.Threading.Thread(() =>
             {
-                try { if (Program.LowEnd) System.Threading.Thread.Sleep(45000); History.Tidy(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tidy: " + e.Message); }
-                try { Outages.All(M, 7); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); }
+                try { if (Program.LowEnd) System.Threading.Thread.Sleep(45000); var ct = Cost.Start(); History.Tidy(); Cost.Stop("start.history-tidy", ct); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tidy: " + e.Message); }
+                try { var ct = Cost.Start(); Outages.All(M, 7); Cost.Stop("start.outages", ct); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); }
             }) { IsBackground = true, Name = "start-up tidy", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();   /* review: the first list (History + Wi-Fi log) is built here, not on the window's first paint */
-            Task.Factory.StartNew(() => { Remote.Sweep(); OverTime.SweepFriend(); });
+            Task.Factory.StartNew(() => { var ct = Cost.Start(); Remote.Sweep(); OverTime.SweepFriend(); Cost.Stop("start.sweep", ct); });
             // A crash last time left a note next to the exe: offer to report it (the report box, with the note; you see it before sending).
             try
             {
@@ -178,7 +186,7 @@ namespace AdeeboMeter
                 {
                     string note; using (var cr = new StreamReader(Crash.FilePath)) { var cb = new char[6000]; int cn = cr.ReadBlock(cb, 0, cb.Length); note = new string(cb, 0, cn); }   /* L-48: only what's shown is read */ File.Delete(Crash.FilePath + ".seen"); File.Move(Crash.FilePath, Crash.FilePath + ".seen");
                     var once = new System.Windows.Forms.Timer { Interval = 4000 };
-                    once.Tick += delegate { once.Stop(); once.Dispose(); Notes.Add("pc", 2, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), "", "", ""); BalloonIs(note.Length > 6000 ? note.Substring(0, 6000) : note, null); tray.ShowBalloonTip(15000, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), ToolTipIcon.Warning); };
+                    once.Tick += delegate { once.Stop(); once.Dispose(); Notes.Add("pc", 2, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), "", "", ""); if (!Cfg.Alerts || Alerts.HeldWhy() != "") return;   /* 19 Dec (T8-6): Alerts off and quiet hours hold this balloon too - the note above stays */ BalloonIs(note.Length > 6000 ? note.Substring(0, 6000) : note, null); tray.ShowBalloonTip(15000, L.T("AdeeboMeter closed unexpectedly last time"), L.T("Click here to report it - you'll see exactly what is sent before anything goes. No account needed."), ToolTipIcon.Warning); };
                     once.Start();
                 }
             }
@@ -228,6 +236,7 @@ namespace AdeeboMeter
                 if (d != Theme.Dark || Theme.ContrastChanged()) { Theme.Apply(d); drawnKey = ""; if (full != null && !full.IsDisposed) full.ApplyTheme(); }
             };
             SystemEvents.UserPreferenceChanged += prefHandler;
+            SystemEvents.TimeChanged += OnTimeChanged;   /* 19 Dec (T5-10): a new time zone (travel, Windows' automatic zone) is read at once, not at the next start */
             ui.Interval = 50; ui.Tick += delegate { var cm = Cost.Start(); OnUi(); Cost.Stop(full != null ? "window-open.corner-tick" : "widget.tick", cm); }; ui.Start();
             // after sleep, unlock or a screen change: draw again from scratch (place, layer and size can all have changed)
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged += OnPower; Microsoft.Win32.SystemEvents.SessionSwitch += OnSession;
@@ -257,6 +266,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("single: " + e.Message); }
 
+            Cost.Stop("start.rest", cs0);
             if (Program.AskBenchRun) { var b = new System.Windows.Forms.Timer { Interval = 500 }; b.Tick += delegate { b.Stop(); b.Dispose(); AskBench.Run(M, marshal, Quit); }; b.Start(); }
             else if (Program.AskOpen) { var a = new System.Windows.Forms.Timer { Interval = 1500 }; a.Tick += delegate { a.Stop(); a.Dispose(); AskWindow.Show(M); }; a.Start(); }
             else if (Program.SoakMin > 0) { var go = new System.Windows.Forms.Timer { Interval = 3000 }; go.Tick += delegate { go.Stop(); go.Dispose(); StartSoak(); }; go.Start(); }
@@ -286,13 +296,16 @@ namespace AdeeboMeter
             }
 
             // Safety net: AdeeboMeter must never listen on a port. If it ever does, it leaves.
-            Task.Factory.StartNew(() =>
+            // hunt 19 H10-6: checked 5 s after start, then every 10 minutes while it runs (it was once, at start)
+            listenCheck = new System.Threading.Timer(_ =>
             {
-                Thread.Sleep(5000);
-                if (!quitting && Tables.OwnListener()) { Program.Log("Self-check failed: found a listening socket - exiting"); try { marshal.BeginInvoke((Action)Quit); } catch { } }
-            });
+                if (quitting) return;
+                try { if (Tables.OwnListener()) { Program.Log("Self-check failed: found a listening socket - exiting"); try { marshal.BeginInvoke((Action)Quit); } catch { } } }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("listen check: " + e.Message); }
+            }, null, 5000, 600000);
         }
 
+        System.Threading.Timer listenCheck;
         // ---------- settings (written atomically: temp file + replace)
         void LoadSettings()
         {
@@ -300,9 +313,11 @@ namespace AdeeboMeter
             // passes. A damaged one is moved aside as AdeeboMeter.settings.damaged and said in the log (bug-hunt ML-134); a good .bak is
             // written straight back as AdeeboMeter.settings, so a quit with nothing changed can't leave only the .bak behind
             bool keepBak; int state; string text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak;
-            if (state == SafeFile.Locked) Program.Log("settings unreadable (another program holds the file) - " + (text != null ? "reading the backup copy" : "starting from defaults"));
-            bool first = text == null; int keys = 0;   /* keys: lines other than the installer's own "autostart" */
-            if (!first)
+            for (int tries = 0; tries < 3 && state == SafeFile.Locked; tries++) { System.Threading.Thread.Sleep(250); text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak; }   /* 19 Dec (T56-1): a scanner's lock is usually gone in a moment - 19 Dec PC review: 0.75 s at most before the window, not 2 s; SaveSettings looks again later */
+            settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */
+            if (state == SafeFile.Locked) Program.Log("settings unreadable (another program holds the file) - " + (text != null ? "reading the backup copy" : "running on defaults this time, without saving over your settings"));
+            bool first = text == null && !settingsHeld; int keys = 0;   /* keys: lines other than the installer's own "autostart" */
+            if (text != null)   /* 20 Dec: held with no backup is not a first start, and there is nothing to read - it crashed here */
                 foreach (var line in text.Split('\n').Select(x => x.TrimEnd('\r')))
                 {
                     int eq = line.IndexOf('='); if (eq <= 0 || !SafeFile.Clean(line)) continue;   /* a damaged line is skipped */
@@ -312,9 +327,11 @@ namespace AdeeboMeter
                     else if (kv[0] == "widget") widgetOn = kv[1] == "1";
                     else if (kv[0] == "serious") Voice.Serious = kv[1] == "1";
                     else if (kv[0] == "theme" && !forcedByArgs) { int pi = Array.IndexOf(Theme.Palettes, kv[1]); Program.ForceTheme = pi >= 0 ? pi + 2 : kv[1] == "dark" ? 1 : kv[1] == "light" ? 0 : -1; }
+                    else if (!Cfg.Known.Contains(kv[0]) && System.Text.RegularExpressions.Regex.IsMatch(kv[0], "^[a-z][a-z0-9_.]{0,39}$")) Cfg.Newer[kv[0]] = kv[1];   /* 19 Dec (T5-12): a newer version's setting is kept, not dropped on save */
                     else Cfg.Read(kv[0], kv[1]);
                 }
-            if (!first && keys == 0) first = true;   /* only what the installer wrote (autostart): a first start, not an upgrade - and the one-time nav moves below are for saved bars only (2 Dec: they ran on the default bar and Toolbox jumped) */
+            if (!Cfg.Hist30) { if (Cfg.HistoryDays == 3) Cfg.HistoryDays = 30; Cfg.Hist30 = true; }   /* 20 Dec (Adeeb): 30 days of minutes by default - the old default of 3 moves up once; a day count someone chose stays */
+            if (!first && keys == 0 && !settingsHeld) first = true;   /* 19 Dec PC review: unread is not empty - a held file is never a first start (no welcome, no Run key change) */   /* only what the installer wrote (autostart): a first start, not an upgrade - and the one-time nav moves below are for saved bars only (2 Dec: they ran on the default bar and Toolbox jumped) */
             // 22 Nov: Sports became its own page - once, it joins a saved bar right after Streaming
             Func<string, string> sportsNav = nav0 => { var l = nav0.Split(',').ToList(); if (l.Remove("toolbox")) l.Insert(Math.Min(1, l.Count), "toolbox"); int si = l.IndexOf("stream"); if (si >= 0 && !l.Contains("sports") && l.Count(z => z.Trim() != "") < Cfg.NavMax) l.Insert(si + 1, "sports"); else if (si >= 0 && !l.Contains("sports")) Program.Log("nav: Sports not added - the bar is full (it's in More)");   /* R2-042: a full bar keeps every tab you chose */ return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavSports) { Cfg.Nav = sportsNav(Cfg.Nav); Views.MigrateNav(sportsNav); }   /* review 1.1.6 P1 #16: kept views too   // and Toolbox right after Home (Adeeb, 22 Nov) - once; Settings › Navigation can move it again */
@@ -331,15 +348,23 @@ namespace AdeeboMeter
             Func<string, string> labNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("lab")) { int ti = Math.Max(l.IndexOf("shell"), l.IndexOf("toolbox")); l.Insert(ti >= 0 ? ti + 1 : l.Count, "lab"); } return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavLab) { Cfg.Nav = labNav(Cfg.Nav); Views.MigrateNav(labNav); }
             Cfg.NavLab = true;
+            // 21 Dec (Adeeb: My Security, its own section): once, it joins a saved bar right after My PC
+            Func<string, string> secNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("sec") && l.Count < Cfg.NavMax) { int pi = l.IndexOf("pc"); l.Insert(pi >= 0 ? pi + 1 : l.Count, "sec"); } return Cfg.NavClean(string.Join(",", l)); };
+            if (!first && !Cfg.NavSec) { Cfg.Nav = secNav(Cfg.Nav); Views.MigrateNav(secNav); }
+            Cfg.NavSec = true;
+            // 21 Dec (Adeeb: My Apps, its own section): once, right after My PC
+            Func<string, string> appsNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("myapps") && l.Count < Cfg.NavMax) { int pi = l.IndexOf("pc"); l.Insert(pi >= 0 ? pi + 1 : l.Count, "myapps"); } return Cfg.NavClean(string.Join(",", l)); };
+            if (!first && !Cfg.NavApps) { Cfg.Nav = appsNav(Cfg.Nav); Views.MigrateNav(appsNav); }
+            Cfg.NavApps = true;
             // review 1.1.6 P1 #1: a file that says setupdone=0 is a fresh install whose questions are still open - not an upgrade
-            bool pendingSetup = !first && !Cfg.SetupDone;
+            bool pendingSetup = !first && !Cfg.SetupDone && !settingsHeld;   /* 19 Dec PC review: held = set up already, as far as we know */
             if (Cfg.WelcomeStep < 0) Cfg.WelcomeStep = first || pendingSetup ? 0 : 4;   /* 28 Nov: the welcome cards are for new installs only */
             // review 1.1.6 D1 #9 (and Adeeb: "it should open on that language"): a first start speaks the Windows display language
             // when AdeeboMeter has it; the language button at the top switches back in one click
             if (first) { string ui = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; if (L.Languages.Any(z => z[0] == ui)) Cfg.Lang = ui; }
             if (!first && !pendingSetup && Cfg.Mode == "") Cfg.Mode = "pro";   /* upgrading: keep every tab it already had */
             // a named preset means its timings: an upgrade picks up what the preset is now. Your own mix ("custom") is kept; a named preset sets the game timings too.
-            if (Cfg.PresetSaved && Cfg.Preset != "custom") Cfg.ApplyPreset(Cfg.Preset);
+            if (Cfg.PresetSaved && Cfg.Preset != "custom") { if (Cfg.MatchesPreset(Cfg.Preset)) Cfg.ApplyPreset(Cfg.Preset); else Cfg.Preset = "custom"; }   /* hunt 19 T8-1: intervals that differ from the preset are kept, never overwritten at the next start */
             if (first && Program.LowEnd) { Cfg.ApplyPreset("penny"); Program.Log("a light PC (" + Environment.ProcessorCount + " cores, " + Program.RamGB.ToString("0.#", CultureInfo.InvariantCulture) + " GB): starting on Penny"); }   /* 1.1.8: potato PCs start light; setup or Settings changes it */   /* the Gamer Zone rows switch to "custom" when changed, so a named preset means all its timings */
             Policy.Load(); Policy.Apply();
             L.Use(Cfg.Lang);   /* an IT team's AdeeboMeter.policy wins over the user's settings (it can only switch things off) */
@@ -351,18 +376,49 @@ namespace AdeeboMeter
         }
         // a line that reads as a setting: a key this version knows (Cfg.Known holds every saved key, autostart/widget/serious/theme too)
         internal static bool SettingLine(string l) { int eq = l.IndexOf('='); return eq > 0 && Cfg.Known.Contains(l.Substring(0, eq)); }
+        bool settingsHeld; string heldBase;
+        // 19 Dec PC review (T56-1 follow-up): held at start used to mean nothing was saved for the whole run. Now each save looks
+        // at the file again; once it reads, the file on disk is the base and only what this run changed goes over it.
         void SaveSettings()
         {
             try
             {
                 Views.Remember();   /* the view in use keeps what was just changed */
-                string text = string.Join("\r\n", new[] { "autostart=" + (autoStart ? 1 : 0), "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines())) + "\r\n";
+                string text = SettingsText();
+                if (settingsHeld)
+                {
+                    bool kb; int st; string disk = SafeFile.Load(settingsPath, SettingLine, out kb, out st);
+                    if (st == SafeFile.Locked && disk == null) { Program.Log("settings: not saved yet - the file is still held by another program; tried again at the next change"); return; }
+                    if (heldBase == null) { Program.Log("settings: not saved - the file couldn't be read at start"); return; }   /* before the start is done: what's a change isn't known yet */
+                    text = MergeHeld(disk ?? "", heldBase, text); setKeepBak = kb;
+                    if (disk != null) { settingsHeld = false; heldBase = null; }   /* 20 Dec: read once, the file is ours again - every later save writes it whole (a setting put back to its start value was never saved) */
+                }
                 /* review r3 (perf): the text is made here (fast); the write - flushed to disk with the last good copy kept as .bak - happens on a
                    worker a moment later, so a click never waits on the disk or a virus scanner. Clicks in a row are one write; quitting writes at once */
                 lock (setLock) { setPending = text; if (setBusy) return; setBusy = true; }
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate { System.Threading.Thread.Sleep(300); FlushSettings(); });
             }
             catch (Exception e) { Program.Log("settings: " + e.Message); }
+        }
+        // the file's own lines stay; a key whose value differs from what this run started with is this run's change and wins
+        internal static string MergeHeld(string disk, string startedWith, string now)
+        {
+            Func<string, Dictionary<string, string>> map = t => { var d = new Dictionary<string, string>(); foreach (var l in (t ?? "").Split('\n')) { string x = l.TrimEnd('\r'); int eq = x.IndexOf('='); if (eq > 0) d[x.Substring(0, eq)] = x.Substring(eq + 1); } return d; };
+            var b = map(startedWith); var changed = new Dictionary<string, string>();
+            foreach (var kv in map(now)) { string v; if (!b.TryGetValue(kv.Key, out v) || v != kv.Value) changed[kv.Key] = kv.Value; }
+            var outL = new List<string>(); var done = new HashSet<string>();
+            foreach (var l in (disk ?? "").Split('\n'))
+            {
+                string x = l.TrimEnd('\r'); if (x.Length == 0) continue; int eq = x.IndexOf('=');
+                string k = eq > 0 ? x.Substring(0, eq) : null, v;
+                if (k != null && changed.TryGetValue(k, out v)) { if (done.Add(k)) outL.Add(k + "=" + v); } else outL.Add(x);
+            }
+            foreach (var kv in changed) if (!done.Contains(kv.Key)) outL.Add(kv.Key + "=" + kv.Value);
+            return string.Join("\r\n", outL) + "\r\n";
+        }
+        string SettingsText()
+        {
+            return string.Join("\r\n", new[] { "autostart=" + ((Program.Packaged ? StoreStartup.On : autoStart) ? 1 : 0),   /* 19 Dec (T8-10): a Store copy writes Windows' own switch, so an export says what this PC does */ "widget=" + (widgetOn ? 1 : 0), "serious=" + (Voice.Serious ? 1 : 0), "theme=" + (Program.ForceTheme >= 2 && Program.ForceTheme < Theme.Palettes.Length + 2 ? Theme.Palettes[Program.ForceTheme - 2] : Program.ForceTheme == 1 ? "dark" : Program.ForceTheme == 0 ? "light" : "auto") }.Concat(Cfg.Lines()).Concat(Cfg.Newer.Take(200).Select(kv => kv.Key + "=" + kv.Value.Replace('\r', ' ').Replace('\n', ' ')))) + "\r\n";   /* a newer version's settings go back as they were */
         }
         readonly object setLock = new object(), setWrite = new object(); string setPending; bool setBusy, setKeepBak = true;
         void FlushSettings()
@@ -372,7 +428,16 @@ namespace AdeeboMeter
                 {
                     string t; lock (setLock) { t = setPending; setPending = null; if (t == null) { setBusy = false; return; } }
                     try { SafeFile.WriteKeep(settingsPath, t, setKeepBak); setKeepBak = true; }
-                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("settings: " + e.Message); }
+                    catch (Exception e)
+                    {
+                        if (e is OutOfMemoryException) throw;
+                        Program.Log("settings: " + e.Message);
+                        if (Program.WriteDirLost())   /* T5-5: the folder went away mid-run - write to AppData instead of losing it */
+                        {
+                            settingsPath = Path.Combine(Program.WriteDir, "AdeeboMeter.settings");
+                            try { SafeFile.WriteKeep(settingsPath, t, false); } catch (Exception e2) { if (e2 is OutOfMemoryException) throw; Program.Log("settings: " + e2.Message); }
+                        }
+                    }
                 }
         }
         // Quit, Restart, logoff: a change not yet written is written now - and a write the worker already started is waited for
@@ -388,6 +453,41 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log(why + ": settings " + e.Message); }
             finally { System.Threading.Monitor.Exit(setWrite); }
         }
+        // who keeps "start with Windows" when it points at another copy: null = this copy takes it; otherwise why it stays.
+        // The newest copy that exists keeps it; on equal versions the installed copy keeps it (a download of the same version
+        // never takes over). Pure, so the self-test checks it.
+        internal static string StartKeeper(string curExe, bool curExists, string curVer, string myVer, bool curInstalled)
+        {
+            if (string.IsNullOrEmpty(curExe) || !curExists) return null;
+            Version c, m;
+            if (!Version.TryParse(myVer ?? "", out m)) return "this copy's version is unknown";
+            if (!Version.TryParse(curVer ?? "", out c)) return null;   /* a copy with no readable version is not kept over a known one */
+            if (c > m) return "a newer copy (" + curVer + ") starts with Windows";
+            if (c == m && curInstalled) return "the installed copy (same version) starts with Windows";
+            return null;
+        }
+        internal static string ExeVersion(string exe)
+        {
+            try { return string.IsNullOrEmpty(exe) || !File.Exists(exe) ? null : System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).FileVersion; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+        }
+        // 19 Dec PC review: Settings shows what Windows will do - on only when the Run key starts THIS copy. The saved choice can say
+        // "on" while a newer copy keeps the entry (ApplyAutoStart leaves it), and turning it off here then changed nothing.
+        // AutoStartOwner says why, for Settings to show ("" = this copy or nobody). Read at most every 2 s (Settings paints it).
+        internal static string AutoStartOwner = "";
+        bool autoNow; DateTime autoNowAt = DateTime.MinValue;
+        bool AutoStartNow()
+        {
+            if ((DateTime.UtcNow - autoNowAt).TotalSeconds < 2) return autoNow;
+            autoNowAt = DateTime.UtcNow; string cur = null;
+            try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false)) if (k != null) cur = k.GetValue("AdeeboMeter") as string; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; autoNow = autoStart; return autoNow; }   /* can't read it: the saved choice */
+            autoNow = RunKeyIsMe(cur, Application.ExecutablePath);
+            string curExe = cur == null ? null : cur.Trim().Trim('"');
+            AutoStartOwner = autoNow || string.IsNullOrEmpty(curExe) ? "" : (StartKeeper(curExe, File.Exists(curExe), ExeVersion(curExe), Program.FileVersion, Setup.Under(curExe, Setup.Base)) ?? "");
+            return autoNow;
+        }
+        internal static bool RunKeyIsMe(string cur, string exe) { return !string.IsNullOrEmpty(cur) && !string.IsNullOrEmpty(exe) && string.Equals(cur.Trim().Trim('"'), exe, StringComparison.OrdinalIgnoreCase); }
         const string OldName = "Ade" + "boMeter";
         void ApplyAutoStart()
         {
@@ -400,8 +500,12 @@ namespace AdeeboMeter
                     if (k.GetValue(OldName) != null) k.DeleteValue(OldName);   /* the app used to be called AdeboMeter - don't start the old copy */
                     // a copy only ever changes its own entry: a downloaded copy never takes over (or removes) the installed copy's
                     var cur = k.GetValue("AdeeboMeter") as string; string me = "\"" + Application.ExecutablePath + "\"";
-                    bool installedOwns = cur != null && !Setup.RunningInstalled && Setup.Under(cur.Trim().Trim('"'), Setup.Base) && File.Exists(cur.Trim().Trim('"'));
-                    if (autoStart) { if (installedOwns) Program.Log("autostart: the installed copy already starts with Windows - left as it is"); else if (cur != me) k.SetValue("AdeeboMeter", me); }
+                    // 16 Dec (work PC: 1.1 at every login, then 1.1.5, then 1.1.8): the entry belongs to the NEWEST copy that still
+                    // exists - an older copy (installed or not) never keeps it from a newer one, and never takes it from one
+                    string curExe = cur == null ? null : cur.Trim().Trim('"');
+                    string keep = cur == null || cur == me ? null : StartKeeper(curExe, File.Exists(curExe ?? ""), ExeVersion(curExe), Program.FileVersion, Setup.Under(curExe ?? "", Setup.Base));
+                    autoNowAt = DateTime.MinValue;   /* 19 Dec PC review: Settings reads the key again */
+                    if (autoStart) { if (keep != null) Program.Log("autostart: " + keep + " - left as it is"); else if (cur != me) { if (cur != null) Program.Log("autostart: moved from " + curExe + " (" + (ExeVersion(curExe) ?? "?") + ") to this copy (" + Program.FileVersion + ")"); k.SetValue("AdeeboMeter", me); } }
                     else if (cur != null && string.Equals(cur.Trim().Trim('"'), Application.ExecutablePath, StringComparison.OrdinalIgnoreCase)) k.DeleteValue("AdeeboMeter");
                 }
             }
@@ -451,7 +555,7 @@ namespace AdeeboMeter
         void Wire(Remote r)
         {
                 r.Ask = phone => PhoneHub.Ask("allow", phone, L.T("wants to watch this PC and start checks for up to 30 minutes."), r.Words);
-                r.Changed = () => { try { marshal.BeginInvoke((Action)delegate { if (r.St != Remote.State.Waiting && r.St != Remote.State.Connecting && !string.IsNullOrEmpty(r.Link)) try { if (Clipboard.ContainsText() && Clipboard.GetText() == r.Link) Clipboard.Clear(); } catch (System.Runtime.InteropServices.ExternalException) { }   /* review 1.1.6: a copied pairing link doesn't outlive its code */ if (r.Known != null) KnownChanged(r); if (r.St == Remote.State.Ended && PhoneHub.Pending != null && (Remote.Now == null || Remote.Now == r)) PhoneHub.Answer(false); PhoneHub.Fire(); drawnKey = ""; if (r.St == Remote.State.Ended && remoteRunner != null && (Remote.Now == null || Remote.Now == r || Remote.Now.St == Remote.State.Ended)) { remoteRunner.Dispose(); remoteRunner = null; } }); } catch (InvalidOperationException) { } };
+                r.Changed = () => { try { marshal.BeginInvoke((Action)delegate { if (r.St != Remote.State.Waiting && r.St != Remote.State.Connecting && !string.IsNullOrEmpty(r.Link)) try { if (Clipboard.ContainsText() && Clipboard.GetText() == r.Link) Clipboard.Clear(); } catch (System.Runtime.InteropServices.ExternalException) { }   /* review 1.1.6: a copied pairing link doesn't outlive its code */ if (r.Known != null) KnownChanged(r); if (r.St == Remote.State.Ended && PhoneHub.Pending != null && (Remote.Now == null || Remote.Now == r)) PhoneHub.Answer(false); PhoneHub.Fire(); drawnKey = ""; if (r.St == Remote.State.Ended && remoteRunner != null && System.Threading.Volatile.Read(ref runnerBusy) == 0 && (Remote.Now == null || Remote.Now == r || Remote.Now.St == Remote.State.Ended)) { remoteRunner.Dispose(); remoteRunner = null; } }); } catch (InvalidOperationException) { } };
                 r.FeltSlow = () => FeltSlow();
                 // a file from the phone: asked on the page first, No by default
                 r.AskFile = (phone, name, size) => PhoneHub.Ask("file", phone, L.T("wants to send a file:") + " " + name + " (" + SizeText(size) + "). " + L.T("It will be saved in Downloads\\AdeeboMeter."));
@@ -485,9 +589,12 @@ namespace AdeeboMeter
             standbyAt = DateTime.UtcNow;
             if (!Cfg.PhoneStandby || Policy.NoRemote) { if (standby.Count > 0) StopStandby(); if (Policy.NoRemote && Remote.Now != null && Remote.Now.St != Remote.State.Ended) Remote.Now.End("turned off by your IT team"); return; }   /* review 1.1.6: phone_remote = off (or online_lookups = off) ends it all   // bug-hunt ML-111: your switch on the Phone page */
             var now = Remote.Now; if (now != null && now.St != Remote.State.Ended && now.Known == null) { StopStandby(); return; }   /* a code session is open */
-            if (now != null && now.Known != null && now.St == Remote.State.Paired) return;                                       /* a remembered phone is connected */
             List<RemotePhones.P> phones; try { phones = RemotePhones.All(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("phones: " + e.Message); return; }
+            // hunt 19 H7-1: a forgotten phone's room and session end before anything else - the early return below kept a phone that
+            // reconnected right after Remove for up to 30 minutes
             foreach (var id in standby.Keys.Where(k => phones.All(p => p.Id != k)).ToList()) { standby[id].End("forgotten"); standby.Remove(id); }
+            if (now != null && now.Known != null && now.St != Remote.State.Ended && phones.All(p => p.Id != now.Known.Id)) { now.End("forgotten"); PhoneHub.Fire(); return; }
+            if (now != null && now.Known != null && now.St == Remote.State.Paired) return;                                       /* a remembered phone is connected */
             if (phones.Count == 0) return;   /* round 6 TA6-1: no remembered phone, no waiting room - and no hourly clock check either */
             long slot = RemotePhones.Slot;
             foreach (var p in phones)
@@ -505,19 +612,23 @@ namespace AdeeboMeter
         void KnownChanged(Remote r)
         {
             if (r.St != Remote.State.Paired || Remote.Now == r) return;
+            {   /* hunt 19 H7-1: a phone removed a moment ago doesn't get in through its room that was still open */
+                bool still = false; try { still = r.Known != null && RemotePhones.All().Any(p => p.Id == r.Known.Id); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                if (!still) { r.End("forgotten"); return; }
+            }
             // bug-hunt ML-113: one live session at a time - a code session that's open (linking or linked) keeps the place
             var cur = Remote.Now; if (cur != null && cur.Known == null && cur.St != Remote.State.Ended) { r.End("another phone is linked with a code"); return; }
             Remote.Now = r;
             foreach (var s in standby.Values) if (s != r && s.St != Remote.State.Ended) s.End("another phone connected");
             PhoneHub.Fire();   /* the link button turns green with the phone's name; Your phone has End */
             Notes.Add("phone", 0, r.PhoneName, L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), "phone", "", "");
-            try { BalloonIs(null, null); tray.ShowBalloonTip(5000, "AdeeboMeter", r.PhoneName + " " + L.T("connected (remembered phone). The link button at the top shows it; Your phone > End now stops it."), ToolTipIcon.Info); } catch (InvalidOperationException) { }
+            /* 20 Dec: no balloon - a remembered phone connecting is a line in What's happened, nothing pops up */
         }
         // a locked file double-clicked while AdeeboMeter already ran: the new copy left its path here and asked us to open
         void OpenHandedFile()
         {
             string f = Path.Combine(Program.DataDir, "open-file.txt"), path = null;
-            try { if (File.Exists(f)) { path = File.ReadAllText(f).Trim(); File.Delete(f); } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+            try { if (File.Exists(f)) { if (Clock.Age(File.GetLastWriteTime(f)).TotalMinutes < 2) path = File.ReadAllText(f).Trim(); File.Delete(f); } }   /* 19 Dec (T1-12): an old note left behind never opens a file later */ catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             if (path != null && path.EndsWith(".adeebo", StringComparison.OrdinalIgnoreCase) && File.Exists(path) && full != null && !full.IsDisposed) full.OpenLocked(path);
         }
         void OpenFull(float viewBase = 0)
@@ -563,17 +674,44 @@ namespace AdeeboMeter
             else OpenFull();
         }
 
-        DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked;   /* locked: the lock screen is up */
-        void OnScreens(object s, EventArgs e) { drawnKey = ""; lastCover = DateTime.MinValue; }
-        void OnPower(object s, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Suspend) M.Events.Add(1, "power", "PC going to sleep"); else if (e.Mode == Microsoft.Win32.PowerModes.Resume) M.Events.Add(1, "power", "PC woke up");   /* 1.1.8: a gap while asleep is never an outage (Outages.CauseOf) */ if (e.Mode == Microsoft.Win32.PowerModes.Resume) { M.Resumed(); drawnKey = ""; lastCover = DateTime.MinValue; dwellStart = DateTime.MinValue; hoverSince = DateTime.MinValue; Lock(); moveSteps = 0; arrivedByMouse = false; if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } } }   /* L-8: a rest before sleep doesn't count after it; hunters13 lifecycle L-6: nor an unlock or a catch-up line */
+        DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked; int trayPx = 16; bool trayMarked;   /* trayMarked: the small mark of something major not yet seen (20 Dec) */
+        /* 20 Dec (Adeeb: "when the PC was full the widget got big, again and again"): a problem opens the card once, after it has
+           held 20 s, for at most a minute; then it's the folded chip (its colour still says it) and no card opens by itself for
+           15 minutes, however often the level comes and goes. A silent observer. */
+        DateTime issueSince = DateTime.MinValue, autoOpenAt = DateTime.MinValue; bool autoOpen;
+        const int IssueHoldS = 20, AutoOpenS = 60, QuietMin = 15;
+        bool AutoOpen(Snap s)
+        {
+            if (s.Level == 0) { issueSince = DateTime.MinValue; autoOpen = false; return false; }
+            var now = Clock.Mono; if (issueSince == DateTime.MinValue) issueSince = now;
+            if (!autoOpen && (now - issueSince).TotalSeconds >= IssueHoldS && (autoOpenAt == DateTime.MinValue || (now - autoOpenAt).TotalMinutes >= QuietMin)) { autoOpen = true; autoOpenAt = now; }
+            if (autoOpen && (now - autoOpenAt).TotalSeconds > AutoOpenS) autoOpen = false;
+            return autoOpen;
+        }   /* locked: the lock screen is up */
+        // 19 Dec PC review: a draw that keeps placing nothing (no screen to draw on) is tried 3 times, then not again until the
+        // state, the screens or the power change - it used to redraw every tick forever (the ~0% CPU rule)
+        int failedDraws;
+        internal static string KeyAfterDraw(bool empty, string state, ref int fails) { if (!empty) { fails = 0; return state; } fails++; return fails <= 3 ? "" : state; }
+        void OnScreens(object s, EventArgs e) { drawnKey = ""; failedDraws = 0; lastCover = DateTime.MinValue; }
+        void OnPower(object s, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { M.Events.Add(1, "power", "PC going to sleep"); OnSleep(); } else if (e.Mode == Microsoft.Win32.PowerModes.Resume) M.Events.Add(1, "power", "PC woke up");   /* 1.1.8: a gap while asleep is never an outage (Outages.CauseOf) */ if (e.Mode == Microsoft.Win32.PowerModes.Resume) { M.Resumed(); drawnKey = ""; failedDraws = 0; lastCover = DateTime.MinValue; dwellStart = DateTime.MinValue; hoverSince = DateTime.MinValue; Lock(); moveSteps = 0; arrivedByMouse = false; if (wasHovered) { Corner.Looked(); sinceLine = ""; wasHovered = false; } } }   /* L-8: a rest before sleep doesn't count after it; hunters13 lifecycle L-6: nor an unlock or a catch-up line */
         void OnSession(object s, Microsoft.Win32.SessionSwitchEventArgs e)
         {
-            if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect) locked = true;   /* the lock screen: the widget rests */
+            if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteDisconnect) locked = true;   /* 19 Dec (T5-6): an RDP session left running is a locked one too */   /* the lock screen: the widget rests */
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleConnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteConnect) locked = false;
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock || e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleConnect || e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteConnect) { drawnKey = ""; lastCover = DateTime.MinValue; } }
         // logoff or shutdown: no live capture left on disk (a Quit may never come)
         // SystemEvents raise this on their own thread: the view (its timers, its captures) is only touched on the UI thread -
         // synchronously, so it's done before Windows logs off
+        // 19 Dec (T5-7): before sleep, what isn't written yet is written (a battery that dies asleep loses nothing) and a capture stops -
+        // it never runs on by itself after waking
+        static void OnTimeChanged(object s, EventArgs e) { try { TimeZoneInfo.ClearCachedData(); System.Globalization.CultureInfo.CurrentCulture.ClearCachedData(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("time change: " + ex.Message); } }
+        void OnSleep()
+        {
+            Action stop = delegate { try { if (full != null && !full.IsDisposed) full.StopCaptures(); } catch (Exception ex) { Program.Log("sleep: " + ex.Message); } };
+            try { if (marshal.InvokeRequired) marshal.BeginInvoke(stop); else stop(); } catch (InvalidOperationException) { }
+            FlushSettingsNow("sleep");
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Usage.Save(); ToolMemory.Save(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; Program.Log("sleep: " + ex.Message); } });
+        }
         void OnSessionEnding(object s, Microsoft.Win32.SessionEndingEventArgs e)
         {
             Action stop = delegate { try { if (full != null && !full.IsDisposed) full.StopCaptures(); } catch (Exception ex) { Program.Log("session end: " + ex.Message); } };
@@ -616,6 +754,13 @@ namespace AdeeboMeter
             };
             t.Start();
         }
+        // 20 Dec: something major not seen yet - a small mark on the tray icon (nothing pops up); opening History clears it
+        void TrayMark()
+        {
+            bool mark = Cfg.Alerts && Ledger.Pending != "";
+            if (mark == trayMarked) return;
+            trayMarked = mark; var oldIcon = tray.Icon; tray.Icon = Theme.MakeIcon(trayPx, mark); if (oldIcon != null) oldIcon.Dispose();
+        }
         void Quit()
         {
             // a dialog is open over the view (Ctrl+K, Save, Export - a form or a Windows file dialog): close it and come back once
@@ -634,9 +779,10 @@ namespace AdeeboMeter
             Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPower; Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession;   /* static events: always let go */
             if (quitting) return;
-            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); FlushSettingsNow("quit");   /* a settings change made a moment ago is written now */ try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
+            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); try { Ledger.Flush(); AppTrack.Flush(); Agents.Flush(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* an open incident is written as it stands */ FlushSettingsNow("quit");   /* a settings change made a moment ago is written now */ try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
             PhoneHub.Answer(false); var rn = Remote.Now; if (rn != null && rn.St != Remote.State.Ended) rn.End("AdeeboMeter closed"); StopStandby();
             try { SystemEvents.UserPreferenceChanged -= prefHandler; } catch { }
+            try { SystemEvents.TimeChanged -= OnTimeChanged; } catch { }
             if (hotkey != null) hotkey.Dispose(); if (slowKey != null) slowKey.Dispose();
             tray.Visible = false; tray.Dispose();
             // a dialog open over the view (Save, Export, Ctrl+K) goes first, so nothing runs on a disposed view when it returns
@@ -684,7 +830,7 @@ namespace AdeeboMeter
         public static void Trace(string m)
         {
             if (!Program.WidgetTrace) return;
-            try { lock (traceLock) File.AppendAllText(Path.Combine(Program.WriteDir, "widget-trace.txt"), DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + m + Environment.NewLine); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { lock (traceLock) { string tp = Path.Combine(Program.WriteDir, "widget-trace.txt"); if (File.Exists(tp) && new FileInfo(tp).Length > 256 * 1024) { string old = tp + ".1"; if (File.Exists(old)) File.Delete(old); File.Move(tp, old); } File.AppendAllText(tp, DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + m + Environment.NewLine); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         // tray > Move widget (M-4: a re-shown widget stays shown)
         void TrayMove()
@@ -868,6 +1014,47 @@ namespace AdeeboMeter
         }
         // the phone's hidden window goes after 3 quiet minutes (28 Nov, Adeeb: lighter) - it was kept for the whole session,
         // hours for a remembered phone; the next request builds it again
+        // 21 Dec (Flow): the flows that start by themselves - a time, an event, the PC idle. Looked at every 30 s; each runs in the
+        // open window (its steps on the page) or the never-shown one, only steps that change nothing (FlowBlocked), never two at once
+        DateTime flowTickAt = DateTime.MinValue, flowEvAt = DateTime.Now; bool flowFirst = true, flowBounced; string flowNet; bool flowVpn; HashSet<string> flowOpen; readonly Dictionary<string, int> flowSpikes = new Dictionary<string, int>(); readonly List<DateTime> flowDrops = new List<DateTime>();
+        void FlowTick()
+        {
+            if (quitting || (DateTime.UtcNow - flowTickAt).TotalSeconds < 30) return; flowTickAt = DateTime.UtcNow;
+            try
+            {
+                if (Flows.Starter == null) Flows.Starter = (name, who) => { string r = OnUi(() => FlowRunAuto(name, who == "you" ? "am flow_run in the Terminal" : "asked by " + who, who == "you" ? "" : who, who != "you") ?? "", 15000); return r == null ? "AdeeboMeter is busy - try again in a moment." : r == "" ? null : r; };
+                var flows = Flows.List(); var now = DateTime.Now;
+                var g = new Flows.Sig { FirstLook = flowFirst, IdleSec = DriveCheck.IdleSeconds(), Busy = AppTrack.Busy() };
+                // what changed since the last look
+                g.Events = Ledger.Events(flowEvAt).Where(e => e.T > flowEvAt).ToList(); flowEvAt = now;
+                var openNow = AppTrack.OpenNow(); var open = new HashSet<string>(openNow.Select(o => o[0] + "|" + o[1]), StringComparer.OrdinalIgnoreCase);
+                // new lag spikes in a game or a call since the last look
+                foreach (var o in openNow.Where(z => z[1] == "game" || z[1] == "call")) { int sp, was; int.TryParse(o[2], out sp); string key = o[0] + "|" + o[1]; if (flowSpikes.TryGetValue(key, out was) && sp > was) g.Spikes.Add(new[] { o[0], o[1], (sp - was).ToString(System.Globalization.CultureInfo.InvariantCulture) }); flowSpikes[key] = sp; }
+                foreach (var key in flowSpikes.Keys.Where(z => !open.Contains(z)).ToList()) flowSpikes.Remove(key);
+                // bouncing: 3 drops (internet, Wi-Fi, router) within 15 minutes - once, until it has been calm 15 minutes
+                foreach (var e in g.Events.Where(z => z.Lv == 2 && (z.Kind == "inet" || z.Kind == "wifi" || z.Kind == "gw"))) flowDrops.Add(e.T);
+                flowDrops.RemoveAll(t => (now - t).TotalMinutes > 15); if (flowDrops.Count >= 3 && !flowBounced) { g.Bounce = true; flowBounced = true; } if (flowDrops.Count == 0) flowBounced = false;
+                g.Online = (Brain.NetKey ?? "") != "offline";
+                if (flowOpen != null) foreach (var o in open.Where(z => !flowOpen.Contains(z))) { int bar = o.LastIndexOf('|'); g.Started.Add(new[] { o.Substring(0, bar), o.Substring(bar + 1) }); }
+                flowOpen = open;
+                string net = Brain.NetKey ?? ""; g.NetChanged = flowNet != null && net != flowNet && net != "" && net != "offline"; flowNet = net;
+                bool vpn; lock (M.L) vpn = M.VpnUp; g.VpnUp = vpn && !flowVpn && !flowFirst; flowVpn = vpn;
+                try { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))); if (d.IsReady && d.TotalSize > 0) g.DiskFreePct = 100.0 * d.AvailableFreeSpace / d.TotalSize; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                flowFirst = false;
+                if (Cfg.Paused || flows.Count == 0) return;   /* recording paused: nothing starts by itself */
+                foreach (var d in Flows.Due(flows, now, g)) { string why = FlowRunAuto(d[0], d[1], "", true); if (why != null) Program.Log("flow " + d[0] + ": " + why); }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flows: " + e.Message); }
+        }
+        string FlowRunAuto(string name, string why, string by, bool unattended)
+        {
+            FullView fv = full != null && !full.IsDisposed ? full : null;
+            if (fv == null) { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } fv = remoteRunner; }
+            System.Threading.Interlocked.Increment(ref runnerBusy);
+            string w = fv.FlowStart(name, why, by, unattended, () => { System.Threading.Interlocked.Decrement(ref runnerBusy); runnerAt = DateTime.UtcNow; });
+            if (w != null) System.Threading.Interlocked.Decrement(ref runnerBusy);
+            return w;
+        }
         void RunnerTick()
         {
             if (remoteRunner == null || System.Threading.Volatile.Read(ref runnerBusy) > 0 || (DateTime.UtcNow - runnerAt).TotalMinutes < 3) return;
@@ -941,6 +1128,17 @@ namespace AdeeboMeter
         }
         // memory hunt 13 Dec: the way back to English for the menu's own texts only - the whole reversed language (0.3-0.5 MB in
         // Bengali) was kept for the app's life to relabel a dozen items
+        static readonly HashSet<string> menuSeen = new HashSet<string>(StringComparer.Ordinal);   /* texts already looked up, found or not */
+        static bool MenuNew(ToolStripItemCollection items, Dictionary<string, string> have)
+        {
+            if (have == null) return true;
+            foreach (ToolStripItem it in items)
+            {
+                if (!string.IsNullOrEmpty(it.Text) && !menuSeen.Contains(it.Text)) return true;
+                var mi = it as ToolStripMenuItem; if (mi != null && mi.HasDropDownItems && MenuNew(mi.DropDownItems, have)) return true;
+            }
+            return false;
+        }
         static Dictionary<string, string> MenuBack(ToolStripItemCollection items)
         {
             var all = L.Reverse(); var keep = new Dictionary<string, string>(StringComparer.Ordinal); MenuBackAdd(items, all, keep); return keep;
@@ -950,6 +1148,7 @@ namespace AdeeboMeter
             foreach (ToolStripItem it in items)
             {
                 string en; if (it.Text != null && all != null && all.TryGetValue(it.Text, out en)) keep[it.Text] = en;
+                if (it.Text != null && menuSeen.Count < 2000) menuSeen.Add(it.Text);
                 var mi = it as ToolStripMenuItem; if (mi == null) continue;
                 if (mi.ShortcutKeyDisplayString != null && all != null && all.TryGetValue(mi.ShortcutKeyDisplayString, out en)) keep[mi.ShortcutKeyDisplayString] = en;
                 if (mi.HasDropDownItems) MenuBackAdd(mi.DropDownItems, all, keep);
@@ -972,15 +1171,17 @@ namespace AdeeboMeter
         }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
+            StandbyTick(); TraceAsks(); FlowTick(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             // widget L-1: a finger held still counts too - its lift after Esc then does nothing (TouchUp sees touchDrag cleared)
             if (dragFrom != null && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }
             try
             {
                 uiTick++;
+                TrayMark();
                 if ((uiTick & 4095) == 16) { NewVersion.Tick(); PcSecure.Tick(); }   /* about once an hour; the request itself once a week */
-                if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); try { Sports.ReminderTick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kickoff: " + e.Message); } }   /* looks once a minute at most; asks Open-Meteo only when the forecast runs short (Weather.cs) */
+                if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); DriveCheck.Tick(); SoftRun.Tick();   /* looks once a minute; walks only when the PC is idle */
+                     try { Sports.ReminderTick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kickoff: " + e.Message); } }   /* looks once a minute at most; asks Open-Meteo only when the forecast runs short (Weather.cs) */
                 var wscr = WidgetScreen();   /* bug-hunt L-49: asked once per tick - a screen unplugged between two calls can't null the second */
                 if (wscr == null) { Lock(); hovered = false; M.HoverOpen = false; hoverKey = ""; if (widget.Placed.Width > 1) { widget.Vanish(); detailWin.Vanish(); drawnKey = ""; } ui.Interval = 1000; return; }   /* no screen: nothing to draw on, nothing to log */
                 // the view hides the widget only when it's open on the widget's own screen (on two screens it may be elsewhere or buried)
@@ -1071,8 +1272,8 @@ namespace AdeeboMeter
                 if (hovered && !moveOn) foreach (var kv in hits) { var r = kv.Value; if (new RectangleF(widget.Placed.X + r.X, widget.Placed.Y + r.Y, r.Width, r.Height).Contains(cur)) { key = kv.Key; break; } }
                 hoverKey = key;
                 var rw = Rewind; if (rw != null && Clock.Mono > RewindUntil) { Rewind = null; rw = null; }
-                Snap s = rw ?? M.Latest; bool compact = !hovered && (covered || Draw.SpeedStyle || (s.Level == 0 && !s.Call));   /* a speed widget stays a strip until you hover it */
-                string state = compact + "|" + hovered + "|" + key + "|" + Corner.Effective + "|" + FadeStep + "|" + TileVer() + "|" + covered + "|" + ((int)(dwell * 20)) + "|" + Voice.Serious + "|" + Cfg.BigWidget + "|" + Mood.Name + "|" + Cfg.WidgetStyle + "|" + Cfg.WDir + "|" + moveOn + "|" + ghost + "|" + Cfg.WPos + "|" + Cfg.WidgetScreen + "|" + Cfg.WUnits + "|" + Cfg.WGraph + "|" + Theme.Palette + "|" + Theme.Dark + "|" + (Cfg.Buddy ? Draw.BuddyMood(s) : "") + "|" + (rw != null ? rw.Chip : "") + "|" + Moments.FaceFor(s);   /* a moment's face shows and goes */
+                Snap s = rw ?? M.Latest; bool compact = !hovered && (covered || Draw.SpeedStyle || (!AutoOpen(s) && !s.Call));   /* a speed widget stays a strip until you hover it */
+                string state = compact + "|" + hovered + "|" + key + "|" + Cfg.BuddyFace + "|" + Cfg.Fade + "|"   /* 19 Dec (H6-7): the face style and the fade show at once */ + Corner.Effective + "|" + FadeStep + "|" + TileVer() + "|" + covered + "|" + ((int)(dwell * 20)) + "|" + Voice.Serious + "|" + Cfg.BigWidget + "|" + Mood.Name + "|" + Cfg.WidgetStyle + "|" + Cfg.WDir + "|" + moveOn + "|" + ghost + "|" + Cfg.WPos + "|" + Cfg.WidgetScreen + "|" + Cfg.WUnits + "|" + Cfg.WGraph + "|" + Theme.Palette + "|" + Theme.Dark + "|" + (Cfg.Buddy ? Draw.BuddyMood(s) : "") + "|" + (rw != null ? rw.Chip : "") + "|" + Moments.FaceFor(s);   /* a moment's face shows and goes */
                 bool fresh = M.Version != drawnVersion;
                 // The folded chip redraws only when its words or colour change; the open card once a second while you look at it,
                 // and unhovered only when its level or headline changes (or every 10 s for the numbers)
@@ -1081,7 +1282,7 @@ namespace AdeeboMeter
                 bool chipDue = compact && (s.Level != lastLevel || (Draw.ChipSpeedKey(s) != lastSpeed && (Clock.Mono - speedAt).TotalSeconds >= 2) || (Draw.ChipOtherKey(s) != lastOther && (Clock.Mono - otherAt).TotalSeconds >= 5));
                 if (state != drawnKey || (fresh && (cardDue || chipDue)))
                 {
-                    Draw.CardHovered = hovered; Render(s, compact); if (compact) foldedAt = widget.Placed; drawnKey = state; drawnVersion = M.Version; if (!compact) { lastCard = Clock.Mono; lastHead = s.Headline; }
+                    Draw.CardHovered = hovered; Render(s, compact); if (compact) foldedAt = widget.Placed; drawnKey = KeyAfterDraw(widget.Placed.IsEmpty, state, ref failedDraws); drawnVersion = M.Version;   /* 19 Dec (H6-2): a failed draw (sleep, a screen change) is tried again next tick - 19 Dec PC review: 3 times, then it waits for a change */ if (!compact) { lastCard = Clock.Mono; lastHead = s.Headline; }
                 }
             }
             catch (Exception e) { Program.Log("ui: " + e.Message); }
@@ -1120,9 +1321,17 @@ namespace AdeeboMeter
                     detailWin.Present(db, 255, Math.Max(wa.Left, Math.Min(x, wa.Right - db.Width)), Math.Max(wa.Top, Math.Min(y, wa.Bottom - db.Height)));   /* on this screen, never past its edges */
                 }
             else if (detailWin.Placed.Width > 1) detailWin.Vanish();
-            string tip = "AdeeboMeter - " + s.Chip.ToLowerInvariant();
-            if (tip.Length > 63) tip = tip.Substring(0, 63);   /* Windows keeps 63 characters: compare what it holds, or it is rewritten every second */
+            string tip = "AdeeboMeter - " + (trayMarked ? L.T("Major") + ": " + Ledger.Pending : s.Chip.ToLowerInvariant());
+            if (tip.Length > 63) tip = ClipTip(tip);   /* Windows keeps 63 characters: compare what it holds, or it is rewritten every second */
             if (tray.Text != tip) tray.Text = tip;
+        }
+
+        /* Windows keeps 63 characters of the tip: never end it on half a surrogate pair */
+        internal static string ClipTip(string tip)
+        {
+            if (tip.Length <= 63) return tip;
+            int n = char.IsHighSurrogate(tip[62]) ? 62 : 63;
+            return tip.Substring(0, n);
         }
 
         // Any normal window over the widget's corner? (Desktop icons are ignored by design.)
@@ -1195,7 +1404,6 @@ namespace AdeeboMeter
             var p = v.Split('|'); if (p.Length != 3) return;
             c = p[0]; int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out dx); int.TryParse(p[2], NumberStyles.None, CultureInfo.InvariantCulture, out dy);
         }
-        public static int CornerIndex { get { string c; int a, b; Get(out c, out a, out b); return Array.IndexOf(Corners, c); } }
         public static bool Right { get { string c; int a, b; Get(out c, out a, out b); return c[1] == 'r'; } }
         public static bool Bottom { get { string c; int a, b; Get(out c, out a, out b); return c[0] == 'b'; } }
         public static Point At(Rectangle wa, int w, int h, float s)

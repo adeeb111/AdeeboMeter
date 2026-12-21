@@ -51,6 +51,10 @@ namespace AdeeboMeter
                 case "[[": return DblTest(a, c);
                 case "alias": return Alias(a, c);
                 case "unalias": { if (a.Contains("-a")) { lock (shAliases) shAliases.Clear(); return 0; } int ex = 0; foreach (var n in a) lock (shAliases) if (!shAliases.Remove(n)) { Err(c, "unalias: " + n + ": not found"); ex = 1; } return ex; }
+                case "am": return AmCmd(a, c);
+                case "capture": return CaptureCmd(a, c);
+                case "replay": return ReplayCmd(a, c);
+                case "worldoutages": return WorldOutCmd(a, c);
                 case "tool": { if (a.Count == 0) { Err(c, "usage: tool <id> [inputs...]   - a Toolbox tool by its name (tools lists them)"); return 2; } var t = shTools.FirstOrDefault(x => string.Equals(x.Id, a[0], StringComparison.OrdinalIgnoreCase)); if (t == null) { Err(c, "tool: " + a[0] + ": no such tool - tools lists them"); return 127; } return RunTool(t, a.Skip(1).ToList(), c); }
                 case "cal": return Cal(a, c);
                 case "file": return FileType(a, c);
@@ -123,7 +127,23 @@ namespace AdeeboMeter
             }
             return def;
         }
-        static string Unesc(string s) { return (s ?? "").Replace("\\t", "\t").Replace("\\n", "\n").Replace("\\0", "").Replace("\\\\", "\\"); }
+        /* 19 Dec (T107-3): read left to right - "\\n" is a backslash then n, never a backslash then a newline */
+        static string Unesc(string s) { return ShUnesc(s, false); }
+        /* the shell's one escape reader (paste, column, tr): \t \n \r \f \v \\ read left to right; \0 is a NUL, or nothing when keepNul is false */
+        internal static string ShUnesc(string s, bool keepNul)
+        {
+            var sb = new StringBuilder(); s = s ?? "";
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (s[i] == '\\' && i + 1 < s.Length)
+                {
+                    char c = s[++i];
+                    switch (c) { case 't': sb.Append('\t'); break; case 'n': sb.Append('\n'); break; case 'r': sb.Append('\r'); break; case 'f': sb.Append('\f'); break; case 'v': sb.Append('\v'); break; case '\\': sb.Append('\\'); break; case '0': if (keepNul) sb.Append('\0'); break; default: sb.Append('\\').Append(c); break; }
+                }
+                else sb.Append(s[i]);
+            }
+            return sb.ToString();
+        }
         int Paste(List<string> a, ShCtx c)
         {
             a = new List<string>(a); bool serial = false; string d = null;
@@ -513,11 +533,25 @@ namespace AdeeboMeter
         static string[] JqSplitOp(string e, string op) { bool q = false; for (int i = 0; i + op.Length <= e.Length; i++) { if (e[i] == '"') q = !q; if (!q && string.CompareOrdinal(e, i, op, 0, op.Length) == 0 && !(op.Length == 1 && i + 1 < e.Length && e[i + 1] == '=')) return new[] { e.Substring(0, i), e.Substring(i + op.Length) }; } return null; }
         static bool JqTrue(object v) { return v != null && !(v is bool && !(bool)v); }
         static string JqType(object v) { return v == null ? "null" : v is bool ? "boolean" : v is double ? "number" : v is string ? "string" : v is List<object> ? "array" : "object"; }
+        // 19 Dec (T13-4): every control character escaped, as JSON requires - a raw \b or U+0001 made strict parsers refuse the output
+        internal static string JqStr(string s)
+        {
+            var sb = new StringBuilder(s.Length + 2); sb.Append('"');
+            foreach (char c in s)
+            {
+                if (c == '\\') sb.Append("\\\\"); else if (c == '"') sb.Append("\\\"");
+                else if (c == '\n') sb.Append("\\n"); else if (c == '\r') sb.Append("\\r"); else if (c == '\t') sb.Append("\\t");
+                else if (c == '\b') sb.Append("\\b"); else if (c == '\f') sb.Append("\\f");
+                else if (c < 0x20 || c == '\u2028' || c == '\u2029') sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                else sb.Append(c);
+            }
+            return sb.Append('"').ToString();
+        }
         static string JqWrite(object v, int ind)
         {
             if (v == null) return "null"; if (v is bool) return (bool)v ? "true" : "false";
             if (v is double) { double d = (double)v; return d == Math.Floor(d) && Math.Abs(d) < 1e15 ? ((long)d).ToString(CultureInfo.InvariantCulture) : d.ToString("R", CultureInfo.InvariantCulture); }
-            var s = v as string; if (s != null) return "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t") + "\"";
+            var s = v as string; if (s != null) return JqStr(s);
             string pad = ind < 0 ? "" : new string(' ', (ind + 1) * 2), end = ind < 0 ? "" : new string(' ', ind * 2), nl = ind < 0 ? "" : "\n", sep = ind < 0 ? ":" : ": ";
             var l = v as List<object>; if (l != null) return l.Count == 0 ? "[]" : "[" + nl + string.Join("," + nl, l.Select(x => pad + JqWrite(x, ind < 0 ? -1 : ind + 1))) + nl + end + "]";
             var d0 = v as Dictionary<string, object>; if (d0 != null) return d0.Count == 0 ? "{}" : "{" + nl + string.Join("," + nl, d0.Select(kv => pad + JqWrite(kv.Key, -1) + sep + JqWrite(kv.Value, ind < 0 ? -1 : ind + 1))) + nl + end + "}";
@@ -587,6 +621,96 @@ namespace AdeeboMeter
             try { bool v = orE(); if (i < t.Count) throw new FormatException("unexpected '" + plain(t[i]) + "'"); return v ? 0 : 1; }
             catch (FormatException e) { Err(c, "[[: " + e.Message); return 2; }
             catch (RegexMatchTimeoutException) { Err(c, "[[: the pattern took too long - stopped"); return 2; }
+        }
+        // am <question> [name=value ...]: what AdeeboMeter remembers - the same answers an AI assistant gets (Memory.cs), as one
+        // JSON line, so "am events_since after=0 | jq" works (20 Dec, Adeeb: "that needs to be wired in cli as well")
+        int AmCmd(List<string> a, ShCtx c)
+        {
+            if (a.Count == 0 || a[0] == "help" || a[0] == "-h" || a[0] == "--help")
+            {
+                OL(c, "am <question> [name=value ...]   what AdeeboMeter remembers (kept a year), as JSON");
+                foreach (var t in Memory.Tools) OL(c, "  " + t);
+                OL(c, "  catalog   every question with its inputs and what it needs, as JSON");
+                OL(c, "examples:  am events_since after=0 severity=major   am incidents days=30   am incidents id=4812 seconds=true");
+                OL(c, "           am compare metric=internet a=today b=week   am differences hours=48   am daily_summary days=7");
+                OL(c, "           am networks   am parts   am sessions kind=game   am app_compare app=chrome   am storage_growth   am sites   am readiness mode=evidence   am agents   am agent_history   am ai_cost   am can_i_start work=tests workers=16   am activity   am snapshot   am verify id=s1   am ai_lab   am correlate id=4812   am anomalies   am coverage hours=24   am mark_timeline text=\"restarted router\"   am isp_passport months=6   am app_history app=chrome days=7   am note_incident id=4812 text=\"router rebooted\"   am security_events hours=48   am privacy_log days=7   am world_snapshot   am away_summary   am app_passport app=teams");
+                return 0;
+            }
+            if (a[0] == "catalog") { OL(c, AdeeboMeter.Json.Write(Memory.Catalog())); return 0; }   /* every question with its inputs and needs, as JSON - for a planner */
+            string tool = a[0].Replace('-', '_').ToLowerInvariant();
+            if (!Memory.Tools.Contains(tool)) { Err(c, "am: " + a[0] + ": not a question - am help lists them"); return 2; }
+            var args = new Dictionary<string, object>();
+            foreach (var kv in a.Skip(1)) { int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value"); return 2; } args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1); }
+            var r = Memory.Answer(tool, args, "you", M);
+            if (!r.Item1) { Err(c, "am: " + r.Item2); return 1; }
+            OL(c, r.Item2); return 0;
+        }
+        // 21 Dec (the agent audit): the features that had no command. One implementation each - the page's own.
+        // capture start|stop|summary: the Live capture page's capture (Wireshark's tshark, this PC's own traffic, stops by itself
+        // after its minutes). Started here it keeps running when you change page; capture stop or its limit ends it.
+        volatile bool liveByShell;
+        int CaptureCmd(List<string> a, ShCtx c)
+        {
+            string sub = a.Count == 0 ? "" : a[0].ToLowerInvariant();
+            if (sub == "" || sub == "status")
+            {
+                OL(c, live.Running ? "capture: running " + (int)live.Elapsed.TotalMinutes + " min of " + Cfg.LiveMin + (liveByShell ? " (started here)" : " (the Live capture page)") : "capture: not running" + (LiveCapture.Available ? "" : " - needs Wireshark (tshark) and Npcap"));
+                OL(c, "usage: capture start | stop | summary   (summary is JSON: protocols, top conversations, apps, calls, expert notes)", ShDim);
+                return 0;
+            }
+            if (sub == "start")
+            {
+                if (Policy.NoCapture) { Err(c, "capture: your IT team turned capture off"); return 1; }
+                if (!LiveCapture.Available) { Err(c, "capture: needs Wireshark (tshark) and Npcap - the Live capture page says how to get them"); return 1; }
+                if (live.Running) { OL(c, "capture: already running"); return 0; }
+                string iface; lock (M.L) iface = M.IfaceId;
+                bool ok = false; try { ok = live.Start(iface); } catch (Exception e) { if (e is OutOfMemoryException) throw; Err(c, "capture: " + e.Message); return 1; }
+                if (!ok) { Err(c, "capture: didn't start" + (live.Error != "" ? " - " + live.Error : "")); return 1; }
+                liveByShell = true; OL(c, "capture: started - it stops by itself after " + Cfg.LiveMin + " minutes; capture summary reads it, capture stop ends it"); return 0;
+            }
+            if (sub == "stop") { bool was = live.Running; liveByShell = false; try { live.Stop(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Err(c, "capture: " + e.Message); return 1; } OL(c, was ? "capture: stopped" : "capture: wasn't running"); return 0; }
+            if (sub == "summary")
+            {
+                if (!live.Running) { Err(c, "capture: not running - capture start first"); return 1; }
+                var v = liveView ?? live.Snapshot(delegate(int port) { return null; });
+                var d = new Dictionary<string, object> { { "state", v.State }, { "packets", (double)v.Pkts }, { "bytes", (double)v.Bytes }, { "packets_per_s", Math.Round(v.Pps, 1) },
+                    { "protocols", v.Phs.Take(20).Select(r => (object)new Dictionary<string, object> { { "depth", r[0] }, { "protocol", r[1] }, { "pct", r[2] }, { "bytes", r[3] } }).ToList() },
+                    { "top", v.Top.Take(15).Select(x => (object)new Dictionary<string, object> { { "app_host", x.Host }, { "remote", x.Remote }, { "remote_port", (double)x.RemotePort }, { "protocol", x.Proto }, { "bytes", (double)x.Bytes }, { "packets", (double)x.Pkts }, { "retransmits", (double)x.Retx } }).ToList() },
+                    { "by_app", v.ByApp.Take(15).Select(r => (object)new Dictionary<string, object> { { "app", r[0] }, { "bytes", r[1] }, { "mbps", r.Length > 2 ? r[2] : "" }, { "share_pct", r.Length > 3 ? r[3] : "" } }).ToList() },
+                    { "calls", v.Calls.Take(10).Select(r => (object)string.Join(" | ", r)).ToList() },
+                    { "expert", v.Expert.Take(15).Select(r => (object)new Dictionary<string, object> { { "level", r[0] }, { "text", r[1] }, { "count", r.Length > 2 ? r[2] : "" } }).ToList() },
+                    { "dropped", (double)live.Dropped } };
+                OL(c, AdeeboMeter.Json.Write(d)); return 0;
+            }
+            Err(c, "usage: capture start | stop | summary"); return 2;
+        }
+        // replay [incident]: an incident's recording - the seconds the flight recorder kept (as History's replay shows them);
+        // no id lists the incidents of the last 30 days that have one. The same answers as am incidents id=<id> seconds=true.
+        int ReplayCmd(List<string> a, ShCtx c)
+        {
+            long id; var args = new Dictionary<string, object>();
+            if (a.Count == 0) { args["days"] = "30"; var r0 = Memory.Answer("incidents", args, "you", M); if (!r0.Item1) { Err(c, "replay: " + r0.Item2); return 1; } OL(c, r0.Item2); OL(c, "replay <id> plays one (its seconds, as CSV in JSON); replay <id> page=1 for the next 120", ShDim); return 0; }
+            if (!long.TryParse(a[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out id) || id <= 0) { Err(c, "replay: give an incident's id (replay alone lists them)"); return 2; }
+            args["id"] = id.ToString(System.Globalization.CultureInfo.InvariantCulture); args["seconds"] = "true";
+            foreach (var kv in a.Skip(1)) { int eq = kv.IndexOf('='); if (eq > 0 && kv.Substring(0, eq) == "page") args["page"] = kv.Substring(eq + 1); }
+            var r = Memory.Answer("incidents", args, "you", M); if (!r.Item1) { Err(c, "replay: " + r.Item2); return 1; }
+            OL(c, r.Item2); return 0;
+        }
+        // worldoutages [refresh]: internet outages around the world (the Outages page): countries, networks and services, and
+        // whether this PC's provider or country is among them. Reads the kept list; refresh asks the Live service once.
+        int WorldOutCmd(List<string> a, ShCtx c)
+        {
+            if (!WorldOutages.Allowed) { Err(c, "worldoutages: off - the Outages map is turned off in Settings" + (Policy.NoOnline ? " (your IT team turned online lookups off)" : "")); return 1; }
+            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
+            if (a.Count > 0 && a[0] == "refresh" || WorldOutages.Last() == null) { string why = WorldOutages.Refresh(asn, cc); if (why != "") { Err(c, "worldoutages: " + why); if (WorldOutages.Last() == null) return 1; } }
+            var s = WorldOutages.Last(); if (s == null) { Err(c, "worldoutages: no list yet"); return 1; }
+            Func<WorldOutages.Ev, object> ev = e => new Dictionary<string, object> { { "code", e.Code }, { "name", e.Name }, { "start", e.Start.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "minutes", (double)e.Min }, { "score", (double)e.Score } };
+            var mine = WorldOutages.Mine(s.Nets, asn); var home = WorldOutages.Mine(s.Countries, cc);
+            var d = new Dictionary<string, object> { { "fetched", s.Fetched.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "my_provider_listed", mine != null }, { "my_country_listed", home != null },
+                { "countries", s.Countries.Take(40).Select(ev).ToList() }, { "networks", s.Nets.Take(40).Select(ev).ToList() },
+                { "services", s.Services.Take(40).Select(x => (object)new Dictionary<string, object> { { "service", x.Name }, { "state", x.Ind }, { "what", x.Desc } }).ToList() },
+                { "note", "From AdeeboMeter's Live service (public outage reports); a listed place is having trouble now - not a verdict on this PC's line (whatswrong is)." } };
+            OL(c, AdeeboMeter.Json.Write(d)); return 0;
         }
         int Cal(List<string> a, ShCtx c)
         {
@@ -684,7 +808,7 @@ namespace AdeeboMeter
                 }
             }
             OL(c, ""); OL(c, "--- " + host + " ping statistics ---");
-            int got = times.Count; OL(c, sent + " packets transmitted, " + got + " received, " + (sent == 0 ? 0 : Math.Round(100.0 * (sent - got) / sent)) + "% packet loss, time " + (long)sw.Elapsed.TotalMilliseconds + "ms");
+            int got = times.Count; OL(c, sent + " packets transmitted, " + got + " received, " + (sent == 0 ? "0" : (100.0 * (sent - got) / sent).ToString("0.####", CultureInfo.InvariantCulture)) + "% packet loss, time " + (long)sw.Elapsed.TotalMilliseconds + "ms");
             if (got > 0) { double avg = times.Average(), md = Math.Sqrt(times.Average(t => (t - avg) * (t - avg))); OL(c, "rtt min/avg/max/mdev = " + string.Join("/", new[] { times.Min(), avg, times.Max(), md }.Select(z => z.ToString("0.000", CultureInfo.InvariantCulture))) + " ms"); }
             return got > 0 ? 0 : 1;
         }
@@ -702,7 +826,7 @@ namespace AdeeboMeter
                 else if (w == "-t") continue;
                 else if (!w.StartsWith("-", StringComparison.Ordinal)) { if (name != null && type == "" && DnsTypes.Contains(name.ToUpperInvariant())) type = name.ToUpperInvariant(); else if (name != null) { Err(c, "dig: one name at a time - '" + name + "' and '" + w + "'"); return 2; } name = w; }   /* hunters17 shell L8: a third word never replaces the name silently */   /* QA 29 Nov: dig mx example.com - a type word first, then the name */
             }
-            if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig github.com MX   ·   dig -x 1.1.1.1"); return 2; }
+            if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig cloudflare.com MX   ·   dig -x 1.1.1.1"); return 2; }
             if (rev) type = "PTR";
             if (shortOut && server == "" && (type == "" || type == "A" || type == "AAAA"))
             {
@@ -723,6 +847,9 @@ namespace AdeeboMeter
                 try { text = WhoisAsk(server, q); } catch (Exception e) { if (!(e is SocketException || e is IOException || e is TimeoutException)) throw; Err(c, "whois: " + server + ": " + e.Message); return 1; }
                 var m = Regex.Match(text, @"^\s*(?:refer|whois|ReferralServer):\s*(?:whois://)?([A-Za-z0-9.-]+)", RegexOptions.Multiline | RegexOptions.IgnoreCase);
                 string next = m.Success ? m.Groups[1].Value.Trim() : null; if (next == null || string.Equals(next, server, StringComparison.OrdinalIgnoreCase)) break;
+                // 19 Dec (H7-16): a referral goes only to a public whois server - never this PC, the LAN or a bare name
+                var nips = next.IndexOf('.') > 0 ? Resolve.Addresses(next, 3000) : new IPAddress[0];
+                if (nips.Length == 0 || !nips.All(x => Online.Shareable(x.ToString()))) { Err(c, "whois: not following the referral to " + next + " (not a public server)"); break; }
                 server = next;
             }
             if (c.Out.Screen) OL(c, "[" + server + "]", ShDim);
@@ -763,7 +890,7 @@ namespace AdeeboMeter
         {
             var pos = Files(a); if (pos.Count == 0) { Err(c, "usage: telnet host [port]"); return 2; }
             int port = 23; if (pos.Count > 1 && (!int.TryParse(pos[1], out port) || port < 1 || port > 65535)) {   /* hunters17 shell L9: 1-65535 */ Err(c, "telnet: " + pos[1] + ": not a port"); return 2; }
-            IPAddress[] ips; try { ips = Resolve.Addresses(pos[0]); if (ips.Length == 0) throw new SocketException(11001); } catch (SocketException) { Err(c, "telnet: could not resolve " + pos[0] + ": Name or service not known"); return 1; }
+            IPAddress[] ips; try { ips = Resolve.Strict(pos[0]); if (ips.Length == 0) throw new SocketException(11004); } catch (SocketException se) { Err(c, "telnet: could not resolve " + pos[0] + ": " + (se.SocketErrorCode == SocketError.TimedOut ? "Temporary failure in name resolution" : "Name or service not known")); return 1; }
             OL(c, "Trying " + (ips.FirstOrDefault() != null ? ips.First().ToString() : pos[0]) + "...");
             string e = Knock(pos[0], port, 5000);
             if (e != null) { Err(c, "telnet: Unable to connect to remote host: " + e); return 1; }
@@ -917,7 +1044,7 @@ namespace AdeeboMeter
         {
             a = new List<string>(a); bool utc = a.Remove("-u") | a.Remove("--utc") | a.Remove("--universal"); string given = OptVal(a, "-d", OptVal(a, "--date", null));
             DateTimeOffset t = utc ? DateTimeOffset.UtcNow : DateTimeOffset.Now;
-            if (given != null) { DateTimeOffset g; long ep; if (given.StartsWith("@", StringComparison.Ordinal) && long.TryParse(given.Substring(1), out ep)) t = DateTimeOffset.FromUnixTimeSeconds(ep); else if (given == "yesterday") t = t.AddDays(-1); else if (given == "tomorrow") t = t.AddDays(1); else if (DateTimeOffset.TryParse(given, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out g)) t = g; else { Err(c, "date: invalid date '" + given + "'"); return 1; } if (utc) t = t.ToUniversalTime(); else t = t.ToLocalTime(); }
+            if (given != null) { DateTimeOffset g; long ep; if (given.StartsWith("@", StringComparison.Ordinal) && long.TryParse(given.Substring(1), out ep)) { if (ep < -62135596800L || ep > 253402300799L) { Err(c, "date: '" + given + "' is outside years 1-9999"); return 1; } t = DateTimeOffset.FromUnixTimeSeconds(ep); }   /* 20 Dec: it threw */ else if (given == "yesterday") t = t.AddDays(-1); else if (given == "tomorrow") t = t.AddDays(1); else if (DateTimeOffset.TryParse(given, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out g)) t = g; else { Err(c, "date: invalid date '" + given + "'"); return 1; } if (utc) t = t.ToUniversalTime(); else t = t.ToLocalTime(); }
             string fmt = a.FirstOrDefault(z => z.StartsWith("+", StringComparison.Ordinal));
             if (a.Contains("-R")) fmt = "+%a, %d %b %Y %H:%M:%S %z"; else if (a.Contains("-I") || a.Contains("--iso-8601")) fmt = "+%F";
             OL(c, fmt == null ? t.ToString("ddd MMM d HH:mm:ss ", CultureInfo.InvariantCulture) + (utc ? "UTC" : Zone(t)) + t.ToString(" yyyy", CultureInfo.InvariantCulture) : Strftime(fmt.Substring(1), t, utc));
@@ -1126,7 +1253,8 @@ namespace AdeeboMeter
             string pn = WinReg("ProductName"), dv = WinReg("DisplayVersion"), build = WinReg("CurrentBuild"), ubr = WinReg("UBR");
             bool laptop = cs != null && cs.Count > 0 && cs[0]["PCSystemType"] == "2";
             Action<string, string> row = (k, v) => { if (v != "") { O(c, k.PadLeft(17) + ": ", ShDim); OL(c, v); } };
-            row("Static hostname", Environment.MachineName.ToLowerInvariant()); row("Icon name", laptop ? "computer-laptop" : "computer-desktop"); row("Chassis", laptop ? "laptop" : "desktop");
+            row("Static hostname", Environment.MachineName.ToLowerInvariant()); bool csRead = cs != null && cs.Count > 0;   /* T138-2: unread WMI leaves the chassis out rather than calling it a desktop */
+            row("Icon name", !csRead ? "" : laptop ? "computer-laptop" : "computer-desktop"); row("Chassis", !csRead ? "" : laptop ? "laptop" : "desktop");
             row("Operating System", WinName() + (dv != "" ? " " + dv : "")); row("Kernel", "Windows NT " + WinVer() + (ubr != "" ? "." + ubr : ""));
             row("Architecture", Environment.Is64BitOperatingSystem ? "x86-64" : "x86");
             if (cs != null && cs.Count > 0) { row("Hardware Vendor", cs[0]["Manufacturer"]); row("Hardware Model", cs[0]["Model"]); }

@@ -53,7 +53,7 @@ namespace AdeeboMeter
                 for (int i = 0; i < 16; i++) if (hs[i].N != i + 1) throw new InvalidOperationException("out of order at " + i);
                 if (hs[4].Ip != "" || hs[4].Host != "" || hs[0].Conf != "near" || hs[8].City != "London" || hs[3].Host != "h-203.0.113.4.example.net") throw new InvalidOperationException("placed wrong: " + hs[4].Host + "/" + hs[0].Conf + "/" + hs[8].City + "/" + hs[3].Host);
                 if (Math.Abs(hs[5].Add - 6) > 0.01) throw new InvalidOperationException("the jump over the silent hop: " + hs[5].Add);
-                if (ms > 260) TooSlow("15 lookups of 20 ms took " + Math.Round(ms) + " ms - one after the other again?", null);   /* 2 Dec: a SKIP on a PC busy with other work */
+                if (ms > 260) TooSlow("15 lookups of 20 ms took " + Math.Round(ms) + " ms - one after the other again?", CpuCap() < 100 ? "Windows lets this program use only " + Math.Round(CpuCap()) + "% of the processor" : null);   /* 2 Dec: a SKIP on a PC busy with other work; 9 Dec: and in a build sandbox with a hard processor cap, where the cap stalls every thread now and then (310-440 ms there, 125 ms without it) */
                 if (WorldPath.Place(null, null, false, rdns).Count != 0 || WorldPath.Place(new List<PathTools.Hop>(), null, false, rdns).Count != 0) throw new InvalidOperationException("no hops");
             });
             // Ask pilot: the page rides in the exe (an installed copy has no ask folder) and unpacks whole, once per build

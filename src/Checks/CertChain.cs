@@ -196,10 +196,12 @@ namespace AdeeboMeter
             var leafC = certs[0];
             if (certs.Count > 1) { var notIssuer = certs.Where(c => !SelfSigned(c) && !certs.Any(o => !ReferenceEquals(o, c) && SameName(o.IssuerName, c.SubjectName))).ToList(); leafC = notIssuer.Count > 0 ? notIssuer[0] : certs[0]; }
             var given = certs.Where(c => !ReferenceEquals(c, leafC)).ToList();
-            foreach (var part in (others ?? "").Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x != "").Take(8))
+            var parts2 = (others ?? "").Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x != "").ToList();
+            foreach (var part in parts2.Take(8))
             {
                 string l2; var more = CertTools.LoadCerts(part, rows, out l2); if (more != null) given.AddRange(more);
             }
+            if (parts2.Count > 8) rows.Add(R(1, "Not read", (parts2.Count - 8) + " more files - 8 are read at most; put the ones that matter first", "", "m"));   /* 19 Dec (T54-2): the cap is said */
             rows.Add(R(3, label, given.Count == 0 ? "1 certificate - the rest of its chain comes from Windows' own stores" : "1 certificate + " + given.Count + " to build its chain from (then Windows' own stores)", CertCfg.Revocation && !Policy.NoOnline ? "Checked on this PC - plus one question to the issuer's revocation list (Settings › Certificate revocation)." : "Checked on this PC: nothing is fetched from the internet.", "m"));
             Ladder(rows, leafC, given, false);
             if (CertCfg.Revocation && !Policy.NoOnline) Revocation(rows, leafC, given);
@@ -224,8 +226,12 @@ namespace AdeeboMeter
                 {
                     // no CRL address and no OCSP address at all: nothing to ask - not a timeout
                     bool where = leaf.Extensions.Cast<X509Extension>().Any(x => x.Oid != null && (x.Oid.Value == "2.5.29.31" || (x.Oid.Value == "1.3.6.1.5.5.7.1.1" && x.Format(false).IndexOf("OCSP", StringComparison.OrdinalIgnoreCase) >= 0)));
-                    rows.Add(R(1, "Revocation", !where ? "can't be checked - the certificate names no revocation list or OCSP server (common for a private CA)" : st.Contains(X509ChainStatusFlags.OfflineRevocation) ? "couldn't tell - the issuer's list didn't answer in 10 s" : "couldn't tell - the issuer's list or OCSP server gave no usable answer", "", "m"));
+                    rows.Add(R(1, "Revocation", !where ? "can't be checked - the certificate names no revocation list or OCSP server (common for a private CA)" : st.Contains(X509ChainStatusFlags.OfflineRevocation) ? "couldn't tell - the issuer's list couldn't be reached (offline, blocked, or no answer within 10 s)" : "couldn't tell - the issuer's list or OCSP server gave no usable answer", "", "m"));
                 }
+                else if (st.Any(x => x != X509ChainStatusFlags.NoError && x != X509ChainStatusFlags.UntrustedRoot && x != X509ChainStatusFlags.NotTimeValid && x != X509ChainStatusFlags.PartialChain))   /* 19 Dec (T3-7): another failure - the list may never have been asked */
+                    rows.Add(R(3, "Revocation", "couldn't tell - the chain didn't build cleanly (" + string.Join(", ", st.Where(x => x != X509ChainStatusFlags.NoError).Distinct().Take(3)) + ")", "", "m"));
+                else if (leaf.Subject == leaf.Issuer) rows.Add(R(3, "Revocation", "doesn't apply - a self-signed certificate has no issuer to ask", "", "m"));   /* 20 Dec: was a green "not revoked" */
+                else if (st.Contains(X509ChainStatusFlags.PartialChain)) rows.Add(R(3, "Revocation", "couldn't tell - the chain is incomplete, so the issuer's list couldn't be asked", "", "m"));
                 else rows.Add(R(0, "Revocation", "not revoked (the issuer's list was asked)", "", "m"));
             }
         }

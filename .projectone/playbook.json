@@ -22,5 +22,5 @@
     "every new setting goes in Cfg.Known; every new tool needs a knowledge/examples.txt entry"
   ],
   "privacy": { "offline": true, "test_data": "synthetic" },
-  "release": { "style": "batched", "approver": "Adeeb" }
+  "release": { "style": "batched", "approver": "Adeeb", "maint_branch": "maint-1.1.9" }
 }

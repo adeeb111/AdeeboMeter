@@ -34,27 +34,51 @@ namespace AdeeboMeter
         internal void StartCheckup()
         {
             if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); tab = "guide"; ShowTab(); SyncNav(); if (guideCanvas != null) guideCanvas.Invalidate(); return; }   /* bug-hunt L-327: said, not silent */
-            Investigate.CheckupSpeed = checkupSpeed;
+            Investigate.CheckupSpeed = checkupSpeed; Investigate.SpeedTicked = true; Investigate.Metered = CheckupMetered;
             tab = "guide"; ShowTab(); SyncNav(); StartGuide("full", false);
         }
         bool? checkupTick;
         // Review-2: the checkup's speed test is opt-in on a metered line and on Penny (low-data views)
         string checkupTickFor;
         // hunt-5 M-2: decided again whenever what it reads changes (a cap set, Penny picked, a phone hotspot) - your own tick lasts until then
-        bool checkupSpeed { get { bool metered = CheckupMetered(); string k = metered + "|" + Cfg.Preset; if (checkupTick == null || checkupTickFor != k) { checkupTick = !metered && Cfg.Preset != "penny"; checkupTickFor = k; } return checkupTick.Value; } set { checkupTick = value; checkupTickFor = CheckupMetered() + "|" + Cfg.Preset; } }
+        bool checkupSpeed { get { bool metered = CheckupMetered(); string k = metered + "|" + Cfg.Preset; if (checkupTick == null || checkupTickFor != k) { checkupTick = false;   /* T41-1: opt-in only - the button that runs it doesn't mention a speed test */ checkupTickFor = k; } return checkupTick.Value; } set { checkupTick = value; checkupTickFor = CheckupMetered() + "|" + Cfg.Preset; } }
         // a phone sharing its connection: iPhones always hand out 172.20.10.x (gateway .1), older Androids 192.168.43.1;
         // otherwise the name people leave on them ("Adeeb's iPhone", "Galaxy S24", "AndroidAP")
         internal static bool PhoneHotspot(string gw, string ssid)
         {
             if (gw == "172.20.10.1" || gw == "192.168.43.1") return true;
-            return System.Text.RegularExpressions.Regex.IsMatch(ssid ?? "", @"\b(iphone|ipad|android|androidap|galaxy|pixel|oneplus|redmi|xiaomi|poco|moto|hotspot)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            // 19 Dec (T1-4): "iPhone15", "GalaxyS24", "Pixel8", "RedmiNote13" and "Adeeb's phone" too - a name may run on with digits or one letter
+            return System.Text.RegularExpressions.Regex.IsMatch(ssid ?? "", @"\b(iphone|ipad|android|androidap|galaxy|pixel|oneplus|redmi|xiaomi|poco|moto|hotspot)(?=$|[^a-z]|[a-z]?\d|note|ultra|pro|plus|max|lite)|('s|s) phone\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
+        // 19 Dec (T5-4): the user's own "Set as metered connection" in Windows. The data-usage service keeps it per adapter
+        // (DusmSvc\Profiles\{adapter}\*\UserCost = 2); readable without admin. Not there (older Windows) = not known, so false.
+        internal static bool WindowsMetered(string adapterId)
+        {
+            if (string.IsNullOrEmpty(adapterId) || adapterId.IndexOfAny(new[] { '\\', '/' }) >= 0) return false;
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\DusmSvc\Profiles\" + adapterId))
+                {
+                    if (k == null) return false;
+                    foreach (string sub in k.GetSubKeyNames())
+                        using (var c = k.OpenSubKey(sub))
+                        {
+                            object v = c == null ? null : c.GetValue("UserCost");
+                            if (v is int && (int)v == 2) return true;
+                        }
+                }
+            }
+            catch (System.Security.SecurityException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (System.IO.IOException) { }
+            return false;
         }
         bool CheckupMetered()
         {
             if (Cfg.CapGB > 0) return true;   /* a monthly cap set in Alerts: don't spend it without asking */
             string gw, ssid; lock (M.L) { gw = M.Gateway ?? ""; ssid = M.Ssid ?? ""; }
             if (PhoneHotspot(gw, ssid)) return true;   /* hunters17: a phone's hotspot - the checkup's speed test could spend up to 1 GB of its data */
-            try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   /* bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts */
+            try { System.Net.NetworkInformation.NetworkInterface p; lock (M.L) p = M.Primary; if (p != null && WindowsMetered(p.Id)) return true; return p != null && (p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp || p.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wwanpp2); }   /* bug-hunt ML-172: PPPoE (fibre, DSL) is a home line, not a metered one - only mobile broadband counts */
             catch (InvalidOperationException) { return false; }
         }
         void StartGuide(string id, bool test)
@@ -74,7 +98,7 @@ namespace AdeeboMeter
             }, TaskCreationOptions.LongRunning);
         }
 
-        DateTime guideCopied; string guideNote = ""; volatile bool reportBusy;
+        DateTime guideCopied; string guideNote = ""; volatile bool reportBusy; int reportGen;   /* T73-1: which report run is current */
         // what someone helping you needs: the problem, what was found, what was seen, what to try - internal addresses removed on copy
         static string GuideText(GuideRun r)
         {
@@ -275,13 +299,13 @@ namespace AdeeboMeter
                                     if (a.StartsWith("Report saved", StringComparison.Ordinal) && reportFile != "") { RowAction("show:" + reportFile); return; }
                                     if (reportBusy) return;
                                     // bug-hunt L-328: printed to PDF on a thread of its own (printing wants STA) - the window never waits on it
-                                    reportBusy = true; Cursor = Cursors.AppStarting; guideNote = L.T("Making the report...");
+                                    reportBusy = true; Cursor = Cursors.AppStarting; guideNote = L.T("Making the report..."); int gen = ++reportGen;
                                     var th = new System.Threading.Thread(() =>
                                     {
                                         string made = ""; try { made = MakeReport(cc); } catch (Exception re) { if (re is OutOfMemoryException) throw; Program.Log("report: " + re); }
-                                        try { BeginInvoke((Action)delegate { reportBusy = false; Cursor = Cursors.Default; reportFile = made; reportAt = DateTime.Now; guideNote = ""; if (reportFile != "") RowAction("show:" + reportFile); guideCanvas.Invalidate(); }); } catch (InvalidOperationException) { reportBusy = false; }
+                                        try { BeginInvoke((Action)delegate { if (gen != reportGen) { Program.Log("report: a late report arrived after a newer one started - left alone"); return; }   /* 19 Dec (T73-1) */ reportBusy = false; Cursor = Cursors.Default; reportFile = made; reportAt = DateTime.Now; guideNote = ""; if (reportFile != "") RowAction("show:" + reportFile); guideCanvas.Invalidate(); }); } catch (InvalidOperationException) { reportBusy = false; }
                                     }) { IsBackground = true, Name = "report" };
-                                    th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); guideCanvas.Invalidate(); ReportWatch(th);
+                                    th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); guideCanvas.Invalidate(); ReportWatch(th, gen);
                                 }); }
                                 else if (a == "Learn why") { string tp = guideCase.Topic; Act(guideCanvas, ar, delegate { GoTopic(tp); }); }
                                 else if (a == "It's fixed") Act(guideCanvas, ar, delegate { guideNote = L.T("Good. AdeeboMeter keeps watching - if it comes back, it'll tell you."); guideRun = null; guideCanvas.Invalidate(); });
@@ -300,10 +324,10 @@ namespace AdeeboMeter
         }
         // hang hunt 13 Dec: a stuck print spooler kept "Making the report..." and a dead button for ever - after 90 s the button
         // works again (the late report still opens if it ever arrives)
-        void ReportWatch(System.Threading.Thread th)
+        void ReportWatch(System.Threading.Thread th, int gen)
         {
             var wt = new Timer { Interval = 90000 };
-            wt.Tick += delegate { wt.Stop(); wt.Dispose(); if (IsDisposed || !reportBusy || !th.IsAlive) return; Program.Log("report: still printing after 90 s - the button is free again"); reportBusy = false; Cursor = Cursors.Default; guideNote = ""; if (guideCanvas != null) guideCanvas.Invalidate(); };
+            wt.Tick += delegate { wt.Stop(); wt.Dispose(); if (IsDisposed || !reportBusy || !th.IsAlive || gen != reportGen) return; Program.Log("report: still printing after 90 s - the button is free again"); reportBusy = false; Cursor = Cursors.Default; guideNote = ""; if (guideCanvas != null) guideCanvas.Invalidate(); };
             wt.Start();
         }
     }

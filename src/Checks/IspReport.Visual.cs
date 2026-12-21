@@ -22,7 +22,7 @@ namespace AdeeboMeter
         }
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static string N0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(Inv); }
-        static string N1(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", Inv); }
+        static string N1(double v) { return double.IsNaN(v) ? "-" : v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", Inv); }
 
         // ---- the look (24 Nov, Adeeb: "we will have to enhance the ISP report"): the website's and the widget's - the logo's blue
         // and the gauge's three colours darkened for paper, sentence-case headings, the same five stops the widget shows. Light on
@@ -141,7 +141,7 @@ namespace AdeeboMeter
         // the hop ladder: whose stretch each hop is (home / provider / beyond), avg bar + worst whisker, loss % (red only where it carries on)
         static string PathSvg(Visual v, List<PathTools.Hop> hops, Func<string, string> X)
         {
-            hops = hops.Take(20).ToList(); int W = 860, rowH = 32,   /* R2-16: room for "12.5% lost" and the zone name side by side */
+            hops = hops.Take(24).ToList(); int W = 860, rowH = 32,   /* T57-3: every hop the trace keeps (24) - none cut */   /* R2-16: room for "12.5% lost" and the zone name side by side */
             top = 4, H = top + hops.Count * rowH + 26, lx = 330, bw = 300;
             double max = Math.Max(20, hops.Select(h => double.IsNaN(h.Worst) ? Avg(h) : Math.Min(h.Worst, Avg(h) * 4 + 20)).Where(z => !double.IsNaN(z)).DefaultIfEmpty(20).Max() * 1.1);
             var sb = new StringBuilder(Svg(W, H, 13));

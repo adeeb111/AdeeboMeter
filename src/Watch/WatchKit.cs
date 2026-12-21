@@ -20,7 +20,7 @@ namespace AdeeboMeter
         public sealed class Sample
         {
             public DateTime T; public double Router = double.NaN, Net = double.NaN, Far = double.NaN, Down = double.NaN, Cpu = double.NaN;
-            public bool RouterLost, NetLost, FarLost, Wifi, NoProbe;   /* NoProbe: the far end couldn't be tried (its name didn't resolve) - not a reply, not a loss */ public int Signal = -1; public string Busy = "";
+            public bool RouterLost, NetLost, FarLost, Wifi, NoProbe, Refused;   /* Refused: the host said nothing listens on that port (T167-2) */   /* NoProbe: the far end couldn't be tried (its name didn't resolve) - not a reply, not a loss */ public int Signal = -1; public string Busy = "";
         }
         public sealed class Dip { public DateTime T; public int Secs; public string Blame = "", Evidence = ""; }
         public sealed class Session
@@ -80,8 +80,8 @@ namespace AdeeboMeter
                 case "pc": return "Processor at " + s.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%" + (s.Busy != "" ? " (" + s.Busy + ")" : "") + " - the PC itself was too busy.";
                 case "wifi": return (s.RouterLost ? "Your router stopped answering" : s.Signal >= 0 && s.Signal < 30 ? "Wi-Fi signal fell to " + s.Signal + "%" : "Router answered in " + ms(s.Router)) + (s.Signal >= 0 ? " (signal " + s.Signal + "%)" : "") + " - the problem was before your router.";
                 case "home": return (s.RouterLost ? "Your router stopped answering" : "Router answered in " + ms(s.Router)) + " on a cable - your home network or router.";
-                case "provider": return (s.NetLost ? "The internet check lost a reply" : "Internet answered in " + ms(s.Net)) + "; your router was fine (" + ms(s.Router) + ") - the problem was past your router.";
-                case "far": return (s.FarLost ? Cap(far) + " stopped answering" : Cap(far) + " answered in " + ms(s.Far)) + "; your router (" + ms(s.Router) + ") and the internet (" + ms(s.Net) + ") were normal.";
+                case "provider": return (s.NetLost ? "The internet check lost a reply" : "Internet answered in " + ms(s.Net)) + (double.IsNaN(s.Router) ? "; your router wasn't measured, so it may be nearer home." : "; your router was fine (" + ms(s.Router) + ") - the problem was past your router.");   /* hunt 19 T12-6: an unmeasured hop is never "fine" */
+                case "far": return (s.FarLost ? Cap(far) + " stopped answering" : Cap(far) + " answered in " + ms(s.Far)) + (double.IsNaN(s.Router) || double.IsNaN(s.Net) ? "; " + (double.IsNaN(s.Router) && double.IsNaN(s.Net) ? "your router and the internet weren't measured" : double.IsNaN(s.Router) ? "the internet was normal (" + ms(s.Net) + "), your router wasn't measured" : "your router was normal (" + ms(s.Router) + "), the internet wasn't measured") + "." : "; your router (" + ms(s.Router) + ") and the internet (" + ms(s.Net) + ") were normal.");
                 default: return "Something was off but the evidence doesn't point one way.";
             }
         }
@@ -222,8 +222,10 @@ namespace AdeeboMeter
                 var worst = dips.GroupBy(d => d.T.Hour).OrderByDescending(gr => gr.Count()).First().Key;
                 sb.AppendLine("Most dips around " + worst.ToString("00", CultureInfo.InvariantCulture) + ":00.");
                 sb.AppendLine();
-                foreach (var d in dips.Where(x => x.Blame == "provider").OrderBy(x => x.T).Take(40))
+                var prov = dips.Where(x => x.Blame == "provider").OrderBy(x => x.T).ToList();   /* 19 Dec (T113-1): every provider dip - the report is the evidence */
+                foreach (var d in prov.Take(500))
                     sb.AppendLine(d.T.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "  " + d.Secs + " s  " + d.Evidence);
+                if (prov.Count > 500) sb.AppendLine("...and " + (prov.Count - 500) + " more (the History page has them all).");
             }
             if (past == 0 && dips.Count == 0) sb.AppendLine("No dips this month.");
             return sb.ToString();

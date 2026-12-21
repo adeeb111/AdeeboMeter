@@ -42,11 +42,18 @@ namespace AdeeboMeter
                     days > 7 ? Voice.P(days.ToString("0", CultureInfo.CurrentCulture) + " days without a nap. A restart clears leaked memory and finishes pending updates.", "Consider a restart: it clears leaked memory and finishes updates.") : Voice.P("Fresh enough.", "Recently restarted."));
             }
             catch { }
-            bool pending = KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") || KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
+            // hunt 19 T3-3: a key Windows wouldn't let it read is "couldn't read", not "no"
+            int k1 = KeyState(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"), k2 = KeyState(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
+            bool pending = k1 == 1 || k2 == 1;
+            if (!pending && (k1 < 0 || k2 < 0)) add(3, "Pending reboot", "couldn't read", "Windows didn't let AdeeboMeter read it.");
+            else
             add(pending ? 1 : 0, "Pending reboot", pending ? "yes" : "no", pending ? Voice.P("Windows is waiting for a restart. Some network fixes only land after it.", "A restart is pending; some fixes apply only after it.") : "Nothing waiting.");
+            DriveInfo[] drives = null; try { drives = DriveInfo.GetDrives(); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (drives == null) add(3, "Disks", "Windows didn't list the drives", "");
+            else foreach (var d in drives)   /* 17 Dec (T3-3): one unreadable drive used to end the loop - and hide every drive after it */
             try
             {
-                foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady))
+                if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
                 {
                     double free = d.AvailableFreeSpace * 100.0 / Math.Max(1, d.TotalSize);
                     bool sysDrive = string.Equals(d.Name.TrimEnd('\\'), (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);   /* review r2: only the Windows drive is judged (as the Disk tool does) - a full data or backup drive is information */
@@ -56,7 +63,7 @@ namespace AdeeboMeter
                         : free < 20 ? Voice.P("Getting tight (" + free.ToString("0", CultureInfo.CurrentCulture) + "% free). Worth a clean-up before it bites.", "Below 20% free; plan a clean-up.") : "Plenty of room.");
                 }
             }
-            catch { }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; string dn = "?"; try { dn = d.Name.TrimEnd('\\'); } catch (Exception) { } add(3, "Disk " + dn, "couldn't be read (" + Draw.Trunc(e.Message, 60) + ")", ""); }
             NetworkInterface ni; string kind, ch, dns, vpnName; bool vpn; int sig, vmtu, pmtu;
             lock (m.L) { ni = m.Primary; kind = m.AdapterKind; ch = m.WifiChannel; sig = m.WifiSignal; vpn = m.VpnUp; vmtu = m.VpnMtu; pmtu = m.PrimaryMtu; dns = m.DnsServer; vpnName = m.VpnName; }
             if (ni != null)
@@ -66,8 +73,13 @@ namespace AdeeboMeter
                     var st = ni.GetIPStatistics();
                     long errs = st.IncomingPacketsWithErrors + st.OutgoingPacketsWithErrors, disc = st.IncomingPacketsDiscarded + st.OutgoingPacketsDiscarded;
                     // bug-hunt L-283: the counts run since Windows started - judged per day of uptime (over 100 a day), not as a total
-                    double days = Math.Max(1.0 / 24, UptimeDays()); bool many = errs / days > 100;
-                    add(many ? 1 : 0, "Adapter errors", Draw.Trunc(ni.Name, 16) + ": " + errs + " errors · " + disc + " discards since Windows started (" + (days < 1 ? Math.Round(days * 24) + " h" : Math.Round(days, 1) + " days") + ")",
+                    double days = Math.Max(1.0 / 24, UptimeDays()); bool many = errs / days > 100, storm = disc / days > 10000;   /* 17 Dec (T3-3): a discard storm isn't "clean" */
+                    /* 19 Dec (T86-3): errors starting today drown in a month of clean uptime - the change since the last check counts too */
+                    string nicId = ni.Id; DateTime nowU = DateTime.UtcNow; long recent = -1; double recentH = 0;
+                    lock (errSnapK) { if (errSnapNic == nicId && errSnapAt != DateTime.MinValue && errs >= errSnapN) { recentH = (nowU - errSnapAt).TotalHours; if (recentH >= 0.05 && recentH <= 24) recent = errs - errSnapN; } if (errSnapNic != nicId || recentH > 1 || errSnapAt == DateTime.MinValue) { errSnapNic = nicId; errSnapN = errs; errSnapAt = nowU; } }
+                    bool fresh = recent >= 0 && recent / Math.Max(0.05, recentH) > 100;
+                    many = many || storm || fresh;
+                    add(many ? 1 : 0, "Adapter errors", Draw.Trunc(ni.Name, 16) + ": " + errs + " errors · " + disc + " discards since Windows started (" + (days < 1 ? Math.Round(days * 24) + " h" : Math.Round(days, 1) + " days") + ")" + (fresh ? " · " + recent + " new in the last " + (recentH < 1 ? Math.Round(recentH * 60) + " min" : Math.Round(recentH, 1) + " h") : ""),
                         many ? Voice.P("The adapter itself is coughing. Try another cable or port, or update the driver.", "Adapter errors: try another cable or port, or update the driver.") : "The adapter is clean.");
                 }
                 catch { }
@@ -84,29 +96,31 @@ namespace AdeeboMeter
                     var chans = bss.Count > 0 ? bss.Select(b => b.Channel).ToList() : Regex.Matches(outp, @"^\s*Channel\s*:\s*(\d+)", RegexOptions.Multiline).Cast<Match>().Select(x => int.Parse(x.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
                     if (chans.Count == 0 || chN <= 0) { add(3, "Wi-Fi", "signal " + (sig >= 0 ? sig + "%" : "?") + " · channel neighbours couldn't be read", ""); goto doneWifi; }
                     int same = Math.Max(0, chans.Count(x => x == chN) - 1);
-                    int lv = (sig >= 0 && sig < 40) || same >= 5 ? 1 : 0;
+                    int lv = (sig >= 0 && sig < 40) || same >= 5 ? 1 : sig < 0 ? 3 : 0;   /* hunt 19 T3-3: a signal Windows hides isn't calm */
                     add(lv, "Wi-Fi", "signal " + (sig >= 0 ? sig + "%" : "?") + " · ch " + ch + " · " + same + " other AP" + (same == 1 ? "" : "s") + " on it",
-                        lv == 1 ? Voice.P("Crowded or weak. Move closer, or switch band (5 GHz near the router, 2.4 GHz far away).", "Crowded or weak channel; move closer or change band.") : Voice.P("Your channel is calm.", "Channel is clear."));
+                        lv == 1 ? Voice.P("Crowded or weak. Move closer, or switch band (5 GHz near the router, 2.4 GHz far away).", "Crowded or weak channel; move closer or change band.") : lv == 3 ? "Windows doesn't share the signal strength, so it can't be judged." : Voice.P("Your channel is calm.", "Channel is clear."));
                     doneWifi:;
                 }
             }
             string proxy = DestCheck.ProxyInfo();
             add(proxy.StartsWith("none", StringComparison.Ordinal) ? 0 : 3, "Proxy", proxy, proxy.StartsWith("none", StringComparison.Ordinal) ? "Browsers go direct." : "Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.");
             add(0, "VPN", vpn ? Draw.Trunc(vpnName, 30) + (vmtu > 0 ? " · MTU " + vmtu : "") : "not connected", vpn ? "Company traffic goes through the tunnel (MTU " + (vmtu > 0 ? vmtu.ToString(CultureInfo.CurrentCulture) : "?") + " vs " + pmtu + " on the adapter)." : "Direct to the internet.");
-            add(0, "DNS server", dns == "" ? "none" : dns, "The server your PC asks for names" + (vpn ? " (via VPN)." : "."));
+            add(dns == "" ? 2 : 0, "DNS server", dns == "" ? "none" : dns,   /* hunt 19 T3-3: no DNS server means no names at all */ "The server your PC asks for names" + (vpn ? " (via VPN)." : "."));
             var top = m.TopApps(false, 2, true);
             double com = m.Commit.Avg(5);
-            add(com > 90 ? 2 : com > 80 ? 1 : 0, "Memory", Draw.Fmt(com, "0", "% committed") + (top.Count > 0 ? " · " + top[0].Name + " " + Draw.MemStr(top[0].Mem) : ""),
-                com > 80 ? Voice.ByLevel(com > 90 ? 2 : 1, (top.Count > 0 ? top[0].Name : "Something") + " is hoarding memory. Close what you forgot about.", "Memory is high; close unused apps.") : "Room to spare.");
+            add(double.IsNaN(com) ? 3 : com > 90 ? 2 : com > 80 ? 1 : 0, "Memory",   /* hunt 19 T3-3: not measured yet is not "room to spare" */ Draw.Fmt(com, "0", "% committed") + (top.Count > 0 ? " · " + top[0].Name + " " + Draw.MemStr(top[0].Mem) : ""),
+                double.IsNaN(com) ? "Not measured yet." : com > 80 ? Voice.ByLevel(com > 90 ? 2 : 1, (top.Count > 0 ? top[0].Name : "Something") + " is hoarding memory. Close what you forgot about.", "Memory is high; close unused apps.") : "Room to spare.");
             Native.SYSTEM_POWER_STATUS ps;
             if (Native.GetSystemPowerStatus(out ps))
             {
-                bool batt = ps.ACLineStatus == 0, saver = ps.SystemStatusFlag == 1;
-                add(saver ? 1 : 0, "Power", (batt ? "on battery" + (ps.BatteryLifePercent <= 100 ? " " + ps.BatteryLifePercent + "%" : "") : "plugged in")   /* 255 = Windows doesn't know */ + (saver ? " · battery saver ON" : ""),
+                bool batt = ps.ACLineStatus == 0, saver = ps.SystemStatusFlag == 1, unk = ps.ACLineStatus != 0 && ps.ACLineStatus != 1;   /* 19 Dec (T47-5): 255 = Windows doesn't know - never "plugged in" */
+                add(saver ? 1 : unk ? 3 : 0, "Power", (batt ? "on battery" + (ps.BatteryLifePercent <= 100 ? " " + ps.BatteryLifePercent + "%" : "") : unk ? "power source not reported" : "plugged in")   /* 255 = Windows doesn't know */ + (saver ? " · battery saver ON" : ""),
                     saver ? Voice.P("Battery saver is slowing things down on purpose. Plug in if it feels sluggish.", "Battery saver is on and throttles performance.") : "Not throttled.");
             }
             return rows;
         }
-        static bool KeyExists(string path) { try { using (var k = Registry.LocalMachine.OpenSubKey(path)) return k != null; } catch { return false; } }
+        static readonly object errSnapK = new object(); static string errSnapNic = ""; static long errSnapN; static DateTime errSnapAt = DateTime.MinValue;
+        static bool KeyExists(string path) { return KeyState(path) == 1; }
+        static int KeyState(string path) { try { using (var k = Registry.LocalMachine.OpenSubKey(path)) return k != null ? 1 : 0; } catch (Exception e) { if (e is OutOfMemoryException) throw; return -1; } }   /* 1 there, 0 not there, -1 couldn't read */
     }
 }

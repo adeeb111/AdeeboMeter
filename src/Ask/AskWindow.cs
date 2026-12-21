@@ -434,7 +434,10 @@ namespace AdeeboMeter
         {
             if (offline) return "net.none";
             if (r.Lv == 0) return "all.good";
-            if (intent == "pc" || r.Sub.StartsWith("The network is fine; the processor", StringComparison.Ordinal)) return "pc.busy";
+            /* 21 Dec PC bench: "PC's maxed out, bro" stood over CPU 49% and memory 70% - a PC question with a disk finding is not a
+               busy PC. The busy line only when the answer's own CPU or memory figure is amber or red */
+            if (r.Sub.StartsWith("The network is fine; the processor", StringComparison.Ordinal)) return "pc.busy";
+            if (intent == "pc") return r.Facts.Any(f => (f.Name == "CPU" || f.Name == "Memory") && (f.Lv == 1 || f.Lv == 2)) ? "pc.busy" : null;
             if (intent == "drops" && drops > 0) return "wifi.drops";
             return r.Title.StartsWith("The delay starts past your router", StringComparison.Ordinal) ? "inet.slow" : null;
         }

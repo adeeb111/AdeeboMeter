@@ -32,8 +32,10 @@ namespace AdeeboMeter
         static List<Ev> Evs(object block)
         {
             var l = new List<Ev>(); var list = P(block, "list") as List<object>; if (list == null) return l;
+            var seenEv = new HashSet<string>(StringComparer.Ordinal);   /* 19 Dec (T131-2): one event per code and start */
             foreach (var o in list.Take(1000))
             {
+                if (!seenEv.Add(S(o, "c") + "|" + S(o, "s"))) continue;
                 double st = D(o, "s"); if (st <= 0) continue;
                 l.Add(new Ev { Code = Draw.Trunc(S(o, "c"), 12), Name = Draw.Trunc(S(o, "n"), 80), Start = FromUnix(st), Min = (int)Math.Min(100000, Math.Max(0, D(o, "m"))), Score = (int)Math.Min(int.MaxValue, Math.Max(0, D(o, "sc"))) });
             }
@@ -43,10 +45,11 @@ namespace AdeeboMeter
         public static Snap Parse(string json)
         {
             var o = Json.Parse(json ?? "") as Dictionary<string, object>; if (o == null || P(o, "countries") == null) return null;
+            if (P(P(o, "countries"), "list") as List<object> == null || P(o, "error") != null) return null;   /* final check M-2: an answer without its list (an error) is not "no outages" */
             var s = new Snap { At = D(o, "at") > 0 ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(D(o, "at")).ToLocalTime() : DateTime.Now, Countries = Evs(P(o, "countries")), Nets = Evs(P(o, "nets")) };
             s.Fetched = s.At;   /* the callers set this PC's own time of the fetch */
             var sv = P(o, "services") as List<object>;
-            if (sv != null) foreach (var x in sv.Take(60)) s.Services.Add(new Svc { Name = Draw.Trunc(S(x, "n"), 60), Ind = Draw.Trunc(S(x, "i"), 20), Desc = Draw.Trunc(S(x, "d"), 120) });
+            if (sv != null) foreach (var x in sv.Take(60)) if (!s.Services.Any(z => z.Name == Draw.Trunc(S(x, "n"), 60))) s.Services.Add(new Svc { Name = Draw.Trunc(S(x, "n"), 60), Ind = Draw.Trunc(S(x, "i"), 20), Desc = Draw.Trunc(S(x, "d"), 120) });
             return s;
         }
         static readonly object k = new object(); static Snap last; static bool lastRead;
@@ -76,7 +79,7 @@ namespace AdeeboMeter
             {
                 SafeFile.WriteText(LastFile, j);
                 var lines = File.Exists(LogFile) ? File.ReadAllLines(LogFile).ToList() : new List<string>();
-                lines.Add(DateTime.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) + "\t" + s.Countries.Count + "\t" + s.Nets.Count + "\t" + s.Services.Count + "\t" + (Mine(s.Nets, myAsn) != null ? "provider" : "") + "\t" + (Mine(s.Countries, myCc) != null ? "country" : ""));
+                lines.Add(DateTime.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) + "\t" + s.Countries.Count + "\t" + s.Nets.Count + "\t" + s.Services.Count + "\t" + (MineAt(s.Nets, myAsn, DateTime.Now, DateTime.Now, s.Fetched) != null ? "provider" : "") + "\t" + (MineAt(s.Countries, myCc, DateTime.Now, DateTime.Now, s.Fetched) != null ? "country" : "")   /* final check M-3: only what's running now */);
                 if (lines.Count > 300) lines = lines.Skip(lines.Count - 300).ToList();
                 SafeFile.WriteText(LogFile, string.Concat(lines.Select(l => l + "\r\n"))); lock (k) logCache = null;
             }
@@ -89,11 +92,12 @@ namespace AdeeboMeter
         public static List<LogLine> Log(int n)
         {
             lock (k) if (logCache != null && logCacheN == n) return logCache;
-            var r = LogRead(n); lock (k) { logCache = r; logCacheN = n; } return r;
+            bool failed; var r = LogRead(n, out failed); if (!failed) lock (k) { logCache = r; logCacheN = n; } return r;   /* 19 Dec (T63-2): a read that failed isn't kept as the answer - the next paint reads again */
         }
-        static List<LogLine> LogRead(int n)
+        static List<LogLine> LogRead(int n) { bool failed; return LogRead(n, out failed); }
+        static List<LogLine> LogRead(int n, out bool failed)
         {
-            var o = new List<LogLine>();
+            var o = new List<LogLine>(); failed = false;
             try
             {
                 if (!File.Exists(LogFile)) return o;
@@ -104,7 +108,7 @@ namespace AdeeboMeter
                     o.Add(new LogLine { At = t, Countries = a, Nets = b, Services = c, Provider = f[4] == "provider", Country = f[5] == "country" });
                 }
             }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            catch (IOException) { failed = true; } catch (UnauthorizedAccessException) { failed = true; }
             return o;
         }
         // your provider's (or country's) strongest event in a list; null when it isn't there
@@ -165,7 +169,7 @@ namespace AdeeboMeter
         public static string MyCountry() { try { return new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName; } catch (ArgumentException) { try { return RegionInfo.CurrentRegion.TwoLetterISORegionName; } catch (ArgumentException) { return ""; } } }
 
         // ================================================================== Compare my connections (from History)
-        public sealed class Conn { public string Key = "", Label = "", Link = ""; public int Minutes, Fine, Dropouts; public double DelayMs = double.NaN, Loss = double.NaN, TopMbps = double.NaN; public List<double> D = new List<double>(); }
+        public sealed class Conn { public string Key = "", Label = "", Link = ""; public int Minutes, Fine, Dropouts, LossN; public double DelayMs = double.NaN, Loss = double.NaN, TopMbps = double.NaN; public List<double> D = new List<double>(); }
         public static List<Conn> Compare(int days)
         {
             var by = new Dictionary<string, Conn>(StringComparer.Ordinal);
@@ -178,7 +182,7 @@ namespace AdeeboMeter
                     string key = net + "|" + link; Conn c; if (!by.TryGetValue(key, out c)) by[key] = c = new Conn { Key = net, Link = link };
                     var row = d.M[r]; c.Minutes++; if (row[1] == 0) c.Fine++;
                     if (!double.IsNaN(row[6])) c.D.Add(row[6]);
-                    if (!double.IsNaN(row[11])) c.Loss = double.IsNaN(c.Loss) ? row[11] : c.Loss + row[11];
+                    if (!double.IsNaN(row[11])) { c.Loss = double.IsNaN(c.Loss) ? row[11] : c.Loss + row[11]; c.LossN++; }   /* 19 Dec (T18-5): averaged over the minutes that measured it */
                     if (!double.IsNaN(row[13])) { double mbps = row[13] * 8 / 60; if (double.IsNaN(c.TopMbps) || mbps > c.TopMbps) c.TopMbps = mbps; }
                     bool off = !double.IsNaN(row[11]) && row[11] >= 50 || double.IsNaN(row[6]) && !double.IsNaN(row[5]);
                     if (off && !(down && downKey == key)) c.Dropouts++; down = off; downKey = key;
@@ -188,7 +192,7 @@ namespace AdeeboMeter
             foreach (var c in o)
             {
                 if (c.D.Count > 0) { var s = c.D.OrderBy(v => v).ToList(); c.DelayMs = s[s.Count / 2]; }
-                if (!double.IsNaN(c.Loss)) c.Loss /= c.Minutes;
+                if (!double.IsNaN(c.Loss)) c.Loss /= Math.Max(1, c.LossN);
                 c.Label = Usage.LabelOf(c.Key); c.D = null;
             }
             return o.OrderByDescending(c => c.Minutes).Take(6).ToList();
@@ -197,7 +201,7 @@ namespace AdeeboMeter
         public static string Verdict(Conn c, List<Conn> all)
         {
             var best = all.Where(x => !double.IsNaN(x.DelayMs) && x.Minutes >= 60).OrderByDescending(x => x.Fine * 1.0 / Math.Max(1, x.Minutes)).ThenBy(x => x.DelayMs).FirstOrDefault();
-            if (c == best && all.Count > 1) return "Best for calls and games";
+            if (c == best && all.Count > 1 && c.Fine * 100.0 / Math.Max(1, c.Minutes) >= 95) return "Best for calls and games";   /* T18-5: the least bad of bad connections isn't "best for calls" */
             if (c.Link.EndsWith("v", StringComparison.Ordinal)) { var plain = all.FirstOrDefault(x => x.Key == c.Key && x.Link == c.Link.TrimEnd('v')); if (plain != null && !double.IsNaN(plain.DelayMs) && !double.IsNaN(c.DelayMs)) return string.Format(L.T("The VPN adds {0} ms"), Math.Max(0, Math.Round(c.DelayMs - plain.DelayMs))); }
             double steady = c.Fine * 100.0 / Math.Max(1, c.Minutes);
             return steady >= 95 ? "Steady" : steady >= 80 ? "Mostly steady" : "Often unsteady";

@@ -553,7 +553,6 @@ Adeebo Award	جائزة أديبو
 Network detective	محقّق الشبكات
 Packet whisperer	خبير الحزم
 +2, or +4 for the longer tests	+2، أو +4 للفحوصات الأطول
-+3, once	+3، مرة واحدة
 +2	+2
 Answer its Check yourself question right first time	أجيب على سؤالها تحقق من نفسك في المرة الأولى
 Meet a lab's challenge	واجه تحدي المختبر
@@ -988,14 +987,14 @@ DONE	تم
 By question	حسب السؤال
 All tools (list)	جميع الأدوات (القائمة)
 Filter by app, host, IP or port	تصفية حسب التطبيق، المضيف، IP أو منفذ
-host, IP or URL - e.g. github.com:443	المضيف أو عنوان IP أو عنوان URL - على سبيل المثال github.com:443
+host, IP or URL - e.g. cloudflare.com:443	المضيف أو عنوان IP أو عنوان URL - على سبيل المثال cloudflare.com:443
 Find a process or app	ابحث عن عملية أو تطبيق
 Site, app or server - e.g. outlook.office.com	موقع أو تطبيق أو خادم - مثل outlook.office.com
 Find a process	ابحث عن عملية
 Search: DNS, TCP, svchost, jitter...	البحث: DNS، TCP ، svchost، jitter...
 Find a feature... mtr, dns, wifi, certificate	إبحث عن ميزة...
 Your website or mail domain (optional)	موقع الويب الخاص بك أو نطاق البريد (اختياري)
-Or type a site - e.g. github.com	أو كتابة موقع - على سبيل المثال github.com
+Or type a site - e.g. cloudflare.com	أو كتابة موقع - على سبيل المثال cloudflare.com
 Room name - e.g. Kitchen	اسم الغرفة - مثلاً المطبخ
 Pre-call check	فحص قبل المكالمة
 DNS speed test	اختبار سرعة DNS
@@ -1533,7 +1532,7 @@ No dips in the last 30 days.	لا انخفاضات خلال آخر 30 يومًا
 No games today.	لا ألعاب اليوم
 No history yet - it builds up while AdeeboMeter runs (History on).	لا يوجد تاريخ بعد - يتراكم بينما يعمل AdeeboMeter (تاريخ على).
 No internet - the card goes the next time AdeeboMeter starts online.	لا يوجد إنترنت - البطاقة ستذهب في المرة القادمة التي تبدأ فيها AdeeboMeter الإنترنت.
-No internet right now - it goes the next time AdeeboMeter starts online.	لا يوجد انترنت الآن - يذهب في المرة القادمة التي تبدأ فيها AdeeboMeter على الإنترنت.
+No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	لا يوجد إنترنت الآن - سيُرسل في المرة القادمة التي يبدأ فيها AdeeboMeter متصلًا، مع حذف الأسماء والمجلدات والعناوين من النسخة المحفوظة.
 No moves - this PC stayed on one access point.	لا تحرك - هذا الكمبيوتر بقيت على نقطة وصول واحدة.
 No seal	بلا ختم
 None - the mood talks on its own	لا شيء - المزاج يتحدث بنفسه
@@ -1703,7 +1702,7 @@ TWO DEVICES, ONE ADDRESS	اثنين من الفتيات، عنوان واحد
 Tap the link that appears - the result opens with its charts, ready to copy, share or save as a PDF.	اضغط على الرابط الذي يظهر - النتيجة تفتح مع مخططاتها ، جاهزة لنسخها أو مشاركتها أو حفظها كصيغة PDF.
 Teams media relay	إرسال الإعلام الفريق
 Teams...	Teams...
-Ten made-up years. Each year you have $6,000 to put away - you choose where before you know what the year brings, just like real life. Surprises get paid from your safe money first; if that runs out, you have to sell index shares at whatever they're worth that day. At the end: you against two ghosts - one who kept it all in savings, one who panicked and sold in the crash.	عشر سنوات من الخيال كل عام لديك $6,000 لتضع - تختار أين قبل أن تعرف ما يجلب السنة، تماما مثل الحياة الحقيقية. يتم دفع المفاجآت من أموالك الأمانية أولاً، إذا انتهت تلك الميزانية، عليك بيع أسهم المؤشر بأي قيمة تكون في ذلك اليوم. في النهاية: أنت ضد شبحين - واحد الذي احتفظ بكل شيء في مدخرات، والآخر الذي ذعر وبيع في الحادث.
+Ten made-up years. Each year you have $6,000 to put away - you choose where before you know what the year brings, just like real life. Surprises get paid from your safe money first; if that runs out, you have to sell index shares at whatever they're worth that day. At the end: you against two ghosts - one who kept it all in savings, one who panicked and sold in the crash.	عشر سنوات من الخيال كل عام لديك $6,000 لتضع - تختار أين قبل أن تعرف ما يجلب السنة، تماما مثل الحياة الحقيقية. يتم دفع المفاجآت من أموالك الأمنية أولاً، إذا انتهت تلك الميزانية، عليك بيع أسهم المؤشر بأي قيمة تكون في ذلك اليوم. في النهاية: أنت ضد شبحين - واحد الذي احتفظ بكل شيء في مدخرات، والآخر الذي ذعر وبيع في الحادث.
 Ten years of money	عشر سنوات من المال
 Text files	ملفات نصية
 That didn't switch cleanly - your previous view is back, nothing lost.	لم يتغير ذلك بشكل واضح - نظرتك السابقة عادت، لا شيء ضائع.
@@ -2214,7 +2213,6 @@ switch / access point	المفتاح / نقطة وصول
 talks like: 	يتحدّث بأسلوب: 
 teams you follow	الفرق التي تتابعها
 test packet, stamped T1	حزمة اختبار معتمدة على T1
-th: cap reached	ث: الحد الأقصى
 that would be a leak	هذا سيكون تسرباً
 the	المُحَمَّد
 the .adeebo file	ملف .adeebo
@@ -4137,7 +4135,6 @@ Different words, no words on your phone, or you didn't just scan the code? Press
 Draw your network, see the path, break one thing.	ارسم شبكتك، شاهد المسار، اكسر شيئًا واحدًا.
 Drops this week	الانقطاعات هذا الأسبوع
 Dry	جاف
-During the test (Mb/s, one point a second)	أثناء الاختبار (Mb/s، نقطة كل ثانية)
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	مثال — لا أحداث مؤرخة في هذه النتيجة
 EXAMPLE - RUN IT FOR YOURS	مثال — شغّله لترى نتيجتك
 Each line says what it's based on. With too little history, it says so instead of guessing.	كل سطر يذكر ما يستند إليه. ومع سجل قليل يقول ذلك بدل التخمين.
@@ -4155,7 +4152,7 @@ Follow teams...	تابع فرقًا...
 Follow your teams	تابع فرقك
 Football · football-data.org	كرة القدم · football-data.org
 From ESPN's free scoreboards, updated once a day.	من لوحات نتائج ESPN المجانية، تُحدَّث مرة يوميًا.
-From the Bank of Canada: official, free, no account. Fetched only while this page is open, at most once after each day's update. Off until you turn it on.	من بنك كندا: رسمي، مجاني، بلا حساب. يُجلب فقط أثناء فتح هذه الصفحة، مرة واحدة على الأكثر بعد كل تحديث يومي. متوقف حتى تشغّله.
+From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	من بنك كندا: رسمي، مجاني، بلا حساب. يُجلب أثناء فتح هذه الصفحة أو عندما تعرض الأداة عملة، مرة واحدة على الأكثر بعد كل تحديث يومي. متوقف حتى تشغّله.
 From your Financial Modeling Prep key · delayed while markets are open	من مفتاح Financial Modeling Prep الخاص بك · متأخر أثناء فتح الأسواق
 GO TO	انتقل إلى
 Good	جيد
@@ -5047,7 +5044,7 @@ access points nearby	نقاط وصول قريبة
 Everything AdeeboMeter observed	كل ما لاحظه AdeeboMeter
 The whole session · download (green) · stream server delay (purple) · dips shaded	الجلسة كاملة · التنزيل (أخضر) · تأخير خادم البث (بنفسجي) · الانخفاضات مظللة
 tool	أداة
-No account, no telemetry, no updates, no ads, no crash reports. It never listens on a port - and checks that about itself every time it starts.	لا حساب، لا قياسات عن بُعد، لا تحديثات، لا إعلانات، لا تقارير أعطال. لا يستمع أبدًا على أي منفذ، ويتحقق من ذلك بنفسه في كل تشغيل.
+No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	لا حساب، لا قياسات عن بُعد، لا تحديثات تلقائية، لا إعلانات، لا تقارير أعطال. لا ينتظر اتصالات أبدًا، ويتحقق من ذلك بنفسه أثناء عمله.
 No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	لا حساب. لا جمع بيانات عن بُعد. لا يستمع أبدًا. كل حزمة يرسلها مذكورة أدناه - ويمكنك إيقاف كل واحدة منها.
 Open as script	افتح كسكربت
 Open in Network Lab	افتح في مختبر الشبكة
@@ -5378,12 +5375,12 @@ Nothing measured yet - pick your broker and press Check my line.	لم يُقَس
 Off - it needs your own key.	متوقف - يحتاج مفتاحك الخاص.
 Off - nothing is asked until you turn scores on.	متوقف - لا يُطلب شيء حتى تشغّل النتائج.
 Off - your IT team turned the phone link off.	متوقف - فريق تقنية المعلومات أوقف ربط الهاتف.
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	فقط عندما تكون صفحة الأسواق مفتوحة (أو ملخص المساء مفعّلًا) ويُتوقَّع صدور أرقام أحدث: طلب واحد لكل عملة في قائمتك (وتاريخها منذ 2017 في المرة الأولى)، ونحو مرة أسبوعيًا مؤشر السلع وسعر الفائدة الرسمي والتضخم، من bankofcanada.ca. بلا حساب، ولا يُرسَل شيء عنك.
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	فقط عندما تكون صفحة الأسواق مفتوحة (أو ملخص المساء مفعّلًا، أو أداة الزاوية تعرض عملة) ويُتوقَّع صدور أرقام أحدث: طلب واحد لكل عملة في قائمتك (وتاريخها منذ 2017 في المرة الأولى)، ونحو مرة أسبوعيًا مؤشر السلع وسعر الفائدة الرسمي والتضخم، من bankofcanada.ca. بلا حساب، ولا يُرسَل شيء عنك.
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	فقط عندما تضغط اعرض رمز QR، أو يتصل هاتف محفوظ: اتصال مُحكَم عبر مُرحِّل AdeeboMeter ‏(adeebometer-remote.orkoadeeb.workers.dev). المُرحِّل يمرّر الرسائل ولا يستطيع قراءتها.
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	فقط عندما تضغط اختبر بثّي: قائمة تشغيل الرابط الذي أعطيته، وحتى 30 ثانية من الفيديو، من خادم ذلك الرابط نفسه.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	فقط عند تشغيله: MTR إلى الوجهات التي اخترتها للمدة التي اخترتها؛ وبحث عكسي عن اسم كل موجّه في الطريق (لدى خادم DNS الخاص بك)؛ وحتى 4 قراءات لصفحة مودم الكابل على 192.168.100.1 (صفحة الإشارة)؛ وعنوان IP العام (طلب واحد إلى www.cloudflare.com/cdn-cgi/trace) فقط إن كتبت نعم. والمضيف المكتوب يُتتبَّع بجانبه 1.1.1.1 للمقارنة.
 Phone link	ربط الهاتف
-Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures, about every 5 minutes while the Sports page is open. Nothing about you is sent.	الحفظ يشغّل النتائج: يطلب AdeeboMeter عندها مباريات اليوم من NHL وESPN وBBC Sport، نحو كل 5 دقائق ما دامت صفحة الرياضة مفتوحة. لا يُرسَل شيء عنك.
+Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	الحفظ يشغّل النتائج: يسأل AdeeboMeter بعدها NHL وESPN وBBC Sport عن مباريات اليوم - كل 30 دقيقة تقريبًا، وكل 1 إلى 5 دقائق أثناء مباراة تتابعها أو قبل بدئها. لا يُرسل شيء عنك.
 Service board watch	مراقبة لوحة الخدمات
 Show the PNG in its folder	إظهار ملف PNG في مجلده
 Spike	قفزة
@@ -5917,7 +5914,7 @@ no drops today	لا انقطاعات اليوم
 Stormy: the internet has been out since {0}.	عاصف: الإنترنت مقطوع منذ {0}.
 Quick tip, boss: Esc, minimise, the X or Back to corner all take you back to the corner widget - I keep watching. Exit lives in the tray icon (right-click).	نصيحة سريعة يا زعيم: Esc أو التصغير أو X أو العودة إلى الزاوية تعيدك كلها إلى أداة الزاوية - وأنا أواصل المراقبة. الخروج من أيقونة شريط المهام (انقر بزر الماوس الأيمن).
 App update	تحديث تطبيق
-Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched only while this page is open, at most once a day. Off until you turn it on.	أسعار بنك كندا محوّلة إلى عملتك، مع open.er-api.com للعملات التي لا ينشرها: مجاني وبلا حساب. تُجلب فقط وهذه الصفحة مفتوحة، مرة واحدة في اليوم على الأكثر. متوقف حتى تشغّله.
+Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.	أسعار بنك كندا محوّلة إلى عملتك، مع open.er-api.com للعملات التي لا ينشرها: مجاني وبلا حساب. تُجلب وهذه الصفحة مفتوحة أو عندما تعرض الأداة عملة، مرة واحدة في اليوم على الأكثر. متوقف حتى تشغّله.
 Beyond them	ما بعدهم
 The destination	الوجهة
 Their first hop	أول قفزة لديهم
@@ -6579,13 +6576,13 @@ Online lookups are off on this PC	البحث عبر الإنترنت متوقف 
 Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	فقط عند الضغط على تحديث في الإنترنت الخاص بي › انقطاعات العالم: adeebometer-live.orkoadeeb.workers.dev (بيانات IODA العامة للانقطاعات، صفحات الحالة). لا يُرسل شيء عن حاسوبك.
 Outage map	خريطة الانقطاعات
 Outages	الانقطاعات
-Press Refresh to get the world's outages - one request to adeebometer.com, nothing about this PC sent.	اضغط تحديث لجلب انقطاعات العالم - طلب واحد إلى adeebometer.com، لا يُرسل شيء عن هذا الحاسوب.
+Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	اضغط تحديث لجلب انقطاعات العالم - طلب واحد إلى adeebometer-live.orkoadeeb.workers.dev، لا يُرسل شيء عن هذا الحاسوب.
 Reading History...	جارٍ قراءة السجل...
 Refresh	تحديث
 Refreshing...	جارٍ التحديث...
 Reported at the same time - so it wasn't you	أُبلغ عنه في الوقت نفسه - إذن لم تكن المشكلة عندك
 Reported only	مُبلَّغ عنه فقط
-Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer.com. A network can be out for some of its customers and not others.	الانقطاعات المُبلَّغ عنها: IODA (جورجيا تك) وصفحات حالة الخدمات، عبر adeebometer.com. قد تنقطع شبكة عن بعض عملائها دون غيرهم.
+Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	الانقطاعات المُبلَّغ عنها: IODA (جورجيا تك) وصفحات حالة الخدمات، عبر adeebometer-live.orkoadeeb.workers.dev. قد تنقطع شبكة عن بعض عملائها دون غيرهم.
 Seen here	شوهد هنا
 Seen here + reported	شوهد هنا + مُبلَّغ
 Seen here only	شوهد هنا فقط
@@ -6987,7 +6984,7 @@ Internet traffic	حركة الإنترنت
 World outages	انقطاعات العالم
 Break	الانقطاع
 One press finds where your connection breaks, then checks every layer from the link to the web.	ضغطة واحدة تجد أين ينقطع اتصالك، ثم تفحص كل طبقة من الرابط إلى الويب.
-Memory has been nearly full for {0} min - normal for this PC, nothing is slowing down. Closing {1} frees the most.	الذاكرة شبه ممتلئة منذ {0} دقيقة - هذا طبيعي لهذا الحاسوب ولا شيء يتباطأ. إغلاق {1} يحرر الأكثر.
+Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	الذاكرة مرتفعة ({0}%) منذ فترة - هذا طبيعي لهذا الحاسوب ولا شيء يتباطأ. إغلاق {1} يحرر الأكثر.
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	الذاكرة شبه ممتلئة ({0}%) لكن Windows يتعامل معها - {1} يستخدم الأكثر.
 Couldn't get the country lists	تعذّر الحصول على قوائم البلدان
 Countries are off - say Yes there to see them	البلدان متوقفة - اختر نعم هناك لرؤيتها
@@ -7058,15 +7055,15 @@ Search still works below	البحث يعمل كالمعتاد في الأسفل
 Enter	إدخال
 live numbers, nothing sent	أرقام مباشرة، لا يُرسل شيء
 Apps you don't use	تطبيقات لا تستخدمها
-Big files untouched for 6 months	ملفات كبيرة لم تُلمس منذ 6 أشهر
+Big files not changed for 6 months	ملفات كبيرة لم تتغيّر منذ 6 أشهر
 Blue: counted ({0})	الأزرق: محسوب ({0})
 Can't see 1 folder	لا يمكن رؤية 1 مجلد
 Can't see {0} folders	لا يمكن رؤية {0} مجلدات
-Click a block to go in; a block with nothing more inside opens in Explorer.	انقر على كتلة للدخول إليها؛ والكتلة التي لا شيء بداخلها تُفتح في المستكشف.
+Click a block to go in; a block with nothing more inside opens in Explorer.	انقر على كتلة للدخول إليها؛ والكتلة التي لا تحوي المزيد بداخلها تُفتح في المستكشف.
 Data folder	مجلد البيانات
 Downloads	التنزيلات
 Files in this folder	الملفات في هذا المجلد
-Grey: can't see ({0}) - Windows' own space and folders this account can't read	الرمادي: لا يمكن رؤيته ({0}) - مساحة Windows نفسه ومجلدات لا يستطيع هذا الحساب قراءتها
+Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	الرمادي: لا يمكن رؤيته ({0}) - مساحة Windows نفسه وحجز نظام الملفات ومجلدات لا يستطيع هذا الحساب قراءتها
 Install	التثبيت
 Install folder	مجلد التثبيت
 Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة. ذاكرة التخزين المؤقت والبيانات هي مجلدات التطبيق في AppData، تُطابق بالاسم - تقريبية، أو «لا يمكن رؤيته» إن لم يطابق شيء.
@@ -7086,7 +7083,7 @@ Scanned {0} · {1} files in {2}	فُحص {0} · {1} ملف في {2}
 Scanning... {0} files · {1} counted	جارٍ الفحص... {0} ملف · {1} محسوب
 Show all {0}	عرض الكل ({0})
 Show fewer	عرض أقل
-Sizes are what the files hold. Links and junctions aren't followed, so nothing is counted twice.	الأحجام هي ما تحويه الملفات. لا تُتبع الروابط ونقاط الوصل، فلا يُحسب شيء مرتين.
+Sizes are what the files hold. Links and junctions aren't followed.	الأحجام هي ما تحتويه الملفات. لا يتم تتبع الروابط ونقاط الوصل.
 Stopped - nothing was kept. Scan again when you like.	توقف - لم يُحفظ شيء. افحص مجددًا متى شئت.
 Temp files	الملفات المؤقتة
 The first look takes a few minutes. You can use the rest of the app meanwhile.	الفحص الأول يستغرق بضع دقائق. يمكنك استخدام بقية التطبيق في الأثناء.
@@ -7113,7 +7110,6 @@ update leftovers, thumbnails, old Windows files - Windows' own Storage settings	
 {0} used of {1} · {2} free	{0} مستخدم من {1} · {2} متاح
 {0} years	{0} سنوات
 My storage	مساحة التخزين
-Looked at when you open this page, at most once a day. Nothing is deleted for you.	يُفحص عند فتح هذه الصفحة، مرة واحدة في اليوم على الأكثر. لا يُحذف شيء نيابةً عنك.
 Videos	مقاطع فيديو
 Pictures	صور
 Music	موسيقى
@@ -7138,3 +7134,1432 @@ Happened	ما حدث
 everything on this PC and network for 7 days	كل ما يحدث على هذا الكمبيوتر وهذه الشبكة لمدة 7 أيام
 Ask wants to:	يريد Ask:
 Ask about this	اسأل Ask عن هذا
+last linked	آخر ربط
+A phone not linked for 30 days is forgotten.	يُنسى الهاتف الذي لم يُربط منذ 30 يومًا.
+Home network for assistants	الشبكة المنزلية للمساعدين
+Blocked	محظور
+Allowed	مسموح
+Allowed: an assistant can point checks at your router and other devices at home.	مسموح: يمكن للمساعد توجيه الفحوصات إلى الراوتر والأجهزة الأخرى في المنزل.
+Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	محظور: فحوصات المساعد تصل إلى الإنترنت فقط، وليس إلى هذا الكمبيوتر أو أجهزة المنزل.
+1 crash in 30 days	تعطل 1 مرة في 30 يومًا
+Apps: {0} in {1} apps	التطبيقات: {0} في {1} تطبيق
+By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	حسب آخر تغيير لكل ملف. يُستثنى Windows والبرامج المثبتة - هذه ملفاتك وبيانات تطبيقاتك.
+Each app's install, data, cache and logs	تثبيت كل تطبيق وبياناته وذاكرته المؤقتة وسجلاته
+Find an app	ابحث عن تطبيق
+How old your files are	عمر ملفاتك
+Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة. البيانات والذاكرة المؤقتة والسجلات هي مجلدات التطبيق في AppData, ProgramData، مطابقة بالاسم - «تقريبًا»، أو «لا يمكن الرؤية» إن لم يطابق شيء.
+Install sizes are Windows' own estimates until My storage scans this drive.	أحجام التثبيت تقديرات Windows حتى تفحص مساحة التخزين هذا القرص.
+Logs	السجلات
+My apps	تطبيقاتي
+No app matches that.	لا يطابق ذلك أي تطبيق.
+Scan again in My storage	افحص مجددًا في مساحة التخزين
+Scan in My storage	افحص في مساحة التخزين
+Sizes from My storage's scan of {0}, {1}.	الأحجام من فحص مساحة التخزين لـ {0}، {1}.
+Sort by	رتّب حسب
+installed {0}	ثُبّت في {0}
+no crashes in 30 days	لا تعطل في 30 يومًا
+running	قيد التشغيل
+running: {0} memory	قيد التشغيل: {0} من الذاكرة
+signed by {0}	موقّع من {0}
+starts with Windows	يبدأ مع Windows
+{0} apps · {1}	{0} تطبيق · {1}
+{0} crashes in 30 days	تعطل {0} مرات في 30 يومًا
+{0}% CPU	{0}% من المعالج
+Virtual machines	الأجهزة الافتراضية
+Code	الشيفرة
+This week	هذا الأسبوع
+This year	هذا العام
+Older	أقدم
+Size	الحجم
+What each app takes on the disk, and what it's doing. Nothing is changed for you.	ما يشغله كل تطبيق على القرص وما يفعله. لا يُغيَّر شيء نيابةً عنك.
+no signature in its file	لا توقيع في ملفه
+no AppData folder matches its name	لا يطابق اسمه أي مجلد في AppData
+Biggest folders on {0}	أكبر المجلدات على {0}
+Checked {0}	فُحص {0}
+Checking {0}	جارٍ فحص {0}
+Code folders	مجلدات الأكواد
+Compared with the check on {0}.	مقارنة بفحص {0}.
+Games and virtual machines	الألعاب والأجهزة الافتراضية
+In the cloud	في السحابة
+Leftovers from removed apps	بقايا تطبيقات محذوفة
+Memory ran short during the check, so fewer folders are listed; the totals are complete.	نفدت الذاكرة أثناء الفحص، لذا تظهر مجلدات أقل؛ والمجاميع كاملة.
+No installed app matches these names. Look inside before deleting.	لا يطابق أي تطبيق مثبّت هذه الأسماء. انظر داخلها قبل الحذف.
+Not a leftover	ليس بقايا
+Off: drives are checked only when you press Scan now in My storage.	متوقف: لا تُفحص الأقراص إلا عند الضغط على افحص الآن في مساحة التخزين.
+On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	مفعّل: مرور بطيء واحد أسبوعيًا عندما يكون الحاسوب خاملًا وموصولًا بالكهرباء - نحو 2-3% من المعالج، ويتوقف مؤقتًا عند استخدامك الحاسوب أو اللعب. لا يفتح ملفاتك أبدًا ولا ينزّل ملفات السحابة. تعرضه مساحة التخزين وتطبيقاتي.
+Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	لا تُفتح الملفات المتاحة عبر الإنترنت فقط ولا تُنزَّل أبدًا. «المحفوظ على هذا الحاسوب» يشغل مساحة حقيقية، ويمكن لتطبيق السحابة تحريرها.
+Open {0}	فتح {0}
+Press Scan now to see what fills this drive.	اضغط افحص الآن لترى ما يملأ هذا القرص.
+Scan now	افحص الآن
+Sizes from My storage's check of {0}, {1}.	الأحجام من فحص مساحة التخزين لـ {0}، {1}.
+Stopped - the next check goes on from where it stopped.	توقف - سيكمل الفحص التالي من حيث توقف.
+Stopped: this drive needs more memory than the app may use. The last check stays.	توقف: يحتاج هذا القرص ذاكرة أكثر مما يُسمح للتطبيق باستخدامه. يبقى آخر فحص.
+What grew since the last check	ما الذي كبر منذ آخر فحص
+When {0} fills up	متى يمتلئ {0}
+about {0} months	نحو {0} أشهر
+about {0} weeks	نحو {0} أسابيع
+about {0} years	نحو {0} سنوات
+at {0} a week, from {1} checks	بمعدل {0} أسبوعيًا، من {1} فحوص
+cloud drive	قرص سحابي
+full in about {0} months	يمتلئ خلال نحو {0} أشهر
+full in about {0} weeks	يمتلئ خلال نحو {0} أسابيع
+full · {0}	ممتلئ · {0}
+in the cloud, not checked	في السحابة، غير مفحوص
+kept on this PC	محفوظ على هذا الحاسوب
+largest	الأكبر
+next check in about {0} days, while the PC is idle	الفحص التالي بعد نحو {0} أيام، عندما يكون الحاسوب خاملًا
+next check the next time the PC is idle	الفحص التالي في المرة القادمة التي يكون فيها الحاسوب خاملًا
+probably	على الأرجح
+showing the check from {0} until it's done	يُعرض فحص {0} حتى ينتهي
+slowly, so the PC stays quick	ببطء، ليبقى الحاسوب سريعًا
+the first check takes a few minutes	يستغرق الفحص الأول بضع دقائق
+virtual disk	قرص افتراضي
+weekly check is off (Settings)	الفحص الأسبوعي متوقف (الإعدادات)
+yesterday	أمس
+{0} days ago	منذ {0} أيام
+{0} folders	{0} مجلدات
+{0} folders not listed	{0} مجلدات غير مدرجة
+{0} is online only (cloud) and takes no space here.	{0} متاح عبر الإنترنت فقط (سحابة) ولا يشغل مساحة هنا.
+{0} of {1}	{0} من {1}
+{0} only in the cloud	{0} في السحابة فقط
+{0} {1}% full	{0} ممتلئ بنسبة {1}%
+Checked once a week while the PC is idle. Nothing is deleted for you.	يُفحص مرة أسبوعيًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
+Check my drives every week	فحص أقراصي كل أسبوع
+line numbers on the right	أرقام الأسطر على اليمين
+matches with line numbers · passwords and keys masked (the file isn't changed)	التطابقات مع أرقام الأسطر · كلمات المرور والمفاتيح مخفية (لا يتغير الملف)
+what you can read and write · make a folder writable (asked once)	ما يمكنك قراءته وكتابته · جعل مجلد قابلًا للكتابة (يُسأل مرة واحدة)
+Drive encryption	تشفير القرص
+User Account Control	التحكم في حساب المستخدم
+Windows version still supported	إصدار Windows ما زال مدعومًا
+SMBv1	SMBv1
+SMB signing	توقيع SMB
+Remote Assistance	المساعدة عن بُعد
+Name broadcasts (LLMNR, NetBIOS, mDNS)	بث الأسماء (LLMNR وNetBIOS وmDNS)
+Automatic proxy detection (WPAD)	الكشف التلقائي عن الوكيل (WPAD)
+Open to the network	مفتوح على الشبكة
+Trusted root certificates	شهادات الجذر الموثوقة
+Programs that start with Windows	برامج تبدأ مع Windows
+Scheduled tasks	المهام المجدولة
+Sign-in secrets protection	حماية أسرار تسجيل الدخول
+Memory integrity	تكامل الذاكرة
+SmartScreen	SmartScreen
+AutoPlay	التشغيل التلقائي
+Everyday account	حساب الاستخدام اليومي
+Screen lock	قفل الشاشة
+Saved open Wi-Fi networks	شبكات Wi-Fi مفتوحة محفوظة
+PowerShell script policy	سياسة نصوص PowerShell
+Defender definitions	تعريفات Defender
+Old encryption (TLS 1.0/1.1)	تشفير قديم (TLS 1.0/1.1)
+PowerShell 2.0	PowerShell 2.0
+This Wi-Fi's security	أمان شبكة Wi-Fi هذه
+DNS honesty	نزاهة DNS
+Encrypted traffic inspected?	هل تُفحص الحركة المشفرة؟
+ARP spoofing signs	علامات انتحال ARP
+A second DHCP server	خادم DHCP ثانٍ
+Router UPnP	UPnP في الراوتر
+Router admin page over http	صفحة إدارة الراوتر عبر http
+Router old services	خدمات قديمة في الراوتر
+Public IPv6 address	عنوان IPv6 عام
+DNS leak on VPN	تسرب DNS عبر VPN
+New devices	أجهزة جديدة
+Certificate expiring	شهادة على وشك الانتهاء
+Old TLS still accepted	ما زال TLS القديم مقبولًا
+Security headers	ترويسات الأمان
+SPF, DKIM and DMARC	SPF وDKIM وDMARC
+This is my own network, or I'm allowed to send test traffic to it	هذه شبكتي، أو مسموح لي بإرسال حركة اختبار إليها
+download the security lists on their own	تنزيل قوائم الأمان من تلقاء نفسه
+let Terminal change files in: 	السماح للطرفية بتغيير الملفات في: 
+look for a new version once a week	البحث عن إصدار جديد مرة أسبوعيًا
+download the country list for the world map	تنزيل قائمة الدول لخريطة العالم
+fetch the world outage list	جلب قائمة الانقطاعات العالمية
+remind you before kickoffs (fetches the fixtures)	تذكيرك قبل انطلاق المباريات (يجلب جدول المباريات)
+watch your broker in the evening session	مراقبة وسيطك في الجلسة المسائية
+Ask	اسأل
+{0} in Windows is the same files under a second name, counted once.	{0} في Windows هي الملفات نفسها باسم ثانٍ، وتُحسب مرة واحدة.
+0, 1, 5, 6 or 10	0, 1, 5, 6 أو 10
+1 to 31	من 1 إلى 31
+1 to 35 (empty = 7)	من 1 إلى 35 (فارغ = 7)
+1, 2 or 5 minutes	1 أو 2 أو 5 دقائق
+1, 2, 3 or 4	1, 2, 3 أو 4
+1, 2, 4, 8 or 16	1, 2, 4, 8 أو 16
+1.1.1.1 or https://cloudflare-dns.com/dns-query	1.1.1.1 أو https://cloudflare-dns.com/dns-query
+10, 20 or 30	10, 20 أو 30
+15, 30 or 60	15, 30 أو 60
+20, 40, 80, 160 or 320	20, 40, 80, 160 أو 320
+200, 0xC8, 0b11001000, an IPv4 address or a MAC	200 أو 0xC8 أو 0b11001000 أو عنوان IPv4 أو MAC
+255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0 أو /22 أو قناع معكوس 0.0.3.255
+4, 5, 6 or 7	4, 5, 6 أو 7
+443 or 53	443 أو 53
+A game you added, or a host / IP	لعبة أضفتها، أو مضيف / IP
+A game you added, or a host / IP (empty = the game you play)	لعبة أضفتها، أو مضيف / IP (فارغ = اللعبة التي تلعبها)
+A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP أو TRACE
+Account	الحساب
+Action (optional)	الإجراء (اختياري)
+Add each month	الإضافة كل شهر
+Advanced (optional)	متقدم (اختياري)
+Also for me?	لي أيضًا؟
+Antenna gains	كسب الهوائيات
+Bandwidth	عرض النطاق
+Bank markup	هامش البنك
+Bitrate in kbps	معدل البت بالكيلوبت/ث
+Block	الكتلة
+Body (optional)	المحتوى (اختياري)
+Busy at once	مشغولة في وقت واحد
+Buy price	سعر الشراء
+Capacity (optional)	السعة (اختياري)
+Capture file	ملف الالتقاط
+Capture file, or a type/code	ملف الالتقاط، أو نوع/رمز
+Certificate	الشهادة
+Changes each day (optional)	التغييرات كل يوم (اختياري)
+Channel width (MHz)	عرض القناة (ميغاهرتز)
+Codec	الترميز
+Codec (optional)	الترميز (اختياري)
+Collector	المجمّع
+Community (default public)	المجتمع (الافتراضي public)
+Console address	عنوان الجهاز
+Contract	العقد
+Contracts	العقود
+Crop	الاقتصاص
+DNS names and IPs, e.g. vpn.example.com, 10.0.0.5	أسماء DNS وعناوين IP، مثال: vpn.example.com, 10.0.0.5
+DSCP	DSCP
+Daily move	التحرك اليومي
+Data size in bytes (optional)	حجم البيانات بالبايت (اختياري)
+Days	الأيام
+Delay variation	تفاوت التأخير
+Direction	الاتجاه
+Disk size	حجم القرص
+Disks	الأقراص
+Distance and frequency	المسافة والتردد
+Domain	النطاق
+Domain controller or domain	وحدة تحكم المجال أو المجال
+Domain controller or domain (empty = your domain)	وحدة تحكم المجال أو المجال (فارغ = مجالك)
+Domain or IP	النطاق أو IP
+Drive (optional)	محرك الأقراص (اختياري)
+E1 or T1	E1 أو T1
+EF, AF41, CS6 or 0-63	EF, AF41, CS6 أو 0-63
+Entry price	سعر الدخول
+Every ms (20-5000)	كل مللي ثانية (20-5000)
+Expected hash (optional)	البصمة المتوقعة (اختياري)
+Extra servers to race (optional)	خوادم إضافية للمقارنة (اختياري)
+Fees	الرسوم
+File	الملف
+File path	مسار الملف
+File path (optional)	مسار الملف (اختياري)
+File path, or paste the PEM text	مسار الملف، أو الصق نص PEM
+Filter (optional)	المرشح (اختياري)
+First saved result (.txt)	أول نتيجة محفوظة (.txt)
+For	لـ
+G711, G729 or Opus	G711 أو G729 أو Opus
+Game (optional)	اللعبة (اختياري)
+Gaming hours a day	ساعات اللعب يوميًا
+Gateway (optional)	البوابة (اختياري)
+Growth	النمو
+Growth a year	النمو سنويًا
+H264, HEVC or AV1	H264, HEVC أو AV1
+Headers (optional)	الترويسات (اختياري)
+Host	المضيف
+Hosts and ports	المضيفون والمنافذ
+Hosts each subnet needs	المضيفون لكل شبكة فرعية
+How long	المدة
+How many (1-1000)	العدد (1-1000)
+How many (1-50)	العدد (1-50)
+How many (1-500)	العدد (1-500)
+How many (10-2000)	العدد (10-2000)
+How many (2-200)	العدد (2-200)
+How many days to look back	عدد الأيام للرجوع
+How many days to look back (1-180, empty = 30)	عدد الأيام للرجوع (1-180، فارغ = 30)
+IP	IP
+IP on your network	عنوان IP على شبكتك
+IPv4 or IPv6	IPv4 أو IPv6
+Include my public IP? type yes (it asks Cloudflare once)	تضمين عنوان IP العام؟ اكتب yes (يسأل Cloudflare مرة واحدة)
+Input	الإدخال
+Inverter efficiency (optional)	كفاءة العاكس (اختياري)
+Is this IP inside? (optional)	هل هذا العنوان ضمنها؟ (اختياري)
+Its intermediate / root files (optional, separate with ;)	ملفاته الوسيطة / الجذرية (اختياري، افصل بـ ;)
+Keep watching every	متابعة المراقبة كل
+Key	المفتاح
+LTE or NR	LTE أو NR
+Label one (optional)	تسمية جهاز (اختياري)
+Lanes (optional)	المسارات (اختياري)
+Layers, top to bottom	الطبقات من الأعلى إلى الأسفل
+Level (optional)	المستوى (اختياري)
+Link MTU	MTU الرابط
+Local HTTPS, Lab server or mTLS client	HTTPS محلي أو خادم Lab أو عميل mTLS
+Long test (optional)	اختبار طويل (اختياري)
+MAC	MAC
+MAC address	عنوان MAC
+MIMO and modulation	MIMO والتعديل
+Mail domain	نطاق البريد
+Mask	القناع
+Method	الطريقة
+Minutes (1-60)	الدقائق (1-60)
+Month (optional)	الشهر (اختياري)
+Move	التحرك
+NR subcarrier spacing (kHz)	تباعد الموجات الفرعية NR (كيلوهرتز)
+Name this moment	سمِّ هذه اللحظة
+Name this run	سمِّ هذا التشغيل
+Name this run (Wi-Fi, Cable, Laptop)	سمِّ هذا التشغيل (Wi-Fi، كابل، حاسوب محمول)
+Name to ask for (optional, SNI)	الاسم المطلوب (اختياري، SNI)
+Name to look for (optional)	الاسم للبحث (اختياري)
+Name: value; Name: value	الاسم: القيمة؛ الاسم: القيمة
+Number	الرقم
+Options	الخيارات
+Other DNS	DNS آخر
+PCIe generation (optional)	جيل PCIe (اختياري)
+Packet time (ms)	زمن الحزمة (مللي ثانية)
+Packets (10-1000)	الحزم (10-1000)
+Password	كلمة المرور
+Password (optional)	كلمة المرور (اختياري)
+Paste the text	الصق النص
+Payload	الحمولة
+Per	لكل
+Ping target (optional)	هدف ping (اختياري)
+Plan download	سرعة تنزيل الباقة
+Plan upload (optional)	رفع الباقة (اختياري)
+Port	المنفذ
+Port (optional, 22)	المنفذ (اختياري، 22)
+Prefix	البادئة
+Preset	الإعداد المسبق
+Price	السعر
+Prices	الأسعار
+Program or DLL	برنامج أو DLL
+Purpose	الغرض
+Put them together? type yes	دمجها؟ اكتب yes
+RAID level	مستوى RAID
+Rated TBW (optional)	TBW المقدَّر (اختياري)
+Receiver sensitivity (optional)	حساسية المستقبل (اختياري)
+Reflector	العاكس
+Resolution and frame rate	الدقة ومعدل الإطارات
+Risk per trade	المخاطرة لكل صفقة
+SHA-256, SHA-1 or MD5	SHA-256, SHA-1 أو MD5
+STUN server	خادم STUN
+Search your MIBs	ابحث في MIB لديك
+Second saved result (.txt)	ثاني نتيجة محفوظة (.txt)
+Seconds (1-60)	الثواني (1-60)
+Seconds (10-120)	الثواني (10-120)
+SecureOn, 6 bytes like a MAC	SecureOn، 6 بايت مثل MAC
+Sell price	سعر البيع
+Server (optional)	الخادم (اختياري)
+Shared secret	السر المشترك
+Shares	الأسهم
+Show per	العرض لكل
+Smoothing	التنعيم
+Split into	التقسيم إلى
+Start with	البدء بـ
+Stop price	سعر الإيقاف
+Storage now	التخزين الحالي
+Streams	التدفقات
+Subject (optional)	الموضوع (اختياري)
+TCP window (optional)	نافذة TCP (اختياري)
+TX and RX, e.g. 23 and 23 dBi	TX وRX، مثال: 23 و23 dBi
+Target	الهدف
+Technology	التقنية
+Test account and server	حساب الاختبار والخادم
+Text (optional)	النص (اختياري)
+Their key (optional)	مفتاحهم (اختياري)
+Tick rate	معدل التحديث
+Timeslots (optional)	الفترات الزمنية (اختياري)
+To	إلى
+Transmit power	قدرة الإرسال
+Trap receiver	مستقبل الإشعارات (Trap)
+Twitch, YouTube, Kick or an ingest host	Twitch أو YouTube أو Kick أو مضيف استقبال
+Type	النوع
+Type (optional)	النوع (اختياري)
+Type clear to delete this game's saved runs	اكتب clear لحذف التشغيلات المحفوظة لهذه اللعبة
+Type for files	النوع للملفات
+URL	URL
+Unit	الوحدة
+Uptime	مدة التشغيل
+User (optional)	المستخدم (اختياري)
+Value	القيمة
+Video call hours a day	ساعات مكالمات الفيديو يوميًا
+Video hours a day	ساعات الفيديو يوميًا
+Watch one (optional)	مراقبة جهاز (اختياري)
+Website	الموقع
+What the seller said (optional)	ما قاله البائع (اختياري)
+When it broke	متى تعطّل
+Which day	أي يوم
+Which device (optional)	أي جهاز (اختياري)
+Which sample	أي عينة
+Which session	أي جلسة
+Which stream	أي تدفق
+Wi-Fi generation	جيل Wi-Fi
+Your iperf3 server	خادم iperf3 الخاص بك
+Your upload (optional)	سرعة الرفع لديك (اختياري)
+a .adeebo or .p7m	ملف .adeebo أو .p7m
+a full path, or a name like notepad.exe	مسار كامل، أو اسم مثل notepad.exe
+a website (port 443) or a DNS server (port 53)	موقع (المنفذ 443) أو خادم DNS (المنفذ 53)
+both, upload or download	both أو upload أو download
+code (share with a code) or recipient names, e.g. Munif, Lab team	code (مشاركة برمز) أو أسماء المستلمين، مثال: Munif, Lab team
+does it fit in one packet?	هل يتسع في حزمة واحدة؟
+e.g. -80 dBm	مثال: -80 dBm
+e.g. /56, /64 or a count like 4	مثال: /56 أو /64 أو عدد مثل 4
+e.g. 1	مثال: 1
+e.g. 1 Gbps	مثال: 1 Gbps
+e.g. 1.1.1.1 or a DoH address (default 1.1.1.1)	مثال: 1.1.1.1 أو عنوان DoH (الافتراضي 1.1.1.1)
+e.g. 10 Mbps	مثال: 10 Mbps
+e.g. 10 TB	مثال: 10 TB
+e.g. 10 min (optional) - any two give the third	مثال: 10 دقائق (اختياري) - أي قيمتين تعطيان الثالثة
+e.g. 10.0.0.0/22	مثال: 10.0.0.0/22
+e.g. 10.0.0.1	مثال: 10.0.0.1
+e.g. 10.0.0.5	مثال: 10.0.0.5
+e.g. 10.0.0.5:5060	مثال: 10.0.0.5:5060
+e.g. 10.0.0.5:8080	مثال: 10.0.0.5:8080
+e.g. 10.1.2.3/22, 10.1.2.3 255.255.252.0 or 2001:db8::1/64 (empty = this PC's)	مثال: 10.1.2.3/22 أو 10.1.2.3 255.255.252.0 أو 2001:db8::1/64 (فارغ = عنوان هذا الحاسوب)
+e.g. 10.20.30.40 or a name	مثال: 10.20.30.40 أو اسم
+e.g. 100 Mbps or 12 MB/s	مثال: 100 Mbps أو 12 MB/s
+e.g. 100 Mbps, 12 MB/s, 1 GiB or 90 min	مثال: 100 Mbps أو 12 MB/s أو 1 GiB أو 90 دقيقة
+e.g. 1080p60	مثال: 1080p60
+e.g. 18:40 or yesterday 18:40 (empty = the last outage)	مثال: 18:40 أو yesterday 18:40 (فارغ = آخر انقطاع)
+e.g. 192.168.1.23	مثال: 192.168.1.23
+e.g. 192.168.1.40	مثال: 192.168.1.40
+e.g. 2	مثال: 2
+e.g. 2 4k, 1 call, 1 game	مثال: 2 4k, 1 call, 1 game
+e.g. 2 TB	مثال: 2 TB
+e.g. 2 x 12 V 9 Ah, or 216 Wh	مثال: 2 x 12 V 9 Ah, أو 216 Wh
+e.g. 20 MHz or 100 MHz	مثال: 20 MHz أو 100 MHz
+e.g. 20 Mbps	مثال: 20 Mbps
+e.g. 20 dBm	مثال: 20 dBm
+e.g. 200, 60, 12, 2	مثال: 200, 60, 12, 2
+e.g. 2001:db8:abcd::/48	مثال: 2001:db8:abcd::/48
+e.g. 208.67.222.222	مثال: 208.67.222.222
+e.g. 25565	مثال: 25565
+e.g. 3 h HD (or SD, 4K)	مثال: 3 h HD (or SD, 4K)
+e.g. 3 or 4	مثال: 3 أو 4
+e.g. 3% a month or 2 TB a year	مثال: 3% شهريًا أو 2 TB سنويًا
+e.g. 3/4, or v6 2/0	مثال: 3/4, أو v6 2/0
+e.g. 30 ms, or the range 20-70 ms	مثال: 30 مللي ثانية، أو المدى 20-70 مللي ثانية
+e.g. 300 Mbps	مثال: 300 Mbps
+e.g. 300 W	مثال: 300 W
+e.g. 3C:84:6A:12:34:56	مثال: 3C:84:6A:12:34:56
+e.g. 3c:22:fb:12:34:56	مثال: 3c:22:fb:12:34:56
+e.g. 4 TB	مثال: 4 TB
+e.g. 4.7 GB (optional)	مثال: 4.7 GB (اختياري)
+e.g. 40 TB	مثال: 40 TB
+e.g. 4x4 256QAM	مثال: 4x4 256QAM
+e.g. 5 km at 5.8 GHz	مثال: 5 km at 5.8 GHz
+e.g. 5% or 100 GB	مثال: 5% أو 100 GB
+e.g. 50 GB or 800 MB	مثال: 50 GB أو 800 MB
+e.g. 6	مثال: 6
+e.g. 64 KB	مثال: 64 KB
+e.g. 80 ms	مثال: 80 ms
+e.g. 85%	مثال: 85%
+e.g. 99.9%, or a downtime like 4 h a year	مثال: 99.9%، أو توقف مثل 4 ساعات سنويًا
+e.g. Adeeb work	مثال: Adeeb العمل
+e.g. CN=vpn.example.com, O=Example	مثال: CN=vpn.example.com, O=Example
+e.g. D (empty = the Windows drive)	مثال: D (فارغ = محرك Windows)
+e.g. DNS, Tcpip or an event ID	مثال: DNS أو Tcpip أو معرف حدث
+e.g. Munif	مثال: Munif
+e.g. VPN off	مثال: VPN متوقف
+e.g. aa:bb:cc:dd:ee:ff = Living room TV	مثال: aa:bb:cc:dd:ee:ff = تلفاز غرفة الجلوس
+e.g. dc01 or mail.example.com	مثال: dc01 أو mail.example.com
+e.g. discord	مثال: discord
+e.g. example.com	مثال: example.com
+e.g. example.com or vpn.example.com:8443	مثال: example.com أو vpn.example.com:8443
+e.g. fortnite	مثال: fortnite
+e.g. fortnite (empty = the one you play)	مثال: fortnite (فارغ = التي تلعبها)
+e.g. cloudflare.com	مثال: cloudflare.com
+e.g. cloudflare.com or an IP	مثال: cloudflare.com أو IP
+e.g. cloudflare.com or https://203.0.113.5	مثال: cloudflare.com أو https://203.0.113.5
+e.g. cloudflare.com:443	مثال: cloudflare.com:443
+e.g. gmail.com	مثال: gmail.com
+e.g. https://example.com/api/health	مثال: https://example.com/api/health
+e.g. https://outlook.office.com	مثال: https://outlook.office.com
+e.g. i5, 16GB, 512GB SSD, RTX 3050	مثال: i5, 16GB, 512GB SSD, RTX 3050
+e.g. lab01.lab, 10.0.0.5	مثال: lab01.lab, 10.0.0.5
+e.g. labtest@10.0.0.5 or labtest@radius.lab:1812	مثال: labtest@10.0.0.5 أو labtest@radius.lab:1812
+e.g. local7.warning	مثال: local7.warning
+e.g. mail.example.com	مثال: mail.example.com
+e.g. mail.example.com, vpn.example.com (empty = the ones you watch)	مثال: mail.example.com, vpn.example.com (فارغ = التي تراقبها)
+e.g. nas.local:445, mail.example.com:587 (empty = your pinned sites)	مثال: nas.local:445, mail.example.com:587 (فارغ = مواقعك المثبتة)
+e.g. nas01 or 192.168.1.20	مثال: nas01 أو 192.168.1.20
+e.g. netflix.com	مثال: netflix.com
+e.g. october, 2026-10 or this (empty = last month)	مثال: october أو 2026-10 أو this (فارغ = الشهر الماضي)
+e.g. outlook.office.com	مثال: outlook.office.com
+e.g. outlook.office.com:443	مثال: outlook.office.com:443
+e.g. size 1472 df ttl 5 every 200 dscp ef compare	مثال: size 1472 df ttl 5 every 200 dscp ef compare
+e.g. smtp.office365.com:587	مثال: smtp.office365.com:587
+e.g. stun.example.com:3478	مثال: stun.example.com:3478
+e.g. tcp ipv4 wireguard pppoe ethernet, or a preset: web, game, call, dsl, vpn, office vpn	مثال: tcp ipv4 wireguard pppoe ethernet، أو إعداد مسبق: web, game, call, dsl, vpn, office vpn
+e.g. teams or chrome.exe	مثال: teams أو chrome.exe
+e.g. temperature, optic, fan	مثال: temperature, optic, fan
+e.g. time.windows.com or pool.ntp.org	مثال: time.windows.com أو pool.ntp.org
+e.g. valorant (empty = the one you play)	مثال: valorant (فارغ = التي تلعبها)
+e.g. vpn.example.com or 10.0.0.5:8443	مثال: vpn.example.com أو 10.0.0.5:8443
+e.g. www.example.com	مثال: www.example.com
+e.g. www.google.com	مثال: www.google.com
+empty = 1500	فارغ = 1500
+empty = 4455	فارغ = 4455
+empty = 6000	فارغ = 6000
+empty = the one on the Trading page	فارغ = الموجود في صفحة التداول
+empty = your usual, auto, a city (vultr toronto), a file URL - or list / check	فارغ = المعتاد، auto، مدينة (vultr toronto)، رابط ملف - أو list / check
+empty for the list	فارغ لعرض القائمة
+empty uses Windows' own stores	فارغ يستخدم مخازن Windows نفسها
+file path or pasted PEM	مسار الملف أو PEM ملصوق
+files (default), server or client	files (الافتراضي) أو server أو client
+fills in the commands	يملأ الأوامر
+for files shared with a code, or a key backup's passphrase	للملفات المشتركة برمز، أو عبارة المرور لنسخة المفتاح الاحتياطية
+from OBS > Tools > WebSocket Server Settings (empty if none); never saved	من OBS > Tools > WebSocket Server Settings (فارغ إن لم يوجد)؛ لا يُحفظ أبدًا
+from the drive's spec sheet, e.g. 600	من ورقة مواصفات القرص، مثال: 600
+host or host:port	مضيف أو مضيف:منفذ
+host or host:port (1812)	مضيف أو مضيف:منفذ (1812)
+host or host:port (3389)	مضيف أو مضيف:منفذ (3389)
+host or host:port (49)	مضيف أو مضيف:منفذ (49)
+host or host:port (UDP 162)	مضيف أو مضيف:منفذ (UDP 162)
+host or host:port (UDP 2055)	مضيف أو مضيف:منفذ (UDP 2055)
+host or host:port (UDP 514)	مضيف أو مضيف:منفذ (UDP 514)
+host or host:port (UDP 862)	مضيف أو مضيف:منفذ (UDP 862)
+host:port	مضيف:منفذ
+iperf3 options: -P 4 -u -b 50M -l -w -S -O -M	خيارات iperf3: -P 4 -u -b 50M -l -w -S -O -M
+its address or label, pinged every minute; -name stops	عنوانه أو تسميته، يُرسل له ping كل دقيقة؛ -الاسم يوقفه
+last, yesterday or a date (empty = the latest)	last أو yesterday أو تاريخ (فارغ = الأحدث)
+longer runs are a recording: a graph and a file you can keep	التشغيلات الأطول تسجيل: رسم بياني وملف يمكنك الاحتفاظ به
+may carry its own mask, e.g. 10.1.0.1/22	قد يحمل قناعه، مثال: 10.1.0.1/22
+minutes, e.g. 5 (empty = once, off = stop)	دقائق، مثال: 5 (فارغ = مرة واحدة، off = إيقاف)
+name:port	الاسم:المنفذ
+no by default	no افتراضيًا
+on the far side of the line	على الطرف الآخر من الخط
+one of My keys, or a new name to make one	أحد مفاتيحي، أو اسم جديد لإنشاء واحد
+or paste a run copied on another PC	أو الصق تشغيلًا نُسخ من حاسوب آخر
+part of its name, e.g. headset, mouse, disk	جزء من اسمه، مثال: headset, mouse, disk
+path of a .pcap or .pcapng	مسار ملف .pcap أو .pcapng
+path of the file	مسار الملف
+standard (RSA, .p7m, opens anywhere) or P-384 (.adeebo, AdeeboMeter only)	standard (RSA و.p7m، يُفتح في أي مكان) أو P-384 (.adeebo، AdeeboMeter فقط)
+text, or hex:0a0b0c	نص، أو hex:0a0b0c
+the .cer or .adeebokey they sent, to add them	ملف .cer أو .adeebokey الذي أرسلوه، لإضافتهم
+the file you meant to deploy	الملف الذي أردت نشره
+the file your CA sent back, or paste it	الملف الذي أعادته جهة الشهادات، أو الصقه
+the new file goes next to it	يُوضع الملف الجديد بجانبه
+the server itself, or e.g. 1.1.1.1	الخادم نفسه، أو مثال: 1.1.1.1
+the test account's (never your own)	الخاصة بحساب الاختبار (ليست كلمة مرورك أبدًا)
+today, yesterday or a date (empty = the latest)	today أو yesterday أو تاريخ (فارغ = الأحدث)
+today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)	today أو yesterday أو تاريخ مثل 2026-11-03 (فارغ = الأسوأ في آخر 7 أيام)
+type save for a new snapshot; empty compares with the saved one	اكتب save للقطة جديدة؛ فارغ يقارن بالمحفوظة
+used once, never kept	يُستخدم مرة واحدة، ولا يُحفظ أبدًا
+web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - or ports 80,443	web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - أو المنافذ 80,443
+yes (default) or no	yes (الافتراضي) أو no
+yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes: حتى 8 GB / 25 ثانية، يكشف هبوط ذاكرة التخزين المؤقت في SSD رخيص
+25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP	25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP
+A, AAAA, MX, TXT	A, AAAA, MX, TXT
+GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+text with \r\n, or hex:0a0b0c	نص مع \r\n، أو hex:0a0b0c
+Answers are in English for now	الإجابات بالإنجليزية حاليًا
+Company proxy	وكيل الشركة
+No proxy is set on this PC.	لا يوجد وكيل مضبوط على هذا الحاسوب.
+READY, WITH CARE - 	جاهز، بحذر - 
+READY? JITTER AND LOSS AREN'T MEASURED YET	جاهز؟ لم يُقَس التذبذب والفقد بعد
+Windows sends web requests through your proxy; if it asks, AdeeboMeter signs in to it as you (your Windows sign-in), as your browser does. Market data keys you typed travel in the request address to their service.	يرسل Windows طلبات الويب عبر الوكيل؛ وإن طلب ذلك يسجّل AdeeboMeter الدخول إليه باسمك (تسجيل دخول Windows) كما يفعل متصفحك. مفاتيح بيانات السوق التي كتبتها تنتقل في عنوان الطلب إلى خدمتها.
+You have {0}. Look for a new version is on: once a week AdeeboMeter asks for the newest version's number - nothing is downloaded.	لديك {0}. البحث عن إصدار جديد مفعّل: مرة أسبوعيًا يسأل AdeeboMeter عن رقم أحدث إصدار - ولا يُنزَّل شيء.
+Your router answers - the internet check is off in Settings, so the internet isn't judged.	الموجّه يستجيب - فحص الإنترنت متوقف في الإعدادات، لذا لا يُحكم على الإنترنت.
+Your router answers - the internet hasn't been checked lately.	الموجّه يستجيب - لم يُفحص الإنترنت مؤخرًا.
+a new-version check once a week	فحص إصدار جديد مرة أسبوعيًا
+lost packets	حزم مفقودة
+match times near your teams' games	مواعيد المباريات قرب مباريات فرقك
+older than a week, of {0} in all - PC Care clears these, after asking	أقدم من أسبوع، من أصل {0} - يحذفها PC Care بعد السؤال
+reading today's history...	جارٍ قراءة سجل اليوم...
+switch to the view "{0}" - it sets how often the background checks run	التبديل إلى العرض "{0}" - يحدد عدد مرات تشغيل الفحوص في الخلفية
+the country lists once a month	قوائم البلدان مرة شهريًا
+the security lists once a day	قوائم الأمان مرة يوميًا
+the security lists once a week	قوائم الأمان مرة أسبوعيًا
+the whole folder - check what you still need	المجلد كله - تحقق مما لا تزال تحتاجه
+the world outage list when the map is open	قائمة الانقطاعات العالمية عند فتح الخريطة
+turn the router check on (a ping to your router in the background)	تشغيل فحص الموجّه (ping للموجّه في الخلفية)
+weak Wi-Fi	Wi-Fi ضعيف
+your broker in the evening session	وسيطك في جلسة المساء
+The web works through the proxy - name lookups don't	الويب يعمل عبر الوكيل - لكن البحث عن الأسماء لا يعمل
+Browsers get out through the company proxy, but this PC's DNS server doesn't answer, so apps that don't use the proxy can't find their servers.	تخرج المتصفحات عبر وكيل الشركة، لكن خادم DNS لهذا الجهاز لا يرد، فالتطبيقات التي لا تستخدم الوكيل لا تجد خوادمها.
+One part of the check still failed - see the red row.	فشل جزء من الفحص رغم ذلك - انظر الصف الأحمر.
+the proxy answered for a well-known site, and your DNS server was asked directly and didn't answer	رد الوكيل عن موقع معروف، وسُئل خادم DNS لديك مباشرة ولم يرد
+{0} fine	{0} سليمة
+Fine before	كان سليمًا
+Not sure	غير مؤكد
+See my LAN	عرض شبكتي المحلية
+My path	مساري
+VPN split	تقسيم VPN
+On 4G / 5G	على 4G / 5G
+IPTV viewer	مشاهد IPTV
+Server owner	صاحب خادم
+PNG for OBS not saved	لم يُحفظ ملف PNG لـ OBS
+no permission to write there	لا إذن بالكتابة هناك
+the file is busy or the disk is full	الملف مشغول أو القرص ممتلئ
+That name has no letters or numbers left - try another.	لم يبقَ في هذا الاسم حروف أو أرقام - جرّب اسمًا آخر.
+You have 12 views - remove one to make another.	لديك 12 عرضًا - احذف واحدًا لإنشاء آخر.
+keep online lookups on for {0} min each time	إبقاء البحث عبر الإنترنت مفعّلًا {0} دقيقة في كل مرة
+{0} folders here can't be seen.	{0} مجلدات هنا لا يمكن رؤيتها.
+counted	المحسوب
+not read	لم تُقرأ
+A small change after {0}	تغيير بسيط بعد {0}
+Rain unknown	المطر غير معروف
+The forecast didn't say how likely rain is for any of the next 24 hours.	لم تعطِ النشرة احتمالًا للمطر في الـ 24 ساعة القادمة.
+The network changed during this checkup (sleep or another network) - run it again for one clean answer.	تغيّرت الشبكة أثناء هذا الفحص (سكون أو شبكة أخرى) - أعد تشغيله لإجابة واضحة.
+your service board every {0} min	لوحة خدماتك كل {0} دقيقة
+a ping a minute to each watched device	اختبار ping كل دقيقة لكل جهاز مراقَب
+the stream's server while something streams	خادم البث أثناء تشغيل بث
+Stopped	تم الإيقاف
+Stopped before it finished - nothing more was sent.	أُوقف قبل أن ينتهي - لم يُرسَل شيء آخر.
+Another checkup is already running - try again when it's done.	يوجد فحص آخر قيد التشغيل - حاول مجددًا عند انتهائه.
+no readings yet	لا قراءات بعد
+Not measured - the stream's server never answered	غير مقيس - لم يُجب خادم البث أبدًا
+Not enough was measured this week to tell.	لم يُقَس ما يكفي هذا الأسبوع للحكم.
+Nothing you did hit a problem - though some of it wasn't measured.	لم يواجه أي شيء فعلته مشكلة - مع أن جزءًا منه لم يُقَس.
+Couldn't list the installed apps	تعذّر سرد التطبيقات المثبّتة
+No answer from your broker yet - nothing measured.	لا رد من وسيطك بعد - لم يُقَس شيء.
+Same certificate - not trusted	الشهادة نفسها - غير موثوقة
+No real problem - but a few readings above are amber; keep an eye on them.	لا مشكلة حقيقية - لكن بعض القراءات أعلاه باللون الكهرماني؛ راقبها.
+No problem in what could be read - some readings weren't available (see above).	لا مشكلة فيما أمكن قراءته - بعض القراءات لم تكن متاحة (انظر أعلاه).
+{0} outage	{0} انقطاع
+{0} outages	{0} انقطاعات
+{0} in all	{0} إجمالًا
+longest {0} ({1})	الأطول {0} ({1})
+{0} stream	{0} بث
+{0} streams	{0} بثوث
+{0} trading day	{0} يوم تداول
+{0} trading days	{0} أيام تداول
+no dips	لا انخفاضات
+not measured - the server never answered	غير مقيس - لم يُجب الخادم أبدًا
+{0} dip:	{0} انخفاض:
+{0} dips:	{0} انخفاضات:
+{0} watched	{0} مراقَبة
+no rough minutes	لا دقائق سيئة
+{0} rough minute:	{0} دقيقة سيئة:
+{0} rough minutes:	{0} دقائق سيئة:
+Apart from the outages below, everything you did ran smooth.	باستثناء الانقطاعات أدناه، جرى كل ما فعلته بسلاسة.
+A smooth week - nothing you did hit a problem.	أسبوع سلس - لم يواجه أي شيء فعلته مشكلة.
+Most of this week's trouble: {0} ({1} of {2})	معظم مشكلات هذا الأسبوع: {0} ({1} من {2})
+This week's trouble, biggest share: {0} ({1} of {2})	مشكلات هذا الأسبوع، الحصة الأكبر: {0} ({1} من {2})
+{0} h	{0} س
+{0} h {1} min	{0} س {1} د
+Location off	الموقع متوقف
+All good	كل شيء جيد
+measuring...	جارٍ القياس...
+Jitter (how much it wobbles)	التذبذب (مدى تقلّبه)
+Lost pings to the router	اختبارات ping المفقودة إلى الموجّه
+Link speed (falls as signal weakens)	سرعة الوصلة (تنخفض كلما ضعفت الإشارة)
+Adapter errors	أخطاء المحوّل
+Drops in the last 24 hours	الانقطاعات في آخر 24 ساعة
+Healthy - calls and video will be fine.	بحالة جيدة - ستكون المكالمات والفيديو على ما يرام.
+Usable, with rough patches - fine for browsing, calls may stutter.	قابل للاستخدام مع فترات متقطعة - جيد للتصفح، وقد تتقطع المكالمات.
+Struggling - expect stutters and drops.	يعاني - توقّع تقطّعًا وانقطاعات.
+Not measured yet - the router hasn't answered a ping.	لم يُقَس بعد - لم يُجب الموجّه على ping.
+Not enough seen to suggest anything - Windows didn't share the Wi-Fi scan or your channel.	لم يُرَ ما يكفي لاقتراح شيء - لم يشارك Windows مسح الواي فاي أو قناتك.
+Windows hides the Wi-Fi name, signal and nearby networks because location is off for desktop apps (on a work PC, IT usually sets this). AdeeboMeter judges your Wi-Fi from what Windows still shows: the link to your router, link speed, adapter errors and Windows' drop log.	يُخفي Windows اسم الواي فاي والإشارة والشبكات القريبة لأن الموقع متوقف لتطبيقات سطح المكتب (على جهاز العمل يضبطه قسم تقنية المعلومات عادةً). يحكم AdeeboMeter على الواي فاي مما لا يزال Windows يعرضه: الوصلة إلى الموجّه وسرعتها وأخطاء المحوّل وسجل انقطاعات Windows.
+Windows' Wi-Fi power saving is set to maximum on battery.	توفير طاقة الواي فاي في Windows مضبوط على الحد الأقصى عند العمل بالبطارية.
+Windows' Wi-Fi power saving is set to maximum when plugged in.	توفير طاقة الواي فاي في Windows مضبوط على الحد الأقصى عند التوصيل بالكهرباء.
+Windows' Wi-Fi power saving is set to medium on battery.	توفير طاقة الواي فاي في Windows مضبوط على متوسط عند العمل بالبطارية.
+Windows' Wi-Fi power saving is set to medium when plugged in.	توفير طاقة الواي فاي في Windows مضبوط على متوسط عند التوصيل بالكهرباء.
+It often causes drops and lag on laptops. Fix: Control Panel → Power Options → Change plan settings → Advanced → Wireless Adapter Settings → Power Saving Mode → Maximum Performance.	يسبب غالبًا انقطاعات وتأخيرًا على الحواسيب المحمولة. الحل: لوحة التحكم ← خيارات الطاقة ← تغيير إعدادات الخطة ← متقدم ← إعدادات المحوّل اللاسلكي ← وضع توفير الطاقة ← الأداء الأقصى.
+Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap).	موجّهك على القناة {0} في نطاق 2.4 غيغاهرتز، ويشاركها جيران مزدحمون. القناة {1} أهدأ بكثير - غيّرها في إعدادات الواي فاي للموجّه (القنوات 1 و6 و11 فقط تتجنب التداخل).
+Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router.	يزدحم الجيران على القناة {0} في نطاق 5 غيغاهرتز. القناة {1} فارغة هنا - اضبطها في موجّهك.
+Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router.	يزدحم الجيران على القناة {0} في نطاق 5 غيغاهرتز. القناة {1} أهدأ بكثير هنا - اضبطها في موجّهك.
+You're on 2.4 GHz, but "{0}" is also on {1} here at {2}% - faster and less crowded. Forget and rejoin the network, or give the 5 GHz band its own name in the router.	أنت على 2.4 غيغاهرتز، لكن "{0}" موجودة أيضًا على {1} هنا بنسبة {2}% - أسرع وأقل ازدحامًا. انسَ الشبكة ثم انضم إليها مجددًا، أو أعطِ نطاق 5 غيغاهرتز اسمًا خاصًا في الموجّه.
+Your PC clings to a far access point ({0}%) while another one of "{1}" is at {2}% nearby. Turning Wi-Fi off and on makes it pick the closer one; in the adapter's Advanced settings, a higher "Roaming aggressiveness" makes it switch by itself.	يتمسك حاسوبك بنقطة وصول بعيدة ({0}%) بينما توجد أخرى لـ"{1}" بنسبة {2}% قريبة. إيقاف الواي فاي وتشغيله يجعله يختار الأقرب؛ وفي الإعدادات المتقدمة للمحوّل، تجعله قيمة أعلى لـ"شدة التجوال" يتنقل وحده.
+Same name as your network, but different hardware ({0}). Usually another access point bought separately or a neighbour's router with the same name - but it could be a fake one. If it shows a sign-in page you didn't expect, don't sign in.	الاسم نفسه لشبكتك لكن بعتاد مختلف ({0}). غالبًا نقطة وصول أخرى اشتُريت منفصلة أو موجّه جار بالاسم نفسه - لكنها قد تكون مزيفة. إن عرضت صفحة تسجيل دخول لم تتوقعها، فلا تسجّل الدخول.
+Switch the VPN off while you trade.	أوقف الـVPN أثناء التداول.
+Every order takes the VPN's route first. Compare: check your line with it on, then off.	كل أمر يمر عبر مسار الـVPN أولًا. قارن: افحص خطك وهو مفعّل ثم وهو متوقف.
+Use a cable while the market is open.	استخدم كابلًا أثناء فتح السوق.
+Your Wi-Fi signal is weak: dips start there.	إشارة الواي فاي ضعيفة: الانخفاضات تبدأ من هناك.
+{0} of this week's dips were on your Wi-Fi.	{0} من انخفاضات هذا الأسبوع كانت على الواي فاي لديك.
+this week's sessions	جلسات هذا الأسبوع
+signal {0}%	الإشارة {0}%
+a VPN is connected	هناك VPN متصل
+Your provider had a dip this week.	شهد مزودك انخفاضًا هذا الأسبوع.
+Your provider had {0} dips this week.	شهد مزودك {0} انخفاضات هذا الأسبوع.
+If it happens again, make a report: it shows where the loss started.	إن تكرر ذلك، أنشئ تقريرًا: فهو يُظهر أين بدأ الفقد.
+Your broker's side was slow once this week.	كان جانب وسيطك بطيئًا مرة هذا الأسبوع.
+Your broker's side was slow {0} times this week.	كان جانب وسيطك بطيئًا {0} مرات هذا الأسبوع.
+That part isn't your line. Their status page may say why.	هذا الجزء ليس خطك. قد تشرح صفحة حالتهم السبب.
+This PC is very busy.	هذا الحاسوب مشغول جدًا.
+Close what's using the processor before the open: a busy PC delays everything you click.	أغلق ما يستخدم المعالج قبل الافتتاح: الحاسوب المشغول يؤخر كل ما تنقر عليه.
+This PC is ready.	هذا الحاسوب جاهز.
+Nothing heavy is running.	لا يعمل شيء ثقيل.
+Ready to trade	جاهز للتداول
+Ready, with care	جاهز، بحذر
+Not ready	غير جاهز
+Still checking	لا يزال يفحص
+Couldn't find your broker	تعذّر العثور على وسيطك
+Pick your broker	اختر وسيطك
+Not watching right now	لا مراقبة الآن
+Press Check my line for a 20-second look.	اضغط افحص خطي لنظرة مدتها 20 ثانية.
+The internet answers in {0} ms. Press Check my line to time your broker itself.	يستجيب الإنترنت خلال {0} مللي ثانية. اضغط افحص خطي لتوقيت وسيطك نفسه.
+Choose your broker below and AdeeboMeter checks the line to it.	اختر وسيطك أدناه وسيفحص AdeeboMeter الخط إليه.
+The broker's server name didn't resolve - check the address, or whether names work (DNS).	لم يُحلّ اسم خادم الوسيط - تحقق من العنوان، أو مما إذا كانت الأسماء تعمل (DNS).
+Your broker answers in {0} ms	يستجيب وسيطك خلال {0} مللي ثانية
+{0} of {1} knocks lost	فُقدت {0} من {1} محاولات
+no dips in {0} market days	لا انخفاضات خلال {0} أيام تداول
+{0} of {1} market days had a dip	{0} من {1} أيام تداول شهدت انخفاضًا
+Pending reboot	إعادة تشغيل معلّقة
+Power	الطاقة
+Wi-Fi neighbourhood	شبكات الواي فاي المجاورة
+Below 20% free; plan a clean-up.	أقل من 20% فارغ؛ خطّط لتنظيف.
+Browsers go direct.	تتصل المتصفحات مباشرة.
+Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	تمر المتصفحات عبر هذا. إن نجح موقع في فحص AdeeboMeter وفشل في المتصفح، فالوكيل هو المشتبه به.
+Consider a restart: it clears leaked memory and finishes updates.	فكّر في إعادة التشغيل: فهي تحرر الذاكرة المتسربة وتُكمل التحديثات.
+Direct to the internet.	مباشرة إلى الإنترنت.
+Memory is high; close unused apps.	الذاكرة مرتفعة؛ أغلق التطبيقات غير المستخدمة.
+Not throttled.	غير مقيّد.
+Nothing waiting.	لا شيء ينتظر.
+Plenty of room.	مساحة كبيرة.
+Room to spare.	هناك متسع.
+The adapter is clean.	المحوّل سليم.
+Windows didn't let AdeeboMeter read it.	لم يسمح Windows لـAdeeboMeter بقراءته.
+Windows doesn't share the signal strength, so it can't be judged.	لا يشارك Windows قوة الإشارة، لذا لا يمكن الحكم عليها.
+Windows only shares the Wi-Fi scan with apps that have location permission. Skipped.	لا يشارك Windows مسح الواي فاي إلا مع التطبيقات التي لديها إذن الموقع. تم التخطي.
+Reinstall	إعادة التثبيت
+Just run it from here	شغّله من هنا فقط
+Keep it	احتفظ به
+Remove it anytime from Settings > Apps.	أزِله متى شئت من الإعدادات > التطبيقات.
+You're all set.	كل شيء جاهز.
+AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.	أصبح AdeeboMeter الآن في الزاوية السفلية اليمنى من شاشتك وفي قائمة ابدأ.
+Click its tray icon, or press Ctrl+Alt+A, for the full story.	انقر أيقونته في شريط المهام، أو اضغط Ctrl+Alt+A، لترى كل شيء.
+That didn't work.	لم ينجح ذلك.
+Remove AdeeboMeter?	إزالة AdeeboMeter؟
+It stops, leaves your Start menu and stops starting with Windows. Its settings and history go too - your keys, points and own buddy lines stay.	يتوقف ويغادر قائمة ابدأ ويكفّ عن البدء مع Windows. تُحذف إعداداته وسجله أيضًا - وتبقى مفاتيحك ونقاطك وعباراتك الخاصة للرفيق.
+AdeeboMeter is removed.	تمت إزالة AdeeboMeter.
+Thanks for giving it a try.	شكرًا لتجربته.
+Lives quietly in the corner of your screen.	يعيش بهدوء في زاوية شاشتك.
+No account. No telemetry. Never listens.	بلا حساب. بلا قياس عن بُعد. لا يتنصّت أبدًا.
+Installs just for you — no administrator rights.	يُثبَّت لك وحدك — بلا صلاحيات المسؤول.
+Open AdeeboMeter {0}	افتح AdeeboMeter {0}
+Update to {0}	التحديث إلى {0}
+You already have a newer version ({0}) - this download is older.	لديك بالفعل إصدار أحدث ({0}) - هذا التنزيل أقدم.
+You have {0}. Your settings come along.	لديك {0}. ستنتقل إعداداتك معه.
+Making room...	جارٍ تجهيز المكان...
+Copying AdeeboMeter...	جارٍ نسخ AdeeboMeter...
+Bringing your settings along...	جارٍ نقل إعداداتك...
+Adding it to Start and to Settings > Apps...	جارٍ إضافته إلى ابدأ وإلى الإعدادات > التطبيقات...
+Tidying up older versions...	جارٍ ترتيب الإصدارات الأقدم...
+Closing AdeeboMeter...	جارٍ إغلاق AdeeboMeter...
+Removing it from Start and Settings > Apps...	جارٍ إزالته من ابدأ ومن الإعدادات > التطبيقات...
+No route - Windows has nowhere to send it.	لا مسار - لا يجد Windows مكانًا لإرساله.
+Same name, another file	الاسم نفسه، ملف آخر
+Programs with one name but different files - check the one that isn't where you expect.	برامج بالاسم نفسه لكن بملفات مختلفة - افحص الذي ليس في المكان المتوقع.
+Nothing to fix in the checks that ran.	لا شيء لإصلاحه في الفحوص التي جرت.
+{0} of {1} checks ran - press Run security checkup for all of them.	جرى {0} من {1} فحصًا - اضغط إجراء فحص أمني لتشغيلها كلها.
+Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	توقف مبكرًا - لا خلل في الخطوات التي جرت. شغّله مجددًا لإجابة كاملة.
+Stopped early - some steps didn't run.	توقف مبكرًا - بعض الخطوات لم تجرِ.
+Couldn't look inside Windows - trying again in a moment.	تعذّر النظر داخل ويندوز - محاولة أخرى بعد قليل.
+not added while the game's servers are being edited. Press Find my match server again when you're done.	لم يُضف أثناء تعديل خوادم اللعبة. اضغط ابحث عن خادم مباراتي مرة أخرى عند الانتهاء.
+an SMB request to the PC or NAS you type, signed in with your own Windows account	طلب SMB إلى الحاسوب أو NAS الذي تكتبه، بحسابك في ويندوز
+DNS questions for your domain's controllers, then a connection to six ports on up to three of them	أسئلة DNS عن وحدات التحكم في نطاقك، ثم اتصال بستة منافذ على ثلاث منها كحد أقصى
+one TLS handshake to the site you type	مصافحة TLS واحدة مع الموقع الذي تكتبه
+nothing for an address; a DNS question when you type a name	لا شيء للعنوان؛ سؤال DNS عند كتابة اسم
+a connection to each network printer's own port (9100, 631 or 515), at the address Windows has for it	اتصال بمنفذ كل طابعة شبكية (9100 أو 631 أو 515) على العنوان الذي يعرفه ويندوز
+your public address, its network and prefix to RIPEstat and PeeringDB (over HTTPS)	عنوانك العام وشبكته وبادئته إلى RIPEstat وPeeringDB (عبر HTTPS)
+one plain-HTTP fetch of Microsoft's connection-test page and one DNS question for a made-up name	جلب HTTP عادي واحد لصفحة اختبار الاتصال من مايكروسوفت وسؤال DNS واحد لاسم مختلق
+Couldn't read one of the two snapshots - try again in a moment.	تعذّرت قراءة إحدى اللقطتين - حاول مرة أخرى بعد قليل.
+too quick to draw - the write finished inside a second	أسرع من أن يُرسم - انتهت الكتابة في أقل من ثانية
+don't-fragment UDP packets to the address you type (QUIC on port 443 or DNS on port 53) - no pings	حزم UDP بعلامة عدم التجزئة إلى العنوان الذي تكتبه (QUIC على المنفذ 443 أو DNS على المنفذ 53) - بلا ping
+older	أقدم
+nothing - it reads what Windows logged about address conflicts	لا شيء - يقرأ ما سجّله ويندوز عن تعارض العناوين
+pings with rising hop limits to the address you type, then each public hop's address to RIPEstat and PeeringDB (over HTTPS)	ping بحدود قفزات متزايدة إلى العنوان الذي تكتبه، ثم عنوان كل قفزة عامة إلى RIPEstat وPeeringDB (عبر HTTPS)
+a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	اتصال بالمنفذ 443 على عنواني IPv4 وIPv6 للموقع (بعد سؤال DNS) - بلا ping
+Couldn't read the route table just now - it's read again when you come back.	تعذّرت قراءة جدول التوجيه الآن - سيُقرأ مجددًا عند عودتك.
+Couldn't read History just now - tried again in a couple of minutes.	تعذّرت قراءة السجل الآن - تُعاد المحاولة بعد دقيقتين.
+Your broker refused	رفض الوسيط الاتصال
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	خادم الوسيط موجود، لكن لا شيء يجيب على هذا المنفذ - تحقّق من المنفذ في عنوان الوسيط.
+TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	اتصال TCP سليم، لكن المصافحة الآمنة انقطعت - إصدار TLS قديم على الخادم، أو وكيل أو مرشح في الطريق يقطعها.
+TLS handshake failed: an old TLS version, or something in the path broke the handshake.	فشلت مصافحة TLS: إصدار TLS قديم، أو شيء في الطريق قطع المصافحة.
+No way out from this PC was found	لم يُعثر على طريق للخروج من هذا الحاسوب
+The lab page couldn't be written to the data folder.	تعذّرت كتابة صفحة المختبر في مجلد البيانات.
+This path is too big to hand over.	هذا المسار أكبر من أن يُسلَّم.
+The lab is already open in your browser - switch to its tab (Edge wasn't found, so it can't be opened in its own window).	المختبر مفتوح بالفعل في متصفحك - انتقل إلى علامة تبويبه (لم يُعثر على Edge، لذا لا يمكن فتحه في نافذته الخاصة).
+The lab couldn't be opened:	تعذّر فتح المختبر:
+Riot's own network - regions are estimates until Find my match server finds yours.	شبكة Riot الخاصة - المناطق تقديرية حتى يجد «اعثر على خادم مباراتي» خادمك.
+Riot's own network - regions are estimates.	شبكة Riot الخاصة - المناطق تقديرية.
+Valve's own server list - real relays, refreshed when you ask.	قائمة خوادم Valve الخاصة - مرحّلات حقيقية، تُحدَّث عندما تطلب.
+Runs in public cloud regions - these are the regions it uses.	يعمل في مناطق سحابية عامة - هذه هي المناطق التي يستخدمها.
+Blizzard's own data centres - regions are estimates.	مراكز بيانات Blizzard الخاصة - المناطق تقديرية.
+Mostly player-hosted sessions: this shows your path to the region, not to other players.	جلسات يستضيفها اللاعبون غالبًا: هذا يُظهر مسارك إلى المنطقة، لا إلى اللاعبين الآخرين.
+Out on PS5 and Xbox since 19 Nov 2026 - no PC version announced yet.	متاح على PS5 وXbox منذ 19 Nov 2026 - لم يُعلَن عن نسخة للحاسوب بعد.
+Roblox's own data centres - regions are estimates.	مراكز بيانات Roblox الخاصة - المناطق تقديرية.
+Add your server's address in Edit.	أضف عنوان خادمك في «تعديل».
+ While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 ما دامت أداة الزاوية تعرض الرياضة: المصادر نفسها وبالوتيرة نفسها، والنافذة مغلقة.
+every hour while the corner widget shows the weather (or rain-soon is on).	كل ساعة ما دامت أداة الزاوية تعرض الطقس (أو كان تنبيه المطر القريب مفعّلًا).
+Nothing - the Gamer Zone is hidden, so its background checks are stopped.	لا شيء - منطقة الألعاب مخفية، لذا توقفت فحوصها في الخلفية.
+Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	لم يسمح Windows بإعادة تشغيل المستكشف من هنا - سجّل الخروج ثم الدخول لتحديث شريط المهام.
+Off - your IT team switched online lookups off.	متوقف - أوقف فريق تقنية المعلومات عمليات البحث عبر الإنترنت.
+measured	قيس
+some rooms on another network	بعض الغرف على شبكة أخرى
+The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	صار الملف أقصر أثناء إرساله - توقف. أرسله مجددًا عندما ينتهي من التغيّر.
+Put this game back to the servers it came with? Your changes to it are removed.	إعادة هذه اللعبة إلى خوادمها الأصلية؟ ستُحذف تغييراتك عليها.
+Toronto closes	تُغلق بورصة تورونتو
+Put the bar back to the default tabs? Your own order and added tabs go.	إعادة الشريط إلى علامات التبويب الافتراضية؟ سيضيع ترتيبك وعلامات التبويب التي أضفتها.
+for the inputs before your edit - run it again	للمدخلات قبل تعديلك - شغّله مجددًا
+blocked going out	محظور عند الخروج
+you and the destination	أنت والوجهة
+not valid yet	غير صالح بعد
+One file at a time - {0} were dropped, none sent. Drop just one.	ملف واحد في كل مرة - أُفلت {0}، ولم يُرسل أي منها. أفلت ملفًا واحدًا فقط.
+cap reached on day {0}	يُبلغ الحد في اليوم {0}
+{0} not checked (stopped)	{0} لم تُفحص (أُوقف)
+During the test (Mb/s, by time)	أثناء الاختبار (ميغابت/ث، عبر الزمن)
+Already opening the lab - one moment.	المختبر يُفتح بالفعل - لحظة واحدة.
+or more	أو أكثر
+in all	إجمالًا
+Easy to read	سهل القراءة
+Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	سهل القراءة: Atkinson Hyperlegible، صُمّم لضعاف البصر - لكل حرف ورقم شكل مختلف.
+Another room...	غرفة أخرى...
+Couldn't measure here - try again.	تعذّر القياس هنا - حاول مرة أخرى.
+Couldn't tell	تعذّر التحديد
+Couldn't tell from this walk	لا يمكن الحكم من هذه الجولة
+Find the rooms with bad Wi-Fi, and why	اعرف الغرف ذات الواي فاي السيئ، ولماذا
+Good so far - walk a few more rooms	جيد حتى الآن - جرّب بضع غرف أخرى
+Holding on to a far access point	متمسك بنقطة وصول بعيدة
+If the internet still feels slow, look at your provider, not the Wi-Fi.	إذا ظل الإنترنت بطيئًا فالسبب لدى مزود الخدمة لا الواي فاي.
+Is my charger too weak?	هل شاحني ضعيف؟
+Is this PC running at full speed?	هل يعمل هذا الكمبيوتر بكامل سرعته؟
+It isn't distance. Use 5 GHz, change the router's channel, and keep it away from microwaves and Bluetooth gear.	السبب ليس المسافة. استخدم 5 GHz وغيّر قناة الراوتر وأبعده عن الميكروويف وأجهزة البلوتوث.
+Last checked {0}. Check again to be sure.	آخر فحص {0}. افحص مجددًا للتأكد.
+Measure here	قِس هنا
+Move the router to the middle of the home, or put a mesh point halfway to these rooms.	ضع الراوتر في وسط المنزل، أو نقطة شبكة (mesh) في منتصف الطريق إلى هذه الغرف.
+Moved the router? Walk again and compare.	نقلت الراوتر؟ أعد الجولة وقارن.
+New walk	جولة جديدة
+No app on record	لا يوجد تطبيق مسجل
+Off: My PC and Security are checked when you open them.	إيقاف: يُفحص جهازي والأمان عند فتحهما.
+On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	تشغيل: يُفحص جهازي والإنترنت والأمان بهدوء قبل أن تفتحها. يقرأ هذا الكمبيوتر فقط، وينتظر أثناء اللعب أو العمل على البطارية.
+Only your own router is asked. Kept on this PC.	يُسأل الراوتر الخاص بك فقط. يُحفظ على هذا الكمبيوتر.
+Reading the battery's own meter...	قراءة عدّاد البطارية...
+Reading this PC's parts...	قراءة مكونات هذا الكمبيوتر...
+Same as the last walk	مثل الجولة السابقة
+See all	عرض الكل
+Show me	أرني
+Slow to reach the router	بطيء في الوصول إلى الراوتر
+Something you may not know	شيء قد لا تعرفه
+Strong signal, but the air is busy	إشارة قوية لكن الهواء مزدحم
+That's the most rooms one walk holds.	هذا أقصى عدد غرف في الجولة.
+The battery drains while it's plugged in. The charger or its cable can't keep up.	البطارية تنفد رغم توصيلها. الشاحن أو الكابل لا يكفي.
+The router is slow to answer: {0}	الراوتر بطيء في الرد: {0}
+The signal doesn't reach well: {0}	الإشارة لا تصل جيدًا: {0}
+The signal is strong but the air is busy: {0}	الإشارة قوية لكن الهواء مزدحم: {0}
+This PC isn't on Wi-Fi right now.	هذا الكمبيوتر غير متصل بالواي فاي الآن.
+This PC won't let go of a far access point: {0}	هذا الكمبيوتر لا يترك نقطة وصول بعيدة: {0}
+Turn Wi-Fi off and on there. If it keeps happening, update the Wi-Fi driver.	أطفئ الواي فاي وأعد تشغيله هناك. إن تكرر ذلك فحدّث برنامج تشغيل الواي فاي.
+Turn on location for desktop apps to see whether it's the signal.	فعّل الموقع لتطبيقات سطح المكتب لمعرفة إن كان السبب الإشارة.
+Type the room's name, or pick one below.	اكتب اسم الغرفة أو اختر واحدة أدناه.
+Walk my home	جولة في منزلي
+Weak signal	إشارة ضعيفة
+What can my browser extensions read?	ماذا تستطيع إضافات المتصفح قراءته؟
+What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	ما لم يكتمل يبدأ أولًا في المرة القادمة. وحتى ذلك الحين تعرض الصفحة الإجابة الأقدم مع عمرها.
+What woke this PC?	ما الذي أيقظ هذا الكمبيوتر؟
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	أي الغرف سيئة الواي فاي ولماذا - احمل الحاسوب من غرفة إلى أخرى
+Who used my camera, microphone or location?	من استخدم الكاميرا أو الميكروفون أو الموقع؟
+Who used your camera, microphone and location	من استخدم الكاميرا والميكروفون والموقع
+Why does my headset sound bad in calls?	لماذا صوت السماعة سيئ في المكالمات؟
+Windows hid the signal and the router didn't answer.	أخفى Windows الإشارة ولم يرد الراوتر.
+Windows hides the signal because location is off, so only the delay is measured. If the switch is grey, your company controls it.	يخفي Windows الإشارة لأن الموقع متوقف، لذا يُقاس التأخير فقط. إذا كان المفتاح رماديًا فشركتك تتحكم به.
+Your Wi-Fi is good in every room you walked	الواي فاي جيد في كل الغرف التي زرتها
+Your Wi-Fi is on the slow band, and the fast one is strong here.	الواي فاي على النطاق البطيء بينما السريع قوي هنا.
+Your memory runs at about half speed: one stick instead of two.	ذاكرتك تعمل بنحو نصف السرعة: شريحة واحدة بدل اثنتين.
+Your network cable runs at a tenth of the usual speed. It's often just a bad cable.	كابل الشبكة يعمل بعُشر السرعة المعتادة. غالبًا السبب كابل تالف.
+Your screen runs at {0} Hz. It can do {1} Hz.	شاشتك تعمل بتردد {0} Hz ويمكنها {1} Hz.
+checked {0}	فُحص {0}
+using it now	يستخدمه الآن
+{0} is plugged in where it runs slow.	{0} موصول في منفذ بطيء.
+{0} of {1} checks of this PC ran - press Check again for all of them.	أُجري {0} من {1} فحصًا لهذا الكمبيوتر - اضغط "افحص مجددًا" لإجرائها كلها.
+{0}: stay still, {1} s left	{0}: ابقَ ثابتًا، بقي {1} ث
+Health and fixes	الصحة والإصلاحات
+Path and reach	المسار والوصول
+Names and time	الأسماء والوقت
+Over time and privacy	عبر الوقت والخصوصية
+When I'm away	عندما أكون بعيدًا
+After 7:00	بعد 7:00
+After 12:00	بعد 12:00
+After 18:00	بعد 18:00
+After 22:00	بعد 22:00
+2 minutes	2 دقيقة
+5 minutes	5 دقائق
+10 minutes	10 دقائق
+Get the pages ready once a day	جهّز الصفحات مرة يوميًا
+Daily check: at most	الفحص اليومي: بحد أقصى
+Camera	الكاميرا
+Microphone	الميكروفون
+Location	الموقع
+Living room	غرفة المعيشة
+Bedroom	غرفة النوم
+Kitchen	المطبخ
+Office	المكتب
+Bathroom	الحمام
+Upstairs	الطابق العلوي
+Basement	القبو
+{0} parts slower than they could be	{0} مكونات أبطأ مما يمكن
+1 part slower than it could be	1 مكوّن أبطأ مما يمكن
+The charger can't keep up	الشاحن لا يكفي
+Woke {0} times at night by itself	استيقظ {0} مرات ليلًا من تلقاء نفسه
+Woke once at night by itself	استيقظ مرة ليلًا من تلقاء نفسه
+This PC woke up once at night by itself.	استيقظ هذا الكمبيوتر مرة ليلًا من تلقاء نفسه.
+This PC woke up {0} times at night by itself.	استيقظ هذا الكمبيوتر {0} مرات ليلًا من تلقاء نفسه.
+{0} browser extension can read every page you open.	إضافة متصفح واحدة ({0}) تستطيع قراءة كل صفحة تفتحها.
+{0} browser extensions can read every page you open.	{0} إضافات متصفح تستطيع قراءة كل صفحة تفتحها.
+Stand in a room, pick its name, and keep still for 10 seconds.	قف في غرفة واختر اسمها وابقَ ثابتًا 10 ثوانٍ.
+{0} dB better than the last walk	أفضل بـ {0} dB من الجولة السابقة
+{0} dB worse than the last walk	أسوأ بـ {0} dB من الجولة السابقة
+Got ready quietly once a day. Check again runs it in front of you.	يُجهَّز بهدوء مرة يوميًا. "افحص مجددًا" يشغّله أمامك.
+The connection's quiet - but your PC has something for you below.	الاتصال هادئ - لكن لدى حاسوبك ما يستحق نظرة في الأسفل.
+The connection is fine. Your PC has something worth a look below.	الاتصال سليم. لدى حاسوبك ما يستحق نظرة في الأسفل.
+Other currencies' rates	أسعار العملات الأخرى
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	فقط لعملة لا ينشرها بنك كندا (في قائمتك، أو عملة سوقك): طلب واحد في اليوم على الأكثر إلى open.er-api.com لجدول أسعار اليوم. بلا حساب، ولا يُرسَل شيء عنك.
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة، أو هو تقدير Windows نفسه («تقريبًا») حين لم يحسب «مساحة التخزين» مجلده. البيانات والذاكرة المؤقتة والسجلات هي مجلدات التطبيق في AppData وProgramData، مطابقة بالاسم - «تقريبًا»، أو «لا يمكن الرؤية» إن لم يطابق شيء.
+at least 1 crash in 30 days	تعطل 1 مرة على الأقل في 30 يومًا
+at least {0} crashes in 30 days	تعطل {0} مرات على الأقل في 30 يومًا
+at the check on {0}	في فحص {0}
+couldn't read the crash log	تعذّرت قراءة سجل الأعطال
+no crashes among the newest {0} crash reports	لا تعطل بين أحدث {0} من تقارير الأعطال
+A newer copy ({0}) starts with Windows, not this one.	نسخة أحدث ({0}) تبدأ مع Windows، لا هذه النسخة.
+The installed copy (same version) starts with Windows, not this one.	النسخة المثبّتة (الإصدار نفسه) تبدأ مع Windows، لا هذه النسخة.
+Another copy of AdeeboMeter starts with Windows, not this one.	نسخة أخرى من AdeeboMeter تبدأ مع Windows، لا هذه النسخة.
+Asking Windows...	جارٍ سؤال Windows...
+Counted by Windows for this connection. It can run up to an hour behind.	يحسبها Windows لهذا الاتصال. قد تتأخر حتى ساعة.
+Data by app	البيانات حسب التطبيق
+More apps: {0}	تطبيقات أخرى: {0}
+New this week	جديد هذا الأسبوع
+Not connected. The counts are for the connection in use.	غير متصل. الأرقام تخص الاتصال المستخدم.
+Nothing counted yet	لم يُحسب شيء بعد
+Open Windows' own list	افتح قائمة Windows نفسها
+Show less	عرض أقل
+Home PC	حاسوب منزلي
+Strict	صارم
+What matters on a home PC.	ما يهم على حاسوب منزلي.
+Also flags what a locked-down PC would turn off.	يشير أيضًا إلى ما كان سيوقفه حاسوب مشدّد الحماية.
+Windows didn't give the counts on this PC.	لم يعطِ Windows الأرقام على هذا الحاسوب.
+Windows doesn't say which app	لا يذكر Windows أي تطبيق
+mostly sent	معظمها مُرسل
+Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	إصدار Wireshark لديك ({0}) قديم. حدّثه من wireshark.org: حزمة خبيثة قد توقف الإصدارات القديمة.
+Wireshark up to date	تحديث Wireshark
+Packet capture driver (Npcap)	برنامج تشغيل التقاط الحزم (Npcap)
+Counts as major: a mark on the tray icon and a line on Home.	يُعدّ مهمًا: علامة على أيقونة شريط المهام وسطر في الرئيسية.
+Counts as minor: recorded in History only.	يُعدّ ثانويًا: يُسجَّل في السجل فقط.
+Major	مهم
+Minor	ثانوي
+Patterns	أنماط
+Nothing here in the last 7 days.	لا شيء هنا في آخر 7 أيام.
+Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	لا شيء يظهر فجأة. الحدث المهم يضع علامة صغيرة على أيقونة شريط المهام وسطرًا في الرئيسية حتى تفتح السجل. فقط تذكيرات الوسيط وبداية المباراة تظهر كإشعار من Windows.
+Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	إيقاف: لا يظهر شيء - لا علامة ولا سطر ولا تذكير. ويبقى كل شيء مسجلًا في السجل.
+Open History	افتح السجل
+Internet down over 2 minutes	انقطاع الإنترنت لأكثر من دقيقتين
+The same problem 3 times in 7 days	المشكلة نفسها 3 مرات خلال 7 أيام
+Disk full within 7 days	امتلاء القرص خلال 7 أيام
+Security turned off	إيقاف الحماية
+New at startup	جديد عند بدء التشغيل
+Slower than usual for 7 days	أبطأ من المعتاد لمدة 7 أيام
+Disk health turned bad	تدهورت حالة القرص
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	كل السجل معًا. عند تجاوزه يُحذف الأقدم أولًا (التسجيلات، ثم البرامج، ثم السجلات، ثم الدقائق القديمة).
+Drive walks	فحوص الأقراص
+Events, incidents and their recordings, the daily summary, the line's daily record.	الأحداث والحوادث وتسجيلاتها، والملخص اليومي، والسجل اليومي للخط.
+Minutes	الدقائق
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	متوقف. ثبّت وجهات في «فحص وجهة»، ثم شغّل هذا للاحتفاظ بسجلها.
+Off: AI apps are still followed by their CPU, memory and GPU memory.	متوقف: تظل تطبيقات الذكاء الاصطناعي متابَعة من خلال المعالج والذاكرة وذاكرة بطاقة الرسوميات.
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	قيد التشغيل: كل 10 دقائق، لكل وجهة مثبّتة: البحث عن الاسم، وزمن الاتصال وTLS، وشهادتها. لا تُطلب أي صفحة.
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	قيد التشغيل: أثناء عمل Ollama، يسأله مرة في الدقيقة على هذا الحاسوب عن النماذج المحمّلة وذاكرة بطاقة الرسوميات التي تشغلها. لا يخرج شيء.
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	جلسات البرامج (الألعاب والمكالمات وتطبيقات الذكاء الاصطناعي)، وأكثر البرامج انشغالًا كل ساعة، والمواقع المثبّتة، ونمو المجلدات.
+Programs and sites	البرامج والمواقع
+Records	السجلات
+WHERE IT'S SAVED	مكان الحفظ
+pinned sites' connection every 10 min	اتصال بالمواقع المثبّتة كل 10 دقائق
+Keep records for	الاحتفاظ بالسجلات لمدة
+Keep program records for	الاحتفاظ بسجلات البرامج لمدة
+Space for history	المساحة المخصصة للسجل
+Pinned sites' history	سجل المواقع المثبّتة
+Look at Ollama	متابعة Ollama
+1 year	1 سنة
+1 month	1 شهر
+AI & Agents	الذكاء والوكلاء
+AI	الذكاء الاصطناعي
+Agents: ask readiness before a big job.	الوكلاء: اسألوا readiness قبل أي مهمة كبيرة.
+Found on this PC	موجود على هذا الحاسوب
+Free for heavy work	متاح لعمل ثقيل
+GPU memory free	ذاكرة بطاقة الرسوميات المتاحة
+In a call	في مكالمة
+Loaded models	النماذج المحمّلة
+Look at Ollama is off.	متابعة Ollama متوقفة.
+No AI app ran today.	لم يعمل أي تطبيق ذكاء اصطناعي اليوم.
+No model loaded.	لا يوجد نموذج محمّل.
+Not busy	غير مشغول
+Not known on this PC	غير معروف على هذا الحاسوب
+The PC is busy	الحاسوب مشغول
+You're busy - keep agents light	أنت مشغول - اجعل عمل الوكلاء خفيفًا
+{0} of {1} used	{0} من {1} مستخدمة
+{0} ran during your call at {1}: {2} lag spikes	عمل {0} أثناء مكالمتك عند {1}: {2} قفزات تأخير
+{0} ran during your game at {1}: {2} lag spikes	عمل {0} أثناء لعبتك عند {1}: {2} قفزات تأخير
+AI agents	وكلاء الذكاء الاصطناعي
+AI on your disk	الذكاء الاصطناعي على قرصك
+AI service	خدمة الذكاء الاصطناعي
+Agent hours, last 7 days	ساعات الوكلاء، آخر 7 أيام
+Agents	الوكلاء
+Agents ({0})	الوكلاء ({0})
+Count tokens	عدّ الرموز
+Disk writes	الكتابة على القرص
+Each agent this week	كل وكيل هذا الأسبوع
+GPU memory	ذاكرة بطاقة الرسوميات
+GPU memory almost full	ذاكرة بطاقة الرسوميات شبه ممتلئة
+Hours today	ساعات اليوم
+Look at Ollama is off	متابعة Ollama متوقفة
+Measured once a day with the daily checks.	يُقاس مرة يوميًا مع الفحوص اليومية.
+My plans	اشتراكاتي
+No agent running now.	لا يعمل أي وكيل الآن.
+No agent sessions kept yet.	لا توجد جلسات وكلاء محفوظة بعد.
+No local model found.	لم يُعثر على نموذج محلي.
+None yet - Test speed is on the Now tab.	لا شيء بعد - «اختبار السرعة» في تبويب «الآن».
+Nothing worth knowing this week.	لا شيء يستحق الذكر هذا الأسبوع.
+On the CPU	على المعالج
+One more agent or worker	وكيل أو عامل إضافي
+Plans	الاشتراكات
+Power price	سعر الكهرباء
+Power today	الكهرباء اليوم
+Ready for	جاهز لـ
+Same file twice	الملف نفسه مرتين
+Speed tests	اختبارات السرعة
+Stop counting tokens	إيقاف عدّ الرموز
+Test speed	اختبار السرعة
+Tokens	الرموز
+Tokens today	الرموز اليوم
+What happened	ما الذي حدث
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	كم تكلفك كيلوواط ساعة واحدة كما في فاتورتك (مثلًا 0.13). تُقدَّر الكهرباء من مدى انشغال المعالج وبطاقة الرسوميات بكل وكيل - والواط الحقيقي فقط حيث تُبلغ عنه NVIDIA.
+Who's using this PC	من يستخدم هذا الحاسوب
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	اشتراكاتك في الذكاء الاصطناعي وتكلفة كل منها شهريًا، مفصولة بفواصل - مثلًا: Claude Max 200, ChatGPT Plus 20. اتركه فارغًا لإزالتها.
+agent hours	ساعات وكلاء
+agents	الوكلاء
+crashes	أعطال
+estimated	تقديري
+not known	غير معروف
+not set	غير محدد
+one short answer from your Ollama	إجابة قصيرة من Ollama لديك
+per agent hour	لكل ساعة وكيل
+plans	الاشتراكات
+power	الكهرباء
+tokens	رموز
+you and the rest	أنت والباقي
+{0} ({1} to the internet)	{0} ({1} إلى الإنترنت)
+{0} failed	{0} فشلت
+{0} processes	{0} عمليات
+{0} tokens/s · first token {1} s · {2}	{0} رمز/ث · أول رمز {1} ث · {2}
+working	يعمل
+generating	يولّد
+idle	خامل
+on the GPU	على بطاقة الرسوميات
+partly on CPU	جزئيًا على المعالج
+not now	ليس الآن
+{0} worked during your call at {1}: {2} lag spikes	عمل {0} أثناء مكالمتك عند {1}: {2} قفزات تأخير
+{0} worked during your game at {1}: {2} lag spikes	عمل {0} أثناء لعبتك عند {1}: {2} قفزات تأخير
+Watch AI agents	مراقبة وكلاء الذكاء الاصطناعي
+Check AI services	فحص خدمات الذكاء الاصطناعي
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	قيد التشغيل: Claude Code وCodex وOllama ووكلاء آخرون - عملياتهم والمعالج والذاكرة وبطاقة الرسوميات، تُقرأ على هذا الحاسوب مرة في الدقيقة.
+Off: nothing about AI agents is read or kept.	متوقف: لا يُقرأ ولا يُحفظ شيء عن وكلاء الذكاء الاصطناعي.
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	قيد التشغيل: أثناء عمل وكيل سحابي، يفتح AdeeboMeter اتصالًا بخدمة الذكاء الاصطناعي الخاصة به كل 5 دقائق لقياس زمنه. لا يُرسل شيء.
+Off: only the agents' own connections are looked at.	متوقف: تُراقب اتصالات الوكلاء أنفسهم فقط.
+AI service connection every 5 min while an agent works	اتصال بخدمة الذكاء الاصطناعي كل 5 دقائق أثناء عمل وكيل
+Watch AI agents is off.	مراقبة وكلاء الذكاء الاصطناعي متوقفة.
+not checked	لم يُفحص
+may just fit	قد يتسع بالكاد
+A problem is open - keep agents light	هناك مشكلة قائمة - اجعل عمل الوكلاء خفيفًا
+1 process	1 عملية
+1 agent hour	1 ساعة وكيل
+Aimed here: down from {0}% the week before	الموجّهة إلى هنا: انخفضت من {0}% في الأسبوع السابق
+Aimed here: the same as the week before	الموجّهة إلى هنا: كما في الأسبوع السابق
+Aimed here: up from {0}% the week before	الموجّهة إلى هنا: ارتفعت من {0}% في الأسبوع السابق
+All in History	الكل في السجل
+Apps online	تطبيقات متصلة
+Asked only when you press Refresh. Nothing about this PC is sent.	يُطلب فقط عند الضغط على تحديث. لا يُرسل شيء عن هذا الكمبيوتر.
+Camera and microphone today	الكاميرا والميكروفون اليوم
+Changes today	تغييرات اليوم
+Couldn't reach the threat snapshot:	تعذّر الوصول إلى لقطة التهديدات:
+Flaws attacked for real, new this week	ثغرات تُهاجَم فعلًا، جديدة هذا الأسبوع
+From Windows' own record of each use. Kept 90 days on this PC, never sent.	من سجل Windows لكل استخدام. يُحفظ 90 يومًا على هذا الكمبيوتر ولا يُرسل أبدًا.
+In use now	قيد الاستخدام الآن
+Less	أقل
+Most attacks are aimed at	معظم الهجمات موجّهة إلى
+Most attacks come from	معظم الهجمات تأتي من
+My Security	أمني
+No app used it in the last 7 days	لم يستخدمه أي تطبيق في آخر 7 أيام
+No figures in this snapshot.	لا أرقام في هذه اللقطة.
+No snapshot yet	لا توجد لقطة بعد
+None added this week	لم يُضَف شيء هذا الأسبوع
+Not in use	غير مستخدم
+Not on this PC	ليس على هذا الكمبيوتر
+Not used today	لم يُستخدم اليوم
+Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone.	لم يتغير شيء. نراقب التطبيقات الجديدة المتصلة والمنافذ وبدء التشغيل والوكيل وملف hosts والكاميرا والميكروفون.
+Nothing to look at	لا شيء يستحق النظر
+Off: My Security shows only the checkup and what other watchers wrote.	متوقف: تعرض أمني الفحص وما سجّلته المراقبات الأخرى فقط.
+Off: My Security › World shows only the flaws attacked this week.	متوقف: تعرض أمني › العالم الثغرات المُهاجَمة هذا الأسبوع فقط.
+On this PC ({0}) - update it	على هذا الكمبيوتر ({0}) - حدّثه
+On this PC ({0}) - updated since	على هذا الكمبيوتر ({0}) - حُدّث بعدها
+On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	مفعّل: تسجّل أمني التطبيقات الجديدة التي تنتظر اتصالات وعناصر بدء التشغيل وتغييرات الوكيل وملف hosts وكل استخدام للكاميرا والميكروفون والرفع الكبير - يُقرأ على هذا الكمبيوتر ولا يُرسل أبدًا.
+On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	مفعّل: تجلب أمني › العالم وجهة هجمات الويب ومصدرها فقط عند الضغط على تحديث - من خدمة Live في adeebometer.com (أرقام Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
+Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	فقط عند الضغط على تحديث في أمني › العالم: adeebometer-live.orkoadeeb.workers.dev (أرقام هجمات Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
+Open the checkup	افتح الفحص
+Outlined: your country	المحدَّد: بلدك
+Press Refresh for a snapshot.	اضغط تحديث للحصول على لقطة.
+Privacy	الخصوصية
+Run the checkup	شغّل الفحص
+Share of attacks aimed here	حصة الهجمات الموجّهة إلى هنا
+Share that comes from here	الحصة القادمة من هنا
+Snapshot of the last 7 days · taken {0}	لقطة آخر 7 أيام · أُخذت {0}
+The attack figures aren't set up on the Live service yet.	أرقام الهجمات غير مُعدّة على خدمة Live بعد.
+The attack figures were unavailable - try again later.	كانت أرقام الهجمات غير متاحة - حاول لاحقًا.
+The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	يفحص الفحص أقفال Windows الـ 12 وإصلاحات هذا الشهر والتطبيقات ذات الثغرات المُهاجَمة. لا يُغيَّر شيء.
+The threat snapshot didn't look right - kept the last one.	لم تبدُ لقطة التهديدات صحيحة - احتفظنا بالسابقة.
+This PC's checks	فحوص هذا الكمبيوتر
+Today on this PC	اليوم على هذا الكمبيوتر
+Turn on World threat snapshot	فعّل لقطة التهديدات العالمية
+Turn on World threat snapshot in Settings › Privacy & online lookups first.	فعّل أولًا لقطة التهديدات العالمية في الإعدادات › الخصوصية والاستعلامات عبر الإنترنت.
+Waiting for connections	بانتظار اتصالات
+Watch my security is off - turn it on	مراقبة أمني متوقفة - فعّلها
+What changed in 24 hours	ما تغيّر خلال 24 ساعة
+Where the machine sits - often a hijacked PC or a rented server - not who is behind it.	مكان الجهاز - غالبًا كمبيوتر مخترَق أو خادم مستأجَر - وليس من يقف وراءه.
+Where web attacks are aimed	إلى أين تتجه هجمات الويب
+Where web attacks come from	من أين تأتي هجمات الويب
+Windows' setting	إعداد Windows
+World	العالم
+World threat snapshot	لقطة التهديدات العالمية
+last used	آخر استخدام
+under the top 100	خارج أول 100
+{0} more	{0} أخرى
+used {0}× · {1} min · last {2}	استُخدم {0}× · {1} د · آخرها {2}
+Checkup	الفحص
+Watch my security	مراقبة أمني
+Is this PC secure?	هل هذا الكمبيوتر آمن؟
+Unwanted programs	برامج غير مرغوبة
+Browser extensions	إضافات المتصفح
+Comes from	تأتي من
+Aimed at	موجّهة إلى
+This PC's locks, what changed, privacy and the world.	أقفال هذا الكمبيوتر وما تغيّر والخصوصية والعالم.
+About the same	تقريبًا كما هو
+App data limits	حدود بيانات التطبيقات
+Before a VPN, a driver, a router or an update: mark now, compare after.	قبل VPN أو تعريف أو راوتر أو تحديث: ضع علامة الآن وقارن بعدها.
+Before and after	قبل وبعد
+Better since the mark	أفضل منذ العلامة
+Dismiss	إخفاء
+Expected	متوقَّع
+Mark again	ضع علامة من جديد
+Mark now	ضع علامة الآن
+Marked {0}. The comparison starts 30 minutes after.	وُضعت العلامة {0}. تبدأ المقارنة بعد 30 دقيقة.
+Not enough history yet	لا يوجد سجل كافٍ بعد
+One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked.	حدّ لكل تطبيق، بالجيجابايت خلال 30 يومًا - مثلًا: Chrome=50; OneDrive=20. يُضاف سطر إلى السجل عند 80% و100%. لا يُحظر شيء.
+Pause recording for 1 hour	إيقاف التسجيل مؤقتًا لمدة 1 ساعة
+Paused until {0}: nothing goes into the history. Data used still counts, for your cap.	متوقف مؤقتًا حتى {0}: لا يدخل شيء إلى السجل. تُحسب البيانات المستخدمة لحدّك.
+Recording paused until {0} - resume	التسجيل متوقف حتى {0} - استئناف
+Recording. Pause it for an hour or until tomorrow - nothing goes into the history meanwhile.	يسجّل. أوقفه مؤقتًا لساعة أو حتى الغد - لا يدخل شيء إلى السجل خلال ذلك.
+Remote session	جلسة عن بُعد
+Resume recording (paused until {0})	استئناف التسجيل (متوقف حتى {0})
+Some better, some worse	بعضها أفضل وبعضها أسوأ
+While you were away: {0}	أثناء غيابك: {0}
+Worse since the mark	أسوأ منذ العلامة
+all of it watched	تمت مراقبته كله
+apps online for the first time: {0}	تطبيقات متصلة لأول مرة: {0}
+dropouts: {0}	انقطاعات: {0}
+marked {0}	العلامة {0}
+new start-up items: {0}	عناصر بدء تشغيل جديدة: {0}
+nothing else happened	لم يحدث شيء آخر
+security lines: {0}	أسطر أمان: {0}
+tomorrow	الغد
+updates: {0}	تحديثات: {0}
+watched {0} - the rest the PC was asleep or AdeeboMeter closed	تمت مراقبة {0} - والباقي كان الكمبيوتر نائمًا أو AdeeboMeter مغلقًا
+{0} marked expected - show them again	{0} عُلّمت كمتوقعة - أظهرها من جديد
+Pause recording	إيقاف التسجيل مؤقتًا
+Recording	يسجّل
+Pause 1 hour	إيقاف 1 ساعة
+Pause until tomorrow	إيقاف حتى الغد
+Internet delay	تأخير الإنترنت
+Router delay	تأخير الراوتر
+Lost packets	حزم مفقودة
+"New since" starts once Watch my security has looked once.	يبدأ «جديد منذ» بعد أول فحص من مراقبة أمني.
+"{0}" isn't in the installed apps list.	«{0}» غير موجود في قائمة التطبيقات المثبتة.
+All apps	كل التطبيقات
+Calls in 30 days	مكالمات خلال 30 يومًا
+Camera this week	الكاميرا هذا الأسبوع
+Connected now	متصل الآن
+Crashes in 30 days	أعطال خلال 30 يومًا
+Data in 30 days	البيانات خلال 30 يومًا
+Last used	آخر استخدام
+Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	يُطابَق أولًا بمجلد التطبيق ثم باسمه. لا يُجمع شيء جديد لهذه الصفحة.
+Memory that kept growing	ذاكرة ظلت تزداد
+Microphone this week	الميكروفون هذا الأسبوع
+Nothing in History names it in 30 days	لا شيء في السجل يذكره خلال 30 يومًا
+On disk	على القرص
+Open an app in All apps to see its passport.	افتح تطبيقًا في كل التطبيقات لترى جوازه.
+Passport	الجواز
+Reading your apps...	جارٍ قراءة تطبيقاتك...
+Reliability and versions	الموثوقية والإصدارات
+Starts with Windows	يبدأ مع Windows
+Versions seen	الإصدارات التي شوهدت
+Watching since {0}. A click opens the app's passport.	مراقَب منذ {0}. النقر يفتح جواز التطبيق.
+What starts with Windows	ما يبدأ مع Windows
+cache {0}	ذاكرة مؤقتة {0}
+couldn't read	تعذّرت القراءة
+data {0}	بيانات {0}
+file not found	الملف غير موجود
+highest {0}	الأعلى {0}
+highest {0}% · {1} h in 30 days	الأعلى {0}% · {1} س خلال 30 يومًا
+in {0} sessions	في {0} جلسات
+kept growing	ظلت تزداد
+limit {0} GB	الحد {0} GB
+new since {0}	جديد منذ {0}
+none from the network	لا شيء من الشبكة
+not in Windows' count for this connection	ليس في عدّ Windows لهذا الاتصال
+not seen running in 30 days	لم يُرَ يعمل خلال 30 يومًا
+not used	لم يُستخدم
+port	المنفذ
+there since AdeeboMeter started watching	موجود منذ بدأ AdeeboMeter المراقبة
+turned off	متوقف
+used {0}× · {1} min	استُخدم {0}× · {1} د
+version	الإصدار
+yes	نعم
+{0} new in 30 days	{0} جديدة خلال 30 يومًا
+{0} places	{0} وجهات
+{0} start with Windows	{0} تبدأ مع Windows
+{0} · {1} with lag spikes	{0} · {1} مع قفزات تأخير
+My Apps	تطبيقاتي
+Places connected now	وجهات متصلة الآن
+Sessions where memory kept growing	جلسات ظلت فيها الذاكرة تزداد
+Installed	مثبتة
+Not seen running in 90 days	لم تُرَ تعمل خلال 90 يومًا
+named in a security or data line	مذكورة في سطر أمان أو بيانات
+not seen running	لم يُرَ يعمل
+{0} seen running this week	{0} شوهدت تعمل هذا الأسبوع
+{0} you could free	{0} يمكنك تحريرها
+Internet use	استخدام الإنترنت
+Not seen running yet	لم تُرَ تعمل بعد
+watching since {0}	المراقبة منذ {0}
+"{0}" changes files - it runs only when you press Run	"{0}" يغيّر ملفات - يعمل فقط عند الضغط على تشغيل
+(empty)	(فارغ)
+/data/flow-output · kept {0} days	/data/flow-output · يُحفظ {0} يومًا
+A VPN connects	يتصل VPN
+A call starts	تبدأ مكالمة
+A game starts	تبدأ لعبة
+A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly.	السطر الذي لا تستوعبه الخطوات (while، case…) يبقى خطوة سطر طرفية كما هو.
+Add a step here	أضف خطوة هنا
+Add as a Terminal line: {0}	أضف كسطر طرفية: {0}
+Added to your flows - it's on. Change anything, then Save.	أضيف إلى تدفقاتك - وهو مفعّل. غيّر ما تشاء ثم احفظ.
+AdeeboMeter starts	يبدأ AdeeboMeter
+Against its last {0} runs: {1}	مقارنةً بآخر {0} تشغيلات: {1}
+All flows	كل التدفقات
+All outputs	كل النتائج
+An app starts	يبدأ تطبيق
+Anything found	وُجد شيء
+As a Terminal line	كسطر طرفية
+Ask: {0}	اسأل: {0}
+At most once in 10 minutes.	مرة واحدة على الأكثر كل 10 دقائق.
+Decide	قرار
+Delete…	حذف…
+Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	اسحب خطوة لنقلها. Ctrl+Z تراجع، Ctrl+D تكرار، Delete حذف.
+Duplicate	تكرار
+Each of these	كلٌّ من هذه
+Each of: {0}	لكلٍّ من: {0}
+Each one is called	يُسمّى كل واحد
+Every day	كل يوم
+Every day at {0}	كل يوم الساعة {0}
+Every few minutes	كل بضع دقائق
+Every how many minutes (5 or more)	كل كم دقيقة (5 أو أكثر)
+Every run, newest first	كل تشغيل، الأحدث أولًا
+Every {0} h	كل {0} ساعة
+Every {0} minutes	كل {0} دقيقة
+Files of this run	ملفات هذا التشغيل
+Flow	تدفق
+Go the Yes way when it	اتجه إلى نعم عندما
+History records…	يسجّل السجل…
+How many times (1-500)	كم مرة (1-500)
+Idle for how many minutes	خامل لكم دقيقة
+If the PC was off at that time	إن كان الحاسوب مطفأً في ذلك الوقت
+If {0} {1}	إذا {0} {1}
+It doesn't work	لا يعمل
+It's running already.	إنه يعمل بالفعل.
+Its results	نتائجه
+Keep the results	احتفظ بالنتائج
+Kept {0} days · {1} of {2} MB	يُحفظ {0} يومًا · {1} من {2} ميغابايت
+Last run	آخر تشغيل
+Look at	انظر إلى
+Message	الرسالة
+Missed (PC off)? Runs when it's next on	فاته الوقت (الحاسوب مطفأ)؟ يعمل عند تشغيله التالي
+Missed (PC off)? Skipped	فاته الوقت (الحاسوب مطفأ)؟ يُتخطّى
+Network changes	تتغير الشبكة
+New flow	تدفق جديد
+Next run: {0}	التشغيل التالي: {0}
+No flows yet - start from a ready-made one below, or + New flow.	لا تدفقات بعد - ابدأ بتدفق جاهز أدناه، أو + تدفق جديد.
+No other flow yet.	لا يوجد تدفق آخر بعد.
+No runs kept yet - run a flow, or turn one on.	لا تشغيلات محفوظة بعد - شغّل تدفقًا أو فعّل واحدًا.
+No steps yet - press + to add the first one.	لا خطوات بعد - اضغط + لإضافة الأولى.
+No, all fine	لا، كل شيء بخير
+No, it's fine	لا، إنه بخير
+No, something's wrong	لا، هناك خطأ ما
+Not run	لم يُشغَّل
+Nothing pops up: a finding is a line in History.	لا شيء يظهر فجأة: أي نتيجة تصبح سطرًا في السجل.
+Off - proposed by {0}, waits for you	متوقف - اقترحه {0}، ينتظرك
+Off - runs only when you press Run	متوقف - يعمل فقط عند الضغط على تشغيل
+On - runs by itself	مفعّل - يعمل وحده
+On its own it uses only checks that change nothing; a step that changes something waits for you to press Run.	وحده لا يستخدم إلا فحوصًا لا تغيّر شيئًا؛ والخطوة التي تغيّر شيئًا تنتظر ضغطك على تشغيل.
+Open a script…	افتح نصًا برمجيًا…
+Open the PDF	افتح PDF
+Open the report	افتح التقرير
+Output · {0} lines	المخرجات · {0} سطرًا
+Pick a step to change it, or press + to add one.	اختر خطوة لتغييرها، أو اضغط + لإضافة واحدة.
+Pick a step to change it; the results stay until the steps change.	اختر خطوة لتغييرها؛ تبقى النتائج حتى تتغير الخطوات.
+Proposed by {0}. Read the steps; turning it on makes it yours.	اقترحه {0}. اقرأ الخطوات؛ تفعيله يجعله لك.
+Put a check before it - it reads what that found.	ضع فحصًا قبله - فهو يقرأ ما وجده ذلك الفحص.
+Reads what {0} found.	يقرأ ما وجده {0}.
+Ready-made	جاهزة
+Ready-made script:	نص جاهز:
+Repeat {0} times	كرّر {0} مرة
+Run now	شغّل الآن
+Run the flow {0}	شغّل التدفق {0}
+Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results).	التشغيلات الأقدم من {0} يومًا تُحذف وحدها، والأقدم أولًا إذا امتلأت {1} ميغابايت. يقرأ المساعد النتائج نفسها (flow_results).
+Save as PDF	احفظ بصيغة PDF
+Save to make the change count.	احفظ ليُعتمد التغيير.
+Saved report.pdf	حُفظ report.pdf
+Search: ping, names, speed, ports, an app… or type any Terminal line	ابحث: ping، أسماء، سرعة، منافذ، تطبيق… أو اكتب أي سطر طرفية
+Seconds	ثوانٍ
+Set {0}	عيّن {0}
+Show a message	اعرض رسالة
+Skip this step for now	تخطَّ هذه الخطوة الآن
+Some days	بعض الأيام
+Space runs low	تقل المساحة
+Status now	الحالة الآن
+Steer the flow	وجّه التدفق
+Step {0} of {1}	الخطوة {0} من {1}
+Steps, following the script	الخطوات، وفق النص البرمجي
+Stop here	توقف هنا
+Stopping…	جارٍ الإيقاف…
+Targets (spaces between them)	الأهداف (مسافات بينها)
+Terminal line	سطر طرفية
+That time isn't one AdeeboMeter knows.	هذا الوقت لا يعرفه AdeeboMeter.
+That would nest too deep.	سيكون التداخل عميقًا جدًا.
+The PC is idle	الحاسوب خامل
+The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data.	نص الطرفية (output.txt) يُحفظ دائمًا. تُحذف التشغيلات بعد {0} يومًا، والأقدم أولًا عند تجاوز {1} ميغابايت - الإعدادات › السجل والبيانات.
+The app's program (part of its name; commas between several)	برنامج التطبيق (جزء من اسمه؛ فواصل بين عدة أسماء)
+The check (a Terminal line)	الفحص (سطر طرفية)
+The last run	التشغيل الأخير
+The steps stay on screen while it runs. Each run is kept in Outputs.	تبقى الخطوات على الشاشة أثناء التشغيل. يُحفظ كل تشغيل في النتائج.
+Then	ثم
+This run	هذا التشغيل
+Time (24 h, e.g. 08:00)	الوقت (24 ساعة، مثل 08:00)
+Turn off	أوقف
+Use it	استخدمه
+Use one as it is, or open it and change it. Assistants can run them too.	استخدم واحدًا كما هو، أو افتحه وغيّره. يمكن للمساعدين تشغيلها أيضًا.
+Wait {0} s	انتظر {0} ث
+Weekdays at {0}	أيام الأسبوع الساعة {0}
+What each run keeps	ما يحفظه كل تشغيل
+When AdeeboMeter starts	عند بدء AdeeboMeter
+When History records	عندما يسجّل السجل
+When History records: {0}	عندما يسجّل السجل: {0}
+When I press Run	عند ضغطي على تشغيل
+When a VPN connects	عند اتصال VPN
+When a call starts	عند بدء مكالمة
+When a game starts	عند بدء لعبة
+When free space drops below {0}%	عندما تقل المساحة الحرة عن {0}%
+When free space on Windows' drive is under (%)	عندما تكون المساحة الحرة في قرص ويندوز أقل من (%)
+When it runs	متى يعمل
+When the PC is idle {0} min	عندما يكون الحاسوب خاملًا {0} دقيقة
+When the network changes	عند تغيّر الشبكة
+When {0} starts	عند بدء {0}
+Windows' PDF printer isn't there - open the report and print it to PDF	طابعة PDF في ويندوز غير موجودة - افتح التقرير واطبعه إلى PDF
+Yes, a problem	نعم، مشكلة
+Yes, delete this flow (its results stay)	نعم، احذف هذا التدفق (تبقى نتائجه)
+Yes, it's fine	نعم، إنه بخير
+Yes, something to look at	نعم، شيء يستحق النظر
+a check of its own	فحص خاص به
+about as usual	كالمعتاد
+better than usual	أفضل من المعتاد
+doesn't work	لا يعمل
+finds a problem	يجد مشكلة
+finds anything worth a look	يجد ما يستحق النظر
+is fine	بخير
+made by {0}	أنشأه {0}
+next: {0} at {1}	التالي: {0} الساعة {1}
+not run yet	لم يُشغَّل بعد
+not while gaming or in a call	ليس أثناء اللعب أو المكالمة
+on its event	عند حدثه
+pressed Run	ضُغط تشغيل
+run when it's next on	شغّله عند التشغيل التالي
+running now…	يعمل الآن…
+skip it	تخطَّه
+skipped	تم التخطي
+skipped for now	تم تخطيه الآن
+the Terminal's own text, kept with the run	نص الطرفية نفسه، محفوظ مع التشغيل
+the step before	الخطوة السابقة
+went the No way	اتجه إلى لا
+went the Yes way	اتجه إلى نعم
+worse than usual	أسوأ من المعتاد
+{0} at {1}	{0} الساعة {1}
+{0} changes something ({1}) - it runs only when you press Run	{0} يغيّر شيئًا ({1}) - يعمل فقط عند الضغط على تشغيل
+{0} needs a person at the PC	{0} يحتاج شخصًا أمام الحاسوب
+{0} on	{0} مفعّل
+{0} sends test traffic - it runs only when you press Run	{0} يرسل حركة اختبار - يعمل فقط عند الضغط على تشغيل
+↑ ↓ to move, Enter adds it here, Esc closes.	↑ ↓ للتنقل، Enter يضيفه هنا، Esc يغلق.
+My flows	تدفقاتي
+Build	بناء
+Outputs	النتائج
+Steps	الخطوات
+Script	النص البرمجي
+Engineers	المهندسون
+Report (HTML)	تقرير (HTML)
+Results for agents (JSON)	نتائج للوكلاء (JSON)
+PDF	PDF
+CSV	CSV
+A line in History if something's found	سطر في السجل إن وُجد شيء
+a dropout	انقطاع
+Wi-Fi dropped	انقطع الواي فاي
+the router stopped answering	توقف الموجّه عن الرد
+a new DNS server	خادم DNS جديد
+a security line	سطر أمان
+a new start-up item	عنصر بدء تشغيل جديد
+an app online for the first time	تطبيق متصل للمرة الأولى
+an update	تحديث
+If a step finds a problem	إذا وجدت خطوة مشكلة
+If it finds anything worth a look	إذا وجدت ما يستحق النظر
+Each of these targets	كل هدف من هذه الأهداف
+Run another flow	شغّل تدفقًا آخر
+Morning health	فحص الصباح
+Weekly ISP report	تقرير مزوّد الخدمة الأسبوعي
+Game ready	جاهز للعب
+Call ready	جاهز للمكالمة
+Storage guard	حارس التخزين
+Security evening	أمان المساء
+VPN before and after	VPN قبل وبعد
+Why did it drop?	لماذا انقطع؟
+Internet, PC, storage and security in one report.	الإنترنت والحاسوب والتخزين والأمان في تقرير واحد.
+Your provider's week: dropouts, delay and speed.	أسبوع مزوّدك: الانقطاعات والتأخير والسرعة.
+Delay, loss and what runs in the background.	التأخير والفقد وما يعمل في الخلفية.
+Internet, Teams' path and your headset before a call.	الإنترنت ومسار Teams وسماعتك قبل المكالمة.
+Free space, and what grew since yesterday.	المساحة الحرة وما كبر منذ الأمس.
+What changed on this PC today.	ما الذي تغيّر على هذا الحاسوب اليوم.
+Delay and loss with the VPN, and whether it's the slow part.	التأخير والفقد مع VPN، وهل هو الجزء البطيء.
+Router, internet and names right after a dropout.	الموجّه والإنترنت والأسماء مباشرة بعد الانقطاع.
+My checks	فحوصاتي
+Checks	الفحوصات
+didn't work	لم ينجح
+not run	لم يُشغَّل
+Keep flow results for	الاحتفاظ بنتائج التدفقات لمدة
+Space for flow results	مساحة نتائج التدفقات
+Over it, the oldest runs go first.	عند تجاوزها تُحذف التشغيلات الأقدم أولًا.
+1 GB	1 غيغابايت
+500 MB	500 ميغابايت
+200 MB	200 ميغابايت
+100 MB	100 ميغابايت
+Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	كل تشغيل لتدفق (الطرفية › تدفق، صندوق الأدوات › فحوصاتي) في /data/flow-output - تقريره ونتائجه ومخرجاته. الآن {0}.
+At most every {0} min · {1} a day	على الأكثر كل {0} دقيقة · {1} في اليوم
+How often, at most	كم مرة، على الأكثر
+It runs only when you press Run, or an assistant asks.	يعمل فقط عند ضغطك على تشغيل، أو حين يطلبه مساعد.
+Minutes between runs	دقائق بين التشغيلات
+Not while gaming or in a call - it runs right after.	ليس أثناء اللعب أو المكالمة - يعمل بعدها مباشرة.
+On a schedule	وفق جدول
+On an event	عند حدث
+Run it	شغّله
+Runs a day	تشغيلات في اليوم
+Runs while it's happening.	يعمل أثناء حدوثه.
+Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	ينتظر حتى تستقر الخطّ دقيقة، ثم يعمل مرة واحدة لكل ما حدث - فيمكنه حينها اختبار الموجّه والإنترنت.
+When Wi-Fi drops	عند انقطاع الواي فاي
+When a call has trouble	عند تعثّر مكالمة
+When a game has a lag spike	عند ارتفاع مفاجئ في تأخير لعبة
+When the connection keeps bouncing	عند تقطّع الاتصال مرارًا
+When the internet drops	عند انقطاع الإنترنت
+When the router stops answering	عند توقف الموجّه عن الرد
+once it's back	بعد عودته
+right away	فورًا
+{0} of {1} runs today	{0} من {1} تشغيلات اليوم
+{0} of {1} runs today. Events while it runs are counted in its result, not queued.	{0} من {1} تشغيلات اليوم. الأحداث أثناء تشغيله تُحسب في نتيجته ولا تُصفّ.
+Internet drops	ينقطع الإنترنت
+Wi-Fi drops	ينقطع الواي فاي
+Router stops answering	يتوقف الموجّه عن الرد
+Connection keeps bouncing	الاتصال يتقطع مرارًا
+Game lag spike	ارتفاع تأخير في لعبة
+Call trouble	مشكلة في مكالمة
+Lag spike	ارتفاع التأخير
+Right after a lag spike: the path, the delay and what else is busy.	مباشرة بعد ارتفاع التأخير: المسار والتأخير وما الذي يشغل الجهاز أيضًا.
+Right after a call stutters: Teams' path, the delay and the headset.	مباشرة بعد تقطّع المكالمة: مسار Teams والتأخير والسماعة.

@@ -107,6 +107,9 @@ namespace AdeeboMeter
         float PaintToolVisual(Graphics g, float x, float y, float w)
         {
             if (!HasPicture(tbSel) || tbBusy) { visRect = RectangleF.Empty; return y; }
+            /* 19 Dec (T111-3..7): a run that was refused or couldn't start (every row "u": an input missing, a gate unticked, a name not
+               found) has nothing to draw - the pictures' how-it-goes defaults would show a success that never happened */
+            if (tbRows != null && !VisEx() && tbRows.Any(r => r.Length > 0 && r[0] != "-1") && tbRows.Where(r => r.Length > 0 && r[0] != "-1").All(r => r.Length > 4 && r[4] == "u")) { visRect = RectangleF.Empty; return y; }
             float y0 = y; float yEnd = PaintToolVisual0(g, x, y, w); visRect = yEnd > y0 ? new RectangleF(x, y0, w, yEnd - y0 - 14 * S) : RectangleF.Empty; return yEnd;
         }
         float PaintToolVisual0(Graphics g, float x, float y, float w)
@@ -162,7 +165,7 @@ namespace AdeeboMeter
         int VisLevel()
         {
             var rs = VisRows(); if (rs.Count == 0) return -1;
-            if (rs.Any(o => o[0] == "2")) return 2; if (rs.Any(o => o[0] == "0")) return 0; return rs.Any(o => o[0] == "1") ? 1 : 0;
+            if (rs.Any(o => o[0] == "2")) return 2; if (rs.Any(o => o[0] == "1")) return 1; return 0;   /* 19 Dec (T9-4): the worst row sets the picture - a warning beside a fine row is a warning */
         }
         static double VNum(string text, string pattern)
         {
@@ -424,6 +427,7 @@ namespace AdeeboMeter
             string host = Regex.Replace(url, @"^[a-z]+://", "", RegexOptions.IgnoreCase).Split('/', ':')[0]; if (host == "") host = "the server";
             string sni = a[1] != "" ? a[1] : host;
             string tlsv = "", status = L.T("the page"), cert = L.T("its certificate"), ms = "";
+            if (VRow("HTTP") == null && state == "YOUR RESULT") return y;   /* 19 Dec (T117-1): no page came back - no made-up handshake and page */
             var hr = VRow("HTTP"); if (hr != null) { string v = hr[2]; var parts = v.Split(DotSep, StringSplitOptions.None); status = parts[0]; foreach (var p in parts) { if (p.StartsWith("TLS", StringComparison.Ordinal)) tlsv = p; if (p.EndsWith(" ms", StringComparison.Ordinal)) ms = p; } }
             var cr = VRow("Certificate"); if (cr != null) { string v = cr[2]; int k = v.IndexOf(" · ", StringComparison.Ordinal); cert = L.T("certificate:") + " " + (k > 0 ? v.Substring(0, k) : v); }
             var st = new List<XStep> { X(0, 1, L.T("hello (SYN)"), "TCP " + (plain ? "80" : "443"), double.NaN), X(1, 0, L.T("hello back (SYN-ACK)"), L.T("the connection is open"), double.NaN) };
@@ -661,7 +665,9 @@ namespace AdeeboMeter
         float VisPort(Graphics g, float x, float y, float w, string state)
         {
             var a = VisIn(); string target = a[0] != "" ? a[0] : "host:port"; string t = VisText().ToLowerInvariant();
-            int outcome = tbRows == null ? -1 : Regex.IsMatch(t, @"\bopen\b") ? 0 : t.Contains("refused") ? 1 : t.Contains("no answer") || t.Contains("dropped") ? 2 : VisLevel() == 2 ? 2 : -1;
+            int outcome = tbRows == null ? -1 : Regex.IsMatch(t, @"\bopen\b") ? 0 : t.Contains("refused") ? 1 : t.Contains("no answer") || t.Contains("dropped") ? 2 : -1;
+            /* 19 Dec (T122-6): a run that never knocked (the input or the name was refused) has no picture - "red" alone isn't "dropped" */
+            if (outcome == -1 && state == "YOUR RESULT") return y;
             var r = VisCard(g, x, y, w, 190 * S, "KNOCKING ON ONE DOOR", state);
             float cy = r.Y + 70 * S, x0 = r.X + 70 * S, x2 = r.Right - 120 * S, x1 = (x0 + x2) / 2;
             VNode(g, x0, cy, 20 * S, "devices", Theme.Blue, true); VLabel(g, x0, cy + 26 * S, 140 * S, L.T("This PC"), "", Theme.Sub);
@@ -708,13 +714,17 @@ namespace AdeeboMeter
         float VisRoams(Graphics g, float x, float y, float w, string state)
         {
             var evs = new List<object[]>();
-            foreach (var o in VisRows())
+            /* 19 Dec (T122-1): the tool's event rows (levels 6/7, the time in front of the text) are what the day is drawn from -
+               VisRows leaves those out, so the picture always said "No moves" */
+            foreach (var o in (tbRows ?? new List<string[]>()).Where(z => z.Length > 2))
             {
-                var m = Regex.Match(o[1], @"^([0-9]{1,2}):([0-9]{2})$"); if (!m.Success) continue;
+                var m = Regex.Match(o[1], @"^([0-9]{1,2}):([0-9]{2})$");
+                if (!m.Success && (o[0] == "6" || o[0] == "7")) m = Regex.Match(o[2], @"(?:^|\s)([0-9]{1,2}):([0-9]{2}):[0-9]{2}(?=\s)");
+                if (!m.Success) continue;
                 double hr = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) + int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) / 60.0;
                 bool drop = o[2].IndexOf("drop", StringComparison.OrdinalIgnoreCase) >= 0 || o[2].IndexOf("lost", StringComparison.OrdinalIgnoreCase) >= 0 || o[0] == "2";
                 var sg = Regex.Match(o[2], @"([0-9]+%\s*→\s*[0-9]+%)");
-                evs.Add(new object[] { hr, o[1], drop, sg.Success ? sg.Groups[1].Value : "" });
+                evs.Add(new object[] { hr, m.Groups[1].Value + ":" + m.Groups[2].Value, drop, sg.Success ? sg.Groups[1].Value : "" });
             }
             var r = VisCard(g, x, y, w, 172 * S, "THE LAST DAY - EVERY MOVE BETWEEN ACCESS POINTS", state);
             float bx = r.X + 28 * S, bw = r.Width - 56 * S, ay = r.Y + 96 * S;

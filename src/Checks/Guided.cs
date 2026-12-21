@@ -24,10 +24,10 @@ namespace AdeeboMeter
         public static List<string[]> Usb(string which)
         {
             var rows = new List<string[]>(); string q = (which ?? "").Trim(), err;
-            var all = DevInfo.List("USB", false, out err).Concat(DevInfo.List("USBSTOR", false, out err)).Concat(DevInfo.List("HID", false, out err).Where(d => (d.Present && d.Problem != 0) || (d.Removed != DateTime.MinValue && (DateTime.Now - d.Removed).TotalHours < 24)))   /* bug-hunt ML-57: a mouse or keyboard that dropped today counts too */
+            var all = DevInfo.List("USB", false, out err).Concat(DevInfo.List("USBSTOR", false, out err)).Concat(DevInfo.List("HID", false, out err).Where(d => (d.Present && d.Problem != 0) || (d.Removed != DateTime.MinValue && Clock.Age(d.Removed).TotalHours < 24)))   /* bug-hunt ML-57: a mouse or keyboard that dropped today counts too */
                              .Where(d => d.Name != "" && d.Name.IndexOf("Root Hub", StringComparison.OrdinalIgnoreCase) < 0 && d.Name.IndexOf("Host Controller", StringComparison.OrdinalIgnoreCase) < 0)
                              .GroupBy(d => d.Id).Select(gr => gr.First()).ToList();
-            if (all.Count == 0) { rows.Add(R(2, "USB devices", err != "" ? err : "Windows lists no USB devices", "", "u")); return rows; }
+            if (all.Count == 0) { rows.Add(R(2, "USB devices", err != "" && err != "cut" ? err : "Windows lists no USB devices", "", "u")); return rows; }
             var mine = q == "" ? all : all.Where(d => d.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || d.Class.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             if (q != "" && mine.Count == 0) { rows.Add(R(1, "\"" + q + "\"", "Windows has never seen a USB device by that name - try a shorter word (e.g. headset, mouse, disk), or leave it empty to check them all", "If it was never recognised at all, it may be the cable (charge-only cables carry no data) or the port.", "w")); return rows; }
             int bad = 0, warn = 0; string next = "";
@@ -35,7 +35,7 @@ namespace AdeeboMeter
             var probs = mine.Where(d => d.Present && d.Problem != 0).ToList();
             foreach (var d in probs.Take(10)) { var p = DevInfo.Problem(d.Problem); rows.Add(R(2, Draw.Trunc(d.Name, 50), p[0] + " (Windows code " + d.Problem + ")", p[1], "w")); bad++; if (next == "") next = p[1]; }
             // 2. what came and went recently: a device that keeps dropping points at the cable, the port or power
-            var recent = mine.Where(d => d.Removed != DateTime.MinValue && (DateTime.Now - d.Removed).TotalHours < 24).OrderByDescending(d => d.Removed).ToList();
+            var recent = mine.Where(d => d.Removed != DateTime.MinValue && Clock.Age(d.Removed).TotalHours < 24).OrderByDescending(d => d.Removed).ToList();
             // Windows keeps the last arrival and removal per device; a removal followed by an arrival seconds later, while
             // you didn't touch it, is a drop (cable, port or power) - only the last one is known, never a count
             foreach (var d in recent.Take(8))
@@ -47,7 +47,12 @@ namespace AdeeboMeter
             }
             // 3. power: selective suspend, battery saver
             string ss = SelectiveSuspend();
-            if (ss.StartsWith("on", StringComparison.Ordinal)) { rows.Add(R(1, "USB power saving", ss + " - Windows may put idle USB devices to sleep (a known cause of mice, headsets and adapters dropping out)", "Control Panel › Power Options › Change plan settings › Advanced › USB settings › USB selective suspend › Disabled (you change it; AdeeboMeter doesn't).", "w")); warn++; if (next == "") next = "Turn off USB selective suspend and see if it stops."; }
+            /* 19 Dec (T43-1): "on when plugged in, off on battery" only matters on the power it names - the current one decides */
+            bool plugged = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus != System.Windows.Forms.PowerLineStatus.Offline;
+            bool plugUnknown = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Unknown;
+            bool ssNow = ss == "on" || (plugUnknown && ss.StartsWith("on", StringComparison.Ordinal)) || (ss.StartsWith("on when plugged", StringComparison.Ordinal) && plugged) || (ss.StartsWith("on on battery", StringComparison.Ordinal) && !plugged);
+            if (ss.StartsWith("on", StringComparison.Ordinal) && !ssNow) rows.Add(R(3, "USB power saving", ss + " - not active right now (" + (plugged ? "plugged in" : "on battery") + ")", "If the dropouts happen only " + (plugged ? "on battery" : "when plugged in") + ", this is the likely reason.", "w"));
+            else if (ss.StartsWith("on", StringComparison.Ordinal)) { rows.Add(R(1, "USB power saving", ss + " - Windows may put idle USB devices to sleep (a known cause of mice, headsets and adapters dropping out)", "Control Panel › Power Options › Change plan settings › Advanced › USB settings › USB selective suspend › Disabled (you change it; AdeeboMeter doesn't).", "w")); warn++; if (next == "") next = "Turn off USB selective suspend and see if it stops."; }
             else if (ss == "off") rows.Add(R(0, "USB power saving", "off - Windows won't put USB devices to sleep", "", "w"));
             else rows.Add(R(3, "USB power saving", "couldn't read it (powercfg didn't answer)", "Control Panel › Power Options › Change plan settings › Advanced › USB settings shows it.", "w"));   /* bug-hunt L-215: said, not left out */
             PowerStatus ps; if (GetSystemPowerStatus(out ps) && ps.SystemStatus == 1) { rows.Add(R(1, "Battery saver", "on - it cuts power to some devices", "Plug the laptop in, or turn battery saver off, and try again.", "w")); warn++; }
@@ -63,8 +68,9 @@ namespace AdeeboMeter
             }
             // the verdict, and what we can't see
             var present = mine.Where(d => d.Present).ToList();
-            rows.Insert(0, R(bad > 0 ? 2 : warn > 0 ? 1 : 0, "Verdict",
-                bad > 0 ? "Found the likely reason - " + (next != "" ? next : "see below") : warn > 0 ? "Nothing broken, but " + (next != "" ? next.Substring(0, 1).ToLowerInvariant() + next.Substring(1) : "see the notes below") : q != "" && present.Count == 0 ? "Windows remembers it, but it isn't plugged in right now - plug it in, then run this again" : present.Count == 0 ? "No USB device is plugged in right now - plug one in, then run this again" : "Windows sees " + (q != "" ? "it" : "every USB device") + " working - if it still misbehaves, the problem is inside the device or its app",
+            bool ssUnread = !ss.StartsWith("on", StringComparison.Ordinal) && ss != "off";
+            rows.Insert(0, R(bad > 0 ? 2 : warn > 0 ? 1 : present.Count == 0 || ssUnread ? Levels.Unknown : 0, "Verdict",   /* 19 Dec (T18-7): a power setting not read isn't ruled out */   /* 17 Dec (T21-4): nothing plugged in is unknown, not green */
+                bad > 0 ? "Found the likely reason - " + (next != "" ? next : "see below") : warn > 0 ? "Nothing broken, but " + (next != "" ? next.Substring(0, 1).ToLowerInvariant() + next.Substring(1) : "see the notes below") : q != "" && present.Count == 0 ? "Windows remembers it, but it isn't plugged in right now - plug it in, then run this again" : present.Count == 0 ? "No USB device is plugged in right now - plug one in, then run this again" : "Windows sees " + (q != "" ? "it" : "every USB device") + " working - if it still misbehaves, the problem is inside the device or its app" + (ssUnread ? " (USB power saving couldn't be read, so that one isn't ruled out)" : ""),
                 "Read from Windows' Plug and Play list - nothing is changed. AdeeboMeter can't test the device's own hardware.", "w"));
             if (bad == 0 && warn == 0 && present.Count > 0) foreach (var d in present.Take(12)) rows.Add(R(0, Draw.Trunc(d.Name, 50), "working" + (d.DriverVer != "" ? " · driver " + d.DriverVer : "") + " · plugged in since " + DevInfo.When(d.Arrived), "", "w"));
             return rows;
@@ -131,15 +137,16 @@ namespace AdeeboMeter
             if (!double.IsNaN(up) || !double.IsNaN(down)) rows.Add(R(lvLoad, "Your line right now", "down " + (double.IsNaN(down) ? "-" : down.ToString("0.#", CultureInfo.CurrentCulture)) + " Mb/s · up " + (double.IsNaN(up) ? "-" : up.ToString("0.#", CultureInfo.CurrentCulture)) + " Mb/s", lvLoad == 1 ? "Something is uploading - a backup, a cloud sync or a stream. Uploads fill the queue your game's packets wait in." : "", "i"));
             int lvPc = (!double.IsNaN(cpu) && cpu > 90) || (!double.IsNaN(mem) && mem > 92) ? 1 : 0;
             if (!double.IsNaN(cpu)) rows.Add(R(lvPc, "This PC", "CPU " + cpu.ToString("0", CultureInfo.CurrentCulture) + "% · memory " + (double.IsNaN(mem) ? "-" : mem.ToString("0", CultureInfo.CurrentCulture) + "%"), lvPc == 1 ? "A PC this busy drops frames - that feels like lag but isn't the network." : "", "i"));
-            List<Spike> sp; lock (gp.Spikes) sp = gp.Spikes.Where(x => g == null || x.Game == g.Id).Where(x => (DateTime.Now - x.T).TotalMinutes < 30).ToList();
+            List<Spike> sp; lock (gp.Spikes) sp = gp.Spikes.Where(x => g == null || x.Game == g.Id).Where(x => Clock.Age(x.T).TotalMinutes < 30).ToList();
             if (sp.Count > 0) { var top = sp.GroupBy(x => x.Blame).OrderByDescending(gr => gr.Count()).First(); rows.Add(R(sp.Count >= 3 ? 1 : 3, "Spikes (30 min)", sp.Count + " · most blamed on " + top.Key, "", "i")); }
             // verdict: the worst leg wins; all clean = not the network
             string verdict, next;
             if (lvHome == 3 && lvIsp == 3 && lvSrv == 3) { verdict = "Nothing was measured - the router and internet checks are off and no game is known"; next = "Turn the checks on in Settings, start the game (or add it in the Gamer Zone), then run this again."; }
             else if (lvHome == 2 || (lvHome == 1 && lvIsp < 2 && lvSrv < 2)) { verdict = kind == "Wi-Fi" ? "Your Wi-Fi" + (sig >= 0 && sig < 60 ? " (weak signal)" : "") + " - the lag starts before the router" : "Your home network - the lag starts before the router"; next = kind == "Wi-Fi" ? "Move closer to the router or use a cable for one match: if the lag goes, that was it." : "Check the cable and the router (restart it)."; }
             else if (lvIsp == 2 || (lvIsp == 1 && lvSrv != 2)) {   /* bug-hunt M-7: a worse server leg wins over a slightly slow provider */
-            verdict = lvHome == 3 ? "Your provider - the delay is past your home network (the router leg wasn't measured)" : "Your provider - the router is fine, the delay is past it"; next = lvLoad == 1 ? "First stop the upload that's running, then test again; if it stays, the Report for my ISP shows them the numbers." : "Report for my ISP collects the proof (times, loss, the hop where it starts)."; }
-            else if (lvSrv >= 1 && lvSrv != 3) { verdict = lvHome == 3 || lvIsp == 3 ? "The game server's side - the legs that were measured look clean" : "The game server's side - your connection is clean up to the internet"; next = "Try a closer region in the game, or Find my match server in the Gamer Zone to see the real server."; }
+            verdict = lvHome == 3 ? "Your provider - the delay is past your home network (the router leg wasn't measured)" : lvHome == 1 ? "Your provider mostly - and your home network adds a little delay too" : "Your provider - the router is fine, the delay is past it";   /* 19 Dec (T43-2): an amber home leg isn't "fine" */ next = lvLoad == 1 ? "First stop the upload that's running, then test again; if it stays, the Report for my ISP shows them the numbers." : "Report for my ISP collects the proof (times, loss, the hop where it starts)."; }
+            else if (lvSrv >= 1 && lvSrv != 3) { verdict = lvHome == 1 || lvIsp == 1 ? "The game server's side mostly - your " + (lvHome == 1 ? "home network" : "provider") + " adds a little delay too" : lvHome == 3 || lvIsp == 3 ? "The game server's side - the legs that were measured look clean" : "The game server's side - your connection is clean up to the internet";   /* 17 Dec (T6-2): an amber leg isn't "clean" */ next = "Try a closer region in the game, or Find my match server in the Gamer Zone to see the real server."; }
+            else if (sp.Count >= 3) { var topB = sp.GroupBy(x => x.Blame).OrderByDescending(gr => gr.Count()).First().Key; verdict = "The legs look fine right now, but the game ping spiked " + sp.Count + " times in 30 minutes - mostly " + topB; next = "Keep the Gamer Zone open while you play: the next spike is caught with what caused it."; }   /* 19 Dec (T41-2): the spikes row reaches the verdict */
             else if (lvPc == 1) { verdict = lvHome == 3 && lvIsp == 3 ? "This PC is too busy" : "This PC is too busy - the network is fine"; next = "Close what's using the CPU (Monitor shows it) and lower the game's settings."; }
             else if (lvLoad == 1) { verdict = "An upload is running - the legs look fine right now"; next = "Pause the backup or sync while you play."; }
             else { verdict = lvHome == 3 || lvIsp == 3 || lvSrv == 3 ? "The legs that were measured look fine - likely the PC or the game itself (frame rate)" : "The network looks fine - likely the PC or the game itself (frame rate)"; next = "Turn on the game's own frame-rate counter: if it drops when it lags, it's the PC, not the connection."; }

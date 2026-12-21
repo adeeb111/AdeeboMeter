@@ -101,8 +101,18 @@ const ready = (async () => {
       const gi: any = t.reply ? ab.info(t.reply) : null; if (gi && gi.go && gi.offer) void run(gi.offer.call, {}, gi.offer.label);
       const f = onTurn; if (f) f(t);
     },   /* 'turn': the host trims the browser's caches once Ask is quiet */
+    /* 21 Dec PC bench: MindBot's chat now draws its own Approve box for an offered check and for a plan - and with no
+       runner given it says "Completed" without running anything. Its buttons run here (run() still shows the window's
+       Run / Not now strip for anything that sends or changes), and this page's own chips for them only where MindBot
+       shows no box (Chat mode) - before, both showed, one of them doing nothing */
+    onOffer: async of => { const r = await run(of.call, {}, of.label); return r === null ? { ok: false, summary: 'Okay, not now.' } : { ok: !!r.ok }; },
+    onApprovePlan: async plan => {
+      for (const s of (plan as any).steps || []) { const c = stepCall(s); if (!c) continue; const r = await run(c[0], c[1], s.label || s.step); if (!r || !r.ok) return { ok: false }; }
+      return { ok: true };
+    },
     chipsFor: t => {
       const more = hooks.chipsFor(t);
+      if ((t.mode ?? 'auto') !== 'chat') return more;   /* MindBot's Approve box has them (modeAllowsExecution) */
       const info = t.reply ? ab.info(t.reply) : null;
       if (info && info.offer) more.unshift({ label: info.offer.label, run: () => { void run(info.offer.call, {}, info.offer.label); } });
       const r: any = t.reply;
