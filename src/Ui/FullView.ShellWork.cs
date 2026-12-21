@@ -30,6 +30,7 @@ namespace AdeeboMeter
         }
         internal static bool InWritable(string real)
         {
+            if (AgentRun) return AgentMayWrite && InData(real);   /* agents and Ask: only /data, never the folders the person allowed */
             if (InData(real)) return true;
             foreach (var root in ShAllowed()) if (Within(root, real)) return true;
             return false;

@@ -209,6 +209,7 @@ namespace AdeeboMeter
         static void Drop(Agent a)
         {
             Agent x; agents.TryRemove(a.N, out x);
+            FullView.AgentForget("agent:" + a.N.ToString(System.Globalization.CultureInfo.InvariantCulture));   /* its shell folder and variables go with it */
             try { a.Out.CompleteAdding(); } catch (ObjectDisposedException) { }
             try { a.P.Dispose(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
         }

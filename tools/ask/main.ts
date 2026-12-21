@@ -185,19 +185,25 @@ async function benchAsk(m: Msg) {
    before a tool that acts (door_allow: no answer is a no). Off: nothing answers. */
 type Level = 'off' | 'look' | 'act';
 let level: Level = 'off';
-let door: Promise<Door> | undefined;
-async function makeDoor(): Promise<Door> {
+/* one door per agent: its shell keeps its own folder and variables (AdeeboMeter knows the agent by its number) */
+const doors = new Map<number, Promise<Door>>();
+async function makeDoor(agent: number): Promise<Door> {
   const { createDoor } = await import('./mindbot/door.js');
   const r = await call('door_tools', {}, 30000);
   const list: Msg[] = r.ok && Array.isArray(r.data) ? r.data : [];
-  if (!r.ok) door = undefined;   /* the list is asked for again with the next line */
+  if (!r.ok) doors.delete(agent);   /* the list is asked for again with the next line */
   const tools: DoorTool[] = list.filter(x => x && typeof x.name === 'string').map(x => ({
     name: x.name, title: String(x.title || x.name), description: String(x.description || ''),
     input: x.inputSchema && typeof x.inputSchema === 'object' ? x.inputSchema : { type: 'object', properties: {} },
     needs: x.needs === 'look' ? 'look' : 'act',
     run: async (args: Record<string, unknown>) => {
-      const t = await call('door_tool', { name: x.name, args }, 16 * 60000);
-      if (t.ok && t.data && typeof t.data === 'object') return { ok: t.data.ok !== false, text: String(t.data.text ?? '') };
+      const t = await call('door_tool', { name: x.name, args, agent }, 16 * 60000);
+      if (t.ok && t.data && typeof t.data === 'object') {
+        const text = String(t.data.text ?? '');
+        /* the shell's answer is JSON ({exit, out, cwd, truncated, data}): handed over as data too */
+        let data: unknown; if (x.name === 'shell' || x.name === 'catalog') { try { data = JSON.parse(text); } catch { data = undefined; } }
+        return { ok: t.data.ok !== false, text, ...(data !== undefined ? { data } : {}) };
+      }
       return { ok: false, text: typeof t.data === 'string' ? t.data : 'AdeeboMeter did not answer.' };
     },
   }));
@@ -207,15 +213,24 @@ async function makeDoor(): Promise<Door> {
     where: 'Settings, General, AI assistants', from: 'this PC\'s network and AdeeboMeter\'s measurements',
     ask: async q => (await ready).ab.answer(q) as any,
     confirm: async (tool, args) => { const a = await call('door_allow', { title: tool.title, args }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
-  });
+    /* the door's instructions, prompts and resources (MindBot's door from 51b6466 on; an older pin leaves them out) */
+    instructions: 'Use `shell` with `help` to see everything AdeeboMeter can do.',
+    prompts: [{ name: 'shell_help', title: 'What can AdeeboMeter do?', description: 'Start with the shell: help, then tools <word> and man <command>.',
+      get: () => ({ text: 'Use the shell tool with `help` to see everything AdeeboMeter can do, then `tools <word>` to find a tool and `man <command>` for one in detail.' }) }],
+    resources: {
+      list: async () => [{ uri: 'adeebometer://catalog', name: 'catalog', title: 'What AdeeboMeter can run', description: 'Every tool and shell command: group, what it answers, typed inputs, needs, time, fields, related tools', mimeType: 'application/json' }],
+      read: async (uri: string) => { if (uri !== 'adeebometer://catalog') return null; const c = await call('catalog', {}, 30000); return c.ok ? { text: JSON.stringify(c.data), mimeType: 'application/json' } : null; },
+    },
+  } as any);
 }
 async function doorLine(agent: number, line: string) {
   const g = await call('door_get', {}, 10000);
   const m = g.ok && g.data ? g.data.mode : 'off';
   level = m === 'look' || m === 'act' ? m : 'off';
   let out: string | null;
-  try { out = await (door ??= makeDoor()).then(d => d.handle(line)); }
-  catch (err) { door = undefined; out = JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: String(err).slice(0, 200) } }); }
+  let d = doors.get(agent); if (!d) { d = makeDoor(agent); doors.set(agent, d); }
+  try { out = await d.then(x => x.handle(line)); }
+  catch (err) { doors.delete(agent); out = JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: String(err).slice(0, 200) } }); }
   if (out) tell({ t: 'door-out', agent, line: out });
 }
 

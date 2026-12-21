@@ -510,6 +510,8 @@ namespace AdeeboMeter
         {
             Func<FullView> runner = () => { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } return remoteRunner; };
             AppTools.CheckList = () => OnUi(() => { var sw = System.Diagnostics.Stopwatch.StartNew(); bool made = remoteRunner == null || remoteRunner.IsDisposed; var v = runner(); long a = sw.ElapsedMilliseconds; var l = v.McpCatalog(); Program.Log("mcp: catalog - hidden view " + (made ? "made in " + a + " ms" : "reused") + ", catalog " + (sw.ElapsedMilliseconds - a) + " ms"); return l; }, 15000);
+            AppTools.ShellView = () => OnUi(() => runner(), 15000);
+            AppTools.ShellBusy = d => System.Threading.Interlocked.Add(ref runnerBusy, d);
             AppTools.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && id != "checkup" && id != "feltslow", 15000);   /* those two are the phone's own flows */
             AppTools.CheckRun = (id, a, run, done) =>
             {

@@ -1,5 +1,5 @@
 commit d157b6ec149e7aa423286182fa93ea96bac2f70f
-MindBot pinned for Ask (branch adeebometer-pilot2 when built).
+MindBot pinned for Ask (branch HEAD when built).
 repo     github.com/adeeb111/MindBot
 version  1.1.0 (dist/mindbot/package.json)
 built    2026-12-21, node tools/ask/build.mjs <checkout>: npm ci, then npm run build:lib -> ask/mindbot

@@ -138,7 +138,7 @@ namespace AdeeboMeter
                 if (run.Length > 0) term.Write(run.ToString(), rc);
             });
         }
-        void Ui0(Action a) { try { if (IsDisposed) return; if (InvokeRequired) BeginInvoke(a); else a(); } catch (InvalidOperationException) { } }
+        void Ui0(Action a) { if (AgentRun) return;   /* the shell with no window (agents, Ask): nothing to draw */ try { if (IsDisposed) return; if (InvokeRequired) BeginInvoke(a); else a(); } catch (InvalidOperationException) { } }
         void Ui(Action a) { lock (swLock) swBatch = null; Ui0(a); }
         void O(ShCtx c, string s, Color col)
         {
@@ -325,6 +325,7 @@ namespace AdeeboMeter
         // hunters11 L-10: read -t - the question goes away after the time, the answer is "nothing" and late is set
         string ShAsk(string q, bool secret, int ms, out bool late)
         {
+            if (AgentRun) { late = false; return tAgent.Act && q.EndsWith("[y/N] ", StringComparison.Ordinal) ? "y" : null; }   /* no screen to ask on: the person's yes for the whole line was asked before it ran */
             var w = new ManualResetEvent(false); shAskAnswer = null; late = false;
             // hunt 19 H3-1: the question is the waiting one from now, not from when the window gets round to showing it - so the time
             // running out (read -t 0, a busy window) takes it back for sure, and a question taken back is never shown
@@ -774,6 +775,7 @@ namespace AdeeboMeter
         int Stage(Node n, ShCtx c) { var cmd = n as NCmd; return cmd != null ? RunCmd(cmd, c) : Exec(n, c); }
         int ShBackground(NPipe p, ShCtx c)
         {
+            if (AgentRun) { Err(c, "terminal: background jobs (&) aren't for this shell with no window - run it in the foreground, or several at once with parallel"); return 1; }
             var job = new ShJob { Id = Interlocked.Increment(ref shJobN), Bg = true, Cmd = ShMasked(p.Text ?? "(job)") };   /* hunters11 shell ML-1: started, done and jobs show it masked */ lock (shJobs) shJobs.Add(job);
             Node body = p.Cmds.Count == 1 ? p.Cmds[0] : new NPipe { Cmds = p.Cmds, Text = p.Text };
             var env = Env.Clone(); var args = c.Args; bool yes = c.Yes;
@@ -1272,7 +1274,7 @@ namespace AdeeboMeter
             try { var st = new Stack<string>(); st.Push(dir); int n = 0; while (st.Count > 0) { if (n++ >= 200000) return true; var d0 = st.Pop(); foreach (var e in Directory.EnumerateFileSystemEntries(d0)) { if (IsLink(e)) return true; if (Directory.Exists(e)) st.Push(e); } } return false; }   /* hunt 19 H7-2: too big to look through all of it counts as "may hold a link" - refused, never deleted through */
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return true; }
         }
-        bool Writable(string real, string shown, string cmd, ShCtx c) { if (InWritable(real)) return true; Err(c, cmd + ": " + shown + ReadOnlyNote); return false; }
+        bool Writable(string real, string shown, string cmd, ShCtx c) { if (!AgentMayWrite) { Err(c, cmd + ": " + shown + ": not written - this run may only read and measure (writing needs Act and the person's yes)"); return false; } if (InWritable(real)) return true; Err(c, cmd + ": " + shown + ReadOnlyNote); return false; }
         // the real folder behind a path, or null for the virtual ones (/, /pages, /tools, /mnt, /proc)
         string Real(string v)
         {
@@ -1483,6 +1485,7 @@ namespace AdeeboMeter
             if (c.Job != null && c.Job == shFg) { string w = ShMasked(string.Join(" ", a)); shNow = w.Length > 90 ? w.Substring(0, 89) + "…" : w; shNowAt = DateTime.UtcNow; }
             try
             {
+                if (AgentRun) { string no = AgentGate(low, args); if (no != null) { Err(c, no); return 126; } }   /* the shell with no window: what this run may do (FullView.ShellAgent.cs) */
                 Node fb; lock (Env.Vars) Env.Funcs.TryGetValue(cmd, out fb);
                 if (fb != null) return CallFunc(cmd, fb, args, c);
                 { bool ranA; int ra = RunAlias(cmd, args, c, out ranA); if (ranA) return ra; }   /* 29 Nov: alias ll='ls -l' */
@@ -2673,6 +2676,7 @@ namespace AdeeboMeter
             foreach (var o in r.ObservedCopy()) { int l; int.TryParse(o[1], out l); OL(c, "  " + (l == 2 ? "x " : l == 1 ? "! " : l == 0 ? "ok " : "- ") + o[2] + ": " + o[3] + "  [" + Evidence.Label(o[0]) + "]", l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShFg : ShDim); }
             if (r.NotEst.Count > 0) { OL(c, Kit.Sent("NOT ESTABLISHED"), ShBlue); foreach (var n in r.NotEst) OL(c, "  " + n, ShDim); }
             if (r.Next.Count > 0) { OL(c, Kit.Sent("NEXT"), ShBlue); foreach (var n in r.Next) OL(c, "  > " + n, ShCyan); }
+            if (AgentRun) AgentNoteDiag(id, lv, r.Finding, r.ObservedCopy(), r.Next.ToList());
             return lv == 2 ? 2 : lv == 1 ? 1 : 0;
         }
         // what AdeeboMeter already knows, as facts, and which rules they set off - nothing measured
@@ -2737,6 +2741,7 @@ namespace AdeeboMeter
         void Help(ShCtx c)
         {
             Action<string, string> h = (a, b) => { O(c, "  " + a.PadRight(34), ShCyan); OL(c, b, ShDim); };
+            if (AgentRun) OL(c, "AdeeboMeter's Linux-like shell (not Windows, not a real Linux): it starts no programs and writes only inside /data. tools <word> lists tools tab-separated with what each needs; man <tool> explains one; the catalog tool gives typed inputs and fields.");
             OL(c, Kit.Sent("FOLDERS"), ShBlue);
             h("ls [-l -a] [folder]", L.T("what's here (ll = ls -l) · cd /data/scripts for ready-made scripts")); h("cd <folder> · cd ~ · cd - · cd ..", L.T("home = your folder, data, mnt/c, pages, tools")); h("pwd · tree · find . -name '*.csv'", L.T("where you are, what's below, find by name"));
             h("cat · head -n 20 · tail · grep -i x", L.T("read files or what a pipe sends")); h("cp [-r] · mv · mkdir · touch · rm [-r -f]", L.T("files - rm asks first") + " · only inside /data"); h("home · open /data", "back to AdeeboMeter's folders · AdeeboMeter's folder in File Explorer"); h("du · stat · hash <file>", L.T("sizes, details, SHA-256"));
@@ -2771,6 +2776,13 @@ namespace AdeeboMeter
         void ShToolList(string word, ShCtx c)
         {
             var list = shTools.Where(t => word == "" || t.Id.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0 || L.T(t.Title).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0 || GroupName(t.Group).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            if (AgentRun)   /* the shell with no window: one line a tool, tab-separated, with what it needs */
+            {
+                OL(c, "id\tneeds\tgroup\ttitle\tusage");
+                foreach (var t in list) OL(c, t.Id + "\t" + NeedName(ToolNeeds(t, null)) + "\t" + GroupName(t.Group) + "\t" + L.T(t.Title) + "\t" + t.Id + (t.Inputs.Length == 0 ? "" : " " + string.Join(" ", t.Inputs.Where(z => z != "").Select(z => "<" + BoxLabel(z).ToLowerInvariant().Replace(' ', '-') + ">"))));
+                OL(c, list.Count + " tools" + (word != "" ? " match \"" + word + "\"" : "") + " - man <tool> for one; needs: look runs at once, traffic counts toward 2 an hour, act needs the user's yes");
+                return;
+            }
             foreach (var g in list.GroupBy(t => GroupName(t.Group))) { OL(c, g.Key.ToUpperInvariant() + "  (" + g.Count() + ")", ShBlue); foreach (var t in g) { O(c, "  " + t.Id.PadRight(14), ShCyan); OL(c, L.T(t.Title), ShFg); } }
             OL(c, list.Count + " tools" + (word != "" ? " match \"" + word + "\"" : "") + " - man <tool> for details", ShDim);
         }
@@ -2878,7 +2890,7 @@ namespace AdeeboMeter
                 if (live) Ui(delegate { term.EndLive(); });
                 if (err != null) { Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 2; }
                 if (t.Id == "mtr" && mtrHops != null && c.Out.Screen) foreach (var r in MtrRows(mtrHops)) { foreach (var sg in r) O(c, sg.T, sg.C); O(c, "\n", ShFg); }
-                PrintRows(res, c);
+                PrintRows(res, c); if (AgentRun) AgentNote(t.Id, res, t.Id == "mtr" ? mtrHops : null);
                 var sb = new StringBuilder(); foreach (var o in res.Where(x => x != null && x.Length > 2 && !IsSecretRow(x))) sb.AppendLine((o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : "     ") + (o[1] == "" ? "" : ShareCell(o[1]) + ": ") + ShareCell(o[2]));
                 if (!run.Stop) shLast = sb.ToString();   /* 19 Dec (T173-2): a stopped run's part isn't kept as "the last answer" */
                 if (c.Out.Screen && !c.Job.Bg) OL(c, (run.Stop ? "stopped" : "done") + " in " + sw.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s", ShDim);
@@ -2952,7 +2964,7 @@ namespace AdeeboMeter
             if (items.Count > 500) { Err(c, "parallel: " + items.Count + " items - 500 at most"); return 2; }
             if (!cmd.Any(z => z.Contains("{}"))) cmd.Add("{}");
             var sem = new SemaphoreSlim(jobs); int doneN = 0, worst = 0, running = 0; var threads = new List<Thread>(); var outLock = new object(); bool letGo = false;
-            var sw = System.Diagnostics.Stopwatch.StartNew(); var env = Env.Clone(); bool ok = c.Yes || yes; var cargs = c.Args;
+            var sw = System.Diagnostics.Stopwatch.StartNew(); var env = Env.Clone(); bool ok = c.Yes || yes; var cargs = c.Args; var agent = tAgent;
             foreach (var it in items)
             {
                 if (c.Job.Cancel) break;
@@ -2963,7 +2975,7 @@ namespace AdeeboMeter
                 Interlocked.Increment(ref running);
                 var th = new Thread(() =>
                 {
-                    tEnv = env.Clone(); var cap = new ShOut { Cap = new StringBuilder(), Job = c.Job }; cap.ErrCap = cap.Cap; int ex = 0;   /* each item's errors stay with its own output */
+                    tEnv = env.Clone(); tAgent = agent; var cap = new ShOut { Cap = new StringBuilder(), Job = c.Job }; cap.ErrCap = cap.Cap; int ex = 0;   /* each item's errors stay with its own output */
                     try { ex = ShRunText(line, new ShCtx { Job = c.Job, Out = cap, Args = cargs, Yes = ok, Script = true }); }
                     catch (OutOfMemoryException) { GC.Collect(); lock (cap.Cap) cap.Cap.Append("ran out of memory - stopped\n"); ex = 2; }
                     catch (Exception e) { lock (cap.Cap) cap.Cap.Append("error: " + e.Message + "\n"); ex = 2; }

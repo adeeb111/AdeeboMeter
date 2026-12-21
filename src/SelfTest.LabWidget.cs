@@ -818,7 +818,33 @@ namespace AdeeboMeter
                     string[] mayChange = { "kill", "end", "set", "fix", "delete", "write", "run_command", "change", "install", "flush", "pin" };
                     var bad = AppTools.Tools.Where(d => d[3] != "3" && mayChange.Any(w => d[0].Contains(w))).Select(d => d[0]).ToList();
                     if (bad.Count > 0) throw new InvalidOperationException("tools below Act that sound like they change things: " + string.Join(", ", bad));
-                    if (AppTools.Tools.Any(d => d[0].Contains("command") || d[0].Contains("shell") || d[0].Contains("kill"))) throw new InvalidOperationException("a free-command or kill tool exists");
+                    if (AppTools.Tools.Any(d => d[0].Contains("command") || d[0].Contains("kill")) || AppTools.Tools.Count(d => d[0].Contains("shell")) != 1 || !AppTools.Tools.Any(d => d[0] == "shell" && d[3] == "1")) throw new InvalidOperationException("a free-command or kill tool exists, or the shell isn't the one tool named shell");
+                    // 21 Dec (Adeeb): the one shell tool - each line classed by the shell's own knowledge, refused or asked as its class says
+                    using (var icon = Theme.MakeIcon(16))
+                    {
+                        var fv = new FullView(icon, M); var viewWas = AppTools.ShellView; string stFile = Path.Combine(Program.DataDir, "selftest-agent-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".txt");
+                        try
+                        {
+                            var h = fv.Handle; AppTools.ShellView = () => fv; string w;
+                            if (AppTools.ShellNeeds("selftest", "ls /data | wc -l; man ping; status", out w) != 0) throw new InvalidOperationException("shell: reading was classed as more than look (" + w + ")");
+                            if ((AppTools.ShellNeeds("selftest", "for h in 1.1.1.1; do ping $h 4; done", out w) & FullView.NeedTraffic) == 0) throw new InvalidOperationException("shell: ping in a loop isn't test traffic");
+                            if ((AppTools.ShellNeeds("selftest", "echo hi > /data/t.txt", out w) & FullView.NeedAct) == 0 || (AppTools.ShellNeeds("selftest", "x=rm; $x /data/t.txt", out w) & FullView.NeedAct) == 0 || (AppTools.ShellNeeds("selftest", "f() { cp a b; }; f", out w) & FullView.NeedAct) == 0) throw new InvalidOperationException("shell: a write wasn't classed as act");
+                            Cfg.McpLevel = 2;
+                            var lk = AppTools.Run("shell", new Dictionary<string, object> { { "command", "echo hi > " + "/data/" + Path.GetFileName(stFile) } }, M);
+                            if (lk.Item1 || File.Exists(stFile)) throw new InvalidOperationException("shell: Look wrote a file - " + lk.Item2);
+                            var rd = AppTools.Run("shell", new Dictionary<string, object> { { "command", "echo hello | tr a-z A-Z" } }, M);
+                            if (!rd.Item1 || !rd.Item2.Contains("HELLO")) throw new InvalidOperationException("shell: a pipe didn't run at Look - " + rd.Item2);
+                            Cfg.McpLevel = 3; AppTools.AskHook = (what, mode) => false; AppTools.refusedUntil = DateTime.MinValue;
+                            var no = AppTools.Run("shell", new Dictionary<string, object> { { "command", "echo hi > " + "/data/" + Path.GetFileName(stFile) } }, M);
+                            if (no.Item1 || File.Exists(stFile)) throw new InvalidOperationException("shell: No still wrote the file - " + no.Item2);
+                            AppTools.AskHook = (what, mode) => what.Contains(Path.GetFileName(stFile)); AppTools.refusedUntil = DateTime.MinValue;
+                            var okRun = AppTools.Run("shell", new Dictionary<string, object> { { "command", "echo hi > " + "/data/" + Path.GetFileName(stFile) } }, M);
+                            if (!okRun.Item1 || !File.Exists(stFile)) throw new InvalidOperationException("shell: a yes for the exact line didn't write it - " + okRun.Item2);
+                            var outside = AppTools.Run("shell", new Dictionary<string, object> { { "command", "rm -f /mnt/c/x" } }, M);
+                            if (!outside.Item2.Contains("read-only") && !outside.Item2.Contains("not written") && !outside.Item2.Contains("won't")) throw new InvalidOperationException("shell: rm outside /data wasn't refused by the shell - " + outside.Item2);
+                        }
+                        finally { AppTools.ShellView = viewWas; AppTools.AskHook = null; AppTools.refusedUntil = DateTime.MinValue; try { File.Delete(stFile); } catch (IOException) { } fv.Dispose(); }
+                    }
                     if (AppTools.Mode() != "act" || AppTools.LoadLevel(1) != 2 || AppTools.LoadLevel(2) != 2 || AppTools.LoadLevel(3) != 3 || AppTools.LoadLevel(0) != 0) throw new InvalidOperationException("levels: old 1-2 must load as Look, 3 as Act");
                     Cfg.McpLevel = 2; if (AppTools.Mode() != "look" || AppTools.Allow("Flush DNS", new Dictionary<string, object>())) throw new InvalidOperationException("Look was allowed to act");
                     Cfg.McpLevel = 1;

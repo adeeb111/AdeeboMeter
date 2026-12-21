@@ -266,7 +266,9 @@ namespace AdeeboMeter
                 case "run": Run(id, args); return;
                 case "door_get": Reply(id, true, new Dictionary<string, object> { { "mode", AppTools.Mode() } }); return;
                 case "door_tools": Reply(id, true, AppTools.DoorTools()); return;
-                case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; DoorBusy(); Off(id, () => { var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
+                case "shell_run": ShellRun(id, args); return;
+                case "catalog": { string cw = S(args, "word"); Off(id, () => AppTools.Catalog(cw)); return; }
+                case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; object ag0; string agent = args.TryGetValue("agent", out ag0) && ag0 is double ? ((double)ag0).ToString("0", CultureInfo.InvariantCulture) : "0"; DoorBusy(); Off(id, () => { AppTools.Session = agent; var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
                 case "door_allow": { string tt = S(args, "title"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; DoorBusy(); Off(id, () => new Dictionary<string, object> { { "yes", AppTools.Allow(tt, targs ?? new Dictionary<string, object>()) } }); return; }
                 case "hang": Program.Log("ask: MindBot held the page " + S(args, "ms") + " ms (" + Draw.Trunc(S(args, "doing"), 120) + ")"); Reply(id, true, ""); return;
             }
@@ -296,6 +298,7 @@ namespace AdeeboMeter
         void Run(object id, Dictionary<string, object> a)
         {
             string call = S(a, "call"); int lv = LevelOf(call);
+            if (call == "shell") { ShellRun(id, a.ContainsKey("args") ? a["args"] as Dictionary<string, object> ?? new Dictionary<string, object>() : new Dictionary<string, object>()); return; }   /* an order as a Terminal line: one path (ShellRun) */
             if (lv < 0) { Reply(id, false, "Unknown call: " + call); return; }
             var cargs = a.ContainsKey("args") ? a["args"] as Dictionary<string, object> ?? new Dictionary<string, object>() : new Dictionary<string, object>();
             // security hunt 13 Dec: what sends packets or changes something is asked here, on AdeeboMeter's own card - the page
@@ -305,6 +308,29 @@ namespace AdeeboMeter
             // page - the page used to ask itself and could press its own Run. Not a pop-up (Adeeb's rule): part of the window.
             if (lv >= 2 && (!Bench || !BenchMayRun(call))) { AskFirst(id, call, cargs); return; }
             Go(id, call, cargs);
+        }
+        // an order in Ask, as a Terminal line (shell_run): the same runner, classes and allowance as agents (AppTools.Shell). Reading
+        // runs at once; test traffic runs at once while the hourly allowance lasts, then waits for Run on the strip, with the
+        // warning; anything that writes or changes something always waits for Run, the strip saying the exact line
+        void ShellRun(object id, Dictionary<string, object> a)
+        {
+            string cmd = AppTools.ShellText(a); if (cmd == "") { Reply(id, false, "No command."); return; }
+            Task.Factory.StartNew(() =>
+            {
+                string why; int need; try { need = AppTools.ShellNeeds("ask", cmd, out why); } catch (Exception e) { if (e is OutOfMemoryException) throw; need = -1; why = e.Message; }
+                bool act = need >= 0 && (need & FullView.NeedAct) != 0, traffic = need >= 0 && (need & FullView.NeedTraffic) != 0, over = traffic && AppTools.TrafficUsed() >= AppTools.TrafficPerHour;
+                try
+                {
+                    if (IsDisposed) return;
+                    BeginInvoke((Action)delegate
+                    {
+                        if (need < 0) { Reply(id, false, "AdeeboMeter's shell isn't ready yet - try again in a moment."); return; }
+                        var args = new Dictionary<string, object>(a); args.Remove("\u0002yes");   /* only Run on the strip gives the yes, never the page */ args["\u0001say"] = (act ? "Run in the Terminal: " : "Send test traffic: ") + AppTools.ShellSay(cmd) + (over ? "  " + AppTools.TrafficWarning() : "");
+                        if (act || over) AskFirst(id, "shell", args); else Go(id, "shell", args);
+                    });
+                }
+                catch (InvalidOperationException) { }
+            }, TaskCreationOptions.LongRunning);
         }
         int asking;   /* calls waiting for Run / Not now (the idle rest waits for them) */
         public bool Asking { get { return showing != null; } }
@@ -338,7 +364,7 @@ namespace AdeeboMeter
             showing = null; stripTick.Stop(); asking--;
             Program.Log("ask: " + w.Call + (yes ? " allowed" : " not now"));
             bool bench = w.Id is double && (double)w.Id == -1;   /* the bench's picture of the strip: nothing waits */
-            if (bench) { } else if (yes) Go(w.Id, w.Call, w.Args); else Reply(w.Id, false, "Okay, not now.");
+            if (bench) { } else if (yes) { if (w.Call == "shell") w.Args["\u0002yes"] = true; Go(w.Id, w.Call, w.Args); } else Reply(w.Id, false, "Okay, not now.");
             NextApproval();
         }
         void MakeStrip()
@@ -388,6 +414,7 @@ namespace AdeeboMeter
                 Reply(id, true, new Dictionary<string, object> { { "done", (call == "persona" ? "Now talking as " + Lines.PersonaName(v) : "Mood: " + Lines.MoodName(v)) + "." }, { "line", Lines.Line("app.open", null) } });
                 return;
             }
+            if (call == "shell") { bool yes = cargs.ContainsKey("\u0002yes"); Off(id, () => { var j = AppTools.ShellForAsk(cargs, yes); return new Dictionary<string, object> { { "ok", true }, { "text", j } }; }); return; }
             var m = M;
             Off(id, () => { var r = AppTools.RunForAsk(call, cargs, m); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; });
         }
@@ -397,6 +424,7 @@ namespace AdeeboMeter
         {
             switch (call)
             {
+                case "shell": return S(a, "\u0001say");
                 case "whats_wrong": return "Run What's wrong? - up to 30 s, it sends test packets to your router and the internet.";
                 case "where_is_the_break": return "Run Where's the break? - up to 30 s, it sends test packets step by step.";
                 case "check_destination": return "Check " + S(a, "target") + " end to end - it connects to that server.";
