@@ -433,7 +433,12 @@ namespace AdeeboMeter
             Cfg.Save();
             if (lv > 0 && !was)
             {
-                string setup = "{\"mcpServers\": {\"adeebometer\": {\"command\": " + AdeeboMeter.Json.Write(Application.ExecutablePath) + ", \"args\": [\"--mcp\"]}}}";
+                /* the setup for the three assistants people use most, each with the file it goes in (the same as MindBot's
+                   door setupSnippets) */
+                string exe = AdeeboMeter.Json.Write(Application.ExecutablePath), entry = "{\"command\": " + exe + ", \"args\": [\"--mcp\"]}";
+                string setup = "Claude Desktop - %APPDATA%\\Claude\\claude_desktop_config.json:\r\n{\"mcpServers\": {\"adeebometer\": " + entry + "}}\r\n\r\n" +
+                    "VS Code - .vscode\\mcp.json in a workspace, or your user mcp.json:\r\n{\"servers\": {\"adeebometer\": {\"type\": \"stdio\", \"command\": " + exe + ", \"args\": [\"--mcp\"]}}}\r\n\r\n" +
+                    "Cursor - %USERPROFILE%\\.cursor\\mcp.json:\r\n{\"mcpServers\": {\"adeebometer\": " + entry + "}}";
                 try { Clipboard.SetText(setup); settingsNote = AdeeboMeter.L.T("AI assistants are on. The setup is copied - paste it into the assistant's settings."); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; settingsNote = AdeeboMeter.L.T("AI assistants are on. Setup: ") + setup; }
             }

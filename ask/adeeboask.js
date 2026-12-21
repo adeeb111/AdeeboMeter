@@ -16,21 +16,53 @@ const NOT_UNDERSTOOD = 'I didn\'t understand that. I only understand English, an
 
 /* words people use, for the matching below: lower case, no punctuation, no little words */
 const LITTLE = new Set('a an the my me i is are am be it its this that to of in on at for and or but with do does did can could would should will what why how when where which who whats keep keeps so very really too just'.split(' '));
-const words = s => (s || '').toLowerCase().replace(/[^a-z0-9+.\- ]+/g, ' ').split(/\s+/).filter(w => w && !LITTLE.has(w));
+const words = s => (s || '').toLowerCase().replace(/\bwi-fi\b/g, 'wifi').replace(/[^a-z0-9+.\- ]+/g, ' ').split(/\s+/).filter(w => w && !LITTLE.has(w));
 
-/** The app's map for MindBot (Host.appMap), from AdeeboMeter's own registry: its pages, its checks and the named calls
- *  an assistant may make. Nothing here is written by hand. */
+/** The app's map for MindBot (Host.appMap), from AdeeboMeter's own registry: its pages (with what each shows, how and
+ *  where, from knowledge/ask-app.txt), what it says of itself (how-tos, settings, levels, what it doesn't do), its
+ *  checkups, its checks and the named calls an assistant may make. Nothing here is written by hand. */
 export function appMapOf(reg) {
   const out = [];
-  for (const p of reg.pages || []) out.push({ name: p.names[0], aka: p.names.slice(1).filter(n => n !== p.names[0]), words: p.words || [], what: p.what || '' });
+  const opt = (x, k) => (x[k] ? { [k]: x[k] } : {});
+  for (const p of reg.pages || []) out.push({ name: p.names[0], aka: p.names.slice(1).filter(n => n !== p.names[0]), words: p.words || [], what: p.what || '', ...opt(p, 'how'), ...opt(p, 'where'), ...opt(p, 'reads'), open: p.open || p.id, kind: 'page' });
+  for (const t of reg.topics || []) if (t.names && t.names.length) out.push({ name: t.names[0], aka: t.names.slice(1), words: t.words || [], what: t.what || '', ...opt(t, 'how'), ...opt(t, 'where'), ...opt(t, 'open'), ...opt(t, 'reads'), kind: 'topic', topic: t.id });
+  for (const c of reg.checkups || []) out.push({ name: c.title, aka: [c.id.replace(/-/g, ' ') + ' checkup'], words: ['checkup'], what: c.what || '', kind: 'checkup', checkup: c.id, ask: c.ask || '' });
   /* a call by the name a person sees (its title, "Watch a destination"), with what it does in a person's words: the
      registry leaves out what was written for an AI agent (pilot 2: "ACTS: ... Input: target" was said) */
   for (const t of reg.calls || []) {
     const name = t.name.replace(/_/g, ' '), short = name.replace(/\b(\w+) is\b/, "$1's");   /* "where is the break" is said "where's the break" */
     const title = t.title || name;
-    out.push({ name: title, aka: [...new Set([name, t.name, short].filter(n => n !== title))], words: [], what: t.what, ...(t.how ? { how: t.how } : {}) });
+    out.push({ name: title, aka: [...new Set([name, t.name, short].filter(n => n !== title))], words: [], what: t.what, ...(t.how ? { how: t.how } : {}), kind: 'call', call: t.name, level: t.level });
   }
+  for (const c of reg.checks || []) out.push({ name: c.title, aka: [c.id], words: [], what: c.what || '', kind: 'check', check: c.id, inputs: c.inputs || [] });
   return out;
+}
+
+/* a site, server or address in the question ("github.com", "10.0.0.5:3389"): what a check is run on. Never a program's
+   file name ("svchost.exe") */
+const FILE_EXT = /\.(?:exe|dll|sys|txt|pdf|docx?|xlsx?|json|log|ini|zip|png|jpe?g|mp4|msi|bat|cmd|ps1|js|cs)$/i;
+export function targetOf(text) {
+  const m = (text || '').match(/\b(?:https?:\/\/)?(?:(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?::\d{1,5})?)\b/gi) || [];
+  for (const x of m) { const t = x.replace(/^https?:\/\//i, '').toLowerCase(); if (!FILE_EXT.test(t.replace(/:\d+$/, ''))) return t; }
+  return '';
+}
+/** An offer's call with what it is run on: "name|{json}" ("run_check:<id>" for a Toolbox check, its inputs in order). */
+export const callOf = (name, args) => name + (args && Object.keys(args).length ? '|' + JSON.stringify(args) : '');
+export function parseCall(c) {
+  const i = c.indexOf('|'), head = i < 0 ? c : c.slice(0, i);
+  let args = {}; if (i >= 0) { try { args = JSON.parse(c.slice(i + 1)) || {}; } catch { args = {}; } }
+  if (head.startsWith('run_check:')) return ['run_check', { id: head.slice(10), inputs: Array.isArray(args.inputs) ? args.inputs.map(String) : [] }];
+  return [head, args];
+}
+/** What a call returned, in a few short lines. */
+export function summary(text) {
+  let o = null; try { o = JSON.parse(text); } catch { o = null; }
+  if (!o || typeof o !== 'object') return String(text).split('\n').filter(Boolean).slice(0, 12).join('\n');
+  const out = [];
+  for (const k of ['verdict', 'headline', 'title', 'summary', 'done']) if (typeof o[k] === 'string' && o[k]) out.push(o[k]);
+  for (const s of o.steps || []) if (s && s.step) out.push(`${s.step}: ${s.seen || ''}`.trim());
+  for (const r of (o.rows || o.items || o.apps || o.days || o.watched || []).slice(0, 8)) if (r && typeof r === 'object') { const n = r.name || r.app || r.target || r.day || r.when; if (n) out.push(`${n}: ${[r.value, r.state, r.total, r.ping, r.loss, r.fault, r.what].filter(v => v !== undefined && v !== '').join(', ')}`); }
+  return (out.length ? out : [String(text).slice(0, 400)]).join('\n');
 }
 
 /** The best entries of the registry for some words, by how many of their words match. */
@@ -42,11 +74,20 @@ function bestOf(list, text, wordsOf, most) {
 
 /** AdeeboMeter's checks that fit some words, as offers (call "run_check:<id>"): the Ask screen's proposeAction. */
 export function checksFor(reg, text, most) {
-  return bestOf(reg.checks || [], text, x => words(x.title + ' ' + x.id), most).map(x => ({ call: 'run_check:' + x.id, label: x.title }));
+  const target = targetOf(text);
+  return bestOf(reg.checks || [], text, x => words(x.title + ' ' + x.id), most).map(x => checkOffer(x, target));
+}
+/* a Toolbox check as an offer, its first input filled with the site or address the question named; it only sends test
+   traffic, so it runs on a press (AdeeboMeter asks first after two in an hour) */
+function checkOffer(c, target) {
+  const fill = target && (c.inputs || []).length;
+  return { call: callOf('run_check:' + c.id, fill ? { inputs: [target] } : {}), label: c.title + (fill ? ' ' + target : ''), reads: true };
 }
 
 /** MindBot's host: what only AdeeboMeter has. */
 export function makeHost(reg, bridge) {
+  const PLEASE = /^(?:please |can you |could you |pls |would you |i want to |i'd like to |let'?s )+/;
+  const lower = text => text.toLowerCase().trim().replace(PLEASE, '');
   const persona = text => {
     const t = text.toLowerCase();
     if (!/\b(talk|speak|be|mode|persona|voice|switch|change|set|use)\b/.test(t)) return null;
@@ -54,16 +95,108 @@ export function makeHost(reg, bridge) {
     for (const m of reg.moods || []) if (new RegExp(`\\b${m.id}\\b`).test(t) || t.includes(m.name.toLowerCase())) return { step: 'mood', id: m.id, label: 'Mood: ' + m.name };
     return null;
   };
-  const run = text => {
-    const t = text.toLowerCase();
-    if (!/^(please |can you |could you |pls )?(run|start|do|check|test|measure|scan|ping|trace)\b/.test(t)) return null;
-    const c = bestOf(reg.checks || [], text, x => words(x.title + ' ' + x.id), 1)[0];
-    return c ? { step: 'check', id: c.id, label: c.title, level: 2 } : null;
+  const pageTitle = id => { if (id === 'settings') return 'Settings'; const p = (reg.pages || []).find(x => x.id === id); return p ? p.names[0] : id; };
+  /* the entry a question names: a name said whole wins ("where's the break"); else the best match among entries that can
+     say what they do. `only` keeps some kinds (pages to open) */
+  /* how rare each word is among the app's entries: a word many entries share ("network", "pc", "check") says little
+     about which one is meant (capabilities batch: "why can't I open my bank website" was Open AdeeboMeter) */
+  const GENERIC = new Set('adeebometer app please tell about want need there any way thing something much many right now today one also again get got there here you your mine ms mb gb kb percent'.split(' '));
+  const stem = w => w.length > 4 ? w.replace(/(?:ing|ed|es|s)$/, '') : w;
+  /* (numbers and units, "80 ms", "3%", name no entry: they are the person's reading, not what it is about) */
+  const terms = t => words(t).filter(w => !GENERIC.has(w) && !/\d/.test(w)).map(stem);
+  /* the map, made again only when the registry grows (its checks arrive after the window is up) */
+  let mapKept = null, mapSize = -1, idfKept = null;
+  const mapNow = () => {
+    const n = ['pages', 'topics', 'checkups', 'calls', 'checks'].reduce((t, k) => t + (reg[k] || []).length, 0);
+    if (!mapKept || n !== mapSize) { mapKept = appMapOf(reg).filter(f => f.what); mapSize = n; idfKept = null; }
+    return mapKept;
   };
-  /* "flush my dns", "watch github.com": one of the app's calls that acts, asked for by its name's own doing word; a plan
+  const idfOf = map => {
+    if (idfKept && idfKept.map === map) return idfKept;
+    const df = new Map(), sets = new Map();
+    for (const f of map) { const w = new Set(terms([f.name, ...(f.aka || []), ...(f.words || []), f.what].join(' '))); sets.set(f, w); for (const x of w) df.set(x, (df.get(x) || 0) + 1); }
+    idfKept = { map, df, sets, idf: w => Math.log(1 + map.length / (df.get(w) || 0.5)) };
+    return idfKept;
+  };
+  /* the entry a question names: a name said whole wins ("where's the break"); else the entry whose words cover most of
+     the question's weight, and only when they cover most of it. `only` keeps some kinds (pages to open) */
+  const findEntry = (q, only, first) => {
+    const every = mapNow(), I = idfOf(every), map = every.filter(f => !only || only(f));
+    const low = ' ' + q.toLowerCase().replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    /* (a name of two words or more counts when all its words are said, in any order and with others between: "pin a
+       destination" is pin destination; a name of one word only when few entries share it) */
+    const said = new Set(terms(q)), all = n => { const w = terms(n.replace(/_/g, ' ')); return w.length >= 2 && w.every(x => said.has(x)); };
+    const whole = n => {
+      if (!n || n.length <= 3) return false;
+      const raw = n.toLowerCase().replace(/[?!.,_]/g, ' ').replace(/\s+/g, ' ').trim(), w = terms(n.replace(/_/g, ' '));
+      if (!w.length) return false;
+      /* (a name of two words or more said as it is, "My storage", counts whatever words it shares) */
+      if (raw.includes(' ') && low.includes(' ' + raw + ' ')) return true;
+      if (w.length === 1 && (I.df.get(w[0]) || 0) > 3) return false;
+      return low.includes(' ' + raw + ' ') || all(n);
+    };
+    /* among the names said, the entry whose names cover most of the question's words wins (pilot 2: "how do I pin a
+       destination to watch" is Watch a destination, not Check a destination); then what the app says of itself before
+       a page, a call, a checkup or a check of the same name */
+    const cover = f => { const w = new Set([f.name, ...(f.aka || [])].flatMap(n => terms(n.replace(/_/g, ' ')))); let n = 0; for (const x of said) if (w.has(x)) n += I.idf(x); return n; };
+    const rank = first === 'page' ? { page: 0, topic: 1, call: 2, checkup: 3, check: 4 } : { topic: 0, page: 1, call: 2, checkup: 3, check: 4 };
+    const named = map.filter(f => [f.name, ...(f.aka || [])].some(whole)).sort((a, b) => cover(b) - cover(a) || rank[a.kind] - rank[b.kind] || b.name.length - a.name.length)[0];
+    if (named) return named;
+    const need = [...said].reduce((t, w) => t + I.idf(w), 0); if (!need) return null;
+    let best = null, bestS = 0;
+    for (const f of map) {
+      const w = I.sets.get(f); let got = 0; for (const x of said) if (w.has(x)) got += I.idf(x);
+      const sc = got / need; if (sc > bestS || sc === bestS && best && rank[f.kind] < rank[best.kind]) { best = f; bestS = sc; }
+    }
+    return bestS >= 0.6 ? best : null;
+  };
+  /* "what is jitter", "what is svchost": AdeeboMeter's glossary, its notes on Windows' programs and its Learn topics */
+  const knowKept = new Map();
+  const know = async q => {
+    if (!/\b(what|whats|meaning|mean|means|define|explain|tell me about|stand for|is\b.*\b(good|bad|normal|ok|okay|safe|high|low))\b/i.test(q)) return null;
+    if (knowKept.has(q)) return knowKept.get(q);
+    const d = await bridge.call('know', { text: q }).catch(() => null);
+    const k = d && d.ok && d.data && d.data.found && Array.isArray(d.data.lines) ? d.data : null;
+    if (knowKept.size > 50) knowKept.clear(); knowKept.set(q, k);
+    return k;
+  };
+  /* "ping google.com", "is github.com down", "watch my bank's site example.com", "open my storage", "run the slow pc
+     checkup": one step of the app's, with what the question named, planned and run only after the person's press */
+  const run = text => {
+    const t = lower(text);
+    if (!/^(run|start|do|check|test|measure|scan|ping|trace|traceroute|tracert|dig|lookup|nslookup|resolve|make|create|generate)\b/.test(t)) return null;
+    const target = targetOf(text);
+    if (/\bcheck-?ups?\b/.test(t)) {
+      const c = bestOf(reg.checkups || [], text, x => words(x.title + ' ' + x.id.replace(/-/g, ' ')), 1)[0];
+      if (c) return { step: 'call', id: 'run_checkup', args: { id: c.id, ...(target ? { input: target } : {}) }, label: 'Checkup: ' + c.title, level: 2 };
+    }
+    /* ("check github.com": nothing but the doing word and the site, so the site end to end) */
+    const rest = words(text.toLowerCase().replace(target, ' ')).filter(w => !/^(run|start|do|check|test|measure|scan|please|now|again)$/.test(w));
+    if (!rest.length) return target ? { step: 'call', id: 'check_destination', args: { target }, label: 'Check ' + target, level: 2 } : null;
+    const c = bestOf(reg.checks || [], text.toLowerCase().replace(target, ' '), x => words(x.title + ' ' + x.id + ' ' + (x.what || '')), 1)[0];
+    if (c) return { step: 'check', id: c.id, inputs: target && (c.inputs || []).length ? [target] : [], label: c.title + (target && (c.inputs || []).length ? ' ' + target : ''), level: 2 };
+    return target ? { step: 'call', id: 'check_destination', args: { target }, label: 'Check ' + target, level: 2 } : null;
+  };
+  const reach = text => {
+    const target = targetOf(text); if (!target) return null;
+    const t = lower(text);
+    if (/^(stop watching|stop monitoring|unpin|unwatch|un-pin)\b/.test(t)) return { step: 'call', id: 'unpin_destination', args: { target }, label: 'Stop watching ' + target, level: 3 };
+    if (/^(watch|pin|monitor|keep an eye on|keep watching)\b/.test(t)) return { step: 'call', id: 'pin_destination', args: { target }, label: 'Watch ' + target, level: 3 };
+    if (/\b(down|up|reachable|reach|open|load|loading|work|working|slow|blocked|online)\b/.test(t) && /^(is|are|can|why|check|test|does|will)\b|can'?t|cannot|won'?t|doesn'?t/.test(t)) return { step: 'call', id: 'check_destination', args: { target }, label: 'Check ' + target, level: 2 };
+    return null;
+  };
+  const open = text => {
+    const t = lower(text), m = /^(open|show me|show|go to|take me to|bring up|navigate to|switch to)\s+(?:the\s+)?(.+)$/.exec(t);
+    if (!m) return null;
+    const rest = m[2].replace(/\s+(page|tab|screen|window)\s*$/, '').replace(/[?!.]+$/, '');
+    if (/^settings?$/.test(rest)) return { step: 'call', id: 'open_page', args: { page: 'settings' }, label: 'Open Settings', level: 1 };
+    const hit = findEntry(rest, f => !!f.open, 'page');
+    return hit ? { step: 'call', id: 'open_page', args: { page: hit.open }, label: 'Open ' + pageTitle(hit.open), level: 1 } : null;
+  };
+  /* "flush my dns", "clean temp files": one of the app's calls that acts, asked for by its name's own doing word; a plan
      of that one step, which runs only after the person's yes (and AdeeboMeter's own strip) */
   const act = text => {
-    const t = text.toLowerCase().replace(/^(please |can you |could you |pls )/, '');
+    const t = lower(text);
     for (const c of reg.calls || []) {
       if (!(c.level >= 3)) continue;
       const title = words(c.title || ''), said = words(t);
@@ -73,8 +206,35 @@ export function makeHost(reg, bridge) {
     return null;
   };
   const read = async text => {
-    const s = persona(text) || act(text) || run(text);
+    /* (a checkup asked for by name comes first: "run the site checkup for example.com" is that checkup, with the site) */
+    const s = persona(text) || (/\bcheck-?ups?\b/i.test(text) ? run(text) : null) || reach(text) || act(text) || open(text) || run(text);
     return { steps: s ? [s] : [], heard: [], fixed: [], questions: [], notes: [], name: s ? s.label : '', followUp: false };
+  };
+  /* the answer to a question about the app, from what it says of itself, with what can be done about it now */
+  const answerOf = async (hit, q) => {
+    const t = q.toLowerCase(), how = /^\W*(how|can i|where|is there a way)\b/.test(t), where = /\b(where|find|which menu|which setting)\b/.test(t);
+    const explain = /^\W*(what|whats|what's|explain|tell me about|define)\b.*\b(is|are|does|do|mean|means|for)\b|\bwhat does .* (do|show|mean)\b/.test(t);
+    const target = targetOf(q), offers = [];
+    let text = hit.name + ': ' + (how && hit.how ? hit.how : hit.what);
+    if ((where || hit.topic && /^set\./.test(hit.topic)) && hit.where && !text.includes(hit.where)) text += ` (${hit.where})`;
+    if (hit.open) offers.push({ call: callOf('open_page', { page: hit.open }), label: 'Open ' + pageTitle(hit.open), opens: true });
+    if (hit.kind === 'checkup') offers.unshift({ call: callOf('run_checkup', { id: hit.checkup, ...(target ? { input: target } : {}) }), label: 'Run the checkup: ' + hit.name, reads: true });
+    if (hit.kind === 'check') { offers.unshift(checkOffer({ id: hit.check, title: hit.name, inputs: hit.inputs }, target)); offers.push({ call: callOf('open_page', { page: 'toolbox', tool: hit.check }), label: 'Open it in the Toolbox', opens: true }); }
+    /* what reads it now ("what's pinned", "how was my week"): read and said, with the page to open */
+    if (hit.reads && !explain) {
+      const r = await bridge.call('run', { call: hit.reads, args: {} }).catch(() => null);
+      if (r && r.ok && r.data) return { text: [hit.name + ':', r.data.done || summary(r.data.text != null ? r.data.text : JSON.stringify(r.data))].join('\n'), cites: [], plain: true, ...(offers.length ? { offers: offers.slice(0, 2) } : {}) };
+    }
+    if (hit.kind === 'call') {
+      const args = target ? { target } : {};
+      /* a call that only reads ("what's pinned", "how much data did I use"): read now and said, unless what it does was asked */
+      if (hit.level <= 1 && !explain && hit.call !== 'list_checks' && hit.call !== 'open_page') {
+        const r = await bridge.call('run', { call: hit.call, args }).catch(() => null);
+        if (r && r.ok && r.data) return { text: [hit.name + ':', r.data.done || summary(r.data.text != null ? r.data.text : JSON.stringify(r.data))].join('\n'), cites: [], plain: true };
+      }
+      offers.unshift({ call: callOf(hit.call, args), label: hit.name + (target ? ' ' + target : ''), ...(hit.level < 3 ? { reads: true } : {}) });
+    }
+    return { text, cites: [], plain: true, ...(offers.length ? { offers: offers.slice(0, 2) } : {}) };
   };
   return {
     name: 'AdeeboMeter',
@@ -102,30 +262,30 @@ export function makeHost(reg, bridge) {
     problems: reg.problems || [],
     help: reg.help,
     keepConversation: false,
-    appMap: () => appMapOf(reg),
-    /* a question about the app: answered from the registry's own words */
+    /* MindBot puts a feature's current name for the other names a person uses: only the app's own names go to it (a
+       page's short name, a call's name), never the words people use for what it says of itself ("router", "chrome"),
+       which many entries share and which Ask matches itself */
+    appMap: () => mapNow().filter(f => f.kind === 'page' || f.kind === 'call').map(f => ({ name: f.name, aka: f.aka || [], what: f.what })),
+    /* whether a question is about the app: one of its entries is named, or its glossary knows the word */
+    aboutApp: async q => !!findEntry(q) || !!(await know(q)),
+    /* a question about the app: answered from the registry's own words, then from its glossary */
     askApp: async q => {
-      /* a name said whole wins ("where's the break"); else the best match among entries that can say what they do */
-      const map = appMapOf(reg).filter(f => f.what), low = ' ' + q.toLowerCase().replace(/[?!.,]/g, ' ') + ' ';
-      /* (a name of two words or more counts when all its words are said, in any order and with others between: "pin a
-         destination" is pin destination) */
-      const said = new Set(words(q)), all = n => { const w = words(n.replace(/_/g, ' ')); return w.length >= 2 && w.every(x => said.has(x)); };
-      /* among the names said, the entry whose names cover most of the question's words wins: MindBot hands the question
-         with a page's short name made whole ("destination" -> "Check a destination"), so "how do I pin a destination to
-         watch" named Check a destination too (pilot 2); Watch a destination (pin, destination, watch) covers more */
-      const cover = f => { const w = new Set([f.name, ...(f.aka || [])].flatMap(n => words(n.replace(/_/g, ' ')))); let n = 0; for (const x of said) if (w.has(x)) n++; return n; };
-      const named = map.filter(f => [f.name, ...(f.aka || [])].some(n => n && n.length > 3 && (low.includes(' ' + n.toLowerCase().replace(/[?!.,_]/g, ' ').trim() + ' ') || all(n))))
-        .sort((a, b) => cover(b) - cover(a) || b.name.length - a.name.length)[0];
-      const hit = named || bestOf(map, q, f => words([f.name, ...(f.aka || []), ...(f.words || []), f.what].join(' ')), 1)[0];
-      /* "how do I ..." gets how a person does it in the app, when the app says; else what it does */
-      const how = /^\W*how\b/i.test(q) && hit && hit.how;
-      return hit && hit.what ? { text: how ? `${hit.name}: ${hit.how}` : `${hit.name}: ${hit.what}`, cites: [], plain: true } : null;
+      /* "is example.com down?", "why can't I reach example.org": the site the question names, checked end to end on a press */
+      const r0 = targetOf(q) ? reach(q) : null;
+      if (r0 && r0.id === 'check_destination') return { text: `I can check ${r0.args.target} end to end now: its name, route, connection, lock and answer.`, cites: [], plain: true, offers: [{ call: callOf('check_destination', r0.args), label: r0.label, reads: true }] };
+      /* "what is jitter", "what does MTU mean": the glossary's word, said whole, before an entry that only shares words with
+         the question; a page, setting or how-to named whole still wins ("what is PC Care") */
+      const hit = findEntry(q), k = await know(q);
+      const said = hit && [hit.name, ...(hit.aka || [])].some(n => n && (' ' + q.toLowerCase() + ' ').includes(' ' + n.toLowerCase() + ' '));
+      if (k && !said) return { text: k.lines.join('\n'), cites: [], plain: true };
+      if (hit && hit.what) return answerOf(hit, q);
+      return k ? { text: k.lines.join('\n'), cites: [], plain: true } : null;
     },
     understand: read,
     /* the words that ask AdeeboMeter to do something: the common ones, and the doing word of each call that acts ("flush",
        "watch", "stop"); without "flush" here, "flush my dns" was read as a question and measured (pilot 2) */
-    doingWords: [...new Set(['run', 'start', 'test', 'check', 'measure', 'scan', 'ping', 'trace', 'switch', 'talk', 'speak', 'set', 'change', 'use',
-      ...(reg.calls || []).filter(c => c.level >= 3).map(c => words(c.title || '')[0]).filter(Boolean)])],
+    doingWords: [...new Set(['run', 'start', 'test', 'check', 'measure', 'scan', 'ping', 'trace', 'traceroute', 'switch', 'talk', 'speak', 'set', 'change', 'use', 'open', 'show', 'take', 'go', 'bring', 'pin', 'unpin', 'watch',
+      ...(reg.calls || []).filter(c => c.level >= 3).flatMap(c => [words(c.title || '')[0], c.name.split('_')[0]]).filter(Boolean)])],
     propose: async text => ({ ...(await read(text)), from: 'rules' }),
     labelOf: id => { const c = (reg.checks || []).find(x => x.id === id); return c ? c.title : id; },
     environment: async () => { const r = await bridge.call('environment', {}); return r && r.ok ? r.data : null; },

@@ -1602,3 +1602,42 @@ in: 3c:22:fb:12:34:56
 3|On your phone|Apple, Inc.|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
 3|Maker|Apple, Inc.||i
 3|Address|3C:22:FB (globally unique)||i
+
+# ---------------------------------------------------------------- the app's own calls (Ask and AI assistants: AppTools.cs)
+== run_checkup
+in: slow-net
+1|Verdict|Worth a look: Wi-Fi - Signal: 38% at the desk|Move closer to the router or use the 5 GHz band.|m
+0|Network|router 3 ms · internet 21 ms · no loss||m
+1|Wi-Fi|signal 38% · 2 drops in the last hour|Weak signal: the usual cause of a slow, uneven connection.|m
+0|This PC|memory 52% · processor 9%||m
+0|Background|nothing big downloading||m
+
+== watched
+3|example.com|watched all day · answering|typical 24 ms · 0 of 120 lost in the last hour|m
+3|example.net:8443|pinned|checked when you run it|m
+
+== data_use
+in: 7d
+3|Period|last 7 days · this connection||i
+3|Web browser|4.2 GB received · 310 MB sent||i
+3|Video app|2.8 GB received · 45 MB sent||i
+3|Windows|610 MB received · 90 MB sent||i
+
+== week
+1|Your week|Most of this week's trouble: your Wi-Fi (5 of 7)||m
+1|Internet|1 outage, 4 min in all||m
+1|Streaming|3 streams, 6 h · 4 dips: 3 your Wi-Fi, 1 your provider||m
+0|Gamer Zone|2 games · no rough minutes||m
+
+== open_page
+in: storage
+3|Opened|My storage||i
+
+== clean_temp
+0|Clean old temp files|Freed 412 MB · 1,280 files deleted · 6 in use were left||i
+
+== restart_explorer
+0|Restart Windows Explorer|Done - the taskbar and Start came back fresh.||i
+
+== reset_store
+0|Reset the Microsoft Store|Started - the Store opens by itself when it's done.||i

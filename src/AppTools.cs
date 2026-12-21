@@ -28,19 +28,27 @@ namespace AdeeboMeter
         // the tools as the assistant sees them: name, what it does (the assistant reads this to decide), its inputs
         // { name, what the assistant reads, input, the level it needs: 1 look, 2 run checks, 3 act }
         public static readonly string[][] Tools = {
-            new[] { "status", "Right now on this PC: the verdict, the path PC > router > provider > names > internet with a level each (0 fine, 1 worth a look, 2 problem, 3 not measured), router and internet delay, jitter, loss, DNS time, CPU, memory, disk, traffic. Instant, measures nothing new.", "", "1" },
-            new[] { "whats_wrong", "Runs AdeeboMeter's 'What's wrong?' check once (about 10-30 s): what fails first between this PC and the internet, with the evidence for each step and what to do next.", "", "2" },
-            new[] { "where_is_the_break", "Runs the 'Where's the break?' ladder (about 10-30 s): this PC, the router, the provider, name lookups, big public sites, this PC's busiest app servers. Says the first step that fails, and whether that is Confirmed by a direct test or only Likely.", "", "2" },
-            new[] { "check_destination", "Checks one site, app server or address end to end (up to about a minute): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389.", "target", "2" },
-            new[] { "pc_report", "A health report of this Windows PC (about 10-30 s): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice.", "", "1" },
-            new[] { "recent_events", "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72).", "hours", "1" },
-            new[] { "my_internet", "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet page (Internet traffic must have been opened or be watching).", "", "1" },
-            new[] { "history_day", "AdeeboMeter's history for one day (its Time machine): what it noticed that day - drops, recoveries, network changes, warnings - and which days are kept. Input: date as yyyy-mm-dd (optional, default today).", "date", "1" },
-            new[] { "list_checks", "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Read this before run_check.", "", "1" },
-            new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default). Heavy checks (speed test, MTR, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time.", "check", "2" },
-            new[] { "flush_dns", "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user may be asked to allow it.", "", "3" },
-            new[] { "pin_destination", "ACTS: adds a destination to AdeeboMeter's watched list (at most 5) so it is pinged in the background. Input: target. The user may be asked to allow it.", "target", "3" },
-            new[] { "unpin_destination", "ACTS: removes a destination from AdeeboMeter's watched list. Input: target. The user may be asked to allow it.", "target", "3" },
+            new[] { "status", "Use first, always. The state right now, read from AdeeboMeter's live monitor; sends nothing, instant. Returns the verdict, the path PC > router > provider > DNS > internet with a level each, router and internet delay (ms), jitter, loss %, DNS time, CPU, memory, disk, current traffic, and how old the readings are. Levels: 0 fine, 1 worth a look, 2 problem, 3 not measured.", "", "1" },
+            new[] { "whats_wrong", "Use when the person complains and status doesn't already say why. Tests one layer at a time between this PC and the internet, reusing fresh readings, and stops at the first broken one (about 10-30 s). Returns the verdict, each step with what was seen, and what to do next. Sends test traffic; changes nothing.", "", "2" },
+            new[] { "where_is_the_break", "Use when the internet is down or half-down and you need the exact layer. Fuller than whats_wrong: walks this PC, the router, the provider, name lookups, big public sites and this PC's busiest app servers (about 10-30 s). Returns the first step that fails and whether that is Confirmed by a direct test or only Likely. Sends test traffic; changes nothing.", "", "2" },
+            new[] { "check_destination", "Use for one site, game server, VPN gateway or work server: 'can't open X', 'is X slow'. Checks it end to end (up to about a minute): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389. Sends test traffic; changes nothing.", "target", "2" },
+            new[] { "pc_report", "Use for 'slow PC', 'fan loud', 'disk full'. A health report of this Windows PC (about 10-30 s): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice. Reads Windows' own counters; sends nothing.", "", "1" },
+            new[] { "recent_events", "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72). Reads the record; sends nothing.", "hours", "1" },
+            new[] { "my_internet", "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet > Internet traffic page. If that page hasn't been opened since AdeeboMeter started, it says so in a note and returns no apps. Sends nothing.", "", "1" },
+            new[] { "history_day", "AdeeboMeter's history for one day (its Time machine): what it noticed that day - drops, recoveries, network changes, warnings - and which days are kept. Input: date as yyyy-mm-dd (optional, default today). Sends nothing.", "date", "1" },
+            new[] { "week", "Your week, as on AdeeboMeter's Home: the last 7 days of outages, streams, trading and games, each with its bad moments, and whose fault they were (this PC, the Wi-Fi, the home network, the provider, the far end). Use for 'has it been bad lately', 'is it my provider'. Reads the record; sends nothing.", "", "1" },
+            new[] { "data_use", "Data each app used on the connection in use, from Windows' own counts (the same as My Internet > Data by app): received and sent per app, biggest first, and which apps are new this week. Input: period - today, 7d or 30d (default today). Sends nothing.", "period", "1" },
+            new[] { "watched", "The destinations pinned in AdeeboMeter (at most 5) and, for the one watched all day, its recent ping, loss and state. Sends nothing; pin_destination and unpin_destination change the list.", "", "1" },
+            new[] { "open_page", "Brings up AdeeboMeter's full window on one page, so the person can see it ('I opened My storage for you'). Input: page (an id: overview, guide, dest, break, mynet, care, storage, apps, toolbox, settings ...) and, for the Toolbox, tool (a check id from list_checks). Only shows a window; runs and changes nothing.", "page", "1" },
+            new[] { "list_checks", "Lists the Toolbox checks you may run with run_check (158 of them), each with id, group, title, what it answers (one line), whether it is heavy, and its inputs (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, VPN leak), gaming, streaming, Wi-Fi, PC health, reports. Read once per session; it doesn't change.", "", "1" },
+            new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default), e.g. {\"id\":\"dig\",\"inputs\":[\"example.com\",\"MX\"]}. Heavy checks (speed test, MTR, bufferbloat, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time. May send test traffic; changes nothing.", "check", "2" },
+            new[] { "run_checkup", "Runs one of AdeeboMeter's checkups - a problem, answered by several checks together, with one verdict (15 s to 2 min): slow-pc, healthy, slow-net, no-net, calls, game, site, after-update, before-call, all. Use it for a complaint before single checks. Input: id, and input for game (optional, e.g. valorant) or site (required, e.g. outlook.office.com). Returns the verdict, each area's level, why, what to do, what was ruled out, and each step's rows. May send test traffic; changes nothing.", "checkup", "2" },
+            new[] { "flush_dns", "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user is asked to allow it.", "", "3" },
+            new[] { "clean_temp", "ACTS: deletes the files in this user's temp folder that haven't been touched for a week (PC Care's quick fix); files in use or read-only are left. The user is asked to allow it, with the count and size.", "", "3" },
+            new[] { "restart_explorer", "ACTS: restarts Windows Explorer (the taskbar, Start and folder windows) in this session - fixes a frozen taskbar or Start. Open folder windows close; apps and files stay open. The user is asked to allow it.", "", "3" },
+            new[] { "reset_store", "ACTS: resets the Microsoft Store's cache (wsreset) - fixes a Store that won't load or download. The Store opens when it's done; apps and purchases stay. The user is asked to allow it.", "", "3" },
+            new[] { "pin_destination", "ACTS: adds a destination to AdeeboMeter's watched list (at most 5); the first one can be pinged all day. See the list and its state with watched. Input: target. The user is asked to allow it.", "target", "3" },
+            new[] { "unpin_destination", "ACTS: removes a destination from AdeeboMeter's watched list (see watched). Input: target. The user is asked to allow it.", "target", "3" },
         };
         public static string LevelName(int lv) { return lv <= 0 ? "Off" : lv == 3 ? "Act" : "Look"; }
         // Settings' saved level: 0 off, 2 look (the old 1 "look" and 2 "look and run checks" are both Look now), 3 act
@@ -48,14 +56,24 @@ namespace AdeeboMeter
         public static string Mode() { int lv = Cfg.McpLevel; return lv <= 0 ? "off" : lv >= 3 ? "act" : "look"; }
         static readonly Dictionary<string, string> Titles = new Dictionary<string, string> {
             { "status", "Status now" }, { "whats_wrong", "What's wrong?" }, { "where_is_the_break", "Where's the break?" }, { "check_destination", "Check a destination" }, { "recent_events", "Recent events" }, { "my_internet", "My Internet" }, { "history_day", "History of a day" },
-            { "list_checks", "List the checks" }, { "run_check", "Run a check" }, { "flush_dns", "Flush DNS" }, { "pin_destination", "Watch a destination" }, { "unpin_destination", "Stop watching a destination" } };
+            { "list_checks", "List the checks" }, { "run_check", "Run a check" }, { "flush_dns", "Flush DNS" }, { "pin_destination", "Watch a destination" }, { "unpin_destination", "Stop watching a destination" },
+            { "pc_report", "PC report" }, { "week", "Your week" }, { "data_use", "Data by app" }, { "watched", "Watched destinations" }, { "open_page", "Open a page" }, { "run_checkup", "Run a checkup" },
+            { "clean_temp", "Clean old temp files" }, { "restart_explorer", "Restart Windows Explorer" }, { "reset_store", "Reset the Microsoft Store" } };
         public static string TitleOf(string tool) { string t; return Titles.TryGetValue(tool, out t) ? t : tool; }
         /* how a person does the same in the app, for Ask's "how do I ..." (the tool text above is written for an AI agent) */
         static readonly Dictionary<string, string> Hows = new Dictionary<string, string> {
             { "pin_destination", "Open Check a destination, type the site, app server or address, and press Pin. Up to 5 are watched; AdeeboMeter keeps pinging them in the background." },
             { "unpin_destination", "Open Check a destination, type the pinned site (or pick it), and press Pin again to stop watching it." },
             { "check_destination", "Open Check a destination, type a site, app server or address (cloudflare.com:443), and press Check." },
-            { "my_internet", "Open My Internet, then Internet traffic: who this PC talks to, by app and country." } };
+            { "my_internet", "Open My Internet, then Internet traffic: who this PC talks to, by app and country." },
+            { "data_use", "Open My Internet, then Internet traffic: the first card, Data by app, with Today, 7 days and 30 days." },
+            { "week", "Open Home: Your week is the card with the last 7 days and whose fault the bad moments were." },
+            { "watched", "Open Check a destination: the pinned ones are the chips with a pin. Settings > Background checks can watch the first one all day." },
+            { "run_checkup", "Open What's wrong? and pick the problem (My PC is slow, No internet, Calls freeze ...): its checks run together and give one verdict." },
+            { "clean_temp", "Open PC Care, go to Quick fixes, and press Clean up beside Clean old temp files." },
+            { "restart_explorer", "Open PC Care, go to Quick fixes, and press Restart beside Restart Windows Explorer." },
+            { "reset_store", "Open PC Care, go to Quick fixes, and press Reset beside Reset the Microsoft Store." },
+            { "flush_dns", "Open PC Care, go to Quick fixes, and press Flush beside Flush the DNS cache." } };
         public static string HowOf(string tool) { string t; return Hows.TryGetValue(tool, out t) ? t : ""; }
 
         // door_tools: every tool with its input schema and what it needs; MindBot's door lists only those the level allows
@@ -69,11 +87,31 @@ namespace AdeeboMeter
                 if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
                 if (t[2] == "check") { props["id"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A check id from list_checks, e.g. https, lag, mtr" } }; props["inputs"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } }, { "description", "The check's inputs in order" } }; req.Add("id"); }
                 if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
+                if (t[2] == "checkup")
+                {
+                    props["id"] = new Dictionary<string, object> { { "type", "string" }, { "enum", Checkups.All().Select(d => (object)d.Id).ToList() }, { "description", "Which checkup, e.g. slow-net or slow-pc" } };
+                    props["input"] = new Dictionary<string, object> { { "type", "string" }, { "description", "For game: the game (optional, e.g. valorant). For site: the website (required, e.g. outlook.office.com). Others take none." } }; req.Add("id");
+                }
+                if (t[2] == "period") props["period"] = new Dictionary<string, object> { { "type", "string" }, { "enum", new List<object> { "today", "7d", "30d" } }, { "description", "today, 7d or 30d (default today)" } };
+                if (t[2] == "page")
+                {
+                    props["page"] = new Dictionary<string, object> { { "type", "string" }, { "enum", PageIds().Select(x => (object)x).ToList() }, { "description", "The page's id, e.g. storage, care, mynet, guide, toolbox, settings" } };
+                    props["tool"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Only with page toolbox: a check id from list_checks, e.g. dig" } }; req.Add("page");
+                }
                 var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
-                list.Add(new Dictionary<string, object> { { "name", t[0] }, { "title", TitleOf(t[0]) }, { "description", t[1] }, { "inputSchema", schema }, { "needs", t[3] == "3" ? "act" : "look" } });
+                int lv = int.Parse(t[3], CultureInfo.InvariantCulture);
+                /* MCP hints (20 Dec): reads only below Act; nothing here destroys; the same answer twice for the readings; open world = test traffic leaves this PC */
+                var hints = new Dictionary<string, object> { { "title", TitleOf(t[0]) }, { "readOnlyHint", lv < 3 }, { "destructiveHint", t[0] == "clean_temp" }, { "idempotentHint", Idempotent.Contains(t[0]) }, { "openWorldHint", OpenWorld.Contains(t[0]) } };   /* clean_temp deletes files (only the temporary ones it counted first) */
+                list.Add(new Dictionary<string, object> { { "name", t[0] }, { "title", TitleOf(t[0]) }, { "description", t[1] }, { "inputSchema", schema }, { "needs", lv == 3 ? "act" : "look" }, { "kind", lv == 3 ? "act" : lv == 2 ? "traffic" : "look" }, { "annotations", hints } });
             }
             return list;
         }
+
+        static readonly HashSet<string> Idempotent = new HashSet<string> { "status", "list_checks", "history_day", "week", "data_use", "watched", "flush_dns" };
+        static readonly HashSet<string> OpenWorld = new HashSet<string> { "whats_wrong", "where_is_the_break", "check_destination", "run_check", "run_checkup" };
+        /* open_page: the full window's pages (FullView tabNames) and Settings */
+        static IEnumerable<string> PageIds() { return FullView.PageNames().Select(kv => kv.Key).Concat(new[] { "settings" }); }
+        static string PageTitle(string id) { if (id == "settings") return "Settings"; var hit = FullView.PageNames().FirstOrDefault(kv => kv.Key == id); return hit.Value != null && hit.Value.Length > 0 ? hit.Value[0] : null; }
 
         // door_allow: the person is asked on AdeeboMeter's own card (5 minutes, then no). A yes is kept for that one tool and
         // target for 2 minutes and used up by the run that follows; a run of an acting tool without it asks again itself.
@@ -96,9 +134,20 @@ namespace AdeeboMeter
             lock (grants) { grants.RemoveAll(g => g.Item2 < DateTime.UtcNow); var g0 = grants.FirstOrDefault(g => g.Item1 == k); if (g0 == null) return false; grants.Remove(g0); return true; }
         }
         // what the card says: the destination as parsed (host:port), never the agent's raw text; null when it isn't a destination
+        static readonly object tempLock = new object(); static CareFix.TempScan askedTemp;
+        static bool TakesTarget(string tool) { return tool == "pin_destination" || tool == "unpin_destination"; }
         static string WhatActs(string tool, Dictionary<string, object> args)
         {
             if (tool == "flush_dns") return L.T("empty Windows' name cache (flush DNS)");
+            if (tool == "restart_explorer") return L.T("restart Windows Explorer (the taskbar disappears for a few seconds and open folder windows close)");
+            if (tool == "reset_store") return L.T("reset the Microsoft Store's cache (the Store opens when it's done)");
+            if (tool == "clean_temp")
+            {
+                /* the count the card shows is what the clean-up may delete (CareFix.CleanTemp never goes past it) */
+                var ts = CareFix.ScanTemp(); lock (tempLock) askedTemp = ts;
+                if (ts == null || ts.Refused || ts.Files == 0) return null;
+                return string.Format(L.T("delete {0} files ({1}) from your temp folder that haven't been touched for a week"), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes));
+            }
             string t0 = Arg(args, "target"), h0, e0 = ""; int p0; bool s0;
             if (t0 == "" || !DestCheck.Parse(t0, out h0, out p0, out s0, out e0)) return null;
             string shown = (h0.Contains(":") ? "[" + h0 + "]" : h0) + ":" + p0.ToString(CultureInfo.InvariantCulture);
@@ -149,12 +198,13 @@ namespace AdeeboMeter
             {
                 // security review 5 Dec (F5): the card shows the destination as parsed (host:port), never the assistant's raw text,
                 // and a target that isn't a destination is turned down before anyone is asked
-                if (tool != "flush_dns")
+                if (TakesTarget(tool))
                 {
                     string t0 = Arg(args, "target"), h0, e0 = ""; int p0; bool s0;
                     if (t0 == "" || !DestCheck.Parse(t0, out h0, out p0, out s0, out e0)) return Tuple.Create(false, "Not a destination: " + (t0 == "" ? "give a host name or address" : e0));
                 }
                 string what = WhatActs(tool, args);
+                if (tool == "clean_temp" && what == null) { CareFix.TempScan ts0; lock (tempLock) ts0 = askedTemp; return Tuple.Create(ts0 != null && ts0.Refused ? false : true, ts0 != null && ts0.Refused ? "Your temp folder setting looks wrong - nothing was deleted." : "Nothing to clean: no temp files untouched for a week."); }
                 if (tool == "pin_destination") { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
                 if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up before it was asked.");   /* hunt 19 H1-13: no card for a conversation that's gone */
                 /* the person's yes from door_allow is used up here; without one they are asked now */
@@ -171,6 +221,7 @@ namespace AdeeboMeter
                 object io0; var in0 = args.TryGetValue("inputs", out io0) ? io0 as List<object> : null;
                 foreach (var x in (in0 ?? new List<object>()).Take(8)) { var xs = x as string; if (xs == null) continue; string hn = HomeBlocked(xs.Trim(), true); if (hn != null) return Tuple.Create(false, hn); }
             }
+            if (tool == "run_checkup") { string ci = Arg(args, "input"); if (ci != "") { string hn = HomeBlocked(ci, true); if (hn != null) return Tuple.Create(false, hn); } }
             // hunt 19 H1-11: instant answers (status, the list, history, what's been seen) never queue behind a 6-minute check
             if (Instant(tool)) return Do(tool, args, m);
             lock (runLock)
@@ -182,8 +233,40 @@ namespace AdeeboMeter
                 return Do(tool, args, m);
             }
         }
-        internal static bool Instant(string tool) { return tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet"; }
-        internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report"; }
+        internal static bool Instant(string tool) { return tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet" || tool == "week" || tool == "data_use" || tool == "watched" || tool == "open_page"; }
+        internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report" || tool == "run_checkup"; }
+
+        // ---------- the test-traffic counter (Adeeb, 20 December 2026): in Ask, a check that only sends test traffic (level 2)
+        // runs without a yes at most 2 times an hour; from the 3rd run in the hour each run needs a yes, with a short warning.
+        // Counted here, not in the page, so reloading the page can't reset it. Agents (MCP) are not counted.
+        static readonly List<DateTime> trafficAt = new List<DateTime>();
+        const int FreeTrafficRuns = 2;
+        static bool SendsTraffic(string tool) { var def = Tools.FirstOrDefault(t => t[0] == tool); return def != null && def[3] == "2"; }
+        /* null: this run is free (and counted as one); else the warning for the yes strip */
+        internal static string TrafficAsk(string tool)
+        {
+            if (!SendsTraffic(tool)) return null;
+            int n;
+            lock (trafficAt)
+            {
+                trafficAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes >= 60);
+                if (trafficAt.Count < FreeTrafficRuns) { trafficAt.Add(DateTime.UtcNow); return null; }
+                n = trafficAt.Count + 1;
+            }
+            return "This sends test traffic again: the " + Ordinal(n) + " time this hour. Running it often can slow your connection or look like a flood to your network.";
+        }
+        /* a run that happened after the person's yes, so the count stays true */
+        internal static void TrafficRan(string tool)
+        {
+            if (!SendsTraffic(tool)) return;
+            lock (trafficAt) { trafficAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes >= 60); trafficAt.Add(DateTime.UtcNow); }
+        }
+        internal static string Ordinal(int n)
+        {
+            string s = n.ToString(CultureInfo.InvariantCulture); int h = n % 100;
+            if (h >= 11 && h <= 13) return s + "th";
+            switch (n % 10) { case 1: return s + "st"; case 2: return s + "nd"; case 3: return s + "rd"; default: return s + "th"; }
+        }
         static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
         {
             switch (tool)
@@ -254,6 +337,27 @@ namespace AdeeboMeter
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "rows", outRows } }));
                     }
                 case "flush_dns": return Tuple.Create(true, OnUi(() => CareFix.FlushDns()));
+                /* PC Care's quick fixes, the same calls its buttons make (off the window's thread, as there) */
+                case "clean_temp": { CareFix.TempScan ts; lock (tempLock) { ts = askedTemp; askedTemp = null; } return Tuple.Create(true, CareFix.CleanTemp(ts ?? CareFix.ScanTemp())); }
+                case "restart_explorer": return Tuple.Create(true, CareFix.RestartExplorer());
+                case "reset_store": return Tuple.Create(true, CareFix.ResetStore());
+                case "run_checkup": return RunCheckup(args);
+                case "week": return Week(m);
+                case "data_use": return DataUse(args);
+                case "watched": return Watched();
+                case "open_page":
+                    {
+                        string page = Arg(args, "page").ToLowerInvariant(), tool0 = Arg(args, "tool").ToLowerInvariant();
+                        if (page == "" && tool0 != "") page = "toolbox";
+                        string title = PageTitle(page);
+                        if (title == null) return Tuple.Create(false, "Unknown page: '" + page + "'. Pages: " + string.Join(", ", PageIds()) + ".");
+                        if (tool0 != "" && page != "toolbox") return Tuple.Create(false, "A tool opens only with page toolbox.");
+                        var op = OpenPage; if (op == null) return Tuple.Create(false, "AdeeboMeter's window isn't ready - try again in a moment.");
+                        string err = op(page, tool0);
+                        if (err == null) return Tuple.Create(false, "AdeeboMeter's window is busy - try again in a moment.");
+                        if (err != "") return Tuple.Create(false, err);
+                        return Tuple.Create(true, "Opened " + title + (tool0 != "" ? " at " + tool0 : "") + ".");
+                    }
                 case "pin_destination":
                 case "unpin_destination":
                     {
@@ -330,6 +434,98 @@ namespace AdeeboMeter
             }
             return Tuple.Create(false, "Unknown tool: " + tool);
         }
+        // ---------- run_checkup: one of knowledge/checkups.txt's problems, its steps run together, one verdict (Checkups.cs)
+        static Tuple<bool, string> RunCheckup(Dictionary<string, object> args)
+        {
+            string id = Arg(args, "id"), input = Arg(args, "input"); if (input.Length > 300) input = input.Substring(0, 300);
+            var d = Checkups.Find(id);
+            if (d == null) return Tuple.Create(false, "Unknown checkup: '" + id + "'. Checkups: " + string.Join(", ", Checkups.All().Select(x => x.Id)) + ".");
+            if (d.Ask == "") input = "";
+            if (d.Id == "site" && input == "") return Tuple.Create(false, "The site checkup needs input: the website, e.g. outlook.office.com.");
+            var cr = CheckupRun; if (cr == null) return Tuple.Create(false, "Checkups aren't ready - try again in a moment.");
+            var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddMinutes(6) };
+            bool ask = fromAsk;
+            lock (inFlight) inFlight.Add(run);
+            Checkups.Verdict v;
+            try { v = cr(d.Id, input, () => run.Stop || (!ask && Cfg.McpLevel < 2) || DateTime.UtcNow > run.Deadline); }
+            finally { lock (inFlight) inFlight.Remove(run); }
+            if (v == null) return Tuple.Create(false, "The checkup didn't start - try again in a moment.");
+            if (!ask && Cfg.McpLevel < 2) return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the answer wasn't sent.");
+            Func<Checkups.Fact, object> fact = f => new Dictionary<string, object> { { "level", (double)f.Lv }, { "area", f.Area }, { "name", f.Name }, { "value", f.Val }, { "advice", f.Adv }, { "source", f.Src }, { "when", f.At.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) }, { "kept_answer", f.Kept } };
+            var steps = v.All.GroupBy(f => f.Area + "|" + f.Src).Select(g => (object)new Dictionary<string, object> {
+                { "area", g.First().Area }, { "check", g.First().Src }, { "level", (double)g.Where(f => f.Lv <= 2).Select(f => f.Lv).DefaultIfEmpty(3).Max() },
+                { "rows", g.Take(60).Select(f => (object)new Dictionary<string, object> { { "level", (double)f.Lv }, { "name", f.Name }, { "value", f.Val }, { "advice", f.Adv } }).ToList() } }).ToList();
+            return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
+                { "checkup", v.Id }, { "title", v.Title }, { "input", input }, { "measured_at", v.At.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) },
+                { "verdict", v.Sentence ?? "" }, { "level", (double)v.Lv }, { "also", v.Also ?? "" }, { "since_last_time", v.Since ?? "" }, { "stopped_early", v.Stopped },
+                { "areas", v.Areas.Select(a => (object)new Dictionary<string, object> { { "area", a.Name }, { "level", (double)a.Lv }, { "line", a.Line } }).ToList() },
+                { "why", v.Why.Select(fact).ToList() }, { "more_findings", (double)v.WhyMore },
+                { "do", v.Do.Select(x => (object)x.Key).ToList() }, { "ruled_out", v.RuledOut.Select(x => (object)x).ToList() },
+                { "steps", steps }, { "levels", "0 fine, 1 worth a look, 2 problem, 3 not measured" } }));
+        }
+        // ---------- week: Home's Your week (Weekly.cs) - read from the kept records, nothing measured
+        static Tuple<bool, string> Week(Monitor m)
+        {
+            var ready = new ManualResetEventSlim(false); Weekly.Report r = null; var until = DateTime.UtcNow.AddSeconds(20);
+            while ((r = Weekly.Last7(m, () => ready.Set())) == null && DateTime.UtcNow < until) { ready.Wait(500); ready.Reset(); }
+            if (r == null) return Tuple.Create(false, "Your week is still being read - try again in a moment.");
+            if (r.Parts.Count == 0) return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "parts", new List<object>() }, { "note", Cfg.History ? "Nothing recorded in the last 7 days: no outages, streams, trading or games." : "History is off in AdeeboMeter's Settings, so nothing is recorded for the week." } }));
+            Func<Dictionary<string, int>, object> tally = t => t.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => (object)(double)kv.Value);
+            string top = Weekly.TopBlame(r);
+            return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
+                { "from", r.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) }, { "to", r.To.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) },
+                { "headline", r.Head ?? "" }, { "level", (double)r.Lv }, { "most_trouble_from", top == null ? "" : WatchKit.BlameName(top, "the services' own servers") },
+                { "bad_moments_by_fault", tally(r.Blame) },
+                { "parts", r.Parts.Select(p => (object)new Dictionary<string, object> { { "part", p.Title }, { "level", (double)p.Lv }, { "line", p.Line ?? "" }, { "bad_moments_by_fault", tally(p.Blame) } }).ToList() },
+                { "faults", "pc this PC, wifi the Wi-Fi, home the home network, provider the internet provider, far the service's own servers, unsure not known" },
+                { "levels", "0 fine, 1 worth a look, 2 problem, 3 not measured" } }));
+        }
+        // ---------- data_use: My Internet's Data by app - Windows' own counts (AppBytes.cs), for the connection in use
+        static Tuple<bool, string> DataUse(Dictionary<string, object> args)
+        {
+            string per = Arg(args, "period").ToLowerInvariant(); if (per == "") per = "today";
+            int i = per == "today" ? 0 : per == "7d" ? 1 : per == "30d" ? 2 : -1;
+            if (i < 0) return Tuple.Create(false, "period is today, 7d or 30d.");
+            AppBytes.Refresh();
+            var until = DateTime.UtcNow.AddSeconds(20);
+            while ((AppBytes.Busy || AppBytes.Current.State == AppBytes.State.Idle) && DateTime.UtcNow < until) Thread.Sleep(250);
+            var v = AppBytes.Current;
+            if (v.State == AppBytes.State.Idle) return Tuple.Create(false, "Windows hasn't answered yet - try again in a moment.");
+            if (v.State == AppBytes.State.Offline) return Tuple.Create(true, "{\"note\":\"Not connected. Windows counts data for the connection in use.\"}");
+            if (v.State == AppBytes.State.Refused) return Tuple.Create(false, "Windows didn't give the counts (" + v.Why + "). Windows' own list: Settings > Network & internet > Data usage.");
+            var rows = v.Days[i];
+            return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
+                { "period", per }, { "connection", v.Net }, { "read_at", v.At.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) },
+                { "total_bytes", (double)rows.Sum(x => x.All) }, { "apps_total", (double)rows.Count }, { "truncated", rows.Count > 40 },
+                { "apps", rows.Take(40).Select(x => (object)new Dictionary<string, object> { { "app", x.Name == "" ? "(Windows doesn't say which app)" : x.Name }, { "received_bytes", (double)x.Down }, { "sent_bytes", (double)x.Up }, { "total_bytes", (double)x.All }, { "new_this_week", x.New } }).ToList() },
+                { "note", "Windows' own counts for this connection only (as in Settings > Network & internet > Data usage), biggest first. new_this_week: used 1 MB or more in the last 7 days and nothing in the 23 days before." } }));
+        }
+        // ---------- watched: the pinned destinations; the first is pinged every 30 s when the all-day watch is on (Pinned, Watch.cs)
+        static Tuple<bool, string> Watched()
+        {
+            string[] pins; lock (Cfg.Pins) pins = Cfg.Pins.ToArray();
+            if (pins.Length == 0) return Tuple.Create(true, "{\"watched\":[],\"note\":\"Nothing is pinned. pin_destination adds one (at most 5).\"}");
+            var list = new List<object>();
+            for (int k = 0; k < pins.Length; k++)
+            {
+                var e = new Dictionary<string, object> { { "target", pins[k] } };
+                string h0; int p0; bool s0; string e0;
+                bool all = k == 0 && Cfg.PinWatch && DestCheck.Parse(pins[k], out h0, out p0, out s0, out e0) && string.Equals(Pinned.Host, h0, StringComparison.OrdinalIgnoreCase);
+                e["watched_all_day"] = all;
+                if (all)
+                {
+                    var day = Pinned.Ms.Values(2880); var hour = day.Skip(Math.Max(0, day.Length - 120)).ToArray();
+                    Func<double[], object> sum = vs => { var ok = vs.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); return new Dictionary<string, object> { { "pings", (double)vs.Length }, { "lost", (double)(vs.Length - ok.Count) }, { "loss_pct", vs.Length == 0 ? null : (object)Math.Round(100.0 * (vs.Length - ok.Count) / vs.Length, 1) }, { "typical_ms", ok.Count == 0 ? null : (object)Math.Round(ok[ok.Count / 2]) }, { "worst_ms", ok.Count == 0 ? null : (object)Math.Round(ok[ok.Count - 1]) } }; };
+                    double last = day.Length == 0 ? double.NaN : day[day.Length - 1];
+                    e["state"] = Pinned.Unresolved ? "the name doesn't resolve right now (not counted as lost)" : day.Length == 0 ? "first ping in a moment" : double.IsNaN(last) ? "the last ping got no answer" : "answering";
+                    e["last_ms"] = double.IsNaN(last) ? null : (object)Math.Round(last);
+                    e["last_hour"] = sum(hour); e["last_24h"] = sum(day);
+                }
+                list.Add(e);
+            }
+            return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "watched", list }, { "note", Cfg.PinWatch ? "The first destination is pinged every 30 s (one ping); the others are checked when someone runs them (Check a destination, My sites)." : "The all-day watch is off (Settings > Background checks > Watch my first pinned destination all day), so none is pinged in the background; they are checked when someone runs them (Check a destination, My sites)." } }));
+        }
+
         // security hunt 13 Dec: an argument with a control character in it (a line break hidden in a pin) counts as not given
         static string Arg(Dictionary<string, object> a, string k) { object v; if (a == null || !a.TryGetValue(k, out v) || !(v is string)) return ""; string s = ((string)v).Trim(); foreach (char ch in s) if (ch < ' ' || ch == '\u007f') return ""; return s; }
         // on the app's own thread (settings, the clipboard, cards are only touched there)
@@ -358,6 +554,11 @@ namespace AdeeboMeter
         // Asked cards answer No by themselves after 60 s, and No is the default button.
         public static Func<string, string, bool> AskHook;
         // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
+        // run_checkup: (checkup id, input, stop) -> the verdict, null when it couldn't start. AppCtx.WireMcp runs it in the hidden
+        // view with only the checks offered to assistants (a step that isn't offered is skipped and said so)
+        public static Func<string, string, Func<bool>, Checkups.Verdict> CheckupRun;
+        // open_page: (page id, Toolbox tool id or "") -> "" when the full window shows it, else what went wrong; null = the window was busy
+        public static Func<string, string, string> OpenPage;
         public static Func<List<object>> CheckList; public static Func<string, bool> CheckAllowed; public static Action<string, string[], Toolkit.Run, Action<string, List<string[]>>> CheckRun;
         // resource limits: at most 30 questions a minute, 3 heavy checks per 10 minutes (a looping assistant can't load the PC)
         internal static readonly List<DateTime> heavyAt = new List<DateTime>(), askedAt = new List<DateTime>();   /* the self-test answers instead of a person */

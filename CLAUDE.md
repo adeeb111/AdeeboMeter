@@ -58,6 +58,11 @@ sensible option and say which. A brand new page gets one mockup first. If he's w
   products, pop-up alerts (one exception: the assistants' approval card, off by default).
 - An AI assistant acting without the person's yes. Decided 20 December 2026: "Ask before acting: Don't ask" is gone; every acting
   tool asks each time (In the window or Pop-up), and an old saved "Don't ask" reads as In the window.
+- Ask running a check without AdeeboMeter's own strip, past the allowance. Security hunt 13 December 2026: the yes is asked by
+  AdeeboMeter (`AskWindow.Run`), never by the page. Decided 20 December 2026: a check that only sends test traffic (level 2:
+  What's wrong?, pings, DNS, traceroute, speed test, checkups) runs on a press 2 times an hour; from the 3rd run in the hour it
+  asks first, with a warning. `AppTools.TrafficAsk` counts, in C#, so the page can't reset it. What changes something (level
+  3: flush DNS, quick fixes, pin, settings) asks every time. AI agents are unchanged: the level the door says.
 
 ## The app stays light
 About 0% CPU with the widget alone, memory target 64 MB, hard maximum 99 MB. Repaint only what changed, never the full window.

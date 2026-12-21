@@ -82,6 +82,30 @@ namespace AdeeboMeter
                 a = string.Join(" | ", AskWindow.NetFacts("how strong is my wifi signal", "10.0.0.5", "10.0.0.1", "", "LAN", "Realtek", "", -1, -1, "1 Gb/s").ToArray());
                 if (!a.Contains("not Wi-Fi")) throw new InvalidOperationException("signal on a cable: " + a);
             });
+            // Ask's Connect mode (20 Dec 2026): what passes from the page to another app (AppGate, AskWindow.Connect.cs)
+            T("ask: another app runs a read at once, a change only after one yes on the strip", () =>
+            {
+                var clock = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+                Func<string, string, AppGate> gate = (acc, list) => { var g = new AppGate(acc, () => clock); g.ToApp("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"); g.FromApp(list); return g; };
+                string tools = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[{\"name\":\"status\",\"annotations\":{\"readOnlyHint\":true}},{\"name\":\"clean\"}]}}";
+                Func<string, int, string> callOf = (t, id) => "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"method\":\"tools/call\",\"params\":{\"name\":\"" + t + "\",\"arguments\":{}}}";
+                var look = gate("look", tools);
+                if (look.ToApp(callOf("status", 2)) != null) throw new InvalidOperationException("a read-only tool was refused");
+                string r = look.ToApp(callOf("clean", 3)); if (r == null || !r.Contains("\"id\":3") || !r.Contains("only look")) throw new InvalidOperationException("look let a change through: " + r);
+                look.Yes(); if (look.ToApp(callOf("clean", 4)) == null) throw new InvalidOperationException("look let a change through after a yes");
+                var act = gate("act", tools);
+                if (act.ToApp(callOf("clean", 5)) == null) throw new InvalidOperationException("act let a change through with no yes");
+                if (act.ToApp(callOf("other", 6)) == null) throw new InvalidOperationException("a tool the app didn't list passed with no yes");
+                act.Yes(); if (act.ToApp(callOf("clean", 7)) != null) throw new InvalidOperationException("act refused a change after a yes");
+                if (act.ToApp(callOf("clean", 8)) == null) throw new InvalidOperationException("one yes let two changes through");
+                act.Yes(); clock = clock.AddSeconds(61); if (act.ToApp(callOf("clean", 9)) == null) throw new InvalidOperationException("a yes older than a minute still counted");
+                if ((r = act.ToApp("{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"resources/read\",\"params\":{}}")) == null || !r.Contains("-32001")) throw new InvalidOperationException("a method past the gate's list passed: " + r);
+                if (act.ToApp("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}") != null) throw new InvalidOperationException("the initialized note was refused");
+                if (act.ToApp("{\"jsonrpc\":\"2.0\",\"id\":11,\"result\":{}}") != "" || act.ToApp("not json") != "") throw new InvalidOperationException("a reply or a broken line was passed or answered");
+                var late = new AppGate("look", () => clock); late.FromApp(tools);
+                if (late.ToApp(callOf("status", 12)) == null) throw new InvalidOperationException("a tool list nobody asked for was believed");
+                if (!AskApp.FullExe(@"C:\Program Files\App\app.exe") || AskApp.FullExe("app.exe") || AskApp.FullExe(@"C:\x\app.cmd")) throw new InvalidOperationException("program paths");
+            });
             T("lab: page - loop needs two routers, My internet waits for its path", () =>
             {
                 var html = LabLink.PageText();

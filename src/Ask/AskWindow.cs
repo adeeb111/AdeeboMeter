@@ -17,7 +17,7 @@ using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
-    sealed class AskWindow : Form
+    sealed partial class AskWindow : Form   /* voice: AskWindow.Voice.cs; other apps (Connect): AskWindow.Connect.cs */
     {
         readonly Monitor M; WebView2Host view; string fail;
         public readonly Stopwatch Since = Stopwatch.StartNew();
@@ -131,6 +131,7 @@ namespace AdeeboMeter
             if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = "The Ask page isn't in this AdeeboMeter.exe or next to it (the ask folder)."; Invalidate(); DoorFail(fail); return; }
             kept = folder; resting = false; fail = null; pageReady = false;
             view = new WebView2Host(Handle, folder, doorOnly ? "index.html#door" : waking ? "index.html#wake" : "index.html"); waking = false;   /* #wake: the page keeps the chat it had; #door: opened hidden for an agent */
+            VoiceView(view);   /* voice on: the browser starts with WebAssembly, the pack folder is served */
             view.Message = OnMessage;
             view.Failed = why => { fail = why; Invalidate(); DoorFail("AdeeboMeter's Ask couldn't start: " + why); };
             string data = Path.Combine(Program.DataDir, "ask-webview");
@@ -159,6 +160,7 @@ namespace AdeeboMeter
         }
         void CloseView()
         {
+            EndApps();   /* other apps Ask started end with its page */
             var v = view; view = null;
             if (v == null) return;
             v.Dispose();
@@ -250,6 +252,7 @@ namespace AdeeboMeter
             if (t == "door-out") { object ag; string dl = S(m, "line"); if (m.TryGetValue("agent", out ag) && ag is double && dl != "") { DoorAnswered(dl); Door.Out((int)(double)ag, dl); } return; }
             if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
             if (t == "turn") { trim.Stop(); trim.Start(); }   /* 4 s after the last answer, the browser drops what it cached for it */
+            if (PageSaid(t, m)) return;   /* voice on/off, a page error, a line to or from another app */
             var fp = FromPage; if (fp != null && t != "call") fp(m);
             if (t != "call") return;
             working++;
@@ -260,6 +263,7 @@ namespace AdeeboMeter
                 case "registry": Off(id, () => Registry()); return;
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine()); return;
+                case "know": Off(id, () => Know(S(args, "text"))); return;   /* "what is jitter", "what is svchost": the app's own glossary, process notes and Learn topics */
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"))); return;
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
@@ -268,6 +272,11 @@ namespace AdeeboMeter
                 case "door_tools": Reply(id, true, AppTools.DoorTools()); return;
                 case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; DoorBusy(); Off(id, () => { var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
                 case "door_allow": { string tt = S(args, "title"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; DoorBusy(); Off(id, () => new Dictionary<string, object> { { "yes", AppTools.Allow(tt, targs ?? new Dictionary<string, object>()) } }); return; }
+                case "voicePack": VoicePack(id); return;
+                case "apps": Apps(id); return;
+                case "appList": Reply(id, true, AppList()); return;
+                case "appOpen": AppOpen(id, S(args, "id")); return;
+                case "appYes": AppYes(id, S(args, "id"), S(args, "label")); return;
                 case "hang": Program.Log("ask: MindBot held the page " + S(args, "ms") + " ms (" + Draw.Trunc(S(args, "doing"), 120) + ")"); Reply(id, true, ""); return;
             }
             Reply(id, false, "Unknown call: " + name);
@@ -303,6 +312,10 @@ namespace AdeeboMeter
             // its own call. The card answers No by itself after 60 s; posted, so the page's message returns first.
             // security hunt 13 Dec: what sends packets or changes something is asked by AdeeboMeter, on a strip it draws below the
             // page - the page used to ask itself and could press its own Run. Not a pop-up (Adeeb's rule): part of the window.
+            /* Adeeb, 20 December 2026: a check that only sends test traffic (level 2) runs on a press, twice an hour; from the
+               third run in the hour it asks first, with a warning (AppTools counts, so the page can't reset it). What changes
+               something (level 3) asks every time. */
+            if (lv == 2 && !Bench) { string warn = AppTools.TrafficAsk(call); if (warn == null) { Go(id, call, cargs); return; } AskFirst(id, call, cargs, warn); return; }
             if (lv >= 2 && (!Bench || !BenchMayRun(call))) { AskFirst(id, call, cargs); return; }
             Go(id, call, cargs);
         }
@@ -313,12 +326,12 @@ namespace AdeeboMeter
 
         // ---------- the approval strip: one call at a time, Run held for a second (a click already on its way can't land on
         // it), Esc or 60 s is Not now. The page can't reach it: it's AdeeboMeter's own controls, outside the view.
-        sealed class Waiting { public object Id; public string Call; public Dictionary<string, object> Args; }
+        sealed class Waiting { public object Id; public string Call; public Dictionary<string, object> Args; public string Warn; public string Text; public Action<bool> Done; }   /* Text and Done: a yes asked for something else (another app's change) */
         readonly Queue<Waiting> waitingOk = new Queue<Waiting>(); Waiting showing; DateTime showingAt;
         Panel strip; Label stripText; Button stripRun, stripNo; readonly System.Windows.Forms.Timer stripTick = new System.Windows.Forms.Timer { Interval = 200 };
-        void AskFirst(object id, string call, Dictionary<string, object> cargs)
+        void AskFirst(object id, string call, Dictionary<string, object> cargs, string warn = null)
         {
-            waitingOk.Enqueue(new Waiting { Id = id, Call = call, Args = cargs }); asking++;
+            waitingOk.Enqueue(new Waiting { Id = id, Call = call, Args = cargs, Warn = warn }); asking++;
             if (showing == null) NextApproval();
         }
         void NextApproval()
@@ -326,7 +339,7 @@ namespace AdeeboMeter
             if (waitingOk.Count == 0) { showing = null; stripTick.Stop(); if (strip != null) strip.Visible = false; if (view != null) { view.BottomInset = 0; view.Resize(); } return; }
             showing = waitingOk.Dequeue(); showingAt = DateTime.UtcNow;
             if (strip == null) MakeStrip();
-            stripText.Text = What(showing.Call, showing.Args) + (waitingOk.Count > 0 ? "  (" + waitingOk.Count + " more after this)" : "");
+            stripText.Text = (showing.Text ?? What(showing.Call, showing.Args)) + (showing.Warn != null ? "\n" + showing.Warn : "") + (waitingOk.Count > 0 ? "  (" + waitingOk.Count + " more after this)" : "");
             stripRun.Enabled = false; strip.Visible = true; strip.BringToFront();
             if (view != null) { view.BottomInset = strip.Height; view.Resize(); }
             stripNo.Focus(); stripTick.Start();
@@ -338,7 +351,7 @@ namespace AdeeboMeter
             showing = null; stripTick.Stop(); asking--;
             Program.Log("ask: " + w.Call + (yes ? " allowed" : " not now"));
             bool bench = w.Id is double && (double)w.Id == -1;   /* the bench's picture of the strip: nothing waits */
-            if (bench) { } else if (yes) Go(w.Id, w.Call, w.Args); else Reply(w.Id, false, "Okay, not now.");
+            if (bench) { } else if (w.Done != null) w.Done(yes); else if (yes) { if (w.Warn != null) AppTools.TrafficRan(w.Call); Go(w.Id, w.Call, w.Args); } else Reply(w.Id, false, "Okay, not now.");
             NextApproval();
         }
         void MakeStrip()
@@ -406,6 +419,10 @@ namespace AdeeboMeter
                 case "unpin_destination": return "Stop watching " + S(a, "target") + ".";
                 case "persona": return "Talk as " + Lines.PersonaName(S(a, "id")) + " from now on.";
                 case "mood": return "Change the mood to " + Lines.MoodName(S(a, "id")) + ".";
+                case "run_checkup": return "Run the " + S(a, "id") + " checkup - it sends test packets.";
+                case "clean_temp": return "Clean Windows' temporary files.";
+                case "restart_explorer": return "Restart Explorer (the taskbar and folders blink once).";
+                case "reset_store": return "Reset the Microsoft Store's cache.";
             }
             return call;
         }
@@ -454,6 +471,66 @@ namespace AdeeboMeter
             return l;
         }
 
+        /* the checkups (knowledge/checkups.txt: id | title | icon | what it looks at | seconds | ask | steps), for Ask's map and
+           its run_checkup offers */
+        static List<object> Checkups()
+        {
+            var l = new List<object>();
+            foreach (var raw in (Knowledge.RawText("checkups") ?? "").Split('\n'))
+            {
+                string t = raw.Trim(); if (t == "" || t[0] == '#') continue;
+                var c = t.Split('|').Select(x => x.Trim()).ToArray(); if (c.Length < 7) continue;
+                l.Add(new Dictionary<string, object> { { "id", c[0] }, { "title", c[1] }, { "what", "Looks at " + c[3] + ", about " + c[4] + " s, with one verdict at the end." }, { "ask", c[5] == "-" ? "" : c[5] } });
+            }
+            return l;
+        }
+
+        static Dictionary<string, object> TopicOf(Knowledge.Rec r)
+        {
+            var d = new Dictionary<string, object> { { "id", r.Id }, { "names", r["names"].Split('|').Select(x => x.Trim()).Where(x => x != "").Select(x => (object)x).ToList() } };
+            foreach (var f in new[] { "words", "what", "how", "where", "open", "reads" }) if (r[f].Trim() != "") d[f] = f == "words" ? (object)r[f].Split(' ').Where(x => x != "").Select(x => (object)x).ToList() : r[f].Trim();
+            return d;
+        }
+
+        /* "what is jitter", "what is svchost", "what does DHCP mean": the app's own glossary (terms.txt), its notes on Windows'
+           programs (processes.txt) and its Learn topics (learn.txt), by the longest name of one said whole in the question.
+           Null data when none is named. Nothing is sent. */
+        static object Know(string q)
+        {
+            string t = " " + System.Text.RegularExpressions.Regex.Replace((q ?? "").ToLowerInvariant(), @"[?!.,""():]|'s\b", " ") + " ";
+            t = System.Text.RegularExpressions.Regex.Replace(t, @"\s+", " ");
+            string best = null, from = null; Explain.Entry be = null; Knowledge.Rec bl = null; int bestLen = 0;
+            Action<string, string, Explain.Entry, Knowledge.Rec> consider = (name, src, e, l) =>
+            {
+                string n = (name ?? "").Trim().ToLowerInvariant(); if (n.Length < 2 || n.Length <= bestLen) return;
+                if (n.Length < 3 && !System.Text.RegularExpressions.Regex.IsMatch(n, "^[a-z0-9]+$")) return;
+                if (t.IndexOf(" " + n + " ", StringComparison.Ordinal) < 0) return;
+                best = name.Trim(); from = src; be = e; bl = l; bestLen = n.Length;
+            };
+            foreach (var pack in new[] { "processes", "terms" })
+                foreach (var kv in Knowledge.Guide(pack))
+                {
+                    string key = kv.Key; int dot = key.IndexOf('.');
+                    if (pack == "terms" && dot > 0 && dot < 8) key = key.Substring(dot + 1);   /* "tb.dig", "path.Wi-Fi": the name after the part's mark */
+                    consider(key, pack, kv.Value, null); consider(kv.Value.Friendly, pack, kv.Value, null);
+                }
+            foreach (var r in Knowledge.Learn()) { foreach (var k in r.Keys) if (!k.StartsWith("use-", StringComparison.Ordinal)) consider(k.Replace('-', ' '), "learn", null, r); consider(r["title"], "learn", null, r); }
+            if (best == null) return new Dictionary<string, object> { { "found", false } };
+            var lines = new List<object>();
+            if (be != null)
+            {
+                string name = be.Friendly != "" && !string.Equals(be.Friendly, best, StringComparison.OrdinalIgnoreCase) ? best + " (" + be.Friendly + ")" : best;
+                lines.Add(name + ": " + (be.What != "" ? be.What : be.Tag));
+                if (be.How != "") lines.Add(be.How); if (be.Why != "") lines.Add(be.Why);
+            }
+            else
+            {
+                lines.Add(bl["title"] + ": " + (bl["line"] != "" ? bl["line"] : bl["tag"]));
+                if (bl["breaks"] != "") lines.Add(bl["breaks"]);
+            }
+            return new Dictionary<string, object> { { "found", true }, { "name", best }, { "from", from }, { "lines", lines } };
+        }
+
         internal static string ForPeople(string what)
         {
             string t = System.Text.RegularExpressions.Regex.Replace(what ?? "", @"^ACTS:\s*", "");
@@ -465,7 +542,20 @@ namespace AdeeboMeter
         Dictionary<string, object> Registry()
         {
             var pages = new List<object>();
-            foreach (var p in FullView.PageNames()) pages.Add(new Dictionary<string, object> { { "id", p.Key }, { "names", p.Value.Select(x => (object)x).ToList() } });
+            /* what the app says of itself for Ask (knowledge/ask-app.txt): each page's what, how and where, and the how-tos,
+               settings, levels and the things it doesn't do, each with the page it opens */
+            var topics = new List<object>(); var pageKnow = new Dictionary<string, Knowledge.Rec>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in Knowledge.Parse(Knowledge.RawText("ask-app") ?? ""))
+            {
+                if (r.Id.StartsWith("page.", StringComparison.Ordinal)) { pageKnow[r.Id.Substring(5)] = r; if (r.Id != "page.settings") continue; }
+                topics.Add(TopicOf(r));
+            }
+            foreach (var p in FullView.PageNames())
+            {
+                var d = new Dictionary<string, object> { { "id", p.Key }, { "names", p.Value.Select(x => (object)x).ToList() } };
+                Knowledge.Rec k; if (pageKnow.TryGetValue(p.Key, out k)) { var t = TopicOf(k); foreach (var kv in t) if (kv.Key != "id" && kv.Key != "names") d[kv.Key] = kv.Value; d["open"] = p.Key; var more = (List<object>)t["names"]; foreach (var n in more) if (!((List<object>)d["names"]).Contains(n)) ((List<object>)d["names"]).Add(n); }
+                pages.Add(d);
+            }
             var checks = checksKept;   /* only when already read this run: reading it makes the hidden Toolbox view (about 0.3 s on the window thread), so the page asks for it after it is ready ("checks") */
             /* a call as a person reads it: its title, and what it does without the parts written for an AI agent ("ACTS:",
                "Input: ...", "The user may be asked ...") - the chat answers "how do I ..." from this (pilot 2: the agent's text was said) */
@@ -477,7 +567,7 @@ namespace AdeeboMeter
                 { "about", "Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
                 { "pages", pages }, { "checks", checks ?? new List<object>() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
-                { "problems", Problems() }, { "version", Program.Version }, { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
+                { "problems", Problems() }, { "topics", topics }, { "checkups", Checkups() }, { "version", Program.Version }, { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
                 { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) }, { "green", hex(Theme.Green) }, { "amber", hex(Theme.Amber) }, { "red", hex(Theme.Red) }, { "onblue", hex(Theme.OnBlue) } } },
                 { "dark", Theme.Dark }, { "font", Cfg.TextFont } };
         }
@@ -544,7 +634,7 @@ namespace AdeeboMeter
             }
             string call = g.Intent == "pc" || g.Intent == "disk" ? "pc_report" : "whats_wrong";
             return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lead", voice ?? "" }, { "lines", lines }, { "facts", facts },
-                { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" }, { "reads", LevelOf(call) < 2 } } } };   /* reads: it only looks at this PC (level 1), so it runs on a press with no yes; level 2 sends test traffic and AdeeboMeter asks first */
+                { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" }, { "reads", LevelOf(call) < 3 } } } };   /* reads: it only looks at this PC (level 1), so it runs on a press with no yes; level 2 sends test traffic and AdeeboMeter asks first */
         }
 
         /* "what is my ip", "my router's address", "which dns am I using", "my wifi link speed": read from the live sampler, nothing

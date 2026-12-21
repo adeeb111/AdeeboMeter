@@ -4,6 +4,7 @@
      ask/mindbot/     MindBot's package (its own `npm run build:lib`), unchanged, replaced as a whole
      ask/app.js       tools/ask/main.ts and ask/adeeboask.js, bundled; MindBot itself (mindbot/index, ui, door) stays
                       the package above, loaded from ./mindbot/
+     ask/speech.worker.js  MindBot's speech worker (mindbot/speech), for voice
      ask/mindbot.css  the styles of MindBot's screen (mindbot/ui), as it would inject them: the page's
                       Content-Security-Policy takes no <style>, so they come as a file
      ask/MINDBOT-PIN.txt  the commit, and a hash of ask/mindbot to check it by
@@ -46,6 +47,8 @@ const commit = git('rev-parse', 'HEAD'), branch = git('rev-parse', '--abbrev-ref
 execFileSync(process.execPath, [join(mb, 'scripts', 'build-lib.mjs')], { cwd: mb, stdio: 'inherit' });
 rmSync(join(ask, 'mindbot'), { recursive: true, force: true });
 cpSync(join(mb, 'dist', 'mindbot'), join(ask, 'mindbot'), { recursive: true });
+/* voice: MindBot's speech worker (its build puts it apart from the package), served beside the page */
+cpSync(join(mb, 'dist', 'mindbot-voice', 'speech.worker.js'), join(ask, 'speech.worker.js'));
 
 /* 2. the page: this host in one file; MindBot itself stays the package above */
 const { build } = createRequire(join(mb, 'package.json'))('esbuild');
@@ -75,12 +78,13 @@ writeFileSync(join(ask, 'MINDBOT-PIN.txt'), [
   `built    ${new Date().toISOString().slice(0, 10)}, node tools/ask/build.mjs <checkout>: npm ci, then npm run build:lib -> ask/mindbot`,
   `         (${count} files, unchanged); tools/ask/main.ts + ask/adeeboask.js -> ask/app.js; mindbot/ui's styles -> ask/mindbot.css`,
   `uses     mindbot (createMindBot, replyText), mindbot/ui (mountMindBotUI: the Ask, Memory, Academy, Settings screen),`,
-  `         mindbot/door (createDoor: AI agents ask through AdeeboMeter, replacing its own MCP server)`,
+  `         mindbot/door (createDoor: AI agents ask through AdeeboMeter, replacing its own MCP server),`,
+  `         mindbot/speech (offline voice; its worker -> ask/speech.worker.js), mindbot/apps + mindbot/bots (Connect: other apps' MCP tools)`,
   `tree     sha256 of every file's sha256, sorted by path: ${tree}`,
   `         check: node tools/ask/build.mjs --check  (the same on Windows and Linux; files are kept byte for byte, .gitattributes)`,
   `options  createMindBot({ host, space: 'adeebometer', autoStudy: false }); respond(..., { model: false }); no models`,
   `         for the screen; research is not passed at all, so the research engine and research.conversation are off.`,
   `replace  git clone github.com/adeeb111/MindBot; git checkout --detach <commit>; npm ci; node tools/ask/build.mjs <checkout>`,
-  `Never edit files under ask/mindbot, ask/app.js or ask/mindbot.css. To move the pin: check out the new commit, run this again.`,
+  `Never edit files under ask/mindbot, ask/app.js, ask/mindbot.css or ask/speech.worker.js. To move the pin: check out the new commit, run this again.`,
   ''].join('\n'));
 console.log(`Ask built from MindBot ${commit.slice(0, 7)}: ${count} package files, tree ${tree}`);

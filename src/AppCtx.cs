@@ -518,6 +518,14 @@ namespace AdeeboMeter
                 Action<string, List<string[]>, List<string[]>> fin = (t, res, hops) => { if (System.Threading.Interlocked.Exchange(ref once, 1) == 0) System.Threading.Interlocked.Decrement(ref runnerBusy); done(t, res); };
                 try { marshal.BeginInvoke((Action)delegate { runner().RemoteRun(id, a, run, fin); }); } catch (InvalidOperationException) { fin(id, new List<string[]> { (string[])NotStarted.Clone() }, null); }
             };
+            /* 20 Dec: a checkup for Ask and assistants, in the same hidden view (kept while it runs); open_page brings up the real window */
+            AppTools.CheckupRun = (id, input, stop) =>
+            {
+                System.Threading.Interlocked.Increment(ref runnerBusy);
+                try { var go = OnUi(() => runner().McpCheckup(id, input), 15000); return go == null ? null : go(stop); }
+                finally { System.Threading.Interlocked.Decrement(ref runnerBusy); }
+            };
+            AppTools.OpenPage = (page, tool) => OnUi(() => { OpenFull(); return full != null && !full.IsDisposed ? full.OpenFor(page, tool) : "AdeeboMeter's window didn't open."; }, 15000);
         }
         static readonly string[] NotStarted = { "2", "Didn't start", "the PC is closing", "" };
         void OpenRemote()

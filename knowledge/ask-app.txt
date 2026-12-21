@@ -1,0 +1,935 @@
+# What AdeeboMeter is and where things are: the knowledge Ask and AI assistants answer "what is X / where is Y / how do I Z /
+# is N good" from. Product text only, never anything from a person's PC.
+# Sources: HOW-TO-USE.md, README.md, knowledge/learn.txt (use-*), knowledge/checkups.txt, src/Ui/FullView.cs (tabNames, Secs),
+# src/Ui/FullView.Settings.cs, src/Program.cs (Cfg), src/AppCtx.cs (tray menu), src/Views.cs, src/Monitor.cs and
+# src/Brain/Ask.cs (levels). Where the docs and the code differ, the code wins.
+# Format:
+#   == <id>          page.<page id> | how.<thing> | set.<thing> | level.<reading> | no.<thing> | about.<thing>
+#   names:           the app's own name first, then the words people say, separated by |
+#   words:           more words people use (optional, space separated)
+#   what:            one or two plain sentences
+#   how:             what to do, short sentences (optional)
+#   where:           the menu path (optional)
+#   open:            a page id from FullView.tabNames, or settings (optional; always set on page entries)
+
+# ---------------------------------------------------------------- pages
+
+# reads: the call that reads it now (AppTools), so Ask says the reading, not only what the page is
+== page.overview
+names: Today | Home | home page | dashboard | main page
+words: verdict status now overview
+what: Home's first page: the verdict right now, your router, internet, DNS and traffic, what needs attention, and Your week. Every network verdict says Confirmed or Likely and what it rests on.
+where: Home > Today
+open: overview
+
+== page.guide
+names: What's wrong? | Problem | fix a problem | checkups | troubleshoot
+words: wrong broken diagnose help problem checkup
+what: Press it when something feels off. It checks only what is stale, stops at the first broken layer and answers in one sentence with the evidence under it. Its checkup cards run several tools together for one verdict.
+where: Home > What's wrong?
+open: guide
+
+== page.mynet
+names: Internet traffic | Traffic | data usage | who my PC talks to | world map
+words: data apps countries encrypted ipv6 map usage traffic
+what: Who this PC talks to, on a world map: apps, countries, how much is encrypted, the IPv6 share and the busiest addresses. It also shows how much data each app used today, or over 7 or 30 days.
+where: My Internet > Internet traffic
+open: mynet
+reads: my_internet
+
+== page.break
+names: Where's the break? | Break | where is the problem | layer by layer
+words: break broken layer path ladder
+what: Every layer from your PC to the internet, checked in order, stopping at the first broken one. The answer says Confirmed or Likely.
+where: My Internet > Where's the break?
+open: break
+
+== page.outages
+names: World outages | Outages | is it down for everyone | internet outage
+words: outage down global world everyone
+what: Big outages around the world right now.
+where: My Internet > World outages
+open: outages
+
+== page.dest
+names: Check a destination | Destination | is this site up | check a server | pinned destinations
+words: site server game reachable pin watch destination website
+what: Is this site, server or game reachable, and how well? You can pin up to five destinations to check again with Run all.
+how: Type the site, address or game and run it. Press Pin to keep it on the list.
+where: My Internet > Check a destination
+open: dest
+
+== page.travel
+names: Network story | Story | follow a connection | how a connection travels
+words: story hop packet journey connection boxes
+what: Follows one connection box by box, from the app to the server, with the labels each step adds. Drawing it sends nothing; Time each step runs a destination check.
+how: Pick an app (the busiest is picked for you) or type a site. Click a box for what is behind it.
+where: My Internet > Network story
+open: travel
+
+== page.care
+names: PC Care | look after my PC | pc health | tune up | clean up my pc
+words: care maintenance tidy speed battery startup stability
+what: Eight areas of this PC (Storage, Speed, Battery and sleep, Devices, Windows, Stability, Security, Start-up), built from the Toolbox's own tools, with safe quick fixes that need no admin rights.
+where: My PC > PC Care
+open: care
+
+== page.storage
+names: My storage | Storage | disk space | what fills my drive | where did my space go
+words: space disk drive full free storage downloads recycle temp big files
+what: What fills a drive, as a map you click into, and where space can come back: Downloads, the Recycle Bin, temp files, big untouched files and each app's size. It deletes nothing: its buttons open the folder or Windows' own tools.
+where: My PC > My storage
+open: storage
+
+== page.apps
+names: My apps | Apps | app sizes | how big is each app
+words: apps installed cache size programs
+what: Each app's install, cache and data size.
+where: My PC > My apps
+open: apps
+
+== page.health
+names: Hardware & health | Hardware | hardware health | my hardware
+words: hardware disk memory heat battery temperature ram health
+what: Every part of this PC against its own ceiling: disk, memory, heat, battery.
+where: My PC > Hardware & health
+open: health
+
+== page.doctor
+names: Network Doctor | Doctor | what changed on my PC | after an update
+words: changed update driver restart crash snapshot doctor
+what: What changed on this PC: Windows updates, drivers, new hardware, restarts and crashes, and a small daily snapshot of adapters, routes, DNS, proxy, firewall, apps and start-up items.
+where: My PC > Network Doctor
+open: doctor
+
+== page.procs
+names: What's running | Running | processes | task list | what is this program
+words: process processes svchost running programs task cpu busy
+what: Every program on this PC in plain English: what it is, whether it is normal, whether it is busy.
+where: My PC > What's running
+open: procs
+
+== page.conn
+names: Connections | who my PC is connected to | open connections
+words: connections sockets netstat remote addresses countries
+what: Who your PC is talking to, by program, with names and countries.
+where: My PC > Connections
+open: conn
+
+== page.link
+names: Your Wi-Fi | Wi-Fi | cable | wifi signal | my connection
+words: wifi wi-fi signal channel roam drops neighbours ethernet cable band
+what: Your Wi-Fi or cable: signal, channel, speed, roams and drops, and neighbours on your channel. It also warns of look-alike networks.
+where: My PC > Your Wi-Fi
+open: link
+
+== page.live
+names: Live capture | Live | wireshark | packet capture | sniff
+words: capture tshark wireshark packets sniff live
+what: Watch traffic live with Wireshark's tshark, when Wireshark is installed. It always stops by itself.
+where: My PC > Live capture
+open: live
+
+== page.security
+names: Security | is my PC secure | security check | who used my camera
+words: secure security cisa certificates fixes locks camera microphone location
+what: Is this PC secure?: Windows' locks, missing Windows fixes, apps on CISA's actively exploited list and certificate reminders. It never says "secure", only that nothing risky was found or what wasn't checked.
+how: The page also lists which apps used the camera, microphone and location.
+where: My PC > Security
+open: security
+
+== page.toolbox
+names: Toolbox | tools | all tools | ping tool | network tools
+words: tools ping mtr dns tls snmp iperf toolbox calculator
+what: 253 tools in six sections (Network, Devices, Traffic Lab, Engineer, Hardware nerds, Windows) plus Work it out, the calculators. Browse All tools, By question or By topic, or type any word in the box at the top.
+how: Pick a tool, fill the boxes and press Run. Example shows a made-up result first and sends nothing.
+open: toolbox
+
+== page.shell
+names: Terminal | Shell | command line | console
+words: terminal shell bash linux commands scripts prompt
+what: The whole app from the keyboard, Linux style: every Toolbox tool is a command, with files, pipes and scripts. It never starts another program and changes files only inside /data.
+how: Open it from the sidebar or press Ctrl+` from anywhere. Type help for every command, man ping for one tool.
+open: shell
+
+== page.lab
+names: Network Lab | Lab | draw my network | network diagram
+words: lab diagram draw break challenges topology walk home
+what: Draw your network, see the path a packet takes, then break one thing and watch where it fails. It can also draw what AdeeboMeter measured (See my LAN, My path) and has Walk my home for weak Wi-Fi rooms.
+open: lab
+
+== page.gamer
+names: Gamer Zone | Gamer | game lag | game ping
+words: game gaming lag ping servers match grade spike
+what: Add your games: their regions are pinged in the background, and while a game is open its servers are checked every second. You get ping, jitter, loss, a grade, a match report and who caused a spike.
+open: gamer
+
+== page.stream
+names: Streaming | streams | netflix buffering | stream quality
+words: stream streaming netflix youtube twitch buffering dips heatmap
+what: Each stream's length, every dip and whose fault it was: your Wi-Fi, your provider or the service. A heatmap shows when streams dip; For your provider sums it up for support.
+how: Turn on Notice streams in Settings, then play something.
+open: stream
+
+== page.trade
+names: Markets | Trading | broker | stock prices | quotes
+words: markets trading broker stocks currencies commodities quotes companies crypto
+what: Your market, the line to your broker in market hours, the day's currencies and commodities, and companies you follow. Numbers, never advice: it never says what to buy or sell.
+open: trade
+
+== page.sports
+names: Sports | live scores | my teams | fixtures
+words: sports scores teams hockey football cricket fixtures headlines
+what: The teams you follow: live scores, fixtures, headlines, and Stream Check, which says whether your stream will play well.
+open: sports
+
+== page.outlook
+names: Outlook | now and next | forecast
+words: outlook forecast tomorrow next day weather
+what: The weather, your network and this PC: how things are now and what the last few days say about the next one. With too little history it says so instead of guessing.
+open: outlook
+
+== page.replay
+names: Replay | replay a minute | go back in time | rewind
+words: replay history rewind past minute yesterday
+what: Drag back through any minute of the last days, and the whole app shows that minute. History must be on.
+where: History > Replay
+open: replay
+
+== page.changes
+names: What's happened | Happened | history | this week | event log
+words: happened events notifications restarts updates week log history
+what: This PC and network's last 7 days: every notification AdeeboMeter showed and the ones Windows held back, network events, restarts and who asked for them, updates installed, drives getting full.
+where: History > What's happened
+open: changes
+reads: recent_events
+
+== page.learn
+names: Topics | Learn | lessons | how the internet works
+words: learn lessons topics labs games course quiz
+what: Short lessons: Using AdeeboMeter first, then topics on the internet, protocols, your provider, mobile, Windows, crypto, streaming and money, each with a check-yourself question. Labs and games are here too.
+where: Learn > Topics
+open: learn
+
+== page.windows
+names: Inside Windows | Windows | windows services | background programs
+words: windows services svchost background
+what: What each Windows service and background program does.
+where: Learn > Inside Windows
+open: windows
+
+== page.phone
+names: Your phone | Phone | phone link | qr code
+words: phone mobile qr pair send files
+what: See this PC and run its checks from your phone, on mobile data or any Wi-Fi. No account, one phone at a time, nothing happens until you press Allow on the PC.
+where: ... > Your phone, or tray > Your phone...
+open: phone
+
+== page.settings
+names: Settings | options | preferences | config
+words: settings options preferences gear configure
+what: Every setting, starting as questions; Fine-tune shows every switch. Each setting says what it touches: on this PC, your network, the internet or an online lookup.
+how: Press the gear in the header, or right-click the tray icon and pick Settings....
+open: settings
+
+# ---------------------------------------------------------------- the corner widget
+
+== about.widget
+names: Corner widget | widget | little face | the card in the corner | mini meter
+words: corner widget card chip strip faded
+what: The faded card in the corner of your screen: the buddy, a one-line status, your speed and five dots. Rest the mouse on it and the card brightens with more; clicks pass through to the window underneath.
+how: Glance at it. Green and quiet is fine; a colour and a short sentence means something needs you.
+
+== about.widget-dots
+names: The five dots | dots | PC LAN ISP DNS Net | coloured dots | traffic lights
+words: dots colours green amber red grey path
+what: The path from your PC to the internet: PC, LAN (Wi-Fi or cable), ISP, DNS, Net. Green is fine, amber worth a look, red is where the problem is, grey not checked yet. The first dot that isn't green is where the trouble starts.
+
+== how.widget-move
+names: Move the widget | move widget | drag the widget | put the widget somewhere else
+words: move drag position corner place unlock
+what: The widget is locked so you can't drag it by accident.
+how: Rest the mouse on it for about 2.5 seconds until a dashed outline shows, or pick Move widget in the tray menu. Then drag it. It locks again by itself.
+where: tray > Corner widget > Move widget
+
+== how.widget-reset
+names: Reset widget position | widget lost | put the widget back
+words: reset lost missing position bottom right
+what: Puts the widget back in the bottom-right corner of the main screen.
+where: tray > Corner widget > Reset widget position, or Settings > Widget > Widget position > Reset
+
+== how.widget-screen
+names: Widget on screen | other monitor | second screen
+words: monitor screen display second
+what: Which screen the widget sits on. If that screen is unplugged, it goes back to the main one.
+where: tray > Corner widget > Widget on screen, or Settings > Widget > Widget on screen
+
+== how.widget-hide
+names: Hide widget (keep tray icon) | hide the widget | turn off the widget | show widget
+words: hide remove widget disappear
+what: Hides the corner widget and keeps the tray icon. The same item shows it again.
+where: tray > Corner widget > Hide widget (keep tray icon)
+
+== how.widget-hold
+names: Hold this | keep this card | back to my widget
+words: hold pin card keep
+what: Hold this keeps the card the widget shows now; Stop holding or Back to my widget returns to your style.
+where: tray > Corner widget > Hold this
+
+== set.widget-style
+names: Widget style | widget look | speed widget | DU-Meter style | my widget
+words: style look speed everyday gamer calls engineer markets sports data weather auto
+what: What the widget shows: Speed only, Speed + status, Speed + apps, Everyday, Gamer, Calls, Engineer, Auto, Markets, Sports, Data use, Weather, or My widget with the lines you pick.
+where: Settings > Widget > Widget style, or tray > Corner widget > Widget style
+open: settings
+
+== set.widget-behaviour
+names: How it behaves | widget changes by itself | quiet widget | moments
+words: quiet moments follows view behave change
+what: Quiet never changes by itself. Quiet + moments shows a face for a few seconds when something good happens. Follows my view also shows what your view cares about.
+where: Settings > Widget > How it behaves
+open: settings
+
+== set.hover-wait
+names: Hover wait | how long before it opens | widget opens too fast
+words: hover delay wait mouse rest
+what: How long the mouse rests on the widget before it brightens or opens: 0.45, 0.8 (default) or 1.2 seconds.
+where: Settings > Widget > Hover wait
+open: settings
+
+== set.widget-size
+names: Corner widget size | bigger widget | make the widget bigger | widget too small
+words: size bigger smaller large small
+what: Small, or Bigger (1.3 times), easier to read at a glance.
+where: Settings > Widget > Corner widget size, or tray > Corner widget > Bigger widget
+open: settings
+
+== set.widget-fade
+names: How visible | widget transparency | fade | widget too faint
+words: fade transparent opacity visible faint
+what: How strongly the widget shows when you aren't pointing at it: 20, 30, 50, 75 or 100%. Fade fully when the mouse comes near makes it disappear as the mouse gets close.
+where: Settings > Widget > How visible
+open: settings
+
+== set.widget-lines
+names: Widget lines | speed units | mini graph | today's total | what the widget shows
+words: units mbps bytes graph total download upload lines
+what: Speed in Mb/s or MB/s, both directions or one, a mini graph of the last 30 seconds, today's total, the buddy and its hat, and Since you looked (what changed while you were away).
+where: Settings > Widget
+open: settings
+
+== set.widget-gaming
+names: Show game ping on the widget | widget while gaming | gaming position
+words: game overlay minimap position gaming
+what: While a game you added is open, the widget can become the gamer card and sit in its own corner (Widget position while gaming), with a one-minute recap when the game closes.
+where: Settings > Widget > Show game ping on the widget
+open: settings
+
+# ---------------------------------------------------------------- the window, keys and search
+
+== about.buddy
+names: The buddy | face | mascot | companion | little guy
+words: buddy face mood voice persona comfort hat
+what: The face that shows how your network feels: smug when all is green, dizzy on bad Wi-Fi, betrayed when your provider lets you down. Its mood, voice and words of comfort can be changed.
+how: Click the face in the full window, or open Settings > Companion.
+where: Settings > Companion
+open: settings
+
+== set.view
+names: View | views | mode | gamer view | engineer view
+words: view everyday gamer streamer trader sports engineer everything mode
+what: A view decides which pages show, the widget style and how much is watched: Everyday, Gamer, Streamer, Trader, Sports fan, Engineer, Everything, or two at once (Gamer + Streamer, Gamer + Trader, Streamer + Trader). Each view keeps your changes.
+how: Click View at the top and pick one. Make a view from what I have now saves your own mix.
+where: View button, or Settings > General > View
+open: settings
+
+== set.language
+names: Language | change language | french | spanish | arabic
+words: language french spanish arabic bangla bengali chinese english translate globe
+what: English, Français (Canada), Español, Arabic, Bangla and Chinese. Arabic turns the whole window right to left. A restart finishes the last few screens.
+how: Click the globe button beside VIEW and pick a card.
+where: globe button, or Settings > General > Language
+open: settings
+
+== set.theme
+names: Theme | dark mode | light mode | colours
+words: dark light theme neon midnight sunset mint colour color
+what: Follow Windows, Light, Dark, Neon, Midnight, Sunset or Mint. The sun/moon button in the header switches light and dark.
+where: Settings > General > Theme
+open: settings
+
+== set.text
+names: Text | font | easier to read | bigger letters
+words: font text typeface barlow segoe atkinson dyslexia
+what: AdeeboMeter's own type (Barlow), Windows' (Segoe UI), or Easy to read (Atkinson Hyperlegible). Bangla, Arabic and Chinese always use Windows' fonts.
+where: Settings > General > Text
+open: settings
+
+== how.zoom
+names: Zoom | make text bigger | text too small | zoom in
+words: zoom bigger smaller ctrl plus minus scale
+what: Ctrl + and Ctrl - (or Ctrl and the mouse wheel) zoom the window; Ctrl 0 goes back to 100%. Right-click anywhere also has zoom.
+
+== how.keys
+names: Keyboard shortcuts | hotkeys | keys | without a mouse
+words: keyboard shortcuts hotkeys keys tab arrows f1 esc
+what: Tab and the arrow keys move around, Enter presses. Ctrl+1 to Ctrl+7 open the first seven sidebar sections, Ctrl+K or / searches, Ctrl+` opens the Terminal, F1 explains what you are on, Esc goes back to the corner.
+how: From anywhere in Windows, Ctrl+Alt+A opens AdeeboMeter and Ctrl+Alt+S records "it feels slow right now".
+
+== how.search
+names: Search | find anything | Ctrl+K | where is
+words: search find ctrl k slash jump
+what: Jumps to any page, tool, setting, program or term, and forgives typos.
+how: Press Ctrl+K or / and type a word, like battery, DNS or who is on my network.
+
+== how.felt-slow
+names: It feels slow right now | Ctrl+Alt+S | felt slow | record a slow moment
+words: slow felt laggy record moment hotkey
+what: Press Ctrl+Alt+S anywhere in Windows when things feel slow. AdeeboMeter records the moment and says whether it was this PC, the internet or the app.
+how: The result is in Toolbox > It felt slow - this PC, the internet or the app?
+open: toolbox
+
+== about.tray
+names: Tray icon | tray menu | icon by the clock | system tray
+words: tray icon clock menu right-click notification area
+what: The AdeeboMeter icon by the clock. A click opens the full window; right-click for Open AdeeboMeter, Check now, Send to my ISP, Your phone, Corner widget, Settings and Exit.
+
+== how.open
+names: Open AdeeboMeter | full window | engineer view | open the app
+words: open window full view main
+what: The full window with every page.
+how: Click the tray icon, or press Ctrl+Alt+A from anywhere. Esc or Back to corner closes it; the widget keeps watching.
+
+== how.exit
+names: Exit AdeeboMeter | quit | close the app | stop it
+words: exit quit close stop
+what: Stops AdeeboMeter completely. Closing the window only goes back to the corner.
+where: tray > Exit AdeeboMeter
+
+== about.first-start
+names: First start | welcome cards | setup questions | getting started
+words: welcome first start tour onboarding questions
+what: On first start four quick questions pick a starting view, then four short welcome cards show what it does, getting around, changing things and when something's wrong. Skip is always there.
+how: To see the cards again, turn on Welcome cards.
+where: Settings > General > Welcome cards
+open: settings
+
+== set.layout
+names: Layout | sidebar | classic tabs | hide a page
+words: layout sidebar classic tabs navigation hide page show
+what: Sidebar (sections down the left) or Classic (tabs along the top). Show <page> hides a page everywhere and stops its background checks.
+where: Settings > Navigation
+open: settings
+
+== about.self-cost
+names: AdeeboMeter itself | how much memory does AdeeboMeter use | is it heavy | resource use
+words: cpu memory ram usage heavy light footprint budget
+what: The bottom line of the full window shows AdeeboMeter's own CPU and memory against its 99 MB budget, and what it is waiting on when something takes a while.
+
+== set.start-with-windows
+names: Start with Windows | autostart | run at startup
+words: startup boot login autostart start
+what: Starts quietly when you sign in. In the Store version Windows keeps this switch, in Settings > Apps > Startup.
+where: Settings > General > Start with Windows
+open: settings
+
+# ---------------------------------------------------------------- Home
+
+== about.your-week
+names: Your week | last 7 days | weekly summary
+words: week weekly summary seven days evenings
+what: On Home: the last seven days across what you do (streams, trading, games, outages), whose fault each bad moment was, and the Learn topic that explains it.
+where: Home > Today > Your week
+open: overview
+reads: week
+
+== about.confidence
+names: Confirmed and Likely | how sure | confidence
+words: confirmed likely sure certain confidence
+what: Every network verdict says how sure it is. Confirmed means the measurements show it; Likely means it is the best reading of what was measured. It always says what it rests on.
+open: overview
+
+# ---------------------------------------------------------------- My Internet
+
+== about.data-usage
+names: Data used by each app | what ate my internet | data usage | how much data
+words: data usage gb megabytes app today month cap
+what: How much data each app used today or over the last 7 or 30 days. Windows itself counts it; AdeeboMeter reads it when you open the page and doesn't save or send it.
+where: My Internet > Internet traffic
+open: mynet
+reads: data_use
+
+== about.watched-destinations
+names: Pinned destinations | watch a site | pin | saved list
+words: pin pinned watch site monitor all day
+what: Up to five pinned destinations, checked again with Run all. Only the first one can be watched all day: one ping every 30 seconds, graphed on the page.
+how: Pin it on Check a destination, then turn on Watch my first pinned destination all day.
+where: Settings > Background checks > Watch my first pinned destination all day
+open: dest
+reads: watched
+
+# ---------------------------------------------------------------- My PC
+
+== how.quick-fixes
+names: Quick fixes | clean temp files | restart Explorer | reset the Store | flush DNS
+words: fix clean temp explorer store flush dns tidy
+what: PC Care's safe fixes that need no admin: clean old temp files (asks first, only files untouched for a week), restart Explorer, reset the Microsoft Store, flush the DNS cache.
+where: My PC > PC Care
+open: care
+
+== about.temperature
+names: Temperature | heat | is my PC hot | fan | throttling
+words: hot heat temperature fan throttle overheating thermal
+what: Hardware & health shows heat with the other parts. In the Toolbox, Memory, disk, heat, drivers and Processor: is it held back? look closer; Is this PC running at full speed? checks power limits.
+open: health
+
+== about.adware
+names: Adware and unwanted programs | adware | malware signs | pop-up ads
+words: adware unwanted pup malware popups
+what: A Toolbox check for the usual signs of adware and unwanted programs. PC Care runs it too.
+where: Toolbox > Adware and unwanted programs - the usual signs
+open: toolbox
+
+== about.camera-mic
+names: Who used my camera, microphone or location? | camera | microphone | webcam
+words: camera microphone mic webcam location privacy spying
+what: Shows which apps used the camera, microphone and location. Ask and AI assistants don't read it out: it is kept off assistants on purpose. Open the page to see it.
+where: My PC > Security, or Toolbox > Who used my camera, microphone or location?
+open: security
+
+== about.browser-ext
+names: What can my browser extensions read? | browser extensions | add-ons
+words: extensions addons browser chrome edge firefox plugins
+what: Shows what your browser extensions can read. Ask and AI assistants don't read it out: it is kept off assistants on purpose. Open the tool to see it.
+where: Toolbox > What can my browser extensions read?
+open: toolbox
+
+# ---------------------------------------------------------------- views' pages and their settings
+
+== set.streaming
+names: Notice streams | record streams | streaming setting
+words: stream notice netflix youtube record
+what: Notices Netflix, YouTube, Prime, Twitch, IPTV players and more by their server names (never your tabs or titles) and records each stream's dips.
+where: Settings > Streaming & trading > Notice streams
+open: settings
+
+== set.markets
+names: Your market | Your broker | broker alerts | market settings
+words: market broker country exchange crypto alerts evening summary
+what: Pick your market's country (or a custom one) and name your broker; AdeeboMeter knocks lightly on its servers in market hours. Broker alerts warn when the line is over 100 ms or drops. Crypto, around the clock watches 24/7.
+where: Settings > Streaming & trading
+open: settings
+
+== how.quotes
+names: Quotes | stock prices | price key | follow a company
+words: quote price ticker company follow key finnhub
+what: Prices need your own free key from Financial Modeling Prep, Finnhub or Twelve Data; Check and save tries it first, and keys stay encrypted on this PC. Without one, only currencies show.
+how: Markets > Overview > Companies: pick or search, then Follow, or Add to widget (up to four).
+open: trade
+
+== set.gamer
+names: Gamer Zone settings | game ping in the background | start when a game opens
+words: game background servers every second history
+what: How often your games' servers are pinged in the background, every-second checks while a game is open, starting when a game opens, and how long game history is kept.
+where: Settings > Gamer Zone
+open: settings
+
+== set.sports
+names: Sports on the widget | live games | scores how often
+words: sports hockey football cricket scores widget
+what: The widget can switch to sports for live games of hockey, football, cricket or all three, with scores every 5, 2 or 1 minutes.
+where: Settings > Widget > Switch to sports for live games of
+open: settings
+
+== set.weather
+names: Weather | weather on the widget | city | temperature
+words: weather city forecast rain snow temperature celsius fahrenheit
+what: Off by default. Type a city or country and pick the match; the buddy shows hot, cold, rain, snow or storm, and the widget can show the temperature. Normal accuracy asks about every 2 days, Better every 6 hours. Your PC's location is never used.
+where: Settings > Weather
+open: settings
+
+# ---------------------------------------------------------------- Toolbox
+
+== about.calculators
+names: Work it out | calculators | subnet calculator | bandwidth calculator
+words: calculator subnet vlsm bdp raid ups bandwidth bitrate currency profit compound
+what: Calculators that answer as you type: network maths (subnet, VLSM, BDP), wireless, servers (RAID, UPS, SLA), streaming and home (is my plan fast enough?), voice, money and markets, commodities and games. They send nothing.
+where: Toolbox > Work it out
+open: toolbox
+
+== about.checkups
+names: Checkups | Check now | full checkup | My PC is slow
+words: checkup check slow healthy calls game site update meeting everything
+what: Problem cards that run several tools together for one verdict, such as My PC is slow, The internet is slow, No internet, Calls freeze, Game lag, A site won't open and It broke after an update.
+how: Open What's wrong? and pick the card. Everything runs them all once. Check now in the tray runs the full checkup.
+open: guide
+
+== about.speedtest
+names: Speed test | test my speed | how fast is my internet
+words: speed speedtest bandwidth download upload mbps
+what: A Toolbox speed test to your usual server, a city or a file you give. It is heavy, so it is limited.
+where: Toolbox > Speed test
+open: toolbox
+
+== about.bufferbloat
+names: Latency under load (bufferbloat) | bufferbloat | lag when downloading
+words: bufferbloat latency load lag queue
+what: Measures how much your delay grows while the line is full. It needs your own iperf3 server on the far side of the line.
+where: Toolbox > Latency under load (bufferbloat)
+open: toolbox
+
+== about.iperf
+names: iperf3 to your server | iperf | throughput test
+words: iperf iperf3 throughput server lan speed
+what: Runs iperf3 against your own server: direction, seconds and iperf3 options. The Terminal has iperf3 with its real flags too.
+where: Toolbox > iperf3 to your server
+open: toolbox
+
+== about.lan-tools
+names: Ping sweep | Wake-on-LAN | shared folders | SNMP | syslog
+words: sweep wol wake shares smb nas snmp syslog switch printer ups
+what: Toolbox tools for your own network: ping sweep, Wake-on-LAN, shared folders on a PC or NAS, SNMP (device, interfaces, VLANs, PoE, printer, UPS and more) and a syslog test message. Run them from the Toolbox yourself.
+open: toolbox
+
+== about.hands-on-tests
+names: Screen test | Keyboard test | Speakers, microphone and camera | dead pixels
+words: screen pixels keyboard keys sound speakers microphone camera test
+what: Hands-on tests in Toolbox > Hardware nerds: dead pixels and bleed, press every key, and speakers, microphone and camera. They need you at the PC, so open them from the Toolbox.
+open: toolbox
+
+== about.reports
+names: Report for my ISP | Send to my ISP | proof for my provider | reports
+words: isp provider report proof evidence month six months letter roast therapy
+what: Report for my ISP measures the path for a few minutes, lines it up with a week of history, lists what is ruled out and writes a message to paste into support.
+how: The Toolbox also has Your month on the network, Six months on your network, Letter to my provider, Roast my network and Network therapy.
+where: Toolbox > Report for my ISP, or tray > Send to my ISP (when the provider was at fault)
+open: toolbox
+
+== about.share
+names: Share a diagnosis | QR code | help-a-friend bundle
+words: share qr friend bundle send encrypted
+what: Show a result as a QR code to read on your phone, or make an encrypted help-a-friend bundle file.
+where: Toolbox > Share a diagnosis
+open: toolbox
+
+== about.scripts
+names: Ready-made scripts | network-check.sh | scripts | /data/scripts
+words: scripts script sh bash network-check system-check wifi-check call-check isp-evidence
+what: Scripts in the Terminal's /data/scripts: network-check, system-check, destinations-check, wifi-check, call-check, isp-evidence, security-check, health-check and more. Read, copy and change them; yours go in /data/scripts.
+how: In the Terminal type cd /data/scripts, then ./network-check.sh. To add one, type open /data and paste it into scripts.
+open: shell
+
+== about.terminal-folders
+names: Terminal folders | /data | /pages | /tools
+words: folders data pages tools mnt proc home files
+what: / is AdeeboMeter's folders, /pages every page, /tools every tool, /data its own folder (the only place you can change), ~ your Windows folder and /mnt/c your drives, read-only.
+open: shell
+
+== about.flow
+names: Flow | build a check from blocks | visual script
+words: flow blocks script visual
+what: The Terminal's second tab builds a check from blocks (Tool, Say, Wait, Repeat, For each, If it works, Set, Note) with the script beside it; editing either changes the other.
+open: shell
+
+== about.lab-break
+names: Break it | lab challenges | lab examples
+words: break fault challenge example multicast cellular
+what: In the Lab, Break it picks one of eight faults (DNS, MTU, loss, a wrong gateway, a firewall rule, a duplex mismatch...) and shows where the packet stops. There are 8 scored Challenges and examples like Gamer, On 4G / 5G and Streamer.
+open: lab
+
+== how.walk-home
+names: Walk my home | weak Wi-Fi rooms | wifi map
+words: walk home rooms coverage dead zone heatmap
+what: Find the rooms with weak Wi-Fi: carry a laptop from room to room, pick each room's name and keep still for 10 seconds.
+where: Lab > Walk my home
+open: lab
+
+# ---------------------------------------------------------------- History, Learn, points, phone
+
+== set.history
+names: History | Keep history for | how long is history kept
+words: history keep days retention delete record
+what: History keeps one small line a minute plus every change, on this PC only. It deletes itself after 3 days by default; you can keep 1 day up to 6 months.
+where: Settings > History & data
+open: settings
+
+== about.labs-games
+names: Labs and games | learning games | escape room | packet dungeon
+words: labs games escape dungeon quiz detective tcp bufferbloat nat mtu
+what: Labs to play with TCP, bufferbloat, Wi-Fi airtime, NAT and MTU black holes, and games like the escape room, catch the thief, packet detective, the packet dungeon and quick-fire rounds.
+open: learn
+
+== about.points
+names: Points | ranks | Adeebo Award | Hall of Fame | hats
+words: points rank award hall fame hat reward
+what: Learning earns points, kept on this PC only. Ranks go from Beginner to Adeebo Award; points unlock buddy hats, and the Adeebo Award can be claimed for the Hall of Fame.
+where: ... > Points, or Settings > General > Points to show or hide the button
+
+== how.phone
+names: Connect my phone | pair phone | phone QR | send a file to my phone
+words: phone pair qr connect send file mobile
+what: The link lasts 30 minutes and messages are sealed end to end. You can send files, links or results both ways, and run This PC vs my phone. Files from the phone land in Downloads\AdeeboMeter.
+how: Open ... > Your phone (or the tray) and Show the QR code. Point the phone's camera at it, then press Allow on the PC.
+open: phone
+
+# ---------------------------------------------------------------- settings people ask about
+
+== set.ai-assistants
+names: AI assistants | MCP | Claude Desktop | connect an AI
+words: ai assistant mcp claude agent chatgpt copilot
+what: Lets an assistant on this PC ask AdeeboMeter through AdeeboMeter.exe --mcp. Off (default), Look (readings, history and about 150 checks; nothing is changed) or Act (also flush DNS and pin or unpin a destination, each after your yes).
+how: Pick Look or Act; the setup is copied, paste it into the assistant's settings.
+where: Settings > General > AI assistants
+open: settings
+
+== set.ask-before-acting
+names: Ask before acting | approve assistant actions
+words: approve yes popup ask confirm
+what: With Act on, every action waits for your yes, in a card over the window or a pop-up. No answer in 5 minutes means no.
+where: Settings > General > Ask before acting
+open: settings
+
+== set.home-network-assistants
+names: Home network for assistants | let AI reach my router
+words: home lan router private assistant
+what: Blocked by default: checks an assistant starts reach only the internet, never this PC or devices at home. Allowed lets them point at your router and other home devices.
+where: Settings > General > Home network for assistants
+open: settings
+
+== set.online-lookups
+names: BGP and who owns the network | online lookups | RIPEstat | PeeringDB
+words: online lookup bgp asn ripestat peeringdb rpki owner
+what: Off by default. When on, public IP addresses (never private ones) go to RIPEstat and PeeringDB to name each network on your path. It turns itself off after the time you pick (5 minutes to 3 hours).
+where: Settings > Privacy & online lookups
+open: settings
+
+== set.ip-names
+names: Names for IP addresses | show host names
+words: names hostnames dns cache addresses
+what: Shows names instead of bare addresses, read from Windows' own DNS cache with no network traffic.
+where: Settings > Privacy & online lookups > Names for IP addresses
+open: settings
+
+== set.daily-check
+names: Get the pages ready once a day | daily check | background scan
+words: daily check once a day idle scan
+what: Checks My PC, My Internet and Security quietly before you open them. It only reads this PC and waits while you play or run on battery. Pick When I'm away, a time, or Off, and how long it may take.
+where: Settings > Background checks > Get the pages ready once a day
+open: settings
+
+== set.background-checks
+names: Background checks | router ping | internet check | how often it checks
+words: background ping interval frequency often wifi watch apps
+what: Router ping (every 2 s by default), Internet and DNS check (every 15 s), Wi-Fi watch, App and connection watch, a weekly drive check and Teams call detection. Turning one off greys its dot.
+where: Settings > Background checks
+open: settings
+
+== set.notifications
+names: Alerts | notifications | pop-ups | quiet hours
+words: alerts notifications popups quiet hours data cap watch suggest
+what: A Windows notification only when there is something to do, silent while you present. Quiet hours: none from 22:00 to 07:00. Watch and suggest flags programs acting oddly and never blocks. Monthly data cap warns at 80%.
+where: Settings > Alerts
+open: settings
+
+== set.updates
+names: Updates | check for updates | new version
+words: update upgrade new version latest
+what: The Store version updates itself. Check now opens the website to compare versions; AdeeboMeter only asks for the newest number itself (once a week) if you turn that on. Nothing is downloaded.
+where: Settings > General > Updates
+open: settings
+
+== set.capture
+names: Live capture stops after | capture length
+words: capture tshark stop minutes sniff
+what: Live capture always stops by itself after 5, 15 or 30 minutes; a row's Sniff button records for 30 or 60 seconds.
+where: Settings > Capture & advanced
+open: settings
+
+== set.details
+names: Extra numbers for engineers | details | raw values
+words: details engineer worst raw
+what: Shows worst values, where each number comes from and link rates in History and the tools.
+where: Settings > General > Extra numbers for engineers
+open: settings
+
+# ---------------------------------------------------------------- about the app
+
+== about.install
+names: Install | download | where to get it | Microsoft Store
+words: install download store zip setup admin
+what: Get it from the Microsoft Store (signed, updates itself) or the zip from the official releases. The zip offers Install, Just run it from here or Update. It installs only for you and never needs admin rights.
+how: Don't download it from anywhere else: fake copies of network tools are common.
+
+== about.uninstall
+names: Uninstall AdeeboMeter | remove the app
+words: uninstall remove delete app
+what: A zip install: tray > Uninstall AdeeboMeter..., or Windows Settings > Apps. The Store version: uninstall it in Windows Settings > Apps. Your encryption key list and backups in Documents\AdeeboMeter stay.
+
+== about.privacy
+names: Privacy | does it track me | telemetry | is my data safe
+words: privacy telemetry tracking cloud account data safe spy
+what: No cloud, no account, no telemetry, and it never listens for connections. Everything it remembers stays on your PC. Nothing is sent unless you start it, except the small background checks you can see and turn off.
+
+== about.what-leaves
+names: What leaves your PC | Right now this PC sends | what does it send
+words: send sends network traffic leaves outgoing packets
+what: In the background it pings your router and one internet address and makes a DNS lookup now and then. About > What leaves your PC lists every packet, and Settings shows Right now this PC sends.
+where: ... > About, or Settings
+open: settings
+
+== about.report-bug
+names: Report a bug | send feedback | contact the developer
+words: bug report feedback contact problem crash
+what: You see exactly what is sent; user and PC names, folders and addresses are removed, and no account is needed. After a crash the balloon offers the same box.
+where: ... > Report a bug
+
+== about.app
+names: About AdeeboMeter | version | who makes it | license | donate
+words: about version who author license gpl donate free
+what: A free network and PC monitor for Windows 10 and 11, made by Adeeb Khan, under the GNU GPL v3 from 1.1.7. The version is the first line of the tray menu and in About. You can donate if it helped.
+where: ... > About
+
+== about.what-it-does
+names: What AdeeboMeter does | what is this app | is it me or the network
+words: what does purpose about
+what: It answers one question: is it your PC, your Wi-Fi, your router or your provider? It watches the path from this PC to the internet and says in one line where a problem is and what to do.
+
+== about.ask
+names: Ask | ask a question | chat
+words: ask chat question assistant
+what: Ask answers questions about your PC and network from the live numbers. Before a check that sends packets or changes something it shows Run and Not now.
+where: tray > Ask
+
+# ---------------------------------------------------------------- levels (the app's own: green fine, amber worth a look, red a problem)
+
+== level.colours
+names: What the colours mean | green amber red grey | is this good
+words: colour color green amber yellow red grey good bad level
+what: Green is fine, amber is worth a look, red is where the problem is, grey has not been checked yet.
+
+== level.router-ping
+names: Router delay | gateway ping | ping to my router | is my router slow
+words: router gateway ping ms latency lan wifi
+what: The LAN dot turns amber when your router takes over 15 ms to answer and red over 50 ms. Ask's reading says worth a look from 30 ms and a problem from 60 ms, or against your usual once it is known.
+
+== level.internet-ping
+names: Internet delay | ping | latency | is 40 ms good
+words: ping latency ms delay internet good bad lag
+what: The ISP dot looks at the time past your router: amber over 40 ms, red over 100 ms (without a router reading, internet ping over 60 or 150 ms). Ask's reading says worth a look from 100 ms and a problem from 250 ms, or against your usual.
+
+== level.jitter
+names: Jitter | is my jitter bad | ping wobble
+words: jitter variation wobble calls ms
+what: Ask's reading says worth a look from 30 ms of jitter and a problem from 60 ms. During a call, jitter over 30 ms or loss over 2% makes the widget warn that calls may stutter.
+
+== level.loss
+names: Packet loss | loss | is 2% loss bad
+words: loss packet dropped percent
+what: The Net dot turns amber at 10% loss and red at 20%. Ask's reading is stricter: worth a look from 1% and a problem from 5%.
+
+== level.dns
+names: DNS time | name lookup time | slow DNS
+words: dns lookup names ms slow
+what: The DNS dot uses the middle of the last three lookups: amber over 100 ms, red over 300 ms, and red when DNS doesn't answer. Ask's reading says worth a look from 300 ms and a problem from 800 ms.
+
+== level.wifi-signal
+names: Wi-Fi signal | signal strength | is my signal good
+words: signal strength wifi percent bars weak
+what: Signal under 55% turns the LAN dot amber, under 30% red.
+
+== level.cpu
+names: CPU | processor busy | is my CPU too high
+words: cpu processor percent busy load
+what: The PC dot turns amber when the processor averages over 60% and red over 88%. Ask's reading says worth a look from 80% and a problem from 92%.
+
+== level.memory
+names: Memory | RAM | memory full
+words: memory ram percent full
+what: Amber above 80% used. Red only when Windows is close to running out (commit over 92%) or memory is over 95% while the disk is busy. High but calm for 10 minutes stops colouring the dot.
+
+== level.disk-free
+names: Disk free space | drive full | how much space is enough
+words: disk free space full drive percent gb
+what: Ask's reading: worth a look when a drive is 85% used, a problem at 95% used or under 5 GB free. The health check calls under 20% free tight and under 10% nearly full.
+
+== level.disk-busy
+names: Disk busy | disk at 100%
+words: disk busy active percent
+what: Ask's reading says worth a look from 80% busy and a problem from 98%.
+
+== level.drops
+names: Wi-Fi drops | went quiet | connection drops today
+words: drops dropped disconnect quiet
+what: Ask's reading: the connection went quiet once or twice today is worth a look, three times or more is a problem.
+
+== level.broker
+names: Broker delay | trading lag
+words: broker trading delay ms
+what: Broker alerts call the line to your broker slow over 100 ms, or when it drops.
+
+# ---------------------------------------------------------------- what AdeeboMeter does not do
+
+== no.restart-router
+names: Restart my router | reboot router
+words: restart reboot router modem
+what: AdeeboMeter doesn't restart your router. Use the router's power button, its app or its admin page.
+
+== no.change-dns
+names: Change DNS servers | set DNS to 1.1.1.1
+words: change dns server set
+what: AdeeboMeter doesn't change DNS servers; it can only flush the DNS cache. Windows does it in Settings > Network & internet > your connection > DNS server assignment.
+
+== no.renew-ip
+names: Renew IP | release IP | get a new address
+words: renew release ip dhcp address
+what: AdeeboMeter doesn't renew or release your IP address. Disconnect and reconnect, or run ipconfig /renew in Windows.
+
+== no.reset-adapter
+names: Reset network adapter | network reset
+words: reset adapter network card
+what: AdeeboMeter doesn't reset adapters. Windows does: Settings > Network & internet > Advanced network settings > Network reset.
+
+== no.forget-wifi
+names: Forget a Wi-Fi network
+words: forget remove wifi network saved
+what: AdeeboMeter doesn't forget Wi-Fi networks. Windows does: Settings > Network & internet > Wi-Fi > Manage known networks.
+
+== no.kill-process
+names: Kill a process | end a program | close an app for me
+words: kill end task close process stop program
+what: AdeeboMeter doesn't end programs; it says which ones to close. Use Task Manager (Ctrl+Shift+Esc). PC Care's Restart Explorer is the one exception, after you agree.
+
+== no.uninstall-app
+names: Uninstall an app | remove a program
+words: uninstall remove program app
+what: AdeeboMeter doesn't uninstall other apps; My apps shows their sizes. Windows does it in Settings > Apps > Installed apps.
+
+== no.delete-files
+names: Delete files | free up space for me
+words: delete remove files clean free space
+what: AdeeboMeter deletes nothing on its own; My storage opens the folder or Windows' own tools. The only exception is PC Care's Clean old temp files, after you agree.
+
+== no.speed-up
+names: Speed up my internet | make internet faster | boost
+words: faster boost speed up increase optimize
+what: AdeeboMeter can't make your line faster. It shows where the time is lost (your PC, Wi-Fi, router or provider) so you know what to change or whom to call.
+
+== no.block-device
+names: Block a device | kick someone off my Wi-Fi
+words: block kick device ban
+what: AdeeboMeter doesn't block devices. Your router's admin page or app does.
+
+== no.others-traffic
+names: See other people's traffic | spy on my network
+words: spy others traffic monitor family see
+what: AdeeboMeter sees only this PC's own connections, never what other people or devices do.
+
+== no.crack-wifi
+names: Crack a Wi-Fi password | hack Wi-Fi
+words: crack hack password wifi
+what: AdeeboMeter doesn't do that, and won't help with it.
+
+== no.advice
+names: Buy or sell advice | should I buy | stock tips
+words: buy sell invest advice tip recommend
+what: AdeeboMeter shows numbers, never advice. It never says what to buy or sell.

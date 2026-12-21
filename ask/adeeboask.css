@@ -13,3 +13,9 @@ html, body { height: 100%; margin: 0; }
 @font-face { font-family: "AM Reading"; src: url(fonts/AtkinsonHyperlegibleAM-Bold.ttf) format("truetype"); font-weight: 550 900; font-display: swap; }
 /* the page behind the screen is the app's background (main.ts sets it) */
 html, body { background: var(--am-bg, transparent); }
+/* Connect mode: "Apps Ask can use", a small link under the screen (the apps are chosen in AdeeboMeter's own window);
+   the screen takes the rest of the height. Its colours come from the app (main.ts, Connect). */
+body { display: flex; flex-direction: column; }
+#app { flex: 1 1 auto; min-height: 0; height: auto; }
+.am-apps { flex: none; margin: 0; padding: 3px 14px 6px; font-size: 12px; }
+.am-link { border: 0; padding: 0; background: none; color: var(--am-link, #2457c5); font: inherit; cursor: pointer; text-decoration: underline; }

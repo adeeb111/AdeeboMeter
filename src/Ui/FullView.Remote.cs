@@ -31,12 +31,14 @@ namespace AdeeboMeter
             "hidden", "laptop",
             /* 19 Dec (T14-4): every tool is decided - these read-only checks and calculators are offered too */
             "dnsrace", "pcsecure", "bsod", "startup", "printer", "mypc", "disklat", "endurance", "usbtree", "edid", "pcie", "handles", "udpmtu", "asexplore",
-            "icmpexplain", "jitterbuf", "stream", "manyports", "twamp", "fullspeed", "charger", "woke", "headset" };
+            "icmpexplain", "jitterbuf", "stream", "manyports", "twamp", "fullspeed", "charger", "woke", "headset",
+            /* 20 Dec (Adeeb): the bufferbloat test is offered too - heavy, so 3 per 10 minutes for an assistant (RemoteHeavy) */
+            "bloat" };
         // ...and these stay on the PC: a file path on this PC (dlls, chain, certcmds), environment values that can hold secrets (envvars),
         // a saved snapshot a phone could overwrite (netsnap), a run the PC itself must time (both, measure)
         static readonly HashSet<string> RemoteStaysHere = new HashSet<string> { "camuse", "browserext", /* 1.1.9: which apps used the camera and what is in the browser is nobody else's business */ "dlls", "chain", "certcmds", "envvars", "netsnap", "both", "measure" };
         static readonly HashSet<string> RemoteNoGroups = new HashSet<string> { "snmp", "snmpif", "snmptraffic", "snmpcpu", "snmplldp", "snmpsens", "snmpsnap", "snmpmac", "snmpvlan", "snmppoe", "snmplag", "snmpprn", "snmpups", "snmpwalk", "mibs", "icmpb", "udpsend", "tcpsend", "arpwho", "dhcpopt", "trap", "netflow", "keys", "newkey", "csrmake", "selfsigned", "certmatch", "certlive", "recipients", "encrypt", "decrypt", "certfile", "pfx", "csr", "certconv", "hashf", "b64" };
-        static readonly HashSet<string> RemoteNo = new HashSet<string> { "unwanted", "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "bloat", "dscp" };   /* bug-hunt ML-124: senders (an iperf3 flood, a loaded line, marked packets) stay on the PC - the phone only reads or measures */
+        static readonly HashSet<string> RemoteNo = new HashSet<string> { "unwanted", "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "dscp" };   /* bug-hunt ML-124: senders (an iperf3 flood, marked packets) stay on the PC - the phone only reads or measures; bloat left this list on 20 Dec (RemoteYes) */
         // AM-CG-317/318: boxes a phone may not fill - they change something on the PC (start or stop a watch, delete saved runs)
         // or put heavy load on it (the long disk test writes up to 8 GB). The phone never sees them; the PC always runs them empty.
         static readonly Dictionary<string, int[]> RemoteLocked = new Dictionary<string, int[]> { { "board", new[] { 1 } }, { "gamecompare", new[] { 2 } }, { "diskspeed", new[] { 1 } }, { "inventory", new[] { 0, 1 } } };
@@ -61,7 +63,7 @@ namespace AdeeboMeter
             {
                 if (sb.Length > 24000) { parts.Add("{\"t\":\"cat\",\"tools\":[" + sb + "]}"); sb.Clear(); first = true; }
                 if (!first) sb.Append(','); first = false;
-                sb.Append("{\"id\":\"").Append(t.Id).Append("\",\"g\":\"").Append(RJs(L.T(GroupTitle(t.Group)))).Append("\",\"t\":\"").Append(RJs(L.T(t.Title))).Append("\",\"h\":").Append(RemoteHeavy.Contains(t.Id) ? 1 : 0).Append(",\"in\":[");
+                sb.Append("{\"id\":\"").Append(t.Id).Append("\",\"g\":\"").Append(RJs(L.T(GroupTitle(t.Group)))).Append("\",\"t\":\"").Append(RJs(L.T(t.Title))).Append("\",\"w\":\"").Append(RJs(Answers(t))).Append("\",\"h\":").Append(RemoteHeavy.Contains(t.Id) ? 1 : 0).Append(",\"in\":[");
                 for (int i = 0; i < t.Inputs.Length; i++)
                 {
                     string inp = t.Inputs[i]; int dash = inp.IndexOf(" - ", StringComparison.Ordinal);
@@ -89,11 +91,31 @@ namespace AdeeboMeter
                     string inp = t.Inputs[i]; int dash = inp.IndexOf(" - ", StringComparison.Ordinal);
                     ins.Add(new Dictionary<string, object> { { "label", dash > 0 ? inp.Substring(0, dash) : inp }, { "hint", dash > 0 ? inp.Substring(dash + 3) : "" }, { "default", RemoteDefault(t.Id, i) } });
                 }
-                list.Add(new Dictionary<string, object> { { "id", t.Id }, { "group", GroupTitle(t.Group) }, { "title", t.Title }, { "heavy", RemoteHeavy.Contains(t.Id) }, { "inputs", ins } });
+                /* what: the one line the Toolbox itself says the check answers (terms.txt tb.<id> tag; "" when it has none) */
+                list.Add(new Dictionary<string, object> { { "id", t.Id }, { "group", GroupTitle(t.Group) }, { "title", t.Title }, { "what", Answers(t) }, { "heavy", RemoteHeavy.Contains(t.Id) }, { "inputs", ins } });
             }
             return list;
         }
         internal static bool McpHeavy(string id) { return RemoteHeavy.Contains(id); }
+        // run_checkup for Ask and assistants (AppCtx.WireMcp): taken on the window's thread, run on the caller's. Only the checks
+        // offered to assistants run (the same gate as run_check); a step that isn't offered is skipped and said so, never a finding.
+        internal Func<Func<bool>, Checkups.Verdict> McpCheckup(string id, string input)
+        {
+            var d = Checkups.Find(id); if (d == null) return null;
+            var all = Tools2(); var ok = all.Where(RemoteOk).ToList();
+            return stop => Checkups.Run(d, M, input,
+                (tid, ins, run) => { var t = ok.FirstOrDefault(z => z.Id == tid); if (t == null) return new List<string[]> { new[] { "3", "Skipped", "this check isn't offered to assistants", "", "u" } }; return (t.Do(ins, run) ?? new List<string[]>()).Where(o => o != null && !IsSecretRow(o)).ToList(); },
+                tid => { var t = all.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, null, stop);
+        }
+        // open_page: the full window on a page (and a Toolbox tool) - it only shows them. "" = shown, else what's wrong
+        internal string OpenFor(string page, string tool)
+        {
+            if (page == "toolbox" && tool != "") { EnsureToolbox(); if (!Tools2().Any(t => t.Id == tool)) return "No Toolbox tool called '" + tool + "' - list_checks gives the ids."; }
+            if (page != "settings" && !tabNames.ContainsKey(page)) return "Unknown page: '" + page + "'.";
+            tab = page; ShowTab();
+            if (page == "toolbox" && tool != "") OpenTool(tool);
+            return "";
+        }
         static string RJs(string s)
         {
             var b = new StringBuilder();

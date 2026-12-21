@@ -24,3 +24,10 @@ export declare const SAY_SIMPLER: RegExp;
 export declare const WHY_ABOVE: RegExp;
 /** A question about the file in front of the person: "what is this document about?". */
 export declare const THIS_FILE: RegExp;
+/** A question for one fact of a file, not its text: its length in pages (the host's own facts bring their own words). */
+export declare const PAGE_COUNT: RegExp;
+/** A question for what differs between two files. */
+export declare const DIFFERS: RegExp;
+/** A file asked about by its name: "what does router-notes say?", "what's in lease.txt?", "what is lease.pdf about?",
+ *  "tell me about lease.pdf" (lanes/ask.ts sums it up). The name is the first group that matched. */
+export declare const FILE_NAMED_ASK: RegExp;
