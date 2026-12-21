@@ -283,7 +283,7 @@ namespace AdeeboMeter
                 {
                     /* a command that answers in JSON (am, --json): that JSON is its data */
                     string t = outp.Trim();
-                    if (!cut && stopped == null && t.Length > 1 && (t[0] == '{' || t[0] == '[')) { object j = null; try { j = Json.ParseWhole(t); } catch (Exception e) { if (e is OutOfMemoryException) throw; } if (j is Dictionary<string, object>) res["data"] = j; else if (j is List<object>) res["data"] = new Dictionary<string, object> { { "items", j } }; }
+                    if (!cut && stopped == null && t.Length > 1 && (t[0] == '{' || t[0] == '[')) { object j = null; try { j = AdeeboMeter.Json.ParseWhole(t); } catch (Exception e) { if (e is OutOfMemoryException) throw; } if (j is Dictionary<string, object>) res["data"] = j; else if (j is List<object>) res["data"] = new Dictionary<string, object> { { "items", j } }; }
                 }
                 return res;
             }
