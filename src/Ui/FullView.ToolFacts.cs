@@ -45,10 +45,19 @@ namespace AdeeboMeter
             {
                 case "speedtest": return "up to 1 GB to the speed server you picked";
                 case "https": case "certlive": case "certcal": case "mysites": return "one TLS handshake to each site";
-                case "chain": case "certfile": case "pfx": case "csr": case "certconv": case "hashf": case "b64": case "certcmds": case "certmatch": return "nothing - it reads the file or text you give it";
+                case "chain": case "certfile": case "pfx": case "csr": case "hashf": case "b64": case "certcmds": case "certmatch": return "nothing - it reads the file or text you give it";
+                /* 21 Dec (the agent audit): these send nothing, but they write - say what */
+                case "certconv": return "nothing - it writes the converted file next to yours";
+                case "encrypt": case "decrypt": return "nothing - it writes the new file next to yours";
+                case "newkey": case "selfsigned": return "nothing - it makes a key in your Windows certificate store (and a .cer file for others)";
+                case "csrmake": return "nothing - it writes the CSR file (and makes the key in your certificate store when the name is new)";
+                case "recipients": return "nothing - it adds their key to your recipients when you give one";
+                case "friend": return "nothing - it writes an encrypted file on this PC for you to send";
+                case "netsnap": return "nothing - it reads this PC's network settings; save keeps a new snapshot";
+                case "diskspeed": return "nothing - it writes and reads a test file on the drive (the long test up to 8 GB), deleted after";
                 case "qr": return "nothing - the result rides in the code";
                 // bug-hunt R2-008: the group switch below missed most groups - these are what each one really sends
-                case "subnet": case "roams": case "dhcp": case "dot1x": case "join": case "hosts": case "arp": case "icmpexplain": case "dhcpreplay": case "rareplay": case "eapreplay": case "twopc": case "samplelab": case "friend": case "overlap": case "v6routers": case "mibs":   /* 19 Dec (T103-3): they read this PC (adapters, the MIB folder) */
+                case "subnet": case "roams": case "dhcp": case "dot1x": case "join": case "hosts": case "arp": case "icmpexplain": case "dhcpreplay": case "rareplay": case "eapreplay": case "twopc": case "samplelab": case "overlap": case "v6routers": case "mibs":   /* 19 Dec (T103-3): they read this PC (adapters, the MIB folder) */
                     return "nothing - it reads this PC, Windows or what you paste";
                 /* 19 Dec (T103-1/T103-2/T108-1): what these really send */
                 case "shares": return "an SMB request to the PC or NAS you type, signed in with your own Windows account";

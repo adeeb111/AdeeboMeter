@@ -35,7 +35,48 @@ namespace AdeeboMeter
         }
         // the catalog of these questions for the Terminal and a planner (am catalog; AppDoor's shell and Ask read it): one entry each,
         // made from AppTools.Tools - its words, its inputs (AppTools.Schema) and its level - so a new question is never left out of the list
-        // (21 Dec: the hand-made list had 7 of them). needs: look; traffic for one that measures; writes: it leaves a note.
+        // (21 Dec: the hand-made list had 7 of them). needs: look; traffic for one that measures; changes: what it keeps (Changes).
+        // what a question changes (the rest only read): an agent's planner treats these as writes
+        internal static readonly Dictionary<string, string> Changes = new Dictionary<string, string>
+        {
+            { "note_incident", "adds a note to an incident in AdeeboMeter's history (marked as from an assistant)" },
+            { "mark_timeline", "adds a note to AdeeboMeter's timeline (marked as from an assistant)" },
+            { "snapshot", "keeps the measures in AdeeboMeter for 24 hours (the last 20)" }
+        };
+        // the fields each answer gives (its JSON's top level; note and coverage come with most) - the self-test holds every question to one
+        internal static readonly Dictionary<string, string> Outputs = new Dictionary<string, string>
+        {
+            { "events_since", "after,events,ask_next_with_after,more_waiting" },
+            { "incidents", "days,incidents" },
+            { "compare", "metric,unit,today,week,usual_this_hour_of_the_week" },
+            { "seen_before", "kind,counted_since,fixes_tried,times_in_the_year,last_7_days,last_time,incidents" },
+            { "differences", "from,to,changes" },
+            { "incident_file", "path,bytes,format" },
+            { "daily_summary", "days,lines" },
+            { "networks", "networks" },
+            { "isp_passport", "months" },
+            { "app_history", "days,programs,hours" },
+            { "note_incident", "text" },
+            { "parts", "parts,readings" },
+            { "sessions", "days,programs,sessions" },
+            { "app_compare", "all" },
+            { "storage_growth", "drive,months,walks,grew_most,grew_steadily,cache_came_back" },
+            { "sites", "sites" },
+            { "devices_and_drivers", "usb,screens,drivers" },
+            { "readiness", "verdict,user_busy,cpu_pct,memory_pct,gpu_memory_free_mb,agents_running,open_incident,advice,cursor,changed_since_cursor" },
+            { "agents", "read_at,agents,agents_cpu_pct,agents_memory_mb,agents_gpu_memory_mb,power_watts_estimated,gpu_temperature_c,watching" },
+            { "agent_history", "days,agents,sessions,events" },
+            { "ai_cost", "days,per_day,plans,plans_cost_for_these_days,power_cost,currency,counting_tokens" },
+            { "can_i_start", "work,verdict,why,recheck_seconds,measured,confidence" },
+            { "activity", "states,idle_minutes,advice" },
+            { "snapshot", "id,taken,measures" },
+            { "verify", "verdict,judged_on,before_at,after_at,measures" },
+            { "ai_lab", "looking_at_ollama,models,speed_tests,ai_folders,same_file_twice" },
+            { "correlate", "incident,title,start,measures,moved_most,probable,programs_busiest_then,sessions_then,agents_then,events_around" },
+            { "anomalies", "anomalies,normal_from" },
+            { "coverage", "asked_minutes,recorded_minutes,coverage_pct,gap_minutes,longest_gap_minutes,gaps,by_kind,conclusion" },
+            { "mark_timeline", "text" }
+        };
         internal static List<object> Catalog()
         {
             var list = new List<object>();
@@ -45,7 +86,8 @@ namespace AdeeboMeter
                 var sch = AppTools.Schema(t); var props = (Dictionary<string, object>)sch["properties"]; object rq; var req = sch.TryGetValue("required", out rq) ? (List<object>)rq : new List<object>();
                 var ins = props.Select(p => { var pd = (Dictionary<string, object>)p.Value; return (object)new Dictionary<string, object> { { "name", p.Key }, { "type", pd["type"] }, { "what", pd["description"] }, { "required", req.Contains(p.Key) } }; }).ToList();
                 list.Add(new Dictionary<string, object> { { "name", "am " + n }, { "group", AgentDoor.Tools.Contains(n) || n == "readiness" ? "AI agents" : "History" }, { "what", t[1] }, { "inputs", ins },
-                    { "needs", t[3] == "3" ? "act" : AppTools.Measures(n) ? "traffic" : "look" }, { "writes", t[3] == "2" && !AppTools.Measures(n) }, { "output", "JSON" },
+                    { "needs", t[3] == "3" ? "act" : AppTools.Measures(n) ? "traffic" : "look" }, { "changes", Changes.ContainsKey(n) ? Changes[n] : "none" }, { "output", "JSON" },
+                    { "fields", Outputs.ContainsKey(n) ? Outputs[n].Split(',').Cast<object>().ToList() : new List<object>() },
                     { "usage", "am " + n + string.Concat(props.Keys.Select(k => " " + (req.Contains(k) ? "" : "[") + k + "=<" + k + ">" + (req.Contains(k) ? "" : "]"))) } });
             }
             return list;

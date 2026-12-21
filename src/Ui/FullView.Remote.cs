@@ -46,7 +46,7 @@ namespace AdeeboMeter
         static readonly HashSet<string> RemoteHeavy = new HashSet<string> { "mypc", "disklat", "dnsrace", "twamp", "speedtest", "bloat", "mtr", "iperf", "diskspeed", "ramcheck", "cpuheld", "checkup", "gamecompare", "hidden", "pcwhy" };
         bool RemoteOk(Tool t)
         {
-            if (t == null || !RemoteYes.Contains(t.Id) || RemoteNoGroups.Contains(t.Id) || RemoteNo.Contains(t.Id) || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return false;
+            if (t == null || !RemoteYes.Contains(t.Id) || PersonOnly.Contains(t.Id) || RemoteNoGroups.Contains(t.Id) || RemoteNo.Contains(t.Id) || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return false;
             if (t.Inputs.Any(SecretInput)) return false;
             return t.Do != null || t.Id == "mtu";
         }

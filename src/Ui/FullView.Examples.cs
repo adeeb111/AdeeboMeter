@@ -19,6 +19,14 @@ namespace AdeeboMeter
         {
             EnsureToolbox(); var bad = new List<string>();
             foreach (var id in RemoteUndecided()) bad.Add(id + ": not decided for the phone and assistants (RemoteYes or RemoteStaysHere)");   /* 19 Dec (T14-4) */
+            foreach (var id in ChangesUndecided()) bad.Add(id + ": what it changes isn't decided (ChangesOf or ChangesNone in FullView.ToolAgent.cs)");   /* 21 Dec: the agent audit */
+            foreach (var id in ChangesOf.Keys.Concat(ChangesNone).Concat(ChangesWhen.Keys).Concat(PersonOnly)) if (!Tools2().Any(t => t.Id == id)) bad.Add(id + ": in FullView.ToolAgent.cs but no such tool");
+            foreach (var id in ChangesOf.Keys) if (ChangesNone.Contains(id)) bad.Add(id + ": both changes something and nothing");
+            foreach (var id in PersonOnly) if (RemoteYes.Contains(id)) bad.Add(id + ": needs a person at the PC but is offered to the phone and assistants");
+            foreach (var t in Tools2()) { string w = ToolWhat(t.Id, L.T(t.Title), t.Group); if (w.Length < 40 || !w.Contains("Returns")) bad.Add(t.Id + ": its agent description says too little: " + w); }
+            { var dig = Tools2().First(t => t.Id == "dig"); var ch = InputChoices(dig.Inputs[1]); if (!ch.Contains("MX") || !ch.Contains("TXT") || ch.Count < 10) bad.Add("dig's record type has choices " + string.Join("/", ch)); }
+            { var nk = Tools2().First(t => t.Id == "newkey"); var ch = InputChoices(nk.Inputs[1]); if (string.Join("/", ch) != "files/server/client") bad.Add("newkey's purpose has choices " + string.Join("/", ch)); }
+            if (InputChoices("Name - e.g. cloudflare.com or an IP").Count > 0) bad.Add("an example was read as choices");
             foreach (var t in Tools2())
             {
                 if (Explain.Term("tb." + t.Id) == null) bad.Add(t.Id + ": no tb. term in terms.txt (F1 would say nothing)");   /* 19 Dec (T10-2): every tool explains itself */

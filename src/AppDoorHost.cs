@@ -182,8 +182,9 @@ namespace AdeeboMeter
             bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0;
             if (act)
             {
-                string first = cmd.Split(new[] { ' ', '\t' }, 2)[0].ToLowerInvariant();
-                if (p.Level != "P2" || first != p.Command) throw new InvalidOperationException("Not run here: this line changes something. Run it with appdoor_shell, where the person is asked: " + AppTools.ShellSay(cmd));
+                /* (a command's name may be several words: "am note_incident", "capture start", "config set") */
+                string line = System.Text.RegularExpressions.Regex.Replace(cmd, @"\s+", " ").ToLowerInvariant();
+                if (p.Level != "P2" || p.Command == null || !(line == p.Command || line.StartsWith(p.Command + " ", StringComparison.Ordinal))) throw new InvalidOperationException("Not run here: this line changes something. Run it with appdoor_shell, where the person is asked: " + AppTools.ShellSay(cmd));
                 if (!p.C.MayCommit) throw new InvalidOperationException("Not run: agents were stopped, or the call ended.");
             }
             if (traffic) AppTools.TrafficNote();

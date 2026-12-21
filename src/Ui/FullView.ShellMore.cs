@@ -52,6 +52,9 @@ namespace AdeeboMeter
                 case "alias": return Alias(a, c);
                 case "unalias": { if (a.Contains("-a")) { lock (shAliases) shAliases.Clear(); return 0; } int ex = 0; foreach (var n in a) lock (shAliases) if (!shAliases.Remove(n)) { Err(c, "unalias: " + n + ": not found"); ex = 1; } return ex; }
                 case "am": return AmCmd(a, c);
+                case "capture": return CaptureCmd(a, c);
+                case "replay": return ReplayCmd(a, c);
+                case "worldoutages": return WorldOutCmd(a, c);
                 case "tool": { if (a.Count == 0) { Err(c, "usage: tool <id> [inputs...]   - a Toolbox tool by its name (tools lists them)"); return 2; } var t = shTools.FirstOrDefault(x => string.Equals(x.Id, a[0], StringComparison.OrdinalIgnoreCase)); if (t == null) { Err(c, "tool: " + a[0] + ": no such tool - tools lists them"); return 127; } return RunTool(t, a.Skip(1).ToList(), c); }
                 case "cal": return Cal(a, c);
                 case "file": return FileType(a, c);
@@ -654,6 +657,73 @@ namespace AdeeboMeter
             if (!r.Item1) { Err(c, "am: " + r.Item2); return 1; }
             if (tAgent != null) AmNote(tool, r.Item2);
             OL(c, r.Item2); return 0;
+        }
+        // 21 Dec (the agent audit): the features that had no command. One implementation each - the page's own.
+        // capture start|stop|summary: the Live capture page's capture (Wireshark's tshark, this PC's own traffic, stops by itself
+        // after its minutes). Started here it keeps running when you change page; capture stop or its limit ends it.
+        volatile bool liveByShell;
+        int CaptureCmd(List<string> a, ShCtx c)
+        {
+            string sub = a.Count == 0 ? "" : a[0].ToLowerInvariant();
+            if (sub == "" || sub == "status")
+            {
+                OL(c, live.Running ? "capture: running " + (int)live.Elapsed.TotalMinutes + " min of " + Cfg.LiveMin + (liveByShell ? " (started here)" : " (the Live capture page)") : "capture: not running" + (LiveCapture.Available ? "" : " - needs Wireshark (tshark) and Npcap"));
+                OL(c, "usage: capture start | stop | summary   (summary is JSON: protocols, top conversations, apps, calls, expert notes)", ShDim);
+                return 0;
+            }
+            if (sub == "start")
+            {
+                if (Policy.NoCapture) { Err(c, "capture: your IT team turned capture off"); return 1; }
+                if (!LiveCapture.Available) { Err(c, "capture: needs Wireshark (tshark) and Npcap - the Live capture page says how to get them"); return 1; }
+                if (live.Running) { OL(c, "capture: already running"); return 0; }
+                string iface; lock (M.L) iface = M.IfaceId;
+                bool ok = false; try { ok = live.Start(iface); } catch (Exception e) { if (e is OutOfMemoryException) throw; Err(c, "capture: " + e.Message); return 1; }
+                if (!ok) { Err(c, "capture: didn't start" + (live.Error != "" ? " - " + live.Error : "")); return 1; }
+                liveByShell = true; OL(c, "capture: started - it stops by itself after " + Cfg.LiveMin + " minutes; capture summary reads it, capture stop ends it"); return 0;
+            }
+            if (sub == "stop") { bool was = live.Running; liveByShell = false; try { live.Stop(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Err(c, "capture: " + e.Message); return 1; } OL(c, was ? "capture: stopped" : "capture: wasn't running"); return 0; }
+            if (sub == "summary")
+            {
+                if (!live.Running) { Err(c, "capture: not running - capture start first"); return 1; }
+                var v = liveView ?? live.Snapshot(delegate(int port) { return null; });
+                var d = new Dictionary<string, object> { { "state", v.State }, { "packets", (double)v.Pkts }, { "bytes", (double)v.Bytes }, { "packets_per_s", Math.Round(v.Pps, 1) },
+                    { "protocols", v.Phs.Take(20).Select(r => (object)new Dictionary<string, object> { { "depth", r[0] }, { "protocol", r[1] }, { "pct", r[2] }, { "bytes", r[3] } }).ToList() },
+                    { "top", v.Top.Take(15).Select(x => (object)new Dictionary<string, object> { { "app_host", x.Host }, { "remote", x.Remote }, { "remote_port", (double)x.RemotePort }, { "protocol", x.Proto }, { "bytes", (double)x.Bytes }, { "packets", (double)x.Pkts }, { "retransmits", (double)x.Retx } }).ToList() },
+                    { "by_app", v.ByApp.Take(15).Select(r => (object)new Dictionary<string, object> { { "app", r[0] }, { "bytes", r[1] }, { "mbps", r.Length > 2 ? r[2] : "" }, { "share_pct", r.Length > 3 ? r[3] : "" } }).ToList() },
+                    { "calls", v.Calls.Take(10).Select(r => (object)string.Join(" | ", r)).ToList() },
+                    { "expert", v.Expert.Take(15).Select(r => (object)new Dictionary<string, object> { { "level", r[0] }, { "text", r[1] }, { "count", r.Length > 2 ? r[2] : "" } }).ToList() },
+                    { "dropped", (double)live.Dropped } };
+                OL(c, AdeeboMeter.Json.Write(d)); return 0;
+            }
+            Err(c, "usage: capture start | stop | summary"); return 2;
+        }
+        // replay [incident]: an incident's recording - the seconds the flight recorder kept (as History's replay shows them);
+        // no id lists the incidents of the last 30 days that have one. The same answers as am incidents id=<id> seconds=true.
+        int ReplayCmd(List<string> a, ShCtx c)
+        {
+            long id; var args = new Dictionary<string, object>();
+            if (a.Count == 0) { args["days"] = "30"; var r0 = Memory.Answer("incidents", args, "you", M); if (!r0.Item1) { Err(c, "replay: " + r0.Item2); return 1; } OL(c, r0.Item2); OL(c, "replay <id> plays one (its seconds, as CSV in JSON); replay <id> page=1 for the next 120", ShDim); return 0; }
+            if (!long.TryParse(a[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out id) || id <= 0) { Err(c, "replay: give an incident's id (replay alone lists them)"); return 2; }
+            args["id"] = id.ToString(System.Globalization.CultureInfo.InvariantCulture); args["seconds"] = "true";
+            foreach (var kv in a.Skip(1)) { int eq = kv.IndexOf('='); if (eq > 0 && kv.Substring(0, eq) == "page") args["page"] = kv.Substring(eq + 1); }
+            var r = Memory.Answer("incidents", args, "you", M); if (!r.Item1) { Err(c, "replay: " + r.Item2); return 1; }
+            OL(c, r.Item2); return 0;
+        }
+        // worldoutages [refresh]: internet outages around the world (the Outages page): countries, networks and services, and
+        // whether this PC's provider or country is among them. Reads the kept list; refresh asks the Live service once.
+        int WorldOutCmd(List<string> a, ShCtx c)
+        {
+            if (!WorldOutages.Allowed) { Err(c, "worldoutages: off - the Outages map is turned off in Settings" + (Policy.NoOnline ? " (your IT team turned online lookups off)" : "")); return 1; }
+            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
+            if (a.Count > 0 && a[0] == "refresh" || WorldOutages.Last() == null) { string why = WorldOutages.Refresh(asn, cc); if (why != "") { Err(c, "worldoutages: " + why); if (WorldOutages.Last() == null) return 1; } }
+            var s = WorldOutages.Last(); if (s == null) { Err(c, "worldoutages: no list yet"); return 1; }
+            Func<WorldOutages.Ev, object> ev = e => new Dictionary<string, object> { { "code", e.Code }, { "name", e.Name }, { "start", e.Start.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "minutes", (double)e.Min }, { "score", (double)e.Score } };
+            var mine = WorldOutages.Mine(s.Nets, asn); var home = WorldOutages.Mine(s.Countries, cc);
+            var d = new Dictionary<string, object> { { "fetched", s.Fetched.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "my_provider_listed", mine != null }, { "my_country_listed", home != null },
+                { "countries", s.Countries.Take(40).Select(ev).ToList() }, { "networks", s.Nets.Take(40).Select(ev).ToList() },
+                { "services", s.Services.Take(40).Select(x => (object)new Dictionary<string, object> { { "service", x.Name }, { "state", x.Ind }, { "what", x.Desc } }).ToList() },
+                { "note", "From AdeeboMeter's Live service (public outage reports); a listed place is having trouble now - not a verdict on this PC's line (whatswrong is)." } };
+            OL(c, AdeeboMeter.Json.Write(d)); return 0;
         }
         int Cal(List<string> a, ShCtx c)
         {

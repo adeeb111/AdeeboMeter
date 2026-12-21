@@ -803,6 +803,7 @@ namespace AdeeboMeter
                     {
                         bool acts = AppTools.Tools.First(d => d[0] == (string)t["name"])[3] == "3";
                         if (((string)t["needs"] == "act") != acts) throw new InvalidOperationException(t["name"] + ": what it needs is wrong");
+                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == (acts || Memory.Changes.ContainsKey((string)t["name"]))) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
                         if (acts != ((string)t["description"]).StartsWith("ACTS", StringComparison.Ordinal)) throw new InvalidOperationException(t["name"] + ": a tool that changes things must say ACTS first");
                         if (!(t["inputSchema"] is Dictionary<string, object>) || ((string)t["title"]) == "") throw new InvalidOperationException(t["name"] + ": no schema or title");
                     }

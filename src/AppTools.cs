@@ -159,7 +159,7 @@ namespace AdeeboMeter
                 var schema = Schema(t);
                 int lv = int.Parse(t[3], CultureInfo.InvariantCulture);
                 /* MCP hints (20 Dec): reads only below Act; nothing here destroys; the same answer twice for the readings; open world = test traffic leaves this PC */
-                var hints = new Dictionary<string, object> { { "title", TitleOf(t[0]) }, { "readOnlyHint", lv < 3 }, { "destructiveHint", t[0] == "clean_temp" }, { "idempotentHint", Idempotent.Contains(t[0]) }, { "openWorldHint", OpenWorld.Contains(t[0]) } };   /* clean_temp deletes files (only the temporary ones it counted first) */
+                var hints = new Dictionary<string, object> { { "title", TitleOf(t[0]) }, { "readOnlyHint", lv < 3 && !Memory.Changes.ContainsKey(t[0]) }, { "destructiveHint", t[0] == "clean_temp" }, { "idempotentHint", Idempotent.Contains(t[0]) }, { "openWorldHint", OpenWorld.Contains(t[0]) } };   /* clean_temp deletes files (only the temporary ones it counted first) */
                 list.Add(new Dictionary<string, object> { { "name", t[0] }, { "title", TitleOf(t[0]) }, { "description", t[1] }, { "inputSchema", schema }, { "needs", lv == 3 ? "act" : "look" }, { "kind", lv == 3 ? "act" : lv == 2 ? "traffic" : "look" }, { "annotations", hints } });
             }
             return list;

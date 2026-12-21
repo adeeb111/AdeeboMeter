@@ -172,19 +172,27 @@ namespace AdeeboMeter
             return ToolNeeds(t, why);
         }
         // a Toolbox tool: the same knowledge as its hover card (ToolSends) and the Traffic Lab's tick
-        /* the Toolbox tools that write a file or a key on this PC, and the ones that do with some inputs (RemoteLocked's, netsnap save) */
-        static readonly HashSet<string> WriterTools = new HashSet<string> { "newkey", "selfsigned", "csrmake", "encrypt", "decrypt", "certconv", "friend" };
+        /* a Toolbox tool that changes something (ToolChanges: a file, a setting, the certificate store, another device): act. One
+           that changes only with some inputs (ToolChangesWhen) is read from the line where it can be (RemoteLocked's inputs,
+           netsnap save, httpreq's method); where it can't, it is asked */
         static int WriterNeeds(string id, List<string> args, List<string> why)
         {
-            int[] locked; bool some = RemoteLocked.TryGetValue(id, out locked) && locked.Any(i => i < args.Count && args[i].Trim() != "");
-            if (some || id == "netsnap" && args.Any(a => string.Equals(a, "save", StringComparison.OrdinalIgnoreCase))) { if (why != null) why.Add(id + " with these inputs writes on this PC"); return NeedAct; }
-            return -1;
+            string ch = ToolChanges(id); if (ch == null || ch == "none") return -1;
+            string when = ToolChangesWhen(id); int[] locked; bool does;
+            if (when == "") does = true;
+            else if (RemoteLocked.TryGetValue(id, out locked)) does = locked.Any(i => i < args.Count && args[i].Trim() != "");
+            else if (id == "netsnap") does = args.Any(a => string.Equals(a, "save", StringComparison.OrdinalIgnoreCase));
+            else if (id == "httpreq") does = args.Any(a => Regex.IsMatch(a, @"^(POST|PUT|PATCH|DELETE)$", RegexOptions.IgnoreCase));
+            else does = true;
+            if (!does) return -1;
+            if (why != null) why.Add(id + " changes something (" + ch.Replace('_', ' ') + (when != "" ? ", " + when : "") + ")");
+            return NeedAct;
         }
-        /* an am question that leaves a note (the same rule as am catalog's "writes"): an agent's needs the person's yes */
-        internal static bool AmKeeps(string q) { var t = AppTools.Tools.FirstOrDefault(x => x[0] == q); return t != null && t[3] == "2" && !AppTools.Measures(q); }
+        /* an am question that keeps something (Memory.Changes, am catalog's "changes"): an agent's needs the person's yes */
+        internal static bool AmKeeps(string q) { return Memory.Changes.ContainsKey(q); }
         static int ToolNeeds(Tool t, List<string> why)
         {
-            if (WriterTools.Contains(t.Id)) { if (why != null) why.Add(t.Id + " writes a file on this PC"); return NeedAct; }
+            { string ch = ToolChanges(t.Id); if (ch != null && ch != "none" && ToolChangesWhen(t.Id) == "") { if (why != null) why.Add(t.Id + " changes something (" + ch.Replace('_', ' ') + ")"); return NeedAct; } }
             if (LabGate.Contains(t.Id) || SenderGate.Contains(t.Id) || t.Id == "sweep") { if (why != null) why.Add(t.Id + " sends test traffic you build - the person says yes"); return NeedAct; }
             string sends = ToolSends(t);
             if (sends.StartsWith("nothing", StringComparison.Ordinal)) return 0;
@@ -340,6 +348,7 @@ namespace AdeeboMeter
                     var d = new Dictionary<string, object> { { "name", Regex.Replace(lab.ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_') }, { "label", lab }, { "type", InputType(inp) }, { "hint", hint }, { "optional", inp.IndexOf("optional", StringComparison.OrdinalIgnoreCase) >= 0 || inp.IndexOf("empty", StringComparison.OrdinalIgnoreCase) >= 0 } };
                     if (ex != null && i < ex.In.Length && ex.In[i] != "") d["example"] = ex.In[i];
                     if (SecretInput(inp)) d["secret"] = true;
+                    var choices = InputChoices(inp); if (choices.Count > 0) d["choices"] = choices.Cast<object>().ToList();
                     ins.Add(d);
                 }
                 var outs = new List<object>();
@@ -347,6 +356,7 @@ namespace AdeeboMeter
                 int need = ToolNeeds(t, null);
                 list.Add(new Dictionary<string, object> {
                     { "name", t.Id }, { "kind", "tool" }, { "group", GroupName(t.Group) }, { "title", L.T(t.Title) }, { "answers", answers },
+                    { "what", ToolWhat(t.Id, L.T(t.Title), t.Group) }, { "changes", ToolChanges(t.Id) ?? "none" }, { "changes_when", ToolChangesWhen(t.Id) }, { "person_only", ToolPersonOnly(t.Id) },
                     { "inputs", ins }, { "needs", NeedName(need) }, { "sends", ToolSends(t) }, { "time", ToolTakes(t) }, { "heavy", McpHeavy(t.Id) },
                     { "fields", outs }, { "related", shTools.Where(z => z.Group == t.Group && z.Id != t.Id).Take(6).Select(z => (object)z.Id).ToList() },
                     { "usage", t.Id + (t.Inputs.Length == 0 ? "" : " " + string.Join(" ", t.Inputs.Where(z => z != "").Select(z => "<" + BoxLabel(z).ToLowerInvariant().Replace(' ', '-') + ">"))) },
@@ -366,12 +376,13 @@ namespace AdeeboMeter
         internal List<object> HostCatalog()
         {
             var list = new List<object>();
-            foreach (Dictionary<string, object> d in AgentCatalog().OfType<Dictionary<string, object>>().Where(x => (string)x["kind"] == "tool" && (bool)x["runs_headless"]))
+            foreach (Dictionary<string, object> d in AgentCatalog().OfType<Dictionary<string, object>>().Where(x => (string)x["kind"] == "tool" && (bool)x["runs_headless"] && !(bool)x["person_only"]))
             {
-                var ins = ((List<object>)d["inputs"]).OfType<Dictionary<string, object>>().Select(i => { var x = new Dictionary<string, object> { { "name", i["name"] }, { "type", HostType((string)i["type"]) }, { "required", !(bool)i["optional"] }, { "positional", true }, { "what", i["label"] + ((string)i["hint"] == "" ? "" : " - " + i["hint"]) } }; if (i.ContainsKey("secret")) x["secret"] = true; return (object)x; }).ToList();
+                var ins = ((List<object>)d["inputs"]).OfType<Dictionary<string, object>>().Select(i => { var x = new Dictionary<string, object> { { "name", i["name"] }, { "type", HostType((string)i["type"]) }, { "required", !(bool)i["optional"] }, { "positional", true }, { "what", i["label"] + ((string)i["hint"] == "" ? "" : " - " + i["hint"]) } }; if (i.ContainsKey("secret")) x["secret"] = true; if (i.ContainsKey("choices")) { x["type"] = "choice"; x["choices"] = i["choices"]; } return (object)x; }).ToList();
                 var m = Regex.Match((string)d["time"], @"(\d+) ?s"); double ts = m.Success ? double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : ((string)d["time"]).StartsWith("nothing", StringComparison.Ordinal) ? 0 : ((string)d["time"]).Contains("minute") ? 60 : 3;
-                var e0 = new Dictionary<string, object> { { "name", d["name"] }, { "group", d["group"] }, { "what", d["title"] + ": " + d["answers"] }, { "inputs", ins }, { "needs", d["needs"] }, { "time_s", ts }, { "outputs", d["fields"] }, { "related", d["related"] } };
-                if ((string)d["needs"] == "act") e0["changes"] = WriterTools.Contains((string)d["name"]) ? "new_file" : "network";
+                var e0 = new Dictionary<string, object> { { "name", d["name"] }, { "group", d["group"] }, { "what", d["what"] + ((string)d["changes_when"] != "" ? " It changes something " + d["changes_when"] + "." : "") }, { "inputs", ins }, { "needs", d["needs"] }, { "time_s", ts }, { "outputs", d["fields"] }, { "related", d["related"] } };
+                /* what it changes (ToolChanges); one that changes only with some inputs is an act for an agent too: AppDoor asks, and a line without that input needs nothing more */
+                { string ch = (string)d["changes"]; if (ch != "none") { e0["changes"] = ch; e0["needs"] = "act"; e0["idempotent"] = false; } }
                 list.Add(e0);
             }
             Func<string, string, bool, object> inp = (n, t, req) => new Dictionary<string, object> { { "name", n }, { "type", t }, { "required", req }, { "positional", true } };
@@ -386,26 +397,26 @@ namespace AdeeboMeter
                 if (need >= 0 && (need & NeedAct) != 0) { ce["changes"] = kv.Key == "fix" ? "system" : "setting"; ce["idempotent"] = kv.Key == "fix" || kv.Key == "pin" || kv.Key == "unpin"; }
                 list.Add(ce);
             }
-            /* what AdeeboMeter remembers: the event log's questions (Memory.cs), as the Terminal's am and the agents' tools ask them */
-            Func<string, string, string, object> opt = (n, t, w) => new Dictionary<string, object> { { "name", n }, { "type", t }, { "what", w } };
-            Func<string, string, List<object>, List<object>, bool, object> am = (n, w, ins, outs, keeps) => { var e = new Dictionary<string, object> { { "name", "am " + n }, { "group", "History" }, { "what", w }, { "inputs", ins }, { "needs", keeps ? "act" : "look" }, { "time_s", n == "snapshot" || n == "verify" ? 5.0 : 1.0 }, { "related", new List<object> { "am incidents", "am differences", "am compare" } } }; if (outs.Count > 0) e["outputs"] = outs; if (keeps) { e["changes"] = "setting"; e["idempotent"] = false; } return e; };
-            /* (every question of Memory.Tools, with its own words and inputs as AppTools gives them to agents; a note or a snapshot keeps something: act) */
-            var said = AppTools.DoorTools().OfType<Dictionary<string, object>>().ToDictionary(x => (string)x["name"], x => x);
-            foreach (var q in Memory.Tools)
+            /* what AdeeboMeter remembers: every am question from Memory's own catalog (am catalog), its inputs, needs, what it keeps
+               and its fields; one that keeps something is an act for an agent */
+            foreach (Dictionary<string, object> q in Memory.Catalog().OfType<Dictionary<string, object>>())
             {
-                Dictionary<string, object> dt; if (!said.TryGetValue(q, out dt)) continue;
-                var sch = dt["inputSchema"] as Dictionary<string, object>; object pr, rq; var props = sch != null && sch.TryGetValue("properties", out pr) ? pr as Dictionary<string, object> : null;
-                var reqd = sch != null && sch.TryGetValue("required", out rq) && rq is List<object> ? ((List<object>)rq).OfType<string>().ToList() : new List<string>();
-                var ins = new List<object>();
-                foreach (var kv in props ?? new Dictionary<string, object>())
-                {
-                    var pd = kv.Value as Dictionary<string, object>; if (pd == null) continue; object ty, ds; string t0 = pd.TryGetValue("type", out ty) ? ty as string : "string";
-                    ins.Add(new Dictionary<string, object> { { "name", kv.Key }, { "type", t0 == "number" ? "number" : t0 == "boolean" ? "bool" : "text" }, { "required", reqd.Contains(kv.Key) }, { "what", pd.TryGetValue("description", out ds) ? ds : "" } });
-                }
-                if (q == "differences") ins.Add(opt("range", "range", "a stretch of time"));
-                bool keeps = AmKeeps(q);
-                list.Add(am(q, (string)dt["description"], ins, new List<object>(), keeps));
+                var ins = ((List<object>)q["inputs"]).OfType<Dictionary<string, object>>().Select(i => { object ty, rq, w; string t0 = i.TryGetValue("type", out ty) ? ty as string : "string";
+                    return (object)new Dictionary<string, object> { { "name", i["name"] }, { "type", t0 == "number" ? "number" : t0 == "boolean" ? "bool" : "text" }, { "required", i.TryGetValue("required", out rq) && rq is bool && (bool)rq }, { "what", i.TryGetValue("what", out w) ? w : "" } }; }).ToList();
+                string n = ((string)q["name"]).Substring(3);
+                if (n == "differences") ins.Add(new Dictionary<string, object> { { "name", "range" }, { "type", "range" }, { "what", "a stretch of time" } });
+                string ch = (string)q["changes"]; bool keeps = ch != "none";
+                var e = new Dictionary<string, object> { { "name", q["name"] }, { "group", q["group"] }, { "what", q["what"] }, { "inputs", ins }, { "needs", keeps ? "act" : q["needs"] }, { "time_s", 1 }, { "outputs", q["fields"] } };
+                if (keeps) { e["changes"] = "setting"; e["idempotent"] = false; }
+                list.Add(e);
             }
+            /* the Terminal's own commands that are not Toolbox tools (ShCmdNeeds): the Live capture, replay, the world's outages */
+            Func<string, string, List<object>, object> sc = (n, w, ins) => { string nd; ShCmdNeeds.TryGetValue(n, out nd); var e = new Dictionary<string, object> { { "name", n }, { "group", "AdeeboMeter" }, { "what", w }, { "inputs", ins }, { "needs", nd ?? "look" }, { "time_s", 2 } }; if (nd == "act") { e["changes"] = "setting"; e["idempotent"] = true; } return e; };
+            list.Add(sc("capture start", "Start the Live capture page's own packet capture (needs Wireshark's tshark and Npcap); it runs until capture stop or its own limit.", new List<object>()));
+            list.Add(sc("capture stop", "Stop the Live capture started with capture start.", new List<object>()));
+            list.Add(sc("capture summary", "What the running or last Live capture saw, as JSON: protocols, top conversations, apps, calls, expert notes.", new List<object>()));
+            list.Add(sc("replay", "Replay an incident: with no id, the incidents of the last 30 days; with one, its recorded seconds as CSV in JSON (page=N for the next 120).", new List<object> { inp("id", "number", false) }));
+            list.Add(sc("worldoutages", "Internet outages around the world now (countries, networks, services) and whether this PC's provider or country is among them, as JSON. refresh asks AdeeboMeter's Live service again.", new List<object> { new Dictionary<string, object> { { "name", "refresh" }, { "type", "choice" }, { "required", false }, { "positional", true }, { "choices", new List<object> { "refresh" } } } }));
             list.Add(new Dictionary<string, object> { { "name", "whatswrong" }, { "group", "AdeeboMeter" }, { "what", "What's wrong? - the finding, what was seen, the next step" }, { "inputs", new List<object> { new Dictionary<string, object> { { "name", "flow" }, { "type", "choice" }, { "positional", true }, { "choices", DiagFlows.Select(x => (object)x).ToList() } }, inp("site", "target", false) } }, { "needs", "traffic" }, { "time_s", 20.0 } });
             list.Add(new Dictionary<string, object> { { "name", "status" }, { "group", "AdeeboMeter" }, { "what", "right now: the verdict and the path PC, router, provider, names, internet" }, { "inputs", new List<object>() }, { "needs", "look" }, { "time_s", 0.0 } });
             /* settings: each key as the settings file has it, with its values when it is a switch ("alerts=0|1"); never the AI assistants' own */

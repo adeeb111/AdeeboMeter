@@ -571,7 +571,7 @@ namespace AdeeboMeter
             if (tab == "changes") { changesSeen = DateTime.Now; Ledger.Seen(); }   /* 20 Dec: History opened - the tray mark and the Home line clear */
             if (tab == "procs") RefreshProcs();
             SetTipKey(null); ThemeScrollbars(leftPane ?? (Control)this);
-            if (tab != "live" && live.Running) { LiveOff(false); liveView = null; }   /* hunt 19 H6-1: the button says Stopping... and waits until it has */
+            if (tab != "live" && live.Running && !liveByShell) { LiveOff(false); liveView = null; }   /* started from the Terminal (capture start): it keeps running until capture stop or its limit */   /* hunt 19 H6-1: the button says Stopping... and waits until it has */
             SyncNav(); if (minePage != null) minePage.Visible = tab == "mine";
             foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == tab;
             if (tab == "dest") destBox.Box.Focus();
@@ -817,6 +817,7 @@ namespace AdeeboMeter
                 liveCanvas.Invalidate();
             }
             else if (!live.Running && liveBtn.Text != L.T("Start live capture")) { liveBtn.Text = AdeeboMeter.L.T("Start live capture"); liveCanvas.Invalidate(); }
+            if (liveByShell && !live.Running) liveByShell = false;   /* a Terminal capture ended by its limit */
         }
 
         // bug-hunt H-3: stopping tshark/dumpcap can wait several seconds (process tree, kills, joins) - never on the window's
@@ -837,6 +838,7 @@ namespace AdeeboMeter
         {
             if (!liveBtn.Enabled) return;
             bool stopping = live.Running; string iface; lock (M.L) iface = M.IfaceId;
+            liveByShell = false;   /* the page owns it now: leaving the page stops it again */
             liveBtn.Enabled = false; liveBtn.Text = AdeeboMeter.L.T(stopping ? "Stopping..." : "Starting...");
             new System.Threading.Thread(() =>
             {
