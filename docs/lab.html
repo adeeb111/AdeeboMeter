@@ -1268,7 +1268,7 @@ function thumb(d){ const C = COL(), ns = d.nodes || []; const s = el("svg", {"ar
   if (!ns.length) { s.setAttribute("viewBox", "0 0 160 84"); s.appendChild(txt(80, 47, "empty", {fill: C.mute, "font-size": 11})); return s; }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; ns.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); });
   const pad = 40, w = Math.max(200, x1 - x0 + 2 * pad), h = Math.max(110, y1 - y0 + 2 * pad); s.setAttribute("viewBox", `${x0 - pad - (w - (x1 - x0 + 2 * pad)) / 2} ${y0 - pad - (h - (y1 - y0 + 2 * pad)) / 2} ${w} ${h}`);
-  const byId = {}; ns.forEach(n => byId[n.id] = n); const r = Math.max(6, w / 70);
+  const byId = Object.create(null); ns.forEach(n => byId[n.id] = n); const r = Math.max(6, w / 70);
   (d.links || []).forEach(l => { const a = byId[l.a], b = byId[l.b]; if (a && b) s.appendChild(el("line", {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: l.kind === "bad" ? C.red : l.kind === "wifi" ? C.wifi : l.kind === "cell" ? C.cell : C.line, "stroke-width": r / 2.5})); });
   ns.forEach(n => s.appendChild(el("circle", {cx: n.x, cy: n.y, r, fill: nodeColor(n, C), opacity: n.st === "typ" ? .5 : 1}))); return s; }
 function ago(t){ const m = (Date.now() - t) / 60000; return m < 2 ? "just now" : m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; }

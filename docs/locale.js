@@ -83,7 +83,7 @@
 
   // a language picked on the page: its words are fetched first (the page loads only its own language - locale-load.js)
   function ensure(done) {
-    if (code === "en" || !languages[code] || messages[code]) { done(); return; }
+    if (code === "en" || !Object.prototype.hasOwnProperty.call(languages, code) || !/^[a-z]{2,3}$/.test(code) || messages[code]) { done(); return; }
     var s = document.createElement("script"); s.src = "/locale/" + code + ".js";
     s.onload = s.onerror = function () { messages = window.AdeeboMeterMessages || messages; done(); };
     document.head.appendChild(s);

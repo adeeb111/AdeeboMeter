@@ -317,7 +317,7 @@ async function route(req, env) {
         if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "k", 20)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         const svc = u.searchParams.get("svc") || "", key = req.headers.get("X-Key") || "";
         if (!["ap", "av", "fd", "cd", "gn"].includes(svc) || !(svc === "ap" ? /^[A-Za-z0-9]{8,40}:[A-Za-z0-9]{8,80}$/ : /^[A-Za-z0-9_-]{8,80}$/).test(key)) return reply(req, { error: "bad request" }, 0);
-        try { return reply(req, await keyed(svc, key, u), -1); } catch (e) { return reply(req, { error: scrub(String(e && e.message || e)).slice(0, 160) }, -1); }
+        try { return reply(req, await keyed(svc, key, u), -1); } catch (e) { const st = String(e && e.message || "").match(/\b[45]\d\d\b/); return reply(req, { error: st ? "the service answered " + st[0] : "the service did not answer" }, -1); }   /* code scanning: no error text of ours or theirs goes out */
       }
       // 1.1.8 Outages: the last 24 hours of internet outages that IODA (Georgia Tech, public, no key) detected - whole
       // countries and single networks - with the big services' status pages. One shared copy, read at most every 10 minutes;
