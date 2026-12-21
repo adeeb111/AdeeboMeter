@@ -23,6 +23,7 @@ namespace AdeeboMeter
     {
         Panel secviewPage, privacyPage, worldPage; DB secviewCanvas, privacyCanvas, worldCanvas;
         List<Ledger.E> msChanges = new List<Ledger.E>(); List<SecWatch.Sess> msSess = new List<SecWatch.Sess>(); List<PcKnows.Use> msLoc = new List<PcKnows.Use>();
+        DateTime msMark = DateTime.MinValue; Dictionary<string, object> msBA; int msAwayVer = -1;
         int msOnline = -1, msListen = -1, msVer = -1; DateTime msRead = DateTime.MinValue; volatile bool msBusy;
         string thrMode = "target", thrMsg = "", thrCc = ""; volatile bool thrBusy; Bitmap thrBmp; string thrKey = "";
         List<WorldThreats.Flaw> thrFlaws; bool thrFlawList; DateTime thrFlawsAt = DateTime.MinValue; volatile bool thrFlawsBusy;
@@ -55,7 +56,7 @@ namespace AdeeboMeter
         void MySecTick()
         {
             if (secviewPage == null || !Visible) return;
-            if (tab == "secview" || tab == "privacy") { if (SecWatch.Ver != msVer || Clock.Since(msRead).TotalSeconds >= 30) MsReadSoon(false); }
+            if (tab == "secview" || tab == "privacy") { if (SecWatch.Ver != msVer || Clock.Since(msRead).TotalSeconds >= 30) MsReadSoon(false); if (Away.Ver != msAwayVer) { msAwayVer = Away.Ver; secviewCanvas.Invalidate(); } }
         }
         // the checkup's ring from its kept answers, when the Checkup page hasn't drawn it yet this run
         void MsLocks()
@@ -78,7 +79,8 @@ namespace AdeeboMeter
                     int online = -1, listen = -1;
                     try { online = M.Connections(false).Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp) && !string.IsNullOrEmpty(c.Proc)).Select(c => c.Proc).Distinct(StringComparer.OrdinalIgnoreCase).Count(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
                     try { Dictionary<int, string> names; lock (M.L) names = M.PidNames; listen = Tables.Tcp(true, names, true).Where(c => c.State == "LISTEN").Select(c => SecWatch.ListenKey(c.Proc, c.Local, c.LocalPort)).Where(z => z != null).Distinct().Count(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-                    msChanges = ch; msSess = ss; msLoc = loc; msOnline = online; msListen = listen; msVer = ver;
+                    var mark = BeforeAfter.Mark; Dictionary<string, object> ba = null; try { ba = BeforeAfter.Compare(mark, DateTime.Now, Mins.Read); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("before-after: " + e.Message); }
+                    msChanges = ch; msSess = ss; msLoc = loc; msOnline = online; msListen = listen; msVer = ver; msMark = mark; msBA = ba;
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my security: " + e.Message); }
                 finally { msBusy = false; }
@@ -135,11 +137,51 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(secviewCanvas.AutoScrollPosition.X, secviewCanvas.AutoScrollPosition.Y);
             float x = 22 * S, y = 16 * S, w = secviewCanvas.ClientSize.Width - 44 * S; Begin(secviewCanvas);
-            var d = secVis; var ch = msChanges;
+            var d = secVis; var acked = msChanges.Where(SecWatch.Acked).ToList(); var ch = msChanges.Where(e => !acked.Contains(e)).ToList();
             int fix = d == null ? 0 : d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2");
             int look = (d == null ? 0 : d.Locks.Count(v => v == 1) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "1")) + ch.Count(e => e.Lv == 1 || e.Lv == 2);
             string pill = d == null && ch.Count == 0 ? L.T("Not checked yet") : fix > 0 ? string.Format(L.T("{0} to fix"), fix) : look > 0 ? string.Format(L.T("{0} worth a look"), look) : L.T("Nothing to look at");
             y = MsHead(g, secviewCanvas, x, y, w, L.T("My Security"), pill, d == null && ch.Count == 0 ? 3 : fix > 0 ? 2 : look > 0 ? 1 : 0);
+            // the state chips under the title: recording paused (a click resumes), a remote session
+            {
+                float cx0 = x + 46 * S, cy0 = y - 14 * S; bool any = false;
+                if (Cfg.Paused)
+                {
+                    string pt = string.Format(L.T("Recording paused until {0} - resume"), Cfg.PausedUntil.Date == DateTime.Today ? Cfg.PausedUntil.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : L.T("tomorrow")); var ps = g.MeasureString(pt, Draw.fSmall);
+                    var pr = new RectangleF(cx0, cy0, ps.Width + 16 * S, 22 * S); Theme.Fill(g, pr, 11 * S, Theme.LvSoft(1)); using (var pb = new SolidBrush(Theme.LvText(1))) g.DrawString(pt, Draw.fSmall, pb, pr.X + 8 * S, pr.Y + 3 * S);
+                    Act(secviewCanvas, pr, delegate { Cfg.PausedUntil = DateTime.MinValue; Cfg.Save(); secviewCanvas.Invalidate(); }, pt); cx0 = pr.Right + 8 * S; any = true;
+                }
+                if (SecWatch.RemoteNow)
+                {
+                    string rt = L.T("Remote session"); var rs = g.MeasureString(rt, Draw.fSmall); var rr0 = new RectangleF(cx0, cy0, rs.Width + 16 * S, 22 * S);
+                    Theme.Fill(g, rr0, 11 * S, Theme.LvSoft(1)); using (var rb = new SolidBrush(Theme.LvText(1))) g.DrawString(rt, Draw.fSmall, rb, rr0.X + 8 * S, rr0.Y + 3 * S); any = true;
+                }
+                if (any) y += 18 * S;
+            }
+            // while you were away: one card, until dismissed or 12 hours old
+            var aw = Away.Last;
+            if (aw != null)
+            {
+                var ab = new RectangleF(x, y, w, 92 * S); Theme.Fill(g, ab, 14 * S, Theme.BlueSoft);
+                using (var ink0 = new SolidBrush(Theme.Ink)) using (var mut0 = new SolidBrush(Theme.Sub))
+                {
+                    Glyphs.Draw(g, "clock", new RectangleF(ab.X + 16 * S, ab.Y + 15 * S, 18 * S, 18 * S), Theme.BlueText);
+                    Func<int, string> HM = mm => mm >= 60 ? (mm / 60).ToString(CultureInfo.CurrentCulture) + " h" + (mm % 60 > 0 ? " " + (mm % 60).ToString(CultureInfo.CurrentCulture) + " min" : "") : mm.ToString(CultureInfo.CurrentCulture) + " min";
+                    g.DrawString(string.Format(L.T("While you were away: {0}"), HM(aw.Minutes)), Draw.fBodyB, ink0, ab.X + 42 * S, ab.Y + 13 * S);
+                    string wt = aw.Watched >= aw.Minutes - 5 ? L.T("all of it watched") : string.Format(L.T("watched {0} - the rest the PC was asleep or AdeeboMeter closed"), HM(aw.Watched));
+                    g.DrawString(wt, Draw.fSmall, mut0, ab.X + 42 * S, ab.Y + 35 * S);
+                    var bits = new List<string>();
+                    bits.Add("↓ " + Usage.Mb(aw.DownMb) + "  ↑ " + Usage.Mb(aw.UpMb));
+                    if (aw.Updates > 0) bits.Add(string.Format(L.T("updates: {0}"), aw.Updates)); if (aw.NewApps > 0) bits.Add(string.Format(L.T("apps online for the first time: {0}"), aw.NewApps));
+                    if (aw.Startup > 0) bits.Add(string.Format(L.T("new start-up items: {0}"), aw.Startup)); if (aw.Drops > 0) bits.Add(string.Format(L.T("dropouts: {0}"), aw.Drops)); if (aw.Security > 0) bits.Add(string.Format(L.T("security lines: {0}"), aw.Security));
+                    if (bits.Count == 1) bits.Add(L.T("nothing else happened"));
+                    float bx = ab.X + 42 * S;
+                    foreach (var bt in bits) { var bs = g.MeasureString(bt, Draw.fSmall); if (bx + bs.Width + 14 * S > ab.Right - 90 * S) break; var br0 = new RectangleF(bx, ab.Y + 58 * S, bs.Width + 14 * S, 22 * S); Theme.Fill(g, br0, 11 * S, Theme.Card); g.DrawString(bt, Draw.fSmall, ink0, br0.X + 7 * S, br0.Y + 3 * S); bx = br0.Right + 6 * S; }
+                    var dr0 = MsLink(g, secviewCanvas, L.T("Dismiss"), ab.Right - 16 * S - g.MeasureString(L.T("Dismiss"), Draw.fSmall).Width, ab.Y + 14 * S, delegate { Away.Dismiss(); secviewCanvas.Invalidate(); });
+                    Act(secviewCanvas, new RectangleF(ab.X, ab.Y + 50 * S, ab.Width - 100 * S, 40 * S), delegate { MsGo("changes"); });
+                }
+                y = ab.Bottom + 14 * S;
+            }
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
@@ -208,10 +250,17 @@ namespace AdeeboMeter
                     g.DrawString(L.T(t1), Draw.fBodyB, ink, new RectangleF(tx, ry + 6 * S, tw, 20 * S), nowrap);
                     if (t2 != "") g.DrawString(L.T(t2), Draw.fSmall, muted, new RectangleF(tx, ry + 26 * S, tw, 18 * S), nowrap);
                     string tm = MsWhen(e.T); var tms = g.MeasureString(tm, Draw.fSmall); g.DrawString(tm, Draw.fSmall, muted, rr2.Right - tms.Width - 4 * S, ry + 8 * S);
-                    Act(secviewCanvas, rr2, delegate { MsGo("changes"); });
+                    if (lv == 1 || lv == 2)
+                    {
+                        string ex = "✓ " + L.T("Expected"); var exs = g.MeasureString(ex, Draw.fSmall); var exr = new RectangleF(rr2.Right - exs.Width - 4 * S, ry + 27 * S, exs.Width, 18 * S);
+                        using (var eb = new SolidBrush(Theme.BlueText)) g.DrawString(ex, Draw.fSmall, eb, exr.X, exr.Y);
+                        var ee = e; Act(secviewCanvas, exr, delegate { SecWatch.Ack(ee); MsReadSoon(true); }, L.T("Expected"));
+                    }
+                    Act(secviewCanvas, new RectangleF(rr2.X, rr2.Y, rr2.Width - 90 * S, rr2.Height), delegate { MsGo("changes"); });
                     ry += rowH;
                 }
                 if (ch.Count > shown) g.DrawString(string.Format(L.T("{0} more"), ch.Count - shown), Draw.fSmall, muted, cl.X + 16 * S, cl.Bottom - 24 * S);
+                else if (acked.Count > 0) MsLink(g, secviewCanvas, string.Format(L.T("{0} marked expected - show them again"), acked.Count), cl.X + 16 * S, cl.Bottom - 24 * S, delegate { SecWatch.UnackAll(); MsReadSoon(true); });
                 MsLink(g, secviewCanvas, L.T("All in History") + " ›", cl.Right - 16 * S - g.MeasureString(L.T("All in History") + " ›", Draw.fSmall).Width, cl.Bottom - 24 * S, delegate { MsGo("changes"); });
                 float leftEnd = cl.Bottom;
 
@@ -250,7 +299,35 @@ namespace AdeeboMeter
                     string id = t[0]; Act(secviewCanvas, new RectangleF(pc.X + 10 * S, py - 4 * S, pc.Width - 20 * S, 26 * S), delegate { FixGo("run:" + id); });
                     py += 30 * S;
                 }
-                y = Math.Max(leftEnd, pc.Bottom) + 24 * S;
+                // before and after: a mark, then History before it against since it
+                var ba = msBA; int nrow = ba != null && ba.ContainsKey("measures") ? ((List<object>)ba["measures"]).Count : 0;
+                var bc = new RectangleF(rx, pc.Bottom + 14 * S, rw, 76 * S + (nrow > 0 ? nrow * 24 * S + 26 * S : 22 * S)); Kit.Box(g, bc, 14 * S);
+                MsLabel(g, "chart", L.T("Before and after"), bc.X + 16 * S, bc.Y + 14 * S);
+                float by2 = bc.Y + 42 * S;
+                if (msMark == DateTime.MinValue) g.DrawString(L.T("Before a VPN, a driver, a router or an update: mark now, compare after."), Draw.fSmall, muted, new RectangleF(bc.X + 16 * S, by2, bc.Width - 32 * S, 20 * S), nowrap);
+                else if (ba == null) g.DrawString(string.Format(L.T("Marked {0}. The comparison starts 30 minutes after."), MsWhen(msMark)), Draw.fSmall, muted, new RectangleF(bc.X + 16 * S, by2, bc.Width - 32 * S, 20 * S), nowrap);
+                else
+                {
+                    string vd = Convert.ToString(ba["verdict"], CultureInfo.InvariantCulture); int vlv = vd == "improved" ? 0 : vd == "degraded" ? 2 : vd == "mixed" ? 1 : 3;
+                    string vt = vd == "improved" ? L.T("Better since the mark") : vd == "degraded" ? L.T("Worse since the mark") : vd == "mixed" ? L.T("Some better, some worse") : vd == "unchanged" ? L.T("About the same") : L.T("Not enough history yet");
+                    using (var vb = new SolidBrush(vlv == 3 ? Theme.Sub : Theme.LvText(vlv))) g.DrawString(vt + " · " + string.Format(L.T("marked {0}"), MsWhen(msMark)), Draw.fBodyB, vb, new RectangleF(bc.X + 16 * S, by2 - 2 * S, bc.Width - 32 * S, 20 * S), nowrap);
+                    by2 += 24 * S;
+                    var names = new Dictionary<string, string> { { "internet_ms", "Internet delay" }, { "router_ms", "Router delay" }, { "internet_lost_pct", "Lost packets" }, { "cpu_pct", "CPU" }, { "memory_used_pct", "Memory" } };
+                    foreach (Dictionary<string, object> r0 in (List<object>)ba["measures"])
+                    {
+                        string k0 = Convert.ToString(r0["measure"], CultureInfo.InvariantCulture), res = Convert.ToString(r0["result"], CultureInfo.InvariantCulture); string unit = k0.EndsWith("_ms", StringComparison.Ordinal) ? " ms" : "%";
+                        Func<object, string> V = o => o is double ? ((double)o).ToString("0.#", CultureInfo.CurrentCulture) + unit : "—";
+                        int rl = res == "better" ? 0 : res == "worse" ? 2 : 3;
+                        Draw.LvDot(g, rl, bc.X + 16 * S, by2 + 5 * S, 8 * S, 8 * S);
+                        g.DrawString(L.T(names.ContainsKey(k0) ? names[k0] : k0), Draw.fSmall, ink, bc.X + 32 * S, by2);
+                        string vv = V(r0["before"]) + "  →  " + V(r0["after"]); var vs2 = g.MeasureString(vv, Draw.fSmall); g.DrawString(vv, Draw.fSmall, muted, bc.Right - 16 * S - vs2.Width, by2);
+                        by2 += 24 * S;
+                    }
+                }
+                float bly = bc.Bottom - 28 * S;
+                var mk = MsLink(g, secviewCanvas, msMark == DateTime.MinValue ? L.T("Mark now") + " ›" : L.T("Mark again"), bc.X + 16 * S, bly, delegate { BeforeAfter.Save(""); MsReadSoon(true); });
+                if (msMark != DateTime.MinValue) MsLink(g, secviewCanvas, L.T("Clear"), mk.Right + 16 * S, bly, delegate { BeforeAfter.Clear(); MsReadSoon(true); });
+                y = Math.Max(leftEnd, bc.Bottom) + 24 * S;
             }
             Need(secviewCanvas, y);
         }

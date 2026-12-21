@@ -8211,3 +8211,42 @@ Browser extensions	浏览器扩展
 Comes from	来自
 Aimed at	指向
 This PC's locks, what changed, privacy and the world.	这台电脑的锁、变化、隐私和世界。
+About the same	差不多
+App data limits	应用流量上限
+Before a VPN, a driver, a router or an update: mark now, compare after.	在装 VPN、驱动、路由器或更新之前:现在标记,之后比较。
+Before and after	前后对比
+Better since the mark	标记后变好
+Dismiss	关闭
+Expected	预期内
+Mark again	重新标记
+Mark now	现在标记
+Marked {0}. The comparison starts 30 minutes after.	已标记于 {0}。30 分钟后开始比较。
+Not enough history yet	历史还不够
+One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked.	每个应用一个,30 天内的 GB 数——例如:Chrome=50; OneDrive=20。达到 80% 和 100% 时在历史中记一行。不会阻止任何东西。
+Pause recording for 1 hour	暂停记录 1 小时
+Paused until {0}: nothing goes into the history. Data used still counts, for your cap.	暂停到 {0}:不往历史里记任何东西。用掉的流量仍然计入,方便你的上限。
+Recording paused until {0} - resume	记录暂停到 {0}——继续
+Recording. Pause it for an hour or until tomorrow - nothing goes into the history meanwhile.	正在记录。可以暂停一小时或到明天——期间不往历史里记任何东西。
+Remote session	远程会话
+Resume recording (paused until {0})	继续记录(暂停到 {0})
+Some better, some worse	有的变好,有的变差
+While you were away: {0}	你离开期间:{0}
+Worse since the mark	标记后变差
+all of it watched	全程都有记录
+apps online for the first time: {0}	首次联网的应用:{0}
+dropouts: {0}	掉线:{0}
+marked {0}	标记于 {0}
+new start-up items: {0}	新开机启动项:{0}
+nothing else happened	没有发生别的事
+security lines: {0}	安全记录:{0}
+tomorrow	明天
+updates: {0}	更新:{0}
+watched {0} - the rest the PC was asleep or AdeeboMeter closed	记录了 {0}——其余时间电脑在睡眠或 AdeeboMeter 已关闭
+{0} marked expected - show them again	{0} 条标为预期内——重新显示
+Pause recording	暂停记录
+Recording	正在记录
+Pause 1 hour	暂停 1 小时
+Pause until tomorrow	暂停到明天
+Internet delay	互联网延迟
+Router delay	路由器延迟
+Lost packets	丢包

@@ -119,14 +119,18 @@ namespace AdeeboMeter
         static void Flush(Monitor m, DateTime t)
         {
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
-            try { Agents.Tick(m); AgentTokens.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents: " + e.Message); }   /* 21 Dec: the AI agents (each minute; every 5 s while their page is open) */
-            try { SiteHist.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("site history: " + e.Message); }
-            try { SecWatch.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security watch: " + e.Message); }   /* 21 Dec: My Security's watchers */
-            try { AppTrack.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sessions: " + e.Message); }   /* 21 Dec: each program's sessions */
-            try { AppHistory.Minute(m.Latest); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }   /* 20 Dec: the busiest programs, kept by the hour */
+            bool rec = !Cfg.Paused;   /* 21 Dec: Pause recording - nothing goes into the history while paused; data counts on (for your cap) */
+            if (rec)
+            {
+                try { Agents.Tick(m); AgentTokens.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents: " + e.Message); }   /* 21 Dec: the AI agents (each minute; every 5 s while their page is open) */
+                try { SiteHist.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("site history: " + e.Message); }
+                try { SecWatch.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security watch: " + e.Message); }   /* 21 Dec: My Security's watchers */
+                try { AppTrack.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sessions: " + e.Message); }   /* 21 Dec: each program's sessions */
+                try { AppHistory.Minute(m.Latest); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }   /* 20 Dec: the busiest programs, kept by the hour */
+            }
             double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
             double gwAvg = gwN > 0 ? gw / gwN : double.NaN, netAvg = netN > 0 ? net / netN : double.NaN, loss = lossN > 0 ? 100.0 * lossBad / lossN : double.NaN;
-            History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink);
+            if (rec) History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink);
             string fk = mixed || minuteKey == "" ? NetKey : minuteKey, fl = mixed || minuteKey == "" ? NetLabel : minuteLabel;
             Usage.Add(minuteKey != "" ? minuteKey : NetKey, minuteKey != "" ? minuteLabel : NetLabel, mbDown, mbUp, t);   /* data used counts for the network the minute began on */
             if (!mixed) Baseline.Minute(m, fk, fl, gwAvg, netAvg, loss);   /* a minute that spans two networks teaches neither what's normal */

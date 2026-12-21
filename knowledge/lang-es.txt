@@ -8219,3 +8219,42 @@ Browser extensions	Extensiones del navegador
 Comes from	Viene de
 Aimed at	Apunta a
 This PC's locks, what changed, privacy and the world.	Los cierres de este PC, lo que cambió, la privacidad y el mundo.
+About the same	Más o menos igual
+App data limits	Límites de datos por app
+Before a VPN, a driver, a router or an update: mark now, compare after.	Antes de una VPN, un controlador, un router o una actualización: marca ahora y compara después.
+Before and after	Antes y después
+Better since the mark	Mejor desde la marca
+Dismiss	Descartar
+Expected	Esperado
+Mark again	Marcar de nuevo
+Mark now	Marcar ahora
+Marked {0}. The comparison starts 30 minutes after.	Marcado {0}. La comparación empieza 30 minutos después.
+Not enough history yet	Aún no hay historial suficiente
+One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked.	Uno por app, GB en 30 días - por ejemplo: Chrome=50; OneDrive=20. Se añade una línea al historial al 80 % y al 100 %. No se bloquea nada.
+Pause recording for 1 hour	Pausar la grabación 1 hora
+Paused until {0}: nothing goes into the history. Data used still counts, for your cap.	En pausa hasta {0}: nada entra en el historial. Los datos usados se siguen contando, para tu límite.
+Recording paused until {0} - resume	Grabación en pausa hasta {0} - reanudar
+Recording. Pause it for an hour or until tomorrow - nothing goes into the history meanwhile.	Grabando. Pausa una hora o hasta mañana - mientras tanto nada entra en el historial.
+Remote session	Sesión remota
+Resume recording (paused until {0})	Reanudar la grabación (en pausa hasta {0})
+Some better, some worse	Unos mejor, otros peor
+While you were away: {0}	Mientras no estabas: {0}
+Worse since the mark	Peor desde la marca
+all of it watched	todo vigilado
+apps online for the first time: {0}	apps en línea por primera vez: {0}
+dropouts: {0}	cortes: {0}
+marked {0}	marcado {0}
+new start-up items: {0}	nuevos elementos de inicio: {0}
+nothing else happened	no pasó nada más
+security lines: {0}	líneas de seguridad: {0}
+tomorrow	mañana
+updates: {0}	actualizaciones: {0}
+watched {0} - the rest the PC was asleep or AdeeboMeter closed	vigilado {0} - el resto, el PC dormía o AdeeboMeter estaba cerrado
+{0} marked expected - show them again	{0} marcados como esperados - volver a mostrarlos
+Pause recording	Pausar la grabación
+Recording	Grabando
+Pause 1 hour	Pausa 1 hora
+Pause until tomorrow	Pausa hasta mañana
+Internet delay	Retardo de Internet
+Router delay	Retardo del router
+Lost packets	Paquetes perdidos

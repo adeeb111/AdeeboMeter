@@ -8219,3 +8219,42 @@ Browser extensions	ব্রাউজার এক্সটেনশন
 Comes from	আসে
 Aimed at	লক্ষ্য
 This PC's locks, what changed, privacy and the world.	এই পিসির তালা, যা বদলেছে, গোপনীয়তা আর বিশ্ব।
+About the same	প্রায় একই
+App data limits	অ্যাপের ডেটা সীমা
+Before a VPN, a driver, a router or an update: mark now, compare after.	VPN, ড্রাইভার, রাউটার বা আপডেটের আগে: এখন চিহ্ন দিন, পরে তুলনা করুন।
+Before and after	আগে ও পরে
+Better since the mark	চিহ্নের পর থেকে ভালো
+Dismiss	সরান
+Expected	প্রত্যাশিত
+Mark again	আবার চিহ্ন দিন
+Mark now	এখন চিহ্ন দিন
+Marked {0}. The comparison starts 30 minutes after.	চিহ্ন দেওয়া হয়েছে {0}। তুলনা শুরু হবে 30 মিনিট পরে।
+Not enough history yet	এখনো যথেষ্ট ইতিহাস নেই
+One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked.	প্রতি অ্যাপে একটি, 30 দিনে GB - যেমন: Chrome=50; OneDrive=20। 80% ও 100%-এ ইতিহাসে একটি লাইন যায়। কিছুই আটকানো হয় না।
+Pause recording for 1 hour	1 ঘণ্টার জন্য রেকর্ডিং থামান
+Paused until {0}: nothing goes into the history. Data used still counts, for your cap.	{0} পর্যন্ত থামানো: ইতিহাসে কিছু যায় না। ব্যবহৃত ডেটা এখনো গোনা হয়, আপনার সীমার জন্য।
+Recording paused until {0} - resume	{0} পর্যন্ত রেকর্ডিং থামানো - আবার শুরু করুন
+Recording. Pause it for an hour or until tomorrow - nothing goes into the history meanwhile.	রেকর্ড হচ্ছে। এক ঘণ্টা বা কাল পর্যন্ত থামান - এর মধ্যে ইতিহাসে কিছু যাবে না।
+Remote session	রিমোট সেশন
+Resume recording (paused until {0})	রেকর্ডিং আবার শুরু করুন ({0} পর্যন্ত থামানো)
+Some better, some worse	কিছু ভালো, কিছু খারাপ
+While you were away: {0}	আপনি না থাকার সময়: {0}
+Worse since the mark	চিহ্নের পর থেকে খারাপ
+all of it watched	পুরোটা নজরে ছিল
+apps online for the first time: {0}	প্রথমবার অনলাইনে আসা অ্যাপ: {0}
+dropouts: {0}	সংযোগ বিচ্ছিন্ন: {0}
+marked {0}	চিহ্ন {0}
+new start-up items: {0}	নতুন স্টার্ট-আপ আইটেম: {0}
+nothing else happened	আর কিছু ঘটেনি
+security lines: {0}	নিরাপত্তার লাইন: {0}
+tomorrow	আগামীকাল
+updates: {0}	আপডেট: {0}
+watched {0} - the rest the PC was asleep or AdeeboMeter closed	{0} নজরে ছিল - বাকি সময় পিসি ঘুমিয়ে ছিল বা AdeeboMeter বন্ধ ছিল
+{0} marked expected - show them again	{0}টি প্রত্যাশিত চিহ্নিত - আবার দেখান
+Pause recording	রেকর্ডিং থামান
+Recording	রেকর্ড হচ্ছে
+Pause 1 hour	1 ঘণ্টা থামান
+Pause until tomorrow	কাল পর্যন্ত থামান
+Internet delay	ইন্টারনেটের দেরি
+Router delay	রাউটারের দেরি
+Lost packets	হারানো প্যাকেট

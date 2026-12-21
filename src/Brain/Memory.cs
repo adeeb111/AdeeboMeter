@@ -11,7 +11,7 @@ namespace AdeeboMeter
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline" };
+        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline" };
 
         internal static double Num(Dictionary<string, object> a, string key, double def)
         {
@@ -65,6 +65,7 @@ namespace AdeeboMeter
             { "devices_and_drivers", "usb,screens,drivers" },
             { "security_events", "hours,changes,count,watching,watched,note" },
             { "privacy_log", "days,uses,note" },
+            { "away_summary", "from,to,minutes_away,minutes_watched,downloaded_mb,uploaded_mb,updates,apps_online_first_time,new_startup_items,dropouts,security_lines,note" },
             { "world_snapshot", "taken,period,aimed_at,comes_from,your_country,flaws_this_week,note" },
             { "readiness", "verdict,user_busy,cpu_pct,memory_pct,gpu_memory_free_mb,agents_running,open_incident,advice,cursor,changed_since_cursor" },
             { "agents", "read_at,agents,agents_cpu_pct,agents_memory_mb,agents_gpu_memory_mb,power_watts_estimated,gpu_temperature_c,watching" },

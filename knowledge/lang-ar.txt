@@ -8219,3 +8219,42 @@ Browser extensions	إضافات المتصفح
 Comes from	تأتي من
 Aimed at	موجّهة إلى
 This PC's locks, what changed, privacy and the world.	أقفال هذا الكمبيوتر وما تغيّر والخصوصية والعالم.
+About the same	تقريبًا كما هو
+App data limits	حدود بيانات التطبيقات
+Before a VPN, a driver, a router or an update: mark now, compare after.	قبل VPN أو تعريف أو راوتر أو تحديث: ضع علامة الآن وقارن بعدها.
+Before and after	قبل وبعد
+Better since the mark	أفضل منذ العلامة
+Dismiss	إخفاء
+Expected	متوقَّع
+Mark again	ضع علامة من جديد
+Mark now	ضع علامة الآن
+Marked {0}. The comparison starts 30 minutes after.	وُضعت العلامة {0}. تبدأ المقارنة بعد 30 دقيقة.
+Not enough history yet	لا يوجد سجل كافٍ بعد
+One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked.	حدّ لكل تطبيق، بالجيجابايت خلال 30 يومًا - مثلًا: Chrome=50; OneDrive=20. يُضاف سطر إلى السجل عند 80% و100%. لا يُحظر شيء.
+Pause recording for 1 hour	إيقاف التسجيل مؤقتًا لمدة 1 ساعة
+Paused until {0}: nothing goes into the history. Data used still counts, for your cap.	متوقف مؤقتًا حتى {0}: لا يدخل شيء إلى السجل. تُحسب البيانات المستخدمة لحدّك.
+Recording paused until {0} - resume	التسجيل متوقف حتى {0} - استئناف
+Recording. Pause it for an hour or until tomorrow - nothing goes into the history meanwhile.	يسجّل. أوقفه مؤقتًا لساعة أو حتى الغد - لا يدخل شيء إلى السجل خلال ذلك.
+Remote session	جلسة عن بُعد
+Resume recording (paused until {0})	استئناف التسجيل (متوقف حتى {0})
+Some better, some worse	بعضها أفضل وبعضها أسوأ
+While you were away: {0}	أثناء غيابك: {0}
+Worse since the mark	أسوأ منذ العلامة
+all of it watched	تمت مراقبته كله
+apps online for the first time: {0}	تطبيقات متصلة لأول مرة: {0}
+dropouts: {0}	انقطاعات: {0}
+marked {0}	العلامة {0}
+new start-up items: {0}	عناصر بدء تشغيل جديدة: {0}
+nothing else happened	لم يحدث شيء آخر
+security lines: {0}	أسطر أمان: {0}
+tomorrow	الغد
+updates: {0}	تحديثات: {0}
+watched {0} - the rest the PC was asleep or AdeeboMeter closed	تمت مراقبة {0} - والباقي كان الكمبيوتر نائمًا أو AdeeboMeter مغلقًا
+{0} marked expected - show them again	{0} عُلّمت كمتوقعة - أظهرها من جديد
+Pause recording	إيقاف التسجيل مؤقتًا
+Recording	يسجّل
+Pause 1 hour	إيقاف 1 ساعة
+Pause until tomorrow	إيقاف حتى الغد
+Internet delay	تأخير الإنترنت
+Router delay	تأخير الراوتر
+Lost packets	حزم مفقودة

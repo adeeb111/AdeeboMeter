@@ -8231,3 +8231,42 @@ Browser extensions	Extensions du navigateur
 Comes from	Vient de
 Aimed at	Vise
 This PC's locks, what changed, privacy and the world.	Les verrous de ce PC, ce qui a changé, la vie privée et le monde.
+About the same	À peu près pareil
+App data limits	Limites de données par appli
+Before a VPN, a driver, a router or an update: mark now, compare after.	Avant un VPN, un pilote, un routeur ou une mise à jour : marquez maintenant, comparez après.
+Before and after	Avant et après
+Better since the mark	Mieux depuis la marque
+Dismiss	Masquer
+Expected	Attendu
+Mark again	Marquer à nouveau
+Mark now	Marquer maintenant
+Marked {0}. The comparison starts 30 minutes after.	Marqué {0}. La comparaison commence 30 minutes après.
+Not enough history yet	Pas encore assez d'historique
+One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked.	Une par appli, en Go sur 30 jours - par exemple : Chrome=50; OneDrive=20. Une ligne va dans l'historique à 80 % et 100 %. Rien n'est bloqué.
+Pause recording for 1 hour	Suspendre l'enregistrement 1 heure
+Paused until {0}: nothing goes into the history. Data used still counts, for your cap.	Suspendu jusqu'à {0} : rien ne va dans l'historique. Les données utilisées sont toujours comptées, pour votre forfait.
+Recording paused until {0} - resume	Enregistrement suspendu jusqu'à {0} - reprendre
+Recording. Pause it for an hour or until tomorrow - nothing goes into the history meanwhile.	Enregistrement en cours. Suspendez-le une heure ou jusqu'à demain - rien ne va dans l'historique pendant ce temps.
+Remote session	Session à distance
+Resume recording (paused until {0})	Reprendre l'enregistrement (suspendu jusqu'à {0})
+Some better, some worse	Certains mieux, d'autres moins bien
+While you were away: {0}	Pendant votre absence : {0}
+Worse since the mark	Moins bien depuis la marque
+all of it watched	tout a été suivi
+apps online for the first time: {0}	applis en ligne pour la première fois : {0}
+dropouts: {0}	coupures : {0}
+marked {0}	marqué {0}
+new start-up items: {0}	nouveaux éléments de démarrage : {0}
+nothing else happened	rien d'autre ne s'est passé
+security lines: {0}	lignes de sécurité : {0}
+tomorrow	demain
+updates: {0}	mises à jour : {0}
+watched {0} - the rest the PC was asleep or AdeeboMeter closed	suivi {0} - le reste, le PC dormait ou AdeeboMeter était fermé
+{0} marked expected - show them again	{0} marqués comme attendus - les montrer à nouveau
+Pause recording	Suspendre l'enregistrement
+Recording	Enregistrement
+Pause 1 hour	Pause 1 heure
+Pause until tomorrow	Pause jusqu'à demain
+Internet delay	Délai Internet
+Router delay	Délai du routeur
+Lost packets	Paquets perdus

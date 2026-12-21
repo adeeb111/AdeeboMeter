@@ -10,7 +10,7 @@ namespace AdeeboMeter
     // Read-only; the same rules as Memory.cs.
     static class Memory2
     {
-        public static readonly string[] Tools = { "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot" };
+        public static readonly string[] Tools = { "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary" };
         static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
         static object R(double v, int d) { return double.IsNaN(v) ? (object)"" : Math.Round(v, d); }
         static double Avg(IEnumerable<double> l) { var x = l.Where(v => !double.IsNaN(v)).ToList(); return x.Count == 0 ? double.NaN : x.Average(); }
@@ -28,6 +28,16 @@ namespace AdeeboMeter
                         var l = SecWatch.Changes(DateTime.Now.AddHours(-hours));
                         var rows = l.Take(200).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "kind", e.Kind }, { "level", e.Lv == 2 ? "problem" : e.Lv == 1 ? "worth a look" : "info" }, { "text", e.Text } }).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", hours }, { "changes", rows }, { "count", (double)l.Count }, { "watching", Cfg.SecWatch && Cfg.History }, { "watched", "new apps online, apps waiting for connections, start-up items, proxy, hosts file, DNS server, camera and microphone, big uploads" }, { "note", !Cfg.History ? "History is off - nothing is kept." : !Cfg.SecWatch ? "Watch my security is off (Settings > History & data)." : l.Count > 200 ? "The newest 200 of " + l.Count + "." : "" } }));
+                    }
+                case "away_summary":
+                    {
+                        var s = Away.Last; var d = new Dictionary<string, object>();
+                        if (s == null) { d["note"] = "No time away in the last 12 hours (2 hours or more without the keyboard or mouse, or asleep)."; return Tuple.Create(true, Json.Write(d)); }
+                        d["from"] = s.From.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); d["to"] = s.To.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                        d["minutes_away"] = (double)s.Minutes; d["minutes_watched"] = (double)s.Watched; d["downloaded_mb"] = Math.Round(s.DownMb); d["uploaded_mb"] = Math.Round(s.UpMb);
+                        d["updates"] = (double)s.Updates; d["apps_online_first_time"] = (double)s.NewApps; d["new_startup_items"] = (double)s.Startup; d["dropouts"] = (double)s.Drops; d["security_lines"] = (double)s.Security;
+                        d["note"] = s.Watched < s.Minutes - 5 ? "Only part of the time was watched - the PC slept or AdeeboMeter was closed for the rest." : "";
+                        return Tuple.Create(true, Json.Write(d));
                     }
                 case "privacy_log":
                     {

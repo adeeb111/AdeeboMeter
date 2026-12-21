@@ -349,6 +349,57 @@ namespace AdeeboMeter
                 }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("my security additions 21 Dec: remote session, Remote Desktop in, publisher change, Wi-Fi downgrade, app limits, away, before and after, pause, expected", () =>
+            {
+                var bad = new List<string>();
+                SecWatch.ResetForTest(); SecWatch.TestingSet(true);
+                try
+                {
+                    SecWatch.Remote(false); if (SecWatch.Said.Count != 0) bad.Add("a local session said something");
+                    SecWatch.Remote(true); SecWatch.Remote(true); SecWatch.Remote(false);
+                    if (SecWatch.Said.Count != 2 || !SecWatch.Said[0][1].Contains("remote") || !SecWatch.Said[1][1].Contains("ended")) bad.Add("remote session: " + SecWatch.Said.Count);
+                    SecWatch.Said.Clear();
+                    Func<string, int, string, Conn> E = (ip, lp, st) => new Conn { RemoteIp = ip, LocalPort = lp, State = st, Proc = "svchost.exe", Key = ip + lp };
+                    SecWatch.RdpIn(new List<Conn>()); SecWatch.RdpIn(new List<Conn> { E("192.168.1.50", 3389, "ESTABLISHED"), E("8.8.8.8", 443, "ESTABLISHED") }); SecWatch.RdpIn(new List<Conn> { E("192.168.1.50", 3389, "ESTABLISHED") });
+                    if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][1].Contains("192.168.1.50")) bad.Add("Remote Desktop in: " + SecWatch.Said.Count);
+                    SecWatch.Said.Clear();
+                    SecWatch.SignerSeen(@"C:\a\app.exe", "1|1", () => "Mozilla Corporation"); SecWatch.SignerSeen(@"C:\a\app.exe", "1|1", () => "Nobody");
+                    SecWatch.SignerSeen(@"C:\a\app.exe", "2|2", () => "Mozilla Corporation"); if (SecWatch.Said.Count != 0) bad.Add("an update by the same publisher was said");
+                    SecWatch.SignerSeen(@"C:\a\app.exe", "3|3", () => ""); if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][1].Contains("no longer signed")) bad.Add("unsigned after an update");
+                    SecWatch.SignerSeen(@"C:\a\app.exe", "4|4", () => "Other Ltd"); if (SecWatch.Said.Count != 1) bad.Add("from unsigned to signed is not a change of publisher");
+                    SecWatch.SignerSeen(@"C:\a\app.exe", "5|5", () => "Evil Ltd"); if (SecWatch.Said.Count != 2 || !SecWatch.Said[1][1].Contains("publisher changed") || !SecWatch.Said[1][2].Contains("Other Ltd")) bad.Add("publisher changed");
+                    SecWatch.Said.Clear();
+                    if (SecWatch.WifiRank("WPA2-Personal") != 2 || SecWatch.WifiRank("WPA3-Personal") != 3 || SecWatch.WifiRank("Open") != 0 || SecWatch.WifiRank("WEP") != 0 || SecWatch.WifiRank("WPA-Personal") != 1 || SecWatch.WifiRank("") != -1) bad.Add("Wi-Fi ranks");
+                    SecWatch.Wifi("Home", "WPA2-Personal"); SecWatch.Wifi("Home", "WPA2-Personal"); SecWatch.Wifi("Cafe", "Open"); if (SecWatch.Said.Count != 0) bad.Add("an open café network was said");
+                    SecWatch.Wifi("Home", "Open"); SecWatch.Wifi("Home", "Open"); if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][1].Contains("Home")) bad.Add("Wi-Fi downgrade: " + SecWatch.Said.Count);
+                    SecWatch.Said.Clear();
+                    var caps = SecWatch.Caps("Chrome=50; OneDrive = 20,Bad; X=-1; Big=1e9"); if (caps.Count != 2 || caps["onedrive"] != 20) bad.Add("limits parse: " + SecWatch.CapsText(caps));
+                    if (SecWatch.CapsText(SecWatch.Caps(SecWatch.CapsText(caps))) != SecWatch.CapsText(caps)) bad.Add("limits round trip");
+                    Func<long, AppBytes.View> V = gb => { var v = new AppBytes.View { State = AppBytes.State.Ready }; v.Days[2].Add(new AppBytes.Row { Name = "Google Chrome", Down = gb << 30 }); v.Days[0].Add(new AppBytes.Row { Name = "Google Chrome", Down = 1 << 20 }); return v; };
+                    var c1 = new Dictionary<string, double> { { "Google Chrome", 50 } };
+                    SecWatch.Allowances(V(30), c1); SecWatch.Allowances(V(41), c1); SecWatch.Allowances(V(45), c1); SecWatch.Allowances(V(51), c1);
+                    if (SecWatch.Said.Count != 2 || SecWatch.Said[0][0] != "usage" || !SecWatch.Said[1][1].Contains("51")) bad.Add("limits at 80% and 100%: " + SecWatch.Said.Count);
+                    SecWatch.Said.Clear();
+                    var ev = new Ledger.E { Kind = "security", Lv = 1, Text = "node.exe is waiting for connections on port 5173 - Open to your network" };
+                    if (SecWatch.Acked(ev)) bad.Add("acked before"); SecWatch.Ack(ev); if (!SecWatch.Acked(new Ledger.E { Kind = "security", Lv = 1, Text = "Node.exe is waiting for connections on port 5173 - another text" })) bad.Add("expected not remembered");
+                    SecWatch.UnackAll(); if (SecWatch.Acked(ev)) bad.Add("expected not undone");
+                }
+                finally { SecWatch.TestingSet(false); SecWatch.ResetForTest(); }
+                var t0 = DateTime.Today.AddDays(-2).AddHours(1);
+                var mins = Enumerable.Range(0, 400).Select(i => new Mins.M1 { T = t0.AddMinutes(i), MbDown = 2, MbUp = 0.5, Net = 20, Gw = 2, Loss = 0, Cpu = 10, Mem = 50 }).ToList();
+                var evs = new List<Ledger.E> { new Ledger.E { Kind = "update", Lv = 0 }, new Ledger.E { Kind = "inet", Lv = 2 }, new Ledger.E { Kind = "app", Lv = 1 }, new Ledger.E { Kind = "security", Lv = 0 } };
+                var aw = Away.Build(t0, t0.AddMinutes(480), mins, evs);
+                if (aw.Minutes != 480 || aw.Watched != 400 || Math.Abs(aw.DownMb - 800) > 0.01 || aw.Updates != 1 || aw.Drops != 1 || aw.NewApps != 1 || aw.Security != 0) bad.Add("away summary");
+                Away.SetForTest(aw); if (Away.Last != null) bad.Add("an away more than 12 hours old shown");
+                var now = DateTime.Now; Away.SetForTest(new Away.Sum { From = now.AddHours(-3), To = now, Minutes = 180 }); if (Away.Last == null) bad.Add("away not shown"); Away.Dismiss(); if (Away.Last != null) bad.Add("away not dismissed");
+                var mark = now.AddHours(-2);
+                Func<DateTime, DateTime, List<Mins.M1>> rd = (f, t) => Enumerable.Range(0, (int)(t - f).TotalMinutes).Select(i => f.AddMinutes(i)).Select(tt => new Mins.M1 { T = tt, Net = tt < mark ? 80 : 20, Gw = 3, Loss = 0, Cpu = 20, Mem = 50 }).ToList();
+                var cmp = BeforeAfter.Compare(mark, now, rd); if (cmp == null || (string)cmp["verdict"] != "improved") bad.Add("before and after: " + (cmp == null ? "none" : cmp["verdict"]));
+                if (BeforeAfter.Compare(now.AddMinutes(-10), now, rd) != null) bad.Add("compared under 30 minutes");
+                var was = Cfg.PausedUntil; Cfg.PausedUntil = DateTime.Now.AddHours(1); bool p1 = Cfg.Paused; Cfg.PausedUntil = DateTime.Now.AddMinutes(-1); bool p2 = Cfg.Paused; Cfg.PausedUntil = was; if (!p1 || p2) bad.Add("pause");
+                var ra = Memory.Answer("away_summary", new Dictionary<string, object>()); if (!ra.Item1 || !(Json.Parse(ra.Item2) is Dictionary<string, object>)) bad.Add("away_summary answer");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("history 20 Dec: the flight recorder's file stays small", () =>
             {
                 var bad = new List<string>(); var t0 = new DateTime(2026, 12, 20, 20, 0, 0); var rnd = new Random(7);

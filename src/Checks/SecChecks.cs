@@ -60,7 +60,7 @@ namespace AdeeboMeter
             catch (System.Management.ManagementException) { return null; } catch (UnauthorizedAccessException) { return null; } catch (System.Runtime.InteropServices.COMException) { return null; }
             return l;
         }
-        static string Run(string exe, string args, int ms)
+        internal static string Run(string exe, string args, int ms)
         {
             try
             {

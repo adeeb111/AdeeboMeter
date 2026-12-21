@@ -78,9 +78,21 @@ namespace AdeeboMeter
                     }
                     if (fresh.Count > 0) { T(L.T("New this week") + ": " + string.Join(", ", fresh.Take(5)) + (fresh.Count > 5 ? " +" + (fresh.Count - 5).ToString(CultureInfo.CurrentCulture) : ""), Draw.fSmall, ink, new RectangleF(px, py, pw, 20 * S), nf); py += 26 * S; }
                 }
-                if (list) T(foot, Draw.fSmall, mut, new RectangleF(px, py, pw, fh + 4), null);
+                if (list)
+                {
+                    string lim = L.T("App data limits") + (L.IsRtl ? " ‹" : " ›"); var lsz = g.MeasureString(lim, Draw.fSmall); var lr = new RectangleF(px + pw - lsz.Width - 2, py, lsz.Width + 2, 20 * S);
+                    T(foot, Draw.fSmall, mut, new RectangleF(px, py, pw - lsz.Width - 12 * S, fh + 4), null);
+                    using (var limb = new SolidBrush(Theme.BlueText)) T(lim, Draw.fSmall, limb, lr, null);
+                    Act(mynetCanvas, M(lr), DbaLimits, lim);
+                }
             }
             return card.Bottom + 16 * S;
+        }
+        /* 21 Dec (My Security): a limit per app, GB in 30 days - a line in History at 80% and 100%, nothing blocked */
+        void DbaLimits()
+        {
+            var v = AiAsk(L.T("App data limits"), L.T("One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked."), SecWatch.CapsText(SecWatch.Caps(Cfg.AppCaps)));
+            if (v == null) return; Cfg.AppCaps = SecWatch.CapsText(SecWatch.Caps(v)); Cfg.Save(); mynetCanvas.Invalidate();
         }
         /* text in an already-mirrored box: Arabic reads from its right edge */
         static void DbaText(Graphics g, string t, Font f, Brush b, RectangleF r, StringFormat sf)

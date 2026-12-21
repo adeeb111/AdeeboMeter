@@ -1795,7 +1795,7 @@ namespace AdeeboMeter
                                 new[] { "systemctl stop Dhcp 2>/dev/null; echo $?; pkill x 2>/dev/null; echo $?", "1\n1" },
                                 new[] { "tool subnet 10.1.2.3/22 | grep -c 10.1.0.0", "~1" },
                                 /* 21 Dec (the agent audit): the features that had no command, and the questions' catalog */
-                                new[] { "am catalog | jq length", "30" },
+                                new[] { "am catalog | jq length", Memory.Tools.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) },   /* 21 Dec: every question in the catalog - My Security added three */
                                 new[] { "am catalog | grep -o 'keeps the measures in AdeeboMeter'", "keeps the measures in AdeeboMeter" },
                                 new[] { "capture | head -1", "~capture:" },
                                 new[] { "capture summary 2>&1; echo rc=$?", "~rc=1" },

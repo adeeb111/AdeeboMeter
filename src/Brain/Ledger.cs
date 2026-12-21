@@ -100,7 +100,7 @@ namespace AdeeboMeter
 
         static void Append(string file, string line)
         {
-            if (Testing || !Cfg.History) return;   /* history off: nothing is kept (the self-test runs with it off) */
+            if (Testing || !Cfg.History || Cfg.Paused) return;   /* history off: nothing is kept (the self-test runs with it off); paused: nothing until the pause ends */
             try { Directory.CreateDirectory(Dir); File.AppendAllText(file, line + "\r\n", new UTF8Encoding(false)); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger write: " + e.Message); }
         }
