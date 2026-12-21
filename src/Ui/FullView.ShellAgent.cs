@@ -168,11 +168,22 @@ namespace AdeeboMeter
             var t = shTools.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
             if (t == null && twin != null) { why.Add(low + " sends traffic"); return NeedTraffic; }
             if (t == null) return 0;
+            { int wn = WriterNeeds(t.Id, args, why); if (wn >= 0) return wn; }
             return ToolNeeds(t, why);
         }
         // a Toolbox tool: the same knowledge as its hover card (ToolSends) and the Traffic Lab's tick
+        /* the Toolbox tools that write a file or a key on this PC, and the ones that do with some inputs (RemoteLocked's, netsnap save) */
+        static readonly HashSet<string> WriterTools = new HashSet<string> { "newkey", "selfsigned", "csrmake", "encrypt", "decrypt", "certconv", "friend" };
+        static int WriterNeeds(string id, List<string> args, List<string> why)
+        {
+            int[] locked; bool some = RemoteLocked.TryGetValue(id, out locked) && locked.Any(i => i < args.Count && args[i].Trim() != "");
+            if (some || id == "netsnap" && args.Any(a => string.Equals(a, "save", StringComparison.OrdinalIgnoreCase))) { if (why != null) why.Add(id + " with these inputs writes on this PC"); return NeedAct; }
+            return -1;
+        }
+        internal static bool AmKeeps(string q) { return q == "note_incident" || q == "mark_timeline" || q == "snapshot"; }
         static int ToolNeeds(Tool t, List<string> why)
         {
+            if (WriterTools.Contains(t.Id)) { if (why != null) why.Add(t.Id + " writes a file on this PC"); return NeedAct; }
             if (LabGate.Contains(t.Id) || SenderGate.Contains(t.Id) || t.Id == "sweep") { if (why != null) why.Add(t.Id + " sends test traffic you build - the person says yes"); return NeedAct; }
             string sends = ToolSends(t);
             if (sends.StartsWith("nothing", StringComparison.Ordinal)) return 0;
@@ -356,9 +367,11 @@ namespace AdeeboMeter
             var list = new List<object>();
             foreach (Dictionary<string, object> d in AgentCatalog().OfType<Dictionary<string, object>>().Where(x => (string)x["kind"] == "tool" && (bool)x["runs_headless"]))
             {
-                var ins = ((List<object>)d["inputs"]).OfType<Dictionary<string, object>>().Select(i => (object)new Dictionary<string, object> { { "name", i["name"] }, { "type", HostType((string)i["type"]) }, { "required", !(bool)i["optional"] }, { "positional", true }, { "what", i["label"] + ((string)i["hint"] == "" ? "" : " - " + i["hint"]) } }).ToList();
+                var ins = ((List<object>)d["inputs"]).OfType<Dictionary<string, object>>().Select(i => { var x = new Dictionary<string, object> { { "name", i["name"] }, { "type", HostType((string)i["type"]) }, { "required", !(bool)i["optional"] }, { "positional", true }, { "what", i["label"] + ((string)i["hint"] == "" ? "" : " - " + i["hint"]) } }; if (i.ContainsKey("secret")) x["secret"] = true; return (object)x; }).ToList();
                 var m = Regex.Match((string)d["time"], @"(\d+) ?s"); double ts = m.Success ? double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : ((string)d["time"]).StartsWith("nothing", StringComparison.Ordinal) ? 0 : ((string)d["time"]).Contains("minute") ? 60 : 3;
-                list.Add(new Dictionary<string, object> { { "name", d["name"] }, { "group", d["group"] }, { "what", d["title"] + ": " + d["answers"] }, { "inputs", ins }, { "needs", d["needs"] }, { "time_s", ts }, { "outputs", d["fields"] }, { "related", d["related"] } });
+                var e0 = new Dictionary<string, object> { { "name", d["name"] }, { "group", d["group"] }, { "what", d["title"] + ": " + d["answers"] }, { "inputs", ins }, { "needs", d["needs"] }, { "time_s", ts }, { "outputs", d["fields"] }, { "related", d["related"] } };
+                if ((string)d["needs"] == "act") e0["changes"] = WriterTools.Contains((string)d["name"]) ? "new_file" : "network";
+                list.Add(e0);
             }
             Func<string, string, bool, object> inp = (n, t, req) => new Dictionary<string, object> { { "name", n }, { "type", t }, { "required", req }, { "positional", true } };
             foreach (var kv in ShAppCmds)
@@ -366,18 +379,32 @@ namespace AdeeboMeter
                 var w = new List<string>(); int need = AppCmdNeeds(kv.Key, kv.Key == "fix" ? new List<string> { "flush-dns" } : new List<string> { "x" }, w);
                 var ins = new List<object>(); if (kv.Value[1].Contains("<host")) ins.Add(inp("target", "target", true)); if (kv.Key == "outages") ins.Add(inp("days", "number", false)); if (kv.Key == "page") { ins.Add(inp("page", "choice", true)); ins.Add(inp("tool", "text", false)); } if (kv.Key == "appdata") ins.Add(new Dictionary<string, object> { { "name", "period" }, { "type", "choice" }, { "required", false }, { "positional", true }, { "choices", new List<object> { "today", "7d", "30d" } } });
                 if (kv.Key == "fix") ins.Add(new Dictionary<string, object> { { "name", "fix" }, { "type", "choice" }, { "required", true }, { "positional", true }, { "choices", ShFixes.Select(x => (object)x).ToList() } });
-                list.Add(new Dictionary<string, object> { { "name", kv.Key }, { "group", "AdeeboMeter" }, { "what", kv.Value[2] }, { "inputs", ins }, { "needs", NeedName(Math.Max(0, need)) }, { "time_s", need == NeedTraffic ? 30.0 : 1.0 } });
+                /* what it does in the words agents had for it (AppTools.Tools: when to use it and what comes back) */
+                var at = AppTools.Tools.FirstOrDefault(x => x[0] == AppCmdTool(kv.Key, kv.Key == "fix" ? new List<string> { "flush-dns" } : new List<string> { "x" }));
+                var ce = new Dictionary<string, object> { { "name", kv.Key }, { "group", "AdeeboMeter" }, { "what", at != null && kv.Key != "fix" ? at[1] : kv.Value[2] }, { "inputs", ins }, { "needs", NeedName(Math.Max(0, need)) }, { "time_s", need == NeedTraffic ? 30.0 : 1.0 } };
+                if (need >= 0 && (need & NeedAct) != 0) { ce["changes"] = kv.Key == "fix" ? "system" : "setting"; ce["idempotent"] = kv.Key == "fix" || kv.Key == "pin" || kv.Key == "unpin"; }
+                list.Add(ce);
             }
             /* what AdeeboMeter remembers: the event log's questions (Memory.cs), as the Terminal's am and the agents' tools ask them */
             Func<string, string, string, object> opt = (n, t, w) => new Dictionary<string, object> { { "name", n }, { "type", t }, { "what", w } };
-            Func<string, string, List<object>, List<object>, object> am = (n, w, ins, outs) => new Dictionary<string, object> { { "name", "am " + n }, { "group", "History" }, { "what", w }, { "inputs", ins }, { "needs", "look" }, { "time_s", 1.0 }, { "outputs", outs }, { "related", new List<object> { "am incidents", "am differences", "am compare" } } };
-            list.Add(am("events_since", "everything AdeeboMeter recorded after an event id, oldest first: level, major or minor, kind, incident, what", new List<object> { opt("after", "number", "event id to read after, 0 from the start"), new Dictionary<string, object> { { "name", "severity" }, { "type", "choice" }, { "choices", new List<object> { "all", "major", "minor" } } }, opt("limit", "number", "1-100") }, new List<object> { "events", "ask_next_with_after", "level" }));
-            list.Add(am("incidents", "problems grouped into incidents: start, last event, major or not, what was tried and what followed; one in full with id", new List<object> { new Dictionary<string, object> { { "name", "state" }, { "type", "choice" }, { "choices", new List<object> { "open", "closed", "all" } } }, opt("days", "number", "how far back, default 7"), opt("id", "number", "one incident"), opt("seconds", "bool", "with id: the recorded seconds") }, new List<object> { "incidents", "level" }));
-            list.Add(am("compare", "is the internet, the router or the PC slower or worse than usual: the middle value of a measurement over two periods, and this hour's usual", new List<object> { new Dictionary<string, object> { { "name", "metric" }, { "type", "choice" }, { "choices", new List<object> { "router", "internet", "loss", "cpu", "memory", "down", "up" } } }, new Dictionary<string, object> { { "name", "a" }, { "type", "choice" }, { "choices", new List<object> { "today", "yesterday", "week", "month", "year" } } }, new Dictionary<string, object> { { "name", "b" }, { "type", "choice" }, { "choices", new List<object> { "today", "yesterday", "week", "month", "year" } } } }, new List<object> { "usual_this_hour_of_the_week" }));
-            list.Add(am("seen_before", "has this happened before: how often in the year, when last, how its incidents ended", new List<object> { opt("kind", "text", "inet, wifi, gw, dns, pc"), opt("id", "number", "an incident id") }, new List<object> { "times_in_the_year", "last_time", "incidents" }));
-            list.Add(am("differences", "what changed in a time: network, Wi-Fi, DNS, gateway, VPN, Windows updates and restarts, the daily check", new List<object> { opt("range", "range", "a stretch of time"), opt("hours", "number", "how far back, default 24") }, new List<object> { "changes", "level" }));
-            list.Add(am("daily_summary", "the daily check's dated lines, newest first", new List<object> { opt("days", "number", "how many days, default 1") }, new List<object> { "lines" }));
-            list.Add(am("incident_file", "where an incident's flight-recorder file is (a compressed CSV, one row a second)", new List<object> { new Dictionary<string, object> { { "name", "id" }, { "type", "number" }, { "required", true } } }, new List<object> { "path", "bytes" }));
+            Func<string, string, List<object>, List<object>, bool, object> am = (n, w, ins, outs, keeps) => { var e = new Dictionary<string, object> { { "name", "am " + n }, { "group", "History" }, { "what", w }, { "inputs", ins }, { "needs", keeps ? "act" : "look" }, { "time_s", n == "snapshot" || n == "verify" ? 5.0 : 1.0 }, { "related", new List<object> { "am incidents", "am differences", "am compare" } } }; if (outs.Count > 0) e["outputs"] = outs; if (keeps) { e["changes"] = "setting"; e["idempotent"] = false; } return e; };
+            /* (every question of Memory.Tools, with its own words and inputs as AppTools gives them to agents; a note or a snapshot keeps something: act) */
+            var said = AppTools.DoorTools().OfType<Dictionary<string, object>>().ToDictionary(x => (string)x["name"], x => x);
+            foreach (var q in Memory.Tools)
+            {
+                Dictionary<string, object> dt; if (!said.TryGetValue(q, out dt)) continue;
+                var sch = dt["inputSchema"] as Dictionary<string, object>; object pr, rq; var props = sch != null && sch.TryGetValue("properties", out pr) ? pr as Dictionary<string, object> : null;
+                var reqd = sch != null && sch.TryGetValue("required", out rq) && rq is List<object> ? ((List<object>)rq).OfType<string>().ToList() : new List<string>();
+                var ins = new List<object>();
+                foreach (var kv in props ?? new Dictionary<string, object>())
+                {
+                    var pd = kv.Value as Dictionary<string, object>; if (pd == null) continue; object ty, ds; string t0 = pd.TryGetValue("type", out ty) ? ty as string : "string";
+                    ins.Add(new Dictionary<string, object> { { "name", kv.Key }, { "type", t0 == "number" ? "number" : t0 == "boolean" ? "bool" : "text" }, { "required", reqd.Contains(kv.Key) }, { "what", pd.TryGetValue("description", out ds) ? ds : "" } });
+                }
+                if (q == "differences") ins.Add(opt("range", "range", "a stretch of time"));
+                bool keeps = AmKeeps(q);
+                list.Add(am(q, (string)dt["description"], ins, new List<object>(), keeps));
+            }
             list.Add(new Dictionary<string, object> { { "name", "whatswrong" }, { "group", "AdeeboMeter" }, { "what", "What's wrong? - the finding, what was seen, the next step" }, { "inputs", new List<object> { new Dictionary<string, object> { { "name", "flow" }, { "type", "choice" }, { "positional", true }, { "choices", DiagFlows.Select(x => (object)x).ToList() } }, inp("site", "target", false) } }, { "needs", "traffic" }, { "time_s", 20.0 } });
             list.Add(new Dictionary<string, object> { { "name", "status" }, { "group", "AdeeboMeter" }, { "what", "right now: the verdict and the path PC, router, provider, names, internet" }, { "inputs", new List<object>() }, { "needs", "look" }, { "time_s", 0.0 } });
             /* settings: each key as the settings file has it, with its values when it is a switch ("alerts=0|1"); never the AI assistants' own */

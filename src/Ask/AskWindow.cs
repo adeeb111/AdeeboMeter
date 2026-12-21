@@ -242,7 +242,7 @@ namespace AdeeboMeter
         readonly System.Windows.Forms.Timer trim = new System.Windows.Forms.Timer { Interval = 4000 };
         void OnMessage(string raw)
         {
-            if (raw == null || raw.Length > 8000000 || (raw.Length > 20000 && raw.IndexOf("\"agent-answer\"", 0, Math.Min(raw.Length, 80), StringComparison.Ordinal) < 0)) return;   /* an agent's answer can be long (a day's history, the checks list); nothing else is */
+            if (raw == null || raw.Length > 8000000 || (raw.Length > 20000 && raw.IndexOf("\"agent-answer\"", 0, Math.Min(raw.Length, 80), StringComparison.Ordinal) < 0 && raw.IndexOf("\"agents-manifest\"", 0, Math.Min(raw.Length, 80), StringComparison.Ordinal) < 0)) return;   /* an agent's answer can be long (a day's history, the checks list); nothing else is */
             var m = Json.ParseWhole(raw) as Dictionary<string, object>; if (m == null) return;
             string t = S(m, "t");
             if (t == "ready") { pageReady = true; DoorFlush(); }

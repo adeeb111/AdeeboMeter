@@ -125,7 +125,7 @@ namespace AdeeboMeter
             synced = lv;
             /* (as mindbot/agents settingsFor: Look reads and measures, Act also changes with the yes card; remote agents keep
                their own switch, and are off with this one) */
-            string s = lv <= 0 ? "{\"on\":false,\"remote\":{\"on\":false}}" : "{\"on\":true,\"max_level\":\"" + (lv >= 3 ? "P2" : "P1") + "\",\"personal\":true,\"groups\":{\"*\":true},\"tools\":{\"*\":\"searchable\"}}";
+            string s = lv <= 0 ? "{\"on\":false,\"remote\":{\"on\":false}}" : "{\"on\":true,\"max_level\":\"" + (lv >= 3 ? "P2" : "P1") + "\",\"personal\":true,\"groups\":{\"*\":true},\"tools\":{\"*\":\"searchable\",\"ask\":\"featured\",\"status\":\"featured\",\"investigate\":\"featured\",\"list_files\":\"featured\"}}";
             string e = Set(s); if (e != null) Program.Log("appdoor: settings - " + e);
         }
 
@@ -168,9 +168,10 @@ namespace AdeeboMeter
         /* the page is gone: every call waiting for it is told */
         internal static void PageGone(string said) { List<Pending> all; lock (pending) all = pending.Values.ToList(); foreach (var p in all) if (!p.Done.IsSet) Answered(p.Id, false, said); }
 
-        /* one line of AdeeboMeter's shell for agentCalls, inside call `id`: a look and test traffic (its hourly allowance;
-           past it the line is refused, no second yes is asked), an act only in the call of that act's own ability, which
-           AppDoor asked the person for, and only while AppDoor still lets it commit */
+        /* one line of AdeeboMeter's shell for agentCalls, inside call `id`: a look and test traffic (AppDoor's own limits
+           govern agents: calls a minute, heavy ones in ten minutes; the line still counts toward Ask's hourly allowance), an
+           act only in the call of that act's own ability, which AppDoor asked the person for, and only while AppDoor still
+           lets it commit */
         internal static object Shell(long id, string cmd, double timeoutS)
         {
             Pending p; lock (pending) pending.TryGetValue(id, out p);
@@ -185,11 +186,7 @@ namespace AdeeboMeter
                 if (p.Level != "P2" || first != p.Command) throw new InvalidOperationException("Not run here: this line changes something. Run it with appdoor_shell, where the person is asked: " + AppTools.ShellSay(cmd));
                 if (!p.C.MayCommit) throw new InvalidOperationException("Not run: agents were stopped, or the call ended.");
             }
-            if (traffic)
-            {
-                if (AppTools.TrafficUsed() >= AppTools.TrafficPerHour) throw new InvalidOperationException("Not run: test traffic is limited to " + AppTools.TrafficPerHour + " runs an hour, and this hour's are used. " + AppTools.TrafficWarning());
-                AppTools.TrafficNote();
-            }
+            if (traffic) AppTools.TrafficNote();
             return new Dictionary<string, object> { { "text", AppTools.ShellExec(session, cmd, (int)Math.Max(5, Math.Min(600, timeoutS)), act, traffic, () => !p.Gone, true) } };
         }
 

@@ -230,7 +230,7 @@ namespace AdeeboMeter
             }
 
             bool created;
-            var mtx = new Mutex(true, "Local\\AdeeboMeter.single", out created);
+            var mtx = new Mutex(true, Single.LockName, out created);
             // the Restart button: this copy was started by the running one, which is closing - wait for it to let go (20 s at most)
             Restarted = args.Any(a => string.Equals(a, "--restart", StringComparison.OrdinalIgnoreCase));
             // 2 Dec (Windows test): a start 2-3 s after the last copy was killed asked "isn't answering - close the stuck one?". The
@@ -789,7 +789,14 @@ namespace AdeeboMeter
 
     static class Single
     {
-        public const string OpenName = "Local\\AdeeboMeter.open", AckName = "Local\\AdeeboMeter.ack", QuitName = "Local\\AdeeboMeter.quit";
+        /* a portable copy (AdeeboMeter.portable beside it) keeps its own data, and so its own start lock: it runs beside the
+           installed one (a test build, a USB stick) and never asks that one to open or to leave */
+        static string tag;
+        static string Tag { get { if (tag == null) { tag = ""; try { if (Program.Portable) using (var sha = System.Security.Cryptography.SHA256.Create()) tag = "." + BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes((Program.Dir ?? "").ToLowerInvariant())), 0, 6).Replace("-", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; } } return tag; } }
+        public static string LockName { get { return "Local\\AdeeboMeter.single" + Tag; } }
+        public static string OpenName { get { return "Local\\AdeeboMeter.open" + Tag; } }
+        public static string AckName { get { return "Local\\AdeeboMeter.ack" + Tag; } }
+        public static string QuitName { get { return "Local\\AdeeboMeter.quit" + Tag; } }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
         // the single-start lock: ours when nobody holds it, or when its holder ended without letting go (killed, crashed) -
         // Windows then hands it on as "abandoned", which is a take-over, not an error

@@ -37,6 +37,7 @@ namespace AdeeboMeter
         static int AppCmdNeeds(string low, List<string> args, List<string> why)
         {
             if (low == "config") { if (args.Count > 1 && args[0] == "set" && ConfigLocked(args[1])) { why.Add(NeverMark + "config: " + args[1] + " is set only by the person, in AdeeboMeter's own Settings - never from the Terminal or an assistant"); return NeedAct; } if (args.Count > 0 && args[0] == "set") { why.Add("config set changes a setting"); return NeedAct; } return 0; }
+            if (low == "am") { if (args.Count > 0 && AmKeeps(args[0])) { why.Add("am " + args[0] + " keeps something in AdeeboMeter's record"); return NeedAct; } return 0; }
             string[] d; if (!ShAppCmds.TryGetValue(low, out d)) return -1;
             if (low == "fix" && (args.Count == 0 || !ShFixes.Contains(args[0]))) return 0;   /* fix with no fix named only lists them */
             string tool = AppCmdTool(low, args); if (tool == "") return 0;
