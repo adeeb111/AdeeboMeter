@@ -8250,3 +8250,52 @@ Pause until tomorrow	暂停到明天
 Internet delay	互联网延迟
 Router delay	路由器延迟
 Lost packets	丢包
+"New since" starts once Watch my security has looked once.	“新增于”会在监视我的安全看过一次之后开始。
+"{0}" isn't in the installed apps list.	“{0}”不在已安装应用列表中。
+All apps	所有应用
+Calls in 30 days	30 天内的通话
+Camera this week	本周摄像头
+Connected now	现在连接
+Crashes in 30 days	30 天内崩溃
+Data in 30 days	30 天流量
+Last used	上次使用
+Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	先按应用自己的文件夹匹配,再按名称。这个页面不会收集任何新数据。
+Memory that kept growing	持续增长的内存
+Microphone this week	本周麦克风
+Nothing in History names it in 30 days	30 天内历史中没有提到它
+On disk	磁盘占用
+Open an app in All apps to see its passport.	在所有应用中打开一个应用即可查看它的护照。
+Passport	护照
+Reading your apps...	正在读取你的应用...
+Reliability and versions	稳定性和版本
+Starts with Windows	随 Windows 启动
+Versions seen	见过的版本
+Watching since {0}. A click opens the app's passport.	从 {0} 开始监视。点击打开应用的护照。
+What starts with Windows	随 Windows 启动的项目
+cache {0}	缓存 {0}
+couldn't read	无法读取
+data {0}	数据 {0}
+file not found	找不到文件
+highest {0}	最高 {0}
+highest {0}% · {1} h in 30 days	最高 {0}% · 30 天内 {1} 小时
+in {0} sessions	在 {0} 次会话中
+kept growing	持续增长
+limit {0} GB	上限 {0} GB
+new since {0}	{0} 起新增
+none from the network	没有来自网络的
+not in Windows' count for this connection	不在 Windows 对此连接的统计中
+not seen running in 30 days	30 天内没见它运行
+not used	未使用
+port	端口
+there since AdeeboMeter started watching	AdeeboMeter 开始监视时就已存在
+turned off	已关闭
+used {0}× · {1} min	使用 {0} 次 · {1} 分钟
+version	版本
+yes	是
+{0} new in 30 days	30 天内新增 {0} 个
+{0} places	{0} 个地方
+{0} start with Windows	{0} 个随 Windows 启动
+{0} · {1} with lag spikes	{0} · {1} 次有延迟尖峰
+My Apps	我的应用
+Places connected now	现在连接的地方
+Sessions where memory kept growing	内存持续增长的会话

@@ -180,7 +180,7 @@ namespace AdeeboMeter
                 var wasFound = AiApps.TestFound;
                 try
                 {
-                    AiApps.TestFound = new string[0]; if (FullView.NavBar().Contains("ai") || FullView.NavMore().Contains("ai")) bad.Add("AI & Agents shows without an AI app");
+                    AiApps.TestFound = new string[0]; if (!FullView.NavBar().Contains("ai") && !FullView.NavMore().Contains("ai")) bad.Add("AI & Agents must show without an AI app too (21 Dec)");
                     AiApps.TestFound = new[] { "Ollama" }; if (!FullView.NavBar().Contains("ai") && !FullView.NavMore().Contains("ai")) bad.Add("AI & Agents missing with Ollama found");
                 }
                 finally { AiApps.TestFound = wasFound; }
@@ -398,6 +398,34 @@ namespace AdeeboMeter
                 if (BeforeAfter.Compare(now.AddMinutes(-10), now, rd) != null) bad.Add("compared under 30 minutes");
                 var was = Cfg.PausedUntil; Cfg.PausedUntil = DateTime.Now.AddHours(1); bool p1 = Cfg.Paused; Cfg.PausedUntil = DateTime.Now.AddMinutes(-1); bool p2 = Cfg.Paused; Cfg.PausedUntil = was; if (!p1 || p2) bad.Add("pause");
                 var ra = Memory.Answer("away_summary", new Dictionary<string, object>()); if (!ra.Item1 || !(Json.Parse(ra.Item2) is Dictionary<string, object>)) bad.Add("away_summary answer");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("my apps 21 Dec: section, views, AI always, passport matching, sessions, data, camera, ports, history", () =>
+            {
+                var bad = new List<string>();
+                foreach (var pg in new[] { "apps", "passport", "startup" }) if (FullView.SecOfForTest(pg) != "myapps") bad.Add(pg + " not in My Apps");
+                if (FullView.SecOfForTest("storage") != "pc") bad.Add("My storage left My PC");
+                var ev = Views.Default("everything"); if (ev == null || !ev.Nav.Contains("myapps") || !ev.Nav.Contains("sec") || !ev.Nav.Contains("ai")) bad.Add("Everything misses My Apps, My Security or AI");
+                if (ev != null && Cfg.NavClean(ev.Nav).Split(',').Length != ev.Nav.Split(',').Length) bad.Add("Everything's bar was cut: " + Cfg.NavClean(ev.Nav));
+                foreach (var v in new[] { "everyday", "gamer", "engineer" }) { var st = Views.Default(v); if (st == null || !st.Nav.Contains("myapps") || !st.Nav.Contains("sec")) bad.Add(v + " misses My Apps or My Security"); }
+                var app = new Storage.App { Name = "Microsoft Teams", Publisher = "Microsoft Corporation", Version = "25.11.3", Install = "" };
+                var exes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ms-teams.exe" };
+                var d0 = DateTime.Now.AddDays(-2); Func<string, string, string, string, string[]> Ses = (prog, kind, ver, grow) => { var c = new string[24]; for (int i = 0; i < 24; i++) c[i] = ""; c[0] = d0.ToString("yyyy-MM-ddTHH:mm"); c[1] = d0.AddHours(2).ToString("yyyy-MM-ddTHH:mm"); c[2] = prog; c[3] = kind; c[4] = ver; c[5] = "120"; c[6] = "6"; c[7] = "38"; c[9] = "1400"; c[11] = grow; c[15] = kind == "call" ? "3" : "0"; return c; };
+                var sessions = new List<string[]> { Ses("ms-teams", "", "25.11.1", "1"), Ses("ms-teams", "call", "25.11.3", "0"), Ses("chrome", "", "143", "0") };
+                var view = new AppBytes.View { State = AppBytes.State.Ready }; view.Days[2].Add(new AppBytes.Row { Name = "Microsoft Teams", Down = 10L << 30, Up = 6L << 30 }); view.Days[2].Add(new AppBytes.Row { Name = "Google Chrome", Down = 20L << 30 });
+                var cams = new List<SecWatch.Sess> { new SecWatch.Sess { Sense = "webcam", App = "Teams", Start = DateTime.Now.AddHours(-3), Stop = DateTime.Now.AddHours(-2) }, new SecWatch.Sess { Sense = "microphone", App = "Zoom", Start = DateTime.Now.AddHours(-1), Stop = DateTime.Now } };
+                var conns = new List<Conn> { new Conn { Proc = "ms-teams", State = "ESTABLISHED", RemoteIp = "52.1.1.1" }, new Conn { Proc = "ms-teams", State = "ESTABLISHED", RemoteIp = "52.1.1.2" }, new Conn { Proc = "ms-teams", State = "LISTEN", Local = "0.0.0.0:8443", LocalPort = 8443 }, new Conn { Proc = "chrome", State = "ESTABLISHED", RemoteIp = "8.8.8.8" } };
+                var events = new List<Ledger.E> { new Ledger.E { T = DateTime.Now.AddDays(-1), Kind = "change", Text = "ms-teams updated to 25.11.3" }, new Ledger.E { T = DateTime.Now, Kind = "security", Lv = 2, Text = "ms-teams.exe's publisher changed - was Microsoft" }, new Ledger.E { T = DateTime.Now, Kind = "app", Text = "chrome went online" } };
+                var p = AppPassport.Make(app, exes, "", sessions, view, cams, conns, events);
+                if (p.Sessions != 2 || Math.Abs(p.Hours - 4) > 0.01 || p.Calls != 1 || p.CallsLag != 1 || p.Growing != 1) bad.Add("sessions: " + p.Sessions + " " + p.Hours + " " + p.Calls + " " + p.Growing);
+                if (string.Join(",", p.Versions) != "25.11.1,25.11.3") bad.Add("versions: " + string.Join(",", p.Versions));
+                if (p.Down != 10L << 30 || p.DataName != "Microsoft Teams") bad.Add("data by app not matched");
+                if (p.Cam != 1 || p.Mic != 0) bad.Add("camera: Teams yes, Zoom no - " + p.Cam + "/" + p.Mic);
+                if (p.PlacesNow != 2 || p.Ports.Count != 1 || p.Ports[0] != 8443) bad.Add("network now");
+                if (p.History.Count != 2 || !p.PublisherChanged || p.Look.Count == 0 || !p.Look[0].Contains("publisher")) bad.Add("history and look: " + p.History.Count + " " + string.Join(";", p.Look));
+                if (AppPassport.Find(new List<Storage.App> { app, new Storage.App { Name = "Microsoft Teams Classic" } }, "Microsoft Teams") != app) bad.Add("find by exact name");
+                var js = AppPassport.Json(p); if (!(Json.Parse(Json.Write(js)) is Dictionary<string, object>) || !js.ContainsKey("network")) bad.Add("passport JSON");
+                if (!Mcp.Tools.Any(t => t[0] == "app_passport" && t[3] == "1")) bad.Add("app_passport tool");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("history 20 Dec: the flight recorder's file stays small", () =>

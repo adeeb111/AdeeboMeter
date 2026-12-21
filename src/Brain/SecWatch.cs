@@ -316,6 +316,8 @@ namespace AdeeboMeter
         public static bool Acked(Ledger.E e) { lock (k) { Load(); return seen.ContainsKey(AckKey(e)); } }
         public static void Ack(Ledger.E e) { lock (k) { Load(); seen[AckKey(e)] = DateTime.UtcNow; dirty = true; Save(); } Ver++; }
         public static void UnackAll() { lock (k) { Load(); foreach (var x in seen.Keys.Where(z => z.StartsWith("ok|", StringComparison.Ordinal)).ToList()) seen.Remove(x); dirty = true; Save(); } Ver++; }
+        // when a key was first noted (MinValue: never) - My Apps › Start-up says "new since"
+        public static DateTime FirstSeen(string key) { lock (k) { Load(); DateTime t; return seen.TryGetValue(key, out t) ? t.ToLocalTime() : DateTime.MinValue; } }
         public static List<Ledger.E> Changes(DateTime from)
         {
             return Ledger.Events(from).Where(e => Kinds.Contains(e.Kind) && e.T >= from).OrderByDescending(e => e.T).ToList();

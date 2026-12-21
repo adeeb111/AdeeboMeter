@@ -105,7 +105,7 @@ namespace AdeeboMeter
             });
         }
         // once a second (OnTimer2): the running apps every 3 s, while the page is open
-        void AppsTick() { if (tab != "apps" || appsCanvas == null) return; if (++appsTick % 3 == 0) AppsSample(); }
+        void AppsTick() { if ((tab != "apps" && tab != "passport") || appsCanvas == null) return; if (++appsTick % 3 == 0) AppsSample(); }
 
         // which apps are running: a process whose program sits in an app's own install folder is that app's
         void AppsSample()
@@ -182,6 +182,9 @@ namespace AdeeboMeter
         // the crash and hang reporters' events of the last 30 days, by program (the same events PC Care reads for a week)
         // 19 Dec PC review: the read's error and its cap are kept - a failed read said "no crashes in 30 days", over 600 events
         // was a count with no "at least"
+        // the crash log for the passport (and its tool): read again after 10 minutes
+        static AppsCrashLog sharedCrashes; static DateTime sharedCrashesAt = DateTime.MinValue; static readonly object sharedCrashK = new object();
+        internal static AppsCrashLog AppsReadCrashesShared() { lock (sharedCrashK) { if (sharedCrashes == null || Clock.Since(sharedCrashesAt).TotalMinutes > 10) { sharedCrashes = AppsReadCrashes(); sharedCrashesAt = DateTime.UtcNow; } return sharedCrashes; } }
         static AppsCrashLog AppsReadCrashes()
         {
             string err;
@@ -439,6 +442,7 @@ namespace AdeeboMeter
             // the buttons: open, never change
             float btx = x + 26 * S; var aa = a;
             var btns = new List<KeyValuePair<string, Action>>();
+            btns.Add(new KeyValuePair<string, Action>(L.T("Passport") + (L.IsRtl ? " ‹" : " ›"), delegate { OpenPassport(aa); }));   /* 21 Dec: My Apps › Passport - everything kept about this app */
             if (a.Install != "" && !a.Install.StartsWith(@"\\", StringComparison.Ordinal) && StorageLocalDisk(a.Install))   /* never a network path while painting: it can hang - 19 Dec (H2-30): no disk read in paint either; the click checks it's there */
                 btns.Add(new KeyValuePair<string, Action>(L.T("Open folder"), delegate { StorageOpen(aa.Install, false); }));
             // 19 Dec (H2-32): each place its data was found (Local, Roaming, ProgramData), not only the first

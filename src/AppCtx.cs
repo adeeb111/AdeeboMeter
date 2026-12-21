@@ -349,6 +349,10 @@ namespace AdeeboMeter
             Func<string, string> secNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("sec") && l.Count < Cfg.NavMax) { int pi = l.IndexOf("pc"); l.Insert(pi >= 0 ? pi + 1 : l.Count, "sec"); } return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavSec) { Cfg.Nav = secNav(Cfg.Nav); Views.MigrateNav(secNav); }
             Cfg.NavSec = true;
+            // 21 Dec (Adeeb: My Apps, its own section): once, right after My PC
+            Func<string, string> appsNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("myapps") && l.Count < Cfg.NavMax) { int pi = l.IndexOf("pc"); l.Insert(pi >= 0 ? pi + 1 : l.Count, "myapps"); } return Cfg.NavClean(string.Join(",", l)); };
+            if (!first && !Cfg.NavApps) { Cfg.Nav = appsNav(Cfg.Nav); Views.MigrateNav(appsNav); }
+            Cfg.NavApps = true;
             // review 1.1.6 P1 #1: a file that says setupdone=0 is a fresh install whose questions are still open - not an upgrade
             bool pendingSetup = !first && !Cfg.SetupDone && !settingsHeld;   /* 19 Dec PC review: held = set up already, as far as we know */
             if (Cfg.WelcomeStep < 0) Cfg.WelcomeStep = first || pendingSetup ? 0 : 4;   /* 28 Nov: the welcome cards are for new installs only */

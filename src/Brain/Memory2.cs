@@ -10,7 +10,7 @@ namespace AdeeboMeter
     // Read-only; the same rules as Memory.cs.
     static class Memory2
     {
-        public static readonly string[] Tools = { "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary" };
+        public static readonly string[] Tools = { "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport" };
         static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
         static object R(double v, int d) { return double.IsNaN(v) ? (object)"" : Math.Round(v, d); }
         static double Avg(IEnumerable<double> l) { var x = l.Where(v => !double.IsNaN(v)).ToList(); return x.Count == 0 ? double.NaN : x.Average(); }
@@ -28,6 +28,13 @@ namespace AdeeboMeter
                         var l = SecWatch.Changes(DateTime.Now.AddHours(-hours));
                         var rows = l.Take(200).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "kind", e.Kind }, { "level", e.Lv == 2 ? "problem" : e.Lv == 1 ? "worth a look" : "info" }, { "text", e.Text } }).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", hours }, { "changes", rows }, { "count", (double)l.Count }, { "watching", Cfg.SecWatch && Cfg.History }, { "watched", "new apps online, apps waiting for connections, start-up items, proxy, hosts file, DNS server, camera and microphone, big uploads" }, { "note", !Cfg.History ? "History is off - nothing is kept." : !Cfg.SecWatch ? "Watch my security is off (Settings > History & data)." : l.Count > 200 ? "The newest 200 of " + l.Count + "." : "" } }));
+                    }
+                case "app_passport":
+                    {
+                        string name = Memory.Str(a, "app"); if (name == "") return Tuple.Create(false, "Give app: part of an installed app's name or its program, e.g. app=Teams.");
+                        var apps = AppPassport.Installed(); var found = AppPassport.Find(apps, name);
+                        if (found == null) return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "found", false }, { "note", "No installed app called \"" + name + "\"." }, { "close", apps.Where(x => x.Name.IndexOf(name.Length > 3 ? name.Substring(0, 3) : name, StringComparison.OrdinalIgnoreCase) >= 0).Take(5).Select(x => (object)x.Name).ToList() } }));
+                        return Tuple.Create(true, Json.Write(AppPassport.Json(AppPassport.Build(found, m))));
                     }
                 case "away_summary":
                     {

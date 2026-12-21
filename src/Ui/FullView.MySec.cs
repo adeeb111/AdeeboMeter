@@ -356,6 +356,7 @@ namespace AdeeboMeter
                     {
                         Draw.LvDot(g, a.Now ? 1 : 3, card.X + 16 * S, ty + 6 * S, 8 * S, 8 * S);
                         g.DrawString(a.App, Draw.fBodyB, ink, new RectangleF(card.X + 32 * S, ty, card.Width * 0.4f, 20 * S), nowrap);
+                        string app0 = a.App; Act(privacyCanvas, new RectangleF(card.X + 10 * S, ty - 4 * S, card.Width - 20 * S, 26 * S), delegate { OpenPassportByName(app0); }, app0);   /* 21 Dec: the app's passport */
                         string v = a.Now ? L.T("using it now") : string.Format(L.T("used {0}× · {1} min · last {2}"), a.N, Math.Round(a.Min), MsWhen(a.Last));
                         g.DrawString(v, Draw.fSmall, muted, new RectangleF(card.X + 32 * S + card.Width * 0.4f, ty + 1 * S, card.Width * 0.6f - 48 * S, 18 * S), nowrap);
                         ty += 28 * S;

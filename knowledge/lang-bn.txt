@@ -8258,3 +8258,52 @@ Pause until tomorrow	কাল পর্যন্ত থামান
 Internet delay	ইন্টারনেটের দেরি
 Router delay	রাউটারের দেরি
 Lost packets	হারানো প্যাকেট
+"New since" starts once Watch my security has looked once.	"নতুন" দেখানো শুরু হবে আমার নিরাপত্তায় নজর একবার দেখার পরে।
+"{0}" isn't in the installed apps list.	"{0}" ইনস্টল করা অ্যাপের তালিকায় নেই।
+All apps	সব অ্যাপ
+Calls in 30 days	30 দিনে কল
+Camera this week	এই সপ্তাহে ক্যামেরা
+Connected now	এখন সংযুক্ত
+Crashes in 30 days	30 দিনে ক্র্যাশ
+Data in 30 days	30 দিনে ডেটা
+Last used	শেষ ব্যবহার
+Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	প্রথমে অ্যাপের নিজের ফোল্ডার, তারপর নাম দিয়ে মেলানো। এই পাতার জন্য নতুন কিছু সংগ্রহ করা হয় না।
+Memory that kept growing	ক্রমাগত বাড়তে থাকা মেমরি
+Microphone this week	এই সপ্তাহে মাইক্রোফোন
+Nothing in History names it in 30 days	30 দিনে ইতিহাসে এর নাম নেই
+On disk	ডিস্কে
+Open an app in All apps to see its passport.	পাসপোর্ট দেখতে সব অ্যাপ-এ একটি অ্যাপ খুলুন।
+Passport	পাসপোর্ট
+Reading your apps...	আপনার অ্যাপ পড়া হচ্ছে...
+Reliability and versions	নির্ভরযোগ্যতা ও সংস্করণ
+Starts with Windows	Windows-এর সাথে চালু হয়
+Versions seen	দেখা সংস্করণ
+Watching since {0}. A click opens the app's passport.	{0} থেকে নজরে। ক্লিক করলে অ্যাপের পাসপোর্ট খোলে।
+What starts with Windows	Windows-এর সাথে যা চালু হয়
+cache {0}	ক্যাশ {0}
+couldn't read	পড়া যায়নি
+data {0}	ডেটা {0}
+file not found	ফাইল পাওয়া যায়নি
+highest {0}	সর্বোচ্চ {0}
+highest {0}% · {1} h in 30 days	সর্বোচ্চ {0}% · 30 দিনে {1} ঘণ্টা
+in {0} sessions	{0}টি সেশনে
+kept growing	বাড়তে থাকে
+limit {0} GB	সীমা {0} GB
+new since {0}	{0} থেকে নতুন
+none from the network	নেটওয়ার্ক থেকে কোনোটি নয়
+not in Windows' count for this connection	এই সংযোগের Windows গণনায় নেই
+not seen running in 30 days	30 দিনে চলতে দেখা যায়নি
+not used	ব্যবহার হয়নি
+port	পোর্ট
+there since AdeeboMeter started watching	AdeeboMeter নজর শুরু করার সময় থেকেই আছে
+turned off	বন্ধ করা
+used {0}× · {1} min	{0}× ব্যবহার · {1} মিনিট
+version	সংস্করণ
+yes	হ্যাঁ
+{0} new in 30 days	30 দিনে {0}টি নতুন
+{0} places	{0}টি জায়গা
+{0} start with Windows	{0}টি Windows-এর সাথে চালু হয়
+{0} · {1} with lag spikes	{0} · {1}টিতে ল্যাগ স্পাইক
+My Apps	আমার অ্যাপ
+Places connected now	এখন সংযুক্ত জায়গা
+Sessions where memory kept growing	যে সেশনে মেমরি বাড়তে থাকে

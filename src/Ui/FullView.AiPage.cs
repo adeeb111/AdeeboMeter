@@ -43,7 +43,7 @@ namespace AdeeboMeter
         }
         static void AiOnBar()
         {
-            if (!AiApps.Shown || Cfg.AiBar) return;
+            if (Cfg.AiBar) return;   /* 21 Dec (Adeeb): on the bar once for everyone, not only with an AI app */
             Cfg.AiBar = true; var l = Cfg.NavClean(Cfg.Nav).Split(',').Where(z => z != "").ToList();
             if (!l.Contains("ai") && l.Count < Cfg.NavMax) { int at = l.IndexOf("time"); if (at < 0) l.Add("ai"); else l.Insert(at, "ai"); Cfg.Nav = Cfg.NavClean(string.Join(",", l)); }
             Cfg.Save();

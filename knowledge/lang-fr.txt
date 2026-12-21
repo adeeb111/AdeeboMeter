@@ -8270,3 +8270,52 @@ Pause until tomorrow	Pause jusqu'à demain
 Internet delay	Délai Internet
 Router delay	Délai du routeur
 Lost packets	Paquets perdus
+"New since" starts once Watch my security has looked once.	« Nouveau depuis » commence après le premier passage de Surveiller ma sécurité.
+"{0}" isn't in the installed apps list.	« {0} » n'est pas dans la liste des applis installées.
+All apps	Toutes les applis
+Calls in 30 days	Appels en 30 jours
+Camera this week	Caméra cette semaine
+Connected now	Connecté maintenant
+Crashes in 30 days	Plantages en 30 jours
+Data in 30 days	Données en 30 jours
+Last used	Dernière utilisation
+Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	Rapproché d'abord par le dossier de l'appli, puis par son nom. Rien de nouveau n'est collecté pour cette page.
+Memory that kept growing	Mémoire qui n'a cessé de grossir
+Microphone this week	Micro cette semaine
+Nothing in History names it in 30 days	Rien dans l'historique ne le nomme en 30 jours
+On disk	Sur le disque
+Open an app in All apps to see its passport.	Ouvrez une appli dans Toutes les applis pour voir son passeport.
+Passport	Passeport
+Reading your apps...	Lecture de vos applis...
+Reliability and versions	Fiabilité et versions
+Starts with Windows	Démarre avec Windows
+Versions seen	Versions vues
+Watching since {0}. A click opens the app's passport.	Surveillé depuis {0}. Un clic ouvre le passeport de l'appli.
+What starts with Windows	Ce qui démarre avec Windows
+cache {0}	cache {0}
+couldn't read	illisible
+data {0}	données {0}
+file not found	fichier introuvable
+highest {0}	au plus haut {0}
+highest {0}% · {1} h in 30 days	au plus haut {0} % · {1} h en 30 jours
+in {0} sessions	dans {0} sessions
+kept growing	n'a cessé de grossir
+limit {0} GB	limite {0} Go
+new since {0}	nouveau depuis {0}
+none from the network	aucune depuis le réseau
+not in Windows' count for this connection	absent du décompte Windows pour cette connexion
+not seen running in 30 days	pas vu en marche depuis 30 jours
+not used	pas utilisé
+port	port
+there since AdeeboMeter started watching	présent depuis le début de la surveillance
+turned off	désactivé
+used {0}× · {1} min	utilisé {0}× · {1} min
+version	version
+yes	oui
+{0} new in 30 days	{0} nouveaux en 30 jours
+{0} places	{0} endroits
+{0} start with Windows	{0} démarrent avec Windows
+{0} · {1} with lag spikes	{0} · {1} avec des pics de latence
+My Apps	Mes applis
+Places connected now	Endroits connectés maintenant
+Sessions where memory kept growing	Sessions où la mémoire n'a cessé de grossir

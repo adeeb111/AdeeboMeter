@@ -8258,3 +8258,52 @@ Pause until tomorrow	إيقاف حتى الغد
 Internet delay	تأخير الإنترنت
 Router delay	تأخير الراوتر
 Lost packets	حزم مفقودة
+"New since" starts once Watch my security has looked once.	يبدأ «جديد منذ» بعد أول فحص من مراقبة أمني.
+"{0}" isn't in the installed apps list.	«{0}» غير موجود في قائمة التطبيقات المثبتة.
+All apps	كل التطبيقات
+Calls in 30 days	مكالمات خلال 30 يومًا
+Camera this week	الكاميرا هذا الأسبوع
+Connected now	متصل الآن
+Crashes in 30 days	أعطال خلال 30 يومًا
+Data in 30 days	البيانات خلال 30 يومًا
+Last used	آخر استخدام
+Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	يُطابَق أولًا بمجلد التطبيق ثم باسمه. لا يُجمع شيء جديد لهذه الصفحة.
+Memory that kept growing	ذاكرة ظلت تزداد
+Microphone this week	الميكروفون هذا الأسبوع
+Nothing in History names it in 30 days	لا شيء في السجل يذكره خلال 30 يومًا
+On disk	على القرص
+Open an app in All apps to see its passport.	افتح تطبيقًا في كل التطبيقات لترى جوازه.
+Passport	الجواز
+Reading your apps...	جارٍ قراءة تطبيقاتك...
+Reliability and versions	الموثوقية والإصدارات
+Starts with Windows	يبدأ مع Windows
+Versions seen	الإصدارات التي شوهدت
+Watching since {0}. A click opens the app's passport.	مراقَب منذ {0}. النقر يفتح جواز التطبيق.
+What starts with Windows	ما يبدأ مع Windows
+cache {0}	ذاكرة مؤقتة {0}
+couldn't read	تعذّرت القراءة
+data {0}	بيانات {0}
+file not found	الملف غير موجود
+highest {0}	الأعلى {0}
+highest {0}% · {1} h in 30 days	الأعلى {0}% · {1} س خلال 30 يومًا
+in {0} sessions	في {0} جلسات
+kept growing	ظلت تزداد
+limit {0} GB	الحد {0} GB
+new since {0}	جديد منذ {0}
+none from the network	لا شيء من الشبكة
+not in Windows' count for this connection	ليس في عدّ Windows لهذا الاتصال
+not seen running in 30 days	لم يُرَ يعمل خلال 30 يومًا
+not used	لم يُستخدم
+port	المنفذ
+there since AdeeboMeter started watching	موجود منذ بدأ AdeeboMeter المراقبة
+turned off	متوقف
+used {0}× · {1} min	استُخدم {0}× · {1} د
+version	الإصدار
+yes	نعم
+{0} new in 30 days	{0} جديدة خلال 30 يومًا
+{0} places	{0} وجهات
+{0} start with Windows	{0} تبدأ مع Windows
+{0} · {1} with lag spikes	{0} · {1} مع قفزات تأخير
+My Apps	تطبيقاتي
+Places connected now	وجهات متصلة الآن
+Sessions where memory kept growing	جلسات ظلت فيها الذاكرة تزداد
