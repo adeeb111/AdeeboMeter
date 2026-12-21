@@ -60,10 +60,10 @@ export declare const pins: () => Pin[];
 export declare function pin(p: Pin): boolean;
 export declare function unpin(at: number): void;
 export declare class Capped<V> {
-    private budget;
-    private cost;
     private m;
     private used;
+    private budget;
+    private cost;
     constructor(budget: number, cost: (v: V) => number);
     get(k: string): V | undefined;
     /** Keeps a value; false when it is bigger than the whole budget (then not kept, and the rest stays). */
@@ -75,7 +75,8 @@ export declare class Capped<V> {
     cap(budget: number): void;
 }
 export declare const learningOn: () => boolean;
-export declare function setLearning(on: boolean): void;
+/** Turns learning on or off; false when the choice could not be kept past this session. */
+export declare function setLearning(on: boolean): boolean;
 export interface Used {
     q: string;
     words: string[];
@@ -97,7 +98,6 @@ export declare function recordMiss(q: string, path: string, name: string, page?:
  *  mean the new one ("finish" -> "terminate"). It is only offered: Ask asks before keeping it, since a rewording can be a
  *  different question ("revenue" is not "profit"). Only a change of one word for one or two is offered. */
 export declare function suggestRephrase(before: string, after: string): Glossed | null;
-export declare function unuse(at: number): void;
 /** Files you opened before for questions like this one (most of the same words), and how much more they count. */
 /** The lines you said were not right for questions like this one, each with its file and the version it was in. */
 export declare function wrongFor(q: string): {
@@ -105,6 +105,6 @@ export declare function wrongFor(q: string): {
     line: string;
     ver?: number;
 }[];
-/** An opened file stops coming first after this long without being opened again for a question like it (H1-25). */
+/** An opened file stops coming first after this long without being opened again for a question like it. */
 export declare const BOOST_DAYS = 180;
 export declare function usedFor(q: string): Map<string, number>;

@@ -1,4 +1,5 @@
-import type { Reply, Sources } from './chat';
+import type { Reply, Sources, Cite } from './chat';
+import type { Fit } from './fit';
 export declare function respondOnce(text: string, src: Sources): Promise<Reply>;
 import { type Host } from './host';
 import { type KeptStore } from './space';
@@ -6,12 +7,13 @@ import { type Mode, type ModeInfo, type MemoryInfo } from './modes';
 import type { FolderIndex } from './folder-index.js';
 import type { MindBotV2 } from './developmental/v2';
 import { type IndexJob, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
-import { type ResourceSample } from './developmental/resources';
+import type { ResourceSample } from './developmental/resources';
 import type { SliceReport, CurriculumProgress } from './developmental/curriculum';
 import type { Teacher } from './developmental/mentor';
 import type { Atom } from './developmental/mir';
 import type { Forgotten } from './forget';
 import { type SourceStatus } from './lifecycle';
+import type { Doc } from './find';
 /** Where MindBot stands (bot.status()): whether the advanced part (the research engine) is on, and why not, and its
  *  sources (lifecycle.ts). */
 export interface Status {
@@ -21,25 +23,68 @@ export interface Status {
         error?: string;
         at?: number;
     };
+    /** `unsaved`: the ledger's last write did not land (a full or blocked store): what it holds now is not kept yet */
     sources: {
         live: number;
         forgotten: number;
         pending: number;
         cut: number;
         queued: number;
+        unsaved?: true;
+    };
+    /** The small meaning model that finds a line whatever words it uses: `missing` when its file could not be read, and files are then found by their words only. */
+    meaning: 'not read yet' | 'ready' | 'missing';
+    study?: {
+        paused: boolean;
+        running: boolean;
+        lastSlices: number;
+        lastWaited?: string;
     };
 }
 export interface MindBot {
     respond(text: string, src: Sources): Promise<Reply>;
+    /** What it is called now: the name the person gave it, or the app's (called.ts). */
+    name(): Promise<string>;
+    /** Gives it a name it answers to and calls itself; null goes back to the first one. False when that is no name. */
+    rename(name: string | null): Promise<boolean>;
     /** whether the conversation itself may be kept between visits (Host.keepConversation): a chat screen keeps it, or
      *  nothing of it on disk, by this one switch */
     readonly keepsConversation: boolean;
     /** Loads, side by side, the code a first answer needs, so the first reply does not wait on it piece after piece
      *  (LifeThrift MB-L08: 30 chunks one after another, 6 s in a dev build). For a host to call when its chat opens,
-     *  never on its own: until then MindBot loads nothing. Never throws. */
-    warm(): Promise<void>;
+     *  never on its own: until then MindBot loads nothing. Never throws. `docs`: the app's files, read ahead into what a
+     *  search reads, a slice at a time with the thread given back between, while the window sits idle; so the first
+     *  question about a big case is not the one that reads it. Secrets are hidden first, as in a turn. */
+    warm(docs?: () => Promise<Doc[]>): Promise<void>;
+    /** Whether MindBot runs light on this machine, and why (fit.ts): for the app's log or settings. Never throws. */
+    fit(): Promise<Fit>;
+    /** An offline check of English writing (proofread.ts), for an app's "Check grammar" when no model is chosen: each issue
+     *  with where it is, what to write instead and why, for the user to accept or skip. `sure`: right whatever the
+     *  sentence means; the rest are suggestions. `fixed`: the text with only the sure fixes made. Never throws. */
+    grammar(text: string): Promise<{
+        issues: import('./proofread').Issue[];
+        fixed: string;
+    }>;
     /** your thumbs up (true) or down (false) on a reply it gave, by the reply's text */
     feedback(reply: string, up: boolean): Promise<void>;
+    /** The language MindBot speaks now ('' is English): after "speak Bangla" or a message written in it, the app's own words
+     *  switch with it (a reply that switched it carries `language` too). */
+    language(): Promise<string>;
+    /** Pins an answer to a question (your correction): it is a source of its own for questions like it, cited as
+     *  `pin:<time>`. False when it could not be kept. */
+    pin(question: string, answer: string, cites?: Cite[]): Promise<boolean>;
+    /** Says a source a reply cited was not right for a question: that file is left out for questions like it until it
+     *  changes. */
+    notRight(question: string, cite: Cite): Promise<void>;
+    /** For the app's own clock: the day's first words (a date you gave, a birthday, the time of
+     *  day), a date's words for today, your words for a moment ("done.file", "stopped": null when you gave none), and
+     *  the repeating reminders due now, each said once on its day. */
+    today(now?: Date): Promise<{
+        opener: string | null;
+        words: string | null;
+    }>;
+    moment(key: string, v?: string): Promise<string | null>;
+    dueReminders(now?: Date): Promise<string[]>;
     /** Takes back what one reply kept (its `undo`: a name, a rule, a remembered line, a "when I ask, say"), putting back
      *  what was there before. False when the reply kept nothing. Never throws. */
     undo(reply: Reply): Promise<boolean>;
@@ -48,8 +93,11 @@ export interface MindBot {
     forget(): Promise<void>;
     /** Forgets one document from every store that learned from it: file facts, the scholar's reading, what was learned
      *  across files, the research engine (with a tombstone) and claims read in it (forget.ts forgetSource). For a
-     *  document removed or replaced in the app. Never throws; idempotent. */
-    forgetSource(path: string): Promise<Forgotten>;
+     *  document removed or replaced in the app. Never throws; idempotent. `words`: what the app hid in it (redacted);
+     *  they go from what you typed too, the conversation and every fact told with them (forget.ts forgetTyped). */
+    forgetSource(path: string, o?: {
+        words?: readonly string[];
+    }): Promise<Forgotten>;
     /** Takes back what was learned from one document, from every store (as forgetSource does), without a tombstone: for
      *  a document the app no longer has, or replaced with a new version, which may be learned again when offered. A
      *  folder index given to createMindBot does this itself for a file it replaces or removes. Never throws. */
@@ -72,13 +120,29 @@ export interface MindBot {
         sample?: ResourceSample;
         now?: number;
         deep?: boolean;
+        signal?: AbortSignal;
+        force?: boolean;
     }): Promise<SliceReport[]>;
+    /** Pauses background idle study until resumeStudy() is called (or study({ force: true })). */
+    pauseStudy(): void;
+    /** Resumes background idle study after pauseStudy(). */
+    resumeStudy(): void;
     /** Where the curriculum stands: items studied, what is next, what is due, levels per subject, words kept, claims.
-     *  With `subjects`, every count is of those subjects only (a host that shows some subjects; review 1 H10-30). */
+     *  With `subjects`, every count is of those subjects only (a host that shows some subjects). */
     curriculum(o?: {
         now?: number;
         subjects?: (subject: string) => boolean;
     }): Promise<CurriculumProgress>;
+    /** What one lesson (or one set of reference facts) of the curriculum holds: its sentences and words, or its facts; null when there is none by that
+     *  id (curriculum().lessons lists them). */
+    lesson(id: string): Promise<import('./developmental/curriculum').LessonView | null>;
+    /** What study kept of the files: each file it read, and the companies and people they name (learned-view.ts). */
+    learned(): Promise<import('./learned-view').Learned>;
+    /** What study is doing now and what it did last, in this visit (study-now.ts). */
+    studying(): Promise<{
+        now: import('./study-now').StudyStep | null;
+        lately: import('./study-now').StudyStep[];
+    }>;
     /** A claim read in a document or said in conversation, queued for the mentor desk. It is never answered as fact
      *  until enough teachers agree (checked in study's sleep); false when malformed or already queued. */
     claim(c: {
@@ -139,6 +203,11 @@ export interface MindBot {
 /** A turn that took longer than its limit (createMindBot turnMs) */
 export declare class TurnTooLong extends Error {
 }
+/** Resolves when the last warm-up started has loaded what it loads. */
+export declare const warmed: () => Promise<void>;
+/** Resolves true when no turn holds the line, a stopped one included (it has unwound), or false after `ms`: an app shutting down,
+ *  or a test file ending, waits for it so nothing a turn does lands after. */
+export declare const lineFree: (ms?: number) => Promise<boolean>;
 export declare function createMindBot(o?: {
     host?: Host;
     space?: string;
@@ -168,6 +237,8 @@ export declare function createMindBot(o?: {
      *  sqliteStorage(path) from src/node.ts keeps it in a SQLite file in a directory the app chose, so long-term memory
      *  is read a page at a time instead of held in RAM. */
     store?: KeptStore;
+    /** Alias for `store`, accepting any pluggable StorageAdapter (e.g. encrypted SQLCipher or filtered host store). */
+    storage?: KeptStore;
     /** Study passes (study()) run in a Node worker thread made for the pass and terminated after it, so the memory a
      *  pass used is given back to the system (worker.ts). On unless false; used only where it can be (Node, MindBot
      *  built to JavaScript, no research engine and no host teachers), otherwise study runs in the app's thread.
@@ -184,15 +255,19 @@ export declare function createMindBot(o?: {
      *  true, one whose content changed since it was forgotten is learned again (off unless set: only relearn() brings
      *  a forgotten document back). */
     lifecycle?: {
-        relearnChanged?: boolean;
+        relearnChanged?: boolean; /** seconds one document may be read for in study (30 unless set) */
+        readSeconds?: number;
     };
     /** The folder index on disk (folder-index.ts FolderIndex): questions search it, loading only the files that may
      *  answer, unless a message's Sources give their own `index`. Its working set counts towards this MindBot's memory,
      *  and the governor sheds it first. */
     folder?: FolderIndex;
     /** The memory governor (modes.ts): ceilings by mode in MB (BUDGET_MB unless set), and whether to count the heap
-     *  grown since this MindBot was made (Node only; off unless true, since in a host with more than MindBot in it the
-     *  heap is not MindBot's alone). */
+     *  grown since the page's first MindBot was made. In a page (the site, the desktop app) it is counted unless false:
+     *  the real memory is what the ceilings hold. In Node it is counted only when true, since a Node host is usually more
+     *  than MindBot (a test runner, a server). */
+    /** what it is called until the person gives it another name (called.ts) */
+    name?: string;
     memory?: {
         budgets?: Partial<Record<Mode, number>>;
         heap?: boolean;
@@ -214,14 +289,21 @@ export declare function createMindBot(o?: {
     /** Start on or off (MindBot.turnOn/turnOff, the app's kill switch). On unless false: an app keeps its switch and
      *  passes it here. */
     on?: boolean;
+    /** Run light (fit.ts): opening Ask loads only what a first "hi" needs and reads nothing ahead. Decided from the
+     *  machine unless set: light on 8 GB or less, 4 cores or fewer, or when memory is short now. */
+    light?: boolean;
+    /** How long a turn waits for the app's files, in ms (4 s unless set; chat.ts FILES_WAIT_MS), and twice that while
+     *  the app says it is still reading them (Sources.preparing). A turn's own Sources.filesWaitMs wins. */
+    filesWaitMs?: number;
     /** The longest a turn may take, in ms (30 s unless set): past it the person gets a reply saying so, and the next
-     *  turn is not held up by it (review 1, H7-14). */
+     *  turn is not held up by it. */
     turnMs?: number;
 }): MindBot;
 /** One turn without an instance, in the host, namespace and store set now: on the turn line like every MindBot's turn,
- *  so it never runs beside another and never answers from what another set meanwhile (H7-7). */
+ *  so it never runs beside another and never answers from what another set meanwhile. */
 export declare function respond(text: string, src: Sources): Promise<Reply>;
-export { type Reply, type Sources };
+export { type Reply, type Sources, type Cite };
+export type { Fit } from './fit';
 export { replyText } from './reply-text';
 export { BUDGET_MB, type Mode, type ModeInfo } from './modes';
 /** What MindBot knows about networks, Windows and Linux, and the machine it runs on (know-how.ts), for any part of
@@ -229,12 +311,15 @@ export { BUDGET_MB, type Mode, type ModeInfo } from './modes';
 export declare const knowHow: () => Promise<typeof import("./know-how")>;
 export type { KeptStore } from './space';
 export type { Forgotten } from './forget';
-export type { SourceStatus, SourceState } from './lifecycle';
-export { setHost, host, type Host, type Measured, type MeasureContext, type Offer, type Understood, type WorkStep } from './host';
+export type { SourceStatus, SourceState, StudyState } from './lifecycle';
+export { setHost, host, type Host, type HostProblem, type Measured, type MeasuredFact, type MeasuredLevel, type MeasureContext, type Offer, type Understood, type WorkStep } from './host';
 export type { Doc, Passage } from './find';
 export type { Item, Source, Frame, Evidence, Gap, Scope, Interval } from './contracts';
 export { DEFAULT_INDEX_POLICY, isPlaceholderName, type IndexJob, type IndexEntry, type IndexReport, type IndexInfo, type IndexPolicy } from './developmental/restraint';
 export { type MemoryInfo } from './modes';
+export type { LessonRow, LessonView, CurriculumProgress } from './developmental/curriculum';
+export type { Learned, LearnedFile, LearnedName } from './learned-view';
+export type { StudyStep } from './study-now';
 export type { Mind, MindChange, MindFact, MindNode, MindLink } from './my-mind';
 export type { PageStore, FolderStats } from './folder-index.js';
 /** A heavy job run in the app's own process (Host.run): the app's child process calls this with the job it was handed

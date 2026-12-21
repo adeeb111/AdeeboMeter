@@ -12,9 +12,12 @@ export declare function mixedAsk(text: string): {
 export declare const corrects: (bare: string) => string;
 /** "no, I meant Ghana": the question before about that instead, when it is a correction and no other reading took it. */
 export declare function correctedTo(prev: string, text: string): string | null;
+export declare const namesOf: (q: string) => string[];
 /** "how big is it?" after a question that named two things ("how far is Lyon from Turin?"): which one, asked, rather
  *  than taking the last. Null when "it" is not asked about or the question before named one thing or none. */
 export declare function itWhich(prev: string, text: string): string | null;
+/** The question each choice of itWhich makes ("how big is Lyon?"), kept so the reply answers it. */
+export declare function itChoices(prev: string, text: string): [string, string][];
 export declare function followUp(prev: string, text: string): string | null;
 export declare const factsFor: (rows: {
     d: Doc;

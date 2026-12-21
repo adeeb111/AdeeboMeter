@@ -52,15 +52,35 @@ export interface Understood {
      *  own reading did not see a problem in it */
     problem?: boolean;
 }
+/** How bad a measured reply or figure is: coloured by the chat view and checked against the lead words. */
+export type MeasuredLevel = 'bad' | 'warn' | 'fine' | 'unknown';
+/** One measured figure as structured data: shown with a small bar, never reworded or kept. */
+export interface MeasuredFact {
+    name: string;
+    value: string;
+    usual?: string;
+    level?: MeasuredLevel;
+    /** 0 to 1 fraction drawn as a small bar */
+    frac?: number;
+    icon?: string;
+}
 /** What the app measured for a problem it was told about (Host.measure): its own figures, worded by the app. */
 export interface Measured {
     /** one short line first: what the figures say ("Your line is fine; the Wi-Fi signal is weak.") */
     lead?: string;
     /** the figures and what they mean, one a line, shown as they are (never reworded, never kept) */
     lines: string[];
+    /** how bad the measured state is: coloured on the lead and checked so bad/warn/unknown never says fine */
+    level?: MeasuredLevel;
+    /** structured figures shown as rows with small bars (never reworded, never kept) */
+    facts?: MeasuredFact[];
     /** a longer check the app can run next to learn more: shown as a button (Reply `offer`), run only by the app and
      *  only when the person presses it; never run from chat */
     offer?: Offer;
+    /** up to two next actions (first is the main one); shown as buttons, run only by the app when pressed */
+    offers?: Offer[];
+    /** true: some figures are not measured yet (a reading still pending): the reply never says the thing is fine */
+    unmeasured?: boolean;
 }
 /** Something the app can run for the person, by its own name for it (`call`), with the words for its button. */
 export interface Offer {
@@ -71,10 +91,21 @@ export interface Offer {
 export interface MeasureContext {
     /** the question before this one, for "and now?" or "still slow" */
     prev?: string;
-    /** why `measure` was asked: MindBot read a problem in the words ('words'), the app's `understand` said so ('app'), or
-     *  nothing else took the statement and the app may know it as one of its problems in its own words ('last': MindBot
-     *  read no problem in it; Topogram pilot MB-T11) */
-    by: 'words' | 'app' | 'last';
+    /** why `measure` was asked: MindBot read a problem in the words ('words'), a sure match from `Host.problems`
+     *  ('problems'), the app's `understand` said so ('app'), or nothing else took the statement and the app may know it
+     *  as one of its problems in its own words ('last': MindBot read no problem in it) */
+    by: 'words' | 'problems' | 'app' | 'last';
+    /** which of the app's problems (Host.problems) it is about, by its id; undefined when none is close enough */
+    kind?: string;
+    /** false: the nearest problem was not clearly nearest; the app may still measure, and say it guessed */
+    sure?: boolean;
+}
+/** One of the app's problems, as data: an id, an optional short label and sentences people say about it (no code).
+ *  MindBot reads a complaint against them (problems.ts) and gives `measure` the id as `kind`. */
+export interface HostProblem {
+    id: string;
+    label?: string;
+    examples: string[];
 }
 export interface AskBook {
     name: string;
@@ -117,7 +148,8 @@ export interface HowTo {
 }
 /** A question about the person's own money, as money.ts read it. The app works it out with its own numbers. */
 export interface MoneyQuestion {
-    kind: 'spend' | 'afford' | 'due' | 'refund' | 'goal' | 'sent-home';
+    /** balance: what is in an account now; income: what came in */
+    kind: 'spend' | 'afford' | 'due' | 'refund' | 'goal' | 'sent-home' | 'balance' | 'income';
     /** the question as asked, for anything the reading missed */
     said: string;
     /** an amount in it, in hundredths; currency '$' is dollars of an unknown country, null is none said */
@@ -177,6 +209,9 @@ export interface Host {
         nothingTold?: string;
         /** a message in a language not in `languages`; default "I only understand English." (the languages named) */
         otherLanguage?: string;
+        /** "how much do you cost?", "is this free?": what the app costs, in its own words ("I'm free, part of PDFBrick,
+         *  offline on this PC."); default: MindBot costs nothing of its own and the app's price is the app's to say */
+        cost?: string;
         /** the app's own name and product words ("PDFBrick", "brick", "guide"): never read as what a file is about, so a
          *  file named after the app is not found by its name (find.ts). The app's `name` always counts. */
         own?: string[];
@@ -234,6 +269,8 @@ export interface Host {
      *  lines are the reply; what MindBot knows of such problems follows them. Never asked for small talk, facts,
      *  definitions or requests to do something. */
     measure?(question: string, ctx: MeasureContext): Promise<Measured | null>;
+    /** the app's problems, by id with example sentences: `measure` then gets the one a complaint is about (ctx.kind) */
+    problems?: HostProblem[];
     propose?(text: string, ctx: Context, o: {
         model?: boolean;
         ask?: (system: string, user: string, schema: object) => Promise<string | null>;
@@ -279,8 +316,11 @@ export interface Host {
     busy?(): boolean;
     /** The app's own check that a file's data is on this device (true), is not (false: a cloud-only placeholder, a
      *  network file), or is unknown (undefined). It must not open the file. Without it, MindBot uses what the listing
-     *  says, and skips a file when unsure (developmental/restraint.ts). */
-    isLocal?(path: string): boolean | undefined;
+     *  says, and skips a file when unsure (developmental/restraint.ts). Asked with "folder" before a folder is opened
+     *  to list it: true only when listing it needs no network (not an online-only folder, a cloud drive or a network
+     *  share). Without an answer for a folder, one in a known cloud place or on a network share is not opened
+     *  (developmental/node-files.ts cloudPlace). */
+    isLocal?(path: string, kind?: 'file' | 'folder'): boolean | undefined;
     /** The app's procedures, for "how do I …?" and "what are the steps to …?" (planned to the goal and told, never
      *  run from chat). */
     procedures?(): HowTo[];
@@ -295,9 +335,27 @@ export interface Host {
      *  them out with its own sums, in whole cents, and says null when it can't. Without it, such questions are not
      *  taken: MindBot never estimates someone's money. */
     money?(q: MoneyQuestion): Promise<MoneySaid | null>;
+    /** The names of things in the app's data, each with the short ways people write it ("PE1-OTT", short "pe1"): a short
+     *  name is read as its full one wherever a message is read, so "is bgp up on pe1" finds PE1-OTT, and what is told
+     *  about pe1 is kept about PE1-OTT. A short name two things share is read as written. */
+    names?(): {
+        name: string;
+        short?: string[];
+    }[];
+    /** MindBot's own data files (general knowledge, the word lists, the lexicon's pages), as the app ships them: the
+     *  `mindbot-data` folder that `npm run build:data` writes, copied as it is. `path` is relative to that folder
+     *  ("lexicon/ab.json"); the text of the file, or null when it isn't there. Read this way, a page MindBot lets go after
+     *  a quiet spell is really freed; without it, the copy bundled in the engine is used and kept for the session. In
+     *  Node, `nodeData(dir)` (src/node-data.ts) reads them. */
+    data?(path: string): Promise<string | null>;
 }
+/** Hooks of the app that threw or rejected, newest last (at most 20): for the app's log. */
+export declare const hookFailures: () => readonly string[];
 export declare const setHost: (h: Host) => void;
 export declare const host: () => Host;
+/** The app's own name as a pattern for a regular expression ("PDFBrick", spaces as any space), or one that never
+ *  matches when the host names none. */
+export declare const appName: () => string;
 /** One feature of the app, as the person may name it. */
 export interface AppFeature {
     /** the name the app uses now, e.g. "AdeeboShell" */
@@ -317,3 +375,15 @@ export interface HeavyJob {
     deep: boolean;
     now?: number;
 }
+/** A data file, parsed: from the app's folder when it ships this engine's and the file is as built (data-check.ts),
+ *  else the bundled copy. */
+export declare function dataFile<T>(path: string, bundled: () => Promise<{
+    default: unknown;
+}>): Promise<T>;
+/** The value of a bundled data file. In the built package a file asked for as it is needed is kept packed (scripts/build-lib.mjs `_open`, a
+ *  name no word of a word page has): it is unpacked for the one who asks, and goes when they let it go. Kept as the module's own value,
+ *  it stayed for good. */
+export declare const opened: <T>(_path: string, m: {
+    default: unknown;
+    _open?: () => Promise<unknown>;
+}) => Promise<T>;

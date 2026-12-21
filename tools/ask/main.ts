@@ -1,20 +1,19 @@
-/* Ask: MindBot's own screens (Chat, Memory with its map, Academy) inside AdeeboMeter's WebView2 window.
-   The screens are MindBot's site/chat-view.ts, site/mind-view.ts and site/mind-map.ts at the pinned commit, unchanged;
-   this file is only the host around them, as MindBot's site/main.ts is for its chat page:
+/* Ask: MindBot's own Ask screen (mindbot/ui: Ask, Memory, Academy, Settings) inside AdeeboMeter's WebView2 window,
+   and MindBot's door for AI agents (mindbot/door). This file is only the host around them:
    - the bridge to AdeeboMeter (window.chrome.webview messages, named calls only);
    - askBot (ask/adeeboask.js): MindBot with AdeeboMeter as its host (measure, the checks, the app's words);
-   - runs the app's checks (AdeeboMeter asks first, below the page, for anything that sends or changes);
+   - an offered check or a plan's steps run through the bridge's `run`: AdeeboMeter asks first, on its strip below
+     the page, for anything that sends or changes;
+   - the door: an agent's lines come from AdeeboMeter ('door'), the answers go back ('door-out');
    - the bench (AdeeboMeter.exe --askbench) driving the chat the way a person does.
    Built into ask/app.js by tools/ask/build.mjs. Never edit ask/app.js. */
 import * as mindbot from './mindbot/index.js';
-import { askBot } from '../../ask/adeeboask.js';
-import { chatView, shown, type Turn } from 'mindbot-site/chat-view';
-import { mindShell, chatHooks, type Shell } from 'mindbot-site/mind-view';
-import { askedTwice } from 'mindbot-site/ask-twice';
+import { mountMindBotUI, type MindBotUI, type MindBotUITurn } from './mindbot/ui.js';
+import type { Door, DoorTool } from './mindbot/door.js';
+import { askBot, checksFor } from '../../ask/adeeboask.js';
 
 type Msg = Record<string, any>;
 const wv = (window as any).chrome && (window as any).chrome.webview;
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /* ---------------------------------------------------------------- the bridge: named calls, each answered once */
 let seq = 0; const waiting = new Map<number, (m: Msg) => void>();
@@ -30,22 +29,22 @@ function call(name: string, args: Msg, ms = 60000): Promise<Msg> {
 const tell = (m: Msg) => { if (wv) wv.postMessage(JSON.stringify(m)); };
 const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' ? 400000 : 60000) };
 
-/* ---------------------------------------------------------------- the theme: AdeeboMeter's colours as "System" */
-try { const t = localStorage.getItem('mindbot.theme'); if (t) document.documentElement.dataset.theme = t; } catch { /* the app's */ }
+/* ---------------------------------------------------------------- the theme: AdeeboMeter's colours on MindBot's screen */
 function appColours(c: Record<string, string> | undefined) {
   if (!c) return;
   const sheet = [...document.styleSheets].find(s => /adeeboask\.css/.test(s.href || ''));
-  const v = { ink: c.ink, text: c.ink, muted: c.muted, line: c.line, bg: c.bg, card: c.card, accent: c.blue, soft: c.soft };
-  const body = Object.entries(v).filter(([, x]) => /^#[0-9a-f]{6}$/i.test(x || '')).map(([k, x]) => `--${k}: ${x};`).join(' ');
-  /* CSSOM, so the page's Content-Security-Policy needs no inline styles for it */
-  /* the browser's own parts (scroll bars, the text box's caret and selection) follow a dark app theme too */
+  const v: Record<string, string | undefined> = { ink: c.ink, text: c.ink, muted: c.muted, line: c.line, bg: c.bg, card: c.card, accent: c.blue, soft: c.soft };
+  const body = Object.entries(v).filter(([, x]) => /^#[0-9a-f]{6}$/i.test(x || '')).map(([k, x]) => `--mb-${k}: ${x};`).join(' ');
+  /* CSSOM, so the page's Content-Security-Policy needs no inline styles for it; the browser's own parts (scroll bars,
+     the caret and selection) follow a dark app theme too */
   const n = parseInt((c.bg || '#ffffff').slice(1), 16), dark = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) < 128;
-  if (sheet && body) sheet.insertRule(`:root:not([data-theme]) { ${body} color-scheme: ${dark ? 'dark' : 'light'}; }`, sheet.cssRules.length);
+  if (!sheet || !body) return;
+  sheet.insertRule(`html .mb-shell.mb-shell { ${body} --mb-on-accent: #ffffff; color-scheme: ${dark ? 'dark' : 'light'}; }`, sheet.cssRules.length);
+  if (/^#[0-9a-f]{6}$/i.test(c.bg || '')) sheet.insertRule(`html, body { background: ${c.bg}; color-scheme: ${dark ? 'dark' : 'light'}; }`, sheet.cssRules.length);
 }
 
 /* ---------------------------------------------------------------- a call that sends or changes something
    AdeeboMeter asks first, on a strip it draws below this page (Run / Not now): the page can't answer for the user. */
-const chat = $('chat');
 /* what a check returned, in a few short lines */
 function summary(text: string): string {
   let o: any = null; try { o = JSON.parse(text); } catch { o = null; }
@@ -56,14 +55,16 @@ function summary(text: string): string {
   for (const r of (o.rows || []).slice(0, 8)) if (r && r.name) out.push(`${r.name}: ${r.value}`);
   return (out.length ? out : [String(text).slice(0, 400)]).join('\n');
 }
-let view: ReturnType<typeof chatView> | null = null;
-async function run(name: string, args: Msg, label: string): Promise<Msg | null> {
+type Ran = { ok: boolean; summary: string };
+async function run(name: string, args: Msg): Promise<Ran> {
   const r = await call('run', { call: name, args }, 400000);
-  if (!r.ok && r.data === 'Okay, not now.') { view?.note('', 'Okay, not now.'); return null; }
+  if (!r.ok && r.data === 'Okay, not now.') return { ok: false, summary: 'Okay, not now.' };
+  if (!r.ok) return { ok: false, summary: typeof r.data === 'string' ? r.data : 'That didn\'t work.' };
   const d = r.data || {};
-  view?.note('', !r.ok ? (typeof r.data === 'string' ? r.data : 'That didn\'t work.') : d.done ? [d.line, d.done].filter(Boolean).join('\n\n') : summary(d.text != null ? d.text : JSON.stringify(d)));
-  return r;
+  return { ok: true, summary: d.done ? [d.line, d.done].filter(Boolean).join('\n\n') : summary(d.text != null ? d.text : JSON.stringify(d)) };
 }
+/* an offer: AdeeboMeter's own call (from its measurement), or one of its checks (proposeAction: "run_check:<id>") */
+const runOffer = (o: { call: string }) => o.call.startsWith('run_check:') ? run('run_check', { id: o.call.slice(10), inputs: [] }) : run(o.call, {});
 function stepCall(s: Msg): [string, Msg] | null {
   if (s.step === 'persona' || s.step === 'mood') return [s.step, { id: s.id }];
   if (s.step === 'check') return ['run_check', { id: s.id, inputs: [] }];
@@ -71,94 +72,145 @@ function stepCall(s: Msg): [string, Msg] | null {
 }
 
 /* ---------------------------------------------------------------- the window */
-let shell: Shell | undefined;
-let onTurn: ((t: Turn) => void) | null = null;
+const KEPT = 'adeeboask.chat';
+let ui: MindBotUI | null = null;
+const plain = (r: any) => [r && r.lead ? r.lead : '', r ? mindbot.replyText(r) : ''].filter(Boolean).join('\n');
 const ready = (async () => {
   const reg = await call('registry', {}, 30000);
   const registry: Msg = reg.ok ? reg.data : { pages: [], checks: [], calls: [], personas: [], moods: [] };
   appColours(registry.colors);
   const who = (registry.personas || []).find((p: Msg) => p.id === registry.persona);
-  $('who').textContent = who ? who.name : '';
   const ab = askBot({ mindbot, registry, bridge });
-  const q = $<HTMLTextAreaElement>('q');
-  const hooks = chatHooks(() => shell, q);
-  const greet = document.createElement('div'); greet.className = 'empty';
-  greet.innerHTML = '<p><b></b></p><p></p>';
-  greet.querySelector('b')!.textContent = registry.greeting || 'Hi. What\'s wrong?';
-  greet.querySelectorAll('p')[1].textContent = registry.help || '';
   /* The chat lives through a rest (the window closes its browser after 3 min in the background and opens it again
-     with #wake); a new Ask window starts empty, as keepConversation: false says. MindBot's own 'unset' would follow
-     keepConversation and drop it at every wake. */
-  const waking = location.hash === '#wake';
-  if (!waking) try { localStorage.removeItem('adeeboask.chat'); } catch { /* nothing kept */ }
-  view = chatView({
-    chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(ab.bot as any), docs: async () => [],
-    storageKey: 'adeeboask.chat', keep: 'local', empty: greet.outerHTML,
-    onBusy: hooks.onBusy,
-    afterTurn: t => {
-      hooks.afterTurn(t); tell({ t: 'turn' });
-      /* "yes" to an offered check: its Run / Not now card at once (run() asks first for anything that sends or changes) */
-      const gi: any = t.reply ? ab.info(t.reply) : null; if (gi && gi.go && gi.offer) void run(gi.offer.call, {}, gi.offer.label);
-      const f = onTurn; if (f) f(t);
-    },   /* 'turn': the host trims the browser's caches once Ask is quiet */
-    chipsFor: t => {
-      const more = hooks.chipsFor(t);
-      const info = t.reply ? ab.info(t.reply) : null;
-      if (info && info.offer) more.unshift({ label: info.offer.label, run: () => { void run(info.offer.call, {}, info.offer.label); } });
-      const r: any = t.reply;
-      if (r && r.kind === 'plan') for (const s of r.steps || []) { const c = stepCall(s); if (c) more.push({ label: s.label || s.step, run: () => { void run(c[0], c[1], s.label || s.step); } }); }
-      return more;
+     with #wake); a new Ask window (no hash) starts empty, as keepConversation: false says. Opened hidden for the
+     door (#door), what is kept stays as it is. */
+  let kept: { me: string; text: string }[] = [];
+  try {
+    if (location.hash === '#wake') kept = JSON.parse(localStorage.getItem(KEPT) || '[]');
+    else if (!location.hash) localStorage.removeItem(KEPT);
+  } catch { kept = []; }
+  ui = mountMindBotUI({
+    target: document.getElementById('app')!,
+    bot: ab.bot as any,
+    title: 'Ask',
+    subtitle: who ? `${who.name} · no AI model, on this PC` : 'No AI model · on this PC',
+    /* the styles are ask/mindbot.css: the page's Content-Security-Policy takes no <style> */
+    injectStyles: false,
+    storageKey: KEPT,
+    settingsKey: 'adeeboask.settings',
+    priorityKey: 'adeeboask.priorities',
+    autoStudyOnIdle: false,
+    words: { empty: [registry.greeting || 'Hi. What\'s wrong?', registry.help || ''].filter(Boolean).join(' ') },
+    respond: (text, o) => ab.respond(text, o),
+    /* Do: AdeeboMeter's checks that fit, when MindBot offered none; never in Auto, where every reply would carry some */
+    proposeAction: text => ui && ui.mode() === 'do' ? checksFor(registry, text, 3) : [],
+    onOffer: offer => runOffer(offer),
+    onApprovePlan: async plan => {
+      const said: string[] = []; let ok = true;
+      for (const s of (plan as any).steps || []) {
+        const c = stepCall(s); if (!c) continue;
+        const r = await run(c[0], c[1]); said.push(`${s.label || s.step}: ${r.summary}`);
+        if (!r.ok) { ok = false; break; }
+      }
+      return { ok, summary: said.join('\n') || 'Nothing here runs that.' };
     },
   });
-  shell = mindShell({ bot: Promise.resolve(ab.bot as any), q, bar: $('bar'), chat });
-  view.draw();
-
-  $('copy').addEventListener('click', async () => {
-    const s = $('copy').querySelector('span')!;
-    try { await navigator.clipboard.writeText(`Ask (MindBot ${registry.mindbot || ''})\n\n` + view!.text()); s.textContent = 'Copied'; } catch { s.textContent = 'Copy failed'; }
-    setTimeout(() => { s.textContent = 'Copy chat'; }, 1500);
-  });
-  /* no confirm() pop-up: the button asks once, in place - MindBot's own askedTwice, as its chat page does (B15) */
-  $<HTMLButtonElement>('forget').addEventListener('click', async () => {
-    if (!askedTwice($('forget'), 'Forget everything?')) return;
-    await ab.bot.forget(); view!.clear();
-  });
-  q.focus();
+  for (const k of kept) if (k && typeof k.text === 'string') ui.note(String(k.me || ''), k.text);
+  ui.root.querySelector<HTMLElement>('textarea')?.focus();
   tell({ t: 'ready', ms: Math.round(performance.now()), checks: (registry.checks || []).length });
   /* the Toolbox checks come after the window is up: the first read of them costs the app about 0.3 s (AskWindow.Checks).
      makeHost reads registry.checks at each question, so filling it in here is enough. */
   if (!(registry.checks || []).length) void call('checks', {}, 30000).then(r => { if (r.ok && Array.isArray(r.data)) registry.checks = r.data; });
-  return ab;
+  return { ab, registry };
 })();
+
+/* one question, as typed or from the bench: MindBot's screen asks it; a yes to an offer starts that offer's Approve
+   at once (AdeeboMeter's own strip still asks before it runs); the chat is kept for a #wake; the host hears 'turn' */
+async function askTurn(text: string): Promise<MindBotUITurn> {
+  const { ab } = await ready;
+  const turn = await ui!.ask(text);
+  const info: Msg | null = turn.reply ? ab.info(turn.reply) : null;
+  const offer = (turn.proposedOffers || [])[0];
+  if (info && info.go && offer && turn.allowExecution) void ui!.actions.approve({ key: `${turn.id}:offer:0`, label: offer.label, run: () => runOffer(offer) });
+  try { localStorage.setItem(KEPT, JSON.stringify(ui!.turns().slice(-40).map(t => ({ me: t.me, text: plain(t.reply) })))); } catch { /* full: not kept */ }
+  tell({ t: 'turn' });   /* the host trims the browser's caches once Ask is quiet */
+  return turn;
+}
+/* the screen's own Send goes through askTurn (caught on the way down, before MindBot's form handler) */
+document.getElementById('app')!.addEventListener('submit', e => {
+  const form = e.target as HTMLFormElement;
+  if (!form.matches('[data-role="ask-form"]')) return;
+  e.preventDefault(); e.stopPropagation();
+  const q = form.querySelector<HTMLTextAreaElement>('textarea'); const text = (q?.value || '').trim();
+  if (!text || !q) return;
+  q.value = '';
+  void askTurn(text);
+}, true);
 
 /* ---------------------------------------------------------------- the bench: one question at a time, as typed */
 async function benchAsk(m: Msg) {
-  const ab = await ready;
+  const { ab } = await ready;
   const t0 = performance.now();
-  const turn = await new Promise<Turn>(res => {
-    onTurn = t => { if (t.me === m.text) { onTurn = null; res(t); } };
-    const q = $<HTMLTextAreaElement>('q'); q.value = m.text; $<HTMLFormElement>('ask').requestSubmit();
-  });
+  const turn = await askTurn(String(m.text || ''));
   const info: Msg = (turn.reply && ab.info(turn.reply)) || {};
-  const lines = turn.reply ? shown(turn.reply).text.split(/\n+/).filter(Boolean) : [];
-  const res: Msg = { t: 'answered', n: m.n, q: m.text, ms: Math.round(info.ms ?? turn.ms), kind: turn.reply ? turn.reply.kind : 'none', by: info.by || 'mindbot', lines, mindbot: info.mindbot || null };
-  if (m.approve && info.offer) {
-    const t1 = performance.now(); const r = await run(info.offer.call, {}, info.offer.label);
-    res.check = info.offer.call; res.checkMs = Math.round(performance.now() - t1); res.checkOk = !!(r && r.ok);
+  const lines = turn.reply ? plain(turn.reply).split(/\n+/).filter(Boolean) : [];
+  const res: Msg = { t: 'answered', n: m.n, q: m.text, ms: Math.round(info.ms ?? turn.ms), kind: turn.reply ? turn.reply.kind : 'none', by: info.by || 'mindbot', lines, mindbot: null };
+  const offer = (turn.proposedOffers || [])[0];
+  if (m.approve && offer && !info.go) {
+    const t1 = performance.now(); const r = await runOffer(offer);
+    res.check = offer.call; res.checkMs = Math.round(performance.now() - t1); res.checkOk = r.ok;
   }
   res.totalMs = Math.round(performance.now() - t0);
   const pm = (performance as any).memory; res.jsHeap = pm ? pm.usedJSHeapSize : -1;
   tell(res);
 }
 
+/* ---------------------------------------------------------------- the door for AI agents
+   AdeeboMeter carries each agent's line here and the answer back; it says the level the person chose (door_get, read
+   again for every line), lists its tools and runs them (door_tools, door_tool), and asks the person on its own strip
+   before a tool that acts (door_allow: no answer is a no). Off: nothing answers. */
+type Level = 'off' | 'look' | 'act';
+let level: Level = 'off';
+let door: Promise<Door> | undefined;
+async function makeDoor(): Promise<Door> {
+  const { createDoor } = await import('./mindbot/door.js');
+  const r = await call('door_tools', {}, 30000);
+  const list: Msg[] = r.ok && Array.isArray(r.data) ? r.data : [];
+  if (!r.ok) door = undefined;   /* the list is asked for again with the next line */
+  const tools: DoorTool[] = list.filter(x => x && typeof x.name === 'string').map(x => ({
+    name: x.name, title: String(x.title || x.name), description: String(x.description || ''),
+    input: x.inputSchema && typeof x.inputSchema === 'object' ? x.inputSchema : { type: 'object', properties: {} },
+    needs: x.needs === 'look' ? 'look' : 'act',
+    run: async (args: Record<string, unknown>) => {
+      const t = await call('door_tool', { name: x.name, args }, 16 * 60000);
+      if (t.ok && t.data && typeof t.data === 'object') return { ok: t.data.ok !== false, text: String(t.data.text ?? '') };
+      return { ok: false, text: typeof t.data === 'string' ? t.data : 'AdeeboMeter did not answer.' };
+    },
+  }));
+  const { registry } = await ready;
+  return createDoor({
+    name: 'adeebometer', title: 'AdeeboMeter', version: String(registry.version || '1'), access: () => level, tools, timeoutMs: 16 * 60000,
+    ask: async q => (await ready).ab.answer(q) as any,
+    confirm: async (tool, args) => { const a = await call('door_allow', { title: tool.title, args }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
+  });
+}
+async function doorLine(agent: number, line: string) {
+  const g = await call('door_get', {}, 10000);
+  const m = g.ok && g.data ? g.data.mode : 'off';
+  level = m === 'look' || m === 'act' ? m : 'off';
+  let out: string | null;
+  try { out = await (door ??= makeDoor()).then(d => d.handle(line)); }
+  catch (err) { door = undefined; out = JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: String(err).slice(0, 200) } }); }
+  if (out) tell({ t: 'door-out', agent, line: out });
+}
+
+/* listened to from the first moment, also when AdeeboMeter opens the page without showing it (#door) */
 if (wv) wv.addEventListener('message', (e: MessageEvent) => {
   let m: Msg; try { m = JSON.parse(e.data); } catch { return; }
   if (m.t === 'reply') { const f = waiting.get(m.id); if (f) { waiting.delete(m.id); f(m); } return; }
+  if (m.t === 'door' && typeof m.line === 'string') { void doorLine(Number(m.agent), m.line); return; }
   if (m.t === 'ask') void benchAsk(m);
-  if (m.t === 'heap') { const pm = (performance as any).memory; let turns = -1; try { const l = JSON.parse(localStorage.getItem('adeeboask.chat') ?? '[]'); turns = Array.isArray(l) ? l.length : -1; } catch { turns = -1; } tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1, turns }); }
-  /* the bench opens a tab as a click would; on Memory it also presses Show map once the screen is drawn */
-  if (m.t === 'tab' && shell) {
-    shell.open(m.pane);
-    if (m.map && m.pane === 'mind') setTimeout(() => $('show-map')?.click(), 800);
-  }
+  if (m.t === 'heap') { const pm = (performance as any).memory; tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1, turns: ui ? ui.turns().length : -1 }); }
+  /* the bench opens a tab as a click would (its old names: chat, mind) */
+  if (m.t === 'tab' && ui) { const p = String(m.pane || ''); ui.open((({ chat: 'ask', mind: 'memory' } as Record<string, string>)[p] || p) as any); }
 });

@@ -1,6 +1,7 @@
-/* Ask: only what AdeeboMeter adds to MindBot's own stylesheet (mindbot.css, copied unchanged by
-   tools/ask/build.mjs). AdeeboMeter's colours are set as the "System" theme from the app at start (tools/ask/main.ts). */
-#who:not(:empty)::before { content: " · "; }
-.tool.sure span { color: var(--accent); font-weight: 600; }
+/* Ask: only what AdeeboMeter adds to MindBot's own screen (mindbot.css, written by tools/ask/build.mjs from
+   mindbot/ui's styles). AdeeboMeter's colours are set on it from the app at start (tools/ask/main.ts appColours). */
+html, body { height: 100%; margin: 0; }
+#app { height: 100vh; }
+#app .mb-shell { height: 100%; border: 0; border-radius: 0; }
 /* the scroll bars follow the page's colours (the browser's own are dark grey on a light page) */
-:root { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+:root { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mb-muted, #656973) 45%, transparent) transparent; }

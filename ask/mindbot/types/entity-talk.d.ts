@@ -12,6 +12,7 @@ export declare function purgeEntities(): void;
 /** Whether any fact about a named person or thing is kept (the index only: nothing loaded). */
 export declare const hasEntityFacts: () => boolean;
 export declare function load(): E.Book;
+export declare function save(b: E.Book): void;
 interface Told {
     name: string;
     attrs?: Record<string, string>;
@@ -31,14 +32,12 @@ interface Told {
 /** A statement about a named thing or person, or null. */
 export declare function toldOf(text: string): Told | null;
 /** One turn about named things, or null when the message is not one (the rest of Ask answers it). */
-export declare function entityTurn(text: string, now?: Date): {
+export declare function entityTurn(text: string, now?: Date, /** the guess it rests on, when it was read with one */ read?: string): {
     text: string;
     note: string;
 } | null;
 /** Whether a question about which one you meant waits for your answer (the next message is read as one). */
 export declare const waiting: () => boolean;
-/** "my ISP is Rogers" kept the usual way (said.ts): the name is noted as yours, when it is clearly one thing. */
-export declare function noteYours(rel: string, name: string): void;
 /** The facts kept about named people and things ("Mia lives in Ottawa", "Sam worked at Acme from 2019 to 2022"),
  *  with the name each is about, for an app's Memory screen (my-mind.ts). */
 export declare function entityFacts(): {
@@ -48,9 +47,21 @@ export declare function entityFacts(): {
     o: string;
     at: number;
     when?: string;
+    negated?: boolean;
 }[];
 /** The facts about named people and things, for recall.ts: each with its words in the tense today gives it, and
  *  whether it held in a given year (true when it has no dates: said as holding now). */
+export declare function recallAllFacts(now: Date): {
+    name: string;
+    rel: string;
+    o: string;
+    negated: boolean;
+    past: boolean;
+    dated: boolean;
+    text: string;
+    inYear(y: number): boolean;
+    nowHolds: boolean;
+}[];
 export declare function recallFacts(now: Date): {
     name: string;
     rel: string;
@@ -61,9 +72,11 @@ export declare function recallFacts(now: Date): {
     inYear(y: number): boolean;
     nowHolds: boolean;
 }[];
-/** Forgets named people and things whole (review 1, H2-5): every entity `hit` takes, with what identifies it, how it is
+/** Forgets named people and things whole: every entity `hit` takes, with what identifies it, how it is
  *  yours, every fact about it and every merge or "kept apart" that names it. How many entities went. */
 export declare function forgetEntities(hit: (name: string) => boolean): number;
 /** Takes one such fact away, or puts another value in its place; false when it is not kept. */
+/** The words a fact about a named thing was told in (its source), for what else was kept from them (lessons.ts rels). */
+export declare function entityFactSaid(id: string): string | undefined;
 export declare function changeEntityFact(id: string, o: string | null): boolean;
 export {};

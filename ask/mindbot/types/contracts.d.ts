@@ -7,7 +7,8 @@ export type Source = {
 } | {
     from: 'you';
     said: string;
-    at: number;
+    at: number; /** a guess it rests on, made when it was told ("I read \u201cShe\u201d as \u201cMina\u201d") */
+    read?: string;
 } | {
     from: 'concluded';
     rule: string;
@@ -20,6 +21,9 @@ export type Source = {
 };
 /** What kind of knowing it is. Kept apart: a file's word, your word, its own conclusion, and how you like answers. */
 export type Known = 'file' | 'said' | 'concluded' | 'preference';
+/** What a kept fact is, kept apart (plan F04): a file's word, your word, checked by teachers or exams, worked out from
+ *  others, two sources that disagree, a guess, a gap, or a story's world. Unknown is never turned into false. */
+export type Standing = 'source-claim' | 'user-claim' | 'verified' | 'derived' | 'contradictory' | 'suspicion' | 'unknown' | 'fiction';
 /** One thing known: a fact as subject, relation, object ("Sarah" · "manages" · "David", "you" · "name" · "Sam").
  *  `when` is the time the fact is about, if any; `at` is when it was learned. */
 export interface Item {
@@ -41,7 +45,26 @@ export interface Item {
     scoped?: Scope;
     /** the time the fact holds, as dates (developmental/scope-time.ts); `when` keeps the words it was said in */
     interval?: Interval;
+    /** which version of its source it was read from (a file's version by content, lifecycle.ts docVersion; a package's
+     *  release) */
+    rev?: string;
+    /** the evidence for and against it, counted in sources (truth.ts): files that agree add theirs, a file that says
+     *  otherwise counts against. None kept: the one source its confidence stands for. */
+    ev?: {
+        pos: number;
+        neg: number;
+    };
+    /** 'replaced': from the version of its source before the one read now, kept to say what it was before and what
+     *  changed, never as what holds now (fact-table.ts keeps one such version). A fact whose source is forgotten is
+     *  not kept at all. */
+    state?: 'replaced';
+    /** what kind of fact it is (F04); a fact kept before this was written has none, and standingOf works it out */
+    standing?: Standing;
+    /** the ids of the facts it was worked out from: when one of them goes, it goes too (fact-table.ts) */
+    deps?: string[];
 }
+/** An item's standing: the one it was given, else worked out from where it came from. */
+export declare function standingOf(it: Pick<Item, 'standing' | 'source' | 'known'>): Standing;
 /** Where a fact holds: an organisation, a place, a project. Older facts kept a plain string; what could not be read
  *  into a part stays in `text`. */
 export interface Scope {
@@ -86,7 +109,7 @@ export type Gap = {
     gap: 'unsupported';
     claim: string;
 };
-/** An Item as it may be kept, or null when it can't be one (review 1, H2-65, T3-37): a kept copy from an older version
+/** An Item as it may be kept, or null when it can't be one: a kept copy from an older version
  *  or a damaged store is checked here, where it is read or written, never far away in sorting or wording. Confidence
  *  is held to 0..1 and a missing time is 0 (oldest), so nothing orders by NaN. */
 export declare function asItem(x: unknown): Item | null;

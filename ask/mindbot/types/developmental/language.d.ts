@@ -61,7 +61,7 @@ export type Consolidated = {
     due: number;
     failures: number;
     /** Wall-clock time (ms) before which the word is not reviewed again, so spacing is in time as well as in
-     *  activity: a word in box b waits 2^b hours (T10-34). Absent: due by activity alone. */
+     *  activity: a word in box b waits 2^b hours. Absent: due by activity alone. */
     dueAt?: number;
 } | {
     kind: "construction";
@@ -260,6 +260,13 @@ export declare class LanguageModel {
     readonly genderUse: Map<string, Map<string, Map<"f" | "m" | "n", number>>>;
     readonly items: Item[];
     readonly derivedLabels: number;
+    /** What a cap left out of this rebuild, per language: labelled items older than the newest the budget takes, and
+     *  word forms past the 8,192 kept. Said in the competence report, never silent. */
+    readonly left: Map<string, {
+        items: number;
+        forms: number;
+    }>;
+    private leave;
     private readonly budget;
     private readonly evidence;
     private checker?;
@@ -426,9 +433,14 @@ export type Competence = {
     operators: Op[];
     affixes: string[];
     level: "none" | "recognition" | "vocabulary" | "comprehension" | "communication";
+    /** what the model's caps left out for this language (older labelled items, word forms past the cap), when any */
+    left?: {
+        items: number;
+        forms: number;
+    };
 };
 /** What is held out with `held`: every copy of a held sentence under another id, every aligned pair holding it, and
- *  every utterance with the same meaning in any language (its translation), so nothing held out is learned (H8-37). */
+ *  every utterance with the same meaning in any language (its translation), so nothing held out is learned. */
 export declare function heldOutWith(state: LanguageState, held: readonly {
     id: string;
     text?: string;

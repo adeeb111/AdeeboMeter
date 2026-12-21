@@ -15,8 +15,14 @@ export declare function counts(s: string): {
 }[];
 /** What a question asks for: a date, an amount, a count, or something else. The words it starts with decide; else the
  *  thing it names, which is the last such word before what it is of or for ("the total number of pages" is a count,
- *  "the deadline for the payment" a date: review 1, T11-34). */
+ *  "the deadline for the payment" a date). */
 export declare function asksFor(q: string): 'date' | 'money' | 'count' | null;
+/** The kind of value a question asks for, with the words it asks with ("cost" in "what does the roof cost", "start
+ *  date"): how it asks, not what it is about, so a search weighs them nothing when no file has them (find.ts). */
+export declare function askedValue(q: string): {
+    kind: 'date' | 'money' | 'count';
+    words: string;
+} | null;
 /** Lines from different files that give different values for what was asked: the files disagree. */
 export declare function disagree(q: string, lines: {
     text: string;
@@ -35,7 +41,9 @@ export declare function judge(o: {
     otherField?: string; /** only the user's own pinned notes answer */
     note?: boolean; /** values differ by file date (newest first) */
     changed?: boolean; /** words asked that no file has, the lines found by meaning only */
-    meant?: string[];
+    meant?: string[]; /** words asked that a line found by meaning alone lacks */
+    unheld?: string[]; /** a line found by meaning alone says it with a "not" the question lacks, or the other way */
+    flipped?: boolean;
 }): {
     state: State;
     checks: Check[];
@@ -46,3 +54,5 @@ export declare const MOST_PARTS = 8;
 /** Parts of a question that asks more than one thing ("what is the rent and when does the lease end?", "…; when…",
  *  "…, when…", "…! When…", "… and tell me…"). */
 export declare function parts(q: string): string[];
+/** "how many dollars": a count asked that an amount of money answers (lanes/search.ts) */
+export declare const MONEY_COUNT: RegExp;

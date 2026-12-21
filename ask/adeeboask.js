@@ -1,9 +1,9 @@
-/* Ask pilot: MindBot as the engine, AdeeboMeter as the hands.
-   MindBot understands and plans. AdeeboMeter measures and runs checks, through a narrow bridge (named calls only).
+/* Ask on MindBot: MindBot is the engine and the screen (mindbot/ui), AdeeboMeter is the hands.
+   MindBot understands, plans, keeps the chat's memory, turns AdeeboMeter's measurements into a reply with the checks
+   to offer, and shows each offer with its own Approve button. What only AdeeboMeter has comes through MindBot's Host,
+   made here: its live numbers (measure), its checks (propose, labelOf), its pages and calls (appMap, askApp), its words.
    MindBot gets no shell, no files and no network of its own: it is made with model off, autoStudy off and no research
-   engine, and the window it runs in blocks every request that isn't this folder.
-   English only (MindBot's languages option). A problem ("my internet is slow") goes to AdeeboMeter through MindBot's
-   measure hook: AdeeboMeter's own reading (Ask.Understand) and its live numbers, with the check to offer. */
+   engine, and the window it runs in blocks every request that isn't this folder. English only (Host.languages). */
 
 /* "yes", "run it", "go ahead" right after a reply that offered a check: that check, never anything else */
 const YES = /^\s*(?:yes|yeah|yep|yup|ya|sure|ok(?:ay)?|ok(?:ay)? (?:do (?:it|that)|go)|go ahead|go for it|do it|do that|run it|run that|start it|check it|please do|yes please|let'?s do it|y)\s*(?:please|now|then)?\s*[.!]*\s*$/i;
@@ -37,8 +37,13 @@ function bestOf(list, text, wordsOf, most) {
     .filter(s => s.n > 0).sort((a, b) => b.n - a.n).slice(0, most).map(s => s.x);
 }
 
-/** MindBot's host: what only AdeeboMeter has. onMeasured(m) hears each measurement AdeeboMeter gave. */
-export function makeHost(reg, bridge, onMeasured) {
+/** AdeeboMeter's checks that fit some words, as offers (call "run_check:<id>"): the Ask screen's proposeAction. */
+export function checksFor(reg, text, most) {
+  return bestOf(reg.checks || [], text, x => words(x.title + ' ' + x.id), most).map(x => ({ call: 'run_check:' + x.id, label: x.title }));
+}
+
+/** MindBot's host: what only AdeeboMeter has. */
+export function makeHost(reg, bridge) {
   const persona = text => {
     const t = text.toLowerCase();
     if (!/\b(talk|speak|be|mode|persona|voice|switch|change|set|use)\b/.test(t)) return null;
@@ -65,16 +70,14 @@ export function makeHost(reg, bridge, onMeasured) {
     actsOnFiles: false,
     /* MindBot held the page's thread 3 s or more: a line in AdeeboMeter's log */
     onHang: h => { void bridge.call('hang', { ms: String(Math.round(h.lateMs)), doing: String(h.doing || '').slice(0, 120) }); },
-    /* a problem or a what's-wrong question: AdeeboMeter reads it and its live numbers; null when it isn't sure */
+    /* a problem or a what's-wrong question: AdeeboMeter reads it and its live numbers; null when it isn't sure.
+       MindBot makes the reply from it, with the offered check as the reply's offer. */
     measure: async q => {
       const d = await bridge.call('diagnose', { text: q });
       if (!(d && d.ok && d.data && d.data.sure && Array.isArray(d.data.lines) && d.data.lines.length)) return null;
-      /* the lead is AdeeboMeter's voice line only: MindBot shows it inline before the lines, so a title there ran into the
-         next line ("not the internet The network is fine") */
+      /* the lead is AdeeboMeter's voice line only: MindBot shows it inline before the lines */
       const lead = typeof d.data.lead === 'string' && d.data.lead ? d.data.lead : undefined;
-      const m = { ...(lead ? { lead } : {}), lines: d.data.lines, ...(d.data.offer ? { offer: d.data.offer } : {}) };
-      if (onMeasured) onMeasured(m);
-      return m;
+      return { ...(lead ? { lead } : {}), lines: d.data.lines, ...(d.data.offer ? { offer: d.data.offer } : {}) };
     },
     about: reg.about,
     help: reg.help,
@@ -97,89 +100,61 @@ export function makeHost(reg, bridge, onMeasured) {
   };
 }
 
-/** MindBot for MindBot's own screens (Chat, Memory, Academy): the same bot, with respond() going through the routes
- *  below. Every other call (mind, change, curriculum, study, forget...) is MindBot's own, so Memory shows and undoes
- *  what MindBot really keeps. info(reply) says who answered, what MindBot said first, and the check to offer. */
+/** MindBot with AdeeboMeter as its host, and respond() for the Ask screen (MindBotUIOptions.respond): AdeeboMeter's
+ *  own two shortcuts first (a yes to the check just offered; its live network facts), then MindBot. info(reply) says
+ *  who answered, and go: the reply is a yes, so its offer starts at once (AdeeboMeter still asks first).
+ *  answer(text): the same for an AI agent's question (the door's ask). */
 export function askBot({ mindbot, registry, bridge, store }) {
-  let measured = null;
-  const host = makeHost(registry, bridge, m => { measured = m; });
+  const host = makeHost(registry, bridge);
   const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
   const knows = { docs: [], code: [], commands: [], packages: [] };
   const tools = q => bestOf(registry.checks || [], q, x => words(x.title + ' ' + x.id), 6).map(x => ({ id: x.id, label: x.title, about: x.group }));
   const infos = new WeakMap();
   let lastOffer = null;
-  async function respond(text, s) {
+  /* agent: an AI agent's question through the door; it never takes the person's yes, nor leaves an offer for it */
+  async function respond(text, s, agent) {
     const t0 = performance.now();
-    /* a yes to the check just offered: its Run card comes up (the person still presses Run) */
-    if (lastOffer && YES.test(text || '')) {
+    const why = s && Array.isArray(s.why) ? s.why : [];
+    if (!agent && lastOffer && YES.test(text || '')) {
       const offer = lastOffer; lastOffer = null;
-      const out = { kind: 'say', text: offer.label.replace(/\s*\(.*\)\s*$/, '') + ': press Run below to start it.' };
-      infos.set(out, { by: 'adapter', offer, go: true, ms: performance.now() - t0 });
-      if (s && Array.isArray(s.why)) s.why.push('A yes to the check offered just before: its Run card, nothing run yet.');
+      const out = { kind: 'say', text: offer.label.replace(/\s*\(.*\)\s*$/, '') + ': starting it. AdeeboMeter asks you first, below.', offer };
+      infos.set(out, { by: 'adapter', go: true, ms: performance.now() - t0 });
+      why.push('A yes to the check offered just before: that check, nothing else.');
       return out;
     }
     if (bridge && MY_NET.test(text || '') && !NOT_FACT.test(text || '')) {
       const f = await bridge.call('netfacts', { text });
       if (f && f.ok && f.data && Array.isArray(f.data.lines) && f.data.lines.length) {
         const out = { kind: 'say', text: f.data.lines.join('\n') };
-        infos.set(out, { by: 'measure', offer: null, ms: performance.now() - t0 });
-        if (s && Array.isArray(s.why)) s.why.push('Read now from this PC\'s network settings; nothing was sent.');
-        lastOffer = null;
+        infos.set(out, { by: 'measure', ms: performance.now() - t0 });
+        why.push('Read now from this PC\'s network settings; nothing was sent.');
+        if (!agent) lastOffer = null;
         return out;
       }
     }
-    measured = null;
-    const reply = await bot.respond(text, { ...(s || {}), docs: async () => [], attached: [], model: false, app: async () => knows, tools });
-    let out = reply;
-    /* by: 'measure' when MindBot asked AdeeboMeter for the numbers (its measure hook), else MindBot alone */
-    const info = { by: measured ? 'measure' : 'mindbot', offer: reply.offer || (measured && measured.offer) || null };
+    let out = await bot.respond(text, { docs: async () => [], attached: [], model: false, prev: s && s.prev, lastKind: s && s.lastKind, why, app: async () => knows, tools });
     if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
-    info.ms = performance.now() - t0;
-    lastOffer = info.offer || null;
-    infos.set(out, info);
+    if (!agent) lastOffer = (out.offers && out.offers[0]) || out.offer || null;
+    infos.set(out, { by: out.measured ? 'measure' : 'mindbot', ms: performance.now() - t0 });
     return out;
   }
-  const wrapped = new Proxy(bot, { get: (b, k) => (k === 'respond' ? respond : typeof b[k] === 'function' ? b[k].bind(b) : b[k]) });
-  return { bot: wrapped, info: r => infos.get(r) || null };
+  return { bot, respond: (text, s) => respond(text, s, false), answer: text => respond(text, { why: [] }, true), info: r => infos.get(r) || null };
 }
 
-/** One conversation. mindbot: the imported package. Returns turn(text) -> { lines, kind, card?, ms, by }. */
+/** One conversation without a screen (tools/ask_pilot.mjs, in Node). turn(text) -> { lines, kind, card?, ms, by }. */
 export async function startAsk({ mindbot, registry, bridge, store }) {
-  let measured = null;
-  const host = makeHost(registry, bridge, m => { measured = m; });
-  const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
-  const knows = { docs: [], code: [], commands: [], packages: [] };
-  let prev = '', before = '';
-  const src = () => ({
-    docs: async () => [], attached: [], model: false, prev, before,
-    app: async () => knows,
-    tools: q => bestOf(registry.checks || [], q, x => words(x.title + ' ' + x.id), 6).map(x => ({ id: x.id, label: x.title, about: x.group }))
-  });
+  const ab = askBot({ mindbot, registry, bridge, store });
+  let prev, lastKind;
   async function turn(text) {
     const t0 = performance.now();
     text = (text || '').trim().slice(0, 500);
     if (!text) return null;
-    measured = null;
-    const reply = await bot.respond(text, src());
-    const out = render(reply);
-    out.raw = reply; out.by = measured ? 'measure' : 'mindbot';
-    if (reply.offer || (measured && measured.offer)) out.card = reply.offer || measured.offer;
-    if (out.kind === 'none' || !out.lines.join('').trim()) out.lines = [NOT_UNDERSTOOD];
-    before = (before + '\nYou: ' + text + '\nAsk: ' + out.lines.join(' ')).slice(-1200); prev = text;
-    out.ms = performance.now() - t0;
-    return out;
+    const reply = await ab.respond(text, { prev, lastKind, why: [] });
+    prev = text; lastKind = reply.kind;
+    const info = ab.info(reply) || {};
+    const lines = [reply.lead || '', mindbot.replyText(reply)].join('\n').split(/\n+/).filter(Boolean);
+    const card = reply.offer || (reply.kind === 'plan' && reply.steps && reply.steps.length ? { steps: reply.steps } : null);
+    return { kind: reply.kind, lines: lines.length ? lines : [NOT_UNDERSTOOD], raw: reply, by: info.by || 'mindbot', ...(card ? { card } : {}), ms: performance.now() - t0 };
   }
-  function render(r) {
-    const lead = r.lead ? [r.lead] : [];
-    switch (r.kind) {
-      case 'plan': {
-        const steps = r.steps || [];
-        return { kind: 'plan', lines: [...lead, steps.length ? 'I can do this:' : 'I couldn\'t find a way to do that here.', ...steps.map(s => '• ' + (s.label || s.step))], card: steps.length ? { steps } : null };
-      }
-      case 'tools': return { kind: 'tools', lines: [...lead, 'These checks fit:', ...r.tools.map(x => '• ' + x.label)], card: { tools: r.tools } };
-      case 'none': return { kind: 'none', lines: [...lead, r.text || ''] };
-      default: return { kind: r.kind, lines: [...lead, mindbot.replyText(r)].filter(x => x !== '') };
-    }
-  }
-  return { turn, bot };
+  return { turn, bot: ab.bot };
 }

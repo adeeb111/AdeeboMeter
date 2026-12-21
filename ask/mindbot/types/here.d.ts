@@ -22,7 +22,7 @@ export declare const numberOf: (w: string) => number;
 export declare const HEADING_PAGES = 1500;
 /** Chapters: the contents list, or failing that the pages that open with a heading ("Chapter N", "Part N", "Unit 3",
  *  "Introduction", "1. Methods"). */
-export declare function chapters(h: Here): Promise<Mark[]>;
+export declare function chapters(h: Here, note?: (s: string) => void): Promise<Mark[]>;
 /** The part a request names: "chapter 2", "chapter two", "the second chapter", "chapter II", "the last chapter",
  *  "page 5", "pages 3 to 7", "page 5 of chapter 2", "section 3 of chapter 2", "this page", "the next page", "the
  *  start", "the introduction" (a title), or the whole file. null: it names none. */
@@ -38,7 +38,8 @@ export type DocAsk = {
 export declare function docAsk(text: string): DocAsk | null;
 export interface SummaryLine {
     text: string;
-    page: number;
+    page: number; /** the sentence a shortened line was taken from */
+    from?: string;
 }
 /** The most telling sentences of pages from–to, in the order they come: each sentence is weighed by how much of
  *  what the part is about it carries (its words' weight across the part, rare words weighing more), with a little
