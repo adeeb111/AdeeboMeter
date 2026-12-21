@@ -8139,3 +8139,5 @@ AI service connection every 5 min while an agent works	智能体工作时每 5 �
 Watch AI agents is off.	“监视 AI 智能体”已关闭。
 not checked	未检查
 may just fit	可能刚好放得下
+A problem is open - keep agents light	有问题未解决 - 让智能体轻量运行
+1 process	1 个进程

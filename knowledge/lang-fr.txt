@@ -8159,3 +8159,5 @@ AI service connection every 5 min while an agent works	connexion au service d'IA
 Watch AI agents is off.	Surveiller les agents IA est désactivé.
 not checked	non vérifié
 may just fit	tient peut-être juste
+A problem is open - keep agents light	Un problème est en cours - agents légers seulement
+1 process	1 processus

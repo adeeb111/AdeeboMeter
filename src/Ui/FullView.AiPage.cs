@@ -78,11 +78,8 @@ namespace AdeeboMeter
         }
         static string AiVerdict(Agents.Now nw, out int lv)
         {
-            string busy = AppTrack.Busy(); lv = 0;
-            if (busy != "") { lv = 1; return L.T("You're busy - keep agents light"); }
-            if (!double.IsNaN(nw.GpuUsedMb) && !double.IsNaN(nw.GpuTotalMb) && nw.GpuTotalMb > 0 && nw.GpuUsedMb / nw.GpuTotalMb >= 0.92) { lv = 1; return L.T("GPU memory almost full"); }
-            if (!double.IsNaN(nw.CpuAll) && nw.CpuAll > 75) { lv = 1; return L.T("The PC is busy"); }
-            return L.T("Free for heavy work");
+            string detail, why = AgentDoor.Ready(nw.CpuAll, nw.GpuUsedMb, nw.GpuTotalMb, out detail); lv = why == "" ? 0 : 1;   /* one rule with the agents' readiness */
+            return why == "user" ? L.T("You're busy - keep agents light") : why == "gpu" ? L.T("GPU memory almost full") : why == "cpu" ? L.T("The PC is busy") : why == "incident" ? L.T("A problem is open - keep agents light") : L.T("Free for heavy work");
         }
 
         // ================================================================== Now
@@ -168,7 +165,7 @@ namespace AdeeboMeter
                         float nx = ix + 40 * S + g.MeasureString(a.Name, Draw.fBodyB).Width + 6 * S;
                         int slv = a.Problems.Count > 0 ? 1 : a.Status == "idle" ? 3 : 0; string st = L.T(a.Status == "working" ? "working" : a.Status == "generating" ? "generating" : "idle");
                         using (var sb = new SolidBrush(Theme.LvText(slv))) { g.FillEllipse(sb, nx, iy + 15 * S, 7 * S, 7 * S); g.DrawString(st + " · " + AiDur(DateTime.Now - a.Since), Draw.fSmall, sb, nx + 11 * S, iy + 10 * S); }
-                        var parts = new List<string> { Math.Round(a.Cpu).ToString(CultureInfo.CurrentCulture) + "% CPU", Keep.Mb((long)(a.MemMb * 1048576)), string.Format(L.T("{0} processes"), a.Procs) };
+                        var parts = new List<string> { Math.Round(a.Cpu).ToString(CultureInfo.CurrentCulture) + "% CPU", Keep.Mb((long)(a.MemMb * 1048576)), (a.Procs == 1 ? L.T("1 process") : string.Format(L.T("{0} processes"), a.Procs)) };
                         if (a.GpuMb >= 50) parts.Add(Gb(a.GpuMb) + " GPU");
                         if (a.Models != "") parts.Add(a.Models.Split(' ')[0].Split('(')[0].Replace('_', ' '));
                         g.DrawString(string.Join(" · ", parts), Draw.fSmall, muted, new RectangleF(ix + 40 * S, iy + 30 * S, iw - 70 * S, 18 * S), nowrap);

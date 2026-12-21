@@ -89,7 +89,8 @@ namespace AdeeboMeter
                         if (!double.IsNaN(gpu[0]) && !double.IsNaN(gpu[1])) d["gpu_memory_free_mb"] = Math.Round(Math.Max(0, gpu[1] - gpu[0]));
                         d["ollama_models"] = Cfg.AiLook ? (object)AppTrack.ModelsNow : "Look at Ollama is off";
                         var open = Ledger.OpenNow(); d["open_incident"] = open == null ? (object)false : open.Title;
-                        string say = busy != "" ? "The user is " + busy + " - wait, or keep it light." : open != null ? "Something is wrong right now (" + open.Title + ") - a heavy job may be blamed for it, or make it worse." : m != null && m.Cpu.Last > 70 ? "The CPU is busy - a heavy job now would slow the user down." : "Looks free.";
+                        string detail, why = AgentDoor.Ready(m != null ? m.Cpu.Last : double.NaN, gpu[0], gpu[1], out detail);   /* the same rule as the AI page's pill */
+                        string say = why == "user" ? "The user is " + detail + " - wait, or keep it light." : why == "gpu" ? "The graphics card's memory is almost full - a local model now would spill onto the CPU." : why == "cpu" ? "The CPU is busy - a heavy job now would slow the user down." : why == "incident" ? "Something is wrong right now (" + detail + ") - a heavy job may be blamed for it, or make it worse." : "Looks free.";
                         d["verdict"] = say;
                         var act = AgentDoor.Activity(m); d["advice"] = act["advice"]; d["user"] = act["states"]; d["agents_running"] = (double)Agents.Current.List.Count;
                         d["evidence"] = new Dictionary<string, object> { { "agents", Agents.Current.List.Select(x => (object)(x.Name + " " + x.Status + " " + Math.Round(x.Cpu) + "% cpu " + Math.Round(x.MemMb) + " MB")).ToList() }, { "idle_minutes", act["idle_minutes"] }, { "models_fit", AgentLab.Models().Select(x => (object)(x.Name + ": " + x.Fit)).ToList() } };
@@ -117,7 +118,7 @@ namespace AdeeboMeter
                 d["internet_ms_avg"] = R(Avg(q.Select(c => P(c[Net]))), 1); d["internet_lost_pct_avg"] = R(Avg(q.Select(c => P(c[Loss]))), 2);
                 d["lag_spikes_per_hour"] = Math.Round(q.Sum(c => { double v = P(c[Spikes]); return double.IsNaN(v) ? 0 : v; }) / qh, 1);
                 d["wifi_roams"] = q.Sum(c => { double v = P(c[Roams]); return double.IsNaN(v) ? 0 : v; });
-                var bg = q.SelectMany(c => c[Bg].Split(' ')).Where(x => x != "").GroupBy(x => x, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(5).Select(g => (object)(g.Key.Replace('_', ' ') + " (" + g.Count() + " sessions)")).ToList();
+                var bg = q.SelectMany(c => c[Bg].Split(' ')).Where(x => x != "").GroupBy(x => x, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(5).Select(g => (object)(g.Key.Replace('_', ' ') + " (" + g.Count() + (g.Count() == 1 ? " session)" : " sessions)"))).ToList();
                 if (bg.Count > 0) d["busy_alongside"] = bg;
                 var nets = q.Where(c => c[Network] != "").GroupBy(c => c[Network]).Select(g => (object)new Dictionary<string, object> { { "network", g.Key }, { "sessions", (double)g.Count() }, { "internet_ms_avg", R(Avg(g.Select(c => P(c[Net]))), 1) }, { "lag_spikes", g.Sum(c => { double v = P(c[Spikes]); return double.IsNaN(v) ? 0 : v; }) } }).ToList();
                 if (nets.Count > 1) d["by_network"] = nets;

@@ -627,11 +627,13 @@ namespace AdeeboMeter
             {
                 OL(c, "am <question> [name=value ...]   what AdeeboMeter remembers (kept a year), as JSON");
                 foreach (var t in Memory.Tools) OL(c, "  " + t);
+                OL(c, "  catalog   every question with its inputs and what it needs, as JSON");
                 OL(c, "examples:  am events_since after=0 severity=major   am incidents days=30   am incidents id=4812 seconds=true");
                 OL(c, "           am compare metric=internet a=today b=week   am differences hours=48   am daily_summary days=7");
-                OL(c, "           am networks   am parts   am sessions kind=game   am app_compare app=chrome   am storage_growth   am sites   am readiness mode=evidence   am agents   am agent_history   am ai_cost   am can_i_start work=tests workers=16   am activity   am snapshot   am verify id=s1   am correlate id=4812   am anomalies   am coverage hours=24   am mark_timeline text=\"restarted router\"   am isp_passport months=6   am app_history app=chrome days=7   am note_incident id=4812 text=\"router rebooted\"");
+                OL(c, "           am networks   am parts   am sessions kind=game   am app_compare app=chrome   am storage_growth   am sites   am readiness mode=evidence   am agents   am agent_history   am ai_cost   am can_i_start work=tests workers=16   am activity   am snapshot   am verify id=s1   am ai_lab   am correlate id=4812   am anomalies   am coverage hours=24   am mark_timeline text=\"restarted router\"   am isp_passport months=6   am app_history app=chrome days=7   am note_incident id=4812 text=\"router rebooted\"");
                 return 0;
             }
+            if (a[0] == "catalog") { OL(c, AdeeboMeter.Json.Write(Memory.Catalog())); return 0; }   /* every question with its inputs and needs, as JSON - for a planner */
             string tool = a[0].Replace('-', '_').ToLowerInvariant();
             if (!Memory.Tools.Contains(tool)) { Err(c, "am: " + a[0] + ": not a question - am help lists them"); return 2; }
             var args = new Dictionary<string, object>();

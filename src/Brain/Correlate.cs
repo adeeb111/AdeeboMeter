@@ -26,7 +26,8 @@ namespace AdeeboMeter
             {
                 case "correlate":
                     {
-                        long id = (long)Memory.Num(a, "id", 0); var inc = Ledger.Incidents(DateTime.Now.AddYears(-1)).FirstOrDefault(i => i.Id == id);
+                        long id = (long)Memory.Num(a, "id", 0); if (id <= 0) return Tuple.Create(false, "Give id: an incident's id (incidents lists them).");
+                        var inc = Ledger.Incidents(DateTime.Now.AddYears(-1)).FirstOrDefault(i => i.Id == id);
                         if (inc == null) return Tuple.Create(false, "No incident with id " + id + " in the kept year (incidents lists them).");
                         return Tuple.Create(true, Json.Write(Correlate(inc)));
                     }
@@ -158,11 +159,12 @@ namespace AdeeboMeter
             double pct = 100.0 * got / asked;
             // each kind of measure: kept in this time or not
             Func<string, bool> AnyFile = prefix => { try { if (!Directory.Exists(Ledger.Dir)) return false; for (var mo = new DateTime(from.Year, from.Month, 1); mo <= to; mo = mo.AddMonths(1)) if (File.Exists(Path.Combine(Ledger.Dir, prefix + "-" + mo.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"))) return true; } catch (Exception e) { if (e is OutOfMemoryException) throw; } return false; };
+            bool now = (DateTime.Now - to).TotalMinutes < 2;   /* the time asked reaches now: sessions still running count, though nothing is written until they end */
             var kinds = new Dictionary<string, object>
             {
                 { "network_and_pc_minutes", Math.Round(pct) + "% of minutes" },
-                { "program_sessions", AnyFile("sessions") ? "kept in this time (sessions over 2 minutes)" : Cfg.AppsSec == 0 ? "not kept (the program list is off now)" : "nothing kept in this time" },
-                { "agents", AnyFile("agents") ? "kept in this time (read once a minute: sessions under a minute can be missed)" : !Cfg.AgentWatch ? "not kept (Watch AI agents is off now)" : "nothing kept in this time" },
+                { "program_sessions", AnyFile("sessions") ? "kept in this time (sessions over 2 minutes)" : now && AppTrack.OpenCount() > 0 ? "running now (" + AppTrack.OpenCount() + "); a session is kept when it ends" : Cfg.AppsSec == 0 ? "not kept (the program list is off now)" : "nothing kept in this time" },
+                { "agents", AnyFile("agents") ? "kept in this time (read once a minute: sessions under a minute can be missed)" : now && Agents.Current.List.Count > 0 ? "running now (" + Agents.Current.List.Count + "); a session is kept when it ends" : !Cfg.AgentWatch ? "not kept (Watch AI agents is off now)" : "nothing kept in this time" },
                 { "per_program_gpu", AppTrack.GpuNow() == null ? "unavailable on this PC (Windows has no such counter here)" : "available now; history only inside sessions" },
                 { "agent_tokens", AnyFile("aidays") && Cfg.AiTokens ? "counted where Count tokens was on" : "not counted (Count tokens is off now)" },
                 { "agent_task_events", "never - agents don't report their tasks to AdeeboMeter" }

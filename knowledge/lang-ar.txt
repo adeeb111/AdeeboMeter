@@ -8147,3 +8147,5 @@ AI service connection every 5 min while an agent works	اتصال بخدمة ا�
 Watch AI agents is off.	مراقبة وكلاء الذكاء الاصطناعي متوقفة.
 not checked	لم يُفحص
 may just fit	قد يتسع بالكاد
+A problem is open - keep agents light	هناك مشكلة قائمة - اجعل عمل الوكلاء خفيفًا
+1 process	1 عملية

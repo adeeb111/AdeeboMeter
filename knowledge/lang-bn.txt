@@ -8147,3 +8147,5 @@ AI service connection every 5 min while an agent works	এজেন্ট কা
 Watch AI agents is off.	AI এজেন্ট দেখা বন্ধ।
 not checked	যাচাই হয়নি
 may just fit	হয়তো কোনোমতে আঁটবে
+A problem is open - keep agents light	একটি সমস্যা চলছে - এজেন্টের কাজ হালকা রাখুন
+1 process	1টি প্রসেস
