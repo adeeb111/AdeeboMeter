@@ -96,6 +96,8 @@ namespace AdeeboMeter
                     object sh, nm; string name = c.TryGetValue("shell", out sh) && sh is Dictionary<string, object> && ((Dictionary<string, object>)sh).TryGetValue("name", out nm) ? Convert.ToString(nm, CultureInfo.InvariantCulture) : "";
                     map[Convert.ToString(c["id"], CultureInfo.InvariantCulture)] = new[] { Convert.ToString(c["level"], CultureInfo.InvariantCulture), name.ToLowerInvariant() };
                 }
+            /* AppDoor's yes card in AdeeboMeter's look as it is now: its palette's accent and its own light or dark */
+            if (man != null) { man["brand"] = new Dictionary<string, object> { { "name", "AdeeboMeter" }, { "accent", "#" + (Theme.Blue.ToArgb() & 0xFFFFFF).ToString("X6", CultureInfo.InvariantCulture) }, { "icon", "exe" }, { "theme", Theme.Dark ? "dark" : "light" } }; json = Json.Write(man); }
             lock (k)
             {
                 try

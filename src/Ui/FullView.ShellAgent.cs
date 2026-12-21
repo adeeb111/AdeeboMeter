@@ -188,7 +188,8 @@ namespace AdeeboMeter
             if (why != null) why.Add(id + " changes something (" + ch.Replace('_', ' ') + (when != "" ? ", " + when : "") + ")");
             return NeedAct;
         }
-        /* an am question that keeps something (Memory.Changes, am catalog's "changes"): an agent's needs the person's yes */
+        /* an am question that keeps a note or a snapshot in AdeeboMeter's own history (Memory.Changes): an agent may, with no yes
+           (Adeeb, 21 Dec 2026); the catalog says so (changes: app_note) */
         internal static bool AmKeeps(string q) { return Memory.Changes.ContainsKey(q); }
         static int ToolNeeds(Tool t, List<string> why)
         {
@@ -407,7 +408,7 @@ namespace AdeeboMeter
                 if (n == "differences") ins.Add(new Dictionary<string, object> { { "name", "range" }, { "type", "range" }, { "what", "a stretch of time" } });
                 string ch = (string)q["changes"]; bool keeps = ch != "none";
                 var e = new Dictionary<string, object> { { "name", q["name"] }, { "group", q["group"] }, { "what", q["what"] }, { "inputs", ins }, { "needs", keeps ? "act" : q["needs"] }, { "time_s", 1 }, { "outputs", q["fields"] } };
-                if (keeps) { e["changes"] = "setting"; e["idempotent"] = false; }
+                if (keeps) { e["changes"] = "app_note"; e["idempotent"] = false; }
                 list.Add(e);
             }
             /* the Terminal's own commands that are not Toolbox tools (ShCmdNeeds): the Live capture, replay, the world's outages */

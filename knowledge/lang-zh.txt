@@ -8143,3 +8143,4 @@ not checked	未检查
 may just fit	可能刚好放得下
 A problem is open - keep agents light	有问题未解决 - 让智能体轻量运行
 1 process	1 个进程
+1 agent hour	1 小时智能体

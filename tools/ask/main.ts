@@ -290,7 +290,7 @@ void ready.then(async ({ registry }) => {
   /* (page brings up AdeeboMeter's window: never from another PC, and on this one only with AppDoor's yes) */
   const catalog = (await shellCatalog()).map(t => t.name === 'page' ? { ...t, needs: 'act' as const, changes: 'system' as const, idempotent: true } : t);
   if (!catalog.length) return;
-  const manifest = abilitiesOf({ app: 'adeebometer', version: String(registry.version || '1'), title: 'AdeeboMeter', catalog, ask: true, status: true, investigate: true, from: FROM, dataClass: 'general' });
+  const manifest = abilitiesOf({ app: 'adeebometer', version: String(registry.version || '1'), title: 'AdeeboMeter', catalog, ask: true, status: true, investigate: true, from: FROM, dataClass: 'general', brand: { name: 'AdeeboMeter', accent: '#1155E0', icon: 'exe', theme: 'auto' } });
   tell({ t: 'agents-manifest', json: JSON.stringify(manifest) });
 });
 /* an agent's questions one at a time: agentAsk names the one whose lines run */

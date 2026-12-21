@@ -8151,3 +8151,4 @@ not checked	যাচাই হয়নি
 may just fit	হয়তো কোনোমতে আঁটবে
 A problem is open - keep agents light	একটি সমস্যা চলছে - এজেন্টের কাজ হালকা রাখুন
 1 process	1টি প্রসেস
+1 agent hour	1 ঘণ্টা এজেন্ট

@@ -408,7 +408,7 @@ namespace AdeeboMeter
                     string v = double.IsNaN(r.Item2) ? L.T("not set") : AiCost.Money(r.Item2); var vs = g.MeasureString(v, Draw.fSmall); g.DrawString(v, Draw.fSmall, muted, ix + iw - vs.Width, iy + 2 * S);
                     iy += 26 * S;
                 }
-                string per = hours > 0 && total > 0 ? "≈ " + AiCost.Money(total / hours) + " " + L.T("per agent hour") : hours.ToString("0.#", CultureInfo.CurrentCulture) + " " + L.T("agent hours");
+                string per = hours > 0 && total > 0 ? "≈ " + AiCost.Money(total / hours) + " " + L.T("per agent hour") : (Math.Round(hours, 1) == 1 ? L.T("1 agent hour") : hours.ToString("0.#", CultureInfo.CurrentCulture) + " " + L.T("agent hours"));
                 g.DrawString(per + (Cfg.AiTokens ? " · " + AiTok(tok) + " " + L.T("tokens") : ""), Draw.fSmall, muted, ix, iy + 4 * S);
                 g.DrawString(wh.ToString("0", CultureInfo.CurrentCulture) + " Wh " + L.T("estimated"), Draw.fSmall, muted, ix, iy + 24 * S);
             }

@@ -63,6 +63,9 @@ sensible option and say which. A brand new page gets one mockup first. If he's w
   What's wrong?, pings, DNS, traceroute, speed test, checkups) runs on a press 2 times an hour; from the 3rd run in the hour it
   asks first, with a warning. One count in C#, the shell's (`AppTools.TrafficUsed`): Ask's press runs as its shell line (`AppTools.ShellLineFor`), so Ask, agents and the Terminal share it and the page can't reset it. What changes something (level
   3: flush DNS, quick fixes, pin, settings) asks every time. AI agents are unchanged: the level the door says.
+  Decided 21 December 2026: one door for agents, AppDoor (local and remote), and one yes, AppDoor's card. An agent's
+  `am note_incident`, `am mark_timeline` and `am snapshot` need no yes: they only add a labelled note or snapshot to
+  AdeeboMeter's own history and never change the PC (`changes: app_note`, AppDoor P1 with approval none).
 
 ## The app stays light
 About 0% CPU with the widget alone, memory target 64 MB, hard maximum 99 MB. Repaint only what changed, never the full window.
