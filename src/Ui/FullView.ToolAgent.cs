@@ -60,7 +60,7 @@ namespace AdeeboMeter
             "golive", "prematch", "besttime", "tonight", "console", "month", "sixmonths", "rushhour", "wakeup", "capfc", "dltime", "ipv6score",
             "vpnleak", "qr", "roast", "therapy", "letter", "bluetooth", "fullspeed", "charger", "woke", "headset", "camuse", "browserext", "dupip",
             "winev", "auth", "dc", "gpo", "certs", "fw", "listen", "events", "timesrc", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu",
-            "changed", "battery", "startup", "bsod", "printer", "pcwhy", "hwmap", "feltslow", "ramcheck", "gpucheck", "cpuheld", "netcap", "hidden",
+            "changed", "battery", "startup", "bsod", "printer", "pcwhy", "hwmap", "feltslow", "ramcheck", "gpucheck", "cpuheld", "aiwhy", "netcap", "hidden",
             "laptop", "screentest", "keytest", "soundtest", "dlls", "handles", "envvars", "usbtree", "pcie", "endurance", "disklat", "edid"
         };
         static readonly Dictionary<string, string> ChangesWhen = new Dictionary<string, string>

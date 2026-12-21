@@ -27,7 +27,7 @@ namespace AdeeboMeter
             "compound", "pctback", "tradelat", "comunits", "futures", "perunit", "tickrate", "timeline", "hotel", "inventory", "drivers", "usb", "lag", "winupdate",
             "gpn", "afterstream", "golive", "prematch", "besttime", "tonight", "console", "month", "sixmonths", "rushhour", "wakeup", "capfc", "dltime", "ipv6score",
             "vpnleak", "roast", "therapy", "letter", "bluetooth", "dupip", "winev", "auth", "dc", "gpo", "certs", "fw", "listen", "events", "timesrc", "pressure",
-            "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap",
+            "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "aiwhy", "netcap",
             "hidden", "laptop",
             /* 19 Dec (T14-4): every tool is decided - these read-only checks and calculators are offered too */
             "dnsrace", "pcsecure", "bsod", "startup", "printer", "mypc", "disklat", "endurance", "usbtree", "edid", "pcie", "handles", "udpmtu", "asexplore",
