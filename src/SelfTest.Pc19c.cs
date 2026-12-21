@@ -22,26 +22,26 @@ namespace AdeeboMeter
             });
             T("pc19: assistants - home names, short number forms and ranges blocked; unresolved names not waved through", () =>
             {
-                var bad = new List<string>(); bool homeWas = Cfg.McpHome; var resWas = Mcp.Resolve;
+                var bad = new List<string>(); bool homeWas = Cfg.McpHome; var resWas = AppTools.Resolve;
                 try
                 {
                     Cfg.McpHome = false;
-                    Mcp.Resolve = h => h == "router" ? new[] { System.Net.IPAddress.Parse("192.168.1.1") } : h == "nas" ? new[] { System.Net.IPAddress.Parse("192.168.1.20") } : h == "example.com" ? new[] { System.Net.IPAddress.Parse("93.184.216.34") } : new System.Net.IPAddress[0];
+                    AppTools.Resolve = h => h == "router" ? new[] { System.Net.IPAddress.Parse("192.168.1.1") } : h == "nas" ? new[] { System.Net.IPAddress.Parse("192.168.1.20") } : h == "example.com" ? new[] { System.Net.IPAddress.Parse("93.184.216.34") } : new System.Net.IPAddress[0];
                     foreach (var t in new[] { "localhost", "router", "nas", "127.1", "2130706433", "0x7f000001", "0177.0.0.1", "10.0.0.0/24", "8.0.0.0/6", "0.0.0.0/0", "[::1]/128", "http://127.1/x", "typo-name.example" })
-                        if (Mcp.HomeBlocked(t, true) == null) bad.Add("input not blocked: " + t);
+                        if (AppTools.HomeBlocked(t, true) == null) bad.Add("input not blocked: " + t);
                     foreach (var t in new[] { "google", "fast", "30", "0.5", "1.5", "8.8.8.0/24", "example.com", "v1.2", "" })
-                        if (Mcp.HomeBlocked(t, true) != null) bad.Add("input blocked: " + t);
-                    if (Mcp.HomeBlocked("typo-name.example") == null) bad.Add("an unresolved destination was allowed");
-                    if (Mcp.HomeBlocked("router") == null) bad.Add("a single-label destination was allowed");
-                    if (Mcp.HomeBlocked("example.com") != null) bad.Add("a public destination was blocked");
-                    var a = Mcp.InetAton("127.1"); if (a == null || a.ToString() != "127.0.0.1") bad.Add("127.1 = " + a);
-                    a = Mcp.InetAton("0x7f000001"); if (a == null || a.ToString() != "127.0.0.1") bad.Add("0x7f000001 = " + a);
-                    a = Mcp.InetAton("0177.0.0.1"); if (a == null || a.ToString() != "127.0.0.1") bad.Add("0177.0.0.1 = " + a);
-                    foreach (var t in new[] { "1.2.3.4.5", "256.1", "08", "0x", "1..2" }) if (Mcp.InetAton(t) != null) bad.Add("read as an address: " + t);
+                        if (AppTools.HomeBlocked(t, true) != null) bad.Add("input blocked: " + t);
+                    if (AppTools.HomeBlocked("typo-name.example") == null) bad.Add("an unresolved destination was allowed");
+                    if (AppTools.HomeBlocked("router") == null) bad.Add("a single-label destination was allowed");
+                    if (AppTools.HomeBlocked("example.com") != null) bad.Add("a public destination was blocked");
+                    var a = AppTools.InetAton("127.1"); if (a == null || a.ToString() != "127.0.0.1") bad.Add("127.1 = " + a);
+                    a = AppTools.InetAton("0x7f000001"); if (a == null || a.ToString() != "127.0.0.1") bad.Add("0x7f000001 = " + a);
+                    a = AppTools.InetAton("0177.0.0.1"); if (a == null || a.ToString() != "127.0.0.1") bad.Add("0177.0.0.1 = " + a);
+                    foreach (var t in new[] { "1.2.3.4.5", "256.1", "08", "0x", "1..2" }) if (AppTools.InetAton(t) != null) bad.Add("read as an address: " + t);
                     Cfg.McpHome = true;
-                    if (Mcp.HomeBlocked("127.1", true) != null) bad.Add("allowed, still blocked");
+                    if (AppTools.HomeBlocked("127.1", true) != null) bad.Add("allowed, still blocked");
                 }
-                finally { Cfg.McpHome = homeWas; Mcp.Resolve = resWas; }
+                finally { Cfg.McpHome = homeWas; AppTools.Resolve = resWas; }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("pc19: settings held at start - a later save keeps the file and adds only this run's changes", () =>

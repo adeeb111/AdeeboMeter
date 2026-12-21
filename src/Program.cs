@@ -167,7 +167,7 @@ namespace AdeeboMeter
             if (!IsWine) try { DllSafety = Native.SetDefaultDllDirectories(0x800 /*LOAD_LIBRARY_SEARCH_SYSTEM32*/) && Native.SetDllDirectory(""); } catch { DllSafety = false; }
             Dir = Path.GetDirectoryName(Application.ExecutablePath); Packaged = DetectPackaged();
             Native.DpiAware();
-            if (args.Any(a => string.Equals(a, "--mcp", StringComparison.OrdinalIgnoreCase))) { HelperMark = Single.MarkHelper(); return AdeeboMeter.Mcp.Serve(); }   /* hunt 19 T1-1: marked, so a launch never takes it for the running copy */   /* 5 Dec: an AI assistant's helper - stdin/stdout, no window, asks the running copy - before any window setup */
+            if (args.Any(a => string.Equals(a, "--mcp", StringComparison.OrdinalIgnoreCase))) { HelperMark = Single.MarkHelper(); return AdeeboMeter.Door.Relay(); }   /* hunt 19 T1-1: marked, so a launch never takes it for the running copy */   /* 20 Dec: an AI agent's relay to the running copy (Door.cs) - stdin/stdout, no window - before any window setup */
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Log("UI error: " + e.Exception); };
@@ -458,7 +458,7 @@ namespace AdeeboMeter
         public static volatile bool SecStrict;   /* 1.1.9: My PC > Security judges the same answers as a locked-down PC would (Security.Judge) */
         public static string FindGone = "";   /* Home's "Something you may not know": the findings put away with Got it, "|"-joined */
         public static string NotLeftover = "";            /* folders the user said aren't leftovers of removed apps, "|"-joined */
-        public static volatile int McpLevel;   /* 5 Dec: Settings > General > AI assistants (Mcp.cs): 0 off (default), 1 look, 2 look and run checks, 3 act */
+        public static volatile int McpLevel;   /* Settings > General > AI assistants (AppTools.cs): 0 off (default), 2 look, 3 act - a saved 1 loads as 2 */
         public static volatile bool McpHome;   /* 13 Dec: may assistants point checks at this PC or the home network? Off = blocked */
         public static volatile string McpAsk = "window";   /* before acting: "window", "popup" or "none" (full control, the user's choice) */
         // engineer view (only while it's open)
@@ -722,7 +722,7 @@ namespace AdeeboMeter
                 case "welcome": { int ws; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ws)) WelcomeStep = Math.Max(0, Math.Min(4, ws)); } break;
                 case "layout": Layout = v == "sidebar" ? "sidebar" : "classic"; break;
                 case "font": TextFont = v == "windows" || v == "reading" ? v : "brand"; break;
-                case "mcp": { int ml; McpLevel = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ml) ? Math.Max(0, Math.Min(3, ml)) : 0; } break;
+                case "mcp": { int ml; McpLevel = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ml) ? AppTools.LoadLevel(ml) : 0; } break;
                 case "mcphome": McpHome = v == "1"; break;
                 case "mcpask": McpAsk = v == "popup" || v == "none" ? v : "window"; break;   /* 5 Dec: AI assistants (MCP), read-only - off unless turned on */   /* 5 Dec: Settings > Text - Barlow or Windows' Segoe UI */
                 case "sideopen": SideOpen = v != "0"; break;

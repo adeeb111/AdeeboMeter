@@ -1,7 +1,7 @@
 // Ask pilot (12 Dec 2026): a small phone-like window running MindBot in WebView2 (ask/index.html).
 // Nothing starts until the window opens; closing it closes the view and lets the runtime go (no hidden engine).
 // The bridge is narrow: the page sends named calls, C# answers. MindBot never gets a shell, files or the network.
-// A call that sends packets or changes something (Mcp.Tools level 2 or 3, a persona or mood) needs the user's OK:
+// A call that sends packets or changes something (AppTools.Tools level 2 or 3, a persona or mood) needs the user's OK:
 // the first call returns a card with a one-time code; only the same call with that code, sent when the user presses
 // Run in the window, runs it. Pilot only: on branch integration/mindbot-ask, not in a release.
 using System;
@@ -29,7 +29,9 @@ namespace AdeeboMeter
 
         public static AskWindow Show(Monitor m)
         {
-            var w = Current; if (w != null) { w.Activate(); return w; }
+            var w = Current;
+            if (w != null && !w.Visible) { w.doorOnly = false; w.idle.Stop(); w.Show(); w.Activate(); return w; }   /* the page an agent opened hidden: shown as it is */
+            if (w != null) { w.Activate(); return w; }
             w = new AskWindow(m); open = w; w.Show(); return w;
         }
 
@@ -109,6 +111,13 @@ namespace AdeeboMeter
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (started) return;   /* already started hidden for an agent */
+            BeginStart();
+        }
+        bool started;
+        void BeginStart()
+        {
+            if (started) return; started = true;
             Task.Factory.StartNew(() =>
             {
                 string f = null;
@@ -119,11 +128,11 @@ namespace AdeeboMeter
         void StartView(string folder)
         {
             if (IsDisposed) return;
-            if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = "The Ask page isn't in this AdeeboMeter.exe or next to it (the ask folder)."; Invalidate(); return; }
-            kept = folder; resting = false; fail = null;
-            view = new WebView2Host(Handle, folder, waking ? "index.html#wake" : "index.html"); waking = false;   /* #wake: the page keeps the chat it had */
+            if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = "The Ask page isn't in this AdeeboMeter.exe or next to it (the ask folder)."; Invalidate(); DoorFail(fail); return; }
+            kept = folder; resting = false; fail = null; pageReady = false;
+            view = new WebView2Host(Handle, folder, doorOnly ? "index.html#door" : waking ? "index.html#wake" : "index.html"); waking = false;   /* #wake: the page keeps the chat it had; #door: opened hidden for an agent */
             view.Message = OnMessage;
-            view.Failed = why => { fail = why; Invalidate(); };
+            view.Failed = why => { fail = why; Invalidate(); DoorFail("AdeeboMeter's Ask couldn't start: " + why); };
             string data = Path.Combine(Program.DataDir, "ask-webview");
             try { Directory.CreateDirectory(data); } catch (Exception x) { if (!(x is IOException || x is UnauthorizedAccessException)) throw; }
             var sw = Stopwatch.StartNew(); view.Start(data); Program.Log("ask open: Start " + sw.ElapsedMilliseconds + " ms, window shown " + Since.ElapsedMilliseconds + " ms after it was made");
@@ -145,6 +154,7 @@ namespace AdeeboMeter
             base.OnFormClosed(e);
             if (open == this) open = null;
             idle.Stop(); trim.Stop();
+            while (doorQueue.Count > 0) { var x = doorQueue.Dequeue(); Door.Fail(x.Key, x.Value, "AdeeboMeter's Ask was closed - ask again."); }
             CloseView();
         }
         void CloseView()
@@ -171,8 +181,9 @@ namespace AdeeboMeter
         public void Rest()
         {
             if (view == null || resting || IsDisposed) return;
-            if (working > 0 || asking > 0) { idle.Start(); return; }   /* a check is still running, or waits for Run / Not now: later */
-            trim.Stop(); CloseView(); resting = true; ReadyMs = -1;
+            if (working > 0 || asking > 0 || doorQueue.Count > 0 || (doorWaiting > 0 && (DateTime.UtcNow - doorAt).TotalMinutes < 10)) { idle.Start(); return; }   /* a check is still running, waits for Run / Not now, or an agent waits for its answer: later */
+            if (doorOnly && !Visible) { Program.Log("ask: the page agents opened closes after " + (RestAfterMs / 60000) + " quiet minutes"); Close(); return; }
+            trim.Stop(); CloseView(); resting = true; ReadyMs = -1; pageReady = false;
             Program.Log("ask: resting - the browser closed after " + (RestAfterMs / 60000) + " min in the background");
             Invalidate();
         }
@@ -183,6 +194,47 @@ namespace AdeeboMeter
             resting = false; waking = true; Invalidate(); StartView(kept);
         }
 
+        // ---------------------------------------------------------------- the door: AI agents' lines (Door.cs)
+        // A line comes in on the window thread. With no Ask window, one is made and never shown: its page opens at #door. Lines
+        // wait until the page is ready; a hidden page closes after 3 quiet minutes (Rest), a resting one wakes.
+        bool doorOnly, pageReady; int doorWaiting; DateTime doorAt;
+        readonly Queue<KeyValuePair<int, string>> doorQueue = new Queue<KeyValuePair<int, string>>();
+        public static void DoorIn(Monitor m, int agent, string line)
+        {
+            var w = Current;
+            if (w == null)
+            {
+                w = new AskWindow(m) { doorOnly = true }; open = w;
+                var h = w.Handle;   /* made, never shown */
+                Program.Log("ask: opened hidden for an AI agent");
+                w.doorQueue.Enqueue(new KeyValuePair<int, string>(agent, line)); w.DoorBusy();
+                w.BeginStart(); return;
+            }
+            w.doorQueue.Enqueue(new KeyValuePair<int, string>(agent, line)); w.DoorBusy();
+            if (w.resting) w.Wake(); else if (w.pageReady) w.DoorFlush();
+        }
+        void DoorBusy()
+        {
+            doorAt = DateTime.UtcNow;
+            if (!Visible || doorOnly) { idle.Stop(); idle.Start(); }   /* hidden: quiet for 3 minutes, then it closes */
+        }
+        void DoorFlush()
+        {
+            while (doorQueue.Count > 0 && view != null && pageReady)
+            {
+                var x = doorQueue.Dequeue(); if (Asks(x.Value)) doorWaiting++;
+                Post(new Dictionary<string, object> { { "t", "door" }, { "agent", (double)x.Key }, { "line", x.Value } });
+            }
+        }
+        void DoorAnswered(string line) { if (doorWaiting > 0 && !Asks(line)) doorWaiting--; DoorBusy(); }
+        /* a request (an id and a method) waits for an answer; an answer has an id and no method */
+        static bool Asks(string line) { try { var d = Json.ParseWhole(line) as Dictionary<string, object>; return d != null && d.ContainsKey("id") && d.ContainsKey("method"); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } }
+        void DoorFail(string why)
+        {
+            while (doorQueue.Count > 0) { var x = doorQueue.Dequeue(); Door.Fail(x.Key, x.Value, why); }
+            if (doorOnly && !Visible && !IsDisposed) BeginInvoke((Action)Close);
+        }
+
         // ---------------------------------------------------------------- the bridge
         public void Post(Dictionary<string, object> m) { var v = view; if (v != null && !IsDisposed) v.Post(Json.Write(m)); }
         void Reply(object id, bool ok, object data) { if (working > 0) working--; Post(new Dictionary<string, object> { { "t", "reply" }, { "id", id }, { "ok", ok }, { "data", data } }); }
@@ -191,9 +243,11 @@ namespace AdeeboMeter
         readonly System.Windows.Forms.Timer trim = new System.Windows.Forms.Timer { Interval = 4000 };
         void OnMessage(string raw)
         {
-            if (raw == null || raw.Length > 20000) return;
+            if (raw == null || raw.Length > 8000000 || (raw.Length > 20000 && raw.IndexOf("\"door-out\"", 0, Math.Min(raw.Length, 80), StringComparison.Ordinal) < 0)) return;   /* an agent's answer can be long (a day's history, the checks list); nothing else is */
             var m = Json.ParseWhole(raw) as Dictionary<string, object>; if (m == null) return;
             string t = S(m, "t");
+            if (t == "ready") { pageReady = true; DoorFlush(); }
+            if (t == "door-out") { object ag; string dl = S(m, "line"); if (m.TryGetValue("agent", out ag) && ag is double && dl != "") { DoorAnswered(dl); Door.Out((int)(double)ag, dl); } return; }
             if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
             if (t == "turn") { trim.Stop(); trim.Start(); }   /* 4 s after the last answer, the browser drops what it cached for it */
             var fp = FromPage; if (fp != null && t != "call") fp(m);
@@ -210,6 +264,10 @@ namespace AdeeboMeter
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
+                case "door_get": Reply(id, true, new Dictionary<string, object> { { "mode", AppTools.Mode() } }); return;
+                case "door_tools": Reply(id, true, AppTools.DoorTools()); return;
+                case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; DoorBusy(); Off(id, () => { var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
+                case "door_allow": { string tt = S(args, "title"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; DoorBusy(); Off(id, () => new Dictionary<string, object> { { "yes", AppTools.Allow(tt, targs ?? new Dictionary<string, object>()) } }); return; }
                 case "hang": Program.Log("ask: MindBot held the page " + S(args, "ms") + " ms (" + Draw.Trunc(S(args, "doing"), 120) + ")"); Reply(id, true, ""); return;
             }
             Reply(id, false, "Unknown call: " + name);
@@ -232,7 +290,7 @@ namespace AdeeboMeter
         {
             if (call == "persona" || call == "mood") return 3;
             if (call == "run_check") return 2;
-            var d = Mcp.Tools.FirstOrDefault(x => x[0] == call); return d == null ? -1 : int.Parse(d[3], CultureInfo.InvariantCulture);
+            var d = AppTools.Tools.FirstOrDefault(x => x[0] == call); return d == null ? -1 : int.Parse(d[3], CultureInfo.InvariantCulture);
         }
 
         void Run(object id, Dictionary<string, object> a)
@@ -331,7 +389,7 @@ namespace AdeeboMeter
                 return;
             }
             var m = M;
-            Off(id, () => { var r = Mcp.RunForAsk(call, cargs, m); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; });
+            Off(id, () => { var r = AppTools.RunForAsk(call, cargs, m); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; });
         }
         // the bench runs only the calls a person would be asked about anyway, and its report says it answered Yes for them
         bool BenchMayRun(string call) { return call == "whats_wrong" || call == "where_is_the_break"; }
@@ -372,7 +430,7 @@ namespace AdeeboMeter
             bool fromDisk = l != null && l.Count > 0;
             if (!fromDisk)
             {
-                try { var f = Mcp.CheckList; l = f != null ? f() : null; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ask: checks list - " + e.Message); }
+                try { var f = AppTools.CheckList; l = f != null ? f() : null; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ask: checks list - " + e.Message); }
                 if (l != null && l.Count > 0)
                     try { File.WriteAllText(ChecksFile, Json.Write(new Dictionary<string, object> { { "build", BuildStamp }, { "checks", l } })); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             }
@@ -387,7 +445,7 @@ namespace AdeeboMeter
             var pages = new List<object>();
             foreach (var p in FullView.PageNames()) pages.Add(new Dictionary<string, object> { { "id", p.Key }, { "names", p.Value.Select(x => (object)x).ToList() } });
             var checks = checksKept;   /* only when already read this run: reading it makes the hidden Toolbox view (about 0.3 s on the window thread), so the page asks for it after it is ready ("checks") */
-            var calls = Mcp.Tools.Select(x => (object)new Dictionary<string, object> { { "name", x[0] }, { "what", x[1] }, { "level", double.Parse(x[3], CultureInfo.InvariantCulture) } }).ToList();
+            var calls = AppTools.Tools.Select(x => (object)new Dictionary<string, object> { { "name", x[0] }, { "what", x[1] }, { "level", double.Parse(x[3], CultureInfo.InvariantCulture) } }).ToList();
             var personas = Lines.Personas.Select(x => (object)new Dictionary<string, object> { { "id", x[0] }, { "name", x[1] } }).ToList();
             var moods = Lines.Moods.Select((x, i) => (object)new Dictionary<string, object> { { "id", x }, { "name", Lines.MoodNames[i] } }).ToList();
             Func<Color, string> hex = c => "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
@@ -395,7 +453,7 @@ namespace AdeeboMeter
                 { "about", "Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
                 { "pages", pages }, { "checks", checks ?? new List<object>() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
-                { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
+                { "version", Program.Version }, { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
                 { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) } } } };
         }
 
