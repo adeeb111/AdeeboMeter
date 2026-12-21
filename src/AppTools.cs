@@ -716,7 +716,6 @@ namespace AdeeboMeter
         {
             string cmd = ShellText(args); if (cmd == "") return Tuple.Create(false, "Give command: one line or a script, e.g. help, tools dns, ping 1.1.1.1 4 (no control characters, at most 20,000 characters).");
             string session = "agent:" + (Session ?? "0"), why; int need = ShellNeeds(session, cmd, out why);
-            if (need == -2) return Tuple.Create(false, why);
             if (need == -2) return Tuple.Create(false, why); if (need < 0) return Tuple.Create(false, "AdeeboMeter's shell isn't ready yet - try again in a moment.");
             bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0; string said = ShellSay(cmd);
             if (act)

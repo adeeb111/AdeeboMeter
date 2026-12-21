@@ -168,6 +168,8 @@ namespace AdeeboMeter
             Dir = Path.GetDirectoryName(Application.ExecutablePath); Packaged = DetectPackaged();
             Native.DpiAware();
             { int tq = Array.FindIndex(args, a => string.Equals(a, "--tool", StringComparison.OrdinalIgnoreCase)); if (tq >= 0) { HelperMark = Single.MarkHelper(); return AdeeboMeter.Door.Cli(args.Skip(tq + 1).ToArray()); } }   /* 20 Dec: one question from a command line, through the door */
+            /* a remote controller's connection (--mcp --remote) goes to AppDoor, which lets it in only while Remote agents is on; an agent on this PC keeps MindBot's door */
+            if (args.Any(a => string.Equals(a, "--mcp", StringComparison.OrdinalIgnoreCase)) && args.Any(a => string.Equals(a, "--remote", StringComparison.OrdinalIgnoreCase))) { HelperMark = Single.MarkHelper(); return RemoteDoor.Helper(); }
             if (args.Any(a => string.Equals(a, "--mcp", StringComparison.OrdinalIgnoreCase))) { HelperMark = Single.MarkHelper(); return AdeeboMeter.Door.Relay(); }   /* hunt 19 T1-1: marked, so a launch never takes it for the running copy */   /* 20 Dec: an AI agent's relay to the running copy (Door.cs) - stdin/stdout, no window - before any window setup */
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -289,7 +291,10 @@ namespace AdeeboMeter
             System.Threading.ThreadPool.QueueUserWorkItem(_ => { try { TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time"); } catch (Exception) { } });   /* read once off the window's thread (Home's market hours) */
             try { System.Runtime.ProfileOptimization.SetProfileRoot(WriteDir); System.Runtime.ProfileOptimization.StartProfile("AdeeboMeter-start.jit"); } catch (Exception e) { Log("jit profile: " + e.Message); }
             TouchPan.Install();   /* a finger drag scrolls the pages (Touch.cs) */
+            /* AppDoor for remote agents: opened once the shell's catalog can be read, off the window's thread (AppDoorHost.cs) */
+            System.Threading.ThreadPool.QueueUserWorkItem(_ => { System.Threading.Thread.Sleep(15000); try { RemoteDoor.Open(); } catch (Exception e) { Log("appdoor: " + e.Message); } });
             Application.Run(new AppCtx());
+            RemoteDoor.Close();
             Log("Exit");
             GC.KeepAlive(mtx);
             return 0;

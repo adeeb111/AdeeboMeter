@@ -188,6 +188,10 @@ namespace AdeeboMeter
             add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 5 minutes means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 5 minutes means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : 0, i => SetMcpAsk(i == 1 ? "popup" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup");
             // 13 Dec (Adeeb: "yes blocked"): checks an assistant starts can't reach this PC or the home network unless this is on
             add("General", "Home network for assistants", TagPc, () => Cfg.McpHome ? AdeeboMeter.L.T("Allowed: an assistant can point checks at your router and other devices at home.") : AdeeboMeter.L.T("Blocked: an assistant's checks reach only the internet, never this PC or devices at home."), SetHomeOpts, () => Cfg.McpHome ? 1 : 0, i => { Cfg.McpHome = i == 1; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate(); }, () => Cfg.McpLevel >= 2, "ai assistant home network local lan router private");
+            /* 21 Dec (Adeeb): AppDoor's remote agents - controllers on other PCs, off until turned on here (AppDoorHost.cs) */
+            add("General", "Remote agents", TagPc, () => RemoteDoor.Help(), SetRemoteOpts, () => RemoteDoor.On ? 1 : 0, i => RemoteSaid(RemoteDoor.SetOn(i == 1)), null, "remote agent agents appdoor controller other pc");
+            add("General", "Remote agents: personal data", TagPc, () => RemoteDoor.Personal ? AdeeboMeter.L.T("Allowed: a remote controller may read what is personal (history, apps, names on the network).") : AdeeboMeter.L.T("Blocked: a remote controller gets only general readings."), SetHomeOpts, () => RemoteDoor.Personal ? 1 : 0, i => RemoteSaid(RemoteDoor.SetPersonal(i == 1)), () => RemoteDoor.Ready, "remote personal data appdoor");
+            add("General", "Remote controllers", TagPc, () => RemoteDoor.Controllers.Count == 0 ? AdeeboMeter.L.T("None added. Add one with the name and public key its owner gives you.") : string.Join(", ", RemoteDoor.Controllers), SetCtlOpts, () => -1, i => RemoteSaid(i == 0 ? RemoteDoor.AddController(this) : RemoteDoor.RemoveController(this)), () => RemoteDoor.Ready, "remote controller add remove appdoor");
             add("Navigation", "Layout", TagPc, () => Cfg.Layout == "sidebar" ? AdeeboMeter.L.T("Sidebar: the sections down the left, with search and a live meter. Fold it to icons with the arrow.") : AdeeboMeter.L.T("Classic: tabs along the top, the health panel on the right."), SetLayoutOpts, () => Cfg.Layout == "sidebar" ? 1 : 0, i => SetLayout(i == 1 ? "sidebar" : "classic"), null, "layout sidebar classic tabs menu left top");
             foreach (var hs in Cfg.Hideable)
             {
@@ -458,6 +462,8 @@ namespace AdeeboMeter
             Cfg.McpAsk = mode; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate();
         }
         static readonly string[] SetHomeOpts = { "Blocked", "Allowed" };
+        static readonly string[] SetRemoteOpts = { "Off", "On" }, SetCtlOpts = { "Add", "Remove" };
+        void RemoteSaid(string note) { if (note != null) settingsNote = note; if (settingsCanvas != null) settingsCanvas.Invalidate(); }
         static readonly string[] SetMajMin = { "Major", "Minor" };
         static readonly string[] SetOnOff = { "On", "Off" }, SetLayoutOpts = { "Classic", "Sidebar" }, SetFontOpts = { "AdeeboMeter", "Windows", "Easy to read" }, FontIds = { "brand", "windows", "reading" }, SetFace = { "Drawn", "Emoji" };
         static int FontIndex() { return Math.Max(0, Array.IndexOf(FontIds, Cfg.TextFont)); }
