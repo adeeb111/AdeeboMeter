@@ -4079,6 +4079,16 @@ how: Reads Windows' processor speed counter and the power plan.
 why: Held back: heat, the battery saver or a power plan.
 without: Offline.
 
+== tb.aiwhy
+friendly: Why is my AI model slow?
+cat: term
+close: -1
+tag: Where a local AI model runs, how much room the graphics card has, and its last speed against usual.
+what: Reads Ollama's loaded models (with Look at Ollama on), Windows' GPU counters and the kept speed tests.
+how: Reads Ollama's loaded models (with Look at Ollama on), Windows' GPU counters and the kept speed tests.
+why: A model that doesn't fit the graphics card runs partly on the processor - many times slower.
+without: Offline.
+
 == tb.netcap
 friendly: My internet vs this PC's link and disk
 cat: term
