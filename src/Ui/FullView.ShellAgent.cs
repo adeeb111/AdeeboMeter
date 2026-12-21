@@ -23,6 +23,7 @@ namespace AdeeboMeter
         // what one run may do; set on the run's thread (and handed to parallel's workers)
         sealed class ShAgent { public bool Act, Traffic; public readonly List<object> Tools = new List<object>(); }
         [ThreadStatic] static ShAgent tAgent;
+        [ThreadStatic] static bool tReading;   /* AgentNeeds is reading a line before it runs (on a copy of the session) */
         static readonly Dictionary<string, ShEnv> agentEnvs = new Dictionary<string, ShEnv>(StringComparer.Ordinal);
         static readonly Dictionary<string, DateTime> agentUsed = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         const int AgentMaxOut = 60000;   /* characters of output handed back; the rest is cut and said so */
@@ -50,9 +51,9 @@ namespace AdeeboMeter
         internal int AgentNeeds(string session, string text, out string why)
         {
             if (shTools == null) shTools = Tools2();
-            var saved = tEnv; tEnv = AgentEnv(session);
+            var saved = tEnv; tEnv = AgentEnv(session).Clone(); tReading = true;   /* a copy: the read may follow a cd */
             try { var w = new List<string>(); int n = NeedsOf(text, 0, w); why = string.Join("; ", w.Distinct().Take(4)); return n; }
-            finally { tEnv = saved; }
+            finally { tEnv = saved; tReading = false; }
         }
         int NeedsOf(string text, int depth, List<string> why)
         {
@@ -145,6 +146,8 @@ namespace AdeeboMeter
                 if (rest.Count == 0) return 0;
                 return NeedsOf(string.Join(" ", rest.Select(z => z.Contains(" ") ? "'" + z.Replace("'", "'\\''") + "'" : z)).Replace("{}", "x"), depth + 1, why);
             }
+            { int an = AppCmdNeeds(low, args, why); if (an >= 0) return an; }
+            if (tReading && low == "cd" && args.Count > 0 && !args[0].Contains("$")) { try { string to = args[0] == "-" ? Env.Prev : Abs(args[0]); Env.Prev = Env.Cwd; Env.Cwd = to; } catch (Exception e) { if (e is OutOfMemoryException) throw; } return 0; }   /* the read follows cd, so a script named after it is found */
             if (ShWriteCmds.Contains(low)) { why.Add(low + " changes files"); return NeedAct; }
             if (low == "sed" && args.Any(z => z == "-i" || (z.StartsWith("-i", StringComparison.Ordinal) && z.Length <= 6))) { why.Add("sed -i changes a file"); return NeedAct; }
             if (low == "uniq" && args.Count(z => !z.StartsWith("-", StringComparison.Ordinal)) >= 2) { why.Add("uniq writes its second file"); return NeedAct; }
@@ -310,7 +313,7 @@ namespace AdeeboMeter
                     ins.Add(d);
                 }
                 var outs = new List<object>();
-                if (ex != null) foreach (var r in ex.Rows.Where(r => r[0] != "-1" && r[1] != "")) { var f = new Dictionary<string, object>(); Field(f, r[1], r[2]); var k = f.Keys.FirstOrDefault(z => !z.EndsWith("_text", StringComparison.Ordinal)); if (k != null && !outs.Contains(k) && outs.Count < 24) outs.Add(k); }
+                if (ex != null) foreach (var r in ex.Rows.Where(r => r[0] != "-1" && r[1] != "")) { var f = new Dictionary<string, object>(); Field(f, r[1], r[2]); var k = f.Keys.FirstOrDefault(z => !z.EndsWith("_text", StringComparison.Ordinal)); if (k != null && !Regex.IsMatch(k, @"\d+_\d+") && !outs.Contains(k) && outs.Count < 24) outs.Add(k); }
                 int need = ToolNeeds(t, null);
                 list.Add(new Dictionary<string, object> {
                     { "name", t.Id }, { "kind", "tool" }, { "group", GroupName(t.Group) }, { "title", L.T(t.Title) }, { "answers", answers },
@@ -333,7 +336,7 @@ namespace AdeeboMeter
         {
             string s = inp.ToLowerInvariant();
             if (Regex.IsMatch(s, @"\bport\b") && !Regex.IsMatch(s, @"\b(host|address|site|server)\b")) return "port";
-            if (Regex.IsMatch(s, @"\b(host|address|site|server|target|domain|url|ip)\b")) return "host";
+            if (Regex.IsMatch(s, @"\b(host|address|site|server|target|destination|domain|url|ip|router|device)\b")) return "host";
             if (Regex.IsMatch(s, @"\b(count|how many|pings|packets|number|times|hops)\b")) return "integer";
             if (Regex.IsMatch(s, @"\b(seconds|minutes|ms|interval|hours|days|mbps|size|bytes)\b")) return "number";
             if (Regex.IsMatch(s, @"\b(file|folder|path)\b")) return "path";

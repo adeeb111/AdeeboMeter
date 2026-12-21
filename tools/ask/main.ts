@@ -216,10 +216,31 @@ async function makeDoor(agent: number): Promise<Door> {
     /* the door's instructions, prompts and resources (MindBot's door from 51b6466 on; an older pin leaves them out) */
     instructions: 'Use `shell` with `help` to see everything AdeeboMeter can do.',
     prompts: [{ name: 'shell_help', title: 'What can AdeeboMeter do?', description: 'Start with the shell: help, then tools <word> and man <command>.',
-      get: () => ({ text: 'Use the shell tool with `help` to see everything AdeeboMeter can do, then `tools <word>` to find a tool and `man <command>` for one in detail.' }) }],
+      get: () => ({ text: 'Use the shell tool with `help` to see everything AdeeboMeter can do, then `tools <word>` to find a tool and `man <command>` for one in detail.' }) },
+      { name: 'what_happened', title: 'What happened to my connection?', description: 'The readings and events of a time, from AdeeboMeter\'s History.', arguments: [{ name: 'when', description: 'last 2h, yesterday, last night, yesterday 21:00, 2026-12-19', required: true }],
+        get: (a: Record<string, string>) => ({ text: `What happened to my connection ${a.when || 'today'}? Use the shell tool: \`history readings ${a.when || 'today'} --json\` and \`history events ${a.when || 'today'} --json\`, then say what went wrong, when, and how it compares with the usual.` }) }],
     resources: {
       list: async () => [{ uri: 'adeebometer://catalog', name: 'catalog', title: 'What AdeeboMeter can run', description: 'Every tool and shell command: group, what it answers, typed inputs, needs, time, fields, related tools', mimeType: 'application/json' }],
-      read: async (uri: string) => { if (uri !== 'adeebometer://catalog') return null; const c = await call('catalog', {}, 30000); return c.ok ? { text: JSON.stringify(c.data), mimeType: 'application/json' } : null; },
+      templates: [
+        { uriTemplate: 'adeebometer://history/day/{date}', name: 'history-day', title: 'A day from History', description: 'yyyy-mm-dd, today or yesterday: hour by hour, and its events', mimeType: 'application/json' },
+        { uriTemplate: 'adeebometer://history/readings?from={from}&to={to}', name: 'history-readings', title: 'Readings over a time', description: 'router, internet, loss and level per period', mimeType: 'application/json' },
+        { uriTemplate: 'adeebometer://history/events?from={from}&to={to}', name: 'history-events', title: 'Events over a time', description: 'drops, recoveries, verdicts, changes', mimeType: 'application/json' },
+        { uriTemplate: 'adeebometer://history/week', name: 'history-week', title: 'The last 7 days against the 7 before', mimeType: 'application/json' }],
+      read: async (uri: string) => {
+        if (uri === 'adeebometer://catalog') { const c = await call('catalog', {}, 30000); return c.ok ? { text: JSON.stringify(c.data), mimeType: 'application/json' } : null; }
+        /* the past: the shell's history command, the same as an agent's shell call and Ask's (look: it only reads) */
+        const q = (s: string) => `'${s.replace(/'/g, '')}'`;
+        let cmd = '';
+        const day = /^adeebometer:\/\/history\/day\/([\w-]+)$/.exec(uri); if (day) cmd = `history day ${q(day[1])} --json`;
+        if (uri === 'adeebometer://history/week') cmd = 'history week --compare --json';
+        const rg = /^adeebometer:\/\/history\/(readings|events)\?(.*)$/.exec(uri);
+        if (rg) { const p = new URLSearchParams(rg[2]); cmd = `history ${rg[1]}${p.get('from') ? ' --from ' + q(p.get('from')!) : ''}${p.get('to') ? ' --to ' + q(p.get('to')!) : ''} --json`; }
+        if (!cmd) return null;
+        const r = await call('shell_run', { command: cmd, timeout_s: 60 }, 70000);
+        if (!r.ok || !r.data) return null;
+        let o: any = null; try { o = JSON.parse(String(r.data.text)); } catch { o = null; }
+        return { text: o && typeof o.out === 'string' ? o.out : String(r.data.text), mimeType: 'application/json' };
+      },
     },
   } as any);
 }

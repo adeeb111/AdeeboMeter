@@ -534,7 +534,7 @@ namespace AdeeboMeter
             bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0; string said = ShellSay(cmd);
             if (act)
             {
-                if (Cfg.McpLevel < 3) return Tuple.Create(false, "Not run: this line " + (why == "" ? "changes something" : why) + ". AdeeboMeter's AI assistants setting is at '" + LevelName(Cfg.McpLevel) + "', which lets an assistant read and measure only; writing or changing needs 'Act' and the user's yes. Only the user can change that, in Settings > General > AI assistants.");
+                if (Cfg.McpLevel < 3) return Tuple.Create(false, "Not run: " + (why == "" ? "this line changes something" : why) + ". AdeeboMeter's AI assistants setting is at '" + LevelName(Cfg.McpLevel) + "', which lets an assistant read and measure only; writing or changing needs 'Act' and the user's yes. Only the user can change that, in Settings > General > AI assistants.");
                 if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up before it was asked.");
                 string w; if (!Approve(L.T("run this in AdeeboMeter's Terminal: ") + said + (traffic && TrafficUsed() >= TrafficPerHour ? "\n\n" + TrafficWarning() : ""), out w, 300000)) return Tuple.Create(false, "The user didn't allow it (" + w + ").");
             }
@@ -545,6 +545,16 @@ namespace AdeeboMeter
             }
             if (traffic) TrafficNote();
             return Tuple.Create(true, ShellExec(session, cmd, ShellTimeout(args), act, traffic, alive));
+        }
+        // the app's own calls for the Terminal's commands (FullView.ShellApp.cs): Do itself, without the assistants' level - the shell
+        // classed and asked already. For an agent's line the home-network rule and the measuring limit still hold, as here.
+        internal static Tuple<bool, string> Call(string tool, Dictionary<string, object> args, Monitor m, bool agent)
+        {
+            if (agent && (tool == "check_destination" || tool == "pin_destination")) { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
+            if (agent && Measures(tool)) lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count >= 6) return Tuple.Create(false, "Resource limit: 6 measuring checks per 10 minutes - try again in a few minutes."); heavyAt.Add(DateTime.UtcNow); }
+            bool was = fromAsk; fromAsk = true;   /* OnUi's "assistants are off" stop is for the assistants' own calls, not the Terminal's */
+            try { if (Instant(tool) || tool == "flush_dns" || tool == "pin_destination" || tool == "unpin_destination") return Do(tool, args, m); lock (runLock) return Do(tool, args, m); }
+            finally { fromAsk = was; }
         }
         // Ask's orders, after Ask's own strip asked when it had to (AskWindow.ShellRun): the same runner, the same allowance
         internal static string ShellForAsk(Dictionary<string, object> args, bool yes)

@@ -1490,6 +1490,7 @@ namespace AdeeboMeter
                 if (fb != null) return CallFunc(cmd, fb, args, c);
                 { bool ranA; int ra = RunAlias(cmd, args, c, out ranA); if (ranA) return ra; }   /* 29 Nov: alias ll='ls -l' */
                 if (cmd.EndsWith(".sh", StringComparison.OrdinalIgnoreCase) || cmd.StartsWith("./", StringComparison.Ordinal)) return Source(cmd, args, c);
+                { if (shTools == null) shTools = Tools2(); int ra2 = AppCmd(low, args, c); if (ra2 != int.MinValue) return ra2; }   /* 21 Dec: the app's own calls and its history (FullView.ShellApp.cs, ShellHistory.cs) */
                 int r = Builtin(low, args, c); if (r != int.MinValue) return r;
                 if (low == "iperf3" || (low == "iperf" && args.Any(z => z.StartsWith("-", StringComparison.Ordinal) && z != "--yes" && z != "-y"))) return Iperf3(args, c);
                 var t = shTools != null ? shTools.FirstOrDefault(x => string.Equals(x.Id, low, StringComparison.OrdinalIgnoreCase)) : null;
@@ -1505,7 +1506,8 @@ namespace AdeeboMeter
             /* 29 Nov (FullView.ShellMore.cs) */ "tac", "paste", "column", "fold", "comm", "diff", "split", "strings", "expr", "bc", "numfmt", "xxd", "hexdump", "od", "jq", "[[", "alias", "unalias", "tool", "cal", "file",
             "ping", "mtr", "dig", "whois", "nc", "netcat", "telnet", "openssl", "iwconfig", "iw", "nmcli", "ethtool", "resolvectl", "lsof", "pgrep", "lsusb", "lspci", "dmesg", "journalctl", "systemctl", "service",
             "sensors", "vmstat", "iostat", "last", "hostnamectl", "timedatectl", "crontab", "tcpdump", "nmap", "pkill", "killall",
-            /* 14 Dec */ "allow", "where", "peek", "redact", "numbers" };
+            /* 14 Dec */ "allow", "where", "peek", "redact", "numbers",
+            /* 21 Dec (FullView.ShellApp.cs) */ "mynet", "wherebreak", "dest", "pcreport", "pins", "pin", "unpin", "fix", "outages" };
 
         [ThreadStatic] static bool shTextCmd;
         static readonly HashSet<string> ShTextCmds = new HashSet<string> { "seq", "sort", "grep", "egrep", "fgrep", "sed", "cut", "rev", "nl", "shuf", "uniq", "tr", "awk", "head", "tail", "cat", "tac", "wc", "paste", "column", "fold", "expand", "base64", "xxd", "od", "find", "ls", "tree", "du" };
@@ -2740,7 +2742,7 @@ namespace AdeeboMeter
         }
         void Help(ShCtx c)
         {
-            Action<string, string> h = (a, b) => { O(c, "  " + a.PadRight(34), ShCyan); OL(c, b, ShDim); };
+            Action<string, string> h = (a, b) => { O(c, "  " + (a.Length >= 34 ? a + "  " : a.PadRight(34)), ShCyan); OL(c, b, ShDim); };
             if (AgentRun) OL(c, "AdeeboMeter's Linux-like shell (not Windows, not a real Linux): it starts no programs and writes only inside /data. tools <word> lists tools tab-separated with what each needs; man <tool> explains one; the catalog tool gives typed inputs and fields.");
             OL(c, Kit.Sent("FOLDERS"), ShBlue);
             h("ls [-l -a] [folder]", L.T("what's here (ll = ls -l) · cd /data/scripts for ready-made scripts")); h("cd <folder> · cd ~ · cd - · cd ..", L.T("home = your folder, data, mnt/c, pages, tools")); h("pwd · tree · find . -name '*.csv'", L.T("where you are, what's below, find by name"));
@@ -2759,6 +2761,10 @@ namespace AdeeboMeter
             h("iwconfig · nmcli dev wifi · ethtool · resolvectl", L.T("Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf"));
             h("systemctl status x · journalctl -p err · dmesg", L.T("services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl"));
             h("iperf3 -c 10.0.0.5 -R -t 10 -P 4", L.T("iperf3 with its real flags (-p -u -b --bidir too); AdeeboMeter is the client")); h("tools [word] · man <tool>", L.T("list them, or what one does")); h("open <page> · cd pages/markets; open", L.T("go to a page")); h("lab [lan|path|wifi|phone|vpn|new]", L.T("Network Lab")); h("lab world 8.8.8.8 [b.com] [--online]", L.T("My internet: the path on a world map")); h("status · debug · log [n]", L.T("the NOW line · raw values · the app's log"));
+            OL(c, Kit.Sent("THE APP"), ShBlue);
+            foreach (var ac in ShAppCmds.Values) h(ac[1], ac[2]);
+            h("history readings|events|changes [range]", "the past from History: last 2h, yesterday, last night, --from/--to; history day · history week --compare; --json");
+            h("<tool> ... --json", "any tool's rows as JSON (level, name, value, advice, evidence)");
             OL(c, Kit.Sent("POWER"), ShBlue);
             h("cmd | grep x | sort | head", L.T("pipes; > file, >> file, < file, 2>/dev/null, &> file"));
             h("x=$(cmd) · $((n * 2)) · cut sed awk tr xargs", L.T("command output and sums in a line; the text tools"));
@@ -2789,6 +2795,8 @@ namespace AdeeboMeter
         int Man(string id, ShCtx c)
         {
             var t = shTools.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+            string[] ad; if (t == null && ShAppCmds.TryGetValue(id, out ad)) { OL(c, id + " - " + ad[2], ShCyan); O(c, "USAGE  ", ShBlue); OL(c, ad[1]); if (ad[0] != "") OL(c, "SAME AS  the AI assistants' " + ad[0] + " (one implementation)", ShDim); return 0; }
+            if (t == null && id == "history") { HistoryHelp(c); return 0; }
             if (t == null) { if (ShCmds.Contains(id)) { OL(c, id + " is a shell command - help lists them all with an example", ShFg); return 0; } Err(c, "man: no tool called " + id + " (tools lists them)"); return 1; }
             var te = Explain.Term("tb." + t.Id); var e = te != null ? ToolTip(t.Id, te) : null;
             OL(c, t.Id + " - " + L.T(t.Title), ShCyan); if (e != null && !string.IsNullOrEmpty(e.Tag)) OL(c, e.Tag, ShFg);
@@ -2832,7 +2840,7 @@ namespace AdeeboMeter
         static readonly object shExLock = new object();
         int RunTool(Tool t, List<string> args, ShCtx c)
         {
-            bool yesArg = args.Remove("--yes") | args.Remove("-y");
+            bool yesArg = args.Remove("--yes") | args.Remove("-y"), asJson = args.Remove("--json");
             if (t.Do == null)
             {
                 if (c.Script || c.Job.Bg || !c.Out.Screen) { Err(c, t.Id + (t.Id == "mtu" ? " runs in the Toolbox" : " draws a picture") + " - not run inside a script or a pipe"); return 1; }
@@ -2890,7 +2898,9 @@ namespace AdeeboMeter
                 if (live) Ui(delegate { term.EndLive(); });
                 if (err != null) { Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 2; }
                 if (t.Id == "mtr" && mtrHops != null && c.Out.Screen) foreach (var r in MtrRows(mtrHops)) { foreach (var sg in r) O(c, sg.T, sg.C); O(c, "\n", ShFg); }
-                PrintRows(res, c); if (AgentRun) AgentNote(t.Id, res, t.Id == "mtr" ? mtrHops : null);
+                if (asJson) OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "check", t.Id }, { "title", L.T(t.Title) }, { "measured_at", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "stopped", run.Stop }, { "rows", res.Where(x => x != null && x.Length > 2 && !IsSecretRow(x)).Select(x => (object)new Dictionary<string, object> { { "level", x[0] == "-1" ? -1.0 : x[0] == "2" ? 2.0 : x[0] == "1" ? 1.0 : x[0] == "0" ? 0.0 : 3.0 }, { "name", x[1] }, { "value", x[2] }, { "advice", x.Length > 3 ? x[3] : "" }, { "evidence", x.Length > 4 ? x[4] : "" } }).ToList() } }));
+                else PrintRows(res, c);
+                if (AgentRun) AgentNote(t.Id, res, t.Id == "mtr" ? mtrHops : null);
                 var sb = new StringBuilder(); foreach (var o in res.Where(x => x != null && x.Length > 2 && !IsSecretRow(x))) sb.AppendLine((o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : "     ") + (o[1] == "" ? "" : ShareCell(o[1]) + ": ") + ShareCell(o[2]));
                 if (!run.Stop) shLast = sb.ToString();   /* 19 Dec (T173-2): a stopped run's part isn't kept as "the last answer" */
                 if (c.Out.Screen && !c.Job.Bg) OL(c, (run.Stop ? "stopped" : "done") + " in " + sw.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s", ShDim);
