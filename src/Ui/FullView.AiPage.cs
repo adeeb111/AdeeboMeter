@@ -109,24 +109,24 @@ namespace AdeeboMeter
                 var bar = new RectangleF(ix, iy, iw, 16 * S); Theme.Fill(g, bar, 5 * S, Theme.Track); float bx = bar.X; var shades = new[] { AiBar, AiBar2, Color.FromArgb(120, AiBar2) };
                 int si = 0; foreach (var a in s.Apps.Where(z => z.DedMb >= 64).Take(3)) { float pw = (float)(bar.Width * Math.Min(1, a.DedMb / s.DedTotalMb)); if (pw < 2 * S) continue; Theme.Fill(g, new RectangleF(bx, bar.Y, pw - 2 * S, bar.Height), 4 * S, shades[si++]); bx += pw; }
                 string lead = string.Format(L.T("{0} free"), Gb(s.FreeMb())) + "   " + string.Join("   ", s.Apps.Where(z => z.DedMb >= 64).Take(3).Select(a => a.Name + " " + Gb(a.DedMb)));
-                g.DrawString(lead.Trim(), Draw.fTiny, muted, new RectangleF(ix, bar.Bottom + 5 * S, iw, 16 * S), nowrap); iy = bar.Bottom + 28 * S;
+                Txt(g, lead.Trim(), Draw.fTiny, muted, new RectangleF(ix, bar.Bottom + 5 * S, iw, 16 * S), nowrap); iy = bar.Bottom + 28 * S;
                 if (!double.IsNaN(spill) && spill >= 1)
                 {
-                    using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(string.Format(L.T("{0}% of the loaded model runs on the processor - those layers run several times slower"), Math.Round(spill)), Draw.fSmall, ab, new RectangleF(ix, iy, iw, 18 * S), nowrap);
+                    using (var ab = new SolidBrush(Theme.LvText(1))) Txt(g, string.Format(L.T("{0}% of the loaded model runs on the processor - those layers run several times slower"), Math.Round(spill)), Draw.fSmall, ab, new RectangleF(ix, iy, iw, 18 * S), nowrap);
                     iy += 24 * S;
                 }
-                g.DrawString(string.Format(L.T("Can this PC run it? {0} on the card · 4-bit · 8K context"), Gb(s.DedTotalMb)), Draw.fSmall, ink, new RectangleF(ix, iy, iw, 18 * S), nowrap); iy += 24 * S;
+                Txt(g, string.Format(L.T("Can this PC run it? {0} on the card · 4-bit · 8K context"), Gb(s.DedTotalMb)), Draw.fSmall, ink, new RectangleF(ix, iy, iw, 18 * S), nowrap); iy += 24 * S;
                 double card = s.DedTotalMb / 1024;
                 foreach (var m in GpuNow.ModelSizes)
                 {
                     int lv; string fit = GpuNow.Fits(m[1], s, out lv);
-                    g.DrawString(m[0].ToString("0", CultureInfo.InvariantCulture) + "B", Draw.fBodyB, ink, ix, iy - 1 * S);
+                    Txt(g, m[0].ToString("0", CultureInfo.InvariantCulture) + "B", Draw.fBodyB, ink, ix, iy - 1 * S);
                     MsBar(g, ix + 48 * S, iy + 6 * S, iw - 48 * S - 230 * S, m[1] / card, lv == 0 ? AiBar : Theme.Lv(lv));
-                    g.DrawString(m[1].ToString("0.#", CultureInfo.CurrentCulture) + " GB", Draw.fSmall, muted, ix + iw - 222 * S, iy);
-                    using (var fb = new SolidBrush(Theme.LvText(lv))) g.DrawString(L.T(fit), Draw.fSmall, fb, new RectangleF(ix + iw - 158 * S, iy, 158 * S, 18 * S), nowrap);
+                    Txt(g, m[1].ToString("0.#", CultureInfo.CurrentCulture) + " GB", Draw.fSmall, muted, ix + iw - 222 * S, iy);
+                    using (var fb = new SolidBrush(Theme.LvText(lv))) Txt(g, L.T(fit), Draw.fSmall, fb, new RectangleF(ix + iw - 158 * S, iy, 158 * S, 18 * S), nowrap);
                     iy += 24 * S;
                 }
-                g.DrawString(L.T("Weights + context memory + the runtime, roughly. A real model file's size wins over this."), Draw.fTiny, muted, new RectangleF(ix, iy + 4 * S, iw, 16 * S), nowrap);
+                Txt(g, L.T("Weights + context memory + the runtime, roughly. A real model file's size wins over this."), Draw.fTiny, muted, new RectangleF(ix, iy + 4 * S, iw, 16 * S), nowrap);
             }
             return c.Bottom;
         }
