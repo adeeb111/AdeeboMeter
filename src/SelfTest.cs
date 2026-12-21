@@ -1827,7 +1827,7 @@ namespace AdeeboMeter
                             string shapeFile = System.IO.Path.Combine(Program.DataDir, "selftest-shape.txt");
                             try { if (!fv.TestShapeRoundTrip(shapeFile)) bad.Add("editor: saving changed the file's BOM, line endings, tabs or last line"); } finally { try { System.IO.File.Delete(shapeFile); } catch (System.IO.IOException) { } }
                         }
-                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab" };   /* bug-hunt R2-020: every page, settings/about/points/shell included */
+                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab", "ai" };   /* bug-hunt R2-020: every page, settings/about/points/shell included */
                         foreach (var dark in new[] { false, true })
                         {
                             Theme.Apply(dark); fv.Invalidate(true);

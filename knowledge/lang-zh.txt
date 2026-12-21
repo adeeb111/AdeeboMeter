@@ -8051,3 +8051,21 @@ Pinned sites' history	固定网站的历史
 Look at Ollama	查看 Ollama
 1 year	1 年
 1 month	1 个月
+AI & Agents	AI 与智能体
+AI	AI
+Agents: ask readiness before a big job.	智能体：大任务前先问 readiness。
+Found on this PC	本机上找到
+Free for heavy work	可以运行重任务
+GPU memory free	可用显存
+In a call	通话中
+Loaded models	已加载的模型
+Look at Ollama is off.	“查看 Ollama”已关闭。
+No AI app ran today.	今天没有运行 AI 应用。
+No model loaded.	没有加载模型。
+Not busy	空闲
+Not known on this PC	本机无法得知
+The PC is busy	电脑正忙
+You're busy - keep agents light	你正忙 - 让智能体轻量运行
+{0} of {1} used	已用 {0} / {1}
+{0} ran during your call at {1}: {2} lag spikes	{0} 在你 {1} 的通话期间运行：{2} 次延迟尖峰
+{0} ran during your game at {1}: {2} lag spikes	{0} 在你 {1} 的游戏期间运行：{2} 次延迟尖峰

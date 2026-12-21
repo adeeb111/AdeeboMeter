@@ -8059,3 +8059,21 @@ Pinned sites' history	পিন করা সাইটের ইতিহাস
 Look at Ollama	Ollama দেখুন
 1 year	1 বছর
 1 month	1 মাস
+AI & Agents	AI ও এজেন্ট
+AI	AI
+Agents: ask readiness before a big job.	এজেন্ট: বড় কাজের আগে readiness জিজ্ঞেস করুন।
+Found on this PC	এই পিসিতে পাওয়া গেছে
+Free for heavy work	ভারী কাজের জন্য খালি
+GPU memory free	খালি GPU মেমরি
+In a call	কলে আছেন
+Loaded models	লোড করা মডেল
+Look at Ollama is off.	Ollama দেখা বন্ধ আছে।
+No AI app ran today.	আজ কোনো AI অ্যাপ চলেনি।
+No model loaded.	কোনো মডেল লোড নেই।
+Not busy	ব্যস্ত নন
+Not known on this PC	এই পিসিতে জানা যায় না
+The PC is busy	পিসি ব্যস্ত
+You're busy - keep agents light	আপনি ব্যস্ত - এজেন্টের কাজ হালকা রাখুন
+{0} of {1} used	{1}-এর মধ্যে {0} ব্যবহৃত
+{0} ran during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
+{0} ran during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক

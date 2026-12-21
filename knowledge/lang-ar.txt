@@ -8059,3 +8059,21 @@ Pinned sites' history	سجل المواقع المثبّتة
 Look at Ollama	متابعة Ollama
 1 year	1 سنة
 1 month	1 شهر
+AI & Agents	الذكاء الاصطناعي والوكلاء
+AI	الذكاء الاصطناعي
+Agents: ask readiness before a big job.	الوكلاء: اسألوا readiness قبل أي مهمة كبيرة.
+Found on this PC	موجود على هذا الحاسوب
+Free for heavy work	متاح لعمل ثقيل
+GPU memory free	ذاكرة بطاقة الرسوميات المتاحة
+In a call	في مكالمة
+Loaded models	النماذج المحمّلة
+Look at Ollama is off.	متابعة Ollama متوقفة.
+No AI app ran today.	لم يعمل أي تطبيق ذكاء اصطناعي اليوم.
+No model loaded.	لا يوجد نموذج محمّل.
+Not busy	غير مشغول
+Not known on this PC	غير معروف على هذا الحاسوب
+The PC is busy	الحاسوب مشغول
+You're busy - keep agents light	أنت مشغول - اجعل عمل الوكلاء خفيفًا
+{0} of {1} used	{0} من {1} مستخدمة
+{0} ran during your call at {1}: {2} lag spikes	عمل {0} أثناء مكالمتك عند {1}: {2} قفزات تأخير
+{0} ran during your game at {1}: {2} lag spikes	عمل {0} أثناء لعبتك عند {1}: {2} قفزات تأخير

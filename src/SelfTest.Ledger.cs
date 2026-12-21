@@ -176,6 +176,15 @@ namespace AdeeboMeter
                 // the keep settings: the choices Settings offers are the ones the settings file accepts
                 if (!Keep.RecordMonths.Contains(Cfg.KeepRecords) || !Keep.ProgramMonths.Contains(Cfg.KeepPrograms) || !Keep.CapMbs.Contains(Cfg.HistCapMb)) bad.Add("keep defaults outside their choices");
                 if (Keep.Sizes().All < 0) bad.Add("sizes");
+                // AI & Agents: nowhere on a PC without an AI app, on the bar or under More with one
+                var wasFound = AiApps.TestFound;
+                try
+                {
+                    AiApps.TestFound = new string[0]; if (FullView.NavBar().Contains("ai") || FullView.NavMore().Contains("ai")) bad.Add("AI & Agents shows without an AI app");
+                    AiApps.TestFound = new[] { "Ollama" }; if (!FullView.NavBar().Contains("ai") && !FullView.NavMore().Contains("ai")) bad.Add("AI & Agents missing with Ollama found");
+                }
+                finally { AiApps.TestFound = wasFound; }
+                if (AiApps.Pretty("ollama_llama_server") != "Ollama" || AiApps.Pretty("lms") != "LM Studio") bad.Add("AI app names");
                 foreach (var tool in Memory2.Tools) { var r = Memory.Answer(tool, new Dictionary<string, object> { { "app", "chrome" } }); if (!r.Item1 || !r.Item2.StartsWith("{", StringComparison.Ordinal)) bad.Add(tool + ": " + r.Item2); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });

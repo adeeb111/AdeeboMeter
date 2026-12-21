@@ -8059,3 +8059,21 @@ Pinned sites' history	Historial de sitios fijados
 Look at Ollama	Mirar Ollama
 1 year	1 año
 1 month	1 mes
+AI & Agents	IA y agentes
+AI	IA
+Agents: ask readiness before a big job.	Agentes: pregunten readiness antes de un trabajo grande.
+Found on this PC	Encontrado en este PC
+Free for heavy work	Libre para trabajo pesado
+GPU memory free	Memoria de GPU libre
+In a call	En una llamada
+Loaded models	Modelos cargados
+Look at Ollama is off.	Mirar Ollama está desactivado.
+No AI app ran today.	Hoy no se ejecutó ninguna app de IA.
+No model loaded.	Ningún modelo cargado.
+Not busy	Libre
+Not known on this PC	No se sabe en este PC
+The PC is busy	El PC está ocupado
+You're busy - keep agents light	Estás ocupado: agentes ligeros
+{0} of {1} used	{0} de {1} usados
+{0} ran during your call at {1}: {2} lag spikes	{0} se ejecutó durante tu llamada de las {1}: {2} picos de retraso
+{0} ran during your game at {1}: {2} lag spikes	{0} se ejecutó durante tu partida de las {1}: {2} picos de retraso
