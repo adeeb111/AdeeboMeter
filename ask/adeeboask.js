@@ -23,9 +23,12 @@ const words = s => (s || '').toLowerCase().replace(/[^a-z0-9+.\- ]+/g, ' ').spli
 export function appMapOf(reg) {
   const out = [];
   for (const p of reg.pages || []) out.push({ name: p.names[0], aka: p.names.slice(1).filter(n => n !== p.names[0]), words: p.words || [], what: p.what || '' });
+  /* a call by the name a person sees (its title, "Watch a destination"), with what it does in a person's words: the
+     registry leaves out what was written for an AI agent (pilot 2: "ACTS: ... Input: target" was said) */
   for (const t of reg.calls || []) {
     const name = t.name.replace(/_/g, ' '), short = name.replace(/\b(\w+) is\b/, "$1's");   /* "where is the break" is said "where's the break" */
-    out.push({ name, aka: short !== name ? [t.name, short] : [t.name], words: [], what: t.what });
+    const title = t.title || name;
+    out.push({ name: title, aka: [...new Set([name, t.name, short].filter(n => n !== title))], words: [], what: t.what });
   }
   return out;
 }
@@ -57,8 +60,20 @@ export function makeHost(reg, bridge) {
     const c = bestOf(reg.checks || [], text, x => words(x.title + ' ' + x.id), 1)[0];
     return c ? { step: 'check', id: c.id, label: c.title, level: 2 } : null;
   };
+  /* "flush my dns", "watch github.com": one of the app's calls that acts, asked for by its name's own doing word; a plan
+     of that one step, which runs only after the person's yes (and AdeeboMeter's own strip) */
+  const act = text => {
+    const t = text.toLowerCase().replace(/^(please |can you |could you |pls )/, '');
+    for (const c of reg.calls || []) {
+      if (!(c.level >= 3)) continue;
+      const title = words(c.title || ''), said = words(t);
+      if (!title.length || said[0] !== title[0]) continue;
+      if (title.slice(1).every(w => said.includes(w)) || words(c.name.replace(/_/g, ' ')).slice(1).every(w => said.includes(w))) return { step: 'call', id: c.name, label: c.title || c.name, level: 3 };
+    }
+    return null;
+  };
   const read = async text => {
-    const s = persona(text) || run(text);
+    const s = persona(text) || act(text) || run(text);
     return { steps: s ? [s] : [], heard: [], fixed: [], questions: [], notes: [], name: s ? s.label : '', followUp: false };
   };
   return {
@@ -77,7 +92,9 @@ export function makeHost(reg, bridge) {
       if (!(d && d.ok && d.data && d.data.sure && Array.isArray(d.data.lines) && d.data.lines.length)) return null;
       /* the lead is AdeeboMeter's voice line only: MindBot shows it inline before the lines */
       const lead = typeof d.data.lead === 'string' && d.data.lead ? d.data.lead : undefined;
-      return { ...(lead ? { lead } : {}), lines: d.data.lines, ...(d.data.offer ? { offer: d.data.offer } : {}) };
+      /* the readings as MindBot's measured facts: its screen shows them as rows with their level, its text as lines */
+      const facts = Array.isArray(d.data.facts) ? d.data.facts : [];
+      return { ...(lead ? { lead } : {}), lines: d.data.lines, ...(facts.length ? { facts } : {}), ...(d.data.offer ? { offer: d.data.offer } : {}) };
     },
     about: reg.about,
     help: reg.help,
@@ -87,12 +104,19 @@ export function makeHost(reg, bridge) {
     askApp: async q => {
       /* a name said whole wins ("where's the break"); else the best match among entries that can say what they do */
       const map = appMapOf(reg).filter(f => f.what), low = ' ' + q.toLowerCase().replace(/[?!.,]/g, ' ') + ' ';
-      const named = map.filter(f => [f.name, ...(f.aka || [])].some(n => n && n.length > 3 && low.includes(' ' + n.toLowerCase().replace(/[?!.,_]/g, ' ').trim() + ' ')))
+      /* (a name of two words or more counts when all its words are said, in any order and with others between: "pin a
+         destination" is pin destination) */
+      const said = new Set(words(q)), all = n => { const w = words(n.replace(/_/g, ' ')); return w.length >= 2 && w.every(x => said.has(x)); };
+      const named = map.filter(f => [f.name, ...(f.aka || [])].some(n => n && n.length > 3 && (low.includes(' ' + n.toLowerCase().replace(/[?!.,_]/g, ' ').trim() + ' ') || all(n))))
         .sort((a, b) => b.name.length - a.name.length)[0];
       const hit = named || bestOf(map, q, f => words([f.name, ...(f.aka || []), ...(f.words || []), f.what].join(' ')), 1)[0];
       return hit && hit.what ? { text: `${hit.name}: ${hit.what}`, cites: [], plain: true } : null;
     },
     understand: read,
+    /* the words that ask AdeeboMeter to do something: the common ones, and the doing word of each call that acts ("flush",
+       "watch", "stop"); without "flush" here, "flush my dns" was read as a question and measured (pilot 2) */
+    doingWords: [...new Set(['run', 'start', 'test', 'check', 'measure', 'scan', 'ping', 'trace', 'switch', 'talk', 'speak', 'set', 'change', 'use',
+      ...(reg.calls || []).filter(c => c.level >= 3).map(c => words(c.title || '')[0]).filter(Boolean)])],
     propose: async text => ({ ...(await read(text)), from: 'rules' }),
     labelOf: id => { const c = (reg.checks || []).find(x => x.id === id); return c ? c.title : id; },
     environment: async () => { const r = await bridge.call('environment', {}); return r && r.ok ? r.data : null; },
@@ -133,6 +157,8 @@ export function askBot({ mindbot, registry, bridge, store }) {
       }
     }
     let out = await bot.respond(text, { docs: async () => [], attached: [], model: false, prev: s && s.prev, lastKind: s && s.lastKind, why, app: async () => knows, tools });
+    /* an AI agent gets the facts, not the persona's voice line (pilot 2: "Harmony across the ecosystem." led its answer) */
+    if (agent && out.lead) { const { lead, ...rest } = out; out = rest; }
     if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
     if (!agent) lastOffer = (out.offers && out.offers[0]) || out.offer || null;
     infos.set(out, { by: out.measured ? 'measure' : 'mindbot', ms: performance.now() - t0 });

@@ -56,6 +56,8 @@ sensible option and say which. A brand new page gets one mockup first. If he's w
 - Force-push, rewrite history, change repo settings, or touch `main`, releases or the website unless he says publish.
 - In the product: admin rights, tracking, Defender exclusions, watching the keyboard, SendInput replay, his employer or its
   products, pop-up alerts (one exception: the assistants' approval card, off by default).
+- An AI assistant acting without the person's yes. Decided 20 December 2026: "Ask before acting: Don't ask" is gone; every acting
+  tool asks each time (In the window or Pop-up), and an old saved "Don't ask" reads as In the window.
 
 ## The app stays light
 About 0% CPU with the widget alone, memory target 64 MB, hard maximum 99 MB. Repaint only what changed, never the full window.

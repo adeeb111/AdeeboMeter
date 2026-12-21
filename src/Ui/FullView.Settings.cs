@@ -185,7 +185,7 @@ namespace AdeeboMeter
             add("General", "Text", TagPc, () => (Cfg.TextFont == "windows" ? AdeeboMeter.L.T("Windows: Segoe UI, the type Windows uses.") : Cfg.TextFont == "reading" ? AdeeboMeter.L.T("Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.") : AdeeboMeter.L.T("AdeeboMeter: Barlow, the same type as the website.")) + " " + AdeeboMeter.L.T("Bangla, Arabic and Chinese always use Windows' fonts."), SetFontOpts, () => FontIndex(), i => SetTextFont(FontIds[i]), null, "font text type typeface barlow segoe windows look easy read readable dyslexia low vision atkinson hyperlegible");
             // 5 Dec (Adeeb): an AI assistant on this PC may ask AdeeboMeter what it measures (MCP, read-only). Off until turned on
             add("General", "AI assistants", TagPc, () => McpHelp(), SetMcpOpts, () => Cfg.McpLevel <= 0 ? 0 : Cfg.McpLevel >= 3 ? 2 : 1, i => SetMcp(i <= 0 ? 0 : i == 1 ? 2 : 3), null, "ai assistant mcp claude agent chatgpt copilot");
-            add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "none" ? AdeeboMeter.L.T("Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.") : Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 5 minutes means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 5 minutes means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : Cfg.McpAsk == "none" ? 2 : 0, i => SetMcpAsk(i == 1 ? "popup" : i == 2 ? "none" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup full control");
+            add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 5 minutes means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 5 minutes means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : 0, i => SetMcpAsk(i == 1 ? "popup" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup");
             // 13 Dec (Adeeb: "yes blocked"): checks an assistant starts can't reach this PC or the home network unless this is on
             add("General", "Home network for assistants", TagPc, () => Cfg.McpHome ? AdeeboMeter.L.T("Allowed: an assistant can point checks at your router and other devices at home.") : AdeeboMeter.L.T("Blocked: an assistant's checks reach only the internet, never this PC or devices at home."), SetHomeOpts, () => Cfg.McpHome ? 1 : 0, i => { Cfg.McpHome = i == 1; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate(); }, () => Cfg.McpLevel >= 2, "ai assistant home network local lan router private");
             add("Navigation", "Layout", TagPc, () => Cfg.Layout == "sidebar" ? AdeeboMeter.L.T("Sidebar: the sections down the left, with search and a live meter. Fold it to icons with the arrow.") : AdeeboMeter.L.T("Classic: tabs along the top, the health panel on the right."), SetLayoutOpts, () => Cfg.Layout == "sidebar" ? 1 : 0, i => SetLayout(i == 1 ? "sidebar" : "classic"), null, "layout sidebar classic tabs menu left top");
@@ -415,7 +415,7 @@ namespace AdeeboMeter
         static readonly string[] SetSecLists = { "Off", "Weekly", "Daily" };
         // AI assistants (Door.cs, AppTools.cs): Off / Look / Act (saved as 0, 2, 3). Leaving Off copies the setup an assistant needs (the exe
         // and --mcp), in the form Claude Desktop's config uses
-        static readonly string[] SetMcpOpts = { "Off", "Look", "Act" }, SetMcpAskOpts = { "In the window", "Pop-up", "Don't ask" };
+        static readonly string[] SetMcpOpts = { "Off", "Look", "Act" }, SetMcpAskOpts = { "In the window", "Pop-up" };   /* 20 Dec 2026, Adeeb: no "Don't ask" - every action gets a yes */
         string McpHelp()
         {
             int lv = Cfg.McpLevel;
@@ -429,7 +429,7 @@ namespace AdeeboMeter
         void SetMcp(int lv)
         {
             lv = Math.Max(0, Math.Min(3, lv)); if (lv == Cfg.McpLevel) return;
-            bool was = Cfg.McpLevel > 0; Cfg.McpLevel = lv; if (lv < 3 && Cfg.McpAsk == "none") Cfg.McpAsk = "window";   /* hunt 19 T8-2: "Don't ask" ends when Act does - choosing Act again asks again, with its warning */
+            bool was = Cfg.McpLevel > 0; Cfg.McpLevel = lv;
             Cfg.Save();
             if (lv > 0 && !was)
             {
@@ -442,9 +442,8 @@ namespace AdeeboMeter
         }
         void SetMcpAsk(string mode)
         {
+            if (mode != "popup") mode = "window";
             if (mode == Cfg.McpAsk) return;
-            // full control: said plainly once, in the app's own card, before it's on
-            if (mode == "none" && AskCard.Show(this, AdeeboMeter.L.T("The assistant will flush DNS and change your watched destinations without asking you.") + "\n\n" + AdeeboMeter.L.T("It reads text from websites and apps, and that text can try to steer it. Choose this only for an assistant you watch."), AdeeboMeter.L.T("Don't ask before acting?"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             Cfg.McpAsk = mode; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate();
         }
         static readonly string[] SetHomeOpts = { "Blocked", "Allowed" };
@@ -822,7 +821,7 @@ namespace AdeeboMeter
         internal static bool ImportAiOk(string k, string v, int level, string ask)
         {
             if (k == "mcp") { int ml; return int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ml) && ml <= level; }
-            if (k == "mcpask") return v != "none" || ask == "none";
+            if (k == "mcpask") return true;   /* Cfg.Read takes only "window" or "popup" - an old "none" loads as "window" */
             if (k == "mcphome") return v != "1" || Cfg.McpHome;   /* 13 Dec: an import never opens the home network to assistants */
             return true;
         }
@@ -897,8 +896,8 @@ namespace AdeeboMeter
                     foreach (var x in kv)
                     {
                         string k = x.Key, v = x.Value;
-                        // security review 5 Dec (F3): a file never gives an AI assistant more than you did here - a higher level or
-                        // "Don't ask" is only ever chosen in Settings, where its warning shows. Less access loads as usual.
+                        // security review 5 Dec (F3): a file never gives an AI assistant more than you did here - a higher level is only
+                        // ever chosen in Settings. Less access loads as usual.
                         if (!ImportAiOk(k, v, Cfg.McpLevel, Cfg.McpAsk)) { aiKept = true; continue; }
                         if (k == "autostart") { if ((v == "1") != Cfg.GetAutoStart()) Cfg.SetAutoStart(v == "1"); }   /* only a real change (a Store copy would open Windows' Startup settings) */
                         else if (k == "serious") Voice.Serious = v == "1";

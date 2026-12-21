@@ -460,7 +460,7 @@ namespace AdeeboMeter
         public static string NotLeftover = "";            /* folders the user said aren't leftovers of removed apps, "|"-joined */
         public static volatile int McpLevel;   /* Settings > General > AI assistants (AppTools.cs): 0 off (default), 2 look, 3 act - a saved 1 loads as 2 */
         public static volatile bool McpHome;   /* 13 Dec: may assistants point checks at this PC or the home network? Off = blocked */
-        public static volatile string McpAsk = "window";   /* before acting: "window", "popup" or "none" (full control, the user's choice) */
+        public static volatile string McpAsk = "window";   /* before acting: "window" or "popup" - always asked */
         // engineer view (only while it's open)
         public static volatile string WPos = "";   /* where the widget sits: "corner|dx|dy" (tl tr bl br, 96-DPI pixels in from that corner); "" = bottom right, the default */
         // 24 Nov: the widget's presets and takeovers (WidgetPlus.cs)
@@ -724,7 +724,7 @@ namespace AdeeboMeter
                 case "font": TextFont = v == "windows" || v == "reading" ? v : "brand"; break;
                 case "mcp": { int ml; McpLevel = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ml) ? AppTools.LoadLevel(ml) : 0; } break;
                 case "mcphome": McpHome = v == "1"; break;
-                case "mcpask": McpAsk = v == "popup" || v == "none" ? v : "window"; break;   /* 5 Dec: AI assistants (MCP), read-only - off unless turned on */   /* 5 Dec: Settings > Text - Barlow or Windows' Segoe UI */
+                case "mcpask": McpAsk = v == "popup" ? v : "window"; break;   /* 20 Dec 2026, Adeeb: an old "none" (Don't ask) reads as "window" - every action gets a yes */   /* 5 Dec: AI assistants (MCP), read-only - off unless turned on */   /* 5 Dec: Settings > Text - Barlow or Windows' Segoe UI */
                 case "sideopen": SideOpen = v != "0"; break;
                 case "mytabs": MyTabs = v.Length > 2000 ? "" : Program.Plain(v); break;   /* SEC-14: no bidi/format characters in tab names */
                 case "sbtried": SidebarTried = v == "1"; break;

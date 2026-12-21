@@ -55,15 +55,13 @@ await build({
   banner: { js: `/* Ask page, built by tools/ask/build.mjs from tools/ask/main.ts and ask/adeeboask.js, for MindBot ${commit.slice(0, 7)}. Don't edit. */` },
 });
 
-/* 3. the screen's styles: MINDBOT_UI_STYLES and the Memory and Academy screens' styles, as mountMindBotUI injects them */
-const uiSrc = readFileSync(join(mb, 'src', 'sdk', 'ui.ts'), 'utf8');
-const vars = (/embedded\('\.mb-shell', '([^']*)'\)/.exec(uiSrc) || [])[1];
-if (!vars) throw new Error('MindBot\'s ui.ts no longer injects its styles as this build reads them: look at mountMindBotUI.');
+/* 3. the screen's styles, exactly as mountMindBotUI injects them (mindbotUIStyles): the page's Content-Security-Policy
+   takes no <style>, so they are written into ask/mindbot.css */
 const css = await build({
-  stdin: { contents: `import { MINDBOT_UI_STYLES } from ${JSON.stringify(join(mb, 'src', 'sdk', 'ui.ts'))}; import { embedded } from ${JSON.stringify(join(mb, 'src', 'sdk', 'screens', 'style.ts'))}; export default MINDBOT_UI_STYLES + embedded('.mb-shell', ${JSON.stringify(vars)});`, resolveDir: mb, loader: 'ts' },
+  stdin: { contents: `export { mindbotUIStyles as default } from ${JSON.stringify(join(mb, 'src', 'sdk', 'ui.ts'))};`, resolveDir: mb, loader: 'ts' },
   bundle: true, format: 'esm', platform: 'neutral', write: false, logLevel: 'warning',
 });
-const styles = (await import('data:text/javascript;base64,' + Buffer.from(css.outputFiles[0].text).toString('base64'))).default;
+const styles = (await import('data:text/javascript;base64,' + Buffer.from(css.outputFiles[0].text).toString('base64'))).default();
 writeFileSync(join(ask, 'mindbot.css'), `/* MindBot ${commit.slice(0, 7)}'s screen (mindbot/ui), its styles as it injects them; written by tools/ask/build.mjs. Don't edit. */\n` + styles);
 
 /* 4. the pin */

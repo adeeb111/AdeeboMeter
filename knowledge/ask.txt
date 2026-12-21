@@ -178,11 +178,6 @@ what is using my cpu
 my laptop is overheating
 memory is full
 why is my computer lagging
-my disk is full
-my drive is full
-c drive is full
-out of disk space
-not enough storage on my pc
 
 == full
 check everything
@@ -190,6 +185,9 @@ is everything ok
 is my connection ok
 how is my internet
 how's my connection today
+how is my wifi
+is my wifi ok
+is my wifi bad
 check my connection
 run a full check
 what's wrong
@@ -205,6 +203,7 @@ out of disk space
 c drive is full
 storage is full
 not enough space
+not enough storage on my pc
 low disk space
 what is using my storage
 how much space is left

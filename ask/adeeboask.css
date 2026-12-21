@@ -5,3 +5,11 @@ html, body { height: 100%; margin: 0; }
 #app .mb-shell { height: 100%; border: 0; border-radius: 0; }
 /* the scroll bars follow the page's colours (the browser's own are dark grey on a light page) */
 :root { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mb-muted, #656973) 45%, transparent) transparent; }
+/* AdeeboMeter's own fonts (assets/fonts, SIL Open Font License, copied into fonts/): Barlow, or Atkinson Hyperlegible for
+   "Easy to read" (Settings > Text); main.ts picks the one the app uses. Body text is the medium cut, as in the app. */
+@font-face { font-family: "AM Barlow"; src: url(fonts/Barlow-SemiBold.ttf) format("truetype"); font-weight: 100 549; font-display: swap; }
+@font-face { font-family: "AM Barlow"; src: url(fonts/Barlow-Bold.ttf) format("truetype"); font-weight: 550 900; font-display: swap; }
+@font-face { font-family: "AM Reading"; src: url(fonts/AtkinsonHyperlegibleAM-Regular.ttf) format("truetype"); font-weight: 100 549; font-display: swap; }
+@font-face { font-family: "AM Reading"; src: url(fonts/AtkinsonHyperlegibleAM-Bold.ttf) format("truetype"); font-weight: 550 900; font-display: swap; }
+/* the page behind the screen is the app's background (main.ts sets it) */
+html, body { background: var(--am-bg, transparent); }

@@ -439,13 +439,22 @@ namespace AdeeboMeter
             return l ?? new List<object>();
         }
 
+        internal static string ForPeople(string what)
+        {
+            string t = System.Text.RegularExpressions.Regex.Replace(what ?? "", @"^ACTS:\s*", "");
+            t = System.Text.RegularExpressions.Regex.Replace(t, @"\s*(Input:.*?(\.(?=\s+[A-Z])|$)|The user may be asked[^.]*\.|Needs no admin\.)", "");   /* an "Input:" sentence ends at a full stop before a capital ("e.g. github.com" is inside it) */
+            t = t.Trim(); return t.Length > 0 ? char.ToUpperInvariant(t[0]) + t.Substring(1) : t;
+        }
+
         // ---------- what MindBot is given: AdeeboMeter's own registry, nothing written for it
         Dictionary<string, object> Registry()
         {
             var pages = new List<object>();
             foreach (var p in FullView.PageNames()) pages.Add(new Dictionary<string, object> { { "id", p.Key }, { "names", p.Value.Select(x => (object)x).ToList() } });
             var checks = checksKept;   /* only when already read this run: reading it makes the hidden Toolbox view (about 0.3 s on the window thread), so the page asks for it after it is ready ("checks") */
-            var calls = AppTools.Tools.Select(x => (object)new Dictionary<string, object> { { "name", x[0] }, { "what", x[1] }, { "level", double.Parse(x[3], CultureInfo.InvariantCulture) } }).ToList();
+            /* a call as a person reads it: its title, and what it does without the parts written for an AI agent ("ACTS:",
+               "Input: ...", "The user may be asked ...") - the chat answers "how do I ..." from this (pilot 2: the agent's text was said) */
+            var calls = AppTools.Tools.Select(x => (object)new Dictionary<string, object> { { "name", x[0] }, { "title", AppTools.TitleOf(x[0]) }, { "what", ForPeople(x[1]) }, { "level", double.Parse(x[3], CultureInfo.InvariantCulture) } }).ToList();
             var personas = Lines.Personas.Select(x => (object)new Dictionary<string, object> { { "id", x[0] }, { "name", x[1] } }).ToList();
             var moods = Lines.Moods.Select((x, i) => (object)new Dictionary<string, object> { { "id", x }, { "name", Lines.MoodNames[i] } }).ToList();
             Func<Color, string> hex = c => "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
@@ -454,7 +463,8 @@ namespace AdeeboMeter
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
                 { "pages", pages }, { "checks", checks ?? new List<object>() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
                 { "version", Program.Version }, { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
-                { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) } } } };
+                { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) }, { "green", hex(Theme.Green) }, { "amber", hex(Theme.Amber) }, { "red", hex(Theme.Red) }, { "onblue", hex(Theme.OnBlue) } } },
+                { "dark", Theme.Dark }, { "font", Cfg.TextFont } };
         }
 
         // ---------- the machine, for MindBot's host.environment (its Machine shape)
@@ -498,8 +508,15 @@ namespace AdeeboMeter
             string kv = key == "wifi.drops" ? drops.ToString(CultureInfo.InvariantCulture) : key == "pc.busy" && s0 != null && !double.IsNaN(s0.Cpu) ? s0.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%" : null;
             string voice = key != null ? Lines.Line(key, kv) : "";   /* the lead: the chat shows it inline, before the title */
             lines.Add(r.Title); if (r.Sub != "") lines.Add(r.Sub);
-            foreach (var f in r.Facts) lines.Add(f.Name + ": " + f.Value + (f.Usual != "" ? " (" + f.Usual + ")" : ""));
-            if (g.Intent == "pc" && System.Text.RegularExpressions.Regex.IsMatch(q ?? "", @"\b(disk|drive|storage|space)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            /* the readings go as MindBot's measured facts (name, value, usual, level): its screen shows them as rows and its
+               plain text (an AI agent's answer) says each as "name: value (usual ...)" */
+            var facts = new List<object>();
+            foreach (var f in r.Facts)
+            {
+                string usual = f.Usual.StartsWith("usual ", StringComparison.OrdinalIgnoreCase) ? f.Usual.Substring(6) : f.Usual;
+                facts.Add(new Dictionary<string, object> { { "name", f.Name }, { "value", f.Value }, { "usual", usual }, { "level", f.Lv == 2 ? "bad" : f.Lv == 1 ? "warn" : f.Lv == 0 ? "fine" : "unknown" }, { "icon", f.Icon } });
+            }
+            if (g.Intent == "disk")
             {
                 /* "my disk is full": the free space on the Windows drive, measured now, and the page that finds what fills it */
                 try
@@ -510,8 +527,8 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException)) throw; }
             }
-            string call = g.Intent == "pc" ? "pc_report" : "whats_wrong";
-            return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lead", voice ?? "" }, { "lines", lines },
+            string call = g.Intent == "pc" || g.Intent == "disk" ? "pc_report" : "whats_wrong";
+            return new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lead", voice ?? "" }, { "lines", lines }, { "facts", facts },
                 { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" } } } };
         }
 

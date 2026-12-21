@@ -347,7 +347,8 @@ namespace AdeeboMeter
             return r;
         }
         // Settings > AI assistants > Ask before acting: "window" (a card over AdeeboMeter's window, only while it's open),
-        // "popup" (a card on top of everything, even with the window closed - the user's choice), "none" (full control, warned).
+        // "popup" (a card on top of everything, even with the window closed - the user's choice). Always asked:
+        // Adeeb, 20 Dec 2026 - there is no "Don't ask"; an old saved "none" reads as "window".
         // Asked cards answer No by themselves after 60 s, and No is the default button.
         public static Func<string, string, bool> AskHook;
         // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
@@ -461,7 +462,6 @@ namespace AdeeboMeter
         static bool Approve(string what, out string why, int ms)
         {
             string mode = Cfg.McpAsk; why = "";
-            if (mode == "none") { why = "not asked - Settings say don't ask"; return true; }
             // 13 Dec review: after a No, nothing more is asked for a minute - an assistant can't wear the user down with cards
             if (DateTime.UtcNow < refusedUntil) { why = "you said no less than a minute ago - wait, then ask the user again"; return false; }
             if (AskHook != null) { bool ok = AskHook(what, mode); why = ok ? "allowed" : "said no"; if (!ok) refusedUntil = DateTime.UtcNow.AddSeconds(60); return ok; }

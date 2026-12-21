@@ -852,7 +852,7 @@ namespace AdeeboMeter
                     finally { AppTools.CheckList = keepList; AppTools.CheckRun = keepRun; AppTools.CheckAllowed = keepOk; }
                     if (AppTools.Run("check_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was checked");
                     if (AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "example.com" } }, M).Item1) throw new InvalidOperationException("Look and run checks pinned something");
-                    // Act: the user's No stops it; Yes lets it; "Don't ask" doesn't ask
+                    // Act: the user's No stops it; Yes lets it; an old "Don't ask" still asks (20 Dec 2026)
                     Cfg.McpLevel = 3; Cfg.McpAsk = "popup"; string question = null; bool yes = false;
                     AppTools.AskHook = (what, mode) => { question = what + " / " + mode; return yes; };
                     var resPrev = AppTools.Resolve; AppTools.Resolve = h => h == "selftest.example" ? new[] { System.Net.IPAddress.Parse("203.0.113.9") } : resPrev(h);   /* 19 Dec PC review: a name that doesn't resolve is refused before asking now - the made-up name gets a public test address */
@@ -864,8 +864,8 @@ namespace AdeeboMeter
                     AppTools.refusedUntil = DateTime.MinValue;
                     yes = true; question = null;
                     if (!AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || !Cfg.Pins.Contains("selftest.example") || !question.EndsWith("popup", StringComparison.Ordinal)) throw new InvalidOperationException("Yes didn't pin");
-                    Cfg.McpAsk = "none"; question = null;
-                    if (!AppTools.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("Don't ask: still asked, or didn't unpin");
+                    Cfg.Read("mcpask", "none"); question = null;
+                    if (Cfg.McpAsk != "window" || !AppTools.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question == null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("an old Don't ask: not asked, or didn't unpin");
                     AppTools.Resolve = resPrev;
                 }
                 finally { AppTools.AskHook = null; AppTools.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
@@ -884,7 +884,7 @@ namespace AdeeboMeter
                     foreach (var t in new[] { "example.com", "8.8.8.8", "https://example.com/x", "[2606:4700::1111]:443" })
                         if (AppTools.HomeBlocked(t) != null) bad.Add("blocked: " + t);
                     if (AppTools.HomeBlocked("google", true) != null) bad.Add("a plain word input was blocked");
-                    Cfg.McpLevel = 3; Cfg.McpAsk = "none";
+                    Cfg.McpLevel = 3; Cfg.McpAsk = "window"; AppTools.AskHook = (what, mode) => true;
                     if (AppTools.Run("check_destination", new Dictionary<string, object> { { "target", "192.168.1.1" } }, M).Item1) bad.Add("check_destination reached the router");
                     if (AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "10.0.0.1" } }, M).Item1) bad.Add("a home address was pinned");
                     Cfg.McpHome = true;
@@ -899,7 +899,7 @@ namespace AdeeboMeter
                     if (!AppTools.Run("unpin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example" } }, M).Item1) bad.Add("unpin by another spelling failed");
                     if (AppTools.PinText("example.com", 8443) != "example.com:8443" || AppTools.PinText("2001:db8::1", 443) != "[2001:db8::1]") bad.Add("pin text");
                 }
-                finally { Cfg.McpHome = homeWas; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; AppTools.Resolve = resWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                finally { AppTools.AskHook = null; Cfg.McpHome = homeWas; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; AppTools.Resolve = resWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
                 // phones: forgotten after 30 days without a link
                 var now = DateTime.UtcNow;
                 if (RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-40), Last = now.AddDays(-5) }, now)) bad.Add("a phone linked 5 days ago expired");
@@ -912,12 +912,11 @@ namespace AdeeboMeter
             T("AI assistants (MCP): security review - second listener, no network, own user only, import can't raise, clean card", () =>
             {
                 var bad = new List<string>();
-                // F3: an imported file may lower access, never raise it or turn on "Don't ask"
+                // F3: an imported file may lower access, never raise it; an old "Don't ask" loads as "In the window"
                 if (FullView.ImportAiOk("mcp", "3", 1, "window")) bad.Add("import raised the level 1 -> 3");
                 if (!FullView.ImportAiOk("mcp", "0", 2, "window")) bad.Add("import couldn't turn assistants off");
                 if (FullView.ImportAiOk("mcp", "x", 2, "window")) bad.Add("a junk level loaded");
-                if (FullView.ImportAiOk("mcpask", "none", 3, "window")) bad.Add("import turned on Don't ask");
-                if (!FullView.ImportAiOk("mcpask", "window", 3, "none") || !FullView.ImportAiOk("lang", "fr", 0, "window")) bad.Add("a safer choice or another setting didn't load");
+                if (!FullView.ImportAiOk("mcpask", "window", 3, "popup") || !FullView.ImportAiOk("lang", "fr", 0, "window")) bad.Add("a safer choice or another setting didn't load");
                 // F5: a target that isn't a destination is refused before asking; a valid one shows as host:port only
                 int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
                 try

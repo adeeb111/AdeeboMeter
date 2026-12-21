@@ -8,7 +8,7 @@
    - the bench (AdeeboMeter.exe --askbench) driving the chat the way a person does.
    Built into ask/app.js by tools/ask/build.mjs. Never edit ask/app.js. */
 import * as mindbot from './mindbot/index.js';
-import { mountMindBotUI, type MindBotUI, type MindBotUITurn } from './mindbot/ui.js';
+import { mountMindBotUI, type MindBotUI, type MindBotUITurn, type MindBotUITheme } from './mindbot/ui.js';
 import type { Door, DoorTool } from './mindbot/door.js';
 import { askBot, checksFor } from '../../ask/adeeboask.js';
 
@@ -29,18 +29,20 @@ function call(name: string, args: Msg, ms = 60000): Promise<Msg> {
 const tell = (m: Msg) => { if (wv) wv.postMessage(JSON.stringify(m)); };
 const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' ? 400000 : 60000) };
 
-/* ---------------------------------------------------------------- the theme: AdeeboMeter's colours on MindBot's screen */
-function appColours(c: Record<string, string> | undefined) {
-  if (!c) return;
+/* ---------------------------------------------------------------- the theme: AdeeboMeter's look on MindBot's screen
+   (mindbot/ui's theme option: its colours, its font as Settings > Text has it, its corners, light or dark) */
+const FONTS: Record<string, string> = { brand: '"AM Barlow", "Segoe UI", sans-serif', reading: '"AM Reading", "Segoe UI", sans-serif', windows: '"Segoe UI Variable Text", "Segoe UI", sans-serif' };
+function appTheme(reg: Msg): MindBotUITheme | undefined {
+  const c: Record<string, string> = reg.colors || {}, hex = (x?: string) => /^#[0-9a-f]{6}$/i.test(x || '') ? x : undefined;
+  const n = parseInt((c.bg || '#ffffff').slice(1), 16), dark = typeof reg.dark === 'boolean' ? reg.dark : (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) < 128;
+  /* the page behind the screen and the browser's own parts (scroll bars, the caret) follow the app too: CSSOM, so the
+     page's Content-Security-Policy needs no inline style for it */
   const sheet = [...document.styleSheets].find(s => /adeeboask\.css/.test(s.href || ''));
-  const v: Record<string, string | undefined> = { ink: c.ink, text: c.ink, muted: c.muted, line: c.line, bg: c.bg, card: c.card, accent: c.blue, soft: c.soft };
-  const body = Object.entries(v).filter(([, x]) => /^#[0-9a-f]{6}$/i.test(x || '')).map(([k, x]) => `--mb-${k}: ${x};`).join(' ');
-  /* CSSOM, so the page's Content-Security-Policy needs no inline styles for it; the browser's own parts (scroll bars,
-     the caret and selection) follow a dark app theme too */
-  const n = parseInt((c.bg || '#ffffff').slice(1), 16), dark = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) < 128;
-  if (!sheet || !body) return;
-  sheet.insertRule(`html .mb-shell.mb-shell { ${body} --mb-on-accent: #ffffff; color-scheme: ${dark ? 'dark' : 'light'}; }`, sheet.cssRules.length);
-  if (/^#[0-9a-f]{6}$/i.test(c.bg || '')) sheet.insertRule(`html, body { background: ${c.bg}; color-scheme: ${dark ? 'dark' : 'light'}; }`, sheet.cssRules.length);
+  if (sheet && hex(c.bg)) sheet.insertRule(`html, body { --am-bg: ${c.bg}; color-scheme: ${dark ? 'dark' : 'light'}; }`, sheet.cssRules.length);
+  const colors: NonNullable<MindBotUITheme['colors']> = {};
+  const map: [keyof NonNullable<MindBotUITheme['colors']>, string][] = [['bg', 'bg'], ['card', 'card'], ['soft', 'soft'], ['line', 'line'], ['ink', 'ink'], ['muted', 'muted'], ['accent', 'blue'], ['onAccent', 'onblue'], ['focus', 'blue'], ['ok', 'green'], ['warn', 'amber'], ['danger', 'red']];
+  for (const [k, from] of map) { const v = hex(c[from]); if (v) colors[k] = v; }
+  return { colors, font: FONTS[reg.font] || FONTS.brand, radius: 10, dark };
 }
 
 /* ---------------------------------------------------------------- a call that sends or changes something
@@ -67,6 +69,7 @@ async function run(name: string, args: Msg): Promise<Ran> {
 const runOffer = (o: { call: string }) => o.call.startsWith('run_check:') ? run('run_check', { id: o.call.slice(10), inputs: [] }) : run(o.call, {});
 function stepCall(s: Msg): [string, Msg] | null {
   if (s.step === 'persona' || s.step === 'mood') return [s.step, { id: s.id }];
+  if (s.step === 'call' && typeof s.id === 'string') return [s.id, {}];
   if (s.step === 'check') return ['run_check', { id: s.id, inputs: [] }];
   return null;
 }
@@ -78,8 +81,7 @@ const plain = (r: any) => [r && r.lead ? r.lead : '', r ? mindbot.replyText(r) :
 const ready = (async () => {
   const reg = await call('registry', {}, 30000);
   const registry: Msg = reg.ok ? reg.data : { pages: [], checks: [], calls: [], personas: [], moods: [] };
-  appColours(registry.colors);
-  const who = (registry.personas || []).find((p: Msg) => p.id === registry.persona);
+  const theme = appTheme(registry);
   const ab = askBot({ mindbot, registry, bridge });
   /* The chat lives through a rest (the window closes its browser after 3 min in the background and opens it again
      with #wake); a new Ask window (no hash) starts empty, as keepConversation: false says. Opened hidden for the
@@ -92,8 +94,16 @@ const ready = (async () => {
   ui = mountMindBotUI({
     target: document.getElementById('app')!,
     bot: ab.bot as any,
+    /* the window is Ask in AdeeboMeter: its mark and name; the persona only changes how lines are said (pilot 2: its
+       name, "Nature documentary", was the subtitle) */
     title: 'Ask',
-    subtitle: who ? `${who.name} · no AI model, on this PC` : 'No AI model · on this PC',
+    subtitle: 'AdeeboMeter · on this PC',
+    name: 'Ask',
+    logo: 'logo.svg',
+    ...(theme ? { theme } : {}),
+    /* Auto, Chat and Do: AdeeboMeter has no connected apps */
+    modes: ['auto', 'chat', 'do'],
+    fine: 'No AI model, on this PC. Checks run only after your yes. English only.',
     /* the styles are ask/mindbot.css: the page's Content-Security-Policy takes no <style> */
     injectStyles: false,
     storageKey: KEPT,
@@ -190,6 +200,7 @@ async function makeDoor(): Promise<Door> {
   const { registry } = await ready;
   return createDoor({
     name: 'adeebometer', title: 'AdeeboMeter', version: String(registry.version || '1'), access: () => level, tools, timeoutMs: 16 * 60000,
+    where: 'Settings, General, AI assistants', from: 'this PC\'s network and AdeeboMeter\'s measurements',
     ask: async q => (await ready).ab.answer(q) as any,
     confirm: async (tool, args) => { const a = await call('door_allow', { title: tool.title, args }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
   });
