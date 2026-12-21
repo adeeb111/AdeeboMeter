@@ -1279,7 +1279,7 @@ textarea.in{resize:vertical;min-height:120px}
     return s.split(".").every(function (l) { return /^[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?$/.test(l); }) ? s : "";   /* AM-CG-397: no empty labels */
   }
   var TYPES = { 1: "A", 28: "AAAA", 15: "MX", 16: "TXT", 5: "CNAME", 2: "NS", 257: "CAA", 6: "SOA" };
-  var T = {};   /* each tool's state: what was typed and its last answer (this visit only) */
+  var T = Object.create(null);   /* each tool's state: what was typed and its last answer (this visit only) */
   function tst(k) { return T[k] || (T[k] = {}); }
   async function runTool(k) {
     if (RUN2[k]) return run2(k);
@@ -1499,7 +1499,7 @@ textarea.in{resize:vertical;min-height:120px}
     var g = guideOf(S.guide); if (!g) return TOOLV.isdown();
     return hdr(g[1], esc(trFormat("{summary} · step by step", {summary:tr(g[2])})), "tools") + '<div class="card list">' + g[3].map(function (s, i) { return '<button class="row" data-step="' + esc(s[1]) + '"><span class="vdot sm off" style="font-weight:800">' + (i + 1) + '</span><span class="tx"><b>' + esc(s[0]) + '</b>' + (s[2] ? '<span>' + esc(s[2]) + '</span>' : '') + '</span>' + ic("chev", 18) + '</button>'; }).join("") + '</div><p class="fine">' + esc(tr("Each step opens a check on this phone; Back brings you here.")) + '</p>';
   };
-  VIEWS.tool = function () { var f = TOOLV[S.tool]; return f ? f() + alsoPc(S.tool) : VIEWS.tools(); };
+  VIEWS.tool = function () { var f = Object.prototype.hasOwnProperty.call(TOOLV, S.tool) ? TOOLV[S.tool] : null; return f ? f() + alsoPc(S.tool) : VIEWS.tools(); };
   function rowsCard(rows) { return '<div class="card">' + rowsHtml(rows) + '</div>'; }
 
   // ---- the Tools tab: the phone's toolbox first; your PC's tools at the top when one is connected
@@ -2215,7 +2215,7 @@ textarea.in{resize:vertical;min-height:120px}
   function scanStop() { clearInterval(scanT); scanT = 0; if (scanSt) { scanSt.getTracks().forEach(function (t) { t.stop(); }); scanSt = null; } var o = $("scanov"); if (o) { var v = $("scanv"); if (v) v.srcObject = null; o.hidden = true; } }
   function scanGot(text) {
     var h = String(text).split("#")[1] || "", p = h.split(".");
-    if (/adeebometer\.com\//i.test(text) && p.length === 2 && /^[A-Za-z0-9_-]{22}$/.test(p[0]) && /^[A-Za-z0-9_-]{43}$/.test(p[1])) {
+    if (/^https:\/\/(www\.)?adeebometer\.com\//i.test(text) && p.length === 2 && /^[A-Za-z0-9_-]{22}$/.test(p[0]) && /^[A-Za-z0-9_-]{43}$/.test(p[1])) {
       scanStop(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
       room = p[0]; secret = unb64u(p[1]); S.tab = "home"; draw();
       start(room, secret, false).catch(function () { phase = "ended"; why = tr("This browser blocked the encryption - try Safari or Chrome."); draw(); });

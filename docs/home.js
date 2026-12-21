@@ -61,7 +61,7 @@
   var ln = document.getElementById("hu-learn"), ls = document.getElementById("hu-lesson");
   if (ln && ls) {
     var L = []; try { L = JSON.parse(ln.getAttribute("data-lessons") || "[]"); } catch (e) { L = []; }
-    if (L.length) { var t = L[Math.floor(Date.now() / 864e5) % L.length]; ls.href = ls.href.replace(/\?w=.*$/, "?w=" + t[0]); ls.querySelector("b").textContent = t[1]; }
+    if (L.length) { var t = L[Math.floor(Date.now() / 864e5) % L.length]; ls.href = ls.href.replace(/\?w=.*$/, "?w=" + encodeURIComponent(t[0])); ls.querySelector("b").textContent = t[1]; }
   }
   var td = document.getElementById("hu-today");
   if (td && window.fetch) {

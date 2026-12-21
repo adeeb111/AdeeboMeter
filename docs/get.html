@@ -43,6 +43,7 @@ nav.go a:active{transform:scale(.97)}
 <script>
 (function () {
   var l = document.documentElement.getAttribute('data-lang') || 'en';
+  if (!/^[a-z]{2,3}$/.test(l)) l = 'en';
   var W = {
     en: ['Your download is starting', 'AdeeboMeter for Windows 10 and 11 - free, no admin rights needed. If nothing happens, pick one:', 'Direct download (.zip)', 'Get AdeeboMeter on your PC', 'Open this link on your Windows PC - or send it there:', 'Send it to my PC', 'Choose your download'],
     fr: ['Votre téléchargement commence', 'AdeeboMeter pour Windows 10 et 11 - gratuit, sans droits d’administrateur. Si rien ne se passe, choisissez :', 'Téléchargement direct (.zip)', 'AdeeboMeter sur votre PC', 'Ouvrez ce lien sur votre PC Windows - ou envoyez-le-y :', 'L’envoyer sur mon PC', 'Choisissez votre téléchargement'],
