@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
@@ -74,6 +75,50 @@ namespace AdeeboMeter
         }
         static string Refuse(object id, string why) { return Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", id }, { "error", new Dictionary<string, object> { { "code", -32000.0 }, { "message", why } } } }); }
 
+        // ---------------------------------------------------------------- AdeeboMeter.exe --tool <name> [name=value ...]
+        // one question to the running AdeeboMeter from a command line or an agent's terminal, through the same door and the
+        // same Settings > AI assistants level as --mcp; the answer (the tool's text, JSON for most) on standard output (20 Dec, Adeeb)
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+        public static int Cli(string[] a)
+        {
+            Stream outS = null;
+            try { if (!Console.IsOutputRedirected) AttachConsole(-1); outS = Console.OpenStandardOutput(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            var w = new StreamWriter(outS ?? Stream.Null, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            if (a.Length == 0 || a[0] == "help" || a[0] == "--help")
+            {
+                w.WriteLine("AdeeboMeter.exe --tool <name> [name=value ...]   asks the running AdeeboMeter; the answer is JSON");
+                foreach (var t in AppTools.Tools) w.WriteLine("  " + t[0] + (t[3] == "3" ? "   (changes something - asks first)" : ""));
+                w.WriteLine("example:  AdeeboMeter.exe --tool events_since after=0 severity=major   AdeeboMeter.exe --tool shell command=\"history | tail\"");
+                return 0;
+            }
+            string tool = a[0].Replace('-', '_').ToLowerInvariant();
+            if (!AppTools.Tools.Any(t => t[0] == tool)) { w.WriteLine("unknown tool: " + a[0] + " - AdeeboMeter.exe --tool help lists them"); return 2; }
+            var args = new Dictionary<string, object>();
+            foreach (var kv in a.Skip(1))
+            {
+                int eq = kv.IndexOf('='); if (eq <= 0) { w.WriteLine("give name=value, not: " + kv); return 2; }
+                string n = kv.Substring(0, eq).Trim(), v = kv.Substring(eq + 1); double d;
+                if (n == "inputs") args[n] = v.Split('|').Cast<object>().ToList();
+                else if (v == "true" || v == "false") args[n] = v == "true";
+                else if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d) && n != "target" && n != "date" && n != "before" && n != "command") args[n] = d;
+                else args[n] = v;
+            }
+            var lines = new[] {
+                Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", 1.0 }, { "method", "initialize" }, { "params", new Dictionary<string, object> { { "protocolVersion", "2025-06-18" }, { "capabilities", new Dictionary<string, object>() }, { "clientInfo", new Dictionary<string, object> { { "name", "adeebometer-cli" }, { "version", Program.Version } } } } } }),
+                Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "method", "notifications/initialized" } }),
+                Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", 2.0 }, { "method", "tools/call" }, { "params", new Dictionary<string, object> { { "name", tool }, { "arguments", args } } } }) };
+            string answer = null; bool isErr = true; var got = new ManualResetEventSlim(false);
+            Action<string> take = l =>
+            {
+                var m = Json.ParseWhole(l) as Dictionary<string, object>; object id; if (m == null || !m.TryGetValue("id", out id) || !(id is double) || (double)id != 2) return;
+                object r, er; if (m.TryGetValue("error", out er)) { var e = er as Dictionary<string, object>; object msg; answer = e != null && e.TryGetValue("message", out msg) ? msg as string : "refused"; }
+                else if (m.TryGetValue("result", out r)) { var res = r as Dictionary<string, object>; object c, ie; var parts = res != null && res.TryGetValue("content", out c) ? c as List<object> : null; answer = parts == null ? "" : string.Join("\n", parts.OfType<Dictionary<string, object>>().Select(p => { object t; return p.TryGetValue("text", out t) ? t as string : ""; })); isErr = res != null && res.TryGetValue("isError", out ie) && ie is bool && (bool)ie; }
+                got.Set();
+            };
+            Run(new StringReader(string.Join("\n", lines) + "\n"), take, () => got.Wait(16 * 60000));
+            w.WriteLine(answer ?? NotRunning); return answer != null && !isErr ? 0 : 1;
+        }
+
         // ---------------------------------------------------------------- the relay: AdeeboMeter.exe --mcp
         public static int Relay()
         {
@@ -81,7 +126,13 @@ namespace AdeeboMeter
             var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             object outLock = new object();
-            Action<string> say = l => { lock (outLock) { try { output.WriteLine(l); } catch (IOException) { } } };
+            Run(input, l => { lock (outLock) { try { output.WriteLine(l); } catch (IOException) { } } }, null);
+            Program.Log("door: the agent left");
+            return 0;
+        }
+        // the lines of input up the pipe, every answer to say; atEnd (the CLI) waits for its answer before the pipe closes
+        static void Run(TextReader input, Action<string> say, Action atEnd)
+        {
             NamedPipeClientStream pipe = null; StreamWriter up = null;
             Func<string> connect = () =>
             {
@@ -116,11 +167,10 @@ namespace AdeeboMeter
                     if (pipe != null) { try { up.WriteLine(line); continue; } catch (IOException) { try { pipe.Dispose(); } catch (IOException) { } pipe = null; why = NotRunning; } catch (ObjectDisposedException) { pipe = null; why = NotRunning; } }
                     object id = IdOf(line); if (id != null) say(Refuse(id, why ?? NotRunning));
                 }
+                if (atEnd != null && pipe != null) atEnd();
             }
             catch (IOException e) { Program.Log("door relay: " + e.Message); }
             if (pipe != null) try { pipe.Dispose(); } catch (IOException) { }
-            Program.Log("door: the agent left");
-            return 0;
         }
 
         // ---------------------------------------------------------------- the running app: the pipe and the agents

@@ -185,13 +185,14 @@ namespace AdeeboMeter
             return false;
         }
         // a word one letter off a word the model knows (two for long words) - the known word, or null
+        static string Nm(string p) { string n = System.IO.Path.GetFileName((p ?? "").TrimEnd('\\')); return n != "" ? n : p ?? ""; }   /* a folder's name; a drive root is itself (C:\ had no name) - 20 Dec */
         static string Typo(Model m, string w)
         {
             if (w.Length < 4 || w.All(char.IsDigit)) return null;
             int lim = w.Length >= 7 ? 2 : 1; string best = null; int bd = lim + 1;
             foreach (var v in m.Vocab.Concat(m.Syn.Keys))
             {
-                if (Math.Abs(v.Length - w.Length) > lim) continue;
+                if (Math.Abs(v.Length - w.Length) > lim || v.Length == 0 || v[0] != w[0]) continue;   /* 20 Dec: only words with its first letter compete - a closer one with another letter hid the right one */
                 int d = FullView.EditDist(w, v, lim + 1); if (d < bd) { bd = d; best = v; }
             }
             if (best == null || best[0] != w[0]) return null;   /* hunt 19 H1-7: a typo keeps its first letter - "restart" is not "start" */
@@ -320,9 +321,9 @@ namespace AdeeboMeter
             var f1 = new Fact { Name = drive.TrimEnd('\\') + " used", Icon = "disk", Value = double.IsNaN(usedPct) ? "not measured" : usedPct.ToString("0", CultureInfo.InvariantCulture) + "%", Lv = double.IsNaN(usedPct) ? 3 : usedPct >= 95 ? 2 : usedPct >= 85 ? 1 : 0, Frac = double.IsNaN(usedPct) ? 0 : (float)Math.Max(0.02, usedPct / 100) };
             r.Facts.Add(f1);
             if (fill != null) r.Facts.Add(new Fact { Name = "Grows", Icon = "time", Value = "+" + Storage.Size(fill.PerWeek) + " a week", Lv = fill.Weeks < 13 ? 1 : 0, Frac = (float)Math.Max(0.02, Math.Min(1, 13 / Math.Max(1, fill.Weeks))) });
-            if (grew.Count > 0) r.Facts.Add(new Fact { Name = "Grew most", Icon = "disk", Value = System.IO.Path.GetFileName(grew[0].Path) + " " + (grew[0].Delta >= 0 ? "+" : "-") + Storage.Size(Math.Abs(grew[0].Delta)), Lv = 3 });
+            if (grew.Count > 0) r.Facts.Add(new Fact { Name = "Grew most", Icon = "disk", Value = Nm(grew[0].Path) + " " + (grew[0].Delta >= 0 ? "+" : "-") + Storage.Size(Math.Abs(grew[0].Delta)), Lv = 3 });
             string sub = "";
-            if (scan != null) { var big = DriveCheck.Biggest(scan, 3); if (big.Count > 0) sub = "From the check of " + scan.At.ToString("d MMM", CultureInfo.InvariantCulture) + ": " + string.Join(", ", big.Select(b => System.IO.Path.GetFileName(b.Key) + " " + Storage.Size(b.Value))); }
+            if (scan != null) { var big = DriveCheck.Biggest(scan, 3); if (big.Count > 0) sub = "From the check of " + scan.At.ToString("d MMM", CultureInfo.InvariantCulture) + ": " + string.Join(", ", big.Select(b => Nm(b.Key) + " " + Storage.Size(b.Value))); }
             else sub = "Not checked yet - My storage looks in a few minutes";
             Say(r, f1.Lv == 3 ? 3 : f1.Lv, tot > 0 ? drive.TrimEnd('\\') + " has " + Storage.Size(free) + " left" + (fill != null && fill.Weeks < 104 ? " - full in about " + (fill.Weeks < 8 ? Math.Max(1, (int)Math.Round(fill.Weeks)) + " weeks" : (int)Math.Round(fill.Weeks / 4.35) + " months") : "") : "Can't read the drive's space right now", sub);
             r.Acts.Add(new[] { "Open My storage", "storage" }); r.Acts.Add(new[] { "My apps", "apps" });

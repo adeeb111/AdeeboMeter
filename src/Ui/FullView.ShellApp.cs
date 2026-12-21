@@ -43,7 +43,6 @@ namespace AdeeboMeter
         // int.MinValue: not an app command
         int AppCmd(string low, List<string> a, ShCtx c)
         {
-            if (low == "history" && a.Count > 0 && HistSubs.Contains(a[0])) return HistoryCmd(a, c);
             if (a.Contains("--json")) { int jr = JsonCmd(low, a.Where(z => z != "--json").ToList(), c); if (jr != int.MinValue) return jr; }
             if (low == "explain" || low == "whatis") return ExplainCmd(low, a, c);
             if (low == "config") return ConfigCmd(a, c);
@@ -167,6 +166,24 @@ namespace AdeeboMeter
         }
         // gap batch 4: settings, read and set through the settings file's own reader (Cfg.Read) and saver - the keys the file has.
         // Never: the AI assistants' level, how they are asked, the folders the Terminal may write, or anything holding a key.
+        // what a run found, for a planner (MindBot's investigate) and an agent: verdict and level in the shell's data
+        void ShNote(string what, int lv, string summary)
+        {
+            var ag = tAgent; if (ag == null) return;
+            lock (ag.Tools) if (ag.Tools.Count < 50) ag.Tools.Add(new Dictionary<string, object> { { "tool", what }, { "verdict", lv == 2 ? "problem" : lv == 1 ? "worth a look" : lv == 0 ? "fine" : "not measured" }, { "headline", summary } });
+        }
+        // the event log's answer, read for its worst: a planner stops early on a problem (level 'bad')
+        void AmNote(string tool, string json)
+        {
+            var o = AdeeboMeter.Json.ParseWhole(json) as Dictionary<string, object>; if (o == null) return;
+            object v; var rows = (o.TryGetValue("events", out v) || o.TryGetValue("changes", out v) || o.TryGetValue("incidents", out v)) ? v as List<object> : null;
+            if (rows == null) return;
+            var ds = rows.OfType<Dictionary<string, object>>().ToList(); object lv0, mj;
+            int bad = ds.Count(d => d.TryGetValue("level", out lv0) && lv0 is double && (double)lv0 == 2), look = ds.Count(d => d.TryGetValue("level", out lv0) && lv0 is double && (double)lv0 == 1);
+            int major = ds.Count(d => d.TryGetValue("major", out mj) && mj is bool && (bool)mj);
+            int lv = major > 0 || bad > 0 ? 2 : look > 0 || (tool == "incidents" && ds.Count > 0) ? 1 : 0;
+            ShNote("am " + tool, lv, ds.Count + " " + (tool == "incidents" ? "incidents" : tool == "differences" ? "changes" : "events") + ": " + major + " major, " + bad + " problems, " + look + " worth a look");
+        }
         internal const string NeverMark = "\u0003";   /* a reason that no yes can lift: AppTools.ShellNeeds answers -2 */
         static bool ConfigLocked(string k) { return k.StartsWith("mcp", StringComparison.Ordinal) || k.StartsWith("door", StringComparison.Ordinal) || k == "shwrite" || ConfigSecret(k); }
         static bool ConfigSecret(string k) { return Regex.IsMatch(k, "key|token|secret|pass|pwd|auth|cookie|fmp", RegexOptions.IgnoreCase); }

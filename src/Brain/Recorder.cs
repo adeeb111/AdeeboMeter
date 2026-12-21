@@ -1,0 +1,124 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+
+namespace AdeeboMeter
+{
+    // The incident flight recorder (1.1.9, Adeeb 20 Dec: "we should keep records, no harm in it. But ... the file size is not very
+    // big and an agent can check or call that file"). The sampler already reads everything once a second and threw those seconds
+    // away after the minute line; the last 10 minutes of them are kept in memory (600 small rows, ~40 KB). When an incident opens
+    // (Ledger), the 5 minutes before it are kept, then every second of its first 5 minutes, one a minute in the middle of a long
+    // one, and every second of its last 5 minutes - until 5 minutes after its last event. Numbers only (no sites, no packets),
+    // calls included. One compressed CSV per incident in ledger\rec (about 10 KB, 32 KB at most); 20 MB for all of them, the
+    // oldest incident's seconds going first (its line in the log stays).
+    static class Recorder
+    {
+        public sealed class Row { public DateTime T; public float Gw = float.NaN, Net = float.NaN, Sig = float.NaN, Link = float.NaN, Down = float.NaN, Up = float.NaN, Cpu = float.NaN, Mem = float.NaN; public bool Lost; }
+        public const string Header = "time,router_ms,internet_ms,internet_lost,wifi_signal_pct,link_mbps,down_mbps,up_mbps,cpu_pct,memory_pct";
+        public const int CapBytes = 32 * 1024; public const long AllBytes = 20L << 20;
+        static readonly Row[] ring = new Row[600]; static int at, count;
+        static readonly object k = new object();
+        sealed class Rec { public long Inc; public List<Row> Pre = new List<Row>(), Head = new List<Row>(), Mid = new List<Row>(); public Queue<Row> Tail = new Queue<Row>(); }
+        static Rec cur; static DateTime lastNetAt = DateTime.MinValue;
+        static string RecDir { get { return Path.Combine(Ledger.Dir, "rec"); } }
+        static float F(double v) { return double.IsNaN(v) ? float.NaN : (float)v; }
+
+        // once a second from the sampler: what the minute line averages, kept for 10 minutes
+        public static void Second(double gw, double net, DateTime netAt, int sig, int rate, double down, double up, double cpu, double mem)
+        {
+            bool newProbe = netAt != lastNetAt; lastNetAt = netAt;
+            var r = new Row { T = DateTime.Now, Gw = F(gw), Net = newProbe ? F(net) : float.NaN, Lost = newProbe && double.IsNaN(net), Sig = sig >= 0 ? sig : float.NaN, Link = rate > 0 ? rate : float.NaN, Down = F(down), Up = F(up), Cpu = F(cpu), Mem = F(mem) };
+            lock (k)
+            {
+                ring[at] = r; at = (at + 1) % ring.Length; if (count < ring.Length) count++;
+                if (cur != null) Add(cur, r);
+            }
+        }
+        static void Add(Rec c, Row r)
+        {
+            if (c.Head.Count < 300) { c.Head.Add(r); return; }
+            c.Tail.Enqueue(r);
+            if (c.Tail.Count > 300) { var o = c.Tail.Dequeue(); if (c.Mid.Count == 0 || (o.T - c.Mid[c.Mid.Count - 1].T).TotalSeconds >= 60) c.Mid.Add(o); }
+            if (c.Mid.Count > 1440) c.Mid = c.Mid.Where((x, i) => i % 2 == 0).ToList();   /* a day-long outage: one row in two minutes */
+        }
+        internal static List<Row> Last(int seconds)
+        {
+            lock (k) { var l = new List<Row>(); for (int i = Math.Max(0, count - seconds); i < count; i++) l.Add(ring[(at - count + i + ring.Length * 2) % ring.Length]); return l; }
+        }
+        public static void Start(long inc)
+        {
+            Rec done = null;
+            lock (k) { if (cur != null && cur.Inc != inc) done = cur; cur = new Rec { Inc = inc }; }
+            if (done != null) Write(done);
+            var pre = Last(300); lock (k) if (cur != null && cur.Inc == inc) cur.Pre = pre;
+        }
+        public static void Touch(long inc, DateTime t) { }   /* the recording runs until 5 minutes after the incident's last event - Ledger.Tick says when */
+        public static void Finish(long inc)
+        {
+            Rec done = null; lock (k) { if (cur != null && cur.Inc == inc) { done = cur; cur = null; } }
+            if (done != null) Write(done);
+        }
+        public static string FileOf(long inc) { var f = Path.Combine(RecDir, inc.ToString(CultureInfo.InvariantCulture) + ".csv.gz"); return File.Exists(f) ? Path.GetFileName(f) : ""; }
+        public static string PathOf(long inc) { return Path.Combine(RecDir, inc.ToString(CultureInfo.InvariantCulture) + ".csv.gz"); }
+
+        static string N(float v, string fmt) { return float.IsNaN(v) ? "" : v.ToString(fmt, CultureInfo.InvariantCulture); }
+        internal static string Line(Row r)
+        {
+            return r.T.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) + "," + N(r.Gw, "0.#") + "," + N(r.Net, "0.#") + "," + (r.Lost ? "1" : "") + "," + N(r.Sig, "0") + "," + N(r.Link, "0")
+                + "," + N(r.Down, "0.##") + "," + N(r.Up, "0.##") + "," + N(r.Cpu, "0") + "," + N(r.Mem, "0");
+        }
+        // the rows as they go in the file: before, the first 5 minutes, the middle (thinned), the last 5 minutes; under the cap
+        internal static byte[] Pack(List<Row> pre, List<Row> head, List<Row> mid, List<Row> tail)
+        {
+            var m = new List<Row>(mid);
+            while (true)
+            {
+                var sb = new StringBuilder(Header + "\n");
+                foreach (var r in pre.Concat(head).Concat(m).Concat(tail)) sb.Append(Line(r)).Append('\n');
+                byte[] gz; using (var ms = new MemoryStream()) { using (var z = new GZipStream(ms, CompressionLevel.Optimal)) { var b = Encoding.UTF8.GetBytes(sb.ToString()); z.Write(b, 0, b.Length); } gz = ms.ToArray(); }
+                if (gz.Length <= CapBytes) return gz;
+                if (m.Count > 0) { m = m.Where((x, i) => i % 2 == 0).ToList(); if (m.Count < 2) m.Clear(); continue; }   /* the middle thins first */
+                if (pre.Count + head.Count + tail.Count < 10) return gz;
+                pre = pre.Where((x, i) => i % 2 == 0).ToList(); head = head.Where((x, i) => i % 2 == 0).ToList(); tail = tail.Where((x, i) => i % 2 == 0).ToList();
+            }
+        }
+        static void Write(Rec c)
+        {
+            if (!Cfg.History) return;
+            try
+            {
+                var gz = Pack(c.Pre, c.Head, c.Mid, c.Tail.ToList());
+                Directory.CreateDirectory(RecDir); string f = PathOf(c.Inc), tmp = f + ".tmp";
+                File.WriteAllBytes(tmp, gz); if (File.Exists(f)) File.Delete(f); File.Move(tmp, f);
+                Cap();
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("recorder: " + e.Message); }
+        }
+        public static void Cap()
+        {
+            try
+            {
+                if (!Directory.Exists(RecDir)) return;
+                var files = new DirectoryInfo(RecDir).GetFiles("*.csv.gz").OrderBy(f => f.LastWriteTimeUtc).ToList(); long all = files.Sum(f => f.Length);
+                var yearAgo = DateTime.UtcNow.AddYears(-1);
+                foreach (var f in files) { if (all <= AllBytes && f.LastWriteTimeUtc > yearAgo) continue; all -= f.Length; f.Delete(); }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("recorder cap: " + e.Message); }
+        }
+        public static void Clear() { lock (k) cur = null; try { if (Directory.Exists(RecDir)) foreach (var f in Directory.GetFiles(RecDir)) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        // an incident's seconds, a page at a time (the header first); null when there is no file
+        public static List<string> Read(long inc, int page, int per, out int total)
+        {
+            total = 0; var f = PathOf(inc); if (!File.Exists(f)) return null;
+            var all = new List<string>();
+            using (var s = File.OpenRead(f)) using (var z = new GZipStream(s, CompressionMode.Decompress)) using (var r = new StreamReader(z)) { string l; r.ReadLine(); while ((l = r.ReadLine()) != null && all.Count < 5000) all.Add(l); }
+            total = all.Count;
+            var res = new List<string> { Header }; res.AddRange(all.Skip(Math.Max(0, page) * per).Take(per)); return res;
+        }
+    }
+}

@@ -137,7 +137,7 @@ $("ob").onclick=async function(){
     if(!await S.verify("HMAC",k.mac,tag,body))throw"Wrong code, or the file was changed on the way. Nothing was opened.";
     var p=new Uint8Array(await S.decrypt({name:"AES-CBC",iv:b.slice(28,44)},k.enc,b.subarray(44,b.length-32)));
     var nl=p[0]<<8|p[1];if(2+nl>p.length)throw"The file is damaged.";
-    var name=td.decode(p.subarray(2,2+nl)).replace(/[\\/:*?"<>|\x00-\x1f]/g,"_")||"opened-file";
+    var name=td.decode(p.subarray(2,2+nl)).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,"").replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").replace(/^[. ]+$/,"")||"opened-file";
     save(new Blob([p.subarray(2+nl)]),name);say("os",(window.AMV&&AMV.line("decrypt.done")?AMV.line("decrypt.done")+" ":"")+"Opened: "+name+" - your browser is downloading it.",true);
   }catch(e){say("os",typeof e==="string"?e:"Wrong code, or the file was changed on the way. Nothing was opened.",false)}
   $("ob").disabled=false;$("of").disabled=false};
@@ -151,13 +151,13 @@ $("lb").onclick=async function(){
   $("lb").disabled=true;say("ls","Locking…");
   try{
     var code=newCode(),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(16)),k=await keys(code,salt,ITER);
-    var nm=file.name;while(te.encode(nm).length>255)nm=nm.slice(0,-1);var nb=te.encode(nm),data=new Uint8Array(await file.arrayBuffer());
+    var cps=Array.from(file.name);while(cps.length&&te.encode(cps.join("")).length>255)cps.pop();var nm=cps.join("");var nb=te.encode(nm),data=new Uint8Array(await file.arrayBuffer());
     var plain=new Uint8Array(2+nb.length+data.length);plain[0]=nb.length>>8;plain[1]=nb.length&255;plain.set(nb,2);plain.set(data,2+nb.length);data=null;
     var ct=new Uint8Array(await S.encrypt({name:"AES-CBC",iv:iv},k.enc,plain));plain=null;
     var head=new Uint8Array(44);head.set(MAGIC,0);head[8]=ITER>>>24;head[9]=ITER>>16&255;head[10]=ITER>>8&255;head[11]=ITER&255;head.set(salt,12);head.set(iv,28);
     var body=new Uint8Array(44+ct.length);body.set(head,0);body.set(ct,44);ct=null;
     var tag=new Uint8Array(await S.sign("HMAC",k.mac,body));
-    made={blob:new Blob([body,tag],{type:"application/octet-stream"}),name:file.name.replace(/\.[^.]*$/,"")+".adeebo",code:code};
+    made={blob:new Blob([body,tag],{type:"application/octet-stream"}),name:(/^\.[^.]*$/.test(file.name)?file.name:file.name.replace(/\.[^.]*$/,""))+".adeebo",code:code};
     $("lc").textContent=code;$("lr").style.display="block";showSend();say("ls",(window.AMV&&AMV.line("encrypt.done")?AMV.line("encrypt.done")+" ":"")+"Locked. Save the file, then send the code a different way.",true);
   }catch(e){say("ls","Couldn't lock it on this phone - try a smaller file.",false)}
   $("lb").disabled=false;$("lf").disabled=false};

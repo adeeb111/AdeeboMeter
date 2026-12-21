@@ -10,9 +10,11 @@ using System.Threading.Tasks;
 
 namespace AdeeboMeter
 {
-    // ================================================================== alerts: only when there's something to do
-    // A Windows notification from the tray icon. Each kind at most once per cooldown; quiet hours and presenting are honoured
-    // by whoever shows it (AppCtx). Never information for its own sake.
+    // ================================================================== alerts: recorded, never popped up
+    // 20 Dec (Adeeb: "no pop up stays, we should never disturb someone's normal use, we are silent observers"): every alert is a
+    // line in What's happened and the event log - nothing more. Two kinds still show as a Windows notification, because people
+    // asked for them as reminders: a slow connection to the broker (Trading) and a match about to start (Sports). Both behind
+    // their own switch and the Notifications switch; quiet hours and presenting still hold them.
     static class Alerts
     {
         public static Action<string, string> Show = delegate { };   /* (title, text) - set by AppCtx */
@@ -24,7 +26,8 @@ namespace AdeeboMeter
         // balloon per key per cooldown, shown or held). Returns true when it was recorded.
         public static bool Raise(string key, string kind, int lv, string title, string text, string act, string more, int cooldownMin)
         {
-            string held = !Cfg.Alerts ? L.T("Held: notifications are off in Settings") : HeldWhy != null ? (HeldWhy() ?? "") : "";
+            bool balloon = Balloon(key);
+            string held = !balloon ? "" : !Cfg.Alerts ? L.T("Held: notifications are off in Settings") : HeldWhy != null ? (HeldWhy() ?? "") : "";
             lock (last)
             {
                 DateTime t; if (last.TryGetValue(key, out t) && Clock.Since(t).TotalMinutes < cooldownMin) return false;
@@ -32,9 +35,10 @@ namespace AdeeboMeter
                 if (last.Count > 200) foreach (var old in last.Where(kv => (DateTime.UtcNow - kv.Value).TotalDays > 1).Select(kv => kv.Key).ToList()) last.Remove(old);   /* bug-hunt L-55: a day-old cooldown is over */
             }
             try { Notes.Add(kind, lv, title, text, act, more, held); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("notes: " + e.Message); }
-            if (held == "") try { Show(title, text); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("alert: " + e.Message); }
+            if (balloon && held == "") try { Show(title, text); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("alert: " + e.Message); }
             return true;
         }
+        internal static bool Balloon(string key) { return key == "broker" || key.StartsWith("kickoff|", StringComparison.Ordinal); }
         // Windows drops in a row, internet gone, router hardware changed: learned from the timeline as it happens
         static readonly List<DateTime> drops = new List<DateTime>();
         // 1.1.8: the router is blamed only as Monitor blames it (a home router that missed 3 pings in a row - it writes that note just
@@ -57,10 +61,11 @@ namespace AdeeboMeter
         }
     }
 
-    // ================================================================== meeting replay - numbers only, in memory, never saved
+    // ================================================================== meeting replay - numbers only
     // While a Teams call runs it keeps one small row a second (delay, loss, signal, link rate, traffic) and the network events.
-    // When the call ends it says, in one sentence, what (if anything) went wrong - then forgets the rows. Nothing about the call
-    // is written to disk; the sentence lives only in this session's memory.
+    // When the call ends it says, in one sentence, what (if anything) went wrong - then forgets the rows. The replay itself writes
+    // nothing to disk. 20 Dec (Adeeb: "we should keep records, no harm in it"): if a problem opens an incident during a call, the
+    // flight recorder (Recorder.cs) keeps those minutes' numbers with the incident like any other - numbers only, nothing else.
     static class Calls
     {
         sealed class S { public DateTime T; public double Gw, Net, Down, Up; public int Sig, Rate; }
@@ -116,7 +121,7 @@ namespace AdeeboMeter
         public sealed class Sug { public DateTime T; public string App = "", Path = "", Why = "", How = ""; public int Lv; }
         public static readonly List<Sug> List = new List<Sug>();
         static Dictionary<string, DateTime> seen; static HashSet<string> night; static DateTime learnStart; static readonly object k = new object(); static DateTime saved = DateTime.MinValue;
-        public static void Forget() { lock (k) { seen = null; night = null; Store.Delete("seen-apps.txt"); } }
+        public static void Forget() { lock (k) { seen = null; night = null; dirty = false; Store.Delete("seen-apps.txt"); } }
         static void Load()
         {
             if (seen != null) return;
@@ -166,7 +171,7 @@ namespace AdeeboMeter
             if (!Cfg.Watch) return;
             lock (k)
             {
-                Load(); bool changed = false; var now = DateTime.Now; bool atNight = now.Hour < 5;
+                Load(); bool changed = dirty; var now = DateTime.Now; bool atNight = now.Hour < 5;   /* 20 Dec: a change held back by the 30 s wait is still saved later */
                 livePids.Clear();
                 foreach (var g in list.Where(c => c.State == "ESTABLISHED" && IsPublic(c.RemoteIp)).GroupBy(c => c.Pid))
                 {
@@ -200,18 +205,18 @@ namespace AdeeboMeter
                     }
                 }
                 if (pidPath.Count > livePids.Count) { foreach (var gone in pidPath.Keys.Where(x => !livePids.Contains(x)).ToList()) pidPath.Remove(gone); }   /* memory hunt 13 Dec: a closed program's pid is forgotten (pid reuse) */
-                if (changed && (DateTime.UtcNow - saved).TotalSeconds > 30) { saved = DateTime.UtcNow; Save(); }
+                if (changed && (DateTime.UtcNow - saved).TotalSeconds > 30) { saved = DateTime.UtcNow; Save(); dirty = false; } else dirty = changed;
             }
         }
         // memory hunt 13 Dec: pid -> { exe path, unversioned key } for the programs connected last pass (guarded by k)
         static readonly Dictionary<int, string[]> pidPath = new Dictionary<int, string[]>(); static readonly HashSet<int> livePids = new HashSet<int>();
         // a big upload you didn't start (not during a call): flagged with the programs that were connected
-        static int busySec; static DateTime upWarned = DateTime.MinValue;
+        static int busySec; static DateTime upWarned = DateTime.MinValue; static bool dirty;   /* dirty: seen/night changed but not saved yet (guarded by k) */
         public static void Upload(Monitor m, double upMbps, bool call)
         {
             if (!Cfg.Watch) return;
             busySec = !double.IsNaN(upMbps) && upMbps > 5 && !call ? busySec + 1 : 0;
-            if (busySec == 60 && (DateTime.UtcNow - upWarned).TotalMinutes > 30)
+            if (busySec >= 60 && (DateTime.UtcNow - upWarned).TotalMinutes > 30)   /* 20 Dec: >= - an upload that began during the 30-minute quiet was never flagged */
             {
                 upWarned = DateTime.UtcNow;
                 // bug-hunt ML-41: the programs holding the most connections to the internet - busy CPU isn't uploading

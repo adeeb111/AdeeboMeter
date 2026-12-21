@@ -79,9 +79,11 @@ namespace AdeeboMeter
                 finally { Now = ""; Running = false; Program.Log("soft run: " + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today"); }
             }) { IsBackground = true, Name = "soft run", Priority = ThreadPriority.Lowest }.Start();
         }
+        static DateTime drivesOn = DateTime.MinValue;
         static int Go(List<string> due, bool away)
         {
             int done = 0;
+            if (drivesOn != DateTime.Today) { drivesOn = DateTime.Today; try { Daily.Drives(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily drives: " + e.Message); } }   /* the drives' line, once a day */
             foreach (var id in due)
             {
                 double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !DriveCheck.Quiet(away ? 60 : 0)) break;
@@ -90,6 +92,7 @@ namespace AdeeboMeter
                 usedSec += (Clock.Mono - t0).TotalSeconds;
                 if (!finished) { bool slow; lock (slowToday) slow = slowToday.Contains(id); if (slow) continue; if (rows == null) break; if (KeptAt(id) != null) continue; }   /* you came back: asked again next time. Out of time: a good answer from before is never written over */
                 ToolMemory.Put(id, null, rows); done++;
+                if (finished) try { Daily.Note(id, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily: " + e.Message); }   /* 20 Dec: the dated summary, a year */
                 Thread.Sleep(400);
             }
             return done;

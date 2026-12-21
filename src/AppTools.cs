@@ -36,6 +36,13 @@ namespace AdeeboMeter
             new[] { "recent_events", "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72).", "hours", "1" },
             new[] { "my_internet", "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet page (Internet traffic must have been opened or be watching).", "", "1" },
             new[] { "history_day", "AdeeboMeter's history for one day (its Time machine): what it noticed that day - drops, recoveries, network changes, warnings - and which days are kept. Input: date as yyyy-mm-dd (optional, default today).", "date", "1" },
+            new[] { "events_since", "Everything AdeeboMeter recorded after an event id, oldest first: id, time, level (0 fine, 1 worth a look, 2 problem, 3 information), major or minor, kind, incident id, what. Ask with the newest id it gives back next time - nothing is missed or repeated. Kept a year. Input: after (0 = from the start), severity (all, major, minor), limit (1-100, default 100).", "since", "1" },
+            new[] { "incidents", "Problems grouped into incidents (events within 10 minutes of each other): start, last event, major or not, its events in the order they started, a fix tried and what followed. With id and seconds=true: the flight recorder's seconds for that incident (router and internet ms, lost probes, Wi-Fi signal and link rate, traffic, CPU, memory - 5 minutes before to 5 after), 120 rows a page. Input: state (open, closed, all), days (default 7, up to 365), id, seconds, page.", "incidents", "1" },
+            new[] { "compare", "The middle value of one measurement over two periods, and this hour's usual for this PC. metric: router, internet, loss, cpu, memory, down, up. a and b: today, yesterday, week (last 7 days), month (last 30 days), year (hourly lines). Says when there isn't enough data.", "compare", "1" },
+            new[] { "seen_before", "Has this happened before: how many times in the kept year, when last, and how its incidents ended. Input: kind (e.g. inet, wifi, gw, dns, pc) or id (an incident id).", "seen", "1" },
+            new[] { "differences", "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, gateway, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).", "changed", "1" },
+            new[] { "incident_file", "Where an incident's flight-recorder file is on this PC and how big it is (a compressed CSV, about 10 KB, 32 KB at most), for an assistant that can read files. Input: id.", "incfile", "1" },
+            new[] { "daily_summary", "The daily check's dated lines (from the soft run, kept a year), newest first, e.g. '2026-12-20 23:02  Disk C: 90% full (42 GB free)'. Input: days (default 1, up to 365).", "daily", "1" },
             new[] { "list_checks", "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Read this before run_check.", "", "1" },
             new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default). Heavy checks (speed test, MTR, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time.", "check", "2" },
             new[] { "shell", "AdeeboMeter's built-in Linux-like shell (not Windows, not a real Linux): starts no programs, writes only inside /data. Every Toolbox tool is a command (ping 1.1.1.1 4, dig example.com MX, mtr 1.1.1.1, https example.com, speedtest), with /pages, /tools, /data, /proc and read-only views of the drives (~, /mnt/c). Start with: help (everything), tools <word> (find a tool), man <command> (one in detail), status (right now). Basics: ls, cd, pwd, cat, head, tail, grep, sed, awk, cut, sort, uniq, wc, find, tree, du, df, xargs, tee, diff, jq, variables, $( ), for/while/if/case, functions, pipes, parallel, scripts (./x.sh in /data). Each call is classed from its own commands: reading runs at once; test traffic (ping, dig, mtr, speed test...) counts toward 2 runs an hour, after that the user is asked, with a warning; anything that writes (> file, cp, mv, rm, mkdir inside /data) needs AI assistants at Act and the user's yes for the exact line. Returns {exit, out, cwd, truncated, data?}; data.tools gives each tool's verdict and parsed fields (average_ms, loss_pct...). Your folder, variables and functions stay between calls. timeout_s: default 60, at most 600 (then Ctrl+C).", "shell", "1" },
@@ -73,6 +80,14 @@ namespace AdeeboMeter
                 if (t[2] == "shell") { props["command"] = new Dictionary<string, object> { { "type", "string" }, { "description", "One line or a whole script, e.g. help · tools dns · ping 1.1.1.1 4 · ls /data | wc -l" } }; props["timeout_s"] = new Dictionary<string, object> { { "type", "number" }, { "description", "Seconds before it is stopped (default 60, 1-600)" } }; req.Add("command"); }
                 if (t[2] == "word") props["word"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Keep only tools and commands whose name, group or text has this word" } };
                 if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
+                Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };   /* the event log's questions (Memory.cs, 20 Dec) */
+                if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
+                if (t[2] == "incidents") { P("state", "string", "open, closed or all"); P("days", "number", "How far back, default 7"); P("id", "number", "One incident"); P("seconds", "boolean", "With id: the recorded seconds"); P("page", "number", "Page of 120 rows, from 0"); }
+                if (t[2] == "compare") { P("metric", "string", "router, internet, loss, cpu, memory, down or up"); P("a", "string", "today, yesterday, week, month or year"); P("b", "string", "today, yesterday, week, month or year"); }
+                if (t[2] == "seen") { P("kind", "string", "An event kind, e.g. inet, wifi, gw, dns, pc"); P("id", "number", "An incident id"); }
+                if (t[2] == "changed") { P("before", "string", "yyyy-mm-dd HH:mm, default now"); P("hours", "number", "How far back, default 24"); }
+                if (t[2] == "incfile") { P("id", "number", "An incident id"); req.Add("id"); }
+                if (t[2] == "daily") P("days", "number", "How many days, default 1");
                 var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
                 list.Add(new Dictionary<string, object> { { "name", t[0] }, { "title", TitleOf(t[0]) }, { "description", t[1] }, { "inputSchema", schema }, { "needs", t[3] == "3" ? "act" : "look" } });
             }
@@ -165,7 +180,12 @@ namespace AdeeboMeter
                 /* the person's yes from door_allow is used up here; without one they are asked now */
                 string why; if (!fromAsk && !TakeGrant(tool, args) && !Approve(what, out why, 300000)) { Program.Log("mcp: " + tool + " not allowed - " + why); return Tuple.Create(false, "The user didn't allow it (" + why + ")."); }
             }
-            if (tool == "check_destination") { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
+            if (tool == "check_destination")
+            {
+                string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn);
+                string h0, e0 = ""; int p0; bool t0; string tg0 = Arg(args, "target").Trim();   /* 20 Dec: a target it can't check is said before it costs one of the 6 */
+                if (tg0 == "" || !DestCheck.Parse(tg0, out h0, out p0, out t0, out e0)) return Tuple.Create(false, "Not a destination AdeeboMeter can check: " + (tg0 == "" ? "give a host name or address" : e0));
+            }
             // hunt 19 H1-15: the tools that measure for up to a minute (or scan the PC) share the heavy limit with heavy checks
             if (Measures(tool))
             {
@@ -259,7 +279,7 @@ namespace AdeeboMeter
                             { "level", rw.Length > 0 ? rw[0] : "" }, { "name", rw.Length > 1 ? rw[1] : "" }, { "value", rw.Length > 2 ? rw[2] : "" }, { "advice", rw.Length > 3 ? rw[3] : "" }, { "evidence", rw.Length > 4 ? rw[4] : "" } }).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "rows", outRows } }));
                     }
-                case "flush_dns": return Tuple.Create(true, OnUi(() => CareFix.FlushDns()));
+                case "flush_dns": { var fr = OnUi(() => CareFix.FlushDns()); try { Ledger.Fix("Flush DNS", "an assistant"); } catch (Exception e) { if (e is OutOfMemoryException) throw; } return Tuple.Create(true, fr); }   /* 20 Dec: tied to the open incident - what followed is said when it closes */
                 case "pin_destination":
                 case "unpin_destination":
                     {
@@ -283,6 +303,8 @@ namespace AdeeboMeter
                         return Tuple.Create(!said.StartsWith("Not", StringComparison.Ordinal), said);
                     }
                 case "status": return Tuple.Create(true, Json.Write(Status(m)));
+                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary":
+                    return Memory.Answer(tool, args);
                 case "recent_events":
                     {
                         object ho; double h = args.TryGetValue("hours", out ho) && ho is double ? (double)ho : 24; h = Math.Max(1, Math.Min(72, h));
@@ -449,10 +471,24 @@ namespace AdeeboMeter
         // a range reaches home if it overlaps any home block (this network, private, carrier NAT, loopback, link-local, multicast and up)
         static readonly uint[] homeNet = { 0x00000000, 0x0A000000, 0x64400000, 0x7F000000, 0xA9FE0000, 0xAC100000, 0xC0A80000, 0xE0000000 };
         static readonly int[] homeLen = { 8, 8, 10, 8, 16, 12, 16, 3 };
+        static Tuple<byte[], int> H6(string a, int len) { return Tuple.Create(IPAddress.Parse(a).GetAddressBytes(), len); }
+        static readonly Tuple<byte[], int>[] home6 = { H6("::", 127), H6("::ffff:0:0", 96), H6("64:ff9b::", 96), H6("fc00::", 7), H6("fe80::", 10), H6("fec0::", 10), H6("ff00::", 8) };   /* unspecified and loopback, mapped, NAT64, unique-local, link, site, multicast */
         internal static bool CidrHome(IPAddress a, int prefix)
         {
             if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
-            if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return Home(a) || prefix < 8;   /* a v6 range wide enough to hold fc00::/7 or fe80::/10 */
+            if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+            {
+                /* 20 Dec: overlap with each v6 home block, as for v4 - fe00::/8 holds all of fe80::/10 though fe00:: itself isn't home */
+                if (Home(a)) return true;
+                var b6 = a.GetAddressBytes(); int pl6 = Math.Min(Math.Max(prefix, 0), 128);
+                foreach (var hb in home6)
+                {
+                    int m = Math.Min(pl6, hb.Item2); bool same = true;
+                    for (int bit = 0; bit < m && same; bit++) { int by = bit >> 3, sh = 7 - (bit & 7); if (((b6[by] >> sh) & 1) != ((hb.Item1[by] >> sh) & 1)) same = false; }
+                    if (same) return true;
+                }
+                return false;
+            }
             var b = a.GetAddressBytes(); uint net = ((uint)b[0] << 24) | ((uint)b[1] << 16) | ((uint)b[2] << 8) | b[3];
             int pl = Math.Min(Math.Max(prefix, 0), 32);
             for (int i = 0; i < homeNet.Length; i++)

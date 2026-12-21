@@ -72,6 +72,7 @@ namespace AdeeboMeter
                 if (sig >= 0) { wifi += sig; wifiN++; }
                 if (rate > 0) { rx += rate; rxN++; }
                 Calls.Second(m, call, g, t, sig, rate, d, u);
+                Recorder.Second(g, t, tAt, sig, rate, d, u, cv, mv); Ledger.Tick();   /* 20 Dec: the flight recorder's last 10 minutes; incidents close, the internet down 2 min turns major */
                 Watch.Upload(m, u, call);
                 Pinned.Tick(); DevWatch.Tick();
                 // the PC itself, lightly: counters every 5 s, frozen windows every 10 s, disk users every minute, leaks every 5 min, free space every 6 h

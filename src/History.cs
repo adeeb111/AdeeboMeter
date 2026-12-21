@@ -70,6 +70,7 @@ namespace AdeeboMeter
         public static void Tidy()
         {
             // keeping 180 days: before the oldest days go, the six-month review is written once (Toolbox > Six months on your network)
+            try { Ledger.Nightly(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger nightly: " + e.Message); }   /* 20 Dec: the hourly lines, the slow week, the year kept */
             if (Cfg.HistoryDays >= 180) OverTime.BeforeRollOff();
             GameHistory.TidyNow();
             TidyData();

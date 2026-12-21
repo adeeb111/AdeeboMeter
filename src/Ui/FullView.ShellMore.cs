@@ -51,6 +51,7 @@ namespace AdeeboMeter
                 case "[[": return DblTest(a, c);
                 case "alias": return Alias(a, c);
                 case "unalias": { if (a.Contains("-a")) { lock (shAliases) shAliases.Clear(); return 0; } int ex = 0; foreach (var n in a) lock (shAliases) if (!shAliases.Remove(n)) { Err(c, "unalias: " + n + ": not found"); ex = 1; } return ex; }
+                case "am": return AmCmd(a, c);
                 case "tool": { if (a.Count == 0) { Err(c, "usage: tool <id> [inputs...]   - a Toolbox tool by its name (tools lists them)"); return 2; } var t = shTools.FirstOrDefault(x => string.Equals(x.Id, a[0], StringComparison.OrdinalIgnoreCase)); if (t == null) { Err(c, "tool: " + a[0] + ": no such tool - tools lists them"); return 127; } return RunTool(t, a.Skip(1).ToList(), c); }
                 case "cal": return Cal(a, c);
                 case "file": return FileType(a, c);
@@ -617,6 +618,39 @@ namespace AdeeboMeter
             try { bool v = orE(); if (i < t.Count) throw new FormatException("unexpected '" + plain(t[i]) + "'"); return v ? 0 : 1; }
             catch (FormatException e) { Err(c, "[[: " + e.Message); return 2; }
             catch (RegexMatchTimeoutException) { Err(c, "[[: the pattern took too long - stopped"); return 2; }
+        }
+        // am <question> [name=value ...]: what AdeeboMeter remembers - the same answers an AI assistant gets (Memory.cs), as one
+        // JSON line, so "am events_since after=0 | jq" works (20 Dec, Adeeb: "that needs to be wired in cli as well")
+        int AmCmd(List<string> a, ShCtx c)
+        {
+            if (a.Count == 0 || a[0] == "help" || a[0] == "-h" || a[0] == "--help")
+            {
+                OL(c, "am <question> [name=value ...]   what AdeeboMeter remembers (kept a year), as JSON");
+                foreach (var t in Memory.Tools) OL(c, "  " + t);
+                OL(c, "examples:  am events_since after=0 severity=major   am incidents days=30   am incidents id=4812 seconds=true");
+                OL(c, "           am compare metric=internet a=today b=week   am differences hours=48   am daily_summary days=7");
+                return 0;
+            }
+            string tool = a[0].Replace('-', '_').ToLowerInvariant();
+            if (!Memory.Tools.Contains(tool)) { Err(c, "am: " + a[0] + ": not a question - am help lists them"); return 2; }
+            var args = new Dictionary<string, object>(); var rest = a.Skip(1).ToList();
+            for (int k = 0; k < rest.Count; k++)
+            {
+                string kv = rest[k];
+                if (kv.StartsWith("--", StringComparison.Ordinal) && kv.Length > 2 && kv.IndexOf('=') < 0) { args[kv.Substring(2)] = k + 1 < rest.Count && !rest[k + 1].StartsWith("--", StringComparison.Ordinal) ? rest[++k] : "true"; continue; }   /* --name value (MindBot's planner) */
+                int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value"); return 2; } args[kv.Substring(0, eq).Trim().TrimStart('-')] = kv.Substring(eq + 1);
+            }
+            object rg; if (args.TryGetValue("range", out rg) && rg is string)   /* a stretch of time from MindBot's time reader: 2026-12-19T21:00..2026-12-19T22:00 */
+            {
+                var p = ((string)rg).Split(new[] { ".." }, StringSplitOptions.None); DateTime f, t = DateTime.Now; string[] fm = { "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd" };
+                if (p.Length != 2 || !DateTime.TryParseExact(p[0], fm, CultureInfo.InvariantCulture, DateTimeStyles.None, out f) || (p[1] != "" && !DateTime.TryParseExact(p[1], fm, CultureInfo.InvariantCulture, DateTimeStyles.None, out t))) { Err(c, "am: range is from..to, e.g. 2026-12-19T21:00..2026-12-19T22:00"); return 2; }
+                if (p[1].Length == 10) t = t.AddDays(1);
+                args.Remove("range"); args["before"] = t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); args["hours"] = Math.Max(1, Math.Ceiling((t - f).TotalHours)).ToString(CultureInfo.InvariantCulture);
+            }
+            var r = Memory.Answer(tool, args);
+            if (!r.Item1) { Err(c, "am: " + r.Item2); return 1; }
+            if (tAgent != null) AmNote(tool, r.Item2);
+            OL(c, r.Item2); return 0;
         }
         int Cal(List<string> a, ShCtx c)
         {
