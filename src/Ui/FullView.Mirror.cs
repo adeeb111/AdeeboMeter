@@ -55,17 +55,19 @@ namespace AdeeboMeter
         }
         // text placed at a point: it ran from x to the right; mirrored it ends at x's mirror and runs to the left. A wide box
         // ending there, right-aligned, never wraps it (a point never did)
+        static readonly StringFormat mirSfRtl = new StringFormat(StringFormatFlags.DirectionRightToLeft | StringFormatFlags.NoWrap | StringFormatFlags.NoClip) { Alignment = StringAlignment.Near };
+        static readonly StringFormat mirSfLtr = new StringFormat(StringFormatFlags.NoWrap | StringFormatFlags.NoClip) { Alignment = StringAlignment.Far };
         void TxtAt(Graphics g, string s, Font f, Brush b, float x, float y, StringFormat fmt)
         {
-            float w = g.MeasureString(s ?? "", f).Width, h = f.GetHeight(g) * Math.Max(1, (s ?? "").Split('\n').Length) + 4;
             var al = fmt != null ? fmt.Alignment : StringAlignment.Near;
+            /* 21 Dec review: left-aligned text (most of it) needs no measuring - its mirrored right edge is where it started */
+            float w = al == StringAlignment.Near ? 0 : g.MeasureString(s ?? "", f).Width, h = f.GetHeight(g) * Math.Max(1, (s ?? "").Split('\n').Length) + 4;
             float left = al == StringAlignment.Center ? x - w / 2 : al == StringAlignment.Far ? x - w : x;   /* where the text sat, left to right */
             float top = fmt != null && fmt.LineAlignment == StringAlignment.Center ? y - h / 2 : fmt != null && fmt.LineAlignment == StringAlignment.Far ? y - h : y;
             var sr = MirScreen(g, new RectangleF(left, top, w, h));
             var box = new RectangleF(sr.Right - w - 4000, sr.Y, w + 4000, sr.Height);
             s = Arrows(s); bool rtl = Rtl(s);
-            using (var sf = new StringFormat((rtl ? StringFormatFlags.DirectionRightToLeft : 0) | StringFormatFlags.NoWrap | StringFormatFlags.NoClip) { Alignment = rtl ? StringAlignment.Near : StringAlignment.Far })
-                Unflipped(g, () => g.DrawString(s, f, b, box, sf));
+            var sf = rtl ? mirSfRtl : mirSfLtr; Unflipped(g, () => g.DrawString(s, f, b, box, sf));   /* two kept formats, not one per text (painting is on the window's thread only) */
         }
         // text in a box: the box mirrored; right-to-left turns Near into the right edge, so the alignment stays as it was
         void TxtIn(Graphics g, string s, Font f, Brush b, RectangleF r, StringFormat fmt)

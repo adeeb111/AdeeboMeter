@@ -16,8 +16,8 @@ namespace AdeeboMeter
         public sealed class Change { public DateTime T; public string What = "", Kind = ""; }
         /* one change per day, naming everything that installed that day (shared by the tool and the background line) */
         static IEnumerable<Change> ByDay(List<Change> ch) { return ch.GroupBy(c => c.T.Date).Select(gr => new Change { T = gr.First().T, What = string.Join(", ", gr.Select(c => c.What).Distinct().Take(3)) + (gr.Select(c => c.What).Distinct().Count() > 3 ? " " + string.Format(L.T("and {0} more"), gr.Select(c => c.What).Distinct().Count() - 3) : "") /* T142-1: counted after the dedupe */, Kind = gr.Any(c => c.Kind == "driver") ? "driver" : "update" }); }
-        public sealed class DayStat { public DateTime D; public double Ping = double.NaN, Gw = double.NaN; public int Drops, Minutes; }
-        public sealed class Finding { public Change C; public double PingBefore = double.NaN, PingAfter = double.NaN, DropsBefore, DropsAfter; public bool Strong, Stayed, Step; public int Lv = 3; public string Text = ""; }
+        public sealed class DayStat { public DateTime D; public double Ping = double.NaN, Gw = double.NaN, Cpu = double.NaN, DiskMs = double.NaN; public int Drops, Minutes; }   /* 21 Dec: the PC's day too - its usual processor use and disk time */
+        public sealed class Finding { public Change C; public double PingBefore = double.NaN, PingAfter = double.NaN, DropsBefore, DropsAfter, CpuBefore = double.NaN, CpuAfter = double.NaN, DiskBefore = double.NaN, DiskAfter = double.NaN; public string Pc = ""; public bool Strong, Stayed, Step; public int Lv = 3; public string Text = ""; }
 
         static readonly Dictionary<DateTime, DayStat> dayCache = new Dictionary<DateTime, DayStat>(); static readonly object k = new object();
         public static void Forget() { lock (k) dayCache.Clear(); }   /* hunters17: Delete all saved history leaves nothing behind in memory */
@@ -72,6 +72,8 @@ namespace AdeeboMeter
                 var day = History.Load(d);
                 var net = day.M.Where(r => r.Length > 6 && !double.IsNaN(r[6])).Select(r => r[6]).ToList(); var gw = day.M.Where(r => r.Length > 5 && !double.IsNaN(r[5])).Select(r => r[5]).ToList();
                 s.Minutes = day.M.Count; if (net.Count >= 30) s.Ping = Journey.Median(net); if (gw.Count >= 30) s.Gw = Journey.Median(gw);
+                var cpu = day.M.Where(r => r.Length > 2 && !double.IsNaN(r[2])).Select(r => r[2]).ToList(); if (cpu.Count >= 30) s.Cpu = Journey.Median(cpu);
+                var dm = day.Pc.Where(r => r.Length > 0 && !double.IsNaN(r[0])).Select(r => r[0]).ToList(); if (dm.Count >= 30) s.DiskMs = Journey.Median(dm);
                 s.Drops = Outages.Pair(day.E.Where(e => e.Kind == "inet").OrderBy(e => e.T).ToList(), d.AddDays(1), false).Count;
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("update break day: " + e.Message); }
@@ -101,11 +103,19 @@ namespace AdeeboMeter
             f.Stayed = last != null && last.D > d0 && f.Step && ((pingUp && last.Ping >= f.PingBefore * 1.6) || (dropsUp && last.Drops >= f.DropsBefore + 1));
             if (!f.Step && (pingUp || dropsUp)) { pingUp = false; dropsUp = false; someUp = true; }   /* worse around then, but it didn't start with this change */
             f.Lv = f.Strong ? 2 : pingUp || dropsUp || someUp ? 1 : 0;
+            // 21 Dec (diagnosis): the PC's side - its usual processor use and disk time, the same three days each way
+            Func<List<DayStat>, Func<DayStat, double>, double> med = (l, sel) => { var x = l.Select(sel).Where(v => !double.IsNaN(v)).ToList(); return x.Count >= 2 || (x.Count == 1 && l == after) ? Journey.Median(x) : double.NaN; };
+            f.CpuBefore = med(before, z => z.Cpu); f.CpuAfter = med(after, z => z.Cpu); f.DiskBefore = med(before, z => z.DiskMs); f.DiskAfter = med(after, z => z.DiskMs);
+            var pcp = new List<string>();
+            if (!double.IsNaN(f.CpuBefore) && !double.IsNaN(f.CpuAfter) && f.CpuAfter >= f.CpuBefore + 12) pcp.Add(string.Format(L.T("processor {0}% → {1}%"), Math.Round(f.CpuBefore), Math.Round(f.CpuAfter)));
+            if (!double.IsNaN(f.DiskBefore) && !double.IsNaN(f.DiskAfter) && f.DiskAfter >= f.DiskBefore * 2 && f.DiskAfter - f.DiskBefore >= 8) pcp.Add(string.Format(L.T("disk {0} ms → {1} ms"), Math.Round(f.DiskBefore), Math.Round(f.DiskAfter)));
+            if (pcp.Count > 0) f.Pc = string.Join(" · ", pcp);
             Func<double, string> ms = v => v.ToString("0", CultureInfo.CurrentCulture) + " ms"; Func<double, string> dr = v => v.ToString("0.#", CultureInfo.CurrentCulture);
             // i18n ML-4: the verdict in the app's language - each sentence is one table line with the numbers as {0}
             string nums = string.Format(L.T("ping {0} → {1} · drops a day {2} → {3}"), ms(f.PingBefore), ms(f.PingAfter), dr(f.DropsBefore), dr(f.DropsAfter));
             f.Text = f.Lv == 0 ? string.Format(L.T("no change after it - {0}"), nums)
                    : string.Format(f.Strong ? L.T("things got clearly worse starting the day after - {0}") : f.Step ? L.T("a little worse after it - {0}") : L.T("worse around then, but it didn't start with this change - {0}"), nums) + (f.Stayed ? L.T(" - and it's still like that") : f.Strong ? L.T(" - since then it has settled") : "");
+            if (f.Pc != "") { f.Text = f.Lv == 0 ? string.Format(L.T("the network didn't change, but this PC got slower after it - {0}"), f.Pc) + " · " + nums : f.Text + " · " + string.Format(L.T("this PC too: {0}"), f.Pc); if (f.Lv == 0) f.Lv = 1; }
             return f;
         }
 

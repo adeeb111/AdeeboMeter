@@ -68,7 +68,8 @@ namespace AdeeboMeter
     // flight recorder (Recorder.cs) keeps those minutes' numbers with the incident like any other - numbers only, nothing else.
     static class Calls
     {
-        sealed class S { public DateTime T; public double Gw, Net, Down, Up; public int Sig, Rate; }
+        sealed class S { public DateTime T; public double Gw, Net, Down, Up, Cpu = double.NaN; public int Sig, Rate; }
+        static Monitor mon;   /* 21 Dec (diagnosis): who was uploading, read when the call ends */
         static readonly List<S> rows = new List<S>(); static readonly List<Timeline.Ev> evs = new List<Timeline.Ev>();
         static bool inCall; static DateTime started, startedUtc;   /* Hunt5: the length from UTC - a call across a clock change isn't an hour longer or shorter */
         public static readonly List<string[]> Summaries = new List<string[]>();   /* { when, sentence, level } newest first, max 10 */
@@ -81,7 +82,7 @@ namespace AdeeboMeter
                 {
                     if (!inCall) { inCall = true; started = DateTime.Now; startedUtc = DateTime.UtcNow; rows.Clear(); evs.Clear(); }
                     if (rows.Count >= 4 * 3600) rows.RemoveAt(0);   /* 19 Dec (H1-36): the last 4 hours, rolling - the summary says so */
-                    rows.Add(new S { T = DateTime.Now, Gw = gw, Net = net, Sig = sig, Rate = rate, Down = down, Up = up });
+                    rows.Add(new S { T = DateTime.Now, Gw = gw, Net = net, Sig = sig, Rate = rate, Down = down, Up = up, Cpu = m != null ? m.Cpu.Last : double.NaN }); mon = m;
                 }
                 else if (inCall) { inCall = false; Summarise(); rows.Clear(); evs.Clear(); }
             }
@@ -98,13 +99,18 @@ namespace AdeeboMeter
             string when = started.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
             string s; int lv = 0;
             var roam = evs.FirstOrDefault(e => Monitor.IsRoamText(e.Text));
+            // 21 Dec (diagnosis): this PC's side of the call - the processor flat out, a driver stalling it
+            var cpuRead = rows.Where(r => !double.IsNaN(r.Cpu)).ToList(); double cpuHot = cpuRead.Count < 20 ? 0 : cpuRead.Count(r => r.Cpu >= 95) * 100.0 / cpuRead.Count;
+            var dp = PcRecord.Last(Math.Min(900, mins * 60 + 30)).Where(p => !double.IsNaN(p.Dpc)).Select(p => p.Dpc).ToList(); double drv = dp.Count >= 3 ? dp.Average() : double.NaN;
             var drop = evs.FirstOrDefault(e => e.Lv == 2);
             double upBusy = rows.Count(r => r.Up > 3) * 100.0 / rows.Count;
             if (drop != null) { lv = 2; s = "Your " + mins + "-minute call at " + when + " broke at " + drop.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ": " + drop.Text; }
             else if (roam != null && worst != null && worst.Gw > 80) { lv = 1; s = "Audio likely broke at " + roam.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - Wi-Fi roamed to another access point mid-call."; }
-            else if (upBusy > 20) { lv = 1; s = "Something was uploading for " + upBusy.ToString("0", CultureInfo.CurrentCulture) + "% of the call (more than 3 Mb/s) - OneDrive or a backup competing with your call."; }
+            else if (upBusy > 20) { lv = 1; string who = Dx.Uploader(mon); s = "Something was uploading for " + upBusy.ToString("0", CultureInfo.CurrentCulture) + "% of the call (more than 3 Mb/s) - " + (who != "" ? "likely " + who + "," : "OneDrive or a backup") + " competing with your call."; }
             else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - the trouble was past your router (provider or VPN)."; }
             else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
+            else if (cpuHot > 20) { lv = 1; s = "This PC's processor was flat out for " + cpuHot.ToString("0", CultureInfo.CurrentCulture) + "% of the call - audio and video stutter from that, not the network."; }
+            else if (drv >= Limits.DriverAmber) { lv = 1; s = "A driver kept this PC busy during the call (" + drv.ToString("0.#", CultureInfo.CurrentCulture) + "% on interrupts) - that crackles and stutters even on a clean network."; }
             else s = "Your " + mins + "-minute call at " + when + " had a clean network " + (mins > 240 ? "for its last 4 hours." : "the whole way.");
             lock (Summaries)   /* readers lock the list itself (History page, Investigate) - so must the writer */
             {
@@ -112,6 +118,7 @@ namespace AdeeboMeter
                 if (Summaries.Count > 10) Summaries.RemoveAt(Summaries.Count - 1);
             }
             if (lv > 0) Alerts.Raise("call", "call", lv, "After your call", s, "", "", 5);
+            else Notes.Log("call", 0, "After your call", s, "");   /* kept in History too, not only the last 10 in memory */
         }
     }
 

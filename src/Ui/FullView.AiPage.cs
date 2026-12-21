@@ -88,10 +88,47 @@ namespace AdeeboMeter
             bool wide = w >= 860 * S; float lw = wide ? (w - 16 * S) * 0.6f : w, rx = wide ? x + lw + 16 * S : x, rw = wide ? w - lw - 16 * S : w;
             float ly = AiUsage(g, nw, x, y, lw);
             ly = AiAgentList(g, nw, x, ly + 14 * S, lw);
+            ly = AiGpu(g, nw, x, ly + 14 * S, lw);   /* 21 Dec (the GPU view) */
             float ry = wide ? y : ly + 14 * S;
             ry = AiReady(g, nw, rx, ry, rw);
             ry = AiToday(g, rx, ry + 14 * S, rw);
             return Math.Max(ly, ry);
+        }
+        // 21 Dec (Adeeb, the GPU view): who holds the graphics card's memory, how much of the loaded model spilled onto the
+        // processor, which model sizes this card can run, and the room left - the shared reader (GpuNow), nothing new collected
+        float AiGpu(Graphics g, Agents.Now nw, float x, float y, float w)
+        {
+            var s = GpuNow.Last; if (s == null || !s.Real || s.Integrated || double.IsNaN(s.DedTotalMb) || s.DedTotalMb <= 0) return y - 14 * S;
+            var oll = nw == null ? null : nw.List.FirstOrDefault(a => !double.IsNaN(a.OnCpuPct)); double spill = oll == null ? double.NaN : oll.OnCpuPct;
+            int rowsN = GpuNow.ModelSizes.Length; float h = 46 * S + 44 * S + (double.IsNaN(spill) || spill < 1 ? 0 : 24 * S) + 26 * S + rowsN * 24 * S + 34 * S;
+            var c = AiCard(g, x, y, w, h); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
+            AiLabel(g, "cpu", L.T("Graphics card") + " · " + Draw.Trunc(s.Name, 40), ix, iy); iy += 30 * S;
+            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
+            using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
+            {
+                var bar = new RectangleF(ix, iy, iw, 16 * S); Theme.Fill(g, bar, 5 * S, Theme.Track); float bx = bar.X; var shades = new[] { AiBar, AiBar2, Color.FromArgb(120, AiBar2) };
+                int si = 0; foreach (var a in s.Apps.Where(z => z.DedMb >= 64).Take(3)) { float pw = (float)(bar.Width * Math.Min(1, a.DedMb / s.DedTotalMb)); if (pw < 2 * S) continue; Theme.Fill(g, new RectangleF(bx, bar.Y, pw - 2 * S, bar.Height), 4 * S, shades[si++]); bx += pw; }
+                string lead = string.Format(L.T("{0} free"), Gb(s.FreeMb())) + "   " + string.Join("   ", s.Apps.Where(z => z.DedMb >= 64).Take(3).Select(a => a.Name + " " + Gb(a.DedMb)));
+                Txt(g, lead.Trim(), Draw.fTiny, muted, new RectangleF(ix, bar.Bottom + 5 * S, iw, 16 * S), nowrap); iy = bar.Bottom + 28 * S;
+                if (!double.IsNaN(spill) && spill >= 1)
+                {
+                    using (var ab = new SolidBrush(Theme.LvText(1))) Txt(g, string.Format(L.T("{0}% of the loaded model runs on the processor - those layers run several times slower"), Math.Round(spill)), Draw.fSmall, ab, new RectangleF(ix, iy, iw, 18 * S), nowrap);
+                    iy += 24 * S;
+                }
+                Txt(g, string.Format(L.T("If the card were free: {0} · 4-bit · 8K context"), Gb(s.DedTotalMb)), Draw.fSmall, ink, new RectangleF(ix, iy, iw, 18 * S), nowrap); iy += 24 * S;
+                double card = s.DedTotalMb / 1024;
+                foreach (var m in GpuNow.ModelSizes)
+                {
+                    int lv; string fit = GpuNow.Fits(m[1], s, out lv);
+                    Txt(g, m[0].ToString("0", CultureInfo.InvariantCulture) + "B", Draw.fBodyB, ink, ix, iy - 1 * S);
+                    MsBar(g, ix + 48 * S, iy + 6 * S, iw - 48 * S - 230 * S, m[1] / card, lv == 0 ? AiBar : Theme.Lv(lv));
+                    Txt(g, m[1].ToString("0.#", CultureInfo.CurrentCulture) + " GB", Draw.fSmall, muted, ix + iw - 222 * S, iy);
+                    using (var fb = new SolidBrush(Theme.LvText(lv))) Txt(g, L.T(fit), Draw.fSmall, fb, new RectangleF(ix + iw - 158 * S, iy, 158 * S, 18 * S), nowrap);
+                    iy += 24 * S;
+                }
+                Txt(g, L.T("Weights + context memory + the runtime, roughly. A real model file's size wins over this."), Draw.fTiny, muted, new RectangleF(ix, iy + 4 * S, iw, 16 * S), nowrap);
+            }
+            return c.Bottom;
         }
         RectangleF AiCard(Graphics g, float x, float y, float w, float h) { var r = new RectangleF(x, y, w, h); Theme.Fill(g, r, 12 * S, Theme.Soft); return r; }
         void AiLabel(Graphics g, string icon, string text, float x, float y)
@@ -124,7 +161,7 @@ namespace AdeeboMeter
             if (nv)   /* NVIDIA's own reading: the card's temperature, power and how busy it is */
             {
                 string t = "NVIDIA" + (double.IsNaN(nw.GpuTempC) ? "" : "  " + Math.Round(nw.GpuTempC) + "°C") + (double.IsNaN(nw.GpuWatts) ? "" : "  · " + Math.Round(nw.GpuWatts) + " W") + (double.IsNaN(nw.GpuBusyNv) ? "" : "  · " + Math.Round(nw.GpuBusyNv) + "% " + L.T("busy"));
-                using (var tb = new SolidBrush(!double.IsNaN(nw.GpuTempC) && nw.GpuTempC >= 85 ? Theme.LvText(1) : Theme.Muted)) Txt(g, t, Draw.fSmall, tb, ix + 110 * S, iy - 4 * S);
+                using (var tb = new SolidBrush(!double.IsNaN(nw.GpuTempC) && nw.GpuTempC >= Limits.GpuHotC ? Theme.LvText(1) : Theme.Muted)) Txt(g, t, Draw.fSmall, tb, ix + 110 * S, iy - 4 * S);
                 iy += 18 * S;
             }
             float lx = ix + 110 * S;
@@ -312,10 +349,31 @@ namespace AdeeboMeter
         }
 
         // ================================================================== History
+        // 21 Dec (idle cost): History's files (days, sessions, the week's events, calls and games, AI on disk, speed tests) read
+        // once per Agents.Ver and minute - not on every paint
+        sealed class AiHistData
+        {
+            public long Ver; public DateTime Min, At; public List<Tuple<DateTime, string, Days.D>> Days30, Month; public List<string[]> Week, Track, Speeds;
+            public List<Ledger.E> Events; public List<Tuple<string, long, long>> Storage; public List<string> Twice;
+        }
+        AiHistData aiHist;
+        AiHistData AiHist()
+        {
+            long v = System.Threading.Interlocked.Read(ref Agents.Ver); var now = DateTime.Now; var min = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
+            var h = aiHist; if (h != null && h.Min == min && (h.Ver == v || (now - h.At).TotalSeconds < 15)) return h;   /* the agents' tick moves Ver every 5 s with the page open */
+            h = new AiHistData { Ver = v, Min = min, At = now };
+            h.Days30 = Days.Since(DateTime.Today.AddDays(-30)); h.Month = Days.Since(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1));
+            h.Week = Agents.Read(DateTime.Now.AddDays(-7), "");
+            try { h.Events = Ledger.Events(DateTime.Now.AddDays(-7)).Where(e => e.Kind == "agents").ToList(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; h.Events = new List<Ledger.E>(); }
+            h.Track = AppTrack.Read(DateTime.Now.AddDays(-7), "", "").Where(z => z.Length > 15 && (z[3] == "call" || z[3] == "game")).ToList();
+            List<string> twice; h.Storage = AgentLab.Storage(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1), out twice); h.Twice = twice ?? new List<string>();
+            h.Speeds = AgentLab.Speeds() ?? new List<string[]>();
+            aiHist = h; return h;
+        }
         float AiHistory(Graphics g, float x, float y, float w)
         {
             bool wide = w >= 860 * S; float lw = wide ? (w - 16 * S) * 0.55f : w, rx = wide ? x + lw + 16 * S : x, rw = wide ? w - lw - 16 * S : w;
-            var days = Days.Since(DateTime.Today.AddDays(-30)); var week = Agents.Read(DateTime.Now.AddDays(-7), "");
+            var days = AiHist().Days30; var week = AiHist().Week;
             float ly = AiWeekChart(g, days, x, y, lw);
             ly = AiHappened(g, week, x, ly + 14 * S, lw);
             ly = AiPerAgent(g, week, x, ly + 14 * S, lw);
@@ -346,10 +404,10 @@ namespace AdeeboMeter
         float AiHappened(Graphics g, List<string[]> week, float x, float y, float w)
         {
             var items = new List<Tuple<DateTime, string, string, int>>();   /* time, icon, text, level */
-            try { foreach (var e in Ledger.Events(DateTime.Now.AddDays(-7)).Where(e => e.Kind == "agents")) items.Add(Tuple.Create(e.T, e.Text.Contains("crash") ? "more" : e.Text.Contains("internet") ? "world" : "cpu", e.Text, Math.Max(1, e.Lv))); }
+            try { foreach (var e in AiHist().Events) items.Add(Tuple.Create(e.T, e.Text.Contains("crash") ? "more" : e.Text.Contains("internet") ? "world" : "cpu", e.Text, Math.Max(1, e.Lv))); }
             catch (Exception ex) { if (ex is OutOfMemoryException) throw; }
             Func<string, DateTime> T = v => { DateTime t; return v == "running" ? DateTime.Now : DateTime.TryParseExact(v, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t : DateTime.MinValue; };
-            foreach (var s in AppTrack.Read(DateTime.Now.AddDays(-7), "", "").Where(z => z[3] == "call" || z[3] == "game"))
+            foreach (var s in AiHist().Track)
             {
                 DateTime a = T(s[0]), b = T(s[1]); var hit = week.FirstOrDefault(ag => T(ag[0]) < b && T(ag[1]) > a && P0(ag[4]) >= 5); if (hit == null) continue;
                 items.Add(Tuple.Create(a, s[3] == "call" ? "phone" : "game", string.Format(L.T(s[3] == "call" ? "{0} worked during your call at {1}: {2} lag spikes" : "{0} worked during your game at {1}: {2} lag spikes"), hit[2], a.ToString(a.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture), s[15] == "" ? "0" : s[15]), 1));
@@ -394,7 +452,7 @@ namespace AdeeboMeter
         static double P0(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
         float AiMonth(Graphics g, float x, float y, float w)
         {
-            var month = Days.Since(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)); double wh = month.Sum(t => t.Item3.Wh), hours = month.Sum(t => t.Item3.Minutes) / 60, tok = month.Sum(t => t.Item3.TokIn + t.Item3.TokOut);
+            var month = AiHist().Month; double wh = month.Sum(t => t.Item3.Wh), hours = month.Sum(t => t.Item3.Minutes) / 60, tok = month.Sum(t => t.Item3.TokIn + t.Item3.TokOut);
             double plans = AiCost.Plans().Sum(p => p.Month), power = AiCost.PowerCost(wh), total = plans + (double.IsNaN(power) ? 0 : power);
             var c = AiCard(g, x, y, w, 150 * S); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
             AiLabel(g, "calc", L.T("This month"), ix, iy); iy += 28 * S;
@@ -416,7 +474,7 @@ namespace AdeeboMeter
         }
         float AiDisk(Graphics g, float x, float y, float w)
         {
-            List<string> twice; var st = AgentLab.Storage(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1), out twice); st = st.Take(6).ToList();
+            var hd = AiHist(); List<string> twice = hd.Twice; var st = hd.Storage.Take(6).ToList();
             var c = AiCard(g, x, y, w, 44 * S + Math.Max(1, st.Count) * 26 * S + twice.Take(2).Count() * 20 * S); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
             AiLabel(g, "disk", L.T("AI on your disk"), ix, iy); iy += 28 * S;
             long most = Math.Max(1, st.Count == 0 ? 1 : st.Max(s => s.Item3));
@@ -437,7 +495,7 @@ namespace AdeeboMeter
         }
         float AiSpeeds(Graphics g, float x, float y, float w)
         {
-            var l = AgentLab.Speeds(); l.Reverse(); l = l.Where(r => r.Length >= 5).Take(5).ToList();
+            var l = AiHist().Speeds.ToList(); l.Reverse(); l = l.Where(r => r.Length >= 5).Take(5).ToList();   /* a copy: the kept list isn't reversed in place */
             var c = AiCard(g, x, y, w, 44 * S + Math.Max(1, l.Count) * 22 * S); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
             AiLabel(g, "speed", L.T("Speed tests"), ix, iy); iy += 28 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })

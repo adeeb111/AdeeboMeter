@@ -27,7 +27,7 @@ namespace AdeeboMeter
             "compound", "pctback", "tradelat", "comunits", "futures", "perunit", "tickrate", "timeline", "hotel", "inventory", "drivers", "usb", "lag", "winupdate",
             "gpn", "afterstream", "golive", "prematch", "besttime", "tonight", "console", "month", "sixmonths", "rushhour", "wakeup", "capfc", "dltime", "ipv6score",
             "vpnleak", "roast", "therapy", "letter", "bluetooth", "dupip", "winev", "auth", "dc", "gpo", "certs", "fw", "listen", "events", "timesrc", "pressure",
-            "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap",
+            "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "aiwhy", "netcap",
             "hidden", "laptop",
             /* 19 Dec (T14-4): every tool is decided - these read-only checks and calculators are offered too */
             "dnsrace", "pcsecure", "bsod", "startup", "printer", "mypc", "disklat", "endurance", "usbtree", "edid", "pcie", "handles", "udpmtu", "asexplore",
@@ -80,7 +80,7 @@ namespace AdeeboMeter
         internal List<object> McpCatalog()
         {
             var list = new List<object>();
-            foreach (var t in Tools2().Where(RemoteOk))
+            foreach (var t in Tools2().Where(t0 => RemoteOk(t0) && !McpPhoneOnly(t0.Id)))
             {
                 var ins = new List<object>();
                 for (int i = 0; i < t.Inputs.Length; i++)
@@ -89,11 +89,31 @@ namespace AdeeboMeter
                     string inp = t.Inputs[i]; int dash = inp.IndexOf(" - ", StringComparison.Ordinal);
                     ins.Add(new Dictionary<string, object> { { "label", dash > 0 ? inp.Substring(0, dash) : inp }, { "hint", dash > 0 ? inp.Substring(dash + 3) : "" }, { "default", RemoteDefault(t.Id, i) } });
                 }
-                list.Add(new Dictionary<string, object> { { "id", t.Id }, { "group", GroupTitle(t.Group) }, { "title", t.Title }, { "heavy", RemoteHeavy.Contains(t.Id) }, { "inputs", ins } });
+                /* 21 Dec (MCP audit): when to use it and what it returns, and what it changes - an assistant picked by title alone */
+                string ch = ToolChanges(t.Id) ?? "none", chw = ToolChangesWhen(t.Id);
+                list.Add(new Dictionary<string, object> { { "id", t.Id }, { "group", GroupTitle(t.Group) }, { "title", t.Title }, { "what", ToolWhat(t.Id, t.Title, t.Group) }, { "changes", ch + (chw != "" ? " (" + chw + ")" : "") }, { "heavy", RemoteHeavy.Contains(t.Id) }, { "inputs", ins } });
             }
             return list;
         }
         internal static bool McpHeavy(string id) { return RemoteHeavy.Contains(id); }
+        // the phone's own flows (it walks the person through them): offered to the phone, never to an assistant's run_check -
+        // so list_checks doesn't list them either (21 Dec MCP audit: feltslow was listed, then refused)
+        internal static bool McpPhoneOnly(string id) { return id == "checkup" || id == "feltslow"; }
+        // self-test (MCP audit 21 Dec): every Toolbox tool offered to the phone and assistants (RemoteYes) is a real tool and reaches
+        // an assistant through list_checks / run_check - unless a deny list keeps it on the PC on purpose - and each one in the
+        // catalog says what it does in a sentence
+        internal List<string> McpReachCheck()
+        {
+            var bad = new List<string>(); var cat = McpCatalog().Cast<Dictionary<string, object>>().ToList();
+            foreach (var id in RemoteYes)
+            {
+                var t = Tools2().FirstOrDefault(z => z.Id == id); if (t == null) { bad.Add(id + ": in RemoteYes but no such tool"); continue; }
+                bool held = McpPhoneOnly(id) || PersonOnly.Contains(id) || RemoteNoGroups.Contains(id) || RemoteNo.Contains(id) || LabGate.Contains(id) || SenderGate.Contains(id) || t.Inputs.Any(SecretInput);
+                if (!held && !cat.Any(c => (string)c["id"] == id)) bad.Add(id + ": offered to assistants (RemoteYes) but not in list_checks");
+            }
+            foreach (var c in cat) { var w = c["what"] as string ?? ""; if (w.Length < 40) bad.Add(c["id"] + ": list_checks says too little: " + w); }
+            return bad;
+        }
         static string RJs(string s)
         {
             var b = new StringBuilder();

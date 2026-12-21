@@ -141,8 +141,15 @@ namespace AdeeboMeter
                     BeginInvoke((Action)(() =>
                     {
                         appsSampling = false; appsCpu.Clear(); foreach (var kv in cpuNow) appsCpu[kv.Key] = kv.Value; appsCpuAt = at;
+                        /* 21 Dec review: the page was redrawn every 1.5 s whether or not a number moved - now only when one shown changed */
+                        bool moved = appsRun.Count != mem.Count;
+                        foreach (var kv in mem)
+                        {
+                            double c; double cn = cpuBy.TryGetValue(kv.Key, out c) ? c : double.NaN; double[] was;
+                            if (!moved && (!appsRun.TryGetValue(kv.Key, out was) || Math.Abs(was[0] - kv.Value) > Math.Max(1048576, 0.02 * was[0]) || (double.IsNaN(was[1]) != double.IsNaN(cn)) || Math.Abs((double.IsNaN(cn) ? 0 : cn) - (double.IsNaN(was[1]) ? 0 : was[1])) >= 1)) moved = true;
+                        }
                         appsRun.Clear(); foreach (var kv in mem) { double c; appsRun[kv.Key] = new[] { kv.Value, cpuBy.TryGetValue(kv.Key, out c) ? c : double.NaN }; }
-                        if (tab == "apps") appsCanvas.Invalidate();
+                        if (tab == "apps" && moved) appsCanvas.Invalidate();
                     }));
                 }
                 catch (InvalidOperationException) { appsSampling = false; }
@@ -189,7 +196,7 @@ namespace AdeeboMeter
         static AppsCrashLog AppsReadCrashes()
         {
             string err;
-            var evs = EvLog.Recent("Application", "(EventID=1000 and Provider[@Name='Application Error']) or (EventID=1002 and Provider[@Name='Application Hang'])", 24 * 30, AppsCrashMax, out err);
+            var evs = EvLog.Recent("Application", PcHealth.CrashProviders, 24 * 30, AppsCrashMax, out err);
             var log = AppsParseCrashes(evs.Select(e => e.Xml));
             log.Capped = evs.Capped || ((err ?? "") != "" && evs.Count > 0);   /* cut short by an error mid-read: what was read is a floor */
             log.Err = evs.Count == 0 ? err ?? "" : "";
@@ -242,14 +249,14 @@ namespace AdeeboMeter
         internal static PointF AppsM(PointF p, float x, float w) { return L.IsRtl ? new PointF(2 * x + w - p.X, p.Y) : p; }
 
         // ---------- the page
-        static readonly string[][] AppsSorts = { new[] { "used", "Last used" }, new[] { "total", "Size" }, new[] { "net", "Internet use" }, new[] { "cpu", "CPU" }, new[] { "install", "Install" }, new[] { "cache", "Cache" }, new[] { "data", "Data" }, new[] { "name", "Name" } };   /* 21 Dec (My Apps): last used, internet use and CPU from what is kept (AppsUseLoad) */
+        static readonly string[][] AppsSorts = { new[] { "used", "Last used" }, new[] { "total", "Size" }, new[] { "net", "Internet use" }, new[] { "cpu", "CPU" }, new[] { "gpu", "Graphics card" }, new[] { "install", "Install" }, new[] { "cache", "Cache" }, new[] { "data", "Data" }, new[] { "name", "Name" } };   /* 21 Dec (My Apps): last used, internet use and CPU from what is kept (AppsUseLoad) */
         long AppsKey(Storage.App a, string sort)
         {
             switch (sort)
             {
                 case "install": return a.Measured >= 0 ? a.Measured : a.RegKb * 1024;
                 case "cache": return a.Cache; case "data": return a.Data;
-                case "used": case "net": case "cpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; if (sort == "used") { var last = AppsLast(a, u); return last == DateTime.MinValue ? -1 : Math.Max(0, (long)(last - DateTime.Now.AddDays(-90)).TotalMinutes); }   /* 21 Dec PC test: minutes inside the last 90 days, so the bar is how recent (minutes since year 1 filled every bar) */ return sort == "net" ? u.Net : (long)(u.Cpu * 100); }
+                case "used": case "net": case "cpu": case "gpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; if (sort == "used") { var last = AppsLast(a, u); return last == DateTime.MinValue ? -1 : Math.Max(0, (long)(last - DateTime.Now.AddDays(-90)).TotalMinutes); }   /* 21 Dec PC test: minutes inside the last 90 days, so the bar is how recent (minutes since year 1 filled every bar) */ if (sort == "gpu") { var gs = GpuNow.Last; var ga = gs == null ? null : gs.Apps.FirstOrDefault(z => AppMatchesGpu(a, z.Name)); return ga != null && ga.DedMb >= 16 ? 100000000L + (long)ga.DedMb : double.IsNaN(u.Gpu) ? -1 : (long)u.Gpu; }   /* holding graphics memory now first, then the most it held in a session (MB, not a busy %) */ return sort == "net" ? u.Net : (long)(u.Cpu * 100); }
                 default: return a.Known;
             }
         }
@@ -377,7 +384,7 @@ namespace AdeeboMeter
                     if (bw > 30 * S) { var bar = new RectangleF(bx, row.Y + 21 * S, bw, 4 * S); Theme.Fill(g, AppsM(bar, x, w), 2 * S, Theme.Track); if (key > 0) Theme.Fill(g, AppsM(new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * key / (float)most), bar.Height), x, w), 2 * S, Theme.Blue); }
                     string size = appsSort == "cache" ? (a.Cache >= 0 ? AppsSizeText(a.Cache, false) : L.T("can't see")) : appsSort == "data" ? (a.Data >= 0 ? AppsSizeText(a.Data, false) : L.T("can't see"))
                                 : appsSort == "install" ? (a.Measured >= 0 ? AppsSizeText(a.Measured, false) : a.RegKb > 0 ? AppsSizeText(a.RegKb * 1024, true) : L.T("can't see"))
-                                : appsSort == "used" || appsSort == "net" || appsSort == "cpu" ? AppsUseText(a, appsSort)
+                                : appsSort == "used" || appsSort == "net" || appsSort == "cpu" || appsSort == "gpu" ? AppsUseText(a, appsSort)
                                 : a.Known > 0 ? AppsSizeText(a.Known, AppsEstimated(a)) : L.T("can't see");   /* 19 Dec PC review: Windows' estimate is "about" under Size too */
                     g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, AppsM(new RectangleF(row.Right - 106 * S, row.Y + 13 * S, 86 * S, 20 * S), x, w), rf);
                     var aa = a;

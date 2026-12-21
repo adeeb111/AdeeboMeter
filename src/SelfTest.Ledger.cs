@@ -434,6 +434,97 @@ namespace AdeeboMeter
                 if (!Mcp.Tools.Any(t => t[0] == "app_passport" && t[3] == "1")) bad.Add("app_passport tool");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("GPU and Hardware 21 Dec: engines, held back, nvidia-smi line, verdicts, holding back, model fits, rows, answers, flow events", () =>
+            {
+                var bad = new List<string>();
+                try
+                {
+                    if (GpuNow.EngOf("pid_1_luid_0x00000000_0x0000D1A3_phys_0_eng_0_engtype_3D") != "3D" || GpuNow.EngOf("x_engtype_Compute_0") != "Compute" || GpuNow.EngOf("x_engtype_Cuda") != "Compute" || GpuNow.EngOf("x_engtype_VideoDecode") != "Decode" || GpuNow.EngOf("x_engtype_VideoEncode") != "Encode" || GpuNow.EngOf("x_engtype_Copy") != "Copy" || GpuNow.EngOf("x_engtype_Security") != "") bad.Add("engine names");
+                    if (GpuNow.HeldBy("0x0000000000000004") != "power" || GpuNow.HeldBy("0x20") != "heat" || GpuNow.HeldBy("0x0000000000000001") != "idle" || GpuNow.HeldBy("0x0") != "none" || GpuNow.HeldBy("[N/A]") != "" || GpuNow.HeldBy("0x44") != "heat") bad.Add("held back by");
+                    var s = new GpuNow.Snap { At = DateTime.Now, Real = true, Name = "Test GPU", DedTotalMb = 24576, DedUsedMb = 23000, SharedUsedMb = 900, Busy = 60 };
+                    s.Apps.Add(new GpuNow.App { Name = "ollama", DedMb = 18000, Busy = 50 }); s.Apps.Add(new GpuNow.App { Name = "Game-Win64", DedMb = 3000, Busy = 10 });
+                    GpuNow.Parse(s, "74, 312.5, 350.00, 1785, 2100, 9751, 9751, 68, 4, 16, 4, 16, 0x0000000000000004, 566.36".Split(',').Select(z => z.Trim()).ToArray());
+                    if (!s.Nv || s.TempC != 74 || s.Watts != 312.5 || s.Held != "power" || s.Driver != "566.36" || s.LinkWidth != 16 || s.Fan != 68) bad.Add("nvidia-smi line: " + s.TempC + " " + s.Held + " " + s.Driver);
+                    GpuNow.Parse(s, new[] { "1", "2" }); if (s.TempC != 74) bad.Add("a short nvidia-smi line changed the reading");
+                    int lv; string v = GpuNow.Verdict(s, out lv); if (lv != 1 || v.IndexOf("nearly full", StringComparison.Ordinal) < 0 || v.IndexOf("ollama", StringComparison.Ordinal) < 0) bad.Add("verdict full: " + v);
+                    v = GpuNow.Blame(s, "Game-Win64", out lv); if (lv != 1 || v.IndexOf("ollama", StringComparison.Ordinal) < 0) bad.Add("blame names the other program: " + v);
+                    s.DedUsedMb = 6000; s.TempC = 90; v = GpuNow.Verdict(s, out lv); if (lv != 1 || v.IndexOf("heat", StringComparison.Ordinal) < 0) bad.Add("verdict hot: " + v);
+                    s.TempC = 60; v = GpuNow.Verdict(s, out lv); if (lv != 0) bad.Add("verdict fine: " + v);
+                    if (GpuNow.Fits(5.2, s, out lv) != "Comfortable" || GpuNow.Fits(20.1, s, out lv) != "Fits, little room left" || GpuNow.Fits(42, s, out lv) != "Part on the processor" || GpuNow.Fits(68, s, out lv) != "Won't fit" || lv != 2) bad.Add("model fits");
+                    var rows = GpuNow.Rows(s); if (rows[0][1] != "Verdict" || !rows.Any(r => r[1] == "Held back by" && r[2] == "its power limit") || !rows.Any(r => r[1].Trim() == "ollama")) bad.Add("gpu rows");
+                    var d = GpuNow.ToDict(s); if (!(d["programs"] is List<object>) || !d.ContainsKey("temperature_c") || !d.ContainsKey("engines_pct")) bad.Add("gpu answer");
+                    var none = GpuNow.Verdict(new GpuNow.Snap(), out lv); if (lv != 3) bad.Add("no card: " + none);
+                    // hardware: what holds it back
+                    var f = new HwLive.Facts { Whea = 0, BlueScreens = 1, GpuResets = 0 }; f.Sticks.Add(new HwLive.Stick { Gb = 16, Mts = 2133, Rated = 3200 }); f.Screens.Add(new HwLive.Screen { Name = "Screen 1", W = 2560, H = 1440, Hz = 60, MaxHz = 165 });
+                    var l = new HwLive.Live { Busy = 20, Limit = 100, PagesIn = 900, Dpc = 0.5, CommitMb = 15000, CommitLimitMb = 16000 };   /* pages read back count only with memory pressure; Limit 100 = not held back */
+                    var h = HwLive.Holding(null, f, l, null); string hs = string.Join(" | ", h.Select(z => z.Text));
+                    if (!h.Any(z => z.Where == "memory" && z.Text.Contains("2,133 of 3,200")) || !h.Any(z => z.Where == "screens" && z.Text.Contains("60 of 165")) || !h.Any(z => z.Where == "errors" && z.Lv == 2) || !h.Any(z => z.Text.Contains("pages/s"))) bad.Add("holding back: " + hs);
+                    int hl; if (HwLive.Headline(h, out hl).IndexOf("things are holding", StringComparison.Ordinal) < 0 || hl != 2) bad.Add("headline");
+                    if (HwLive.Holding(null, new HwLive.Facts { Whea = 0, BlueScreens = 0, GpuResets = 0 }, new HwLive.Live(), null).Count != 0) bad.Add("a quiet PC holds nothing back");
+                    if (!HwLive.Holding(null, null, new HwLive.Live { Limit = 77 }, null).Any(z => z.Where == "cpu") || HwLive.Holding(null, null, new HwLive.Live { Limit = 100, PagesIn = 900, CommitMb = 4000, CommitLimitMb = 16000 }, null).Count != 0) bad.Add("firmware allowing 77% isn't held back, or pages read back with free memory count as short");
+                    var hr = HwLive.Rows("", null, f, l, s); if (hr[0][1] != "Verdict" || !hr.Any(r => r[1] == "MEMORY") || !hr.Any(r => r[1] == "Blue screens" && r[2] == "1") || !hr.Any(r => r[1] == "Not read")) bad.Add("hardware rows");
+                    var hd = HwLive.ToDict("", null, f, l, s); if (!(hd["holding_back"] is List<object>) || !hd.ContainsKey("hardware_errors_30_days")) bad.Add("hardware answer: " + string.Join(",", hd.Keys));
+                    // the assistants and the command line ask the same; flows can start on them
+                    foreach (var t in new[] { "gpu_now", "hardware_now" }) if (!Memory.Tools.Contains(t) || !Mcp.Tools.Any(z => z[0] == t && z[3] == "1")) bad.Add(t + " not wired");
+                    GpuNow.Testing = true; HwLive.Testing = true; GpuNow.TestSnap = s; HwLive.TestFacts = f; HwLive.TestLive = l;
+                    var ga = Memory.Answer("gpu_now", new Dictionary<string, object>()); if (!ga.Item1 || !(Json.Parse(ga.Item2) is Dictionary<string, object>)) bad.Add("gpu_now answer: " + ga.Item2);
+                    var ha = Memory.Answer("hardware_now", new Dictionary<string, object> { { "part", "mem" } }); if (!ha.Item1 || ha.Item2.IndexOf("2133", StringComparison.Ordinal) < 0) bad.Add("hardware_now mem: " + ha.Item2);
+                    if (Memory.Answer("hardware_now", new Dictionary<string, object> { { "part", "fans" } }).Item1) bad.Add("hardware_now took an unknown part");
+                    foreach (var k in new[] { "gpumem", "gpuhot" }) { var tr = Flows.Trig.Parse(k); if (tr == null || !tr.Event || tr.Say() == k) bad.Add("flow event " + k); }
+                    if (Flows.Due(new List<Flows.Info>(), DateTime.Now, new Flows.Sig { GpuMemFull = true }).Count != 0) bad.Add("due with no flows");
+                    if (!Cfg.Known.Contains("gpuhist")) bad.Add("gpuhist not a known setting");
+                }
+                finally { GpuNow.Testing = false; HwLive.Testing = false; GpuNow.TestSnap = null; HwLive.TestFacts = null; HwLive.TestLive = null; }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("diagnosis 21 Dec: hardware errors, evidence facts, the order of events, one shape, kept, diagnose for agents", () =>
+            {
+                var bad = new List<string>(); var t0 = DateTime.Now.AddHours(-3);
+                var ev = new List<Tuple<DateTime, int, int, string, string>> {
+                    Tuple.Create(t0, 17, 2, "Microsoft-Windows-WHEA-Logger", ""), Tuple.Create(t0, 19, 3, "Microsoft-Windows-WHEA-Logger", ""), Tuple.Create(t0.AddMinutes(1), 4101, 3, "Display", ""),
+                    Tuple.Create(t0.AddMinutes(2), 129, 3, "stornvme", ""), Tuple.Create(t0.AddMinutes(3), 7, 2, "disk", ""), Tuple.Create(t0.AddMinutes(4), 1001, 2, "Microsoft-Windows-WER-SystemErrorReporting", "0x0000009f"),
+                    Tuple.Create(t0.AddMinutes(5), 41, 1, "Microsoft-Windows-Kernel-Power", "159"), Tuple.Create(t0.AddHours(1), 41, 1, "Microsoft-Windows-Kernel-Power", "0") };
+                var hc = HwErrors.Classify(ev, false, "");
+                if (hc.Whea != 1 || hc.WheaWarn != 1 || hc.GpuResets != 1 || hc.DiskResets != 1 || hc.DiskErrors != 1 || hc.BlueScreens != 1 || hc.PowerOffs != 1) bad.Add("classify: whea " + hc.Whea + "/" + hc.WheaWarn + " gpu " + hc.GpuResets + " reset " + hc.DiskResets + " disk " + hc.DiskErrors + " blue " + hc.BlueScreens + " off " + hc.PowerOffs);
+                if (!hc.When.Any(w => w.Item2 == "gpureset") || hc.When[0].Item1 < hc.When[hc.When.Count - 1].Item1) bad.Add("classify: the order of what happened");
+                if (HwErrors.Classify(ev, false, "no log").Whea != -1) bad.Add("classify: an unreadable log reads as zero");
+                if (HwErrors.Classify(new List<Tuple<DateTime, int, int, string, string>> { Tuple.Create(DateTime.Now.AddDays(3), 17, 2, "Microsoft-Windows-WHEA-Logger", "") }, false, "").Whea != 0) bad.Add("classify: a record stamped ahead of now counted");
+                // the order of events: Wi-Fi drops that started after a Wi-Fi driver update; a VPN that fell right after the Wi-Fi
+                var now = DateTime.Now; var le = new List<Ledger.E> { new Ledger.E { T = now.AddDays(-2), Kind = "hardware", Lv = 0, Text = "Driver updated: Intel(R) Wi-Fi 6 AX201 23.10 -> 23.20" } };
+                for (int i = 0; i < 5; i++) le.Add(new Ledger.E { T = now.AddHours(-30 + i * 5), Kind = "wifi", Lv = 2, Text = "Wi-Fi dropped" });
+                le.Add(new Ledger.E { T = now.AddHours(-1).AddSeconds(40), Kind = "vpn", Lv = 2, Text = "VPN dropped" }); le.Add(new Ledger.E { T = now.AddHours(-1), Kind = "wifi", Lv = 2, Text = "Wi-Fi dropped" });
+                var sf = new Dictionary<string, string>(); Dx.Sequence(sf, le);
+                if (!sf.ContainsKey("wifi_after_driver") || !sf["wifi_after_driver"].Contains("AX201")) bad.Add("sequence: wifi after the driver");
+                if (!sf.ContainsKey("vpn_after_wifi")) bad.Add("sequence: vpn after wifi");
+                var sf2 = new Dictionary<string, string>(); Dx.Sequence(sf2, le.Where(e => e.Kind != "hardware" && e.Kind != "wifi").ToList()); if (sf2.Count != 0) bad.Add("sequence: facts with nothing before them");
+                // the rules: new facts lead their families
+                var gf = new Dictionary<string, string> { { "gpu_mem_full", "7.6 GB of 8 GB" }, { "gpu_holder", "ollama 3.1 GB" } };
+                if (!Decide.Rules().Any(r => r.Id == "gpu-holder-game" && Decide.Matches(r, "game", gf)) || Decide.Rules().Any(r => r.Id == "gpu-full" && Decide.Matches(r, "game", gf))) bad.Add("rules: the GPU holder in a game");
+                if (!Decide.Rules().Any(r => r.Id == "ai-on-cpu" && Decide.Matches(r, "ai", new Dictionary<string, string> { { "ai_on_cpu", "35%" } }))) bad.Add("rules: ai on the processor");
+                if (Checkups.Find("ai") == null || Dx.CheckupOf("pc") != "slow-pc" || Dx.CheckupOf("nothing") != "") bad.Add("families");
+                // one shape: confirmed / likely / possible / insufficient
+                Func<int[], bool, bool, Checkups.Verdict> V = (lvs, led, kept) => { var v = new Checkups.Verdict { Id = "game", Title = "Game lag", Lv = lvs.Where(x => x <= 2).DefaultIfEmpty(3).Max(), Led = led, LedTested = led && !kept, Sentence = "x" };
+                    for (int i = 0; i < lvs.Length; i++) { v.Areas.Add(new Checkups.Area { Name = "A" + i, Lv = lvs[i], Line = "line " + i }); if (lvs[i] == 1 || lvs[i] == 2) v.All.Add(new Checkups.Fact { Lv = lvs[i], Area = "A" + i, Name = "n" + i, Kept = kept, Src = "t" }); } return v; };
+                var c1 = V(new[] { 2, 0 }, true, false); Dx.Shape(c1, null); if (c1.Confidence != "confirmed" || c1.Against.Count != 1) bad.Add("shape confirmed: " + c1.Confidence);
+                var c2 = V(new[] { 2, 0 }, true, true); Dx.Shape(c2, null); if (c2.Confidence != "likely") bad.Add("shape likely (kept answers): " + c2.Confidence);
+                var c2b = V(new[] { 2, 0 }, true, false); c2b.LedTested = false; Dx.Shape(c2b, null); if (c2b.Confidence != "likely") bad.Add("shape: a rule on kept facts beside fresh rows was confirmed: " + c2b.Confidence);
+                var c3 = V(new[] { 1, 3 }, false, false); Dx.Shape(c3, null); if (c3.Confidence != "possible") bad.Add("shape possible: " + c3.Confidence);
+                var c4 = V(new[] { 3, 3 }, false, false); Dx.Shape(c4, null); if (c4.Confidence != "insufficient") bad.Add("shape insufficient: " + c4.Confidence);
+                var dj = Json.Parse(Json.Write(Dx.ToDict(c1))) as Dictionary<string, object>;
+                foreach (var key in new[] { "confidence", "confidence_why", "started", "affected", "evidence_for", "less_likely", "what_to_do", "verification", "missing_evidence" }) if (dj == null || !dj.ContainsKey(key)) bad.Add("shape json: " + key);
+                // diagnose for assistants, the Terminal and --tool
+                if (!Mcp.Tools.Any(z => z[0] == "diagnose" && z[3] == "2") || !Mcp.Tools.Any(z => z[0] == "diagnoses" && z[3] == "1") || !Mcp.Measures("diagnose") || !Memory.Tools.Contains("diagnoses")) bad.Add("diagnose tools");
+                var ka = Memory.Answer("diagnoses", new Dictionary<string, object> { { "window_minutes", 30.0 } }); var kj = ka.Item1 ? Json.Parse(ka.Item2) as Dictionary<string, object> : null;
+                if (kj == null || !(kj["diagnoses"] is List<object>)) bad.Add("diagnoses answer");
+                if (Dx.Run("nothing", null, (a, b, r) => new List<string[]>()).Item1) bad.Add("diagnose an unknown family");
+                // the felt-slow judge sees the graphics card; the recorder carries the PC's side; Correlate names a driver
+                var pts = Enumerable.Range(0, 6).Select(i => new PcRecord.Pt { T = DateTime.Now.AddSeconds(-5 * i), Cpu = 20, Mem = 40, Busy = 5, DiskMs = 2, Faults = 0, Perf = 100, Dpc = 1, Net = 20, Gw = 3, GpuMem = 97, TopGpu = "ollama" }).ToList();
+                var cap = PcRecord.Judge(pts, DateTime.Now); if (cap.Who != "pc" || cap.Culprit != "ollama") bad.Add("felt slow: the graphics card (" + cap.Who + ", " + cap.Culprit + ")");
+                if (Recorder.Header.Split(',').Length != 15) bad.Add("recorder columns");
+                var mv = new Dictionary<string, Tuple<string, double, double, double>> { { "driver_pct", Tuple.Create("driver_pct", 1.0, 12.0, 2.75) } };
+                if (Proof.Probable(new List<string> { "driver_pct" }, mv).IndexOf("driver", StringComparison.Ordinal) < 0) bad.Add("correlate: a driver");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("flows 21 Dec: header, when, scheduler, kept runs, ready-made, skip, marks, agents, a real run", () =>
             {
                 var bad = new List<string>(); string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-flows-" + Guid.NewGuid().ToString("N").Substring(0, 8));
@@ -544,7 +635,7 @@ namespace AdeeboMeter
                 var small = Recorder.Pack(rows(300), rows(120), new List<Recorder.Row>(), new List<Recorder.Row>());
                 if (small.Length > 16 * 1024) bad.Add("a short incident is " + small.Length + " bytes");
                 var line = Recorder.Line(new Recorder.Row { T = t0, Gw = 3.2f, Lost = true });
-                if (line != "2026-12-20T20:00:00,3.2,,1,,,,,," ) bad.Add("a row reads " + line);
+                if (line != "2026-12-20T20:00:00,3.2,,1,,,,,,,,,,," ) bad.Add("a row reads " + line);
                 if (Recorder.Header.Split(',').Length != line.Split(',').Length) bad.Add("the header and the rows have different columns");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });

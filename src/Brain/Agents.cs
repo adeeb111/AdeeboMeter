@@ -115,6 +115,9 @@ namespace AdeeboMeter
         [DllImport("psapi.dll", SetLastError = true)] static extern bool GetProcessMemoryInfo(IntPtr h, out PMC c, uint size);
         static List<Proc> Snapshot()
         {
+            // 21 Dec (duplicate reads): the shared process list - names, parents and start times in one read; Toolhelp only when it is off (Mono, Wine)
+            var ps = ProcSnap.Take();
+            if (ps != null) return ps.Where(p => p.Pid > 0).Select(p => new Proc { Pid = p.Pid, Parent = p.Parent, Name = p.Name, Born = p.Pid <= 4 ? 0 : p.Born }).ToList();
             var l = new List<Proc>(); IntPtr h = CreateToolhelp32Snapshot(2, 0); if (h == IntPtr.Zero || h == new IntPtr(-1)) return l;
             try { var e = new PE32 { dwSize = Marshal.SizeOf(typeof(PE32)) }; if (Process32FirstW(h, ref e)) do { l.Add(new Proc { Pid = e.th32ProcessID, Parent = e.th32ParentProcessID, Name = e.szExeFile ?? "" }); } while (Process32NextW(h, ref e) && l.Count < 50000); }
             finally { Native.CloseHandle(h); }
@@ -134,14 +137,13 @@ namespace AdeeboMeter
             try { HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT CommandLine FROM Win32_Process WHERE ProcessId = " + p.Pid.ToString(CultureInfo.InvariantCulture), o => { c = HwSpecs.S(o["CommandLine"]); }); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (c.Length > 600) c = c.Substring(0, 600);   /* only to recognise the agent - never kept on disk, never shown */
-            if (Born(p.Pid) != p.Born) c = "";   /* it ended and the pid moved on while we asked: don't pin someone else's line to it */
+            long bn = Born(p.Pid); if (bn != 0 && bn != p.Born) c = "";   /* 0 = Windows wouldn't say (a protected process): the start time from the list stands */   /* it ended and the pid moved on while we asked: don't pin someone else's line to it */
             cmdOf[p.Key] = c; return c;
         }
-        static string PathOf(Proc p) { string s; if (pathOf.TryGetValue(p.Key, out s)) return s; try { s = Native.ExePath(p.Pid); } catch (Exception e) { if (e is OutOfMemoryException) throw; s = ""; } if (Born(p.Pid) != p.Born) s = ""; pathOf[p.Key] = s; return s; }
+        static string PathOf(Proc p) { string s; if (pathOf.TryGetValue(p.Key, out s)) return s; try { s = Native.ExePath(p.Pid); } catch (Exception e) { if (e is OutOfMemoryException) throw; s = ""; } long bn = Born(p.Pid); if (bn != 0 && bn != p.Born) s = ""; pathOf[p.Key] = s; return s; }
         sealed class Last { public long Cpu100ns; public ulong Write; public DateTime At; }
         static readonly Dictionary<string, Last> last = new Dictionary<string, Last>();
         static readonly object k = new object(); static volatile bool busy; static DateTime next = DateTime.MinValue; public static volatile bool PageOpen;
-        static GpuEngine gpuEng = new GpuEngine();
 
         // the window's second tick: every 60 s while Watch AI agents is on (5 s with the page open)
         public static void Tick(Monitor m)
@@ -167,7 +169,7 @@ namespace AdeeboMeter
             {
                 // start times: for the candidates (agent programs, node, python) and, below, the families they lead
                 Func<Proc, string> Bare = p => p.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? p.Name.Substring(0, p.Name.Length - 4) : p.Name;
-                foreach (var p in procs) { string n = Bare(p); if (Hosts.Contains(n) || Defs.Any(d => d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase)))) p.Born = Born(p.Pid); }
+                foreach (var p in procs) { string n = Bare(p); if (Hosts.Contains(n) || Defs.Any(d => d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase)))) { if (p.Born == 0) p.Born = Born(p.Pid); } }
                 var cand = procs.Where(p => p.Born != 0).ToList(); var kidsOf = procs.GroupBy(p => p.Parent).ToDictionary(g => g.Key, g => g.ToList());
                 var stack = new Stack<Proc>(cand); var seen = new HashSet<int>(); int n2 = 0;
                 while (stack.Count > 0 && n2 < 4000) { var x = stack.Pop(); if (!seen.Add(x.Pid)) continue; n2++; List<Proc> ks; if (kidsOf.TryGetValue(x.Pid, out ks)) foreach (var c in ks) { if (c.Born == 0) c.Born = Born(c.Pid); stack.Push(c); } }
@@ -187,7 +189,7 @@ namespace AdeeboMeter
         }
         static void Measure(List<Grp> groups, List<Proc> procs, Now nw, Monitor m, DateTime t)
         {
-            var gpuMem = AppTrack.GpuNow(); var gpuPct = gpuEng.Read(); var card = AppTrack.GpuCard(); nw.GpuUsedMb = card[0]; nw.GpuTotalMb = card[1];
+            var gsn = GpuNow.Fresh(70); var gpuMem = gsn == null || !gsn.Real ? null : gsn.PidMem; var gpuPct = gsn == null || !gsn.Real || !gsn.Full ? null : gsn.PidBusy;   /* 21 Dec review: a light reading has no busy figures - not 0% */ var card = AppTrack.GpuCard();   /* 21 Dec: the one GPU reader */ nw.GpuUsedMb = card[0]; nw.GpuTotalMb = card[1];
             if (gpuPct != null) nw.GpuPctAll = Math.Min(100, gpuPct.Values.Sum());
             var ms = new Native.MEMORYSTATUSEX(); if (Native.GlobalMemoryStatusEx(ms)) { nw.RamMb = ms.ullTotalPhys / 1048576.0; nw.MemPct = 100.0 * (ms.ullTotalPhys - ms.ullAvailPhys) / Math.Max(1, ms.ullTotalPhys); }
             if (m != null) nw.CpuAll = m.Cpu.Last;
@@ -236,37 +238,20 @@ namespace AdeeboMeter
             nw.List = nw.List.OrderByDescending(x => x.Status != "idle").ThenByDescending(x => x.Cpu + x.GpuPct).ToList();
         }
         // ---------- power (≈)
-        static double cpuW = double.NaN, gpuW = double.NaN; static DateTime smiAt = DateTime.MinValue; static double smiW = double.NaN, smiT = double.NaN, smiU = double.NaN; static string smi;
+        static double cpuW = double.NaN, gpuW = double.NaN;
         static void Power(Now nw)
         {
             if (double.IsNaN(cpuW)) { bool laptop = false; try { HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT Name FROM Win32_Battery", o => { laptop = true; }); } catch (Exception e) { if (e is OutOfMemoryException) throw; } cpuW = laptop ? 35 : 105; gpuW = laptop ? 60 : 180; }
-            if (smi == null) { smi = ""; foreach (var p in new[] { Environment.ExpandEnvironmentVariables(@"%SystemRoot%\System32\nvidia-smi.exe"), Environment.ExpandEnvironmentVariables(@"%ProgramFiles%\NVIDIA Corporation\NVSMI\nvidia-smi.exe") }) if (File.Exists(p)) { smi = p; break; } }
             double gw = double.NaN;
-            if (smi != "" && (nw.AgentsGpuMb > 0 || PageOpen))
+            /* 21 Dec (duplicate reads): watts, temperature and busy from the one GPU reader (GpuNow's nvidia-smi), not a second call */
+            if (nw.AgentsGpuMb > 0 || PageOpen)
             {
-                if ((DateTime.UtcNow - smiAt).TotalSeconds >= 55) { smiAt = DateTime.UtcNow; Smi(); }
-                gw = nw.AgentsGpuMb > 0 ? smiW : double.NaN; nw.WattsMeasured = !double.IsNaN(gw); nw.GpuWatts = smiW; nw.GpuTempC = smiT; nw.GpuBusyNv = smiU;
+                var sn = GpuNow.Fresh(70);
+                if (sn != null && sn.Nv) { gw = nw.AgentsGpuMb > 0 ? sn.Watts : double.NaN; nw.WattsMeasured = !double.IsNaN(gw); nw.GpuWatts = sn.Watts; nw.GpuTempC = sn.TempC; nw.GpuBusyNv = sn.NvBusy; }
             }
             double share = Math.Max(0, Math.Min(100, nw.AgentsCpu)) / 100;
             double gpuShare = nw.List.Sum(a => a.GpuPct) / 100;
             nw.Watts = share * cpuW + (double.IsNaN(gw) ? Math.Min(1, gpuShare) * gpuW : gw * Math.Min(1, nw.GpuPctAll > 0 ? gpuShare * 100 / Math.Max(1, nw.GpuPctAll) : 1));
-        }
-        static void Smi()
-        {
-            smiW = smiT = smiU = double.NaN;
-            try
-            {
-                var psi = new ProcessStartInfo(smi, "--query-gpu=power.draw,temperature.gpu,utilization.gpu --format=csv,noheader,nounits") { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
-                using (var p = Process.Start(psi))
-                {
-                    string o = p.StandardOutput.ReadToEnd(); if (!p.WaitForExit(3000)) { try { p.Kill(); } catch (InvalidOperationException) { } return; }
-                    var c = o.Split('\n')[0].Split(','); double v;
-                    if (c.Length >= 1 && double.TryParse(c[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) smiW = v;
-                    if (c.Length >= 2 && double.TryParse(c[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) smiT = v;
-                    if (c.Length >= 3 && double.TryParse(c[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) smiU = v;
-                }
-            }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; }
         }
         static double WhOf(A a, double secs) { if (double.IsNaN(cpuW)) return 0; return (Math.Min(100, a.Cpu) / 100 * cpuW + Math.Min(100, a.GpuPct) / 100 * gpuW) * secs / 3600; }
 
@@ -305,7 +290,7 @@ namespace AdeeboMeter
                 try
                 {
                     // processes still running that were this instance's own (the same pid and start time), now without their parent
-                    if (ps == null) { ps = Testing ? new List<Proc>() : Snapshot(); foreach (var p in ps) if (s.Keys.Any(x => x.StartsWith(p.Pid.ToString(CultureInfo.InvariantCulture) + ":", StringComparison.Ordinal))) p.Born = Born(p.Pid); }
+                    if (ps == null) { ps = Testing ? new List<Proc>() : Snapshot(); foreach (var p in ps) if (p.Born == 0 && s.Keys.Any(x => x.StartsWith(p.Pid.ToString(CultureInfo.InvariantCulture) + ":", StringComparison.Ordinal))) p.Born = Born(p.Pid); }
                     var by = ps.GroupBy(p => p.Pid).ToDictionary(x => x.Key, x => x.First());
                     foreach (var p in ps) if (p.Key != s.RootKey && s.Keys.Contains(p.Key) && Match(p) == null && !by.ContainsKey(p.Parent)) left++;
                 }
@@ -329,7 +314,7 @@ namespace AdeeboMeter
             try
             {
                 long ms = (long)Math.Max(60000, (DateTime.Now - from).TotalMilliseconds + 60000);
-                string q = "*[System[(EventID=1000 or EventID=1002) and TimeCreated[timediff(@SystemTime) <= " + ms.ToString(CultureInfo.InvariantCulture) + "]]]";
+                string q = "*[System[" + PcHealth.CrashProviders + " and (EventID=1000 or EventID=1002) and TimeCreated[timediff(@SystemTime) <= " + ms.ToString(CultureInfo.InvariantCulture) + "]]]";
                 using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("Application", System.Diagnostics.Eventing.Reader.PathType.LogName, q)))
                     for (var ev = r.ReadEvent(); ev != null; ev = r.ReadEvent())
                         using (ev)
@@ -354,10 +339,10 @@ namespace AdeeboMeter
         }
         static void Health(Now nw)
         {
-            if (!double.IsNaN(nw.GpuUsedMb) && !double.IsNaN(nw.GpuTotalMb) && nw.GpuTotalMb > 0 && nw.GpuUsedMb / nw.GpuTotalMb >= 0.92 && nw.AgentsGpuMb > 0)
+            if (!double.IsNaN(nw.GpuUsedMb) && !double.IsNaN(nw.GpuTotalMb) && nw.GpuTotalMb > 0 && nw.GpuUsedMb / nw.GpuTotalMb >= Limits.GpuMemFull / 100 && nw.AgentsGpuMb > 0)
             {
                 var top = nw.List.OrderByDescending(a => a.GpuMb).First(); top.Problems.Add("GPU memory " + Math.Round(100 * nw.GpuUsedMb / nw.GpuTotalMb) + "% full");
-                Once("gpu|" + DateTime.Now.ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture), "Graphics card memory " + Math.Round(100 * nw.GpuUsedMb / nw.GpuTotalMb) + "% full - " + top.Name + " holds " + Math.Round(top.GpuMb / 1024, 1).ToString(CultureInfo.InvariantCulture) + " GB", 1);
+                /* 21 Dec: History hears "graphics memory nearly full" once, from GpuNow.Keep - not a second note from here */
             }
             foreach (var a in nw.List.Where(x => !double.IsNaN(x.OnCpuPct) && x.OnCpuPct >= 20)) a.Problems.Add(Math.Round(a.OnCpuPct) + "% of the model on the CPU (slower)");
             var busy = nw.List.Where(a => a.Cpu >= 30 || a.GpuPct >= 40).ToList();
@@ -438,31 +423,6 @@ namespace AdeeboMeter
         internal static int OpenCount { get { lock (k) return open.Count; } }
     }
 
-    // how busy the graphics card is for each program: Windows' GPU Engine counters (no admin) - two reads make one number
-    sealed class GpuEngine
-    {
-        Dictionary<string, CounterSample> prev;
-        public Dictionary<int, double> Read()
-        {
-            try
-            {
-                if (!PerformanceCounterCategory.Exists("GPU Engine")) return null;
-                var data = new PerformanceCounterCategory("GPU Engine").ReadCategory()["Utilization Percentage"]; if (data == null) return null;
-                var cur = new Dictionary<string, CounterSample>(); var r = new Dictionary<int, double>();
-                foreach (InstanceData x in data.Values)
-                {
-                    string n = x.InstanceName ?? ""; cur[n] = x.Sample; CounterSample p0;
-                    if (prev == null || !prev.TryGetValue(n, out p0) || !n.StartsWith("pid_", StringComparison.Ordinal)) continue;
-                    if (n.IndexOf("engtype_3D", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("engtype_Compute", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("engtype_Cuda", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    int us = n.IndexOf('_', 4); int pid; if (us < 0 || !int.TryParse(n.Substring(4, us - 4), NumberStyles.Integer, CultureInfo.InvariantCulture, out pid)) continue;
-                    double v; try { v = CounterSample.Calculate(p0, x.Sample); } catch (Exception e) { if (e is OutOfMemoryException) throw; continue; }
-                    if (double.IsNaN(v) || v < 0) continue; double o; r.TryGetValue(pid, out o); r[pid] = Math.Max(o, v);   /* the busiest engine it uses */
-                }
-                prev = cur; return r;
-            }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
-        }
-    }
 
     // each day per agent: minutes, energy (Wh, estimated), tokens (with "Count tokens" on) - aidays-yyyy-MM.csv, one line per agent per day
     static class Days

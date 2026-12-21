@@ -138,6 +138,13 @@ namespace AdeeboMeter
                     Rw(L.T("Camera this week"), p.Cam == 0 ? L.T("not used") : string.Format(L.T("used {0}× · {1} min"), p.Cam, Math.Round(p.CamMin)), 3),
                     Rw(L.T("Microphone this week"), p.Mic == 0 ? L.T("not used") : string.Format(L.T("used {0}× · {1} min"), p.Mic, Math.Round(p.MicMin)), 3),
                     Rw(L.T("Starts with Windows"), p.Startup ? L.T("yes") : L.T("no"), 3) });
+                {   /* 21 Dec (Adeeb, the GPU view): the graphics card - now, and the most of its memory held in 30 days */
+                    var gs = GpuNow.Last; var ga = gs == null || !gs.Real ? null : gs.Apps.FirstOrDefault(z => AppPassport.Mine(p, z.Name)); if (gs != null && gs.Real) GpuNow.Touch();
+                    ly = Card(new RectangleF(x, ly + 14 * S, lw, 0), "gpu", L.T("Graphics card"), new List<Tuple<string, string, int>> {
+                        Rw(L.T("Busy now"), ga == null ? (running ? "0%" : "—") : Math.Round(ga.Busy).ToString(CultureInfo.CurrentCulture) + "%", 3),
+                        Rw(L.T("Graphics memory now"), ga == null || ga.DedMb < 1 ? "—" : GpuNow.Gb(ga.DedMb) + (gs != null && gs.DedTotalMb > 0 ? " · " + Math.Round(100 * ga.DedMb / gs.DedTotalMb).ToString(CultureInfo.CurrentCulture) + "%" : ""), ga != null && gs != null && gs.DedTotalMb > 0 && ga.DedMb / gs.DedTotalMb >= 0.5 ? 1 : 3),
+                        Rw(L.T("Most memory held in 30 days"), double.IsNaN(p.GpuMax) || p.GpuMax <= 0 ? L.T("not seen using it") : GpuNow.Gb(p.GpuMax), 3) });
+                }
                 float ry2 = wide ? y : ly + 14 * S;
                 ry2 = Card(new RectangleF(rx, ry2, rw, 0), "pulse", L.T("Reliability and versions"), new List<Tuple<string, string, int>> {
                     Rw(L.T("Crashes in 30 days"), p.Crashes < 0 ? L.T("couldn't read") : p.Crashes.ToString(CultureInfo.CurrentCulture), p.Crashes > 0 ? 1 : p.Crashes == 0 ? 0 : 3),
@@ -164,7 +171,7 @@ namespace AdeeboMeter
         }
 
         // ================================================================== All apps: last used, internet use, CPU (from what is kept)
-        internal sealed class AppUse { public DateTime Last = DateTime.MinValue; public long Net = -1; public double Cpu = double.NaN; public bool Look; }
+        internal sealed class AppUse { public DateTime Last = DateTime.MinValue; public long Net = -1; public double Cpu = double.NaN, Gpu = double.NaN; public bool Look; }
         static volatile Dictionary<string, AppUse> appsUse; volatile bool appsUseBusy; DateTime appsUseAt = DateTime.MinValue;
         int appsInstalled = -1, appsWeek = -1, appsIdle = -1, appsLook = -1; long appsIdleBytes, appsDisk; DateTime appsSince = DateTime.Now;
         void AppsUseLoad(List<Storage.App> list)
@@ -182,10 +189,10 @@ namespace AdeeboMeter
                     since = first == DateTime.MaxValue ? DateTime.Now : first;
                     foreach (var a in list)
                     {
-                        string main; var exes = AppPassport.ExesOf(a, out main); var probe = new AppPassport.P { App = a, Exes = exes };
+                        string main; var exes = AppPassport.ExesOf(a, out main); var probe = new AppPassport.P { App = a, Exes = exes }; lock (gpuProbe) gpuProbe[AppKey(a)] = probe;
                         var rows = byProg.Where(gr => AppPassport.Mine(probe, gr.Key)).SelectMany(gr => gr).ToList();
                         var p = AppPassport.Make(a, exes, main, rows, data, new List<SecWatch.Sess>(), null, ev);
-                        var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Look = p.History.Count > 0 };
+                        var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Gpu = p.GpuMax, Look = p.History.Count > 0 };
                         d[AppKey(a)] = u;
                     }
                 }
@@ -211,11 +218,20 @@ namespace AdeeboMeter
             }
             appsInstalled = shown.Count; appsWeek = week; appsIdle = idle; appsIdleBytes = idleB; appsLook = look; appsDisk = disk;
         }
+        // 21 Dec: is this running program (a GPU counter's process name) part of this app? - the passport's own matching, kept per app
+        readonly Dictionary<string, AppPassport.P> gpuProbe = new Dictionary<string, AppPassport.P>(StringComparer.Ordinal);
+        bool AppMatchesGpu(Storage.App a, string proc)
+        {
+            GpuNow.Touch(); AppPassport.P pr; string key = AppKey(a);
+            lock (gpuProbe) if (!gpuProbe.TryGetValue(key, out pr)) return false;   /* made once per app by AppsUseLoad, off the screen's thread */
+            return AppPassport.Mine(pr, proc);
+        }
         string AppsUseText(Storage.App a, string sort)
         {
             var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return L.T("Reading...");
             if (sort == "used") { if (appsRun.ContainsKey(AppKey(a))) return L.T("now"); return u.Last == DateTime.MinValue ? L.T("not seen running") : MsWhen(u.Last); }
             if (sort == "net") return u.Net < 0 ? "—" : Storage.Size(u.Net);
+            if (sort == "gpu") { var gs = GpuNow.Last; var ga = gs == null ? null : gs.Apps.FirstOrDefault(z => AppMatchesGpu(a, z.Name)); return ga != null && ga.DedMb >= 16 ? GpuNow.Gb(ga.DedMb) + " · " + L.T("now") : double.IsNaN(u.Gpu) || u.Gpu <= 0 ? "—" : GpuNow.Gb(u.Gpu) + " · " + L.T("most held"); }
             return double.IsNaN(u.Cpu) ? "—" : u.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%";
         }
         // four counts over the list: installed, on disk, not seen running in 90 days (and the space), worth a look

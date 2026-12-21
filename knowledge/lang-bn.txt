@@ -8566,3 +8566,185 @@ Right after a call stutters: Teams' path, the delay and the headset.	কল আ�
 Ask (pilot)	Ask (পাইলট)
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	চালু: Ask ট্রে মেনুতে থাকে, আর সার্চে (Ctrl+K) লেখা সমস্যা সেখানে জিজ্ঞেস করা হয়। এটি এই পিসিতে একটি ছোট উইন্ডোতে MindBot চালায়; কিছুই পাঠানো হয় না।
 Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	বন্ধ: কোনো Ask উইন্ডো নেই, বাড়তি কিছু চলে না। সার্চে (Ctrl+K) লেখা সমস্যা দ্রুত উত্তর পায়।
+1 thing is holding this PC back	1টি জিনিস এই পিসিকে পিছিয়ে রাখছে
+1 thread	1টি থ্রেড
+Also on the graphics card	গ্রাফিক্স কার্ডে আরও আছে
+BIOS	BIOS
+Bar = how busy · time = response · wear and temperature need admin	বার = কতটা ব্যস্ত · সময় = সাড়া · ক্ষয় ও তাপমাত্রার জন্য অ্যাডমিন লাগে
+Board & power	বোর্ড ও পাওয়ার
+Borrowed memory	ধার করা মেমরি
+Busiest in 30 days	30 দিনে সবচেয়ে ব্যস্ত
+Busy now	এখন ব্যস্ত
+If the card were free: {0} · 4-bit · 8K context	কার্ড খালি থাকলে: {0} · 4-বিট · 8K কনটেক্সট
+Committed	কমিটেড
+Core clock	কোর ক্লক
+Disk errors	ডিস্ক ত্রুটি
+Drawing as it reads, every 2 seconds...	পড়ার সাথে সাথে আঁকা হচ্ছে, প্রতি 2 সেকেন্ডে...
+Driver time (DPC)	ড্রাইভারের সময় (DPC)
+Dual channel	ডুয়াল চ্যানেল
+Errors the hardware reported (WHEA)	হার্ডওয়্যার যে ত্রুটি জানিয়েছে (WHEA)
+Frame rate isn't measured - it needs admin rights.	ফ্রেম রেট মাপা হয় না - অ্যাডমিন অনুমতি লাগে।
+Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	ফ্রেম রেট মাপা হয় না - অ্যাডমিন অনুমতি লাগে। এখানে কিছুই কার্ড বদলায় না।
+GPU busy	GPU ব্যস্ত
+GPU fan	GPU ফ্যান
+GPU history is off in Settings.	সেটিংসে GPU ইতিহাস বন্ধ।
+GPU scheduling	GPU শিডিউলিং
+Game Mode	গেম মোড
+Graphics driver resets	গ্রাফিক্স ড্রাইভার রিসেট
+Graphics memory	গ্রাফিক্স মেমরি
+Graphics memory now	এখন গ্রাফিক্স মেমরি
+Hard page reads	হার্ড পেজ রিড
+Hardware errors · 30 days	হার্ডওয়্যার ত্রুটি · 30 দিন
+Heat / power limit	তাপ / পাওয়ার সীমা
+Held back by	যা দিয়ে আটকানো
+Is it the graphics card?	এটা কি গ্রাফিক্স কার্ড?
+Memory clock	মেমরি ক্লক
+Motherboard	মাদারবোর্ড
+NVIDIA gives %, not RPM	NVIDIA % দেয়, RPM নয়
+NVIDIA only	শুধু NVIDIA
+Needs admin, so not shown: CPU and case fans · CPU core temperature and voltage · CPU power in watts · memory timings · disk wear and temperature.	অ্যাডমিন লাগে, তাই দেখানো হয় না: সিপিইউ ও কেসের ফ্যান · সিপিইউ কোরের তাপমাত্রা ও ভোল্টেজ · ওয়াটে সিপিইউ পাওয়ার · মেমরি টাইমিং · ডিস্কের ক্ষয় ও তাপমাত্রা।
+No graphics card	কোনো গ্রাফিক্স কার্ড নেই
+No heat slowdown right now.	এখন তাপের কারণে ধীরগতি নেই।
+No heat slowdown, no hardware errors in 30 days.	তাপে ধীরগতি নেই, 30 দিনে হার্ডওয়্যার ত্রুটি নেই।
+No program holds much of it right now	এখন কোনো প্রোগ্রাম বেশি দখল করে নেই
+Not enough history yet - one point is kept each minute.	এখনো যথেষ্ট ইতিহাস নেই - প্রতি মিনিটে একটি বিন্দু রাখা হয়।
+Nothing else holds much of it	আর কিছু বেশি দখল করে নেই
+Nothing is holding this PC back right now	এখন কিছুই এই পিসিকে পিছিয়ে রাখছে না
+Off: the GPU page shows only what it reads while open.	বন্ধ: GPU পাতা শুধু খোলা থাকার সময় যা পড়ে তা দেখায়।
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	চালু: প্রতি মিনিটে গ্রাফিক্স কার্ড নিয়ে এক লাইন (ব্যস্ততা, মেমরি, তাপমাত্রা, প্রধান প্রোগ্রাম), 7 দিন রাখা হয় - আমার পিসি › GPU-র জন্য, আর প্রায় ভরে গেলে বা গরম হলে ইতিহাসে জানানো হয়।
+Open an app's passport	একটি অ্যাপের পাসপোর্ট খুলুন
+Power plan	পাওয়ার প্ল্যান
+Processor	প্রসেসর
+Reading the graphics card...	গ্রাফিক্স কার্ড পড়া হচ্ছে...
+Reading the hardware...	হার্ডওয়্যার পড়া হচ্ছে...
+Resizable BAR	Resizable BAR
+Resizable BAR off	Resizable BAR বন্ধ
+Resizable BAR on	Resizable BAR চালু
+Resting (C-states)	বিশ্রামে (C-স্টেট)
+Screens	স্ক্রিন
+Screens & devices	স্ক্রিন ও ডিভাইস
+Single channel	সিঙ্গেল চ্যানেল
+Slot link	স্লট লিংক
+Speed now	এখনকার গতি
+Sudden power-offs	হঠাৎ বন্ধ হওয়া
+Switches	সুইচ
+Temperature	তাপমাত্রা
+The last 24 hours	গত 24 ঘণ্টা
+The last 7 days	গত 7 দিন
+The last few minutes	গত কয়েক মিনিট
+The last hour	গত এক ঘণ্টা
+USB	USB
+Up since	চালু হয়েছে
+Waiting to run	চলার অপেক্ষায়
+Weights + context memory + the runtime, roughly. A real model file's size wins over this.	ওয়েট + কনটেক্সট মেমরি + রানটাইম, মোটামুটি। আসল মডেল ফাইলের আকারই সঠিক।
+What it's doing	এটি কী করছে
+When graphics memory is nearly full	গ্রাফিক্স মেমরি প্রায় ভরে গেলে
+When the graphics card runs hot	গ্রাফিক্স কার্ড গরম হলে
+Who holds the graphics memory	গ্রাফিক্স মেমরি কে দখল করেছে
+Wi-Fi link	Wi-Fi লিংক
+Windows and others	উইন্ডোজ ও অন্যরা
+Windows' own GPU counters	উইন্ডোজের নিজস্ব GPU কাউন্টার
+base	বেস
+best the card can do	কার্ডের সর্বোচ্চ
+built-in graphics	বিল্ট-ইন গ্রাফিক্স
+cable link	তারের লিংক
+can do {0}	{0} পারে
+channels	চ্যানেল
+cores	কোর
+desktop	ডেস্কটপ
+each thread	প্রতিটি থ্রেড
+empty	খালি
+fan	ফ্যান
+full speed	পূর্ণ গতি
+health	স্বাস্থ্য
+healthy	সুস্থ
+held by heat	তাপে আটকে
+legacy	পুরোনো
+low	কম
+lowered while idle	অলস অবস্থায় কমানো
+made {0}	তৈরি {0}
+memory integrity on	মেমরি ইন্টেগ্রিটি চালু
+needs NVIDIA's nvidia-smi	NVIDIA-র nvidia-smi লাগে
+needs nvidia-smi	nvidia-smi লাগে
+not heat	তাপ নয়
+not offered	দেওয়া হয় না
+not readable here	এখানে পড়া যায় না
+not reported	জানানো হয়নি
+not seen using it	ব্যবহার করতে দেখা যায়নি
+not slowing	ধীর হচ্ছে না
+not swapping	সোয়াপ হচ্ছে না
+of base	বেসের
+of {0} max	সর্বোচ্চ {0}-এর
+parked: {0}	পার্ক করা: {0}
+sensors from NVIDIA's own nvidia-smi	সেন্সর NVIDIA-র নিজস্ব nvidia-smi থেকে
+shared	শেয়ার করা
+the graphics card and what's inside the PC (reads only)	গ্রাফিক্স কার্ড আর পিসির ভেতরে কী আছে (শুধু পড়ে)
+threads	থ্রেড
+unhealthy	অসুস্থ
+up to {0} GB	সর্বোচ্চ {0} GB
+up {0} d {1} h	চালু {0} দিন {1} ঘণ্টা
+up {0} h {1} min	চালু {0} ঘণ্টা {1} মিনিট
+usual	সাধারণ
+virtualization off	ভার্চুয়ালাইজেশন বন্ধ
+virtualization on	ভার্চুয়ালাইজেশন চালু
+warning	সতর্কতা
+{0} cache	{0} ক্যাশ
+{0} compressed	{0} কমপ্রেসড
+{0} cycles	{0} সাইকেল
+{0} devices	{0}টি ডিভাইস
+{0} free - a game starting now may spill into shared memory	{0} খালি - এখন গেম শুরু হলে শেয়ার্ড মেমরিতে উপচে পড়তে পারে
+{0} held back	{0} আটকানো
+{0} in use	{0} ব্যবহৃত
+{0} of the time	{0} সময়
+{0} of {1} Hz	{1} Hz-এর মধ্যে {0}
+{0} of {1} MT/s	{1} MT/s-এর মধ্যে {0}
+{0} of {1} slots	{1}টি স্লটের {0}টি
+{0} things are holding this PC back	{0}টি জিনিস এই পিসিকে পিছিয়ে রাখছে
+{0} threads	{0}টি থ্রেড
+{0}% of the loaded model runs on the processor - those layers run several times slower	লোড হওয়া মডেলের {0}% প্রসেসরে চলছে - সেই লেয়ারগুলো কয়েক গুণ ধীর
+AI compute	এআই কম্পিউট
+3D (games)	3D (গেম)
+Video decode	ভিডিও ডিকোড
+Video encode	ভিডিও এনকোড
+Copying	কপি
+heat	তাপ
+its power limit	এর পাওয়ার সীমা
+the card itself (heat or power)	কার্ড নিজেই (তাপ বা পাওয়ার)
+nothing - idle, saving power	কিছু না - অলস, পাওয়ার বাঁচাচ্ছে
+Comfortable	স্বচ্ছন্দে
+Fits, little room left	আঁটে, জায়গা কম
+Part on the processor	কিছুটা প্রসেসরে
+Won't fit	আঁটবে না
+no graphics card memory to judge	বিচার করার মতো গ্রাফিক্স মেমরি নেই
+Graphics memory full	গ্রাফিক্স মেমরি ভর্তি
+When the graphics card's memory is nearly full: who holds it, and the PC's memory.	গ্রাফিক্স কার্ডের মেমরি প্রায় ভরে গেলে: কে দখল করেছে, আর পিসির মেমরি।
+Graphics memory nearly full	গ্রাফিক্স মেমরি প্রায় ভর্তি
+Graphics card runs hot	গ্রাফিক্স কার্ড গরম
+GPU	GPU
+Graphics card history	গ্রাফিক্স কার্ডের ইতিহাস
+Why is my AI model slow?	আমার এআই মডেল ধীর কেন?
+affected	প্রভাবিত
+close or pause the program holding the graphics card (My PC › GPU shows who)	যে প্রোগ্রাম গ্রাফিক্স কার্ড ধরে রেখেছে সেটি বন্ধ বা থামান (আমার পিসি › GPU দেখায় কোনটি)
+disk {0} ms → {1} ms	ডিস্ক {0} ms → {1} ms
+nothing in this window - diagnose <family> runs one	এই সময়ে কিছু নেই - diagnose <family> একটি চালায়
+one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	এক রূপে একটি নির্ণয়: কতটা নিশ্চিত, কবে থেকে, কী প্রভাবিত, কী মাপা হয়নি - game, pc, net, calls, ai, all
+processor {0}% → {1}%	প্রসেসর {0}% → {1}%
+started	শুরু
+the graphics card's memory was {0}% full	গ্রাফিক্স কার্ডের মেমরি {0}% ভরা ছিল
+the last	শেষ
+the last fix	শেষ সমাধান
+the network didn't change, but this PC got slower after it - {0}	নেটওয়ার্ক বদলায়নি, কিন্তু এরপর এই পিসি ধীর হয়েছে - {0}
+this PC too: {0}	এই পিসিও: {0}
+My AI model is slow	আমার এআই মডেল ধীর
+where the model runs, graphics card room, speed against usual	মডেল কোথায় চলে, গ্রাফিক্স কার্ডে জায়গা, স্বাভাবিকের তুলনায় গতি
+AI model	এআই মডেল
+Graphics	গ্রাফিক্স
+confirmed	নিশ্চিত
+possible	সম্ভাব্য
+insufficient	অপর্যাপ্ত
+improved	উন্নত হয়েছে
+unchanged	অপরিবর্তিত
+pending	অপেক্ষমাণ
+"{0}" runs another script - it runs only when you press Run	"{0}" আরেকটি স্ক্রিপ্ট চালায় - শুধু আপনি চালান চাপলে চলে
+Most memory held in 30 days	৩০ দিনে সবচেয়ে বেশি মেমরি ধরে রেখেছে
+most held	সবচেয়ে বেশি ধরে রাখা

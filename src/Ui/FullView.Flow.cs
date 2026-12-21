@@ -32,7 +32,7 @@ namespace AdeeboMeter
         Panel flowPanel, termPanel, flowsPage, flowBuild, flowScriptArea, flowOutStrip; DB flowBar, flowCanvas, flowSide, flowList, flowRuns, flowOutline, flowOutHead;
         TextBox flowText, flowEdit, flowOutText; List<FBlock> flow = new List<FBlock>(); FBlock flowSel; string flowCard = ""; bool flowSync;
         PillButton shTabTerm, shTabFlow; bool flowInShell;
-        string flowView = "list", flowName = "my-flow"; Flows.Meta flowMeta = new Flows.Meta(); bool flowScript, flowDirty, flowOutOpen;
+        string flowView = "list", flowName = "my-flow", flowFrom = "";   /* flowFrom: the file the open flow was read from ("" new) */ Flows.Meta flowMeta = new Flows.Meta(); bool flowScript, flowDirty, flowOutOpen;
         readonly List<string> flowUndo = new List<string>(), flowRedo = new List<string>(); string flowSnap = "";
         List<Flows.Info> flowInfos = new List<Flows.Info>(); int flowInfosVer = -1; DateTime flowInfosAt = DateTime.MinValue;
         List<Flows.Kept> flowKept; string flowKeptSel = "", flowKeptFilter = ""; bool flowKeptFound; DateTime flowKeptAt = DateTime.MinValue;
@@ -355,17 +355,23 @@ namespace AdeeboMeter
         static string FlowWhenIcon(Flows.Trig t) { switch (t.Kind) { case "daily": case "every": return "clock"; case "network": case "vpn": return "wifi"; case "game": return "game"; case "call": return "phone"; case "app": return "laptop"; case "history": return "pulse"; case "idle": return "clock"; case "disk": return "database"; case "start": return "play"; } return "play"; }
 
         // ---------------------------------------------------------------- the open flow: new, open, save, undo
-        void FlowNew() { flowName = "my-flow"; flowMeta = new Flows.Meta(); flow = new List<FBlock>(); flowSel = null; flowCard = "when"; flowUndo.Clear(); flowRedo.Clear(); flowDirty = false; flowSnap = FlowDoc(); FlowSyncText(); }
+        void FlowNew() { flowName = "my-flow"; flowFrom = ""; flowMeta = new Flows.Meta(); flow = new List<FBlock>(); flowSel = null; flowCard = "when"; flowUndo.Clear(); flowRedo.Clear(); flowDirty = false; flowSnap = FlowDoc(); FlowSyncText(); }
         string FlowDoc() { return Flows.Join(flowMeta, FlowScript(flow)); }
         void FlowOpen(string name)
         {
             Flows.Meta m; string why; string body = Flows.Read(name, out m, out why); if (body == null) { FlowFlash(why); return; }
-            FlowEndEdit(false); flowName = name; flowMeta = m; flow = FlowParse(body); flowSel = null; flowCard = ""; flowUndo.Clear(); flowRedo.Clear(); flowDirty = false; flowSnap = FlowDoc();
+            FlowEndEdit(false); flowName = name; flowFrom = name; flowMeta = m; flow = FlowParse(body); flowSel = null; flowCard = ""; flowUndo.Clear(); flowRedo.Clear(); flowDirty = false; flowSnap = FlowDoc();
             flowLive = flowLives.ContainsKey(name) ? flowLives[name] : null; FlowViewSet("build"); flowCanvas.AutoScrollPosition = Point.Empty;
         }
         string FlowSaveNow()
         {
-            try { string f = Flows.Save(flowName, flowMeta, FlowScript(flow)); flowName = Path.GetFileNameWithoutExtension(f); flowDirty = false; flowInfosAt = DateTime.MinValue; flowBar.Invalidate(); return f; }
+            /* 21 Dec review: a new or renamed flow never replaces another one's file (two new flows were both "my-flow"), and a rename
+               takes the old file away, or both ran on their schedule */
+            if (!string.Equals(Flows.SafeName(flowName), Flows.SafeName(flowFrom), StringComparison.OrdinalIgnoreCase) && File.Exists(Flows.FileOf(flowName)))
+            { string b0 = Flows.SafeName(flowName); int i = 2; while (File.Exists(Flows.FileOf(b0 + "-" + i))) i++; flowName = b0 + "-" + i; }
+            try { string f = Flows.Save(flowName, flowMeta, FlowScript(flow)); flowName = Path.GetFileNameWithoutExtension(f);
+                  if (flowFrom != "" && !string.Equals(Flows.SafeName(flowFrom), flowName, StringComparison.OrdinalIgnoreCase)) try { File.Delete(Flows.FileOf(flowFrom)); } catch (IOException e) { Program.Log("flow rename: " + e.Message); }
+                  flowFrom = flowName; flowDirty = false; flowInfosAt = DateTime.MinValue; flowBar.Invalidate(); return f; }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; FlowFlash(L.T("Couldn't save:") + " " + e.Message); return null; }
         }
         void FlowSnapshot() { string now = FlowDoc(); if (now == flowSnap) return; flowUndo.Add(flowSnap); if (flowUndo.Count > 100) flowUndo.RemoveAt(0); flowRedo.Clear(); flowSnap = now; }
@@ -426,7 +432,7 @@ namespace AdeeboMeter
                 else if (flowView == "out")
                 {
                     rx = FlowBtn(g, flowBar, L.T("Open the folder"), rx, y, false, delegate { try { Directory.CreateDirectory(Flows.OutDir); Program.Explorer("\"" + Flows.OutDir + "\""); } catch (IOException) { } }, true);
-                    long by = Flows.OutBytes(); string s = string.Format(L.T("Kept {0} days · {1} of {2} MB"), Cfg.FlowKeepDays, Storage.Size(by), Cfg.FlowCapMb);
+                    long by = Math.Max(0, flowKeptBytes); /* 21 Dec review: read with the runs, off the window's thread - not a walk of the folder each paint */ string s = string.Format(L.T("Kept {0} days · {1} of {2} MB"), Cfg.FlowKeepDays, Storage.Size(by), Cfg.FlowCapMb);
                     var ss = g.MeasureString(s, Draw.fSmall); g.DrawString(s, Draw.fSmall, mut, rx - ss.Width - 4 * S, y + 8 * S);
                     x = FlowBtn(g, flowBar, flowKeptFilter == "" ? L.T("All flows") + " ▾" : flowKeptFilter + " ▾", x, y, false, FlowKeptFilterMenu);
                     x = FlowBtn(g, flowBar, flowKeptFound ? "✓ " + L.T("Anything found") : L.T("Anything found"), x, y, false, delegate { flowKeptFound = !flowKeptFound; flowRuns.Invalidate(); flowBar.Invalidate(); });
@@ -532,8 +538,9 @@ namespace AdeeboMeter
         void FlowToggle(Flows.Info f)
         {
             Flows.Meta m; string why; string body = Flows.Read(f.Name, out m, out why); if (body == null) { FlowFlash(why); return; }
-            m.On = !m.On; try { Flows.Save(f.Name, m, body); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; FlowFlash(e.Message); }
-            if (f.Name == flowName) flowMeta.On = m.On; FlowInfosRead(true); flowList.Invalidate(); flowBar.Invalidate();
+            m.On = !m.On; if (m.On) m.By = "";   /* 21 Dec review: turned on by the person - it's theirs now, as in the side panel (an assistant's proposal can't overwrite it) */
+            try { Flows.Save(f.Name, m, body); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; FlowFlash(e.Message); }
+            if (f.Name == flowName) { flowMeta.On = m.On; if (m.On) flowMeta.By = ""; } FlowInfosRead(true); flowList.Invalidate(); flowBar.Invalidate();
         }
         void FlowRowMenu(Flows.Info f)
         {
@@ -1026,7 +1033,7 @@ namespace AdeeboMeter
             if (h != null) h.Controls.Remove(e); e.Dispose(); if (h != null) h.Invalidate();
         }
         static readonly string[][] FlowSchedKinds = { new[] { "daily", "Every day" }, new[] { "weekly", "Some days" }, new[] { "every", "Every few minutes" } };
-        static readonly string[][] FlowEventKinds = { new[] { "drop", "Internet drops" }, new[] { "wifidrop", "Wi-Fi drops" }, new[] { "router", "Router stops answering" }, new[] { "bounce", "Connection keeps bouncing" }, new[] { "lag", "Game lag spike" }, new[] { "calltrouble", "Call trouble" },
+        static readonly string[][] FlowEventKinds = { new[] { "drop", "Internet drops" }, new[] { "wifidrop", "Wi-Fi drops" }, new[] { "router", "Router stops answering" }, new[] { "bounce", "Connection keeps bouncing" }, new[] { "lag", "Game lag spike" }, new[] { "calltrouble", "Call trouble" }, new[] { "gpumem", "Graphics memory nearly full" }, new[] { "gpuhot", "Graphics card runs hot" },
             new[] { "vpn", "A VPN connects" }, new[] { "network", "Network changes" }, new[] { "game", "A game starts" }, new[] { "call", "A call starts" }, new[] { "app", "An app starts" }, new[] { "start", "AdeeboMeter starts" }, new[] { "history", "History records…" }, new[] { "idle", "The PC is idle" }, new[] { "disk", "Space runs low" } };
         static string FlowLimitWords(Flows.Meta m, Flows.Trig t) { return string.Format(L.T("At most every {0} min · {1} a day"), m.Gap, m.Cap) + (m.Run == "back" || m.Run == "" && t.Settles ? " · " + L.T("once it's back") : ""); }
         float PaintFlowWhenSide(Graphics g, float x, float y, float w)
@@ -1171,10 +1178,29 @@ namespace AdeeboMeter
         }
 
         // ---------------------------------------------------------------- Outputs: every kept run
+        // 21 Dec review: the kept runs (up to 900 results.json) and their size are read on a worker, never on the window's thread;
+        // the page's look re-reads only when a run was kept (Flows.Ver) or 5 minutes passed
+        int flowKeptVer = -1; bool flowKeptBusy, flowKeptAgain; long flowKeptBytes = -1;
         void FlowKeptRead(bool now)
         {
-            if (!now && Clock.Age(flowKeptAt).TotalSeconds < 15) return; flowKeptAt = DateTime.Now;
-            flowKept = Flows.Runs(null, 300);
+            if (!now && (Clock.Age(flowKeptAt).TotalSeconds < 15 || Flows.Ver == flowKeptVer && Clock.Age(flowKeptAt).TotalMinutes < 5)) return;
+            if (flowKeptBusy) { flowKeptAgain = true; return; }
+            flowKeptAt = DateTime.Now; flowKeptVer = Flows.Ver; flowKeptBusy = true;
+            System.Threading.Tasks.Task.Factory.StartNew(() =>
+            {
+                List<Flows.Kept> l = null; long by = -1;
+                try { l = Flows.Runs(null, 300); by = Flows.OutBytes(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flow runs: " + e.Message); }
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        flowKeptBusy = false; if (l != null) flowKept = l; if (by >= 0) flowKeptBytes = by;
+                        if (flowRuns != null) flowRuns.Invalidate(); if (flowBar != null) flowBar.Invalidate();
+                        if (flowKeptAgain) { flowKeptAgain = false; FlowKeptRead(true); }
+                    });
+                }
+                catch (InvalidOperationException) { flowKeptBusy = false; }
+            });
         }
         void FlowKeptFilterMenu()
         {

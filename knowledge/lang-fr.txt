@@ -8578,3 +8578,185 @@ Right after a call stutters: Teams' path, the delay and the headset.	Juste aprè
 Ask (pilot)	Ask (pilote)
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	Activé : Ask est dans le menu de la zone de notification, et un problème tapé dans la recherche (Ctrl+K) y est posé. Il fait tourner MindBot dans une petite fenêtre sur ce PC ; rien n'est envoyé.
 Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	Désactivé : pas de fenêtre Ask, rien de plus ne tourne. Un problème tapé dans la recherche (Ctrl+K) reçoit la réponse rapide.
+1 thing is holding this PC back	1 chose freine ce PC
+1 thread	1 thread
+Also on the graphics card	Aussi sur la carte graphique
+BIOS	BIOS
+Bar = how busy · time = response · wear and temperature need admin	Barre = occupation · temps = réponse · usure et température demandent les droits admin
+Board & power	Carte mère et alimentation
+Borrowed memory	Mémoire empruntée
+Busiest in 30 days	Le plus occupé en 30 jours
+Busy now	Occupé maintenant
+If the card were free: {0} · 4-bit · 8K context	Si la carte était libre : {0} · 4 bits · contexte 8K
+Committed	Engagée
+Core clock	Fréquence du cœur
+Disk errors	Erreurs de disque
+Drawing as it reads, every 2 seconds...	Tracé au fil des lectures, toutes les 2 secondes...
+Driver time (DPC)	Temps des pilotes (DPC)
+Dual channel	Double canal
+Errors the hardware reported (WHEA)	Erreurs signalées par le matériel (WHEA)
+Frame rate isn't measured - it needs admin rights.	La fréquence d'images n'est pas mesurée - il faut les droits admin.
+Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	La fréquence d'images n'est pas mesurée - il faut les droits admin. Rien ici ne modifie la carte.
+GPU busy	GPU occupé
+GPU fan	Ventilateur GPU
+GPU history is off in Settings.	L'historique GPU est désactivé dans les Paramètres.
+GPU scheduling	Planification GPU
+Game Mode	Mode Jeu
+Graphics driver resets	Redémarrages du pilote graphique
+Graphics memory	Mémoire graphique
+Graphics memory now	Mémoire graphique maintenant
+Hard page reads	Lectures de pages sur disque
+Hardware errors · 30 days	Erreurs matérielles · 30 jours
+Heat / power limit	Limite chaleur / puissance
+Held back by	Bridé par
+Is it the graphics card?	Est-ce la carte graphique ?
+Memory clock	Fréquence mémoire
+Motherboard	Carte mère
+NVIDIA gives %, not RPM	NVIDIA donne des %, pas des tr/min
+NVIDIA only	NVIDIA uniquement
+Needs admin, so not shown: CPU and case fans · CPU core temperature and voltage · CPU power in watts · memory timings · disk wear and temperature.	Demande les droits admin, donc non affiché : ventilateurs CPU et boîtier · température et tension des cœurs · puissance CPU en watts · timings mémoire · usure et température des disques.
+No graphics card	Aucune carte graphique
+No heat slowdown right now.	Aucun ralentissement dû à la chaleur pour le moment.
+No heat slowdown, no hardware errors in 30 days.	Aucun ralentissement dû à la chaleur, aucune erreur matérielle en 30 jours.
+No program holds much of it right now	Aucun programme n'en occupe beaucoup pour le moment
+Not enough history yet - one point is kept each minute.	Pas encore assez d'historique - un point est gardé chaque minute.
+Nothing else holds much of it	Rien d'autre n'en occupe beaucoup
+Nothing is holding this PC back right now	Rien ne freine ce PC pour le moment
+Off: the GPU page shows only what it reads while open.	Désactivé : la page GPU n'affiche que ce qu'elle lit pendant qu'elle est ouverte.
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	Activé : une ligne par minute sur la carte graphique (occupation, mémoire, température, principaux programmes), gardée 7 jours - pour Mon PC › GPU, et l'Historique est prévenu quand elle est presque pleine ou chaude.
+Open an app's passport	Ouvrir le passeport d'une appli
+Power plan	Mode d'alimentation
+Processor	Processeur
+Reading the graphics card...	Lecture de la carte graphique...
+Reading the hardware...	Lecture du matériel...
+Resizable BAR	Resizable BAR
+Resizable BAR off	Resizable BAR désactivé
+Resizable BAR on	Resizable BAR activé
+Resting (C-states)	Au repos (états C)
+Screens	Écrans
+Screens & devices	Écrans et appareils
+Single channel	Canal simple
+Slot link	Lien du slot
+Speed now	Vitesse actuelle
+Sudden power-offs	Coupures brutales
+Switches	Commutations
+Temperature	Température
+The last 24 hours	Les dernières 24 heures
+The last 7 days	Les 7 derniers jours
+The last few minutes	Les dernières minutes
+The last hour	La dernière heure
+USB	USB
+Up since	Allumé depuis
+Waiting to run	En attente d'exécution
+Weights + context memory + the runtime, roughly. A real model file's size wins over this.	Poids + mémoire du contexte + le moteur, en gros. La taille réelle d'un fichier de modèle l'emporte.
+What it's doing	Ce qu'elle fait
+When graphics memory is nearly full	Quand la mémoire graphique est presque pleine
+When the graphics card runs hot	Quand la carte graphique chauffe
+Who holds the graphics memory	Qui occupe la mémoire graphique
+Wi-Fi link	Lien Wi-Fi
+Windows and others	Windows et autres
+Windows' own GPU counters	Les compteurs GPU de Windows
+base	base
+best the card can do	le mieux que la carte puisse faire
+built-in graphics	graphiques intégrés
+cable link	lien câble
+can do {0}	peut faire {0}
+channels	canaux
+cores	cœurs
+desktop	ordinateur fixe
+each thread	chaque thread
+empty	vide
+fan	ventilateur
+full speed	pleine vitesse
+health	santé
+healthy	en bonne santé
+held by heat	bridée par la chaleur
+legacy	ancien
+low	bas
+lowered while idle	réduit au repos
+made {0}	fabriqué en {0}
+memory integrity on	intégrité de la mémoire activée
+needs NVIDIA's nvidia-smi	demande nvidia-smi de NVIDIA
+needs nvidia-smi	demande nvidia-smi
+not heat	pas la chaleur
+not offered	non proposé
+not readable here	non lisible ici
+not reported	non signalé
+not seen using it	jamais vu l'utiliser
+not slowing	ne ralentit pas
+not swapping	pas de pagination
+of base	de la base
+of {0} max	sur {0} max
+parked: {0}	en pause : {0}
+sensors from NVIDIA's own nvidia-smi	capteurs lus par nvidia-smi de NVIDIA
+shared	partagée
+the graphics card and what's inside the PC (reads only)	la carte graphique et ce qu'il y a dans le PC (lecture seule)
+threads	threads
+unhealthy	défaillant
+up to {0} GB	jusqu'à {0} Go
+up {0} d {1} h	allumé {0} j {1} h
+up {0} h {1} min	allumé {0} h {1} min
+usual	habituel
+virtualization off	virtualisation désactivée
+virtualization on	virtualisation activée
+warning	avertissement
+{0} cache	{0} en cache
+{0} compressed	{0} compressée
+{0} cycles	{0} cycles
+{0} devices	{0} appareils
+{0} free - a game starting now may spill into shared memory	{0} libres - un jeu lancé maintenant risque de déborder en mémoire partagée
+{0} held back	{0} bridé
+{0} in use	{0} utilisés
+{0} of the time	{0} du temps
+{0} of {1} Hz	{0} sur {1} Hz
+{0} of {1} MT/s	{0} sur {1} MT/s
+{0} of {1} slots	{0} emplacements sur {1}
+{0} things are holding this PC back	{0} choses freinent ce PC
+{0} threads	{0} threads
+{0}% of the loaded model runs on the processor - those layers run several times slower	{0} % du modèle chargé tourne sur le processeur - ces couches sont plusieurs fois plus lentes
+AI compute	Calcul IA
+3D (games)	3D (jeux)
+Video decode	Décodage vidéo
+Video encode	Encodage vidéo
+Copying	Copie
+heat	la chaleur
+its power limit	sa limite de puissance
+the card itself (heat or power)	la carte elle-même (chaleur ou puissance)
+nothing - idle, saving power	rien - au repos, économie d'énergie
+Comfortable	Confortable
+Fits, little room left	Ça tient, peu de marge
+Part on the processor	En partie sur le processeur
+Won't fit	Ne tient pas
+no graphics card memory to judge	pas de mémoire graphique pour juger
+Graphics memory full	Mémoire graphique pleine
+When the graphics card's memory is nearly full: who holds it, and the PC's memory.	Quand la mémoire de la carte graphique est presque pleine : qui l'occupe, et la mémoire du PC.
+Graphics memory nearly full	Mémoire graphique presque pleine
+Graphics card runs hot	La carte graphique chauffe
+GPU	GPU
+Graphics card history	Historique de la carte graphique
+Why is my AI model slow?	Pourquoi mon modèle d'IA est-il lent ?
+affected	touché
+close or pause the program holding the graphics card (My PC › GPU shows who)	fermez ou mettez en pause le programme qui occupe la carte graphique (Mon PC › GPU montre lequel)
+disk {0} ms → {1} ms	disque {0} ms → {1} ms
+nothing in this window - diagnose <family> runs one	rien sur cette période - diagnose <famille> en lance un
+one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	un diagnostic sous une seule forme : quelle certitude, depuis quand, ce qui est touché, ce qui n'a pas été mesuré - game, pc, net, calls, ai, all
+processor {0}% → {1}%	processeur {0} % → {1} %
+started	commencé
+the graphics card's memory was {0}% full	la mémoire de la carte graphique était pleine à {0} %
+the last	les dernières
+the last fix	la dernière correction
+the network didn't change, but this PC got slower after it - {0}	le réseau n'a pas changé, mais ce PC a ralenti après - {0}
+this PC too: {0}	ce PC aussi : {0}
+My AI model is slow	Mon modèle d'IA est lent
+where the model runs, graphics card room, speed against usual	où tourne le modèle, place sur la carte graphique, vitesse par rapport à d'habitude
+AI model	Modèle d'IA
+Graphics	Graphisme
+confirmed	confirmé
+possible	possible
+insufficient	insuffisant
+improved	amélioré
+unchanged	inchangé
+pending	en attente
+"{0}" runs another script - it runs only when you press Run	« {0} » lance un autre script - seulement quand vous appuyez sur Lancer
+Most memory held in 30 days	Le plus de mémoire tenue en 30 jours
+most held	le plus tenu

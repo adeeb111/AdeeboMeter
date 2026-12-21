@@ -33,6 +33,7 @@ namespace AdeeboMeter
         public void Dispose() { Stop(); if (samplerT == null && probeT == null) { wake.Dispose(); stopping.Dispose(); } try { PcHealth.Release(); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }   /* bug-hunt L-278: the health counters go at exit too */
         public readonly object L = new object();
         public Ring Cpu = new Ring(120), Mem = new Ring(120), Commit = new Ring(120), Disk = new Ring(120);
+        public Ring CpuUtil = new Ring(120);   /* % Processor Utility (Task Manager's CPU), NaN when Windows doesn't give it - shown only, never judged */
         public Ring Down = new Ring(120), Up = new Ring(120);
         public Ring GwPing = new Ring(30), NetPing = new Ring(30), Loss = new Ring(20), Dns = new Ring(12);
         public long NetTries, NetLostN; int icmpMiss;   /* internet probes and lost ones since the network last changed (the Loss lab needs more than 20) */
@@ -89,6 +90,7 @@ namespace AdeeboMeter
         long pRetx = -1, pRst, pFail, pUnr, pUdp;
         volatile PerformanceCounter pcIdle, pcRead, pcWrite;
         volatile DiskPdh pdh;   /* Hunt4: the disk numbers through PDH (one collect a second); the counters above are the fallback */
+        volatile Pdh cpuPdh; readonly double[] cpuV = new double[1];   /* 21 Dec (Adeeb: "processor utility"): CPU busy as Task Manager - one number on every page */
         volatile bool stop;
         readonly AutoResetEvent wake = new AutoResetEvent(false);
         readonly ManualResetEvent stopping = new ManualResetEvent(false); Thread samplerT, probeT;
@@ -145,6 +147,9 @@ namespace AdeeboMeter
             // from the first second and shows the disk once they're ready
             System.Threading.Tasks.Task.Factory.StartNew(() =>
             {
+                // 21 Dec: % Processor Utility (Task Manager's CPU on Windows 10/11, frequency-scaled) - GetSystemTimes stays the fallback
+                try { var cq = Pdh.Open(new[] { @"\Processor Information(_Total)\% Processor Utility" }); if (cq != null) { if (stopping.WaitOne(0)) cq.Dispose(); else cpuPdh = cq; } }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("cpu pdh: " + e.Message); }
                 // Hunt4 (widget-only CPU, 1 Dec): one PDH query reads all three disk numbers in one look at the counters.
                 // .NET's PerformanceCounter re-read and parsed the whole PhysicalDisk block once per counter - three times a second.
                 try
@@ -186,6 +191,7 @@ namespace AdeeboMeter
             }
             foreach (var pc in new[] { pcIdle, pcRead, pcWrite }) if (pc != null) try { pc.Dispose(); } catch { }
             var pq = pdh; pdh = null; if (pq != null) pq.Dispose();
+            var cq2 = cpuPdh; cpuPdh = null; if (cq2 != null) cq2.Dispose();
         }
 
         public void Tick()
@@ -193,7 +199,14 @@ namespace AdeeboMeter
             long idle, kern, user;
             if (Native.GetSystemTimes(out idle, out kern, out user))
             {
-                if (cpuInit) { long di = idle - pIdle, tot = (kern - pKern) + (user - pUser); Cpu.Add(tot > 0 ? Clamp((tot - di) * 100.0 / tot) : 0); }
+                if (cpuInit)
+                {
+                    long di = idle - pIdle, tot = (kern - pKern) + (user - pUser); double timeBusy = tot > 0 ? Clamp((tot - di) * 100.0 / tot) : 0;
+                    var cq = cpuPdh; bool got = false; try { got = cq != null && cq.Read(cpuV) && !double.IsNaN(cpuV[0]); } catch (Exception e) { if (e is OutOfMemoryException) throw; got = false; }
+                    // the verdicts and the kept history stay time-based (their limits were set on it; utility is busy x speed, so a held-back
+                    // processor would never read maxed); Task Manager's utility is kept beside it for a page that shows it as such
+                    Cpu.Add(timeBusy); CpuUtil.Add(got ? Clamp(cpuV[0]) : double.NaN);
+                }
                 pIdle = idle; pKern = kern; pUser = user; cpuInit = true;
             }
             var ms = new Native.MEMORYSTATUSEX();

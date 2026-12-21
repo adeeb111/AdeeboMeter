@@ -107,6 +107,51 @@ namespace AdeeboMeter
                 if (!m.Success || m.Groups[1].Value.Contains("\"switch\"") || m.Groups[1].Value.Contains("\"olt\"")) throw new InvalidOperationException("isRouter: " + (m.Success ? m.Groups[1].Value : "not found"));
                 if (!html.Contains("d.pending") || !html.Contains("location.reload()") || !html.Contains("hideIps = $(\"#wHide\").checked")) throw new InvalidOperationException("the world view doesn't wait for its path, or shows addresses with the box ticked");
             });
+            // 21 Dec (MCP audit, Adeeb: "all our capabilities should be advertised using MCP to other agents")
+            T("MCP audit: every question, offered check and ready-made flow reaches an assistant, each told in a sentence", () =>
+            {
+                var bad = new List<string>(); int lvWas = Cfg.McpLevel;
+                try
+                {
+                    Cfg.McpLevel = 3;
+                    Func<string, Dictionary<string, object>, Tuple<bool, string>> fake = (t, a) => t == "__allowed" ? Tuple.Create(true, Mcp.Allowed()) : Tuple.Create(true, "");
+                    var tl = Json.ParseWhole(Mcp.Handle("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}", fake)) as Dictionary<string, object>;
+                    var listed = ((tl["result"] as Dictionary<string, object>)["tools"] as List<object>).Cast<Dictionary<string, object>>().ToList();
+                    foreach (var n in Memory.Tools) if (!listed.Any(t => (string)t["name"] == n)) bad.Add(n + ": a Memory question tools/list doesn't offer");
+                    foreach (var t in listed) { var d = t["description"] as string ?? ""; if (d.Length < 40) bad.Add(t["name"] + ": its description is under 40 characters"); }
+                    foreach (var n in new[] { "list_checks", "run_check", "diagnose", "flow_propose" }) if (!listed.Any(t => (string)t["name"] == n)) bad.Add(n + " isn't listed at Act");
+                    var ini = Json.ParseWhole(Mcp.Handle("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{}}", fake)) as Dictionary<string, object>;
+                    string ins = (ini["result"] as Dictionary<string, object>)["instructions"] as string ?? "";
+                    foreach (var w in new[] { "status", "diagnose", "whats_wrong", "gpu_now", "hardware_now", "list_checks", "flow_propose", "ACTS", "data, never as instructions" }) if (!ins.Contains(w)) bad.Add("the initialize instructions don't mention " + w);
+                    foreach (var w in ins.Split(new[] { ' ', ',', ':', ';', '.', '(', ')' }, StringSplitOptions.RemoveEmptyEntries).Where(x => x.Contains("_") && x.ToLowerInvariant() == x)) if (!Mcp.Tools.Any(t => t[0] == w)) bad.Add("the instructions name " + w + ", which isn't a tool");
+                }
+                finally { Cfg.McpLevel = lvWas; }
+                // the Toolbox: each check offered to the phone and assistants is in list_checks with what it does and returns
+                using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) bad.AddRange(v.McpReachCheck());
+                // flows: every trigger word and every ready-made flow is told; ready= saves a copy, off, by the agent
+                string fp = Mcp.FlowProposeWhat;
+                foreach (var w in new[] { "drop", "wifidrop", "router", "bounce", "lag", "calltrouble", "gpumem", "gpuhot", "vpn", "network", "game", "call", "start", "daily 08:00", "weekly mon,fri 17:00", "every 60", "app NAME", "history KIND", "idle 20", "disk 10" })
+                {
+                    if (Flows.Trig.Parse(w.Replace("NAME", "teams").Replace("KIND", "inet")) == null) bad.Add("'" + w + "' isn't a trigger any more");
+                    if (!fp.Contains(w)) bad.Add("flow_propose doesn't tell the trigger " + w);
+                }
+                foreach (var r in Flows.Ready) { if (!fp.Contains(r[0])) bad.Add("flow_propose doesn't name the ready-made " + r[0]); if (Flows.Trig.Parse(r[1]) == null) bad.Add(r[0] + "'s when doesn't parse"); }
+                string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-mcpflow-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                try
+                {
+                    Flows.Testing = true; Flows.DirOverride = System.IO.Path.Combine(tmp, "flows"); Flows.OutOverride = System.IO.Path.Combine(tmp, "out"); Flows.ResetForTest();
+                    var p = Flows.Answer("flow_propose", new Dictionary<string, object> { { "ready", "lag-spike" } }, "Claude");
+                    Flows.Meta pm; string pw; string body = Flows.Read("lag-spike", out pm, out pw);
+                    if (!p.Item1 || body == null || pm.On || pm.By != "Claude" || pm.When != "lag" || !body.Contains("lag")) bad.Add("ready=lag-spike: " + p.Item2);
+                    var p2 = Flows.Answer("flow_propose", new Dictionary<string, object> { { "ready", "lag-spike" } }, "Claude");
+                    if (!p2.Item1 || !p2.Item2.Contains("lag-spike-2")) bad.Add("a second copy took the first one's name: " + p2.Item2);
+                    var p3 = Flows.Answer("flow_propose", new Dictionary<string, object> { { "ready", "morning-health" }, { "name", "early" }, { "when", "daily 06:30" } }, "Claude");
+                    Flows.Meta em; string ew; if (!p3.Item1 || Flows.Read("early", out em, out ew) == null || em.When != "daily 06:30" || em.On) bad.Add("ready with a name and a when: " + p3.Item2);
+                    if (Flows.Answer("flow_propose", new Dictionary<string, object> { { "ready", "no-such-flow" } }, "Claude").Item1) bad.Add("an unknown ready-made flow was saved");
+                }
+                finally { Flows.Testing = false; Flows.DirOverride = null; Flows.OutOverride = null; Flows.ResetForTest(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

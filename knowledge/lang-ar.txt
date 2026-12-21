@@ -8566,3 +8566,185 @@ Right after a call stutters: Teams' path, the delay and the headset.	مباشر�
 Ask (pilot)	Ask (تجريبي)
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	مُفعّل: يظهر Ask في قائمة شريط المهام، وتُطرح فيه المشكلة التي تكتبها في البحث (Ctrl+K). يشغّل MindBot في نافذة صغيرة على هذا الحاسوب؛ ولا يُرسل شيء.
 Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	متوقف: لا نافذة Ask ولا شيء إضافي يعمل. المشكلة التي تكتبها في البحث (Ctrl+K) تحصل على الإجابة السريعة.
+1 thing is holding this PC back	1 شيء يُبطئ هذا الحاسوب
+1 thread	1 خيط
+Also on the graphics card	أيضًا على بطاقة الرسوميات
+BIOS	BIOS
+Bar = how busy · time = response · wear and temperature need admin	الشريط = الانشغال · الزمن = الاستجابة · التآكل والحرارة يحتاجان صلاحيات المسؤول
+Board & power	اللوحة والطاقة
+Borrowed memory	ذاكرة مستعارة
+Busiest in 30 days	الأكثر انشغالًا خلال 30 يومًا
+Busy now	مشغول الآن
+If the card were free: {0} · 4-bit · 8K context	لو كانت البطاقة فارغة: {0} · 4 بت · سياق 8K
+Committed	المُلتزَم بها
+Core clock	تردد النواة
+Disk errors	أخطاء القرص
+Drawing as it reads, every 2 seconds...	يُرسم مع كل قراءة، كل 2 ثانية...
+Driver time (DPC)	وقت التعريفات (DPC)
+Dual channel	قناة مزدوجة
+Errors the hardware reported (WHEA)	أخطاء أبلغ عنها العتاد (WHEA)
+Frame rate isn't measured - it needs admin rights.	لا يُقاس معدل الإطارات - يحتاج صلاحيات المسؤول.
+Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	لا يُقاس معدل الإطارات - يحتاج صلاحيات المسؤول. لا شيء هنا يغيّر البطاقة.
+GPU busy	انشغال GPU
+GPU fan	مروحة GPU
+GPU history is off in Settings.	سجل GPU متوقف في الإعدادات.
+GPU scheduling	جدولة GPU
+Game Mode	وضع الألعاب
+Graphics driver resets	إعادات تشغيل تعريف الرسوميات
+Graphics memory	ذاكرة الرسوميات
+Graphics memory now	ذاكرة الرسوميات الآن
+Hard page reads	قراءات صفحات من القرص
+Hardware errors · 30 days	أخطاء العتاد · 30 يومًا
+Heat / power limit	حد الحرارة / الطاقة
+Held back by	مُقيَّدة بسبب
+Is it the graphics card?	هل هي بطاقة الرسوميات؟
+Memory clock	تردد الذاكرة
+Motherboard	اللوحة الأم
+NVIDIA gives %, not RPM	تعطي NVIDIA نسبة مئوية، لا دورات في الدقيقة
+NVIDIA only	NVIDIA فقط
+Needs admin, so not shown: CPU and case fans · CPU core temperature and voltage · CPU power in watts · memory timings · disk wear and temperature.	يحتاج صلاحيات المسؤول، لذا لا يُعرض: مراوح المعالج والهيكل · حرارة أنوية المعالج وجهدها · طاقة المعالج بالواط · توقيتات الذاكرة · تآكل القرص وحرارته.
+No graphics card	لا توجد بطاقة رسوميات
+No heat slowdown right now.	لا تباطؤ بسبب الحرارة الآن.
+No heat slowdown, no hardware errors in 30 days.	لا تباطؤ بسبب الحرارة، ولا أخطاء عتاد خلال 30 يومًا.
+No program holds much of it right now	لا يشغل أي برنامج الكثير منها الآن
+Not enough history yet - one point is kept each minute.	لا يوجد سجل كافٍ بعد - تُحفظ نقطة كل دقيقة.
+Nothing else holds much of it	لا شيء آخر يشغل الكثير منها
+Nothing is holding this PC back right now	لا شيء يُبطئ هذا الحاسوب الآن
+Off: the GPU page shows only what it reads while open.	متوقف: تعرض صفحة GPU ما تقرؤه فقط أثناء فتحها.
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	مفعّل: سطر كل دقيقة عن بطاقة الرسوميات (الانشغال، الذاكرة، الحرارة، أهم البرامج)، يُحفظ 7 أيام - لصفحة حاسوبي › GPU، ويُبلَّغ السجل عندما تكاد تمتلئ أو تسخن.
+Open an app's passport	افتح جواز تطبيق
+Power plan	خطة الطاقة
+Processor	المعالج
+Reading the graphics card...	جارٍ قراءة بطاقة الرسوميات...
+Reading the hardware...	جارٍ قراءة العتاد...
+Resizable BAR	Resizable BAR
+Resizable BAR off	Resizable BAR متوقف
+Resizable BAR on	Resizable BAR مفعّل
+Resting (C-states)	في الراحة (حالات C)
+Screens	الشاشات
+Screens & devices	الشاشات والأجهزة
+Single channel	قناة واحدة
+Slot link	وصلة المنفذ
+Speed now	السرعة الآن
+Sudden power-offs	انقطاعات طاقة مفاجئة
+Switches	التبديلات
+Temperature	الحرارة
+The last 24 hours	آخر 24 ساعة
+The last 7 days	آخر 7 أيام
+The last few minutes	الدقائق الأخيرة
+The last hour	الساعة الأخيرة
+USB	USB
+Up since	يعمل منذ
+Waiting to run	في انتظار التشغيل
+Weights + context memory + the runtime, roughly. A real model file's size wins over this.	الأوزان + ذاكرة السياق + المحرك، تقريبًا. حجم ملف النموذج الحقيقي هو الأصح.
+What it's doing	ما الذي تفعله
+When graphics memory is nearly full	عندما تكاد تمتلئ ذاكرة الرسوميات
+When the graphics card runs hot	عندما تسخن بطاقة الرسوميات
+Who holds the graphics memory	من يشغل ذاكرة الرسوميات
+Wi-Fi link	وصلة واي فاي
+Windows and others	ويندوز وغيره
+Windows' own GPU counters	عدادات GPU الخاصة بويندوز
+base	الأساسية
+best the card can do	أفضل ما تستطيعه البطاقة
+built-in graphics	رسوميات مدمجة
+cable link	وصلة سلكية
+can do {0}	تستطيع {0}
+channels	قنوات
+cores	أنوية
+desktop	حاسوب مكتبي
+each thread	كل خيط
+empty	فارغ
+fan	المروحة
+full speed	السرعة الكاملة
+health	الصحة
+healthy	سليم
+held by heat	مقيّدة بالحرارة
+legacy	قديم
+low	أدنى
+lowered while idle	مخفَّض أثناء الخمول
+made {0}	صُنع {0}
+memory integrity on	سلامة الذاكرة مفعّلة
+needs NVIDIA's nvidia-smi	يحتاج nvidia-smi من NVIDIA
+needs nvidia-smi	يحتاج nvidia-smi
+not heat	ليس الحرارة
+not offered	غير متاح
+not readable here	غير قابل للقراءة هنا
+not reported	غير مُبلَّغ عنه
+not seen using it	لم يُرَ يستخدمها
+not slowing	لا تتباطأ
+not swapping	لا تبديل
+of base	من الأساسية
+of {0} max	من {0} كحد أقصى
+parked: {0}	متوقفة: {0}
+sensors from NVIDIA's own nvidia-smi	المستشعرات من nvidia-smi الخاص بـ NVIDIA
+shared	مشتركة
+the graphics card and what's inside the PC (reads only)	بطاقة الرسوميات وما داخل الحاسوب (قراءة فقط)
+threads	خيوط
+unhealthy	غير سليم
+up to {0} GB	حتى {0} GB
+up {0} d {1} h	يعمل منذ {0} يوم {1} ساعة
+up {0} h {1} min	يعمل منذ {0} ساعة {1} دقيقة
+usual	المعتاد
+virtualization off	المحاكاة الافتراضية متوقفة
+virtualization on	المحاكاة الافتراضية مفعّلة
+warning	تحذير
+{0} cache	{0} ذاكرة تخزين مؤقت
+{0} compressed	{0} مضغوطة
+{0} cycles	{0} دورة
+{0} devices	{0} أجهزة
+{0} free - a game starting now may spill into shared memory	{0} فارغة - لعبة تبدأ الآن قد تفيض إلى الذاكرة المشتركة
+{0} held back	{0} مقيَّد
+{0} in use	{0} قيد الاستخدام
+{0} of the time	{0} من الوقت
+{0} of {1} Hz	{0} من {1} هرتز
+{0} of {1} MT/s	{0} من {1} MT/s
+{0} of {1} slots	{0} من {1} منافذ
+{0} things are holding this PC back	{0} أشياء تُبطئ هذا الحاسوب
+{0} threads	{0} خيوط
+{0}% of the loaded model runs on the processor - those layers run several times slower	{0}% من النموذج المحمّل يعمل على المعالج - تلك الطبقات أبطأ بعدة مرات
+AI compute	حوسبة الذكاء الاصطناعي
+3D (games)	3D (ألعاب)
+Video decode	فك ترميز الفيديو
+Video encode	ترميز الفيديو
+Copying	النسخ
+heat	الحرارة
+its power limit	حد طاقتها
+the card itself (heat or power)	البطاقة نفسها (حرارة أو طاقة)
+nothing - idle, saving power	لا شيء - خاملة، توفّر الطاقة
+Comfortable	مريح
+Fits, little room left	يتسع، مع مساحة قليلة
+Part on the processor	جزء على المعالج
+Won't fit	لا يتسع
+no graphics card memory to judge	لا توجد ذاكرة رسوميات للحكم
+Graphics memory full	ذاكرة الرسوميات ممتلئة
+When the graphics card's memory is nearly full: who holds it, and the PC's memory.	عندما تكاد تمتلئ ذاكرة بطاقة الرسوميات: من يشغلها، وذاكرة الحاسوب.
+Graphics memory nearly full	ذاكرة الرسوميات شبه ممتلئة
+Graphics card runs hot	بطاقة الرسوميات تسخن
+GPU	GPU
+Graphics card history	سجل بطاقة الرسوميات
+Why is my AI model slow?	لماذا نموذج الذكاء الاصطناعي بطيء؟
+affected	المتأثر
+close or pause the program holding the graphics card (My PC › GPU shows who)	أغلق البرنامج الذي يشغل بطاقة الرسوميات أو أوقفه مؤقتًا (حاسوبي › GPU يبيّن أيّها)
+disk {0} ms → {1} ms	القرص {0} م.ث ← {1} م.ث
+nothing in this window - diagnose <family> runs one	لا شيء في هذه الفترة - diagnose <العائلة> يشغّل واحدًا
+one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	تشخيص واحد بشكل واحد: مدى اليقين، منذ متى، ما المتأثر، ما لم يُقس - game، pc، net، calls، ai، all
+processor {0}% → {1}%	المعالج {0}% ← {1}%
+started	بدأ
+the graphics card's memory was {0}% full	كانت ذاكرة بطاقة الرسوميات ممتلئة بنسبة {0}%
+the last	آخر
+the last fix	آخر إصلاح
+the network didn't change, but this PC got slower after it - {0}	لم تتغير الشبكة، لكن هذا الحاسوب أصبح أبطأ بعدها - {0}
+this PC too: {0}	وهذا الحاسوب أيضًا: {0}
+My AI model is slow	نموذج الذكاء الاصطناعي بطيء
+where the model runs, graphics card room, speed against usual	أين يعمل النموذج، مساحة بطاقة الرسوميات، السرعة مقارنة بالمعتاد
+AI model	نموذج الذكاء الاصطناعي
+Graphics	الرسوميات
+confirmed	مؤكد
+possible	محتمل
+insufficient	غير كافٍ
+improved	تحسّن
+unchanged	لم يتغير
+pending	قيد الانتظار
+"{0}" runs another script - it runs only when you press Run	"{0}" يشغّل سكربتًا آخر - يعمل فقط عند الضغط على تشغيل
+Most memory held in 30 days	أكبر ذاكرة شغلها في 30 يومًا
+most held	أكبر ما شغله

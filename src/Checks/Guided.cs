@@ -137,6 +137,14 @@ namespace AdeeboMeter
             if (!double.IsNaN(up) || !double.IsNaN(down)) rows.Add(R(lvLoad, "Your line right now", "down " + (double.IsNaN(down) ? "-" : down.ToString("0.#", CultureInfo.CurrentCulture)) + " Mb/s · up " + (double.IsNaN(up) ? "-" : up.ToString("0.#", CultureInfo.CurrentCulture)) + " Mb/s", lvLoad == 1 ? "Something is uploading - a backup, a cloud sync or a stream. Uploads fill the queue your game's packets wait in." : "", "i"));
             int lvPc = (!double.IsNaN(cpu) && cpu > 90) || (!double.IsNaN(mem) && mem > 92) ? 1 : 0;
             if (!double.IsNaN(cpu)) rows.Add(R(lvPc, "This PC", "CPU " + cpu.ToString("0", CultureInfo.CurrentCulture) + "% · memory " + (double.IsNaN(mem) ? "-" : mem.ToString("0", CultureInfo.CurrentCulture) + "%"), lvPc == 1 ? "A PC this busy drops frames - that feels like lag but isn't the network." : "", "i"));
+            // 21 Dec (diagnosis): the graphics card and the drivers - the PC side of "lag" the network legs can't see
+            int lvGpu = 3; string gpuSay = "";
+            try { var gs = GpuNow.Within(60); gpuSay = GpuNow.Blame(gs, g != null && g.Exes.Length > 0 ? g.Exes[0] : null, out lvGpu); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lag gpu: " + e.Message); }
+            if (gpuSay != "") rows.Add(new[] { lvGpu.ToString(CultureInfo.InvariantCulture), "Graphics card", gpuSay, "", "i", "gpu" });
+            var dp = PcRecord.Last(60).Where(p => !double.IsNaN(p.Dpc)).Select(p => p.Dpc).ToList(); double drv = dp.Count >= 3 ? dp.Average() : double.NaN;
+            int lvDrv = double.IsNaN(drv) ? 3 : drv >= Limits.DriverAmber ? 1 : 0;
+            if (lvDrv != 3) rows.Add(R(lvDrv, "Drivers", drv.ToString("0.#", CultureInfo.CurrentCulture) + "% of the processor on interrupts", lvDrv == 1 ? "A driver this busy makes stutter that feels like lag." : "", "i"));
             List<Spike> sp; lock (gp.Spikes) sp = gp.Spikes.Where(x => g == null || x.Game == g.Id).Where(x => Clock.Age(x.T).TotalMinutes < 30).ToList();
             if (sp.Count > 0) { var top = sp.GroupBy(x => x.Blame).OrderByDescending(gr => gr.Count()).First(); rows.Add(R(sp.Count >= 3 ? 1 : 3, "Spikes (30 min)", sp.Count + " · most blamed on " + top.Key, "", "i")); }
             // verdict: the worst leg wins; all clean = not the network
@@ -148,7 +156,9 @@ namespace AdeeboMeter
             else if (lvSrv >= 1 && lvSrv != 3) { verdict = lvHome == 1 || lvIsp == 1 ? "The game server's side mostly - your " + (lvHome == 1 ? "home network" : "provider") + " adds a little delay too" : lvHome == 3 || lvIsp == 3 ? "The game server's side - the legs that were measured look clean" : "The game server's side - your connection is clean up to the internet";   /* 17 Dec (T6-2): an amber leg isn't "clean" */ next = "Try a closer region in the game, or Find my match server in the Gamer Zone to see the real server."; }
             else if (sp.Count >= 3) { var topB = sp.GroupBy(x => x.Blame).OrderByDescending(gr => gr.Count()).First().Key; verdict = "The legs look fine right now, but the game ping spiked " + sp.Count + " times in 30 minutes - mostly " + topB; next = "Keep the Gamer Zone open while you play: the next spike is caught with what caused it."; }   /* 19 Dec (T41-2): the spikes row reaches the verdict */
             else if (lvPc == 1) { verdict = lvHome == 3 && lvIsp == 3 ? "This PC is too busy" : "This PC is too busy - the network is fine"; next = "Close what's using the CPU (Monitor shows it) and lower the game's settings."; }
-            else if (lvLoad == 1) { verdict = "An upload is running - the legs look fine right now"; next = "Pause the backup or sync while you play."; }
+            else if (lvGpu == 1) { verdict = "The graphics card - the network is fine"; next = gpuSay + " My PC › GPU shows who holds it."; }
+            else if (lvDrv == 1) { verdict = "A driver is stalling this PC - the network is fine"; next = "Update the Wi-Fi, audio and graphics drivers (the maker's site, not Windows Update)."; }
+            else if (lvLoad == 1) { string who = Dx.Uploader(m); verdict = "An upload is running" + (who != "" ? " (likely " + who + ")" : "") + " - the legs look fine right now"; next = Dx.PauseWords(m) + " while you play."; }
             else { verdict = lvHome == 3 || lvIsp == 3 || lvSrv == 3 ? "The legs that were measured look fine - likely the PC or the game itself (frame rate)" : "The network looks fine - likely the PC or the game itself (frame rate)"; next = "Turn on the game's own frame-rate counter: if it drops when it lags, it's the PC, not the connection."; }
             // bug-hunt L-213: red when the leg it blames is red, amber otherwise
             int blamed = verdict.StartsWith("Your Wi-Fi", StringComparison.Ordinal) || verdict.StartsWith("Your home", StringComparison.Ordinal) ? lvHome : verdict.StartsWith("Your provider", StringComparison.Ordinal) ? lvIsp : verdict.StartsWith("The game server", StringComparison.Ordinal) ? lvSrv : 1;

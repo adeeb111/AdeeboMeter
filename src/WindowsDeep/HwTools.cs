@@ -129,7 +129,7 @@ namespace AdeeboMeter
                 Tuple<double, double, double, Dictionary<string, double>> u; use.TryGetValue(g.Luid, out u);
                 rows.Add(R(-1, (g.Integrated ? "BUILT-IN: " : "GRAPHICS CARD: ") + g.Name, "", "", ""));
                 rows.Add(R(3, "Memory", g.Integrated ? (g.DedicatedMb >= 64 ? Gb(g.DedicatedMb / 1024) + " set aside for it" : "none of its own") + " · borrows up to " + Gb(g.SharedMb / 1024) + " of the PC's memory" : Gb(g.DedicatedMb / 1024) + " of its own" + (g.SharedMb > 0 ? " · can borrow " + Gb(g.SharedMb / 1024) + " more" : ""), "", "w"));
-                if (u != null) rows.Add(R(u.Item2 > g.DedicatedMb * 0.9 && !g.Integrated ? 1 : 0, "In use now", F(u.Item1) + "% busy drawing (3D) · " + (g.Integrated ? F(u.Item3) + " MB borrowed" : F(u.Item2) + " MB of its memory" + (u.Item3 > 300 ? " + " + F(u.Item3) + " MB borrowed (overflow - stutter)" : "")), "", "m"));
+                if (u != null) rows.Add(R(u.Item2 >= g.DedicatedMb * Limits.GpuMemFull / 100 && !g.Integrated ? 1 : 0, "In use now", F(u.Item1) + "% busy · " + (g.Integrated ? F(u.Item3) + " MB borrowed" : F(u.Item2) + " MB of its memory" + (u.Item3 > 300 ? " + " + F(u.Item3) + " MB borrowed (overflow - stutter)" : "")), "", "m"));
                 if (g.MaxWidth > 0)
                 {
                     bool low = g.LinkWidth < g.MaxWidth || g.LinkGen < g.MaxGen; bool busy = u != null && u.Item1 > 30;
@@ -137,8 +137,8 @@ namespace AdeeboMeter
                     rows.Add(R(low && busy ? 1 : 0, "Link", "PCIe " + g.LinkGen + ".0 x" + g.LinkWidth + " (" + F(now / 1000) + " GB/s) now · up to PCIe " + g.MaxGen + ".0 x" + g.MaxWidth + " (" + F(max / 1000) + " GB/s)",
                         low ? (busy ? "Busy and still on a narrow link: check the card sits in the top full-length slot, or the riser cable." : "Idle cards lower the link to save power - run this again with a game open to judge it.") : "", "w"));
                 }
-                if (u != null) foreach (var a in u.Item4.OrderByDescending(x => x.Value).Take(4)) rows.Add(R(0, "  " + a.Key, F(Math.Min(100, a.Value)) + "% of its 3D engine", "", "m"));   /* PC-042: an app is capped like the card */
-                if (u != null) rows.Add(R(3, "Counts", "drawing (3D) only - video encode / decode and compute work aren't in these numbers", "", "i"));   /* PC-041 */
+                if (u != null) foreach (var a in u.Item4.OrderByDescending(x => x.Value).Take(4)) rows.Add(R(0, "  " + a.Key, F(Math.Min(100, a.Value)) + "% of the card", "", "m"));   /* PC-042: an app is capped like the card */
+                if (u != null) rows.Add(R(3, "Counts", "the busiest engine (3D, compute, video), as Task Manager - the same number as My PC › GPU", "", "i"));   /* PC-041; 21 Dec: every engine now */
             }
             // a gaming laptop's classic: the game on the weak built-in GPU
             var dg = real.FirstOrDefault(g => !g.Integrated); var igp = real.FirstOrDefault(g => g.Integrated); string verdict; int lv = 0;
@@ -151,44 +151,30 @@ namespace AdeeboMeter
             else verdict = dg.Name + " with " + Gb(dg.DedicatedMb / 1024) + " of its own memory" + (igp != null ? ", plus built-in graphics for light work (laptops switch between them)" : "") + ".";
             // 17 Dec (T25-5): an amber "In use now" (its memory nearly full) or "Link" (busy on a narrow link) reaches the verdict
             if (lv == 0) { var amb = rows.FirstOrDefault(x => x[0] == "1" && (x[1] == "In use now" || x[1] == "Link")); if (amb != null) { lv = 1; verdict = verdict.Trim() + " " + (amb[1] == "Link" ? "It's busy on a narrower link than it can use - see Link." : "Its own memory is nearly full right now - see In use now."); } }
+            // 21 Dec (the GPU view): what each engine does, temperature, power, clocks and what holds it back - the shared reader
+            GpuNow.Snap gn = null; try { gn = GpuNow.Get(5); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu tool: " + e.Message); }
+            if (gn != null && gn.Real)
+            {
+                foreach (var gr in GpuNow.Rows(gn).Where(z => z[1] == "Temperature" || z[1] == "Power" || z[1] == "Clocks" || z[1] == "Held back by" || z[1] == "Resizable BAR" || z[1] == "Not read")) rows.Add(gr);
+                int glv; GpuNow.Verdict(gn, out glv); if (lv == 0 && glv == 1 && gn.Hot()) { lv = 1; verdict = verdict.Trim() + " It is held back by heat right now - see Temperature."; }
+            }
             rows.Insert(0, R(lv, "Verdict", verdict.Trim(), "", "m"));
             rows.Add(R(3, "How graphics work", Explain("gpu", s), "", "i")); if (real.Any(g => g.MaxWidth > 0)) rows.Add(R(3, "How the link works", Explain("link", s), "", "i"));
             return rows;
         }
-        // GPU counters per adapter: "luid_0x00000000_0x0000D1A3_phys_0..." - one read of each category
+        // GPU use per card - 21 Dec (duplicate reads): from the one GPU reader (GpuNow, every card), the busiest engine as Task
+        // Manager - the same number the GPU page and gpu_now give
         static Dictionary<long, Tuple<double, double, double, Dictionary<string, double>>> GpuUse()
         {
             var r = new Dictionary<long, Tuple<double, double, double, Dictionary<string, double>>>();
-            try
+            GpuNow.Snap sn = null; try { sn = GpuNow.Get(5); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu use: " + e.Message); }
+            if (sn == null) return r;
+            foreach (var c in sn.Cards)
             {
-                Func<string, long> luid = n => { var m = Regex.Match(n, @"luid_0x([0-9a-fA-F]{8})_0x([0-9a-fA-F]{8})"); return m.Success ? (long.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture) << 32) | long.Parse(m.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture) : -1; };
-                var busy = new Dictionary<long, double>(); var apps = new Dictionary<long, Dictionary<string, double>>(); var names = new Dictionary<int, string>();
-                var cat = new PerformanceCounterCategory("GPU Engine"); var d1 = cat.ReadCategory()["Utilization Percentage"]; Thread.Sleep(800); var d2 = cat.ReadCategory()["Utilization Percentage"];
-                if (d1 != null && d2 != null)
-                    foreach (InstanceData i2 in d2.Values)
-                    {
-                        if (!i2.InstanceName.Contains("engtype_3D") || !d1.Contains(i2.InstanceName)) continue;
-                        double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
-                        long l = luid(i2.InstanceName); if (l < 0) continue; double o; busy.TryGetValue(l, out o); busy[l] = Math.Min(100, o + x);
-                        var pm = Regex.Match(i2.InstanceName, @"pid_(\d+)_"); int pid; if (x < 1 || !pm.Success || !int.TryParse(pm.Groups[1].Value, out pid)) continue;
-                        string nm; if (!names.TryGetValue(pid, out nm)) { nm = "pid " + pid; try { using (var p = Process.GetProcessById(pid)) nm = p.ProcessName; } catch (ArgumentException) { } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }   /* bug-hunt ML-160: an elevated process keeps its pid as the name */ names[pid] = nm; }
-                        Dictionary<string, double> a; if (!apps.TryGetValue(l, out a)) apps[l] = a = new Dictionary<string, double>(); double ao; a.TryGetValue(nm, out ao); a[nm] = ao + x;
-                    }
-                var ded = new Dictionary<long, double>(); var sh = new Dictionary<long, double>();
-                try
-                {
-                    var mem = new PerformanceCounterCategory("GPU Adapter Memory").ReadCategory();
-                    foreach (var kv in new[] { Tuple.Create("Dedicated Usage", ded), Tuple.Create("Shared Usage", sh) })
-                    { var c = mem[kv.Item1]; if (c != null) foreach (InstanceData i in c.Values) { long l = luid(i.InstanceName); if (l >= 0) { double o; kv.Item2.TryGetValue(l, out o); kv.Item2[l] = o + i.RawValue / 1048576.0; } } }
-                }
-                catch (InvalidOperationException) { }
-                foreach (var l in busy.Keys.Concat(ded.Keys).Distinct())
-                {
-                    double b, de, s2; busy.TryGetValue(l, out b); ded.TryGetValue(l, out de); sh.TryGetValue(l, out s2); Dictionary<string, double> a; apps.TryGetValue(l, out a);
-                    r[l] = Tuple.Create(b, de, s2, a ?? new Dictionary<string, double>());
-                }
+                var apps = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in c.PidBusy) { if (kv.Value < 1) continue; string n = GpuNow.NameOf(kv.Key); double o; apps.TryGetValue(n, out o); apps[n] = Math.Min(100, o + kv.Value); }
+                r[c.Luid] = Tuple.Create(double.IsNaN(c.Busy) ? 0 : c.Busy, double.IsNaN(c.DedUsedMb) ? 0 : c.DedUsedMb, double.IsNaN(c.SharedUsedMb) ? 0 : c.SharedUsedMb, apps);
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu use: " + e.Message); }
             return r;
         }
 
@@ -267,7 +253,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(dms) && dms > readMs) readMs = dms;
             var causes = new List<Tuple<double, string, string, string, string>>();   /* weight, what's full, what that does, the maths, why */
             // 1. memory
-            if (mem > 85 || (commit / limit) > 0.9 || faults > 100)
+            if (mem > 85 || (commit / limit) > Limits.CommitRed || (faults > Limits.PagesAmber && (mem > 80 || (commit / limit) > Limits.CommitAmber)))   /* pages read back alone are often files being opened */
             {
                 double waitMs = double.IsNaN(faults) ? double.NaN : faults * readMs;   /* each page read back waits for the disk */
                 var hogs = apps.OrderByDescending(a => a.Mem).Take(3).ToList();
@@ -299,7 +285,7 @@ namespace AdeeboMeter
                     (top != "" ? top + " is moving the most data. " : "") + (sd != null && sd.Media == "HDD" ? "Windows runs from a spinning disk, which can only do about 100 small reads a second - an SSD does thousands." : "")));
             }
             // 4. drivers
-            if (dpc > 6) causes.Add(Tuple.Create(dpc * 4, "Drivers take " + F(dpc) + "% of the processor", "Drivers interrupt the processor to handle hardware (Wi-Fi, sound, USB). A misbehaving one interrupts so often that sound crackles and the mouse jumps.", "", "Usually the Wi-Fi, audio or graphics driver - update them from the PC maker's site."));
+            if (dpc > Limits.DriverAmber) causes.Add(Tuple.Create(dpc * 4, "Drivers take " + F(dpc) + "% of the processor", "Drivers interrupt the processor to handle hardware (Wi-Fi, sound, USB). A misbehaving one interrupts so often that sound crackles and the mouse jumps.", "", "Usually the Wi-Fi, audio or graphics driver - update them from the PC maker's site."));
             if (causes.Count == 0)
             {
                 bool blind = double.IsNaN(cpu) || double.IsNaN(mem) || double.IsNaN(busy);   /* 19 Dec (T25-3): a reading not taken is no all-clear */
@@ -376,32 +362,14 @@ namespace AdeeboMeter
         static string Singular(string w) { return w.EndsWith("errors", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w.EndsWith("power-offs", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w.EndsWith("resets", StringComparison.Ordinal) ? w.Substring(0, w.Length - 1) : w; }   /* "1 sudden power-off", not "1 sudden power-offs" */
         // (key, words, count): disk errors, controller resets, hardware errors (WHEA), sudden power-offs - the System log, no admin.
         // review: a count of -1 = that log couldn't be read - never "none"
+        // 21 Dec (duplicate reads): the one hardware-error reader (HwErrors) - the same four counts everywhere; power = a 41 without
+        // a bug-check code (one with a code is the blue screen seen again after the restart)
         internal static List<Tuple<string, string, int>> Errors(int days)
         {
-            long ms = days * 86400000L;
-            var q = new[] {
-                Tuple.Create("disk", "disk errors", "*[System[(Provider[@Name='disk'] or Provider[@Name='Ntfs']) and (EventID=7 or EventID=11 or EventID=55 or EventID=153) and TimeCreated[timediff(@SystemTime) <= " + ms + "]]]"),
-                Tuple.Create("reset", "disk controller resets", "*[System[(Provider[@Name='stornvme'] or Provider[@Name='storahci'] or Provider[@Name='iaStorAC'] or Provider[@Name='iaStorA']) and (EventID=129 or EventID=11) and TimeCreated[timediff(@SystemTime) <= " + ms + "]]]"),
-                Tuple.Create("whea", "hardware errors (WHEA)", "*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2) and TimeCreated[timediff(@SystemTime) <= " + ms + "]]]"),
-                Tuple.Create("power", "sudden power-offs", "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41 and TimeCreated[timediff(@SystemTime) <= " + ms + "]]]") };
-            var r = new List<Tuple<string, string, int>>();
-            foreach (var x in q)
-            {
-                int n = -1;
-                try { n = CountEvents(x.Item3); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw errors " + x.Item1 + ": " + e.Message); n = -1; }
-                r.Add(Tuple.Create(x.Item1, x.Item2, n));
-            }
-            return r;
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        static int CountEvents(string xpath)
-        {
-            int n = 0;
-            using (var rd = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName, xpath)))
-                for (var e = rd.ReadEvent(); e != null && n < 999; e = rd.ReadEvent()) using (e) if (!(e.TimeCreated > DateTime.Now.AddMinutes(5))) n++;   /* 19 Dec (T31-1): stamped ahead of now isn't recent */
-            return n;
+            var e = HwErrors.Get(); bool ok = e != null && e.Read;
+            return new List<Tuple<string, string, int>> {
+                Tuple.Create("disk", "disk errors", ok ? e.DiskErrors : -1), Tuple.Create("reset", "disk controller resets", ok ? e.DiskResets : -1),
+                Tuple.Create("whea", "hardware errors (WHEA)", ok ? e.Whea : -1), Tuple.Create("power", "sudden power-offs", ok ? e.PowerOffs : -1) };
         }
 
         // ---------- the whole PC on one page: every part, its ceiling, and the narrowest pipe

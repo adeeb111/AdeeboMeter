@@ -143,6 +143,10 @@ Found and fixed:
 - [x] World: 60-120 ms a paint and a 2.3 s freeze (self-test FAIL "pages draw fast") - your country's outline goes into
   the kept map picture, and the picture is copied pixel for pixel instead of resampled
 Still open:
+- [x] B, the Ask pilot (automated: --askbench, 21 Dec): dev merged into integration/mindbot-ask, MindBot pinned to main
+  9614ea6, two bench runs and the 20 questions; fixed there: the Memory map unstyled, a double Approve that ran nothing,
+  "PC's maxed out" at 49% CPU, disk questions under two problems. Results in PILOT-MINDBOT-ASK.md, MindBot bugs B25-B26
+  (MindBot#8, #9). Left for hands: Run after 1 s and Esc on the strip, Ctrl+K into Ask, Memory undo; Ask has no on/off yet
 - [x] C1.6 Arabic: the bodies of My Security (Overview, Privacy, World), Passport, Start-up and AI & Agents are mirrored
   (21 Dec, Adeeb: "mirror the new pages in Arabic too"). One place does it (FullView.Mirror.cs): the page paints through a
   flipped transform; text, the map and icons are drawn unflipped where the flip puts them; click areas flip with the page;

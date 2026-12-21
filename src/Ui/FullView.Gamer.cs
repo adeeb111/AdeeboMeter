@@ -69,7 +69,8 @@ namespace AdeeboMeter
             float x = 18 * S, y = 16 * S, w = gamerCanvas.ClientSize.Width - 36 * S;
             y = Kit.Header(g, x, y, w, NavIcon("gamer"), "Gamer Zone", "Your games, their servers, and your ping", "home");   /* design 3 */
             y = PaintGamerHud(g, x, y, w); y = TryThis(g, gamerCanvas, "gamer", x, y, w, false);
-            y = PaintReady(g, gamerCanvas, "gamer", x, y, w);   /* 2 Dec: Ready to play? above the game list (review: it split "Pick a game") */   /* 24 Nov: no NOW line - the status chips at the top already say it */
+            y = PaintReady(g, gamerCanvas, "gamer", x, y, w);
+            y = PaintGamerGpu(g, x, y, w);   /* 21 Dec (Adeeb, the GPU view): is it the graphics card? */   /* 2 Dec: Ready to play? above the game list (review: it split "Pick a game") */   /* 24 Nov: no NOW line - the status chips at the top already say it */
             var games = Games.All; var mon = Games.Monitored(); var inst = GameFinder.Installed(games, delegate { try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { gamerCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             string playing = GamePing.Me.Playing;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))

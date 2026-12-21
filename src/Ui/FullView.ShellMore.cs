@@ -1221,13 +1221,13 @@ namespace AdeeboMeter
         {
             var cpu = CpuSplit(c) ?? new[] { 0, 0, 0 };
             OL(c, "avg-cpu:  %user   %system   %idle", ShDim); OL(c, string.Format(CultureInfo.InvariantCulture, "          {0,5:0.00}   {1,7:0.00}  {2,6:0.00}", cpu[0], cpu[1], cpu[2])); OL(c, "");
-            var d = Wmi("SELECT Name, DiskReadBytesPersec, DiskWriteBytesPersec, DiskTransfersPersec, PercentDiskTime FROM Win32_PerfFormattedData_PerfDisk_PhysicalDisk", "Name", "DiskReadBytesPersec", "DiskWriteBytesPersec", "DiskTransfersPersec", "PercentDiskTime");
+            var d = Wmi("SELECT Name, DiskReadBytesPersec, DiskWriteBytesPersec, DiskTransfersPersec, PercentIdleTime FROM Win32_PerfFormattedData_PerfDisk_PhysicalDisk", "Name", "DiskReadBytesPersec", "DiskWriteBytesPersec", "DiskTransfersPersec", "PercentIdleTime");   /* 21 Dec: %util = 100 - idle, as every other page */
             if (d == null || d.Count == 0) { OL(c, "(Windows' disk counters couldn't be read here)", ShDim); return 1; }
             OL(c, "Device            tps    kB_read/s    kB_wrtn/s   %util", ShDim);
             foreach (var x in d.Where(z => z["Name"] != "_Total"))
             {
                 Func<string, double> num = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; };
-                OL(c, string.Format(CultureInfo.InvariantCulture, "{0,-14}{1,7:0.00} {2,12:0.00} {3,12:0.00}  {4,6:0.0}", "disk" + x["Name"].Split(' ')[0], num(x["DiskTransfersPersec"]), num(x["DiskReadBytesPersec"]) / 1024, num(x["DiskWriteBytesPersec"]) / 1024, Math.Min(100, num(x["PercentDiskTime"]))));
+                OL(c, string.Format(CultureInfo.InvariantCulture, "{0,-14}{1,7:0.00} {2,12:0.00} {3,12:0.00}  {4,6:0.0}", "disk" + x["Name"].Split(' ')[0], num(x["DiskTransfersPersec"]), num(x["DiskReadBytesPersec"]) / 1024, num(x["DiskWriteBytesPersec"]) / 1024, Math.Max(0, Math.Min(100, 100 - num(x["PercentIdleTime"])))));
             }
             return 0;
         }

@@ -26,7 +26,8 @@ namespace AdeeboMeter
             new[] { "faults", "Memory", "Pages Input/sec", "" }, new[] { "commit", "Memory", "Committed Bytes", "" }, new[] { "limit", "Memory", "Commit Limit", "" },
             new[] { "diskms", "PhysicalDisk", "Avg. Disk sec/Transfer", "_Total" }, new[] { "queue", "PhysicalDisk", "Current Disk Queue Length", "_Total" },
             new[] { "perf", "Processor Information", "% Processor Performance", "_Total" }, new[] { "intr", "Processor", "% Interrupt Time", "_Total" }, new[] { "dpc", "Processor", "% DPC Time", "_Total" },
-            new[] { "idle", "PhysicalDisk", "% Idle Time", "_Total" }, new[] { "dbytes", "PhysicalDisk", "Disk Bytes/sec", "_Total" } };
+            new[] { "idle", "PhysicalDisk", "% Idle Time", "_Total" }, new[] { "dbytes", "PhysicalDisk", "Disk Bytes/sec", "_Total" },
+            new[] { "plimit", "Processor Information", "% Performance Limit", "_Total" } };   /* 21 Dec (diagnosis): the firmware holding the processor back, in the felt-slow record */
         public static Dictionary<string, double> Sample()
         {
             var v = new Dictionary<string, double>();
@@ -69,11 +70,11 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var v = Sample(); Thread.Sleep(1000); v = Sample();
             double f = v["faults"], cm = v["commit"], lim = v["limit"], dms = v["diskms"], q = v["queue"], perf = v["perf"], intr = v["intr"], dpc = v["dpc"];
-            rows.Add(double.IsNaN(f) ? R(3, "Memory pressure", "Windows didn't give this counter", "", "u") : R(f > 300 ? 2 : f > 60 ? 1 : 0, "Memory read back from disk", f.ToString("0", CultureInfo.CurrentCulture) + " pages/s", f > 60 ? "Memory is full, so Windows keeps reading parts of programs back from the disk - that's what feels slow. Close a heavy app (What's running shows who)." : "Memory isn't under pressure.", "w"));
-            if (!double.IsNaN(cm) && !double.IsNaN(lim) && lim > 0) rows.Add(R(cm / lim > 0.9 ? 2 : cm / lim > 0.8 ? 1 : 0, "Committed memory", Gb(cm) + " of " + Gb(lim) + " (" + (100 * cm / lim).ToString("0", CultureInfo.CurrentCulture) + "%)", cm / lim > 0.9 ? "Near the limit: programs may fail to start or crash. Close apps, or let Windows grow the page file." : "", "w"));
-            rows.Add(double.IsNaN(dms) ? R(3, "Disk latency", "not available", "", "u") : R(dms > 50 ? 2 : dms > 15 ? 1 : 0, "Disk latency", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request" + (double.IsNaN(q) ? "" : " · queue " + q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Normal is under 10 ms (SSD under 2). Slow disk = slow everything. See 'Disk' for who's using it and the disk's health." : "", "w"));
-            rows.Add(double.IsNaN(perf) ? R(3, "Processor speed", "not available", "", "u") : R(perf < 60 ? 1 : 0, "Processor speed", perf.ToString("0", CultureInfo.CurrentCulture) + "% of its rated speed", perf < 60 ? "It's being held back - heat, battery saver or the power plan. Plug in, check vents, Settings > Power > Best performance." : "", "w"));
-            if (!double.IsNaN(intr) && !double.IsNaN(dpc)) rows.Add(R(intr + dpc > 15 ? 2 : intr + dpc > 6 ? 1 : 0, "Driver interrupts", (intr + dpc).ToString("0.0", CultureInfo.CurrentCulture) + "% of the processor", intr + dpc > 6 ? "A driver is keeping the processor busy - the usual cause of crackling audio and stuttering mice. Update Wi-Fi, audio and graphics drivers." : "", "w"));
+            rows.Add(double.IsNaN(f) ? R(3, "Memory pressure", "Windows didn't give this counter", "", "u") : R(f > Limits.PagesRed ? 2 : f > Limits.PagesAmber ? 1 : 0, "Memory read back from disk", f.ToString("0", CultureInfo.CurrentCulture) + " pages/s", f > 60 ? "Memory is full, so Windows keeps reading parts of programs back from the disk - that's what feels slow. Close a heavy app (What's running shows who)." : "Memory isn't under pressure.", "w"));
+            if (!double.IsNaN(cm) && !double.IsNaN(lim) && lim > 0) rows.Add(R(cm / lim > Limits.CommitRed ? 2 : cm / lim > Limits.CommitAmber ? 1 : 0, "Committed memory", Gb(cm) + " of " + Gb(lim) + " (" + (100 * cm / lim).ToString("0", CultureInfo.CurrentCulture) + "%)", cm / lim > 0.9 ? "Near the limit: programs may fail to start or crash. Close apps, or let Windows grow the page file." : "", "w"));
+            rows.Add(double.IsNaN(dms) ? R(3, "Disk latency", "not available", "", "u") : R(dms > Limits.DiskMsRed ? 2 : dms > Limits.DiskMsAmber ? 1 : 0, "Disk latency", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request" + (double.IsNaN(q) ? "" : " · queue " + q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Normal is under 10 ms (SSD under 2). Slow disk = slow everything. See 'Disk' for who's using it and the disk's health." : "", "w"));
+            rows.Add(double.IsNaN(perf) ? R(3, "Processor speed", "not available", "", "u") : R(perf < Limits.PerfLow ? 1 : 0, "Processor speed", perf.ToString("0", CultureInfo.CurrentCulture) + "% of its rated speed", perf < 60 ? "It's being held back - heat, battery saver or the power plan. Plug in, check vents, Settings > Power > Best performance." : "", "w"));
+            if (!double.IsNaN(intr) && !double.IsNaN(dpc)) rows.Add(R(intr + dpc > Limits.DriverRed ? 2 : intr + dpc > Limits.DriverAmber ? 1 : 0, "Driver interrupts", (intr + dpc).ToString("0.0", CultureInfo.CurrentCulture) + "% of the processor", intr + dpc > 6 ? "A driver is keeping the processor busy - the usual cause of crackling audio and stuttering mice. Update Wi-Fi, audio and graphics drivers." : "", "w"));
             var ps = System.Windows.Forms.SystemInformation.PowerStatus;
             // a desktop or VM says "unknown" (255): no battery talk then
             bool noBat = (ps.BatteryChargeStatus & (System.Windows.Forms.BatteryChargeStatus.NoSystemBattery | System.Windows.Forms.BatteryChargeStatus.Unknown)) != 0 || ps.BatteryLifePercent > 1f;
@@ -82,32 +83,19 @@ namespace AdeeboMeter
         }
 
         // ---------- graphics card per app (GPU engine counters, sampled twice on press)
+        // a program crash or hang, as Windows' own Application Error / Application Hang record it (other programs use 1000 and 1002 too, PC-048) - every reader uses this
+        internal const string CrashProviders = "((EventID=1000 and Provider[@Name='Application Error']) or (EventID=1002 and Provider[@Name='Application Hang']))";
+        // 21 Dec (duplicate reads): the per-program view of the one GPU reader (GpuNow) - every card, each program's busiest engine,
+        // as Task Manager; the row format "N% of the graphics card" stays (the tool's picture reads it)
         public static List<string[]> Gpu()
         {
             var rows = new List<string[]>();
-            try
-            {
-                // the whole category in one read, twice a second apart - not hundreds of separate counters
-                var cat = new PerformanceCounterCategory("GPU Engine");
-                Func<string, bool> wanted = n => n.Contains("engtype_3D") || n.Contains("engtype_VideoDecode") || n.Contains("engtype_VideoEncode");
-                var d1 = cat.ReadCategory()["Utilization Percentage"]; Thread.Sleep(1000); var d2 = cat.ReadCategory()["Utilization Percentage"];
-                var by = new Dictionary<int, double>(); int seen = 0, measured = 0;
-                if (d1 != null && d2 != null)
-                    foreach (InstanceData i2 in d2.Values)
-                    {
-                        if (!wanted(i2.InstanceName) || !d1.Contains(i2.InstanceName)) continue;
-                        seen++;
-                        var mm = Regex.Match(i2.InstanceName, @"pid_(\d+)_"); int pid; if (!mm.Success || !int.TryParse(mm.Groups[1].Value, out pid)) continue;
-                        double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
-                        measured++; double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   /* bug-hunt ML-161: never over 100% of the card */
-                    }
-                foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8))
-                { string name = "pid " + kv.Key; try { using (var p = Process.GetProcessById(kv.Key)) name = p.ProcessName; } catch { } rows.Add(R(kv.Value > 60 ? 1 : 0, name, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w")); }
-                if (rows.Count == 0 && seen > 0 && measured == 0) rows.Add(R(3, "Graphics card", "Windows listed its counters but none could be read - can't tell what uses it", "", "u"));   /* 19 Dec (T34-3) */
-                else if (rows.Count == 0 && seen == 0) rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u"));   /* 17 Dec: no counter isn't "nothing uses it" */
-                else if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
-            }
-            catch (Exception e) { rows.Add(R(3, "Graphics card", "Windows didn't give GPU counters here (" + Draw.Trunc(e.Message, 50) + ")", "", "u")); }
+            GpuNow.Snap s = null; try { s = GpuNow.Get(2); } catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Graphics card", "Windows didn't give GPU counters here (" + Draw.Trunc(e.Message, 50) + ")", "", "u")); return rows; }
+            if (s == null || !s.Real) { rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u")); return rows; }
+            var by = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in s.PidBusy) { string n = GpuNow.NameOf(kv.Key); double o; by.TryGetValue(n, out o); by[n] = Math.Min(100, o + kv.Value); }
+            foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8)) rows.Add(R(kv.Value > 60 ? 1 : 0, kv.Key, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w"));
+            if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
             return rows;
         }
 
@@ -189,7 +177,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string err;
             // PC-048: the crash and hang reporters only - other programs use IDs 1000 and 1002 too. PC-047: enough to cover a week, and said when it doesn't
-            const int Cap = 300; var evs = EvLog.Recent("Application", "(EventID=1000 and Provider[@Name='Application Error']) or (EventID=1002 and Provider[@Name='Application Hang'])", 24 * 7, Cap, out err);
+            const int Cap = 300; var evs = EvLog.Recent("Application", CrashProviders, 24 * 7, Cap, out err);
             if (err != "") { rows.Add(R(3, "Crashes", err, "", "u")); return rows; }
             var g = evs.Select(e =>
             {
@@ -299,7 +287,7 @@ namespace AdeeboMeter
                     double des = num("DesignCapacity"), full = num("FullChargeCapacity"), cyc = num("CycleCount");
                     if (double.IsNaN(des) || double.IsNaN(full) || des <= 0) { rows.Add(R(3, "Battery" + tag, "Windows didn't report its capacity here", "", "u")); continue; }
                     double h = 100 * full / des;
-                    rows.Add(R(h < 60 ? 2 : h < 80 ? 1 : 0, "Battery health" + tag, h.ToString("0", CultureInfo.CurrentCulture) + "% of its design capacity (" + (full / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " of " + (des / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " Wh)", h < 80 ? "Worn - it lasts noticeably less than when new. Below about 60% a replacement makes sense." : "", "w"));
+                    rows.Add(R(h < Limits.BatteryRed ? 2 : h < Limits.BatteryAmber ? 1 : 0, "Battery health" + tag, h.ToString("0", CultureInfo.CurrentCulture) + "% of its design capacity (" + (full / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " of " + (des / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " Wh)", h < 80 ? "Worn - it lasts noticeably less than when new. Below about 60% a replacement makes sense." : "", "w"));
                     if (!double.IsNaN(cyc) && cyc > 0) rows.Add(R(3, "Charge cycles" + tag, cyc.ToString("0", CultureInfo.CurrentCulture), "", "w"));
                 }
                 rows.AddRange(PcInside.WearRows(PcInside.CapacityHistory(x)));   /* 1.1.7 (D6): the report's own weekly record */
@@ -350,7 +338,7 @@ namespace AdeeboMeter
                         using (d)
                         {
                             int hs = Convert.ToInt32(d["HealthStatus"] ?? 5, CultureInfo.InvariantCulture), mt = Convert.ToInt32(d["MediaType"] ?? 0, CultureInfo.InvariantCulture);
-                            rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Gb(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture)) + " · Windows says: " + (hs == 0 ? "healthy" : hs == 1 ? "warning" : hs == 2 ? "unhealthy" : "unknown"), hs == 1 || hs == 2 ? "Back up now - Windows sees the disk failing." : "", "w"));
+                            rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Math.Round(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture) / 1e9).ToString("#,0", CultureInfo.CurrentCulture) + " GB · Windows says: " + HwSpecs.HealthWord(hs), hs == 1 || hs == 2 ? "Back up now - Windows sees the disk failing." : "", "w"));
                         }
             }
             catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   /* PC-066 */

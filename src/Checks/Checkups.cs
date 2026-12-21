@@ -221,6 +221,9 @@ namespace AdeeboMeter
             public string Id = "", Title = "", Sentence = "", Also = "", Since = ""; public int Lv = 3, WhyMore;   /* WhyMore: findings past the 8 shown (T55-2) */ public DateTime At = DateTime.Now; public bool Stopped;
             public List<Area> Areas = new List<Area>(); public List<Fact> Why = new List<Fact>(); public List<KeyValuePair<string, string>> Do = new List<KeyValuePair<string, string>>(); public List<string> RuledOut = new List<string>();
             public List<Fact> All = new List<Fact>();
+            /* 21 Dec (diagnosis): one shape for every answer - Dx.Shape fills it */
+            public string Confidence = "", Basis = "", Verify = ""; public DateTime Started = DateTime.MinValue; public bool Led, LedTested;   /* LedTested: the leading rule rests on a test run in this checkup, not on kept facts */
+            public List<string> Affected = new List<string>(), Against = new List<string>(), Missing = new List<string>();
         }
         public static volatile Verdict LastVerdict;
         // "Did the fix work?" (2 Dec): the last verdict of each checkup this session - running it again checks everything fresh
@@ -252,8 +255,8 @@ namespace AdeeboMeter
         public static Verdict Run(Def d, Monitor m, string input, Func<string, string[], Toolkit.Run, List<string[]>> tool, Func<string, string> titleOf, Action<string> status, Func<bool> stop)
         {
             if (!System.Threading.Monitor.TryEnter(running)) return new Verdict { Id = d.Id, Title = d.Title, Stopped = true, Sentence = L.T("Another checkup is already running - try again when it's done.") };
-            try { return RunOne(d, m, input, tool, titleOf, status, stop); }
-            finally { System.Threading.Monitor.Exit(running); }
+            try { Dx.InCheckup = true; var v = RunOne(d, m, input, tool, titleOf, status, stop); Dx.Keep(v); return v; }
+            finally { Dx.InCheckup = false; System.Threading.Monitor.Exit(running); }
         }
         static Verdict RunOne(Def d, Monitor m, string input, Func<string, string[], Toolkit.Run, List<string[]>> tool, Func<string, string> titleOf, Action<string> status, Func<bool> stop)
         {
@@ -276,6 +279,7 @@ namespace AdeeboMeter
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup " + s.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
                         at = DateTime.Now; if (m != null && m.Epoch != ep0) mixed = true; if (!mixed) ToolMemory.Put(s.Id, ins, rows);   /* a step measured across a change isn't kept */
                     }
+                    foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0 && r.Length > 4 && r[4] == "u" && v.Missing.Count < 6) v.Missing.Add(L.T(title) + ": " + r[2]);   /* 21 Dec: what couldn't be measured */
                     foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0 && !(r.Length > 4 && r[4] == "u")) v.All.Add(   /* review: "u" (an input missing, a part unavailable) isn't a finding */new Fact { Lv = Lv(r), Area = s.Area, Name = r[1], Val = r[2], Adv = r.Length > 3 ? r[3] : "", Act = r.Length > 5 ? r[5] : "", Src = title, SrcId = s.Id, At = at, Kept = kept != null });
                 }
                 else if (s.Kind == "flow")
@@ -297,6 +301,7 @@ namespace AdeeboMeter
                 else v.Also = L.T("Stopped early - some steps didn't run.") + (v.Also != "" ? " " + v.Also : "");
             }
             if (!v.Stopped && !mixed) { v.Since = SinceText(was, v); lock (previous) previous[pkey] = v; }
+            try { Dx.Shape(v, m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("dx shape: " + e.Message); }
             ToolMemory.Save(); if (!v.Stopped) LastVerdict = v; return v;
         }
 
@@ -331,6 +336,9 @@ namespace AdeeboMeter
             var rules = Decide.Rules().Where(r => Decide.Matches(r, d.Id, facts)).OrderByDescending(r => r.Lv == 3 ? -1 : r.Lv).ToList();
             var lead = rules.FirstOrDefault(r => r.Lead && r.Lv >= Math.Min(2, Math.Max(0, v.Lv == 3 ? 0 : v.Lv)));
             var worst = v.Why.FirstOrDefault(x => x.Name != "Verdict") ?? v.Why.FirstOrDefault();
+            v.Led = lead != null;
+            if (lead != null) { var fresh = new Verdict(); fresh.All.AddRange(v.All.Where(x => !x.Kept)); var ff = ToolFacts(fresh); v.LedTested = lead.When.Any(w => !w.StartsWith("!", StringComparison.Ordinal) && ff.ContainsKey(w)); }
+            foreach (var a in v.Areas.Where(a => a.Lv == 3)) if (!v.Missing.Contains(a.Name)) v.Missing.Add(a.Name);
             if (lead != null) { v.Sentence = Decide.Fill(lead.Finding, facts); v.Lv = Math.Max(lead.Lv, v.Lv == 3 ? 0 : v.Lv); }
             else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + worst.Name + (worst.Val != "" ? ": " + worst.Val : "");
             else v.Sentence = v.Areas.Any(a => a.Lv == 0) ? string.Format(L.T("Nothing wrong found in {0} areas."), v.Areas.Count(a => a.Lv == 0)) : L.T("Nothing could be checked.");

@@ -43,6 +43,8 @@ namespace AdeeboMeter
                 case "netstat": return Ss(a, c, true);
                 case "lsblk": return Lsblk(c);
                 case "lscpu": return Lscpu(c);
+                case "gpustat": return GpuStat(a, c);   /* 21 Dec: the GPU page as a command */
+                case "hwinfo": return HwInfo(a, c);   /* 21 Dec: the Hardware page as a command */
                 case "nproc": OL(c, (a.Contains("--all") ? Environment.ProcessorCount : UsableCpus()).ToString(CultureInfo.InvariantCulture)); return 0;   /* #85 */
                 case "id": return Id(c);
                 case "who": case "w": return Who(cmd == "w", c);
@@ -424,7 +426,10 @@ namespace AdeeboMeter
             string arch = (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432") ?? Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "").ToUpperInvariant();
             kv("Architecture", arch == "AMD64" ? "x86_64" : arch == "ARM64" ? "aarch64" : arch == "X86" ? "i686" : arch.ToLowerInvariant());   /* #79 */
             kv("CPU(s)", Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture)); kv("On-line CPU(s) usable", UsableCpus().ToString(CultureInfo.InvariantCulture));
+            var hs = HwLive.Specs();   /* 21 Dec (duplicate reads): the same processor facts as My PC › Hardware */
+            if (hs != null && hs.BaseMhz > 0) mhz = hs.BaseMhz.ToString(CultureInfo.InvariantCulture);
             kv("Model name", name == "" ? "-" : name); if (mhz != "") kv("CPU rated MHz", mhz + "  (the rated speed - it boosts and throttles around it)");
+            if (hs != null) { if (hs.Cores > 0) kv("Core(s)", hs.Cores.ToString(CultureInfo.InvariantCulture)); if (hs.L2Kb > 0) kv("L2 cache", hs.L2Kb + " KiB"); if (hs.L3Kb > 0) kv("L3 cache", hs.L3Kb + " KiB"); if (hs.Virt >= 0) kv("Virtualization", hs.Virt == 1 ? "enabled" : "disabled"); }
             kv("Identifier", Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "-");
             return 0;
         }

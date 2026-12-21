@@ -245,8 +245,10 @@ namespace AdeeboMeter
             var sb = new StringBuilder(); int fails = 0, skips = 0;
             // the checks simulate Wi-Fi drops, VPNs and roams: none of it may land in your real history, or raise a pop-up
             Cfg.History = false; Cfg.Alerts = false; Cfg.Portal = false;   /* and no sign-in-page request: the self-test stays off the internet */
+            string only = Environment.GetEnvironmentVariable("ADEEBOMETER_SELFTEST_ONLY");   /* 21 Dec: run the checks whose name has this in it (and the set-up ones), while working on one */
             Action<string, Action> T = delegate(string name, Action a)
             {
+                if (!string.IsNullOrEmpty(only) && name.IndexOf(only, StringComparison.OrdinalIgnoreCase) < 0 && name != "fonts / drawing init" && name != "interfaces" && name != "counters x3") return;
                 var sw = Stopwatch.StartNew();
                 try { a(); sb.AppendLine("PASS  " + name.PadRight(40) + sw.ElapsedMilliseconds + " ms"); }
                 catch (SkipCheck e) { skips++; sb.AppendLine("SKIP  " + name.PadRight(40) + e.Message); }

@@ -1,0 +1,555 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace AdeeboMeter
+{
+    // 21 Dec (Adeeb: "much better, build all"): My PC › GPU and My PC › Hardware, as the mockup. One signature on GPU - the bar
+    // of who holds the graphics memory - and one line on Hardware that says what holds the PC back. Colour only for state
+    // (blue normal, amber near a limit, red a hard stop); numbers with small bars; nothing hidden behind hover; no animation.
+    sealed partial class FullView
+    {
+        Panel gpuPage, hwPage; DB gpuCanvas, hwCanvas; string gpuRange = "now"; List<GpuNow.Pt> gpuHist; DateTime gpuHistAt = DateTime.MinValue; string gpuHistRange = "";
+        DateTime gpuDrawn = DateTime.MinValue, hwDrawn = DateTime.MinValue; string gpuSideSig = ""; volatile bool hwFactsBusy; volatile HwSpecs.Specs hwSpecs; DateTime hwCopied = DateTime.MinValue;   /* hwSpecs: taken on the facts thread - paint never asks WMI */
+
+        Panel[] BuildGpuPages()
+        {
+            gpuPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
+            gpuCanvas = new DB { Name = "gpuCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            gpuCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintGpuPage(e.Graphics); }; Wire(gpuCanvas); gpuPage.Controls.Add(gpuCanvas);
+            hwPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
+            hwCanvas = new DB { Name = "hwCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            hwCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintHwPage(e.Graphics); }; Wire(hwCanvas); hwPage.Controls.Add(hwCanvas);
+            return new Panel[] { gpuPage, hwPage };
+        }
+        void GpuPagesShow()
+        {
+            if (gpuPage == null) return;
+            gpuPage.Visible = tab == "gpu"; hwPage.Visible = tab == "hw";
+            if (tab == "gpu") { GpuNow.Touch(); GpuHistLoad(); }
+            if (tab == "hw") { HwLive.Touch(); GpuNow.Touch(); HwFactsLoad(false); }
+        }
+        // the 1 s tick: keep what's shown fresh, a reading every 5 s (the readers run on their own threads); redraw only when a
+        // new reading landed - on AI & Agents (its Now tab, where the card is) and Gamer only when a value their card shows changed
+        void GpuPagesTick()
+        {
+            if (gpuPage == null) return;
+            if (tab == "gpu" && gpuPage.Visible) { GpuNow.Touch(5); var s = GpuNow.Last; if (s != null && s.At != gpuDrawn) { gpuDrawn = s.At; gpuCanvas.Invalidate(); } }
+            if (tab != "hw" && tab != "gamer" && !HwLive.Wanted) HwLive.Release();
+            if (tab == "hw" && hwPage.Visible) { HwTouch5(); GpuNow.Touch(5); var l = HwLive.Last; if (l != null && l.At != hwDrawn) { hwDrawn = l.At; hwCanvas.Invalidate(); } }
+            if (tab != "hw" && tab != "gamer") HwLive.Drop();
+            if (tab == "gamer" || (tab == "ai" && aiTab == "now"))
+            {
+                GpuNow.Touch(5); if (tab == "gamer") HwTouch5();
+                var s = GpuNow.Last; if (s != null && s.At != gpuDrawn)
+                {
+                    gpuDrawn = s.At; string sig = GpuSideSig(s, tab == "gamer");
+                    if (sig != gpuSideSig) { gpuSideSig = sig; var cv = tab == "gamer" ? (Control)gamerCanvas : aiCanvas; if (cv != null) cv.Invalidate(); }
+                }
+            }
+            else gpuSideSig = "";   /* coming back draws it again */
+        }
+        static void HwTouch5() { var l = HwLive.Last; if (l == null || (DateTime.Now - l.At).TotalSeconds >= 5) HwLive.Touch(); }
+        // what the AI card (free memory, who holds it) or Gamer's card (memory, busy, heat, who else, the processor) shows, as text
+        static string GpuSideSig(GpuNow.Snap s, bool gamer)
+        {
+            if (!s.Real) return "none";
+            var sb = new System.Text.StringBuilder(GpuNow.Gb(s.FreeMb())).Append('|').Append(GpuNow.Gb(s.DedUsedMb)).Append('|').Append(GpuNow.Gb(s.DedTotalMb));
+            foreach (var a in s.Apps.Take(4)) sb.Append('|').Append(a.Name).Append(' ').Append(GpuNow.Gb(a.DedMb)).Append(gamer ? " " + GN0(a.Busy) : "");
+            if (gamer) { var l = HwLive.Last; sb.Append('|').Append(GN0(s.Busy)).Append('|').Append(GN0(s.TempC)).Append('|').Append(s.Held).Append('|').Append(l == null ? "" : GN0(l.Busy)); }
+            return sb.ToString();
+        }
+        void HwFactsLoad(bool fresh)
+        {
+            var hsNow = hwSpecs; bool specsOld = hsNow == null || (DateTime.Now - hsNow.At).TotalMinutes >= 10;
+            if (hwFactsBusy || (!fresh && !specsOld && HwLive.FactsNow != null && (DateTime.Now - HwLive.FactsNow.At).TotalMinutes < 10)) return; hwFactsBusy = true;
+            Task.Factory.StartNew(() =>
+            {
+                try { var sp = HwLive.Specs(); if (sp != null) hwSpecs = sp; HwLive.GetFacts(fresh); }   /* 21 Dec: the specs (WMI, can wait 30 s) here, not in paint */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw facts: " + e.Message); }
+                finally { hwFactsBusy = false; }
+                try { BeginInvoke((Action)delegate { if (!IsDisposed && hwCanvas != null) hwCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+            }, TaskCreationOptions.LongRunning);
+        }
+        void GpuHistLoad()
+        {
+            if (gpuRange == "now" || (gpuHistRange == gpuRange && (DateTime.Now - gpuHistAt).TotalSeconds < 60)) return;
+            string r = gpuRange; gpuHistRange = r; gpuHistAt = DateTime.Now;
+            Task.Factory.StartNew(() =>
+            {
+                List<GpuNow.Pt> h = null; try { h = GpuNow.History(DateTime.Now.AddHours(r == "1h" ? -1 : r == "24h" ? -24 : -24 * 7)); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu hist: " + e.Message); }
+                try { BeginInvoke((Action)delegate { if (IsDisposed) return; gpuHist = h; if (gpuCanvas != null) gpuCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+            }, TaskCreationOptions.LongRunning);
+        }
+        static string Gb1(double mb) { return GpuNow.Gb(mb); }
+        static string GN0(double v) { return double.IsNaN(v) ? "—" : Math.Round(v).ToString("#,0", CultureInfo.CurrentCulture); }
+
+        // a small line chart: series of (time, value 0..1)
+        void GpuLines(Graphics g, RectangleF r, List<Tuple<DateTime, double, double>> pts)
+        {
+            using (var ln = new Pen(Theme.Line2)) { g.DrawLine(ln, r.X, r.Y, r.Right, r.Y); g.DrawLine(ln, r.X, r.Y + r.Height / 2, r.Right, r.Y + r.Height / 2); }
+            using (var ln = new Pen(Theme.Line)) g.DrawLine(ln, r.X, r.Bottom, r.Right, r.Bottom);
+            if (pts.Count < 2) return;
+            var t0 = pts[0].Item1; double span = Math.Max(1, (pts[pts.Count - 1].Item1 - t0).TotalSeconds);
+            var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
+            for (int k2 = 2; k2 >= 1; k2--)
+            {
+                var ps = pts.Where(p => !double.IsNaN(k2 == 1 ? p.Item2 : p.Item3)).Select(p => new PointF(r.X + (float)((p.Item1 - t0).TotalSeconds / span) * r.Width, r.Bottom - (float)Math.Max(0, Math.Min(1, k2 == 1 ? p.Item2 : p.Item3)) * r.Height)).ToArray();
+                if (ps.Length >= 2) using (var p = new Pen(k2 == 1 ? Theme.Blue : Color.FromArgb(150, Theme.Blue), (k2 == 1 ? 2f : 1.6f) * S)) g.DrawLines(p, ps);
+            }
+            g.SmoothingMode = sm;
+        }
+        RectangleF GpuSeg(Graphics g, Control c, float right, float y, string[][] opts, string cur, Action<string> pick)
+        {
+            float tw = 0; foreach (var o in opts) tw += g.MeasureString(L.T(o[1]), Draw.fSmall).Width + 22 * S;
+            var box = new RectangleF(right - tw - 6 * S, y, tw + 6 * S, 30 * S); Theme.Fill(g, box, 9 * S, Theme.Track); float x = box.X + 3 * S;
+            foreach (var o in opts)
+            {
+                string t = L.T(o[1]); float w = g.MeasureString(t, Draw.fSmall).Width + 22 * S; var r = new RectangleF(x, y + 3 * S, w, 24 * S);
+                bool on = o[0] == cur; if (on) Theme.Fill(g, r, 7 * S, Theme.Card);
+                using (var b = new SolidBrush(on ? Theme.Ink : Theme.Sub)) g.DrawString(t, on ? Draw.fBodyB : Draw.fSmall, b, r.X + 11 * S, r.Y + (on ? 2 : 4) * S);
+                string id = o[0]; Act(c, r, delegate { pick(id); }, t); x += w;
+            }
+            return box;
+        }
+        // three small numbers under a tile: low / usual / high
+        void LowUsualHigh(Graphics g, float x, float y, double[] st, string unit)
+        {
+            if (st == null || double.IsNaN(st[0])) return; float cx = x;
+            using (var m = new SolidBrush(Theme.Muted))
+                foreach (var t in new[] { Tuple.Create(L.T("low"), st[0]), Tuple.Create(L.T("usual"), st[1]), Tuple.Create(L.T("high"), st[2]) })
+                { string s = t.Item1 + " " + GN0(t.Item2) + unit; g.DrawString(s, Draw.fTiny, m, cx, y); cx += g.MeasureString(s, Draw.fTiny).Width + 6 * S; }
+        }
+
+        // ================================================================== My PC › GPU
+        void PaintGpuPage(Graphics g)
+        {
+            g.TranslateTransform(gpuCanvas.AutoScrollPosition.X, gpuCanvas.AutoScrollPosition.Y);
+            float x = 22 * S, y = 16 * S, w = gpuCanvas.ClientSize.Width - 44 * S; Begin(gpuCanvas);
+            var s = GpuNow.Last;
+            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
+            using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                var tile = new RectangleF(x, y, 40 * S, 40 * S); Theme.Fill(g, tile, 11 * S, Theme.BlueSoft); Glyphs.Draw(g, "gpu", new RectangleF(tile.X + 9 * S, tile.Y + 9 * S, 22 * S, 22 * S), Theme.BlueText);
+                var seg = GpuSeg(g, gpuCanvas, x + w, y + 5 * S, new[] { new[] { "now", "Now" }, new[] { "1h", "1 h" }, new[] { "24h", "24 h" }, new[] { "7d", "7 days" } }, gpuRange, v => { gpuRange = v; gpuHist = null; GpuHistLoad(); gpuCanvas.Invalidate(); });
+                float tx = tile.Right + 14 * S, tw = seg.X - tx - 14 * S;
+                g.DrawString(s == null ? L.T("Reading the graphics card...") : s.Real ? s.Name : L.T("No graphics card"), Draw.fHead, ink, new RectangleF(tx, y - 1 * S, tw, 26 * S), nowrap);
+                if (s != null && s.Real)
+                {
+                    string line = string.Join(" · ", new[] { s.Integrated ? L.T("built-in graphics") : Gb1(s.DedTotalMb), s.Driver != "" ? L.T("driver") + " " + s.Driver : "", s.MaxWidth > 0 ? "PCIe " + s.LinkGen + ".0 x" + s.LinkWidth : "", s.Nv ? L.T("sensors from NVIDIA's own nvidia-smi") : L.T("Windows' own GPU counters") }.Where(z => z != ""));
+                    g.DrawString(line, Draw.fSmall, muted, new RectangleF(tx, y + 24 * S, tw, 18 * S), nowrap);
+                }
+                y += 54 * S;
+                if (s == null || !s.Real)
+                {
+                    int lv0; g.DrawString(GpuNow.Verdict(s, out lv0), Draw.fBody, muted, new RectangleF(x, y, w, 40 * S)); Need(gpuCanvas, y + 60 * S); return;
+                }
+                int vlv; string verdict = GpuNow.Verdict(s, out vlv);
+                Theme.Fill(g, new RectangleF(x, y + 5 * S, 9 * S, 9 * S), 4.5f * S, Theme.Lv(vlv));
+                using (var vb = new SolidBrush(vlv == 1 || vlv == 2 ? Theme.LvText(vlv) : Theme.Ink)) g.DrawString(verdict, Draw.fBody, vb, new RectangleF(x + 18 * S, y, w - 18 * S, 20 * S), nowrap);
+                y += 30 * S;
+
+                // ---- the history behind low / usual / high, and the chart
+                List<Tuple<DateTime, double, double>> pts; double[] stBusy, stTemp, stMem;
+                if (gpuRange == "now")
+                {
+                    var rec = GpuNow.Recent(); pts = rec.Select(z => Tuple.Create(new DateTime((long)z[0]), z[1] / 100, double.IsNaN(s.DedTotalMb) || s.DedTotalMb <= 0 ? double.NaN : z[2] / s.DedTotalMb)).ToList();
+                    stBusy = GpuNow.Stats(rec.Select(z => z[1])); stTemp = GpuNow.Stats(rec.Select(z => z[3])); stMem = GpuNow.Stats(rec.Select(z => z[2]));
+                }
+                else
+                {
+                    var h = gpuHist ?? new List<GpuNow.Pt>();
+                    pts = h.Select(z => Tuple.Create(z.T, z.Busy / 100, double.IsNaN(s.DedTotalMb) || s.DedTotalMb <= 0 ? double.NaN : z.MemMb / s.DedTotalMb)).ToList();
+                    stBusy = GpuNow.Stats(h.Select(z => z.Busy)); stTemp = GpuNow.Stats(h.Select(z => z.TempC)); stMem = GpuNow.Stats(h.Select(z => z.MemMb));
+                }
+
+                // ---- four tiles
+                bool four = w >= 820 * S; int cols = four ? 4 : 2; float tg = 12 * S, tw2 = (w - (cols - 1) * tg) / cols, th = 98 * S;
+                double mp = s.MemPct(); bool memHigh = !s.Integrated && mp >= 90;
+                for (int i = 0; i < 4; i++)
+                {
+                    var r = new RectangleF(x + (i % cols) * (tw2 + tg), y + (i / cols) * (th + tg), tw2, th); Kit.Box(g, r, 14 * S);
+                    float ix = r.X + 16 * S, iw = r.Width - 32 * S;
+                    if (i == 0)
+                    {
+                        var rr = new RectangleF(ix, r.Y + 20 * S, 56 * S, 56 * S); var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
+                        using (var p = new Pen(Theme.Track, 6 * S)) g.DrawEllipse(p, rr);
+                        if (!double.IsNaN(s.Busy) && s.Busy > 0.5) using (var p = new Pen(Theme.Blue, 6 * S) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(p, rr, -90, (float)(3.6 * Math.Min(100, s.Busy)));
+                        g.SmoothingMode = sm;
+                        float bx = rr.Right + 14 * S;
+                        g.DrawString(L.T("GPU busy"), Draw.fSmall, muted, bx, r.Y + 14 * S);
+                        g.DrawString(double.IsNaN(s.Busy) ? "—" : GN0(s.Busy) + "%", Draw.fCardNum, ink, bx - 2 * S, r.Y + 30 * S);
+                        LowUsualHigh(g, bx, r.Y + 70 * S, stBusy, "");
+                        continue;
+                    }
+                    string lab, val, foot = ""; double frac = double.NaN; Color c = Theme.Blue; Color vc = Theme.Ink;
+                    if (i == 1)
+                    {
+                        lab = s.Integrated ? L.T("Borrowed memory") : L.T("Graphics memory");
+                        val = s.Integrated ? Gb1(s.SharedUsedMb) : Gb1(s.DedUsedMb) + " / " + Gb1(s.DedTotalMb);
+                        frac = s.Integrated ? (s.SharedTotalMb > 0 ? s.SharedUsedMb / s.SharedTotalMb : double.NaN) : mp / 100; if (memHigh) { c = Theme.Amber; vc = Theme.LvText(1); }
+                        foot = (s.SharedUsedMb > 300 && !s.Integrated ? "+" + Gb1(s.SharedUsedMb) + " " + L.T("shared") + "  " : "") + (double.IsNaN(stMem[2]) ? "" : L.T("high") + " " + Gb1(stMem[2]));
+                    }
+                    else if (i == 2)
+                    {
+                        lab = L.T("Temperature") + (s.Held == "" ? "" : " · " + (s.Hot() ? L.T("held by heat") : L.T("not slowing")));
+                        val = double.IsNaN(s.TempC) ? "—" : GN0(s.TempC) + "°C"; frac = double.IsNaN(s.TempC) ? double.NaN : s.TempC / 100; if (s.Hot()) { c = Theme.Amber; vc = Theme.LvText(1); }
+                        foot = double.IsNaN(s.TempC) ? L.T("needs NVIDIA's nvidia-smi") : "";
+                    }
+                    else
+                    {
+                        lab = L.T("Power"); val = double.IsNaN(s.Watts) ? "—" : GN0(s.Watts) + (double.IsNaN(s.WattLimit) ? " W" : " / " + GN0(s.WattLimit) + " W");
+                        frac = double.IsNaN(s.Watts) || double.IsNaN(s.WattLimit) || s.WattLimit <= 0 ? double.NaN : s.Watts / s.WattLimit;
+                        foot = double.IsNaN(s.Watts) ? L.T("needs NVIDIA's nvidia-smi") : string.Join("   ", new[] { double.IsNaN(s.Clk) ? "" : GN0(s.Clk) + " MHz", double.IsNaN(s.Fan) ? "" : L.T("fan") + " " + GN0(s.Fan) + "%" }.Where(z => z != ""));
+                    }
+                    g.DrawString(lab, Draw.fSmall, muted, new RectangleF(ix, r.Y + 12 * S, iw, 18 * S), nowrap);
+                    using (var vb = new SolidBrush(vc)) g.DrawString(val, Draw.fCardNum, vb, new RectangleF(ix - 2 * S, r.Y + 28 * S, iw + 4 * S, 34 * S), nowrap);
+                    if (!double.IsNaN(frac)) MsBar(g, ix, r.Y + 64 * S, iw, frac, c);
+                    if (i == 2 && !double.IsNaN(s.TempC)) LowUsualHigh(g, ix, r.Y + 74 * S, stTemp, "");
+                    else g.DrawString(foot, Draw.fTiny, muted, new RectangleF(ix, r.Y + 74 * S, iw, 16 * S), nowrap);
+                }
+                y += (4 / cols) * (th + tg) + 2 * S;
+
+                // ---- who holds the graphics memory (the signature)
+                if (!s.Integrated && !double.IsNaN(s.DedTotalMb) && s.DedTotalMb > 0)
+                {
+                    var card = new RectangleF(x, y, w, 104 * S); Kit.Box(g, card, 14 * S);
+                    MsLabel(g, "gpu", L.T("Who holds the graphics memory"), card.X + 16 * S, card.Y + 14 * S);
+                    double free = s.FreeMb(); string lead = Gb1(s.DedUsedMb) + " " + L.T("of") + " " + Gb1(s.DedTotalMb) + (free < 6144 ? " · " + string.Format(L.T("{0} free - a game starting now may spill into shared memory"), Gb1(free)) : " · " + string.Format(L.T("{0} free"), Gb1(free)));
+                    float lx = card.X + 16 * S + g.MeasureString(L.T("Who holds the graphics memory"), Draw.fBodyB).Width + 34 * S;
+                    var top = s.Apps.FirstOrDefault(a => a.DedMb >= 64);
+                    float linkW = 0; if (top != null) { string lt = L.T("Open an app's passport") + " ›"; linkW = g.MeasureString(lt, Draw.fSmall).Width; string tn = top.Name; MsLink(g, gpuCanvas, lt, card.Right - 16 * S - linkW, card.Y + 15 * S, delegate { OpenPassportByName(tn); }); }
+                    g.DrawString(lead, Draw.fSmall, muted, new RectangleF(lx, card.Y + 15 * S, Math.Max(10 * S, card.Right - 32 * S - linkW - lx), 18 * S), nowrap);
+                    var bar = new RectangleF(card.X + 16 * S, card.Y + 42 * S, card.Width - 32 * S, 24 * S);
+                    var parts = new List<Tuple<string, double, Color>>(); var shades = new[] { Theme.Blue, Color.FromArgb(200, Theme.Blue), Color.FromArgb(130, Theme.Blue), Color.FromArgb(80, Theme.Blue) };
+                    double named = 0; foreach (var a in s.Apps.Where(a => a.DedMb >= 64).Take(4)) { parts.Add(Tuple.Create(a.Name, a.DedMb, shades[parts.Count])); named += a.DedMb; }
+                    double other = Math.Max(0, (double.IsNaN(s.DedUsedMb) ? 0 : s.DedUsedMb) - named); if (other > 32) parts.Add(Tuple.Create(L.T("Windows and others"), other, Color.FromArgb(50, Theme.Blue)));
+                    if (memHigh && parts.Count > 0) parts[0] = Tuple.Create(parts[0].Item1, parts[0].Item2, Theme.Amber);
+                    Theme.Fill(g, bar, 7 * S, Theme.Track); float bx = bar.X;
+                    foreach (var p in parts) { float pw = (float)(bar.Width * Math.Min(1, p.Item2 / s.DedTotalMb)); if (pw < 2 * S) continue; Theme.Fill(g, new RectangleF(bx, bar.Y, Math.Max(2 * S, pw - 2 * S), bar.Height), 5 * S, p.Item3); bx += pw; }
+                    float lgx = bar.X, lgy = bar.Bottom + 12 * S;
+                    foreach (var p in parts)
+                    {
+                        string t = p.Item1 + " " + Gb1(p.Item2); var ts = g.MeasureString(t, Draw.fSmall);
+                        if (lgx + ts.Width + 20 * S > bar.Right) break;
+                        Theme.Fill(g, new RectangleF(lgx, lgy + 4 * S, 9 * S, 9 * S), 2 * S, p.Item3); g.DrawString(t, Draw.fSmall, sub, lgx + 14 * S, lgy); lgx += ts.Width + 30 * S;
+                    }
+                    if (parts.Count == 0) g.DrawString(L.T("No program holds much of it right now"), Draw.fSmall, muted, lgx, lgy);
+                    y = card.Bottom + 12 * S;
+                }
+
+                // ---- what it's doing / the chart
+                bool wide = w >= 860 * S; float lw = wide ? (w - 12 * S) * 0.42f : w, rx = wide ? x + lw + 12 * S : x, rw = wide ? w - lw - 12 * S : w;
+                var dc = new RectangleF(x, y, lw, 176 * S); Kit.Box(g, dc, 14 * S); MsLabel(g, "chart", L.T("What it's doing"), dc.X + 16 * S, dc.Y + 14 * S);
+                float ey = dc.Y + 46 * S;
+                foreach (var e in GpuNow.EngOrder)
+                {
+                    double v; s.Eng.TryGetValue(e, out v);
+                    g.DrawString(L.T(GpuNow.EngName(e)), Draw.fSmall, ink, new RectangleF(dc.X + 16 * S, ey - 2 * S, 100 * S, 18 * S), nowrap);
+                    MsBar(g, dc.X + 120 * S, ey + 4 * S, dc.Width - 186 * S, v / 100, Theme.Blue);
+                    string vt = GN0(v) + "%"; var vs = g.MeasureString(vt, Draw.fBodyB); using (var vb = new SolidBrush(v < 0.5 ? Theme.Muted : Theme.Ink)) g.DrawString(vt, Draw.fBodyB, vb, dc.Right - 16 * S - vs.Width, ey - 3 * S);
+                    ey += 24 * S;
+                }
+                float cy0 = wide ? y : dc.Bottom + 12 * S;
+                var cc = new RectangleF(rx, cy0, rw, 176 * S); Kit.Box(g, cc, 14 * S);
+                string ct = gpuRange == "now" ? L.T("The last few minutes") : gpuRange == "1h" ? L.T("The last hour") : gpuRange == "24h" ? L.T("The last 24 hours") : L.T("The last 7 days");
+                MsLabel(g, "clock", ct, cc.X + 16 * S, cc.Y + 14 * S);
+                float kx = cc.X + 16 * S + g.MeasureString(ct, Draw.fBodyB).Width + 36 * S;
+                foreach (var kk in new[] { Tuple.Create(L.T("busy"), Theme.Blue), Tuple.Create(L.T("memory"), Color.FromArgb(150, Theme.Blue)) })
+                { Theme.Fill(g, new RectangleF(kx, cc.Y + 22 * S, 14 * S, 2.5f * S), 1 * S, kk.Item2); g.DrawString(kk.Item1, Draw.fTiny, muted, kx + 18 * S, cc.Y + 16 * S); kx += g.MeasureString(kk.Item1, Draw.fTiny).Width + 34 * S; }
+                var chart = new RectangleF(cc.X + 16 * S, cc.Y + 50 * S, cc.Width - 32 * S, 92 * S);
+                if (pts.Count < 2) g.DrawString(gpuRange == "now" ? L.T("Drawing as it reads, every 2 seconds...") : Cfg.GpuHistory ? L.T("Not enough history yet - one point is kept each minute.") : L.T("GPU history is off in Settings."), Draw.fSmall, muted, chart.X, chart.Y + 30 * S);
+                else
+                {
+                    GpuLines(g, chart, pts);
+                    string f = gpuRange == "7d" ? "ddd HH:mm" : "HH:mm"; string a0 = pts[0].Item1.ToString(Draw.Loc(f), CultureInfo.CurrentCulture), a1 = L.T("now");
+                    g.DrawString(a0, Draw.fTiny, muted, chart.X, chart.Bottom + 6 * S); var a1s = g.MeasureString(a1, Draw.fTiny); g.DrawString(a1, Draw.fTiny, muted, chart.Right - a1s.Width, chart.Bottom + 6 * S);
+                }
+                y = Math.Max(dc.Bottom, cc.Bottom) + 12 * S;
+
+                // ---- details
+                var det = new RectangleF(x, y, w, 0); int dcols = w >= 900 * S ? 6 : 3; float dw = (w - 32 * S - (dcols - 1) * 14 * S) / dcols;
+                var cells = new List<Tuple<string, string, double, int, string>> {
+                    Tuple.Create(L.T("Core clock"), double.IsNaN(s.Clk) ? "—" : GN0(s.Clk) + " MHz", double.IsNaN(s.Clk) || double.IsNaN(s.ClkMax) || s.ClkMax <= 0 ? double.NaN : s.Clk / s.ClkMax, 0, double.IsNaN(s.ClkMax) ? L.T("needs nvidia-smi") : string.Format(L.T("of {0} max"), GN0(s.ClkMax))),
+                    Tuple.Create(L.T("Memory clock"), double.IsNaN(s.MemClk) ? "—" : GN0(s.MemClk) + " MHz", double.IsNaN(s.MemClk) || double.IsNaN(s.MemClkMax) || s.MemClkMax <= 0 ? double.NaN : s.MemClk / s.MemClkMax, 0, double.IsNaN(s.MemClkMax) ? L.T("needs nvidia-smi") : s.MemClk >= s.MemClkMax * 0.98 ? L.T("full speed") : string.Format(L.T("of {0} max"), GN0(s.MemClkMax))),
+                    Tuple.Create(L.T("GPU fan"), double.IsNaN(s.Fan) ? "—" : GN0(s.Fan) + "%", s.Fan / 100, 0, double.IsNaN(s.Fan) ? L.T("needs nvidia-smi") : L.T("NVIDIA gives %, not RPM")),
+                    Tuple.Create(L.T("Slot link"), s.MaxWidth > 0 ? "PCIe " + s.LinkGen + ".0 x" + s.LinkWidth : "—", s.MaxWidth > 0 ? (double)(s.LinkGen * s.LinkWidth) / Math.Max(1, s.MaxGen * s.MaxWidth) : double.NaN, s.MaxWidth > 0 && (s.LinkWidth < s.MaxWidth || s.LinkGen < s.MaxGen) ? (s.Busy >= 30 ? 1 : 3) : 0, s.MaxWidth <= 0 ? L.T("not readable here") : s.LinkWidth >= s.MaxWidth && s.LinkGen >= s.MaxGen ? L.T("best the card can do") : s.Busy < 30 ? L.T("lowered while idle") : string.Format(L.T("can do {0}"), s.MaxGen + ".0 x" + s.MaxWidth)),
+                    Tuple.Create(L.T("Held back by"), s.Held == "" ? "—" : L.T(GpuNow.HeldWords(s.Held)), s.Held == "power" ? (double.IsNaN(s.Watts) || double.IsNaN(s.WattLimit) ? 1 : s.Watts / s.WattLimit) : double.NaN, s.Held == "heat" || s.Held == "hardware" ? 1 : 0, s.Held == "" ? L.T("needs nvidia-smi") : s.Held == "power" ? L.T("not heat") : ""),
+                    Tuple.Create(L.T("Driver"), s.Driver == "" ? "—" : s.Driver, double.NaN, 0, s.Rebar == 1 ? L.T("Resizable BAR on") : s.Rebar == 0 ? L.T("Resizable BAR off") : "") };
+                int rowsN = (cells.Count + dcols - 1) / dcols; det.Height = 46 * S + rowsN * 70 * S; Kit.Box(g, det, 14 * S);
+                MsLabel(g, "settings", L.T("Details"), det.X + 16 * S, det.Y + 14 * S);
+                var hwl = L.T("Hardware") + " ›"; MsLink(g, gpuCanvas, hwl, det.Right - 16 * S - g.MeasureString(hwl, Draw.fSmall).Width, det.Y + 15 * S, delegate { MsGo("hw"); });
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    var c = cells[i]; float cx = det.X + 16 * S + (i % dcols) * (dw + 14 * S), cy = det.Y + 44 * S + (i / dcols) * 70 * S;
+                    g.DrawString(c.Item1, Draw.fSmall, muted, new RectangleF(cx, cy, dw, 18 * S), nowrap);
+                    using (var vb = new SolidBrush(c.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(c.Item2, Draw.fBodyB, vb, new RectangleF(cx, cy + 17 * S, dw, 20 * S), nowrap);
+                    if (!double.IsNaN(c.Item3)) MsBar(g, cx, cy + 40 * S, dw, c.Item3, c.Item4 == 1 ? Theme.Amber : c.Item1 == L.T("Slot link") && c.Item4 == 0 ? Theme.Green : Theme.Blue);
+                    g.DrawString(c.Item5, Draw.fTiny, muted, new RectangleF(cx, cy + 49 * S, dw, 16 * S), nowrap);
+                }
+                y = det.Bottom + 12 * S;
+                g.DrawString(L.T("Frame rate isn't measured - it needs admin rights. Nothing here changes the card."), Draw.fSmall, muted, new RectangleF(x, y, w, 20 * S), nowrap); y += 30 * S;
+            }
+            Need(gpuCanvas, y);
+        }
+
+        // ================================================================== My PC › Hardware
+        void PaintHwPage(Graphics g)
+        {
+            g.TranslateTransform(hwCanvas.AutoScrollPosition.X, hwCanvas.AutoScrollPosition.Y);
+            float x = 22 * S, y = 16 * S, w = hwCanvas.ClientSize.Width - 44 * S; Begin(hwCanvas);
+            var hs = hwSpecs;   /* the copy the facts thread took - never WMI in paint */
+            var f = HwLive.FactsNow; var l = HwLive.Last; var gs = GpuNow.Last;
+            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
+            using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                // ---- the one line
+                var h = HwLive.Holding(hs, f, l, gs); int hl; string head = HwLive.Headline(h, out hl);
+                string why = h.Count > 0 ? string.Join(" · ", h.Select(z => z.Text)) : f != null && f.Whea == 0 && f.BlueScreens == 0 ? L.T("No heat slowdown, no hardware errors in 30 days.") : L.T("No heat slowdown right now.");
+                float whyH = Math.Min(36 * S, Draw.Measure(why, Draw.fSmall, (int)(w - 260 * S)).Height + 2);
+                var sc = new RectangleF(x, y, w, 60 * S + whyH); Kit.Box(g, sc, 14 * S);
+                var tile = new RectangleF(sc.X + 16 * S, sc.Y + 16 * S, 44 * S, 44 * S); Theme.Fill(g, tile, 12 * S, Theme.LvSoft(hl)); Glyphs.Draw(g, h.Count == 0 ? "thermo" : "chip", new RectangleF(tile.X + 11 * S, tile.Y + 11 * S, 22 * S, 22 * S), Theme.LvText(hl));
+                string cp = Clock.Age(hwCopied).TotalSeconds < 3 ? L.T("Copied") : L.T("Copy report"); var cs = g.MeasureString(cp, Draw.fBodyB); var cr = new RectangleF(sc.Right - 16 * S - cs.Width - 28 * S, sc.Y + 22 * S, cs.Width + 28 * S, 32 * S);
+                Theme.Fill(g, cr, 9 * S, Theme.Soft); using (var cb = new SolidBrush(Theme.Ink)) g.DrawString(cp, Draw.fBodyB, cb, cr.X + 14 * S, cr.Y + 6 * S);
+                Act(hwCanvas, cr, delegate { try { Clipboard.SetText(HwReportText()); hwCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } hwCanvas.Invalidate(); }, cp);
+                float tx = tile.Right + 14 * S, tw = cr.X - tx - 14 * S;
+                g.DrawString(f == null && l == null ? L.T("Reading the hardware...") : h.Count == 0 ? L.T("Nothing is holding this PC back right now") : h.Count == 1 ? L.T("1 thing is holding this PC back") : string.Format(L.T("{0} things are holding this PC back"), h.Count), Draw.fHead, ink, new RectangleF(tx, sc.Y + 14 * S, tw, 26 * S), nowrap);
+                g.DrawString(why, Draw.fSmall, sub, new RectangleF(tx, sc.Y + 42 * S, tw, whyH));
+                y = sc.Bottom + 12 * S;
+
+                bool wide = w >= 860 * S; float cw = wide ? (w - 12 * S) / 2 : w;
+                Func<RectangleF, string, string, string, float> Head = (r, icon, title, right) =>
+                {
+                    MsLabel(g, icon, title, r.X + 16 * S, r.Y + 14 * S);
+                    if (right != "") { var rs = g.MeasureString(right, Draw.fSmall); g.DrawString(right, Draw.fSmall, muted, new RectangleF(Math.Max(r.X + 160 * S, r.Right - 16 * S - rs.Width), r.Y + 15 * S, Math.Min(rs.Width + 2, r.Width - 176 * S), 18 * S), nowrap); }
+                    return r.Y + 44 * S;
+                };
+                // a row: name | bar | value (lv 1 amber)
+                Func<RectangleF, float, string, double, string, int, float> Row = (r, ry, name, frac, val, lv) =>
+                {
+                    float nameW = 132 * S, valW = Math.Min(150 * S, r.Width * 0.32f);
+                    using (var nb = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(name, lv == 1 ? Draw.fBodyB : Draw.fSmall, nb, new RectangleF(r.X + 16 * S, ry, nameW, 18 * S), nowrap);
+                    if (!double.IsNaN(frac)) MsBar(g, r.X + 16 * S + nameW + 8 * S, ry + 6 * S, r.Width - 32 * S - nameW - valW - 20 * S, frac, lv == 1 ? Theme.Amber : Theme.Blue);
+                    var vs = g.MeasureString(val, Draw.fSmall); float vw = Math.Min(vs.Width + 2, valW);
+                    using (var vb = new SolidBrush(lv == 1 ? Theme.LvText(1) : lv == 0 && val != "" && char.IsDigit(val[0]) ? Theme.Ink : Theme.Ink)) g.DrawString(val, lv == 1 ? Draw.fBodyB : Draw.fSmall, vb, new RectangleF(r.Right - 16 * S - vw, ry, vw, 18 * S), nowrap);
+                    using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, r.X + 16 * S, ry + 23 * S, r.Right - 16 * S, ry + 23 * S);
+                    return ry + 28 * S;
+                };
+                Func<double, string> P = v => double.IsNaN(v) ? "—" : GN0(v) + "%";
+
+                // ---- processor
+                var pc = new RectangleF(x, y, cw, 0); float py;
+                {
+                    int thr = l != null ? l.Threads.Length : 0;
+                    pc.Height = 44 * S + 7 * 28 * S + (thr > 0 ? 56 * S : 0) + 40 * S; Kit.Box(g, pc, 14 * S);
+                    py = Head(pc, "chip", L.T("Processor"), hs == null ? "" : hs.Cpu + " · " + hs.Cores + " " + L.T("cores") + " · " + hs.Threads + " " + L.T("threads"));
+                    double ghz = l == null ? double.NaN : l.GhzNow(hs == null ? 0 : hs.BaseMhz);   /* 21 Dec: against the counter's own nominal speed */
+                    py = Row(pc, py, L.T("Speed now"), l == null ? double.NaN : l.PerfPct / 120, double.IsNaN(ghz) ? "—" : ghz.ToString("0.0#", CultureInfo.CurrentCulture) + " GHz · " + P(l.PerfPct) + " " + L.T("of base"), 0);
+                    py = Row(pc, py, L.T("Busy"), l == null ? double.NaN : l.Busy / 100, l == null ? "—" : P(l.Busy), l != null && l.Busy >= 90 ? 1 : 0);
+                    py = Row(pc, py, L.T("Resting (C-states)"), l == null ? double.NaN : l.Resting / 100, l == null ? "—" : string.Format(L.T("{0} of the time"), P(l.Resting)), 0);
+                    py = Row(pc, py, L.T("Driver time (DPC)"), l == null ? double.NaN : l.DriverPct() / 20, l == null || double.IsNaN(l.Dpc) ? "—" : l.DriverPct().ToString("0.#", CultureInfo.CurrentCulture) + "%" + (l.DriverPct() < Limits.DriverAmber ? " · " + L.T("fine") : ""), l != null && l.DriverPct() >= Limits.DriverAmber ? 1 : 0);
+                    py = Row(pc, py, L.T("Waiting to run"), l == null || hs == null ? double.NaN : l.Queue / Math.Max(1, hs.Threads), l == null || double.IsNaN(l.Queue) ? "—" : Math.Round(l.Queue) == 1 ? L.T("1 thread") : string.Format(L.T("{0} threads"), GN0(l.Queue)), l != null && hs != null && l.Queue > hs.Threads * 2 ? 1 : 0);
+                    py = Row(pc, py, L.T("Switches"), l == null ? double.NaN : l.Switches / 150000, l == null ? "—" : GN0(l.Switches) + " /s", 0);
+                    py = Row(pc, py, L.T("Heat / power limit"), l == null || double.IsNaN(l.Limit) || l.Limit <= 0 ? double.NaN : Math.Max(0, 100 - l.Limit) / 100, l == null || double.IsNaN(l.Limit) || l.Limit <= 0 ? L.T("not reported") : l.Limit >= 99.5 ? L.T("not used") : string.Format(L.T("{0} held back"), P(100 - l.Limit)), l != null && l.Held() ? 1 : 0);   /* % Performance Limit: what the firmware allows (100 = no limit, 0 = not reported) */
+                    if (thr > 0)
+                    {
+                        float bw = (pc.Width - 32 * S) / thr, bh = 30 * S, by = py + 4 * S;
+                        for (int i = 0; i < thr; i++) { float hh = Math.Max(2 * S, bh * (float)Math.Min(1, l.Threads[i] / 100)); Theme.Fill(g, new RectangleF(pc.X + 16 * S + i * bw, by + bh - hh, Math.Max(2 * S, bw - 3 * S), hh), 2 * S, Theme.Blue); }
+                        g.DrawString(L.T("each thread") + (l.Parked >= 0 ? " · " + string.Format(L.T("parked: {0}"), l.Parked) : ""), Draw.fTiny, muted, pc.X + 16 * S, by + bh + 4 * S); py = by + bh + 22 * S;
+                    }
+                    string inside = f == null ? L.T("Reading...") : string.Join(" · ", new[] { HwLive.BaseMhz(hs, l) > 0 ? L.T("base") + " " + (HwLive.BaseMhz(hs, l) / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "", f.L2Kb > 0 ? "L2 " + (f.L2Kb >= 1024 ? (f.L2Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : f.L2Kb + " KB") : "", f.L3Kb > 0 ? "L3 " + (f.L3Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : "", string.Join(" ", f.Features), f.Virt == 1 ? L.T("virtualization on") : f.Virt == 0 ? L.T("virtualization off") : "", f.Family }.Where(z => z != ""));
+                    g.DrawString(inside, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S));
+                }
+                // ---- memory
+                var mc = new RectangleF(wide ? x + cw + 12 * S : x, wide ? y : pc.Bottom + 12 * S, cw, 0);
+                {
+                    int nst = f == null ? 0 : f.Sticks.Count; int slots = f == null ? 0 : Math.Max(f.Slots, nst); int scol = Math.Min(4, Math.Max(1, slots)); int srow = slots == 0 ? 0 : (slots + scol - 1) / scol;
+                    mc.Height = 44 * S + 50 * S + 3 * 28 * S + srow * 50 * S + 34 * S; Kit.Box(g, mc, 14 * S);
+                    string tright = hs == null ? "" : HwTools.Gb(hs.RamGb) + (HwSpecs.RamTypeOf(hs) != "" ? " " + HwSpecs.RamTypeOf(hs) : "") + (slots > 0 ? " · " + string.Format(L.T("{0} of {1} slots"), nst, slots) : "");
+                    float my = Head(mc, "ram", L.T("Memory"), tright);
+                    var bar = new RectangleF(mc.X + 16 * S, my, mc.Width - 32 * S, 18 * S); Theme.Fill(g, bar, 5 * S, Theme.Track);
+                    if (l != null && !double.IsNaN(l.TotalMb) && l.TotalMb > 0)
+                    {
+                        double used = l.UsedMb(), comp = double.IsNaN(l.CompressedMb) ? 0 : l.CompressedMb, cache = double.IsNaN(l.CacheMb) ? 0 : Math.Min(l.CacheMb, l.AvailMb);
+                        float bx = bar.X; foreach (var p in new[] { Tuple.Create(Math.Max(0, used - comp), Theme.Blue), Tuple.Create(comp, Color.FromArgb(190, Theme.Blue)), Tuple.Create(cache, Color.FromArgb(90, Theme.Blue)) })
+                        { float pw = (float)(bar.Width * p.Item1 / l.TotalMb); if (pw < 2 * S) continue; Theme.Fill(g, new RectangleF(bx, bar.Y, pw - 2 * S, bar.Height), 4 * S, p.Item2); bx += pw; }
+                        string lg = string.Format(L.T("{0} in use"), Gb1(used)) + (comp > 0 ? "   " + string.Format(L.T("{0} compressed"), Gb1(comp)) : "") + (cache > 0 ? "   " + string.Format(L.T("{0} cache"), Gb1(cache)) : "") + "   " + string.Format(L.T("{0} free"), Gb1(Math.Max(0, l.AvailMb - cache)));
+                        g.DrawString(lg, Draw.fTiny, sub, new RectangleF(bar.X, bar.Bottom + 6 * S, bar.Width, 16 * S), nowrap);
+                    }
+                    my += 50 * S;
+                    my = Row(mc, my, L.T("Hard page reads"), l == null ? double.NaN : l.PagesIn / 1000, l == null || double.IsNaN(l.PagesIn) ? "—" : GN0(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · " + L.T("not swapping") : ""), l != null && l.MemShort() ? 1 : 0);   /* amber as the Terminal: only when memory is also nearly full */
+                    my = Row(mc, my, L.T("Committed"), l == null || double.IsNaN(l.CommitLimitMb) || l.CommitLimitMb <= 0 ? double.NaN : l.CommitMb / l.CommitLimitMb, l == null ? "—" : Gb1(l.CommitMb) + " " + L.T("of") + " " + Gb1(l.CommitLimitMb), 0);
+                    var slow = f == null ? null : f.Sticks.FirstOrDefault(z => z.Rated > 0 && z.Mts > 0 && z.Mts + 100 < z.Rated); var any = f == null ? null : f.Sticks.FirstOrDefault(z => z.Mts > 0);
+                    my = Row(mc, my, L.T("Speed"), slow != null ? (double)slow.Mts / slow.Rated : any != null ? 1 : double.NaN, slow != null ? string.Format(L.T("{0} of {1} MT/s"), slow.Mts.ToString("#,0", CultureInfo.CurrentCulture), slow.Rated.ToString("#,0", CultureInfo.CurrentCulture)) : any != null ? any.Mts.ToString("#,0", CultureInfo.CurrentCulture) + " MT/s" : "—", slow != null ? 1 : 0);
+                    if (slots > 0)
+                    {
+                        float sw = (mc.Width - 32 * S - (scol - 1) * 6 * S) / scol;
+                        for (int i = 0; i < slots; i++)
+                        {
+                            var st = i < nst ? f.Sticks[i] : null; var sr = new RectangleF(mc.X + 16 * S + (i % scol) * (sw + 6 * S), my + 4 * S + (i / scol) * 50 * S, sw, 44 * S);
+                            if (st != null) Theme.Fill(g, sr, 8 * S, Theme.BlueSoft);
+                            using (var p = new Pen(st != null ? Theme.BlueLine : Theme.Line)) using (var path = Theme.Round(sr, 8 * S)) g.DrawPath(p, path);
+                            g.DrawString(st == null ? L.T("empty") : HwTools.Gb(st.Gb), st == null ? Draw.fSmall : Draw.fBodyB, st == null ? muted : ink, new RectangleF(sr.X + 8 * S, sr.Y + 5 * S, sr.Width - 12 * S, 18 * S), nowrap);
+                            if (st != null) g.DrawString(string.Join(" · ", new[] { st.Slot, st.Maker, st.Part }.Where(z => z != "")), Draw.fTiny, muted, new RectangleF(sr.X + 8 * S, sr.Y + 24 * S, sr.Width - 12 * S, 16 * S), nowrap);
+                        }
+                        my += srow * 50 * S;
+                    }
+                    string mfoot = f == null || hs == null ? "" : string.Join(" · ", new[] { hs.Channels == 2 ? L.T("Dual channel") : hs.Channels == 1 ? L.T("Single channel") : hs.Channels > 2 ? hs.Channels + " " + L.T("channels") : "", f.MaxGb > 0 ? string.Format(L.T("up to {0} GB"), Math.Round(f.MaxGb)) : "", f.MemIntegrity == 1 ? L.T("memory integrity on") : "" }.Where(z => z != ""));
+                    g.DrawString(mfoot, Draw.fTiny, muted, new RectangleF(mc.X + 16 * S, my + 6 * S, mc.Width - 32 * S, 16 * S), nowrap);
+                }
+                y = Math.Max(pc.Bottom, mc.Bottom) + 12 * S;
+
+                // ---- storage | board & power
+                var dk = new RectangleF(x, y, cw, 0);
+                {
+                    var disks = hs == null ? new List<HwSpecs.Disk>() : hs.Disks; dk.Height = 44 * S + Math.Max(1, disks.Count) * 44 * S + 28 * S; Kit.Box(g, dk, 14 * S);
+                    float dy = Head(dk, "disk", L.T("Storage"), "");
+                    foreach (var d in disks.Take(6))
+                    {
+                        double[] v = null; if (l != null) foreach (var lt in d.Letters.Split(',')) { double[] xx; if (lt.Trim() != "" && l.Disks.TryGetValue(lt.Trim(), out xx)) { v = xx; break; } }
+                        bool ok = d.Health == 0, unk = d.Health == 5;
+                        g.DrawString(d.Name, Draw.fBodyB, ink, new RectangleF(dk.X + 16 * S, dy, dk.Width * 0.42f, 18 * S), nowrap);
+                        g.DrawString(Math.Round(d.Gb).ToString("#,0", CultureInfo.CurrentCulture) + " GB · " + d.Bus + (d.Media != "" && d.Bus != "NVMe" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : ""), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dy + 18 * S, dk.Width * 0.42f, 16 * S), nowrap);
+                        float bx = dk.X + 16 * S + dk.Width * 0.44f, bw = dk.Width - 32 * S - dk.Width * 0.44f - 130 * S;
+                        if (v != null && !double.IsNaN(v[0])) MsBar(g, bx, dy + 10 * S, bw, v[0] / 100, Theme.Blue);
+                        string val = (v != null && !double.IsNaN(v[1]) ? v[1].ToString("0.#", CultureInfo.CurrentCulture) + " ms · " : "") + (ok ? L.T("healthy") : unk ? L.T("not reported") : d.Health == 1 ? L.T("warning") : L.T("unhealthy"));
+                        var vs = g.MeasureString(val, Draw.fSmall); using (var vb = new SolidBrush(ok ? Theme.Ink : unk ? Theme.Muted : Theme.LvText(d.Health == 1 ? 1 : 2))) g.DrawString(val, Draw.fSmall, vb, dk.Right - 16 * S - Math.Min(vs.Width, 126 * S), dy + 4 * S);
+                        dy += 44 * S;
+                    }
+                    g.DrawString(L.T("Bar = how busy · time = response · wear and temperature need admin"), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dk.Bottom - 22 * S, dk.Width - 32 * S, 16 * S), nowrap);
+                }
+                var bp = new RectangleF(wide ? x + cw + 12 * S : x, wide ? y : dk.Bottom + 12 * S, cw, 0);
+                {
+                    bool bat = f != null && !double.IsNaN(f.BatDesign) && f.BatDesign > 0 && !double.IsNaN(f.BatFull);
+                    var cells = new List<string[]> {
+                        new[] { L.T("Motherboard"), f == null || f.Board == "" ? "—" : f.Board, "" },
+                        new[] { L.T("BIOS"), f == null || f.BiosVer == "" ? "—" : f.BiosVer, f == null ? "" : (f.BiosDate != "" ? f.BiosDate : "") + (f.Uefi == 1 ? " · UEFI" : f.Uefi == 0 ? " · " + L.T("legacy") : "") },
+                        new[] { L.T("Secure Boot"), f == null ? "—" : f.SecureBoot == 1 ? L.T("on") : f.SecureBoot == 0 ? L.T("off") : L.T("not reported"), "" },
+                        new[] { L.T("Power plan"), hs == null || hs.Power == "" ? "—" : hs.Power, "" },
+                        new[] { L.T("Up since"), hs == null ? "—" : MsWhen(hs.Boot), hs == null ? "" : UpFor(DateTime.Now - hs.Boot) },
+                        new[] { L.T("Battery"), !bat ? L.T("none") : Math.Round(100 * f.BatFull / f.BatDesign) + "% " + L.T("health"), !bat ? L.T("desktop") : f.BatCycles > 0 ? string.Format(L.T("{0} cycles"), f.BatCycles) : "" },
+                        new[] { L.T("Game Mode"), f == null ? "—" : f.GameMode == 1 ? L.T("on") : L.T("off"), "" },
+                        new[] { L.T("GPU scheduling"), f == null ? "—" : f.Hags == 1 ? L.T("on") : f.Hags == 0 ? L.T("off") : L.T("not offered"), "" },
+                        new[] { L.T("Resizable BAR"), gs == null || gs.Rebar < 0 ? "—" : gs.Rebar == 1 ? L.T("on") : L.T("off"), gs == null || gs.Rebar < 0 ? L.T("NVIDIA only") : "" } };
+                    int bc = 3, brow = (cells.Count + bc - 1) / bc; bp.Height = Math.Max(dk.Height, 44 * S + brow * 54 * S + 6 * S); Kit.Box(g, bp, 14 * S);
+                    float by = Head(bp, "board", L.T("Board & power"), ""); float bw = (bp.Width - 32 * S - (bc - 1) * 14 * S) / bc;
+                    for (int i = 0; i < cells.Count; i++)
+                    {
+                        float cx = bp.X + 16 * S + (i % bc) * (bw + 14 * S), cy = by + (i / bc) * 54 * S;
+                        g.DrawString(cells[i][0], Draw.fTiny, muted, new RectangleF(cx, cy, bw, 16 * S), nowrap);
+                        g.DrawString(cells[i][1], Draw.fBodyB, ink, new RectangleF(cx, cy + 15 * S, bw, 20 * S), nowrap);
+                        if (cells[i][2] != "") g.DrawString(cells[i][2], Draw.fTiny, muted, new RectangleF(cx, cy + 34 * S, bw, 16 * S), nowrap);
+                    }
+                    if (!wide) bp.Height = Math.Max(bp.Height, 0);
+                }
+                y = Math.Max(dk.Bottom, bp.Bottom) + 12 * S;
+
+                // ---- screens & devices | hardware errors
+                var sd = new RectangleF(x, y, cw, 0);
+                {
+                    var scr = f == null ? new List<HwLive.Screen>() : f.Screens; int n = Math.Max(1, scr.Count) + 2;
+                    sd.Height = 44 * S + n * 44 * S + 4 * S; Kit.Box(g, sd, 14 * S);
+                    float sy = Head(sd, "pc", L.T("Screens & devices"), "");
+                    Action<string, string, string, string, int> Line = (name, small, mid, val, lv) =>
+                    {
+                        g.DrawString(name, Draw.fBodyB, ink, new RectangleF(sd.X + 16 * S, sy, sd.Width * 0.36f, 18 * S), nowrap);
+                        if (small != "") g.DrawString(small, Draw.fTiny, muted, new RectangleF(sd.X + 16 * S, sy + 18 * S, sd.Width * 0.36f, 16 * S), nowrap);
+                        g.DrawString(mid, Draw.fSmall, muted, new RectangleF(sd.X + 16 * S + sd.Width * 0.38f, sy + 4 * S, sd.Width * 0.32f, 18 * S), nowrap);
+                        var vs = g.MeasureString(val, lv == 1 ? Draw.fBodyB : Draw.fSmall); using (var vb = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(val, lv == 1 ? Draw.fBodyB : Draw.fSmall, vb, sd.Right - 16 * S - Math.Min(vs.Width, sd.Width * 0.28f), sy + 4 * S);
+                        using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, sd.X + 16 * S, sy + 38 * S, sd.Right - 16 * S, sy + 38 * S);
+                        sy += 44 * S;
+                    };
+                    if (scr.Count == 0) Line(L.T("Screens"), "", f == null ? L.T("Reading...") : L.T("not reported"), "", 3);
+                    foreach (var s2 in scr.Take(4)) Line(s2.Name, string.Join(" · ", new[] { s2.Conn, s2.Year > 0 ? string.Format(L.T("made {0}"), s2.Year) : "" }.Where(z => z != "")), s2.W + " × " + s2.H, s2.MaxHz > s2.Hz + 5 ? string.Format(L.T("{0} of {1} Hz"), s2.Hz, s2.MaxHz) : s2.Hz + " Hz", s2.MaxHz > s2.Hz + 5 ? 1 : 0);
+                    Line(L.T("Network"), hs == null ? "" : hs.Nic, hs == null ? "" : hs.NicKind == "Wi-Fi" ? L.T("Wi-Fi link") : L.T("cable link"), hs == null || double.IsNaN(hs.NicMbps) ? "—" : (hs.NicMbps >= 1000 ? (hs.NicMbps / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : GN0(hs.NicMbps) + " Mb/s"), 0);
+                    Line(L.T("USB"), f == null || f.Usb < 0 ? "" : string.Format(L.T("{0} devices"), f.Usb), "", "", 0);
+                }
+                var er = new RectangleF(wide ? x + cw + 12 * S : x, wide ? y : sd.Bottom + 12 * S, cw, 0);
+                {
+                    var rows = new[] { Tuple.Create(L.T("Errors the hardware reported (WHEA)"), f == null ? -2 : f.Whea, 2), Tuple.Create(L.T("Sudden power-offs"), f == null ? -2 : f.PowerOffs, 1), Tuple.Create(L.T("Blue screens"), f == null ? -2 : f.BlueScreens, 2), Tuple.Create(L.T("Graphics driver resets"), f == null ? -2 : f.GpuResets, 1), Tuple.Create(L.T("Disk errors"), f == null ? -2 : f.DiskErrors, 1) };
+                    er.Height = Math.Max(sd.Height, 44 * S + rows.Length * 28 * S + 30 * S); Kit.Box(g, er, 14 * S);
+                    float ey = Head(er, "warn", L.T("Hardware errors · 30 days"), "");
+                    foreach (var r in rows)
+                    {
+                        g.DrawString(r.Item1, Draw.fSmall, ink, new RectangleF(er.X + 16 * S, ey, er.Width - 120 * S, 18 * S), nowrap);
+                        string v = r.Item2 == -2 ? "…" : r.Item2 < 0 ? L.T("couldn't read") : r.Item2.ToString(CultureInfo.CurrentCulture); int lv = r.Item2 > 0 ? r.Item3 : r.Item2 == 0 ? 0 : 3;
+                        var vs = g.MeasureString(v, Draw.fBodyB); using (var vb = new SolidBrush(Theme.LvText(lv))) g.DrawString(v, Draw.fBodyB, vb, er.Right - 16 * S - vs.Width, ey - 1 * S);
+                        using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, er.X + 16 * S, ey + 23 * S, er.Right - 16 * S, ey + 23 * S);
+                        ey += 28 * S;
+                    }
+                    MsLink(g, hwCanvas, L.T("All in History") + " ›", er.X + 16 * S, ey + 4 * S, delegate { MsGo("changes"); });
+                }
+                y = Math.Max(sd.Bottom, er.Bottom) + 12 * S;
+
+                // ---- what isn't read
+                string nrt = L.T("Needs admin, so not shown: CPU and case fans · CPU core temperature and voltage · CPU power in watts · memory timings · disk wear and temperature."); float nrh = Draw.Measure(nrt, Draw.fSmall, (int)(w - 56 * S)).Height;
+                var nr = new RectangleF(x, y, w, Math.Max(40 * S, nrh + 22 * S)); Kit.Box(g, nr, 12 * S); Glyphs.Draw(g, "lock", new RectangleF(nr.X + 16 * S, nr.Y + 12 * S, 16 * S, 16 * S), Theme.Muted);
+                g.DrawString(nrt, Draw.fSmall, muted, new RectangleF(nr.X + 40 * S, nr.Y + 11 * S, nr.Width - 56 * S, nrh + 4));
+                y = nr.Bottom + 20 * S;
+            }
+            Need(hwCanvas, y);
+        }
+        // ================================================================== Gamer: is it the graphics card?
+        // one answer, what was checked (graphics memory, busy, heat, the processor), and who else is on the card - from the
+        // shared reader; the network side stays in the Gamer page's own spike list
+        float PaintGamerGpu(Graphics g, float x, float y, float w)
+        {
+            var s = GpuNow.Last; if (s == null || !s.Real) return y;
+            var playing = GamePing.Me.Playing; var game = playing == null ? null : Games.All.FirstOrDefault(z => z.Id == playing);
+            string exe = game != null && game.Exes.Length > 0 ? game.Exes[0] : null;
+            int lv; string ans = GpuNow.Blame(s, exe, out lv); var l = HwLive.Last;
+            var others = s.Apps.Where(a => exe == null || a.Name.IndexOf(exe, StringComparison.OrdinalIgnoreCase) < 0).Take(3).ToList();
+            var checks = new List<Tuple<string, double, string, int>> {
+                Tuple.Create(L.T("Graphics memory"), s.MemPct() / 100, s.Integrated ? GpuNow.Gb(s.SharedUsedMb) : GpuNow.Gb(s.DedUsedMb) + " " + L.T("of") + " " + GpuNow.Gb(s.DedTotalMb), !s.Integrated && s.MemPct() >= Limits.GpuMemFull ? 1 : 0),
+                Tuple.Create(L.T("GPU busy"), s.Busy / 100, GN0(s.Busy) + "%", s.Busy >= 97 ? 1 : 0),
+                Tuple.Create(L.T("Temperature"), s.TempC / 100, double.IsNaN(s.TempC) ? L.T("not read") : GN0(s.TempC) + "°C" + (s.Hot() ? "" : " · " + L.T("not slowing")), s.Hot() ? 1 : 0) };
+            if (l != null && !double.IsNaN(l.Busy)) checks.Add(Tuple.Create(L.T("Processor"), l.Busy / 100, GN0(l.Busy) + "%", l.Busy >= 95 ? 1 : 0));
+            bool wide = w >= 860 * S; float lw = wide ? (w - 12 * S) * 0.58f : w, rx = wide ? x + lw + 12 * S : x, rw = wide ? w - lw - 12 * S : w;
+            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
+            using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                var c = new RectangleF(x, y, lw, 70 * S + checks.Count * 28 * S); Kit.Box(g, c, 14 * S);
+                var tile = new RectangleF(c.X + 16 * S, c.Y + 14 * S, 32 * S, 32 * S); Theme.Fill(g, tile, 9 * S, Theme.LvSoft(lv)); Glyphs.Draw(g, "gpu", new RectangleF(tile.X + 7 * S, tile.Y + 7 * S, 18 * S, 18 * S), Theme.LvText(lv));
+                g.DrawString(L.T("Is it the graphics card?") + (game != null ? " · " + game.Name : ""), Draw.fSmall, muted, new RectangleF(tile.Right + 12 * S, c.Y + 12 * S, c.Width - 80 * S, 18 * S), nowrap);
+                using (var ab = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(ans, Draw.fBodyB, ab, new RectangleF(tile.Right + 12 * S, c.Y + 30 * S, c.Width - 80 * S, 20 * S), nowrap);
+                float cy = c.Y + 62 * S;
+                foreach (var ck in checks)
+                {
+                    Theme.Fill(g, new RectangleF(c.X + 16 * S, cy + 5 * S, 8 * S, 8 * S), 4 * S, Theme.Lv(ck.Item4));
+                    g.DrawString(ck.Item1, Draw.fSmall, ink, new RectangleF(c.X + 32 * S, cy, 130 * S, 18 * S), nowrap);
+                    if (!double.IsNaN(ck.Item2)) MsBar(g, c.X + 168 * S, cy + 6 * S, c.Width - 168 * S - 170 * S, ck.Item2, ck.Item4 == 1 ? Theme.Amber : Theme.Blue);
+                    using (var vb = new SolidBrush(ck.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(ck.Item3, Draw.fSmall, vb, new RectangleF(c.Right - 156 * S, cy, 140 * S, 18 * S), nowrap);
+                    cy += 28 * S;
+                }
+                var oc = new RectangleF(rx, wide ? y : c.Bottom + 12 * S, rw, wide ? c.Height : 56 * S + Math.Max(1, others.Count) * 30 * S + 30 * S); Kit.Box(g, oc, 14 * S);
+                MsLabel(g, "gpu", L.T("Also on the graphics card"), oc.X + 16 * S, oc.Y + 14 * S); float oy = oc.Y + 44 * S;
+                if (others.Count == 0) g.DrawString(L.T("Nothing else holds much of it"), Draw.fSmall, muted, oc.X + 16 * S, oy);
+                foreach (var a in others)
+                {
+                    bool big = !s.Integrated && s.DedTotalMb > 0 && a.DedMb / s.DedTotalMb >= 0.25;
+                    g.DrawString(a.Name, Draw.fBodyB, ink, new RectangleF(oc.X + 16 * S, oy, oc.Width * 0.55f, 18 * S), nowrap);
+                    string v = GpuNow.Gb(a.DedMb) + (a.Busy >= 1 ? " · " + GN0(a.Busy) + "%" : ""); var vs = g.MeasureString(v, Draw.fSmall);
+                    using (var vb = new SolidBrush(big ? Theme.LvText(1) : Theme.Ink)) g.DrawString(v, Draw.fSmall, vb, oc.Right - 16 * S - vs.Width, oy + 1 * S);
+                    if (!s.Integrated && s.DedTotalMb > 0) MsBar(g, oc.X + 16 * S, oy + 20 * S, oc.Width - 32 * S, a.DedMb / s.DedTotalMb, big ? Theme.Amber : Theme.Blue);
+                    oy += 30 * S;
+                }
+                g.DrawString(L.T("Frame rate isn't measured - it needs admin rights."), Draw.fTiny, muted, new RectangleF(oc.X + 16 * S, oc.Bottom - 22 * S, oc.Width - 32 * S, 16 * S), nowrap);
+                return Math.Max(c.Bottom, oc.Bottom) + 16 * S;
+            }
+        }
+        static string UpFor(TimeSpan t) { return t.TotalDays >= 1 ? string.Format(L.T("up {0} d {1} h"), (int)t.TotalDays, t.Hours) : string.Format(L.T("up {0} h {1} min"), (int)t.TotalHours, t.Minutes); }
+        string HwReportText()
+        {
+            var hs = hwSpecs;   /* the click runs on the UI thread - the kept copy, never WMI */
+            var rows = HwLive.Rows("", hs, HwLive.FactsNow, HwLive.Last, GpuNow.Last).Concat(GpuNow.Rows(GpuNow.Last).Select((r, i) => i == 0 ? new[] { "-1", "GRAPHICS CARD", "", "", "" } : r));
+            var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter - Hardware - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+            foreach (var r in rows) sb.AppendLine(r[0] == "-1" ? "\r\n" + r[1] : "  " + r[1].Trim() + ": " + r[2]);
+            return sb.ToString();
+        }
+    }
+}

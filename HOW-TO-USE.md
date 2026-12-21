@@ -221,7 +221,7 @@ Wi-Fi, your PC, your provider or the game's server.
 
 ## 12. Toolbox
 
-253 tools in six sections - **Network**, **Devices**, **Traffic Lab**, **Engineer**, **Hardware nerds**, **Windows** - plus **Work it out** (the
+254 tools in six sections - **Network**, **Devices**, **Traffic Lab**, **Engineer**, **Hardware nerds**, **Windows** - plus **Work it out** (the
 calculators). Three ways in, at the top of the page: **All tools** (every tool, grouped by the question it answers, with a
 count beside each question), **By question** ("Why can't I reach this site?" - the questions first, the tools under them)
 and **By topic** (SNMP, DNS, DHCP...). The box at the top finds a tool by any word - *ping*, *certificate*, *Wi-Fi*.

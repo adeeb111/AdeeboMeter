@@ -20,10 +20,11 @@ namespace AdeeboMeter
     {
         internal sealed class Disk { public string Name = "", Bus = "", Media = "", Letters = "", DeviceId = ""; public double Gb; public int Rpm = -1, Health = 5, LinkGen, LinkWidth, MaxGen, MaxWidth; public bool System; }
         internal sealed class Gpu { public string Name = ""; public double DedicatedMb, SharedMb; public bool Integrated, Software; public long Luid; public int LinkGen, LinkWidth, MaxGen, MaxWidth, Vendor; }
-        internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = ""; public bool MtsGuessed; }   /* MtsGuessed: the running speed wasn't reported - the rated one stands in (T80-4) */
+        internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = "", Locator = "", Maker = "", Part = ""; public bool MtsGuessed; }   /* MtsGuessed: the running speed wasn't reported - the rated one stands in (T80-4) */
         internal sealed class Specs
         {
-            public string Cpu = "", Maker = "", Model = "", Bios = "", Nic = "", NicKind = "", Power = "";
+            public string Cpu = "", Maker = "", Model = "", Bios = "", Nic = "", NicKind = "", Power = "", BiosVer = "", Board = "", Family = "";
+            public int L2Kb, L3Kb, Virt = -1;   /* 21 Dec (duplicate reads): read once here, not again by HwLive */
             public int Cores, Threads, BaseMhz; public double RamGb; public int RamSticks, Channels = 1; public bool Soldered;
             public readonly List<Ram> Rams = new List<Ram>(); public readonly List<Disk> Disks = new List<Disk>(); public readonly List<Gpu> Gpus = new List<Gpu>();
             public double NicMbps = double.NaN; public DateTime Boot = DateTime.MinValue; public bool RestartPending; public readonly List<string> Startup = new List<string>();
@@ -58,13 +59,20 @@ namespace AdeeboMeter
         static Specs Read()
         {
             var s = new Specs { At = DateTime.Now };
-            Wmi(@"\\.\root\cimv2", "SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed FROM Win32_Processor", o => { s.Cpu = Regex.Replace(S(o["Name"]).Trim(), @"\s+", " "); s.Cores += (int)D(o["NumberOfCores"]); s.Threads += (int)D(o["NumberOfLogicalProcessors"]); s.BaseMhz = Math.Max(s.BaseMhz, (int)D(o["MaxClockSpeed"])); });
+            Wmi(@"\\.\root\cimv2", "SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, Caption, L2CacheSize, L3CacheSize, VirtualizationFirmwareEnabled FROM Win32_Processor", o =>
+            {
+                s.Cpu = Regex.Replace(S(o["Name"]).Trim(), @"\s+", " "); s.Cores += (int)D(o["NumberOfCores"]); s.Threads += (int)D(o["NumberOfLogicalProcessors"]); s.BaseMhz = Math.Max(s.BaseMhz, (int)D(o["MaxClockSpeed"]));
+                s.L2Kb += (int)D(o["L2CacheSize"]); s.L3Kb += (int)D(o["L3CacheSize"]);
+                var fm = Regex.Match(S(o["Caption"]), @"Family (\d+) Model (\d+)"); int fam; if (fm.Success && int.TryParse(fm.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out fam)) s.Family = "family " + fam.ToString("X", CultureInfo.InvariantCulture) + "h · model " + fm.Groups[2].Value;
+                try { var v = o["VirtualizationFirmwareEnabled"]; if (v is bool) s.Virt = (bool)v ? 1 : 0; } catch (ManagementException) { }
+            });
             if (s.Threads == 0) s.Threads = Environment.ProcessorCount;
             Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Model FROM Win32_ComputerSystem", o => { s.Maker = S(o["Manufacturer"]).Trim(); s.Model = S(o["Model"]).Trim(); });
-            Wmi(@"\\.\root\cimv2", "SELECT ReleaseDate FROM Win32_BIOS", o => { var r = S(o["ReleaseDate"]); if (r.Length >= 8) s.Bios = r.Substring(0, 4) + "-" + r.Substring(4, 2) + "-" + r.Substring(6, 2); });
-            Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, DeviceLocator, BankLabel, FormFactor FROM Win32_PhysicalMemory", o =>
+            Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Product FROM Win32_BaseBoard", o => s.Board = (S(o["Manufacturer"]).Trim() + " " + S(o["Product"]).Trim()).Trim());
+            Wmi(@"\\.\root\cimv2", "SELECT ReleaseDate, SMBIOSBIOSVersion FROM Win32_BIOS", o => { s.BiosVer = S(o["SMBIOSBIOSVersion"]).Trim(); var r = S(o["ReleaseDate"]); if (r.Length >= 8) s.Bios = r.Substring(0, 4) + "-" + r.Substring(4, 2) + "-" + r.Substring(6, 2); });
+            Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, DeviceLocator, BankLabel, FormFactor, Manufacturer, PartNumber FROM Win32_PhysicalMemory", o =>
             {
-                var r = new Ram { Gb = D(o["Capacity"]) / 1073741824.0, RatedMts = (int)D(o["Speed"]), Mts = (int)D(o["ConfiguredClockSpeed"]), Type = (int)D(o["SMBIOSMemoryType"]), Slot = (S(o["BankLabel"]) + " " + S(o["DeviceLocator"])).Trim() };
+                var r = new Ram { Gb = D(o["Capacity"]) / 1073741824.0, RatedMts = (int)D(o["Speed"]), Mts = (int)D(o["ConfiguredClockSpeed"]), Type = (int)D(o["SMBIOSMemoryType"]), Slot = (S(o["BankLabel"]) + " " + S(o["DeviceLocator"])).Trim(), Locator = S(o["DeviceLocator"]).Trim(), Maker = S(o["Manufacturer"]).Trim(), Part = S(o["PartNumber"]).Trim() };
                 if (r.Mts <= 0) { r.Mts = r.RatedMts; r.MtsGuessed = r.RatedMts > 0; } 
                 // bug-hunt ML-163: soldered is chips on the board (CIM form factor 14 SMD, 21 BGA, 22 FPBGA), LPDDR (never a stick), or a slot
                 // named onboard / soldered - 13 is SRIMM, an old removable module
@@ -126,6 +134,8 @@ namespace AdeeboMeter
             }
             catch (NetworkInformationException) { } catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }
         }
+        // 21 Dec (duplicate reads): one word for MSFT_PhysicalDisk HealthStatus everywhere - 5 is "not reported", never "healthy"
+        internal static string HealthWord(int h) { return h == 0 ? "healthy" : h == 1 ? "warning" : h == 2 ? "unhealthy" : "not reported"; }
         internal static string SystemLetter() { try { return Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).Substring(0, 1).ToUpperInvariant(); } catch (ArgumentException) { return "C"; } }
         static bool KeyThere(string p) { try { using (var kk = Registry.LocalMachine.OpenSubKey(p)) return kk != null; } catch (System.Security.SecurityException) { return false; } }
         static string BusName(int b) { switch (b) { case 1: return "SCSI"; case 3: return "ATA"; case 7: return "USB"; case 8: return "RAID"; case 10: return "SAS"; case 11: return "SATA"; case 12: return "SD"; case 13: return "MMC"; case 15: return "Virtual"; case 17: return "NVMe"; case 18: return "SCM"; case 19: return "UFS"; default: return ""; } }

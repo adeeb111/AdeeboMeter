@@ -14,6 +14,13 @@ namespace AdeeboMeter
     {
         static readonly Dictionary<string, string> D = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            { "gpu", "M3 6h18v12H3zM18 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0M6 10h3M6 14h3M6 18v2.5M10 18v2.5" },   /* 21 Dec: My PC › GPU */
+            { "chip", "M6 6h12v12H6zM9.5 9.5h5v5h-5zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" },
+            { "ram", "M3 7h18v10H3zM7 17v3M11 17v3M15 17v3M7 10v4M11 10v4M15 10v4" },
+            { "thermo", "M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z" },
+            { "warn", "M12 3L2 20h20zM12 10v4M12 17h.01" },
+            { "disk", "M3 6h18v12H3zM7 12h6M17 12h.01" },
+            { "settings", "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" },
             { "board", "M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01M11 7h7M11 17h4" },
             { "bolt", "M13 2L4 14h7l-1 8 9-12h-7z" },
             { "book", "M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z" },   /* arc flags written out: the path reader does not split "013" into 0 1 3 - the Learn tile drew blank (PC test 21 Nov) */

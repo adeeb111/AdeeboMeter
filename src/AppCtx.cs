@@ -523,7 +523,7 @@ namespace AdeeboMeter
         {
             Func<FullView> runner = () => { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } return remoteRunner; };
             Mcp.CheckList = () => OnUi(() => { var sw = System.Diagnostics.Stopwatch.StartNew(); bool made = remoteRunner == null || remoteRunner.IsDisposed; var v = runner(); long a = sw.ElapsedMilliseconds; var l = v.McpCatalog(); Program.Log("mcp: catalog - hidden view " + (made ? "made in " + a + " ms" : "reused") + ", catalog " + (sw.ElapsedMilliseconds - a) + " ms"); return l; }, 15000);
-            Mcp.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && id != "checkup" && id != "feltslow", 15000);   /* those two are the phone's own flows */
+            Mcp.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && !FullView.McpPhoneOnly(id), 15000);   /* the phone's own flows */
             Mcp.CheckRun = (id, a, run, done) =>
             {
                 if (!OnUi(() => runner().RemoteAllowed(id), 15000)) { done(id, new List<string[]> { new[] { "2", "Not available", "this check isn't offered to assistants", "" } }); return; }
@@ -1018,22 +1018,43 @@ namespace AdeeboMeter
         // 21 Dec (Flow): the flows that start by themselves - a time, an event, the PC idle. Looked at every 30 s; each runs in the
         // open window (its steps on the page) or the never-shown one, only steps that change nothing (FlowBlocked), never two at once
         DateTime flowTickAt = DateTime.MinValue, flowEvAt = DateTime.Now; bool flowFirst = true, flowBounced; string flowNet; bool flowVpn; HashSet<string> flowOpen; readonly Dictionary<string, int> flowSpikes = new Dictionary<string, int>(); readonly List<DateTime> flowDrops = new List<DateTime>();
+        long flowEvId = -1; int flowLedgerVer = -1;   /* the newest History line seen (-1: take the newest as the start) and Ledger.Version then */
+        bool flowGpuMem, flowGpuHot; DateTime gpuKeepAt = DateTime.UtcNow; volatile bool gpuKeeping;
+        // once a minute: the graphics card's line in its 7-day history (and History told when it is nearly full or hot) - on its own thread
+        void GpuKeepTick()
+        {
+            if (quitting || gpuKeeping || (DateTime.UtcNow - gpuKeepAt).TotalSeconds < 60) return; gpuKeepAt = DateTime.UtcNow; gpuKeeping = true;
+            System.Threading.Tasks.Task.Factory.StartNew(() => { try { GpuNow.Keep(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu keep: " + e.Message); } finally { gpuKeeping = false; } }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
+        }
+        volatile bool flowGpuReading; double flowGpuPct = double.NaN;
         void FlowTick()
         {
             if (quitting || (DateTime.UtcNow - flowTickAt).TotalSeconds < 30) return; flowTickAt = DateTime.UtcNow;
             try
             {
-                if (Flows.Starter == null) Flows.Starter = (name, who) => { string r = OnUi(() => FlowRunAuto(name, who == "you" ? "am flow_run in the Terminal" : "asked by " + who, who == "you" ? "" : who, who != "you") ?? "", 15000); return r == null ? "AdeeboMeter is busy - try again in a moment." : r == "" ? null : r; };
+                if (Flows.Starter == null) Flows.Starter = (name, who) => { bool inFlow = FullView.InFlowThread; /* 21 Dec review: started by a running flow - as unattended as it */ string r = OnUi(() => FlowRunAuto(name, who == "you" ? (inFlow ? "started by another flow" : "am flow_run in the Terminal") : "asked by " + who, who == "you" ? "" : who, who != "you" || inFlow) ?? "", 15000); return r == null ? "AdeeboMeter is busy - try again in a moment." : r == "" ? null : r; };
                 var flows = Flows.List(); var now = DateTime.Now;
+                // 21 Dec review: no flow on, or recording paused: nothing more is read - and what changed starts again from the next look
+                if (Cfg.Paused || !flows.Any(f => f.M.On)) { flowFirst = false; flowEvId = -1; flowOpen = null; flowNet = null; flowVpn = true; flowGpuMem = flowGpuHot = true; flowSpikes.Clear(); flowDrops.Clear(); flowBounced = false; return; }
                 var g = new Flows.Sig { FirstLook = flowFirst, IdleSec = DriveCheck.IdleSeconds(), Busy = AppTrack.Busy() };
-                // what changed since the last look
-                g.Events = Ledger.Events(flowEvAt).Where(e => e.T > flowEvAt).ToList(); flowEvAt = now;
+                // what changed since the last look: History's new lines by id, from its in-memory week (21 Dec review: the month's file was
+                // read every 30 s; times are whole seconds, so a line in the same second as the look was missed, and an update logged
+                // with its install time never counted)
+                int lver = Ledger.Version;
+                if (flowEvId < 0 || lver != flowLedgerVer)
+                {
+                    flowLedgerVer = lver; var rec = Ledger.Recent(7);
+                    if (flowEvId >= 0) g.Events = rec.Where(e => e.Id > flowEvId).ToList();
+                    else if (flowFirst) { var from = flowEvAt.AddTicks(-(flowEvAt.Ticks % TimeSpan.TicksPerSecond)); g.Events = rec.Where(e => e.T >= from).ToList(); }   /* the first look: since AdeeboMeter started */
+                    foreach (var e in rec) if (e.Id > flowEvId) flowEvId = e.Id;
+                    if (flowEvId < 0) flowEvId = 0;
+                }
                 var openNow = AppTrack.OpenNow(); var open = new HashSet<string>(openNow.Select(o => o[0] + "|" + o[1]), StringComparer.OrdinalIgnoreCase);
                 // new lag spikes in a game or a call since the last look
                 foreach (var o in openNow.Where(z => z[1] == "game" || z[1] == "call")) { int sp, was; int.TryParse(o[2], out sp); string key = o[0] + "|" + o[1]; if (flowSpikes.TryGetValue(key, out was) && sp > was) g.Spikes.Add(new[] { o[0], o[1], (sp - was).ToString(System.Globalization.CultureInfo.InvariantCulture) }); flowSpikes[key] = sp; }
                 foreach (var key in flowSpikes.Keys.Where(z => !open.Contains(z)).ToList()) flowSpikes.Remove(key);
                 // bouncing: 3 drops (internet, Wi-Fi, router) within 15 minutes - once, until it has been calm 15 minutes
-                foreach (var e in g.Events.Where(z => z.Lv == 2 && (z.Kind == "inet" || z.Kind == "wifi" || z.Kind == "gw"))) flowDrops.Add(e.T);
+                foreach (var e in g.Events.Where(z => z.Lv == 2 && (z.Kind == "inet" || z.Kind == "wifi" || z.Kind == "gw"))) { var t0 = e.T; if (!flowDrops.Any(t => Math.Abs((t - t0).TotalSeconds) < 60)) flowDrops.Add(t0); }   /* 21 Dec review: one dropout logs the router and the internet together - lines within a minute are one drop */
                 flowDrops.RemoveAll(t => (now - t).TotalMinutes > 15); if (flowDrops.Count >= 3 && !flowBounced) { g.Bounce = true; flowBounced = true; } if (flowDrops.Count == 0) flowBounced = false;
                 g.Online = (Brain.NetKey ?? "") != "offline";
                 if (flowOpen != null) foreach (var o in open.Where(z => !flowOpen.Contains(z))) { int bar = o.LastIndexOf('|'); g.Started.Add(new[] { o.Substring(0, bar), o.Substring(bar + 1) }); }
@@ -1041,8 +1062,15 @@ namespace AdeeboMeter
                 string net = Brain.NetKey ?? ""; g.NetChanged = flowNet != null && net != flowNet && net != "" && net != "offline"; flowNet = net;
                 bool vpn; lock (M.L) vpn = M.VpnUp; g.VpnUp = vpn && !flowVpn && !flowFirst; flowVpn = vpn;
                 try { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))); if (d.IsReady && d.TotalSize > 0) g.DiskFreePct = 100.0 * d.AvailableFreeSpace / d.TotalSize; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                // 21 Dec (the GPU view): graphics memory nearly full / held back by heat - when it starts, not every look while it lasts
+                /* 21 Dec review: with "Graphics card history" off nothing kept the reading fresh, so these flows never ran - a cheap
+                   memory read (no engine sampling) off the window's thread, only while such a flow is on */
+                if (flows.Any(f => f.M.On && (f.T.Kind == "gpumem" || f.T.Kind == "gpuhot")) && (GpuNow.Last == null || (now - GpuNow.Last.At).TotalSeconds > 90) && !flowGpuReading)
+                { flowGpuReading = true; System.Threading.Tasks.Task.Factory.StartNew(() => { try { var mm = GpuNow.MemNow(60); flowGpuPct = mm[1] > 0 ? 100 * mm[0] / mm[1] : double.NaN; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flow gpu: " + e.Message); } finally { flowGpuReading = false; } }); }
+                var gs = GpuNow.Last; bool gs0 = gs != null && gs.Real && (now - gs.At).TotalSeconds < 150;
+                bool gm = gs0 ? !gs.Integrated && gs.MemPct() >= Limits.GpuMemFull : !double.IsNaN(flowGpuPct) && flowGpuPct >= Limits.GpuMemFull, gh = gs != null && gs.Real && (now - gs.At).TotalSeconds < 150 && gs.Hot();
+                g.GpuMemFull = gm && !flowGpuMem; g.GpuHot = gh && !flowGpuHot; flowGpuMem = gm; flowGpuHot = gh;
                 flowFirst = false;
-                if (Cfg.Paused || flows.Count == 0) return;   /* recording paused: nothing starts by itself */
                 foreach (var d in Flows.Due(flows, now, g)) { string why = FlowRunAuto(d[0], d[1], "", true); if (why != null) Program.Log("flow " + d[0] + ": " + why); }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flows: " + e.Message); }
@@ -1172,7 +1200,7 @@ namespace AdeeboMeter
         }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); FlowTick(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
+            StandbyTick(); TraceAsks(); GpuKeepTick(); FlowTick(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             // widget L-1: a finger held still counts too - its lift after Esc then does nothing (TouchUp sees touchDrag cleared)
             if (dragFrom != null && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }

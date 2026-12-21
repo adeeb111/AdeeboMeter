@@ -23,7 +23,7 @@ AdeeboMeter sits as a faded card in the corner of your screen. When something br
 | Home | Whether everything is fine right now. If it isn't, *What's wrong?* checks one layer at a time and stops at the first one that's broken. |
 | My Internet | How much data each app used today or over the last 7 or 30 days, a world map of who your PC is talking to, and where a slow site or game loses its time. |
 | My PC | What's slowing the PC down and what's filling its drives, down to each app. The Security page shows risky settings and which apps used your camera or microphone. |
-| Toolbox | 253 tools, including ping, MTR, DNS, TLS, Wi-Fi, SNMP and iperf3. Each one opens with an example. |
+| Toolbox | 254 tools, including ping, MTR, DNS, TLS, Wi-Fi, SNMP and iperf3. Each one opens with an example. |
 | Terminal | The same app from the keyboard, with Linux-style commands and scripts. |
 | Lab | Draw your network, break something in it and see what stops working. You can also walk around your home with a laptop to find the rooms with weak Wi-Fi. |
 | History | A replay of any minute from the last few days, and a list of what happened this week. |

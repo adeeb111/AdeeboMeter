@@ -93,12 +93,9 @@ namespace AdeeboMeter
         // 1001 BugCheck (the blue screen and its code), 41 Kernel-Power (restarted without shutting down cleanly)
         public static List<string[]> BlueScreens()
         {
-            string err;
-            var evs = EvLog.Recent("System", "(EventID=1001 and Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting']) or (EventID=41 and Provider[@Name='Microsoft-Windows-Kernel-Power'])", 24 * 30, 200, out err);
-            if (err != "") return new List<string[]> { R(3, "System log", err, "", "w") };
-            var list = new List<Tuple<DateTime, int, string>>();
-            foreach (var e in evs) list.Add(Tuple.Create(e.T, e.Id, e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : EvLog.Field(e.Xml, "BugcheckCode")));
-            return BsodRows(list, evs.Capped);
+            var he = HwErrors.Get();   /* 21 Dec: the one hardware-error reader - the same counts as My PC › Hardware */
+            if (he == null || !he.Read) return new List<string[]> { R(3, "System log", he == null ? "couldn't be read" : he.Err, "", "w") };
+            return BsodRows(he.Bsod.OrderByDescending(e => e.Item1).ToList(), he.Capped);
         }
         // pure, for the self-test: (when, event id, code text) newest first -> rows
         internal static List<string[]> BsodRows(List<Tuple<DateTime, int, string>> evs, bool capped = false)
@@ -116,7 +113,7 @@ namespace AdeeboMeter
             string v = blue.Count == 0 && cut.Count == 0 ? "No blue screens and no sudden restarts in 30 days"
                      : (blue.Count > 0 ? blue.Count + (blue.Count == 1 ? " blue screen" : " blue screens") : "no blue screens") + (cut.Count > 0 ? " · " + cut.Count + " sudden " + (cut.Count == 1 ? "restart" : "restarts") + " (power lost or held power button)" : "") + " in 30 days"
                        + (same != null ? " - the same code " + same.Count() + " times: " + Name(same.Key) : "");
-            if (capped) v = "at least " + v + " (the newest 200 events were read)";   /* T96-3: the log read stops at 200 */
+            if (capped) v = "at least " + v + " (the newest 500 hardware records were read)";   /* T96-3: the log read stops at 500 (HwErrors) */
             rows.Add(R(lv, "Verdict", v, same != null ? Hint(same.Key) : blue.Count > 0 ? Hint(blue[0].Item2) : cut.Count > 0 ? "Restarts without a blue screen: power cut, a loose cable, or a battery or power supply that gives up under load." : "", "w"));
             foreach (var b in blue.Take(12)) rows.Add(R(2, b.Item1.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Name(b.Item2), Hint(b.Item2), "w"));
             if (blue.Count > 12) rows.Add(R(3, "Earlier blue screens", "+" + (blue.Count - 12).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + blue[blue.Count - 1].Item1.ToString(Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), "", "w"));   /* T95-5: the rest are said, with the first one */

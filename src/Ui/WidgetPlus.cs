@@ -210,7 +210,7 @@ namespace AdeeboMeter
         public static readonly string[][] Fields = {
             new[] { "verdict", "The verdict" }, new[] { "down", "Download" }, new[] { "up", "Upload" }, new[] { "ping", "Internet ping" },
             new[] { "router", "Router ping" }, new[] { "dns", "DNS lookup" }, new[] { "jitter", "Jitter" }, new[] { "loss", "Packet loss" },
-            new[] { "cpu", "CPU" }, new[] { "mem", "Memory" }, new[] { "disk", "Disk" }, new[] { "apps", "Busiest app" },
+            new[] { "cpu", "CPU" }, new[] { "mem", "Memory" }, new[] { "disk", "Disk" }, new[] { "apps", "Busiest app" }, new[] { "gpu", "Graphics card" },
             new[] { "today", "Data today" }, new[] { "month", "Data this month" }, new[] { "game", "Game ping" }, new[] { "weather", "Weather" },
             new[] { "market1", "First market" }, new[] { "market2", "Second market" }, new[] { "team", "My team" }, new[] { "clock", "Time" } };
         // "none": every row set to (nothing) - an empty My widget, not the defaults back (hunters12 ML-2)
@@ -424,6 +424,7 @@ namespace AdeeboMeter
                 case "jitter": return new Tile { Label = L.T("Jitter"), Value = Fmt(s.Jitter, "0.0", " ms") };
                 case "loss": return new Tile { Label = L.T("Packet loss"), Value = Fmt(s.LossPct, "0.#", "%"), Lv = double.IsNaN(s.LossPct) ? 3 : s.LossPct >= 3 ? 2 : s.LossPct >= 1 ? 1 : 0 };
                 case "cpu": return new Tile { Label = L.T("CPU"), Value = Fmt(s.Cpu, "0", "%"), Lv = double.IsNaN(s.Cpu) ? 3 : s.Cpu >= 90 ? 1 : 0 };
+                case "gpu": { GpuNow.Touch(10); var gs = GpuNow.Last; if (gs == null || !gs.Real) return new Tile { Label = L.T("Graphics card"), Value = "-" }; return new Tile { Label = L.T("Graphics card"), Value = Fmt(gs.Busy, "0", "%") + (double.IsNaN(gs.TempC) ? "" : " · " + Math.Round(gs.TempC).ToString(CultureInfo.InvariantCulture) + "°"), Sub = gs.Integrated || double.IsNaN(gs.DedUsedMb) ? "" : GpuNow.Gb(gs.DedUsedMb) + " / " + GpuNow.Gb(gs.DedTotalMb), Lv = gs.Hot() || (!gs.Integrated && gs.MemPct() >= 92) ? 1 : 0 }; }   /* 21 Dec: read only while it is on the widget - at most every 10 s (a full read samples the engines and runs nvidia-smi) */
                 case "mem": return new Tile { Label = L.T("Memory"), Value = Fmt(s.Mem, "0", "%"), Lv = double.IsNaN(s.Mem) ? 3 : s.Mem >= 85 ? 1 : 0 };
                 case "disk": return new Tile { Label = L.T("Disk"), Value = Fmt(s.Disk, "0", "%") };
                 case "apps": { var a = s.TopCpu.FirstOrDefault(z => z.Name != "AdeeboMeter"); return new Tile { Label = L.T("Busiest app"), Value = a == null ? "-" : Trunc(a.Name, 18) + " " + Fmt(a.Cpu, "0", "%") }; }
