@@ -509,9 +509,9 @@ namespace AdeeboMeter
         void WireMcp()
         {
             Func<FullView> runner = () => { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } return remoteRunner; };
-            Mcp.CheckList = () => OnUi(() => { var sw = System.Diagnostics.Stopwatch.StartNew(); bool made = remoteRunner == null || remoteRunner.IsDisposed; var v = runner(); long a = sw.ElapsedMilliseconds; var l = v.McpCatalog(); Program.Log("mcp: catalog - hidden view " + (made ? "made in " + a + " ms" : "reused") + ", catalog " + (sw.ElapsedMilliseconds - a) + " ms"); return l; }, 15000);
-            Mcp.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && id != "checkup" && id != "feltslow", 15000);   /* those two are the phone's own flows */
-            Mcp.CheckRun = (id, a, run, done) =>
+            AppTools.CheckList = () => OnUi(() => { var sw = System.Diagnostics.Stopwatch.StartNew(); bool made = remoteRunner == null || remoteRunner.IsDisposed; var v = runner(); long a = sw.ElapsedMilliseconds; var l = v.McpCatalog(); Program.Log("mcp: catalog - hidden view " + (made ? "made in " + a + " ms" : "reused") + ", catalog " + (sw.ElapsedMilliseconds - a) + " ms"); return l; }, 15000);
+            AppTools.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && id != "checkup" && id != "feltslow", 15000);   /* those two are the phone's own flows */
+            AppTools.CheckRun = (id, a, run, done) =>
             {
                 if (!OnUi(() => runner().RemoteAllowed(id), 15000)) { done(id, new List<string[]> { new[] { "2", "Not available", "this check isn't offered to assistants", "" } }); return; }
                 System.Threading.Interlocked.Increment(ref runnerBusy); int once = 0;
@@ -1098,7 +1098,7 @@ namespace AdeeboMeter
         }
         void OnUi()
         {
-            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Mcp.Sync(M);
+            StandbyTick(); TraceAsks(); RunnerTick(); MemoryTick(); DpiTick(); LanguageTick(); if (!mcpWired) { mcpWired = true; WireMcp(); } Door.Sync(M);
             // B2 ML-3: Esc with the button held but the mouse still - no move event comes, so the tick looks for it
             // widget L-1: a finger held still counts too - its lift after Esc then does nothing (TouchUp sees touchDrag cleared)
             if (dragFrom != null && (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0) { CancelDrag(); Trace("drag cancelled by Esc (still)"); Lock("esc"); }

@@ -184,8 +184,8 @@ namespace AdeeboMeter
             // 5 Dec (Adeeb): the type - Barlow as the website, or Windows' own. The window opens again in it (as a zoom change)
             add("General", "Text", TagPc, () => (Cfg.TextFont == "windows" ? AdeeboMeter.L.T("Windows: Segoe UI, the type Windows uses.") : Cfg.TextFont == "reading" ? AdeeboMeter.L.T("Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.") : AdeeboMeter.L.T("AdeeboMeter: Barlow, the same type as the website.")) + " " + AdeeboMeter.L.T("Bangla, Arabic and Chinese always use Windows' fonts."), SetFontOpts, () => FontIndex(), i => SetTextFont(FontIds[i]), null, "font text type typeface barlow segoe windows look easy read readable dyslexia low vision atkinson hyperlegible");
             // 5 Dec (Adeeb): an AI assistant on this PC may ask AdeeboMeter what it measures (MCP, read-only). Off until turned on
-            add("General", "AI assistants", TagPc, () => McpHelp(), SetMcpOpts, () => Cfg.McpLevel, i => SetMcp(i), null, "ai assistant mcp claude agent chatgpt copilot");
-            add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "none" ? AdeeboMeter.L.T("Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.") : Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 60 s means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : Cfg.McpAsk == "none" ? 2 : 0, i => SetMcpAsk(i == 1 ? "popup" : i == 2 ? "none" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup full control");
+            add("General", "AI assistants", TagPc, () => McpHelp(), SetMcpOpts, () => Cfg.McpLevel <= 0 ? 0 : Cfg.McpLevel >= 3 ? 2 : 1, i => SetMcp(i <= 0 ? 0 : i == 1 ? 2 : 3), null, "ai assistant mcp claude agent chatgpt copilot");
+            add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "none" ? AdeeboMeter.L.T("Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.") : Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 5 minutes means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 5 minutes means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : Cfg.McpAsk == "none" ? 2 : 0, i => SetMcpAsk(i == 1 ? "popup" : i == 2 ? "none" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup full control");
             // 13 Dec (Adeeb: "yes blocked"): checks an assistant starts can't reach this PC or the home network unless this is on
             add("General", "Home network for assistants", TagPc, () => Cfg.McpHome ? AdeeboMeter.L.T("Allowed: an assistant can point checks at your router and other devices at home.") : AdeeboMeter.L.T("Blocked: an assistant's checks reach only the internet, never this PC or devices at home."), SetHomeOpts, () => Cfg.McpHome ? 1 : 0, i => { Cfg.McpHome = i == 1; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate(); }, () => Cfg.McpLevel >= 2, "ai assistant home network local lan router private");
             add("Navigation", "Layout", TagPc, () => Cfg.Layout == "sidebar" ? AdeeboMeter.L.T("Sidebar: the sections down the left, with search and a live meter. Fold it to icons with the arrow.") : AdeeboMeter.L.T("Classic: tabs along the top, the health panel on the right."), SetLayoutOpts, () => Cfg.Layout == "sidebar" ? 1 : 0, i => SetLayout(i == 1 ? "sidebar" : "classic"), null, "layout sidebar classic tabs menu left top");
@@ -413,18 +413,17 @@ namespace AdeeboMeter
         }
         static readonly string[] SetPaperOpts = { "App", "Newspaper", "Newspaper, white", AdeeboMeter.L.T("Newspaper, app colours") };
         static readonly string[] SetSecLists = { "Off", "Weekly", "Daily" };
-        // AI assistants (Mcp.cs): Off / Look / Look and run checks / Act. Leaving Off copies the setup an assistant needs (the exe
+        // AI assistants (Door.cs, AppTools.cs): Off / Look / Act (saved as 0, 2, 3). Leaving Off copies the setup an assistant needs (the exe
         // and --mcp), in the form Claude Desktop's config uses
-        static readonly string[] SetMcpOpts = { "Off", "Look", "Look and run checks", "Act" }, SetMcpAskOpts = { "In the window", "Pop-up", "Don't ask" };
+        static readonly string[] SetMcpOpts = { "Off", "Look", "Act" }, SetMcpAskOpts = { "In the window", "Pop-up", "Don't ask" };
         string McpHelp()
         {
             int lv = Cfg.McpLevel;
             string t = lv == 0 ? AdeeboMeter.L.T("An AI assistant on this PC (Claude Desktop, Claude Code) can ask what AdeeboMeter measures - choose how much.")
-                : lv == 1 ? AdeeboMeter.L.T("Look: live readings, events and history, who this PC talks to, the PC report. Nothing new is sent, nothing is changed.")
-                : lv == 2 ? AdeeboMeter.L.T("Look and run checks: also What's wrong?, Where's the break?, a destination and about 150 Toolbox checks - test traffic, nothing is changed.")
+                : lv < 3 ? AdeeboMeter.L.T("Look: live readings, events and history, who this PC talks to, the PC report, What's wrong?, Where's the break?, a destination and about 150 Toolbox checks - test traffic, nothing is changed.")
                 : AdeeboMeter.L.T("Act: also flush DNS and pin or unpin a destination to watch - a short fixed list, never a free command.");
             if (lv > 0) t += " " + AdeeboMeter.L.T("What it reads goes to that assistant.");
-            string r = AdeeboMeter.Mcp.RecentText(); if (lv > 0 && r != "") t += " " + AdeeboMeter.L.T("Last asked: ") + r;
+            string r = AdeeboMeter.AppTools.RecentText(); if (lv > 0 && r != "") t += " " + AdeeboMeter.L.T("Last asked: ") + r;
             return t;
         }
         void SetMcp(int lv)

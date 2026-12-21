@@ -25,12 +25,12 @@ namespace AdeeboMeter
                 try
                 {
                     Cfg.McpLevel = 3;
-                    string before = Mcp.RecentText();
+                    string before = AppTools.RecentText();
                     /* a destination that isn't one is refused before anyone is asked */
-                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was pinned");
-                    if (Mcp.RecentText() != before) throw new InvalidOperationException("a refused ask was listed as Last asked");
-                    if (!Mcp.Run("my_internet", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("my_internet failed");
-                    if (!Mcp.RecentText().StartsWith("my_internet", StringComparison.Ordinal)) throw new InvalidOperationException("a run ask was not listed");
+                    if (AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was pinned");
+                    if (AppTools.RecentText() != before) throw new InvalidOperationException("a refused ask was listed as Last asked");
+                    if (!AppTools.Run("my_internet", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("my_internet failed");
+                    if (!AppTools.RecentText().StartsWith("my_internet", StringComparison.Ordinal)) throw new InvalidOperationException("a run ask was not listed");
                 }
                 finally { Cfg.McpLevel = lvWas; }
             });

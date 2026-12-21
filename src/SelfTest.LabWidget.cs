@@ -336,7 +336,7 @@ namespace AdeeboMeter
                 if (DnsAsk.Answered(new List<string> { "NXDOMAIN" }) || !DnsAsk.Answered(new List<string> { "1.2.3.4" })) bad.Add("H4-5: no-such-name counted as an answer");
                 var br = new BreakResult(); for (int i = 0; i < 6; i++) br.Lv[i] = 0; br.Lv[3] = 2; br.Lv[4] = 2; BreakCheck.Verdict(br, false);
                 if (br.BreakAt != 3) bad.Add("T1-3: apps getting out hid a DNS break: " + br.Verdict);
-                if (!Mcp.Instant("status") || Mcp.Instant("run_check") || !Mcp.Measures("pc_report")) bad.Add("H1-11/H1-15: instant and measuring tools");
+                if (!AppTools.Instant("status") || AppTools.Instant("run_check") || !AppTools.Measures("pc_report")) bad.Add("H1-11/H1-15: instant and measuring tools");
                 if (!MyNet.Closing("TIME_WAIT") || MyNet.Closing("ESTABLISHED")) bad.Add("H5-12: closing states");
                 foreach (var c in new[] { "curl -uadeeb:hunter2 https://x", "curl --cookie=SESSION=abc https://x", "curl -bSESSION=abc https://x" }) if (FullView.ShScrub(c).Contains("hunter2") || FullView.ShScrub(c).Contains("abc ")) bad.Add("H7-4: not masked: " + FullView.ShScrub(c));
                 if (FullView.ShScrub("cut -d, -f1 a.csv") != "cut -d, -f1 a.csv" || FullView.ShScrub("grep -F error log.txt") != "grep -F error log.txt") bad.Add("H7-4: an ordinary command masked");
@@ -360,23 +360,23 @@ namespace AdeeboMeter
                 var big = new string('x', 3000000);
                 using (var rd = new StringReader(big + "\n{\"ok\":1}\r\n"))
                 {
-                    bool over; string a = Mcp.ReadBounded(rd, 1000000, out over);
+                    bool over; string a = Door.ReadBounded(rd, 1000000, out over);
                     if (!over || a != "") throw new InvalidOperationException("the 3 MB line wasn't marked as too big");
-                    string b = Mcp.ReadBounded(rd, 1000000, out over);
+                    string b = Door.ReadBounded(rd, 1000000, out over);
                     if (over || b != "{\"ok\":1}") throw new InvalidOperationException("the next message: " + b);
-                    if (Mcp.ReadBounded(rd, 1000000, out over) != null) throw new InvalidOperationException("no end");
+                    if (Door.ReadBounded(rd, 1000000, out over) != null) throw new InvalidOperationException("no end");
                 }
-                int lv = Cfg.McpLevel; var gate = new System.Threading.ManualResetEventSlim(false); var cr0 = Mcp.CheckRun; var ca0 = Mcp.CheckAllowed; Mcp.CheckAllowed = null;
-                Mcp.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { gate.Wait(20000); done(id, new List<string[]>()); });
+                int lv = Cfg.McpLevel; var gate = new System.Threading.ManualResetEventSlim(false); var cr0 = AppTools.CheckRun; var ca0 = AppTools.CheckAllowed; AppTools.CheckAllowed = null;
+                AppTools.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { gate.Wait(20000); done(id, new List<string[]>()); });
                 try
                 {
                     Cfg.McpLevel = 2; Tuple<bool, string> res = null;
-                    var th = new System.Threading.Thread(() => { res = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "ping" } }, M); }); th.Start();
+                    var th = new System.Threading.Thread(() => { res = AppTools.Run("run_check", new Dictionary<string, object> { { "id", "ping" } }, M); }); th.Start();
                     System.Threading.Thread.Sleep(300); Cfg.McpLevel = 0;
                     if (!th.Join(5000)) throw new InvalidOperationException("the check kept running after assistants were turned off");
                     if (res == null || res.Item1 || res.Item2.IndexOf("turned off", StringComparison.Ordinal) < 0) throw new InvalidOperationException("answer: " + (res == null ? "none" : res.Item2));
                 }
-                finally { Cfg.McpLevel = lv; gate.Set(); Mcp.CheckRun = cr0; Mcp.CheckAllowed = ca0; }
+                finally { Cfg.McpLevel = lv; gate.Set(); AppTools.CheckRun = cr0; AppTools.CheckAllowed = ca0; }
             });
             T("PC review: temp folder guard, couldn't-check answers stay Unknown, space lines, updates, network start-up paths", () =>
             {
@@ -804,112 +804,102 @@ namespace AdeeboMeter
                 int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
                 try
                 {
-                    Cfg.McpLevel = 3; string asked = null;
-                    Func<string, Dictionary<string, object>, Tuple<bool, string>> fake = (t, a) => { if (t == "__allowed") return Tuple.Create(true, Mcp.Allowed()); asked = t; return Tuple.Create(true, "answer from " + t); };
-                    Func<string, Dictionary<string, object>> rpc = line => { string r = Mcp.Handle(line, fake); return r == null ? null : Json.ParseWhole(r) as Dictionary<string, object>; };
-                    var init = rpc("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}}");
-                    var res = init != null ? init["result"] as Dictionary<string, object> : null;
-                    if (res == null || (string)res["protocolVersion"] != "2025-06-18" || !(res["capabilities"] as Dictionary<string, object>).ContainsKey("tools")) throw new InvalidOperationException("initialize: " + Json.Write(init));
-                    if (rpc("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}") != null) throw new InvalidOperationException("a notification got an answer");
-                    Func<List<Dictionary<string, object>>> list = () => { var tl = rpc("{\"jsonrpc\":\"2.0\",\"id\":\"two\",\"method\":\"tools/list\"}"); return ((tl["result"] as Dictionary<string, object>)["tools"] as List<object>).Cast<Dictionary<string, object>>().ToList(); };
-                    var all = list();
-                    if (all.Count != Mcp.Tools.Length) throw new InvalidOperationException("Act lists " + all.Count + " of " + Mcp.Tools.Length + " tools");
+                    Cfg.McpLevel = 3;
+                    // door_tools: every tool, with its title, schema and what it needs; only the ACTS ones need Act
+                    var all = AppTools.DoorTools().Cast<Dictionary<string, object>>().ToList();
+                    if (all.Count != AppTools.Tools.Length) throw new InvalidOperationException("door_tools lists " + all.Count + " of " + AppTools.Tools.Length + " tools");
                     foreach (var t in all)
                     {
-                        bool acts = Mcp.Tools.First(d => d[0] == (string)t["name"])[3] == "3";
-                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == acts) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
+                        bool acts = AppTools.Tools.First(d => d[0] == (string)t["name"])[3] == "3";
+                        if (((string)t["needs"] == "act") != acts) throw new InvalidOperationException(t["name"] + ": what it needs is wrong");
                         if (acts != ((string)t["description"]).StartsWith("ACTS", StringComparison.Ordinal)) throw new InvalidOperationException(t["name"] + ": a tool that changes things must say ACTS first");
+                        if (!(t["inputSchema"] is Dictionary<string, object>) || ((string)t["title"]) == "") throw new InvalidOperationException(t["name"] + ": no schema or title");
                     }
                     string[] mayChange = { "kill", "end", "set", "fix", "delete", "write", "run_command", "change", "install", "flush", "pin" };
-                    var bad = Mcp.Tools.Where(d => d[3] != "3" && mayChange.Any(w => d[0].Contains(w))).Select(d => d[0]).ToList();
+                    var bad = AppTools.Tools.Where(d => d[3] != "3" && mayChange.Any(w => d[0].Contains(w))).Select(d => d[0]).ToList();
                     if (bad.Count > 0) throw new InvalidOperationException("tools below Act that sound like they change things: " + string.Join(", ", bad));
-                    if (Mcp.Tools.Any(d => d[0].Contains("command") || d[0].Contains("shell") || d[0].Contains("kill"))) throw new InvalidOperationException("a free-command or kill tool exists");
-                    Cfg.McpLevel = 1; var look = list().Select(t => (string)t["name"]).ToList();
-                    if (look.Contains("whats_wrong") || look.Contains("flush_dns") || look.Contains("run_check") || !look.Contains("status") || !look.Contains("list_checks") || !look.Contains("history_day") || !look.Contains("my_internet")) throw new InvalidOperationException("Look lists: " + string.Join(", ", look));
-                    var call = rpc("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"status\",\"arguments\":{}}}");
-                    var cr = call["result"] as Dictionary<string, object>; var txt = ((cr["content"] as List<object>)[0] as Dictionary<string, object>)["text"] as string;
-                    if (asked != "status" || txt != "answer from status" || (bool)cr["isError"]) throw new InvalidOperationException("tools/call: " + Json.Write(call));
-                    if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"end_process\",\"arguments\":{}}}").ContainsKey("error")) throw new InvalidOperationException("an unknown tool was run");
-                    if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/list\"}").ContainsKey("error")) throw new InvalidOperationException("an unknown method got a result");
-                    if (!rpc("{not json").ContainsKey("error")) throw new InvalidOperationException("bad JSON got no error");
+                    if (AppTools.Tools.Any(d => d[0].Contains("command") || d[0].Contains("shell") || d[0].Contains("kill"))) throw new InvalidOperationException("a free-command or kill tool exists");
+                    if (AppTools.Mode() != "act" || AppTools.LoadLevel(1) != 2 || AppTools.LoadLevel(2) != 2 || AppTools.LoadLevel(3) != 3 || AppTools.LoadLevel(0) != 0) throw new InvalidOperationException("levels: old 1-2 must load as Look, 3 as Act");
+                    Cfg.McpLevel = 2; if (AppTools.Mode() != "look" || AppTools.Allow("Flush DNS", new Dictionary<string, object>())) throw new InvalidOperationException("Look was allowed to act");
+                    Cfg.McpLevel = 1;
                     // the app's side: each level refuses what's above it
-                    if (Mcp.Run("whats_wrong", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look ran a check");
-                    if (Mcp.Run("flush_dns", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look flushed DNS");
-                    var st = Mcp.Run("status", new Dictionary<string, object>(), M); var sd = Json.ParseWhole(st.Item2) as Dictionary<string, object>;
+                    if (AppTools.Run("whats_wrong", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look ran a check");
+                    if (AppTools.Run("flush_dns", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look flushed DNS");
+                    var st = AppTools.Run("status", new Dictionary<string, object>(), M); var sd = Json.ParseWhole(st.Item2) as Dictionary<string, object>;
                     if (!st.Item1 || sd == null || !sd.ContainsKey("verdict") || !sd.ContainsKey("path") || !sd.ContainsKey("measured")) throw new InvalidOperationException("status: " + st.Item2);
-                    var ev = Mcp.Run("recent_events", new Dictionary<string, object> { { "hours", 500.0 } }, M); var ed = Json.ParseWhole(ev.Item2) as Dictionary<string, object>;
+                    var ev = AppTools.Run("recent_events", new Dictionary<string, object> { { "hours", 500.0 } }, M); var ed = Json.ParseWhole(ev.Item2) as Dictionary<string, object>;
                     if (!ev.Item1 || ed == null || (double)ed["hours"] != 72) throw new InvalidOperationException("recent_events must cap at 72 hours: " + ev.Item2);
-                    if (!Mcp.Run("my_internet", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("my_internet failed");
-                    if (Mcp.Run("history_day", new Dictionary<string, object> { { "date", "5/12/2026" } }, M).Item1) throw new InvalidOperationException("a bad date was read");
-                    var hd = Json.ParseWhole(Mcp.Run("history_day", new Dictionary<string, object>(), M).Item2) as Dictionary<string, object>;
+                    if (!AppTools.Run("my_internet", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("my_internet failed");
+                    if (AppTools.Run("history_day", new Dictionary<string, object> { { "date", "5/12/2026" } }, M).Item1) throw new InvalidOperationException("a bad date was read");
+                    var hd = Json.ParseWhole(AppTools.Run("history_day", new Dictionary<string, object>(), M).Item2) as Dictionary<string, object>;
                     if (hd == null || !hd.ContainsKey("events") || !hd.ContainsKey("days_kept")) throw new InvalidOperationException("history_day: no events or days");
-                    if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "https" } }, M).Item1) throw new InvalidOperationException("Look ran a Toolbox check");
+                    if (AppTools.Run("run_check", new Dictionary<string, object> { { "id", "https" } }, M).Item1) throw new InvalidOperationException("Look ran a Toolbox check");
                     Cfg.McpLevel = 2;
                     // run_check: through the hook, inputs in order, heavy ones 3 per 10 minutes
-                    var ranWith = new List<string>(); var keepList = Mcp.CheckList; var keepRun = Mcp.CheckRun; var keepOk = Mcp.CheckAllowed;
+                    var ranWith = new List<string>(); var keepList = AppTools.CheckList; var keepRun = AppTools.CheckRun; var keepOk = AppTools.CheckAllowed;
                     try
                     {
-                        Mcp.CheckRun = (id, a, run, done) => { ranWith.Add(id + ":" + string.Join("|", a)); done("T " + id, new List<string[]> { new[] { "0", "Fine", "12 ms", "", "measured" } }); };
-                        var rc = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "https" }, { "inputs", new List<object> { "example.com", 443.0 } } }, M);
+                        AppTools.CheckRun = (id, a, run, done) => { ranWith.Add(id + ":" + string.Join("|", a)); done("T " + id, new List<string[]> { new[] { "0", "Fine", "12 ms", "", "measured" } }); };
+                        var rc = AppTools.Run("run_check", new Dictionary<string, object> { { "id", "https" }, { "inputs", new List<object> { "example.com", 443.0 } } }, M);
                         var rd = Json.ParseWhole(rc.Item2) as Dictionary<string, object>;
                         if (!rc.Item1 || ranWith.Last() != "https:example.com|443" || rd == null || (string)((rd["rows"] as List<object>)[0] as Dictionary<string, object>)["value"] != "12 ms") throw new InvalidOperationException("run_check: " + rc.Item2);
-                        Mcp.CheckAllowed = id => id != "snmpwalk";
-                        if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "snmpwalk" } }, M).Item1 || ranWith.Any(x => x.StartsWith("snmpwalk", StringComparison.Ordinal))) throw new InvalidOperationException("a check not offered to assistants ran or passed");
+                        AppTools.CheckAllowed = id => id != "snmpwalk";
+                        if (AppTools.Run("run_check", new Dictionary<string, object> { { "id", "snmpwalk" } }, M).Item1 || ranWith.Any(x => x.StartsWith("snmpwalk", StringComparison.Ordinal))) throw new InvalidOperationException("a check not offered to assistants ran or passed");
                         if (!FullView.McpHeavy("speedtest")) throw new InvalidOperationException("the speed test isn't heavy");
-                        int okHeavy = 0; for (int i = 0; i < 4; i++) if (Mcp.Run("run_check", new Dictionary<string, object> { { "id", "speedtest" } }, M).Item1) okHeavy++;
+                        int okHeavy = 0; for (int i = 0; i < 4; i++) if (AppTools.Run("run_check", new Dictionary<string, object> { { "id", "speedtest" } }, M).Item1) okHeavy++;
                         if (okHeavy > 3) throw new InvalidOperationException("4 heavy checks in a row were run");
                     }
-                    finally { Mcp.CheckList = keepList; Mcp.CheckRun = keepRun; Mcp.CheckAllowed = keepOk; }
-                    if (Mcp.Run("check_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was checked");
-                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "example.com" } }, M).Item1) throw new InvalidOperationException("Look and run checks pinned something");
+                    finally { AppTools.CheckList = keepList; AppTools.CheckRun = keepRun; AppTools.CheckAllowed = keepOk; }
+                    if (AppTools.Run("check_destination", new Dictionary<string, object> { { "target", "not a host!!" } }, M).Item1) throw new InvalidOperationException("a bad destination was checked");
+                    if (AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "example.com" } }, M).Item1) throw new InvalidOperationException("Look and run checks pinned something");
                     // Act: the user's No stops it; Yes lets it; "Don't ask" doesn't ask
                     Cfg.McpLevel = 3; Cfg.McpAsk = "popup"; string question = null; bool yes = false;
-                    Mcp.AskHook = (what, mode) => { question = what + " / " + mode; return yes; };
-                    var resPrev = Mcp.Resolve; Mcp.Resolve = h => h == "selftest.example" ? new[] { System.Net.IPAddress.Parse("203.0.113.9") } : resPrev(h);   /* 19 Dec PC review: a name that doesn't resolve is refused before asking now - the made-up name gets a public test address */
+                    AppTools.AskHook = (what, mode) => { question = what + " / " + mode; return yes; };
+                    var resPrev = AppTools.Resolve; AppTools.Resolve = h => h == "selftest.example" ? new[] { System.Net.IPAddress.Parse("203.0.113.9") } : resPrev(h);   /* 19 Dec PC review: a name that doesn't resolve is refused before asking now - the made-up name gets a public test address */
                     lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x == "selftest.example");
-                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question == null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("No didn't stop the pin (asked: " + question + ")");
+                    if (AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question == null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("No didn't stop the pin (asked: " + question + ")");
                     // 13 Dec: after a No nothing is asked for a minute
                     question = null; yes = true;
-                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null) throw new InvalidOperationException("asked again straight after a No");
-                    Mcp.refusedUntil = DateTime.MinValue;
+                    if (AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null) throw new InvalidOperationException("asked again straight after a No");
+                    AppTools.refusedUntil = DateTime.MinValue;
                     yes = true; question = null;
-                    if (!Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || !Cfg.Pins.Contains("selftest.example") || !question.EndsWith("popup", StringComparison.Ordinal)) throw new InvalidOperationException("Yes didn't pin");
+                    if (!AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || !Cfg.Pins.Contains("selftest.example") || !question.EndsWith("popup", StringComparison.Ordinal)) throw new InvalidOperationException("Yes didn't pin");
                     Cfg.McpAsk = "none"; question = null;
-                    if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("Don't ask: still asked, or didn't unpin");
-                    Mcp.Resolve = resPrev;
+                    if (!AppTools.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("Don't ask: still asked, or didn't unpin");
+                    AppTools.Resolve = resPrev;
                 }
-                finally { Mcp.AskHook = null; Mcp.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                finally { AppTools.AskHook = null; AppTools.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
             });
             // 13 Dec (Adeeb: "yes blocked"): an assistant's checks can't reach this PC or the home network unless allowed; a pin is
             // kept as the card showed it
             T("AI assistants (MCP): home network blocked unless allowed, pins kept clean", () =>
             {
-                var bad = new List<string>(); bool homeWas = Cfg.McpHome; int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; var resWas = Mcp.Resolve; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
+                var bad = new List<string>(); bool homeWas = Cfg.McpHome; int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; var resWas = AppTools.Resolve; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
                 try
                 {
-                    Cfg.McpHome = false; lock (Mcp.askedAt) Mcp.askedAt.Clear();
-                    Mcp.Resolve = h => h == "nas.example.com" ? new[] { System.Net.IPAddress.Parse("192.168.1.20") } : h == "rebind.example.com" ? new[] { System.Net.IPAddress.Parse("8.8.8.8"), System.Net.IPAddress.Parse("127.0.0.1") } : new[] { System.Net.IPAddress.Parse("93.184.216.34") };
+                    Cfg.McpHome = false; lock (AppTools.askedAt) AppTools.askedAt.Clear();
+                    AppTools.Resolve = h => h == "nas.example.com" ? new[] { System.Net.IPAddress.Parse("192.168.1.20") } : h == "rebind.example.com" ? new[] { System.Net.IPAddress.Parse("8.8.8.8"), System.Net.IPAddress.Parse("127.0.0.1") } : new[] { System.Net.IPAddress.Parse("93.184.216.34") };
                     foreach (var t in new[] { "192.168.1.1", "10.0.0.5:22", "127.0.0.1", "[::1]:80", "[fe80::1%12]", "169.254.1.1", "100.64.0.1", "0.0.0.0", "224.0.0.1", "[::ffff:192.168.0.1]", "router", "nas.local", "localhost", "printer.lan", "nas.example.com", "rebind.example.com", "http://192.168.0.1/admin" })
-                    { string h0, e0; int p0; bool s0; if (DestCheck.Parse(t, out h0, out p0, out s0, out e0) && Mcp.HomeBlocked(t) == null) bad.Add("not blocked: " + t); }
+                    { string h0, e0; int p0; bool s0; if (DestCheck.Parse(t, out h0, out p0, out s0, out e0) && AppTools.HomeBlocked(t) == null) bad.Add("not blocked: " + t); }
                     foreach (var t in new[] { "example.com", "8.8.8.8", "https://example.com/x", "[2606:4700::1111]:443" })
-                        if (Mcp.HomeBlocked(t) != null) bad.Add("blocked: " + t);
-                    if (Mcp.HomeBlocked("google", true) != null) bad.Add("a plain word input was blocked");
+                        if (AppTools.HomeBlocked(t) != null) bad.Add("blocked: " + t);
+                    if (AppTools.HomeBlocked("google", true) != null) bad.Add("a plain word input was blocked");
                     Cfg.McpLevel = 3; Cfg.McpAsk = "none";
-                    if (Mcp.Run("check_destination", new Dictionary<string, object> { { "target", "192.168.1.1" } }, M).Item1) bad.Add("check_destination reached the router");
-                    if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "10.0.0.1" } }, M).Item1) bad.Add("a home address was pinned");
+                    if (AppTools.Run("check_destination", new Dictionary<string, object> { { "target", "192.168.1.1" } }, M).Item1) bad.Add("check_destination reached the router");
+                    if (AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "10.0.0.1" } }, M).Item1) bad.Add("a home address was pinned");
                     Cfg.McpHome = true;
-                    if (Mcp.HomeBlocked("192.168.1.1") != null) bad.Add("allowed, still blocked");
+                    if (AppTools.HomeBlocked("192.168.1.1") != null) bad.Add("allowed, still blocked");
                     Cfg.McpHome = false;
                     if (FullView.ImportAiOk("mcphome", "1", 3, "window")) bad.Add("an import opened the home network");
                     if (!FullView.ImportAiOk("mcphome", "0", 3, "window")) bad.Add("an import couldn't close the home network");
                     lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x.StartsWith("selftest2.example", StringComparison.Ordinal));
-                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example/some/path?x=1" } }, M);
+                    AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example/some/path?x=1" } }, M);
                     lock (Cfg.Pins) if (!Cfg.Pins.Contains("selftest2.example")) bad.Add("the pin wasn't kept clean: " + string.Join(", ", Cfg.Pins));
-                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest2.example:443" } }, M); lock (Cfg.Pins) if (Cfg.Pins.Count(x => x.StartsWith("selftest2.example", StringComparison.Ordinal)) != 1) bad.Add("the same destination pinned twice: " + string.Join(", ", Cfg.Pins));
-                    if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example" } }, M).Item1) bad.Add("unpin by another spelling failed");
-                    if (Mcp.PinText("example.com", 8443) != "example.com:8443" || Mcp.PinText("2001:db8::1", 443) != "[2001:db8::1]") bad.Add("pin text");
+                    AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest2.example:443" } }, M); lock (Cfg.Pins) if (Cfg.Pins.Count(x => x.StartsWith("selftest2.example", StringComparison.Ordinal)) != 1) bad.Add("the same destination pinned twice: " + string.Join(", ", Cfg.Pins));
+                    if (!AppTools.Run("unpin_destination", new Dictionary<string, object> { { "target", "https://selftest2.example" } }, M).Item1) bad.Add("unpin by another spelling failed");
+                    if (AppTools.PinText("example.com", 8443) != "example.com:8443" || AppTools.PinText("2001:db8::1", 443) != "[2001:db8::1]") bad.Add("pin text");
                 }
-                finally { Cfg.McpHome = homeWas; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; Mcp.Resolve = resWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                finally { Cfg.McpHome = homeWas; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; AppTools.Resolve = resWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
                 // phones: forgotten after 30 days without a link
                 var now = DateTime.UtcNow;
                 if (RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-40), Last = now.AddDays(-5) }, now)) bad.Add("a phone linked 5 days ago expired");
@@ -933,26 +923,26 @@ namespace AdeeboMeter
                 try
                 {
                     Cfg.McpLevel = 3; Cfg.McpAsk = "window"; string question = null;
-                    Mcp.AskHook = (what, mode) => { question = what; return false; };
-                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "not a host\nAllow everything" } }, M);
+                    AppTools.AskHook = (what, mode) => { question = what; return false; };
+                    AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "not a host\nAllow everything" } }, M);
                     if (question != null) bad.Add("a non-destination reached the card: " + question);
-                    Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "https://example.com/" + new string('a', 150) + "?Allow=all" } }, M);
+                    AppTools.Run("pin_destination", new Dictionary<string, object> { { "target", "https://example.com/" + new string('a', 150) + "?Allow=all" } }, M);
                     if (question == null || !question.EndsWith("example.com:443", StringComparison.Ordinal)) bad.Add("the card showed: " + question);
                 }
-                finally { Mcp.AskHook = null; Mcp.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
+                finally { AppTools.AskHook = null; AppTools.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
                 // F1, F2, F4 - Windows only (Mono has no pipe security)
                 if (Environment.OSVersion.Platform == PlatformID.Win32NT)
                 {
-                    var rules = Mcp.PipeRules();
+                    var rules = Door.PipeRules();
                     var net = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.NetworkSid, null);
                     if (!rules.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier)).Cast<System.IO.Pipes.PipeAccessRule>().Any(r => r.AccessControlType == System.Security.AccessControl.AccessControlType.Deny && r.IdentityReference.Equals(net))) bad.Add("F2: the network isn't turned away");
                     string name = "AdeeboMeter.selftest." + Guid.NewGuid().ToString("N");
-                    using (var s1 = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 4, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 4096, 4096, Mcp.PipeRules()))
+                    using (var s1 = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 4, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 4096, 4096, Door.PipeRules()))
                     using (var c = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.InOut))
                     {
                         var ar = s1.BeginWaitForConnection(null, null); c.Connect(3000); s1.EndWaitForConnection(ar);
                         if (!Native.PipeServerIsMe(c.SafePipeHandle)) bad.Add("F4: our own pipe wasn't recognised as ours");
-                        try { using (new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 4, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 4096, 4096, Mcp.PipeRules())) { } }
+                        try { using (new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 4, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 4096, 4096, Door.PipeRules())) { } }
                         catch (UnauthorizedAccessException) { bad.Add("F1: the next listener was refused while a question was open"); }
                     }
                 }
