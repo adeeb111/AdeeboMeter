@@ -517,15 +517,24 @@ namespace AdeeboMeter
                     }
                 case "flow_propose":
                     {
-                        string name = SafeName(Memory.Str(a, "name")), script = Memory.Str(a, "script"), when = Memory.Str(a, "when");
-                        if (script.Trim() == "" || script.Length > 64 * 1024) return Tuple.Create(false, "Give script: the flow's Terminal lines (at most 64 KB), and name; when is optional (e.g. daily 08:00, weekly mon 07:30, every 60, vpn, history inet).");
-                        var t = when == "" ? new Trig() : Trig.Parse(when); if (t == null) return Tuple.Create(false, "when isn't one AdeeboMeter knows: manual; daily 08:00, weekly mon,fri 17:00, every 60; drop, wifidrop, router, bounce, lag, calltrouble, vpn, network, game, call, app NAME, start, history KIND, idle 20, disk 10.");
+                        string rawName = Memory.Str(a, "name"), name = SafeName(rawName), script = Memory.Str(a, "script"), when = Memory.Str(a, "when"), ready = Memory.Str(a, "ready");
+                        /* 21 Dec (MCP audit): ready=<id> saves a copy of a ready-made flow - its script and its when unless given - still off, still by the agent */
+                        if (ready != "")
+                        {
+                            var r = Ready.FirstOrDefault(z => z[0].Equals(ready.Trim(), StringComparison.OrdinalIgnoreCase));
+                            if (r == null) return Tuple.Create(false, "No ready-made flow called " + ready + " - one of: " + string.Join(", ", Ready.Select(z => z[0])) + ".");
+                            if (script.Trim() == "") script = r[3];
+                            if (when == "") when = r[1];
+                            if (rawName.Trim() == "") { name = r[0]; for (int i = 2; File.Exists(FileOf(name)) && i < 100; i++) name = r[0] + "-" + i.ToString(CultureInfo.InvariantCulture); }
+                        }
+                        if (script.Trim() == "" || script.Length > 64 * 1024) return Tuple.Create(false, "Give script: the flow's Terminal lines (at most 64 KB), and name - or ready=<a ready-made flow from flow_list>; when is optional (e.g. daily 08:00, weekly mon 07:30, every 60, vpn, lag, history inet).");
+                        var t = when == "" ? new Trig() : Trig.Parse(when); if (t == null) return Tuple.Create(false, "when isn't one AdeeboMeter knows: manual; daily 08:00, weekly mon,fri 17:00, every 60 (minutes, 5 or more); drop, wifidrop, router, bounce, lag, calltrouble, gpumem, gpuhot, vpn, network, game, call, app NAME, start, history KIND (inet, wifi, gw, dns, security, startup, app, update), idle 20, disk 10.");
                         if (File.Exists(FileOf(name))) { Meta old; string w2; Read(name, out old, out w2); if (old.By == "" || old.On) return Tuple.Create(false, "The person already has a flow called " + name + (old.On ? " and it is on" : "") + " - pick another name."); }
                         Meta ignore; string body = Split(script, out ignore);
                         string agent = Regex.Replace(who ?? "an assistant", @"[^\w .@-]", "").Trim(); if (agent == "") agent = "an assistant";
                         Save(name, new Meta { When = t.Text(), On = false, By = agent }, body);
                         if (!Testing) try { Notes.Log("flow", 0, agent + " proposed a flow: " + name, "It waits, off, in Terminal › Flow until you look at it and turn it on.", "flows"); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-                        return Tuple.Create(true, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "saved", true }, { "flow", name }, { "on", false }, { "note", "Saved off. The person sees it in Flow and decides; it runs on its own only after they turn it on." } }));
+                        return Tuple.Create(true, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "saved", true }, { "flow", name }, { "on", false }, { "when", t.Text() }, { "note", "Saved off. The person sees it in Flow and decides; it runs on its own only after they turn it on." } }));
                     }
             }
             return Tuple.Create(false, "unknown flow question");

@@ -519,7 +519,7 @@ namespace AdeeboMeter
         {
             Func<FullView> runner = () => { runnerAt = DateTime.UtcNow; if (remoteRunner == null || remoteRunner.IsDisposed) { remoteRunner = new FullView(appIcon, M); var h = remoteRunner.Handle; } return remoteRunner; };
             Mcp.CheckList = () => OnUi(() => runner().McpCatalog(), 15000);
-            Mcp.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && id != "checkup" && id != "feltslow", 15000);   /* those two are the phone's own flows */
+            Mcp.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && !FullView.McpPhoneOnly(id), 15000);   /* the phone's own flows */
             Mcp.CheckRun = (id, a, run, done) =>
             {
                 if (!OnUi(() => runner().RemoteAllowed(id), 15000)) { done(id, new List<string[]> { new[] { "2", "Not available", "this check isn't offered to assistants", "" } }); return; }
