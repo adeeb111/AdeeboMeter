@@ -596,7 +596,7 @@ namespace AdeeboMeter
             new[] { "stream", "Streaming", "stream" },
             new[] { "sports", "Sports", "sports" },
             new[] { "trade", "Markets", "trade" },
-            new[] { "ai", "AI & Agents", "ai" },   /* 21 Dec (Adeeb): only on a PC with an AI app (AiApps) */
+            new[] { "ai", "AI & Agents", "ai" },   /* 21 Dec (Adeeb): always shown, even with no agent connected (it was only on a PC with an AI app) */
             new[] { "time", "History", "changes", "replay" },   /* 13 Dec (Adeeb): What's happened first - everything of the last 7 days */
             new[] { "learn", "Learn", "learn", "windows" } };
         // Simple mode shows only these sections; pages of the others still open when something links to them (a Fix a problem
