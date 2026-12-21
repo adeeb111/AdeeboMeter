@@ -1,122 +1,231 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
-    /* AppDoor (MindBot's appdoor/native, appdoor.dll beside the exe): the door for REMOTE agents, controllers on other PCs.
-       Agents on this PC keep MindBot's door (Door.cs, --mcp) with the shell, its prompts and resources. AppDoor gets the shell
-       catalog's commands that only look or send test traffic, never the shell itself, and nothing that changes the PC. Off until
-       the person turns Remote agents on in Settings > General, and then only for controllers added there. */
-    static class RemoteDoor
+    /* AppDoor (MindBot's appdoor/native, appdoor.dll beside the exe): the one door for AI agents, on this PC and remote ones
+       (Adeeb's decision, 21 December 2026). AppDoor carries the connection, the settings, the one yes card, Windows Hello,
+       the remote controllers and the record. What agents may do comes from MindBot (mindbot/agents in the Ask page):
+       abilitiesOf makes the manifest from the shell's catalog (a look P0, test traffic P1, an act P2 with AppDoor's yes
+       card; ask, status and investigate; "shell": true, so AppDoor offers appdoor_shell over the same commands), and
+       agentCalls answers each call AppDoor lets through. No second yes: an act's line runs here only inside the call of
+       that act's own ability, after AppDoor asked the person.
+
+         agent --stdio--> AdeeboMeter.exe --mcp (AppDoor's helper) --> AppDoor in the app --> Work --> Ask page (agentCalls)
+                                                                                                  <-- agent_shell (one line) */
+    static class AppDoorHost
     {
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibraryW(string path);
         const string AppId = "adeebometer";
+        const int CallMs = 16 * 60000;
         static AppDoorSdk.Door door; static readonly object k = new object();
-        static Dictionary<string, Dictionary<string, object>> tools = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
-        static string why = "";
+        static string why = "", openKey = "";
+        static Dictionary<string, string[]> caps = new Dictionary<string, string[]>(StringComparer.Ordinal);   /* id -> level, its shell command */
 
         static string DllPath { get { return Path.Combine(Program.Dir ?? "", "appdoor.dll"); } }
         static string SettingsFile { get { return Path.Combine(Program.DataDir, "appdoor-settings.json"); } }
+        static string ManifestFile { get { return Path.Combine(Program.DataDir, "appdoor-manifest.json"); } }
         /* the program loads DLLs from System32 only (Program.Main): appdoor.dll is loaded by its whole path first, so the binding finds it */
         static bool Load() { return File.Exists(DllPath) && LoadLibraryW(DllPath) != IntPtr.Zero; }
 
-        /* AdeeboMeter.exe --mcp --remote: the program a remote controller's connection starts; AppDoor's helper marks it remote
-           before its first message, so it can never pass for an agent on this PC */
+        /* AdeeboMeter.exe --mcp (an agent on this PC) or --mcp --remote (a remote controller's connection, marked remote by
+           AppDoor's helper before its first message, so it can never pass for an agent on this PC) */
         internal static int Helper()
         {
-            if (!Load()) { Console.Error.WriteLine("AdeeboMeter: remote agents need appdoor.dll beside AdeeboMeter.exe."); return 1; }
+            if (!Load()) { Console.Error.WriteLine("AdeeboMeter: AI agents need appdoor.dll beside AdeeboMeter.exe."); return 1; }
             return AppDoorSdk.Door.Helper(AppId, "AdeeboMeter");
         }
 
-        /* in the running app, once the shell's catalog can be read: off thread, never in the way of the window */
+        // ---------- the manifest: made by the Ask page (abilitiesOf), kept here for the catalog it was made from
+        /* the catalog and the version it belongs to: a manifest made from another one is made again */
+        static string KeyNow()
+        {
+            string cat = Json.Write(AppTools.HostCatalog());
+            using (var sha = SHA256.Create()) return Program.Version + ":" + BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(cat)), 0, 12).Replace("-", "");
+        }
+        /* in the running app, once the shell's catalog can be read: off thread. With no manifest for this catalog, the Ask
+           page is opened hidden once to make it (it closes again after 3 quiet minutes). */
         internal static void Open()
         {
-            lock (k) if (door != null) return;
             if (!Load()) { why = "appdoor.dll isn't beside AdeeboMeter.exe"; return; }
+            string key = KeyNow(), json = null;
             try
             {
-                bool first = !File.Exists(SettingsFile);
-                var d = AppDoorSdk.Door.OpenOn(Abilities(), SettingsFile, Work, delegate(string q) { return AppDoorSdk.Said.CantAsk; });
-                /* the first time: off, and when it is turned on, looks and test traffic only, no personal data */
-                if (first) d.Set("{\"on\":false,\"max_level\":\"P1\",\"personal\":false,\"remote\":{\"on\":false,\"max_level\":\"P1\",\"personal\":false}}");
-                lock (k) door = d;
-                Program.Log("appdoor: open, " + tools.Count + " abilities from the shell's catalog; remote agents " + (On ? "on" : "off"));
+                var kept = File.Exists(ManifestFile) ? Json.ParseWhole(File.ReadAllText(ManifestFile)) as Dictionary<string, object> : null; object kk, mm;
+                if (kept != null && kept.TryGetValue("key", out kk) && (kk as string) == key && kept.TryGetValue("manifest", out mm) && mm is string) json = (string)mm;
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; why = e.Message; Program.Log("appdoor: not open - " + e.Message); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("appdoor: the kept manifest - " + e.Message); }
+            if (json != null) { OpenWith(json, key); return; }
+            why = "the abilities are being made";
+            var ui = uiCtx; var m = mon;
+            if (ui != null && m != null) ui.Post(_ => { try { AskWindow.AgentIn(m, null); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("appdoor: " + e.Message); } }, null);
+        }
+        /* the page's manifest ('agents-manifest'): kept, and the door opened again when it changed */
+        internal static void Manifest(string json)
+        {
+            if (string.IsNullOrEmpty(json) || json.Length > 4000000) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    string key = KeyNow();
+                    lock (k) if (door != null && openKey == key) return;
+                    try { File.WriteAllText(ManifestFile, Json.Write(new Dictionary<string, object> { { "key", key }, { "manifest", json } })); }
+                    catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("appdoor: the manifest wasn't kept - " + e.Message); }
+                    if (Load()) OpenWith(json, key);
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("appdoor: " + e.Message); }
+            });
+        }
+        static void OpenWith(string json, string key)
+        {
+            var map = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            var man = Json.ParseWhole(json) as Dictionary<string, object>; object cl;
+            if (man != null && man.TryGetValue("capabilities", out cl) && cl is List<object>)
+                foreach (var c in ((List<object>)cl).OfType<Dictionary<string, object>>())
+                {
+                    object sh, nm; string name = c.TryGetValue("shell", out sh) && sh is Dictionary<string, object> && ((Dictionary<string, object>)sh).TryGetValue("name", out nm) ? Convert.ToString(nm, CultureInfo.InvariantCulture) : "";
+                    map[Convert.ToString(c["id"], CultureInfo.InvariantCulture)] = new[] { Convert.ToString(c["level"], CultureInfo.InvariantCulture), name.ToLowerInvariant() };
+                }
+            lock (k)
+            {
+                try
+                {
+                    if (door != null) { door.Dispose(); door = null; }
+                    bool first = !File.Exists(SettingsFile);
+                    caps = map;
+                    var d = AppDoorSdk.Door.OpenOn(json, SettingsFile, Work, delegate(string q) { return AppDoorSdk.Said.CantAsk; });
+                    /* the first time: remote agents off, and when they are turned on, looks and test traffic only, no personal data */
+                    if (first) d.Set("{\"remote\":{\"on\":false,\"max_level\":\"P1\",\"personal\":false}}");
+                    door = d; openKey = key; why = "";
+                    Program.Log("appdoor: open, " + map.Count + " abilities from MindBot (the shell's catalog)");
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; why = e.Message; Program.Log("appdoor: not open - " + e.Message); }
+            }
+            synced = -1;
         }
         internal static void Close() { lock (k) { if (door != null) door.Dispose(); door = null; } }
 
-        /* the shell's catalog as AppDoor abilities: what only looks is P0, what sends test traffic P1; acts and the shell are left out */
-        static string Abilities()
+        // ---------- Settings > General > AI assistants (Off / Look / Act) is AppDoor's switch for agents on this PC
+        static SynchronizationContext uiCtx; static volatile int synced = -1; internal static Monitor mon;
+        /* every second from the app's tick (the window's thread) */
+        internal static void Sync(Monitor m)
         {
-            var caps = new List<object>(); var map = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
-            foreach (var t in AppTools.HostCatalog().OfType<Dictionary<string, object>>())
-            {
-                string needs = Convert.ToString(t["needs"], CultureInfo.InvariantCulture), name = Convert.ToString(t["name"], CultureInfo.InvariantCulture);
-                if (needs != "look" && needs != "traffic") continue;
-                string id = new string(name.ToLowerInvariant().Select(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' ? c : '_').ToArray()).Trim('_');
-                if (id.Length < 2 || id.Length > 64 || id[0] < 'a' || id[0] > 'z' || id.StartsWith("appdoor", StringComparison.Ordinal) || map.ContainsKey(id)) continue;
-                bool traffic = needs == "traffic"; object ts; double s = t.TryGetValue("time_s", out ts) && ts is double ? (double)ts : 10;
-                var props = new Dictionary<string, object>(); var req = new List<object>();
-                foreach (var i in ((t["inputs"] as List<object>) ?? new List<object>()).OfType<Dictionary<string, object>>())
-                {
-                    string n = Convert.ToString(i["name"], CultureInfo.InvariantCulture), ty = Convert.ToString(i["type"], CultureInfo.InvariantCulture);
-                    if (n == "" || n.StartsWith("_", StringComparison.Ordinal)) continue;
-                    var p = new Dictionary<string, object> { { "type", ty == "number" ? "number" : "string" } };
-                    object ch; if (i.TryGetValue("choices", out ch) && ch is List<object>) p["enum"] = ch;
-                    object w; if (i.TryGetValue("what", out w) && w is string) p["description"] = w;
-                    props[n] = p; object r; if (i.TryGetValue("required", out r) && r is bool && (bool)r) req.Add(n);
-                }
-                var inputs = new Dictionary<string, object> { { "type", "object" }, { "additionalProperties", false }, { "properties", props } };
-                if (req.Count > 0) inputs["required"] = req;
-                string what = Convert.ToString(t["what"], CultureInfo.InvariantCulture); if (what.Length < 4) what = name + " in AdeeboMeter";
-                caps.Add(new Dictionary<string, object> {
-                    { "id", id }, { "capability_version", "1.0.0" }, { "group", Convert.ToString(t["group"], CultureInfo.InvariantCulture) == "" ? "AdeeboMeter" : t["group"] },
-                    { "what", what }, { "level", traffic ? "P1" : "P0" }, { "data_class", "general" }, { "reviewed_for_agents", true }, { "default_visibility", "featured" },
-                    { "execution", new Dictionary<string, object> { { "access", traffic ? "observe" : "read" }, { "lifecycle", "on_demand" }, { "interface", "headless" }, { "isolation", "embedded" },
-                        { "connectivity", traffic ? "internet" : "offline" }, { "approval", "none" }, { "recovery", "retry_safe" } } },
-                    { "cost", traffic || s > 30 ? "heavy" : "light" }, { "timeout_ms", (double)Math.Max(5000, Math.Min(300000, (int)(s * 2000) + 5000)) },
-                    { "cancellable", true }, { "idempotent", !traffic }, { "inputs", inputs },
-                    { "output", new Dictionary<string, object> { { "summary", what } } },
-                    { "side_effects", new List<object> { traffic ? "sends test traffic" : "none" } } });
-                map[id] = t;
-            }
-            tools = map;
-            return Json.Write(new Dictionary<string, object> { { "schema_version", "1.0.0" }, { "app_id", AppId }, { "app_version", Program.Version }, { "capabilities", caps } });
+            if (uiCtx == null) uiCtx = SynchronizationContext.Current; mon = m;
+            int lv = Cfg.McpLevel; if (lv == synced || !Ready) return;
+            synced = lv;
+            /* (as mindbot/agents settingsFor: Look reads and measures, Act also changes with the yes card; remote agents keep
+               their own switch, and are off with this one) */
+            string s = lv <= 0 ? "{\"on\":false,\"remote\":{\"on\":false}}" : "{\"on\":true,\"max_level\":\"" + (lv >= 3 ? "P2" : "P1") + "\",\"personal\":true,\"groups\":{\"*\":true},\"tools\":{\"*\":\"searchable\"}}";
+            string e = Set(s); if (e != null) Program.Log("appdoor: settings - " + e);
         }
 
-        /* one call: its shell line, classed again by the shell (never an act), on the shell's one test-traffic allowance */
+        // ---------- one call AppDoor let through: to the Ask page's agentCalls, its answer back
+        sealed class Pending { public long Id; public string Tool, Level, Command; public AppDoorSdk.Door.Call C; public readonly ManualResetEventSlim Done = new ManualResetEventSlim(false); public bool Ok; public string Result; public volatile bool Gone; }
+        static readonly Dictionary<long, Pending> pending = new Dictionary<long, Pending>();
+        static long nextId;
         static string Work(AppDoorSdk.Door.Call c)
         {
             string tool = c.Tool; int hash = tool.IndexOf('#'); if (hash >= 0) tool = tool.Substring(0, hash);
-            Dictionary<string, object> t; if (!tools.TryGetValue(tool, out t)) throw new InvalidOperationException("AdeeboMeter has no such tool.");
+            string[] cap; Dictionary<string, string[]> cs; lock (k) cs = caps;
+            if (!cs.TryGetValue(tool, out cap)) throw new InvalidOperationException("AdeeboMeter has no such ability.");
             var args = (Json.ParseWhole(string.IsNullOrEmpty(c.ArgsJson) ? "{}" : c.ArgsJson) as Dictionary<string, object>) ?? new Dictionary<string, object>();
-            string line = Convert.ToString(t["name"], CultureInfo.InvariantCulture);
-            foreach (var i in ((t["inputs"] as List<object>) ?? new List<object>()).OfType<Dictionary<string, object>>())
+            if (c.Checking)
             {
-                string n = Convert.ToString(i["name"], CultureInfo.InvariantCulture); object v; if (!args.TryGetValue(n, out v) || v == null) continue;
-                string q = AppTools.ShQ(Convert.ToString(v, CultureInfo.InvariantCulture)); if (q == null) throw new ArgumentException(n + " can't be used.");
-                object pos; line += i.TryGetValue("positional", out pos) && pos is bool && (bool)pos ? " " + q : " --" + n + " " + q;
+                /* AppDoor's look at the work after an act: the command's own exit says whether it was done; nothing runs again */
+                object r, ex; var res = args.TryGetValue("result", out r) ? r as Dictionary<string, object> : null;
+                bool done = res != null && res.TryGetValue("exit", out ex) && ex is double && (double)ex == 0;
+                return Json.Write(new Dictionary<string, object> { { "verified", done }, { "evidence", done ? "The command ended with exit 0." : "" }, { "reason", done ? "" : "The command did not say it was done." } });
             }
-            if (c.Preview) return "Would run in AdeeboMeter's shell: " + line;
-            string w; int need = AppTools.ShellNeeds("remote", line, out w);
-            if (need < 0 || (need & FullView.NeedAct) != 0) throw new InvalidOperationException("Not for remote agents: this line changes something.");
-            bool traffic = (need & FullView.NeedTraffic) != 0;
+            var p = new Pending { Id = Interlocked.Increment(ref nextId), Tool = tool, Level = cap[0], Command = cap[1], C = c };
+            lock (pending) pending[p.Id] = p;
+            try
+            {
+                var ui = uiCtx; var m = mon; if (ui == null || m == null) throw new InvalidOperationException("AdeeboMeter is still starting - try again in a moment.");
+                var msg = new Dictionary<string, object> { { "t", "agent-call" }, { "id", (double)p.Id }, { "tool", tool }, { "args", args }, { "preview", c.Preview } };
+                ui.Post(_ => { try { AskWindow.AgentIn(m, msg); } catch (Exception e) { if (e is OutOfMemoryException) throw; Answered(p.Id, false, "AdeeboMeter's Ask couldn't take it: " + e.Message); } }, null);
+                if (!p.Done.Wait(CallMs)) throw new InvalidOperationException("AdeeboMeter did not answer in time.");
+                if (!p.Ok) throw new InvalidOperationException(string.IsNullOrEmpty(p.Result) ? "It failed." : p.Result);
+                return p.Result;
+            }
+            finally { p.Gone = true; lock (pending) pending.Remove(p.Id); }
+        }
+        /* the page's answer ('agent-answer'), or why there is none */
+        internal static void Answered(long id, bool ok, string result)
+        {
+            Pending p; lock (pending) pending.TryGetValue(id, out p); if (p == null) return;
+            p.Ok = ok; p.Result = result ?? ""; p.Done.Set();
+        }
+        /* the page is gone: every call waiting for it is told */
+        internal static void PageGone(string said) { List<Pending> all; lock (pending) all = pending.Values.ToList(); foreach (var p in all) if (!p.Done.IsSet) Answered(p.Id, false, said); }
+
+        /* one line of AdeeboMeter's shell for agentCalls, inside call `id`: a look and test traffic (its hourly allowance;
+           past it the line is refused, no second yes is asked), an act only in the call of that act's own ability, which
+           AppDoor asked the person for, and only while AppDoor still lets it commit */
+        internal static object Shell(long id, string cmd, double timeoutS)
+        {
+            Pending p; lock (pending) pending.TryGetValue(id, out p);
+            if (p == null || p.Gone) throw new InvalidOperationException("Not run: that agent call is over.");
+            cmd = (cmd ?? "").Replace("\r\n", "\n").Trim(); if (cmd == "" || cmd.Length > 4096 || cmd.Contains("\n")) throw new InvalidOperationException("Not run: one line.");
+            const string session = "agent:door"; string w; int need = AppTools.ShellNeeds(session, cmd, out w);
+            if (need == -2) throw new InvalidOperationException(w); if (need < 0) throw new InvalidOperationException("AdeeboMeter's shell isn't ready yet - try again in a moment.");
+            bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0;
+            if (act)
+            {
+                string first = cmd.Split(new[] { ' ', '\t' }, 2)[0].ToLowerInvariant();
+                if (p.Level != "P2" || first != p.Command) throw new InvalidOperationException("Not run here: this line changes something. Run it with appdoor_shell, where the person is asked: " + AppTools.ShellSay(cmd));
+                if (!p.C.MayCommit) throw new InvalidOperationException("Not run: agents were stopped, or the call ended.");
+            }
             if (traffic)
             {
-                if (AppTools.TrafficUsed() >= AppTools.TrafficPerHour) throw new InvalidOperationException("Not run: test traffic is limited to " + AppTools.TrafficPerHour + " runs an hour, and this hour's are used.");
+                if (AppTools.TrafficUsed() >= AppTools.TrafficPerHour) throw new InvalidOperationException("Not run: test traffic is limited to " + AppTools.TrafficPerHour + " runs an hour, and this hour's are used. " + AppTools.TrafficWarning());
                 AppTools.TrafficNote();
             }
-            var o = Json.ParseWhole(AppTools.ShellExec("remote", line, (int)Math.Max(5, Math.Min(300, Convert.ToDouble(t["time_s"], CultureInfo.InvariantCulture) * 2 + 5)), false, traffic, null)) as Dictionary<string, object>;
-            object ex, outp; double e = o != null && o.TryGetValue("exit", out ex) && ex is double ? (double)ex : 1;
-            string text = o != null && o.TryGetValue("out", out outp) ? Convert.ToString(outp, CultureInfo.InvariantCulture) : "";
-            if (e >= 3) throw new InvalidOperationException(text.Trim() == "" ? "It failed." : text.Trim());
-            return text.TrimEnd();
+            return new Dictionary<string, object> { { "text", AppTools.ShellExec(session, cmd, (int)Math.Max(5, Math.Min(600, timeoutS)), act, traffic, () => !p.Gone, true) } };
+        }
+
+        // ---------- AdeeboMeter.exe --tool <a line of AdeeboMeter's shell>: one line through AppDoor, the same as an agent's appdoor_shell
+        [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+        internal static int Cli(string[] a)
+        {
+            Stream outS = null;
+            try { if (!Console.IsOutputRedirected) AttachConsole(-1); outS = Console.OpenStandardOutput(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            var w = new StreamWriter(outS ?? Stream.Null, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            if (a.Length == 0 || a[0] == "help" || a[0] == "--help")
+            {
+                w.WriteLine("AdeeboMeter.exe --tool <command> [inputs]   runs one line of AdeeboMeter's commands through AppDoor, as an agent's appdoor_shell");
+                w.WriteLine("example:  AdeeboMeter.exe --tool whatswrong    AdeeboMeter.exe --tool dig example.com");
+                return 0;
+            }
+            string line = string.Join(" ", a.Select(x => x.Length > 0 && x.IndexOfAny(new[] { ' ', '\t', '"' }) < 0 ? x : "\"" + x.Replace("\"", "\\\"") + "\""));
+            var psi = new ProcessStartInfo(Application.ExecutablePath, "--mcp") { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, CreateNoWindow = true, StandardOutputEncoding = new UTF8Encoding(false) };
+            using (var h = Process.Start(psi))
+            {
+                var input = new StreamWriter(h.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+                input.WriteLine(Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", 1.0 }, { "method", "initialize" }, { "params", new Dictionary<string, object> { { "protocolVersion", "2025-06-18" }, { "capabilities", new Dictionary<string, object>() }, { "clientInfo", new Dictionary<string, object> { { "name", "adeebometer-cli" }, { "version", Program.Version } } } } } }));
+                input.WriteLine(Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "method", "notifications/initialized" } }));
+                input.WriteLine(Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", 2.0 }, { "method", "tools/call" }, { "params", new Dictionary<string, object> { { "name", "appdoor_shell" }, { "arguments", new Dictionary<string, object> { { "line", line } } } } } }));
+                string answer = null; bool isErr = true; string l;
+                while ((l = h.StandardOutput.ReadLine()) != null)
+                {
+                    var m = Json.ParseWhole(l) as Dictionary<string, object>; object id; if (m == null || !m.TryGetValue("id", out id) || !(id is double) || (double)id != 2) continue;
+                    object r, er; if (m.TryGetValue("error", out er)) { var e = er as Dictionary<string, object>; object msg; answer = e != null && e.TryGetValue("message", out msg) ? msg as string : "refused"; }
+                    else if (m.TryGetValue("result", out r)) { var res = r as Dictionary<string, object>; object c, ie; var parts = res != null && res.TryGetValue("content", out c) ? c as List<object> : null; answer = parts == null ? "" : string.Join("\n", parts.OfType<Dictionary<string, object>>().Select(p => { object tx; return p.TryGetValue("text", out tx) ? tx as string : ""; })); isErr = res != null && res.TryGetValue("isError", out ie) && ie is bool && (bool)ie; }
+                    break;
+                }
+                try { input.Close(); if (!h.WaitForExit(3000)) h.Kill(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                w.WriteLine(answer ?? "AdeeboMeter isn't answering: open AdeeboMeter on this PC and turn on Settings > General > AI assistants.");
+                return answer != null && !isErr ? 0 : 1;
+            }
         }
 
         // ---------- Settings > General (only the app's own screen changes these; an agent never can)
@@ -138,14 +247,18 @@ namespace AdeeboMeter
                 return l;
             }
         }
-        static string Set(string json) { AppDoorSdk.Door d; lock (k) d = door; if (d == null) return L.T("Remote agents aren't available: ") + why; try { d.Set(json); return null; } catch (ArgumentException e) { return e.Message; } }
-        /* the door's own switch and the remote one go together: no agent comes in through AppDoor while Remote agents is off */
-        internal static string SetOn(bool on) { string b = on ? "true" : "false"; return Set("{\"on\":" + b + ",\"remote\":{\"on\":" + b + "}}"); }
-        internal static string SetPersonal(bool on) { string b = on ? "true" : "false"; return Set("{\"personal\":" + b + ",\"remote\":{\"personal\":" + b + "}}"); }
+        static string Set(string json) { AppDoorSdk.Door d; lock (k) d = door; if (d == null) return L.T("AI agents aren't available: ") + why; try { d.Set(json); return null; } catch (ArgumentException e) { return e.Message; } }
+        /* remote agents come in only while AI assistants is on (AppDoor's own switch holds both) */
+        internal static string SetOn(bool on)
+        {
+            if (on && Cfg.McpLevel <= 0) return L.T("Turn on AI assistants first: remote agents get at most what agents on this PC get.");
+            return Set("{\"remote\":{\"on\":" + (on ? "true" : "false") + "}}");
+        }
+        internal static string SetPersonal(bool on) { return Set("{\"remote\":{\"personal\":" + (on ? "true" : "false") + "}}"); }
         internal static string Help()
         {
             if (!Ready) return L.T("Not available: ") + why;
-            var c = Controllers; string t = On ? L.T("On: the controllers below, on other PCs, can read and measure - never change anything, never the shell.") : L.T("Off: no agent on another PC can reach AdeeboMeter. Agents on this PC are set above.");
+            var c = Controllers; string t = On ? L.T("On: the controllers below, on other PCs, can read and measure - never change anything.") : L.T("Off: no agent on another PC can reach AdeeboMeter. Agents on this PC are set above.");
             return t + " " + (c.Count == 0 ? L.T("No controller is added.") : L.T("Controllers: ") + string.Join(", ", c) + ".");
         }
 

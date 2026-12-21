@@ -14,15 +14,9 @@ using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
-    // ================================================================== AdeeboMeter's own tools for AI agents - 20 Dec (Adeeb)
-    // An agent (Claude Desktop, Claude Code, VS Code) starts "AdeeboMeter.exe --mcp". That relay only carries lines to the running
-    // AdeeboMeter (Door.cs); MindBot's door in the Ask page speaks MCP to the agent and calls these tools through the Ask bridge:
-    //
-    //   agent --stdio--> AdeeboMeter.exe --mcp --pipe (secret, this user)--> Door --> Ask page (MindBot door) --bridge--> AppTools
-    //
-    // Three levels, the person's choice (Settings > General > AI assistants): Off, Look (readings, history and checks - test
-    // traffic, nothing changed), Act (also a short fixed list of changes - never a free command). Each change asks the person
-    // first (door_allow); no answer in 5 minutes is no. No network port is opened, nothing needs admin.
+    // ================================================================== AdeeboMeter's own tools - 20 Dec (Adeeb)
+    // Ask's calls (RunForAsk), the Terminal's app commands (Call) and the shell runner (ShellExec). AI agents come in through
+    // AppDoor only (AppDoorHost.cs, 21 Dec): its abilities are the shell's catalog, and AppDoor's card is the one yes.
     static class AppTools
     {
         // the tools as the assistant sees them: name, what it does (the assistant reads this to decide), its inputs
@@ -716,7 +710,7 @@ namespace AdeeboMeter
         // writes or changes something needs the person's yes for the exact line. The shell itself still holds every command.
         public static Func<FullView> ShellView;   /* the never-shown view the checks run in (AppCtx.WireMcp) */
         public static Action<int> ShellBusy;
-        [ThreadStatic] internal static string Session;   /* which agent (AskWindow's door_tool), or Ask */
+        [ThreadStatic] internal static string Session;   /* which agent, or Ask */
         internal static readonly List<DateTime> trafficAt = new List<DateTime>();
         internal const int TrafficPerHour = 2;
         internal static int TrafficUsed() { lock (trafficAt) { trafficAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 60); return trafficAt.Count; } }
@@ -741,11 +735,11 @@ namespace AdeeboMeter
         }
         internal static string ShellSay(string cmd) { string one = Program.Plain(cmd.Replace("\n", " ; ")); return one.Length > 300 ? one.Substring(0, 300) + "..." : one; }
         // runs it (the yes, if one was needed, was given): its answer as JSON {exit, out, cwd, truncated, data?}
-        internal static string ShellExec(string session, string cmd, int timeoutS, bool act, bool traffic, Func<bool> alive)
+        internal static string ShellExec(string session, string cmd, int timeoutS, bool act, bool traffic, Func<bool> alive, bool door = false)
         {
             var v = View(); if (v == null) throw new InvalidOperationException("AdeeboMeter's shell isn't ready yet - try again in a moment");
             var busy = ShellBusy; if (busy != null) busy(1);
-            try { Program.Log("shell (" + session + "): " + (act ? "act" : traffic ? "traffic" : "look")); return Json.Write(v.AgentShell(session, cmd, timeoutS, act, traffic, () => (alive == null || alive()) && (fromAskRun || Cfg.McpLevel > 0))); }
+            try { Program.Log("shell (" + session + "): " + (act ? "act" : traffic ? "traffic" : "look")); return Json.Write(v.AgentShell(session, cmd, timeoutS, act, traffic, () => (alive == null || alive()) && (door || fromAskRun || Cfg.McpLevel > 0))); }
             finally { if (busy != null) busy(-1); }
         }
         [ThreadStatic] static bool fromAskRun;

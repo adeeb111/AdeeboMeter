@@ -155,7 +155,7 @@ namespace AdeeboMeter
             base.OnFormClosed(e);
             if (open == this) open = null;
             idle.Stop(); trim.Stop();
-            while (doorQueue.Count > 0) { var x = doorQueue.Dequeue(); Door.Fail(x.Key, x.Value, "AdeeboMeter's Ask was closed - ask again."); }
+            doorQueue.Clear(); AppDoorHost.PageGone("AdeeboMeter's Ask was closed - ask again.");
             CloseView();
         }
         void CloseView()
@@ -197,23 +197,25 @@ namespace AdeeboMeter
             resting = false; waking = true; Invalidate(); StartView(kept);
         }
 
-        // ---------------------------------------------------------------- the door: AI agents' lines (Door.cs)
-        // A line comes in on the window thread. With no Ask window, one is made and never shown: its page opens at #door. Lines
-        // wait until the page is ready; a hidden page closes after 3 quiet minutes (Rest), a resting one wakes.
+        // ---------------------------------------------------------------- AI agents through AppDoor (AppDoorHost.cs)
+        // A call comes in on the window thread. With no Ask window, one is made and never shown: its page opens at #door
+        // (and makes AppDoor's manifest; msg null: only that). Calls wait until the page is ready; a hidden page closes
+        // after 3 quiet minutes (Rest), a resting one wakes.
         bool doorOnly, pageReady; int doorWaiting; DateTime doorAt;
-        readonly Queue<KeyValuePair<int, string>> doorQueue = new Queue<KeyValuePair<int, string>>();
-        public static void DoorIn(Monitor m, int agent, string line)
+        readonly Queue<Dictionary<string, object>> doorQueue = new Queue<Dictionary<string, object>>();
+        public static void AgentIn(Monitor m, Dictionary<string, object> msg)
         {
             var w = Current;
             if (w == null)
             {
                 w = new AskWindow(m) { doorOnly = true }; open = w;
                 var h = w.Handle;   /* made, never shown */
-                Program.Log("ask: opened hidden for an AI agent");
-                w.doorQueue.Enqueue(new KeyValuePair<int, string>(agent, line)); w.DoorBusy();
+                Program.Log("ask: opened hidden for AI agents");
+                if (msg != null) w.doorQueue.Enqueue(msg); w.DoorBusy();
                 w.BeginStart(); return;
             }
-            w.doorQueue.Enqueue(new KeyValuePair<int, string>(agent, line)); w.DoorBusy();
+            if (msg == null) return;
+            w.doorQueue.Enqueue(msg); w.DoorBusy();
             if (w.resting) w.Wake(); else if (w.pageReady) w.DoorFlush();
         }
         void DoorBusy()
@@ -223,18 +225,12 @@ namespace AdeeboMeter
         }
         void DoorFlush()
         {
-            while (doorQueue.Count > 0 && view != null && pageReady)
-            {
-                var x = doorQueue.Dequeue(); if (Asks(x.Value)) doorWaiting++;
-                Post(new Dictionary<string, object> { { "t", "door" }, { "agent", (double)x.Key }, { "line", x.Value } });
-            }
+            while (doorQueue.Count > 0 && view != null && pageReady) { doorWaiting++; Post(doorQueue.Dequeue()); }
         }
-        void DoorAnswered(string line) { if (doorWaiting > 0 && !Asks(line)) doorWaiting--; DoorBusy(); }
-        /* a request (an id and a method) waits for an answer; an answer has an id and no method */
-        static bool Asks(string line) { try { var d = Json.ParseWhole(line) as Dictionary<string, object>; return d != null && d.ContainsKey("id") && d.ContainsKey("method"); } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } }
+        void DoorAnswered() { if (doorWaiting > 0) doorWaiting--; DoorBusy(); }
         void DoorFail(string why)
         {
-            while (doorQueue.Count > 0) { var x = doorQueue.Dequeue(); Door.Fail(x.Key, x.Value, why); }
+            doorQueue.Clear(); AppDoorHost.PageGone(why);
             if (doorOnly && !Visible && !IsDisposed) BeginInvoke((Action)Close);
         }
 
@@ -246,11 +242,12 @@ namespace AdeeboMeter
         readonly System.Windows.Forms.Timer trim = new System.Windows.Forms.Timer { Interval = 4000 };
         void OnMessage(string raw)
         {
-            if (raw == null || raw.Length > 8000000 || (raw.Length > 20000 && raw.IndexOf("\"door-out\"", 0, Math.Min(raw.Length, 80), StringComparison.Ordinal) < 0)) return;   /* an agent's answer can be long (a day's history, the checks list); nothing else is */
+            if (raw == null || raw.Length > 8000000 || (raw.Length > 20000 && raw.IndexOf("\"agent-answer\"", 0, Math.Min(raw.Length, 80), StringComparison.Ordinal) < 0)) return;   /* an agent's answer can be long (a day's history, the checks list); nothing else is */
             var m = Json.ParseWhole(raw) as Dictionary<string, object>; if (m == null) return;
             string t = S(m, "t");
             if (t == "ready") { pageReady = true; DoorFlush(); }
-            if (t == "door-out") { object ag; string dl = S(m, "line"); if (m.TryGetValue("agent", out ag) && ag is double && dl != "") { DoorAnswered(dl); Door.Out((int)(double)ag, dl); } return; }
+            if (t == "agent-answer") { object ai, ok; if (m.TryGetValue("id", out ai) && ai is double) { DoorAnswered(); AppDoorHost.Answered((long)(double)ai, m.TryGetValue("ok", out ok) && ok is bool && (bool)ok, S(m, "result")); } return; }
+            if (t == "agents-manifest") { AppDoorHost.Manifest(S(m, "json")); return; }
             if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
             if (t == "turn") { trim.Stop(); trim.Start(); if (idle.Enabled) { idle.Stop(); idle.Start(); } }   /* 4 s after the last answer, the browser drops what it cached for it; the rest counts 3 quiet minutes from the last answer */
             if (PageSaid(t, m)) return;   /* voice on/off, a page error, a line to or from another app */
@@ -269,14 +266,11 @@ namespace AdeeboMeter
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
-                case "door_get": Reply(id, true, new Dictionary<string, object> { { "mode", AppTools.Mode() } }); return;
-                case "door_tools": Reply(id, true, AppTools.DoorTools()); return;
                 case "shell_run": ShellRun(id, args); return;
+                case "agent_shell": { object ci, ts; long cid = args.TryGetValue("call", out ci) && ci is double ? (long)(double)ci : 0; string ac = S(args, "command"); double tsec = args.TryGetValue("timeout_s", out ts) && ts is double ? (double)ts : 300; Off(id, () => AppDoorHost.Shell(cid, ac, tsec)); return; }   /* a line of an agent's call (AppDoorHost.Shell holds what it may run) */
                 case "catalog": { string cw = S(args, "word"); Off(id, () => AppTools.Catalog(cw)); return; }
                 case "shell_catalog": Off(id, () => AppTools.HostCatalog()); return;
                 case "shell_needs": { string nc = S(args, "command"); Off(id, () => AppTools.NeedsWord(nc)); return; }   /* MindBot's Host.needsOf: look, traffic or act (a line no yes can lift is act, and still refused) */   /* MindBot's Host.catalog shape */
-                case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; object ag0; string agent = args.TryGetValue("agent", out ag0) && ag0 is double ? ((double)ag0).ToString("0", CultureInfo.InvariantCulture) : "0"; DoorBusy(); Off(id, () => { AppTools.Session = agent; var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
-                case "door_allow": { string tt = S(args, "title"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; DoorBusy(); Off(id, () => new Dictionary<string, object> { { "yes", AppTools.Allow(tt, targs ?? new Dictionary<string, object>()) } }); return; }
                 case "voicePack": VoicePack(id); return;
                 case "apps": Apps(id); return;
                 case "appList": Reply(id, true, AppList()); return;

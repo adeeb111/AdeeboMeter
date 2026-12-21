@@ -2,7 +2,7 @@
      node tools/ask/build.mjs <MindBot checkout>
    The checkout must be clean (what is built is exactly a commit). It writes, next to AdeeboMeter.exe's ask/ folder:
      ask/mindbot/     MindBot's package (its own `npm run build:lib`), unchanged, replaced as a whole
-     ask/app.js       tools/ask/main.ts and ask/adeeboask.js, bundled; MindBot itself (mindbot/index, ui, door) stays
+     ask/app.js       tools/ask/main.ts and ask/adeeboask.js, bundled; MindBot itself (mindbot/index, ui, agents) stays
                       the package above, loaded from ./mindbot/
      ask/speech.worker.js  MindBot's speech worker (mindbot/speech), for voice
      ask/mindbot.css  the styles of MindBot's screen (mindbot/ui), as it would inject them: the page's
@@ -78,7 +78,7 @@ writeFileSync(join(ask, 'MINDBOT-PIN.txt'), [
   `built    ${new Date().toISOString().slice(0, 10)}, node tools/ask/build.mjs <checkout>: npm ci, then npm run build:lib -> ask/mindbot`,
   `         (${count} files, unchanged); tools/ask/main.ts + ask/adeeboask.js -> ask/app.js; mindbot/ui's styles -> ask/mindbot.css`,
   `uses     mindbot (createMindBot, replyText), mindbot/ui (mountMindBotUI: the Ask, Memory, Academy, Settings screen),`,
-  `         mindbot/door (createDoor: AI agents ask through AdeeboMeter, replacing its own MCP server),`,
+  `         mindbot/agents (abilitiesOf, agentCalls: AI agents through AdeeboMeter's AppDoor),`,
   `         mindbot/speech (offline voice; its worker -> ask/speech.worker.js), mindbot/apps + mindbot/bots (Connect: other apps' MCP tools)`,
   `tree     sha256 of every file's sha256, sorted by path: ${tree}`,
   `         check: node tools/ask/build.mjs --check  (the same on Windows and Linux; files are kept byte for byte, .gitattributes)`,

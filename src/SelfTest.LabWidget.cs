@@ -354,18 +354,9 @@ namespace AdeeboMeter
                 if (Storage.OwnFolder(Storage.Norm(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows) == "" ? "C:\\Windows" : Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32"))) && Environment.GetFolderPath(Environment.SpecialFolder.Windows) != "") bad.Add("H2-11: System32 is an app's own folder");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
-            // outstanding report (14 Dec): the helper never holds a giant line in memory; a check an assistant started stops when assistants are turned off
-            T("assistants: a giant message is skipped without holding it, a check stops when assistants are turned off", () =>
+            // outstanding report (14 Dec): a check an assistant started stops when assistants are turned off
+            T("assistants: a check stops when assistants are turned off", () =>
             {
-                var big = new string('x', 3000000);
-                using (var rd = new StringReader(big + "\n{\"ok\":1}\r\n"))
-                {
-                    bool over; string a = Door.ReadBounded(rd, 1000000, out over);
-                    if (!over || a != "") throw new InvalidOperationException("the 3 MB line wasn't marked as too big");
-                    string b = Door.ReadBounded(rd, 1000000, out over);
-                    if (over || b != "{\"ok\":1}") throw new InvalidOperationException("the next message: " + b);
-                    if (Door.ReadBounded(rd, 1000000, out over) != null) throw new InvalidOperationException("no end");
-                }
                 int lv = Cfg.McpLevel; var gate = new System.Threading.ManualResetEventSlim(false); var cr0 = AppTools.CheckRun; var ca0 = AppTools.CheckAllowed; AppTools.CheckAllowed = null;
                 AppTools.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { gate.Wait(20000); done(id, new List<string[]>()); });
                 try
@@ -933,9 +924,9 @@ namespace AdeeboMeter
                 if (RemotePhones.Expired(new RemotePhones.P { Added = now.AddDays(-10) }, now)) bad.Add("a phone added 10 days ago expired");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
-            // security review 5 Dec (F1-F5): the pipe takes a second question while one is answered, refuses the network, the
-            // helper trusts only its own user's AdeeboMeter, an import never gives an assistant more, the card shows a clean target
-            T("AI assistants (MCP): security review - second listener, no network, own user only, import can't raise, clean card", () =>
+            // security review 5 Dec (F3, F5): an import never gives an assistant more, the card shows a clean target (the pipe's F1, F2, F4
+            // went with MindBot's door: agents come in through AppDoor)
+            T("AI assistants (MCP): security review - import can't raise, clean card", () =>
             {
                 var bad = new List<string>();
                 // F3: an imported file may lower access, never raise it; an old "Don't ask" loads as "In the window"
@@ -955,22 +946,6 @@ namespace AdeeboMeter
                     if (question == null || !question.EndsWith("example.com:443", StringComparison.Ordinal)) bad.Add("the card showed: " + question);
                 }
                 finally { AppTools.AskHook = null; AppTools.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
-                // F1, F2, F4 - Windows only (Mono has no pipe security)
-                if (Environment.OSVersion.Platform == PlatformID.Win32NT)
-                {
-                    var rules = Door.PipeRules();
-                    var net = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.NetworkSid, null);
-                    if (!rules.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier)).Cast<System.IO.Pipes.PipeAccessRule>().Any(r => r.AccessControlType == System.Security.AccessControl.AccessControlType.Deny && r.IdentityReference.Equals(net))) bad.Add("F2: the network isn't turned away");
-                    string name = "AdeeboMeter.selftest." + Guid.NewGuid().ToString("N");
-                    using (var s1 = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 4, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 4096, 4096, Door.PipeRules()))
-                    using (var c = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.InOut))
-                    {
-                        var ar = s1.BeginWaitForConnection(null, null); c.Connect(3000); s1.EndWaitForConnection(ar);
-                        if (!Native.PipeServerIsMe(c.SafePipeHandle)) bad.Add("F4: our own pipe wasn't recognised as ours");
-                        try { using (new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 4, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 4096, 4096, Door.PipeRules())) { } }
-                        catch (UnauthorizedAccessException) { bad.Add("F1: the next listener was refused while a question was open"); }
-                    }
-                }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("memory: full alone is amber, red only when it hurts, and it doesn't flicker around 90%", () =>

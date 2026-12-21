@@ -1,15 +1,15 @@
 /* Ask: MindBot's own Ask screen (mindbot/ui: Ask, Memory, Academy, Settings) inside AdeeboMeter's WebView2 window,
-   and MindBot's door for AI agents (mindbot/door). This file is only the host around them:
+   and MindBot for AI agents through AppDoor (mindbot/agents). This file is only the host around them:
    - the bridge to AdeeboMeter (window.chrome.webview messages, named calls only);
    - askBot (ask/adeeboask.js): MindBot with AdeeboMeter as its host (measure, the checks, the app's words);
    - an offered check or a plan's steps run through the bridge's `run`: AdeeboMeter asks first, on its strip below
      the page, for anything that sends or changes;
-   - the door: an agent's lines come from AdeeboMeter ('door'), the answers go back ('door-out');
+   - AI agents: the manifest for AppDoor ('agents-manifest'), each call AppDoor let through ('agent-call') and its answer ('agent-answer');
    - the bench (AdeeboMeter.exe --askbench) driving the chat the way a person does.
    Built into ask/app.js by tools/ask/build.mjs. Never edit ask/app.js. */
 import * as mindbot from './mindbot/index.js';
 import { mountMindBotUI, type MindBotUI, type MindBotUITurn, type MindBotUITheme } from './mindbot/ui.js';
-import type { Door, DoorTool, DoorPrompt, DoorAccess, Shell } from './mindbot/door.js';
+import type { Shell, ShellTool, AgentAnswer } from './mindbot/agents.js';
 import { askBot, checksFor, parseCall, summary, shellAnswer } from '../../ask/adeeboask.js';
 import { VoicePack, ENGLISH, offlineRecognizer } from './mindbot/speech.js';
 import { ConnectedApps } from './mindbot/apps.js';
@@ -30,7 +30,10 @@ function call(name: string, args: Msg, ms = 60000): Promise<Msg> {
   });
 }
 const tell = (m: Msg) => { if (wv) wv.postMessage(JSON.stringify(m)); };
-const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' || name === 'shell_run' ? 400000 : 60000) };
+/* while an agent's ask runs (agentAsk: its call), Ask's shell lines go to agent_shell with that call: what an agent's
+   question runs is held to what that call may run, and never asks the person on the strip */
+let agentAsk = 0;
+const bridge = { call: (name: string, args: Msg) => name === 'shell_run' && agentAsk ? call('agent_shell', { ...args, call: agentAsk }, 400000) : call(name, args, name === 'run' || name === 'shell_run' ? 400000 : 60000) };
 
 /* ---------------------------------------------------------------- the theme: AdeeboMeter's look on MindBot's screen
    (mindbot/ui's theme option: its colours, its font as Settings > Text has it, its corners, light or dark) */
@@ -169,7 +172,7 @@ const ready = (async () => {
   const ab = askBot({ mindbot, registry, bridge, space: registry.bench ? 'adeebometer-bench' : 'adeebometer' });
   /* The chat lives through a rest (the window closes its browser after 3 min in the background and opens it again
      with #wake); a new Ask window (no hash) starts empty, as keepConversation: false says. Opened hidden for the
-     door (#door), what is kept stays as it is. */
+     AI agents (#door), what is kept stays as it is. */
   let kept: { me: string; text: string }[] = [];
   try {
     if (location.hash === '#wake') kept = JSON.parse(localStorage.getItem(KEPT) || '[]');
@@ -265,142 +268,53 @@ async function benchAsk(m: Msg) {
   tell(res);
 }
 
-/* ---------------------------------------------------------------- the door for AI agents
-   AdeeboMeter carries each agent's line here and the answer back; it says the level the person chose (door_get, read
-   again for every line), lists its tools and runs them (door_tools, door_tool), and asks the person on its own strip
-   before a tool that acts (door_allow: no answer is a no). Off: nothing answers. */
-type Level = DoorAccess;
-let level: Level = 'off';
-const agents = new Set<number>();
-/* AdeeboMeter's own words for agents: what it is, which tool for what, its levels and limits */
-const INSTRUCTIONS = 'AdeeboMeter is a Windows network and PC monitor on this person\'s PC. It answers "is it this PC, the Wi-Fi, the router, the internet provider or the far end?" from live measurements and its own history. ' +
-  'Start with status (instant, sends nothing). For a complaint ("slow", "drops", "lag", "calls freeze") run whats_wrong, or run_checkup with the matching checkup; for one site or server, check_destination; for the PC, pc_report. For anything more specific, list_checks then run_check. For what happened earlier, recent_events (up to 72 h), history_day or week. ' +
-  'Checks send test traffic from this PC (pings, DNS lookups, connections to the target); nothing changes on the PC. Levels in every result: 0 fine, 1 worth a look, 2 problem, 3 not measured. Say whose fault it is in plain words and quote the evidence. ' +
-  'Limits: 30 calls a minute, one check at a time, at most 6 measuring runs (whats_wrong, where_is_the_break, check_destination, pc_report) and 3 heavy checks (speed test, MTR, disk or memory tests) per 10 minutes. Don\'t loop. ' +
-  'Tools that change something wait for the person\'s yes on this PC; a no, or no answer, means nothing changed. Don\'t ask again after a no. ' +
-  'AdeeboMeter never restarts routers, changes DNS servers or stops programs: say so, and where Windows does it.';
-const ASK_WORDS = 'Ask AdeeboMeter\'s built-in assistant in plain English. Good for: a person\'s complaint in their own words ("netflix keeps stopping", "wifi slow??") answered with live readings and whose fault it is; what a page, setting or check in AdeeboMeter does and where to find it; what a term means (jitter, DNS, MTU). It runs on this PC with no AI model and runs no check itself: when it suggests a check, run it with run_check or run_checkup. English only. For raw numbers use status.';
-/* ready-made asks an agent can offer the person, each naming the tools to use in order */
-const PROMPTS: { uses: string[]; prompt: DoorPrompt }[] = [
-  { uses: ['status', 'whats_wrong'], prompt: { name: 'diagnose-connection', title: 'Diagnose my connection', description: 'Find whose fault a connection problem is: this PC, the Wi-Fi, the router, the provider or the far end.', arguments: [{ name: 'complaint', description: 'what feels wrong, in the person\'s words' }],
-    get: a => ({ text: `Diagnose this connection problem${a.complaint ? `: "${a.complaint}"` : ''}. Call status first, then whats_wrong; if it names a layer, run the matching checkup with run_checkup (slow-net, no-net, calls, game, site). Answer whose fault it is in plain words, quoting the evidence rows.` }) } },
-  { uses: ['status', 'pc_report'], prompt: { name: 'slow-pc', title: 'Why is my PC slow?', description: 'Find what slows this PC down.',
-    get: () => ({ text: 'Find out why this PC is slow. Call status, then pc_report, then run_checkup with id "slow-pc". Say the main cause first, with its numbers, and what the person can do.' }) } },
-  { uses: ['run_checkup'], prompt: { name: 'before-a-call', title: 'Before a call', description: 'Check call quality, Wi-Fi and this PC before a call or meeting.',
-    get: () => ({ text: 'Before a call: run_checkup with id "before-call". Say in one line whether the call should go well, then anything worth fixing first.' }) } },
-  { uses: ['run_checkup'], prompt: { name: 'game-lag', title: 'Game lag', description: 'Find where game lag comes from.', arguments: [{ name: 'game', description: 'the game, e.g. valorant' }],
-    get: a => ({ text: `Find where the game lag comes from. run_checkup with id "game"${a.game ? ` and input "${a.game}"` : ''}. Say whose fault it is: this PC, the Wi-Fi, the provider or the game's servers.` }) } },
-  { uses: ['check_destination'], prompt: { name: 'site-wont-open', title: 'A site won\'t open', description: 'Find why one site or server can\'t be reached.', arguments: [{ name: 'site', description: 'the site or server, e.g. example.com', required: true }],
-    get: a => ({ text: `The site "${a.site || ''}" won't open. Call check_destination with target "${a.site || ''}", then run_checkup with id "site" and input "${a.site || ''}" if the first doesn't settle it. Say which step fails: the name, the route, the connection, the lock or the answer.` }) } },
-  { uses: ['recent_events', 'history_day'], prompt: { name: 'isp-evidence', title: 'Evidence for my provider', description: 'A short report of outages and slow times to send to the internet provider.',
-    get: () => ({ text: 'Make a short report the person can send to their internet provider. Call recent_events with hours 72, then history_day for any bad day, then run_check with id "ispreport". List each outage or slow time with its date, length and evidence that it was past the router. Leave out the person\'s addresses unless they ask.' }) } },
-];
-/* one door per agent: its shell keeps its own folder and variables (AdeeboMeter knows the agent by its number) */
-const doors = new Map<number, Promise<Door>>();
-async function makeDoor(agent: number): Promise<Door> {
-  const { createDoor } = await import('./mindbot/door.js');
-  const r = await call('door_tools', {}, 30000);
-  const list: Msg[] = r.ok && Array.isArray(r.data) ? r.data : [];
-  if (!r.ok) doors.delete(agent);   /* the list is asked for again with the next line */
-  const tools: DoorTool[] = list.filter(x => x && typeof x.name === 'string').map(x => ({
-    name: x.name, title: String(x.title || x.name), description: String(x.description || ''),
-    input: x.inputSchema && typeof x.inputSchema === 'object' ? x.inputSchema : { type: 'object', properties: {} },
-    needs: x.needs === 'look' ? 'look' : 'act',
-    ...(x.annotations && typeof x.annotations === 'object' ? { annotations: x.annotations } : {}),
-    output: { type: 'object', additionalProperties: true },
-    describe: (args: Record<string, unknown>) => [String(x.title || x.name), ...['target', 'id', 'page', 'input', 'period'].map(k => typeof args[k] === 'string' && args[k] ? String(args[k]) : '').filter(Boolean)].join(': '),
-    run: async (args: Record<string, unknown>) => {
-      const t = await call('door_tool', { name: x.name, args, agent }, 16 * 60000);
-      if (t.ok && t.data && typeof t.data === 'object') {
-        const text = String(t.data.text ?? '');
-        /* the shell's answer is JSON ({exit, out, cwd, truncated, data}): handed over as data too */
-        let data: unknown; try { const o = JSON.parse(text); if (o && typeof o === 'object' && !Array.isArray(o)) data = o; else if (Array.isArray(o)) data = { items: o }; } catch { data = undefined; }
-        return { ok: t.data.ok !== false, text, ...(data !== undefined ? { data } : {}) };
-      }
-      return { ok: false, text: typeof t.data === 'string' ? t.data : 'AdeeboMeter did not answer.' };
-    },
-  }));
-  const { registry } = await ready;
-  const has = (n: string) => tools.some(t => t.name === n);
-  /* the planner (investigate) runs this agent's own shell: its folder, its classes, AdeeboMeter's yes for an act on the
-     exact line (the shell tool asks it), its traffic allowance */
-  const shell: Shell = {
-    run: async (command: string, o: { signal: AbortSignal }) => {
-      if (o && o.signal && o.signal.aborted) return { exit: 130, out: 'Stopped.' };
-      const t = await call('door_tool', { name: 'shell', args: { command, timeout_s: 300 }, agent }, 16 * 60000);
-      return shellAnswer(t.ok && t.data && t.data.ok === false ? { ok: false, data: String(t.data.text || '') } : t);
-    },
-    catalog: async () => { const c = await call('shell_catalog', {}, 30000); return c.ok && Array.isArray(c.data) ? c.data : []; },
-    needsOf: async (command: string) => { const c = await call('shell_needs', { command }, 30000); return c.ok && (c.data === 'look' || c.data === 'traffic') ? c.data : 'act'; },
-  };
-  return createDoor({
-    shell,
-    name: 'adeebometer', title: 'AdeeboMeter', version: String(registry.version || '1'), access: () => level, tools, timeoutMs: 16 * 60000,
-    where: 'Settings, General, AI assistants', from: 'this PC\'s network and AdeeboMeter\'s measurements',
-    /* its checks send test traffic, so it is never said to be offline */
-    instructions: ({ level: lv }) => INSTRUCTIONS + (has('shell') ? ' The shell tool runs all of it as commands: `help`, `tools <word>`, `man <command>`; `am help` asks the history (incidents, what changed, compare, seen before).' : '') + (lv === 'act' ? '' : ' Tools that change something are not listed at Look; the person can allow them in Settings, General, AI assistants.'),
-    askDescription: ASK_WORDS,
-    perMinute: 30,
-    status: async () => ({ ready: true, note: `${(registry.checks || []).length} checks, ${(registry.checkups || []).length} checkups, ${(registry.pages || []).length} pages` }),
-    prompts: [...PROMPTS.filter(p => p.uses.every(has)).map(p => p.prompt), ...(has('shell') ? [{ name: 'shell_help', title: 'What can AdeeboMeter do?', description: 'Start with the shell: help, then tools <word> and man <command>.',
-      get: () => ({ text: 'Use the shell tool with `help` to see everything AdeeboMeter can do, then `tools <word>` to find a tool and `man <command>` for one in detail.' }) },
-      { name: 'what_happened', title: 'What happened to my connection?', description: 'What AdeeboMeter recorded in a time: its event log, incidents and what changed.', arguments: [{ name: 'when', description: 'last 2h, yesterday, last night, 2026-12-19', required: true }],
-        get: (a: Record<string, string>) => ({ text: `What happened to my connection ${a.when || 'today'}? Use the shell tool: \`am incidents days=2\`, \`am differences hours=24\` (or range=from..to), \`am compare metric=internet a=today b=week\`, and \`am events_since after=0 severity=major\`; then say what went wrong, when, and how it compares with the usual. (\`am help\` lists the questions.)` }) }] : [])],
-    notify: line => { for (const a of agents) tell({ t: 'door-out', agent: a, line }); },
-    ask: async q => (await ready).ab.answer(q) as any,
-    /* an act the planner chose (a command line given): the shell tool itself asks the person for that exact line, so the
-       yes is asked once, by AdeeboMeter */
-    /* a step the planner chose is a shell line (args.command): the shell tool asks the person for that exact line, so the yes
-       is asked once, by AdeeboMeter. Any other act: AdeeboMeter's card, with the door's own sentence (line). */
-    confirm: async (tool: any, args: any, _said?: string, line?: string) => {
-      if (args && typeof args.command === 'string' && args.command) return true;
-      const a = await call('door_allow', { title: tool.title, args, ...(typeof line === 'string' && line ? { line } : {}) }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
-    resources: {
-      list: async () => [
-        { uri: 'adeebometer://catalog', name: 'catalog', title: 'What AdeeboMeter can run', description: 'Every tool and shell command: group, what it answers, typed inputs, needs, time, fields, related tools', mimeType: 'application/json' },
-        { uri: 'adeebometer://checks', name: 'checks', title: 'The checks an agent may run', description: 'Every check run_check takes: id, group, title, what it answers, heavy, inputs.', mimeType: 'application/json' },
-        { uri: 'adeebometer://guide', name: 'guide', title: 'AdeeboMeter, page by page', description: 'What each page, setting and how-to in AdeeboMeter is, and where it is.', mimeType: 'text/plain' }],
-      templates: [
-        { uriTemplate: 'adeebometer://history/events?after={after}', name: 'history-events', title: 'The event log after an id', description: 'events_since: id, time, level, major or minor, kind, incident, what (0: from the start)', mimeType: 'application/json' },
-        { uriTemplate: 'adeebometer://history/incidents?days={days}', name: 'history-incidents', title: 'Incidents', description: 'problems grouped into incidents, with what was tried and what followed', mimeType: 'application/json' },
-        { uriTemplate: 'adeebometer://history/differences?hours={hours}', name: 'history-differences', title: 'What changed', description: 'network, Wi-Fi, DNS, gateway, VPN, updates and restarts in the last hours', mimeType: 'application/json' },
-        { uriTemplate: 'adeebometer://history/daily?days={days}', name: 'history-daily', title: 'The daily check', description: 'its dated lines, newest first', mimeType: 'application/json' }],
-      read: async (uri: string) => {
-        if (uri === 'adeebometer://catalog') { const c = await call('catalog', {}, 30000); return c.ok ? { text: JSON.stringify(c.data), mimeType: 'application/json' } : null; }
-        if (uri === 'adeebometer://checks') return { text: JSON.stringify(registry.checks || []), mimeType: 'application/json' };
-        if (uri === 'adeebometer://guide') return { text: [...(registry.pages || []), ...(registry.topics || [])].filter((x: Msg) => x.what).map((x: Msg) => `${x.names[0]}: ${x.what}${x.how ? ` How: ${x.how}` : ''}${x.where ? ` Where: ${x.where}.` : ''}`).join('\n'), mimeType: 'text/plain' };
-        /* the past: AdeeboMeter's event log through the shell's am (the same answers as an agent's tools and Ask's) */
-        const m = /^adeebometer:\/\/history\/(events|incidents|differences|daily)\?(\w+)=(\d{1,6})$/.exec(uri);
-        const q = m ? ({ events: 'events_since', incidents: 'incidents', differences: 'differences', daily: 'daily_summary' } as Record<string, string>)[m[1]] : '';
-        const cmd = m ? `am ${q} ${m[2]}=${m[3]}` : '';
-        if (!cmd) return null;
-        const r = await call('shell_run', { command: cmd, timeout_s: 60 }, 70000);
-        if (!r.ok || !r.data) return null;
-        let o: any = null; try { o = JSON.parse(String(r.data.text)); } catch { o = null; }
-        return { text: o && typeof o.out === 'string' ? o.out : String(r.data.text), mimeType: 'application/json' };
-      },
-    },
-  } as any);
-}
-async function doorLine(agent: number, line: string) {
-  agents.add(agent);
-  const g = await call('door_get', {}, 10000);
-  const m = g.ok && g.data ? g.data.mode : 'off', was = level;
-  level = m === 'look' || m === 'act' ? m : 'off';
-  /* the person moved Look and Act: agents are told the tool list changed */
-  if (was !== 'off' && level !== 'off' && was !== level) for (const d of doors.values()) void d.then(x => x.toolsChanged()).catch(() => undefined);
-  let out: string | null;
-  let d = doors.get(agent); if (!d) { d = makeDoor(agent); doors.set(agent, d); }
-  try { out = await d.then(x => x.handle(line)); }
-  catch (err) { doors.delete(agent); out = JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: String(err).slice(0, 200) } }); }
-  if (out) tell({ t: 'door-out', agent, line: out });
+/* ---------------------------------------------------------------- AI agents, through AppDoor (21 December 2026, Adeeb: one door)
+   AdeeboMeter's AppDoor (appdoor.dll) carries the agents on this PC and the remote ones, their settings, its one yes card
+   and the record. This page gives it what agents may do, from MindBot (mindbot/agents): the manifest (abilitiesOf over
+   AdeeboMeter's shell catalog, sent once the page is up: 'agents-manifest') and each call AppDoor let through
+   ('agent-call' -> agentCalls -> 'agent-answer'). Every line a call runs goes to agent_shell with its call's id, where
+   AdeeboMeter runs an act only inside the call of that act's ability (AppDoor asked the person already). */
+const FROM = 'this PC\'s network and AdeeboMeter\'s measurements';
+let catalogOf: Promise<ShellTool[]> | null = null;
+const shellCatalog = () => (catalogOf ??= call('shell_catalog', {}, 30000).then(c => { if (!c.ok || !Array.isArray(c.data)) { catalogOf = null; return []; } return c.data as ShellTool[]; }));
+const agentShell = (id: number): Shell => ({
+  run: async (command: string, o?: { signal?: AbortSignal }) => {
+    if (o && o.signal && o.signal.aborted) return { exit: 130, out: 'Stopped.' };
+    return shellAnswer(await call('agent_shell', { call: id, command, timeout_s: 300 }, 400000));
+  },
+  catalog: shellCatalog,
+  needsOf: async (command: string) => { const c = await call('shell_needs', { command }, 30000); return c.ok && (c.data === 'look' || c.data === 'traffic') ? c.data : 'act'; },
+} as Shell);
+void ready.then(async ({ registry }) => {
+  const { abilitiesOf } = await import('./mindbot/agents.js');
+  const catalog = await shellCatalog();
+  if (!catalog.length) return;
+  const manifest = abilitiesOf({ app: 'adeebometer', version: String(registry.version || '1'), title: 'AdeeboMeter', catalog, ask: true, status: true, investigate: true, from: FROM, dataClass: 'general' });
+  tell({ t: 'agents-manifest', json: JSON.stringify(manifest) });
+});
+/* an agent's questions one at a time: agentAsk names the one whose lines run */
+let asks: Promise<unknown> = Promise.resolve();
+async function agentCall(m: Msg) {
+  const id = Number(m.id);
+  let out: AgentAnswer;
+  try {
+    const { ab, registry } = await ready;
+    const { agentCalls } = await import('./mindbot/agents.js');
+    const calls = agentCalls({
+      title: 'AdeeboMeter', shell: agentShell(id),
+      ask: (q: string) => { const turn = asks.then(async () => { agentAsk = id; try { return await ab.answer(q); } finally { agentAsk = 0; } }); asks = turn.catch(() => undefined); return turn as any; },
+      status: async () => ({ ready: true, note: `${(registry.checks || []).length} checks, ${(registry.checkups || []).length} checkups, ${(await shellCatalog()).length} commands` }),
+    });
+    out = await calls({ tool: String(m.tool || ''), args: m.args && typeof m.args === 'object' ? m.args : {}, preview: !!m.preview });
+  } catch (err) { out = { ok: false, result: String((err as Error)?.message ?? err).slice(0, 300) }; }
+  tell({ t: 'agent-answer', id, ok: out.ok, result: typeof out.result === 'string' ? out.result : JSON.stringify(out.result) });
 }
 
 /* listened to from the first moment, also when AdeeboMeter opens the page without showing it (#door) */
 if (wv) wv.addEventListener('message', (e: MessageEvent) => {
   let m: Msg; try { m = JSON.parse(e.data); } catch { return; }
   if (m.t === 'reply') { const f = waiting.get(m.id); if (f) { waiting.delete(m.id); f(m); } return; }
-  if (m.t === 'door' && typeof m.line === 'string') { void doorLine(Number(m.agent), m.line); return; }
+  if (m.t === 'agent-call') { void agentCall(m); return; }
   if (m.t === 'ask') void benchAsk(m);
   if (m.t === 'heap') { const pm = (performance as any).memory; tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1, turns: ui ? ui.turns().length : -1 }); }
   /* the bench opens a tab as a click would (its old names: chat, mind) */
