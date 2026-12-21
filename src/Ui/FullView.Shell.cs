@@ -3267,7 +3267,7 @@ namespace AdeeboMeter
         }
 
         // =====================================================================================================================
-        // Tab: commands, then files and folders (with / for a folder), pages after open, tools after man
+        // Tab: commands, then files and folders (with / for a folder), pages after open, tools after man, questions after am
         void ShComplete()
         {
             string inp = term.Input; int caret = term.Caret; string before = inp.Substring(0, caret);
@@ -3283,7 +3283,8 @@ namespace AdeeboMeter
             else if ((prevCmd == "open" || prevCmd == "go") && !word.Contains("/")) pool.AddRange(ShPageIds());
             else if ((prevCmd == "man" || prevCmd == "help" || prevCmd == "which") && !word.Contains("/")) pool.AddRange(shTools.Select(t => t.Id).Concat(ShCmds));
             else if (prevCmd == "lab") pool.AddRange(new[] { "lan", "path", "wifi", "phone", "vpn", "world", "new", "--ask", "--online" });
-            if (pool.Count == 0 || word.Contains("/") || (!firstWord && prevCmd != "open" && prevCmd != "man" && prevCmd != "lab")) { pathMode = true; pool.AddRange(PathCandidates(word)); }
+            else if (prevCmd == "am" && Regex.IsMatch(head, @"(^|[|;&(`\s])am$", RegexOptions.IgnoreCase) && !word.Contains("/")) pool.AddRange(Memory.Tools.Concat(new[] { "help", "catalog" }));   /* 21 Dec: am's questions (security_events, app_passport...) by Tab */
+            if (pool.Count == 0 || word.Contains("/") || (!firstWord && prevCmd != "open" && prevCmd != "man" && prevCmd != "lab" && prevCmd != "am")) { pathMode = true; pool.AddRange(PathCandidates(word)); }
             var hits = pool.Where(z => z.StartsWith(word, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(z => z, StringComparer.OrdinalIgnoreCase).ToList();
             if (hits.Count == 0) return;
             string common = hits[0]; foreach (var h in hits) { int k = 0; while (k < common.Length && k < h.Length && char.ToLowerInvariant(common[k]) == char.ToLowerInvariant(h[k])) k++; common = common.Substring(0, k); }
