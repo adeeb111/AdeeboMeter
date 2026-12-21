@@ -125,7 +125,7 @@ namespace AdeeboMeter
         // ---------- colours: one accent per section, the same everywhere it appears (tab, card stripe, tool header, back button)
         public static readonly Dictionary<string, Color> Accents = new Dictionary<string, Color>(StringComparer.Ordinal)
         {
-            { "home", Theme.C("#1155E0") }, { "toolbox", Theme.C("#B7791F") }, { "gamer", Theme.C("#E0484A") }, { "stream", Theme.C("#5B8C0A") }, { "sports", Theme.C("#C2410C") }, { "trade", Theme.C("#0F766E") },
+            { "home", Theme.C("#1155E0") }, { "toolbox", Theme.C("#B7791F") }, { "gamer", Theme.C("#E0484A") }, { "stream", Theme.C("#5B8C0A") }, { "sports", Theme.C("#C2410C") }, { "trade", Theme.C("#0F766E") }, { "ai", Theme.C("#5B6BD8") },
             { "time", Theme.C("#16967A") }, { "learn", Theme.C("#7A6FD8") }, { "story", Theme.C("#3A86D8") },
             { "security", Theme.C("#CF4F7C") }, { "dest", Theme.C("#0E95A2") }, { "calc", Theme.C("#D0582E") },
             { "reports", Theme.C("#5F6B7A") }, { "mine", Theme.C("#8A5CD6") },
@@ -405,6 +405,8 @@ namespace AdeeboMeter
                     case "windows": g.DrawRectangle(p, X(4), Y(4), 7 * u, 7 * u); g.DrawRectangle(p, X(13), Y(4), 7 * u, 7 * u); g.DrawRectangle(p, X(4), Y(13), 7 * u, 7 * u); g.DrawRectangle(p, X(13), Y(13), 7 * u, 7 * u); break;
                     case "traffic": g.DrawLine(p, X(4), Y(8), X(18), Y(8)); g.DrawLines(p, new[] { new PointF(X(15), Y(5)), new PointF(X(18), Y(8)), new PointF(X(15), Y(11)) }); g.DrawLine(p, X(20), Y(16), X(6), Y(16)); g.DrawLines(p, new[] { new PointF(X(9), Y(13)), new PointF(X(6), Y(16)), new PointF(X(9), Y(19)) }); break;
                     case "cpu": g.DrawRectangle(p, X(6), Y(6), 12 * u, 12 * u); for (int i = 0; i < 3; i++) { float v = 9 + i * 3; g.DrawLine(p, X(v), Y(3), X(v), Y(6)); g.DrawLine(p, X(v), Y(18), X(v), Y(21)); } break;
+                    case "ai": g.DrawRectangle(p, X(5), Y(5), 14 * u, 14 * u); for (int i = 0; i < 2; i++) { float v = 10 + i * 4; g.DrawLine(p, X(v), Y(2), X(v), Y(5)); g.DrawLine(p, X(v), Y(19), X(v), Y(22)); g.DrawLine(p, X(2), Y(v), X(5), Y(v)); g.DrawLine(p, X(19), Y(v), X(22), Y(v)); }
+                        g.FillPolygon(b, new[] { new PointF(X(12), Y(8)), new PointF(X(13), Y(11)), new PointF(X(16), Y(12)), new PointF(X(13), Y(13)), new PointF(X(12), Y(16)), new PointF(X(11), Y(13)), new PointF(X(8), Y(12)), new PointF(X(11), Y(11)) }); break;   /* 21 Dec: a chip with a spark - AI & Agents */
                     case "question": g.DrawArc(p, X(8), Y(4), 8 * u, 8 * u, 180, 270); g.DrawLine(p, X(12), Y(12), X(12), Y(15)); g.FillEllipse(b, X(11), Y(18), 2 * u, 2 * u); break;
                     case "phone": g.DrawBezier(p, X(6), Y(4), X(3), Y(12), X(12), Y(21), X(20), Y(18)); g.DrawLine(p, X(6), Y(4), X(9), Y(8)); g.DrawLine(p, X(20), Y(18), X(16), Y(15)); break;
                     case "app": g.DrawRectangle(p, X(3), Y(5), 18 * u, 14 * u); g.DrawLine(p, X(3), Y(9), X(21), Y(9)); break;

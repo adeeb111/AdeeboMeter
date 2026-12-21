@@ -8040,3 +8040,112 @@ Disk full within 7 days	৭ দিনের মধ্যে ডিস্ক ভ�
 Security turned off	নিরাপত্তা বন্ধ করা হয়েছে
 New at startup	স্টার্টআপে নতুন
 Slower than usual for 7 days	৭ দিন ধরে স্বাভাবিকের চেয়ে ধীর
+Disk health turned bad	ডিস্কের অবস্থা খারাপ হয়েছে
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	সব ইতিহাস মিলিয়ে। এর বেশি হলে সবচেয়ে পুরোনোটা আগে যায় (রেকর্ডিং, তারপর প্রোগ্রাম, তারপর রেকর্ড, তারপর পুরোনো মিনিট)।
+Drive walks	ড্রাইভ স্ক্যান
+Events, incidents and their recordings, the daily summary, the line's daily record.	ইভেন্ট, ঘটনা ও তাদের রেকর্ডিং, দৈনিক সারাংশ, লাইনের দৈনিক রেকর্ড।
+Minutes	মিনিট
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	বন্ধ। একটি গন্তব্য যাচাই-এ গন্তব্য পিন করুন, তারপর তাদের ইতিহাস রাখতে এটি চালু করুন।
+Off: AI apps are still followed by their CPU, memory and GPU memory.	বন্ধ: AI অ্যাপগুলো তবুও তাদের CPU, মেমরি ও GPU মেমরি দিয়ে অনুসরণ করা হয়।
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	চালু: প্রতি 10 মিনিটে প্রতিটি পিন করা গন্তব্য: নাম খোঁজা, সংযোগ ও TLS সময়, তার সার্টিফিকেট। কোনো পেজ চাওয়া হয় না।
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	চালু: Ollama চলার সময় মিনিটে একবার এই পিসির Ollama-কে জিজ্ঞেস করে কোন মডেল লোড আছে ও তাদের GPU মেমরি কত। কিছুই বাইরে যায় না।
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	প্রোগ্রামের সেশন (গেম, কল, AI অ্যাপ), প্রতি ঘণ্টার সবচেয়ে ব্যস্ত প্রোগ্রাম, পিন করা সাইট ও ফোল্ডারের বৃদ্ধি।
+Programs and sites	প্রোগ্রাম ও সাইট
+Records	রেকর্ড
+WHERE IT'S SAVED	কোথায় সংরক্ষিত
+pinned sites' connection every 10 min	প্রতি 10 মিনিটে পিন করা সাইটে সংযোগ
+Keep records for	রেকর্ড রাখুন
+Keep program records for	প্রোগ্রামের রেকর্ড রাখুন
+Space for history	ইতিহাসের জন্য জায়গা
+Pinned sites' history	পিন করা সাইটের ইতিহাস
+Look at Ollama	Ollama দেখুন
+1 year	1 বছর
+1 month	1 মাস
+AI & Agents	AI ও এজেন্ট
+AI	AI
+Agents: ask readiness before a big job.	এজেন্ট: বড় কাজের আগে readiness জিজ্ঞেস করুন।
+Found on this PC	এই পিসিতে পাওয়া গেছে
+Free for heavy work	ভারী কাজের জন্য খালি
+GPU memory free	খালি GPU মেমরি
+In a call	কলে আছেন
+Loaded models	লোড করা মডেল
+Look at Ollama is off.	Ollama দেখা বন্ধ আছে।
+No AI app ran today.	আজ কোনো AI অ্যাপ চলেনি।
+No model loaded.	কোনো মডেল লোড নেই।
+Not busy	ব্যস্ত নন
+Not known on this PC	এই পিসিতে জানা যায় না
+The PC is busy	পিসি ব্যস্ত
+You're busy - keep agents light	আপনি ব্যস্ত - এজেন্টের কাজ হালকা রাখুন
+{0} of {1} used	{1}-এর মধ্যে {0} ব্যবহৃত
+{0} ran during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
+{0} ran during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
+AI agents	AI এজেন্ট
+AI on your disk	আপনার ডিস্কে AI
+AI service	AI সার্ভিস
+Agent hours, last 7 days	এজেন্টের ঘণ্টা, গত 7 দিন
+Agents	এজেন্ট
+Agents ({0})	এজেন্ট ({0})
+Count tokens	টোকেন গুনুন
+Disk writes	ডিস্কে লেখা
+Each agent this week	এই সপ্তাহে প্রতিটি এজেন্ট
+GPU memory	GPU মেমরি
+GPU memory almost full	GPU মেমরি প্রায় পূর্ণ
+Hours today	আজকের ঘণ্টা
+Look at Ollama is off	Ollama দেখা বন্ধ
+Measured once a day with the daily checks.	প্রতিদিনের পরীক্ষার সাথে দিনে একবার মাপা হয়।
+My plans	আমার প্ল্যান
+No agent running now.	এখন কোনো এজেন্ট চলছে না।
+No agent sessions kept yet.	এখনো কোনো এজেন্ট সেশন রাখা হয়নি।
+No local model found.	কোনো লোকাল মডেল পাওয়া যায়নি।
+None yet - Test speed is on the Now tab.	এখনো নেই - গতি পরীক্ষা 'এখন' ট্যাবে।
+Nothing worth knowing this week.	এই সপ্তাহে জানার মতো কিছু নেই।
+On the CPU	CPU-তে
+One more agent or worker	আরও একটি এজেন্ট বা ওয়ার্কার
+Plans	প্ল্যান
+Power price	বিদ্যুতের দাম
+Power today	আজকের বিদ্যুৎ
+Ready for	প্রস্তুত
+Same file twice	একই ফাইল দুবার
+Speed tests	গতি পরীক্ষা
+Stop counting tokens	টোকেন গোনা বন্ধ করুন
+Test speed	গতি পরীক্ষা
+Tokens	টোকেন
+Tokens today	আজকের টোকেন
+What happened	কী ঘটেছে
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	আপনার বিদ্যুৎ বিলে এক kWh-এর দাম (যেমন 0.13)। প্রতিটি এজেন্ট প্রসেসর ও গ্রাফিক্স কার্ড কতটা ব্যস্ত রাখে তা থেকে বিদ্যুৎ অনুমান করা হয় - আসল ওয়াট শুধু যেখানে NVIDIA জানায়।
+Who's using this PC	এই পিসি কে ব্যবহার করছে
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	আপনার AI প্ল্যান ও প্রতিটির মাসিক খরচ, কমা দিয়ে আলাদা করে - যেমন: Claude Max 200, ChatGPT Plus 20। সরাতে খালি রাখুন।
+agent hours	এজেন্ট ঘণ্টা
+agents	এজেন্ট
+crashes	ক্র্যাশ
+estimated	আনুমানিক
+not known	জানা নেই
+not set	সেট করা নেই
+one short answer from your Ollama	আপনার Ollama থেকে একটি ছোট উত্তর
+per agent hour	প্রতি এজেন্ট ঘণ্টা
+plans	প্ল্যান
+power	বিদ্যুৎ
+tokens	টোকেন
+you and the rest	আপনি ও বাকিরা
+{0} ({1} to the internet)	{0} (ইন্টারনেটে {1})
+{0} failed	{0}টি ব্যর্থ
+{0} processes	{0}টি প্রসেস
+{0} tokens/s · first token {1} s · {2}	{0} টোকেন/সে · প্রথম টোকেন {1} সে · {2}
+working	কাজ করছে
+generating	তৈরি করছে
+idle	অলস
+on the GPU	GPU-তে
+partly on CPU	আংশিক CPU-তে
+not now	এখন নয়
+{0} worked during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} কাজ করছিল: {2}টি ল্যাগ স্পাইক
+{0} worked during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} কাজ করছিল: {2}টি ল্যাগ স্পাইক
+Watch AI agents	AI এজেন্ট দেখুন
+Check AI services	AI সার্ভিস যাচাই
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	চালু: Claude Code, Codex, Ollama ও অন্য এজেন্ট - তাদের প্রসেস, CPU, মেমরি ও GPU, এই পিসিতে মিনিটে একবার পড়া হয়।
+Off: nothing about AI agents is read or kept.	বন্ধ: AI এজেন্ট সম্পর্কে কিছুই পড়া বা রাখা হয় না।
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	চালু: ক্লাউড এজেন্ট কাজ করার সময় AdeeboMeter প্রতি 5 মিনিটে তার AI সার্ভিসে সংযোগ খুলে সময় মাপে। কিছুই পাঠানো হয় না।
+Off: only the agents' own connections are looked at.	বন্ধ: শুধু এজেন্টদের নিজেদের সংযোগ দেখা হয়।
+AI service connection every 5 min while an agent works	এজেন্ট কাজ করার সময় প্রতি 5 মিনিটে AI সার্ভিসে সংযোগ
+Watch AI agents is off.	AI এজেন্ট দেখা বন্ধ।
+not checked	যাচাই হয়নি
+may just fit	হয়তো কোনোমতে আঁটবে

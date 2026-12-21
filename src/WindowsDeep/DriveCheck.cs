@@ -180,7 +180,7 @@ namespace AdeeboMeter
                     if (p.TooBig) { note = "toobig"; s = null; }
                     else if (p.Stop || s.Partial) { note = "stopped"; s = null; }
                     else if (Storage.Unreadable(s)) { note = "unreadable"; s = null; }
-                    else { Storage.Keep(s); AddHistory(s); Tell(s); }
+                    else { Storage.Keep(s); AddHistory(s); FolderGrowth.Add(s); Tell(s); }   /* 21 Dec: the folders kept for months too */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); note = "failed"; s = null; }
                 finally

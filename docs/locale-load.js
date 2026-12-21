@@ -19,5 +19,5 @@
      aren't fetched here first (they were downloaded twice) */
   var variants = (root.dataset.languageVariants || "en bn").split(" ");
   if (root.dataset.languageRoute && page === "en" && variants.indexOf(code) >= 0 && navigator.onLine !== false && /^https?:$/.test(location.protocol)) return;
-  if (known[code]) document.write('<script src="/locale/' + code + '.js"><\/script>');
+  if (Object.prototype.hasOwnProperty.call(known, code) && /^[a-z]{2,3}$/.test(code)) document.write('<script src="/locale/' + code + '.js"><\/script>');
 })();

@@ -629,6 +629,7 @@ namespace AdeeboMeter
                 foreach (var t in Memory.Tools) OL(c, "  " + t);
                 OL(c, "examples:  am events_since after=0 severity=major   am incidents days=30   am incidents id=4812 seconds=true");
                 OL(c, "           am compare metric=internet a=today b=week   am differences hours=48   am daily_summary days=7");
+                OL(c, "           am networks   am parts   am sessions kind=game   am app_compare app=chrome   am storage_growth   am sites   am readiness mode=evidence   am agents   am agent_history   am ai_cost   am can_i_start work=tests workers=16   am activity   am snapshot   am verify id=s1   am correlate id=4812   am anomalies   am coverage hours=24   am mark_timeline text=\"restarted router\"   am isp_passport months=6   am app_history app=chrome days=7   am note_incident id=4812 text=\"router rebooted\"");
                 return 0;
             }
             string tool = a[0].Replace('-', '_').ToLowerInvariant();
@@ -647,7 +648,7 @@ namespace AdeeboMeter
                 if (p[1].Length == 10) t = t.AddDays(1);
                 args.Remove("range"); args["before"] = t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); args["hours"] = Math.Max(1, Math.Ceiling((t - f).TotalHours)).ToString(CultureInfo.InvariantCulture);
             }
-            var r = Memory.Answer(tool, args);
+            var r = Memory.Answer(tool, args, "you", M);
             if (!r.Item1) { Err(c, "am: " + r.Item2); return 1; }
             if (tAgent != null) AmNote(tool, r.Item2);
             OL(c, r.Item2); return 0;

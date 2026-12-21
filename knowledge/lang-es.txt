@@ -8040,3 +8040,112 @@ Disk full within 7 days	Disco lleno en menos de 7 días
 Security turned off	Seguridad desactivada
 New at startup	Nuevo al iniciar
 Slower than usual for 7 days	Más lento de lo normal durante 7 días
+Disk health turned bad	La salud del disco empeoró
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	Todo el historial junto. Si se pasa, lo más antiguo se va primero (grabaciones, luego programas, luego registros, luego minutos antiguos).
+Drive walks	Recorridos de discos
+Events, incidents and their recordings, the daily summary, the line's daily record.	Eventos, incidentes y sus grabaciones, el resumen diario, el registro diario de la línea.
+Minutes	Minutos
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	Desactivado. Fija destinos en Comprobar un destino y luego actívalo para guardar su historial.
+Off: AI apps are still followed by their CPU, memory and GPU memory.	Desactivado: las apps de IA se siguen igual por su CPU, memoria y memoria de GPU.
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	Activado: cada 10 minutos, cada destino fijado: búsqueda del nombre, tiempos de conexión y TLS, su certificado. No se pide ninguna página.
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	Activado: mientras Ollama se ejecuta, una vez por minuto pregunta a Ollama en este PC qué modelos están cargados y su memoria de GPU. Nada sale.
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	Sesiones de programas (juegos, llamadas, apps de IA), los programas más activos de cada hora, sitios fijados y crecimiento de carpetas.
+Programs and sites	Programas y sitios
+Records	Registros
+WHERE IT'S SAVED	DÓNDE SE GUARDA
+pinned sites' connection every 10 min	conexión a los sitios fijados cada 10 min
+Keep records for	Guardar registros durante
+Keep program records for	Guardar registros de programas durante
+Space for history	Espacio para el historial
+Pinned sites' history	Historial de sitios fijados
+Look at Ollama	Mirar Ollama
+1 year	1 año
+1 month	1 mes
+AI & Agents	IA y agentes
+AI	IA
+Agents: ask readiness before a big job.	Agentes: pregunten readiness antes de un trabajo grande.
+Found on this PC	Encontrado en este PC
+Free for heavy work	Libre para trabajo pesado
+GPU memory free	Memoria de GPU libre
+In a call	En una llamada
+Loaded models	Modelos cargados
+Look at Ollama is off.	Mirar Ollama está desactivado.
+No AI app ran today.	Hoy no se ejecutó ninguna app de IA.
+No model loaded.	Ningún modelo cargado.
+Not busy	Libre
+Not known on this PC	No se sabe en este PC
+The PC is busy	El PC está ocupado
+You're busy - keep agents light	Estás ocupado: agentes ligeros
+{0} of {1} used	{0} de {1} usados
+{0} ran during your call at {1}: {2} lag spikes	{0} se ejecutó durante tu llamada de las {1}: {2} picos de retraso
+{0} ran during your game at {1}: {2} lag spikes	{0} se ejecutó durante tu partida de las {1}: {2} picos de retraso
+AI agents	Agentes de IA
+AI on your disk	IA en tu disco
+AI service	Servicio de IA
+Agent hours, last 7 days	Horas de agentes, últimos 7 días
+Agents	Agentes
+Agents ({0})	Agentes ({0})
+Count tokens	Contar tokens
+Disk writes	Escrituras en disco
+Each agent this week	Cada agente esta semana
+GPU memory	Memoria de GPU
+GPU memory almost full	Memoria de GPU casi llena
+Hours today	Horas hoy
+Look at Ollama is off	Mirar Ollama está desactivado
+Measured once a day with the daily checks.	Se mide una vez al día con las comprobaciones diarias.
+My plans	Mis planes
+No agent running now.	Ningún agente en marcha ahora.
+No agent sessions kept yet.	Aún no hay sesiones de agentes guardadas.
+No local model found.	No se encontró ningún modelo local.
+None yet - Test speed is on the Now tab.	Ninguna aún: Probar velocidad está en la pestaña Ahora.
+Nothing worth knowing this week.	Nada que destacar esta semana.
+On the CPU	En la CPU
+One more agent or worker	Un agente o proceso más
+Plans	Planes
+Power price	Precio de la electricidad
+Power today	Electricidad hoy
+Ready for	Listo para
+Same file twice	El mismo archivo dos veces
+Speed tests	Pruebas de velocidad
+Stop counting tokens	Dejar de contar tokens
+Test speed	Probar velocidad
+Tokens	Tokens
+Tokens today	Tokens hoy
+What happened	Qué pasó
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	Lo que te cuesta un kWh, como en tu factura (por ejemplo 0.13). La electricidad se estima según lo ocupados que cada agente mantiene el procesador y la tarjeta gráfica; vatios reales solo donde NVIDIA los informa.
+Who's using this PC	Quién usa este PC
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	Tus planes de IA y lo que cuesta cada uno al mes, separados por comas; por ejemplo: Claude Max 200, ChatGPT Plus 20. Déjalo vacío para quitarlos.
+agent hours	horas de agentes
+agents	agentes
+crashes	fallos
+estimated	estimado
+not known	desconocido
+not set	sin definir
+one short answer from your Ollama	una respuesta corta de tu Ollama
+per agent hour	por hora de agente
+plans	planes
+power	electricidad
+tokens	tokens
+you and the rest	tú y el resto
+{0} ({1} to the internet)	{0} ({1} a internet)
+{0} failed	{0} fallidos
+{0} processes	{0} procesos
+{0} tokens/s · first token {1} s · {2}	{0} tokens/s · primer token {1} s · {2}
+working	trabajando
+generating	generando
+idle	inactivo
+on the GPU	en la GPU
+partly on CPU	en parte en la CPU
+not now	ahora no
+{0} worked during your call at {1}: {2} lag spikes	{0} trabajó durante tu llamada de las {1}: {2} picos de retraso
+{0} worked during your game at {1}: {2} lag spikes	{0} trabajó durante tu partida de las {1}: {2} picos de retraso
+Watch AI agents	Vigilar agentes de IA
+Check AI services	Comprobar servicios de IA
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	Activado: Claude Code, Codex, Ollama y otros agentes; sus procesos, CPU, memoria y GPU, leídos en este PC una vez por minuto.
+Off: nothing about AI agents is read or kept.	Desactivado: no se lee ni se guarda nada de los agentes de IA.
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	Activado: mientras un agente en la nube trabaja, AdeeboMeter abre una conexión a su servicio de IA cada 5 minutos para medirla. No se envía nada.
+Off: only the agents' own connections are looked at.	Desactivado: solo se miran las conexiones de los propios agentes.
+AI service connection every 5 min while an agent works	conexión al servicio de IA cada 5 min mientras un agente trabaja
+Watch AI agents is off.	Vigilar agentes de IA está desactivado.
+not checked	sin comprobar
+may just fit	quizá quepa justo

@@ -119,6 +119,8 @@ namespace AdeeboMeter
             if (Cfg.GwSec > 0) l.Add("router ping " + Every(Cfg.GwSec));
             if (Cfg.NetSec > 0) l.Add("internet check " + Every(Cfg.NetSec));
             if (Cfg.PinWatch && Cfg.Pins.Count > 0) l.Add(AdeeboMeter.L.T("pinned destination every 30 s"));
+            if (Cfg.SiteHist && Cfg.History && Cfg.Pins.Count > 0) l.Add(AdeeboMeter.L.T("pinned sites' connection every 10 min"));
+            if (Cfg.AiProbe && Cfg.AgentWatch && Cfg.History) l.Add(AdeeboMeter.L.T("AI service connection every 5 min while an agent works"));
             if (Games.MonitoredCount() > 0 && Cfg.GameBgSec > 0 && !Cfg.Off("gamer")) l.Add("game ping " + Every(Cfg.GameBgSec));   /* 19 Dec (T46-2): a hidden Gamer Zone sends nothing */
             if (Cfg.TradeLive && Cfg.TradeHost != "" && !Cfg.Off("trade")) l.Add("broker check " + Every(Trading.Sec) + (Cfg.TradeCrypto ? "" : " in market hours"));
             if (Weather.Active) l.Add(Cfg.WeatherAcc == "better" ? AdeeboMeter.L.T("weather every 6 h") : AdeeboMeter.L.T("weather about every 2 days"));
@@ -273,6 +275,14 @@ namespace AdeeboMeter
             // History & data
             add("History & data", "History", TagPc, () => Cfg.History ? AdeeboMeter.L.T("One small line a minute plus every change, on this PC only (") + Usage.Mb(HistBytesCached() / 1e6) + AdeeboMeter.L.T(" now; about 15 KB a day once compressed). Powers past days, the week heatmap and 'slower than usual', and Neighbour wars (the Wi-Fi networks Windows lists, once an hour, 7 days).") : AdeeboMeter.L.T("Off: nothing is written to disk (the Neighbour wars log is deleted too) - What changed only remembers the last 2 hours, in memory."), SetOnOff, () => Cfg.History ? 0 : 1, i => { Cfg.History = i == 0; Cfg.Save(); }, null, "time machine record disk");
             add("History & data", "Keep history for", TagPc, () => "Every night anything older goes (rolling). 6 months of minutes is still only a few MB (games you watch add a little more) - and before it rolls off, AdeeboMeter writes your six-month review (Toolbox > Six months on your network) to keep or share." + (Policy.MaxHistoryDays > 0 ? AdeeboMeter.L.T(" Your IT team keeps it to ") + Policy.MaxHistoryDays + AdeeboMeter.L.T(" days at most.") : ""), HistDayNames, () => Array.IndexOf(Cfg.HistDayChoices, Cfg.HistoryDays) >= 0 || Policy.MaxHistoryDays == 0 ? Array.FindLastIndex(Cfg.HistDayChoices, d => d <= Cfg.HistoryDays) : -1,   /* an IT limit that isn't one of the choices (5 days): none lit - the help says the real number */ i => { int d = Cfg.HistDayChoices[i]; Cfg.HistoryDays = Policy.MaxHistoryDays > 0 ? Math.Min(d, Policy.MaxHistoryDays) : d; Cfg.Save(); System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { History.Tidy(); } catch (Exception e) { Program.Log(AdeeboMeter.L.T("history tidy: ") + e.Message); } }); }, () => Cfg.History, "days retention");   /* off the window's thread: the six-month review can take seconds */
+            // 21 Dec: how long each kind of record stays, and one size limit for all of it (the space block below shows what each takes)
+            add("History & data", "Keep records for", TagPc, () => AdeeboMeter.L.T("Events, incidents and their recordings, the daily summary, the line's daily record."), SetKeepRec, () => Array.IndexOf(Keep.RecordMonths, Cfg.KeepRecords), i => { Cfg.KeepRecords = Keep.RecordMonths[i]; Cfg.Save(); keepUseAt = DateTime.MinValue; }, () => Cfg.History, "retention months year events incidents recordings keep");
+            add("History & data", "Keep program records for", TagPc, () => AdeeboMeter.L.T("Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth."), SetKeepProg, () => Array.IndexOf(Keep.ProgramMonths, Cfg.KeepPrograms), i => { Cfg.KeepPrograms = Keep.ProgramMonths[i]; Cfg.Save(); keepUseAt = DateTime.MinValue; }, () => Cfg.History, "retention months apps programs games sessions keep");
+            add("History & data", "Space for history", TagPc, () => AdeeboMeter.L.T("All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes)."), SetCapMb, () => Array.IndexOf(Keep.CapMbs, Cfg.HistCapMb), i => { Cfg.HistCapMb = Keep.CapMbs[i]; Cfg.Save(); }, () => Cfg.History, "size limit disk space megabytes cap");
+            add("History & data", "Pinned sites' history", TagNet, () => Cfg.SiteHist ? AdeeboMeter.L.T("On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.") : AdeeboMeter.L.T("Off. Pin destinations on Check a destination, then turn this on to keep their history."), SetOnOff, () => Cfg.SiteHist ? 0 : 1, i => { Cfg.SiteHist = i == 0; Cfg.Save(); }, () => Cfg.History, "websites sites pinned uptime certificate monitor");
+            add("History & data", "Watch AI agents", TagPc, () => Cfg.AgentWatch ? AdeeboMeter.L.T("On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.") : AdeeboMeter.L.T("Off: nothing about AI agents is read or kept."), SetOnOff, () => Cfg.AgentWatch ? 0 : 1, i => { Cfg.AgentWatch = i == 0; Cfg.Save(); }, () => Cfg.History, "ai agents claude codex monitor watch");
+            add("History & data", "Check AI services", TagNet, () => Cfg.AiProbe ? AdeeboMeter.L.T("On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.") : AdeeboMeter.L.T("Off: only the agents' own connections are looked at."), SetOnOff, () => Cfg.AiProbe ? 0 : 1, i => { Cfg.AiProbe = i == 0; Cfg.Save(); }, () => Cfg.History && Cfg.AgentWatch, "ai service api reachable handshake probe");
+            add("History & data", "Look at Ollama", TagPc, () => Cfg.AiLook ? AdeeboMeter.L.T("On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.") : AdeeboMeter.L.T("Off: AI apps are still followed by their CPU, memory and GPU memory."), SetOnOff, () => Cfg.AiLook ? 0 : 1, i => { Cfg.AiLook = i == 0; Cfg.Save(); }, () => Cfg.History, "ai llm ollama models vram gpu agents");
             // Privacy & online lookups
             add("Privacy & online lookups", "BGP and who owns the network", TagOnline, () => Online.On ? "On for " + Math.Ceiling(Online.Left.TotalMinutes) + AdeeboMeter.L.T(" more min: public IP addresses (never private ones or names you typed) go to RIPEstat and PeeringDB to name each network on the path, its route and RPKI.") : AdeeboMeter.L.T("Off. When on, Toolbox can name every network on your path (AS numbers), where they hand over, the destination's route and RPKI, and how the internet reaches you."), SetOnOff, () => Online.On ? 0 : 1, i => { if (i == 0) Online.Start(); else Online.Stop(); SyncOnlineChip(); Invalidate(true); }, null, "online bgp asn ripe peeringdb");
             add("Privacy & online lookups", AdeeboMeter.L.T("Switch them off by themselves after"), TagOnline, () => AdeeboMeter.L.T("So they're never left on by mistake."), SetOnlineMin, () => Array.IndexOf(Cfg.OnlineChoices, Cfg.OnlineMin), i => { Cfg.OnlineMin = Cfg.OnlineChoices[i]; Cfg.Save(); if (Online.On) Online.Start(); }, null, "timer online");
@@ -407,6 +417,7 @@ namespace AdeeboMeter
                     if (setSec == "Companion") y = PaintCompanion(g, x, y + 6 * S, w);
                     if (setSec == "History & data")   /* 19 Dec (T10-7): always - what was learned from history (usage, normal, devices) stays even when no day files are left */
                     {
+                        y = PaintKeepSpace(g, x, y + 4 * S, w);
                         var clr = new RectangleF(x, y, Math.Max(240 * S, g.MeasureString(AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB).Width + 4 * S), 22 * S);   /* Hunt5: the whole (translated) words can be clicked */
                         using (var cb = new SolidBrush(Theme.LvText(2))) g.DrawString(AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB, cb, clr.X, clr.Y);
                         Act(settingsCanvas, clr, delegate
@@ -465,6 +476,41 @@ namespace AdeeboMeter
         static readonly string[] SetRemoteOpts = { "Off", "On" }, SetCtlOpts = { "Add", "Remove" };
         void RemoteSaid(string note) { if (note != null) settingsNote = note; if (settingsCanvas != null) settingsCanvas.Invalidate(); }
         static readonly string[] SetMajMin = { "Major", "Minor" };
+        static readonly string[] SetKeepRec = { "3 months", "6 months", "1 year" }, SetKeepProg = { "1 month", "3 months", "6 months", "1 year" }, SetCapMb = { "50 MB", "100 MB", "150 MB", "250 MB" };
+        // 21 Dec (Adeeb: "show them where it's saved and how much"): the folder, and a bar per kind of record against the size limit
+        Keep.Use keepUse; DateTime keepUseAt = DateTime.MinValue;
+        float PaintKeepSpace(Graphics g, float x, float y, float w)
+        {
+            if ((DateTime.UtcNow - keepUseAt).TotalSeconds > 10) { keepUseAt = DateTime.UtcNow; keepUse = Keep.Sizes(); }
+            var u = keepUse ?? new Keep.Use(); long cap = (long)Cfg.HistCapMb << 20;
+            y = SetHead(g, Kit.Sent(AdeeboMeter.L.T("WHERE IT'S SAVED")), x, y, w);
+            using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var blue = new SolidBrush(Theme.Blue))
+            using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisPath })
+            {
+                string dir = Program.DataDir;
+                var open = AdeeboMeter.L.T("Open folder"); var ow = g.MeasureString(open, Draw.fBodyB).Width + 4 * S;
+                g.DrawString(dir, Draw.fSmall, sub, new RectangleF(x, y + 2 * S, w - ow - 12 * S, 20 * S), nowrap);
+                var or = new RectangleF(x + w - ow, y, ow, 22 * S); g.DrawString(open, Draw.fBodyB, blue, or.X, or.Y); Act(settingsCanvas, or, delegate { Program.Explorer("\"" + dir + "\""); }, open);
+                y += 30 * S;
+                var rows = new[] { Tuple.Create(AdeeboMeter.L.T("Minutes"), u.Minutes), Tuple.Create(AdeeboMeter.L.T("Records"), u.Records), Tuple.Create(AdeeboMeter.L.T("Programs and sites"), u.Programs), Tuple.Create(AdeeboMeter.L.T("Drive walks"), u.Storage) };
+                float lw = 150 * S, vw = 80 * S, bw = Math.Max(60 * S, w - lw - vw - 16 * S);
+                foreach (var r in rows)
+                {
+                    g.DrawString(r.Item1, Draw.fBody, ink, new RectangleF(x, y, lw, 20 * S), nowrap);
+                    var track = new RectangleF(x + lw, y + 7 * S, bw, 6 * S); Theme.Fill(g, track, 3 * S, Theme.Track);
+                    float f = cap > 0 ? (float)Math.Min(1, r.Item2 / (double)cap) : 0; if (r.Item2 > 0) Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(3 * S, track.Width * f), track.Height), 3 * S, Theme.Blue);
+                    var v = Keep.Mb(r.Item2); var vs = g.MeasureString(v, Draw.fSmall); g.DrawString(v, Draw.fSmall, sub, x + w - vs.Width, y + 2 * S);
+                    y += 26 * S;
+                }
+                string tot = Keep.Mb(u.All) + " " + AdeeboMeter.L.T("of") + " " + Cfg.HistCapMb + " MB";
+                var all = new RectangleF(x + lw, y + 4 * S, bw, 8 * S); Theme.Fill(g, all, 4 * S, Theme.Track);
+                float fa = cap > 0 ? (float)Math.Min(1, u.All / (double)cap) : 0; if (u.All > 0) Theme.Fill(g, new RectangleF(all.X, all.Y, Math.Max(4 * S, all.Width * fa), all.Height), 4 * S, fa >= 0.9f ? Theme.Lv(1) : Theme.Blue);
+                g.DrawString(AdeeboMeter.L.T("All"), Draw.fBodyB, ink, new RectangleF(x, y, lw, 20 * S), nowrap);
+                var ts = g.MeasureString(tot, Draw.fSmall); g.DrawString(tot, Draw.fSmall, sub, x + w - ts.Width, y + 2 * S);
+                y += 36 * S;
+            }
+            return y;
+        }
         static readonly string[] SetOnOff = { "On", "Off" }, SetLayoutOpts = { "Classic", "Sidebar" }, SetFontOpts = { "AdeeboMeter", "Windows", "Easy to read" }, FontIds = { "brand", "windows", "reading" }, SetFace = { "Drawn", "Emoji" };
         static int FontIndex() { return Math.Max(0, Array.IndexOf(FontIds, Cfg.TextFont)); }
         static readonly string[] SetHat = { "None", "Cap", "Party hat", "Crown" };

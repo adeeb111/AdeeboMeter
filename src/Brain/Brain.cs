@@ -44,7 +44,7 @@ namespace AdeeboMeter
         // ---------- one-minute accumulation
         static int minute = -1, n, worst, knownS; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
         static string minuteKey = "", minuteLabel = "", minuteLink = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
-        static DateTime lastGwAt, lastNetAt, minuteAt; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
+        static DateTime lastGwAt, lastNetAt, minuteAt, lastNetAtTrack; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
         public static void Second(Monitor m)
         {
             try
@@ -72,7 +72,7 @@ namespace AdeeboMeter
                 if (sig >= 0) { wifi += sig; wifiN++; }
                 if (rate > 0) { rx += rate; rxN++; }
                 Calls.Second(m, call, g, t, sig, rate, d, u);
-                Recorder.Second(g, t, tAt, sig, rate, d, u, cv, mv); Ledger.Tick();   /* 20 Dec: the flight recorder's last 10 minutes; incidents close, the internet down 2 min turns major */
+                Recorder.Second(g, t, tAt, sig, rate, d, u, cv, mv); Ledger.Tick(); AppTrack.Second(m, g, t, tAt != lastNetAtTrack, sig, cv); lastNetAtTrack = tAt;   /* 20 Dec: the flight recorder's last 10 minutes; incidents close, the internet down 2 min turns major */
                 Watch.Upload(m, u, call);
                 Pinned.Tick(); DevWatch.Tick();
                 // the PC itself, lightly: counters every 5 s, frozen windows every 10 s, disk users every minute, leaks every 5 min, free space every 6 h
@@ -119,6 +119,10 @@ namespace AdeeboMeter
         static void Flush(Monitor m, DateTime t)
         {
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
+            try { Agents.Tick(m); AgentTokens.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents: " + e.Message); }   /* 21 Dec: the AI agents (each minute; every 5 s while their page is open) */
+            try { SiteHist.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("site history: " + e.Message); }
+            try { AppTrack.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sessions: " + e.Message); }   /* 21 Dec: each program's sessions */
+            try { AppHistory.Minute(m.Latest); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }   /* 20 Dec: the busiest programs, kept by the hour */
             double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
             double gwAvg = gwN > 0 ? gw / gwN : double.NaN, netAvg = netN > 0 ? net / netN : double.NaN, loss = lossN > 0 ? 100.0 * lossBad / lossN : double.NaN;
             History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink);
@@ -320,6 +324,8 @@ namespace AdeeboMeter
             var l = Store.Read("baselines.txt").Where(r => r.Length >= 6).Select(r => new B { Key = r[0], Label = r[1], Gw = Store.D(r[2]), Net = Store.D(r[3]), Loss = Store.D(r[4]), N = (int)Store.D(r[5]), NN = r.Length >= 7 ? (int)Store.D(r[6]) : (int)Store.D(r[5]) }).ToList();
             lock (k) if (list == null) list = l;
         }
+        // the name a network goes by (its Wi-Fi name, or "Ethernet via 192.168.1.1") - "" when not known (20 Dec: profiles, passport)
+        internal static string LabelOf(string key) { Ensure(); lock (k) { var b = list.FirstOrDefault(x => x.Key == key); return b != null ? b.Label ?? "" : ""; } }
         public static void Warm() { try { Ensure(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("baselines: " + e.Message); } }
         public static void Minute(Monitor m, string key, string label, double gw, double net, double loss)
         {

@@ -217,7 +217,7 @@ namespace AdeeboMeter
         [DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")] static extern bool DnsFlush();
         public static string FlushDns()
         {
-            try { if (DnsFlush()) { Program.Log("pc care: DNS cache flushed"); return L.T("Done - Windows looks names up fresh from now on."); } }
+            try { if (DnsFlush()) { Program.Log("pc care: DNS cache flushed"); Ledger.FixDone("Flush DNS"); return L.T("Done - Windows looks names up fresh from now on."); } }
             catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }
             return L.T("Windows didn't do it - type ipconfig /flushdns in a Terminal.");
         }
@@ -225,6 +225,7 @@ namespace AdeeboMeter
         // ---------- Windows Explorer (the taskbar, Start, folder windows): ended and started again in this session only
         public static string RestartExplorer()
         {
+            Ledger.FixDone("Restart Windows Explorer");   /* 20 Dec: tied to the open incident - what followed is said when it closes */
             int me = Process.GetCurrentProcess().SessionId; int ended = 0, refused = 0;
             /* 19 Dec (T69-1): only Windows' own explorer.exe is ended or counted as back - a same-named program is left alone */
             string shell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");

@@ -232,13 +232,13 @@ function fmt(v){return v>=100?v.toLocaleString(undefined,{maximumFractionDigits:
 function fxRows(){var list=mshow==="all"?Object.keys(CUR):mine;list=list.filter(function(c){return c!==base&&usdPer(c)});
   if(!list.length)return"<span class='mut'>Nothing to show - add currencies with Edit my list.</span>";
   return list.map(function(c){var v=rate(c,base),w=week(c,base),per=1;if(v&&v<0.05){per=100;v*=100}var d=w?pc(w[w.length-1],w[0]):null;
-    return"<div class='mrow'><div class='n'><b>"+esc(CUR[c]||c)+"</b><span>"+c+(per>1?" · "+per+" units":"")+"</span></div><span class='"+(d==null?"mut":d>0.005?"up":d<-0.005?"dn":"mut")+"'>"+spark(w)+"</span><div class='v'>"+(v?fmt(v):"–")+"<div>"+chip(d)+"</div></div></div>"}).join("")}
-function fxEdit(){var h="<p class='src' style='margin:10px 0 6px'>Tap to add or remove - kept in this browser</p><div class='chips'>"+Object.keys(CUR).filter(function(c){return c!==base}).map(function(c){return"<button class='"+(mine.indexOf(c)>=0?"on":"")+"' data-cur='"+c+"'>"+c+"</button>"}).join("")+"</div>";$("fxedit").innerHTML=h}
+    return"<div class='mrow'><div class='n'><b>"+esc(CUR[c]||c)+"</b><span>"+esc(c)+(per>1?" · "+per+" units":"")+"</span></div><span class='"+(d==null?"mut":d>0.005?"up":d<-0.005?"dn":"mut")+"'>"+spark(w)+"</span><div class='v'>"+(v?fmt(v):"–")+"<div>"+chip(d)+"</div></div></div>"}).join("")}
+function fxEdit(){var h="<p class='src' style='margin:10px 0 6px'>Tap to add or remove - kept in this browser</p><div class='chips'>"+Object.keys(CUR).filter(function(c){return c!==base}).map(function(c){return"<button class='"+(mine.indexOf(c)>=0?"on":"")+"' data-cur='"+esc(c)+"'>"+esc(c)+"</button>"}).join("")+"</div>";$("fxedit").innerHTML=h}
 $("fxeditb").onclick=function(){var e=$("fxedit");e.hidden=!e.hidden;$("fxeditb").textContent=e.hidden?"Edit my list":"Done";if(!e.hidden)fxEdit()};
 $("fxedit").addEventListener("click",function(e){var b=e.target.closest("[data-cur]");if(!b)return;var c=b.getAttribute("data-cur"),k=mine.indexOf(c);if(k>=0)mine.splice(k,1);else mine.push(c);wr("am-lv-list",mine.join(","));fxEdit();drawM()});
 var IXN={ENER:"Oil, gas and coal",MTLS:"Metals and minerals",FOPR:"Forestry",AGRI:"Farm goods",BCPI:"All commodities"};
 function drawM(){
-  var s=$("base");if(!s.options.length||s.dataset.lang!==liveLocale()){s.dataset.lang=liveLocale();s.innerHTML=Object.keys(CUR).map(function(c){return"<option value='"+c+"'>"+c+" · "+esc(liveText(CUR[c]))+"</option>"}).join("");s.value=base}
+  var s=$("base");if(!s.options.length||s.dataset.lang!==liveLocale()){s.dataset.lang=liveLocale();s.innerHTML=Object.keys(CUR).map(function(c){return"<option value='"+esc(c)+"'>"+esc(c)+" · "+esc(liveText(CUR[c]))+"</option>"}).join("");s.value=base}
   $("mshow").value=mshow;
   if(!MK){return}
   var b=MK.boc||{},a=MK.all||{},ix=MK.idx||{};
@@ -255,7 +255,7 @@ function drawM(){
     $("ix").innerHTML=["MTLS","FOPR","AGRI","BCPI"].map(function(c){var v=(ix.s[c]||[]).filter(function(x){return x!=null}),l=v[v.length-1],d=pc(l,at(v,1)),y=pc(l,at(v,52)||v[0]);return"<div class='mrow'><div class='n'><b>"+esc(liveText(IXN[c]))+"</b><span>"+esc(liveText("year {value}",{value:y==null?"–":(y>0?"+":"")+y.toFixed(1)+"%"}))+"</span></div><span class='"+(y>0?"up":y<0?"dn":"mut")+"'>"+spark(v.slice(-26))+"</span><div class='v'>"+(l?l.toFixed(1):"–")+"<div>"+chip(d)+"</div></div></div>"}).join("")}else{$("ix").innerHTML=off2("m");$("oil").innerHTML=off2("m")}
   // the one-line summary: the first currency on your list against yours, energy, and whether the markets are open
   var c1=(mine.filter(function(c){return c!==base})[0])||(base==="USD"?"EUR":"USD"),v1=rate(c1,base),w1=week(c1,base),e=ix.s&&ix.s.ENER,ed=e?pc(e[e.length-1],e[e.length-2]):null,ey=e&&e.length>=50?pc(e[e.length-1],e[0]):null,o=openNow();
-  $("msum").innerHTML=v1?"<div class='tagl'>TODAY IN ONE LINE</div><div class='bigl'>1 "+c1+" = "+fmt(v1)+" "+base+(w1?" <small>"+chip(pc(w1[w1.length-1],w1[0]))+" "+esc(liveText("this week"))+"</small>":"")+"</div><p>"+(ed!=null?esc(liveText(ed>=0?"Oil and gas up {value}% on the week":"Oil and gas down {value}% on the week",{value:Math.abs(ed).toFixed(1)}))+(ey!=null?", "+esc(liveText(ey>=0?"up {value}% on the year":"down {value}% on the year",{value:Math.abs(ey).toFixed(0)})):"")+" · ":"")+o+"</p>":off2("m");
+  $("msum").innerHTML=v1?"<div class='tagl'>TODAY IN ONE LINE</div><div class='bigl'>1 "+esc(c1)+" = "+fmt(v1)+" "+esc(base)+(w1?" <small>"+chip(pc(w1[w1.length-1],w1[0]))+" "+esc(liveText("this week"))+"</small>":"")+"</div><p>"+(ed!=null?esc(liveText(ed>=0?"Oil and gas up {value}% on the week":"Oil and gas down {value}% on the week",{value:Math.abs(ed).toFixed(1)}))+(ey!=null?", "+esc(liveText(ey>=0?"up {value}% on the year":"down {value}% on the year",{value:Math.abs(ey).toFixed(0)})):"")+" · ":"")+o+"</p>":off2("m");
   hours();
 }
 function markets(){$("fx").innerHTML=$("ix").innerHTML=$("oil").innerHTML="<span class='mut'>Loading…</span>";jr("/markets").then(function(d){MK=d;drawM()}).catch(function(){MK=null;$("fx").innerHTML=$("ix").innerHTML=$("oil").innerHTML=$("msum").innerHTML=off2("m")})}

@@ -8040,3 +8040,112 @@ Disk full within 7 days	امتلاء القرص خلال 7 أيام
 Security turned off	إيقاف الحماية
 New at startup	جديد عند بدء التشغيل
 Slower than usual for 7 days	أبطأ من المعتاد لمدة 7 أيام
+Disk health turned bad	تدهورت حالة القرص
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	كل السجل معًا. عند تجاوزه يُحذف الأقدم أولًا (التسجيلات، ثم البرامج، ثم السجلات، ثم الدقائق القديمة).
+Drive walks	فحوص الأقراص
+Events, incidents and their recordings, the daily summary, the line's daily record.	الأحداث والحوادث وتسجيلاتها، والملخص اليومي، والسجل اليومي للخط.
+Minutes	الدقائق
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	متوقف. ثبّت وجهات في «فحص وجهة»، ثم شغّل هذا للاحتفاظ بسجلها.
+Off: AI apps are still followed by their CPU, memory and GPU memory.	متوقف: تظل تطبيقات الذكاء الاصطناعي متابَعة من خلال المعالج والذاكرة وذاكرة بطاقة الرسوميات.
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	قيد التشغيل: كل 10 دقائق، لكل وجهة مثبّتة: البحث عن الاسم، وزمن الاتصال وTLS، وشهادتها. لا تُطلب أي صفحة.
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	قيد التشغيل: أثناء عمل Ollama، يسأله مرة في الدقيقة على هذا الحاسوب عن النماذج المحمّلة وذاكرة بطاقة الرسوميات التي تشغلها. لا يخرج شيء.
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	جلسات البرامج (الألعاب والمكالمات وتطبيقات الذكاء الاصطناعي)، وأكثر البرامج انشغالًا كل ساعة، والمواقع المثبّتة، ونمو المجلدات.
+Programs and sites	البرامج والمواقع
+Records	السجلات
+WHERE IT'S SAVED	مكان الحفظ
+pinned sites' connection every 10 min	اتصال بالمواقع المثبّتة كل 10 دقائق
+Keep records for	الاحتفاظ بالسجلات لمدة
+Keep program records for	الاحتفاظ بسجلات البرامج لمدة
+Space for history	المساحة المخصصة للسجل
+Pinned sites' history	سجل المواقع المثبّتة
+Look at Ollama	متابعة Ollama
+1 year	1 سنة
+1 month	1 شهر
+AI & Agents	الذكاء الاصطناعي والوكلاء
+AI	الذكاء الاصطناعي
+Agents: ask readiness before a big job.	الوكلاء: اسألوا readiness قبل أي مهمة كبيرة.
+Found on this PC	موجود على هذا الحاسوب
+Free for heavy work	متاح لعمل ثقيل
+GPU memory free	ذاكرة بطاقة الرسوميات المتاحة
+In a call	في مكالمة
+Loaded models	النماذج المحمّلة
+Look at Ollama is off.	متابعة Ollama متوقفة.
+No AI app ran today.	لم يعمل أي تطبيق ذكاء اصطناعي اليوم.
+No model loaded.	لا يوجد نموذج محمّل.
+Not busy	غير مشغول
+Not known on this PC	غير معروف على هذا الحاسوب
+The PC is busy	الحاسوب مشغول
+You're busy - keep agents light	أنت مشغول - اجعل عمل الوكلاء خفيفًا
+{0} of {1} used	{0} من {1} مستخدمة
+{0} ran during your call at {1}: {2} lag spikes	عمل {0} أثناء مكالمتك عند {1}: {2} قفزات تأخير
+{0} ran during your game at {1}: {2} lag spikes	عمل {0} أثناء لعبتك عند {1}: {2} قفزات تأخير
+AI agents	وكلاء الذكاء الاصطناعي
+AI on your disk	الذكاء الاصطناعي على قرصك
+AI service	خدمة الذكاء الاصطناعي
+Agent hours, last 7 days	ساعات الوكلاء، آخر 7 أيام
+Agents	الوكلاء
+Agents ({0})	الوكلاء ({0})
+Count tokens	عدّ الرموز
+Disk writes	الكتابة على القرص
+Each agent this week	كل وكيل هذا الأسبوع
+GPU memory	ذاكرة بطاقة الرسوميات
+GPU memory almost full	ذاكرة بطاقة الرسوميات شبه ممتلئة
+Hours today	ساعات اليوم
+Look at Ollama is off	متابعة Ollama متوقفة
+Measured once a day with the daily checks.	يُقاس مرة يوميًا مع الفحوص اليومية.
+My plans	اشتراكاتي
+No agent running now.	لا يعمل أي وكيل الآن.
+No agent sessions kept yet.	لا توجد جلسات وكلاء محفوظة بعد.
+No local model found.	لم يُعثر على نموذج محلي.
+None yet - Test speed is on the Now tab.	لا شيء بعد - «اختبار السرعة» في تبويب «الآن».
+Nothing worth knowing this week.	لا شيء يستحق الذكر هذا الأسبوع.
+On the CPU	على المعالج
+One more agent or worker	وكيل أو عامل إضافي
+Plans	الاشتراكات
+Power price	سعر الكهرباء
+Power today	الكهرباء اليوم
+Ready for	جاهز لـ
+Same file twice	الملف نفسه مرتين
+Speed tests	اختبارات السرعة
+Stop counting tokens	إيقاف عدّ الرموز
+Test speed	اختبار السرعة
+Tokens	الرموز
+Tokens today	الرموز اليوم
+What happened	ما الذي حدث
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	كم تكلفك كيلوواط ساعة واحدة كما في فاتورتك (مثلًا 0.13). تُقدَّر الكهرباء من مدى انشغال المعالج وبطاقة الرسوميات بكل وكيل - والواط الحقيقي فقط حيث تُبلغ عنه NVIDIA.
+Who's using this PC	من يستخدم هذا الحاسوب
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	اشتراكاتك في الذكاء الاصطناعي وتكلفة كل منها شهريًا، مفصولة بفواصل - مثلًا: Claude Max 200, ChatGPT Plus 20. اتركه فارغًا لإزالتها.
+agent hours	ساعات وكلاء
+agents	الوكلاء
+crashes	أعطال
+estimated	تقديري
+not known	غير معروف
+not set	غير محدد
+one short answer from your Ollama	إجابة قصيرة من Ollama لديك
+per agent hour	لكل ساعة وكيل
+plans	الاشتراكات
+power	الكهرباء
+tokens	رموز
+you and the rest	أنت والباقي
+{0} ({1} to the internet)	{0} ({1} إلى الإنترنت)
+{0} failed	{0} فشلت
+{0} processes	{0} عمليات
+{0} tokens/s · first token {1} s · {2}	{0} رمز/ث · أول رمز {1} ث · {2}
+working	يعمل
+generating	يولّد
+idle	خامل
+on the GPU	على بطاقة الرسوميات
+partly on CPU	جزئيًا على المعالج
+not now	ليس الآن
+{0} worked during your call at {1}: {2} lag spikes	عمل {0} أثناء مكالمتك عند {1}: {2} قفزات تأخير
+{0} worked during your game at {1}: {2} lag spikes	عمل {0} أثناء لعبتك عند {1}: {2} قفزات تأخير
+Watch AI agents	مراقبة وكلاء الذكاء الاصطناعي
+Check AI services	فحص خدمات الذكاء الاصطناعي
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	قيد التشغيل: Claude Code وCodex وOllama ووكلاء آخرون - عملياتهم والمعالج والذاكرة وبطاقة الرسوميات، تُقرأ على هذا الحاسوب مرة في الدقيقة.
+Off: nothing about AI agents is read or kept.	متوقف: لا يُقرأ ولا يُحفظ شيء عن وكلاء الذكاء الاصطناعي.
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	قيد التشغيل: أثناء عمل وكيل سحابي، يفتح AdeeboMeter اتصالًا بخدمة الذكاء الاصطناعي الخاصة به كل 5 دقائق لقياس زمنه. لا يُرسل شيء.
+Off: only the agents' own connections are looked at.	متوقف: تُراقب اتصالات الوكلاء أنفسهم فقط.
+AI service connection every 5 min while an agent works	اتصال بخدمة الذكاء الاصطناعي كل 5 دقائق أثناء عمل وكيل
+Watch AI agents is off.	مراقبة وكلاء الذكاء الاصطناعي متوقفة.
+not checked	لم يُفحص
+may just fit	قد يتسع بالكاد

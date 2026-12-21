@@ -1,0 +1,563 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace AdeeboMeter
+{
+    // 21 Dec (Adeeb, the AI agent view: "yes build it"): the agents on this PC - Claude Code, Codex, OpenClaw, Ollama, Project ONE...
+    // - each found by its program (or, for node and python, by its command line) and grouped with every process it started.
+    // Per agent: CPU, memory, GPU memory and how busy the graphics card is for it, processes, disk writes, connections, and for
+    // the cloud ones the AI service's handshake time. Sessions go to agents-yyyy-MM.csv (kept as long as program records); a
+    // crash (Windows' own Application Error record), a crash loop, many more processes than usual, processes left behind after
+    // it exits, a local model talking to the internet for the first time, and the graphics card's memory nearly full go to History
+    // as minor - never a pop-up. Power is an estimate (≈): CPU share x the processor's usual power, GPU busy x the card's - real
+    // watts only where NVIDIA's own nvidia-smi says so. No admin, nothing read from what the agents send or say.
+    // Read every 60 s while Watch AI agents is on (5 s while its page is open); nothing at all on a PC without an agent.
+    // 21 Dec (the outside review): each instance is its own session (its root process - pid and start time, as every cache
+    // here is keyed, since Windows reuses pids); a gap over 5 minutes (sleep) ends a session rather than counting the hours;
+    // AdeeboMeter's own handshake to an AI service only with "Check AI services" on; a family over 400 processes says so.
+    static class Agents
+    {
+        public sealed class Def { public string Name = "", Icon = "", Api = ""; public bool Local; public string[] Exes = new string[0], Cmd = new string[0]; public string PathHas = "", PathNot = ""; }
+        public static readonly Def[] Defs = {
+            new Def { Name = "Claude Code", Icon = "shell", Api = "api.anthropic.com", Exes = new[] { "claude" }, PathNot = "AnthropicClaude", Cmd = new[] { "@anthropic-ai/claude-code", "claude-code" } },
+            new Def { Name = "Claude app", Icon = "app", Api = "api.anthropic.com", Exes = new[] { "claude" }, PathHas = "AnthropicClaude" },
+            new Def { Name = "Codex", Icon = "shell", Api = "chatgpt.com", Exes = new[] { "codex" }, Cmd = new[] { "@openai/codex" } },
+            new Def { Name = "Gemini CLI", Icon = "shell", Api = "generativelanguage.googleapis.com", Cmd = new[] { "@google/gemini-cli", "gemini-cli" } },
+            new Def { Name = "OpenClaw", Icon = "devices", Exes = new[] { "openclaw" }, Cmd = new[] { "openclaw" } },
+            new Def { Name = "Project ONE", Icon = "layout", Cmd = new[] { "projectone", "project_one", "project-one" } },
+            new Def { Name = "Aider", Icon = "shell", Cmd = new[] { "aider" } },
+            new Def { Name = "Ollama", Icon = "ai", Local = true, Exes = new[] { "ollama", "ollama app", "ollama_llama_server" } },
+            new Def { Name = "LM Studio", Icon = "ai", Local = true, Exes = new[] { "LM Studio", "lms", "llmster" } },
+            new Def { Name = "Jan", Icon = "ai", Local = true, Exes = new[] { "Jan" } },
+            new Def { Name = "GPT4All", Icon = "ai", Local = true, Exes = new[] { "chat", "GPT4All" }, PathHas = "gpt4all" },
+            new Def { Name = "llama.cpp", Icon = "ai", Local = true, Exes = new[] { "llama-server", "llama-cli" } },
+            new Def { Name = "ChatGPT app", Icon = "app", Api = "chatgpt.com", Exes = new[] { "ChatGPT" } } };
+        static readonly HashSet<string> Hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "node", "python", "pythonw", "python3", "bun", "deno", "uv", "py" };
+        public const int MaxFamily = 400;
+
+        // one running agent instance, as last read. Agent = the kind (Claude Code); Name = what is shown ("Claude Code #2" when
+        // several run); Key = its root process's identity (pid + start time - Windows reuses pids, never both)
+        public sealed class A
+        {
+            public string Agent = "", Name = "", Key = "", Icon = "", Status = "", Models = ""; public bool Local, Truncated; public DateTime Since; public int Procs; public double Cpu, MemMb, GpuMb, GpuPct, WriteMb, ApiMs = double.NaN, OnCpuPct = double.NaN;
+            public int Conns, External, ApiFails; public List<string> Problems = new List<string>();
+        }
+        public sealed class Now { public DateTime At; public List<A> List = new List<A>(); public double CpuAll = double.NaN, MemPct = double.NaN, RamMb, AgentsCpu, AgentsMemMb, GpuUsedMb = double.NaN, GpuTotalMb = double.NaN, AgentsGpuMb, GpuPctAll = double.NaN; public double Watts = double.NaN; public bool WattsMeasured; public double GpuTempC = double.NaN, GpuWatts = double.NaN, GpuBusyNv = double.NaN; public bool Off; }   /* the GPU three: NVIDIA's own nvidia-smi, where there is one; Off: Watch AI agents is off */
+        static volatile Now now = new Now(); public static Now Current { get { return now; } }
+        public static long Ver;
+        internal static bool Testing;
+
+        // ---------- the process list -> agent instances (pure: the self-test feeds it)
+        public sealed class Proc { public int Pid, Parent; public long Born; public string Name = "", Path = "", Cmd = ""; public string Key { get { return Pid.ToString(CultureInfo.InvariantCulture) + ":" + Born.ToString(CultureInfo.InvariantCulture); } } }
+        public sealed class Grp { public string Agent = "", RootKey = ""; public List<int> Pids = new List<int>(); public List<string> Keys = new List<string>(); public long RootBorn; public bool Truncated; }
+        internal static List<Grp> Group(List<Proc> procs)
+        {
+            var by = procs.GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.First());
+            var owner = new Dictionary<int, string>();
+            foreach (var p in procs) { var d = Match(p); if (d != null) owner[p.Pid] = d.Name; }
+            var kids = procs.GroupBy(p => p.Parent).ToDictionary(g => g.Key, g => g.ToList());
+            // a parent counts only when it started before its child (Windows reuses ids: a newer process with the old parent's id is not it)
+            Func<Proc, Proc> ParentOf = p => { Proc par; return p.Parent != p.Pid && by.TryGetValue(p.Parent, out par) && (par.Born == 0 || p.Born == 0 || par.Born <= p.Born) ? par : null; };
+            var r = new List<Grp>();
+            foreach (var p in procs.Where(x => owner.ContainsKey(x.Pid)))
+            {
+                string name = owner[p.Pid]; var par = ParentOf(p); string po;
+                if (par != null && owner.TryGetValue(par.Pid, out po) && po == name) continue;   /* not a root: its parent is the same agent */
+                var g = new Grp { Agent = name, RootKey = p.Key, RootBorn = p.Born }; var stack = new Stack<Proc>(); stack.Push(p); var seen = new HashSet<int>();
+                while (stack.Count > 0)
+                {
+                    var x = stack.Pop(); if (!seen.Add(x.Pid)) continue;
+                    if (g.Pids.Count >= MaxFamily) { g.Truncated = true; break; }
+                    g.Pids.Add(x.Pid); g.Keys.Add(x.Key);
+                    List<Proc> ks; if (kids.TryGetValue(x.Pid, out ks)) foreach (var k2 in ks) { string ko; if (k2.Pid != x.Pid && ParentOf(k2) == x && (!owner.TryGetValue(k2.Pid, out ko) || ko == name)) stack.Push(k2); }   /* another agent started inside it stays its own */
+                }
+                r.Add(g);
+            }
+            return r;
+        }
+        internal static Def Match(Proc p)
+        {
+            string n = (p.Name ?? "").EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? p.Name.Substring(0, p.Name.Length - 4) : (p.Name ?? "");
+            foreach (var d in Defs)
+            {
+                if (d.PathHas != "" && (p.Path ?? "").IndexOf(d.PathHas, StringComparison.OrdinalIgnoreCase) < 0 && !(d.Name == "GPT4All" && string.Equals(n, "GPT4All", StringComparison.OrdinalIgnoreCase))) { if (d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase))) continue; }
+                if (d.PathNot != "" && (p.Path ?? "").IndexOf(d.PathNot, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase))) return d;
+                if (Hosts.Contains(n) && d.Cmd.Length > 0 && d.Cmd.Any(c => (p.Cmd ?? "").IndexOf(c, StringComparison.OrdinalIgnoreCase) >= 0)) return d;
+            }
+            return null;
+        }
+        // the shown names: "Claude Code" alone, "Claude Code #1", "#2"... by start time when several run
+        internal static Dictionary<string, string> Names(List<Grp> groups)
+        {
+            var r = new Dictionary<string, string>();
+            foreach (var g in groups.GroupBy(x => x.Agent)) { var l = g.OrderBy(x => x.RootBorn).ThenBy(x => x.RootKey, StringComparer.Ordinal).ToList(); for (int i = 0; i < l.Count; i++) r[l[i].RootKey] = l.Count == 1 ? g.Key : g.Key + " #" + (i + 1); }
+            return r;
+        }
+
+        // ---------- reading
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct PE32 { public int dwSize, cntUsage, th32ProcessID; public IntPtr th32DefaultHeapID; public int th32ModuleID, cntThreads, th32ParentProcessID, pcPriClassBase, dwFlags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szExeFile; }
+        [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateToolhelp32Snapshot(int flags, int pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32FirstW(IntPtr snap, ref PE32 e);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32NextW(IntPtr snap, ref PE32 e);
+        [DllImport("kernel32.dll")] static extern bool GetProcessTimes(IntPtr h, out long created, out long exited, out long kernel, out long user);
+        [StructLayout(LayoutKind.Sequential)] struct PMC { public uint cb, PageFaultCount; public UIntPtr PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage, QuotaPagedPoolUsage, QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage, PrivateUsage; }
+        [DllImport("psapi.dll", SetLastError = true)] static extern bool GetProcessMemoryInfo(IntPtr h, out PMC c, uint size);
+        static List<Proc> Snapshot()
+        {
+            var l = new List<Proc>(); IntPtr h = CreateToolhelp32Snapshot(2, 0); if (h == IntPtr.Zero || h == new IntPtr(-1)) return l;
+            try { var e = new PE32 { dwSize = Marshal.SizeOf(typeof(PE32)) }; if (Process32FirstW(h, ref e)) do { l.Add(new Proc { Pid = e.th32ProcessID, Parent = e.th32ParentProcessID, Name = e.szExeFile ?? "" }); } while (Process32NextW(h, ref e) && l.Count < 50000); }
+            finally { Native.CloseHandle(h); }
+            return l;
+        }
+        // when a process started (100 ns ticks) - with the pid it names one process for good; 0 when Windows won't say
+        static long Born(int pid)
+        {
+            if (pid <= 4) return 0; IntPtr h = Native.OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return 0;
+            try { long c, e, k2, u; return GetProcessTimes(h, out c, out e, out k2, out u) ? c : 0; } finally { Native.CloseHandle(h); }
+        }
+        // every cache is keyed by pid + start time, so a reused pid never inherits a dead process's command line, path or CPU time
+        static readonly Dictionary<string, string> cmdOf = new Dictionary<string, string>(), pathOf = new Dictionary<string, string>();
+        static string CmdLine(Proc p)
+        {
+            string c; if (cmdOf.TryGetValue(p.Key, out c)) return c; c = "";
+            try { HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT CommandLine FROM Win32_Process WHERE ProcessId = " + p.Pid.ToString(CultureInfo.InvariantCulture), o => { c = HwSpecs.S(o["CommandLine"]); }); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            if (c.Length > 600) c = c.Substring(0, 600);   /* only to recognise the agent - never kept on disk, never shown */
+            if (Born(p.Pid) != p.Born) c = "";   /* it ended and the pid moved on while we asked: don't pin someone else's line to it */
+            cmdOf[p.Key] = c; return c;
+        }
+        static string PathOf(Proc p) { string s; if (pathOf.TryGetValue(p.Key, out s)) return s; try { s = Native.ExePath(p.Pid); } catch (Exception e) { if (e is OutOfMemoryException) throw; s = ""; } if (Born(p.Pid) != p.Born) s = ""; pathOf[p.Key] = s; return s; }
+        sealed class Last { public long Cpu100ns; public ulong Write; public DateTime At; }
+        static readonly Dictionary<string, Last> last = new Dictionary<string, Last>();
+        static readonly object k = new object(); static volatile bool busy; static DateTime next = DateTime.MinValue; public static volatile bool PageOpen;
+        static GpuEngine gpuEng = new GpuEngine();
+
+        // the window's second tick: every 60 s while Watch AI agents is on (5 s with the page open)
+        public static void Tick(Monitor m)
+        {
+            if (!Cfg.AgentWatch) { if (!now.Off) { Flush(); now = new Now { Off = true }; System.Threading.Interlocked.Increment(ref Ver); } return; }
+            if (busy || Report.Active || DateTime.UtcNow < next) return;
+            next = DateTime.UtcNow.AddSeconds(PageOpen ? 5 : 60); busy = true;
+            Task.Factory.StartNew(() =>
+            {
+                try { Read(m); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents: " + e.Message); }
+                finally { busy = false; }
+            });
+        }
+        static readonly Dictionary<string, S> open = new Dictionary<string, S>();   /* by the instance's root identity */
+        sealed class S { public string Agent = "", Name = ""; public DateTime Start, Last; public int Samples, ProcsMax; public double CpuSum, CpuMax, MemMax, GpuMax, WriteMb, ApiSum, Wh; public int ApiN, ApiFails, ConnsMax; public HashSet<string> Keys = new HashSet<string>(); public string Net = "", RootKey = ""; public bool Truncated; }
+        static void Read(Monitor m)
+        {
+            var procs = Snapshot();
+            bool any = procs.Any(p => { string n = p.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? p.Name.Substring(0, p.Name.Length - 4) : p.Name; return Hosts.Contains(n) || Defs.Any(d => d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase))); });
+            var t = DateTime.Now; var nw = new Now { At = t };
+            if (any)
+            {
+                // start times: for the candidates (agent programs, node, python) and, below, the families they lead
+                Func<Proc, string> Bare = p => p.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? p.Name.Substring(0, p.Name.Length - 4) : p.Name;
+                foreach (var p in procs) { string n = Bare(p); if (Hosts.Contains(n) || Defs.Any(d => d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase)))) p.Born = Born(p.Pid); }
+                var cand = procs.Where(p => p.Born != 0).ToList(); var kidsOf = procs.GroupBy(p => p.Parent).ToDictionary(g => g.Key, g => g.ToList());
+                var stack = new Stack<Proc>(cand); var seen = new HashSet<int>(); int n2 = 0;
+                while (stack.Count > 0 && n2 < 4000) { var x = stack.Pop(); if (!seen.Add(x.Pid)) continue; n2++; List<Proc> ks; if (kidsOf.TryGetValue(x.Pid, out ks)) foreach (var c in ks) { if (c.Born == 0) c.Born = Born(c.Pid); stack.Push(c); } }
+                var alive = new HashSet<string>(procs.Where(p => p.Born != 0).Select(p => p.Key));
+                lock (k) { foreach (var dead in cmdOf.Keys.Where(x => !alive.Contains(x)).ToList()) cmdOf.Remove(dead); foreach (var dead in pathOf.Keys.Where(x => !alive.Contains(x)).ToList()) pathOf.Remove(dead); foreach (var dead in last.Keys.Where(x => !alive.Contains(x)).ToList()) last.Remove(dead); }
+                foreach (var p in cand)
+                {
+                    string n = Bare(p);
+                    if (Hosts.Contains(n)) p.Cmd = CmdLine(p);
+                    if (Defs.Any(d => (d.PathHas != "" || d.PathNot != "") && d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase)))) p.Path = PathOf(p);
+                }
+                var groups = Group(procs);
+                if (groups.Count > 0) Measure(groups, procs, nw, m, t);
+            }
+            Close(nw, t);
+            now = nw; System.Threading.Interlocked.Increment(ref Ver);
+        }
+        static void Measure(List<Grp> groups, List<Proc> procs, Now nw, Monitor m, DateTime t)
+        {
+            var gpuMem = AppTrack.GpuNow(); var gpuPct = gpuEng.Read(); var card = AppTrack.GpuCard(); nw.GpuUsedMb = card[0]; nw.GpuTotalMb = card[1];
+            if (gpuPct != null) nw.GpuPctAll = Math.Min(100, gpuPct.Values.Sum());
+            var ms = new Native.MEMORYSTATUSEX(); if (Native.GlobalMemoryStatusEx(ms)) { nw.RamMb = ms.ullTotalPhys / 1048576.0; nw.MemPct = 100.0 * (ms.ullTotalPhys - ms.ullAvailPhys) / Math.Max(1, ms.ullTotalPhys); }
+            if (m != null) nw.CpuAll = m.Cpu.Last;
+            List<Conn> conns = null; try { conns = Tables.Tcp(false, new Dictionary<int, string>()); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            int cores = Math.Max(1, Environment.ProcessorCount); var born = procs.GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.First().Born); var names = Names(groups);
+            foreach (var g in groups)
+            {
+                var def = Defs.First(d => d.Name == g.Agent); var a = new A { Agent = def.Name, Name = names[g.RootKey], Key = g.RootKey, Icon = def.Icon, Local = def.Local, Procs = g.Pids.Count, Truncated = g.Truncated };
+                for (int i = 0; i < g.Pids.Count; i++)
+                {
+                    int pid = g.Pids[i]; string key = g.Keys[i];
+                    IntPtr h = Native.OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) continue;
+                    try
+                    {
+                        long c0, e0, kt, ut; Last l;
+                        if (GetProcessTimes(h, out c0, out e0, out kt, out ut) && c0 == born[pid])   /* the same process as in the snapshot */
+                            lock (k)
+                            {
+                                if (last.TryGetValue(key, out l) && (t - l.At).TotalSeconds > 0.5) a.Cpu += Math.Max(0, (kt + ut - l.Cpu100ns) / 1e7 / (t - l.At).TotalSeconds / cores * 100);
+                                if (l == null) last[key] = l = new Last(); l.Cpu100ns = kt + ut;
+                                var io = ProcIo.Of(pid); if (io != null) { if (l.Write > 0 && io[1] >= l.Write) a.WriteMb += (io[1] - l.Write) / 1048576.0; l.Write = io[1]; }
+                                l.At = t;
+                            }
+                        PMC pm; if (GetProcessMemoryInfo(h, out pm, (uint)Marshal.SizeOf(typeof(PMC)))) a.MemMb += (ulong)pm.PrivateUsage / 1048576.0;
+                    }
+                    finally { Native.CloseHandle(h); }
+                    double gm; if (gpuMem != null && gpuMem.TryGetValue(pid, out gm)) a.GpuMb += gm;
+                    double gp; if (gpuPct != null && gpuPct.TryGetValue(pid, out gp)) a.GpuPct += gp;
+                }
+                a.Cpu = Math.Min(100, a.Cpu); a.GpuPct = Math.Min(100, a.GpuPct);
+                if (conns != null)
+                {
+                    var mine = conns.Where(c => g.Pids.Contains(c.Pid) && c.State == "ESTABLISHED").ToList(); a.Conns = mine.Count;
+                    var ext = mine.Where(c => { IPAddress ip; return IPAddress.TryParse(c.RemoteIp ?? "", out ip) && !IPAddress.IsLoopback(ip) && !IspReport.Private(ip); }).ToList(); a.External = ext.Count;
+                    if (def.Local) foreach (var c in ext) NewAddress(def.Name, c.RemoteIp);
+                }
+                bool active = a.Cpu >= 2 || a.GpuPct >= 10 || a.WriteMb >= 5;
+                a.Status = def.Local ? (a.GpuPct >= 10 || a.Cpu >= 15 ? "generating" : "idle") : active ? "working" : "idle";
+                if (def.Local && def.Name == "Ollama") { a.Models = AppTrack.ModelsNow; a.OnCpuPct = AgentLab.OnCpu(); }
+                if (a.Truncated) a.Problems.Add("more than " + MaxFamily + " processes - the rest isn't counted");
+                nw.List.Add(a); nw.AgentsCpu += a.Cpu; nw.AgentsMemMb += a.MemMb; nw.AgentsGpuMb += a.GpuMb;
+                Track(def, a, g, t);
+            }
+            Power(nw);
+            Health(nw);
+            nw.List = nw.List.OrderByDescending(x => x.Status != "idle").ThenByDescending(x => x.Cpu + x.GpuPct).ToList();
+        }
+        // ---------- power (≈)
+        static double cpuW = double.NaN, gpuW = double.NaN; static DateTime smiAt = DateTime.MinValue; static double smiW = double.NaN, smiT = double.NaN, smiU = double.NaN; static string smi;
+        static void Power(Now nw)
+        {
+            if (double.IsNaN(cpuW)) { bool laptop = false; try { HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT Name FROM Win32_Battery", o => { laptop = true; }); } catch (Exception e) { if (e is OutOfMemoryException) throw; } cpuW = laptop ? 35 : 105; gpuW = laptop ? 60 : 180; }
+            if (smi == null) { smi = ""; foreach (var p in new[] { Environment.ExpandEnvironmentVariables(@"%SystemRoot%\System32\nvidia-smi.exe"), Environment.ExpandEnvironmentVariables(@"%ProgramFiles%\NVIDIA Corporation\NVSMI\nvidia-smi.exe") }) if (File.Exists(p)) { smi = p; break; } }
+            double gw = double.NaN;
+            if (smi != "" && (nw.AgentsGpuMb > 0 || PageOpen))
+            {
+                if ((DateTime.UtcNow - smiAt).TotalSeconds >= 55) { smiAt = DateTime.UtcNow; Smi(); }
+                gw = nw.AgentsGpuMb > 0 ? smiW : double.NaN; nw.WattsMeasured = !double.IsNaN(gw); nw.GpuWatts = smiW; nw.GpuTempC = smiT; nw.GpuBusyNv = smiU;
+            }
+            double share = Math.Max(0, Math.Min(100, nw.AgentsCpu)) / 100;
+            double gpuShare = nw.List.Sum(a => a.GpuPct) / 100;
+            nw.Watts = share * cpuW + (double.IsNaN(gw) ? Math.Min(1, gpuShare) * gpuW : gw * Math.Min(1, nw.GpuPctAll > 0 ? gpuShare * 100 / Math.Max(1, nw.GpuPctAll) : 1));
+        }
+        static void Smi()
+        {
+            smiW = smiT = smiU = double.NaN;
+            try
+            {
+                var psi = new ProcessStartInfo(smi, "--query-gpu=power.draw,temperature.gpu,utilization.gpu --format=csv,noheader,nounits") { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
+                using (var p = Process.Start(psi))
+                {
+                    string o = p.StandardOutput.ReadToEnd(); if (!p.WaitForExit(3000)) { try { p.Kill(); } catch (InvalidOperationException) { } return; }
+                    var c = o.Split('\n')[0].Split(','); double v;
+                    if (c.Length >= 1 && double.TryParse(c[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) smiW = v;
+                    if (c.Length >= 2 && double.TryParse(c[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) smiT = v;
+                    if (c.Length >= 3 && double.TryParse(c[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) smiU = v;
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+        }
+        static double WhOf(A a, double secs) { if (double.IsNaN(cpuW)) return 0; return (Math.Min(100, a.Cpu) / 100 * cpuW + Math.Min(100, a.GpuPct) / 100 * gpuW) * secs / 3600; }
+
+        // ---------- sessions: one per instance (its root process); a gap over 5 minutes (sleep, the app closed) ends it
+        internal const double GapMinutes = 5;
+        static void Track(Def def, A a, Grp g, DateTime t)
+        {
+            S s; bool fresh; S paused = null;
+            lock (k)
+            {
+                fresh = !open.TryGetValue(g.RootKey, out s);
+                if (!fresh && (t - s.Last).TotalMinutes > GapMinutes) { paused = s; open.Remove(g.RootKey); fresh = true; }   /* asleep or not read for a while: no made-up hours */
+                if (fresh) open[g.RootKey] = s = new S { Agent = def.Name, Name = a.Name, Start = t, Last = t, Net = Brain.NetLabel ?? "", RootKey = g.RootKey };
+            }
+            if (paused != null) Write(paused, "paused");
+            double secs = fresh ? 0 : (t - s.Last).TotalSeconds;
+            s.Last = t; s.Samples++; s.CpuSum += a.Cpu; s.CpuMax = Math.Max(s.CpuMax, a.Cpu); s.MemMax = Math.Max(s.MemMax, a.MemMb); s.GpuMax = Math.Max(s.GpuMax, a.GpuMb); s.Name = a.Name; s.Truncated |= g.Truncated;
+            s.WriteMb += a.WriteMb; s.ProcsMax = Math.Max(s.ProcsMax, a.Procs); s.ConnsMax = Math.Max(s.ConnsMax, a.Conns); s.Wh += WhOf(a, secs);
+            foreach (var key in g.Keys) if (s.Keys.Count < 4000) s.Keys.Add(key);
+            a.Since = s.Start;
+            if (def.Api != "" && a.Status == "working" && Cfg.AiProbe) Api(def, s);
+            a.ApiMs = s.ApiN > 0 ? s.ApiSum / s.ApiN : double.NaN; a.ApiFails = s.ApiFails;
+            Days.Add(def.Name, secs / 60, WhOf(a, secs));
+            int usual = Usual(def.Name); if (usual > 0 && a.Procs >= Math.Max(40, usual * 3)) Once(def.Name + "|procs|" + t.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), a.Name + " started " + a.Procs + " processes (it usually has about " + usual + ")", 1);
+        }
+        static void Close(Now nw, DateTime t)
+        {
+            List<S> gone;
+            lock (k) { var here = new HashSet<string>(nw.List.Select(a => a.Key)); gone = open.Where(x => !here.Contains(x.Key)).Select(x => x.Value).ToList(); foreach (var g in gone) open.Remove(g.RootKey); }
+            List<Proc> ps = null;
+            foreach (var s in gone)
+            {
+                string ended = "normal";
+                if (Crashed(s.Agent, s.Last.AddMinutes(-2), t)) { ended = "crash"; Crash(s.Agent, t); }
+                int left = 0;
+                try
+                {
+                    // processes still running that were this instance's own (the same pid and start time), now without their parent
+                    if (ps == null) { ps = Testing ? new List<Proc>() : Snapshot(); foreach (var p in ps) if (s.Keys.Any(x => x.StartsWith(p.Pid.ToString(CultureInfo.InvariantCulture) + ":", StringComparison.Ordinal))) p.Born = Born(p.Pid); }
+                    var by = ps.GroupBy(p => p.Pid).ToDictionary(x => x.Key, x => x.First());
+                    foreach (var p in ps) if (p.Key != s.RootKey && s.Keys.Contains(p.Key) && Match(p) == null && !by.ContainsKey(p.Parent)) left++;
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                if (left >= 3) { ended += "+left"; Once(s.RootKey + "|left", s.Name + " exited and left " + left + " of its processes running", 1); }
+                if ((s.Last - s.Start).TotalMinutes < 1 && ended == "normal") continue;
+                Write(s, ended);
+                Usual(s.Agent, s.ProcsMax);
+            }
+        }
+        static readonly Dictionary<string, int> usual = new Dictionary<string, int>();
+        static int Usual(string agent) { lock (k) { int u; return usual.TryGetValue(agent, out u) ? u : 0; } }
+        static void Usual(string agent, int procs) { lock (k) { int u; usual.TryGetValue(agent, out u); usual[agent] = u == 0 ? procs : (int)Math.Round(u * 0.8 + procs * 0.2); } }
+
+        // ---------- crashes: Windows' own Application Error record for one of the agent's programs, near the time it went away
+        static bool Crashed(string agent, DateTime from, DateTime to)
+        {
+            if (Testing) return false;
+            var def = Defs.FirstOrDefault(d => d.Name == agent); if (def == null) return false;
+            var exes = def.Exes.Concat(def.Cmd.Length > 0 ? new[] { "node", "python", "pythonw", "bun" } : new string[0]).Select(e => e.ToLowerInvariant() + ".exe").ToList();
+            try
+            {
+                long ms = (long)Math.Max(60000, (DateTime.Now - from).TotalMilliseconds + 60000);
+                string q = "*[System[(EventID=1000 or EventID=1002) and TimeCreated[timediff(@SystemTime) <= " + ms.ToString(CultureInfo.InvariantCulture) + "]]]";
+                using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("Application", System.Diagnostics.Eventing.Reader.PathType.LogName, q)))
+                    for (var ev = r.ReadEvent(); ev != null; ev = r.ReadEvent())
+                        using (ev)
+                        {
+                            var p = ev.Properties; if (p == null || p.Count == 0) continue; string app = (p[0].Value as string ?? "").ToLowerInvariant();
+                            if (exes.Contains(app)) return true;
+                        }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            return false;
+        }
+        static readonly Dictionary<string, List<DateTime>> crashes = new Dictionary<string, List<DateTime>>();
+        static void Crash(string agent, DateTime t)
+        {
+            int n; lock (k) { List<DateTime> l; if (!crashes.TryGetValue(agent, out l)) crashes[agent] = l = new List<DateTime>(); l.Add(t); l.RemoveAll(x => (t - x).TotalHours > 1); n = l.Count; }
+            Say(n >= 3 ? agent + " crashed " + n + " times in an hour (a crash loop)" : agent + " crashed (Windows recorded an application error)", 1);
+        }
+        static void NewAddress(string agent, string ip)
+        {
+            string block = ip.Contains(":") ? string.Join(":", ip.Split(':').Take(4)) : string.Join(".", ip.Split('.').Take(3));
+            Once(agent + "|net|" + block + "|" + DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), agent + " (a local model) connected to " + ip + " on the internet", 1);
+        }
+        static void Health(Now nw)
+        {
+            if (!double.IsNaN(nw.GpuUsedMb) && !double.IsNaN(nw.GpuTotalMb) && nw.GpuTotalMb > 0 && nw.GpuUsedMb / nw.GpuTotalMb >= 0.92 && nw.AgentsGpuMb > 0)
+            {
+                var top = nw.List.OrderByDescending(a => a.GpuMb).First(); top.Problems.Add("GPU memory " + Math.Round(100 * nw.GpuUsedMb / nw.GpuTotalMb) + "% full");
+                Once("gpu|" + DateTime.Now.ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture), "Graphics card memory " + Math.Round(100 * nw.GpuUsedMb / nw.GpuTotalMb) + "% full - " + top.Name + " holds " + Math.Round(top.GpuMb / 1024, 1).ToString(CultureInfo.InvariantCulture) + " GB", 1);
+            }
+            foreach (var a in nw.List.Where(x => !double.IsNaN(x.OnCpuPct) && x.OnCpuPct >= 20)) a.Problems.Add(Math.Round(a.OnCpuPct) + "% of the model on the CPU (slower)");
+            var busy = nw.List.Where(a => a.Cpu >= 30 || a.GpuPct >= 40).ToList();
+            if (busy.Count >= 2) foreach (var a in busy) a.Problems.Add("sharing the PC with " + string.Join(", ", busy.Where(b => b != a).Select(b => b.Name)));
+            lock (k) foreach (var a in nw.List) { List<DateTime> l; if (crashes.TryGetValue(a.Agent, out l) && l.Count > 0) a.Problems.Add("crashed " + l.Count + "x in the last hour"); }
+        }
+        static readonly HashSet<string> said = new HashSet<string>();
+        static void Once(string key, string text, int lv) { lock (k) { if (!said.Add(key)) return; if (said.Count > 500) said.Clear(); } Say(text, lv); }
+        static void Say(string text, int lv) { if (Testing) { TestSaid.Add(text); return; } try { Notes.Log("agents", lv, text, "", "ai"); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
+        internal static readonly List<string> TestSaid = new List<string>();
+
+        // ---------- the AI service's handshake (TCP + TLS) - only with "Check AI services" on (off by default), every 5 minutes
+        // while a cloud agent works, on its own thread (never holding up the reading). It is AdeeboMeter's own probe, said as one:
+        // a handshake that works shows the service is reachable, not that its API answers well.
+        static readonly Dictionary<string, DateTime> apiAt = new Dictionary<string, DateTime>(); internal static int Probes;
+        static void Api(Def def, S s)
+        {
+            if (Testing) { Probes++; return; }
+            lock (k) { DateTime at; if (apiAt.TryGetValue(def.Api, out at) && (DateTime.UtcNow - at).TotalMinutes < 5) return; apiAt[def.Api] = DateTime.UtcNow; }
+            Task.Factory.StartNew(() => { double ms = Handshake(def.Api); lock (k) { if (double.IsNaN(ms)) s.ApiFails++; else { s.ApiSum += ms; s.ApiN++; } } });
+        }
+        internal static double Handshake(string host)
+        {
+            try
+            {
+                var ip = Resolve.Addresses(host, 3000).FirstOrDefault(); if (ip == null) return double.NaN;
+                using (var c = new System.Net.Sockets.TcpClient(ip.AddressFamily))
+                {
+                    var sw = Stopwatch.StartNew(); if (!c.ConnectAsync(ip, 443).Wait(4000) || !c.Connected) return double.NaN;
+                    using (var ssl = new System.Net.Security.SslStream(c.GetStream(), false)) { if (!ssl.AuthenticateAsClientAsync(host).Wait(5000)) return double.NaN; }
+                    return sw.Elapsed.TotalMilliseconds;
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return double.NaN; }
+        }
+
+        // ---------- files
+        public const string Header = "start,end,agent,minutes,cpu_avg_pct,cpu_max_pct,memory_max_mb,gpu_memory_max_mb,processes_max,disk_writes_mb,connections_max,api_handshake_ms,api_fails,ended,energy_wh,network,instance";
+        static string F(double v, string f) { return double.IsNaN(v) ? "" : v.ToString(f, CultureInfo.InvariantCulture); }
+        static string[] Row(S s, string ended)
+        {
+            return new[] { s.Start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), ended == "running" ? "running" : s.Last.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), s.Agent, ((int)Math.Round((s.Last - s.Start).TotalMinutes)).ToString(CultureInfo.InvariantCulture),
+                F(s.CpuSum / Math.Max(1, s.Samples), "0.#"), F(s.CpuMax, "0.#"), F(s.MemMax, "0"), F(s.GpuMax, "0"), s.ProcsMax.ToString(CultureInfo.InvariantCulture) + (s.Truncated ? "+" : ""), F(s.WriteMb, "0"), s.ConnsMax.ToString(CultureInfo.InvariantCulture),
+                s.ApiN > 0 ? F(s.ApiSum / s.ApiN, "0") : "", s.ApiFails.ToString(CultureInfo.InvariantCulture), ended, F(s.Wh, "0.##"), s.Net, s.RootKey }.Select(x => (x ?? "").Replace(',', ' ').Replace('\n', ' ').Replace('\r', ' ')).ToArray();
+        }
+        static void Write(S s, string ended)
+        {
+            string line = string.Join(",", Row(s, ended == "running" ? "ended at quit" : ended));
+            if (Testing) { TestLines.Add(line); return; }
+            if (!Cfg.History) return;
+            try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(Path.Combine(Ledger.Dir, "agents-" + s.Start.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"), line + "\r\n"); } catch (IOException e) { Program.Log("agents: " + e.Message); }
+        }
+        internal static readonly List<string> TestLines = new List<string>();
+        public static void Flush() { List<S> l; lock (k) { l = open.Values.ToList(); open.Clear(); } foreach (var s in l) Write(s, "running"); Days.Save(); }
+        public static List<string[]> Read(DateTime from, string agent)
+        {
+            var r = new List<string[]>();
+            try
+            {
+                if (Directory.Exists(Ledger.Dir))
+                    foreach (var f in Directory.GetFiles(Ledger.Dir, "agents-????-??.csv").OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var s in File.ReadLines(f))
+                        {
+                            var c = s.Split(','); if (c.Length < 16) continue; DateTime t;
+                            if (!DateTime.TryParseExact(c[1], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) || t < from) continue;
+                            if (agent != "" && c[2].IndexOf(agent, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                            r.Add(c); if (r.Count >= 20000) return r;
+                        }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents read: " + e.Message); }
+            lock (k) foreach (var o in open.Values) if (agent == "" || o.Agent.IndexOf(agent, StringComparison.OrdinalIgnoreCase) >= 0) r.Add(Row(o, "running"));
+            return r;
+        }
+        internal static void ResetForTest() { lock (k) { open.Clear(); said.Clear(); crashes.Clear(); usual.Clear(); last.Clear(); cmdOf.Clear(); pathOf.Clear(); } TestSaid.Clear(); TestLines.Clear(); Probes = 0; }
+        internal static void TrackForTest(A a, Grp g, DateTime t) { Track(Defs.First(d => d.Name == g.Agent), a, g, t); }
+        internal static void CloseForTest(DateTime t, List<A> still) { Close(new Now { List = still ?? new List<A>() }, t); }
+        internal static void CrashForTest(string agent, DateTime t) { Crash(agent, t); }
+        internal static int OpenCount { get { lock (k) return open.Count; } }
+    }
+
+    // how busy the graphics card is for each program: Windows' GPU Engine counters (no admin) - two reads make one number
+    sealed class GpuEngine
+    {
+        Dictionary<string, CounterSample> prev;
+        public Dictionary<int, double> Read()
+        {
+            try
+            {
+                if (!PerformanceCounterCategory.Exists("GPU Engine")) return null;
+                var data = new PerformanceCounterCategory("GPU Engine").ReadCategory()["Utilization Percentage"]; if (data == null) return null;
+                var cur = new Dictionary<string, CounterSample>(); var r = new Dictionary<int, double>();
+                foreach (InstanceData x in data.Values)
+                {
+                    string n = x.InstanceName ?? ""; cur[n] = x.Sample; CounterSample p0;
+                    if (prev == null || !prev.TryGetValue(n, out p0) || !n.StartsWith("pid_", StringComparison.Ordinal)) continue;
+                    if (n.IndexOf("engtype_3D", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("engtype_Compute", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("engtype_Cuda", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    int us = n.IndexOf('_', 4); int pid; if (us < 0 || !int.TryParse(n.Substring(4, us - 4), NumberStyles.Integer, CultureInfo.InvariantCulture, out pid)) continue;
+                    double v; try { v = CounterSample.Calculate(p0, x.Sample); } catch (Exception e) { if (e is OutOfMemoryException) throw; continue; }
+                    if (double.IsNaN(v) || v < 0) continue; double o; r.TryGetValue(pid, out o); r[pid] = Math.Max(o, v);   /* the busiest engine it uses */
+                }
+                prev = cur; return r;
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+        }
+    }
+
+    // each day per agent: minutes, energy (Wh, estimated), tokens (with "Count tokens" on) - aidays-yyyy-MM.csv, one line per agent per day
+    static class Days
+    {
+        public sealed class D { public double Minutes, Wh, TokIn, TokOut, TokCached; }
+        static readonly object k = new object(); static Dictionary<string, D> today = new Dictionary<string, D>(); static DateTime day = DateTime.Today; static DateTime savedAt = DateTime.MinValue; static bool loaded;
+        internal static bool Testing;
+        static string FileOf(DateTime d) { return Path.Combine(Ledger.Dir, "aidays-" + d.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"); }
+        public static void Add(string agent, double minutes, double wh) { Add(agent, minutes, wh, 0, 0, 0, DateTime.Today); }
+        public static void Add(string agent, double minutes, double wh, double tin, double tout, double tcached, DateTime d)
+        {
+            lock (k)
+            {
+                Load();
+                if (d.Date != day) { if (d.Date < day) { Past(agent, d.Date, minutes, wh, tin, tout, tcached); return; } Save(); today = new Dictionary<string, D>(); day = d.Date; }
+                D x; if (!today.TryGetValue(agent, out x)) today[agent] = x = new D(); x.Minutes += minutes; x.Wh += wh; x.TokIn += tin; x.TokOut += tout; x.TokCached += tcached;
+            }
+            if ((DateTime.UtcNow - savedAt).TotalMinutes >= 10) Save();
+        }
+        // a past day (tokens read late): added into that day's lines
+        static void Past(string agent, DateTime d, double minutes, double wh, double tin, double tout, double tc)
+        {
+            if (Testing || !Cfg.History) return;
+            var all = ReadFile(d); var key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); var row = all.FirstOrDefault(r => r[0] == key && r[1] == agent);
+            if (row == null) { row = new[] { key, agent, "0", "0", "0", "0", "0" }; all.Add(row); }
+            Func<int, double, string> P = (i, v) => { double o; double.TryParse(row[i], NumberStyles.Float, CultureInfo.InvariantCulture, out o); return (o + v).ToString("0.##", CultureInfo.InvariantCulture); };
+            row[2] = P(2, minutes); row[3] = P(3, wh); row[4] = P(4, tin); row[5] = P(5, tout); row[6] = P(6, tc);
+            WriteFile(d, all);
+        }
+        static void Load()
+        {
+            if (loaded) return; loaded = true; if (Testing) return;
+            var key = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            foreach (var r in ReadFile(day).Where(r => r[0] == key)) { Func<int, double> P = i => { double v; return double.TryParse(r[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }; today[r[1]] = new D { Minutes = P(2), Wh = P(3), TokIn = P(4), TokOut = P(5), TokCached = P(6) }; }
+        }
+        public static void Save()
+        {
+            Dictionary<string, D> copy; DateTime d; lock (k) { copy = today.ToDictionary(x => x.Key, x => new D { Minutes = x.Value.Minutes, Wh = x.Value.Wh, TokIn = x.Value.TokIn, TokOut = x.Value.TokOut, TokCached = x.Value.TokCached }); d = day; savedAt = DateTime.UtcNow; }
+            if (Testing || !Cfg.History || copy.Count == 0) return;
+            try
+            {
+                var key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); var all = ReadFile(d).Where(r => r[0] != key).ToList();
+                foreach (var x in copy) all.Add(new[] { key, x.Key, x.Value.Minutes.ToString("0.#", CultureInfo.InvariantCulture), x.Value.Wh.ToString("0.##", CultureInfo.InvariantCulture), x.Value.TokIn.ToString("0", CultureInfo.InvariantCulture), x.Value.TokOut.ToString("0", CultureInfo.InvariantCulture), x.Value.TokCached.ToString("0", CultureInfo.InvariantCulture) });
+                WriteFile(d, all);
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ai days: " + e.Message); }
+        }
+        static List<string[]> ReadFile(DateTime d) { var f = FileOf(d); var l = new List<string[]>(); try { if (File.Exists(f)) foreach (var s in File.ReadAllLines(f)) { var c = s.Split(','); if (c.Length >= 7) l.Add(c); } } catch (IOException) { } return l; }
+        static void WriteFile(DateTime d, List<string[]> all) { try { Directory.CreateDirectory(Ledger.Dir); File.WriteAllLines(FileOf(d), all.OrderBy(r => r[0], StringComparer.Ordinal).ThenBy(r => r[1], StringComparer.Ordinal).Select(r => string.Join(",", r.Select(x => x.Replace(',', ' '))))); } catch (IOException e) { Program.Log("ai days: " + e.Message); } }
+        // per day and agent from a date on (today's from memory)
+        public static List<Tuple<DateTime, string, D>> Since(DateTime from)
+        {
+            var r = new List<Tuple<DateTime, string, D>>();
+            for (var m = new DateTime(from.Year, from.Month, 1); m <= DateTime.Today; m = m.AddMonths(1))
+                foreach (var c in ReadFile(m))
+                {
+                    DateTime d; if (!DateTime.TryParseExact(c[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d < from.Date || d == DateTime.Today) continue;
+                    Func<int, double> P = i => { double v; return double.TryParse(c[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; };
+                    r.Add(Tuple.Create(d, c[1], new D { Minutes = P(2), Wh = P(3), TokIn = P(4), TokOut = P(5), TokCached = P(6) }));
+                }
+            lock (k) { Load(); if (day == DateTime.Today) foreach (var x in today) r.Add(Tuple.Create(day, x.Key, new D { Minutes = x.Value.Minutes, Wh = x.Value.Wh, TokIn = x.Value.TokIn, TokOut = x.Value.TokOut, TokCached = x.Value.TokCached })); }
+            return r;
+        }
+        internal static void ResetForTest() { lock (k) { today = new Dictionary<string, D>(); day = DateTime.Today; loaded = true; } }
+    }
+
+    // money: the plans you pay for (a month each) and power at your price; all in your own currency
+    static class AiCost
+    {
+        public sealed class Plan { public string Name = ""; public double Month; }
+        public static List<Plan> Plans()
+        {
+            var l = new List<Plan>();
+            foreach (var p in (Cfg.AiPlans ?? "").Split(';'))
+            {
+                int bar = p.LastIndexOf('|'); if (bar <= 0) continue; double v;
+                if (double.TryParse(p.Substring(bar + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v >= 0 && v < 100000) l.Add(new Plan { Name = p.Substring(0, bar).Trim(), Month = v });
+            }
+            return l.Take(10).ToList();
+        }
+        // "Claude Max 200, ChatGPT Plus 20" -> the setting (the last number on each part is the monthly price)
+        public static string Parse(string text)
+        {
+            var l = new List<string>();
+            foreach (var part in (text ?? "").Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(part.Trim(), @"^(.*?)[\s:=$€£৳₹]*([0-9]+(?:[.,][0-9]{1,2})?)\s*(?:[$€£৳₹]|[A-Za-z]{3})?\s*$");
+                if (!m.Success) continue; string name = m.Groups[1].Value.Trim().Replace("|", " ").Replace(";", " "); if (name == "") name = "Plan";
+                double v; if (!double.TryParse(m.Groups[2].Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) continue;
+                l.Add(name + "|" + v.ToString("0.##", CultureInfo.InvariantCulture)); if (l.Count >= 10) break;
+            }
+            return string.Join(";", l);
+        }
+        public static double PerDay() { return Plans().Sum(p => p.Month) * 12 / 365.0; }
+        public static double PowerCost(double wh) { return Cfg.KwhPrice > 0 ? wh / 1000 * Cfg.KwhPrice : double.NaN; }
+        public static string Money(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "C2" : "C0", CultureInfo.CurrentCulture); }
+    }
+}

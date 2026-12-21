@@ -8032,3 +8032,112 @@ Disk full within 7 days	7 天内磁盘将满
 Security turned off	安全功能被关闭
 New at startup	新的开机启动项
 Slower than usual for 7 days	连续 7 天比平时慢
+Disk health turned bad	磁盘健康状况变差
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	所有历史记录合计。超出时先删除最旧的（先录制，再程序，再记录，最后是旧的分钟数据）。
+Drive walks	磁盘扫描
+Events, incidents and their recordings, the daily summary, the line's daily record.	事件、故障及其录制、每日摘要、线路每日记录。
+Minutes	分钟数据
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	关闭。先在“检查目标”中固定目标，再打开此项以保留其历史。
+Off: AI apps are still followed by their CPU, memory and GPU memory.	关闭：仍会按 CPU、内存和显存跟踪 AI 应用。
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	开启：每 10 分钟检查每个固定目标：域名解析、连接和 TLS 用时、证书。不请求任何网页。
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	开启：Ollama 运行时，每分钟询问一次本机的 Ollama 加载了哪些模型及其显存。不向外发送任何内容。
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	程序会话（游戏、通话、AI 应用）、每小时最忙的程序、固定的网站和文件夹增长。
+Programs and sites	程序和网站
+Records	记录
+WHERE IT'S SAVED	保存位置
+pinned sites' connection every 10 min	每 10 分钟连接固定的网站
+Keep records for	记录保留时长
+Keep program records for	程序记录保留时长
+Space for history	历史记录空间
+Pinned sites' history	固定网站的历史
+Look at Ollama	查看 Ollama
+1 year	1 年
+1 month	1 个月
+AI & Agents	AI 与智能体
+AI	AI
+Agents: ask readiness before a big job.	智能体：大任务前先问 readiness。
+Found on this PC	本机上找到
+Free for heavy work	可以运行重任务
+GPU memory free	可用显存
+In a call	通话中
+Loaded models	已加载的模型
+Look at Ollama is off.	“查看 Ollama”已关闭。
+No AI app ran today.	今天没有运行 AI 应用。
+No model loaded.	没有加载模型。
+Not busy	空闲
+Not known on this PC	本机无法得知
+The PC is busy	电脑正忙
+You're busy - keep agents light	你正忙 - 让智能体轻量运行
+{0} of {1} used	已用 {0} / {1}
+{0} ran during your call at {1}: {2} lag spikes	{0} 在你 {1} 的通话期间运行：{2} 次延迟尖峰
+{0} ran during your game at {1}: {2} lag spikes	{0} 在你 {1} 的游戏期间运行：{2} 次延迟尖峰
+AI agents	AI 智能体
+AI on your disk	磁盘上的 AI
+AI service	AI 服务
+Agent hours, last 7 days	智能体时长，最近 7 天
+Agents	智能体
+Agents ({0})	智能体（{0}）
+Count tokens	统计 token
+Disk writes	磁盘写入
+Each agent this week	本周各智能体
+GPU memory	显存
+GPU memory almost full	显存快满了
+Hours today	今日时长
+Look at Ollama is off	“查看 Ollama”已关闭
+Measured once a day with the daily checks.	每天随日常检查测量一次。
+My plans	我的套餐
+No agent running now.	现在没有智能体在运行。
+No agent sessions kept yet.	还没有保存智能体会话。
+No local model found.	未找到本地模型。
+None yet - Test speed is on the Now tab.	还没有 - “测试速度”在“现在”标签页。
+Nothing worth knowing this week.	本周没有值得注意的事。
+On the CPU	在 CPU 上
+One more agent or worker	再加一个智能体或工作进程
+Plans	套餐
+Power price	电价
+Power today	今日用电
+Ready for	可以运行
+Same file twice	同一文件两份
+Speed tests	速度测试
+Stop counting tokens	停止统计 token
+Test speed	测试速度
+Tokens	Token
+Tokens today	今日 token
+What happened	发生了什么
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	电费账单上一度电（kWh）的价格（例如 0.13）。用电量按每个智能体让处理器和显卡忙碌的程度估算 - 只有 NVIDIA 报告时才是真实瓦数。
+Who's using this PC	谁在使用这台电脑
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	你的 AI 套餐及每个的月费，用逗号分隔 - 例如：Claude Max 200, ChatGPT Plus 20。留空即可移除。
+agent hours	智能体小时
+agents	智能体
+crashes	崩溃
+estimated	估算
+not known	未知
+not set	未设置
+one short answer from your Ollama	让你的 Ollama 回答一句
+per agent hour	每智能体小时
+plans	套餐
+power	电费
+tokens	token
+you and the rest	你和其他
+{0} ({1} to the internet)	{0}（{1} 个连到互联网）
+{0} failed	{0} 次失败
+{0} processes	{0} 个进程
+{0} tokens/s · first token {1} s · {2}	{0} token/秒 · 首个 token {1} 秒 · {2}
+working	工作中
+generating	生成中
+idle	空闲
+on the GPU	在 GPU 上
+partly on CPU	部分在 CPU 上
+not now	现在不行
+{0} worked during your call at {1}: {2} lag spikes	{0} 在你 {1} 的通话期间工作：{2} 次延迟尖峰
+{0} worked during your game at {1}: {2} lag spikes	{0} 在你 {1} 的游戏期间工作：{2} 次延迟尖峰
+Watch AI agents	监视 AI 智能体
+Check AI services	检查 AI 服务
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	开启：Claude Code、Codex、Ollama 等智能体 - 它们的进程、CPU、内存和 GPU，在本机每分钟读取一次。
+Off: nothing about AI agents is read or kept.	关闭：不读取也不保存任何 AI 智能体信息。
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	开启：云端智能体工作时，AdeeboMeter 每 5 分钟连接一次其 AI 服务来计时。不发送任何内容。
+Off: only the agents' own connections are looked at.	关闭：只查看智能体自己的连接。
+AI service connection every 5 min while an agent works	智能体工作时每 5 分钟连接一次 AI 服务
+Watch AI agents is off.	“监视 AI 智能体”已关闭。
+not checked	未检查
+may just fit	可能刚好放得下

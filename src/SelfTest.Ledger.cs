@@ -84,6 +84,212 @@ namespace AdeeboMeter
                 finally { Daily.ResetForTest(); Daily.Testing = false; }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("history 20 Dec: a battery, disk or memory swapped starts its own history", () =>
+            {
+                var bad = new List<string>(); Parts.Testing = true;
+                try
+                {
+                    string d0 = DateTime.Today.AddDays(-200).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                    Func<string, string, string, string[]> W = (k, id, nm) => new[] { k, id, nm, d0 };
+                    var was = new List<string[]> { W("battery", "SN1|50000", "Old battery"), W("disk", "D1", "Samsung SSD"), W("memory", "16GB|A+B", "16 GB of memory") };
+                    Func<string, double, Parts.P> B = (id, w) => new Parts.P { Kind = "battery", Id = id, Name = "Battery", Wear = w };
+                    Func<string, string, string, Parts.P> Dk = (id, nm, h) => new Parts.P { Kind = "disk", Id = id, Name = nm, Health = h };
+                    var mem = new Parts.P { Kind = "memory", Id = "16GB|A+B", Name = "16 GB of memory" };
+                    var first = Parts.Compare(new List<Parts.P> { B("SN1|50000", 10), Dk("D1", "Samsung SSD", "healthy"), mem }, new List<string[]>(), new List<string[]>(), false);
+                    if (first.Count != 0) bad.Add("the first look says nothing: " + string.Join(" | ", first));
+                    var same = Parts.Compare(new List<Parts.P> { B("SN1|50000", 41), Dk("D1", "Samsung SSD", "healthy"), mem }, was, new List<string[]>(), false);
+                    if (same.Count != 0) bad.Add("the same parts say nothing: " + string.Join(" | ", same));
+                    var swap = Parts.Compare(new List<Parts.P> { B("SN9|52000", 2), Dk("D2", "WD SSD", "healthy"), new Parts.P { Kind = "memory", Id = "32GB|C+D", Name = "32 GB of memory" } }, was, new List<string[]>(), false);
+                    if (!swap.Any(s => s.StartsWith("Battery replaced", StringComparison.Ordinal))) bad.Add("a new battery serial is a replaced battery: " + string.Join(" | ", swap));
+                    if (!swap.Any(s => s == "Disk replaced: Samsung SSD -> WD SSD")) bad.Add("a disk swapped: " + string.Join(" | ", swap));
+                    if (!swap.Any(s => s.StartsWith("Memory changed - now 32 GB", StringComparison.Ordinal))) bad.Add("memory changed: " + string.Join(" | ", swap));
+                    var none = Parts.Compare(new List<Parts.P> { Dk("D1", "Samsung SSD", "healthy") }, was, new List<string[]>(), false);
+                    if (none.Any(s => s.Contains("Battery") || s.Contains("Memory"))) bad.Add("a battery or memory not read today is not 'removed': " + string.Join(" | ", none));
+                    string old = DateTime.Today.AddDays(-60).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                    var wear = Parts.Compare(new List<Parts.P> { B("SN1|50000", 30), Dk("D1", "Samsung SSD", "warning"), mem }, was, new List<string[]> { new[] { old, "SN1|50000", "wear", "18" }, new[] { old, "D1", "health", "healthy" } }, false);
+                    if (!wear.Any(s => s.StartsWith("Battery wear rose from 18% to 30%", StringComparison.Ordinal))) bad.Add("battery wear rising 12 points in 60 days: " + string.Join(" | ", wear));
+                    if (!wear.Any(s => s.StartsWith("M Disk health turned warning", StringComparison.Ordinal))) bad.Add("a disk no longer healthy is major: " + string.Join(" | ", wear));
+                    var newBat = Parts.Compare(new List<Parts.P> { B("SN9|52000", 3) }, was, new List<string[]> { new[] { old, "SN1|50000", "wear", "18" } }, false);
+                    if (newBat.Any(s => s.Contains("wear rose"))) bad.Add("the old battery's wear is not the new one's trend");
+                }
+                finally { Parts.Testing = false; }
+                if (Parts.PartOf("charger") != "battery" || Parts.PartOf("wifi") != "") bad.Add("event kinds to parts");
+                if (NetProfile.KindOf(6000, 2000, 1000, 25, true) != "home" || NetProfile.KindOf(4000, 0, 3600, 18, false) != "office" || NetProfile.KindOf(200, 0, 50, 1, false) != "public") bad.Add("network kinds: home / office / public");
+                var day = new History.Day(); var r1 = new double[History.Cols]; for (int i = 0; i < r1.Length; i++) r1[i] = double.NaN; r1[0] = 3600; r1[1] = 0; r1[5] = 3; r1[6] = 20; r1[11] = 0;
+                var r2 = (double[])r1.Clone(); r2[1] = 2; r2[6] = 900; r2[11] = 50;
+                day.M.Add(r1); day.Net.Add("aa-bb"); day.M.Add(r2); day.Net.Add("aa-bb"); day.M.Add(r1); day.Net.Add("offline");
+                var pl = Passport.DayLines(new DateTime(2026, 12, 20), day);
+                if (pl.Count != 1 || !pl[0].StartsWith("2026-12-20,aa-bb,2,3,", StringComparison.Ordinal) || pl[0].Split(',')[7] != "1") bad.Add("passport line: " + string.Join(" | ", pl));
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("history 21 Dec: program sessions, a game's line, memory that keeps growing", () =>
+            {
+                var bad = new List<string>(); AppTrack.Testing = true; AppTrack.ResetForTest();
+                try
+                {
+                    var t0 = new DateTime(2026, 12, 21, 18, 0, 0);
+                    Func<string, double, double, AppStat> A = (n, cpu, mb) => new AppStat { Name = n, Cpu = cpu, Mem = (long)(mb * 1048576), Pid = 100 };
+                    // a quiet program is not followed; a busy one is; a game always is
+                    AppTrack.Minute(new List<AppStat> { A("notepad", 0, 20), A("cs2", 1, 100), A("chrome", 2, 300) }, t0, "Home", null, null);
+                    for (int s = 0; s < 22; s++) AppTrack.Second(null, 4, s == 15 ? 250 : s == 18 ? double.NaN : 30, true, 70, s < 3 ? 99 : 40);
+                    for (int i = 1; i <= 130; i++) AppTrack.Minute(new List<AppStat> { A("notepad", 0, 20), A("cs2", 30, 2000), A("chrome", 3, 300 + 5 * i), A("OneDrive", 12, 50) }, t0.AddMinutes(i), "Home", null, null);
+                    AppTrack.Minute(new List<AppStat> { A("chrome", 3, 960) }, t0.AddMinutes(131), "Home", null, null);
+                    var game = AppTrack.TestLines.FirstOrDefault(l => !l.StartsWith("NOTE", StringComparison.Ordinal) && l.Split(',')[2] == "cs2");
+                    if (game == null) bad.Add("the game's session wasn't written: " + string.Join(" | ", AppTrack.TestLines));
+                    else
+                    {
+                        var c = game.Split(',');
+                        if (c.Length != AppTrack.Header.Split(',').Length) bad.Add("columns: " + c.Length);
+                        if (c[3] != "game" || c[5] != "131") bad.Add("kind and minutes: " + c[3] + " " + c[5]);
+                        if (c[15] != "2") bad.Add("lag spikes (one slow, one lost): " + c[15]);
+                        if (c[14] != "4.5") bad.Add("loss 1 of 22: " + c[14]);
+                        if (c[16] != "3") bad.Add("CPU flat out 3 s: " + c[16]);
+                        if (!c[21].Contains("OneDrive")) bad.Add("the busiest other program: " + c[21]);
+                        if (c[23] != "Home") bad.Add("network: " + c[23]);
+                    }
+                    if (AppTrack.TestLines.Any(l => l.Split(',').Length > 2 && l.Split(',')[2] == "notepad")) bad.Add("a quiet program was followed");
+                    if (AppTrack.TestLines.Count(l => l.StartsWith("NOTE chrome kept growing", StringComparison.Ordinal)) != 1) bad.Add("chrome growing 300 -> 950 MB over 2 h is noted once, while it runs: " + string.Join(" | ", AppTrack.TestLines.Where(l => l.StartsWith("NOTE", StringComparison.Ordinal))));
+                    if (AppTrack.Busy() != "") bad.Add("the game ended - not busy: " + AppTrack.Busy());
+                }
+                finally { AppTrack.Testing = false; AppTrack.ResetForTest(); }
+                // folder growth: grew steadily, a cache cleaned and back
+                var series = new Dictionary<string, List<Tuple<string, long>>>();
+                series["C:\\Users\\a\\Videos"] = new List<Tuple<string, long>> { Tuple.Create("2026-07-01", 10L << 30), Tuple.Create("2026-08-01", 12L << 30), Tuple.Create("2026-09-01", 15L << 30), Tuple.Create("2026-10-01", 19L << 30) };
+                series["C:\\Users\\a\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Cache"] = new List<Tuple<string, long>> { Tuple.Create("2026-07-01", 2L << 30), Tuple.Create("2026-08-01", 100L << 20), Tuple.Create("2026-09-01", 1900L << 20) };
+                var gr = FolderGrowth.Summarise(series);
+                var v = gr.First(x => x.Path.EndsWith("Videos", StringComparison.Ordinal)); if (v.Rises != 3 || v.Delta != 9L << 30 || v.Cache) bad.Add("videos grew steadily: rises " + v.Rises);
+                var ca = gr.First(x => x.Path.EndsWith("Cache", StringComparison.Ordinal)); if (!ca.Cache || !ca.Regrew) bad.Add("the cache came back after cleaning");
+                // hardware: a driver updated, a USB device new and one gone, a screen's mode; the first look says nothing
+                HwEvents.Testing = true;
+                try
+                {
+                    var was = new List<string[]> { new[] { "usb", "Logitech Webcam", "Image" }, new[] { "usb", "Jabra Headset", "MEDIA" }, new[] { "screen", "NVIDIA RTX", "2560x1440@144" }, new[] { "driver", "Intel Wi-Fi 6E", "23.10.0.8" } };
+                    var now = new List<string[]> { new[] { "usb", "Logitech Webcam", "Image" }, new[] { "usb", "Xbox Controller", "HIDClass" }, new[] { "screen", "NVIDIA RTX", "2560x1440@60" }, new[] { "driver", "Intel Wi-Fi 6E", "23.20.0.4" } };
+                    var said = HwEvents.Compare(now, was);
+                    foreach (var want in new[] { "New USB device: Xbox Controller", "USB device gone: Jabra Headset", "Screen changed: NVIDIA RTX 2560x1440@144 -> 2560x1440@60", "Driver updated: Intel Wi-Fi 6E 23.10.0.8 -> 23.20.0.4" })
+                        if (!said.Contains(want)) bad.Add("hardware: missing '" + want + "' in " + string.Join(" | ", said));
+                    if (said.Count != 4) bad.Add("hardware: only what changed: " + string.Join(" | ", said));
+                    if (HwEvents.Compare(now, new List<string[]>()).Count != 0) bad.Add("hardware: the first look says nothing");
+                    if (HwEvents.Compare(now.Where(r => r[0] != "usb").ToList(), was).Any(s => s.Contains("USB"))) bad.Add("hardware: USB not read today is not 'gone'");
+                }
+                finally { HwEvents.Testing = false; }
+                // the keep settings: the choices Settings offers are the ones the settings file accepts
+                if (!Keep.RecordMonths.Contains(Cfg.KeepRecords) || !Keep.ProgramMonths.Contains(Cfg.KeepPrograms) || !Keep.CapMbs.Contains(Cfg.HistCapMb)) bad.Add("keep defaults outside their choices");
+                if (Keep.Sizes().All < 0) bad.Add("sizes");
+                // AI & Agents: nowhere on a PC without an AI app, on the bar or under More with one
+                var wasFound = AiApps.TestFound;
+                try
+                {
+                    AiApps.TestFound = new string[0]; if (FullView.NavBar().Contains("ai") || FullView.NavMore().Contains("ai")) bad.Add("AI & Agents shows without an AI app");
+                    AiApps.TestFound = new[] { "Ollama" }; if (!FullView.NavBar().Contains("ai") && !FullView.NavMore().Contains("ai")) bad.Add("AI & Agents missing with Ollama found");
+                }
+                finally { AiApps.TestFound = wasFound; }
+                if (AiApps.Pretty("ollama_llama_server") != "Ollama" || AiApps.Pretty("lms") != "LM Studio") bad.Add("AI app names");
+                foreach (var tool in Memory2.Tools) { var r = Memory.Answer(tool, new Dictionary<string, object> { { "app", "chrome" } }); if (!r.Item1 || !r.Item2.StartsWith("{", StringComparison.Ordinal)) bad.Add(tool + ": " + r.Item2); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("ai agents 21 Dec: instances, reused pids, sleep, probes off, bounded tokens, readiness, verify, coverage, cursors", () =>
+            {
+                var bad = new List<string>();
+                Func<int, int, long, string, string, string, Agents.Proc> P = (pid, par, born, n, path, cmd) => new Agents.Proc { Pid = pid, Parent = par, Born = born, Name = n, Path = path, Cmd = cmd };
+                var ps = new List<Agents.Proc> { P(1, 0, 1, "explorer.exe", "", ""), P(10, 1, 100, "claude.exe", @"C:\Users\a\.local\bin\claude.exe", ""), P(11, 10, 110, "bash.exe", "", ""), P(12, 11, 120, "git.exe", "", ""),
+                    P(20, 1, 200, "ollama app.exe", "", ""), P(21, 20, 210, "ollama.exe", "", ""), P(22, 21, 220, "ollama_llama_server.exe", "", ""),
+                    P(30, 1, 300, "claude.exe", @"C:\Users\a\AppData\\Local\\AnthropicClaude\\app-1\\claude.exe", ""), P(31, 30, 310, "claude.exe", @"C:\Users\a\AppData\\Local\\AnthropicClaude\\app-1\\claude.exe", ""),
+                    P(40, 1, 400, "python.exe", "", "python -m projectone.core"), P(41, 40, 410, "python.exe", "", "python worker.py"), P(50, 1, 500, "node.exe", "", "node server.js"), P(60, 10, 600, "codex.exe", "", ""),
+                    P(70, 1, 700, "claude.exe", @"C:\Users\a\.local\bin\claude.exe", ""), P(71, 70, 710, "node.exe", "", "node x"),
+                    P(80, 10, 50, "notepad.exe", "", "") };   /* 80: its pid's parent is 10, but it started before 10 did - a reused id, not Claude Code's */
+                var gr = Agents.Group(ps);
+                Func<string, string> Ids = n => string.Join(" | ", gr.Where(g => g.Agent == n).OrderBy(g => g.RootBorn).Select(g => string.Join(",", g.Pids.OrderBy(i => i))));
+                if (Ids("Claude Code") != "10,11,12 | 70,71") bad.Add("two Claude Code instances, each with its own family: " + Ids("Claude Code"));
+                if (Ids("Ollama") != "20,21,22") bad.Add("Ollama: " + Ids("Ollama"));
+                if (Ids("Claude app") != "30,31") bad.Add("Claude app: " + Ids("Claude app"));
+                if (Ids("Project ONE") != "40,41") bad.Add("Project ONE by its command line: " + Ids("Project ONE"));
+                if (Ids("Codex") != "60") bad.Add("Codex started from Claude Code stays its own: " + Ids("Codex"));
+                if (gr.Any(g => g.Pids.Contains(50) || g.Pids.Contains(1) || g.Pids.Contains(80))) bad.Add("an unknown node, explorer or a reused pid is no agent's");
+                var names = Agents.Names(gr); var cc = gr.Where(g => g.Agent == "Claude Code").OrderBy(g => g.RootBorn).Select(g => names[g.RootKey]).ToList();
+                if (string.Join(",", cc) != "Claude Code #1,Claude Code #2" || names[gr.First(g => g.Agent == "Ollama").RootKey] != "Ollama") bad.Add("names: " + string.Join(",", cc));
+                if (P(5, 1, 100, "a", "", "").Key == P(5, 1, 200, "a", "", "").Key) bad.Add("a reused pid must not share a cache key");
+                // sessions: one per instance; a gap over 5 minutes (sleep) ends one ("paused") instead of counting the hours; probes only when asked
+                bool probe = Cfg.AiProbe; Agents.Testing = true; Agents.ResetForTest(); Days.Testing = true; Days.ResetForTest();
+                try
+                {
+                    var t0 = DateTime.Now.AddHours(-10); var g1 = gr.First(g => g.Agent == "Claude Code" && g.RootBorn == 100); var g2 = gr.First(g => g.Agent == "Claude Code" && g.RootBorn == 700);
+                    Func<Agents.Grp, Agents.A> A = g => new Agents.A { Agent = g.Agent, Name = names[g.RootKey], Key = g.RootKey, Status = "working", Cpu = 20, MemMb = 400, Procs = g.Pids.Count };
+                    Cfg.AiProbe = false;
+                    Agents.TrackForTest(A(g1), g1, t0); Agents.TrackForTest(A(g2), g2, t0); Agents.TrackForTest(A(g1), g1, t0.AddMinutes(1)); Agents.TrackForTest(A(g2), g2, t0.AddMinutes(1));
+                    if (Agents.OpenCount != 2) bad.Add("two instances, two sessions: " + Agents.OpenCount);
+                    if (Agents.Probes != 0) bad.Add("no AI service probe with Check AI services off");
+                    Agents.TrackForTest(A(g1), g1, t0.AddHours(8));   /* the PC slept 8 hours */
+                    if (!Agents.TestLines.Any(l => l.Contains(",paused,"))) bad.Add("a session across sleep ends as paused: " + string.Join(" | ", Agents.TestLines));
+                    var day = Days.Since(DateTime.Today).Where(x => x.Item2 == "Claude Code").Sum(x => x.Item3.Minutes);
+                    if (day > 10) bad.Add("sleep counted as agent time: " + day + " min");
+                    Cfg.AiProbe = true; Agents.TrackForTest(A(g2), g2, t0.AddMinutes(2)); if (Agents.Probes != 1) bad.Add("a probe with Check AI services on: " + Agents.Probes);
+                    Agents.CrashForTest("OpenClaw", t0); Agents.CrashForTest("OpenClaw", t0.AddMinutes(5)); Agents.CrashForTest("OpenClaw", t0.AddMinutes(9));
+                    if (!Agents.TestSaid.Any(s => s.StartsWith("OpenClaw crashed 3 times in an hour", StringComparison.Ordinal))) bad.Add("crash loop: " + string.Join(" | ", Agents.TestSaid));
+                }
+                finally { Cfg.AiProbe = probe; Agents.Testing = false; Agents.ResetForTest(); Days.Testing = false; Days.ResetForTest(); }
+                // Watch AI agents off: nothing read
+                bool watch = Cfg.AgentWatch; try { Cfg.AgentWatch = false; Agents.Tick(null); if (!Agents.Current.Off || Agents.Current.List.Count != 0) bad.Add("Watch AI agents off still reads"); } finally { Cfg.AgentWatch = watch; }
+                // tokens: one record at a time, a record over 1 MB skipped (and the reading goes on), the budget stops at a whole line
+                var tb = new System.Text.StringBuilder(); tb.Append("{\"a\":1}\n"); tb.Append('x', AgentTokens.LineCap + 10); tb.Append("\n"); tb.Append("{\"b\":2}\n{\"c\":3}");
+                var bytes = System.Text.Encoding.UTF8.GetBytes(tb.ToString()); var got = new List<string>(); int skipped0 = AgentTokens.Skipped;
+                long end; using (var ms = new System.IO.MemoryStream(bytes)) end = AgentTokens.Lines(ms, 0, bytes.Length, l => got.Add(l));
+                if (string.Join("|", got) != "{\"a\":1}|{\"b\":2}" || AgentTokens.Skipped != skipped0 + 1) bad.Add("lines: " + string.Join("|", got.Select(l => l.Length > 20 ? l.Substring(0, 20) : l)) + " skipped " + (AgentTokens.Skipped - skipped0));
+                if (end != bytes.Length - "{\"c\":3}".Length) bad.Add("the unfinished last record waits: ended at " + end + " of " + bytes.Length);
+                long half; got.Clear(); using (var ms = new System.IO.MemoryStream(bytes)) half = AgentTokens.Lines(ms, 0, 20, l => got.Add(l));
+                if (got.Count != 1 || half != 8) bad.Add("a budget stops after a whole line: " + got.Count + " / " + half);
+                var cl = AgentTokens.Claude(new[] { "{\"timestamp\":\"2026-12-20T15:00:00Z\",\"message\":{\"id\":\"msg_A1\",\"usage\":{\"input_tokens\":10,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":5000,\"output_tokens\":40}}}",
+                    "{\"timestamp\":\"2026-12-20T15:00:01Z\",\"message\":{\"id\":\"msg_A1\",\"usage\":{\"input_tokens\":10,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":5000,\"output_tokens\":40}}}",
+                    "{\"timestamp\":\"2026-12-20T16:00:00Z\",\"message\":{\"id\":\"msg_B2\",\"usage\":{\"input_tokens\":5,\"output_tokens\":7}}}", "{\"type\":\"user\",\"message\":\"secret prompt\"}" });
+                var cs = cl.Values.Aggregate(new double[3], (s, v) => new[] { s[0] + v[0], s[1] + v[1], s[2] + v[2] });
+                if (cs[0] != 115 || cs[1] != 47 || cs[2] != 5000) bad.Add("Claude Code tokens: " + string.Join("/", cs));
+                double pi = 0, po = 0, pc = 0;
+                var cx = AgentTokens.Codex(new[] { "{\"timestamp\":\"2026-12-20T10:00:00Z\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"input_tokens\":1000,\"cached_input_tokens\":400,\"output_tokens\":100}}}}",
+                    "{\"timestamp\":\"2026-12-20T10:05:00Z\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"input_tokens\":1500,\"cached_input_tokens\":600,\"output_tokens\":180}}}}" }, ref pi, ref po, ref pc);
+                var xs = cx.Values.Aggregate(new double[3], (s, v) => new[] { s[0] + v[0], s[1] + v[1], s[2] + v[2] });
+                if (xs[0] != 900 || xs[1] != 180 || xs[2] != 600) bad.Add("Codex tokens: " + string.Join("/", xs));
+                if (AiCost.Parse("Claude Max 200, ChatGPT Plus: $20.50, junk") != "Claude Max|200;ChatGPT Plus|20.5") bad.Add("plans: " + AiCost.Parse("Claude Max 200, ChatGPT Plus: $20.50, junk"));
+                var mdl = new List<AgentLab.Model> { new AgentLab.Model { Name = "a", Mb = 4700 }, new AgentLab.Model { Name = "b", Mb = 6500 }, new AgentLab.Model { Name = "c", Mb = 9000 }, new AgentLab.Model { Name = "d", Mb = 19000 } };
+                AgentLab.Fit(mdl, 8192, 8192, 16384);
+                if (string.Join(",", mdl.Select(m => m.Fit)) != "gpu,tight,partly,no") bad.Add("fit: " + string.Join(",", mdl.Select(m => m.Fit)));
+                // readiness: CPU flat out and memory gone -> wait (never "one worker is fine"); a measure missing -> unknown
+                var full = new AgentDoor.In { Cpu = 100, RamFree = 0.4, Cores = 8 };
+                var w1 = AgentDoor.Decide("tests", double.NaN, 1, full); if ((string)w1["verdict"] != "wait" || (double)w1["workers"] != 0) bad.Add("tests at 100% CPU: " + w1["verdict"]);
+                if ((string)AgentDoor.Decide("coding_agent", double.NaN, double.NaN, full)["verdict"] != "wait") bad.Add("an agent with 0.4 GB free");
+                if ((string)AgentDoor.Decide("tests", double.NaN, 4, new AgentDoor.In { Cores = 8 })["verdict"] != "unknown") bad.Add("tests with nothing measured must be unknown");
+                if ((string)AgentDoor.Decide("local_model", 4, double.NaN, new AgentDoor.In { Cores = 8 })["verdict"] != "unknown") bad.Add("a model with no memory known must be unknown");
+                var ok = AgentDoor.Decide("tests", double.NaN, 4, new AgentDoor.In { Cpu = 10, RamFree = 16, Cores = 8 }); if ((string)ok["verdict"] != "ready") bad.Add("4 tests on a quiet PC: " + ok["verdict"]);
+                if (AgentDoor.CanIStart("dance", double.NaN, double.NaN, null).Item1) bad.Add("an unknown work kind");
+                // verify: 4 points of loss matter, 4 of CPU don't; a goal decides alone and a missing goal measure is inconclusive
+                var b0 = new Dictionary<string, double> { { "internet_lost_pct", 4 }, { "cpu_pct", 50 }, { "memory_free_gb", 4 } }; var b1 = new Dictionary<string, double> { { "internet_lost_pct", 0 }, { "cpu_pct", 46 }, { "memory_free_gb", 4 } };
+                if ((string)AgentDoor.Verify(b0, b1, DateTime.Now, DateTime.Now)["verdict"] != "improved") bad.Add("loss 4 -> 0 is improved");
+                if ((string)AgentDoor.Verify(b1, b0, DateTime.Now, DateTime.Now)["verdict"] != "degraded") bad.Add("loss 0 -> 4 is degraded");
+                if ((string)AgentDoor.Verify(b0, b1, DateTime.Now, DateTime.Now, "cpu_pct")["verdict"] != "unchanged") bad.Add("with goal cpu_pct, a loss change doesn't count");
+                if ((string)AgentDoor.Verify(b0, b1, DateTime.Now, DateTime.Now, "dns_ms")["verdict"] != "inconclusive") bad.Add("a goal not measured is inconclusive");
+                // coverage: 60 minutes asked, 20 missing in the middle
+                var from = new DateTime(2026, 12, 20, 10, 0, 0); var have = new HashSet<long>(); for (int i = 0; i < 60; i++) if (i < 20 || i >= 40) { have.Add(from.AddMinutes(i).Ticks / TimeSpan.TicksPerMinute); have.Add(from.AddMinutes(i).AddSeconds(30).Ticks / TimeSpan.TicksPerMinute); }
+                var cov = Proof.CoverageOf(have, from, from.AddMinutes(60));
+                if ((double)cov["recorded_minutes"] != 40 || (double)cov["gap_minutes"] != 20 || (double)cov["longest_gap_minutes"] != 20 || (string)cov["conclusion"] != "partial_evidence") bad.Add("coverage: " + Json.Write(cov));
+                // cursors: each caller's changes are against its own earlier answer
+                Func<double, Dictionary<string, object>> St = c => new Dictionary<string, object> { { "verdict", "Looks free." }, { "cpu_pct", c }, { "evidence", "x" }, { "gpu_memory_total_mb", 1.0 } };
+                var ca = (string)AgentDoor.Shape(St(10), "compact", "")["cursor"]; var cb = (string)AgentDoor.Shape(St(55), "compact", "")["cursor"];
+                var againA = AgentDoor.Shape(St(55), "compact", ca); var againB = AgentDoor.Shape(St(55), "compact", cb);
+                Func<Dictionary<string, object>, string> Ch = d => d.ContainsKey("changed_since_cursor") && d["changed_since_cursor"] is List<object> ? string.Join(",", ((List<object>)d["changed_since_cursor"]).Cast<string>()) : "?";
+                if (Ch(againA) != "cpu_pct" || Ch(againB) != "") bad.Add("cursors: A sees " + Ch(againA) + ", B sees " + Ch(againB));
+                if (againA.ContainsKey("evidence") || againA.ContainsKey("gpu_memory_total_mb")) bad.Add("compact keeps only the short keys");
+                if (!(AgentDoor.Shape(St(1), "compact", "nope")["changed_since_cursor"] is string)) bad.Add("an unknown cursor says so");
+                // what moved together
+                if (Proof.Moved("internet_ms", 20, 26) != 0 || Proof.Moved("internet_ms", 20, 340) <= 0 || Proof.Moved("cpu_pct", 24, 29) != 0) bad.Add("moved vs noise");
+                Func<string, double, double, Tuple<string, double, double, double>> Mv = (k, b, d) => Tuple.Create(k, b, d, Proof.Moved(k, b, d));
+                var own = new[] { Mv("internet_ms", 18, 340), Mv("up_mbps", 2, 48), Mv("router_ms", 2, 3) }.ToDictionary(z => z.Item1, z => z);
+                if (!Proof.Probable(own.Values.Where(z => z.Item4 > 0).OrderByDescending(z => z.Item4).Select(z => z.Item1).ToList(), own).StartsWith("Your own traffic", StringComparison.Ordinal)) bad.Add("own traffic reading");
+                var home = new[] { Mv("internet_ms", 18, 300), Mv("router_ms", 2, 180) }.ToDictionary(z => z.Item1, z => z);
+                if (!Proof.Probable(home.Values.Where(z => z.Item4 > 0).Select(z => z.Item1).ToList(), home).StartsWith("Inside your home", StringComparison.Ordinal)) bad.Add("inside the home reading");
+                var withCov = Proof.WithCoverage("events_since", new Dictionary<string, object> { { "hours", 2.0 } }, "{\"events\":[]}");
+                if (!withCov.Contains("\"coverage\"") || !withCov.Contains("\"by_kind\"")) bad.Add("coverage on events_since: " + withCov);
+                foreach (var tool in new[] { "anomalies", "coverage" }) { var r = Memory.Answer(tool, new Dictionary<string, object>()); if (!r.Item1) bad.Add(tool + ": " + r.Item2); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("history 20 Dec: the flight recorder's file stays small", () =>
             {
                 var bad = new List<string>(); var t0 = new DateTime(2026, 12, 20, 20, 0, 0); var rnd = new Random(7);
@@ -100,7 +306,7 @@ namespace AdeeboMeter
             T("history 20 Dec: agents and the Terminal ask the same memory", () =>
             {
                 var bad = new List<string>();
-                foreach (var name in Memory.Tools) { var def = AppTools.Tools.FirstOrDefault(x => x[0] == name); if (def == null) bad.Add(name + " isn't offered to assistants"); else if (def[3] != "1") bad.Add(name + " needs more than Look"); }
+                foreach (var name in Memory.Tools) { var def = AppTools.Tools.FirstOrDefault(x => x[0] == name); if (def == null) bad.Add(name + " isn't offered to assistants"); else if (def[3] != (name == "note_incident" || name == "mark_timeline" ? "2" : "1")) bad.Add(name + " is at level " + def[3]); }
                 if (Memory.Answer("compare", new Dictionary<string, object> { { "metric", "speed" } }).Item1) bad.Add("compare took an unknown metric");
                 if (Memory.Answer("compare", new Dictionary<string, object> { { "metric", "internet" }, { "a", "today" }, { "b", "today" } }).Item2.IndexOf("today_again", StringComparison.Ordinal) < 0) bad.Add("compare with the same period twice");
                 if (Memory.Answer("seen_before", new Dictionary<string, object>()).Item1) bad.Add("seen_before without kind or id");

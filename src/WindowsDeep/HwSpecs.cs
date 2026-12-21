@@ -41,9 +41,9 @@ namespace AdeeboMeter
         }
         static void GetLocked() { { if (last == null || (DateTime.Now - last.At).TotalMinutes > 10) { last = Read(); nicAt = DateTime.Now; } else if ((DateTime.Now - nicAt).TotalSeconds > 20) { var c = last.Copy(); ReadNic(c); last = c; nicAt = DateTime.Now; }   /* 20 Dec: a fresh copy - a caller still reading the old one never sees it change under it */ } }   /* PC-036: Wi-Fi to cable shows at once */
 
-        static string S(object o) { return Convert.ToString(o, CultureInfo.InvariantCulture) ?? ""; }
-        static double D(object o) { try { return o == null ? 0 : Convert.ToDouble(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
-        static void Wmi(string scope, string q, Action<ManagementBaseObject> each)
+        internal static string S(object o) { return Convert.ToString(o, CultureInfo.InvariantCulture) ?? ""; }
+        internal static double D(object o) { try { return o == null ? 0 : Convert.ToDouble(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
+        internal static void Wmi(string scope, string q, Action<ManagementBaseObject> each)
         {
             try
             {

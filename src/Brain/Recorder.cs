@@ -99,13 +99,14 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("recorder: " + e.Message); }
         }
-        public static void Cap()
+        public static void Cap() { Cap(12); }
+        public static void Cap(int months)   /* 21 Dec: kept as long as Settings > History & data keeps records */
         {
             try
             {
                 if (!Directory.Exists(RecDir)) return;
                 var files = new DirectoryInfo(RecDir).GetFiles("*.csv.gz").OrderBy(f => f.LastWriteTimeUtc).ToList(); long all = files.Sum(f => f.Length);
-                var yearAgo = DateTime.UtcNow.AddYears(-1);
+                var yearAgo = DateTime.UtcNow.AddMonths(-Math.Max(1, months));
                 foreach (var f in files) { if (all <= AllBytes && f.LastWriteTimeUtc > yearAgo) continue; all -= f.Length; f.Delete(); }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("recorder cap: " + e.Message); }
