@@ -8045,17 +8045,17 @@ Events, incidents and their recordings, the daily summary, the line's daily reco
 Minutes	মিনিট
 Off. Pin destinations on Check a destination, then turn this on to keep their history.	বন্ধ। একটি গন্তব্য যাচাই-এ গন্তব্য পিন করুন, তারপর তাদের ইতিহাস রাখতে এটি চালু করুন।
 Off: AI apps are still followed by their CPU, memory and GPU memory.	বন্ধ: AI অ্যাপগুলো তবুও তাদের CPU, মেমরি ও GPU মেমরি দিয়ে অনুসরণ করা হয়।
-On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	চালু: প্রতি ১০ মিনিটে প্রতিটি পিন করা গন্তব্য: নাম খোঁজা, সংযোগ ও TLS সময়, তার সার্টিফিকেট। কোনো পেজ চাওয়া হয় না।
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	চালু: প্রতি 10 মিনিটে প্রতিটি পিন করা গন্তব্য: নাম খোঁজা, সংযোগ ও TLS সময়, তার সার্টিফিকেট। কোনো পেজ চাওয়া হয় না।
 On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	চালু: Ollama চলার সময় মিনিটে একবার এই পিসির Ollama-কে জিজ্ঞেস করে কোন মডেল লোড আছে ও তাদের GPU মেমরি কত। কিছুই বাইরে যায় না।
 Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	প্রোগ্রামের সেশন (গেম, কল, AI অ্যাপ), প্রতি ঘণ্টার সবচেয়ে ব্যস্ত প্রোগ্রাম, পিন করা সাইট ও ফোল্ডারের বৃদ্ধি।
 Programs and sites	প্রোগ্রাম ও সাইট
 Records	রেকর্ড
 WHERE IT'S SAVED	কোথায় সংরক্ষিত
-pinned sites' connection every 10 min	প্রতি ১০ মিনিটে পিন করা সাইটে সংযোগ
+pinned sites' connection every 10 min	প্রতি 10 মিনিটে পিন করা সাইটে সংযোগ
 Keep records for	রেকর্ড রাখুন
 Keep program records for	প্রোগ্রামের রেকর্ড রাখুন
 Space for history	ইতিহাসের জন্য জায়গা
 Pinned sites' history	পিন করা সাইটের ইতিহাস
 Look at Ollama	Ollama দেখুন
-1 year	১ বছর
-1 month	১ মাস
+1 year	1 বছর
+1 month	1 মাস

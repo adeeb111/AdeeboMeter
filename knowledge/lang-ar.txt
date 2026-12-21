@@ -8057,5 +8057,5 @@ Keep program records for	الاحتفاظ بسجلات البرامج لمدة
 Space for history	المساحة المخصصة للسجل
 Pinned sites' history	سجل المواقع المثبّتة
 Look at Ollama	متابعة Ollama
-1 year	سنة واحدة
-1 month	شهر واحد
+1 year	1 سنة
+1 month	1 شهر
