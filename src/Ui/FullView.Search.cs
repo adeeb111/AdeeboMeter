@@ -132,7 +132,19 @@ namespace AdeeboMeter
             /* option A (15 Dec): the search only knows it is a problem; Ask reads it with MindBot (which problem, the live
                numbers, the check to offer), so there is one reader, and the search stays light (no browser until chosen) */
             string q1 = q;
-            return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Go = delegate { AskWindow.AskNow(M, q1); } } };
+            if (Cfg.AskOn) return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Go = delegate { AskWindow.AskNow(M, q1); } } };
+            /* 21 Dec: with Ask off (Settings > General) the quick answer from the live numbers, as on dev-1.1.9 */
+            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
+            bool yd = System.Text.RegularExpressions.Regex.IsMatch(q, @"\byesterday\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase); var day = yd ? DateTime.Today.AddDays(-1) : DateTime.Today;   /* 19 Dec (26ca817f): "yesterday" is asked of yesterday */
+            int drops = Outages.Last(M, 2).Count(o => (!yd && o.Ongoing) || o.From.Date == day || o.To.Date == day);   /* hunt 19 H1-2: the outage log (kept files, real outages only), not the last 2 hours in memory */
+            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops, yd);
+            var rows = new List<PalItem>();
+            string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";
+            rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });
+            foreach (var a in r.Acts.Skip(1)) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = a[0], Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
+            // hunt 19 H9-5: the answer is in English - in another language, one plain line says so, whatever the question's language
+            if (L.Code != "en") rows.Add(new PalItem { Group = "Ask", Title = L.T("Answers are in English for now"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "home", Words = q });
+            return rows;
         }
         internal void CheckSite(string site) { tab = "dest"; ShowTab(); SyncNav(); destBox.Box.Text = site; StartDest(); }
 

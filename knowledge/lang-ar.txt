@@ -8563,3 +8563,6 @@ Call trouble	مشكلة في مكالمة
 Lag spike	ارتفاع التأخير
 Right after a lag spike: the path, the delay and what else is busy.	مباشرة بعد ارتفاع التأخير: المسار والتأخير وما الذي يشغل الجهاز أيضًا.
 Right after a call stutters: Teams' path, the delay and the headset.	مباشرة بعد تقطّع المكالمة: مسار Teams والتأخير والسماعة.
+Ask (pilot)	Ask (تجريبي)
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	مُفعّل: يظهر Ask في قائمة شريط المهام، وتُطرح فيه المشكلة التي تكتبها في البحث (Ctrl+K). يشغّل MindBot في نافذة صغيرة على هذا الحاسوب؛ ولا يُرسل شيء.
+Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	متوقف: لا نافذة Ask ولا شيء إضافي يعمل. المشكلة التي تكتبها في البحث (Ctrl+K) تحصل على الإجابة السريعة.

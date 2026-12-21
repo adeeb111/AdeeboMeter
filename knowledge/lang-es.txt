@@ -8563,3 +8563,6 @@ Call trouble	Problemas en la llamada
 Lag spike	Pico de lag
 Right after a lag spike: the path, the delay and what else is busy.	Justo tras un pico de lag: la ruta, el retraso y qué más está ocupado.
 Right after a call stutters: Teams' path, the delay and the headset.	Justo tras un corte en la llamada: la ruta de Teams, el retraso y los auriculares.
+Ask (pilot)	Ask (piloto)
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	Activado: Ask está en el menú de la bandeja, y un problema escrito en la búsqueda (Ctrl+K) se pregunta ahí. Ejecuta MindBot en una ventana pequeña en este PC; no se envía nada.
+Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	Desactivado: sin ventana de Ask, nada más en marcha. Un problema escrito en la búsqueda (Ctrl+K) recibe la respuesta rápida.

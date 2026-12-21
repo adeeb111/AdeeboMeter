@@ -93,8 +93,10 @@ Numbers in the table above. Run 2 started with an empty Ask profile (the old one
 - Remember, "what did i tell you", "forget that" (asks yes or no): right, with nothing else kept. Rest and wake: 139
   turns kept, ready in 1.0-1.1 s. Closed: no browser left.
 - Not covered by the bench, left for hands: Run working only after 1 s and Esc as Not now on the strip, Ctrl+K opening
-  in Ask (self-tested: Ask.Problems / Ask.Given), the Memory tab's undo, and an on/off switch for Ask (there is none on
-  the branch yet - every app is meant to get one, off by default).
+  in Ask (self-tested: Ask.Problems / Ask.Given), the Memory tab's undo.
+- On/off (21 Dec, Adeeb): Settings > General > Ask (pilot), on by default (`ask=1`; first asked off, then on). Off: no tray item, no window or
+  browser, and a problem typed in Ctrl+K gets the quick answer from the live numbers (dev's); turned off while open, Ask
+  closes. `--ask` and `--askbench` still open it (asked for by name).
 
 ## Windows results (this PC, 12 Dec 2026)
 

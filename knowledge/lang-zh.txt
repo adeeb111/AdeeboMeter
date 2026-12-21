@@ -8555,3 +8555,6 @@ Call trouble	通话问题
 Lag spike	卡顿尖峰
 Right after a lag spike: the path, the delay and what else is busy.	卡顿尖峰后立刻查：路径、延迟和还有什么在忙。
 Right after a call stutters: Teams' path, the delay and the headset.	通话卡顿后立刻查：Teams 路径、延迟和耳机。
+Ask (pilot)	Ask（试用）
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	开启:Ask 出现在托盘菜单中,在搜索(Ctrl+K)中输入的问题会在那里提问。它在本机的小窗口中运行 MindBot;不发送任何内容。
+Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	关闭:没有 Ask 窗口,不额外运行任何东西。在搜索(Ctrl+K)中输入的问题会得到快速回答。

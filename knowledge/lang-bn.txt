@@ -8563,3 +8563,6 @@ Call trouble	কলে সমস্যা
 Lag spike	ল্যাগ স্পাইক
 Right after a lag spike: the path, the delay and what else is busy.	ল্যাগ স্পাইকের ঠিক পরে: পথ, দেরি আর আর কী ব্যস্ত।
 Right after a call stutters: Teams' path, the delay and the headset.	কল আটকে গেলে ঠিক পরে: Teams-এর পথ, দেরি ও হেডসেট।
+Ask (pilot)	Ask (পাইলট)
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	চালু: Ask ট্রে মেনুতে থাকে, আর সার্চে (Ctrl+K) লেখা সমস্যা সেখানে জিজ্ঞেস করা হয়। এটি এই পিসিতে একটি ছোট উইন্ডোতে MindBot চালায়; কিছুই পাঠানো হয় না।
+Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	বন্ধ: কোনো Ask উইন্ডো নেই, বাড়তি কিছু চলে না। সার্চে (Ctrl+K) লেখা সমস্যা দ্রুত উত্তর পায়।
