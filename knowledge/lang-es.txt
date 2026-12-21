@@ -8531,3 +8531,33 @@ Over it, the oldest runs go first.	Por encima, las ejecuciones más antiguas se 
 200 MB	200 MB
 100 MB	100 MB
 Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	Cada ejecución de un flujo (Terminal › Flujo, Caja de herramientas › Mis comprobaciones) en /data/flow-output - su informe, resultados y salida. Ahora {0}.
+At most every {0} min · {1} a day	Como mucho cada {0} min · {1} al día
+How often, at most	Con qué frecuencia, como mucho
+It runs only when you press Run, or an assistant asks.	Solo corre cuando pulsas Ejecutar o un asistente lo pide.
+Minutes between runs	Minutos entre ejecuciones
+Not while gaming or in a call - it runs right after.	No mientras juegas o estás en una llamada - corre justo después.
+On a schedule	Según un horario
+On an event	Ante un evento
+Run it	Ejecutarlo
+Runs a day	Ejecuciones al día
+Runs while it's happening.	Corre mientras está pasando.
+Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	Espera a que la línea esté estable un minuto y luego corre una vez por todo - entonces puede probar el router e internet.
+When Wi-Fi drops	Cuando se cae el Wi-Fi
+When a call has trouble	Cuando una llamada falla
+When a game has a lag spike	Cuando un juego tiene un pico de lag
+When the connection keeps bouncing	Cuando la conexión no para de caerse
+When the internet drops	Cuando se cae internet
+When the router stops answering	Cuando el router deja de responder
+once it's back	cuando vuelva
+right away	enseguida
+{0} of {1} runs today	{0} de {1} ejecuciones hoy
+{0} of {1} runs today. Events while it runs are counted in its result, not queued.	{0} de {1} ejecuciones hoy. Los eventos mientras corre se cuentan en su resultado, no se encolan.
+Internet drops	Se cae internet
+Wi-Fi drops	Se cae el Wi-Fi
+Router stops answering	El router deja de responder
+Connection keeps bouncing	La conexión no para de caerse
+Game lag spike	Pico de lag en un juego
+Call trouble	Problemas en la llamada
+Lag spike	Pico de lag
+Right after a lag spike: the path, the delay and what else is busy.	Justo tras un pico de lag: la ruta, el retraso y qué más está ocupado.
+Right after a call stutters: Teams' path, the delay and the headset.	Justo tras un corte en la llamada: la ruta de Teams, el retraso y los auriculares.

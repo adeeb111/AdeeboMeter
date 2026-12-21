@@ -446,7 +446,7 @@ namespace AdeeboMeter
                     if (body.Trim() != "ping 1.1.1.1 3" || m.When != "weekly mon,fri 17:30" || m.On || m.By != "Claude" || m.Missed != "skip" || !m.Out.Contains("pdf") || m.Out.Contains("json")) bad.Add("header read: " + m.When + " " + m.On + " " + string.Join(",", m.Out));
                     Flows.Meta m2; string b2 = Flows.Split(Flows.Join(m, body), out m2); if (b2.Trim() != body.Trim() || m2.When != m.When || m2.By != "Claude" || m2.On) bad.Add("header round trip");
                     // when
-                    foreach (var w in new[] { "manual", "daily 08:00", "weekly mon,fri 17:30", "every 30", "start", "network", "vpn", "game", "call", "app teams", "history inet", "idle 20", "disk 10" }) { var t = Flows.Trig.Parse(w); if (t == null || t.Text() != w || t.Say() == "") bad.Add("when " + w + " -> " + (t == null ? "null" : t.Text())); }
+                    foreach (var w in new[] { "manual", "daily 08:00", "weekly mon,fri 17:30", "every 30", "start", "network", "vpn", "game", "call", "app teams", "history inet", "idle 20", "disk 10", "drop", "wifidrop", "router", "bounce", "lag", "calltrouble" }) { var t = Flows.Trig.Parse(w); if (t == null || t.Text() != w || t.Say() == "") bad.Add("when " + w + " -> " + (t == null ? "null" : t.Text())); }
                     foreach (var w in new[] { "daily 25:00", "every 1", "weekly xyz 08:00", "history flow", "disk 0", "bogus" }) if (Flows.Trig.Parse(w) != null) bad.Add("when accepted " + w);
                     // the scheduler: a daily time, missed (run / skip), busy, events once in 10 minutes
                     var day = DateTime.Today.AddDays(-DateTime.Today.Day % 7 == 0 ? 0 : 0);
@@ -462,6 +462,20 @@ namespace AdeeboMeter
                     var d3 = Flows.Due(flows, day.AddHours(9), g1).Select(z => z[0]).ToList(); if (!d3.Contains("drop") || !d3.Contains("game")) bad.Add("events: " + string.Join(",", d3));
                     var d4 = Flows.Due(flows, day.AddHours(9).AddMinutes(5), g1).Select(z => z[0]).ToList(); if (d4.Contains("drop")) bad.Add("an event flow ran twice in 10 minutes");
                     var g2 = new Flows.Sig(); g2.Events.Add(new Ledger.E { Kind = "flow", Lv = 2, Text = "flow x", T = day.AddHours(10) }); if (Flows.Due(new List<Flows.Info> { I("loop", "history inet", "run") }, day.AddHours(10), g2).Count > 0) bad.Add("a flow's own line started a flow");
+                    // two kinds of When (21 Dec): an event flow waits its minutes, stops at its runs a day, counts what came while it ran,
+                    // and a drop waits until the line is steady
+                    Flows.Meta lm; Flows.Split(Flows.Join(new Flows.Meta { When = "lag", Gap = 30, Cap = 3, Run = "back" }, "lag\n"), out lm); if (lm.Gap != 30 || lm.Cap != 3 || lm.Run != "back") bad.Add("limit header: " + lm.Gap + " " + lm.Cap + " " + lm.Run);
+                    if (Flows.Join(new Flows.Meta { When = "daily 08:00" }, "x\n").Contains("@limit")) bad.Add("a schedule got an event limit");
+                    var lagF = new Flows.Info { Name = "lagger", M = new Flows.Meta { When = "lag", Gap = 5, Cap = 2 }, T = Flows.Trig.Parse("lag") };
+                    Func<DateTime, int> lagAt = at => { var gs = new Flows.Sig(); gs.Spikes.Add(new[] { "valorant", "game", "2" }); return Flows.Due(new List<Flows.Info> { lagF }, at, gs).Count; };
+                    var t9 = day.AddHours(11); int r1 = lagAt(t9), r2 = lagAt(t9.AddMinutes(2)), r3 = lagAt(t9.AddMinutes(6)), r4 = lagAt(t9.AddMinutes(12));
+                    if (r1 != 1 || r2 != 0 || r3 != 1 || r4 != 0) bad.Add("gap and cap: " + r1 + r2 + r3 + r4 + " (want 1010)");
+                    if (Flows.RunsToday("lagger") != 2) bad.Add("runs today: " + Flows.RunsToday("lagger"));
+                    var dropF = new Flows.Info { Name = "dropper", M = new Flows.Meta { When = "drop" }, T = Flows.Trig.Parse("drop") };
+                    Func<DateTime, bool, bool, int> dropAt = (at, ev, online) => { var gs = new Flows.Sig { Online = online }; if (ev) gs.Events.Add(new Ledger.E { Kind = "inet", Lv = 2, T = at }); return Flows.Due(new List<Flows.Info> { dropF }, at, gs).Count; };
+                    var t12 = day.AddHours(12); int a1 = dropAt(t12, true, false), a2 = dropAt(t12.AddSeconds(30), true, false), a3 = dropAt(t12.AddSeconds(100), false, false), a4 = dropAt(t12.AddSeconds(130), false, true);
+                    if (a1 + a2 + a3 != 0 || a4 != 1) bad.Add("a drop ran before the line was steady: " + a1 + a2 + a3 + a4);
+                    Flows.Begin("dropper"); dropAt(t12.AddMinutes(30), true, true); dropAt(t12.AddMinutes(31), true, true); Flows.End("dropper"); if (Flows.TakeExtra("dropper") != 2) bad.Add("events while it ran weren't counted");
                     // ready-made: each is blocks (not line by line), and round-trips
                     foreach (var r in Flows.Ready) { var bl = FullView.FlowParse(r[3]); if (bl.Count > 0 && bl[0].Kind == "note" && bl[0].Text.StartsWith("(", StringComparison.Ordinal)) bad.Add("ready-made " + r[0] + " isn't blocks"); if (FullView.FlowCanon(FullView.FlowScript(bl)) != FullView.FlowCanon(r[3])) bad.Add("ready-made " + r[0] + " changed"); if (Flows.Trig.Parse(r[1]) == null) bad.Add("ready-made " + r[0] + " when"); }
                     // a skipped step

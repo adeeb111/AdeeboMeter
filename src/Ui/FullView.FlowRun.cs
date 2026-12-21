@@ -121,7 +121,7 @@ namespace AdeeboMeter
         }
         void FlowFinish(FlowLive live, int ex, string blocked, bool stopped)
         {
-            var r = live.Rec; r.Secs = (DateTime.Now - r.Start).TotalSeconds; r.Exit = ex; r.Blocked = blocked ?? ""; r.Stopped = stopped && blocked == null;
+            var r = live.Rec; r.Secs = (DateTime.Now - r.Start).TotalSeconds; int more = Flows.TakeExtra(live.Name); if (more > 0) r.Why += " (+" + more.ToString(CultureInfo.InvariantCulture) + " more while it ran)"; r.Exit = ex; r.Blocked = blocked ?? ""; r.Stopped = stopped && blocked == null;
             lock (live.Job.Saved) r.Output = live.Job.Saved.ToString();
             if (blocked != null) r.Output = "Not run: " + blocked + "\n";
             lock (live.L)

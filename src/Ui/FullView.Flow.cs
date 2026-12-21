@@ -494,7 +494,7 @@ namespace AdeeboMeter
                     string last = run ? L.T("running now…") : f.S == null || f.S.Last == DateTime.MinValue ? L.T("not run yet") : MsWhen(f.S.Last) + " · " + L.T(f.S.Said);
                     Draw.LvDot(g, run ? 3 : lv < 0 ? 3 : Math.Min(2, lv), c3, ry + 20 * S, 8 * S, 8 * S);
                     using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(last, Draw.fSmall, run ? sub : lb, new RectangleF(c3 + 14 * S, ry + 16 * S, c4 - c3 - 26 * S, 18 * S), nw);
-                    string nx = f.Next != DateTime.MinValue ? MsWhen(f.Next) : f.T.Kind == "manual" ? "—" : L.T("on its event");
+                    string nx = f.Next != DateTime.MinValue ? MsWhen(f.Next) : f.T.Kind == "manual" ? "—" : string.Format(L.T("{0} of {1} runs today"), f.S == null || f.S.Day != DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ? 0 : f.S.Runs, f.M.Cap);
                     g.DrawString(nx, Draw.fSmall, mut, new RectangleF(c4, ry + 16 * S, c5 - c4 - 10 * S, 18 * S), nw);
                     var sw = new RectangleF(c5, ry + 15 * S, 34 * S, 20 * S); Theme.Fill(g, sw, 10 * S, f.M.On ? Theme.Blue : Theme.Line);
                     using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, f.M.On ? sw.Right - 18 * S : sw.X + 2 * S, sw.Y + 2 * S, 16 * S, 16 * S);
@@ -563,7 +563,7 @@ namespace AdeeboMeter
             using (var mut = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
                 g.DrawString(L.T("When"), Draw.fSmall, mut, wr.X + 56 * S, wr.Y + 9 * S); g.DrawString(trig.Say(), Draw.fBodyB, ink, wr.X + 56 * S, wr.Y + 27 * S);
-                string rt = !flowMeta.On ? (flowMeta.By != "" ? string.Format(L.T("Off - proposed by {0}, waits for you"), flowMeta.By) : L.T("Off")) : trig.Timed ? (flowMeta.Missed == "run" ? L.T("Missed (PC off)? Runs when it's next on") : L.T("Missed (PC off)? Skipped")) + " · " + L.T("not while gaming or in a call") : "";
+                string rt = !flowMeta.On ? (flowMeta.By != "" ? string.Format(L.T("Off - proposed by {0}, waits for you"), flowMeta.By) : L.T("Off")) : trig.Timed ? (flowMeta.Missed == "run" ? L.T("Missed (PC off)? Runs when it's next on") : L.T("Missed (PC off)? Skipped")) + " · " + L.T("not while gaming or in a call") : trig.Event ? FlowLimitWords(flowMeta, trig) : "";
                 float tl = wr.X + 56 * S + Math.Max(g.MeasureString(trig.Say(), Draw.fBodyB).Width, g.MeasureString(L.T("When"), Draw.fSmall).Width) + 24 * S;
                 using (var rb = new SolidBrush(!flowMeta.On ? Theme.LvText(1) : Theme.Muted)) using (var rf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord })
                     if (wr.Right - 14 * S - tl > 80 * S) g.DrawString(rt, Draw.fSmall, rb, new RectangleF(tl, wr.Y + 6 * S, wr.Right - 14 * S - tl, wr.Height - 12 * S), rf);
@@ -1025,6 +1025,10 @@ namespace AdeeboMeter
             string v = e.Text.Replace("\r\n", "\n"); if (keep && c != null) c(v);
             if (h != null) h.Controls.Remove(e); e.Dispose(); if (h != null) h.Invalidate();
         }
+        static readonly string[][] FlowSchedKinds = { new[] { "daily", "Every day" }, new[] { "weekly", "Some days" }, new[] { "every", "Every few minutes" } };
+        static readonly string[][] FlowEventKinds = { new[] { "drop", "Internet drops" }, new[] { "wifidrop", "Wi-Fi drops" }, new[] { "router", "Router stops answering" }, new[] { "bounce", "Connection keeps bouncing" }, new[] { "lag", "Game lag spike" }, new[] { "calltrouble", "Call trouble" },
+            new[] { "vpn", "A VPN connects" }, new[] { "network", "Network changes" }, new[] { "game", "A game starts" }, new[] { "call", "A call starts" }, new[] { "app", "An app starts" }, new[] { "start", "AdeeboMeter starts" }, new[] { "history", "History records…" }, new[] { "idle", "The PC is idle" }, new[] { "disk", "Space runs low" } };
+        static string FlowLimitWords(Flows.Meta m, Flows.Trig t) { return string.Format(L.T("At most every {0} min · {1} a day"), m.Gap, m.Cap) + (m.Run == "back" || m.Run == "" && t.Settles ? " · " + L.T("once it's back") : ""); }
         float PaintFlowWhenSide(Graphics g, float x, float y, float w)
         {
             var t = Flows.Trig.Parse(flowMeta.When) ?? new Flows.Trig();
@@ -1032,20 +1036,21 @@ namespace AdeeboMeter
             {
                 g.DrawString(L.T("When it runs"), Draw.fHead, ink, x, y); y += 34 * S;
                 Action<string> setW = s => { var nt = Flows.Trig.Parse(s); if (nt == null) { FlowFlash(L.T("That time isn't one AdeeboMeter knows.")); return; } FlowWillChange(); flowMeta.When = nt.Text(); FlowChanged(); };
-                string kind = t.Kind == "daily" && t.Days != 127 ? "weekly" : t.Kind;
-                y = FlowChips(g, x, y, w, new[] { "manual|" + L.T("When I press Run"), "daily|" + L.T("Every day"), "weekly|" + L.T("Some days"), "every|" + L.T("Every few minutes"), "start|" + L.T("AdeeboMeter starts"), "network|" + L.T("Network changes"), "vpn|" + L.T("A VPN connects"), "game|" + L.T("A game starts"), "call|" + L.T("A call starts"), "app|" + L.T("An app starts"), "history|" + L.T("History records…"), "idle|" + L.T("The PC is idle"), "disk|" + L.T("Space runs low") }, kind,
-                    v => { switch (v) { case "daily": setW("daily 08:00"); break; case "weekly": setW("weekly mon,fri 08:00"); break; case "every": setW("every 60"); break; case "app": setW("app teams"); break; case "history": setW("history inet"); break; case "idle": setW("idle 20"); break; case "disk": setW("disk 10"); break; default: setW(v); break; } });
-                y += 4 * S;
+                string type = t.Timed ? "time" : t.Event ? "event" : "hand";
+                y = FlowChips(g, x, y, w, new[] { "hand|" + L.T("When I press Run"), "time|" + L.T("On a schedule"), "event|" + L.T("On an event") }, type, v => { if (v == type) return; setW(v == "time" ? "daily 08:00" : v == "event" ? "drop" : "manual"); });
+                using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, x, y, x + w, y); y += 12 * S;
                 string hm = t.Min >= 0 ? (t.Min / 60).ToString("00", CultureInfo.InvariantCulture) + ":" + (t.Min % 60).ToString("00", CultureInfo.InvariantCulture) : "08:00";
                 Func<int, string> dayStr = days => string.Join(",", Enumerable.Range(0, 7).Where(i => (days & (1 << i)) != 0).Select(i => new[] { "sun", "mon", "tue", "wed", "thu", "fri", "sat" }[i]));
-                switch (t.Kind)
+                if (type == "time")
                 {
-                    case "daily":
+                    string sk = t.Kind == "daily" && t.Days != 127 ? "weekly" : t.Kind;
+                    y = FlowChips(g, x, y, w, FlowSchedKinds.Select(z => z[0] + "|" + L.T(z[1])).ToArray(), sk, v => { if (v == sk) return; setW(v == "daily" ? "daily " + hm : v == "weekly" ? "weekly mon,fri " + hm : "every 60"); });
+                    if (t.Kind == "daily")
+                    {
                         y = FlowSideField(g, x, y, w, L.T("Time (24 h, e.g. 08:00)"), hm, false, nv => { var nt = Flows.Trig.Parse("daily " + nv.Trim()); if (nt == null) return; flowMeta.When = t.Days == 127 ? "daily " + nv.Trim() : "weekly " + dayStr(t.Days) + " " + nv.Trim(); });
                         if (t.Days != 127)
                         {
-                            g.DrawString(L.T("On"), Draw.fSmall, mut, x, y); y += 20 * S; float cx = x;
-                            var dn = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
+                            g.DrawString(L.T("On"), Draw.fSmall, mut, x, y); y += 20 * S; float cx = x; var dn = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
                             foreach (int i in new[] { 1, 2, 3, 4, 5, 6, 0 })
                             {
                                 bool on = (t.Days & (1 << i)) != 0; var r = new RectangleF(cx, y, 38 * S, 30 * S); Theme.Fill(g, r, 8 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 8 * S, on ? Theme.Blue : Theme.Line, 1);
@@ -1056,16 +1061,34 @@ namespace AdeeboMeter
                         }
                         g.DrawString(L.T("If the PC was off at that time"), Draw.fSmall, mut, x, y); y += 20 * S;
                         y = FlowChips(g, x, y, w, new[] { "run|" + L.T("run when it's next on"), "skip|" + L.T("skip it") }, flowMeta.Missed, v => { FlowWillChange(); flowMeta.Missed = v; FlowChanged(); });
-                        break;
-                    case "every": y = FlowSideField(g, x, y, w, L.T("Every how many minutes (5 or more)"), t.Every.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("every " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
-                    case "app": y = FlowSideField(g, x, y, w, L.T("The app's program (part of its name; commas between several)"), t.Arg, false, nv => { var nt = Flows.Trig.Parse("app " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
-                    case "idle": y = FlowSideField(g, x, y, w, L.T("Idle for how many minutes"), t.N.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("idle " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
-                    case "disk": y = FlowSideField(g, x, y, w, L.T("When free space on Windows' drive is under (%)"), t.N.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("disk " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
-                    case "history":
-                        g.DrawString(L.T("When History records"), Draw.fSmall, mut, x, y); y += 20 * S;
-                        y = FlowChips(g, x, y, w, Flows.HistoryKinds.Select(h => h[0] + "|" + L.T(h[1])).ToArray(), t.Arg, v => setW("history " + v)); break;
+                    }
+                    else y = FlowSideField(g, x, y, w, L.T("Every how many minutes (5 or more)"), t.Every.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("every " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); });
+                    g.DrawString(L.T("Not while gaming or in a call - it runs right after."), Draw.fSmall, mut, new RectangleF(x, y, w, 36 * S)); y += 38 * S;
                 }
-                if (!t.Timed && t.Kind != "manual" && t.Kind != "start") { g.DrawString(L.T("At most once in 10 minutes."), Draw.fSmall, mut, x, y); y += 26 * S; }
+                else if (type == "event")
+                {
+                    g.DrawString(L.T("What happened"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    y = FlowChips(g, x, y, w, FlowEventKinds.Select(z => z[0] + "|" + L.T(z[1])).ToArray(), t.Kind, v => { if (v == t.Kind) return; setW(v == "app" ? "app teams" : v == "history" ? "history security" : v == "idle" ? "idle 20" : v == "disk" ? "disk 10" : v); });
+                    switch (t.Kind)
+                    {
+                        case "app": y = FlowSideField(g, x, y, w, L.T("The app's program (part of its name; commas between several)"), t.Arg, false, nv => { var nt = Flows.Trig.Parse("app " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
+                        case "idle": y = FlowSideField(g, x, y, w, L.T("Idle for how many minutes"), t.N.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("idle " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
+                        case "disk": y = FlowSideField(g, x, y, w, L.T("When free space on Windows' drive is under (%)"), t.N.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("disk " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
+                        case "history": g.DrawString(L.T("When History records"), Draw.fSmall, mut, x, y); y += 20 * S; y = FlowChips(g, x, y, w, Flows.HistoryKinds.Select(h => h[0] + "|" + L.T(h[1])).ToArray(), t.Arg, v => setW("history " + v)); break;
+                    }
+                    using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, x, y, x + w, y); y += 12 * S;
+                    g.DrawString(L.T("How often, at most"), Draw.fBodyB, ink, x, y); y += 24 * S;
+                    g.DrawString(L.T("Minutes between runs"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    y = FlowChips(g, x, y, w, new[] { "5", "10", "30", "60" }, flowMeta.Gap.ToString(CultureInfo.InvariantCulture), v => { FlowWillChange(); flowMeta.Gap = int.Parse(v, CultureInfo.InvariantCulture); FlowChanged(); });
+                    g.DrawString(L.T("Runs a day"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    y = FlowChips(g, x, y, w, new[] { "3", "6", "12", "24" }, flowMeta.Cap.ToString(CultureInfo.InvariantCulture), v => { FlowWillChange(); flowMeta.Cap = int.Parse(v, CultureInfo.InvariantCulture); FlowChanged(); });
+                    g.DrawString(L.T("Run it"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    string run = flowMeta.Run != "" ? flowMeta.Run : t.Settles ? "back" : "now";
+                    y = FlowChips(g, x, y, w, new[] { "now|" + L.T("right away"), "back|" + L.T("once it's back") }, run, v => { FlowWillChange(); flowMeta.Run = v == (t.Settles ? "back" : "now") ? "" : v; FlowChanged(); });
+                    g.DrawString(run == "back" ? L.T("Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.") : L.T("Runs while it's happening."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
+                    int today = Flows.RunsToday(flowName); g.DrawString(string.Format(L.T("{0} of {1} runs today. Events while it runs are counted in its result, not queued."), today, flowMeta.Cap), Draw.fSmall, sub, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
+                }
+                else { g.DrawString(L.T("It runs only when you press Run, or an assistant asks."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S; }
                 // on / off
                 var sw = new RectangleF(x, y, 38 * S, 22 * S); Theme.Fill(g, sw, 11 * S, flowMeta.On ? Theme.Blue : Theme.Line);
                 using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, flowMeta.On ? sw.Right - 20 * S : sw.X + 2 * S, sw.Y + 2 * S, 18 * S, 18 * S);

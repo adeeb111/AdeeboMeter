@@ -1013,7 +1013,7 @@ namespace AdeeboMeter
         // hours for a remembered phone; the next request builds it again
         // 21 Dec (Flow): the flows that start by themselves - a time, an event, the PC idle. Looked at every 30 s; each runs in the
         // open window (its steps on the page) or the never-shown one, only steps that change nothing (FlowBlocked), never two at once
-        DateTime flowTickAt = DateTime.MinValue, flowEvAt = DateTime.Now; bool flowFirst = true; string flowNet; bool flowVpn; HashSet<string> flowOpen;
+        DateTime flowTickAt = DateTime.MinValue, flowEvAt = DateTime.Now; bool flowFirst = true, flowBounced; string flowNet; bool flowVpn; HashSet<string> flowOpen; readonly Dictionary<string, int> flowSpikes = new Dictionary<string, int>(); readonly List<DateTime> flowDrops = new List<DateTime>();
         void FlowTick()
         {
             if (quitting || (DateTime.UtcNow - flowTickAt).TotalSeconds < 30) return; flowTickAt = DateTime.UtcNow;
@@ -1024,7 +1024,14 @@ namespace AdeeboMeter
                 var g = new Flows.Sig { FirstLook = flowFirst, IdleSec = DriveCheck.IdleSeconds(), Busy = AppTrack.Busy() };
                 // what changed since the last look
                 g.Events = Ledger.Events(flowEvAt).Where(e => e.T > flowEvAt).ToList(); flowEvAt = now;
-                var open = new HashSet<string>(AppTrack.OpenNow().Select(o => o[0] + "|" + o[1]), StringComparer.OrdinalIgnoreCase);
+                var openNow = AppTrack.OpenNow(); var open = new HashSet<string>(openNow.Select(o => o[0] + "|" + o[1]), StringComparer.OrdinalIgnoreCase);
+                // new lag spikes in a game or a call since the last look
+                foreach (var o in openNow.Where(z => z[1] == "game" || z[1] == "call")) { int sp, was; int.TryParse(o[2], out sp); string key = o[0] + "|" + o[1]; if (flowSpikes.TryGetValue(key, out was) && sp > was) g.Spikes.Add(new[] { o[0], o[1], (sp - was).ToString(System.Globalization.CultureInfo.InvariantCulture) }); flowSpikes[key] = sp; }
+                foreach (var key in flowSpikes.Keys.Where(z => !open.Contains(z)).ToList()) flowSpikes.Remove(key);
+                // bouncing: 3 drops (internet, Wi-Fi, router) within 15 minutes - once, until it has been calm 15 minutes
+                foreach (var e in g.Events.Where(z => z.Lv == 2 && (z.Kind == "inet" || z.Kind == "wifi" || z.Kind == "gw"))) flowDrops.Add(e.T);
+                flowDrops.RemoveAll(t => (now - t).TotalMinutes > 15); if (flowDrops.Count >= 3 && !flowBounced) { g.Bounce = true; flowBounced = true; } if (flowDrops.Count == 0) flowBounced = false;
+                g.Online = (Brain.NetKey ?? "") != "offline";
                 if (flowOpen != null) foreach (var o in open.Where(z => !flowOpen.Contains(z))) { int bar = o.LastIndexOf('|'); g.Started.Add(new[] { o.Substring(0, bar), o.Substring(bar + 1) }); }
                 flowOpen = open;
                 string net = Brain.NetKey ?? ""; g.NetChanged = flowNet != null && net != flowNet && net != "" && net != "offline"; flowNet = net;

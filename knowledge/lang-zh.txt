@@ -8523,3 +8523,33 @@ Over it, the oldest runs go first.	超过时先删最旧的运行。
 200 MB	200 MB
 100 MB	100 MB
 Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	每次流程运行（终端 › 流程，工具箱 › 我的检查）都在 /data/flow-output - 报告、结果和输出。现在 {0}。
+At most every {0} min · {1} a day	最多每 {0} 分钟 · 每天 {1} 次
+How often, at most	最多多频繁
+It runs only when you press Run, or an assistant asks.	只在你按运行或助手请求时运行。
+Minutes between runs	两次运行之间的分钟数
+Not while gaming or in a call - it runs right after.	游戏或通话时不运行 - 结束后马上运行。
+On a schedule	按时间
+On an event	按事件
+Run it	运行时机
+Runs a day	每天次数
+Runs while it's happening.	在发生时运行。
+Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	等线路稳定一分钟后，为这一串只运行一次 - 那时才能测路由器和网络。
+When Wi-Fi drops	Wi-Fi 断开时
+When a call has trouble	通话出问题时
+When a game has a lag spike	游戏卡顿尖峰时
+When the connection keeps bouncing	连接反复掉线时
+When the internet drops	网络断开时
+When the router stops answering	路由器不回应时
+once it's back	恢复之后
+right away	马上
+{0} of {1} runs today	今天 {0}/{1} 次
+{0} of {1} runs today. Events while it runs are counted in its result, not queued.	今天 {0}/{1} 次。运行期间的事件计入结果，不排队。
+Internet drops	网络断开
+Wi-Fi drops	Wi-Fi 断开
+Router stops answering	路由器不回应
+Connection keeps bouncing	连接反复掉线
+Game lag spike	游戏卡顿尖峰
+Call trouble	通话问题
+Lag spike	卡顿尖峰
+Right after a lag spike: the path, the delay and what else is busy.	卡顿尖峰后立刻查：路径、延迟和还有什么在忙。
+Right after a call stutters: Teams' path, the delay and the headset.	通话卡顿后立刻查：Teams 路径、延迟和耳机。

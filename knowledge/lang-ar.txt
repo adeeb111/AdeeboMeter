@@ -8531,3 +8531,33 @@ Over it, the oldest runs go first.	عند تجاوزها تُحذف التشغي
 200 MB	200 ميغابايت
 100 MB	100 ميغابايت
 Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	كل تشغيل لتدفق (الطرفية › تدفق، صندوق الأدوات › فحوصاتي) في /data/flow-output - تقريره ونتائجه ومخرجاته. الآن {0}.
+At most every {0} min · {1} a day	على الأكثر كل {0} دقيقة · {1} في اليوم
+How often, at most	كم مرة، على الأكثر
+It runs only when you press Run, or an assistant asks.	يعمل فقط عند ضغطك على تشغيل، أو حين يطلبه مساعد.
+Minutes between runs	دقائق بين التشغيلات
+Not while gaming or in a call - it runs right after.	ليس أثناء اللعب أو المكالمة - يعمل بعدها مباشرة.
+On a schedule	وفق جدول
+On an event	عند حدث
+Run it	شغّله
+Runs a day	تشغيلات في اليوم
+Runs while it's happening.	يعمل أثناء حدوثه.
+Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	ينتظر حتى تستقر الخطّ دقيقة، ثم يعمل مرة واحدة لكل ما حدث - فيمكنه حينها اختبار الموجّه والإنترنت.
+When Wi-Fi drops	عند انقطاع الواي فاي
+When a call has trouble	عند تعثّر مكالمة
+When a game has a lag spike	عند ارتفاع مفاجئ في تأخير لعبة
+When the connection keeps bouncing	عند تقطّع الاتصال مرارًا
+When the internet drops	عند انقطاع الإنترنت
+When the router stops answering	عند توقف الموجّه عن الرد
+once it's back	بعد عودته
+right away	فورًا
+{0} of {1} runs today	{0} من {1} تشغيلات اليوم
+{0} of {1} runs today. Events while it runs are counted in its result, not queued.	{0} من {1} تشغيلات اليوم. الأحداث أثناء تشغيله تُحسب في نتيجته ولا تُصفّ.
+Internet drops	ينقطع الإنترنت
+Wi-Fi drops	ينقطع الواي فاي
+Router stops answering	يتوقف الموجّه عن الرد
+Connection keeps bouncing	الاتصال يتقطع مرارًا
+Game lag spike	ارتفاع تأخير في لعبة
+Call trouble	مشكلة في مكالمة
+Lag spike	ارتفاع التأخير
+Right after a lag spike: the path, the delay and what else is busy.	مباشرة بعد ارتفاع التأخير: المسار والتأخير وما الذي يشغل الجهاز أيضًا.
+Right after a call stutters: Teams' path, the delay and the headset.	مباشرة بعد تقطّع المكالمة: مسار Teams والتأخير والسماعة.

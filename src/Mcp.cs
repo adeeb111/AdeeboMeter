@@ -227,7 +227,7 @@ namespace AdeeboMeter
             if (t[2] == "pass") { P("app", "string", "Part of an installed app's name or its program, e.g. Teams"); req.Add("app"); }
             if (t[2] == "flowr") { P("flow", "string", "Only this flow's runs"); P("runs", "number", "How many runs, default 10 (up to 100)"); P("run", "string", "One run (its run value from the list): its steps and output"); }
             if (t[2] == "flowrun") { P("flow", "string", "The flow's name (flow_list)"); req.Add("flow"); }
-            if (t[2] == "flowp") { P("name", "string", "A short name, e.g. monday-check"); P("script", "string", "The flow's Terminal lines"); P("when", "string", "When it runs: manual, daily 08:00, weekly mon,fri 17:00, every 60, start, network, vpn, game, call, app NAME, history KIND, idle 20, disk 10"); req.Add("name"); req.Add("script"); }
+            if (t[2] == "flowp") { P("name", "string", "A short name, e.g. monday-check"); P("script", "string", "The flow's Terminal lines"); P("when", "string", "When it runs. A schedule: daily 08:00, weekly mon,fri 17:00, every 60. An event: drop, wifidrop, router, bounce, lag, calltrouble, vpn, network, game, call, app NAME, start, history KIND, idle 20, disk 10. Or manual. An event flow runs at most every 10 minutes and 6 times a day unless the person changes it"); req.Add("name"); req.Add("script"); }
             if (t[2] == "world") P("refresh", "boolean", "true: take a new snapshot first (only with World threat snapshot on)");
             if (t[2] == "markt") { P("text", "string", "The note"); req.Add("text"); }
             if (t[2] == "ahist") { P("agent", "string", "Part of an agent's name"); P("days", "number", "How many days, default 7"); }

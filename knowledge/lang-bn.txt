@@ -8531,3 +8531,33 @@ Over it, the oldest runs go first.	এর বেশি হলে পুরোন
 200 MB	200 MB
 100 MB	100 MB
 Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	প্রতিটি ফ্লো চালানো (টার্মিনাল › ফ্লো, টুলবক্স › আমার পরীক্ষা) /data/flow-output-এ - এর রিপোর্ট, ফলাফল ও আউটপুট। এখন {0}।
+At most every {0} min · {1} a day	বড়জোর প্রতি {0} মিনিটে · দিনে {1}
+How often, at most	সর্বোচ্চ কত ঘন ঘন
+It runs only when you press Run, or an assistant asks.	শুধু আপনি চালান চাপলে বা কোনো সহকারী চাইলে চলে।
+Minutes between runs	দুই চালানোর মাঝে মিনিট
+Not while gaming or in a call - it runs right after.	গেম বা কলের সময় নয় - ঠিক তার পরে চলে।
+On a schedule	সময়সূচি অনুযায়ী
+On an event	কোনো ঘটনায়
+Run it	চালান
+Runs a day	দিনে কতবার
+Runs while it's happening.	ঘটনা চলাকালীন চলে।
+Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	লাইন এক মিনিট স্থির হওয়া পর্যন্ত অপেক্ষা করে, তারপর সবকিছুর জন্য একবার চলে - তখন রাউটার ও ইন্টারনেট পরীক্ষা করা যায়।
+When Wi-Fi drops	Wi-Fi চলে গেলে
+When a call has trouble	কলে সমস্যা হলে
+When a game has a lag spike	গেমে ল্যাগ স্পাইক হলে
+When the connection keeps bouncing	সংযোগ বারবার পড়ে গেলে
+When the internet drops	ইন্টারনেট চলে গেলে
+When the router stops answering	রাউটার সাড়া না দিলে
+once it's back	ফিরে এলে
+right away	সঙ্গে সঙ্গে
+{0} of {1} runs today	আজ {1}টির মধ্যে {0}টি
+{0} of {1} runs today. Events while it runs are counted in its result, not queued.	আজ {1}টির মধ্যে {0}টি। চলার সময়ের ঘটনা ফলাফলে গোনা হয়, লাইনে জমে না।
+Internet drops	ইন্টারনেট চলে যায়
+Wi-Fi drops	Wi-Fi চলে যায়
+Router stops answering	রাউটার সাড়া দেয় না
+Connection keeps bouncing	সংযোগ বারবার পড়ে
+Game lag spike	গেমে ল্যাগ স্পাইক
+Call trouble	কলে সমস্যা
+Lag spike	ল্যাগ স্পাইক
+Right after a lag spike: the path, the delay and what else is busy.	ল্যাগ স্পাইকের ঠিক পরে: পথ, দেরি আর আর কী ব্যস্ত।
+Right after a call stutters: Teams' path, the delay and the headset.	কল আটকে গেলে ঠিক পরে: Teams-এর পথ, দেরি ও হেডসেট।

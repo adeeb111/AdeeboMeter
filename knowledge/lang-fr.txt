@@ -8543,3 +8543,33 @@ Over it, the oldest runs go first.	Au-delà, les exécutions les plus anciennes 
 200 MB	200 Mo
 100 MB	100 Mo
 Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	Chaque exécution d'un flux (Terminal › Flux, Boîte à outils › Mes vérifications) dans /data/flow-output - son rapport, ses résultats et sa sortie. Actuellement {0}.
+At most every {0} min · {1} a day	Au plus toutes les {0} min · {1} par jour
+How often, at most	À quelle fréquence, au plus
+It runs only when you press Run, or an assistant asks.	Il tourne seulement quand vous appuyez sur Lancer, ou qu'un assistant le demande.
+Minutes between runs	Minutes entre deux exécutions
+Not while gaming or in a call - it runs right after.	Pas pendant un jeu ou un appel - il tourne juste après.
+On a schedule	Selon un horaire
+On an event	Sur un événement
+Run it	Le lancer
+Runs a day	Exécutions par jour
+Runs while it's happening.	Tourne pendant que ça se produit.
+Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	Attend que la ligne soit stable une minute, puis tourne une fois pour le tout - il peut alors tester le routeur et internet.
+When Wi-Fi drops	Quand le Wi-Fi coupe
+When a call has trouble	Quand un appel a des problèmes
+When a game has a lag spike	Quand un jeu a un pic de latence
+When the connection keeps bouncing	Quand la connexion n'arrête pas de tomber
+When the internet drops	Quand internet coupe
+When the router stops answering	Quand le routeur ne répond plus
+once it's back	une fois revenu
+right away	tout de suite
+{0} of {1} runs today	{0} sur {1} exécutions aujourd'hui
+{0} of {1} runs today. Events while it runs are counted in its result, not queued.	{0} sur {1} exécutions aujourd'hui. Les événements pendant qu'il tourne sont comptés dans son résultat, pas mis en attente.
+Internet drops	Internet coupe
+Wi-Fi drops	Le Wi-Fi coupe
+Router stops answering	Le routeur ne répond plus
+Connection keeps bouncing	La connexion n'arrête pas de tomber
+Game lag spike	Pic de latence en jeu
+Call trouble	Problème d'appel
+Lag spike	Pic de latence
+Right after a lag spike: the path, the delay and what else is busy.	Juste après un pic de latence : le chemin, le délai et ce qui est occupé d'autre.
+Right after a call stutters: Teams' path, the delay and the headset.	Juste après une coupure d'appel : le chemin de Teams, le délai et le casque.
