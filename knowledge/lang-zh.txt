@@ -8562,7 +8562,7 @@ Board & power	主板与电源
 Borrowed memory	借用的内存
 Busiest in 30 days	30 天内最忙
 Busy now	当前繁忙
-Can this PC run it? {0} on the card · 4-bit · 8K context	这台电脑能跑吗？显卡 {0} · 4 位 · 8K 上下文
+If the card were free: {0} · 4-bit · 8K context	如果显卡空闲：{0} · 4 位 · 8K 上下文
 Committed	已提交
 Core clock	核心频率
 Disk errors	磁盘错误

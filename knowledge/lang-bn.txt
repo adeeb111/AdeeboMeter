@@ -8570,7 +8570,7 @@ Board & power	বোর্ড ও পাওয়ার
 Borrowed memory	ধার করা মেমরি
 Busiest in 30 days	30 দিনে সবচেয়ে ব্যস্ত
 Busy now	এখন ব্যস্ত
-Can this PC run it? {0} on the card · 4-bit · 8K context	এই পিসি কি চালাতে পারবে? কার্ডে {0} · 4-বিট · 8K কনটেক্সট
+If the card were free: {0} · 4-bit · 8K context	কার্ড খালি থাকলে: {0} · 4-বিট · 8K কনটেক্সট
 Committed	কমিটেড
 Core clock	কোর ক্লক
 Disk errors	ডিস্ক ত্রুটি

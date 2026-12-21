@@ -42,6 +42,7 @@ namespace AdeeboMeter
             if (tab == "gpu" && gpuPage.Visible) { GpuNow.Touch(); var s = GpuNow.Last; if (s != null && s.At != gpuDrawn) { gpuDrawn = s.At; gpuCanvas.Invalidate(); } }
             if (tab != "hw" && tab != "gamer" && !HwLive.Wanted) HwLive.Release();
             if (tab == "hw" && hwPage.Visible) { HwLive.Touch(); GpuNow.Touch(); var l = HwLive.Last; if (l != null && l.At != hwDrawn) { hwDrawn = l.At; hwCanvas.Invalidate(); } }
+            if (tab != "hw" && tab != "gamer") HwLive.Drop();
             if (tab == "gamer" || tab == "ai")
             {
                 GpuNow.Touch(); if (tab == "gamer") HwLive.Touch();

@@ -115,6 +115,9 @@ namespace AdeeboMeter
         [DllImport("psapi.dll", SetLastError = true)] static extern bool GetProcessMemoryInfo(IntPtr h, out PMC c, uint size);
         static List<Proc> Snapshot()
         {
+            // 21 Dec (duplicate reads): the shared process list - names, parents and start times in one read; Toolhelp only when it is off (Mono, Wine)
+            var ps = ProcSnap.Take();
+            if (ps != null) return ps.Where(p => p.Pid > 0).Select(p => new Proc { Pid = p.Pid, Parent = p.Parent, Name = p.Name, Born = p.Pid <= 4 ? 0 : p.Born }).ToList();
             var l = new List<Proc>(); IntPtr h = CreateToolhelp32Snapshot(2, 0); if (h == IntPtr.Zero || h == new IntPtr(-1)) return l;
             try { var e = new PE32 { dwSize = Marshal.SizeOf(typeof(PE32)) }; if (Process32FirstW(h, ref e)) do { l.Add(new Proc { Pid = e.th32ProcessID, Parent = e.th32ParentProcessID, Name = e.szExeFile ?? "" }); } while (Process32NextW(h, ref e) && l.Count < 50000); }
             finally { Native.CloseHandle(h); }
@@ -134,10 +137,10 @@ namespace AdeeboMeter
             try { HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT CommandLine FROM Win32_Process WHERE ProcessId = " + p.Pid.ToString(CultureInfo.InvariantCulture), o => { c = HwSpecs.S(o["CommandLine"]); }); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (c.Length > 600) c = c.Substring(0, 600);   /* only to recognise the agent - never kept on disk, never shown */
-            if (Born(p.Pid) != p.Born) c = "";   /* it ended and the pid moved on while we asked: don't pin someone else's line to it */
+            long bn = Born(p.Pid); if (bn != 0 && bn != p.Born) c = "";   /* 0 = Windows wouldn't say (a protected process): the start time from the list stands */   /* it ended and the pid moved on while we asked: don't pin someone else's line to it */
             cmdOf[p.Key] = c; return c;
         }
-        static string PathOf(Proc p) { string s; if (pathOf.TryGetValue(p.Key, out s)) return s; try { s = Native.ExePath(p.Pid); } catch (Exception e) { if (e is OutOfMemoryException) throw; s = ""; } if (Born(p.Pid) != p.Born) s = ""; pathOf[p.Key] = s; return s; }
+        static string PathOf(Proc p) { string s; if (pathOf.TryGetValue(p.Key, out s)) return s; try { s = Native.ExePath(p.Pid); } catch (Exception e) { if (e is OutOfMemoryException) throw; s = ""; } long bn = Born(p.Pid); if (bn != 0 && bn != p.Born) s = ""; pathOf[p.Key] = s; return s; }
         sealed class Last { public long Cpu100ns; public ulong Write; public DateTime At; }
         static readonly Dictionary<string, Last> last = new Dictionary<string, Last>();
         static readonly object k = new object(); static volatile bool busy; static DateTime next = DateTime.MinValue; public static volatile bool PageOpen;
@@ -166,7 +169,7 @@ namespace AdeeboMeter
             {
                 // start times: for the candidates (agent programs, node, python) and, below, the families they lead
                 Func<Proc, string> Bare = p => p.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? p.Name.Substring(0, p.Name.Length - 4) : p.Name;
-                foreach (var p in procs) { string n = Bare(p); if (Hosts.Contains(n) || Defs.Any(d => d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase)))) p.Born = Born(p.Pid); }
+                foreach (var p in procs) { string n = Bare(p); if (Hosts.Contains(n) || Defs.Any(d => d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase)))) { if (p.Born == 0) p.Born = Born(p.Pid); } }
                 var cand = procs.Where(p => p.Born != 0).ToList(); var kidsOf = procs.GroupBy(p => p.Parent).ToDictionary(g => g.Key, g => g.ToList());
                 var stack = new Stack<Proc>(cand); var seen = new HashSet<int>(); int n2 = 0;
                 while (stack.Count > 0 && n2 < 4000) { var x = stack.Pop(); if (!seen.Add(x.Pid)) continue; n2++; List<Proc> ks; if (kidsOf.TryGetValue(x.Pid, out ks)) foreach (var c in ks) { if (c.Born == 0) c.Born = Born(c.Pid); stack.Push(c); } }
@@ -287,7 +290,7 @@ namespace AdeeboMeter
                 try
                 {
                     // processes still running that were this instance's own (the same pid and start time), now without their parent
-                    if (ps == null) { ps = Testing ? new List<Proc>() : Snapshot(); foreach (var p in ps) if (s.Keys.Any(x => x.StartsWith(p.Pid.ToString(CultureInfo.InvariantCulture) + ":", StringComparison.Ordinal))) p.Born = Born(p.Pid); }
+                    if (ps == null) { ps = Testing ? new List<Proc>() : Snapshot(); foreach (var p in ps) if (p.Born == 0 && s.Keys.Any(x => x.StartsWith(p.Pid.ToString(CultureInfo.InvariantCulture) + ":", StringComparison.Ordinal))) p.Born = Born(p.Pid); }
                     var by = ps.GroupBy(p => p.Pid).ToDictionary(x => x.Key, x => x.First());
                     foreach (var p in ps) if (p.Key != s.RootKey && s.Keys.Contains(p.Key) && Match(p) == null && !by.ContainsKey(p.Parent)) left++;
                 }

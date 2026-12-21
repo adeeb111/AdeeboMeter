@@ -50,6 +50,8 @@ namespace AdeeboMeter
                 if (done != null) try { done(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             }, TaskCreationOptions.LongRunning);
         }
+        // 21 Dec (duplicate reads): the page closed - let the last whole-category reads go (they hold every counter of every instance)
+        public static void Drop() { if (Wanted || busy) return; lock (k) { pPrev = sPrev = mPrev = dPrev = null; } }
         public static Live Get(int maxSec)
         {
             if (Testing) return TestLive;
@@ -113,7 +115,7 @@ namespace AdeeboMeter
             }
             var ms = new MemStatus(); ms.Length = (uint)Marshal.SizeOf(typeof(MemStatus));
             try { if (GlobalMemoryStatusEx(ref ms)) { l.TotalMb = ms.Total / 1048576.0; l.AvailMb = ms.Avail / 1048576.0; } } catch (EntryPointNotFoundException) { }
-            try { foreach (var pr in Process.GetProcessesByName("Memory Compression")) using (pr) { try { l.CompressedMb = pr.WorkingSet64 / 1048576.0; } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } } } catch (InvalidOperationException) { }
+            var snap = ProcSnap.Take(); var mc = snap == null ? null : snap.FirstOrDefault(z => z.Name == "Memory Compression"); if (mc != null) l.CompressedMb = mc.WorkingSet / 1048576.0;   /* 21 Dec: the shared process list, not a lookup every 2 s */
             if (di != null)
                 try
                 {
@@ -308,7 +310,7 @@ namespace AdeeboMeter
                 {
                     r.Add(R(0, "In use", GpuNow.Gb(l.UsedMb()) + " of " + GpuNow.Gb(l.TotalMb) + (double.IsNaN(l.CompressedMb) ? "" : " · " + GpuNow.Gb(l.CompressedMb) + " compressed") + (double.IsNaN(l.CacheMb) ? "" : " · " + GpuNow.Gb(l.CacheMb) + " cache")));
                     r.Add(R(l.PagesIn >= Limits.PagesAmber ? 1 : 0, "Hard page reads", double.IsNaN(l.PagesIn) ? "?" : Math.Round(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · not swapping" : "")));
-                    r.Add(R(l.CommitMb > l.CommitLimitMb * 0.9 ? 1 : 0, "Committed", GpuNow.Gb(l.CommitMb) + " of " + GpuNow.Gb(l.CommitLimitMb)));
+                    r.Add(R(l.CommitMb > l.CommitLimitMb * Limits.CommitRed ? 2 : l.CommitMb > l.CommitLimitMb * Limits.CommitAmber ? 1 : 0, "Committed", GpuNow.Gb(l.CommitMb) + " of " + GpuNow.Gb(l.CommitLimitMb)));
                 }
                 if (f != null)
                 {

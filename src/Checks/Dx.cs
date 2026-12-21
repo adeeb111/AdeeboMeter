@@ -37,7 +37,7 @@ namespace AdeeboMeter
 
         // ---------------------------------------------------------------- facts for knowledge/decide.txt
         // gpu_mem_full gpu_holder gpu_hot gpu_maxed gpu_reset_recent driver_time fw_limit mem_grower ram_slow hw_errors uploader
-        // ai_on_cpu ai_slower - each only when its evidence was read (absent = not known, never "fine")
+        // ai_on_cpu ai_slower single_channel screen_slow - each only when its evidence was read (absent = not known, never "fine")
         public static void AddFacts(Dictionary<string, string> f, Monitor m)
         {
             Try(() =>
@@ -64,7 +64,9 @@ namespace AdeeboMeter
             {
                 var hs = HwSpecs.Get(); var slow = hs.Rams.FirstOrDefault(r => !r.MtsGuessed && r.RatedMts > 0 && r.Mts > 0 && r.Mts + 100 < r.RatedMts);
                 if (slow != null) f["ram_slow"] = slow.Mts.ToString("#,0", CultureInfo.InvariantCulture) + " of " + slow.RatedMts.ToString("#,0", CultureInfo.InvariantCulture) + " MT/s";
+                if (hs.Channels == 1 && !hs.Soldered && hs.RamSticks >= 1) f["single_channel"] = hs.RamSticks + " stick" + (hs.RamSticks == 1 ? "" : "s");   /* 21 Dec: a ceiling, never the lead for a sudden slowdown */
             });
+            Try(() => { var hf = HwLive.FactsNow; if (hf == null) return; var sc = hf.Screens.FirstOrDefault(z => z.Hz > 0 && z.MaxHz > z.Hz + 5); if (sc != null) f["screen_slow"] = sc.Name + " at " + sc.Hz + " of " + sc.MaxHz + " Hz"; });
             Try(() => { var g = AppTrack.Grower(); if (g != null) f["mem_grower"] = g; });
             Try(() => { string u = Uploader(m); if (u != "") f["uploader"] = u; });
             Try(() => { if (Cfg.AiLook) { double oc = AgentLab.OnCpu(); if (!double.IsNaN(oc) && oc >= 20) f["ai_on_cpu"] = Math.Round(oc).ToString(CultureInfo.InvariantCulture) + "%"; } });

@@ -8582,7 +8582,7 @@ Board & power	Carte mère et alimentation
 Borrowed memory	Mémoire empruntée
 Busiest in 30 days	Le plus occupé en 30 jours
 Busy now	Occupé maintenant
-Can this PC run it? {0} on the card · 4-bit · 8K context	Ce PC peut-il le faire tourner ? {0} sur la carte · 4 bits · contexte 8K
+If the card were free: {0} · 4-bit · 8K context	Si la carte était libre : {0} · 4 bits · contexte 8K
 Committed	Engagée
 Core clock	Fréquence du cœur
 Disk errors	Erreurs de disque

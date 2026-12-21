@@ -8570,7 +8570,7 @@ Board & power	Placa y energía
 Borrowed memory	Memoria prestada
 Busiest in 30 days	Lo más ocupado en 30 días
 Busy now	Ocupado ahora
-Can this PC run it? {0} on the card · 4-bit · 8K context	¿Puede este PC ejecutarlo? {0} en la tarjeta · 4 bits · contexto 8K
+If the card were free: {0} · 4-bit · 8K context	Si la tarjeta estuviera libre: {0} · 4 bits · contexto 8K
 Committed	Comprometida
 Core clock	Reloj del núcleo
 Disk errors	Errores de disco

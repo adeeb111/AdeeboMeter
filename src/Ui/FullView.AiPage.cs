@@ -115,7 +115,7 @@ namespace AdeeboMeter
                     using (var ab = new SolidBrush(Theme.LvText(1))) Txt(g, string.Format(L.T("{0}% of the loaded model runs on the processor - those layers run several times slower"), Math.Round(spill)), Draw.fSmall, ab, new RectangleF(ix, iy, iw, 18 * S), nowrap);
                     iy += 24 * S;
                 }
-                Txt(g, string.Format(L.T("Can this PC run it? {0} on the card · 4-bit · 8K context"), Gb(s.DedTotalMb)), Draw.fSmall, ink, new RectangleF(ix, iy, iw, 18 * S), nowrap); iy += 24 * S;
+                Txt(g, string.Format(L.T("If the card were free: {0} · 4-bit · 8K context"), Gb(s.DedTotalMb)), Draw.fSmall, ink, new RectangleF(ix, iy, iw, 18 * S), nowrap); iy += 24 * S;
                 double card = s.DedTotalMb / 1024;
                 foreach (var m in GpuNow.ModelSizes)
                 {

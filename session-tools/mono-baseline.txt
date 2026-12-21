@@ -1,4 +1,5 @@
 FAIL  .adeebo: round trip, wrong code refused, a changed byt
+FAIL  21 Dec: the new pages in Arabic - drawn mirrored, thei
 FAIL  Ctrl+Alt+A shortcut (a note about this PC, never a fai
 FAIL  DLLs load only from System32            InvalidOperati
 FAIL  GDI / user handles                      EntryPointNotF

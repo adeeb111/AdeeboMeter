@@ -8570,7 +8570,7 @@ Board & power	اللوحة والطاقة
 Borrowed memory	ذاكرة مستعارة
 Busiest in 30 days	الأكثر انشغالًا خلال 30 يومًا
 Busy now	مشغول الآن
-Can this PC run it? {0} on the card · 4-bit · 8K context	هل يستطيع هذا الحاسوب تشغيله؟ {0} على البطاقة · 4 بت · سياق 8K
+If the card were free: {0} · 4-bit · 8K context	لو كانت البطاقة فارغة: {0} · 4 بت · سياق 8K
 Committed	المُلتزَم بها
 Core clock	تردد النواة
 Disk errors	أخطاء القرص
