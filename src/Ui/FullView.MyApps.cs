@@ -25,10 +25,10 @@ namespace AdeeboMeter
         {
             passportPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             passportCanvas = new DB { Name = "passportCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
-            passportCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPassport(e.Graphics); }; Wire(passportCanvas); passportPage.Controls.Add(passportCanvas);
+            passportCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, passportCanvas, () => PaintPassport(e.Graphics)); }; Wire(passportCanvas); passportPage.Controls.Add(passportCanvas);
             startupPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             startupCanvas = new DB { Name = "startupCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
-            startupCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintStartupPage(e.Graphics); }; Wire(startupCanvas); startupPage.Controls.Add(startupCanvas);
+            startupCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, startupCanvas, () => PaintStartupPage(e.Graphics)); }; Wire(startupCanvas); startupPage.Controls.Add(startupCanvas);
             return new Panel[] { passportPage, startupPage };
         }
         void MyAppsShow()
@@ -71,25 +71,25 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                var back = MsLink(g, passportCanvas, (L.IsRtl ? "› " : "‹ ") + L.T("All apps"), x, y, delegate { tab = "apps"; ShowTab(); SyncNav(); }); y += 28 * S;
+                var back = MsLink(g, passportCanvas, "‹ " + L.T("All apps"), x, y, delegate { tab = "apps"; ShowTab(); SyncNav(); }); y += 28 * S;
                 var a = passApp; var p = pass != null && pass.App == a ? pass : null;
                 if (a == null)
                 {
-                    g.DrawString(passWant != "" ? (appsList == null ? L.T("Reading your apps...") : string.Format(L.T("\"{0}\" isn't in the installed apps list."), passWant)) : L.T("Open an app in All apps to see its passport."), Draw.fBody, muted, x, y + 10 * S);
+                    Txt(g, passWant != "" ? (appsList == null ? L.T("Reading your apps...") : string.Format(L.T("\"{0}\" isn't in the installed apps list."), passWant)) : L.T("Open an app in All apps to see its passport."), Draw.fBody, muted, x, y + 10 * S);
                     Need(passportCanvas, y + 60 * S); return;
                 }
                 // ---- who it is
                 var hb = new RectangleF(x, y, w, 76 * S); Kit.Box(g, hb, 14 * S);
                 var tile = new RectangleF(hb.X + 16 * S, hb.Y + 14 * S, 48 * S, 48 * S); Theme.Fill(g, tile, 12 * S, Theme.BlueSoft);
-                Bitmap ico; if (appsIcons != null && appsIcons.TryGetValue(AppKey(a), out ico) && ico != null) g.DrawImage(ico, tile.X + 8 * S, tile.Y + 8 * S, 32 * S, 32 * S);
-                else { string ch = a.Name.Length > 0 ? a.Name.Substring(0, 1).ToUpperInvariant() : "?"; var cs = g.MeasureString(ch, Draw.fHead); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(ch, Draw.fHead, bb, tile.X + (tile.Width - cs.Width) / 2, tile.Y + (tile.Height - cs.Height) / 2); }
+                Bitmap ico; if (appsIcons != null && appsIcons.TryGetValue(AppKey(a), out ico) && ico != null) Img(g, ico, tile.X + 8 * S, tile.Y + 8 * S, 32 * S, 32 * S);
+                else { string ch = a.Name.Length > 0 ? a.Name.Substring(0, 1).ToUpperInvariant() : "?"; var cs = g.MeasureString(ch, Draw.fHead); using (var bb = new SolidBrush(Theme.BlueText)) Txt(g, ch, Draw.fHead, bb, tile.X + (tile.Width - cs.Width) / 2, tile.Y + (tile.Height - cs.Height) / 2); }
                 float tx = tile.Right + 14 * S, tw = hb.Right - tx - 16 * S;
-                g.DrawString(a.Name, Draw.fHead, ink, new RectangleF(tx, hb.Y + 12 * S, tw * 0.6f, 26 * S), nowrap);
+                Txt(g, a.Name, Draw.fHead, ink, new RectangleF(tx, hb.Y + 12 * S, tw * 0.6f, 26 * S), nowrap);
                 string who = string.Join(" · ", new[] { a.Publisher, a.Version != "" ? L.T("version") + " " + a.Version : "", p == null ? "" : p.Main == "" ? "" : p.Signer == "" ? L.T("no signature in its file") : string.Format(L.T("signed by {0}"), p.Signer) }.Where(z => z != ""));
-                g.DrawString(who, Draw.fSmall, muted, new RectangleF(tx, hb.Y + 42 * S, tw * 0.62f, 18 * S), nowrap);
+                Txt(g, who, Draw.fSmall, muted, new RectangleF(tx, hb.Y + 42 * S, tw * 0.62f, 18 * S), nowrap);
                 string pill = p == null ? L.T("Reading...") : p.Look.Count == 0 ? L.T("Nothing to look at") : string.Format(L.T("{0} worth a look"), p.Look.Count); int plv = p == null ? 3 : p.PublisherChanged ? 2 : p.Look.Count > 0 ? 1 : 0;
                 var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(hb.Right - 16 * S - ps.Width - 18 * S, hb.Y + 26 * S, ps.Width + 18 * S, 24 * S);
-                Theme.Fill(g, pr, 12 * S, Theme.LvSoft(plv)); using (var pb = new SolidBrush(Theme.LvText(plv))) g.DrawString(pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
+                Theme.Fill(g, pr, 12 * S, Theme.LvSoft(plv)); using (var pb = new SolidBrush(Theme.LvText(plv))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
                 y = hb.Bottom + 14 * S;
                 /* what's worth a look shows where it belongs: the amber tile or row - the pill counts them */
 
@@ -105,13 +105,13 @@ namespace AdeeboMeter
                 for (int i = 0; i < tiles.Length; i++)
                 {
                     var t = tiles[i]; var r = new RectangleF(x + (i % cols) * (tw2 + tg), y + (i / cols) * (th + tg), tw2, th); Kit.Box(g, r, 14 * S);
-                    g.DrawString(t.Item1, Draw.fSmall, muted, r.X + 14 * S, r.Y + 10 * S);
-                    g.DrawString(t.Item2, Draw.fHead, ink, new RectangleF(r.X + 14 * S, r.Y + 28 * S, r.Width - 28 * S, 26 * S), nowrap);
+                    Txt(g, t.Item1, Draw.fSmall, muted, r.X + 14 * S, r.Y + 10 * S);
+                    Txt(g, t.Item2, Draw.fHead, ink, new RectangleF(r.X + 14 * S, r.Y + 28 * S, r.Width - 28 * S, 26 * S), nowrap);
                     MsBar(g, r.X + 14 * S, r.Y + 58 * S, r.Width - 28 * S, t.Item3, t.Item1 == L.T("Data in 30 days") && p != null && p.CapGb > 0 && t.Item3 >= 0.8 ? Theme.Amber : Theme.Blue);
-                    g.DrawString(t.Item4, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 68 * S, r.Width - 28 * S, 18 * S), nowrap);
+                    Txt(g, t.Item4, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 68 * S, r.Width - 28 * S, 18 * S), nowrap);
                 }
                 y += (tiles.Length / cols) * (th + tg) + 2 * S;
-                if (p == null) { g.DrawString(L.T("Reading..."), Draw.fSmall, muted, x, y); Need(passportCanvas, y + 40 * S); return; }
+                if (p == null) { Txt(g, L.T("Reading..."), Draw.fSmall, muted, x, y); Need(passportCanvas, y + 40 * S); return; }
 
                 // ---- two columns
                 bool wide = w >= 860 * S; float lw = wide ? (w - 14 * S) * 0.52f : w, rx = wide ? x + lw + 14 * S : x, rw = wide ? w - lw - 14 * S : w;
@@ -122,9 +122,9 @@ namespace AdeeboMeter
                     foreach (var row in rows)
                     {
                         using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, r.X + 16 * S, ry, r.Right - 16 * S, ry);
-                        g.DrawString(row.Item1, Draw.fSmall, ink, new RectangleF(r.X + 16 * S, ry + 7 * S, r.Width * 0.45f, 18 * S), nowrap);
+                        Txt(g, row.Item1, Draw.fSmall, ink, new RectangleF(r.X + 16 * S, ry + 7 * S, r.Width * 0.45f, 18 * S), nowrap);
                         var vs = g.MeasureString(row.Item2, Draw.fBodyB); float vw = Math.Min(vs.Width + 2, r.Width * 0.55f - 32 * S);
-                        using (var vb = new SolidBrush(row.Item3 == 1 || row.Item3 == 2 ? Theme.LvText(row.Item3) : row.Item3 == 0 ? Theme.LvText(0) : Theme.Ink)) g.DrawString(row.Item2, Draw.fBodyB, vb, new RectangleF(r.Right - 16 * S - vw, ry + 6 * S, vw, 20 * S), nowrap);
+                        using (var vb = new SolidBrush(row.Item3 == 1 || row.Item3 == 2 ? Theme.LvText(row.Item3) : row.Item3 == 0 ? Theme.LvText(0) : Theme.Ink)) Txt(g, row.Item2, Draw.fBodyB, vb, new RectangleF(r.Right - 16 * S - vw, ry + 6 * S, vw, 20 * S), nowrap);
                         ry += 30 * S;
                     }
                     return r.Bottom;
@@ -148,17 +148,17 @@ namespace AdeeboMeter
                 var hc = new RectangleF(rx, ry2 + 14 * S, rw, 46 * S + Math.Max(1, Math.Min(6, p.History.Count)) * 26 * S + 30 * S); Kit.Box(g, hc, 14 * S);
                 MsLabel(g, "clock", L.T("History"), hc.X + 16 * S, hc.Y + 14 * S);
                 float hy = hc.Y + 44 * S;
-                if (p.History.Count == 0) g.DrawString(L.T("Nothing in History names it in 30 days"), Draw.fSmall, muted, hc.X + 16 * S, hy);
+                if (p.History.Count == 0) Txt(g, L.T("Nothing in History names it in 30 days"), Draw.fSmall, muted, hc.X + 16 * S, hy);
                 foreach (var e in p.History.Take(6))
                 {
-                    g.DrawString(MsWhen(e.T), Draw.fSmall, muted, new RectangleF(hc.X + 16 * S, hy, 112 * S, 18 * S), nowrap);
+                    Txt(g, MsWhen(e.T), Draw.fSmall, muted, new RectangleF(hc.X + 16 * S, hy, 112 * S, 18 * S), nowrap);
                     string t = e.Text; int dash = t.IndexOf(" - ", StringComparison.Ordinal); if (dash > 0) t = t.Substring(0, dash);
-                    using (var eb = new SolidBrush(e.Lv == 1 || e.Lv == 2 ? Theme.LvText(e.Lv) : Theme.Ink)) g.DrawString(t, Draw.fSmall, eb, new RectangleF(hc.X + 132 * S, hy, hc.Width - 148 * S, 18 * S), nowrap);
+                    using (var eb = new SolidBrush(e.Lv == 1 || e.Lv == 2 ? Theme.LvText(e.Lv) : Theme.Ink)) Txt(g, t, Draw.fSmall, eb, new RectangleF(hc.X + 132 * S, hy, hc.Width - 148 * S, 18 * S), nowrap);
                     hy += 26 * S;
                 }
                 MsLink(g, passportCanvas, L.T("All in History") + " ›", hc.X + 16 * S, hc.Bottom - 26 * S, delegate { MsGo("changes"); });
                 y = Math.Max(ly, hc.Bottom) + 12 * S;
-                g.DrawString(L.T("Matched by the app's own folder first, then by its name. Nothing new is collected for this page."), Draw.fSmall, muted, x, y); y += 30 * S;
+                Txt(g, L.T("Matched by the app's own folder first, then by its name. Nothing new is collected for this page."), Draw.fSmall, muted, x, y); y += 30 * S;
             }
             Need(passportCanvas, y);
         }
@@ -236,9 +236,9 @@ namespace AdeeboMeter
                 for (int i = 0; i < tiles.Length; i++)
                 {
                     var t = tiles[i]; var r = AppsM(new RectangleF(x + (i % cols) * (tw + tg), y + (i / cols) * (th + tg), tw, th), x, w); Kit.Box(g, r, 12 * S);
-                    g.DrawString(t.Item1, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 9 * S, r.Width - 28 * S, 18 * S), nowrap);
-                    using (var vb = new SolidBrush(t.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(t.Item2, Draw.fHead, vb, new RectangleF(r.X + 14 * S, r.Y + 27 * S, r.Width - 28 * S, 24 * S), nowrap);
-                    if (t.Item3 != "") g.DrawString(t.Item3, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 51 * S, r.Width - 28 * S, 18 * S), nowrap);
+                    Txt(g, t.Item1, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 9 * S, r.Width - 28 * S, 18 * S), nowrap);
+                    using (var vb = new SolidBrush(t.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) Txt(g, t.Item2, Draw.fHead, vb, new RectangleF(r.X + 14 * S, r.Y + 27 * S, r.Width - 28 * S, 24 * S), nowrap);
+                    if (t.Item3 != "") Txt(g, t.Item3, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 51 * S, r.Width - 28 * S, 18 * S), nowrap);
                 }
             return y + (tiles.Length / cols) * (th + tg) + 6 * S;
         }
@@ -269,20 +269,20 @@ namespace AdeeboMeter
             float x = 22 * S, y = 16 * S, w = startupCanvas.ClientSize.Width - 44 * S; Begin(startupCanvas);
             var items = stItems; var watchFrom = SecWatch.FirstSeen("base|start");
             int on = items == null ? 0 : items.Count(z => !z.Off), fresh = items == null ? 0 : items.Count(z => { var t = SecWatch.FirstSeen("start|" + z.Name); return t != DateTime.MinValue && watchFrom != DateTime.MinValue && t > watchFrom.AddMinutes(1) && (DateTime.Now - t).TotalDays <= 30; });
-            var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, Theme.BlueSoft); Glyphs.Draw(g, "clock", new RectangleF(tile.X + 8 * S, tile.Y + 8 * S, 18 * S, 18 * S), Theme.BlueText);
+            var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, Theme.BlueSoft); Gly(g, "clock", new RectangleF(tile.X + 8 * S, tile.Y + 8 * S, 18 * S, 18 * S), Theme.BlueText);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(L.T("Start-up"), Draw.fHead, ink, x + 46 * S, y + 4 * S);
+                Txt(g, L.T("Start-up"), Draw.fHead, ink, x + 46 * S, y + 4 * S);
                 string pill = items == null ? L.T("Reading...") : string.Format(L.T("{0} start with Windows"), on) + (fresh > 0 ? " · " + string.Format(L.T("{0} new in 30 days"), fresh) : "");
                 var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(x + w - ps.Width - 18 * S, y + 6 * S, ps.Width + 18 * S, 24 * S);
-                Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) g.DrawString(pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
+                Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
                 y += 50 * S;
                 var card = new RectangleF(x, y, w, 46 * S + Math.Max(1, items == null ? 1 : items.Count) * 46 * S + 36 * S); Kit.Box(g, card, 14 * S);
                 MsLabel(g, "pc", L.T("What starts with Windows"), card.X + 16 * S, card.Y + 14 * S);
                 MsLink(g, startupCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 15 * S, delegate { SecFix("ms-settings:startupapps"); });
                 float ry = card.Y + 44 * S;
-                if (items == null) g.DrawString(L.T("Reading..."), Draw.fSmall, muted, card.X + 16 * S, ry + 6 * S);
+                if (items == null) Txt(g, L.T("Reading..."), Draw.fSmall, muted, card.X + 16 * S, ry + 6 * S);
                 else foreach (var it in items.OrderBy(z => z.Off).ThenByDescending(z => SecWatch.FirstSeen("start|" + z.Name)))
                 {
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, card.X + 16 * S, ry, card.Right - 16 * S, ry);
@@ -290,15 +290,15 @@ namespace AdeeboMeter
                     string signer = null; if (it.Bucket != "StartupFolder") stSigner.TryGetValue(StartupFull(it), out signer);
                     int lv = it.Off ? 3 : isNew ? 1 : signer == "" ? 1 : 0;
                     Draw.LvDot(g, lv, card.X + 16 * S, ry + 17 * S, 8 * S, 8 * S);
-                    using (var nb = new SolidBrush(it.Off ? Theme.Muted : Theme.Ink)) g.DrawString(it.Name, Draw.fBodyB, nb, new RectangleF(card.X + 32 * S, ry + 5 * S, card.Width * 0.4f, 20 * S), nowrap);
+                    using (var nb = new SolidBrush(it.Off ? Theme.Muted : Theme.Ink)) Txt(g, it.Name, Draw.fBodyB, nb, new RectangleF(card.X + 32 * S, ry + 5 * S, card.Width * 0.4f, 20 * S), nowrap);
                     string sub2 = string.Join(" · ", new[] { System.IO.Path.GetFileName(it.Exe ?? ""), signer == null ? "" : signer == "?" ? L.T("file not found") : signer == "" ? L.T("no signature in its file") : signer }.Where(z => z != ""));
-                    g.DrawString(sub2, Draw.fSmall, muted, new RectangleF(card.X + 32 * S, ry + 25 * S, card.Width * 0.5f, 18 * S), nowrap);
+                    Txt(g, sub2, Draw.fSmall, muted, new RectangleF(card.X + 32 * S, ry + 25 * S, card.Width * 0.5f, 18 * S), nowrap);
                     string right = it.Off ? L.T("turned off") : isNew ? string.Format(L.T("new since {0}"), MsWhen(seen)) : seen != DateTime.MinValue ? L.T("there since AdeeboMeter started watching") : "";
-                    var rs = g.MeasureString(right, Draw.fSmall); using (var rb = new SolidBrush(isNew && !it.Off ? Theme.LvText(1) : Theme.Muted)) g.DrawString(right, Draw.fSmall, rb, card.Right - 16 * S - rs.Width, ry + 14 * S);
+                    var rs = g.MeasureString(right, Draw.fSmall); using (var rb = new SolidBrush(isNew && !it.Off ? Theme.LvText(1) : Theme.Muted)) Txt(g, right, Draw.fSmall, rb, card.Right - 16 * S - rs.Width, ry + 14 * S);
                     var it0 = it; Act(startupCanvas, new RectangleF(card.X + 10 * S, ry + 2 * S, card.Width * 0.55f, 42 * S), delegate { OpenPassportByName(System.IO.Path.GetFileNameWithoutExtension(it0.Exe ?? "") != "" ? System.IO.Path.GetFileNameWithoutExtension(it0.Exe) : it0.Name); });
                     ry += 46 * S;
                 }
-                g.DrawString(watchFrom == DateTime.MinValue ? L.T("\"New since\" starts once Watch my security has looked once.") : string.Format(L.T("Watching since {0}. A click opens the app's passport."), MsWhen(watchFrom)), Draw.fSmall, muted, new RectangleF(card.X + 16 * S, card.Bottom - 28 * S, card.Width - 32 * S, 18 * S), nowrap);
+                Txt(g, watchFrom == DateTime.MinValue ? L.T("\"New since\" starts once Watch my security has looked once.") : string.Format(L.T("Watching since {0}. A click opens the app's passport."), MsWhen(watchFrom)), Draw.fSmall, muted, new RectangleF(card.X + 16 * S, card.Bottom - 28 * S, card.Width - 32 * S, 18 * S), nowrap);
                 y = card.Bottom + 24 * S;
             }
             Need(startupCanvas, y);

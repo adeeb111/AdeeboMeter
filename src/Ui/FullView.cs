@@ -1264,7 +1264,7 @@ namespace AdeeboMeter
         static Point ScrollOf(Control c) { var sc = c as ScrollableControl; return sc != null && sc.AutoScroll ? sc.AutoScrollPosition : Point.Empty; }
         void Hint(Control c, RectangleF r, string key)
         {
-            if (key == null || spotOnly) return; var sp = ScrollOf(c); r.Offset(sp.X, sp.Y);
+            if (key == null || spotOnly) return; r = MirRect(c, r); var sp = ScrollOf(c); r.Offset(sp.X, sp.Y);   /* 21 Dec: mirrored with its page in Arabic (FullView.Mirror.cs) */
             List<KeyValuePair<RectangleF, string>> h; if (!hints.TryGetValue(c, out h)) hints[c] = h = new List<KeyValuePair<RectangleF, string>>();
             h.Add(new KeyValuePair<RectangleF, string>(r, key));
         }
@@ -1272,6 +1272,7 @@ namespace AdeeboMeter
         void Act(Control c, RectangleF r, Action a, string label = null)
         {
             if (spotOnly) return;
+            r = MirRect(c, r);   /* 21 Dec: mirrored with its page in Arabic (FullView.Mirror.cs) */
             var sp = ScrollOf(c); r.Offset(sp.X, sp.Y);
             List<KeyValuePair<RectangleF, Action>> l; if (!acts.TryGetValue(c, out l)) acts[c] = l = new List<KeyValuePair<RectangleF, Action>>();
             l.Add(new KeyValuePair<RectangleF, Action>(r, a));

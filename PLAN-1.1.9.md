@@ -143,8 +143,10 @@ Found and fixed:
 - [x] World: 60-120 ms a paint and a 2.3 s freeze (self-test FAIL "pages draw fast") - your country's outline goes into
   the kept map picture, and the picture is copied pixel for pixel instead of resampled
 Still open:
-- [ ] C1.6 Arabic: the bodies of My Security (Overview, Privacy, World), Passport, Start-up and AI & Agents are not mirrored
-  (the side bar, tabs and All apps are) - about 800 lines of painting to turn round
+- [x] C1.6 Arabic: the bodies of My Security (Overview, Privacy, World), Passport, Start-up and AI & Agents are mirrored
+  (21 Dec, Adeeb: "mirror the new pages in Arabic too"). One place does it (FullView.Mirror.cs): the page paints through a
+  flipped transform; text, the map and icons are drawn unflipped where the flip puts them; click areas flip with the page;
+  English lines (tool output) keep their own direction; arrows turn. Self-test: "the new pages in Arabic"
 - [ ] Not done here (need hands or other hardware): A2-A4, A6-A14, C2.3, C2.5, C2.6, C2.8-C2.11, C2.14-C2.16, C3.5 "Windows'
   setting" click, C3.6 150+ apps, C4.1-C4.4, C4.6
 

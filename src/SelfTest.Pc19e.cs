@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Windows.Forms;
 using System.Text;
 
 namespace AdeeboMeter
@@ -58,6 +59,18 @@ namespace AdeeboMeter
                     if (FullView.AppsM(new RectangleF(10, 5, 20, 8), 0, 100).X != 10) bad.Add("mirrored in English");
                 }
                 finally { L.Use(was); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("21 Dec: the new pages in Arabic - drawn mirrored, their click areas with them, text and icons kept readable", () =>
+            {
+                var bad = new List<string>(); string was = L.Code;
+                var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                try
+                {
+                    L.Use("ar"); bad.AddRange(fv.MirTest().Select(z => "Arabic: " + z));
+                    L.Use("en"); bad.AddRange(fv.MirTest().Select(z => "English: " + z));
+                }
+                finally { L.Use(was); fv.Close(); fv.Dispose(); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("pc19: a shutdown in another Windows language is never called a restart", () =>
