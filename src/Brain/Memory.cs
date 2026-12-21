@@ -6,12 +6,12 @@ using System.Linq;
 
 namespace AdeeboMeter
 {
-    // What AdeeboMeter remembers, asked by an AI assistant (Mcp.cs) or typed in the Terminal ("am events_since after=0") - the same
+    // What AdeeboMeter remembers, asked by an AI agent (AppTools.cs, through AppDoor) or typed in the Terminal ("am events_since after=0") - the same
     // answers both ways (20 Dec, Adeeb: "that needs to be wired in cli as well"). Read-only, from the files on this PC: nothing is
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "correlate", "anomalies", "coverage", "mark_timeline" };
+        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline" };
 
         internal static double Num(Dictionary<string, object> a, string key, double def)
         {
@@ -32,6 +32,23 @@ namespace AdeeboMeter
             var notes = IncNotes.Of(i.Id); if (notes.Count > 0) d["notes"] = notes.Select(n => (object)(n[1] + " " + n[2] + ": " + n[3])).ToList();
             if (withEvents) d["timeline"] = Ledger.Events(i.Start.AddMinutes(-1)).Where(e => e.Inc == i.Id).OrderBy(e => e.T).Select(e => (object)(e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + e.Text)).ToList();
             return d;
+        }
+        // the catalog of these questions for the Terminal and a planner (am catalog; AppDoor's shell and Ask read it): one entry each,
+        // made from AppTools.Tools - its words, its inputs (AppTools.Schema) and its level - so a new question is never left out of the list
+        // (21 Dec: the hand-made list had 7 of them). needs: look; traffic for one that measures; writes: it leaves a note.
+        internal static List<object> Catalog()
+        {
+            var list = new List<object>();
+            foreach (var n in Tools)
+            {
+                var t = AppTools.Tools.FirstOrDefault(x => x[0] == n); if (t == null) continue;
+                var sch = AppTools.Schema(t); var props = (Dictionary<string, object>)sch["properties"]; object rq; var req = sch.TryGetValue("required", out rq) ? (List<object>)rq : new List<object>();
+                var ins = props.Select(p => { var pd = (Dictionary<string, object>)p.Value; return (object)new Dictionary<string, object> { { "name", p.Key }, { "type", pd["type"] }, { "what", pd["description"] }, { "required", req.Contains(p.Key) } }; }).ToList();
+                list.Add(new Dictionary<string, object> { { "name", "am " + n }, { "group", AgentDoor.Tools.Contains(n) || n == "readiness" ? "AI agents" : "History" }, { "what", t[1] }, { "inputs", ins },
+                    { "needs", t[3] == "3" ? "act" : AppTools.Measures(n) ? "traffic" : "look" }, { "writes", t[3] == "2" && !AppTools.Measures(n) }, { "output", "JSON" },
+                    { "usage", "am " + n + string.Concat(props.Keys.Select(k => " " + (req.Contains(k) ? "" : "[") + k + "=<" + k + ">" + (req.Contains(k) ? "" : "]"))) } });
+            }
+            return list;
         }
         public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, string by = "an assistant", Monitor m = null)   /* by: who a note is from - the Terminal says "you" */
         {

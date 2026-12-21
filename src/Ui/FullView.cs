@@ -977,6 +977,7 @@ namespace AdeeboMeter
             if (page == "shot" && sub != null)
             {
                 string want = sub; page = sub; sub = null;
+                int c2 = page.IndexOf(':'); if (c2 > 0) { sub = page.Substring(c2 + 1); page = page.Substring(0, c2); want = page + "-" + sub; }   /* shot:ai:hist - a page's own tab */
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
                 var size = new Size(Sc(1280), Sc(860)); if (Size != size) Size = size;
                 var wait = new System.Windows.Forms.Timer { Interval = 8000 };
@@ -1005,7 +1006,8 @@ namespace AdeeboMeter
             if (page == "guide" && sub != null && Investigate.All.Any(f => f.Id == sub)) StartGuide(sub, false);
             else if (page == "guide" && sub == "full") StartCheckup();   /* 28 Nov: Check my connection = the Full checkup, which isn't in Investigate.All */
             if (page == "toolbox" && sub != null) { EnsureToolbox(); bool runIt = sub.EndsWith(":run", StringComparison.Ordinal); if (runIt) sub = sub.Substring(0, sub.Length - 4); bool ex = sub.EndsWith(":ex", StringComparison.Ordinal), real = sub.EndsWith(":fillreal", StringComparison.Ordinal), fill = real || sub.EndsWith(":fill", StringComparison.Ordinal); if (ex) sub = sub.Substring(0, sub.Length - 3); if (fill) sub = sub.Substring(0, sub.Length - (real ? 9 : 5)); if (Sections.Any(z => z[0] == sub)) ShowSection(sub); else { OpenTool(sub); if (ex) ShowExample(); if (fill) FillExample(sub); if (real) RealAddresses(); if (runIt) StartTool(); } }   /* toolbox:pcsecure:run presses Run (the PC check list, screenshots); toolbox:ping:ex opens its Example (screenshots); toolbox:ping:fill puts the example's inputs in the boxes (the tool-run test presses Run) */
-            if (page == "trade" && sub != null && MkTabs.Any(t => t[0] == sub)) mkTab = sub;   /* trade:fx opens Markets › Currencies (links and screenshots) */
+            if (page == "trade" && sub != null && MkTabs.Any(t => t[0] == sub)) mkTab = sub;
+            if (page == "ai" && (sub == "now" || sub == "hist")) aiTab = sub;   /* ai:hist opens AI & Agents on History */   /* trade:fx opens Markets › Currencies (links and screenshots) */
             if (page == "sports" && sub != null) spTab = sub;
             if (destIn == "demo-story" && page == "dest")
             {

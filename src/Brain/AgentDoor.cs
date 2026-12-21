@@ -15,11 +15,12 @@ namespace AdeeboMeter
     //   can_i_start    - "can I start X now?": ready / wait / reduce / no, with the numbers behind it and when to ask again
     //   activity       - what the user is doing, in broad words only: playing, in a call, market hours, away (idle), on battery
     //   snapshot       - measure now and keep it (an id), then verify - the same measures again: better, worse, same or can't tell
+    //   ai_lab         - the local models and whether they fit now, the speed tests run, the AI folders and files kept twice
     //   readiness      - (Memory2) gets mode=compact|standard|evidence and a cursor: pass it back for what changed since then
     // Rules, not a model: every answer says what it rests on. Nothing here changes anything on the PC.
     static class AgentDoor
     {
-        public static readonly string[] Tools = { "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify" };
+        public static readonly string[] Tools = { "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab" };
         static object R(double v, int d) { return double.IsNaN(v) ? (object)"" : Math.Round(v, d); }
         public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, Monitor m)
         {
@@ -55,6 +56,7 @@ namespace AdeeboMeter
                     }
                 case "can_i_start": return CanIStart(Memory.Str(a, "work"), Memory.Num(a, "size_gb", double.NaN), Memory.Num(a, "workers", double.NaN), m);
                 case "activity": return Tuple.Create(true, Json.Write(Activity(m)));
+                case "ai_lab": return Tuple.Create(true, Json.Write(Lab()));
                 case "snapshot":
                     {
                         var s = Measure(m); string id;
@@ -223,6 +225,36 @@ namespace AdeeboMeter
             return new Dictionary<string, object> { { "verdict", verdict }, { "judged_on", basis }, { "before_at", at0.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "after_at", at1.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "measures", rows },
                 { "note", "A change within a measure's tolerance counts as same. Other things may have changed meanwhile - see differences." } };
         }
+
+        // ---------- is now a good time for heavy work? One rule for the AI page's pill and readiness (21 Dec: the page said "Free
+        // for heavy work" while readiness said "Something is wrong right now" over a minor open incident - a slower Wi-Fi link rate).
+        // Returns "" (free), "user" (a game or a call), "gpu" (the card's memory 92% full), "cpu" (over 75%) or "incident" (a major
+        // incident is open); detail is the game or call, or the incident's title. The numbers come from the caller - the page paints
+        // from Agents.Now, readiness from the Monitor - so nothing slow is read here.
+        internal static string Ready(double cpu, double gpuUsedMb, double gpuTotalMb, out string detail)
+        {
+            detail = ""; string busy = AppTrack.Busy();
+            if (busy != "") { detail = busy; return "user"; }
+            if (!double.IsNaN(gpuUsedMb) && !double.IsNaN(gpuTotalMb) && gpuTotalMb > 0 && gpuUsedMb / gpuTotalMb >= 0.92) return "gpu";
+            if (!double.IsNaN(cpu) && cpu > 75) return "cpu";
+            var open = Ledger.OpenNow(); if (open != null && open.Major) { detail = open.Title; return "incident"; }
+            return "";
+        }
+
+        // ---------- the local AI lab, for agents and the Terminal (21 Dec): the models on this PC and whether they fit now, the speed
+        // tests already run against the user's own Ollama, and the AI folders on disk with the files kept twice. Read-only: no new speed
+        // test is started from here (that sends work to the model - the page's Test speed button does it).
+        static Dictionary<string, object> Lab()
+        {
+            var models = Models().Select(x => (object)new Dictionary<string, object> { { "model", x.Name }, { "size_gb", Math.Round(x.Mb / 1024, 1) }, { "where", x.Where ?? "" }, { "fits_now", x.Fit ?? "" } }).ToList();
+            var speeds = Speeds().Where(r => r.Length >= 5).Reverse().Take(10).Select(r => (object)new Dictionary<string, object> { { "at", r[0].Replace('T', ' ') }, { "model", r[1] }, { "tokens_per_s", r[2] }, { "first_token_ms", r[3] }, { "load_ms", r[4] } }).ToList();
+            List<string> twice; var st = AgentLab.Storage(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1), out twice);
+            var folders = st.Select(f => (object)new Dictionary<string, object> { { "folder", f.Item1 }, { "gb_now", Math.Round(f.Item3 / 1073741824.0, 1) }, { "gb_month_ago", Math.Round(f.Item2 / 1073741824.0, 1) } }).ToList();
+            return new Dictionary<string, object> { { "looking_at_ollama", Cfg.AiLook }, { "models", models }, { "speed_tests", speeds }, { "ai_folders", folders }, { "same_file_twice", (double)twice.Count },
+                { "note", models.Count == 0 && !Cfg.AiLook ? "Look at Ollama is off - no models are read. The folders are read once a day." : "Fit is an estimate from free graphics card and system memory now. The folders are read once a day; same_file_twice counts big files kept in two AI folders." } };
+        }
+        static List<AgentLab.Model> Models() { return AgentLab.Models() ?? new List<AgentLab.Model>(); }
+        static List<string[]> Speeds() { return AgentLab.Speeds() ?? new List<string[]>(); }
 
         // ---------- readiness: compact / standard / evidence, and what changed since the caller's own earlier answer.
         // 21 Dec (the outside review): no shared "last ask" - each answer hands out its own cursor; pass it back to get the changes

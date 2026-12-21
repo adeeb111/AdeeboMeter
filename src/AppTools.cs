@@ -54,6 +54,7 @@ namespace AdeeboMeter
             new[] { "ai_cost", "Per day: agent hours, estimated energy, tokens (from Claude Code's and Codex's own logs, numbers only, with Count tokens on); the user's AI plans and power at their price. Input: days (default 30).", "daily", "1" },
             new[] { "can_i_start", "Ask before an expensive job: ready, reduce, wait or no - with the numbers behind it and when to ask again. Input: work = coding_agent, local_model, build, tests, download or heavy; size_gb for local_model and download; workers for tests (it says how many fit).", "start", "1" },
             new[] { "activity", "What the user is doing, in broad words only: gaming, in_a_call, market_hours, on_battery, active / idle / away - and the advice for an agent (light_work_only, good_time_for_heavy_work...). Never which window, file or key.", "", "1" },
+            new[] { "ai_lab", "The local AI lab on this PC: the models installed (Ollama, with Look at Ollama on) and whether each fits the graphics card or memory now, the speed tests already run against the user's own Ollama (tokens a second, first token, load time), and the AI folders on disk (models, caches, agents' folders: size now and a month ago) with how many big files are kept twice. Read-only.", "", "1" },
             new[] { "snapshot", "Measure the PC now and keep it (CPU, memory, disk, graphics card memory, internet, router and DNS time) - returns an id. Do your work, then ask verify with the id.", "", "1" },
             new[] { "verify", "Measure again and compare with a snapshot: each measure better, worse or same within its own tolerance (1 point of loss, 10 of CPU...), and overall improved, degraded, unchanged, mixed or inconclusive. Give goal (a measure, e.g. internet_lost_pct) to judge only what your work was meant to change. Input: id, goal.", "verid", "1" },
             new[] { "correlate", "For an incident: each measure before vs during (from its flight recording), what moved most, the programs and sessions busy then, the events around it, and a probable reading (inside the home, own traffic, the provider, this PC). Things that moved together - never proof of the cause. Input: id.", "corr", "1" },
@@ -101,54 +102,61 @@ namespace AdeeboMeter
             { "flush_dns", "Open PC Care, go to Quick fixes, and press Flush beside Flush the DNS cache." } };
         public static string HowOf(string tool) { string t; return Hows.TryGetValue(tool, out t) ? t : ""; }
 
+        /* one tool's inputs as a JSON schema: the agents' catalog and the Terminal's (am catalog) both use it, so a new question
+           reaches an agent, the Terminal and a planner (AppDoor, Ask) with the same inputs */
+        internal static Dictionary<string, object> Schema(string[] t)
+        {
+            var props = new Dictionary<string, object>(); var req = new List<object>();
+            if (t[2] == "target") { props["target"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A host name, address or URL, optionally with :port" } }; req.Add("target"); }
+            if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
+            if (t[2] == "check") { props["id"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A check id from list_checks, e.g. https, lag, mtr" } }; props["inputs"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } }, { "description", "The check's inputs in order" } }; req.Add("id"); }
+            if (t[2] == "shell") { props["command"] = new Dictionary<string, object> { { "type", "string" }, { "description", "One line or a whole script, e.g. help · tools dns · ping 1.1.1.1 4 · ls /data | wc -l" } }; props["timeout_s"] = new Dictionary<string, object> { { "type", "number" }, { "description", "Seconds before it is stopped (default 60, 1-600)" } }; req.Add("command"); }
+            if (t[2] == "word") props["word"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Keep only tools and commands whose name, group or text has this word" } };
+            if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
+            if (t[2] == "checkup")
+            {
+                props["id"] = new Dictionary<string, object> { { "type", "string" }, { "enum", Checkups.All().Select(d => (object)d.Id).ToList() }, { "description", "Which checkup, e.g. slow-net or slow-pc" } };
+                props["input"] = new Dictionary<string, object> { { "type", "string" }, { "description", "For game: the game (optional, e.g. valorant). For site: the website (required, e.g. outlook.office.com). Others take none." } }; req.Add("id");
+            }
+            if (t[2] == "period") props["period"] = new Dictionary<string, object> { { "type", "string" }, { "enum", new List<object> { "today", "7d", "30d" } }, { "description", "today, 7d or 30d (default today)" } };
+            if (t[2] == "page")
+            {
+                props["page"] = new Dictionary<string, object> { { "type", "string" }, { "enum", PageIds().Select(x => (object)x).ToList() }, { "description", "The page's id, e.g. storage, care, mynet, guide, toolbox, settings" } };
+                props["tool"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Only with page toolbox: a check id from list_checks, e.g. dig" } }; req.Add("page");
+            }
+            Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };   /* the event log's questions (Memory.cs, 20 Dec) */
+            if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
+            if (t[2] == "incidents") { P("state", "string", "open, closed or all"); P("days", "number", "How far back, default 7"); P("id", "number", "One incident"); P("seconds", "boolean", "With id: the recorded seconds"); P("page", "number", "Page of 120 rows, from 0"); }
+            if (t[2] == "compare") { P("metric", "string", "router, internet, loss, cpu, memory, down or up"); P("a", "string", "today, yesterday, week, month or year"); P("b", "string", "today, yesterday, week, month or year"); }
+            if (t[2] == "seen") { P("kind", "string", "An event kind, e.g. inet, wifi, gw, dns, pc"); P("id", "number", "An incident id"); }
+            if (t[2] == "changed") { P("before", "string", "yyyy-mm-dd HH:mm, default now"); P("hours", "number", "How far back, default 24"); }
+            if (t[2] == "incfile") { P("id", "number", "An incident id"); req.Add("id"); }
+            if (t[2] == "daily") P("days", "number", "How many days, default 1");
+            if (t[2] == "months") P("months", "number", "How many months, default 3");
+            if (t[2] == "sess") { P("app", "string", "Part of a program's name"); P("kind", "string", "game, call or ai"); P("days", "number", "How many days, default 7"); }
+            if (t[2] == "acmp") { P("app", "string", "A program"); P("other", "string", "A second program (optional)"); P("days", "number", "How many days back, default 90"); req.Add("app"); }
+            if (t[2] == "grow") { P("drive", "string", "Drive letter, default C"); P("months", "number", "How many months, default 6"); }
+            if (t[2] == "ready") { P("mode", "string", "compact (default), standard or evidence"); P("cursor", "string", "The cursor of your earlier answer"); }
+            if (t[2] == "corr") { P("id", "number", "An incident id"); req.Add("id"); }
+            if (t[2] == "anom") P("top", "number", "How many, default 5");
+            if (t[2] == "cov") P("hours", "number", "How many hours back, default 24");
+            if (t[2] == "markt") { P("text", "string", "The note"); req.Add("text"); }
+            if (t[2] == "ahist") { P("agent", "string", "Part of an agent's name"); P("days", "number", "How many days, default 7"); }
+            if (t[2] == "start") { P("work", "string", "coding_agent, local_model, build, tests, download or heavy"); P("size_gb", "number", "The model's or download's size"); P("workers", "number", "How many test workers you want"); req.Add("work"); }
+            if (t[2] == "verid") { P("id", "string", "The snapshot's id"); P("goal", "string", "The measure(s) the work should change, e.g. internet_lost_pct"); req.Add("id"); }
+            if (t[2] == "sites") { P("site", "string", "Part of a site's name"); P("days", "number", "How many days, default 7"); }
+            if (t[2] == "apps") { P("app", "string", "Part of a program's name"); P("days", "number", "How many days, default 1"); }
+            if (t[2] == "note") { P("id", "number", "An incident id"); P("text", "string", "The note"); req.Add("id"); req.Add("text"); }
+            var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
+            return schema;
+        }
         // door_tools: every tool with its input schema and what it needs; MindBot's door lists only those the level allows
         public static List<object> DoorTools()
         {
             var list = new List<object>();
             foreach (var t in Tools)
             {
-                var props = new Dictionary<string, object>(); var req = new List<object>();
-                if (t[2] == "target") { props["target"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A host name, address or URL, optionally with :port" } }; req.Add("target"); }
-                if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
-                if (t[2] == "check") { props["id"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A check id from list_checks, e.g. https, lag, mtr" } }; props["inputs"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } }, { "description", "The check's inputs in order" } }; req.Add("id"); }
-                if (t[2] == "shell") { props["command"] = new Dictionary<string, object> { { "type", "string" }, { "description", "One line or a whole script, e.g. help · tools dns · ping 1.1.1.1 4 · ls /data | wc -l" } }; props["timeout_s"] = new Dictionary<string, object> { { "type", "number" }, { "description", "Seconds before it is stopped (default 60, 1-600)" } }; req.Add("command"); }
-                if (t[2] == "word") props["word"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Keep only tools and commands whose name, group or text has this word" } };
-                if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
-                if (t[2] == "checkup")
-                {
-                    props["id"] = new Dictionary<string, object> { { "type", "string" }, { "enum", Checkups.All().Select(d => (object)d.Id).ToList() }, { "description", "Which checkup, e.g. slow-net or slow-pc" } };
-                    props["input"] = new Dictionary<string, object> { { "type", "string" }, { "description", "For game: the game (optional, e.g. valorant). For site: the website (required, e.g. outlook.office.com). Others take none." } }; req.Add("id");
-                }
-                if (t[2] == "period") props["period"] = new Dictionary<string, object> { { "type", "string" }, { "enum", new List<object> { "today", "7d", "30d" } }, { "description", "today, 7d or 30d (default today)" } };
-                if (t[2] == "page")
-                {
-                    props["page"] = new Dictionary<string, object> { { "type", "string" }, { "enum", PageIds().Select(x => (object)x).ToList() }, { "description", "The page's id, e.g. storage, care, mynet, guide, toolbox, settings" } };
-                    props["tool"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Only with page toolbox: a check id from list_checks, e.g. dig" } }; req.Add("page");
-                }
-                Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };   /* the event log's questions (Memory.cs, 20 Dec) */
-                if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
-                if (t[2] == "incidents") { P("state", "string", "open, closed or all"); P("days", "number", "How far back, default 7"); P("id", "number", "One incident"); P("seconds", "boolean", "With id: the recorded seconds"); P("page", "number", "Page of 120 rows, from 0"); }
-                if (t[2] == "compare") { P("metric", "string", "router, internet, loss, cpu, memory, down or up"); P("a", "string", "today, yesterday, week, month or year"); P("b", "string", "today, yesterday, week, month or year"); }
-                if (t[2] == "seen") { P("kind", "string", "An event kind, e.g. inet, wifi, gw, dns, pc"); P("id", "number", "An incident id"); }
-                if (t[2] == "changed") { P("before", "string", "yyyy-mm-dd HH:mm, default now"); P("hours", "number", "How far back, default 24"); }
-                if (t[2] == "incfile") { P("id", "number", "An incident id"); req.Add("id"); }
-                if (t[2] == "daily") P("days", "number", "How many days, default 1");
-                if (t[2] == "months") P("months", "number", "How many months, default 3");
-                if (t[2] == "sess") { P("app", "string", "Part of a program's name"); P("kind", "string", "game, call or ai"); P("days", "number", "How many days, default 7"); }
-                if (t[2] == "acmp") { P("app", "string", "A program"); P("other", "string", "A second program (optional)"); P("days", "number", "How many days back, default 90"); req.Add("app"); }
-                if (t[2] == "grow") { P("drive", "string", "Drive letter, default C"); P("months", "number", "How many months, default 6"); }
-                if (t[2] == "ready") { P("mode", "string", "compact (default), standard or evidence"); P("cursor", "string", "The cursor of your earlier answer"); }
-                if (t[2] == "corr") { P("id", "number", "An incident id"); req.Add("id"); }
-                if (t[2] == "anom") P("top", "number", "How many, default 5");
-                if (t[2] == "cov") P("hours", "number", "How many hours back, default 24");
-                if (t[2] == "markt") { P("text", "string", "The note"); req.Add("text"); }
-                if (t[2] == "ahist") { P("agent", "string", "Part of an agent's name"); P("days", "number", "How many days, default 7"); }
-                if (t[2] == "start") { P("work", "string", "coding_agent, local_model, build, tests, download or heavy"); P("size_gb", "number", "The model's or download's size"); P("workers", "number", "How many test workers you want"); req.Add("work"); }
-                if (t[2] == "verid") { P("id", "string", "The snapshot's id"); P("goal", "string", "The measure(s) the work should change, e.g. internet_lost_pct"); req.Add("id"); }
-                if (t[2] == "sites") { P("site", "string", "Part of a site's name"); P("days", "number", "How many days, default 7"); }
-                if (t[2] == "apps") { P("app", "string", "Part of a program's name"); P("days", "number", "How many days, default 1"); }
-                if (t[2] == "note") { P("id", "number", "An incident id"); P("text", "string", "The note"); req.Add("id"); req.Add("text"); }
-                var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
+                var schema = Schema(t);
                 int lv = int.Parse(t[3], CultureInfo.InvariantCulture);
                 /* MCP hints (20 Dec): reads only below Act; nothing here destroys; the same answer twice for the readings; open world = test traffic leaves this PC */
                 var hints = new Dictionary<string, object> { { "title", TitleOf(t[0]) }, { "readOnlyHint", lv < 3 }, { "destructiveHint", t[0] == "clean_temp" }, { "idempotentHint", Idempotent.Contains(t[0]) }, { "openWorldHint", OpenWorld.Contains(t[0]) } };   /* clean_temp deletes files (only the temporary ones it counted first) */
@@ -414,7 +422,7 @@ namespace AdeeboMeter
                         return Tuple.Create(!said.StartsWith("Not", StringComparison.Ordinal), said);
                     }
                 case "status": return Tuple.Create(true, Json.Write(Status(m)));
-                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts": case "sessions": case "app_compare": case "storage_growth": case "sites": case "devices_and_drivers": case "readiness": case "agents": case "agent_history": case "ai_cost": case "can_i_start": case "activity": case "snapshot": case "verify": case "correlate": case "anomalies": case "coverage": case "mark_timeline":
+                case "events_since": case "ai_lab": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts": case "sessions": case "app_compare": case "storage_growth": case "sites": case "devices_and_drivers": case "readiness": case "agents": case "agent_history": case "ai_cost": case "can_i_start": case "activity": case "snapshot": case "verify": case "correlate": case "anomalies": case "coverage": case "mark_timeline":
                     return Memory.Answer(tool, args, "an assistant", m);
                 case "recent_events":
                     {

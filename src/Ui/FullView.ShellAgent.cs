@@ -180,7 +180,8 @@ namespace AdeeboMeter
             if (some || id == "netsnap" && args.Any(a => string.Equals(a, "save", StringComparison.OrdinalIgnoreCase))) { if (why != null) why.Add(id + " with these inputs writes on this PC"); return NeedAct; }
             return -1;
         }
-        internal static bool AmKeeps(string q) { return q == "note_incident" || q == "mark_timeline" || q == "snapshot"; }
+        /* an am question that leaves a note (the same rule as am catalog's "writes"): an agent's needs the person's yes */
+        internal static bool AmKeeps(string q) { var t = AppTools.Tools.FirstOrDefault(x => x[0] == q); return t != null && t[3] == "2" && !AppTools.Measures(q); }
         static int ToolNeeds(Tool t, List<string> why)
         {
             if (WriterTools.Contains(t.Id)) { if (why != null) why.Add(t.Id + " writes a file on this PC"); return NeedAct; }

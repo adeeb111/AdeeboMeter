@@ -1498,7 +1498,7 @@ textarea.in{resize:vertical;min-height:120px}
     var g = guideOf(S.guide); if (!g) return TOOLV.isdown();
     return hdr(g[1], esc(trFormat("{summary} · step by step", {summary:tr(g[2])})), "tools") + '<div class="card list">' + g[3].map(function (s, i) { return '<button class="row" data-step="' + esc(s[1]) + '"><span class="vdot sm off" style="font-weight:800">' + (i + 1) + '</span><span class="tx"><b>' + esc(s[0]) + '</b>' + (s[2] ? '<span>' + esc(s[2]) + '</span>' : '') + '</span>' + ic("chev", 18) + '</button>'; }).join("") + '</div><p class="fine">' + esc(tr("Each step opens a check on this phone; Back brings you here.")) + '</p>';
   };
-  VIEWS.tool = function () { var f = Object.prototype.hasOwnProperty.call(TOOLV, S.tool) ? TOOLV[S.tool] : null; return typeof f === "function" ? f() + alsoPc(S.tool) : VIEWS.tools(); };
+  VIEWS.tool = function () { var f = new Map(Object.entries(TOOLV)).get(S.tool); return typeof f === "function" ? f() + alsoPc(S.tool) : VIEWS.tools(); };
   function rowsCard(rows) { return '<div class="card">' + rowsHtml(rows) + '</div>'; }
 
   // ---- the Tools tab: the phone's toolbox first; your PC's tools at the top when one is connected

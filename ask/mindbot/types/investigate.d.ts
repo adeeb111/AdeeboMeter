@@ -60,10 +60,14 @@ export interface Investigation {
         command: string;
     };
 }
-/** The command line for a command and its inputs: `name --input value`, or the value bare where it is positional. */
+/** The command line for a command and its inputs: `name --input value`, or the value bare where it is positional. Once a
+ *  positional input is left out, the ones after it are written `--name value`: a bare word would take the empty one's place. */
 export declare function commandLine(t: ShellTool, args: Record<string, string | string[]>): string;
 /** The commands for a goal, in the order it says them, with their inputs; none when nothing in the catalog says it. */
 export declare function planTools(g: Goal, catalog: ShellTool[], meaning?: Meaning | null): Step[];
+/** When no command is sure to answer a goal (its words are shared by many, "dns" in a catalog of hundreds): the commands
+ *  nearest to it that only look, each as a line to run, those with the goal's words in their name first. Never an act. */
+export declare function nearestCommands(g: Goal, catalog: ShellTool[], most?: number): string[];
 /** Runs steps through the shell one by one (one session), each act only with a yes. */
 export declare function runSteps(steps0: Step[], shell: Pick<Shell, 'run' | 'needsOf'>, o?: {
     yes?: (s: Step) => Promise<boolean> | boolean;

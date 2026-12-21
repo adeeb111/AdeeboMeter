@@ -1,13 +1,13 @@
-commit cfa5e1113243fc788b4cd03c146702d048806372
-MindBot pinned for Ask (branch adeebometer-pilot2 when built).
+commit 000d220ee05efe918406fd6aa451f5f0b92e5520
+MindBot pinned for Ask (branch HEAD when built).
 repo     github.com/adeeb111/MindBot
 version  1.1.0 (dist/mindbot/package.json)
 built    2026-12-21, node tools/ask/build.mjs <checkout>: npm ci, then npm run build:lib -> ask/mindbot
          (2089 files, unchanged); tools/ask/main.ts + ask/adeeboask.js -> ask/app.js; mindbot/ui's styles -> ask/mindbot.css
 uses     mindbot (createMindBot, replyText), mindbot/ui (mountMindBotUI: the Ask, Memory, Academy, Settings screen),
-         mindbot/door (createDoor: AI agents ask through AdeeboMeter, replacing its own MCP server),
+         mindbot/agents (abilitiesOf, agentCalls: AI agents through AdeeboMeter's AppDoor),
          mindbot/speech (offline voice; its worker -> ask/speech.worker.js), mindbot/apps + mindbot/bots (Connect: other apps' MCP tools)
-tree     sha256 of every file's sha256, sorted by path: df59a8866f83726d
+tree     sha256 of every file's sha256, sorted by path: 0e5410d0a05bcf4e
          check: node tools/ask/build.mjs --check  (the same on Windows and Linux; files are kept byte for byte, .gitattributes)
 options  createMindBot({ host, space: 'adeebometer', autoStudy: false }); respond(..., { model: false }); no models
          for the screen; research is not passed at all, so the research engine and research.conversation are off.
