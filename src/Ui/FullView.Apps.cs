@@ -189,7 +189,7 @@ namespace AdeeboMeter
         static AppsCrashLog AppsReadCrashes()
         {
             string err;
-            var evs = EvLog.Recent("Application", "(EventID=1000 and Provider[@Name='Application Error']) or (EventID=1002 and Provider[@Name='Application Hang'])", 24 * 30, AppsCrashMax, out err);
+            var evs = EvLog.Recent("Application", PcHealth.CrashProviders, 24 * 30, AppsCrashMax, out err);
             var log = AppsParseCrashes(evs.Select(e => e.Xml));
             log.Capped = evs.Capped || ((err ?? "") != "" && evs.Count > 0);   /* cut short by an error mid-read: what was read is a floor */
             log.Err = evs.Count == 0 ? err ?? "" : "";

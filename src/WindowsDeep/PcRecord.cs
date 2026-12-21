@@ -17,6 +17,7 @@ namespace AdeeboMeter
         internal sealed class Pt
         {
             public DateTime T; public long Mono; public double DiskMBs = double.NaN, Commit = double.NaN, Cpu, Busy, DiskMs, Faults, Perf, Dpc, Net, Gw, Down, Up, Mem; public bool Lost; public string TopCpu = "", TopIo = ""; public double TopCpuPct;
+            public double GpuMem = double.NaN, GpuBusy = double.NaN, Limit = double.NaN; public string TopGpu = "";   /* 21 Dec (diagnosis): the graphics card (GpuNow's last read, when under 70 s old) and the firmware limit */
         }
         internal sealed class Capture { public DateTime T; public string Who = "", Text = "", Cause = "", Culprit = "", Fix = ""; public int Lv; public bool PcBlind;   /* T80-1: the PC's counters weren't readable - never cleared */ public List<Pt> Pts = new List<Pt>(); }
         static readonly List<Pt> ring = new List<Pt>(); static readonly object k = new object();
@@ -40,8 +41,11 @@ namespace AdeeboMeter
             p.Lost = freshNet && double.IsNaN(m.NetPing.Last) && m.NetPing.Values(60).Length > 0; lastNetAt = nat;
             lock (m.L) { var top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle" && a.Name != "_Total").OrderByDescending(a => a.Cpu).FirstOrDefault(); if (top != null) { p.TopCpu = top.Name; p.TopCpuPct = top.Cpu; } }
             p.TopIo = PcHealth.TopIo();
+            p.Limit = pv.TryGetValue("plimit", out v) ? v : double.NaN;
+            var gs = GpuNow.Last; if (gs != null && gs.Real && !gs.Integrated && (DateTime.Now - gs.At).TotalSeconds <= 70) { p.GpuMem = gs.MemPct(); p.GpuBusy = gs.Busy; var ga = gs.Apps.FirstOrDefault(); if (ga != null && ga.DedMb >= 1024) p.TopGpu = ga.Name; }
             lock (k) { ring.Add(p); while (ring.Count > 0 && MonoSecs(ring[0].Mono, p.Mono) > 15 * 60) ring.RemoveAt(0); }
         }
+        internal static Pt Newest() { lock (k) return ring.Count == 0 ? null : ring[ring.Count - 1]; }
         internal static List<Pt> Last(double seconds) { long now = MonoNow(); lock (k) return ring.Where(p => p.Mono == 0 ? (DateTime.Now - p.T).TotalSeconds <= seconds : MonoSecs(p.Mono, now) <= seconds).ToList(); }
 
         // ---------- the verdict over a window of samples
@@ -59,7 +63,7 @@ namespace AdeeboMeter
             // PC-003: memory pressure is a full memory; pages read back only count with it (on their own they're often files being opened)
             double memS = Share(pts, p => !double.IsNaN(p.Mem) || !double.IsNaN(p.Commit), p => p.Mem > 90 || p.Commit > 92), pageS = Share(pts, p => !double.IsNaN(p.Faults), p => p.Faults > 300 && (p.Mem > 80 || p.Commit > 85)), cpuS = Share(pts, p => !double.IsNaN(p.Cpu), p => p.Cpu > 90);
             Func<Pt, bool> diskBusy = p => p.Busy > 90 || p.DiskMs > 50;
-            double diskS = Share(pts, p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), diskBusy), heldS = Share(pts, p => !double.IsNaN(p.Perf) && p.Perf < 60 && p.Cpu > 50), dpcS = Share(pts, p => p.Dpc > 15);
+            double diskS = Share(pts, p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), diskBusy), heldS = Share(pts, p => (!double.IsNaN(p.Perf) && p.Perf < Limits.PerfLow && p.Cpu > 50) || (!double.IsNaN(p.Limit) && p.Limit >= Limits.FwLimit && p.Cpu > 50)), dpcS = Share(pts, p => p.Dpc > Limits.DriverRed);
             // PC-004: the internet and the router are judged each against its own readings
             int inetN = pts.Count(p => !double.IsNaN(p.Net) || p.Lost), gwN = pts.Count(p => !double.IsNaN(p.Gw)), lost = pts.Count(p => p.Lost);
             double inetS = inetN == 0 ? 0 : (double)pts.Count(p => p.Lost || p.Net > 150) / inetN, gwS = gwN == 0 ? 0 : (double)pts.Count(p => p.Gw > 50) / gwN;
@@ -70,6 +74,8 @@ namespace AdeeboMeter
             if (diskS > 0) pc.Add(Tuple.Create(diskS, string.Format(L.T("the disk was {0}% busy, up to {1} ms per request"), Peak(pts, p => p.Busy) >= 99 ? "100" : HwSpecs.Fmt(Peak(pts, p => p.Busy)), HwSpecs.Fmt(Peak(pts, p => p.DiskMs))), Most(pts.Where(diskBusy).Select(p => p.TopIo)), L.T("let it finish, or move that job to the night (Hardware nerds > Disk speed shows if the disk itself is slow)"), 0.0));
             if (cpuS > 0) pc.Add(Tuple.Create(cpuS, string.Format(L.T("the processor was maxed out ({0}%)"), HwSpecs.Fmt(Peak(pts, p => p.Cpu))), Most(pts.Where(p => p.Cpu > 90).Select(p => p.TopCpu)), L.T("close or pause that program"), 0.0));
             if (heldS > 0) pc.Add(Tuple.Create(heldS, string.Format(L.T("the processor was held back to {0}% of its speed (heat, battery saver or the power plan)"), HwSpecs.Fmt(Avg(pts.Where(p => !double.IsNaN(p.Perf) && p.Perf < 60).ToList(), p => p.Perf))), "", L.T("plug in, clear the vents, and pick Best performance in Settings > Power"), 0.0));
+            double gpuS = Share(pts, p => !double.IsNaN(p.GpuMem), p => p.GpuMem >= Limits.GpuMemFull);   /* 21 Dec: the graphics card's memory full - games, video and the desktop stutter */
+            if (gpuS > 0) pc.Add(Tuple.Create(gpuS, string.Format(L.T("the graphics card's memory was {0}% full"), HwSpecs.Fmt(Peak(pts, p => p.GpuMem))), Most(pts.Where(p => p.GpuMem >= Limits.GpuMemFull).Select(p => p.TopGpu)), L.T("close or pause the program holding the graphics card (My PC › GPU shows who)"), 0.05));
             if (dpcS > 0) pc.Add(Tuple.Create(dpcS, string.Format(L.T("a driver kept the processor busy ({0}% on interrupts) - stutter, crackling sound, mouse lag"), HwSpecs.Fmt(Peak(pts, p => p.Dpc))), "", L.T("update the Wi-Fi, audio and graphics drivers"), 0.0));
             // the line first, then the order: a nudge can't lift a part over the line (PC-003)
             var best = pc.Where(t => t.Item1 >= 0.25).OrderByDescending(t => t.Item1 + t.Item5).FirstOrDefault(); bool pcBad = best != null;

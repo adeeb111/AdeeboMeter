@@ -8717,3 +8717,26 @@ Graphics memory nearly full	গ্রাফিক্স মেমরি প্�
 Graphics card runs hot	গ্রাফিক্স কার্ড গরম
 GPU	GPU
 Graphics card history	গ্রাফিক্স কার্ডের ইতিহাস
+Why is my AI model slow?	আমার এআই মডেল ধীর কেন?
+affected	প্রভাবিত
+close or pause the program holding the graphics card (My PC › GPU shows who)	যে প্রোগ্রাম গ্রাফিক্স কার্ড ধরে রেখেছে সেটি বন্ধ বা থামান (আমার পিসি › GPU দেখায় কোনটি)
+disk {0} ms → {1} ms	ডিস্ক {0} ms → {1} ms
+nothing in this window - diagnose <family> runs one	এই সময়ে কিছু নেই - diagnose <family> একটি চালায়
+one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	এক রূপে একটি নির্ণয়: কতটা নিশ্চিত, কবে থেকে, কী প্রভাবিত, কী মাপা হয়নি - game, pc, net, calls, ai, all
+processor {0}% → {1}%	প্রসেসর {0}% → {1}%
+started	শুরু
+the graphics card's memory was {0}% full	গ্রাফিক্স কার্ডের মেমরি {0}% ভরা ছিল
+the last	শেষ
+the last fix	শেষ সমাধান
+the network didn't change, but this PC got slower after it - {0}	নেটওয়ার্ক বদলায়নি, কিন্তু এরপর এই পিসি ধীর হয়েছে - {0}
+this PC too: {0}	এই পিসিও: {0}
+My AI model is slow	আমার এআই মডেল ধীর
+where the model runs, graphics card room, speed against usual	মডেল কোথায় চলে, গ্রাফিক্স কার্ডে জায়গা, স্বাভাবিকের তুলনায় গতি
+AI model	এআই মডেল
+Graphics	গ্রাফিক্স
+confirmed	নিশ্চিত
+possible	সম্ভাব্য
+insufficient	অপর্যাপ্ত
+improved	উন্নত হয়েছে
+unchanged	অপরিবর্তিত
+pending	অপেক্ষমাণ

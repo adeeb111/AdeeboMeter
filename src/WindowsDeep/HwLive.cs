@@ -28,6 +28,7 @@ namespace AdeeboMeter
             public double[] Threads = new double[0];
             public readonly Dictionary<string, double[]> Disks = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);   /* "C:" -> {busy %, ms per read or write} */
             public double GhzNow(int baseMhz) { return double.IsNaN(PerfPct) || baseMhz <= 0 ? double.NaN : baseMhz * PerfPct / 100000.0; }
+            public double DriverPct() { return double.IsNaN(Dpc) ? double.NaN : Dpc + (double.IsNaN(Intr) ? 0 : Intr); }   /* DPC + interrupt, as the Toolbox */
             public double UsedMb() { return double.IsNaN(TotalMb) || double.IsNaN(AvailMb) ? double.NaN : TotalMb - AvailMb; }
         }
         static InstanceDataCollectionCollection pPrev, sPrev, mPrev, dPrev; static DateTime prevAt = DateTime.MinValue;
@@ -36,6 +37,8 @@ namespace AdeeboMeter
         public static Live Last { get { return Testing ? TestLive : last; } }
         public static void Touch() { touched = DateTime.UtcNow; var l = last; if (l == null || (DateTime.Now - l.At).TotalSeconds >= 2) Refresh(); }
         public static bool Wanted { get { return (DateTime.UtcNow - touched).TotalSeconds < 10; } }
+        // 21 Dec: nothing shows it - let go of the kept counter samples (they are whole categories)
+        public static void Release() { if (pPrev == null || Wanted || busy) return; lock (k) { pPrev = sPrev = mPrev = dPrev = null; } }
         public static void Refresh(Action done = null)
         {
             if (Testing || busy) return; busy = true;
@@ -156,13 +159,13 @@ namespace AdeeboMeter
         static Facts ReadFacts()
         {
             var f = new Facts { At = DateTime.Now };
-            HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT Caption, L2CacheSize, L3CacheSize, VirtualizationFirmwareEnabled FROM Win32_Processor", o =>
+            /* 21 Dec (duplicate reads): the processor, the sticks, the board and the BIOS come from HwSpecs - read once, one stick list */
+            var hs = Specs();
+            if (hs != null)
             {
-                f.L2Kb += (int)HwSpecs.D(o["L2CacheSize"]); f.L3Kb += (int)HwSpecs.D(o["L3CacheSize"]);
-                var m = Regex.Match(HwSpecs.S(o["Caption"]), @"Family (\d+) Model (\d+)"); int fam;
-                if (m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out fam)) f.Family = "family " + fam.ToString("X", CultureInfo.InvariantCulture) + "h · model " + m.Groups[2].Value;
-                try { var v = o["VirtualizationFirmwareEnabled"]; if (v is bool) f.Virt = (bool)v ? 1 : 0; } catch (System.Management.ManagementException) { }
-            });
+                f.L2Kb = hs.L2Kb; f.L3Kb = hs.L3Kb; f.Family = hs.Family; f.Virt = hs.Virt; f.Board = hs.Board; f.BiosVer = hs.BiosVer; f.BiosDate = hs.Bios;
+                foreach (var r in hs.Rams) f.Sticks.Add(new Stick { Gb = r.Gb, Rated = r.RatedMts, Mts = r.Mts, Slot = r.Locator != "" ? r.Locator : r.Slot, Maker = r.Maker, Part = r.Part });   /* a running speed Windows didn't report shows the rated one, as ramcheck */
+            }
             try
             {
                 if (IsProcessorFeaturePresent(39)) f.Features.Add("AVX"); if (IsProcessorFeaturePresent(40)) f.Features.Add("AVX2"); if (IsProcessorFeaturePresent(41)) f.Features.Add("AVX-512");
@@ -174,39 +177,18 @@ namespace AdeeboMeter
                 double kb = HwSpecs.D(o["MaxCapacityEx"]); if (kb <= 0) kb = HwSpecs.D(o["MaxCapacity"]);
                 f.MaxGb = Math.Max(f.MaxGb, kb / 1048576.0); f.Slots += (int)HwSpecs.D(o["MemoryDevices"]);
             });
-            HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, DeviceLocator, BankLabel, Manufacturer, PartNumber FROM Win32_PhysicalMemory", o =>
-                f.Sticks.Add(new Stick { Gb = HwSpecs.D(o["Capacity"]) / 1073741824.0, Rated = (int)HwSpecs.D(o["Speed"]), Mts = (int)HwSpecs.D(o["ConfiguredClockSpeed"]), Slot = HwSpecs.S(o["DeviceLocator"]).Trim(), Maker = HwSpecs.S(o["Manufacturer"]).Trim(), Part = HwSpecs.S(o["PartNumber"]).Trim() }));
-            HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Product FROM Win32_BaseBoard", o => f.Board = (HwSpecs.S(o["Manufacturer"]).Trim() + " " + HwSpecs.S(o["Product"]).Trim()).Trim());
-            HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS", o => { f.BiosVer = HwSpecs.S(o["SMBIOSBIOSVersion"]).Trim(); var r = HwSpecs.S(o["ReleaseDate"]); if (r.Length >= 8) f.BiosDate = r.Substring(0, 4) + "-" + r.Substring(4, 2) + "-" + r.Substring(6, 2); });
             try { int ft; if (GetFirmwareType(out ft)) f.Uefi = ft == 2 ? 1 : ft == 1 ? 0 : -1; } catch (EntryPointNotFoundException) { }
             f.SecureBoot = Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled", -1);
             f.MemIntegrity = Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
             f.GameMode = Reg(Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1) != 0 ? 1 : 0;   /* not set = on (Windows' default) */
-            int hs = Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", -1); f.Hags = hs == 2 ? 1 : hs == 1 ? 0 : -1;
-            int usb = 0; HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT PNPDeviceID FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USB\\\\VID%' AND Present = TRUE", o => usb++); f.Usb = usb;
+            int hags = Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", -1); f.Hags = hags == 2 ? 1 : hags == 1 ? 0 : -1;
+            try { f.Usb = HwEvents.Read().Count(x => x[0] == "usb"); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw usb: " + e.Message); }   /* 21 Dec: the same devices devices_and_drivers lists (no hubs, no composite parents) */
             Screens(f);
-            try
-            {
-                f.Whea = Count("*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2 or Level=3) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]");
-                f.PowerOffs = Count("*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41 and TimeCreated[timediff(@SystemTime) <= 2592000000]]]");
-                f.BlueScreens = Count("*[System[(Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] or Provider[@Name='BugCheck']) and EventID=1001 and TimeCreated[timediff(@SystemTime) <= 2592000000]]]");
-                f.GpuResets = Count("*[System[Provider[@Name='Display'] and EventID=4101 and TimeCreated[timediff(@SystemTime) <= 2592000000]]]");
-                f.DiskErrors = Count("*[System[(Provider[@Name='disk'] or Provider[@Name='Ntfs'] or Provider[@Name='stornvme'] or Provider[@Name='storahci']) and (EventID=7 or EventID=11 or EventID=55 or EventID=129 or EventID=153) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]");
+            {   /* 21 Dec: the one hardware-error reader (HwErrors) */
+                var he = HwErrors.Get(); if (he != null && he.Read) { f.Whea = he.Whea; f.PowerOffs = he.PowerOffs; f.BlueScreens = he.BlueScreens; f.GpuResets = he.GpuResets; f.DiskErrors = he.DiskErrors + he.DiskResets; }
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw facts errors: " + e.Message); }
             try { double de, fu; int cy; HwSpecs.Battery(out de, out fu, out cy); f.BatDesign = de; f.BatFull = fu; f.BatCycles = cy; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             return f;
-        }
-        static int Count(string xpath)
-        {
-            try
-            {
-                int n = 0;
-                using (var rd = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName, xpath)))
-                    for (var e = rd.ReadEvent(); e != null && n < 999; e = rd.ReadEvent()) using (e) if (!(e.TimeCreated > DateTime.Now.AddMinutes(5))) n++;
-                return n;
-            }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw count: " + e.Message); return -1; }
         }
         static int Reg(RegistryKey root, string path, string name, int def)
         {
@@ -272,13 +254,13 @@ namespace AdeeboMeter
             if (s != null && s.Channels == 1 && !s.Soldered && s.RamSticks >= 1) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs on one channel - a second matching stick doubles its speed" });
             if (l != null)
             {
-                if (!double.IsNaN(l.Limit) && l.Limit >= 10) r.Add(new Find { Lv = 1, Where = "cpu", Text = "The processor is held back by its firmware (heat or power) - " + Math.Round(l.Limit).ToString(CultureInfo.InvariantCulture) + "% of its speed" });
-                if (!double.IsNaN(l.PagesIn) && l.PagesIn >= 400) r.Add(new Find { Lv = 1, Where = "memory", Text = "Windows is reading memory back from the disk (" + Math.Round(l.PagesIn).ToString(CultureInfo.InvariantCulture) + " pages/s) - memory is short" });
-                if (!double.IsNaN(l.Dpc) && l.Dpc >= 5) r.Add(new Find { Lv = 1, Where = "cpu", Text = "Drivers take " + l.Dpc.ToString("0.#", CultureInfo.InvariantCulture) + "% of the processor (DPC) - audio crackle and stutter come from this" });
+                if (!double.IsNaN(l.Limit) && l.Limit >= Limits.FwLimit) r.Add(new Find { Lv = 1, Where = "cpu", Text = "The processor is held back by its firmware (heat or power) - " + Math.Round(l.Limit).ToString(CultureInfo.InvariantCulture) + "% of its speed" });
+                if (!double.IsNaN(l.PagesIn) && l.PagesIn >= Limits.PagesAmber) r.Add(new Find { Lv = 1, Where = "memory", Text = "Windows is reading memory back from the disk (" + Math.Round(l.PagesIn).ToString(CultureInfo.InvariantCulture) + " pages/s) - memory is short" });
+                if (!double.IsNaN(l.Dpc) && l.DriverPct() >= Limits.DriverAmber) r.Add(new Find { Lv = 1, Where = "cpu", Text = "Drivers take " + l.DriverPct().ToString("0.#", CultureInfo.InvariantCulture) + "% of the processor (DPC) - audio crackle and stutter come from this" });
             }
             if (g != null && g.Real)
             {
-                if (!g.Integrated && g.MemPct() >= 92) r.Add(new Find { Lv = 1, Where = "gpu", Text = "Graphics memory is nearly full (" + GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb) + ")" });
+                if (!g.Integrated && g.MemPct() >= Limits.GpuMemFull) r.Add(new Find { Lv = 1, Where = "gpu", Text = "Graphics memory is nearly full (" + GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb) + ")" });
                 if (g.Hot()) r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card is held back by heat" });
                 if (g.MaxWidth > 0 && g.Busy >= 30 && (g.LinkWidth < g.MaxWidth || g.LinkGen < g.MaxGen)) r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card runs on a narrower slot link than it can use" });
             }
@@ -311,10 +293,10 @@ namespace AdeeboMeter
                     r.Add(R(0, "Speed now", double.IsNaN(ghz) ? "not reported" : ghz.ToString("0.0#", CultureInfo.InvariantCulture) + " GHz (" + P(l.PerfPct) + " of base)"));
                     r.Add(R(l.Busy >= 90 ? 1 : 0, "Busy", P(l.Busy) + (l.Threads.Length > 0 ? " · busiest thread " + P(l.Threads.Max()) : "")));
                     r.Add(R(0, "Resting (C-states)", P(l.Resting) + " of the time"));
-                    r.Add(R(l.Dpc >= 5 ? 1 : 0, "Driver time (DPC)", double.IsNaN(l.Dpc) ? "?" : l.Dpc.ToString("0.#", CultureInfo.InvariantCulture) + "%" + (double.IsNaN(l.Intr) ? "" : " · interrupts " + l.Intr.ToString("0.#", CultureInfo.InvariantCulture) + "%")));
+                    r.Add(R(l.DriverPct() >= Limits.DriverAmber ? 1 : 0, "Driver time (DPC)", double.IsNaN(l.Dpc) ? "?" : l.Dpc.ToString("0.#", CultureInfo.InvariantCulture) + "%" + (double.IsNaN(l.Intr) ? "" : " · interrupts " + l.Intr.ToString("0.#", CultureInfo.InvariantCulture) + "%")));
                     r.Add(R(l.Queue > s.Threads * 2 ? 1 : 0, "Waiting to run", double.IsNaN(l.Queue) ? "?" : Math.Round(l.Queue) + " thread" + (Math.Round(l.Queue) == 1 ? "" : "s")));
                     r.Add(R(0, "Switches", double.IsNaN(l.Switches) ? "?" : Math.Round(l.Switches).ToString("#,0", CultureInfo.InvariantCulture) + " /s"));
-                    r.Add(R(l.Limit >= 10 ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) ? "not reported" : l.Limit < 1 ? "not used" : P(l.Limit) + " held back"));
+                    r.Add(R(l.Limit >= Limits.FwLimit ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) ? "not reported" : l.Limit < 1 ? "not used" : P(l.Limit) + " held back"));
                     if (l.Parked >= 0) r.Add(R(3, "Parked threads", l.Parked.ToString(CultureInfo.InvariantCulture)));
                 }
                 if (f != null) r.Add(R(3, "Inside", string.Join(" · ", new[] { f.L2Kb > 0 ? "L2 " + MbK(f.L2Kb) : "", f.L3Kb > 0 ? "L3 " + MbK(f.L3Kb) : "", string.Join(" ", f.Features), f.Virt == 1 ? "virtualization on" : f.Virt == 0 ? "virtualization off" : "", f.Family }.Where(z => z != ""))));
@@ -325,7 +307,7 @@ namespace AdeeboMeter
                 if (l != null)
                 {
                     r.Add(R(0, "In use", GpuNow.Gb(l.UsedMb()) + " of " + GpuNow.Gb(l.TotalMb) + (double.IsNaN(l.CompressedMb) ? "" : " · " + GpuNow.Gb(l.CompressedMb) + " compressed") + (double.IsNaN(l.CacheMb) ? "" : " · " + GpuNow.Gb(l.CacheMb) + " cache")));
-                    r.Add(R(l.PagesIn >= 400 ? 1 : 0, "Hard page reads", double.IsNaN(l.PagesIn) ? "?" : Math.Round(l.PagesIn) + " /s" + (l.PagesIn < 100 ? " · not swapping" : "")));
+                    r.Add(R(l.PagesIn >= Limits.PagesAmber ? 1 : 0, "Hard page reads", double.IsNaN(l.PagesIn) ? "?" : Math.Round(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · not swapping" : "")));
                     r.Add(R(l.CommitMb > l.CommitLimitMb * 0.9 ? 1 : 0, "Committed", GpuNow.Gb(l.CommitMb) + " of " + GpuNow.Gb(l.CommitLimitMb)));
                 }
                 if (f != null)
@@ -340,7 +322,7 @@ namespace AdeeboMeter
                 foreach (var d in s.Disks)
                 {
                     double[] v = null; if (l != null && d.Letters != "") foreach (var lt in d.Letters.Split(',')) { double[] x; if (l.Disks.TryGetValue(lt.Trim(), out x)) { v = x; break; } }
-                    r.Add(R(d.Health == 0 || d.Health == 5 ? 0 : 1, d.Name, Math.Round(d.Gb) + " GB · " + d.Bus + (d.Media != "" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : "") + (v != null ? " · busy " + P(v[0]) + " · " + (double.IsNaN(v[1]) ? "?" : v[1].ToString("0.#", CultureInfo.InvariantCulture)) + " ms" : "") + " · " + (d.Health == 0 || d.Health == 5 ? "healthy" : d.Health == 1 ? "warning" : "unhealthy")));
+                    r.Add(R(d.Health == 0 ? 0 : d.Health == 5 ? 3 : 1, d.Name, Math.Round(d.Gb) + " GB · " + d.Bus + (d.Media != "" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : "") + (v != null ? " · busy " + P(v[0]) + " · " + (double.IsNaN(v[1]) ? "?" : v[1].ToString("0.#", CultureInfo.InvariantCulture)) + " ms" : "") + " · " + HwSpecs.HealthWord(d.Health)));
                 }
             }
             if ((part == "" || part == "board") && f != null)
@@ -351,7 +333,7 @@ namespace AdeeboMeter
                 r.Add(R(3, "Secure Boot", f.SecureBoot == 1 ? "on" : f.SecureBoot == 0 ? "off" : "not reported"));
                 if (s != null) r.Add(R(3, "Power plan", s.Power == "" ? "?" : s.Power));
                 if (s != null) r.Add(R(3, "Up since", s.Boot.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
-                if (!double.IsNaN(f.BatDesign) && f.BatDesign > 0 && !double.IsNaN(f.BatFull)) r.Add(R(f.BatFull < f.BatDesign * 0.7 ? 1 : 0, "Battery", Math.Round(100 * f.BatFull / f.BatDesign) + "% of its new capacity" + (f.BatCycles > 0 ? " · " + f.BatCycles + " cycles" : "")));
+                if (!double.IsNaN(f.BatDesign) && f.BatDesign > 0 && !double.IsNaN(f.BatFull)) r.Add(R(f.BatFull < f.BatDesign * Limits.BatteryRed / 100 ? 2 : f.BatFull < f.BatDesign * Limits.BatteryAmber / 100 ? 1 : 0, "Battery", Math.Round(100 * f.BatFull / f.BatDesign) + "% of its new capacity" + (f.BatCycles > 0 ? " · " + f.BatCycles + " cycles" : "")));
                 r.Add(R(3, "Game Mode", f.GameMode == 1 ? "on" : "off")); r.Add(R(3, "GPU scheduling", f.Hags == 1 ? "on" : f.Hags == 0 ? "off" : "not offered"));
             }
             if ((part == "" || part == "screens") && f != null)

@@ -51,7 +51,7 @@ namespace AdeeboMeter
         }
 
         // ---------- correlate: before vs during, from the incident's own seconds
-        static readonly string[] Cols = { "router_ms", "internet_ms", "internet_lost", "wifi_signal_pct", "link_mbps", "down_mbps", "up_mbps", "cpu_pct", "memory_pct" };
+        static readonly string[] Cols = { "router_ms", "internet_ms", "internet_lost", "wifi_signal_pct", "link_mbps", "down_mbps", "up_mbps", "cpu_pct", "memory_pct", "disk_ms", "driver_pct", "cpu_limit_pct", "gpu_memory_pct", "gpu_busy_pct" };   /* 21 Dec: the last five are only in recordings since then - older ones read as not measured */
         internal static Dictionary<string, object> Correlate(Ledger.Inc inc)
         {
             int total; var rows = Recorder.Read(inc.Id, 0, 100000, out total);
@@ -61,11 +61,11 @@ namespace AdeeboMeter
                 {
                     var c = s.Split(','); if (c.Length < 10) continue; DateTime t;
                     if (!DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue;
-                    var v = new double[9]; for (int i = 0; i < 9; i++) { double d; v[i] = i == 2 ? (c[3] == "1" ? 1 : 0) : double.TryParse(c[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : double.NaN; }
+                    var v = new double[Cols.Length]; for (int i = 0; i < Cols.Length; i++) { double d; v[i] = i == 2 ? (c[3] == "1" ? 1 : 0) : i + 1 < c.Length && double.TryParse(c[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : double.NaN; }
                     if (t < inc.Start) before.Add(v); else if (t <= inc.Last.AddSeconds(30)) during.Add(v);
                 }
             var measures = new List<Tuple<string, double, double, double>>();   /* name, before, during, how much it moved (0 = not) */
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < Cols.Length; i++)
             {
                 double b = i == 2 ? (before.Count == 0 ? double.NaN : 100.0 * before.Average(x => x[2])) : Mid(before.Select(x => x[i]).ToList());
                 double d = i == 2 ? (during.Count == 0 ? double.NaN : 100.0 * during.Average(x => x[2])) : Mid(during.Select(x => x[i]).ToList());
@@ -94,6 +94,7 @@ namespace AdeeboMeter
             double diff = Math.Abs(d - b);
             if (k.EndsWith("_ms", StringComparison.Ordinal)) return diff >= Math.Max(15, b * 0.5) ? diff / Math.Max(5, b) : 0;
             if (k == "internet_lost_pct") return diff >= 2 ? diff / 2 : 0;
+            if (k == "driver_pct") return diff >= 4 ? diff / 4 : 0;
             if (k.EndsWith("_pct", StringComparison.Ordinal)) return diff >= 15 ? diff / 15 : 0;
             if (k.EndsWith("_mbps", StringComparison.Ordinal)) return diff >= Math.Max(2, b * 0.5) ? diff / Math.Max(1, b) : 0;
             return 0;
@@ -105,6 +106,10 @@ namespace AdeeboMeter
             if (Up("router_ms") || Down("wifi_signal_pct") || Down("link_mbps")) return "Inside your home: the router or Wi-Fi got slower together with everything else (router time up" + (Down("wifi_signal_pct") ? ", signal down" : "") + ").";
             if ((Up("internet_ms") || Up("internet_lost_pct")) && (Up("up_mbps") || Up("down_mbps"))) return "Your own traffic: internet time rose while this PC was " + (Up("up_mbps") ? "uploading" : "downloading") + " much more - a full line, not a provider fault.";
             if (Up("internet_ms") || Up("internet_lost_pct")) return "Beyond your router: the internet got slower or lost checks while the router stayed fine - your provider or further out.";
+            if (Up("driver_pct")) return "This PC itself: a driver kept the processor busy (interrupt time up) - stutter and drops that look like the network.";
+            if (Up("gpu_memory_pct") || Up("gpu_busy_pct")) return "This PC itself: the graphics card filled up or got much busier at that time.";
+            if (Up("cpu_limit_pct")) return "This PC itself: the processor was held back (heat, power plan or charger) at that time.";
+            if (Up("disk_ms")) return "This PC itself: the disk got much slower to answer at that time.";
             if (Up("cpu_pct") || Up("memory_pct")) return "This PC itself: the CPU or memory got much busier at that time.";
             return "Some measures moved: " + string.Join(", ", moved.Take(3)) + ".";
         }
@@ -119,7 +124,7 @@ namespace AdeeboMeter
             var found = new List<Tuple<double, string, object, object>>();
             foreach (var k in cur.Keys) { double mv = Moved(k, norm[k], cur[k]); if (mv > 0) found.Add(Tuple.Create(mv, k + " " + (cur[k] > norm[k] ? "up" : "down") + ": " + R(cur[k], 1) + " now, " + R(norm[k], 1) + " usual at this hour", R(cur[k], 1), R(norm[k], 1))); }
             // the graphics card's memory, the agents' process counts, free space on the system drive
-            var card = AppTrack.GpuCard(); if (!double.IsNaN(card[0]) && !double.IsNaN(card[1]) && card[1] > 0 && card[0] / card[1] >= 0.9) found.Add(Tuple.Create(5 + 10 * (card[0] / card[1] - 0.9), "GPU memory " + Math.Round(100 * card[0] / card[1]) + "% full", R(card[0], 0), R(card[1], 0)));
+            var card = AppTrack.GpuCard(); if (!double.IsNaN(card[0]) && !double.IsNaN(card[1]) && card[1] > 0 && card[0] / card[1] >= Limits.GpuMemFull / 100) found.Add(Tuple.Create(5 + 10 * (card[0] / card[1] - 0.9), "GPU memory " + Math.Round(100 * card[0] / card[1]) + "% full", R(card[0], 0), R(card[1], 0)));
             foreach (var ag in Agents.Current.List.Where(x => x.Problems.Count > 0)) found.Add(Tuple.Create(3.0, ag.Name + ": " + string.Join("; ", ag.Problems), (object)"", (object)""));
             try { var root = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); var di = new DriveInfo(root); double pct = 100.0 * di.AvailableFreeSpace / Math.Max(1, di.TotalSize); if (pct < 10) found.Add(Tuple.Create(4 + (10 - pct), root + " has " + pct.ToString("0", CultureInfo.InvariantCulture) + "% free", (object)Math.Round(di.AvailableFreeSpace / 1073741824.0, 1), (object)"")); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }

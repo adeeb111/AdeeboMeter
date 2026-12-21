@@ -98,6 +98,8 @@ namespace AdeeboMeter
             }
         }
         static IEnumerable<S> Open() { lock (k) return open.Values.ToList(); }
+        // an open program whose memory kept growing for 2 hours or more (a leak, or a long session) - for the diagnosis (21 Dec)
+        public static string Grower() { lock (k) { var s = open.Values.Where(Growing).OrderByDescending(x => x.MemEnd - x.MemStart).FirstOrDefault(); return s == null ? null : s.Name + " " + s.MemStart.ToString("0", CultureInfo.InvariantCulture) + " -> " + s.MemEnd.ToString("0", CultureInfo.InvariantCulture) + " MB"; } }
         static string CallApp() { var c = open.Keys.FirstOrDefault(x => Calls.Contains(x)); return c ?? "call"; }   /* under k */
         static S Copy(S s, bool note) { return new S { Name = s.Name, Pid = -1, Min = s.Min, MemStart = s.MemStart, MemEnd = s.MemEnd, MemMax = s.MemMax }; }
         static bool Growing(S s) { return s.Min >= 120 && !double.IsNaN(s.MemStart) && s.MemEnd >= s.MemStart * 1.8 && s.MemEnd - s.MemStart >= 400 && s.GrowMin >= s.Min * 0.4; }
@@ -168,50 +170,22 @@ namespace AdeeboMeter
         {
             if (!quality && !apps.Any(a => a != null && a.Name != null && (Ai.Contains(a.Name) || KindOf(a.Name) == "game"))) return null;
             if ((DateTime.UtcNow - gpuAt).TotalSeconds < 55) return gpuLast; gpuAt = DateTime.UtcNow;
-            gpuLast = GpuNow(); return gpuLast;
+            /* 21 Dec (duplicate reads): a program's GPU memory is all of its processes (Chrome, a game's launcher), keyed by the pid
+               the session follows - it was only the first process's, often 0 */
+            var byPid = GpuNow(); if (byPid == null) { gpuLast = null; return null; }
+            var byName = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in byPid) { string n = Monitor.Friendly(AdeeboMeter.GpuNow.NameOf(kv.Key)); double o; byName.TryGetValue(n, out o); byName[n] = o + kv.Value; }
+            var r = new Dictionary<int, double>(byPid);
+            foreach (var a in apps) { double v; if (a != null && a.Pid > 0 && a.Name != null && byName.TryGetValue(a.Name, out v)) r[a.Pid] = v; }
+            gpuLast = r; return gpuLast;
         }
         // pid -> dedicated GPU memory in MB; null when Windows has no such counter (older Windows, no GPU, Mono)
         public static Dictionary<int, double> GpuNow()
         {
-            try
-            {
-                if (!PerformanceCounterCategory.Exists("GPU Process Memory")) return null;
-                var d = new Dictionary<int, double>(); var data = new PerformanceCounterCategory("GPU Process Memory").ReadCategory()["Dedicated Usage"]; if (data == null) return null;
-                foreach (InstanceData x in data.Values)
-                {
-                    var n = x.InstanceName ?? ""; if (!n.StartsWith("pid_", StringComparison.Ordinal)) continue; int us = n.IndexOf('_', 4); int pid;
-                    if (us < 0 || !int.TryParse(n.Substring(4, us - 4), NumberStyles.Integer, CultureInfo.InvariantCulture, out pid)) continue;
-                    double v; d.TryGetValue(pid, out v); d[pid] = v + x.RawValue / 1048576.0;
-                }
-                return d;
-            }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+            var sn = AdeeboMeter.GpuNow.Fresh(70); return sn == null || !sn.Real ? null : new Dictionary<int, double>(sn.PidMem);   /* 21 Dec: the one GPU reader (GpuNow) */
         }
         // the whole card: MB in use and the card's size (the driver writes it in the registry, readable without admin); NaN = not known
-        public static double[] GpuCard()
-        {
-            double used = double.NaN, total = double.NaN;
-            try
-            {
-                if (PerformanceCounterCategory.Exists("GPU Adapter Memory"))
-                {
-                    var data = new PerformanceCounterCategory("GPU Adapter Memory").ReadCategory()["Dedicated Usage"];
-                    if (data != null) { double best = 0; foreach (InstanceData x in data.Values) best = Math.Max(best, x.RawValue / 1048576.0); used = best; }
-                }
-            }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            try
-            {
-                using (var cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"))
-                    if (cls != null)
-                        foreach (var sub in cls.GetSubKeyNames().Where(n => n.Length == 4 && n.All(char.IsDigit)))
-                            try { using (var dk = cls.OpenSubKey(sub)) { var q = dk == null ? null : dk.GetValue("HardwareInformation.qwMemorySize"); if (q is long) total = Math.Max(double.IsNaN(total) ? 0 : total, (long)q / 1048576.0); else if (q is byte[] && ((byte[])q).Length >= 8) total = Math.Max(double.IsNaN(total) ? 0 : total, BitConverter.ToInt64((byte[])q, 0) / 1048576.0); } }
-                            catch (System.Security.SecurityException) { }
-            }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            return new[] { used, total };
-        }
-
+        public static double[] GpuCard() { return AdeeboMeter.GpuNow.MemNow(60); }   /* 21 Dec: the one GPU reader - DXGI's size of the main card, as the GPU page */
         // ---------- Ollama (only with "Look at Ollama" on): the models loaded, and their GPU memory - 127.0.0.1 only
         static DateTime modelsAt = DateTime.MinValue; public static volatile string ModelsNow = "";
         static void Models()
@@ -222,9 +196,7 @@ namespace AdeeboMeter
                 string said = "";
                 try
                 {
-                    var j = Json.Parse(HttpSmall.Get("http://127.0.0.1:11434/api/ps", 64)) as Dictionary<string, object>; object ms;
-                    if (j != null && j.TryGetValue("models", out ms) && ms is List<object>)
-                        said = string.Join(" ", ((List<object>)ms).OfType<Dictionary<string, object>>().Take(6).Select(x => { object n, v; x.TryGetValue("name", out n); x.TryGetValue("size_vram", out v); double mb = v is double ? (double)v / 1048576 : 0; return ((n as string) ?? "?").Replace(',', ' ').Replace(' ', '_') + (mb > 0 ? "(" + mb.ToString("0", CultureInfo.InvariantCulture) + "MB_GPU)" : ""); }));
+                    said = string.Join(" ", AgentLab.Ps(55).Take(6).Select(x => { double mb = x.Item3 / 1048576; return x.Item1.Replace(',', ' ').Replace(' ', '_') + (mb > 0 ? "(" + mb.ToString("0", CultureInfo.InvariantCulture) + "MB_GPU)" : ""); }));   /* 21 Dec: the one /api/ps read */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; said = ""; }
                 ModelsNow = said;

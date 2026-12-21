@@ -40,6 +40,7 @@ namespace AdeeboMeter
         {
             if (gpuPage == null) return;
             if (tab == "gpu" && gpuPage.Visible) { GpuNow.Touch(); var s = GpuNow.Last; if (s != null && s.At != gpuDrawn) { gpuDrawn = s.At; gpuCanvas.Invalidate(); } }
+            if (tab != "hw" && tab != "gamer" && !HwLive.Wanted) HwLive.Release();
             if (tab == "hw" && hwPage.Visible) { HwLive.Touch(); GpuNow.Touch(); var l = HwLive.Last; if (l != null && l.At != hwDrawn) { hwDrawn = l.At; hwCanvas.Invalidate(); } }
             if (tab == "gamer" || tab == "ai")
             {
@@ -333,10 +334,10 @@ namespace AdeeboMeter
                     py = Row(pc, py, L.T("Speed now"), l == null ? double.NaN : l.PerfPct / 120, double.IsNaN(ghz) ? "—" : ghz.ToString("0.0#", CultureInfo.CurrentCulture) + " GHz · " + P(l.PerfPct) + " " + L.T("of base"), 0);
                     py = Row(pc, py, L.T("Busy"), l == null ? double.NaN : l.Busy / 100, l == null ? "—" : P(l.Busy), l != null && l.Busy >= 90 ? 1 : 0);
                     py = Row(pc, py, L.T("Resting (C-states)"), l == null ? double.NaN : l.Resting / 100, l == null ? "—" : string.Format(L.T("{0} of the time"), P(l.Resting)), 0);
-                    py = Row(pc, py, L.T("Driver time (DPC)"), l == null ? double.NaN : l.Dpc / 10, l == null || double.IsNaN(l.Dpc) ? "—" : l.Dpc.ToString("0.#", CultureInfo.CurrentCulture) + "%" + (l.Dpc < 5 ? " · " + L.T("fine") : ""), l != null && l.Dpc >= 5 ? 1 : 0);
+                    py = Row(pc, py, L.T("Driver time (DPC)"), l == null ? double.NaN : l.DriverPct() / 20, l == null || double.IsNaN(l.Dpc) ? "—" : l.DriverPct().ToString("0.#", CultureInfo.CurrentCulture) + "%" + (l.DriverPct() < Limits.DriverAmber ? " · " + L.T("fine") : ""), l != null && l.DriverPct() >= Limits.DriverAmber ? 1 : 0);
                     py = Row(pc, py, L.T("Waiting to run"), l == null || hs == null ? double.NaN : l.Queue / Math.Max(1, hs.Threads), l == null || double.IsNaN(l.Queue) ? "—" : Math.Round(l.Queue) == 1 ? L.T("1 thread") : string.Format(L.T("{0} threads"), GN0(l.Queue)), l != null && hs != null && l.Queue > hs.Threads * 2 ? 1 : 0);
                     py = Row(pc, py, L.T("Switches"), l == null ? double.NaN : l.Switches / 150000, l == null ? "—" : GN0(l.Switches) + " /s", 0);
-                    py = Row(pc, py, L.T("Heat / power limit"), l == null ? double.NaN : l.Limit / 100, l == null || double.IsNaN(l.Limit) ? L.T("not reported") : l.Limit < 1 ? L.T("not used") : string.Format(L.T("{0} held back"), P(l.Limit)), l != null && l.Limit >= 10 ? 1 : 0);
+                    py = Row(pc, py, L.T("Heat / power limit"), l == null ? double.NaN : l.Limit / 100, l == null || double.IsNaN(l.Limit) ? L.T("not reported") : l.Limit < 1 ? L.T("not used") : string.Format(L.T("{0} held back"), P(l.Limit)), l != null && l.Limit >= Limits.FwLimit ? 1 : 0);
                     if (thr > 0)
                     {
                         float bw = (pc.Width - 32 * S) / thr, bh = 30 * S, by = py + 4 * S;
@@ -363,7 +364,7 @@ namespace AdeeboMeter
                         g.DrawString(lg, Draw.fTiny, sub, new RectangleF(bar.X, bar.Bottom + 6 * S, bar.Width, 16 * S), nowrap);
                     }
                     my += 50 * S;
-                    my = Row(mc, my, L.T("Hard page reads"), l == null ? double.NaN : l.PagesIn / 1000, l == null || double.IsNaN(l.PagesIn) ? "—" : GN0(l.PagesIn) + " /s" + (l.PagesIn < 100 ? " · " + L.T("not swapping") : ""), l != null && l.PagesIn >= 400 ? 1 : 0);
+                    my = Row(mc, my, L.T("Hard page reads"), l == null ? double.NaN : l.PagesIn / 1000, l == null || double.IsNaN(l.PagesIn) ? "—" : GN0(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · " + L.T("not swapping") : ""), l != null && l.PagesIn >= Limits.PagesAmber ? 1 : 0);
                     my = Row(mc, my, L.T("Committed"), l == null || double.IsNaN(l.CommitLimitMb) || l.CommitLimitMb <= 0 ? double.NaN : l.CommitMb / l.CommitLimitMb, l == null ? "—" : Gb1(l.CommitMb) + " " + L.T("of") + " " + Gb1(l.CommitLimitMb), 0);
                     var slow = f == null ? null : f.Sticks.FirstOrDefault(z => z.Rated > 0 && z.Mts > 0 && z.Mts + 100 < z.Rated); var any = f == null ? null : f.Sticks.FirstOrDefault(z => z.Mts > 0);
                     my = Row(mc, my, L.T("Speed"), slow != null ? (double)slow.Mts / slow.Rated : any != null ? 1 : double.NaN, slow != null ? string.Format(L.T("{0} of {1} MT/s"), slow.Mts.ToString("#,0", CultureInfo.CurrentCulture), slow.Rated.ToString("#,0", CultureInfo.CurrentCulture)) : any != null ? any.Mts.ToString("#,0", CultureInfo.CurrentCulture) + " MT/s" : "—", slow != null ? 1 : 0);
@@ -393,13 +394,13 @@ namespace AdeeboMeter
                     foreach (var d in disks.Take(6))
                     {
                         double[] v = null; if (l != null) foreach (var lt in d.Letters.Split(',')) { double[] xx; if (lt.Trim() != "" && l.Disks.TryGetValue(lt.Trim(), out xx)) { v = xx; break; } }
-                        bool ok = d.Health == 0 || d.Health == 5;
+                        bool ok = d.Health == 0, unk = d.Health == 5;
                         g.DrawString(d.Name, Draw.fBodyB, ink, new RectangleF(dk.X + 16 * S, dy, dk.Width * 0.42f, 18 * S), nowrap);
                         g.DrawString(Math.Round(d.Gb).ToString("#,0", CultureInfo.CurrentCulture) + " GB · " + d.Bus + (d.Media != "" && d.Bus != "NVMe" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : ""), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dy + 18 * S, dk.Width * 0.42f, 16 * S), nowrap);
                         float bx = dk.X + 16 * S + dk.Width * 0.44f, bw = dk.Width - 32 * S - dk.Width * 0.44f - 130 * S;
                         if (v != null && !double.IsNaN(v[0])) MsBar(g, bx, dy + 10 * S, bw, v[0] / 100, Theme.Blue);
-                        string val = (v != null && !double.IsNaN(v[1]) ? v[1].ToString("0.#", CultureInfo.CurrentCulture) + " ms · " : "") + (ok ? L.T("healthy") : d.Health == 1 ? L.T("warning") : L.T("unhealthy"));
-                        var vs = g.MeasureString(val, Draw.fSmall); using (var vb = new SolidBrush(ok ? Theme.Ink : Theme.LvText(d.Health == 1 ? 1 : 2))) g.DrawString(val, Draw.fSmall, vb, dk.Right - 16 * S - Math.Min(vs.Width, 126 * S), dy + 4 * S);
+                        string val = (v != null && !double.IsNaN(v[1]) ? v[1].ToString("0.#", CultureInfo.CurrentCulture) + " ms · " : "") + (ok ? L.T("healthy") : unk ? L.T("not reported") : d.Health == 1 ? L.T("warning") : L.T("unhealthy"));
+                        var vs = g.MeasureString(val, Draw.fSmall); using (var vb = new SolidBrush(ok ? Theme.Ink : unk ? Theme.Muted : Theme.LvText(d.Health == 1 ? 1 : 2))) g.DrawString(val, Draw.fSmall, vb, dk.Right - 16 * S - Math.Min(vs.Width, 126 * S), dy + 4 * S);
                         dy += 44 * S;
                     }
                     g.DrawString(L.T("Bar = how busy · time = response · wear and temperature need admin"), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dk.Bottom - 22 * S, dk.Width - 32 * S, 16 * S), nowrap);
@@ -486,7 +487,7 @@ namespace AdeeboMeter
             int lv; string ans = GpuNow.Blame(s, exe, out lv); var l = HwLive.Last;
             var others = s.Apps.Where(a => exe == null || a.Name.IndexOf(exe, StringComparison.OrdinalIgnoreCase) < 0).Take(3).ToList();
             var checks = new List<Tuple<string, double, string, int>> {
-                Tuple.Create(L.T("Graphics memory"), s.MemPct() / 100, s.Integrated ? GpuNow.Gb(s.SharedUsedMb) : GpuNow.Gb(s.DedUsedMb) + " " + L.T("of") + " " + GpuNow.Gb(s.DedTotalMb), !s.Integrated && s.MemPct() >= 92 ? 1 : 0),
+                Tuple.Create(L.T("Graphics memory"), s.MemPct() / 100, s.Integrated ? GpuNow.Gb(s.SharedUsedMb) : GpuNow.Gb(s.DedUsedMb) + " " + L.T("of") + " " + GpuNow.Gb(s.DedTotalMb), !s.Integrated && s.MemPct() >= Limits.GpuMemFull ? 1 : 0),
                 Tuple.Create(L.T("GPU busy"), s.Busy / 100, GN0(s.Busy) + "%", s.Busy >= 97 ? 1 : 0),
                 Tuple.Create(L.T("Temperature"), s.TempC / 100, double.IsNaN(s.TempC) ? L.T("not read") : GN0(s.TempC) + "°C" + (s.Hot() ? "" : " · " + L.T("not slowing")), s.Hot() ? 1 : 0) };
             if (l != null && !double.IsNaN(l.Busy)) checks.Add(Tuple.Create(L.T("Processor"), l.Busy / 100, GN0(l.Busy) + "%", l.Busy >= 95 ? 1 : 0));

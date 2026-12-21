@@ -20,16 +20,32 @@ namespace AdeeboMeter
     {
         public sealed class Model { public string Name = "", Where = ""; public double Mb; public string Fit = ""; }   /* Fit: gpu, partly, no */
         static volatile List<Model> models = new List<Model>(); static DateTime modelsAt = DateTime.MinValue; static volatile bool busy;
-        static volatile string psJson = ""; static DateTime psAt = DateTime.MinValue;
+        static DateTime psAt = DateTime.MinValue;
         public static List<Model> Models() { return models; }
-        // how much of the loaded models is on the CPU: 1 - size_vram / size, from Ollama's /api/ps (with Look at Ollama on)
+        // 21 Dec (duplicate reads): Ollama's /api/ps, one cached read for everyone - the loaded models with their size and how much
+        // of it sits in the graphics card's memory. {name, size bytes, size_vram bytes}; empty when Ollama isn't answering
+        static readonly object psK = new object(); static List<Tuple<string, double, double>> psList = new List<Tuple<string, double, double>>();
+        public static List<Tuple<string, double, double>> Ps(int maxSec)
+        {
+            lock (psK)
+            {
+                if ((DateTime.UtcNow - psAt).TotalSeconds <= maxSec) return psList;
+                psAt = DateTime.UtcNow; var l = new List<Tuple<string, double, double>>();
+                try
+                {
+                    var j = Json.Parse(HttpSmall.Get("http://127.0.0.1:11434/api/ps", 64) ?? "") as Dictionary<string, object>; object ms;
+                    if (j != null && j.TryGetValue("models", out ms) && ms is List<object>)
+                        foreach (var x in ((List<object>)ms).OfType<Dictionary<string, object>>().Take(20)) { object n, sz, v; x.TryGetValue("name", out n); x.TryGetValue("size", out sz); x.TryGetValue("size_vram", out v); l.Add(Tuple.Create((n as string) ?? "?", sz is double ? (double)sz : 0, v is double ? (double)v : 0)); }
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                psList = l; return l;
+            }
+        }
+        // how much of the loaded models is on the CPU: 1 - size_vram / size (with Look at Ollama on)
         public static double OnCpu()
         {
             if (!Cfg.AiLook) return double.NaN;
-            if ((DateTime.UtcNow - psAt).TotalSeconds > 50) { psAt = DateTime.UtcNow; try { psJson = HttpSmall.Get("http://127.0.0.1:11434/api/ps", 64) ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; psJson = ""; } }
-            double size = 0, vram = 0;
-            try { var j = Json.Parse(psJson) as Dictionary<string, object>; object ms; if (j != null && j.TryGetValue("models", out ms) && ms is List<object>) foreach (var x in ((List<object>)ms).OfType<Dictionary<string, object>>()) { object s, v; if (x.TryGetValue("size", out s) && s is double) size += (double)s; if (x.TryGetValue("size_vram", out v) && v is double) vram += (double)v; } }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            var l = Ps(50); double size = l.Sum(z => z.Item2), vram = l.Sum(z => z.Item3);
             return size > 0 ? Math.Max(0, 100 * (1 - vram / size)) : double.NaN;
         }
         // the installed models and whether each fits now: every 5 minutes while the page is open
@@ -72,7 +88,7 @@ namespace AdeeboMeter
         }
 
         // ---------- the speed test: one short answer from your own Ollama (you press the button)
-        public sealed class Speed { public DateTime At; public string Model = ""; public double TokS = double.NaN, FirstMs = double.NaN, LoadMs = double.NaN; public string Error = ""; }
+        public sealed class Speed { public DateTime At; public string Model = ""; public double TokS = double.NaN, FirstMs = double.NaN, LoadMs = double.NaN, OnCpuPct = double.NaN, VramFreeMb = double.NaN, SharedMb = double.NaN; public string Error = "", Other = ""; }   /* 21 Dec (diagnosis): what the PC was doing during the run, kept with it */
         public static volatile Speed LastSpeed; public static volatile bool Testing;
         public static void Test(Action done)
         {
@@ -100,19 +116,62 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; r.Error = e is WebException ? "Ollama didn't answer on this PC (is it running?)" : e.Message; }
                 finally { Testing = false; }
+                if (r.Error == "") Context(r);
                 LastSpeed = r; if (r.Error == "") Keep(r);
                 if (done != null) done();
             });
         }
-        static string Loaded()
+        static string Loaded() { var l = Ps(5); return l.Count > 0 ? l[0].Item1 : ""; }
+        static void Context(Speed r)
         {
-            try { var j = Json.Parse(HttpSmall.Get("http://127.0.0.1:11434/api/ps", 64)) as Dictionary<string, object>; object ms; if (j != null && j.TryGetValue("models", out ms) && ms is List<object>) { var x = ((List<object>)ms).OfType<Dictionary<string, object>>().FirstOrDefault(); object n; if (x != null && x.TryGetValue("name", out n) && n is string) return (string)n; } }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            return "";
+            try
+            {
+                r.OnCpuPct = OnCpu(); var g = GpuNow.Get(5);
+                if (g != null && g.Real) { r.VramFreeMb = g.FreeMb(); r.SharedMb = g.SharedUsedMb; var o = g.Apps.FirstOrDefault(a => a.DedMb >= 1024 && a.Name.IndexOf("ollama", StringComparison.OrdinalIgnoreCase) < 0); if (o != null) r.Other = o.Name + " " + GpuNow.Gb(o.DedMb); }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ai speed context: " + e.Message); }
         }
+        // the last run against the model's own last 5: slower by a third or more, and what differed (21 Dec, diagnosis)
+        public static string Slower()
+        {
+            var l = Speeds(); if (l.Count < 3) return "";
+            var last = l[l.Count - 1]; double now = P(last, 2); if (double.IsNaN(now) || last.Length < 2) return "";
+            var before = l.Take(l.Count - 1).Where(x => x.Length > 2 && x[1] == last[1]).Select(x => P(x, 2)).Where(v => !double.IsNaN(v)).Reverse().Take(5).OrderBy(v => v).ToList();
+            if (before.Count < 2) return ""; double usual = before[before.Count / 2]; if (now >= usual * 0.67) return "";
+            string why = ""; double oc = P(last, 5), sh = P(last, 7);
+            if (!double.IsNaN(oc) && oc >= 20) why = ", " + Math.Round(oc).ToString(CultureInfo.InvariantCulture) + "% of the model on the processor";
+            else if (last.Length > 8 && last[8] != "") why = ", " + last[8] + " held the graphics card";
+            else if (!double.IsNaN(sh) && sh >= 1024) why = ", " + GpuNow.Gb(sh) + " spilled into shared memory";
+            return last[1] + " " + F(now) + " tok/s (usually " + F(usual) + ")" + why;
+        }
+        // the "Why is my AI model slow?" tool: where the loaded models sit, the graphics card's room, the last speed against usual
+        public static List<string[]> WhyRows()
+        {
+            var r = new List<string[]>(); Func<int, string, string, string, string[]> R = (lv, n, v, a) => new[] { lv.ToString(CultureInfo.InvariantCulture), n, v, a, "m" };
+            if (!Cfg.AiLook) { r.Add(new[] { "3", "Ollama", "Look at Ollama is off (Settings › AI & Agents) - the models can't be read", "", "u" }); }
+            var ps = Cfg.AiLook ? Ps(30) : new List<Tuple<string, double, double>>(); double oc = OnCpu();
+            if (Cfg.AiLook && ps.Count == 0) r.Add(R(3, "Loaded models", "none right now - run the model, then check again", ""));
+            foreach (var m in ps.Take(4)) { double cpu = m.Item2 > 0 ? Math.Max(0, 100 * (1 - m.Item3 / m.Item2)) : double.NaN; r.Add(R(cpu >= 20 ? 1 : 0, m.Item1, GpuNow.Gb(m.Item2 / 1048576) + " · " + (double.IsNaN(cpu) ? "?" : Math.Round(cpu).ToString(CultureInfo.InvariantCulture)) + "% on the processor", cpu >= 20 ? "Part of the model didn't fit the graphics card - that part runs many times slower. Close what holds the card, or use a smaller model." : "")); }
+            var g = GpuNow.Get(5);
+            if (g != null && g.Real)
+            {
+                r.Add(R(!g.Integrated && g.MemPct() >= Limits.GpuMemFull ? 1 : 0, "Graphics card memory", g.Integrated ? GpuNow.Gb(g.SharedUsedMb) + " borrowed from the PC" : GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb) + " used", ""));
+                var o = g.Apps.FirstOrDefault(a => a.DedMb >= 1024 && a.Name.IndexOf("ollama", StringComparison.OrdinalIgnoreCase) < 0);
+                if (o != null) r.Add(R(1, "Also on the card", o.Name + " holds " + GpuNow.Gb(o.DedMb), "Closing it gives the model that room."));
+            }
+            else r.Add(new[] { "3", "Graphics card", "not readable on this PC", "", "u" });
+            string sl = Slower(); var sp = Speeds();
+            if (sl != "") r.Add(R(1, "Last speed test", sl, "AI & Agents › Speed test runs it again after a fix."));
+            else if (sp.Count > 0) { var l = sp[sp.Count - 1]; r.Add(R(0, "Last speed test", (l.Length > 2 ? l[2] : "?") + " tok/s · " + (l.Length > 1 ? l[1] : "") + " · " + l[0].Replace('T', ' '), "")); }
+            else r.Add(R(3, "Last speed test", "none yet - AI & Agents › Speed test", ""));
+            int bad = r.Count(x => x[0] == "1" || x[0] == "2");
+            r.Insert(0, R(bad > 0 ? 1 : 0, "Verdict", !double.IsNaN(oc) && oc >= 20 ? Math.Round(oc).ToString(CultureInfo.InvariantCulture) + "% of the model runs on the processor - that's why it's slow." : sl != "" ? "Slower than usual: " + sl + "." : bad > 0 ? "The graphics card is short of room for the model." : "Nothing slowing the model was found right now.", ""));
+            return r;
+        }
+        static double P(string[] r, int i) { double v; return r.Length > i && double.TryParse(r[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
         static void Keep(Speed r)
         {
-            var l = Store.Read("ai-speed.txt", 200); l.Add(new[] { r.At.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), r.Model, F(r.TokS), F(r.FirstMs), F(r.LoadMs) }); Store.Write("ai-speed.txt", l.Skip(Math.Max(0, l.Count - 100)));
+            var l = Store.Read("ai-speed.txt", 200); l.Add(new[] { r.At.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), r.Model, F(r.TokS), F(r.FirstMs), F(r.LoadMs), F(r.OnCpuPct), F(r.VramFreeMb), F(r.SharedMb), (r.Other ?? "").Replace('\t', ' ').Replace('\n', ' ') }); Store.Write("ai-speed.txt", l.Skip(Math.Max(0, l.Count - 100)));
         }
         static string F(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
         public static List<string[]> Speeds() { return Store.Read("ai-speed.txt", 200); }

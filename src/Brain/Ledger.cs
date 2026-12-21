@@ -124,7 +124,7 @@ namespace AdeeboMeter
                 Ensure();
                 e = new E { Id = nextId++, T = t, Lv = lv, Kind = kind ?? "", Text = Clean(words) };
                 bool problem = lv == 1 || lv == 2, recent = (DateTime.Now - t).TotalMinutes < 10;
-                bool live = !ChangeKinds.Contains(e.Kind) && forced == null;   /* a change, an update, a daily-summary finding: a record, never an incident */
+                bool live = !ChangeKinds.Contains(e.Kind) && e.Kind != "diagnosis" && forced == null;   /* a change, an update, a daily-summary finding: a record, never an incident */
                 if (forced != null && KindOn(forced)) { e.Sev = "M"; e.Why = forced; }
                 // the fixed list, as far as it can be told now (internet down: only after 2 minutes - Tick)
                 if (e.Sev == "" && problem && recent && live && week.Count(o => o.Kind == e.Kind && (o.Lv == 1 || o.Lv == 2) && (t - o.T).TotalDays < 7 && o.T <= t) >= 2 && KindOn("repeat")) { e.Sev = "M"; e.Why = "repeat"; }
@@ -132,7 +132,8 @@ namespace AdeeboMeter
                 if (kind == "inet" && lv == 2) { inetDownAt = t; inetDownId = e.Id; inetMajor = false; }
                 if (kind == "inet" && lv == 0) inetDownAt = DateTime.MinValue;
                 // the incident: problems within 10 minutes are one; a recovery joins the open one; an old reading opens none
-                if (live && recent && open != null && (t - open.Last).TotalMinutes <= 10 && (problem || lv == 0)) { Join(open, e); }
+                bool joins = JoinKinds.Contains(e.Kind) && problem;   /* 21 Dec (diagnosis): a diagnosis or a hardware finding joins the open incident, never opens one */
+                if ((live || joins) && forced == null && recent && open != null && (t - open.Last).TotalMinutes <= 10 && (problem || lv == 0)) { Join(open, e); }
                 else if (live && recent && problem) { Close(); open = new Inc { Id = e.Id, Start = t, Last = t, Open = true }; Join(open, e); if (!Testing) Recorder.Start(open.Id); }
                 week.Add(e); if (week.Count > 5000) week.RemoveRange(0, week.Count - 5000);
                 week.RemoveAll(o => (DateTime.Now - o.T).TotalDays > 8);
@@ -256,6 +257,7 @@ namespace AdeeboMeter
             return all.Where(e => e.Id > after && (sev == "major" ? e.Sev == "M" : sev == "minor" ? e.Sev != "M" : true)).Take(Math.Max(1, Math.Min(100, limit))).ToList();
         }
         public static List<E> Recent(int days) { lock (k) { Ensure(); if (days <= 7) return week.Where(e => (DateTime.Now - e.T).TotalDays <= days).ToList(); } return Events(DateTime.Now.AddDays(-days)); }
+        internal static readonly string[] JoinKinds = { "diagnosis", "hardware" };
         internal static readonly string[] ChangeKinds = { "change", "update", "power", "fix", "startup", "security", "disk", "hardware", "mark" };   /* what Changes lists besides the network changes below */
         internal static readonly string[] NetChanges = { "net", "wifi", "vpn", "dns", "route" };
         public static List<E> Changes(DateTime from, DateTime to) { return Events(from).Where(e => e.T <= to && (ChangeKinds.Contains(e.Kind) || (NetChanges.Contains(e.Kind) && e.Lv != 2))).ToList(); }

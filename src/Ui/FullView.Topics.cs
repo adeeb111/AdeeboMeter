@@ -43,7 +43,7 @@ namespace AdeeboMeter
             { "bluetooth", "windows hw" }, { "fullspeed", "hw windows" }, { "charger", "hw" }, { "woke", "windows hw" }, { "headset", "hw media" }, { "camuse", "windows vpn" }, { "browserext", "windows vpn" }, { "board", "ports reports" }, { "capfc", "reports" }, { "cellular", "calc" }, { "certcal", "web reports" },
             { "certcmds", "web keys" }, { "certcmp", "web" }, { "certconv", "web keys" }, { "certfile", "web keys" }, { "certlive", "keys web" },
             { "certmatch", "keys web" }, { "certs", "web windows" }, { "chain", "web" }, { "changed", "windows reports" }, { "clock", "time" },
-            { "cloud", "speed" }, { "compound", "calc" }, { "comunits", "calc" }, { "console", "media" }, { "cpuheld", "hw" }, { "crash", "windows" },
+            { "cloud", "speed" }, { "compound", "calc" }, { "comunits", "calc" }, { "console", "media" }, { "cpuheld", "hw" }, { "aiwhy", "hw" }, { "crash", "windows" },
             { "csr", "web keys" }, { "csrmake", "keys web" }, { "datause", "calc" }, { "dc", "auth dns windows" }, { "decrypt", "keys" }, { "dhcp", "dhcp" },
             { "dhcpopt", "lab dhcp" }, { "dhcpreplay", "dhcp packets" }, { "dig", "dns" }, { "discover", "dns packets" }, { "disk", "hw" },
             { "diskspeed", "hw" }, { "dltime", "calc speed" }, { "dnscmp", "dns" }, { "dnsrace", "dns speed" }, { "dnsrules", "dns vpn" },

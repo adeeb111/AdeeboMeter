@@ -85,6 +85,8 @@ namespace AdeeboMeter
             new[] { "app_history", "The busiest programs each hour (average CPU while among the busiest, highest memory), kept a year. Input: app (part of a name, optional), days (default 1, up to 365).", "apps", "1" },
             new[] { "note_incident", "Leave a note on an incident for the next assistant (or the user) - what was checked, what was ruled out, what to try next. incidents returns the notes. Input: id, text (up to 1000 characters).", "note", "2" },
             new[] { "list_checks", "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Read this before run_check.", "", "1" },
+            new[] { "diagnose", "Runs one diagnosis (a checkup: 15-120 s) and answers in one shape: headline, level, confidence (confirmed / likely / possible / insufficient) and why, when it started, what's affected, the evidence for it (each with its source and whether it was a kept answer), what's less likely and why, what to do, what couldn't be measured, and whether the last fix worked. Input: family - game, pc, net, nonet, calls, update, healthy, ai or all.", "family", "2" },
+            new[] { "diagnoses", "What was diagnosed lately, from History (nothing is measured): each finished checkup or investigation with its time, level, headline and confidence, and the newest checkup in full. Input: window_minutes (optional, default 60, at most 1440).", "window_minutes", "1" },
             new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default). Heavy checks (speed test, MTR, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time.", "check", "2" },
             new[] { "flush_dns", "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user may be asked to allow it.", "", "3" },
             new[] { "pin_destination", "ACTS: adds a destination to AdeeboMeter's watched list (at most 5) so it is pinged in the background. Input: target. The user may be asked to allow it.", "target", "3" },
@@ -467,8 +469,8 @@ namespace AdeeboMeter
                 return Do(tool, args, m);
             }
         }
-        internal static bool Instant(string tool) { return tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet"; }
-        internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report"; }
+        internal static bool Instant(string tool) { return tool == "diagnoses" || tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet"; }
+        internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "diagnose" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report"; }
         static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
         {
             switch (tool)
@@ -575,6 +577,9 @@ namespace AdeeboMeter
                         var ev = uniq.Take(300).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "level", (double)e.Lv }, { "kind", e.Kind ?? "" }, { "what", e.Text ?? "" } }).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", h }, { "events_total", (double)uniq.Count }, { "truncated", uniq.Count > 300 }, { "events", ev }, { "note", ev.Count == 0 ? "Nothing happened in that time (or AdeeboMeter started after it)." : "Newest first. level: 0 fine, 1 worth a look, 2 problem." } }));
                     }
+                case "diagnose":
+                    return Dx.Run(Arg(args, "family"), m, RunSync);
+                case "diagnoses": return Dx.Kept(args);
                 case "whats_wrong":
                     {
                         var r = new GuideRun(); Investigate.Run("whats", m, r, delegate { });
@@ -643,6 +648,16 @@ namespace AdeeboMeter
         // Asked cards answer No by themselves after 60 s, and No is the default button.
         public static Func<string, string, bool> AskHook;
         // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
+        // a Toolbox check run to the end for a checkup step (the diagnose tool): the same gate run_check uses
+        static List<string[]> RunSync(string id, string[] ins, Toolkit.Run run)
+        {
+            var cr = CheckRun; var ca = CheckAllowed;
+            if (cr == null || (ca != null && !ca(id))) return new List<string[]> { new[] { "3", "Not offered here", id, "", "u" } };
+            List<string[]> rows = null; var done = new ManualResetEventSlim(false);
+            cr(id, ins, run, (t, res) => { rows = res; done.Set(); });
+            if (!done.Wait(TimeSpan.FromSeconds(90))) { run.Stop = true; return new List<string[]> { new[] { "3", "Didn't finish in time", id, "", "u" } }; }
+            return rows ?? new List<string[]>();
+        }
         public static Func<List<object>> CheckList; public static Func<string, bool> CheckAllowed; public static Action<string, string[], Toolkit.Run, Action<string, List<string[]>>> CheckRun;
         // resource limits: at most 30 questions a minute, 3 heavy checks per 10 minutes (a looping assistant can't load the PC)
         internal const int PerCaller = 20; internal static readonly List<Tuple<DateTime, string>> askedBy = new List<Tuple<DateTime, string>>();

@@ -1045,7 +1045,7 @@ namespace AdeeboMeter
                 bool vpn; lock (M.L) vpn = M.VpnUp; g.VpnUp = vpn && !flowVpn && !flowFirst; flowVpn = vpn;
                 try { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))); if (d.IsReady && d.TotalSize > 0) g.DiskFreePct = 100.0 * d.AvailableFreeSpace / d.TotalSize; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
                 // 21 Dec (the GPU view): graphics memory nearly full / held back by heat - when it starts, not every look while it lasts
-                var gs = GpuNow.Last; bool gm = gs != null && gs.Real && !gs.Integrated && (now - gs.At).TotalSeconds < 150 && gs.MemPct() >= 92, gh = gs != null && gs.Real && (now - gs.At).TotalSeconds < 150 && gs.Hot();
+                var gs = GpuNow.Last; bool gm = gs != null && gs.Real && !gs.Integrated && (now - gs.At).TotalSeconds < 150 && gs.MemPct() >= Limits.GpuMemFull, gh = gs != null && gs.Real && (now - gs.At).TotalSeconds < 150 && gs.Hot();
                 g.GpuMemFull = gm && !flowGpuMem; g.GpuHot = gh && !flowGpuHot; flowGpuMem = gm; flowGpuHot = gh;
                 flowFirst = false;
                 if (Cfg.Paused || flows.Count == 0) return;   /* recording paused: nothing starts by itself */

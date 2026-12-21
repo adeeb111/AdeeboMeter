@@ -1671,7 +1671,8 @@ namespace AdeeboMeter
                         throw new ShFlow(cmd, 0, Math.Min(lv, loopDepth));
                     }
                 case "lab": return ShLab(args, c);
-                case "whatswrong": case "diagnose": return ShDiagnose(args, c);
+                case "whatswrong": return ShDiagnose(args, c);
+                case "diagnose": return ShDx(args, c);
                 case "evidence": return ShEvidence(c);
                 case "checkup": return ShCheckup(args, c);
                 case "verdict": return ShVerdict(Checkups.LastVerdict, c);
@@ -2694,6 +2695,50 @@ namespace AdeeboMeter
                 tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, s => OL(c, "  " + s, ShDim), () => c.Job != null && c.Job.Cancel);
             return ShVerdict(v, c);
         }
+        // 21 Dec (diagnosis): diagnose <family> runs that family's checkup and says it in the one shape; --last 30m reads what was
+        // already diagnosed (nothing measured); --json gives the same answer as the assistants get. "diagnose" alone = whatswrong.
+        int ShDx(List<string> args, ShCtx c)
+        {
+            bool json = args.Remove("--json"); int li = args.IndexOf("--last");
+            if (li >= 0)
+            {
+                string w = li + 1 < args.Count ? args[li + 1] : "60m"; double mins; var mm = Regex.Match(w, @"^(\d+)([mhd]?)$");
+                if (!mm.Success) { Err(c, "diagnose: --last takes 30m, 2h or 1d"); return 1; }
+                mins = double.Parse(mm.Groups[1].Value, CultureInfo.InvariantCulture) * (mm.Groups[2].Value == "h" ? 60 : mm.Groups[2].Value == "d" ? 1440 : 1);
+                var kept = Dx.Kept(new Dictionary<string, object> { { "window_minutes", mins } });
+                if (json) { OL(c, kept.Item2, ShFg); return 0; }
+                var j = AdeeboMeter.Json.Parse(kept.Item2) as Dictionary<string, object>; var l = j != null ? j["diagnoses"] as List<object> : null;
+                OL(c, Kit.Sent("DIAGNOSED") + " · " + L.T("the last") + " " + w, ShBlue);
+                if (l == null || l.Count == 0) OL(c, "  " + L.T("nothing in this window - diagnose <family> runs one"), ShDim);
+                else foreach (Dictionary<string, object> d in l) { double lv = (double)d["level"]; OL(c, "  " + d["time"] + "  " + d["headline"] + "  [" + d["confidence"] + "]", lv >= 2 ? ShRed : lv >= 1 ? ShAmber : ShFg); }
+                return 0;
+            }
+            if (args.Count == 0) return ShDiagnose(args, c);
+            if (args[0] == "-h" || args[0] == "--help" || args[0] == "list")
+            {
+                OL(c, "usage: diagnose <family> [--json] · diagnose --last 30m [--json] · diagnose alone = whatswrong", ShDim);
+                foreach (var f in Dx.Families) { var d0 = Checkups.Find(f[1]); if (d0 != null) OL(c, "  " + f[0].PadRight(9) + L.T(d0.Title), ShFg); }
+                return 0;
+            }
+            if (Dx.CheckupOf(args[0]) == "") { if (new[] { "slow", "site", "calls", "drops", "vpn", "pc", "full" }.Contains(args[0])) return ShDiagnose(args, c); Err(c, "diagnose: no family \"" + args[0] + "\" - diagnose list"); return 1; }
+            var dd = Checkups.Find(Dx.CheckupOf(args[0])); if (dd == null) { Err(c, "diagnose: no checkup for " + args[0]); return 1; }
+            if (dd.Id == "site") return ShCheckup(new List<string> { "site" }.Concat(args.Skip(1)).ToList(), c);
+            if (shTools == null) shTools = Tools2(); var tools = shTools;
+            if (!json) OL(c, "diagnose: " + L.T(dd.Title) + " - " + dd.Steps.Count + " checks, about " + dd.Seconds + " s", ShGreen);
+            var v = Checkups.Run(dd, M, "", (tid, ins, run) => { var t = tools.FirstOrDefault(z => z.Id == tid); return t == null ? new List<string[]> { new[] { "3", "Not in this build", tid, "", "u" } } : t.Do(ins, run); },
+                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, json ? (Action<string>)null : st => OL(c, "  " + st, ShDim), () => c.Job != null && c.Job.Cancel);
+            if (json) { OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v)), ShFg); return v.Lv == 2 ? 2 : v.Lv == 1 ? 1 : 0; }
+            int rc = ShVerdict(v, c);
+            if (v.Confidence != "")
+            {
+                OL(c, Kit.Sent("HOW SURE") + "  " + L.T(v.Confidence) + " - " + v.Basis, ShBlue);
+                if (v.Started != DateTime.MinValue) OL(c, "  " + L.T("started") + " " + v.Started.ToString("HH:mm", CultureInfo.CurrentCulture), ShDim);
+                if (v.Affected.Count > 0) OL(c, "  " + L.T("affected") + ": " + string.Join(", ", v.Affected), ShDim);
+                if (v.Missing.Count > 0) OL(c, "  " + L.T("not measured") + ": " + string.Join(" · ", v.Missing), ShDim);
+                if (v.Verify != "none" && v.Verify != "") OL(c, "  " + L.T("the last fix") + ": " + L.T(v.Verify), ShDim);
+            }
+            return rc;
+        }
         int ShVerdict(Checkups.Verdict v, ShCtx c)
         {
             if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 1; }
@@ -2749,6 +2794,7 @@ namespace AdeeboMeter
             OL(c, Kit.Sent("TOOLS AND PAGES"), ShBlue);
             h("<tool> [args] · tool <id> [args]", L.T("every Toolbox tool is a command: ping 1.1.1.1 20 · dig example.com MX"));
             h("whatswrong [slow|site x|calls|drops|vpn|pc|full]", L.T("What's wrong? here - the finding, what was seen, what's already known, the next step"));
+            h("diagnose <family> [--json] · --last 30m", L.T("one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all"));
             h("evidence", L.T("what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off"));
             h("checkup <id> [x] · checkup list · verdict", L.T("the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all"));
             h("ping -c 4 host · dig +short x · nc -zv host 443", L.T("Linux's own ping, dig, port check, whois, openssl s_client, telnet"));

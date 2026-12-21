@@ -8709,3 +8709,26 @@ Graphics memory nearly full	显存快满
 Graphics card runs hot	显卡过热
 GPU	GPU
 Graphics card history	显卡历史
+Why is my AI model slow?	我的 AI 模型为什么慢？
+affected	受影响
+close or pause the program holding the graphics card (My PC › GPU shows who)	关闭或暂停占用显卡的程序（我的电脑 › GPU 会显示是谁）
+disk {0} ms → {1} ms	磁盘 {0} ms → {1} ms
+nothing in this window - diagnose <family> runs one	这段时间内没有 - diagnose <类别> 会运行一次
+one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	一种格式的一次诊断：有多确定、从何时开始、影响了什么、什么没测到 - game、pc、net、calls、ai、all
+processor {0}% → {1}%	处理器 {0}% → {1}%
+started	开始于
+the graphics card's memory was {0}% full	显卡内存已用 {0}%
+the last	最近
+the last fix	上次修复
+the network didn't change, but this PC got slower after it - {0}	网络没有变化，但这台电脑之后变慢了 - {0}
+this PC too: {0}	这台电脑也是：{0}
+My AI model is slow	我的 AI 模型很慢
+where the model runs, graphics card room, speed against usual	模型在哪里运行、显卡空间、与平时相比的速度
+AI model	AI 模型
+Graphics	显卡
+confirmed	已确认
+possible	可能
+insufficient	证据不足
+improved	已改善
+unchanged	没有变化
+pending	待确认

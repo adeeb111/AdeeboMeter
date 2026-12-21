@@ -8717,3 +8717,26 @@ Graphics memory nearly full	ذاكرة الرسوميات شبه ممتلئة
 Graphics card runs hot	بطاقة الرسوميات تسخن
 GPU	GPU
 Graphics card history	سجل بطاقة الرسوميات
+Why is my AI model slow?	لماذا نموذج الذكاء الاصطناعي بطيء؟
+affected	المتأثر
+close or pause the program holding the graphics card (My PC › GPU shows who)	أغلق البرنامج الذي يشغل بطاقة الرسوميات أو أوقفه مؤقتًا (حاسوبي › GPU يبيّن أيّها)
+disk {0} ms → {1} ms	القرص {0} م.ث ← {1} م.ث
+nothing in this window - diagnose <family> runs one	لا شيء في هذه الفترة - diagnose <العائلة> يشغّل واحدًا
+one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	تشخيص واحد بشكل واحد: مدى اليقين، منذ متى، ما المتأثر، ما لم يُقس - game، pc، net، calls، ai، all
+processor {0}% → {1}%	المعالج {0}% ← {1}%
+started	بدأ
+the graphics card's memory was {0}% full	كانت ذاكرة بطاقة الرسوميات ممتلئة بنسبة {0}%
+the last	آخر
+the last fix	آخر إصلاح
+the network didn't change, but this PC got slower after it - {0}	لم تتغير الشبكة، لكن هذا الحاسوب أصبح أبطأ بعدها - {0}
+this PC too: {0}	وهذا الحاسوب أيضًا: {0}
+My AI model is slow	نموذج الذكاء الاصطناعي بطيء
+where the model runs, graphics card room, speed against usual	أين يعمل النموذج، مساحة بطاقة الرسوميات، السرعة مقارنة بالمعتاد
+AI model	نموذج الذكاء الاصطناعي
+Graphics	الرسوميات
+confirmed	مؤكد
+possible	محتمل
+insufficient	غير كافٍ
+improved	تحسّن
+unchanged	لم يتغير
+pending	قيد الانتظار

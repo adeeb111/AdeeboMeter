@@ -161,7 +161,7 @@ namespace AdeeboMeter
             if (nv)   /* NVIDIA's own reading: the card's temperature, power and how busy it is */
             {
                 string t = "NVIDIA" + (double.IsNaN(nw.GpuTempC) ? "" : "  " + Math.Round(nw.GpuTempC) + "°C") + (double.IsNaN(nw.GpuWatts) ? "" : "  · " + Math.Round(nw.GpuWatts) + " W") + (double.IsNaN(nw.GpuBusyNv) ? "" : "  · " + Math.Round(nw.GpuBusyNv) + "% " + L.T("busy"));
-                using (var tb = new SolidBrush(!double.IsNaN(nw.GpuTempC) && nw.GpuTempC >= 85 ? Theme.LvText(1) : Theme.Muted)) Txt(g, t, Draw.fSmall, tb, ix + 110 * S, iy - 4 * S);
+                using (var tb = new SolidBrush(!double.IsNaN(nw.GpuTempC) && nw.GpuTempC >= Limits.GpuHotC ? Theme.LvText(1) : Theme.Muted)) Txt(g, t, Draw.fSmall, tb, ix + 110 * S, iy - 4 * S);
                 iy += 18 * S;
             }
             float lx = ix + 110 * S;

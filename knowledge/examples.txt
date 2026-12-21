@@ -1419,6 +1419,13 @@ in: |yes
 0|Power|plugged in · plan: Balanced||w
 3|How cores work|6 cores = 6 workers that each run their own job at the same moment.||i
 
+== aiwhy
+1|Verdict|35% of the model runs on the processor - that's why it's slow.||m
+1|llama3.1:8b|5.4 GB · 35% on the processor|Part of the model didn't fit the graphics card - that part runs many times slower. Close what holds the card, or use a smaller model.|m
+1|Graphics card memory|7.6 GB of 8 GB used||m
+1|Also on the card|Cyberpunk2077 holds 3.1 GB|Closing it gives the model that room.|m
+1|Last speed test|llama3.1:8b 9.2 tok/s (usually 41), 35% of the model on the processor|AI & Agents › Speed test runs it again after a fix.|m
+
 == netcap
 2|Verdict|Your internet does 940 Mbps, but your disk can only take 95 MB/s (760 Mbps). Big downloads are limited by the disk, not your ISP.||m
 3|Internet (last speed test)|940 Mbps = 117.5 MB/s||m

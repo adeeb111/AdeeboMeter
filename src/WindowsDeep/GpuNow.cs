@@ -19,8 +19,12 @@ namespace AdeeboMeter
     static class GpuNow
     {
         internal sealed class App { public string Name = ""; public int Pid; public double Busy, DedMb; }
+        internal sealed class Card { public long Luid; public string Name = ""; public bool Integrated; public double DedTotalMb = double.NaN, SharedTotalMb = double.NaN, DedUsedMb = double.NaN, SharedUsedMb = double.NaN, Busy = double.NaN; public readonly Dictionary<string, double> Eng = new Dictionary<string, double>(StringComparer.Ordinal); public readonly Dictionary<int, double> PidBusy = new Dictionary<int, double>(); internal readonly Dictionary<int, Dictionary<string, double>> PidEng = new Dictionary<int, Dictionary<string, double>>(); }
         internal sealed class Snap
         {
+            public readonly List<Card> Cards = new List<Card>();   /* every card (built-in and dedicated) - the main one's numbers are also below */
+            public readonly Dictionary<int, double> PidBusy = new Dictionary<int, double>(), PidMem = new Dictionary<int, double>(), PidMemMain = new Dictionary<int, double>();   /* per process: busiest engine on any card; GPU memory on every card / the main card */
+            public double NvBusy = double.NaN;   /* nvidia-smi's own utilization.gpu */
             public DateTime At; public string Name = ""; public long Luid; public bool Integrated, Real;
             public double DedTotalMb = double.NaN, SharedTotalMb = double.NaN, DedUsedMb = double.NaN, SharedUsedMb = double.NaN, Busy = double.NaN;
             public readonly Dictionary<string, double> Eng = new Dictionary<string, double>(StringComparer.Ordinal);   /* 3D, Compute, Decode, Encode, Copy: % busy */
@@ -29,7 +33,7 @@ namespace AdeeboMeter
             public int LinkGen, LinkWidth, MaxGen, MaxWidth; public string Held = "", Driver = ""; public int Rebar = -1;   /* Held: "" not known, none, idle, power, heat, hardware */
             public double FreeMb() { return double.IsNaN(DedTotalMb) || double.IsNaN(DedUsedMb) ? double.NaN : Math.Max(0, DedTotalMb - DedUsedMb); }
             public double MemPct() { return double.IsNaN(DedTotalMb) || DedTotalMb <= 0 || double.IsNaN(DedUsedMb) ? double.NaN : 100 * DedUsedMb / DedTotalMb; }
-            public bool Hot() { return Held == "heat" || TempC >= 87; }
+            public bool Hot() { return Held == "heat" || TempC >= Limits.GpuHotC; }
         }
         static volatile Snap last; static volatile bool busy; static DateTime touched = DateTime.MinValue; static readonly object k = new object();
         internal static bool Testing; internal static Snap TestSnap;
@@ -47,6 +51,13 @@ namespace AdeeboMeter
                 finally { busy = false; }
                 if (done != null) try { done(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             }, TaskCreationOptions.LongRunning);
+        }
+        // 21 Dec (duplicate reads): the last read if it is fresh enough, never waiting - a stale one asks for a new read in the
+        // background (the agents' tick, AppTrack's minute); null when there is none that recent
+        public static Snap Fresh(int maxSec)
+        {
+            var l = Last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;
+            Refresh(); return l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec * 3 ? l : null;
         }
         // one answer now, for the Terminal and the assistants (on their own thread): fresh if older than maxSec
         public static Snap Get(int maxSec)
@@ -71,7 +82,7 @@ namespace AdeeboMeter
             return "";
         }
         static readonly Dictionary<int, string> names = new Dictionary<int, string>();
-        static string NameOf(int pid)
+        internal static string NameOf(int pid)
         {
             string nm; lock (names) if (names.TryGetValue(pid, out nm)) return nm;
             nm = "pid " + pid.ToString(CultureInfo.InvariantCulture);
@@ -88,7 +99,9 @@ namespace AdeeboMeter
             if (main == null) return s;
             s.Real = true; s.Name = main.Name; s.Luid = main.Luid; s.Integrated = main.Integrated; s.DedTotalMb = main.DedicatedMb; s.SharedTotalMb = main.SharedMb;
             s.LinkGen = main.LinkGen; s.LinkWidth = main.LinkWidth; s.MaxGen = main.MaxGen; s.MaxWidth = main.MaxWidth;
-            var apps = new Dictionary<int, App>();
+            foreach (var g in real) s.Cards.Add(new Card { Luid = g.Luid, Name = g.Name, Integrated = g.Integrated, DedTotalMb = g.DedicatedMb, SharedTotalMb = g.SharedMb });
+            Func<long, Card> CardOf = l => s.Cards.FirstOrDefault(c => c.Luid == l);
+            var byPid = new Dictionary<int, Dictionary<string, double>>(); var mainPid = new Dictionary<int, Dictionary<string, double>>();
             try
             {
                 if (PerformanceCounterCategory.Exists("GPU Engine"))
@@ -97,16 +110,19 @@ namespace AdeeboMeter
                     if (d1 != null && d2 != null)
                         foreach (System.Diagnostics.InstanceData i2 in d2.Values)
                         {
-                            if (LuidOf(i2.InstanceName) != main.Luid || !d1.Contains(i2.InstanceName)) continue;
-                            string e = EngOf(i2.InstanceName); if (e == "") continue;
+                            if (!d1.Contains(i2.InstanceName)) continue;
+                            string e = EngOf(i2.InstanceName); if (e == "") continue; long l = LuidOf(i2.InstanceName); var card = CardOf(l);
                             double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
                             if (double.IsNaN(x) || x <= 0) continue;
-                            double o; s.Eng.TryGetValue(e, out o); s.Eng[e] = Math.Min(100, o + x);
+                            if (card != null) { double co; card.Eng.TryGetValue(e, out co); card.Eng[e] = Math.Min(100, co + x); }
                             int pid = PidOf(i2.InstanceName); if (pid <= 0) continue;
-                            App a; if (!apps.TryGetValue(pid, out a)) apps[pid] = a = new App { Pid = pid };
-                            a.Busy = Math.Min(100, a.Busy + x);
+                            if (card != null) { Dictionary<string, double> ce; if (!card.PidEng.TryGetValue(pid, out ce)) card.PidEng[pid] = ce = new Dictionary<string, double>(); double cpo; ce.TryGetValue(e, out cpo); ce[e] = Math.Min(100, cpo + x); }
+                            foreach (var tgt in l == main.Luid ? new[] { byPid, mainPid } : new[] { byPid })
+                            { Dictionary<string, double> pe; if (!tgt.TryGetValue(pid, out pe)) tgt[pid] = pe = new Dictionary<string, double>(); double po; pe.TryGetValue(e, out po); pe[e] = Math.Min(100, po + x); }
                         }
-                    s.Busy = s.Eng.Count == 0 ? 0 : s.Eng.Values.Max();   /* as Task Manager: the busiest engine */
+                    foreach (var c in s.Cards) { c.Busy = c.Eng.Count == 0 ? 0 : c.Eng.Values.Max(); foreach (var kv in c.PidEng) c.PidBusy[kv.Key] = kv.Value.Values.Max(); c.PidEng.Clear(); }   /* as Task Manager: the busiest engine */
+                    var mc = CardOf(main.Luid); if (mc != null) { foreach (var kv in mc.Eng) s.Eng[kv.Key] = kv.Value; s.Busy = mc.Busy; } else s.Busy = 0;
+                    foreach (var kv in byPid) s.PidBusy[kv.Key] = kv.Value.Values.Max();   /* per program, as Task Manager: its busiest engine */
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu engines: " + e.Message); }
@@ -115,30 +131,56 @@ namespace AdeeboMeter
                 if (PerformanceCounterCategory.Exists("GPU Adapter Memory"))
                 {
                     var mem = new PerformanceCounterCategory("GPU Adapter Memory").ReadCategory();
-                    double ded = 0, sh = 0; bool any = false;
-                    var dc = mem["Dedicated Usage"]; if (dc != null) foreach (System.Diagnostics.InstanceData i in dc.Values) if (LuidOf(i.InstanceName) == main.Luid) { ded += i.RawValue / 1048576.0; any = true; }
-                    var sc = mem["Shared Usage"]; if (sc != null) foreach (System.Diagnostics.InstanceData i in sc.Values) if (LuidOf(i.InstanceName) == main.Luid) sh += i.RawValue / 1048576.0;
-                    if (any) { s.DedUsedMb = ded; s.SharedUsedMb = sh; }
+                    var dc = mem["Dedicated Usage"]; if (dc != null) foreach (System.Diagnostics.InstanceData i in dc.Values) { var c = CardOf(LuidOf(i.InstanceName)); if (c != null) c.DedUsedMb = (double.IsNaN(c.DedUsedMb) ? 0 : c.DedUsedMb) + i.RawValue / 1048576.0; }
+                    var sc = mem["Shared Usage"]; if (sc != null) foreach (System.Diagnostics.InstanceData i in sc.Values) { var c = CardOf(LuidOf(i.InstanceName)); if (c != null) c.SharedUsedMb = (double.IsNaN(c.SharedUsedMb) ? 0 : c.SharedUsedMb) + i.RawValue / 1048576.0; }
+                    var m0 = CardOf(main.Luid); if (m0 != null && !double.IsNaN(m0.DedUsedMb)) { s.DedUsedMb = m0.DedUsedMb; s.SharedUsedMb = double.IsNaN(m0.SharedUsedMb) ? 0 : m0.SharedUsedMb; }
                 }
                 if (PerformanceCounterCategory.Exists("GPU Process Memory"))
                 {
                     var pm = new PerformanceCounterCategory("GPU Process Memory").ReadCategory()["Dedicated Usage"];
                     if (pm != null) foreach (System.Diagnostics.InstanceData i in pm.Values)
                     {
-                        if (LuidOf(i.InstanceName) != main.Luid) continue; int pid = PidOf(i.InstanceName); if (pid <= 0) continue;
+                        int pid = PidOf(i.InstanceName); if (pid <= 0) continue;
                         double mb = i.RawValue / 1048576.0; if (mb < 1) continue;
-                        App a; if (!apps.TryGetValue(pid, out a)) apps[pid] = a = new App { Pid = pid };
-                        a.DedMb += mb;
+                        double o; s.PidMem.TryGetValue(pid, out o); s.PidMem[pid] = o + mb;   /* every card */
+                        if (LuidOf(i.InstanceName) == main.Luid) { double om; s.PidMemMain.TryGetValue(pid, out om); s.PidMemMain[pid] = om + mb; }
                     }
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu memory: " + e.Message); }
-            // the same program in several processes (Chrome, a game's launcher) is one line
-            foreach (var g in apps.Values.Where(a => a.DedMb >= 16 || a.Busy >= 1).GroupBy(a => NameOf(a.Pid), StringComparer.OrdinalIgnoreCase))
+            // the same program in several processes (Chrome, a game's launcher) is one line - on the main card
+            var pids = new HashSet<int>(mainPid.Keys.Concat(s.PidMemMain.Keys));
+            foreach (var g in pids.Select(p => new App { Pid = p, Busy = mainPid.ContainsKey(p) ? mainPid[p].Values.Max() : 0, DedMb = s.PidMemMain.ContainsKey(p) ? s.PidMemMain[p] : 0 }).Where(a => a.DedMb >= 16 || a.Busy >= 1).GroupBy(a => NameOf(a.Pid), StringComparer.OrdinalIgnoreCase))
                 s.Apps.Add(new App { Name = g.Key, Pid = g.First().Pid, Busy = Math.Min(100, g.Sum(a => a.Busy)), DedMb = g.Sum(a => a.DedMb) });
             s.Apps.Sort((a, b) => b.DedMb != a.DedMb ? b.DedMb.CompareTo(a.DedMb) : b.Busy.CompareTo(a.Busy));
             if (main.Vendor == 0x10DE || main.Name.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0) Nvidia(s);
             return s;
+        }
+        // 21 Dec (the duplicate-reads audit): the card's memory in use and its size for callers that need only that (readiness,
+        // can_i_start, snapshot, anomalies, the agents' tick) - the last full read when fresh enough, else one cheap read of
+        // "GPU Adapter Memory" (no engine sampling, no nvidia-smi). {used MB, total MB}; NaN = not known
+        static DateTime memAt = DateTime.MinValue; static double[] memLast;
+        public static double[] MemNow(int maxSec)
+        {
+            var l = Last; if (l != null && l.Real && (DateTime.Now - l.At).TotalSeconds <= maxSec) return new[] { l.DedUsedMb, l.DedTotalMb };
+            if (Testing) return new[] { double.NaN, double.NaN };
+            if (memLast != null && (DateTime.UtcNow - memAt).TotalSeconds <= maxSec) return memLast;
+            double used = double.NaN, total = double.NaN;
+            try
+            {
+                var hs = HwSpecs.Get(); var main = hs.Gpus.Where(g => !g.Software && !g.Integrated).OrderByDescending(g => g.DedicatedMb).FirstOrDefault() ?? hs.Gpus.FirstOrDefault(g => !g.Software);
+                if (main != null)
+                {
+                    total = main.DedicatedMb;
+                    if (PerformanceCounterCategory.Exists("GPU Adapter Memory"))
+                    {
+                        var dc = new PerformanceCounterCategory("GPU Adapter Memory").ReadCategory()["Dedicated Usage"];
+                        if (dc != null) { double u = 0; bool any = false; foreach (System.Diagnostics.InstanceData i in dc.Values) if (LuidOf(i.InstanceName) == main.Luid) { u += i.RawValue / 1048576.0; any = true; } if (any) used = u; }
+                    }
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu mem: " + e.Message); }
+            memLast = new[] { used, total }; memAt = DateTime.UtcNow; return memLast;
         }
 
         // ---------------------------------------------------------------- NVIDIA's own nvidia-smi (temperature, power, clocks, fan, link, what holds it back)
@@ -148,8 +190,8 @@ namespace AdeeboMeter
             if (smi == null) { smi = ""; foreach (var p in new[] { Environment.ExpandEnvironmentVariables(@"%SystemRoot%\System32\nvidia-smi.exe"), Environment.ExpandEnvironmentVariables(@"%ProgramFiles%\NVIDIA Corporation\NVSMI\nvidia-smi.exe") }) if (File.Exists(p)) { smi = p; break; } }
             return smi;
         }
-        const string NewQ = "temperature.gpu,power.draw,power.limit,clocks.gr,clocks.max.gr,clocks.mem,clocks.max.mem,fan.speed,pcie.link.gen.gpucurrent,pcie.link.width.current,pcie.link.gen.max,pcie.link.width.max,clocks_event_reasons.active,driver_version";
-        const string OldQ = "temperature.gpu,power.draw,power.limit,clocks.gr,clocks.max.gr,clocks.mem,clocks.max.mem,fan.speed,pcie.link.gen.current,pcie.link.width.current,pcie.link.gen.max,pcie.link.width.max,clocks_throttle_reasons.active,driver_version";
+        const string NewQ = "temperature.gpu,power.draw,power.limit,clocks.gr,clocks.max.gr,clocks.mem,clocks.max.mem,fan.speed,pcie.link.gen.gpucurrent,pcie.link.width.current,pcie.link.gen.max,pcie.link.width.max,clocks_event_reasons.active,driver_version,utilization.gpu";
+        const string OldQ = "temperature.gpu,power.draw,power.limit,clocks.gr,clocks.max.gr,clocks.mem,clocks.max.mem,fan.speed,pcie.link.gen.current,pcie.link.width.current,pcie.link.gen.max,pcie.link.width.max,clocks_throttle_reasons.active,driver_version,utilization.gpu";
         static string Smi(string args)
         {
             var psi = new ProcessStartInfo(SmiPath(), args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
@@ -197,7 +239,7 @@ namespace AdeeboMeter
             double g = N(c, 8), w = N(c, 9), mg = N(c, 10), mw = N(c, 11);
             if (!double.IsNaN(g) && !double.IsNaN(w)) { s.LinkGen = (int)g; s.LinkWidth = (int)w; }
             if (!double.IsNaN(mg) && !double.IsNaN(mw)) { s.MaxGen = (int)mg; s.MaxWidth = (int)mw; }
-            s.Held = HeldBy(c[12]); s.Driver = c[13];
+            s.Held = HeldBy(c[12]); s.Driver = c[13]; s.NvBusy = N(c, 14);   /* field 15 (21 Dec): appended, so a 14-field line still reads */
         }
         // the active reasons the clocks are held down: a bit mask
         internal static string HeldBy(string hex)
@@ -237,7 +279,7 @@ namespace AdeeboMeter
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             double mp = s.MemPct();
-            if (!s.Integrated && mp >= 92 && (DateTime.Now - memSaid).TotalMinutes >= 30)
+            if (!s.Integrated && mp >= Limits.GpuMemFull && (DateTime.Now - memSaid).TotalMinutes >= 30)
             {
                 memSaid = DateTime.Now;
                 Notes.Log("hardware", 1, "Graphics memory nearly full: " + Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + (s.Apps.Count > 0 ? " - " + string.Join(", ", s.Apps.Take(3).Select(a => a.Name + " " + Gb(a.DedMb))) : ""), "", "gpu");
@@ -289,7 +331,7 @@ namespace AdeeboMeter
             if (s == null) return "Reading the graphics card...";
             if (!s.Real) return "Windows lists no graphics card here (a remote session or a virtual machine shows none).";
             double mp = s.MemPct();
-            if (!s.Integrated && mp >= 92) { lv = 1; return "Graphics memory is nearly full (" + Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + ")" + (s.Apps.Count > 0 ? " - " + s.Apps[0].Name + " holds " + Gb(s.Apps[0].DedMb) : "") + ". A game or model starting now spills into slower shared memory."; }
+            if (!s.Integrated && mp >= Limits.GpuMemFull) { lv = 1; return "Graphics memory is nearly full (" + Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + ")" + (s.Apps.Count > 0 ? " - " + s.Apps[0].Name + " holds " + Gb(s.Apps[0].DedMb) : "") + ". A game or model starting now spills into slower shared memory."; }
             if (s.Hot()) { lv = 1; return "The graphics card is held back by heat" + (double.IsNaN(s.TempC) ? "" : " (" + Math.Round(s.TempC).ToString(CultureInfo.InvariantCulture) + "°C)") + " - clean the fans and give it air."; }
             if (s.Held == "power" && s.Busy >= 80) { lv = 0; return "Working hard (" + Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "%) at its power limit - normal under a full load."; }
             if (s.MaxWidth > 0 && s.Busy >= 30 && (s.LinkWidth < s.MaxWidth || s.LinkGen < s.MaxGen)) { lv = 1; return "Busy on a narrower slot link than it can use (PCIe " + s.LinkGen + ".0 x" + s.LinkWidth + " of " + s.MaxGen + ".0 x" + s.MaxWidth + ") - check it sits in the top full-length slot."; }
@@ -303,7 +345,7 @@ namespace AdeeboMeter
             lv = 3; if (s == null || !s.Real) return "";
             var others = s.Apps.Where(a => game == null || a.Name.IndexOf(game, StringComparison.OrdinalIgnoreCase) < 0).ToList();
             double mp = s.MemPct();
-            if (!s.Integrated && mp >= 92) { lv = 1; var big = others.FirstOrDefault(); return "The graphics card is out of memory" + (big != null && big.DedMb >= 1024 ? " - " + big.Name + " holds " + Gb(big.DedMb) : "") + ", so the game spills into slower shared memory."; }
+            if (!s.Integrated && mp >= Limits.GpuMemFull) { lv = 1; var big = others.FirstOrDefault(); return "The graphics card is out of memory" + (big != null && big.DedMb >= 1024 ? " - " + big.Name + " holds " + Gb(big.DedMb) : "") + ", so the game spills into slower shared memory."; }
             if (s.Hot()) { lv = 1; return "The graphics card is slowing down from heat."; }
             if (s.Busy >= 97) { lv = 1; return "The graphics card is the limit right now (" + Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "% busy) - lower the graphics settings for more frames."; }
             lv = 0; return "Not the graphics card - " + (double.IsNaN(s.Busy) ? "" : Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "% busy, ") + "not slowing.";
@@ -328,7 +370,7 @@ namespace AdeeboMeter
             r.Add(R(lv, "Verdict", v)); if (s == null || !s.Real) return r;
             r.Add(R(3, "Card", s.Name + (s.Driver != "" ? " · driver " + s.Driver : "")));
             if (!double.IsNaN(s.Busy)) r.Add(R(0, "Busy", Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "%" + (s.Eng.Count == 0 ? "" : " (" + string.Join(", ", EngOrder.Where(e => s.Eng.ContainsKey(e)).Select(e => EngName(e) + " " + Math.Round(s.Eng[e]).ToString(CultureInfo.InvariantCulture) + "%")) + ")")));
-            if (!double.IsNaN(s.DedUsedMb)) r.Add(R(s.MemPct() >= 92 && !s.Integrated ? 1 : 0, "Memory", s.Integrated ? Gb(s.SharedUsedMb) + " borrowed from the PC" : Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + (s.SharedUsedMb > 300 ? " + " + Gb(s.SharedUsedMb) + " in shared memory" : "")));
+            if (!double.IsNaN(s.DedUsedMb)) r.Add(R(s.MemPct() >= Limits.GpuMemFull && !s.Integrated ? 1 : 0, "Memory", s.Integrated ? Gb(s.SharedUsedMb) + " borrowed from the PC" : Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + (s.SharedUsedMb > 300 ? " + " + Gb(s.SharedUsedMb) + " in shared memory" : "")));
             if (!double.IsNaN(s.TempC)) r.Add(R(s.Hot() ? 1 : 0, "Temperature", Math.Round(s.TempC).ToString(CultureInfo.InvariantCulture) + "°C" + (double.IsNaN(s.Fan) ? "" : " · fan " + Math.Round(s.Fan).ToString(CultureInfo.InvariantCulture) + "%")));
             if (!double.IsNaN(s.Watts)) r.Add(R(0, "Power", Math.Round(s.Watts).ToString(CultureInfo.InvariantCulture) + " W" + (double.IsNaN(s.WattLimit) ? "" : " of " + Math.Round(s.WattLimit).ToString(CultureInfo.InvariantCulture) + " W")));
             if (!double.IsNaN(s.Clk)) r.Add(R(0, "Clocks", "core " + Math.Round(s.Clk).ToString(CultureInfo.InvariantCulture) + (double.IsNaN(s.ClkMax) ? "" : " of " + Math.Round(s.ClkMax).ToString(CultureInfo.InvariantCulture)) + " MHz · memory " + Math.Round(s.MemClk).ToString(CultureInfo.InvariantCulture) + " MHz"));

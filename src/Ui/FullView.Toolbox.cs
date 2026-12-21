@@ -281,6 +281,7 @@ namespace AdeeboMeter
                 T("ramcheck", "HARDWARE NERDS", "Memory: sticks, channels, speed", null, (a, r) => HwTools.Ram(r)),
                 T("gpucheck", "HARDWARE NERDS", "Graphics: own vs borrowed memory, link, apps", null, (a, r) => HwTools.Gpu()),
                 T("cpuheld", "HARDWARE NERDS", "Processor: is it held back?", null, (a, r) => HwTools.Cpu(r)),
+                T("aiwhy", "HARDWARE NERDS", "Why is my AI model slow?", null, (a, r) => AgentLab.WhyRows()),
                 T("netcap", "HARDWARE NERDS", "My internet vs this PC's link and disk", null, (a, r) => HwTools.NetCap(M, r)),
                 T("hidden", "HARDWARE NERDS", "Slow PC, fine internet - the hidden reasons", null, (a, r) => HwTools.Hidden(M)),
                 T("laptop", "HARDWARE NERDS", "Used laptop check (before you buy)", "What the seller said (optional) - e.g. i5, 16GB, 512GB SSD, RTX 3050", (a, r) => HwTools.Laptop(M, a[0], r)),
@@ -339,7 +340,7 @@ namespace AdeeboMeter
             new[] { "CERTIFICATES & HTTPS", "https", "certfile", "chain", "pfx", "csr", "certconv", "hashf", "b64", "certcmds" },
             new[] { "INSIDE WINDOWS", "dlls", "handles", "envvars" },
             new[] { "PARTS & LINKS", "usbtree", "pcie", "endurance", "disklat", "edid" },
-            new[] { "HARDWARE NERDS", "pcwhy", "hwmap", "feltslow", "hidden", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap", "laptop", "screentest", "keytest", "soundtest" },
+            new[] { "HARDWARE NERDS", "pcwhy", "hwmap", "feltslow", "hidden", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "aiwhy", "netcap", "laptop", "screentest", "keytest", "soundtest" },
             new[] { "THE PC", "mypc", "fullspeed", "pcsecure", "camuse", "browserext", "charger", "woke", "headset", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth", "startup", "bsod", "printer" } };
         static readonly Dictionary<string, string> GroupSection = new Dictionary<string, string> {
             { "PATH & ROUTING", "net" }, { "IS IT REACHABLE?", "net" }, { "SPEED & QUALITY", "net" }, { "NAMES & TIME", "net" }, { "COMPARE & WATCH", "net" }, { "GAMING", "net" }, { "OVER TIME", "net" }, { "PRIVACY & IPV6", "net" }, { "SHARE A DIAGNOSIS", "net" }, { "JUST FOR FUN", "net" }, { "NETWORK MATHS", "net" }, { "WIRELESS MATHS", "net" }, { "SERVERS & IT MATHS", "net" }, { "STREAMING & HOME MATHS", "net" }, { "VOICE & TDM MATHS", "net" }, { "MONEY & MARKETS MATHS", "net" }, { "COMMODITY MATHS", "net" }, { "GAMING MATHS", "net" },

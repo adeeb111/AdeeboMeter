@@ -18,8 +18,8 @@ namespace AdeeboMeter
     // oldest incident's seconds going first (its line in the log stays).
     static class Recorder
     {
-        public sealed class Row { public DateTime T; public float Gw = float.NaN, Net = float.NaN, Sig = float.NaN, Link = float.NaN, Down = float.NaN, Up = float.NaN, Cpu = float.NaN, Mem = float.NaN; public bool Lost; }
-        public const string Header = "time,router_ms,internet_ms,internet_lost,wifi_signal_pct,link_mbps,down_mbps,up_mbps,cpu_pct,memory_pct";
+        public sealed class Row { public DateTime T; public float Gw = float.NaN, Net = float.NaN, Sig = float.NaN, Link = float.NaN, Down = float.NaN, Up = float.NaN, Cpu = float.NaN, Mem = float.NaN, DiskMs = float.NaN, Driver = float.NaN, Limit = float.NaN, GpuMem = float.NaN, GpuBusy = float.NaN; public bool Lost; }   /* 21 Dec: the PC's side (PcRecord's 5-second reading) */
+        public const string Header = "time,router_ms,internet_ms,internet_lost,wifi_signal_pct,link_mbps,down_mbps,up_mbps,cpu_pct,memory_pct,disk_ms,driver_pct,cpu_limit_pct,gpu_memory_pct,gpu_busy_pct";
         public const int CapBytes = 32 * 1024; public const long AllBytes = 20L << 20;
         static readonly Row[] ring = new Row[600]; static int at, count;
         static readonly object k = new object();
@@ -33,6 +33,7 @@ namespace AdeeboMeter
         {
             bool newProbe = netAt != lastNetAt; lastNetAt = netAt;
             var r = new Row { T = DateTime.Now, Gw = F(gw), Net = newProbe ? F(net) : float.NaN, Lost = newProbe && double.IsNaN(net), Sig = sig >= 0 ? sig : float.NaN, Link = rate > 0 ? rate : float.NaN, Down = F(down), Up = F(up), Cpu = F(cpu), Mem = F(mem) };
+            var p = PcRecord.Newest(); if (p != null && (DateTime.Now - p.T).TotalSeconds <= 12) { r.DiskMs = F(p.DiskMs); r.Driver = F(p.Dpc); r.Limit = F(p.Limit); r.GpuMem = F(p.GpuMem); r.GpuBusy = F(p.GpuBusy); }
             lock (k)
             {
                 ring[at] = r; at = (at + 1) % ring.Length; if (count < ring.Length) count++;
@@ -70,7 +71,8 @@ namespace AdeeboMeter
         internal static string Line(Row r)
         {
             return r.T.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) + "," + N(r.Gw, "0.#") + "," + N(r.Net, "0.#") + "," + (r.Lost ? "1" : "") + "," + N(r.Sig, "0") + "," + N(r.Link, "0")
-                + "," + N(r.Down, "0.##") + "," + N(r.Up, "0.##") + "," + N(r.Cpu, "0") + "," + N(r.Mem, "0");
+                + "," + N(r.Down, "0.##") + "," + N(r.Up, "0.##") + "," + N(r.Cpu, "0") + "," + N(r.Mem, "0")
+                + "," + N(r.DiskMs, "0") + "," + N(r.Driver, "0.#") + "," + N(r.Limit, "0") + "," + N(r.GpuMem, "0") + "," + N(r.GpuBusy, "0");
         }
         // the rows as they go in the file: before, the first 5 minutes, the middle (thinned), the last 5 minutes; under the cap
         internal static byte[] Pack(List<Row> pre, List<Row> head, List<Row> mid, List<Row> tail)

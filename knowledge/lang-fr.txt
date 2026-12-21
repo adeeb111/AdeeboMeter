@@ -8729,3 +8729,26 @@ Graphics memory nearly full	Mémoire graphique presque pleine
 Graphics card runs hot	La carte graphique chauffe
 GPU	GPU
 Graphics card history	Historique de la carte graphique
+Why is my AI model slow?	Pourquoi mon modèle d'IA est-il lent ?
+affected	touché
+close or pause the program holding the graphics card (My PC › GPU shows who)	fermez ou mettez en pause le programme qui occupe la carte graphique (Mon PC › GPU montre lequel)
+disk {0} ms → {1} ms	disque {0} ms → {1} ms
+nothing in this window - diagnose <family> runs one	rien sur cette période - diagnose <famille> en lance un
+one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	un diagnostic sous une seule forme : quelle certitude, depuis quand, ce qui est touché, ce qui n'a pas été mesuré - game, pc, net, calls, ai, all
+processor {0}% → {1}%	processeur {0} % → {1} %
+started	commencé
+the graphics card's memory was {0}% full	la mémoire de la carte graphique était pleine à {0} %
+the last	les dernières
+the last fix	la dernière correction
+the network didn't change, but this PC got slower after it - {0}	le réseau n'a pas changé, mais ce PC a ralenti après - {0}
+this PC too: {0}	ce PC aussi : {0}
+My AI model is slow	Mon modèle d'IA est lent
+where the model runs, graphics card room, speed against usual	où tourne le modèle, place sur la carte graphique, vitesse par rapport à d'habitude
+AI model	Modèle d'IA
+Graphics	Graphisme
+confirmed	confirmé
+possible	possible
+insufficient	insuffisant
+improved	amélioré
+unchanged	inchangé
+pending	en attente
