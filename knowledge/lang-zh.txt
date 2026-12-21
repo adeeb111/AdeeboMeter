@@ -8031,3 +8031,23 @@ Security turned off	安全功能被关闭
 New at startup	新的开机启动项
 Slower than usual for 7 days	连续 7 天比平时慢
 Disk health turned bad	磁盘健康状况变差
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	所有历史记录合计。超出时先删除最旧的（先录制，再程序，再记录，最后是旧的分钟数据）。
+Drive walks	磁盘扫描
+Events, incidents and their recordings, the daily summary, the line's daily record.	事件、故障及其录制、每日摘要、线路每日记录。
+Minutes	分钟数据
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	关闭。先在“检查目标”中固定目标，再打开此项以保留其历史。
+Off: AI apps are still followed by their CPU, memory and GPU memory.	关闭：仍会按 CPU、内存和显存跟踪 AI 应用。
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	开启：每 10 分钟检查每个固定目标：域名解析、连接和 TLS 用时、证书。不请求任何网页。
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	开启：Ollama 运行时，每分钟询问一次本机的 Ollama 加载了哪些模型及其显存。不向外发送任何内容。
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	程序会话（游戏、通话、AI 应用）、每小时最忙的程序、固定的网站和文件夹增长。
+Programs and sites	程序和网站
+Records	记录
+WHERE IT'S SAVED	保存位置
+pinned sites' connection every 10 min	每 10 分钟连接固定的网站
+Keep records for	记录保留时长
+Keep program records for	程序记录保留时长
+Space for history	历史记录空间
+Pinned sites' history	固定网站的历史
+Look at Ollama	查看 Ollama
+1 year	1 年
+1 month	1 个月

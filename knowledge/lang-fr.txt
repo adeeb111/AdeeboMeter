@@ -8051,3 +8051,23 @@ Security turned off	Sécurité désactivée
 New at startup	Nouveau au démarrage
 Slower than usual for 7 days	Plus lent que d'habitude pendant 7 jours
 Disk health turned bad	L'état du disque s'est dégradé
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	Tout l'historique ensemble. Au-delà, le plus ancien part en premier (enregistrements, puis programmes, puis relevés, puis anciennes minutes).
+Drive walks	Analyses des disques
+Events, incidents and their recordings, the daily summary, the line's daily record.	Événements, incidents et leurs enregistrements, le résumé quotidien, le relevé quotidien de la ligne.
+Minutes	Minutes
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	Désactivé. Épinglez des destinations dans Vérifier une destination, puis activez ceci pour garder leur historique.
+Off: AI apps are still followed by their CPU, memory and GPU memory.	Désactivé : les applis d'IA restent suivies par leur CPU, leur mémoire et leur mémoire GPU.
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	Activé : toutes les 10 minutes, chaque destination épinglée : résolution du nom, temps de connexion et TLS, son certificat. Aucune page n'est demandée.
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	Activé : pendant qu'Ollama tourne, une fois par minute, il demande à Ollama sur ce PC quels modèles sont chargés et leur mémoire GPU. Rien ne sort.
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	Sessions des programmes (jeux, appels, applis d'IA), les programmes les plus actifs chaque heure, les sites épinglés et la croissance des dossiers.
+Programs and sites	Programmes et sites
+Records	Relevés
+WHERE IT'S SAVED	OÙ C'EST ENREGISTRÉ
+pinned sites' connection every 10 min	connexion aux sites épinglés toutes les 10 min
+Keep records for	Garder les relevés pendant
+Keep program records for	Garder les relevés des programmes pendant
+Space for history	Espace pour l'historique
+Pinned sites' history	Historique des sites épinglés
+Look at Ollama	Regarder Ollama
+1 year	1 an
+1 month	1 mois

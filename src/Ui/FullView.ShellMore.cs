@@ -629,14 +629,14 @@ namespace AdeeboMeter
                 foreach (var t in Memory.Tools) OL(c, "  " + t);
                 OL(c, "examples:  am events_since after=0 severity=major   am incidents days=30   am incidents id=4812 seconds=true");
                 OL(c, "           am compare metric=internet a=today b=week   am differences hours=48   am daily_summary days=7");
-                OL(c, "           am networks   am parts   am isp_passport months=6   am app_history app=chrome days=7   am note_incident id=4812 text=\"router rebooted\"");
+                OL(c, "           am networks   am parts   am sessions kind=game   am app_compare app=chrome   am storage_growth   am sites   am readiness   am isp_passport months=6   am app_history app=chrome days=7   am note_incident id=4812 text=\"router rebooted\"");
                 return 0;
             }
             string tool = a[0].Replace('-', '_').ToLowerInvariant();
             if (!Memory.Tools.Contains(tool)) { Err(c, "am: " + a[0] + ": not a question - am help lists them"); return 2; }
             var args = new Dictionary<string, object>();
             foreach (var kv in a.Skip(1)) { int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value"); return 2; } args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1); }
-            var r = Memory.Answer(tool, args, "you");
+            var r = Memory.Answer(tool, args, "you", M);
             if (!r.Item1) { Err(c, "am: " + r.Item2); return 1; }
             OL(c, r.Item2); return 0;
         }

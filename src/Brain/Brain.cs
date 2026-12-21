@@ -44,7 +44,7 @@ namespace AdeeboMeter
         // ---------- one-minute accumulation
         static int minute = -1, n, worst, knownS; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
         static string minuteKey = "", minuteLabel = "", minuteLink = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
-        static DateTime lastGwAt, lastNetAt, minuteAt; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
+        static DateTime lastGwAt, lastNetAt, minuteAt, lastNetAtTrack; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
         public static void Second(Monitor m)
         {
             try
@@ -72,7 +72,7 @@ namespace AdeeboMeter
                 if (sig >= 0) { wifi += sig; wifiN++; }
                 if (rate > 0) { rx += rate; rxN++; }
                 Calls.Second(m, call, g, t, sig, rate, d, u);
-                Recorder.Second(g, t, tAt, sig, rate, d, u, cv, mv); Ledger.Tick();   /* 20 Dec: the flight recorder's last 10 minutes; incidents close, the internet down 2 min turns major */
+                Recorder.Second(g, t, tAt, sig, rate, d, u, cv, mv); Ledger.Tick(); AppTrack.Second(m, g, t, tAt != lastNetAtTrack, sig, cv); lastNetAtTrack = tAt;   /* 20 Dec: the flight recorder's last 10 minutes; incidents close, the internet down 2 min turns major */
                 Watch.Upload(m, u, call);
                 Pinned.Tick(); DevWatch.Tick();
                 // the PC itself, lightly: counters every 5 s, frozen windows every 10 s, disk users every minute, leaks every 5 min, free space every 6 h
@@ -119,6 +119,8 @@ namespace AdeeboMeter
         static void Flush(Monitor m, DateTime t)
         {
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
+            try { SiteHist.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("site history: " + e.Message); }
+            try { AppTrack.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sessions: " + e.Message); }   /* 21 Dec: each program's sessions */
             try { AppHistory.Minute(m.Latest); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }   /* 20 Dec: the busiest programs, kept by the hour */
             double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
             double gwAvg = gwN > 0 ? gw / gwN : double.NaN, netAvg = netN > 0 ? net / netN : double.NaN, loss = lossN > 0 ? 100.0 * lossBad / lossN : double.NaN;

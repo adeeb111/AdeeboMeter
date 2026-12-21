@@ -122,6 +122,63 @@ namespace AdeeboMeter
                 if (pl.Count != 1 || !pl[0].StartsWith("2026-12-20,aa-bb,2,3,", StringComparison.Ordinal) || pl[0].Split(',')[7] != "1") bad.Add("passport line: " + string.Join(" | ", pl));
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("history 21 Dec: program sessions, a game's line, memory that keeps growing", () =>
+            {
+                var bad = new List<string>(); AppTrack.Testing = true; AppTrack.ResetForTest();
+                try
+                {
+                    var t0 = new DateTime(2026, 12, 21, 18, 0, 0);
+                    Func<string, double, double, AppStat> A = (n, cpu, mb) => new AppStat { Name = n, Cpu = cpu, Mem = (long)(mb * 1048576), Pid = 100 };
+                    // a quiet program is not followed; a busy one is; a game always is
+                    AppTrack.Minute(new List<AppStat> { A("notepad", 0, 20), A("cs2", 1, 100), A("chrome", 2, 300) }, t0, "Home", null, null);
+                    for (int s = 0; s < 22; s++) AppTrack.Second(null, 4, s == 15 ? 250 : s == 18 ? double.NaN : 30, true, 70, s < 3 ? 99 : 40);
+                    for (int i = 1; i <= 130; i++) AppTrack.Minute(new List<AppStat> { A("notepad", 0, 20), A("cs2", 30, 2000), A("chrome", 3, 300 + 5 * i), A("OneDrive", 12, 50) }, t0.AddMinutes(i), "Home", null, null);
+                    AppTrack.Minute(new List<AppStat> { A("chrome", 3, 960) }, t0.AddMinutes(131), "Home", null, null);
+                    var game = AppTrack.TestLines.FirstOrDefault(l => !l.StartsWith("NOTE", StringComparison.Ordinal) && l.Split(',')[2] == "cs2");
+                    if (game == null) bad.Add("the game's session wasn't written: " + string.Join(" | ", AppTrack.TestLines));
+                    else
+                    {
+                        var c = game.Split(',');
+                        if (c.Length != AppTrack.Header.Split(',').Length) bad.Add("columns: " + c.Length);
+                        if (c[3] != "game" || c[5] != "131") bad.Add("kind and minutes: " + c[3] + " " + c[5]);
+                        if (c[15] != "2") bad.Add("lag spikes (one slow, one lost): " + c[15]);
+                        if (c[14] != "4.5") bad.Add("loss 1 of 22: " + c[14]);
+                        if (c[16] != "3") bad.Add("CPU flat out 3 s: " + c[16]);
+                        if (!c[21].Contains("OneDrive")) bad.Add("the busiest other program: " + c[21]);
+                        if (c[23] != "Home") bad.Add("network: " + c[23]);
+                    }
+                    if (AppTrack.TestLines.Any(l => l.Split(',').Length > 2 && l.Split(',')[2] == "notepad")) bad.Add("a quiet program was followed");
+                    if (AppTrack.TestLines.Count(l => l.StartsWith("NOTE chrome kept growing", StringComparison.Ordinal)) != 1) bad.Add("chrome growing 300 -> 950 MB over 2 h is noted once, while it runs: " + string.Join(" | ", AppTrack.TestLines.Where(l => l.StartsWith("NOTE", StringComparison.Ordinal))));
+                    if (AppTrack.Busy() != "") bad.Add("the game ended - not busy: " + AppTrack.Busy());
+                }
+                finally { AppTrack.Testing = false; AppTrack.ResetForTest(); }
+                // folder growth: grew steadily, a cache cleaned and back
+                var series = new Dictionary<string, List<Tuple<string, long>>>();
+                series["C:\\Users\\a\\Videos"] = new List<Tuple<string, long>> { Tuple.Create("2026-07-01", 10L << 30), Tuple.Create("2026-08-01", 12L << 30), Tuple.Create("2026-09-01", 15L << 30), Tuple.Create("2026-10-01", 19L << 30) };
+                series["C:\\Users\\a\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Cache"] = new List<Tuple<string, long>> { Tuple.Create("2026-07-01", 2L << 30), Tuple.Create("2026-08-01", 100L << 20), Tuple.Create("2026-09-01", 1900L << 20) };
+                var gr = FolderGrowth.Summarise(series);
+                var v = gr.First(x => x.Path.EndsWith("Videos", StringComparison.Ordinal)); if (v.Rises != 3 || v.Delta != 9L << 30 || v.Cache) bad.Add("videos grew steadily: rises " + v.Rises);
+                var ca = gr.First(x => x.Path.EndsWith("Cache", StringComparison.Ordinal)); if (!ca.Cache || !ca.Regrew) bad.Add("the cache came back after cleaning");
+                // hardware: a driver updated, a USB device new and one gone, a screen's mode; the first look says nothing
+                HwEvents.Testing = true;
+                try
+                {
+                    var was = new List<string[]> { new[] { "usb", "Logitech Webcam", "Image" }, new[] { "usb", "Jabra Headset", "MEDIA" }, new[] { "screen", "NVIDIA RTX", "2560x1440@144" }, new[] { "driver", "Intel Wi-Fi 6E", "23.10.0.8" } };
+                    var now = new List<string[]> { new[] { "usb", "Logitech Webcam", "Image" }, new[] { "usb", "Xbox Controller", "HIDClass" }, new[] { "screen", "NVIDIA RTX", "2560x1440@60" }, new[] { "driver", "Intel Wi-Fi 6E", "23.20.0.4" } };
+                    var said = HwEvents.Compare(now, was);
+                    foreach (var want in new[] { "New USB device: Xbox Controller", "USB device gone: Jabra Headset", "Screen changed: NVIDIA RTX 2560x1440@144 -> 2560x1440@60", "Driver updated: Intel Wi-Fi 6E 23.10.0.8 -> 23.20.0.4" })
+                        if (!said.Contains(want)) bad.Add("hardware: missing '" + want + "' in " + string.Join(" | ", said));
+                    if (said.Count != 4) bad.Add("hardware: only what changed: " + string.Join(" | ", said));
+                    if (HwEvents.Compare(now, new List<string[]>()).Count != 0) bad.Add("hardware: the first look says nothing");
+                    if (HwEvents.Compare(now.Where(r => r[0] != "usb").ToList(), was).Any(s => s.Contains("USB"))) bad.Add("hardware: USB not read today is not 'gone'");
+                }
+                finally { HwEvents.Testing = false; }
+                // the keep settings: the choices Settings offers are the ones the settings file accepts
+                if (!Keep.RecordMonths.Contains(Cfg.KeepRecords) || !Keep.ProgramMonths.Contains(Cfg.KeepPrograms) || !Keep.CapMbs.Contains(Cfg.HistCapMb)) bad.Add("keep defaults outside their choices");
+                if (Keep.Sizes().All < 0) bad.Add("sizes");
+                foreach (var tool in Memory2.Tools) { var r = Memory.Answer(tool, new Dictionary<string, object> { { "app", "chrome" } }); if (!r.Item1 || !r.Item2.StartsWith("{", StringComparison.Ordinal)) bad.Add(tool + ": " + r.Item2); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("history 20 Dec: the flight recorder's file stays small", () =>
             {
                 var bad = new List<string>(); var t0 = new DateTime(2026, 12, 20, 20, 0, 0); var rnd = new Random(7);

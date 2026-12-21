@@ -8039,3 +8039,23 @@ Security turned off	إيقاف الحماية
 New at startup	جديد عند بدء التشغيل
 Slower than usual for 7 days	أبطأ من المعتاد لمدة 7 أيام
 Disk health turned bad	تدهورت حالة القرص
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	كل السجل معًا. عند تجاوزه يُحذف الأقدم أولًا (التسجيلات، ثم البرامج، ثم السجلات، ثم الدقائق القديمة).
+Drive walks	فحوص الأقراص
+Events, incidents and their recordings, the daily summary, the line's daily record.	الأحداث والحوادث وتسجيلاتها، والملخص اليومي، والسجل اليومي للخط.
+Minutes	الدقائق
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	متوقف. ثبّت وجهات في «فحص وجهة»، ثم شغّل هذا للاحتفاظ بسجلها.
+Off: AI apps are still followed by their CPU, memory and GPU memory.	متوقف: تظل تطبيقات الذكاء الاصطناعي متابَعة من خلال المعالج والذاكرة وذاكرة بطاقة الرسوميات.
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	قيد التشغيل: كل 10 دقائق، لكل وجهة مثبّتة: البحث عن الاسم، وزمن الاتصال وTLS، وشهادتها. لا تُطلب أي صفحة.
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	قيد التشغيل: أثناء عمل Ollama، يسأله مرة في الدقيقة على هذا الحاسوب عن النماذج المحمّلة وذاكرة بطاقة الرسوميات التي تشغلها. لا يخرج شيء.
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	جلسات البرامج (الألعاب والمكالمات وتطبيقات الذكاء الاصطناعي)، وأكثر البرامج انشغالًا كل ساعة، والمواقع المثبّتة، ونمو المجلدات.
+Programs and sites	البرامج والمواقع
+Records	السجلات
+WHERE IT'S SAVED	مكان الحفظ
+pinned sites' connection every 10 min	اتصال بالمواقع المثبّتة كل 10 دقائق
+Keep records for	الاحتفاظ بالسجلات لمدة
+Keep program records for	الاحتفاظ بسجلات البرامج لمدة
+Space for history	المساحة المخصصة للسجل
+Pinned sites' history	سجل المواقع المثبّتة
+Look at Ollama	متابعة Ollama
+1 year	سنة واحدة
+1 month	شهر واحد

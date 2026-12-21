@@ -219,14 +219,15 @@ namespace AdeeboMeter
             try { Hourly.Roll(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger hourly: " + e.Message); }
             try { SlowWeek(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger slow: " + e.Message); }
             try { Passport.Roll(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("passport: " + e.Message); }
-            try { Prune(); AppHistory.Prune(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger prune: " + e.Message); }
+            try { Prune(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger prune: " + e.Message); }
         }
         static void Prune()
         {
+            Keep.Nightly();   /* 21 Dec: the keep times and the size limit from Settings */
             var cut = DateTime.Today.AddMonths(-12);
             foreach (var kind in new[] { "events", "incidents", "daily" })
                 foreach (var f in Files(kind)) { DateTime m; if (DateTime.TryParseExact(Path.GetFileName(f).Substring(kind.Length + 1, 7), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out m) && m.AddMonths(1) < cut) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
-            Hourly.Prune(); Recorder.Cap();
+            Hourly.Prune();
         }
         // Slower than usual for 7 days in a row: each of the last 7 days against the same hours of the week, days 8-35 back
         // (the 168-slot normal for this PC). Said once; again only after it got better.

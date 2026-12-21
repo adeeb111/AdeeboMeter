@@ -8039,3 +8039,23 @@ Security turned off	Seguridad desactivada
 New at startup	Nuevo al iniciar
 Slower than usual for 7 days	Más lento de lo normal durante 7 días
 Disk health turned bad	La salud del disco empeoró
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	Todo el historial junto. Si se pasa, lo más antiguo se va primero (grabaciones, luego programas, luego registros, luego minutos antiguos).
+Drive walks	Recorridos de discos
+Events, incidents and their recordings, the daily summary, the line's daily record.	Eventos, incidentes y sus grabaciones, el resumen diario, el registro diario de la línea.
+Minutes	Minutos
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	Desactivado. Fija destinos en Comprobar un destino y luego actívalo para guardar su historial.
+Off: AI apps are still followed by their CPU, memory and GPU memory.	Desactivado: las apps de IA se siguen igual por su CPU, memoria y memoria de GPU.
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	Activado: cada 10 minutos, cada destino fijado: búsqueda del nombre, tiempos de conexión y TLS, su certificado. No se pide ninguna página.
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	Activado: mientras Ollama se ejecuta, una vez por minuto pregunta a Ollama en este PC qué modelos están cargados y su memoria de GPU. Nada sale.
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	Sesiones de programas (juegos, llamadas, apps de IA), los programas más activos de cada hora, sitios fijados y crecimiento de carpetas.
+Programs and sites	Programas y sitios
+Records	Registros
+WHERE IT'S SAVED	DÓNDE SE GUARDA
+pinned sites' connection every 10 min	conexión a los sitios fijados cada 10 min
+Keep records for	Guardar registros durante
+Keep program records for	Guardar registros de programas durante
+Space for history	Espacio para el historial
+Pinned sites' history	Historial de sitios fijados
+Look at Ollama	Mirar Ollama
+1 year	1 año
+1 month	1 mes

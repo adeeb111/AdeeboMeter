@@ -52,6 +52,12 @@ namespace AdeeboMeter
             new[] { "daily_summary", "The daily check's dated lines (from the soft run, kept a year), newest first, e.g. '2026-12-20 23:02  Disk C: 90% full (42 GB free)'. Input: days (default 1, up to 365).", "daily", "1" },
             new[] { "networks", "Each network this PC used in the last 30 days and its place in the week (home: nights; office: weekday hours; public: now and then), with its own normal router and internet time for each hour of the day - its fingerprint. Compare a problem with this network's own normal, not another's.", "", "1" },
             new[] { "parts", "The battery, disks and memory this PC has, and since when (a swap starts a part's history), with battery wear and disk health readings over time. Judge a part only by its own history.", "", "1" },
+            new[] { "sessions", "Each program's sessions (kept 6 months): start, end, version, CPU, memory at the start / highest / end and whether it kept growing. Games, calls and AI apps also carry the line while they ran: internet time and lag spikes, loss, router time, weakest Wi-Fi, roams, CPU flat out, GPU memory, the busiest other programs. No FPS (that needs admin). Input: app (part of a name), kind (game, call or ai), days (default 7).", "sess", "1" },
+            new[] { "app_compare", "A program before and after its last update (or two versions you name), or two programs: sessions, CPU, highest memory, and for games and calls the line (internet time, lag spikes per hour, loss). Input: app, other (a second program, optional), days (default 90).", "acmp", "1" },
+            new[] { "storage_growth", "A drive over months, from the weekly drive check: used space then and now, the folders that grew most, the ones that grew steadily, caches that came back after being cleaned. Input: drive (default C), months (default 6).", "grow", "1" },
+            new[] { "sites", "The pinned sites' history (only with Pinned sites' history on): per site the share of checks that worked, name lookup, connection and TLS times, certificate days left, and the failures. Input: site (part of a name), days (default 7).", "sites", "1" },
+            new[] { "devices_and_drivers", "What is plugged in and how it runs, read once a day: USB devices, screens (resolution and refresh rate), network, sound, Bluetooth and graphics drivers with versions. Changes are in differences and events_since.", "", "1" },
+            new[] { "readiness", "Is now a good time for heavy work on this PC? Whether the user is playing or in a call, CPU and memory in use, the graphics card's memory in use and its size, the models Ollama holds (with Look at Ollama on), an open incident. Ask it before a big job and after it.", "", "1" },
             new[] { "isp_passport", "Months of the line's quality, measured on this PC: per month and network, hours measured, router and internet time (middle and the slow 5%), loss, problem minutes. Kept a year. Input: months (default 3, up to 12).", "months", "1" },
             new[] { "app_history", "The busiest programs each hour (average CPU while among the busiest, highest memory), kept a year. Input: app (part of a name, optional), days (default 1, up to 365).", "apps", "1" },
             new[] { "note_incident", "Leave a note on an incident for the next assistant (or the user) - what was checked, what was ruled out, what to try next. incidents returns the notes. Input: id, text (up to 1000 characters).", "note", "2" },
@@ -163,6 +169,10 @@ namespace AdeeboMeter
                             if (t[2] == "incfile") { P("id", "number", "An incident id"); req.Add("id"); }
                             if (t[2] == "daily") P("days", "number", "How many days, default 1");
                             if (t[2] == "months") P("months", "number", "How many months, default 3");
+                            if (t[2] == "sess") { P("app", "string", "Part of a program's name"); P("kind", "string", "game, call or ai"); P("days", "number", "How many days, default 7"); }
+                            if (t[2] == "acmp") { P("app", "string", "A program"); P("other", "string", "A second program (optional)"); P("days", "number", "How many days back, default 90"); req.Add("app"); }
+                            if (t[2] == "grow") { P("drive", "string", "Drive letter, default C"); P("months", "number", "How many months, default 6"); }
+                            if (t[2] == "sites") { P("site", "string", "Part of a site's name"); P("days", "number", "How many days, default 7"); }
                             if (t[2] == "apps") { P("app", "string", "Part of a program's name"); P("days", "number", "How many days, default 1"); }
                             if (t[2] == "note") { P("id", "number", "An incident id"); P("text", "string", "The note"); req.Add("id"); req.Add("text"); }
                             if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
@@ -498,8 +508,8 @@ namespace AdeeboMeter
                         return Tuple.Create(!said.StartsWith("Not", StringComparison.Ordinal), said);
                     }
                 case "status": return Tuple.Create(true, Json.Write(Status(m)));
-                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts":
-                    return Memory.Answer(tool, args);
+                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts": case "sessions": case "app_compare": case "storage_growth": case "sites": case "devices_and_drivers": case "readiness":
+                    return Memory.Answer(tool, args, "an assistant", m);
                 case "recent_events":
                     {
                         object ho; double h = args.TryGetValue("hours", out ho) && ho is double ? (double)ho : 24; h = Math.Max(1, Math.Min(72, h));

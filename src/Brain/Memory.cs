@@ -11,15 +11,15 @@ namespace AdeeboMeter
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts" };
+        public static readonly string[] Tools = { "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness" };
 
-        static double Num(Dictionary<string, object> a, string key, double def)
+        internal static double Num(Dictionary<string, object> a, string key, double def)
         {
             object v; if (a == null || !a.TryGetValue(key, out v) || v == null) return def;
             if (v is double) return (double)v; double d; return v is string && double.TryParse((string)v, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : def;
         }
         static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
-        static string Str(Dictionary<string, object> a, string key) { object v; return a != null && a.TryGetValue(key, out v) && v is string ? ((string)v).Trim().ToLowerInvariant() : ""; }
+        internal static string Str(Dictionary<string, object> a, string key) { object v; return a != null && a.TryGetValue(key, out v) && v is string ? ((string)v).Trim().ToLowerInvariant() : ""; }
         static bool Flag(Dictionary<string, object> a, string key) { object v; return a != null && a.TryGetValue(key, out v) && (v is bool ? (bool)v : v is string && ((string)v == "true" || (string)v == "1" || (string)v == "yes")); }
         static string T(DateTime t) { return t.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture); }
         static Dictionary<string, object> Ev(Ledger.E e)
@@ -33,8 +33,9 @@ namespace AdeeboMeter
             if (withEvents) d["timeline"] = Ledger.Events(i.Start.AddMinutes(-1)).Where(e => e.Inc == i.Id).OrderBy(e => e.T).Select(e => (object)(e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + e.Text)).ToList();
             return d;
         }
-        public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, string by = "an assistant")   /* by: who a note is from - the Terminal says "you" */
+        public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, string by = "an assistant", Monitor m = null)   /* by: who a note is from - the Terminal says "you" */
         {
+            if (Memory2.Tools.Contains(tool)) return Memory2.Answer(tool, a, m);
             switch (tool)
             {
                 case "events_since":

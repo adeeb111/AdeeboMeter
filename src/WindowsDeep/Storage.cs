@@ -123,7 +123,7 @@ namespace AdeeboMeter
         internal static TimeSpan SaveEvery = TimeSpan.FromMinutes(2);   /* how often a walk saves where it is (the self-test: at once) */
         internal static string[] LinkRootsFor;   /* the self-test's own folder; null = the Windows folder */   /* deeper than any real tree: past it a folder is "can't see", never a stack overflow */
         // 19 Dec (H2-23): a cache folder by its name - "GPUCache", "Code Cache", "caches", Temp, Service Worker - never "Cachet"
-        static readonly System.Text.RegularExpressions.Regex CacheName = new System.Text.RegularExpressions.Regex(@"cache(?![a-rt-z])|^(temp|tmp)$|^service worker$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        internal static readonly System.Text.RegularExpressions.Regex CacheName = new System.Text.RegularExpressions.Regex(@"cache(?![a-rt-z])|^(temp|tmp)$|^service worker$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
         const int CloudOnlyAttr = 0x400000;   /* FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: OneDrive "online only" */
         const int RecallOnOpen = 0x40000;     /* FILE_ATTRIBUTE_RECALL_ON_OPEN: a folder (or file) whose list lives in the cloud - opening it fetches it */
         // the folders a cloud app syncs, right under the user's folder
