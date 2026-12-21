@@ -256,7 +256,13 @@ namespace AdeeboMeter
             add("Streaming & trading", "Evening summary in the widget", TagPc, () => Cfg.TradeEvening ? AdeeboMeter.L.T("On: weekdays 17:30-19:00 the folded widget shows the day's close (US dollar, energy's week) instead of \"All quiet\", then goes back by itself. A problem always takes the spot.") : AdeeboMeter.L.T("Off: the widget never changes by itself."), SetS10, () => Cfg.TradeEvening ? 0 : 1, i => { Cfg.TradeEvening = i == 0; Cfg.Save(); }, () => Cfg.TradeFx, "evening summary widget close currency oil");
             add("Gamer Zone", "Keep game history for", TagPc, () => AdeeboMeter.L.T("One line a minute per server, on this PC only, with the rest of the history") + (Cfg.History ? "." : AdeeboMeter.L.T(" - history is off in History & data, so nothing is kept.")), GzDays, () => Array.IndexOf(GzDaysN, Cfg.GameDays), i => { Cfg.GameDays = GzDaysN[i]; Cfg.Save(); }, null, "game history days gamer");
             // Alerts
-            add("Alerts", "Alerts", TagPc, () => Cfg.Alerts ? AdeeboMeter.L.T("A Windows notification only when there's something to do (Wi-Fi keeps dropping, internet gone, slower than usual, a suspicious new program...). Silent while you present.") : AdeeboMeter.L.T("Off: AdeeboMeter never pops up; everything still lands in What changed."), SetOnOff, () => Cfg.Alerts ? 0 : 1, i => { Cfg.Alerts = i == 0; Cfg.Save(); }, null, "notification popup toast");
+            add("Alerts", "Alerts", TagPc, () => Cfg.Alerts ? AdeeboMeter.L.T("Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.") : AdeeboMeter.L.T("Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History."), SetOnOff, () => Cfg.Alerts ? 0 : 1, i => { Cfg.Alerts = i == 0; Cfg.Save(); if (!Cfg.Alerts) Ledger.Seen(); }, null, "notification popup toast major mark");
+            // 20 Dec: what counts as major - a switch per kind; everything else is always minor (recorded, never shown)
+            for (int mk = 0; mk < Ledger.MajorKinds.Length; mk++)
+            {
+                string kind = Ledger.MajorKinds[mk];
+                add("Alerts", Ledger.MajorNames[mk], TagPc, () => Ledger.KindOn(kind) ? AdeeboMeter.L.T("Counts as major: a mark on the tray icon and a line on Home.") : AdeeboMeter.L.T("Counts as minor: recorded in History only."), SetMajMin, () => Ledger.KindOn(kind) ? 0 : 1, i => Ledger.SetKind(kind, i == 0), () => Cfg.Alerts, "major minor " + kind);
+            }
             add("Alerts", "Quiet hours", TagPc, () => Cfg.Quiet ? AdeeboMeter.L.T("No alerts between 22:00 and 07:00.") : AdeeboMeter.L.T("Alerts any time of day."), SetOnOff, () => Cfg.Quiet ? 0 : 1, i => { Cfg.Quiet = i == 0; Cfg.Save(); }, () => Cfg.Alerts, "night silent");
             add("Alerts", "Watch and suggest", TagPc, () => Cfg.Watch ? AdeeboMeter.L.T("Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)") : "Off.", SetOnOff, () => Cfg.Watch ? 0 : 1, i => { Cfg.Watch = i == 0; Cfg.Save(); }, null, "suspicious program upload");
             add("Alerts", "Monthly data cap", TagPc, () => Cfg.CapGB > 0 ? AdeeboMeter.L.T("Warns at 80% of ") + Cfg.CapGB + AdeeboMeter.L.T(" GB (hotspots, metered plans). Counted on this PC from Windows' own counters.") : AdeeboMeter.L.T("Off - usage is still counted in What changed."), CapNames, () => Array.IndexOf(Cfg.CapChoices, Cfg.CapGB), i => { Cfg.CapGB = Cfg.CapChoices[i]; Cfg.Save(); }, null, "data usage limit gb metered");
@@ -452,6 +458,7 @@ namespace AdeeboMeter
             Cfg.McpAsk = mode; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate();
         }
         static readonly string[] SetHomeOpts = { "Blocked", "Allowed" };
+        static readonly string[] SetMajMin = { "Major", "Minor" };
         static readonly string[] SetOnOff = { "On", "Off" }, SetLayoutOpts = { "Classic", "Sidebar" }, SetFontOpts = { "AdeeboMeter", "Windows", "Easy to read" }, FontIds = { "brand", "windows", "reading" }, SetFace = { "Drawn", "Emoji" };
         static int FontIndex() { return Math.Max(0, Array.IndexOf(FontIds, Cfg.TextFont)); }
         static readonly string[] SetHat = { "None", "Cap", "Party hat", "Crown" };

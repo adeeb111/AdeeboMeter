@@ -160,6 +160,7 @@ namespace AdeeboMeter
         }
         void CloseView()
         {
+            micOn = false;
             EndApps();   /* other apps Ask started end with its page */
             var v = view; view = null;
             if (v == null) return;
@@ -171,11 +172,11 @@ namespace AdeeboMeter
         // ---------------------------------------------------------------- resting
         // 3 minutes in the background (another window active, or minimized) and the browser closes: its 50-90 MB go back to
         // Windows. Coming back to the window starts it again (about 1-2 s); the chat is kept by the page, so it is all there.
-        // Never while a call is still being answered (a check can take 30 s or more).
+        // Never while a call is still being answered (a check can take 30 s or more), a yes is asked, or the microphone listens.
         public const int RestAfterMs = 180000;
         const string RestText = "Ask is resting, to keep AdeeboMeter light.\nClick here to wake it - the chat comes back as it was.";
         readonly System.Windows.Forms.Timer idle = new System.Windows.Forms.Timer { Interval = RestAfterMs };
-        string kept; bool resting, waking; int working;   /* working: calls the page made that haven't had their reply yet */
+        string kept; bool resting, waking, micOn; int working; DateTime micAt;   /* working: calls the page made that haven't had their reply yet */
         public bool Resting { get { return resting; } }
         protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (view != null && !Bench) { idle.Stop(); idle.Start(); } }
         protected override void OnActivated(EventArgs e) { base.OnActivated(e); idle.Stop(); if (resting) Wake(); }
@@ -183,7 +184,7 @@ namespace AdeeboMeter
         public void Rest()
         {
             if (view == null || resting || IsDisposed) return;
-            if (working > 0 || asking > 0 || doorQueue.Count > 0 || (doorWaiting > 0 && (DateTime.UtcNow - doorAt).TotalMinutes < 10)) { idle.Start(); return; }   /* a check is still running, waits for Run / Not now, or an agent waits for its answer: later */
+            if (working > 0 || asking > 0 || (micOn && (DateTime.UtcNow - micAt).TotalMinutes < 10) || showing != null || doorQueue.Count > 0 || (doorWaiting > 0 && (DateTime.UtcNow - doorAt).TotalMinutes < 10)) { idle.Start(); return; }   /* a check is still running, waits for Run / Not now, or an agent waits for its answer: later */
             if (doorOnly && !Visible) { Program.Log("ask: the page agents opened closes after " + (RestAfterMs / 60000) + " quiet minutes"); Close(); return; }
             trim.Stop(); CloseView(); resting = true; ReadyMs = -1; pageReady = false;
             Program.Log("ask: resting - the browser closed after " + (RestAfterMs / 60000) + " min in the background");
@@ -270,7 +271,10 @@ namespace AdeeboMeter
                 case "run": Run(id, args); return;
                 case "door_get": Reply(id, true, new Dictionary<string, object> { { "mode", AppTools.Mode() } }); return;
                 case "door_tools": Reply(id, true, AppTools.DoorTools()); return;
-                case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; DoorBusy(); Off(id, () => { var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
+                case "shell_run": ShellRun(id, args); return;
+                case "catalog": { string cw = S(args, "word"); Off(id, () => AppTools.Catalog(cw)); return; }
+                case "shell_catalog": Off(id, () => AppTools.HostCatalog()); return;   /* MindBot's Host.catalog shape */
+                case "door_tool": { string tn = S(args, "name"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; var mm = M; object ag0; string agent = args.TryGetValue("agent", out ag0) && ag0 is double ? ((double)ag0).ToString("0", CultureInfo.InvariantCulture) : "0"; DoorBusy(); Off(id, () => { AppTools.Session = agent; var r = AppTools.Run(tn, targs ?? new Dictionary<string, object>(), mm); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; }); return; }
                 case "door_allow": { string tt = S(args, "title"); object ta; var targs = args.TryGetValue("args", out ta) ? ta as Dictionary<string, object> : null; DoorBusy(); Off(id, () => new Dictionary<string, object> { { "yes", AppTools.Allow(tt, targs ?? new Dictionary<string, object>()) } }); return; }
                 case "voicePack": VoicePack(id); return;
                 case "apps": Apps(id); return;
@@ -305,6 +309,7 @@ namespace AdeeboMeter
         void Run(object id, Dictionary<string, object> a)
         {
             string call = S(a, "call"); int lv = LevelOf(call);
+            if (call == "shell") { ShellRun(id, a.ContainsKey("args") ? a["args"] as Dictionary<string, object> ?? new Dictionary<string, object>() : new Dictionary<string, object>()); return; }   /* an order as a Terminal line: one path (ShellRun) */
             if (lv < 0) { Reply(id, false, "Unknown call: " + call); return; }
             var cargs = a.ContainsKey("args") ? a["args"] as Dictionary<string, object> ?? new Dictionary<string, object>() : new Dictionary<string, object>();
             // security hunt 13 Dec: what sends packets or changes something is asked here, on AdeeboMeter's own card - the page
@@ -313,11 +318,35 @@ namespace AdeeboMeter
             // security hunt 13 Dec: what sends packets or changes something is asked by AdeeboMeter, on a strip it draws below the
             // page - the page used to ask itself and could press its own Run. Not a pop-up (Adeeb's rule): part of the window.
             /* Adeeb, 20 December 2026: a check that only sends test traffic (level 2) runs on a press, twice an hour; from the
-               third run in the hour it asks first, with a warning (AppTools counts, so the page can't reset it). What changes
-               something (level 3) asks every time. */
-            if (lv == 2 && !Bench) { string warn = AppTools.TrafficAsk(call); if (warn == null) { Go(id, call, cargs); return; } AskFirst(id, call, cargs, warn); return; }
+               third run in the hour it asks first, with a warning. What changes something (level 3) asks every time. One path:
+               the press runs as its shell line (ShellRun), with the shell's classes and the one hourly allowance it keeps for
+               Ask, agents and the Terminal alike (AppTools.TrafficUsed). */
+            if (lv >= 2 && !Bench) { string line = AppTools.ShellLineFor(call, cargs); if (line != null) { ShellRun(id, new Dictionary<string, object> { { "command", line } }); return; } }
             if (lv >= 2 && (!Bench || !BenchMayRun(call))) { AskFirst(id, call, cargs); return; }
             Go(id, call, cargs);
+        }
+        // an order in Ask, as a Terminal line (shell_run): the same runner, classes and allowance as agents (AppTools.Shell). Reading
+        // runs at once; test traffic runs at once while the hourly allowance lasts, then waits for Run on the strip, with the
+        // warning; anything that writes or changes something always waits for Run, the strip saying the exact line
+        void ShellRun(object id, Dictionary<string, object> a)
+        {
+            string cmd = AppTools.ShellText(a); if (cmd == "") { Reply(id, false, "No command."); return; }
+            Task.Factory.StartNew(() =>
+            {
+                string why; int need; try { need = AppTools.ShellNeeds("ask", cmd, out why); } catch (Exception e) { if (e is OutOfMemoryException) throw; need = -1; why = e.Message; }
+                bool act = need >= 0 && (need & FullView.NeedAct) != 0, traffic = need >= 0 && (need & FullView.NeedTraffic) != 0, over = traffic && AppTools.TrafficUsed() >= AppTools.TrafficPerHour;
+                try
+                {
+                    if (IsDisposed) return;
+                    BeginInvoke((Action)delegate
+                    {
+                        if (need < 0) { Reply(id, false, "AdeeboMeter's shell isn't ready yet - try again in a moment."); return; }
+                        var args = new Dictionary<string, object>(a); args.Remove("\u0002yes");   /* only Run on the strip gives the yes, never the page */ args["\u0001say"] = (act ? "Run in the Terminal: " : "Send test traffic: ") + AppTools.ShellSay(cmd) + (over ? "  " + AppTools.TrafficWarning() : "");
+                        if (act || over) AskFirst(id, "shell", args); else Go(id, "shell", args);
+                    });
+                }
+                catch (InvalidOperationException) { }
+            }, TaskCreationOptions.LongRunning);
         }
         int asking;   /* calls waiting for Run / Not now (the idle rest waits for them) */
         public bool Asking { get { return showing != null; } }
@@ -326,12 +355,12 @@ namespace AdeeboMeter
 
         // ---------- the approval strip: one call at a time, Run held for a second (a click already on its way can't land on
         // it), Esc or 60 s is Not now. The page can't reach it: it's AdeeboMeter's own controls, outside the view.
-        sealed class Waiting { public object Id; public string Call; public Dictionary<string, object> Args; public string Warn; public string Text; public Action<bool> Done; }   /* Text and Done: a yes asked for something else (another app's change) */
+        sealed class Waiting { public object Id; public string Call; public Dictionary<string, object> Args; public string Text; public Action<bool> Done; }   /* Text and Done: a yes asked for something else (another app's change) */
         readonly Queue<Waiting> waitingOk = new Queue<Waiting>(); Waiting showing; DateTime showingAt;
         Panel strip; Label stripText; Button stripRun, stripNo; readonly System.Windows.Forms.Timer stripTick = new System.Windows.Forms.Timer { Interval = 200 };
-        void AskFirst(object id, string call, Dictionary<string, object> cargs, string warn = null)
+        void AskFirst(object id, string call, Dictionary<string, object> cargs)
         {
-            waitingOk.Enqueue(new Waiting { Id = id, Call = call, Args = cargs, Warn = warn }); asking++;
+            waitingOk.Enqueue(new Waiting { Id = id, Call = call, Args = cargs }); asking++;
             if (showing == null) NextApproval();
         }
         void NextApproval()
@@ -339,7 +368,7 @@ namespace AdeeboMeter
             if (waitingOk.Count == 0) { showing = null; stripTick.Stop(); if (strip != null) strip.Visible = false; if (view != null) { view.BottomInset = 0; view.Resize(); } return; }
             showing = waitingOk.Dequeue(); showingAt = DateTime.UtcNow;
             if (strip == null) MakeStrip();
-            stripText.Text = (showing.Text ?? What(showing.Call, showing.Args)) + (showing.Warn != null ? "\n" + showing.Warn : "") + (waitingOk.Count > 0 ? "  (" + waitingOk.Count + " more after this)" : "");
+            stripText.Text = (showing.Text ?? What(showing.Call, showing.Args)) + (waitingOk.Count > 0 ? "  (" + waitingOk.Count + " more after this)" : "");
             stripRun.Enabled = false; strip.Visible = true; strip.BringToFront();
             if (view != null) { view.BottomInset = strip.Height; view.Resize(); }
             stripNo.Focus(); stripTick.Start();
@@ -351,7 +380,7 @@ namespace AdeeboMeter
             showing = null; stripTick.Stop(); asking--;
             Program.Log("ask: " + w.Call + (yes ? " allowed" : " not now"));
             bool bench = w.Id is double && (double)w.Id == -1;   /* the bench's picture of the strip: nothing waits */
-            if (bench) { } else if (w.Done != null) w.Done(yes); else if (yes) { if (w.Warn != null) AppTools.TrafficRan(w.Call); Go(w.Id, w.Call, w.Args); } else Reply(w.Id, false, "Okay, not now.");
+            if (bench) { } else if (w.Done != null) w.Done(yes); else if (yes) { if (w.Call == "shell") w.Args["\u0002yes"] = true; Go(w.Id, w.Call, w.Args); } else Reply(w.Id, false, "Okay, not now.");
             NextApproval();
         }
         void MakeStrip()
@@ -401,6 +430,7 @@ namespace AdeeboMeter
                 Reply(id, true, new Dictionary<string, object> { { "done", (call == "persona" ? "Now talking as " + Lines.PersonaName(v) : "Mood: " + Lines.MoodName(v)) + "." }, { "line", Lines.Line("app.open", null) } });
                 return;
             }
+            if (call == "shell") { bool yes = cargs.ContainsKey("\u0002yes"); Off(id, () => { var j = AppTools.ShellForAsk(cargs, yes); return new Dictionary<string, object> { { "ok", true }, { "text", j } }; }); return; }
             var m = M;
             Off(id, () => { var r = AppTools.RunForAsk(call, cargs, m); return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } }; });
         }
@@ -410,6 +440,7 @@ namespace AdeeboMeter
         {
             switch (call)
             {
+                case "shell": return S(a, "\u0001say");
                 case "whats_wrong": return "Run What's wrong? - up to 30 s, it sends test packets to your router and the internet.";
                 case "where_is_the_break": return "Run Where's the break? - up to 30 s, it sends test packets step by step.";
                 case "check_destination": return "Check " + S(a, "target") + " end to end - it connects to that server.";

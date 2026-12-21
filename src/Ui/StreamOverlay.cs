@@ -82,8 +82,8 @@ namespace AdeeboMeter
         {
             Paint1(e.Graphics, ClientSize);
             if (pngError != "")   /* 19 Dec (T16-8): said on the window only - the picture file is what failed */
-                using (var f = new Font(Draw.fTiny.FontFamily, Draw.fTiny.Size)) using (var b = new SolidBrush(Color.FromArgb(240, 80, 80)))
-                    e.Graphics.DrawString(L.T("PNG for OBS not saved") + " - " + pngError, f, b, 12, 4);
+                using (var b = new SolidBrush(Color.FromArgb(240, 80, 80)))
+                    e.Graphics.DrawString(L.T("PNG for OBS not saved") + " - " + pngError, Draw.fTiny, b, 12, 4);   /* 20 Dec: the app's own font, in pixels - a copy in points drew it too big */
         }
         string pngError = "";
         void Paint1(Graphics g, Size sz)
@@ -137,6 +137,7 @@ namespace AdeeboMeter
         }
         void WritePng()
         {
+            if (ClientSize.Width <= 0 || ClientSize.Height <= 0) return;   /* 20 Dec: minimised - a 0x0 picture threw and closed the app */
             try
             {
                 using (var bmp = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppArgb))

@@ -202,11 +202,17 @@ namespace AdeeboMeter
         }
         // one copy of the logo for every window that can show in the taskbar - a window without it showed Windows' plain default icon (1.1.6 test)
         static Icon appIcon; public static Icon AppIcon { get { if (appIcon == null) appIcon = MakeIcon(32); return appIcon; } }
-        public static Icon MakeIcon(int size)
+        public static Icon MakeIcon(int size) { return MakeIcon(size, false); }
+        // mark: a small red dot in the corner - something major happened and History hasn't been opened since (20 Dec)
+        public static Icon MakeIcon(int size, bool mark)
         {
             using (var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb))
             {
-                using (var g = Graphics.FromImage(bmp)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.Transparent); Logo(g, new RectangleF(0, 0, size, size), false); }
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.Transparent); Logo(g, new RectangleF(0, 0, size, size), false);
+                    if (mark) { float d = Math.Max(6, size * 0.42f); var r = new RectangleF(size - d, size - d, d, d); using (var w = new SolidBrush(Color.White)) g.FillEllipse(w, r); r.Inflate(-Math.Max(1, size / 16f), -Math.Max(1, size / 16f)); using (var red = new SolidBrush(Color.FromArgb(214, 48, 49))) g.FillEllipse(red, r); }
+                }
                 IntPtr h = bmp.GetHicon();
                 try { using (var tmp = Icon.FromHandle(h)) return (Icon)tmp.Clone(); }
                 finally { Native.DestroyIcon(h); }

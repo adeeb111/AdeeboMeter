@@ -138,7 +138,7 @@ namespace AdeeboMeter
                 if (run.Length > 0) term.Write(run.ToString(), rc);
             });
         }
-        void Ui0(Action a) { try { if (IsDisposed) return; if (InvokeRequired) BeginInvoke(a); else a(); } catch (InvalidOperationException) { } }
+        void Ui0(Action a) { if (AgentRun) return;   /* the shell with no window (agents, Ask): nothing to draw */ try { if (IsDisposed) return; if (InvokeRequired) BeginInvoke(a); else a(); } catch (InvalidOperationException) { } }
         void Ui(Action a) { lock (swLock) swBatch = null; Ui0(a); }
         void O(ShCtx c, string s, Color col)
         {
@@ -325,6 +325,7 @@ namespace AdeeboMeter
         // hunters11 L-10: read -t - the question goes away after the time, the answer is "nothing" and late is set
         string ShAsk(string q, bool secret, int ms, out bool late)
         {
+            if (AgentRun) { late = false; return tAgent.Act && q.EndsWith("[y/N] ", StringComparison.Ordinal) ? "y" : null; }   /* no screen to ask on: the person's yes for the whole line was asked before it ran */
             var w = new ManualResetEvent(false); shAskAnswer = null; late = false;
             // hunt 19 H3-1: the question is the waiting one from now, not from when the window gets round to showing it - so the time
             // running out (read -t 0, a busy window) takes it back for sure, and a question taken back is never shown
@@ -774,6 +775,7 @@ namespace AdeeboMeter
         int Stage(Node n, ShCtx c) { var cmd = n as NCmd; return cmd != null ? RunCmd(cmd, c) : Exec(n, c); }
         int ShBackground(NPipe p, ShCtx c)
         {
+            if (AgentRun) { Err(c, "terminal: background jobs (&) aren't for this shell with no window - run it in the foreground, or several at once with parallel"); return 1; }
             var job = new ShJob { Id = Interlocked.Increment(ref shJobN), Bg = true, Cmd = ShMasked(p.Text ?? "(job)") };   /* hunters11 shell ML-1: started, done and jobs show it masked */ lock (shJobs) shJobs.Add(job);
             Node body = p.Cmds.Count == 1 ? p.Cmds[0] : new NPipe { Cmds = p.Cmds, Text = p.Text };
             var env = Env.Clone(); var args = c.Args; bool yes = c.Yes;
@@ -1272,7 +1274,7 @@ namespace AdeeboMeter
             try { var st = new Stack<string>(); st.Push(dir); int n = 0; while (st.Count > 0) { if (n++ >= 200000) return true; var d0 = st.Pop(); foreach (var e in Directory.EnumerateFileSystemEntries(d0)) { if (IsLink(e)) return true; if (Directory.Exists(e)) st.Push(e); } } return false; }   /* hunt 19 H7-2: too big to look through all of it counts as "may hold a link" - refused, never deleted through */
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return true; }
         }
-        bool Writable(string real, string shown, string cmd, ShCtx c) { if (InWritable(real)) return true; Err(c, cmd + ": " + shown + ReadOnlyNote); return false; }
+        bool Writable(string real, string shown, string cmd, ShCtx c) { if (!AgentMayWrite) { Err(c, cmd + ": " + shown + ": not written - this run may only read and measure (writing needs Act and the person's yes)"); return false; } if (InWritable(real)) return true; Err(c, cmd + ": " + shown + ReadOnlyNote); return false; }
         // the real folder behind a path, or null for the virtual ones (/, /pages, /tools, /mnt, /proc)
         string Real(string v)
         {
@@ -1483,10 +1485,12 @@ namespace AdeeboMeter
             if (c.Job != null && c.Job == shFg) { string w = ShMasked(string.Join(" ", a)); shNow = w.Length > 90 ? w.Substring(0, 89) + "…" : w; shNowAt = DateTime.UtcNow; }
             try
             {
+                if (AgentRun) { string no = AgentGate(low, args); if (no != null) { Err(c, no); return 126; } }   /* the shell with no window: what this run may do (FullView.ShellAgent.cs) */
                 Node fb; lock (Env.Vars) Env.Funcs.TryGetValue(cmd, out fb);
                 if (fb != null) return CallFunc(cmd, fb, args, c);
                 { bool ranA; int ra = RunAlias(cmd, args, c, out ranA); if (ranA) return ra; }   /* 29 Nov: alias ll='ls -l' */
                 if (cmd.EndsWith(".sh", StringComparison.OrdinalIgnoreCase) || cmd.StartsWith("./", StringComparison.Ordinal)) return Source(cmd, args, c);
+                { if (shTools == null) shTools = Tools2(); int ra2 = AppCmd(low, args, c); if (ra2 != int.MinValue) return ra2; }   /* 21 Dec: the app's own calls (FullView.ShellApp.cs) */
                 int r = Builtin(low, args, c); if (r != int.MinValue) return r;
                 if (low == "iperf3" || (low == "iperf" && args.Any(z => z.StartsWith("-", StringComparison.Ordinal) && z != "--yes" && z != "-y"))) return Iperf3(args, c);
                 var t = shTools != null ? shTools.FirstOrDefault(x => string.Equals(x.Id, low, StringComparison.OrdinalIgnoreCase)) : null;
@@ -1498,11 +1502,12 @@ namespace AdeeboMeter
             catch (ShCancel) { return 130; }
             catch (Exception e) { if (e is OutOfMemoryException || e is ThreadAbortException || e is ShFlow) throw; Err(c, cmd + ": " + e.Message); if (!(e is ShTooBig)) Program.Log("shell " + cmd + ": " + e); return 2; }
         }
-        static readonly string[] ShCmds = { "help", "man", "tools", "whatswrong", "diagnose", "evidence", "checkup", "verdict", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
+        static readonly string[] ShCmds = { "help", "man", "tools", "am", "whatswrong", "diagnose", "evidence", "checkup", "verdict", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
             /* 29 Nov (FullView.ShellMore.cs) */ "tac", "paste", "column", "fold", "comm", "diff", "split", "strings", "expr", "bc", "numfmt", "xxd", "hexdump", "od", "jq", "[[", "alias", "unalias", "tool", "cal", "file",
             "ping", "mtr", "dig", "whois", "nc", "netcat", "telnet", "openssl", "iwconfig", "iw", "nmcli", "ethtool", "resolvectl", "lsof", "pgrep", "lsusb", "lspci", "dmesg", "journalctl", "systemctl", "service",
             "sensors", "vmstat", "iostat", "last", "hostnamectl", "timedatectl", "crontab", "tcpdump", "nmap", "pkill", "killall",
-            /* 14 Dec */ "allow", "where", "peek", "redact", "numbers" };
+            /* 14 Dec */ "allow", "where", "peek", "redact", "numbers",
+            /* 21 Dec (FullView.ShellApp.cs) */ "mynet", "wherebreak", "dest", "pcreport", "pins", "pin", "unpin", "fix", "outages", "explain", "whatis", "config" };
 
         [ThreadStatic] static bool shTextCmd;
         static readonly HashSet<string> ShTextCmds = new HashSet<string> { "seq", "sort", "grep", "egrep", "fgrep", "sed", "cut", "rev", "nl", "shuf", "uniq", "tr", "awk", "head", "tail", "cat", "tac", "wc", "paste", "column", "fold", "expand", "base64", "xxd", "od", "find", "ls", "tree", "du" };
@@ -2673,6 +2678,7 @@ namespace AdeeboMeter
             foreach (var o in r.ObservedCopy()) { int l; int.TryParse(o[1], out l); OL(c, "  " + (l == 2 ? "x " : l == 1 ? "! " : l == 0 ? "ok " : "- ") + o[2] + ": " + o[3] + "  [" + Evidence.Label(o[0]) + "]", l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShFg : ShDim); }
             if (r.NotEst.Count > 0) { OL(c, Kit.Sent("NOT ESTABLISHED"), ShBlue); foreach (var n in r.NotEst) OL(c, "  " + n, ShDim); }
             if (r.Next.Count > 0) { OL(c, Kit.Sent("NEXT"), ShBlue); foreach (var n in r.Next) OL(c, "  > " + n, ShCyan); }
+            if (AgentRun) AgentNoteDiag(id, lv, r.Finding, r.ObservedCopy(), r.Next.ToList());
             return lv == 2 ? 2 : lv == 1 ? 1 : 0;
         }
         // what AdeeboMeter already knows, as facts, and which rules they set off - nothing measured
@@ -2696,6 +2702,7 @@ namespace AdeeboMeter
         int ShVerdict(Checkups.Verdict v, ShCtx c)
         {
             if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 1; }
+            ShNote("checkup " + v.Id, v.Lv > 2 ? -1 : v.Lv, v.Sentence);   /* a planner's verdict and level (agents and Ask) */
             Func<int, Color> col = l => l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShGreen : ShDim;
             OL(c, ""); OL(c, Kit.Sent("VERDICT") + " · " + L.T(v.Title) + " · " + v.At.ToString("HH:mm", CultureInfo.CurrentCulture) + (v.Stopped ? " (stopped early)" : ""), ShBlue);
             OL(c, "  " + v.Sentence, col(v.Lv)); if (v.Also != "") OL(c, "  " + v.Also, ShDim);
@@ -2736,7 +2743,8 @@ namespace AdeeboMeter
         }
         void Help(ShCtx c)
         {
-            Action<string, string> h = (a, b) => { O(c, "  " + a.PadRight(34), ShCyan); OL(c, b, ShDim); };
+            Action<string, string> h = (a, b) => { O(c, "  " + (a.Length >= 34 ? a + "  " : a.PadRight(34)), ShCyan); OL(c, b, ShDim); };
+            if (AgentRun) OL(c, "AdeeboMeter's Linux-like shell (not Windows, not a real Linux): it starts no programs and writes only inside /data. tools <word> lists tools tab-separated with what each needs; man <tool> explains one; the catalog tool gives typed inputs and fields.");
             OL(c, Kit.Sent("FOLDERS"), ShBlue);
             h("ls [-l -a] [folder]", L.T("what's here (ll = ls -l) · cd /data/scripts for ready-made scripts")); h("cd <folder> · cd ~ · cd - · cd ..", L.T("home = your folder, data, mnt/c, pages, tools")); h("pwd · tree · find . -name '*.csv'", L.T("where you are, what's below, find by name"));
             h("cat · head -n 20 · tail · grep -i x", L.T("read files or what a pipe sends")); h("cp [-r] · mv · mkdir · touch · rm [-r -f]", L.T("files - rm asks first") + " · only inside /data"); h("home · open /data", "back to AdeeboMeter's folders · AdeeboMeter's folder in File Explorer"); h("du · stat · hash <file>", L.T("sizes, details, SHA-256"));
@@ -2754,6 +2762,13 @@ namespace AdeeboMeter
             h("iwconfig · nmcli dev wifi · ethtool · resolvectl", L.T("Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf"));
             h("systemctl status x · journalctl -p err · dmesg", L.T("services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl"));
             h("iperf3 -c 10.0.0.5 -R -t 10 -P 4", L.T("iperf3 with its real flags (-p -u -b --bidir too); AdeeboMeter is the client")); h("tools [word] · man <tool>", L.T("list them, or what one does")); h("open <page> · cd pages/markets; open", L.T("go to a page")); h("lab [lan|path|wifi|phone|vpn|new]", L.T("Network Lab")); h("lab world 8.8.8.8 [b.com] [--online]", L.T("My internet: the path on a world map")); h("status · debug · log [n]", L.T("the NOW line · raw values · the app's log"));
+            OL(c, Kit.Sent("THE APP"), ShBlue);
+            foreach (var ac in ShAppCmds.Values) h(ac[1], ac[2]);
+            h("am <question> [name=value]", "what AdeeboMeter remembers (the event log, incidents, compare, changes, daily) as JSON - am help");
+            h("<tool> ... --json", "any tool's rows as JSON (level, name, value, advice, evidence)");
+            h("status · whatswrong · checkup · verdict --json", "also evidence, tools, man, pages, debug --json: the same data as JSON");
+            h("config [get [word]] · config set <key> <value>", "settings as the settings file has them; set asks first (never the AI assistants' own)");
+            h("explain <word> · whatis <program>", "what a word means (jitter, dns) · what a Windows program is and whether it can be closed");
             OL(c, Kit.Sent("POWER"), ShBlue);
             h("cmd | grep x | sort | head", L.T("pipes; > file, >> file, < file, 2>/dev/null, &> file"));
             h("x=$(cmd) · $((n * 2)) · cut sed awk tr xargs", L.T("command output and sums in a line; the text tools"));
@@ -2771,12 +2786,20 @@ namespace AdeeboMeter
         void ShToolList(string word, ShCtx c)
         {
             var list = shTools.Where(t => word == "" || t.Id.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0 || L.T(t.Title).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0 || GroupName(t.Group).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            if (AgentRun)   /* the shell with no window: one line a tool, tab-separated, with what it needs */
+            {
+                OL(c, "id\tneeds\tgroup\ttitle\tusage");
+                foreach (var t in list) OL(c, t.Id + "\t" + NeedName(ToolNeeds(t, null)) + "\t" + GroupName(t.Group) + "\t" + L.T(t.Title) + "\t" + t.Id + (t.Inputs.Length == 0 ? "" : " " + string.Join(" ", t.Inputs.Where(z => z != "").Select(z => "<" + BoxLabel(z).ToLowerInvariant().Replace(' ', '-') + ">"))));
+                OL(c, list.Count + " tools" + (word != "" ? " match \"" + word + "\"" : "") + " - man <tool> for one; needs: look runs at once, traffic counts toward 2 an hour, act needs the user's yes");
+                return;
+            }
             foreach (var g in list.GroupBy(t => GroupName(t.Group))) { OL(c, g.Key.ToUpperInvariant() + "  (" + g.Count() + ")", ShBlue); foreach (var t in g) { O(c, "  " + t.Id.PadRight(14), ShCyan); OL(c, L.T(t.Title), ShFg); } }
             OL(c, list.Count + " tools" + (word != "" ? " match \"" + word + "\"" : "") + " - man <tool> for details", ShDim);
         }
         int Man(string id, ShCtx c)
         {
             var t = shTools.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+            string[] ad; if (t == null && ShAppCmds.TryGetValue(id, out ad)) { OL(c, id + " - " + ad[2], ShCyan); O(c, "USAGE  ", ShBlue); OL(c, ad[1]); if (ad[0] != "") OL(c, "SAME AS  the AI assistants' " + ad[0] + " (one implementation)", ShDim); return 0; }
             if (t == null) { if (ShCmds.Contains(id)) { OL(c, id + " is a shell command - help lists them all with an example", ShFg); return 0; } Err(c, "man: no tool called " + id + " (tools lists them)"); return 1; }
             var te = Explain.Term("tb." + t.Id); var e = te != null ? ToolTip(t.Id, te) : null;
             OL(c, t.Id + " - " + L.T(t.Title), ShCyan); if (e != null && !string.IsNullOrEmpty(e.Tag)) OL(c, e.Tag, ShFg);
@@ -2820,7 +2843,7 @@ namespace AdeeboMeter
         static readonly object shExLock = new object();
         int RunTool(Tool t, List<string> args, ShCtx c)
         {
-            bool yesArg = args.Remove("--yes") | args.Remove("-y");
+            bool yesArg = args.Remove("--yes") | args.Remove("-y"), asJson = args.Remove("--json");
             if (t.Do == null)
             {
                 if (c.Script || c.Job.Bg || !c.Out.Screen) { Err(c, t.Id + (t.Id == "mtu" ? " runs in the Toolbox" : " draws a picture") + " - not run inside a script or a pipe"); return 1; }
@@ -2878,7 +2901,9 @@ namespace AdeeboMeter
                 if (live) Ui(delegate { term.EndLive(); });
                 if (err != null) { Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 2; }
                 if (t.Id == "mtr" && mtrHops != null && c.Out.Screen) foreach (var r in MtrRows(mtrHops)) { foreach (var sg in r) O(c, sg.T, sg.C); O(c, "\n", ShFg); }
-                PrintRows(res, c);
+                if (asJson) OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "check", t.Id }, { "title", L.T(t.Title) }, { "measured_at", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "stopped", run.Stop }, { "rows", res.Where(x => x != null && x.Length > 2 && !IsSecretRow(x)).Select(x => (object)new Dictionary<string, object> { { "level", x[0] == "-1" ? -1.0 : x[0] == "2" ? 2.0 : x[0] == "1" ? 1.0 : x[0] == "0" ? 0.0 : 3.0 }, { "name", x[1] }, { "value", x[2] }, { "advice", x.Length > 3 ? x[3] : "" }, { "evidence", x.Length > 4 ? x[4] : "" } }).ToList() } }));
+                else PrintRows(res, c);
+                if (AgentRun) AgentNote(t.Id, res, t.Id == "mtr" ? mtrHops : null);
                 var sb = new StringBuilder(); foreach (var o in res.Where(x => x != null && x.Length > 2 && !IsSecretRow(x))) sb.AppendLine((o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : "     ") + (o[1] == "" ? "" : ShareCell(o[1]) + ": ") + ShareCell(o[2]));
                 if (!run.Stop) shLast = sb.ToString();   /* 19 Dec (T173-2): a stopped run's part isn't kept as "the last answer" */
                 if (c.Out.Screen && !c.Job.Bg) OL(c, (run.Stop ? "stopped" : "done") + " in " + sw.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s", ShDim);
@@ -2952,7 +2977,7 @@ namespace AdeeboMeter
             if (items.Count > 500) { Err(c, "parallel: " + items.Count + " items - 500 at most"); return 2; }
             if (!cmd.Any(z => z.Contains("{}"))) cmd.Add("{}");
             var sem = new SemaphoreSlim(jobs); int doneN = 0, worst = 0, running = 0; var threads = new List<Thread>(); var outLock = new object(); bool letGo = false;
-            var sw = System.Diagnostics.Stopwatch.StartNew(); var env = Env.Clone(); bool ok = c.Yes || yes; var cargs = c.Args;
+            var sw = System.Diagnostics.Stopwatch.StartNew(); var env = Env.Clone(); bool ok = c.Yes || yes; var cargs = c.Args; var agent = tAgent;
             foreach (var it in items)
             {
                 if (c.Job.Cancel) break;
@@ -2963,7 +2988,7 @@ namespace AdeeboMeter
                 Interlocked.Increment(ref running);
                 var th = new Thread(() =>
                 {
-                    tEnv = env.Clone(); var cap = new ShOut { Cap = new StringBuilder(), Job = c.Job }; cap.ErrCap = cap.Cap; int ex = 0;   /* each item's errors stay with its own output */
+                    tEnv = env.Clone(); tAgent = agent; var cap = new ShOut { Cap = new StringBuilder(), Job = c.Job }; cap.ErrCap = cap.Cap; int ex = 0;   /* each item's errors stay with its own output */
                     try { ex = ShRunText(line, new ShCtx { Job = c.Job, Out = cap, Args = cargs, Yes = ok, Script = true }); }
                     catch (OutOfMemoryException) { GC.Collect(); lock (cap.Cap) cap.Cap.Append("ran out of memory - stopped\n"); ex = 2; }
                     catch (Exception e) { lock (cap.Cap) cap.Cap.Append("error: " + e.Message + "\n"); ex = 2; }

@@ -36,6 +36,13 @@ namespace AdeeboMeter
             new[] { "recent_events", "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72). Reads the record; sends nothing.", "hours", "1" },
             new[] { "my_internet", "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet > Internet traffic page. If that page hasn't been opened since AdeeboMeter started, it says so in a note and returns no apps. Sends nothing.", "", "1" },
             new[] { "history_day", "AdeeboMeter's history for one day (its Time machine): what it noticed that day - drops, recoveries, network changes, warnings - and which days are kept. Input: date as yyyy-mm-dd (optional, default today). Sends nothing.", "date", "1" },
+            new[] { "events_since", "Everything AdeeboMeter recorded after an event id, oldest first: id, time, level (0 fine, 1 worth a look, 2 problem, 3 information), major or minor, kind, incident id, what. Ask with the newest id it gives back next time - nothing is missed or repeated. Kept a year. Input: after (0 = from the start), severity (all, major, minor), limit (1-100, default 100).", "since", "1" },
+            new[] { "incidents", "Problems grouped into incidents (events within 10 minutes of each other): start, last event, major or not, its events in the order they started, a fix tried and what followed. With id and seconds=true: the flight recorder's seconds for that incident (router and internet ms, lost probes, Wi-Fi signal and link rate, traffic, CPU, memory - 5 minutes before to 5 after), 120 rows a page. Input: state (open, closed, all), days (default 7, up to 365), id, seconds, page.", "incidents", "1" },
+            new[] { "compare", "The middle value of one measurement over two periods, and this hour's usual for this PC. metric: router, internet, loss, cpu, memory, down, up. a and b: today, yesterday, week (last 7 days), month (last 30 days), year (hourly lines). Says when there isn't enough data.", "compare", "1" },
+            new[] { "seen_before", "Has this happened before: how many times in the kept year, when last, and how its incidents ended. Input: kind (e.g. inet, wifi, gw, dns, pc) or id (an incident id).", "seen", "1" },
+            new[] { "differences", "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, gateway, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).", "changed", "1" },
+            new[] { "incident_file", "Where an incident's flight-recorder file is on this PC and how big it is (a compressed CSV, about 10 KB, 32 KB at most), for an assistant that can read files. Input: id.", "incfile", "1" },
+            new[] { "daily_summary", "The daily check's dated lines (from the soft run, kept a year), newest first, e.g. '2026-12-20 23:02  Disk C: 90% full (42 GB free)'. Input: days (default 1, up to 365).", "daily", "1" },
             new[] { "week", "Your week, as on AdeeboMeter's Home: the last 7 days of outages, streams, trading and games, each with its bad moments, and whose fault they were (this PC, the Wi-Fi, the home network, the provider, the far end). Use for 'has it been bad lately', 'is it my provider'. Reads the record; sends nothing.", "", "1" },
             new[] { "data_use", "Data each app used on the connection in use, from Windows' own counts (the same as My Internet > Data by app): received and sent per app, biggest first, and which apps are new this week. Input: period - today, 7d or 30d (default today). Sends nothing.", "period", "1" },
             new[] { "watched", "The destinations pinned in AdeeboMeter (at most 5) and, for the one watched all day, its recent ping, loss and state. Sends nothing; pin_destination and unpin_destination change the list.", "", "1" },
@@ -43,6 +50,8 @@ namespace AdeeboMeter
             new[] { "list_checks", "Lists the Toolbox checks you may run with run_check (158 of them), each with id, group, title, what it answers (one line), whether it is heavy, and its inputs (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, VPN leak), gaming, streaming, Wi-Fi, PC health, reports. Read once per session; it doesn't change.", "", "1" },
             new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default), e.g. {\"id\":\"dig\",\"inputs\":[\"example.com\",\"MX\"]}. Heavy checks (speed test, MTR, bufferbloat, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time. May send test traffic; changes nothing.", "check", "2" },
             new[] { "run_checkup", "Runs one of AdeeboMeter's checkups - a problem, answered by several checks together, with one verdict (15 s to 2 min): slow-pc, healthy, slow-net, no-net, calls, game, site, after-update, before-call, all. Use it for a complaint before single checks. Input: id, and input for game (optional, e.g. valorant) or site (required, e.g. outlook.office.com). Returns the verdict, each area's level, why, what to do, what was ruled out, and each step's rows. May send test traffic; changes nothing.", "checkup", "2" },
+            new[] { "shell", "AdeeboMeter's built-in Linux-like shell (not Windows, not a real Linux): starts no programs, writes only inside /data. Every Toolbox tool is a command (ping 1.1.1.1 4, dig example.com MX, mtr 1.1.1.1, https example.com, speedtest), with /pages, /tools, /data, /proc and read-only views of the drives (~, /mnt/c). Start with: help (everything), tools <word> (find a tool), man <command> (one in detail), status (right now). Basics: ls, cd, pwd, cat, head, tail, grep, sed, awk, cut, sort, uniq, wc, find, tree, du, df, xargs, tee, diff, jq, variables, $( ), for/while/if/case, functions, pipes, parallel, scripts (./x.sh in /data). Each call is classed from its own commands: reading runs at once; test traffic (ping, dig, mtr, speed test...) counts toward 2 runs an hour, after that the user is asked, with a warning; anything that writes (> file, cp, mv, rm, mkdir inside /data) needs AI assistants at Act and the user's yes for the exact line. Returns {exit, out, cwd, truncated, data?}; data.tools gives each tool's verdict and parsed fields (average_ms, loss_pct...). Your folder, variables and functions stay between calls. timeout_s: default 60, at most 600 (then Ctrl+C).", "shell", "1" },
+            new[] { "catalog", "Everything AdeeboMeter can run, for planning: each Toolbox tool and shell command with its group, what it answers, typed inputs (host, port, integer...), needs (look, traffic or act), typical time, the fields it returns and related tools. Input: word (optional) to keep only the matching ones. Run them with shell.", "word", "1" },
             new[] { "flush_dns", "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user is asked to allow it.", "", "3" },
             new[] { "clean_temp", "ACTS: deletes the files in this user's temp folder that haven't been touched for a week (PC Care's quick fix); files in use or read-only are left. The user is asked to allow it, with the count and size.", "", "3" },
             new[] { "restart_explorer", "ACTS: restarts Windows Explorer (the taskbar, Start and folder windows) in this session - fixes a frozen taskbar or Start. Open folder windows close; apps and files stay open. The user is asked to allow it.", "", "3" },
@@ -56,7 +65,7 @@ namespace AdeeboMeter
         public static string Mode() { int lv = Cfg.McpLevel; return lv <= 0 ? "off" : lv >= 3 ? "act" : "look"; }
         static readonly Dictionary<string, string> Titles = new Dictionary<string, string> {
             { "status", "Status now" }, { "whats_wrong", "What's wrong?" }, { "where_is_the_break", "Where's the break?" }, { "check_destination", "Check a destination" }, { "recent_events", "Recent events" }, { "my_internet", "My Internet" }, { "history_day", "History of a day" },
-            { "list_checks", "List the checks" }, { "run_check", "Run a check" }, { "flush_dns", "Flush DNS" }, { "pin_destination", "Watch a destination" }, { "unpin_destination", "Stop watching a destination" },
+            { "list_checks", "List the checks" }, { "shell", "Terminal" }, { "catalog", "What AdeeboMeter can run" }, { "run_check", "Run a check" }, { "flush_dns", "Flush DNS" }, { "pin_destination", "Watch a destination" }, { "unpin_destination", "Stop watching a destination" },
             { "pc_report", "PC report" }, { "week", "Your week" }, { "data_use", "Data by app" }, { "watched", "Watched destinations" }, { "open_page", "Open a page" }, { "run_checkup", "Run a checkup" },
             { "clean_temp", "Clean old temp files" }, { "restart_explorer", "Restart Windows Explorer" }, { "reset_store", "Reset the Microsoft Store" } };
         public static string TitleOf(string tool) { string t; return Titles.TryGetValue(tool, out t) ? t : tool; }
@@ -86,6 +95,8 @@ namespace AdeeboMeter
                 if (t[2] == "target") { props["target"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A host name, address or URL, optionally with :port" } }; req.Add("target"); }
                 if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
                 if (t[2] == "check") { props["id"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A check id from list_checks, e.g. https, lag, mtr" } }; props["inputs"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } }, { "description", "The check's inputs in order" } }; req.Add("id"); }
+                if (t[2] == "shell") { props["command"] = new Dictionary<string, object> { { "type", "string" }, { "description", "One line or a whole script, e.g. help · tools dns · ping 1.1.1.1 4 · ls /data | wc -l" } }; props["timeout_s"] = new Dictionary<string, object> { { "type", "number" }, { "description", "Seconds before it is stopped (default 60, 1-600)" } }; req.Add("command"); }
+                if (t[2] == "word") props["word"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Keep only tools and commands whose name, group or text has this word" } };
                 if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
                 if (t[2] == "checkup")
                 {
@@ -98,6 +109,14 @@ namespace AdeeboMeter
                     props["page"] = new Dictionary<string, object> { { "type", "string" }, { "enum", PageIds().Select(x => (object)x).ToList() }, { "description", "The page's id, e.g. storage, care, mynet, guide, toolbox, settings" } };
                     props["tool"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Only with page toolbox: a check id from list_checks, e.g. dig" } }; req.Add("page");
                 }
+                Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };   /* the event log's questions (Memory.cs, 20 Dec) */
+                if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
+                if (t[2] == "incidents") { P("state", "string", "open, closed or all"); P("days", "number", "How far back, default 7"); P("id", "number", "One incident"); P("seconds", "boolean", "With id: the recorded seconds"); P("page", "number", "Page of 120 rows, from 0"); }
+                if (t[2] == "compare") { P("metric", "string", "router, internet, loss, cpu, memory, down or up"); P("a", "string", "today, yesterday, week, month or year"); P("b", "string", "today, yesterday, week, month or year"); }
+                if (t[2] == "seen") { P("kind", "string", "An event kind, e.g. inet, wifi, gw, dns, pc"); P("id", "number", "An incident id"); }
+                if (t[2] == "changed") { P("before", "string", "yyyy-mm-dd HH:mm, default now"); P("hours", "number", "How far back, default 24"); }
+                if (t[2] == "incfile") { P("id", "number", "An incident id"); req.Add("id"); }
+                if (t[2] == "daily") P("days", "number", "How many days, default 1");
                 var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
                 int lv = int.Parse(t[3], CultureInfo.InvariantCulture);
                 /* MCP hints (20 Dec): reads only below Act; nothing here destroys; the same answer twice for the readings; open world = test traffic leaves this PC */
@@ -194,6 +213,7 @@ namespace AdeeboMeter
             lock (askedAt) { askedAt.RemoveAll(t => (DateTime.UtcNow - t).TotalSeconds > 60); if (askedAt.Count >= 30) return Tuple.Create(false, "Resource limit: 30 questions a minute - wait a moment."); askedAt.Add(DateTime.UtcNow); }
             if (!fromAsk && Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed: AdeeboMeter's Settings > General > AI assistants is at '" + LevelName(Cfg.McpLevel) + "'; " + tool + " needs '" + LevelName(need) + "'. Only the user can change that.");
             Program.Log("mcp: " + tool);
+            if (tool == "shell") return Shell(args, alive);
             if (need == 3)
             {
                 // security review 5 Dec (F5): the card shows the destination as parsed (host:port), never the assistant's raw text,
@@ -210,7 +230,12 @@ namespace AdeeboMeter
                 /* the person's yes from door_allow is used up here; without one they are asked now */
                 string why; if (!fromAsk && !TakeGrant(tool, args) && !Approve(what, out why, 300000)) { Program.Log("mcp: " + tool + " not allowed - " + why); return Tuple.Create(false, "The user didn't allow it (" + why + ")."); }
             }
-            if (tool == "check_destination") { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
+            if (tool == "check_destination")
+            {
+                string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn);
+                string h0, e0 = ""; int p0; bool t0; string tg0 = Arg(args, "target").Trim();   /* 20 Dec: a target it can't check is said before it costs one of the 6 */
+                if (tg0 == "" || !DestCheck.Parse(tg0, out h0, out p0, out t0, out e0)) return Tuple.Create(false, "Not a destination AdeeboMeter can check: " + (tg0 == "" ? "give a host name or address" : e0));
+            }
             // hunt 19 H1-15: the tools that measure for up to a minute (or scan the PC) share the heavy limit with heavy checks
             if (Measures(tool))
             {
@@ -233,44 +258,13 @@ namespace AdeeboMeter
                 return Do(tool, args, m);
             }
         }
-        internal static bool Instant(string tool) { return tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet" || tool == "week" || tool == "data_use" || tool == "watched" || tool == "open_page"; }
+        internal static bool Instant(string tool) { return tool == "catalog" || tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet" || tool == "week" || tool == "data_use" || tool == "watched" || tool == "open_page"; }
         internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report" || tool == "run_checkup"; }
-
-        // ---------- the test-traffic counter (Adeeb, 20 December 2026): in Ask, a check that only sends test traffic (level 2)
-        // runs without a yes at most 2 times an hour; from the 3rd run in the hour each run needs a yes, with a short warning.
-        // Counted here, not in the page, so reloading the page can't reset it. Agents (MCP) are not counted.
-        static readonly List<DateTime> trafficAt = new List<DateTime>();
-        const int FreeTrafficRuns = 2;
-        static bool SendsTraffic(string tool) { var def = Tools.FirstOrDefault(t => t[0] == tool); return def != null && def[3] == "2"; }
-        /* null: this run is free (and counted as one); else the warning for the yes strip */
-        internal static string TrafficAsk(string tool)
-        {
-            if (!SendsTraffic(tool)) return null;
-            int n;
-            lock (trafficAt)
-            {
-                trafficAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes >= 60);
-                if (trafficAt.Count < FreeTrafficRuns) { trafficAt.Add(DateTime.UtcNow); return null; }
-                n = trafficAt.Count + 1;
-            }
-            return "This sends test traffic again: the " + Ordinal(n) + " time this hour. Running it often can slow your connection or look like a flood to your network.";
-        }
-        /* a run that happened after the person's yes, so the count stays true */
-        internal static void TrafficRan(string tool)
-        {
-            if (!SendsTraffic(tool)) return;
-            lock (trafficAt) { trafficAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes >= 60); trafficAt.Add(DateTime.UtcNow); }
-        }
-        internal static string Ordinal(int n)
-        {
-            string s = n.ToString(CultureInfo.InvariantCulture); int h = n % 100;
-            if (h >= 11 && h <= 13) return s + "th";
-            switch (n % 10) { case 1: return s + "st"; case 2: return s + "nd"; case 3: return s + "rd"; default: return s + "th"; }
-        }
         static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
         {
             switch (tool)
             {
+                case "catalog": return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "items", Catalog(Arg(args, "word")) }, { "how", "run any of them with the shell tool: its usage line, or man <name> first" } }));
                 case "my_internet":
                     {
                         var v = MyNet.Current;
@@ -336,12 +330,20 @@ namespace AdeeboMeter
                             { "level", rw.Length > 0 ? rw[0] : "" }, { "name", rw.Length > 1 ? rw[1] : "" }, { "value", rw.Length > 2 ? rw[2] : "" }, { "advice", rw.Length > 3 ? rw[3] : "" }, { "evidence", rw.Length > 4 ? rw[4] : "" } }).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "rows", outRows } }));
                     }
-                case "flush_dns": return Tuple.Create(true, OnUi(() => CareFix.FlushDns()));
+                case "flush_dns": { var fr = OnUi(() => CareFix.FlushDns()); try { Ledger.Fix("Flush DNS", "an assistant"); } catch (Exception e) { if (e is OutOfMemoryException) throw; } return Tuple.Create(true, fr); }   /* 20 Dec: tied to the open incident - what followed is said when it closes */
                 /* PC Care's quick fixes, the same calls its buttons make (off the window's thread, as there) */
                 case "clean_temp": { CareFix.TempScan ts; lock (tempLock) { ts = askedTemp; askedTemp = null; } return Tuple.Create(true, CareFix.CleanTemp(ts ?? CareFix.ScanTemp())); }
                 case "restart_explorer": return Tuple.Create(true, CareFix.RestartExplorer());
                 case "reset_store": return Tuple.Create(true, CareFix.ResetStore());
-                case "run_checkup": return RunCheckup(args);
+                case "run_checkup":   /* the shell's checkup, one implementation: this tool is its name for assistants */
+                    {
+                        string id = Arg(args, "id"), input = Arg(args, "input"); if (input.Length > 300) input = input.Substring(0, 300);
+                        var d = Checkups.Find(id);
+                        if (d == null) return Tuple.Create(false, "Unknown checkup: '" + id + "'. Checkups: " + string.Join(", ", Checkups.All().Select(x => x.Id)) + ".");
+                        if (d.Ask == "") input = "";
+                        if (d.Id == "site" && input == "") return Tuple.Create(false, "The site checkup needs input: the website, e.g. outlook.office.com.");
+                        return ShellAlias("checkup " + ShQ(d.Id) + (input != "" ? " " + ShQ(input) : "") + " --json", 400);
+                    }
                 case "week": return Week(m);
                 case "data_use": return DataUse(args);
                 case "watched": return Watched();
@@ -381,6 +383,8 @@ namespace AdeeboMeter
                         return Tuple.Create(!said.StartsWith("Not", StringComparison.Ordinal), said);
                     }
                 case "status": return Tuple.Create(true, Json.Write(Status(m)));
+                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary":
+                    return Memory.Answer(tool, args);
                 case "recent_events":
                     {
                         object ho; double h = args.TryGetValue("hours", out ho) && ho is double ? (double)ho : 24; h = Math.Max(1, Math.Min(72, h));
@@ -435,34 +439,6 @@ namespace AdeeboMeter
             return Tuple.Create(false, "Unknown tool: " + tool);
         }
         // ---------- run_checkup: one of knowledge/checkups.txt's problems, its steps run together, one verdict (Checkups.cs)
-        static Tuple<bool, string> RunCheckup(Dictionary<string, object> args)
-        {
-            string id = Arg(args, "id"), input = Arg(args, "input"); if (input.Length > 300) input = input.Substring(0, 300);
-            var d = Checkups.Find(id);
-            if (d == null) return Tuple.Create(false, "Unknown checkup: '" + id + "'. Checkups: " + string.Join(", ", Checkups.All().Select(x => x.Id)) + ".");
-            if (d.Ask == "") input = "";
-            if (d.Id == "site" && input == "") return Tuple.Create(false, "The site checkup needs input: the website, e.g. outlook.office.com.");
-            var cr = CheckupRun; if (cr == null) return Tuple.Create(false, "Checkups aren't ready - try again in a moment.");
-            var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddMinutes(6) };
-            bool ask = fromAsk;
-            lock (inFlight) inFlight.Add(run);
-            Checkups.Verdict v;
-            try { v = cr(d.Id, input, () => run.Stop || (!ask && Cfg.McpLevel < 2) || DateTime.UtcNow > run.Deadline); }
-            finally { lock (inFlight) inFlight.Remove(run); }
-            if (v == null) return Tuple.Create(false, "The checkup didn't start - try again in a moment.");
-            if (!ask && Cfg.McpLevel < 2) return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the answer wasn't sent.");
-            Func<Checkups.Fact, object> fact = f => new Dictionary<string, object> { { "level", (double)f.Lv }, { "area", f.Area }, { "name", f.Name }, { "value", f.Val }, { "advice", f.Adv }, { "source", f.Src }, { "when", f.At.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) }, { "kept_answer", f.Kept } };
-            var steps = v.All.GroupBy(f => f.Area + "|" + f.Src).Select(g => (object)new Dictionary<string, object> {
-                { "area", g.First().Area }, { "check", g.First().Src }, { "level", (double)g.Where(f => f.Lv <= 2).Select(f => f.Lv).DefaultIfEmpty(3).Max() },
-                { "rows", g.Take(60).Select(f => (object)new Dictionary<string, object> { { "level", (double)f.Lv }, { "name", f.Name }, { "value", f.Val }, { "advice", f.Adv } }).ToList() } }).ToList();
-            return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
-                { "checkup", v.Id }, { "title", v.Title }, { "input", input }, { "measured_at", v.At.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) },
-                { "verdict", v.Sentence ?? "" }, { "level", (double)v.Lv }, { "also", v.Also ?? "" }, { "since_last_time", v.Since ?? "" }, { "stopped_early", v.Stopped },
-                { "areas", v.Areas.Select(a => (object)new Dictionary<string, object> { { "area", a.Name }, { "level", (double)a.Lv }, { "line", a.Line } }).ToList() },
-                { "why", v.Why.Select(fact).ToList() }, { "more_findings", (double)v.WhyMore },
-                { "do", v.Do.Select(x => (object)x.Key).ToList() }, { "ruled_out", v.RuledOut.Select(x => (object)x).ToList() },
-                { "steps", steps }, { "levels", "0 fine, 1 worth a look, 2 problem, 3 not measured" } }));
-        }
         // ---------- week: Home's Your week (Weekly.cs) - read from the kept records, nothing measured
         static Tuple<bool, string> Week(Monitor m)
         {
@@ -556,7 +532,6 @@ namespace AdeeboMeter
         // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
         // run_checkup: (checkup id, input, stop) -> the verdict, null when it couldn't start. AppCtx.WireMcp runs it in the hidden
         // view with only the checks offered to assistants (a step that isn't offered is skipped and said so)
-        public static Func<string, string, Func<bool>, Checkups.Verdict> CheckupRun;
         // open_page: (page id, Toolbox tool id or "") -> "" when the full window shows it, else what went wrong; null = the window was busy
         public static Func<string, string, string> OpenPage;
         public static Func<List<object>> CheckList; public static Func<string, bool> CheckAllowed; public static Action<string, string[], Toolkit.Run, Action<string, List<string[]>>> CheckRun;
@@ -644,10 +619,24 @@ namespace AdeeboMeter
         // a range reaches home if it overlaps any home block (this network, private, carrier NAT, loopback, link-local, multicast and up)
         static readonly uint[] homeNet = { 0x00000000, 0x0A000000, 0x64400000, 0x7F000000, 0xA9FE0000, 0xAC100000, 0xC0A80000, 0xE0000000 };
         static readonly int[] homeLen = { 8, 8, 10, 8, 16, 12, 16, 3 };
+        static Tuple<byte[], int> H6(string a, int len) { return Tuple.Create(IPAddress.Parse(a).GetAddressBytes(), len); }
+        static readonly Tuple<byte[], int>[] home6 = { H6("::", 127), H6("::ffff:0:0", 96), H6("64:ff9b::", 96), H6("fc00::", 7), H6("fe80::", 10), H6("fec0::", 10), H6("ff00::", 8) };   /* unspecified and loopback, mapped, NAT64, unique-local, link, site, multicast */
         internal static bool CidrHome(IPAddress a, int prefix)
         {
             if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
-            if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return Home(a) || prefix < 8;   /* a v6 range wide enough to hold fc00::/7 or fe80::/10 */
+            if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+            {
+                /* 20 Dec: overlap with each v6 home block, as for v4 - fe00::/8 holds all of fe80::/10 though fe00:: itself isn't home */
+                if (Home(a)) return true;
+                var b6 = a.GetAddressBytes(); int pl6 = Math.Min(Math.Max(prefix, 0), 128);
+                foreach (var hb in home6)
+                {
+                    int m = Math.Min(pl6, hb.Item2); bool same = true;
+                    for (int bit = 0; bit < m && same; bit++) { int by = bit >> 3, sh = 7 - (bit & 7); if (((b6[by] >> sh) & 1) != ((hb.Item1[by] >> sh) & 1)) same = false; }
+                    if (same) return true;
+                }
+                return false;
+            }
             var b = a.GetAddressBytes(); uint net = ((uint)b[0] << 24) | ((uint)b[1] << 16) | ((uint)b[2] << 8) | b[3];
             int pl = Math.Min(Math.Max(prefix, 0), 32);
             for (int i = 0; i < homeNet.Length; i++)
@@ -684,6 +673,131 @@ namespace AdeeboMeter
             why = answer == "closed" ? "AdeeboMeter's window is closed - open it to approve, or choose pop-ups in Settings" : answer == "yes" ? "allowed" : "said no or didn't answer in " + (ms / 1000).ToString(CultureInfo.InvariantCulture) + " s";
             return answer == "yes";
         }
+        // ---------------------------------------------------------------- the Terminal with no window (FullView.ShellAgent.cs)
+        // One path for agents (the shell tool) and Ask (its shell_run bridge call): the line is classed from the shell's own
+        // knowledge of its commands, test traffic counts toward an allowance of 2 runs an hour shared by both, and what
+        // writes or changes something needs the person's yes for the exact line. The shell itself still holds every command.
+        public static Func<FullView> ShellView;   /* the never-shown view the checks run in (AppCtx.WireMcp) */
+        public static Action<int> ShellBusy;
+        [ThreadStatic] internal static string Session;   /* which agent (AskWindow's door_tool), or Ask */
+        internal static readonly List<DateTime> trafficAt = new List<DateTime>();
+        internal const int TrafficPerHour = 2;
+        internal static int TrafficUsed() { lock (trafficAt) { trafficAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 60); return trafficAt.Count; } }
+        internal static void TrafficNote() { lock (trafficAt) trafficAt.Add(DateTime.UtcNow); }
+        internal static string TrafficWarning() { int n = TrafficUsed(); return string.Format(CultureInfo.InvariantCulture, "Warning: test traffic was already sent {0} times in the last hour (the allowance is {1} an hour). More can slow your network, cost data on a metered link, or set off a company network's alarms.", n, TrafficPerHour); }
+        internal static string ShellText(Dictionary<string, object> a)
+        {
+            object v; if (a == null || !a.TryGetValue("command", out v) || !(v is string)) return "";
+            string s = ((string)v).Replace("\r\n", "\n").Trim();
+            foreach (char ch in s) if ((ch < ' ' && ch != '\n' && ch != '\t') || ch == '\u007f') return "";
+            return s.Length > 20000 ? "" : s;
+        }
+        static int ShellTimeout(Dictionary<string, object> a) { object v; double d = a != null && a.TryGetValue("timeout_s", out v) && v is double ? (double)v : 60; return (int)Math.Max(1, Math.Min(600, d)); }
+        static FullView View() { var f = ShellView; return f == null ? null : f(); }
+        // what the line needs (FullView.NeedTraffic / NeedAct bits) and why, in a few words
+        internal static int ShellNeeds(string session, string cmd, out string why)
+        {
+            why = ""; var v = View(); if (v == null) return -1;
+            string w = ""; int n = v.AgentNeeds(session, cmd, out w);
+            int nv = w.IndexOf(FullView.NeverMark, StringComparison.Ordinal); if (nv >= 0) { string rest = w.Substring(nv + 1); int end = rest.IndexOf("; ", StringComparison.Ordinal); why = "Not run: " + (end >= 0 ? rest.Substring(0, end) : rest); return -2; }
+            why = w; return n;
+        }
+        internal static string ShellSay(string cmd) { string one = Program.Plain(cmd.Replace("\n", " ; ")); return one.Length > 300 ? one.Substring(0, 300) + "..." : one; }
+        // runs it (the yes, if one was needed, was given): its answer as JSON {exit, out, cwd, truncated, data?}
+        internal static string ShellExec(string session, string cmd, int timeoutS, bool act, bool traffic, Func<bool> alive)
+        {
+            var v = View(); if (v == null) throw new InvalidOperationException("AdeeboMeter's shell isn't ready yet - try again in a moment");
+            var busy = ShellBusy; if (busy != null) busy(1);
+            try { Program.Log("shell (" + session + "): " + (act ? "act" : traffic ? "traffic" : "look")); return Json.Write(v.AgentShell(session, cmd, timeoutS, act, traffic, () => (alive == null || alive()) && (fromAskRun || Cfg.McpLevel > 0))); }
+            finally { if (busy != null) busy(-1); }
+        }
+        [ThreadStatic] static bool fromAskRun;
+        static Tuple<bool, string> Shell(Dictionary<string, object> args, Func<bool> alive)
+        {
+            string cmd = ShellText(args); if (cmd == "") return Tuple.Create(false, "Give command: one line or a script, e.g. help, tools dns, ping 1.1.1.1 4 (no control characters, at most 20,000 characters).");
+            string session = "agent:" + (Session ?? "0"), why; int need = ShellNeeds(session, cmd, out why);
+            if (need == -2) return Tuple.Create(false, why);
+            if (need < 0) return Tuple.Create(false, "AdeeboMeter's shell isn't ready yet - try again in a moment.");
+            bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0; string said = ShellSay(cmd);
+            if (act)
+            {
+                if (Cfg.McpLevel < 3) return Tuple.Create(false, "Not run: " + (why == "" ? "this line changes something" : why) + ". AdeeboMeter's AI assistants setting is at '" + LevelName(Cfg.McpLevel) + "', which lets an assistant read and measure only; writing or changing needs 'Act' and the user's yes. Only the user can change that, in Settings > General > AI assistants.");
+                if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up before it was asked.");
+                string w; if (!Approve(L.T("run this in AdeeboMeter's Terminal: ") + said + (traffic && TrafficUsed() >= TrafficPerHour ? "\n\n" + TrafficWarning() : ""), out w, 300000)) return Tuple.Create(false, "The user didn't allow it (" + w + ").");
+            }
+            else if (traffic && TrafficUsed() >= TrafficPerHour)
+            {
+                if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up before it was asked.");
+                string w; if (!Approve(L.T("send test traffic from AdeeboMeter's Terminal: ") + said + "\n\n" + TrafficWarning(), out w, 300000)) return Tuple.Create(false, "Not run: test traffic is limited to " + TrafficPerHour + " runs an hour without asking, and the user didn't allow more (" + w + "). " + TrafficWarning());
+            }
+            if (traffic) TrafficNote();
+            return Tuple.Create(true, ShellExec(session, cmd, ShellTimeout(args), act, traffic, alive));
+        }
+        // ---------- one path: a tool that the shell also has runs as its shell line (the assistants' name is an alias)
+        /* a word for a shell line, quoted; null when it can't be said safely */
+        internal static string ShQ(string w) { if (w == null || w.Any(ch => ch < ' ' || ch == '\'' || ch == '\u007f')) return null; return w.Length > 0 && w.All(ch => char.IsLetterOrDigit(ch) || ".-_:/@".IndexOf(ch) >= 0) ? w : "'" + w + "'"; }
+        static Tuple<bool, string> ShellAlias(string cmd, int timeoutS)
+        {
+            if (cmd == null || cmd.Contains("'null'")) return Tuple.Create(false, "That input can't be used.");
+            var o = Json.ParseWhole(ShellExec("agent:" + (Session ?? "0"), cmd, timeoutS, false, true, null)) as Dictionary<string, object>;
+            object ex, outp; double e = o != null && o.TryGetValue("exit", out ex) && ex is double ? (double)ex : 1; string text = o != null && o.TryGetValue("out", out outp) ? Convert.ToString(outp, CultureInfo.InvariantCulture) : "";
+            return Tuple.Create(e < 3, text.TrimEnd());   /* 0 fine, 1 worth a look, 2 a problem: all answers; more is a failure */
+        }
+        /* Ask's press on a check, a checkup or a fix, as the shell line that runs it (AskWindow.Run): the shell's classes, its
+           hourly test-traffic allowance and the strip's yes, the same as an agent's line and the Terminal's. null: no such line. */
+        internal static string ShellLineFor(string tool, Dictionary<string, object> args)
+        {
+            string t = Arg(args, "target");
+            if (tool == "run_check")
+            {
+                string id = Arg(args, "id"); if (id == "" || !id.All(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_')) return null;
+                object iv; var ins = args != null && args.TryGetValue("inputs", out iv) && iv is List<object> ? ((List<object>)iv).Select(x => Convert.ToString(x, CultureInfo.InvariantCulture) ?? "").ToList() : new List<string>();
+                while (ins.Count > 0 && ins[ins.Count - 1].Trim() == "") ins.RemoveAt(ins.Count - 1);
+                var q = ins.Select(x => ShQ(x.Trim() == "" ? "" : x.Trim()) ?? "\u0000").ToList(); if (q.Contains("\u0000")) return null;
+                return id + (q.Count > 0 ? " " + string.Join(" ", q.Select(x => x == "" ? "''" : x)) : "");
+            }
+            if (tool == "whats_wrong") return "whatswrong";
+            if (tool == "run_checkup") { string id = Arg(args, "id"), inp = Arg(args, "input"); if (Checkups.Find(id) == null || ShQ(inp) == null) return null; return "checkup " + ShQ(id) + (inp != "" ? " " + ShQ(inp) : ""); }
+            foreach (var kv in FullView.ShFixTool) if (kv.Value == tool) return "fix " + kv.Key + " -y";
+            foreach (var kv in FullView.ShAppCmds)
+                if (kv.Value[0] == tool && kv.Key != "fix")
+                {
+                    bool needsTarget = kv.Value[1].Contains("<host"); if (needsTarget && (t == "" || ShQ(t) == null)) return null;
+                    bool act = Tools.Any(x => x[0] == tool && x[3] == "3");
+                    return kv.Key + (needsTarget ? " " + ShQ(t) : "") + (act ? " -y" : "");   /* -y: the strip asked already, for this exact line */
+                }
+            return null;
+        }
+        // the app's own calls for the Terminal's commands (FullView.ShellApp.cs): Do itself, without the assistants' level - the shell
+        // classed and asked already. For an agent's line the home-network rule and the measuring limit still hold, as here.
+        internal static Tuple<bool, string> Call(string tool, Dictionary<string, object> args, Monitor m, bool agent)
+        {
+            if (agent && (tool == "check_destination" || tool == "pin_destination")) { string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn); }
+            if (agent && Measures(tool)) lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count >= 6) return Tuple.Create(false, "Resource limit: 6 measuring checks per 10 minutes - try again in a few minutes."); heavyAt.Add(DateTime.UtcNow); }
+            bool was = fromAsk; fromAsk = true;   /* OnUi's "assistants are off" stop is for the assistants' own calls, not the Terminal's */
+            try { if (Instant(tool) || tool == "flush_dns" || tool == "pin_destination" || tool == "unpin_destination") return Do(tool, args, m); lock (runLock) return Do(tool, args, m); }
+            finally { fromAsk = was; }
+        }
+        // Ask's orders, after Ask's own strip asked when it had to (AskWindow.ShellRun): the same runner, the same allowance
+        internal static string ShellForAsk(Dictionary<string, object> args, bool yes)
+        {
+            string cmd = ShellText(args); if (cmd == "") throw new InvalidOperationException("No command.");
+            string why; int need = ShellNeeds("ask", cmd, out why); if (need == -2) throw new InvalidOperationException(why); if (need < 0) throw new InvalidOperationException("AdeeboMeter's shell isn't ready yet - try again in a moment.");
+            bool act = (need & FullView.NeedAct) != 0, traffic = (need & FullView.NeedTraffic) != 0;
+            if (act && !yes) throw new InvalidOperationException("Not run: it needs your yes first.");
+            if (traffic && !yes && TrafficUsed() >= TrafficPerHour) throw new InvalidOperationException("Not run: " + TrafficWarning());
+            if (traffic) TrafficNote();
+            fromAskRun = true; try { return ShellExec("ask", cmd, ShellTimeout(args), act && yes, traffic, null); } finally { fromAskRun = false; }
+        }
+        internal static List<object> HostCatalog() { var v = View(); return v == null ? new List<object>() : v.HostCatalog(); }
+        internal static List<object> Catalog(string word)
+        {
+            var v = View(); if (v == null) return new List<object>();
+            var all = v.AgentCatalog();
+            if (string.IsNullOrEmpty(word)) return all;
+            return all.Where(o => { var d = o as Dictionary<string, object>; return d != null && d.Values.Any(x => x is string && ((string)x).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0); }).ToList();
+        }
+
         static Dictionary<string, object> Status(Monitor m)
         {
             var s = m.Latest; string[] words = { "fine", "worth a look", "problem", "not measured" };

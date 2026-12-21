@@ -97,16 +97,6 @@ namespace AdeeboMeter
             return list;
         }
         internal static bool McpHeavy(string id) { return RemoteHeavy.Contains(id); }
-        // run_checkup for Ask and assistants (AppCtx.WireMcp): taken on the window's thread, run on the caller's. Only the checks
-        // offered to assistants run (the same gate as run_check); a step that isn't offered is skipped and said so, never a finding.
-        internal Func<Func<bool>, Checkups.Verdict> McpCheckup(string id, string input)
-        {
-            var d = Checkups.Find(id); if (d == null) return null;
-            var all = Tools2(); var ok = all.Where(RemoteOk).ToList();
-            return stop => Checkups.Run(d, M, input,
-                (tid, ins, run) => { var t = ok.FirstOrDefault(z => z.Id == tid); if (t == null) return new List<string[]> { new[] { "3", "Skipped", "this check isn't offered to assistants", "", "u" } }; return (t.Do(ins, run) ?? new List<string[]>()).Where(o => o != null && !IsSecretRow(o)).ToList(); },
-                tid => { var t = all.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, null, stop);
-        }
         // open_page: the full window on a page (and a Toolbox tool) - it only shows them. "" = shown, else what's wrong
         internal string OpenFor(string page, string tool)
         {

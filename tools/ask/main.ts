@@ -10,7 +10,7 @@
 import * as mindbot from './mindbot/index.js';
 import { mountMindBotUI, type MindBotUI, type MindBotUITurn, type MindBotUITheme } from './mindbot/ui.js';
 import type { Door, DoorTool, DoorPrompt } from './mindbot/door.js';
-import { askBot, checksFor, parseCall, summary } from '../../ask/adeeboask.js';
+import { askBot, checksFor, parseCall, summary, shellAnswer } from '../../ask/adeeboask.js';
 import { VoicePack, ENGLISH, offlineRecognizer } from './mindbot/speech.js';
 import { ConnectedApps } from './mindbot/apps.js';
 import { Team } from './mindbot/bots.js';
@@ -30,7 +30,7 @@ function call(name: string, args: Msg, ms = 60000): Promise<Msg> {
   });
 }
 const tell = (m: Msg) => { if (wv) wv.postMessage(JSON.stringify(m)); };
-const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' ? 400000 : 60000) };
+const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' || name === 'shell_run' ? 400000 : 60000) };
 
 /* ---------------------------------------------------------------- the theme: AdeeboMeter's look on MindBot's screen
    (mindbot/ui's theme option: its colours, its font as Settings > Text has it, its corners, light or dark) */
@@ -56,7 +56,7 @@ async function run(name: string, args: Msg): Promise<Ran> {
   if (!r.ok && r.data === 'Okay, not now.') return { ok: false, summary: 'Okay, not now.' };
   if (!r.ok) return { ok: false, summary: typeof r.data === 'string' ? r.data : 'That didn\'t work.' };
   const d = r.data || {};
-  return { ok: true, summary: d.done ? [d.line, d.done].filter(Boolean).join('\n\n') : summary(d.text != null ? d.text : JSON.stringify(d)) };
+  return { ok: true, summary: d.done ? [d.line, d.done].filter(Boolean).join('\n\n') : summary(d.text != null ? shellAnswer(r).out : JSON.stringify(d)) };
 }
 /* an offer: AdeeboMeter's own call (from its measurement), or one of its checks (proposeAction: "run_check:<id>") */
 /* (with what it is run on: "run_check:dig|{"inputs":["example.com"]}", "open_page|{"page":"storage"}") */
@@ -86,11 +86,15 @@ const voicePack = new VoicePack(ENGLISH, { fetch: (async (url: string, init?: Re
 const ears = offlineRecognizer({ worker: new URL('speech.worker.js', location.href), pack: voicePack });
 const voiceRecognizer = {
   name: ears.name,
+  /* AdeeboMeter hears while the microphone listens ('mic'), so Ask doesn't rest in the middle of it */
   async start(o: any) {
+    const mic = (on: boolean) => tell({ t: 'mic', on });
+    mic(true); o.signal?.addEventListener?.('abort', () => mic(false), { once: true });
     try {
       if (!await voicePack.have()) await voicePack.get({ signal: o.signal });
-      return await ears.start(o);
-    } catch (x) { oops('voice: ' + (x instanceof Error ? x.message : String(x))); throw x; }
+      const s = await ears.start(o);
+      return { stop: async () => { try { return await s.stop(); } finally { mic(false); } }, cancel: () => { mic(false); s.cancel(); } };
+    } catch (x) { mic(false); oops('voice: ' + (x instanceof Error ? x.message : String(x))); throw x; }
   },
 };
 
@@ -286,17 +290,14 @@ const PROMPTS: { uses: string[]; prompt: DoorPrompt }[] = [
     get: a => ({ text: `The site "${a.site || ''}" won't open. Call check_destination with target "${a.site || ''}", then run_checkup with id "site" and input "${a.site || ''}" if the first doesn't settle it. Say which step fails: the name, the route, the connection, the lock or the answer.` }) } },
   { uses: ['recent_events', 'history_day'], prompt: { name: 'isp-evidence', title: 'Evidence for my provider', description: 'A short report of outages and slow times to send to the internet provider.',
     get: () => ({ text: 'Make a short report the person can send to their internet provider. Call recent_events with hours 72, then history_day for any bad day, then run_check with id "ispreport". List each outage or slow time with its date, length and evidence that it was past the router. Leave out the person\'s addresses unless they ask.' }) } },
-  { uses: ['recent_events'], prompt: { name: 'what-happened', title: 'What happened?', description: 'What AdeeboMeter noticed on a day, by whose fault.', arguments: [{ name: 'date', description: 'yyyy-mm-dd, default today' }],
-    get: a => ({ text: `Say what happened${a.date ? ` on ${a.date}` : ' lately'}: call ${a.date ? `history_day with date "${a.date}"` : 'recent_events'}, and sum it up by whose fault each problem was.` }) } },
 ];
-let door: Promise<Door> | undefined;
-async function makeDoor(): Promise<Door> {
+/* one door per agent: its shell keeps its own folder and variables (AdeeboMeter knows the agent by its number) */
+const doors = new Map<number, Promise<Door>>();
+async function makeDoor(agent: number): Promise<Door> {
   const { createDoor } = await import('./mindbot/door.js');
   const r = await call('door_tools', {}, 30000);
   const list: Msg[] = r.ok && Array.isArray(r.data) ? r.data : [];
-  if (!r.ok) door = undefined;   /* the list is asked for again with the next line */
-  /* each tool as AdeeboMeter lists it, with its own hints (openWorldHint for checks that reach the internet), its JSON
-     result as structured data, and what one call will do, said for the person's yes */
+  if (!r.ok) doors.delete(agent);   /* the list is asked for again with the next line */
   const tools: DoorTool[] = list.filter(x => x && typeof x.name === 'string').map(x => ({
     name: x.name, title: String(x.title || x.name), description: String(x.description || ''),
     input: x.inputSchema && typeof x.inputSchema === 'object' ? x.inputSchema : { type: 'object', properties: {} },
@@ -305,10 +306,11 @@ async function makeDoor(): Promise<Door> {
     output: { type: 'object', additionalProperties: true },
     describe: (args: Record<string, unknown>) => [String(x.title || x.name), ...['target', 'id', 'page', 'input', 'period'].map(k => typeof args[k] === 'string' && args[k] ? String(args[k]) : '').filter(Boolean)].join(': '),
     run: async (args: Record<string, unknown>) => {
-      const t = await call('door_tool', { name: x.name, args }, 16 * 60000);
+      const t = await call('door_tool', { name: x.name, args, agent }, 16 * 60000);
       if (t.ok && t.data && typeof t.data === 'object') {
-        const text = String(t.data.text ?? ''); let data: unknown;
-        try { const o = JSON.parse(text); if (o && typeof o === 'object' && !Array.isArray(o)) data = o; else if (Array.isArray(o)) data = { items: o }; } catch { data = undefined; }
+        const text = String(t.data.text ?? '');
+        /* the shell's answer is JSON ({exit, out, cwd, truncated, data}): handed over as data too */
+        let data: unknown; try { const o = JSON.parse(text); if (o && typeof o === 'object' && !Array.isArray(o)) data = o; else if (Array.isArray(o)) data = { items: o }; } catch { data = undefined; }
         return { ok: t.data.ok !== false, text, ...(data !== undefined ? { data } : {}) };
       }
       return { ok: false, text: typeof t.data === 'string' ? t.data : 'AdeeboMeter did not answer.' };
@@ -316,30 +318,61 @@ async function makeDoor(): Promise<Door> {
   }));
   const { registry } = await ready;
   const has = (n: string) => tools.some(t => t.name === n);
+  /* the planner (investigate) runs this agent's own shell: its folder, its classes, AdeeboMeter's yes for an act on the
+     exact line (the shell tool asks it), its traffic allowance */
+  const shell = {
+    run: async (command: string, o: { signal: AbortSignal }) => {
+      if (o && o.signal && o.signal.aborted) return { exit: 130, out: 'Stopped.' };
+      const t = await call('door_tool', { name: 'shell', args: { command, timeout_s: 300 }, agent }, 16 * 60000);
+      return shellAnswer(t.ok && t.data && t.data.ok === false ? { ok: false, data: String(t.data.text || '') } : t);
+    },
+    catalog: async () => { const c = await call('shell_catalog', {}, 30000); return c.ok && Array.isArray(c.data) ? c.data : []; },
+  };
   return createDoor({
+    shell,
     name: 'adeebometer', title: 'AdeeboMeter', version: String(registry.version || '1'), access: () => level, tools, timeoutMs: 16 * 60000,
     where: 'Settings, General, AI assistants', from: 'this PC\'s network and AdeeboMeter\'s measurements',
     /* its checks send test traffic, so it is never said to be offline */
-    instructions: ({ level: lv }) => INSTRUCTIONS + (lv === 'act' ? '' : ' Tools that change something are not listed at Look; the person can allow them in Settings, General, AI assistants.'),
+    instructions: ({ level: lv }) => INSTRUCTIONS + (has('shell') ? ' The shell tool runs all of it as commands: `help`, `tools <word>`, `man <command>`; `am help` asks the history (incidents, what changed, compare, seen before).' : '') + (lv === 'act' ? '' : ' Tools that change something are not listed at Look; the person can allow them in Settings, General, AI assistants.'),
     askDescription: ASK_WORDS,
     perMinute: 30,
     status: async () => ({ ready: true, note: `${(registry.checks || []).length} checks, ${(registry.checkups || []).length} checkups, ${(registry.pages || []).length} pages` }),
-    prompts: PROMPTS.filter(p => p.uses.every(has)).map(p => p.prompt),
-    resources: {
-      list: async () => [
-        { uri: 'adeebometer://checks', name: 'checks', title: 'The checks an agent may run', description: 'Every check run_check takes: id, group, title, what it answers, heavy, inputs.', mimeType: 'application/json' },
-        { uri: 'adeebometer://guide', name: 'guide', title: 'AdeeboMeter, page by page', description: 'What each page, setting and how-to in AdeeboMeter is, and where it is.', mimeType: 'text/plain' },
-      ],
-      read: async uri => {
-        if (uri === 'adeebometer://checks') return { text: JSON.stringify(registry.checks || []), mimeType: 'application/json' };
-        if (uri === 'adeebometer://guide') return { text: [...(registry.pages || []), ...(registry.topics || [])].filter((x: Msg) => x.what).map((x: Msg) => `${x.names[0]}: ${x.what}${x.how ? ` How: ${x.how}` : ''}${x.where ? ` Where: ${x.where}.` : ''}`).join('\n'), mimeType: 'text/plain' };
-        return null;
-      },
-    },
+    prompts: [...PROMPTS.filter(p => p.uses.every(has)).map(p => p.prompt), ...(has('shell') ? [{ name: 'shell_help', title: 'What can AdeeboMeter do?', description: 'Start with the shell: help, then tools <word> and man <command>.',
+      get: () => ({ text: 'Use the shell tool with `help` to see everything AdeeboMeter can do, then `tools <word>` to find a tool and `man <command>` for one in detail.' }) },
+      { name: 'what_happened', title: 'What happened to my connection?', description: 'What AdeeboMeter recorded in a time: its event log, incidents and what changed.', arguments: [{ name: 'when', description: 'last 2h, yesterday, last night, 2026-12-19', required: true }],
+        get: (a: Record<string, string>) => ({ text: `What happened to my connection ${a.when || 'today'}? Use the shell tool: \`am incidents days=2\`, \`am differences hours=24\` (or range=from..to), \`am compare metric=internet a=today b=week\`, and \`am events_since after=0 severity=major\`; then say what went wrong, when, and how it compares with the usual. (\`am help\` lists the questions.)` }) }] : [])],
     notify: line => { for (const a of agents) tell({ t: 'door-out', agent: a, line }); },
     ask: async q => (await ready).ab.answer(q) as any,
-    confirm: async (tool, args) => { const a = await call('door_allow', { title: tool.title, args }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
-  });
+    /* an act the planner chose (a command line given): the shell tool itself asks the person for that exact line, so the
+       yes is asked once, by AdeeboMeter */
+    confirm: async (tool: any, args: any, command?: string) => {
+      if (typeof command === 'string' && command) return true; const a = await call('door_allow', { title: tool.title, args }, 5 * 60000 + 10000); return !!(a.ok && a.data && a.data.yes === true); },
+    resources: {
+      list: async () => [
+        { uri: 'adeebometer://catalog', name: 'catalog', title: 'What AdeeboMeter can run', description: 'Every tool and shell command: group, what it answers, typed inputs, needs, time, fields, related tools', mimeType: 'application/json' },
+        { uri: 'adeebometer://checks', name: 'checks', title: 'The checks an agent may run', description: 'Every check run_check takes: id, group, title, what it answers, heavy, inputs.', mimeType: 'application/json' },
+        { uri: 'adeebometer://guide', name: 'guide', title: 'AdeeboMeter, page by page', description: 'What each page, setting and how-to in AdeeboMeter is, and where it is.', mimeType: 'text/plain' }],
+      templates: [
+        { uriTemplate: 'adeebometer://history/events?after={after}', name: 'history-events', title: 'The event log after an id', description: 'events_since: id, time, level, major or minor, kind, incident, what (0: from the start)', mimeType: 'application/json' },
+        { uriTemplate: 'adeebometer://history/incidents?days={days}', name: 'history-incidents', title: 'Incidents', description: 'problems grouped into incidents, with what was tried and what followed', mimeType: 'application/json' },
+        { uriTemplate: 'adeebometer://history/differences?hours={hours}', name: 'history-differences', title: 'What changed', description: 'network, Wi-Fi, DNS, gateway, VPN, updates and restarts in the last hours', mimeType: 'application/json' },
+        { uriTemplate: 'adeebometer://history/daily?days={days}', name: 'history-daily', title: 'The daily check', description: 'its dated lines, newest first', mimeType: 'application/json' }],
+      read: async (uri: string) => {
+        if (uri === 'adeebometer://catalog') { const c = await call('catalog', {}, 30000); return c.ok ? { text: JSON.stringify(c.data), mimeType: 'application/json' } : null; }
+        if (uri === 'adeebometer://checks') return { text: JSON.stringify(registry.checks || []), mimeType: 'application/json' };
+        if (uri === 'adeebometer://guide') return { text: [...(registry.pages || []), ...(registry.topics || [])].filter((x: Msg) => x.what).map((x: Msg) => `${x.names[0]}: ${x.what}${x.how ? ` How: ${x.how}` : ''}${x.where ? ` Where: ${x.where}.` : ''}`).join('\n'), mimeType: 'text/plain' };
+        /* the past: AdeeboMeter's event log through the shell's am (the same answers as an agent's tools and Ask's) */
+        const m = /^adeebometer:\/\/history\/(events|incidents|differences|daily)\?(\w+)=(\d{1,6})$/.exec(uri);
+        const q = m ? ({ events: 'events_since', incidents: 'incidents', differences: 'differences', daily: 'daily_summary' } as Record<string, string>)[m[1]] : '';
+        const cmd = m ? `am ${q} ${m[2]}=${m[3]}` : '';
+        if (!cmd) return null;
+        const r = await call('shell_run', { command: cmd, timeout_s: 60 }, 70000);
+        if (!r.ok || !r.data) return null;
+        let o: any = null; try { o = JSON.parse(String(r.data.text)); } catch { o = null; }
+        return { text: o && typeof o.out === 'string' ? o.out : String(r.data.text), mimeType: 'application/json' };
+      },
+    },
+  } as any);
 }
 async function doorLine(agent: number, line: string) {
   agents.add(agent);
@@ -347,10 +380,11 @@ async function doorLine(agent: number, line: string) {
   const m = g.ok && g.data ? g.data.mode : 'off', was = level;
   level = m === 'look' || m === 'act' ? m : 'off';
   /* the person moved Look and Act: agents are told the tool list changed */
-  if (door && was !== 'off' && level !== 'off' && was !== level) void door.then(d => d.toolsChanged()).catch(() => undefined);
+  if (was !== 'off' && level !== 'off' && was !== level) for (const d of doors.values()) void d.then(x => x.toolsChanged()).catch(() => undefined);
   let out: string | null;
-  try { out = await (door ??= makeDoor()).then(d => d.handle(line)); }
-  catch (err) { door = undefined; out = JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: String(err).slice(0, 200) } }); }
+  let d = doors.get(agent); if (!d) { d = makeDoor(agent); doors.set(agent, d); }
+  try { out = await d.then(x => x.handle(line)); }
+  catch (err) { doors.delete(agent); out = JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: String(err).slice(0, 200) } }); }
   if (out) tell({ t: 'door-out', agent, line: out });
 }
 

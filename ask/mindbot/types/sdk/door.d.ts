@@ -1,4 +1,5 @@
 import type { Reply } from '../chat-types.js';
+import type { Shell } from '../host.js';
 export { pathKey, samePath, inFolder, inFolders } from '../paths.js';
 export type DoorAccess = 'off' | 'look' | 'act';
 /** A tool the app adds. `needs: 'act'` for one that changes anything (a file written, a setting moved). */
@@ -102,6 +103,11 @@ export interface DoorOptions {
      *  outside them, however the app's sources were made. */
     folders?: () => string[];
     tools?: DoorTool[];
+    /** The app's shell, the same hooks as Host.run and Host.catalog: with it the door has `investigate {goal, target?,
+     *  depth?}`, the tool planner (investigate.ts) over the app's own commands. Looks and traffic run (traffic within
+     *  the app's allowance: its refusal is passed on); each act waits for the person's yes on this PC (`confirm`, with
+     *  the exact command line), and in Look none runs. */
+    shell?: Shell;
     /** The person's yes for a tool that acts (shown by the app); no yes, nothing runs. Without it, acting is refused.
      *  `said`: what the call will do (the tool's describe, else its title and the files named). */
     confirm?: (tool: DoorTool, args: Record<string, unknown>, said: string) => Promise<boolean>;
@@ -154,7 +160,8 @@ export interface Door {
     /** Tells the agent the tool list changed (the level or the app's tools): through `notify`. */
     toolsChanged(): void;
 }
-/** What to put in each AI app's settings to reach the door: Claude Desktop, VS Code and Cursor, with where it goes. */
+/** What to put in each AI app's settings to reach the door: Claude Desktop, VS Code, Cursor and Claude Code (its
+ *  command line, and its .mcp.json), with where it goes. */
 export declare function setupSnippets(o: {
     name: string;
     command: string;
@@ -170,13 +177,14 @@ export declare function askResult(r: Reply): {
     data: unknown;
 };
 /** An app's sources kept to some folders, for an agent's question: the files listed, the workbooks and what may be
- *  read are only those inside them (by inFolders: any way of writing a path). The rest of the sources as they are. */
+ *  read are only those inside them (by inFolders: any way of writing a path). An item with no path is not a file
+ *  and cannot be shown to be inside, so it is left out. The rest of the sources as they are. */
 export declare function keptToFolders<S extends {
     docs?: () => Promise<{
-        path: string;
+        path?: string;
     }[]>;
     books?: (text: string) => Promise<{
-        path: string;
+        path?: string;
     }[]>;
     read?: (path: string) => Promise<Uint8Array>;
 }>(src: S, folders: readonly string[]): S;

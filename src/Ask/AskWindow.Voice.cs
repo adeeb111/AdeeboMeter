@@ -36,6 +36,7 @@ namespace AdeeboMeter
         bool PageSaid(string t, Dictionary<string, object> m)
         {
             if (t == "voice") { object on; VoiceSwitch(m.TryGetValue("on", out on) && on is bool && (bool)on); return true; }
+            if (t == "mic") { object on; micOn = m.TryGetValue("on", out on) && on is bool && (bool)on; micAt = DateTime.UtcNow; return true; }   /* the microphone is listening: Ask doesn't rest (Rest) */
             if (t == "error") { Program.Log("ask page: " + new string(S(m, "text").Where(c => !char.IsControl(c)).Take(300).ToArray())); return true; }
             if (t == "appLine") { AppLine(S(m, "id"), S(m, "line")); return true; }
             if (t == "appClose") { AppClose(S(m, "id")); return true; }

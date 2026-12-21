@@ -8017,3 +8017,18 @@ mostly sent	主要是上传
 Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	你的 Wireshark（{0}）已过时。请从 wireshark.org 更新：一个恶意数据包就可能让旧版本崩溃。
 Wireshark up to date	Wireshark 是否最新
 Packet capture driver (Npcap)	抓包驱动（Npcap）
+Counts as major: a mark on the tray icon and a line on Home.	算作重要：托盘图标上一个标记，主页上一行。
+Counts as minor: recorded in History only.	算作次要：只记录在历史中。
+Major	重要
+Minor	次要
+Patterns	规律
+Nothing here in the last 7 days.	最近 7 天这里没有内容。
+Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	不会弹出任何东西。重要事件会在托盘图标上加一个小标记，并在主页显示一行，直到你打开历史。只有经纪商和开赛提醒会显示为 Windows 通知。
+Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	关闭：什么都不显示——没有标记、没有提示行、没有提醒。所有内容仍会记录在历史中。
+Open History	打开历史
+Internet down over 2 minutes	断网超过 2 分钟
+The same problem 3 times in 7 days	7 天内同一问题出现 3 次
+Disk full within 7 days	7 天内磁盘将满
+Security turned off	安全功能被关闭
+New at startup	新的开机启动项
+Slower than usual for 7 days	连续 7 天比平时慢
