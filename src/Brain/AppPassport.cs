@@ -59,8 +59,10 @@ namespace AdeeboMeter
         {
             string main; var exes = ExesOf(a, out main);
             List<Conn> conns = null; if (m != null) try { Dictionary<int, string> names; lock (m.L) names = m.PidNames; conns = Tables.Tcp(true, names, true); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            var p = Make(a, exes, main, AppTrack.Read(DateTime.Now.AddDays(-30), "", ""), AppBytes.Current, SecWatch.Sessions(DateTime.Today.AddDays(-6)), conns, Ledger.Events(DateTime.Now.AddDays(-30)));
+            var p = Make(a, exes, main, AppTrack.Read(DateTime.Now.AddDays(-30), "", ""), AppBytes.Fresh(8000), SecWatch.Sessions(DateTime.Today.AddDays(-6)), conns, Ledger.Events(DateTime.Now.AddDays(-30)));
             p.Signer = main != "" ? Signed.Name(main) : "";
+            /* 21 Dec PC test: a session is kept only once a program is busy - Edge running quietly was "not seen running in 30 days" */
+            if (m != null) try { Dictionary<int, string> names; lock (m.L) names = m.PidNames; if (names != null && names.Values.Any(n => Mine(p, n))) p.LastUsed = DateTime.Now; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try { foreach (var it in Startup.List()) if (!it.Off && it.Exe != "" && (exes.Contains(Path.GetFileName(it.Exe)) || (a.Install != "" && it.Exe.StartsWith(a.Install + "\\", StringComparison.OrdinalIgnoreCase)))) { p.Startup = true; break; } } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try { var cr = FullView.AppsReadCrashesShared(); if (cr != null && cr.Err == "") p.Crashes = FullView.AppsCountCrashes(cr, exes, a.Install != "" && Storage.OwnFolder(a.Install) ? a.Install : "", main); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (p.Crashes > 0) p.Look.Insert(0, string.Format(CultureInfo.InvariantCulture, "crashed {0} times in 30 days", p.Crashes));

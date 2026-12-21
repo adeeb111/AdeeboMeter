@@ -126,6 +126,7 @@ namespace AdeeboMeter
                 Glyphs.Draw(g, "shield", new RectangleF(cx - 13 * S, cy - 36 * S, 26 * S, 26 * S), Theme.BlueText);
                 string nn = fine + "/" + d.Locks.Length; var ns = g.MeasureString(nn, Draw.fCardNum); g.DrawString(nn, Draw.fCardNum, ink, cx - ns.Width / 2, cy - 8 * S);
                 string lf = L.T("locks fine"); var ls = g.MeasureString(lf, Draw.fSmall); g.DrawString(lf, Draw.fSmall, muted, cx - ls.Width / 2, cy - 8 * S + ns.Height - 4 * S);
+                { int cf, cl; if (SecCounts(out cf, out cl)) { bad = cf; look = cl; } }   /* the headline's counts, not the findings inside them */
                 if (bad + look == 0 && secToFix > 0) bad = secToFix;   /* never "Nothing to fix" under a headline that says there is */
                 string tally = bad + look == 0 ? L.T("Nothing to fix") : string.Join(" · ", new[] { bad > 0 ? string.Format(L.T("{0} to fix"), bad) : "", look > 0 ? string.Format(L.T("{0} worth a look"), look) : "" }.Where(z => z != ""));
                 using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(2) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat(nowrap) { Alignment = StringAlignment.Center })

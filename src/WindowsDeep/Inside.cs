@@ -205,13 +205,22 @@ namespace AdeeboMeter
         }
         internal static string ExeOf(string cmd)
         {
+            string exe = PathOf(cmd); int cut = Math.Max(exe.LastIndexOf('\\'), exe.LastIndexOf('/'));
+            return cut >= 0 ? exe.Substring(cut + 1) : exe;
+        }
+        // the program's full path, as the command names it (env variables expanded) - 21 Dec PC test: the Start-up page checked
+        // the bare file name for a signature, so every program there said "file not found"
+        internal static string PathOf(string cmd)
+        {
             if (string.IsNullOrEmpty(cmd)) return "";
             // PC-064: unquoted, the program ends at ".exe" followed by a space or the end - not at a folder called "x.exe.backup"
-            cmd = cmd.Trim(); var me = System.Text.RegularExpressions.Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            // 21 Dec PC test: ASUS pads its Run value with NULs - Trim() leaves them, and the name came out as "Program"
+            cmd = cmd.Replace('\0', ' ').Trim(); var me = System.Text.RegularExpressions.Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             string exe = cmd.StartsWith("\"", StringComparison.Ordinal) ? cmd.Substring(1, Math.Max(0, cmd.IndexOf('"', 1) - 1)) : me.Success ? me.Groups[1].Value : cmd.Split(' ')[0];   /* unquoted "C:\Program Files\...\x.exe -s": up to the .exe */
-            // a stray quote or tab in a Run value must not hide it (and every entry after it): take the last part by hand
-            exe = exe.Trim('"', ' ', '\t'); int cut = Math.Max(exe.LastIndexOf('\\'), exe.LastIndexOf('/'));
-            return cut >= 0 ? exe.Substring(cut + 1) : exe;
+            // a stray quote or tab in a Run value must not hide it (and every entry after it)
+            exe = exe.Trim('"', ' ', '\t');
+            try { exe = Environment.ExpandEnvironmentVariables(exe); } catch (ArgumentException) { }
+            return exe;
         }
         // exe name (lower case) → where it's started from, for "why did it start?"
         public static Dictionary<string, string> ByExe()

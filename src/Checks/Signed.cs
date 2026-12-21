@@ -64,6 +64,6 @@ namespace AdeeboMeter
         [StructLayout(LayoutKind.Sequential)]
         struct TRUST_DATA { public uint cbStruct; public IntPtr pPolicyCallbackData, pSIPClientData; public uint dwUIChoice, fdwRevocationChecks, dwUnionChoice; public IntPtr pFile; public uint dwStateAction; public IntPtr hWVTStateData, pwszURLReference; public uint dwProvFlags, dwUIContext; public IntPtr pSignatureSettings; }
         [DllImport("wintrust.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
-        static extern int WinVerifyTrust(IntPtr hwnd, [MarshalAs(UnmanagedType.LPStruct)] ref Guid action, ref TRUST_DATA data);
+        static extern int WinVerifyTrust(IntPtr hwnd, ref Guid action, ref TRUST_DATA data);   /* 21 Dec PC test: "[MarshalAs(LPStruct)] ref Guid" passed a pointer to a pointer - Windows answered TRUST_E_PROVIDER_UNKNOWN for every file, so Edge, Teams and every signed program read "no signature" */
     }
 }

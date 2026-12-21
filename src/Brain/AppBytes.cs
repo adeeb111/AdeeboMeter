@@ -45,6 +45,15 @@ namespace AdeeboMeter
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
 
+        // 21 Dec PC test: the passport and All apps read Current before the traffic card had ever asked Windows - an empty
+        // answer said "not in Windows' count" for Edge (4.9 GB that week). Off the window's thread only: asks, waits up to waitMs
+        public static View Fresh(int waitMs)
+        {
+            Refresh(); var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (Busy && sw.ElapsedMilliseconds < waitMs) Thread.Sleep(100);
+            return Current;
+        }
+
         internal static View Read(DateTimeOffset now)
         {
             var v = new View { At = now.LocalDateTime };

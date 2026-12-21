@@ -139,7 +139,9 @@ namespace AdeeboMeter
             float x = 22 * S, y = 16 * S, w = secviewCanvas.ClientSize.Width - 44 * S; Begin(secviewCanvas);
             var d = secVis; var acked = msChanges.Where(SecWatch.Acked).ToList(); var ch = msChanges.Where(e => !acked.Contains(e)).ToList();
             int fix = d == null ? 0 : d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2");
-            int look = (d == null ? 0 : d.Locks.Count(v => v == 1) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "1")) + ch.Count(e => e.Lv == 1 || e.Lv == 2);
+            int look = (d == null ? 0 : d.Locks.Count(v => v == 1) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "1"));
+            { int cf, cl; if (SecCounts(out cf, out cl)) { fix = cf; look = cl; } }   /* 21 Dec PC test: the Checkup's own counts - "Nothing to look at" stood over a Checkup with 3 things to fix */
+            look += ch.Count(e => e.Lv == 1 || e.Lv == 2);
             string pill = d == null && ch.Count == 0 ? L.T("Not checked yet") : fix > 0 ? string.Format(L.T("{0} to fix"), fix) : look > 0 ? string.Format(L.T("{0} worth a look"), look) : L.T("Nothing to look at");
             y = MsHead(g, secviewCanvas, x, y, w, L.T("My Security"), pill, d == null && ch.Count == 0 ? 3 : fix > 0 ? 2 : look > 0 ? 1 : 0);
             // the state chips under the title: recording paused (a click resumes), a remote session
@@ -246,13 +248,15 @@ namespace AdeeboMeter
                     var ic = new RectangleF(rr2.X + 6 * S, ry + 9 * S, 30 * S, 30 * S); Theme.Fill(g, ic, 8 * S, lv == 3 ? Theme.Soft : Theme.LvSoft(lv));
                     Glyphs.Draw(g, MsKindIcon(e.Kind), new RectangleF(ic.X + 7 * S, ic.Y + 7 * S, 16 * S, 16 * S), lv == 3 ? Theme.Muted : Theme.LvText(lv));
                     string text = e.Text; int dash = text.IndexOf(" - ", StringComparison.Ordinal); string t1 = dash > 0 ? text.Substring(0, dash) : text, t2 = dash > 0 ? text.Substring(dash + 3) : "";
-                    float tx = ic.Right + 12 * S, tw = rr2.Right - tx - 56 * S;
+                    /* 21 Dec PC test: each line ends before what sits at its right (the time, "✓ Expected") - a fixed 56 px let the text run into "✓ Expected" */
+                    string tm = MsWhen(e.T); var tms = g.MeasureString(tm, Draw.fSmall); string ex = "✓ " + L.T("Expected"); var exs = g.MeasureString(ex, Draw.fSmall);
+                    float tx = ic.Right + 12 * S, tw = rr2.Right - tx - tms.Width - 16 * S, tw2 = rr2.Right - tx - (lv == 1 || lv == 2 ? exs.Width + 16 * S : 8 * S);
                     g.DrawString(L.T(t1), Draw.fBodyB, ink, new RectangleF(tx, ry + 6 * S, tw, 20 * S), nowrap);
-                    if (t2 != "") g.DrawString(L.T(t2), Draw.fSmall, muted, new RectangleF(tx, ry + 26 * S, tw, 18 * S), nowrap);
-                    string tm = MsWhen(e.T); var tms = g.MeasureString(tm, Draw.fSmall); g.DrawString(tm, Draw.fSmall, muted, rr2.Right - tms.Width - 4 * S, ry + 8 * S);
+                    if (t2 != "") g.DrawString(L.T(t2), Draw.fSmall, muted, new RectangleF(tx, ry + 26 * S, tw2, 18 * S), nowrap);
+                    g.DrawString(tm, Draw.fSmall, muted, rr2.Right - tms.Width - 4 * S, ry + 8 * S);
                     if (lv == 1 || lv == 2)
                     {
-                        string ex = "✓ " + L.T("Expected"); var exs = g.MeasureString(ex, Draw.fSmall); var exr = new RectangleF(rr2.Right - exs.Width - 4 * S, ry + 27 * S, exs.Width, 18 * S);
+                        var exr = new RectangleF(rr2.Right - exs.Width - 4 * S, ry + 27 * S, exs.Width, 18 * S);
                         using (var eb = new SolidBrush(Theme.BlueText)) g.DrawString(ex, Draw.fSmall, eb, exr.X, exr.Y);
                         var ee = e; Act(secviewCanvas, exr, delegate { SecWatch.Ack(ee); MsReadSoon(true); }, L.T("Expected"));
                     }
@@ -440,19 +444,26 @@ namespace AdeeboMeter
                     MkPill(g, L.T(m[1]), r.X, r.Y, thrMode == m[0]); string id = m[0]; Act(worldCanvas, r, delegate { thrMode = id; worldCanvas.Invalidate(); }, L.T(m[1])); px = r.X - 6 * S;
                 }
                 var mapR = new RectangleF(mc.X + 16 * S, mc.Y + 50 * S, mapW, mapH);
-                int bw = Math.Max(1, (int)mapR.Width), bh = Math.Max(1, (int)mapR.Height); string key = bw + "x" + bh + "|" + thrMode + "|" + WorldThreats.Ver + "|" + (snap != null ? snap.Fetched.Ticks : 0) + "|" + Theme.Dark;
+                int bw = Math.Max(1, (int)mapR.Width), bh = Math.Max(1, (int)mapR.Height); string key = bw + "x" + bh + "|" + thrMode + "|" + WorldThreats.Ver + "|" + (snap != null ? snap.Fetched.Ticks : 0) + "|" + Theme.Dark + "|" + thrCc;
                 if (thrBmp == null || thrKey != key)
                 {
                     if (thrBmp != null) thrBmp.Dispose();
                     thrBmp = new Bitmap(bw, bh); var byCc = list.ToDictionary(s => s.Cc, s => s.Pct, StringComparer.OrdinalIgnoreCase);
                     WorldMap.Paint(thrBmp, ld => { double p; return byCc.TryGetValue(ld.Cc, out p) ? WorldShade(p) : Theme.Track; });
+                    /* 21 Dec PC test (self-test FAIL, a 2.3 s freeze): your country's outline is drawn into the kept picture once, not on every paint */
+                    var mine = WorldMap.Find(thrCc);
+                    if (mine != null)
+                        using (var bg = Graphics.FromImage(thrBmp)) using (var op = new Pen(Theme.Sub, 1f * S))
+                        {
+                            bg.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; var br0 = new RectangleF(0, 0, bw, bh);
+                            foreach (var ring in mine.Rings) { var pts = ring.Select(p => WorldMap.Proj(p.X, p.Y, br0)).ToArray(); if (pts.Length >= 3 && pts.Max(p => p.X) - pts.Min(p => p.X) < br0.Width / 2) bg.DrawPolygon(op, pts); }
+                        }
                     thrKey = key;
                 }
-                g.DrawImage(thrBmp, mapR.X, mapR.Y, mapR.Width, mapR.Height);
-                var mine = WorldMap.Find(thrCc);
-                if (mine != null)
-                    using (var op = new Pen(Theme.Sub, 1f * S))
-                        foreach (var ring in mine.Rings) { var pts = ring.Select(p => WorldMap.Proj(p.X, p.Y, mapR)).ToArray(); if (pts.Length >= 3 && pts.Max(p => p.X) - pts.Min(p => p.X) < mapR.Width / 2) g.DrawPolygon(op, pts); }
+                {   /* the kept picture is the map's own size: copied pixel for pixel - the page's high-quality resampling took 60-120 ms a paint */
+                    var im = g.InterpolationMode; var pm = g.PixelOffsetMode; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                    g.DrawImage(thrBmp, new Rectangle((int)mapR.X, (int)mapR.Y, bw, bh)); g.InterpolationMode = im; g.PixelOffsetMode = pm;
+                }
                 if (!have) g.DrawString(snap == null ? L.T("Press Refresh for a snapshot.") : L.T("No figures in this snapshot."), Draw.fSmall, muted, mapR.X, mapR.Bottom - 18 * S);
                 float ky = mapR.Bottom + 12 * S, kx = mc.X + 16 * S;
                 g.DrawString(L.T("Less"), Draw.fSmall, muted, kx, ky); kx += g.MeasureString(L.T("Less"), Draw.fSmall).Width + 4 * S;

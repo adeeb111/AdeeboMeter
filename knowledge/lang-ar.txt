@@ -8059,7 +8059,7 @@ Pinned sites' history	سجل المواقع المثبّتة
 Look at Ollama	متابعة Ollama
 1 year	1 سنة
 1 month	1 شهر
-AI & Agents	الذكاء الاصطناعي والوكلاء
+AI & Agents	الذكاء والوكلاء
 AI	الذكاء الاصطناعي
 Agents: ask readiness before a big job.	الوكلاء: اسألوا readiness قبل أي مهمة كبيرة.
 Found on this PC	موجود على هذا الحاسوب

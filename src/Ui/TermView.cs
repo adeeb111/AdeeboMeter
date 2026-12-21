@@ -193,13 +193,13 @@ namespace AdeeboMeter
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.None; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;   /* 21 Dec (Adeeb: "in terminal there is a straight line"): the background is filled without anti-aliasing - with it, the caret blink's repaint (the input row only) left its top edge half-filled, a grey line across the whole terminal */
             if (bgBrush == null || bgFor != ClientSize || bgCol != Bg.ToArgb())   /* hunters17 perf L5: made once per size or colour, not on every paint */
             {
                 if (bgBrush != null) bgBrush.Dispose();
                 bgBrush = new LinearGradientBrush(ClientRectangle.Width > 0 && ClientRectangle.Height > 0 ? ClientRectangle : new Rectangle(0, 0, 1, 1), Bg, Color.FromArgb(Math.Min(255, Bg.R + 4), Math.Min(255, Bg.G + 6), Math.Min(255, Bg.B + 12)), 90f); bgFor = ClientSize; bgCol = Bg.ToArgb();
             }
-            g.FillRectangle(bgBrush, e.ClipRectangle);
+            g.FillRectangle(bgBrush, e.ClipRectangle); g.SmoothingMode = SmoothingMode.AntiAlias;
             float S = Draw.S;
             // the window bar: three dots and the title
             if (e.ClipRectangle.Top <= 31 * S)   /* Hunt3: the window bar only when the repaint reaches it */

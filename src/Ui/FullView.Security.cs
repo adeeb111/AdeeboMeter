@@ -102,6 +102,16 @@ namespace AdeeboMeter
                 try { BeginInvoke((Action)delegate { if (IsDisposed) return; secBusy = false; secRun.Text = AdeeboMeter.L.T("Check again"); secCanvas.Invalidate(); }); } catch (InvalidOperationException) { secBusy = false; }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
+        // 21 Dec PC test: the headline said "3 things to fix", the ring "2 to fix · 11 worth a look" and My Security's Overview
+        // "Nothing to look at", all at once - each counted something else. These are the headline's own count, one per check
+        // that found something (a problem or worth a look - the headline calls both "to fix"); look stays 0
+        internal bool SecCounts(out int fix, out int look)
+        {
+            fix = 0; look = 0; Dictionary<string, List<string[]>> res; lock (secRes) res = new Dictionary<string, List<string[]>>(secRes);
+            if (res.Count == 0) return false;
+            foreach (var kv in res) { int l = SecLevel(Security.Judge(kv.Key, kv.Value, Cfg.SecStrict)); if (l == 2 || l == 1) fix++; }
+            return true;
+        }
         static int SecLevel(List<string[]> r) { var l = r.Select(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList(); return l.Contains(2) ? 2 : l.Contains(1) ? 1 : l.Contains(0) ? 0 : 3; }
         static readonly HashSet<string> SecTools = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "UserAccountControlSettings.exe", "SystemPropertiesRemote.exe", "optionalfeatures.exe", "ncpa.cpl", "certmgr.msc", "certlm.msc", "taskschd.msc", "netplwiz.exe", "taskmgr.exe" };
         static void SecFix(string f)

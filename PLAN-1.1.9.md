@@ -3,7 +3,11 @@
 Started 6 Dec 2026, after 1.1.8 shipped. Branch: **dev-1.1.9**.
 
 ## To fix
-- [ ] **Terminal (AdeeboShell): "--------" like marks show up when you type something** (Adeeb, 6 Dec, 1.1.8).
+- [x] **Terminal (AdeeboShell): "--------" like marks show up when you type something** (Adeeb, 6 Dec, 1.1.8).
+  **21 Dec, found on the real PC:** only with the Terminal focused. The caret blink repaints the input row alone, and
+  `OnPaint` filled the background with anti-aliasing on - the fill's top edge came out half-covered, a 1 px grey line across
+  the whole terminal (135,138,144 on 16,22,33). The background is now filled with anti-aliasing off; checked with focus and
+  a blinking caret for 12 s - no line.
   14 Dec: his screenshot shows a full-width line between the output and the prompt. Fixed on suspicion, not reproduced: the
   rows can no longer paint into the window bar (clipped below it), and the caret repaint starts at its own row (it began 2 px
   higher, cutting the row above). Waiting for his look on the real PC.
@@ -106,3 +110,41 @@ One slow scan per drive, kept on disk, used in many places. The pages always sho
 - [x] Line numbers on the right for each command's output (`numbers off` hides them); plain output coloured (errors red,
   warnings amber, good words green, addresses cyan, times purple, sizes blue); grep's matches stand out
 - [ ] Toposhell's /data and layout differences: that's the Topogram repo, not this one
+
+## 21 Dec checks (real PC, HANDOVER-PC-TEST.md sections A and C)
+Passed:
+- [x] A1 Terminal marks - found and fixed (see To fix, first item)
+- [x] A5 Data by app - the card fills in; Today / 7 days / 30 days; the row with no name is "Windows doesn't say which app"
+- [x] C1.4 PC Care has no Security tile; its Security link is there
+- [x] C2.1 Overview ring and 12 lock chips match the Checkup
+- [x] C2.2 a new start-up item (a test Run entry) - "New start-up item: ..." within a minute, with "Expected"
+- [x] C2.4 python on 0.0.0.0:8000 is said; on 127.0.0.1:8001 nothing is said
+- [x] C2.7 Location lists apps with their last use (system ones too: svchost, dasHost - Windows' own record)
+- [x] C2.13 World without the setting: "No snapshot yet" and a way to turn it on, no crash
+- [x] C3.3/C3.4 passport over --tool: Edge, Chrome (signer, data, crashes); svchost "No installed app called"
+- [x] C4.5/C4.7/C4.8 --tool security_events, privacy_log, away_summary, app_passport, world_snapshot answer JSON
+  (with Settings > AI assistants on; off, the plain message)
+Found and fixed:
+- [x] Signatures: WinVerifyTrust was declared with "[MarshalAs(LPStruct)] ref Guid" - every file came back "provider
+  unknown", so every signed program (Edge, Teams, DU Meter...) read "no signature" in All apps, Passport and Start-up,
+  "publisher changed" could never fire, and Signed.By refused everything
+- [x] Start-up: the signer was looked up by the bare file name - every item said "file not found"; ASUS pads its Run value
+  with NULs ("Program")
+- [x] All apps: "Installed 73" above "68 apps"; "0 seen running this week" with Edge running (a session needs 10% CPU or
+  300 MB) - the tiles count the list's apps, running now counts; the Last used bars were all full
+- [x] Passport: Edge "not in Windows' count" when the traffic card hadn't been opened yet; "not seen running" while running
+- [x] History: "Drive G: is getting full" (Google Drive's letter reports C:'s space), and each drive line again on every
+  start of the app (17 times in a day) - now once a day per drive and level
+- [x] History: "claude updated: 19.39161.4 -> 2.1.353.0" - Claude desktop and Claude Code are both claude.exe; versions are
+  now kept per product
+- [x] Checkup "3 things to fix" / ring "2 to fix · 11 worth a look" / Overview "Nothing to look at" - one count now
+- [x] Overview "What changed": the text ran into "✓ Expected"
+- [x] Arabic: the side bar cut "AI & Agents" - shorter text
+- [x] World: 60-120 ms a paint and a 2.3 s freeze (self-test FAIL "pages draw fast") - your country's outline goes into
+  the kept map picture, and the picture is copied pixel for pixel instead of resampled
+Still open:
+- [ ] C1.6 Arabic: the bodies of My Security (Overview, Privacy, World), Passport, Start-up and AI & Agents are not mirrored
+  (the side bar, tabs and All apps are) - about 800 lines of painting to turn round
+- [ ] Not done here (need hands or other hardware): A2-A4, A6-A14, C2.3, C2.5, C2.6, C2.8-C2.11, C2.14-C2.16, C3.5 "Windows'
+  setting" click, C3.6 150+ apps, C4.1-C4.4, C4.6
+

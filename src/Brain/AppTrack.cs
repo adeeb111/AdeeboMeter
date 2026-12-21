@@ -147,11 +147,16 @@ namespace AdeeboMeter
                 string path = Native.ExePath(s.Pid); if (path == "" || !File.Exists(path)) return;
                 var vi = FileVersionInfo.GetVersionInfo(path); string v = (vi.ProductVersion ?? vi.FileVersion ?? "").Trim(); if (v.Length > 40) v = v.Substring(0, 40);
                 v = v.Replace(',', '.'); if (v == "") return; s.Ver = v;
-                var known = Store.Read("app-versions.txt", 3000); var row = known.FirstOrDefault(r => r.Length >= 3 && string.Equals(r[0], s.Name, StringComparison.OrdinalIgnoreCase));
-                if (row != null && row[1] == v) return;
-                if (row != null) Notes.Log("change", 0, s.Name + " updated: " + row[1] + " -> " + v, "", "changes");
-                known.RemoveAll(r => r.Length >= 1 && string.Equals(r[0], s.Name, StringComparison.OrdinalIgnoreCase));
-                known.Add(new[] { s.Name, v, DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) });
+                /* 21 Dec PC test: two programs called claude.exe (Claude desktop 2.1.x, Claude Code 19.x) took turns in one row -
+                   "claude updated: 19.39161.4 -> 2.1.353.0". The product and company in the exe tell them apart */
+                string prod = ((vi.CompanyName ?? "").Trim() + "/" + (vi.ProductName ?? "").Trim()).Replace(',', ' '); if (prod.Length > 80) prod = prod.Substring(0, 80);
+                var known = Store.Read("app-versions.txt", 3000);
+                Func<string[], bool> same = r => r.Length >= 3 && string.Equals(r[0], s.Name, StringComparison.OrdinalIgnoreCase) && (r.Length < 4 || string.Equals(r[3], prod, StringComparison.Ordinal));
+                var row = known.FirstOrDefault(same);
+                if (row != null && row[1] == v && row.Length >= 4) return;
+                if (row != null && row[1] != v && row.Length >= 4) Notes.Log("change", 0, s.Name + " updated: " + row[1] + " -> " + v, "", "changes");   /* a row from before 21 Dec has no product: it's learnt again, quietly */
+                known.RemoveAll(r => same(r));
+                known.Add(new[] { s.Name, v, DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), prod });
                 Store.Write("app-versions.txt", known.Skip(Math.Max(0, known.Count - 2000)));
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }

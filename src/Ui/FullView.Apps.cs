@@ -243,13 +243,13 @@ namespace AdeeboMeter
 
         // ---------- the page
         static readonly string[][] AppsSorts = { new[] { "used", "Last used" }, new[] { "total", "Size" }, new[] { "net", "Internet use" }, new[] { "cpu", "CPU" }, new[] { "install", "Install" }, new[] { "cache", "Cache" }, new[] { "data", "Data" }, new[] { "name", "Name" } };   /* 21 Dec (My Apps): last used, internet use and CPU from what is kept (AppsUseLoad) */
-        static long AppsKey(Storage.App a, string sort)
+        long AppsKey(Storage.App a, string sort)
         {
             switch (sort)
             {
                 case "install": return a.Measured >= 0 ? a.Measured : a.RegKb * 1024;
                 case "cache": return a.Cache; case "data": return a.Data;
-                case "used": case "net": case "cpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; return sort == "used" ? (u.Last == DateTime.MinValue ? -1 : u.Last.Ticks / TimeSpan.TicksPerMinute) : sort == "net" ? u.Net : (long)(u.Cpu * 100); }
+                case "used": case "net": case "cpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; if (sort == "used") { var last = AppsLast(a, u); return last == DateTime.MinValue ? -1 : Math.Max(0, (long)(last - DateTime.Now.AddDays(-90)).TotalMinutes); }   /* 21 Dec PC test: minutes inside the last 90 days, so the bar is how recent (minutes since year 1 filled every bar) */ return sort == "net" ? u.Net : (long)(u.Cpu * 100); }
                 default: return a.Known;
             }
         }
