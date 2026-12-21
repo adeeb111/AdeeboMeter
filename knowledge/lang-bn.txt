@@ -8137,3 +8137,13 @@ partly on CPU	আংশিক CPU-তে
 not now	এখন নয়
 {0} worked during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} কাজ করছিল: {2}টি ল্যাগ স্পাইক
 {0} worked during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} কাজ করছিল: {2}টি ল্যাগ স্পাইক
+Watch AI agents	AI এজেন্ট দেখুন
+Check AI services	AI সার্ভিস যাচাই
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	চালু: Claude Code, Codex, Ollama ও অন্য এজেন্ট - তাদের প্রসেস, CPU, মেমরি ও GPU, এই পিসিতে মিনিটে একবার পড়া হয়।
+Off: nothing about AI agents is read or kept.	বন্ধ: AI এজেন্ট সম্পর্কে কিছুই পড়া বা রাখা হয় না।
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	চালু: ক্লাউড এজেন্ট কাজ করার সময় AdeeboMeter প্রতি 5 মিনিটে তার AI সার্ভিসে সংযোগ খুলে সময় মাপে। কিছুই পাঠানো হয় না।
+Off: only the agents' own connections are looked at.	বন্ধ: শুধু এজেন্টদের নিজেদের সংযোগ দেখা হয়।
+AI service connection every 5 min while an agent works	এজেন্ট কাজ করার সময় প্রতি 5 মিনিটে AI সার্ভিসে সংযোগ
+Watch AI agents is off.	AI এজেন্ট দেখা বন্ধ।
+not checked	যাচাই হয়নি
+may just fit	হয়তো কোনোমতে আঁটবে

@@ -8137,3 +8137,13 @@ partly on CPU	جزئيًا على المعالج
 not now	ليس الآن
 {0} worked during your call at {1}: {2} lag spikes	عمل {0} أثناء مكالمتك عند {1}: {2} قفزات تأخير
 {0} worked during your game at {1}: {2} lag spikes	عمل {0} أثناء لعبتك عند {1}: {2} قفزات تأخير
+Watch AI agents	مراقبة وكلاء الذكاء الاصطناعي
+Check AI services	فحص خدمات الذكاء الاصطناعي
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	قيد التشغيل: Claude Code وCodex وOllama ووكلاء آخرون - عملياتهم والمعالج والذاكرة وبطاقة الرسوميات، تُقرأ على هذا الحاسوب مرة في الدقيقة.
+Off: nothing about AI agents is read or kept.	متوقف: لا يُقرأ ولا يُحفظ شيء عن وكلاء الذكاء الاصطناعي.
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	قيد التشغيل: أثناء عمل وكيل سحابي، يفتح AdeeboMeter اتصالًا بخدمة الذكاء الاصطناعي الخاصة به كل 5 دقائق لقياس زمنه. لا يُرسل شيء.
+Off: only the agents' own connections are looked at.	متوقف: تُراقب اتصالات الوكلاء أنفسهم فقط.
+AI service connection every 5 min while an agent works	اتصال بخدمة الذكاء الاصطناعي كل 5 دقائق أثناء عمل وكيل
+Watch AI agents is off.	مراقبة وكلاء الذكاء الاصطناعي متوقفة.
+not checked	لم يُفحص
+may just fit	قد يتسع بالكاد

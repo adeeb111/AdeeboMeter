@@ -8137,3 +8137,13 @@ partly on CPU	en parte en la CPU
 not now	ahora no
 {0} worked during your call at {1}: {2} lag spikes	{0} trabajó durante tu llamada de las {1}: {2} picos de retraso
 {0} worked during your game at {1}: {2} lag spikes	{0} trabajó durante tu partida de las {1}: {2} picos de retraso
+Watch AI agents	Vigilar agentes de IA
+Check AI services	Comprobar servicios de IA
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	Activado: Claude Code, Codex, Ollama y otros agentes; sus procesos, CPU, memoria y GPU, leídos en este PC una vez por minuto.
+Off: nothing about AI agents is read or kept.	Desactivado: no se lee ni se guarda nada de los agentes de IA.
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	Activado: mientras un agente en la nube trabaja, AdeeboMeter abre una conexión a su servicio de IA cada 5 minutos para medirla. No se envía nada.
+Off: only the agents' own connections are looked at.	Desactivado: solo se miran las conexiones de los propios agentes.
+AI service connection every 5 min while an agent works	conexión al servicio de IA cada 5 min mientras un agente trabaja
+Watch AI agents is off.	Vigilar agentes de IA está desactivado.
+not checked	sin comprobar
+may just fit	quizá quepa justo

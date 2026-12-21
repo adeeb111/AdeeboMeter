@@ -127,29 +127,49 @@ namespace AdeeboMeter
         }
 
         // ---------- coverage: how much of a time was recorded, and what this PC can't measure
+        // 21 Dec (the outside review): distinct minutes (a minute written twice counts once), every missing minute is a gap,
+        // and each kind of measure says for itself whether it was being kept - judged from what was written in that time
+        // where the files show it, from today's settings only where nothing else can tell (and then it says so)
         internal static Dictionary<string, object> Coverage(DateTime from, DateTime to)
         {
-            double asked = Math.Max(1, (to - from).TotalMinutes); int got = 0; double gap = 0, longest = 0; DateTime prev = from;
+            var minutes = new HashSet<long>();
             if (Cfg.History)
                 try
                 {
                     for (var d = from.Date; d <= to.Date; d = d.AddDays(1))
                     {
-                        var day = History.Load(d); if (day == null) continue;
-                        var dd = d; foreach (var t in day.M.Where(r => r.Length > 0 && !double.IsNaN(r[0])).Select(r => dd.AddSeconds(r[0])).Where(t => t >= from && t <= to).OrderBy(t => t)) { got++; double g = (t - prev).TotalMinutes - 1; if (g >= 2) { gap += g; longest = Math.Max(longest, g); } prev = t; }
+                        var day = History.Load(d); if (day == null) continue; var dd = d;
+                        foreach (var r in day.M) if (r.Length > 0 && !double.IsNaN(r[0])) { var t = dd.AddSeconds(r[0]); if (t >= from && t <= to) minutes.Add(t.Ticks / TimeSpan.TicksPerMinute); }
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            double tail = (to - prev).TotalMinutes - 1; if (tail >= 2) { gap += tail; longest = Math.Max(longest, tail); }
-            var missing = new List<object>();
-            if (!Cfg.History) missing.Add("history is off - nothing was recorded");
-            if (AppTrack.GpuNow() == null) missing.Add("per_program_gpu_memory (Windows has no such counter here)");
-            if (Cfg.AppsSec == 0) missing.Add("program_sessions (the program list is off)");
-            if (!Cfg.AiTokens) missing.Add("agent_tokens (Count tokens is off)");
-            missing.Add("agent_task_events (agents don't report their tasks to AdeeboMeter)");
-            double pct = Math.Min(100, 100.0 * got / asked);
-            return new Dictionary<string, object> { { "asked_minutes", Math.Round(asked) }, { "recorded_minutes", (double)got }, { "coverage_pct", Math.Round(pct) }, { "gap_minutes", Math.Round(gap) }, { "longest_gap_minutes", Math.Round(longest) },
-                { "not_measured_here", missing }, { "conclusion", pct >= 90 ? "good" : pct >= 50 ? "partial_evidence" : "little_evidence" }, { "note", "A gap is time AdeeboMeter wasn't running (or the PC was off) - nothing seen there doesn't mean nothing happened." } };
+            return CoverageOf(minutes, from, to);
+        }
+        internal static Dictionary<string, object> CoverageOf(HashSet<long> minutes, DateTime from, DateTime to)
+        {
+            long m0 = from.Ticks / TimeSpan.TicksPerMinute, m1 = to.Ticks / TimeSpan.TicksPerMinute; long asked = Math.Max(1, m1 - m0);
+            int got = 0, gap = 0, run = 0, longest = 0; var gaps = new List<object>(); long gapStart = -1;
+            for (long mm = m0; mm < m1; mm++)
+            {
+                if (minutes.Contains(mm)) { got++; if (run > 0) { if (gaps.Count < 5) gaps.Add(new DateTime(gapStart * TimeSpan.TicksPerMinute).ToString("MM-dd HH:mm", CultureInfo.InvariantCulture) + " for " + run + " min"); longest = Math.Max(longest, run); run = 0; } }
+                else { if (run == 0) gapStart = mm; run++; gap++; }
+            }
+            if (run > 0) { longest = Math.Max(longest, run); if (gaps.Count < 5) gaps.Add(new DateTime(gapStart * TimeSpan.TicksPerMinute).ToString("MM-dd HH:mm", CultureInfo.InvariantCulture) + " for " + run + " min (up to now)"); }
+            double pct = 100.0 * got / asked;
+            // each kind of measure: kept in this time or not
+            Func<string, bool> AnyFile = prefix => { try { if (!Directory.Exists(Ledger.Dir)) return false; for (var mo = new DateTime(from.Year, from.Month, 1); mo <= to; mo = mo.AddMonths(1)) if (File.Exists(Path.Combine(Ledger.Dir, prefix + "-" + mo.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"))) return true; } catch (Exception e) { if (e is OutOfMemoryException) throw; } return false; };
+            var kinds = new Dictionary<string, object>
+            {
+                { "network_and_pc_minutes", Math.Round(pct) + "% of minutes" },
+                { "program_sessions", AnyFile("sessions") ? "kept in this time (sessions over 2 minutes)" : Cfg.AppsSec == 0 ? "not kept (the program list is off now)" : "nothing kept in this time" },
+                { "agents", AnyFile("agents") ? "kept in this time (read once a minute: sessions under a minute can be missed)" : !Cfg.AgentWatch ? "not kept (Watch AI agents is off now)" : "nothing kept in this time" },
+                { "per_program_gpu", AppTrack.GpuNow() == null ? "unavailable on this PC (Windows has no such counter here)" : "available now; history only inside sessions" },
+                { "agent_tokens", AnyFile("aidays") && Cfg.AiTokens ? "counted where Count tokens was on" : "not counted (Count tokens is off now)" },
+                { "agent_task_events", "never - agents don't report their tasks to AdeeboMeter" }
+            };
+            return new Dictionary<string, object> { { "asked_minutes", (double)asked }, { "recorded_minutes", (double)got }, { "coverage_pct", Math.Round(pct) }, { "gap_minutes", (double)gap }, { "longest_gap_minutes", (double)longest }, { "gaps", gaps },
+                { "by_kind", kinds }, { "conclusion", pct >= 90 ? "good" : pct >= 50 ? "partial_evidence" : "little_evidence" },
+                { "note", "A gap is time AdeeboMeter wasn't running or the PC was off or asleep - nothing seen there doesn't mean nothing happened. \"now\" means today's setting; earlier settings aren't kept." } };
         }
         // the history answers get it too: events_since, differences, compare, daily_summary, incidents, sessions, agent_history
         internal static string WithCoverage(string tool, Dictionary<string, object> a, string json)

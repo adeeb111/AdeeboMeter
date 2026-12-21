@@ -148,18 +148,20 @@ namespace AdeeboMeter
                 {
                     var c0 = AiCard(g, x, y, w, 74 * S);
                     AiLabel(g, "ai", L.T("Agents"), c0.X + 14 * S, c0.Y + 12 * S);
-                    using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("No agent running now.") + "  " + L.T("Found on this PC") + ": " + string.Join(" · ", AiApps.Found), Draw.fBody, m, new RectangleF(c0.X + 14 * S, c0.Y + 40 * S, c0.Width - 28 * S, 22 * S), nowrap);
+                    string said = !Cfg.AgentWatch ? L.T("Watch AI agents is off.") : L.T("No agent running now.") + "  " + L.T("Found on this PC") + ": " + string.Join(" · ", AiApps.Found);
+                    using (var m = new SolidBrush(Theme.Muted)) g.DrawString(said, Draw.fBody, m, new RectangleF(c0.X + 14 * S, c0.Y + 40 * S, c0.Width - 28 * S, 22 * S), nowrap);
+                    if (!Cfg.AgentWatch) using (var bl = new SolidBrush(AiText)) { var on = L.T("Turn on"); var ow = g.MeasureString(on, Draw.fBodyB).Width; var or = new RectangleF(c0.Right - 14 * S - ow, c0.Y + 40 * S, ow, 20 * S); g.DrawString(on, Draw.fBodyB, bl, or.X, or.Y); Act(aiCanvas, or, delegate { Cfg.AgentWatch = true; Cfg.Save(); aiCanvas.Invalidate(); }, on); }
                     return c0.Bottom;
                 }
                 float rowH = 54 * S; Func<Agents.A, float> OpenH = ag => { int cols = w - 28 * S > 600 * S ? 3 : 2; return ((6 + cols - 1) / cols) * 52 * S + Math.Min(2, ag.Problems.Count) * 18 * S + 10 * S; };   /* six tiles, then up to two problems */
-                float h = 40 * S + nw.List.Sum(a => rowH + (aiOpenRows.Contains(a.Name) ? OpenH(a) : 0));
+                float h = 40 * S + nw.List.Sum(a => rowH + (aiOpenRows.Contains(a.Key) ? OpenH(a) : 0));
                 var c = AiCard(g, x, y, w, h); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
                 AiLabel(g, "ai", string.Format(L.T("Agents ({0})"), nw.List.Count), ix, iy); iy += 28 * S;
                 var today = Days.Since(DateTime.Today).GroupBy(t => t.Item2).ToDictionary(t => t.Key, t => t.First().Item3);
                 using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var ln = new Pen(Theme.Line2))
                     foreach (var a in nw.List)
                     {
-                        bool open = aiOpenRows.Contains(a.Name); var row = new RectangleF(ix, iy, iw, rowH);
+                        bool open = aiOpenRows.Contains(a.Key); var row = new RectangleF(ix, iy, iw, rowH);
                         g.DrawLine(ln, ix, iy, ix + iw, iy);
                         var it = new RectangleF(ix, iy + 11 * S, 30 * S, 30 * S); Theme.Fill(g, it, 8 * S, AiSoft); Kit.Icon(g, a.Icon, new RectangleF(it.X + 7 * S, it.Y + 7 * S, 16 * S, 16 * S), AiText);
                         g.DrawString(a.Name, Draw.fBodyB, ink, ix + 40 * S, iy + 8 * S);
@@ -171,12 +173,12 @@ namespace AdeeboMeter
                         if (a.Models != "") parts.Add(a.Models.Split(' ')[0].Split('(')[0].Replace('_', ' '));
                         g.DrawString(string.Join(" · ", parts), Draw.fSmall, muted, new RectangleF(ix + 40 * S, iy + 30 * S, iw - 70 * S, 18 * S), nowrap);
                         Kit.Icon(g, open ? "back" : "go", new RectangleF(ix + iw - 16 * S, iy + 19 * S, 14 * S, 14 * S), Theme.Muted);
-                        string nm = a.Name; Act(aiCanvas, row, delegate { if (!aiOpenRows.Remove(nm)) aiOpenRows.Add(nm); aiCanvas.Invalidate(); }, a.Name);
+                        string nm = a.Key; Act(aiCanvas, row, delegate { if (!aiOpenRows.Remove(nm)) aiOpenRows.Add(nm); aiCanvas.Invalidate(); }, a.Name);
                         iy += rowH;
                         if (!open) continue;
-                        Days.D d; today.TryGetValue(a.Name, out d);
+                        Days.D d; today.TryGetValue(a.Agent, out d);   /* the day lines are per kind of agent */
                         var tiles = new List<string[]>();
-                        if (!a.Local) tiles.Add(new[] { "world", L.T("AI service"), double.IsNaN(a.ApiMs) ? (a.ApiFails > 0 ? string.Format(L.T("{0} failed"), a.ApiFails) : "-") : Math.Round(a.ApiMs) + " ms" + (a.ApiFails > 0 ? " · " + string.Format(L.T("{0} failed"), a.ApiFails) : "") });
+                        if (!a.Local) tiles.Add(new[] { "world", L.T("AI service"), !Cfg.AiProbe ? L.T("not checked") : double.IsNaN(a.ApiMs) ? (a.ApiFails > 0 ? string.Format(L.T("{0} failed"), a.ApiFails) : "-") : Math.Round(a.ApiMs) + " ms" + (a.ApiFails > 0 ? " · " + string.Format(L.T("{0} failed"), a.ApiFails) : "") });
                         else tiles.Add(new[] { "cpu", L.T("On the CPU"), double.IsNaN(a.OnCpuPct) ? (Cfg.AiLook ? "-" : L.T("Look at Ollama is off")) : Math.Round(a.OnCpuPct) + "%" });
                         tiles.Add(new[] { "calc", L.T("Tokens today"), !Cfg.AiTokens ? L.T("off") : d != null && d.TokIn + d.TokOut > 0 ? AiTok(d.TokIn + d.TokOut) : "-" });
                         tiles.Add(new[] { "link", L.T("Connections"), a.Local ? string.Format(L.T("{0} ({1} to the internet)"), a.Conns, a.External) : a.Conns.ToString(CultureInfo.CurrentCulture) });
@@ -232,10 +234,10 @@ namespace AdeeboMeter
                 }
                 foreach (var m in models)
                 {
-                    int lv = m.Fit == "gpu" ? 0 : m.Fit == "partly" ? 1 : 2;
+                    int lv = m.Fit == "gpu" ? 0 : m.Fit == "partly" || m.Fit == "tight" ? 1 : 2;
                     AiMark(g, m.Fit != "no", new RectangleF(ix, iy + 2 * S, 14 * S, 14 * S), Theme.LvText(lv));
                     g.DrawString(m.Name, Draw.fBody, ink, new RectangleF(ix + 22 * S, iy, iw - 150 * S, 20 * S), nowrap);
-                    string fit = Gb(m.Mb) + " · " + L.T(m.Fit == "gpu" ? "on the GPU" : m.Fit == "partly" ? "partly on CPU" : "not now");
+                    string fit = Gb(m.Mb) + " · " + L.T(m.Fit == "gpu" ? "on the GPU" : m.Fit == "tight" ? "may just fit" : m.Fit == "partly" ? "partly on CPU" : "not now");
                     var fs = g.MeasureString(fit, Draw.fSmall); using (var fb = new SolidBrush(Theme.LvText(lv == 0 ? 3 : lv))) g.DrawString(fit, Draw.fSmall, fb, ix + iw - fs.Width, iy + 2 * S);
                     iy += 24 * S;
                 }

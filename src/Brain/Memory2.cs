@@ -94,7 +94,7 @@ namespace AdeeboMeter
                         var act = AgentDoor.Activity(m); d["advice"] = act["advice"]; d["user"] = act["states"]; d["agents_running"] = (double)Agents.Current.List.Count;
                         d["evidence"] = new Dictionary<string, object> { { "agents", Agents.Current.List.Select(x => (object)(x.Name + " " + x.Status + " " + Math.Round(x.Cpu) + "% cpu " + Math.Round(x.MemMb) + " MB")).ToList() }, { "idle_minutes", act["idle_minutes"] }, { "models_fit", AgentLab.Models().Select(x => (object)(x.Name + ": " + x.Fit)).ToList() } };
                         string mode = Memory.Str(a, "mode"); if (mode != "standard" && mode != "evidence") mode = "compact";
-                        return Tuple.Create(true, Json.Write(AgentDoor.Shape(d, mode)));
+                        return Tuple.Create(true, Json.Write(AgentDoor.Shape(d, mode, Memory.Str(a, "cursor"))));
                     }
             }
             return Tuple.Create(false, "Unknown: " + tool);

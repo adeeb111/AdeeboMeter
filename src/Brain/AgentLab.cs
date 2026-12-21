@@ -66,7 +66,7 @@ namespace AdeeboMeter
             foreach (var m in l)
             {
                 double need = m.Mb * 1.15 + 512;
-                m.Fit = !double.IsNaN(freeVramMb) && need <= freeVramMb ? "gpu" : need <= (double.IsNaN(freeVramMb) ? 0 : freeVramMb) + Math.Max(0, freeRamMb - 2048) ? "partly" : "no";
+                m.Fit = !double.IsNaN(freeVramMb) && need <= freeVramMb * 0.85 ? "gpu" : !double.IsNaN(freeVramMb) && need <= freeVramMb ? "tight" : need <= (double.IsNaN(freeVramMb) ? 0 : freeVramMb) + Math.Max(0, freeRamMb - 2048) ? "partly" : "no";   /* tight: an estimate within 15% - a long context may spill onto the CPU */
                 if (double.IsNaN(gpuTotalMb) && m.Fit != "no") m.Fit = "partly";   /* no known graphics card: the CPU does the work */
             }
         }
@@ -187,72 +187,90 @@ namespace AdeeboMeter
         static readonly Regex MsgId = new Regex("\"id\"\\s*:\\s*\"(msg_[A-Za-z0-9]+)\"", RegexOptions.Compiled), Stamp = new Regex("\"timestamp\"\\s*:\\s*\"([0-9T:\\-\\.Z+]+)\"", RegexOptions.Compiled), CodexTotal = new Regex("\"total_token_usage\"\\s*:\\s*\\{([^{}]*)\\}", RegexOptions.Compiled);
         public static void Tick()
         {
-            if (!Cfg.AiTokens || !Cfg.History || busy || DateTime.UtcNow < next) return;
+            if (!Cfg.AiTokens || !Cfg.AgentWatch || !Cfg.History || busy || DateTime.UtcNow < next) return;
             next = DateTime.UtcNow.AddMinutes(10); busy = true;
             Task.Factory.StartNew(() => { try { Read(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tokens: " + e.Message); } finally { busy = false; } });
         }
+        // 21 Dec (the outside review): bounded. A 64 KB buffer, one record at a time; at most 16 MB per file and 64 MB in all per
+        // run, and 15 seconds - the rest waits for the next run. A record over 1 MB is skipped (and counted), never re-read.
+        // Recent files first; a file seen for the first time counts from its start only if it began in the last 2 days,
+        // otherwise from where it is now (no old tokens counted twice after a position was dropped).
+        internal const int LineCap = 1 << 20; internal static long FileCap = 16L << 20, RunCap = 64L << 20; public static volatile int Skipped;
         static void Read()
         {
-            var pos = Store.Read("ai-tokens-pos.txt", 5000).Where(r => r.Length >= 3).ToDictionary(r => r[0], r => r, StringComparer.OrdinalIgnoreCase);
-            var since = DateTime.Now.AddDays(-2);
+            var pos = Store.Read("ai-tokens-pos.txt", 6000).Where(r => r.Length >= 6).GroupBy(r => r[0], StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var since = DateTime.Now.AddDays(-2); var sw = System.Diagnostics.Stopwatch.StartNew(); long run = 0;
             foreach (var src in new[] { new[] { "Claude Code", @"%USERPROFILE%\.claude\projects" }, new[] { "Codex", @"%USERPROFILE%\.codex\sessions" } })
             {
                 string dir = Environment.ExpandEnvironmentVariables(src[1]); if (!Directory.Exists(dir)) continue;
-                foreach (var f in Directory.EnumerateFiles(dir, "*.jsonl", SearchOption.AllDirectories).Take(5000))
+                var files = new List<FileInfo>();
+                try { foreach (var f in new DirectoryInfo(dir).EnumerateFiles("*.jsonl", SearchOption.AllDirectories)) { try { if (f.LastWriteTime >= since) files.Add(f); } catch (IOException) { } if (files.Count > 20000) break; } }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                foreach (var fi in files.OrderByDescending(f => f.LastWriteTime).Take(2000))
                 {
-                    FileInfo fi; try { fi = new FileInfo(f); if (fi.LastWriteTime < since) continue; } catch (IOException) { continue; }
-                    string[] p; long from = 0; double prevIn = 0, prevOut = 0, prevC = 0;
-                    if (pos.TryGetValue(f, out p)) { long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out from); if (p.Length >= 6) { double.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out prevIn); double.TryParse(p[4], NumberStyles.Float, CultureInfo.InvariantCulture, out prevOut); double.TryParse(p[5], NumberStyles.Float, CultureInfo.InvariantCulture, out prevC); } }
-                    if (from > fi.Length) from = 0; if (from == fi.Length) continue;
-                    var lines = new List<string>(); long end = from;
+                    if (run >= RunCap || sw.Elapsed.TotalSeconds > 15) break;
+                    string[] p; long from; double pin = 0, pout = 0, pc = 0;
+                    if (pos.TryGetValue(fi.FullName, out p)) { long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out from); double.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out pin); double.TryParse(p[4], NumberStyles.Float, CultureInfo.InvariantCulture, out pout); double.TryParse(p[5], NumberStyles.Float, CultureInfo.InvariantCulture, out pc); }
+                    else from = fi.CreationTime >= since ? 0 : fi.Length;
+                    if (from > fi.Length) from = 0;   /* the file was cut short or replaced */
+                    if (from == fi.Length) { pos[fi.FullName] = new[] { fi.FullName, from.ToString(CultureInfo.InvariantCulture), DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), pin.ToString("0", CultureInfo.InvariantCulture), pout.ToString("0", CultureInfo.InvariantCulture), pc.ToString("0", CultureInfo.InvariantCulture) }; continue; }
+                    var sums = new Dictionary<DateTime, double[]>(); var seen = new HashSet<string>(); bool claude = src[0] == "Claude Code";
+                    long end;
                     try
                     {
-                        using (var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                        {
-                            fs.Seek(from, SeekOrigin.Begin); var buf = new byte[Math.Min(fs.Length - from, 64L << 20)]; int n = 0, got; while (n < buf.Length && (got = fs.Read(buf, n, buf.Length - n)) > 0) n += got;
-                            int lastNl = Array.LastIndexOf(buf, (byte)'\n', Math.Max(0, n - 1)); if (lastNl < 0) continue;
-                            lines.AddRange(Encoding.UTF8.GetString(buf, 0, lastNl).Split('\n')); end = from + lastNl + 1;
-                        }
+                        using (var fs = new FileStream(fi.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                            end = Lines(fs, from, Math.Min(FileCap, RunCap - run), line => { if (claude) Claude1(line, sums, seen); else Codex1(line, sums, ref pin, ref pout, ref pc); });
                     }
                     catch (IOException) { continue; }
-                    var sums = src[0] == "Claude Code" ? Claude(lines) : Codex(lines, ref prevIn, ref prevOut, ref prevC);
-                    foreach (var s in sums) Days.Add(src[0], 0, 0, s.Value[0], s.Value[1], s.Value[2], s.Key);
-                    pos[f] = new[] { f, end.ToString(CultureInfo.InvariantCulture), DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), prevIn.ToString("0", CultureInfo.InvariantCulture), prevOut.ToString("0", CultureInfo.InvariantCulture), prevC.ToString("0", CultureInfo.InvariantCulture) };
+                    run += end - from;
+                    foreach (var s1 in sums) Days.Add(src[0], 0, 0, s1.Value[0], s1.Value[1], s1.Value[2], s1.Key);
+                    pos[fi.FullName] = new[] { fi.FullName, end.ToString(CultureInfo.InvariantCulture), DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), pin.ToString("0", CultureInfo.InvariantCulture), pout.ToString("0", CultureInfo.InvariantCulture), pc.ToString("0", CultureInfo.InvariantCulture) };
                 }
             }
-            Store.Write("ai-tokens-pos.txt", pos.Values.Where(r => { DateTime d; return !DateTime.TryParseExact(r[2], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d >= DateTime.Today.AddDays(-7); }).Take(4000));
+            Store.Write("ai-tokens-pos.txt", pos.Values.Where(r => { DateTime d; return !DateTime.TryParseExact(r[2], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d >= DateTime.Today.AddDays(-7); }).OrderByDescending(r => r[2], StringComparer.Ordinal).Take(5000));
             Days.Save();
         }
-        // Claude Code: each answer's "usage" (in = input + cache creation, cached = cache reads, out), one count per message id
-        internal static Dictionary<DateTime, double[]> Claude(IEnumerable<string> lines)
+        // whole lines from a position, one at a time, through a 64 KB buffer; returns where the last whole line ended.
+        // A line longer than LineCap is skipped to its end (counted in Skipped). At most `budget` bytes are read.
+        internal static long Lines(Stream fs, long from, long budget, Action<string> each)
         {
-            var r = new Dictionary<DateTime, double[]>(); var seen = new HashSet<string>();
-            foreach (var l in lines)
+            fs.Seek(from, SeekOrigin.Begin); var buf = new byte[65536]; var line = new MemoryStream(); bool over = false; long at = from, done = from, read = 0; int n;
+            while (read < budget && (n = fs.Read(buf, 0, (int)Math.Min(buf.Length, budget - read))) > 0)
             {
-                if (l.IndexOf("\"usage\"", StringComparison.Ordinal) < 0) continue;
-                var u = ClaudeUse.Match(l); if (!u.Success) continue;
-                var id = MsgId.Match(l); if (id.Success && !seen.Add(id.Groups[1].Value)) continue;
-                double tin = 0, tout = 0, tc = 0;
-                foreach (Match m in Num.Matches(u.Groups[1].Value)) { double v = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); switch (m.Groups[1].Value) { case "input_tokens": case "cache_creation_input_tokens": tin += v; break; case "output_tokens": tout += v; break; case "cache_read_input_tokens": tc += v; break; } }
-                var day = DayOf(l); double[] a; if (!r.TryGetValue(day, out a)) r[day] = a = new double[3]; a[0] += tin; a[1] += tout; a[2] += tc;
+                read += n; int start = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    if (buf[i] != (byte)'\n') continue;
+                    if (!over) { line.Write(buf, start, i - start); if (line.Length > LineCap) over = true; }
+                    if (over) Skipped++; else each(Encoding.UTF8.GetString(line.GetBuffer(), 0, (int)line.Length));
+                    line.SetLength(0); over = false; start = i + 1; done = at + i + 1;
+                }
+                if (!over && start < n) { line.Write(buf, start, n - start); if (line.Length > LineCap) { over = true; line.SetLength(0); } }
+                at += n;
             }
-            return r;
+            return done;
         }
-        // Codex: the session's running total ("total_token_usage") - what it grew by since the last read
-        internal static Dictionary<DateTime, double[]> Codex(IEnumerable<string> lines, ref double prevIn, ref double prevOut, ref double prevC)
+        static void Claude1(string l, Dictionary<DateTime, double[]> r, HashSet<string> seen)
         {
-            var r = new Dictionary<DateTime, double[]>();
-            foreach (var l in lines)
-            {
-                if (l.IndexOf("total_token_usage", StringComparison.Ordinal) < 0) continue;
-                var u = CodexTotal.Match(l); if (!u.Success) continue; double tin = 0, tout = 0, tc = 0;
-                foreach (Match m in Num.Matches(u.Groups[1].Value)) { double v = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); if (m.Groups[1].Value == "input_tokens") tin = v; else if (m.Groups[1].Value == "output_tokens") tout = v; else if (m.Groups[1].Value == "cached_input_tokens") tc = v; }
-                if (tin < prevIn || tout < prevOut) { prevIn = prevOut = prevC = 0; }   /* a new running total */
-                var day = DayOf(l); double[] a; if (!r.TryGetValue(day, out a)) r[day] = a = new double[3];
-                a[0] += Math.Max(0, (tin - tc) - (prevIn - prevC)); a[1] += tout - prevOut; a[2] += Math.Max(0, tc - prevC); prevIn = tin; prevOut = tout; prevC = tc;
-            }
-            return r;
+            if (l.IndexOf("\"usage\"", StringComparison.Ordinal) < 0) return;
+            var u = ClaudeUse.Match(l); if (!u.Success) return;
+            var id = MsgId.Match(l); if (id.Success && !seen.Add(id.Groups[1].Value)) return;
+            double tin = 0, tout = 0, tc = 0;
+            foreach (Match m in Num.Matches(u.Groups[1].Value)) { double v = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); switch (m.Groups[1].Value) { case "input_tokens": case "cache_creation_input_tokens": tin += v; break; case "output_tokens": tout += v; break; case "cache_read_input_tokens": tc += v; break; } }
+            var day = DayOf(l); double[] a; if (!r.TryGetValue(day, out a)) r[day] = a = new double[3]; a[0] += tin; a[1] += tout; a[2] += tc;
         }
+        static void Codex1(string l, Dictionary<DateTime, double[]> r, ref double prevIn, ref double prevOut, ref double prevC)
+        {
+            if (l.IndexOf("total_token_usage", StringComparison.Ordinal) < 0) return;
+            var u = CodexTotal.Match(l); if (!u.Success) return; double tin = 0, tout = 0, tc = 0;
+            foreach (Match m in Num.Matches(u.Groups[1].Value)) { double v = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); if (m.Groups[1].Value == "input_tokens") tin = v; else if (m.Groups[1].Value == "output_tokens") tout = v; else if (m.Groups[1].Value == "cached_input_tokens") tc = v; }
+            if (tin < prevIn || tout < prevOut) { prevIn = prevOut = prevC = 0; }
+            var day = DayOf(l); double[] a; if (!r.TryGetValue(day, out a)) r[day] = a = new double[3];
+            a[0] += Math.Max(0, (tin - tc) - (prevIn - prevC)); a[1] += tout - prevOut; a[2] += Math.Max(0, tc - prevC); prevIn = tin; prevOut = tout; prevC = tc;
+        }
+        // the self-test's way in: whole lists of lines
+        internal static Dictionary<DateTime, double[]> Claude(IEnumerable<string> lines) { var r = new Dictionary<DateTime, double[]>(); var seen = new HashSet<string>(); foreach (var l in lines) Claude1(l, r, seen); return r; }
+        internal static Dictionary<DateTime, double[]> Codex(IEnumerable<string> lines, ref double prevIn, ref double prevOut, ref double prevC) { var r = new Dictionary<DateTime, double[]>(); foreach (var l in lines) Codex1(l, r, ref prevIn, ref prevOut, ref prevC); return r; }
         static DateTime DayOf(string line) { var s = Stamp.Match(line); DateTime t; return s.Success && DateTime.TryParse(s.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t) ? t.ToLocalTime().Date : DateTime.Today; }
     }
 }
