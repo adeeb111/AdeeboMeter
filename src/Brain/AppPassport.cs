@@ -73,12 +73,12 @@ namespace AdeeboMeter
             // sessions (AppTrack's columns: start, end, program, kind, version, minutes, cpu avg, cpu max, mem start, mem max, mem end, kept growing, ..., lag spikes 15)
             var mine = sessions.Where(c => c.Length >= 16 && Mine(p, c[2])).ToList();
             Func<string, double> D = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; };
-            p.Sessions = mine.Count; p.Hours = mine.Sum(c => Math.Max(0, D(c[5]))) / 60.0; if (double.IsNaN(p.Hours)) p.Hours = 0;
+            p.Sessions = mine.Count; p.Hours = mine.Select(c => D(c[5])).Where(v => !double.IsNaN(v) && v > 0).Sum() / 60.0;   /* one unreadable row no longer zeroes the hours */
             var cpu = mine.Select(c => D(c[6])).Where(v => !double.IsNaN(v)).OrderBy(v => v).ToList(); if (cpu.Count > 0) p.CpuAvg = cpu[cpu.Count / 2];
             var cmax = mine.Select(c => D(c[7])).Where(v => !double.IsNaN(v)).ToList(); if (cmax.Count > 0) p.CpuMax = cmax.Max();
             var mmax = mine.Select(c => D(c[9])).Where(v => !double.IsNaN(v)).ToList(); if (mmax.Count > 0) p.MemMaxMb = mmax.Max();
             p.Growing = mine.Count(c => c[11] == "1"); p.Calls = mine.Count(c => c[3] == "call"); p.CallsLag = mine.Count(c => c[3] == "call" && D(c[15]) > 0);
-            foreach (var c in mine.OrderBy(c => c[0], StringComparer.Ordinal)) { if (c[4] != "" && (p.Versions.Count == 0 || p.Versions[p.Versions.Count - 1] != c[4])) p.Versions.Add(c[4]); DateTime t; if (DateTime.TryParseExact(c[1], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t > p.LastUsed) p.LastUsed = t; }
+            foreach (var c in mine.OrderBy(c => c[0], StringComparer.Ordinal)) { if (c[4] != "" && (p.Versions.Count == 0 || p.Versions[p.Versions.Count - 1] != c[4])) p.Versions.Add(c[4]); DateTime t; if (c[1] == "running") p.LastUsed = DateTime.Now; else if (DateTime.TryParseExact(c[1], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t > p.LastUsed) p.LastUsed = t; }   /* AppTrack hands an open session as "running" */
             if (p.Versions.Count > 6) p.Versions = p.Versions.Skip(p.Versions.Count - 6).ToList();
             if (p.Growing > 0) p.Look.Add(string.Format(CultureInfo.InvariantCulture, "memory kept growing in {0} sessions", p.Growing));
             // Windows' own data count (the connection in use) and the limit set for it
@@ -136,7 +136,7 @@ namespace AdeeboMeter
             if (string.IsNullOrEmpty(name) || apps == null) return null; string b = Base(name);
             return apps.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
                 ?? apps.FirstOrDefault(a => a.Exe != "" && Base(a.Exe).Equals(b, StringComparison.OrdinalIgnoreCase))
-                ?? apps.FirstOrDefault(a => a.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+                ?? (name.Length >= 4 ? apps.FirstOrDefault(a => a.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0) : null);   /* a short name ("ui", "app") would match anything */
         }
     }
 }

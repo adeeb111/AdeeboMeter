@@ -8314,3 +8314,5 @@ not seen running	لم يُرَ يعمل
 {0} seen running this week	{0} شوهدت تعمل هذا الأسبوع
 {0} you could free	{0} يمكنك تحريرها
 Internet use	استخدام الإنترنت
+Not seen running yet	لم تُرَ تعمل بعد
+watching since {0}	المراقبة منذ {0}

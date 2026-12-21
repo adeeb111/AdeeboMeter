@@ -8314,3 +8314,5 @@ not seen running	no vista en marcha
 {0} seen running this week	{0} vistas en marcha esta semana
 {0} you could free	{0} que podrías liberar
 Internet use	Uso de internet
+Not seen running yet	Aún no vistas en marcha
+watching since {0}	vigilando desde {0}

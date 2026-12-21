@@ -424,6 +424,12 @@ namespace AdeeboMeter
                 if (p.PlacesNow != 2 || p.Ports.Count != 1 || p.Ports[0] != 8443) bad.Add("network now");
                 if (p.History.Count != 2 || !p.PublisherChanged || p.Look.Count == 0 || !p.Look[0].Contains("publisher")) bad.Add("history and look: " + p.History.Count + " " + string.Join(";", p.Look));
                 if (AppPassport.Find(new List<Storage.App> { app, new Storage.App { Name = "Microsoft Teams Classic" } }, "Microsoft Teams") != app) bad.Add("find by exact name");
+                /* bug hunt 21 Dec: an open session is "running" (used now); an unreadable row doesn't zero the hours; a short name matches nothing */
+                var run = Ses("ms-teams", "", "25.11.3", "0"); run[1] = "running"; var odd = Ses("ms-teams", "", "25.11.3", "0"); odd[5] = "x";
+                var p2 = AppPassport.Make(app, exes, "", new List<string[]> { Ses("ms-teams", "", "25.11.3", "0"), run, odd }, null, new List<SecWatch.Sess>(), null, new List<Ledger.E>());
+                if ((DateTime.Now - p2.LastUsed).TotalMinutes > 1) bad.Add("a running app isn't used now: " + p2.LastUsed);
+                if (Math.Abs(p2.Hours - 4) > 0.01) bad.Add("one unreadable session changed the hours: " + p2.Hours);
+                if (AppPassport.Find(new List<Storage.App> { app }, "ms") != null) bad.Add("a 2-letter name matched an app");
                 var js = AppPassport.Json(p); if (!(Json.Parse(Json.Write(js)) is Dictionary<string, object>) || !js.ContainsKey("network")) bad.Add("passport JSON");
                 if (!Mcp.Tools.Any(t => t[0] == "app_passport" && t[3] == "1")) bad.Add("app_passport tool");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));

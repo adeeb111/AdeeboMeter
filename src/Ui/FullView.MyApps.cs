@@ -49,7 +49,7 @@ namespace AdeeboMeter
         {
             var f = appsList != null ? AppPassport.Find(appsList, name) : null;
             if (f != null) { OpenPassport(f); return; }
-            passApp = null; pass = null; passWant = name ?? ""; tab = "passport"; ShowTab(); SyncNav();
+            passApp = null; pass = null; passWant = name ?? ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty;
         }
         void PassBuild()
         {
@@ -166,20 +166,25 @@ namespace AdeeboMeter
         // ================================================================== All apps: last used, internet use, CPU (from what is kept)
         internal sealed class AppUse { public DateTime Last = DateTime.MinValue; public long Net = -1; public double Cpu = double.NaN; public bool Look; }
         static volatile Dictionary<string, AppUse> appsUse; volatile bool appsUseBusy; DateTime appsUseAt = DateTime.MinValue;
-        int appsInstalled = -1, appsWeek = -1, appsIdle = -1, appsLook = -1; long appsIdleBytes, appsDisk;
+        int appsInstalled = -1, appsWeek = -1, appsIdle = -1, appsLook = -1; long appsIdleBytes, appsDisk; DateTime appsSince = DateTime.Now;
         void AppsUseLoad(List<Storage.App> list)
         {
             if (appsUseBusy || appsUse != null && Clock.Age(appsUseAt).TotalMinutes < 10) return; appsUseBusy = true;
             Task.Factory.StartNew(() =>
             {
-                var d = new Dictionary<string, AppUse>(StringComparer.Ordinal); int week = 0, idle = 0, look = 0; long idleB = 0, disk = 0;
+                var d = new Dictionary<string, AppUse>(StringComparer.Ordinal); int week = 0, idle = 0, look = 0; long idleB = 0, disk = 0; DateTime since = DateTime.Now;
                 try
                 {
-                    var ses = AppTrack.Read(DateTime.Now.AddDays(-90), "", ""); var data = AppBytes.Current; var ev = SecWatch.Changes(DateTime.Now.AddDays(-30)).Where(e => e.Lv == 1 || e.Lv == 2).ToList();
+                    var ses = AppTrack.Read(DateTime.Now.AddDays(-90), "", ""); var data = AppBytes.Current;
+                    var ev = Ledger.Events(DateTime.Now.AddDays(-30)).Where(e => (e.Lv == 1 || e.Lv == 2) && (SecWatch.Kinds.Contains(e.Kind) || e.Kind == "usage")).ToList();
+                    var byProg = ses.Where(c => c.Length >= 16).GroupBy(c => c[2], StringComparer.OrdinalIgnoreCase).ToList();   /* a few hundred programs, matched once per app */
+                    DateTime first = DateTime.MaxValue; foreach (var c in ses) { DateTime t0; if (DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t0) && t0 < first) first = t0; }
+                    since = first == DateTime.MaxValue ? DateTime.Now : first;
                     foreach (var a in list)
                     {
-                        string main; var exes = AppPassport.ExesOf(a, out main);
-                        var p = AppPassport.Make(a, exes, main, ses, data, new List<SecWatch.Sess>(), null, ev);
+                        string main; var exes = AppPassport.ExesOf(a, out main); var probe = new AppPassport.P { App = a, Exes = exes };
+                        var rows = byProg.Where(gr => AppPassport.Mine(probe, gr.Key)).SelectMany(gr => gr).ToList();
+                        var p = AppPassport.Make(a, exes, main, rows, data, new List<SecWatch.Sess>(), null, ev);
                         var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Look = p.History.Count > 0 };
                         d[AppKey(a)] = u; disk += Math.Max(0, a.Known);
                         if (u.Last >= DateTime.Now.AddDays(-7)) week++;
@@ -189,7 +194,7 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps use: " + e.Message); }
                 appsUseBusy = false;
-                try { BeginInvoke((Action)delegate { if (IsDisposed) return; appsUse = d; appsUseAt = DateTime.Now; appsInstalled = list.Count; appsWeek = week; appsIdle = idle; appsIdleBytes = idleB; appsLook = look; appsDisk = disk; if (tab == "apps") appsCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)delegate { if (IsDisposed) return; appsUse = d; appsUseAt = DateTime.Now; appsInstalled = list.Count; appsWeek = week; appsIdle = idle; appsIdleBytes = idleB; appsLook = look; appsDisk = disk; appsSince = since; if (tab == "apps") appsCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
         string AppsUseText(Storage.App a, string sort)
@@ -203,10 +208,12 @@ namespace AdeeboMeter
         float AppsSummary(Graphics g, float x, float y, float w)
         {
             if (appsInstalled < 0) return y;
+            bool full = (DateTime.Now - appsSince).TotalDays >= 85;   /* under 90 days of sessions, "not in 90 days" (and "you could free") would be a guess */
             var tiles = new[] {
                 Tuple.Create(L.T("Installed"), appsInstalled.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("{0} seen running this week"), appsWeek), 3),
                 Tuple.Create(L.T("On disk"), Storage.Size(appsDisk), "", 3),
-                Tuple.Create(L.T("Not seen running in 90 days"), appsIdle.ToString("N0", CultureInfo.CurrentCulture), appsIdleBytes > 0 ? string.Format(L.T("{0} you could free"), Storage.Size(appsIdleBytes)) : "", 3),
+                full ? Tuple.Create(L.T("Not seen running in 90 days"), appsIdle.ToString("N0", CultureInfo.CurrentCulture), appsIdleBytes > 0 ? string.Format(L.T("{0} you could free"), Storage.Size(appsIdleBytes)) : "", 3)
+                     : Tuple.Create(L.T("Not seen running yet"), appsIdle.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("watching since {0}"), MsWhen(appsSince)), 3),
                 Tuple.Create(L.T("Worth a look"), appsLook.ToString("N0", CultureInfo.CurrentCulture), L.T("named in a security or data line"), appsLook > 0 ? 1 : 3) };
             bool four = w >= 760 * S; int cols = four ? 4 : 2; float tg = 12 * S, tw = (w - (cols - 1) * tg) / cols, th = 74 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
@@ -228,7 +235,7 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             {
                 List<Startup.Item> l = null; var sig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                try { l = Startup.List(); foreach (var it in l.Where(z => z.Exe != "").Take(80)) { if (!sig.ContainsKey(it.Exe)) sig[it.Exe] = System.IO.File.Exists(it.Exe) ? Signed.Name(it.Exe) : "?"; } }
+                try { l = Startup.List(); foreach (var it in l.Where(z => z.Exe != "" && z.Bucket != "StartupFolder").Take(80))   /* a Startup-folder entry is a shortcut, not the program */ { if (!sig.ContainsKey(it.Exe)) sig[it.Exe] = System.IO.File.Exists(it.Exe) ? Signed.Name(it.Exe) : "?"; } }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("start-up page: " + e.Message); }
                 finally { stBusy = false; }
                 try { BeginInvoke((Action)delegate { if (IsDisposed) return; if (l != null) { stItems = l; stSigner = sig; stAt = DateTime.Now; } if (tab == "startup") startupCanvas.Invalidate(); }); } catch (InvalidOperationException) { }

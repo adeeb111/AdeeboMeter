@@ -8314,3 +8314,5 @@ not seen running	চলতে দেখা যায়নি
 {0} seen running this week	এই সপ্তাহে {0}টি চলতে দেখা গেছে
 {0} you could free	{0} খালি করতে পারেন
 Internet use	ইন্টারনেট ব্যবহার
+Not seen running yet	এখনও চলতে দেখা যায়নি
+watching since {0}	{0} থেকে দেখা হচ্ছে

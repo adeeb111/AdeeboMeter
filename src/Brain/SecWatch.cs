@@ -331,12 +331,13 @@ namespace AdeeboMeter
     static class Away
     {
         public sealed class Sum { public DateTime From, To; public int Minutes, Watched, Updates, Startup, NewApps, Drops, Security; public double DownMb, UpMb; }
-        static DateTime lastActive = DateTime.MinValue; static Sum last; public static volatile int Ver; static DateTime dismissed = DateTime.MinValue;
+        static DateTime lastActive = DateTime.MinValue; static bool seeded; static Sum last; public static volatile int Ver; static DateTime dismissed = DateTime.MinValue;
         public static Sum Last { get { var s = last; return s != null && s.To > dismissed && (DateTime.Now - s.To).TotalHours < 12 ? s : null; } }
         public static void Dismiss() { dismissed = DateTime.Now; Ver++; }
         public static void Minute(DateTime now, double idleSec)
         {
             if (idleSec >= 120) return;
+            if (!seeded) { seeded = true; try { var h = Mins.Read(now.AddHours(-24), now.AddMinutes(-2)); if (h.Count > 0) lastActive = h[h.Count - 1].T; } catch (Exception e) { if (e is OutOfMemoryException) throw; } }   /* a restart (or a shut-down night) is an absence too */
             if (lastActive != DateTime.MinValue && (now - lastActive).TotalHours >= 2) { last = Build(lastActive, now, Mins.Read(lastActive, now), Ledger.Events(lastActive).Where(e => e.T <= now).ToList()); Ver++; }
             lastActive = now;
         }
@@ -348,7 +349,7 @@ namespace AdeeboMeter
             s.Drops = ev.Count(e => (e.Kind == "inet" || e.Kind == "wifi" || e.Kind == "gw") && e.Lv == 2); s.Security = ev.Count(e => e.Kind == "security" && (e.Lv == 1 || e.Lv == 2));
             return s;
         }
-        internal static void SetForTest(Sum s) { last = s; dismissed = DateTime.MinValue; Ver++; }
+        internal static void SetForTest(Sum s) { last = s; dismissed = DateTime.MinValue; seeded = true; Ver++; }
     }
 
     // ================================================================== Before and after (1.1.9): a mark, then History's averages
