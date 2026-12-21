@@ -22,6 +22,7 @@ namespace AdeeboMeter
         readonly Monitor M; WebView2Host view; string fail;
         public readonly Stopwatch Since = Stopwatch.StartNew();
         public double ReadyMs = -1;
+        internal static bool BenchProfile;   /* set by the bench before it opens Ask: a profile of its own, emptied each run */
         public bool Bench;   /* the bench drives it: approvals are answered Yes for the calls it lists, and it says so */
         public Action<Dictionary<string, object>> FromPage;   /* the bench listens to what the page reports */
         static AskWindow open;
@@ -136,7 +137,7 @@ namespace AdeeboMeter
             view = new WebView2Host(Handle, folder, waking ? "index.html#wake" : "index.html"); waking = false;   /* #wake: the page keeps the chat it had */
             view.Message = OnMessage;
             view.Failed = why => { fail = why; Invalidate(); };
-            string data = Path.Combine(Program.DataDir, "ask-webview");
+            string data = Path.Combine(Program.DataDir, BenchProfile ? "ask-webview-bench" : "ask-webview");   /* 21 Dec: the bench has its own - its questions were kept in your Ask's memory */
             try { Directory.CreateDirectory(data); } catch (Exception x) { if (!(x is IOException || x is UnauthorizedAccessException)) throw; }
             var sw = Stopwatch.StartNew(); view.Start(data); Program.Log("ask open: Start " + sw.ElapsedMilliseconds + " ms, window shown " + Since.ElapsedMilliseconds + " ms after it was made");
         }

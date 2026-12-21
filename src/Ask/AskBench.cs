@@ -136,6 +136,7 @@ namespace AdeeboMeter
                 // 2. open
                 phase = "opening Ask";
                 var heard = new List<Dictionary<string, object>>(); TaskCompletionSource<Dictionary<string, object>> next = null;
+                AskWindow.BenchProfile = true; try { Directory.Delete(Path.Combine(Program.DataDir, "ask-webview-bench"), true); } catch (Exception x) { if (!(x is IOException || x is UnauthorizedAccessException)) throw; }
                 var w = AskWindow.Show(m); w.Bench = true;
                 w.FromPage = d => { object t; d.TryGetValue("t", out t); if ((t as string) == "answered" || (t as string) == "heap") { heard.Add(d); var n = next; if (n != null) n.TrySetResult(d); } };
                 var open = Stopwatch.StartNew();
