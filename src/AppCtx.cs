@@ -659,7 +659,20 @@ namespace AdeeboMeter
             else OpenFull();
         }
 
-        DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked;   /* locked: the lock screen is up */
+        DateTime lastTop, lastCard; string lastHead = ""; volatile bool locked;
+        /* 20 Dec (Adeeb: "when the PC was full the widget got big, again and again"): a problem opens the card once, after it has
+           held 20 s, for at most a minute; then it's the folded chip (its colour still says it) and no card opens by itself for
+           15 minutes, however often the level comes and goes. A silent observer. */
+        DateTime issueSince = DateTime.MinValue, autoOpenAt = DateTime.MinValue; bool autoOpen;
+        const int IssueHoldS = 20, AutoOpenS = 60, QuietMin = 15;
+        bool AutoOpen(Snap s)
+        {
+            if (s.Level == 0) { issueSince = DateTime.MinValue; autoOpen = false; return false; }
+            var now = Clock.Mono; if (issueSince == DateTime.MinValue) issueSince = now;
+            if (!autoOpen && (now - issueSince).TotalSeconds >= IssueHoldS && (autoOpenAt == DateTime.MinValue || (now - autoOpenAt).TotalMinutes >= QuietMin)) { autoOpen = true; autoOpenAt = now; }
+            if (autoOpen && (now - autoOpenAt).TotalSeconds > AutoOpenS) autoOpen = false;
+            return autoOpen;
+        }   /* locked: the lock screen is up */
         // 19 Dec PC review: a draw that keeps placing nothing (no screen to draw on) is tried 3 times, then not again until the
         // state, the screens or the power change - it used to redraw every tick forever (the ~0% CPU rule)
         int failedDraws;
@@ -1195,7 +1208,7 @@ namespace AdeeboMeter
                 if (hovered && !moveOn) foreach (var kv in hits) { var r = kv.Value; if (new RectangleF(widget.Placed.X + r.X, widget.Placed.Y + r.Y, r.Width, r.Height).Contains(cur)) { key = kv.Key; break; } }
                 hoverKey = key;
                 var rw = Rewind; if (rw != null && Clock.Mono > RewindUntil) { Rewind = null; rw = null; }
-                Snap s = rw ?? M.Latest; bool compact = !hovered && (covered || Draw.SpeedStyle || (s.Level == 0 && !s.Call));   /* a speed widget stays a strip until you hover it */
+                Snap s = rw ?? M.Latest; bool compact = !hovered && (covered || Draw.SpeedStyle || (!AutoOpen(s) && !s.Call));   /* a speed widget stays a strip until you hover it */
                 string state = compact + "|" + hovered + "|" + key + "|" + Cfg.BuddyFace + "|" + Cfg.Fade + "|"   /* 19 Dec (H6-7): the face style and the fade show at once */ + Corner.Effective + "|" + FadeStep + "|" + TileVer() + "|" + covered + "|" + ((int)(dwell * 20)) + "|" + Voice.Serious + "|" + Cfg.BigWidget + "|" + Mood.Name + "|" + Cfg.WidgetStyle + "|" + Cfg.WDir + "|" + moveOn + "|" + ghost + "|" + Cfg.WPos + "|" + Cfg.WidgetScreen + "|" + Cfg.WUnits + "|" + Cfg.WGraph + "|" + Theme.Palette + "|" + Theme.Dark + "|" + (Cfg.Buddy ? Draw.BuddyMood(s) : "") + "|" + (rw != null ? rw.Chip : "") + "|" + Moments.FaceFor(s);   /* a moment's face shows and goes */
                 bool fresh = M.Version != drawnVersion;
                 // The folded chip redraws only when its words or colour change; the open card once a second while you look at it,
