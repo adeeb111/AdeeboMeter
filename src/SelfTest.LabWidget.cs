@@ -1148,7 +1148,12 @@ namespace AdeeboMeter
                     Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", ""); Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
                     Notes.LogAt(DateTime.Now.AddDays(-8), "sys:selftest2", "power", 3, "Windows started", "", "");
                     Alerts.Show = delegate { shown++; }; Cfg.Alerts = false;
-                    Alerts.Raise("selftest-held", "net", 2, "The internet went quiet", "Self-test", "", "", 0);
+                    Alerts.Raise("broker", "trade", 1, "Slow connection to your broker", "Self-test", "", "", 0);   /* 20 Dec: one of the two kinds that still are balloons */
+                    var heldWhyWas = Alerts.HeldWhy; Cfg.Alerts = true; Alerts.HeldWhy = null;
+                    Alerts.Raise("selftest-quiet", "net", 2, "The internet went quiet", "Self-test 2", "", "", 0);   /* every other alert: recorded, never a balloon */
+                    Cfg.Alerts = false; Alerts.HeldWhy = heldWhyWas;
+                    var quietLine = Notes.Recent().FirstOrDefault(n => n.Text == "Self-test 2");
+                    if (quietLine == null || quietLine.Held != "") bad.Add("an alert that isn't a balloon wasn't recorded plainly (no 'held' reason)");
                     var r = Notes.Recent();
                     var wifi = r.Where(n => n.Kind == "wifi").ToList();
                     if (wifi.Count != 1 || wifi[0].Count != 3 || wifi[0].Times.Count != 3) bad.Add("three Wi-Fi drops weren't one line of 3 (" + wifi.Count + " lines" + (wifi.Count > 0 ? ", " + wifi[0].Count : "") + ")");
@@ -1156,7 +1161,7 @@ namespace AdeeboMeter
                     if (r.Any(n => n.Title == "Windows started")) bad.Add("an 8-day-old entry was kept");
                     var held = r.FirstOrDefault(n => n.Text == "Self-test");
                     if (held == null || held.Held == "") bad.Add("a balloon held back (notifications off) wasn't kept with its reason");
-                    if (shown != 0) bad.Add("a balloon popped up with notifications off");
+                    if (shown != 0) bad.Add("a balloon popped up (notifications off, or an alert that is never a balloon)");
                     Notes.SaveNow(); Notes.Reload(); var back = Notes.Recent();
                     if (back.Count != r.Count || back.First(n => n.Kind == "wifi").Count != 3 || back.First(n => n.Kind == "wifi").Times.Count != 3 || !back.Any(n => n.Held != "")) bad.Add("read back from the file differently: " + back.Count + " lines, not " + r.Count);
                     Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
