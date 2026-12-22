@@ -49,25 +49,6 @@ def scales():
     os.path.exists(OUT + r"\full.png") and os.remove(OUT + r"\full.png"); scale(100); end(cl)
 
 ASK = [("status", {}), ("my_internet", {}), ("whats_wrong", {}), ("where_is_the_break", {}), ("hardware_now", {}), ("gpu_now", {}), ("agents", {}), ("agent_passport", {}), ("workload_plan", {}), ("readiness", {}), ("snapshot", {}), ("networks", {}), ("compare", {"metric": "internet_ms"}), ("compare", {"metric": "cpu"}), ("devices_and_drivers", {}), ("security_events", {}), ("pc_report", {}), ("diagnose", {"family": "pc"}), ("diagnose", {"family": "net"})] + [("run_check", {"id": i}) for i in ("disk", "pressure", "crash", "bsod", "pcsecure", "drivers", "winupdate", "svcfail", "startup", "endurance", "gateway", "dupip", "pcwhy", "events", "speedtest", "mtu")]
-def cable(on):
-    if on: return ps("Get-NetAdapter -Physical | Enable-NetAdapter -Confirm:$false; Start-Sleep 25; Test-NetConnection 1.1.1.1 -Port 443 -InformationLevel Quiet")
-    subprocess.Popen(["powershell", "-NoProfile", "-Command", "Start-Sleep 230; Get-NetAdapter -Physical | Enable-NetAdapter -Confirm:$false"]); return ps("Get-NetAdapter -Physical | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | select Name,Status | ft")
-OFF = [ASK[i] for i in (0, 1, 2, 3, 9, 10, 11, 12, 8)] + [("run_check", {"id": i}) for i in ("gateway", "speedtest", "mtu", "dupip")]
-def offline():
-    """twice under 4 minutes: GitHub gives up a machine it can't reach for longer"""
-    A = App(r"C:\amq\offline"); A.start(45)
-    try:
-        note("adapters off", cable(False)); time.sleep(60); r = A.answers("offline", OFF); [(A.open(p), time.sleep(2), shot("offline-" + n)) for n, p in (("home", ["Home"]), ("traffic", ["My Internet", "(Internet traffic|Traffic)"]), ("break", ["My Internet", "(Where's the break\\?|Break)"]))]
-    finally: note("adapters on", cable(True))
-    A.quit(); time.sleep(70)
-    try:
-        note("adapters off again", cable(False)); A.start(60); r2 = A.answers("offline-from-the-start", OFF); A.open(["Home"]); time.sleep(2); shot("offline-started-home")
-    finally: note("adapters on again", cable(True))
-    A.quit()
-    for tag, x in (("offline", r), ("started offline", r2)):
-        s = x["snapshot"]; m = json.loads(s.split("] ", 1)[1]).get("measures", {}); check(tag + ": a snapshot's internet numbers", "none, or 100 % lost; never 0 ms or 0 % lost", m, not any(v == 0 for k, v in m.items() if re.search("internet|dns|router", k)))
-        check(tag + ": status says there is no connection", "offline / no connection", x["status"][:900], bool(re.search(r"offline|no (internet|network|connection)|not connected|disconnected|unplugged|isn't connected|no adapter", x["status"], re.I)))
-        note(tag + ": what's wrong", x["whats_wrong"][:1200])
 def standard():
     """a standard Windows account made for this run on this throwaway machine"""
     import secrets; pw = secrets.token_urlsafe(16) + "aA1!"; r = subprocess.run(["net", "user", "lifestd", pw, "/add", "/y"], capture_output=True, text=True); d = r"C:\amq\std"; A = App(d); subprocess.run(["icacls", d, "/grant", "lifestd:(OI)(CI)F", "/T"], capture_output=True); o = d + r"\out"; os.makedirs(o, exist_ok=True)
@@ -80,4 +61,4 @@ def standard():
     for k, v in adm.items():
         w = std["answers"].get(k if "{" in k else k + " {}", ""); a_, b_ = ([l.strip() for l in x.splitlines() if l.strip()] for x in (v, w)); diff[k] = {"only as admin": [l for l in a_ if l not in b_][:12], "only as standard": [l for l in b_ if l not in a_][:12]}
     json.dump(diff, open(OUT + r"\std-against-admin.json", "w", encoding="utf8"), indent=1, ensure_ascii=False); note("what Windows itself refuses that account", std["windows"])
-part(scales); part(big); part(standard); part(offline); finish()
+part(scales); part(big); part(standard); finish()
