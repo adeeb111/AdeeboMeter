@@ -205,6 +205,11 @@ def fill(d, dirs, each, size=0):
 def storage(app, letter="V"):
     """My PC > My storage, the drive's chip"""
     h = app.open(["My PC", MY_STORAGE]); app.press(letter + ":.*", secs=15); time.sleep(2); return h
+def scan(app, letter="V"):
+    """a walk of that drive, asked for by its button; one of another drive that began by itself is stopped first"""
+    storage(app, letter); t = [e[0] for e in tree(app.window())]
+    if "Stop" in t and any(re.match("Checking (?!%s:)" % letter, x) for x in t): note("a walk nobody asked for was running", [x for x in t if x.startswith("Checking")][:2]); app.press("Stop"); time.sleep(4); storage(app, letter)
+    "Stop" in [e[0] for e in tree(app.window())] or app.press("(Scan now|Check again)")
 def walked(app, letter="V"): f = app.data + "\\storage-%s.txt" % letter; return os.path.exists(f) and text(f)
 MY_STORAGE = "(My storage|Storage)"
 if JOB != "look": screen()

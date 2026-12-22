@@ -1,12 +1,12 @@
 """4. A storage walk and an AI folder scan cut off half way: the last complete result stays. 6. The hour picked, and drive checks off."""
 from life import *
 def walk():
-    A = App(r"C:\amq\walk"); vdisk(mb=6000); fill("V:", 200, 10, 5000); A.start(); storage(A); not walked(A) and "Stop" not in [e[0] for e in tree(A.window())] and A.press("(Scan now|Check again)"); ok = until(lambda: walked(A), 180); time.sleep(4); first = walked(A); shot("walk-1-complete"); note("first walk", (first or "")[:400])
+    A = App(r"C:\amq\walk"); vdisk(mb=6000); fill("V:", 200, 10, 5000); A.start(); scan(A); ok = until(lambda: walked(A), 180); time.sleep(4); first = walked(A); shot("walk-1-complete"); note("first walk", (first or "")[:400])
     if not check("the test itself: a first walk of V: finishes", "storage-V.txt", bool(first), bool(first)): return
     fill("V:\\more", 3000, 40); g = A.ask("storage_growth", drive="V:", months=3)[1]; note("storage_growth after the first walk", g[:600])
     for how in ("killed", "closed normally", "Stop"):
         if not A.p.is_running(): A.start(30)
-        storage(A); A.press("(Check again|Scan now)"); on = until(lambda: "Checking" in " ".join(e[0] for e in tree(A.window())) or os.path.exists(A.data + r"\storage-V.partial") or "Stop" in [e[0] for e in tree(A.window())], 8, .2); time.sleep(1.5); shot("walk-%s-in-the-middle" % how.split()[0]); mid = walked(A) == first
+        scan(A); on = until(lambda: "Checking" in " ".join(e[0] for e in tree(A.window())) or os.path.exists(A.data + r"\storage-V.partial") or "Stop" in [e[0] for e in tree(A.window())], 8, .2); time.sleep(1.5); shot("walk-%s-in-the-middle" % how.split()[0]); mid = walked(A) == first
         if how == "Stop":
             try: A.press("Stop", secs=2)
             except RuntimeError: note("Stop wasn't there", True)

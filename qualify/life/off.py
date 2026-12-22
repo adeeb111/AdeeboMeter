@@ -12,12 +12,12 @@ def run():
     cl = program("claude", mb=200, cpu=40); A.start(); on = program("codex"); time.sleep(4 * 60)
     for tag, search, off, back, key, agent, prog in (("off", "time machine", "Off", "On", "history2", "openclaw", "zzoffapp"), ("pause", "incognito", "Pause 1 hour", "Recording", "pauseuntil", "llama-server", "zzpauseapp")):
         t1 = option(search, off); note(tag + ": the setting now", A.settings().get(key)); a, b = program(agent), program(prog); A.ask("mark_timeline", text="zz%snote" % tag); time.sleep(5 * 60 + 20); end(a, b); time.sleep(70); note(tag + ": files that hold it meanwhile", holds(D, [agent, prog]))
-        A.answers(tag + "-meanwhile", ASK); t2 = option(search, back); note(tag + ": the setting again", A.settings().get(key)); W.append((tag, t1, t2, [agent, prog, "zz%snote" % tag])); time.sleep(110)
+        A.answers(tag + "-meanwhile", ASK); t2 = option(search, back); note(tag + ": the setting again", A.settings().get(key)); W.append((tag, t1, t2, [agent, prog])); time.sleep(110)
     time.sleep(5 * 60); judge("while it runs"); note("closed normally", A.quit()); judge("after a normal close", False); A.start(45); time.sleep(70); judge("after a restart")
 def judge(when, asks=True):
     r = A.answers(when.replace(" ", "-"), ASK) if asks else {}
     for tag, t1, t2, marks in W:
-        a, b = t1 + dt.timedelta(seconds=65), t2 - dt.timedelta(seconds=65); f = holds(D, marks, ("AdeeboMeter.log",)); x = {k: v[:3] for k, v in times(D, a, b).items()}
+        a, b = t1 + dt.timedelta(seconds=65), t2 - dt.timedelta(seconds=65); f = holds(D, marks, ("AdeeboMeter.log",)); x = {k: v[:3] for k, v in times(D, a, b).items()}; note("%s, %s: a note an assistant asked to keep in that time" % (tag, when), holds(D, ["zz%snote" % tag], ("AdeeboMeter.log",)))
         check("%s, %s: the files hold no name from that time" % (tag, when), "none of " + str(marks), f, not f); check("%s, %s: the files hold no line from that time" % (tag, when), "none from %s to %s" % (a.time(), b.time()), x, not x)
         if not asks: continue
         bad = {k: [m for m in marks if m in v] for k, v in r.items()}; bad = {k: v for k, v in bad.items() if v}

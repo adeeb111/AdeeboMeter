@@ -18,7 +18,7 @@ def seed():
 def used(tag, a, b):
     """an agent and a program that end before the deletion, and one agent that runs right through it"""
     p, q = program(a), program(b); time.sleep(6 * 60 + 40); end(p, q); time.sleep(75)
-    A.ask("mark_timeline", text=tag + "note"); storage(A); w = walked(A); not w and A.press("(Scan now|Check again)")
+    A.ask("mark_timeline", text=tag + "note"); scan(A)
     note("a finished walk of V:, " + tag, bool(until(lambda: walked(A), 240)))
 def delete(tag):
     """Settings > History & data > Delete all saved history now > Yes, as a person does it"""
