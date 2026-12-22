@@ -35,7 +35,12 @@ namespace AdeeboMeter
             Control c = tab == "overview" ? (Control)overviewCanvas : tab == "care" && !careBusy ? careCanvas : tab == "security" && !secBusy ? secCanvas : tab == "mynet" ? mynetCanvas : tab == "gamer" ? gamerCanvas : tab == "stream" ? streamCanvas : tab == "trade" ? tradeCanvas : tab == "sports" ? sportsCanvas : null;
             if (c == careCanvas) CareShown(); if (c == secCanvas) SecShown();   /* 1.1.9: the kept answers were just read in, or the soft run added one */
             if (c != null) c.Invalidate();
+            /* 22 Dec: and the pages that open on their own kept view - the soft run just made a newer one, or the file was just read in */
+            if (tab == "doctor") DoctorShown(); else if (tab == "health") HealthShown(); else if (tab == "outages") OutCompareOpen(); else if (tab == "world") WorldFlawsSoon(); else if (tab == "passport") PassOpen(); else if (tab == "mynet") MyNetShown(); else if (tab == "secview") { MsLocks(); secviewCanvas.Invalidate(); }
+            var kc = KeptShow(tab); if (kc != null) kc.Invalidate();
+            if (tab == "doctor") doctorCanvas.Invalidate(); if (tab == "health") healthCanvas.Invalidate(); if (tab == "world") worldCanvas.Invalidate(); if (tab == "outages") outCanvas.Invalidate();
         }
+        void OutCompareOpen() { if (outTab == "compare") OutCompare(false); }
         float PaintReady(Graphics g, DB canvas, string page, float x, float y, float w)
         {
             string[][] def; if (!ReadyCards.TryGetValue(page, out def)) return y;

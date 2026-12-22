@@ -58,15 +58,14 @@ namespace AdeeboMeter
         // the page opens: kept answers at once; this PC's checks run by themselves only when there is nothing to show yet
         void SecShown()
         {
-            SecUseRead(); if (secBusy) return; if (!ToolMemory.Ready) { ToolMemory.Warm(); return; }
-            SecLoad(); int have; DateTime newest; lock (secRes) { have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id)); newest = secWhen.Count == 0 ? DateTime.MinValue : secWhen.Values.Max(); }
+            if (secBusy) return; if (!ToolMemory.Ready) { ToolMemory.Warm(); return; }
+            SecFromKept(); int have; lock (secRes) have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id));
             if (have == 0) { SecRun(null, true); return; }
-            if (secVisBusy || secVis != null && secVisAt >= newest) return;
-            if (secVis == null) secVis = SecLocksOnly(SecRowsOf);   /* the circle and the locks at once */
-            secVisBusy = true; secVisAt = newest;   /* the picture from the kept answers: it lists the installed apps, so off the window's thread */
+            if (secVisBusy || secVis == null || !secVis.Waiting || PageKeep.Testing) return;
+            secVisBusy = true;   /* no picture was ever kept: read once, off the window's thread, the locks showing meanwhile */
             Task.Factory.StartNew(() =>
             {
-                try { secVis = SecVisual(SecRowsOf); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
+                try { var d = SecVisual(SecRowsOf); SecPicKeep(d); secVis = d; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
                 secVisBusy = false; try { BeginInvoke((Action)delegate { if (IsDisposed) return; if (tab == "security") secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
@@ -95,7 +94,7 @@ namespace AdeeboMeter
                 {
                     secNow = L.T("Windows fixes and apps");
                     try { BeginInvoke((Action)delegate { if (IsDisposed) return; secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
-                    try { secVis = SecVisual(SecRowsOf); }
+                    try { var d = SecVisual(SecRowsOf); SecPicKeep(d); secVis = d; }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
                 }
                 secNow = ""; secAt = secVisAt = DateTime.Now;

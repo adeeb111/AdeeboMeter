@@ -7911,7 +7911,7 @@ Move the router to the middle of the home, or put a mesh point halfway to these 
 Moved the router? Walk again and compare.	রাউটার সরিয়েছেন? আবার হেঁটে তুলনা করুন।
 New walk	নতুন হাঁটা
 No app on record	কোনো অ্যাপের রেকর্ড নেই
-Off: My PC and Security are checked when you open them.	বন্ধ: আমার পিসি ও নিরাপত্তা খোলার সময় পরীক্ষা হয়।
+Off: pages show their last answers, with their age, until you press Check again.	বন্ধ: আপনি “আবার পরীক্ষা করুন” না চাপা পর্যন্ত পাতাগুলো শেষ উত্তর ও তার বয়স দেখায়।
 On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	চালু: আমার PC, আমার ইন্টারনেট, আমার অ্যাপ, আমার নিরাপত্তা ও আমার স্টোরেজ আপনি খোলার আগেই নীরবে পরীক্ষা করা হয়। এটি এই PC পড়ে, ইন্টারনেট চলছে কি না দেখতে কয়েকটি ছোট ping পাঠায়, আর আপনি গেম খেললে বা ব্যাটারিতে থাকলে অপেক্ষা করে।
 Only your own router is asked. Kept on this PC.	শুধু আপনার নিজের রাউটারকে জিজ্ঞাসা করা হয়। এই পিসিতেই থাকে।
 Reading the battery's own meter...	ব্যাটারির নিজস্ব মিটার পড়া হচ্ছে...

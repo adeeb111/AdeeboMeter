@@ -15,7 +15,7 @@ namespace AdeeboMeter
     // (blue normal, amber near a limit, red a hard stop); numbers with small bars; nothing hidden behind hover; no animation.
     sealed partial class FullView
     {
-        Panel gpuPage, hwPage; DB gpuCanvas, hwCanvas; string gpuRange = "now"; GpuNow.View gpuHist, gpuLive; string gpuHistAsked = ""; DateTime gpuHistAskedAt = DateTime.MinValue; int gpuHistGen; string[] gpuSigs; string hwSig = ""; DateTime gpuSaidAt = DateTime.MinValue, hwSaidAt = DateTime.MinValue;
+        Panel gpuPage, hwPage; DB gpuCanvas, hwCanvas; string gpuRange = "now"; GpuNow.View gpuLive; readonly Dictionary<string, GpuNow.View> gpuHists = new Dictionary<string, GpuNow.View>(StringComparer.Ordinal); GpuNow.Snap gpuKept;   /* gpuKept: the last whole reading kept, until this visit's first */ string gpuHistAsked = ""; DateTime gpuHistAskedAt = DateTime.MinValue; int gpuHistGen; string[] gpuSigs; string hwSig = ""; DateTime gpuSaidAt = DateTime.MinValue, hwSaidAt = DateTime.MinValue;
         DateTime gpuDrawn = DateTime.MinValue, hwDrawn = DateTime.MinValue; string gpuSideSig = ""; volatile bool hwFactsBusy; volatile HwSpecs.Specs hwSpecs; DateTime hwCopied = DateTime.MinValue;   /* hwSpecs: taken on the facts thread - paint never asks WMI */
 
         Panel[] BuildGpuPages()
@@ -32,7 +32,7 @@ namespace AdeeboMeter
         {
             if (gpuPage == null) return;
             gpuPage.Visible = tab == "gpu"; hwPage.Visible = tab == "hw";
-            if (tab == "gpu") { gpuSigs = null; gpuSaidAt = DateTime.MinValue; GpuNow.Touch(); GpuHistLoad(); }
+            if (tab == "gpu") { gpuSigs = null; gpuSaidAt = DateTime.MinValue; KeptShow("gpu"); GpuNow.Touch(); GpuHistLoad(); }
             if (tab == "hw") { hwSig = ""; hwSaidAt = DateTime.MinValue; HwLive.Touch(); GpuNow.Touch(); HwFactsLoad(false); }
         }
         // the 1 s tick: keep what's shown fresh, a reading every 5 s (the readers run on their own threads); redraw only when a
@@ -40,7 +40,7 @@ namespace AdeeboMeter
         void GpuPagesTick()
         {
             if (gpuPage == null) return;
-            if (tab == "gpu" && gpuPage.Visible) { GpuNow.Touch(); GpuHistLoad(); var s = GpuNow.Last; if (s != null && s.At != gpuDrawn) { gpuDrawn = s.At; GpuRedraw(s); } SayValues(gpuCanvas, ref gpuSaidAt, GpuSpoken); }
+            if (tab == "gpu" && gpuPage.Visible) { GpuNow.Touch(); GpuHistLoad(); var s = GpuNow.Last; if (s != null && s.At != gpuDrawn) { gpuDrawn = s.At; GpuRedraw(s); if (s.Full) KeepOwn("gpu", PageKeep.Of(s), 30); } SayValues(gpuCanvas, ref gpuSaidAt, GpuSpoken); }
             if (tab != "hw" && tab != "gamer" && !HwLive.Wanted) HwLive.Release();
             if (tab == "hw" && hwPage.Visible) { HwTouch5(); GpuNow.Touch(5); var l = HwLive.Last; if (l != null && l.At != hwDrawn) { hwDrawn = l.At; HwRedraw(l); } SayValues(hwCanvas, ref hwSaidAt, HwSpoken); }
             if (tab != "hw" && tab != "gamer") HwLive.Drop();
@@ -120,14 +120,14 @@ namespace AdeeboMeter
             return sb.ToString();
         }
         // 1.1.9 (21 Dec): the slow facts - WMI's specs, the memory sticks, the screens, 30 days of hardware errors - from the soft
-        // run's kept read (PageKeep, "page:hw") at once; read again on Check again, or when nothing is kept or it is over a day and a
-        // half old. The live counters (busy, speed, heat, memory in use, disk and graphics card) stay live while the page is open
+        // run's kept read (PageKeep, "page:hw") at once; read again on Check again, or when nothing is kept. The live
+        // counters (busy, speed, heat, memory in use, disk and graphics card) stay live while the page is open
         DateTime hwAt = DateTime.MinValue; volatile bool hwReading;
         void HwFactsLoad(bool fresh)
         {
             if (hwFactsBusy) return;
             var peek = ToolMemory.Latest(PageKeep.Prefix + "hw", ToolMemory.View);
-            if (!fresh && hwSpecs != null && HwLive.FactsNow != null && (peek == null || peek.At <= hwAt) && PageKeep.Plan(hwAt, false, Cfg.SoftHour == -2, DateTime.Now) == 0) return;
+            if (!fresh && hwSpecs != null && HwLive.FactsNow != null && (peek == null || peek.At <= hwAt) && PageKeep.Plan(hwAt, false) == 0) return;
             hwFactsBusy = true; DateTime shownAt = hwAt; if (fresh) { hwReading = true; PageKeep.Asked("hw"); }
             Task.Factory.StartNew(() =>
             {
@@ -160,23 +160,24 @@ namespace AdeeboMeter
         }
         void GpuHistLoad()
         {
-            var s = GpuNow.Last; if (gpuRange == "now" || s == null || !s.Real) return;
+            var s = GpuNow.Last ?? gpuKept; if (gpuRange == "now" || s == null || !s.Real) return;
             string r = gpuRange, key = GpuHistKey(r, s), card = s.Name; bool own = s.Integrated;
-            if (!GpuHistDue(key, gpuHist == null ? "" : gpuHist.Key, gpuHist == null ? DateTime.MinValue : gpuHist.At, gpuHistAsked, gpuHistAskedAt)) return;
+            GpuNow.View had; gpuHists.TryGetValue(key, out had);
+            if (!GpuHistDue(key, had == null ? "" : key, had == null ? DateTime.MinValue : had.At, gpuHistAsked, gpuHistAskedAt)) return;
             int gen = ++gpuHistGen; gpuHistAsked = key; gpuHistAskedAt = DateTime.Now;
             Task.Factory.StartNew(() =>
             {
                 var at = DateTime.Now; bool failed = true; var h = new List<GpuNow.Pt>();
                 try { h = GpuNow.History(at.AddHours(r == "1h" ? -1 : r == "24h" ? -24 : -24 * 7), at, out failed); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu hist: " + e.Message); }
                 var v = GpuNow.Build(h, card, own, key, at, 150); v.Failed = failed;   /* one line a minute: two missing is a gap. QA-030: the numbers are worked out once here, not in every paint */
-                try { BeginInvoke((Action)delegate { if (IsDisposed || gen != gpuHistGen) return; gpuHistAsked = ""; gpuHist = v; gpuSaidAt = DateTime.MinValue; if (gpuCanvas != null && gpuRange != "now" && !RedrawSpots(gpuCanvas, "tiles", "chart")) gpuCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)delegate { if (IsDisposed || gen != gpuHistGen) return; gpuHistAsked = ""; if (!v.Failed || !gpuHists.ContainsKey(key)) { if (gpuHists.Count > 5) gpuHists.Clear(); gpuHists[key] = v; }   /* 22 Dec: each range keeps its last view - switching never blanks it */ gpuSaidAt = DateTime.MinValue; if (gpuCanvas != null && gpuRange != "now" && !RedrawSpots(gpuCanvas, "tiles", "chart")) gpuCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
         // the series for the range shown; null while it is being read
         GpuNow.View GpuViewNow(GpuNow.Snap s)
         {
             string key = GpuHistKey(gpuRange, s);
-            if (gpuRange != "now") return gpuHist != null && gpuHist.Key == key ? gpuHist : null;
+            if (gpuRange != "now") { GpuNow.View h; return gpuHists.TryGetValue(key, out h) ? h : null; }
             if (gpuLive == null || gpuLive.At != s.At || gpuLive.Key != key) gpuLive = GpuNow.Build(GpuNow.Recent(), s.Name, s.Integrated, key, s.At, GpuNow.ReadEvery * 4);
             return gpuLive;
         }
@@ -233,7 +234,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(gpuCanvas.AutoScrollPosition.X, gpuCanvas.AutoScrollPosition.Y);
             float x = 22 * S, y = 16 * S, w = gpuCanvas.ClientSize.Width - 44 * S; Begin(gpuCanvas);
-            var s = GpuNow.Last;
+            var s = GpuNow.Last ?? gpuKept; bool kept = GpuNow.Last == null && s != null;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
@@ -248,7 +249,7 @@ namespace AdeeboMeter
                 {
                     int lv0; g.DrawString(GpuNow.Verdict(s, out lv0), Draw.fBody, muted, new RectangleF(x, y, w, 40 * S)); Need(gpuCanvas, y + 60 * S); return;
                 }
-                int vlv; string verdict = GpuNow.Verdict(s, out vlv);
+                int vlv; string verdict = GpuNow.Verdict(s, out vlv); if (kept) { vlv = 3; verdict = KeptText(s.At, true, DateTime.Now) + " · " + verdict; }   /* never a colour for now from an earlier reading */
                 Theme.Fill(g, new RectangleF(x, y + 5 * S, 9 * S, 9 * S), 4.5f * S, Theme.Lv(vlv));
                 using (var vb = new SolidBrush(vlv == 1 || vlv == 2 ? Theme.LvText(vlv) : Theme.Ink)) g.DrawString(verdict, Draw.fBody, vb, new RectangleF(x + 18 * S, y, w - 18 * S, 20 * S), nowrap);
                 LiveSpot(gpuCanvas, "verdict", new RectangleF(x, y, w, 20 * S)); y += 30 * S;

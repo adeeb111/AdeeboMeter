@@ -6,8 +6,9 @@
 //     nearby networks, the driver, 24 h of drops and DHCP trouble). Live numbers (CPU, memory, signal, link speed) stay live
 //   - how: three more jobs of the daily soft run (SoftRun.cs) - the same quiet rules, the same minutes. Each answer is one
 //     kept row in ToolMemory ("page:<id>", the page's facts as JSON) with its time
-//   - the page: opens on the kept answer at once and says when it was read; Check again reads again in front of you. Nothing
-//     kept, or kept over a day and a half: the page reads by itself (the kept one stays up, with its time, until then)
+//   - the page: opens on the kept answer at once and says when it was read; Check again reads again in front of you. Only
+//     with nothing kept does the page read by itself. 22 Dec (Adeeb: "people will only open the app for quick look ... if someone
+//     needs to look something that badly they can do check again"): an old answer is shown with its age, never read again on opening
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -17,20 +18,14 @@ using System.Reflection;
 
 namespace AdeeboMeter
 {
-    static class PageKeep
+    static partial class PageKeep
     {
         public const string Prefix = "page:";
-        public const double ReadyHours = 36;   /* PC Care's own line (CareReadyHours): older than this, the page reads again by itself */
+        public const double ReadyHours = 36;   /* PC Care's own line (CareReadyHours): older than this, the page says "may be out of date" */
 
         // ---------- what a page does when it opens: 0 show the kept answer only, 1 show it and read again, 2 read (nothing kept)
-        internal static int Plan(DateTime keptAt, bool refresh, bool softOff, DateTime now)
-        {
-            if (keptAt == DateTime.MinValue) return 2;
-            if (refresh || softOff) return 1;
-            var age = now - keptAt; if (age < TimeSpan.FromMinutes(-5)) return 1;   /* dated ahead: as old as can be */
-            return age.TotalHours <= ReadyHours ? 0 : 1;
-        }
-        internal static int Plan(ToolMemory.Res r, bool refresh) { return Plan(r == null ? DateTime.MinValue : r.At, refresh, Cfg.SoftHour == -2, DateTime.Now); }
+        internal static int Plan(DateTime keptAt, bool refresh) { return keptAt == DateTime.MinValue ? 2 : refresh ? 1 : 0; }   /* 22 Dec: however old - the soft run reads it again, or Check again does */
+        internal static int Plan(ToolMemory.Res r, bool refresh) { return Plan(r == null ? DateTime.MinValue : r.At, refresh); }
 
         // the self-test: no real read is made (the page still says it is reading), and each page's fresh reads are counted
         internal static volatile bool Testing;
@@ -59,6 +54,7 @@ namespace AdeeboMeter
             if (o is int) return (double)(int)o; if (o is long) { long n = (long)o; return Math.Abs(n) < (1L << 52) ? (object)(double)n : n.ToString(CultureInfo.InvariantCulture); }   /* a graphics card's id is a 64-bit number: kept exactly, as text */ if (o is double) return o; if (o is float) return (double)(float)o;
             if (o is DateTime) return ((DateTime)o).ToString("o", CultureInfo.InvariantCulture);
             var arr = o as string[]; if (arr != null) return arr.Select(s => (object)(s ?? "")).ToList();
+            var set = o as HashSet<string>; if (set != null) return set.Select(s => (object)(s ?? "")).ToList();
             var list = o as IList; if (list != null) { var l = new List<object>(); foreach (var x in list) l.Add(Pack(x)); return l; }
             var t = o.GetType(); if (t.IsPrimitive || o is IDictionary || o is Delegate) return null;
             var d = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -67,7 +63,7 @@ namespace AdeeboMeter
         }
         internal static object Unpack(Type t, object v)
         {
-            if (v == null) return null;
+            if (v == null) return null; t = Nullable.GetUnderlyingType(t) ?? t;
             if (t == typeof(string)) return v as string ?? Convert.ToString(v, CultureInfo.InvariantCulture);
             if (t == typeof(bool)) return v is bool ? v : (object)null;
             if (t == typeof(double)) return v is double ? v : (object)null;
@@ -77,6 +73,8 @@ namespace AdeeboMeter
             if (t == typeof(DateTime)) { DateTime at; return v is string && DateTime.TryParseExact((string)v, "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out at) ? (object)at : null; }
             var lv = v as List<object>;
             if (t == typeof(string[])) return lv == null ? null : lv.Select(x => x as string ?? "").ToArray();
+            if (t == typeof(int[])) return lv == null ? null : lv.Select(x => x is double ? (int)(double)x : 0).ToArray();
+            if (t == typeof(HashSet<string>)) return lv == null ? null : new HashSet<string>(lv.OfType<string>(), StringComparer.OrdinalIgnoreCase);
             if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>)) { if (lv == null) return null; var l = (IList)Activator.CreateInstance(t); Fill(l, t.GetGenericArguments()[0], lv); return l; }
             var dv = v as Dictionary<string, object>; if (dv == null || t.IsPrimitive || t.IsAbstract) return null;
             object o; try { o = Activator.CreateInstance(t, true); } catch (MissingMethodException) { return null; }
