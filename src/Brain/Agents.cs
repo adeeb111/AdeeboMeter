@@ -123,7 +123,7 @@ namespace AdeeboMeter
             return l;
         }
         // when a process started (100 ns ticks) - with the pid it names one process for good; 0 when Windows won't say
-        static long Born(int pid)
+        internal static long Born(int pid)
         {
             if (pid <= 4) return 0; IntPtr h = Native.OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return 0;
             try { long c, e, k2, u; return GetProcessTimes(h, out c, out e, out k2, out u) ? c : 0; } finally { Native.CloseHandle(h); }
@@ -147,8 +147,8 @@ namespace AdeeboMeter
         // the window's second tick: every 60 s while Watch AI agents is on (5 s with the page open)
         public static void Tick(Monitor m)
         {
-            if (!Cfg.AgentWatch) { if (!now.Off) { Flush(); now = new Now { Off = true }; System.Threading.Interlocked.Increment(ref Ver); } return; }
-            if (busy || Report.Active || Clock.Mono < next) return;
+            if (!Cfg.AgentWatch) { if (!now.Off) { Flush(); now = new Now { Off = true }; AgentWork.Off(); System.Threading.Interlocked.Increment(ref Ver); } return; }
+            if (busy || Testing || Report.Active || Clock.Mono < next) return;
             next = Clock.Mono.AddSeconds(PageOpen ? 5 : 60); busy = true;
             Task.Factory.StartNew(() =>
             {
@@ -187,6 +187,7 @@ namespace AdeeboMeter
                 if (groups.Count > 0) Measure(groups, procs, nw, m, t);
             }
             Close(nw, t);
+            AgentWork.Commit(nw, procs, t, m);   /* 22 Dec: the passports, the timeline, what is worth a look (AgentWork.cs) */
             now = nw; System.Threading.Interlocked.Increment(ref Ver);
         }
         static void Measure(List<Grp> groups, List<Proc> procs, Now nw, Monitor m, DateTime t)
@@ -194,13 +195,13 @@ namespace AdeeboMeter
             var gsn = GpuNow.Fresh(70); var gpuMem = gsn == null || !gsn.Real ? null : gsn.PidMem; var gpuPct = gsn == null || !gsn.Real || !gsn.Full ? null : gsn.PidBusy;   /* 21 Dec review: a light reading has no busy figures - not 0% */ var card = AppTrack.GpuCard();   /* 21 Dec: the one GPU reader */ nw.GpuUsedMb = card[0]; nw.GpuTotalMb = card[1];
             if (gpuPct != null) nw.GpuPctAll = Math.Min(100, gpuPct.Values.Sum());
             List<Conn> conns = null; try { conns = Tables.Tcp(false, new Dictionary<int, string>()); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            int cores = Math.Max(1, Environment.ProcessorCount); var born = procs.GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.First().Born); var names = Names(groups);
+            int cores = Math.Max(1, Environment.ProcessorCount); var byPid = procs.GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.First()); var born = byPid.ToDictionary(x => x.Key, x => x.Value.Born); var names = Names(groups);
             foreach (var g in groups)
             {
-                var def = Defs.First(d => d.Name == g.Agent); var a = new A { Agent = def.Name, Name = names[g.RootKey], Key = g.RootKey, Icon = def.Icon, Local = def.Local, Procs = g.Pids.Count, Truncated = g.Truncated };
+                var def = Defs.First(d => d.Name == g.Agent); var a = new A { Agent = def.Name, Name = names[g.RootKey], Key = g.RootKey, Icon = def.Icon, Local = def.Local, Procs = g.Pids.Count, Truncated = g.Truncated }; var reads = new List<AgentWork.Read>();
                 for (int i = 0; i < g.Pids.Count; i++)
                 {
-                    int pid = g.Pids[i]; string key = g.Keys[i];
+                    int pid = g.Pids[i]; string key = g.Keys[i]; var rd = new AgentWork.Read { P = byPid[pid], Key = key }; reads.Add(rd);
                     IntPtr h = Native.OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) continue;
                     try
                     {
@@ -208,12 +209,12 @@ namespace AdeeboMeter
                         if (GetProcessTimes(h, out c0, out e0, out kt, out ut) && c0 == born[pid])   /* the same process as in the snapshot */
                             lock (k)
                             {
-                                if (last.TryGetValue(key, out l) && (t - l.At).TotalSeconds > 0.5) a.Cpu += Math.Max(0, (kt + ut - l.Cpu100ns) / 1e7 / (t - l.At).TotalSeconds / cores * 100);
+                                if (last.TryGetValue(key, out l) && (t - l.At).TotalSeconds > 0.5) { rd.Cpu = Math.Max(0, (kt + ut - l.Cpu100ns) / 1e7 / (t - l.At).TotalSeconds / cores * 100); a.Cpu += rd.Cpu; }
                                 if (l == null) last[key] = l = new Last(); l.Cpu100ns = kt + ut;
                                 var io = ProcIo.Of(pid); if (io != null) { if (l.Write > 0 && io[1] >= l.Write) a.WriteMb += (io[1] - l.Write) / 1048576.0; l.Write = io[1]; }
                                 l.At = t;
                             }
-                        PMC pm; if (GetProcessMemoryInfo(h, out pm, (uint)Marshal.SizeOf(typeof(PMC)))) a.MemMb += (ulong)pm.PrivateUsage / 1048576.0;
+                        PMC pm; if (GetProcessMemoryInfo(h, out pm, (uint)Marshal.SizeOf(typeof(PMC)))) { rd.MemMb = (ulong)pm.PrivateUsage / 1048576.0; a.MemMb += rd.MemMb; }
                     }
                     finally { Native.CloseHandle(h); }
                     double gm; if (gpuMem != null && gpuMem.TryGetValue(pid, out gm)) a.GpuMb += gm;
@@ -231,7 +232,7 @@ namespace AdeeboMeter
                 if (def.Local && def.Name == "Ollama") { a.Models = AppTrack.ModelsNow; a.OnCpuPct = AgentLab.OnCpu(); }
                 if (a.Truncated) a.Problems.Add("more than " + MaxFamily + " processes - the rest isn't counted");
                 nw.List.Add(a); nw.AgentsCpu += a.Cpu; nw.AgentsMemMb += a.MemMb; nw.AgentsGpuMb += a.GpuMb;
-                Track(def, a, g, t);
+                Track(def, a, g, t); AgentWork.Seen(a, reads, gpuMem != null, gpuPct != null, t);
             }
             Power(nw);
             Health(nw);
@@ -253,7 +254,8 @@ namespace AdeeboMeter
             double gpuShare = nw.List.Sum(a => a.GpuPct) / 100;
             nw.Watts = share * cpuW + (double.IsNaN(gw) ? Math.Min(1, gpuShare) * gpuW : gw * Math.Min(1, nw.GpuPctAll > 0 ? gpuShare * 100 / Math.Max(1, nw.GpuPctAll) : 1));
         }
-        static double WhOf(A a, double secs) { if (double.IsNaN(cpuW)) return 0; return (Math.Min(100, a.Cpu) / 100 * cpuW + Math.Min(100, a.GpuPct) / 100 * gpuW) * secs / 3600; }
+        internal static bool PowerKnown { get { return !double.IsNaN(cpuW); } }
+        internal static double WhOf(A a, double secs) { if (double.IsNaN(cpuW)) return 0; return (Math.Min(100, a.Cpu) / 100 * cpuW + Math.Min(100, a.GpuPct) / 100 * gpuW) * secs / 3600; }
 
         // ---------- sessions: one per instance (its root process); a gap over 5 minutes (sleep, the app closed) ends it
         internal const double GapMinutes = 5;
@@ -284,7 +286,7 @@ namespace AdeeboMeter
             List<Proc> ps = null;
             foreach (var s in gone)
             {
-                string ended = "normal";
+                string ended = "normal"; var mine = new List<Proc>();
                 if (Crashed(s.Agent, s.Last.AddMinutes(-2), t)) { ended = "crash"; Crash(s.Agent, t); }
                 int left = 0;
                 try
@@ -292,9 +294,10 @@ namespace AdeeboMeter
                     // processes still running that were this instance's own (the same pid and start time), now without their parent
                     if (ps == null) { ps = Testing ? new List<Proc>() : Snapshot(); foreach (var p in ps) if (p.Born == 0 && s.Keys.Any(x => x.StartsWith(p.Pid.ToString(CultureInfo.InvariantCulture) + ":", StringComparison.Ordinal))) p.Born = Born(p.Pid); }
                     var by = ps.GroupBy(p => p.Pid).ToDictionary(x => x.Key, x => x.First());
-                    foreach (var p in ps) if (p.Key != s.RootKey && s.Keys.Contains(p.Key) && Match(p) == null && !by.ContainsKey(p.Parent)) left++;
+                    foreach (var p in ps) if (p.Key != s.RootKey && s.Keys.Contains(p.Key) && Match(p) == null) { mine.Add(p); if (!by.ContainsKey(p.Parent)) left++; }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                AgentWork.Closed(s.RootKey, s.Agent, s.Name, ended == "crash", mine, t);
                 if (left >= 3) { ended += "+left"; Once(s.RootKey + "|left", s.Name + " exited and left " + left + " of its processes running", 1); }
                 if ((s.Last - s.Start).TotalMinutes < 1 && ended == "normal") continue;
                 Write(s, ended);
@@ -331,6 +334,14 @@ namespace AdeeboMeter
         {
             int n; lock (k) { List<DateTime> l; if (!crashes.TryGetValue(agent, out l)) crashes[agent] = l = new List<DateTime>(); l.Add(t); l.RemoveAll(x => (t - x).TotalHours > 1); n = l.Count; }
             Say(n >= 3 ? agent + " crashed " + n + " times in an hour (a crash loop)" : agent + " crashed (Windows recorded an application error)", 1);
+        }
+        internal static List<DateTime> CrashTimes(string agent) { lock (k) { List<DateTime> l; return crashes.TryGetValue(agent, out l) ? l.ToList() : new List<DateTime>(); } }
+        // the memory only this process holds (as Measure reads it); NaN when Windows won't say or the id is another process now
+        internal static double MemOf(Proc p)
+        {
+            IntPtr h = Native.OpenProcess(0x1000, false, p.Pid); if (h == IntPtr.Zero) return double.NaN;
+            try { long c, e, kt, ut; PMC pm; return GetProcessTimes(h, out c, out e, out kt, out ut) && c == p.Born && GetProcessMemoryInfo(h, out pm, (uint)Marshal.SizeOf(typeof(PMC))) ? (ulong)pm.PrivateUsage / 1048576.0 : double.NaN; }
+            finally { Native.CloseHandle(h); }
         }
         static void NewAddress(string agent, string ip)
         {
@@ -397,7 +408,7 @@ namespace AdeeboMeter
             try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(Path.Combine(Ledger.Dir, "agents-" + s.Start.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"), line + "\r\n"); } catch (IOException e) { Program.Log("agents: " + e.Message); }
         }
         internal static readonly List<string> TestLines = new List<string>();
-        public static void Flush() { List<S> l; lock (k) { l = open.Values.ToList(); open.Clear(); } foreach (var s in l) Write(s, "running"); Days.Save(); }
+        public static void Flush() { List<S> l; lock (k) { l = open.Values.ToList(); open.Clear(); } foreach (var s in l) Write(s, "running"); Days.Save(); AgentTimeline.Flush(); }
         public static List<string[]> Read(DateTime from, string agent)
         {
             var r = new List<string[]>();
@@ -417,6 +428,7 @@ namespace AdeeboMeter
             lock (k) foreach (var o in open.Values) if (agent == "" || o.Agent.IndexOf(agent, StringComparison.OrdinalIgnoreCase) >= 0) r.Add(Row(o, "running"));
             return r;
         }
+        internal static void NowForTest(Now n) { now = n ?? new Now(); System.Threading.Interlocked.Increment(ref Ver); }
         internal static void ResetForTest() { lock (k) { open.Clear(); said.Clear(); crashes.Clear(); usual.Clear(); last.Clear(); cmdOf.Clear(); pathOf.Clear(); } TestSaid.Clear(); TestLines.Clear(); Probes = 0; }
         internal static void TrackForTest(A a, Grp g, DateTime t) { Track(Defs.First(d => d.Name == g.Agent), a, g, t); }
         internal static void CloseForTest(DateTime t, List<A> still) { Close(new Now { List = still ?? new List<A>() }, t); }
@@ -428,7 +440,7 @@ namespace AdeeboMeter
     // each day per agent: minutes, energy (Wh, estimated), tokens (with "Count tokens" on) - aidays-yyyy-MM.csv, one line per agent per day
     static class Days
     {
-        public sealed class D { public double Minutes, Wh, TokIn, TokOut, TokCached; }
+        public sealed class D { public double Minutes, Wh, TokIn, TokOut, TokCached, Active, Idle; }   /* Active, Idle: minutes (22 Dec); NaN in Since for a day kept before they were counted */
         static readonly object k = new object(); static Dictionary<string, D> today = new Dictionary<string, D>(); static DateTime day = DateTime.Today; static DateTime savedAt = DateTime.MinValue; static bool loaded;
         static readonly object fk = new object();   /* gaps4: one reader or writer of the month's file at a time (the agents' thread and the tokens' thread both save); taken after k, never before it */
         internal static bool Testing;
@@ -444,6 +456,17 @@ namespace AdeeboMeter
             }
             if (Clock.Since(savedAt).TotalMinutes >= 10) Save();
         }
+        // 22 Dec: of those minutes, how many it worked and how many it was idle (told right after Add, by the same reading)
+        public static void Work(string agent, double active, double idle)
+        {
+            lock (k) { if (day != DateTime.Today) return; D x; if (!today.TryGetValue(agent, out x)) return; x.Active += active; x.Idle += idle; }
+        }
+        // today so far, from memory; null = nothing yet
+        public static D Today(string agent)
+        {
+            lock (k) { Load(); D x; return day == DateTime.Today && today.TryGetValue(agent, out x) ? Copy(x) : null; }
+        }
+        static D Copy(D x) { return new D { Minutes = x.Minutes, Wh = x.Wh, TokIn = x.TokIn, TokOut = x.TokOut, TokCached = x.TokCached, Active = x.Active, Idle = x.Idle }; }
         // a past day (tokens read late): added into that day's lines
         static void Past(string agent, DateTime d, double minutes, double wh, double tin, double tout, double tc)
         {
@@ -463,11 +486,11 @@ namespace AdeeboMeter
             if (loaded) return; if (Testing) { loaded = true; return; }
             List<string[]> kept; lock (fk) kept = ReadFile(day); if (kept == null) return; loaded = true;   /* couldn't be read: tried again at the next look, and nothing is saved over it before then */
             var key = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            foreach (var r in kept.Where(r => r[0] == key)) { Func<int, double> P = i => { double v; return double.TryParse(r[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }; D x; if (!today.TryGetValue(r[1], out x)) today[r[1]] = x = new D(); x.Minutes += P(2); x.Wh += P(3); x.TokIn += P(4); x.TokOut += P(5); x.TokCached += P(6); }
+            foreach (var r in kept.Where(r => r[0] == key)) { Func<int, double> P = i => { double v; return r.Length > i && double.TryParse(r[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }; D x; if (!today.TryGetValue(r[1], out x)) today[r[1]] = x = new D(); x.Minutes += P(2); x.Wh += P(3); x.TokIn += P(4); x.TokOut += P(5); x.TokCached += P(6); x.Active += P(7); x.Idle += P(8); }
         }
         public static void Save()
         {
-            Dictionary<string, D> copy; DateTime d; lock (k) { Load(); if (!loaded) return; copy = today.ToDictionary(x => x.Key, x => new D { Minutes = x.Value.Minutes, Wh = x.Value.Wh, TokIn = x.Value.TokIn, TokOut = x.Value.TokOut, TokCached = x.Value.TokCached }); d = day; savedAt = DateTime.UtcNow; }
+            Dictionary<string, D> copy; DateTime d; lock (k) { Load(); if (!loaded) return; copy = today.ToDictionary(x => x.Key, x => Copy(x.Value)); d = day; savedAt = DateTime.UtcNow; }
             if (Testing || !Cfg.History || copy.Count == 0) return;
             try
             {
@@ -476,7 +499,7 @@ namespace AdeeboMeter
                 {
                 var was = ReadFile(d); if (was == null) { Program.Log("ai days: the month's file is in use - saved next time"); return; }   /* gaps4: read as empty, the whole month was written over with today alone */
                 var all = was.Where(r => r[0] != key).ToList();
-                foreach (var x in copy) all.Add(new[] { key, x.Key, x.Value.Minutes.ToString("0.#", CultureInfo.InvariantCulture), x.Value.Wh.ToString("0.##", CultureInfo.InvariantCulture), x.Value.TokIn.ToString("0", CultureInfo.InvariantCulture), x.Value.TokOut.ToString("0", CultureInfo.InvariantCulture), x.Value.TokCached.ToString("0", CultureInfo.InvariantCulture) });
+                foreach (var x in copy) all.Add(new[] { key, x.Key, x.Value.Minutes.ToString("0.#", CultureInfo.InvariantCulture), x.Value.Wh.ToString("0.##", CultureInfo.InvariantCulture), x.Value.TokIn.ToString("0", CultureInfo.InvariantCulture), x.Value.TokOut.ToString("0", CultureInfo.InvariantCulture), x.Value.TokCached.ToString("0", CultureInfo.InvariantCulture), x.Value.Active.ToString("0.#", CultureInfo.InvariantCulture), x.Value.Idle.ToString("0.#", CultureInfo.InvariantCulture) });
                 WriteFile(d, all);
                 }
             }
@@ -495,10 +518,10 @@ namespace AdeeboMeter
                 {
                     DateTime d; if (!DateTime.TryParseExact(c[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d < from.Date || d == DateTime.Today) continue;
                     Func<int, double> P = i => { double v; return double.TryParse(c[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; };
-                    r.Add(Tuple.Create(d, c[1], new D { Minutes = P(2), Wh = P(3), TokIn = P(4), TokOut = P(5), TokCached = P(6) }));
+                    r.Add(Tuple.Create(d, c[1], new D { Minutes = P(2), Wh = P(3), TokIn = P(4), TokOut = P(5), TokCached = P(6), Active = c.Length > 8 ? P(7) : double.NaN, Idle = c.Length > 8 ? P(8) : double.NaN }));
                 }
             }
-            lock (k) { Load(); if (day == DateTime.Today) foreach (var x in today) r.Add(Tuple.Create(day, x.Key, new D { Minutes = x.Value.Minutes, Wh = x.Value.Wh, TokIn = x.Value.TokIn, TokOut = x.Value.TokOut, TokCached = x.Value.TokCached })); }
+            lock (k) { Load(); if (day == DateTime.Today) foreach (var x in today) r.Add(Tuple.Create(day, x.Key, Copy(x.Value))); }
             return r;
         }
         internal static void ResetForTest() { ResetForTest(false); }
