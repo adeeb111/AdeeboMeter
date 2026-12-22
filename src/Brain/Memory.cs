@@ -108,7 +108,7 @@ namespace AdeeboMeter
                 var sch = Mcp.Schema(t); var props = (Dictionary<string, object>)sch["properties"]; object rq; var req = sch.TryGetValue("required", out rq) ? (List<object>)rq : new List<object>();
                 var ins = props.Select(p => { var pd = (Dictionary<string, object>)p.Value; return (object)new Dictionary<string, object> { { "name", p.Key }, { "type", pd["type"] }, { "what", pd["description"] }, { "required", req.Contains(p.Key) } }; }).ToList();
                 list.Add(new Dictionary<string, object> { { "name", "am " + n }, { "group", AgentDoor.Tools.Contains(n) || n == "readiness" ? "AI agents" : "History" }, { "what", t[1] }, { "inputs", ins },
-                    { "needs", t[3] == "3" ? "act" : Mcp.Measures(n) ? "traffic" : "look" }, { "changes", Changes.ContainsKey(n) ? Changes[n] : "none" }, { "output", "JSON" },
+                    { "needs", t[3] == "3" ? "act" : Mcp.Measures(n) ? "traffic" : "look" }, { "changes", Changes.ContainsKey(n) ? Changes[n] : "none" }, { "output", n == "note_incident" || n == "mark_timeline" ? "one sentence" : "JSON" },
                     { "fields", Outputs.ContainsKey(n) ? Outputs[n].Split(',').Cast<object>().ToList() : new List<object>() },
                     { "usage", "am " + n + string.Concat(props.Keys.Select(k => " " + (req.Contains(k) ? "" : "[") + k + "=<" + k + ">" + (req.Contains(k) ? "" : "]"))) } });
             }
