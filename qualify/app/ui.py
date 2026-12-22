@@ -122,9 +122,11 @@ def widget(pid):
     w = [x for x in windows(pid) if x['layered'] and 60 < x['w'] < 600 and 15 < x['hgt'] < 400 and x['rect'][0] > sw / 2 and x['rect'][1] > sh / 2 and x['rect'][2] <= sw + 20 and x['rect'][3] <= sh + 20]
     return w[0] if w else None
 def drawn(w, label):
-    """is the widget really to be seen? a picture with the see-through windows against one without them"""
+    """is the widget really to be seen? Windows keeps a window out of every picture when the program asks for it; then no picture from outside can tell"""
+    v = wintypes.DWORD(); ctypes.windll.user32.GetWindowDisplayAffinity(wintypes.HWND(w['h']), ctypes.byref(v))
+    if v.value: check(label + ': the widget is drawn on the screen', 'seen in a picture', f'the widget keeps itself out of pictures (display affinity 0x{v.value:x}), so only its place and size are known', SKIP); return
     from PIL import ImageChops
-    b = tuple(w['rect']); time.sleep(4); x = ImageGrab.grab(b, include_layered_windows=True).convert('RGB'); y = ImageGrab.grab(b).convert('RGB'); x.resize((x.width * 4, x.height * 4)).save(OUT / (label + '-widget-x4.png')); d = ImageChops.difference(x, y).convert('L').point(lambda v: 255 if v > 12 else 0); p = round(100 * sum(1 for v in d.getdata() if v) / (d.width * d.height), 1)
+    b = tuple(w['rect']); time.sleep(4); x = ImageGrab.grab(b, include_layered_windows=True).convert('RGB'); y = ImageGrab.grab(b).convert('RGB'); d = ImageChops.difference(x, y).convert('L').point(lambda v: 255 if v > 12 else 0); p = round(100 * sum(1 for v in d.getdata() if v) / (d.width * d.height), 1)
     check(label + ': the widget is drawn on the screen', 'over 3 % of its place differs from the desktop behind it', f'{p} %', p > 3)
 def cost(p, label):
     try:
@@ -166,13 +168,14 @@ def blue_band(im):
         if n > best[0]: best = (n, y - n / 2)
     return best[1] if best[0] >= 25 else None
 def press_main(w, at=406 / 540):
-    x0, y0, x1, y1 = w['rect']; y = blue_band(ImageGrab.grab((x0, y0, x1, y1), include_layered_windows=True)) if y1 - y0 > 500 else None
+    x0, y0, x1, y1 = w['rect']; y = until(lambda: blue_band(ImageGrab.grab((x0, y0, x1, y1), include_layered_windows=True)), 12) if y1 - y0 > 500 else None   # a first start paints late: a press before that is lost
+    time.sleep(.3)
     click((x0 + x1) / 2, y0 + (y if y else (y1 - y0) * at))
 def install(exe, label, version, secs=60):
     """through the setup window to the end; returns the running installed process"""
     t = time.time(); p, w = start_setup(exe)
     if not w: shot(label + '-no-setup-window'); return None
-    time.sleep(.6); shot(label + '-setup-offer'); press_main(w)
+    time.sleep(.6); until(lambda: blue_band(ImageGrab.grab(tuple(w['rect']), include_layered_windows=True)), 12); note(label + ' seconds from start to a drawn setup window', round(time.time() - t, 1)); shot(label + '-setup-offer'); press_main(w)
     r = until(lambda: next((q for q in installed() if version in q.info['exe']), None), secs, .05); note(label + ' seconds from click to running', round(time.time() - t, 1))
     time.sleep(5); shot(label + '-setup-done'); press_main(w, 477 / 540); note(label + ' setup window closed', bool(until(lambda: not p.is_running() or p.status() == 'zombie', 8)))
     return r

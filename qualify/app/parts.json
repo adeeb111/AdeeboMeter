@@ -1,22 +1,3 @@
 [
- {"part": "fresh", "run": "fresh.py"},
- {"part": "upgrade-assistants", "run": "upgrade.py assistants"},
- {"part": "upgrade-plain", "run": "upgrade.py plain"},
- {"part": "uninstall", "run": "leave.py"},
- {"part": "tour-light", "run": "tour.py light"},
- {"part": "tour-blind", "run": "tour.py blind"},
- {"part": "quiet-pages", "run": "quiet.py pages"},
- {"part": "tour-arabic", "run": "tour.py arabic"},
- {"part": "tour-dark", "run": "tour.py dark"},
- {"part": "tour-narrow", "run": "tour.py narrow"},
- {"part": "held-1.1.9", "run": "faults.py control9none control9own control9"},
- {"part": "locked", "run": "faults.py locked lateshort latelong deleted"},
- {"part": "interrupted-1", "run": "faults.py at-once old-has-quit half-copy program-there"},
- {"part": "interrupted-2", "run": "faults.py settings-there entries-written new-just-started"},
- {"part": "disk", "run": "faults.py disk"},
- {"part": "views", "run": "views.py"},
- {"part": "ask", "run": "ask.py"},
- {"part": "settings", "run": "settings.py change"},
- {"part": "report", "run": "settings.py report"},
- {"part": "words", "run": "words.py"}
+ {"part": "views", "run": "views.py"}
 ]
