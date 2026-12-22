@@ -25,7 +25,7 @@ jobs:
         shell: pwsh
         env:
           ADEEBOMETER_AIPICS: ${{ github.workspace }}\pics
-          ADEEBOMETER_SELFTEST_ONLY: "ai plans|ai agents|ai engine|my apps 21 Dec|Windows support dates|soft run|r119 last"
+          ADEEBOMETER_SELFTEST_ONLY: "assistants: a giant|ai plans|ai agents|ai engine|my apps 21 Dec|Windows support dates|soft run|r119 last"
         run: |
           $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
           Get-Content AdeeboMeter-selftest.txt

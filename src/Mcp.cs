@@ -189,9 +189,25 @@ namespace AdeeboMeter
             var parts = name.Split('_').Where(p => p.Length > 2).ToList(); var l = Tools.Select(t => t[0]).Where(t => t.StartsWith(name.Substring(0, Math.Min(3, name.Length)), StringComparison.Ordinal) || parts.Any(p => t.Contains(p))).Take(4).ToList();
             return l.Count > 0 ? " (did you mean " + string.Join(", ", l) + "?)" : "";
         }
+        // the program that started this helper; null when it can't be told (its number may belong to a newer program by now)
+        static System.Diagnostics.Process ParentOf()
+        {
+            try
+            {
+                using (var me = System.Diagnostics.Process.GetCurrentProcess())
+                {
+                    int id = me.Id; var all = ProcSnap.Take(); var p = all == null ? null : all.FirstOrDefault(z => z.Pid == id); if (p == null || p.Parent <= 0) return null;
+                    var up = System.Diagnostics.Process.GetProcessById(p.Parent); if (up.StartTime <= me.StartTime) return up; up.Dispose(); return null;
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+        }
         public static int Serve()
         {
             Program.Log("mcp: an assistant started the helper");
+            // 22 Dec: the program that started it is gone and its line is closed - leave at once, also in the middle of a check. Both,
+            // because a question piped in ("echo ... | AdeeboMeter --mcp") closes its line too and still wants its answer
+            var from = ParentOf(); if (from != null) new Thread(() => { try { while (true) { if (from.WaitForExit(2000) && !Native.StdinAlive()) { Program.Log("mcp: the assistant is gone"); Environment.Exit(0); } if (from.HasExited) Thread.Sleep(2000); } } catch (Exception e) { if (e is OutOfMemoryException) throw; } }) { IsBackground = true, Name = "mcp-parent" }.Start();
             var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             try
@@ -457,7 +473,7 @@ namespace AdeeboMeter
                 {
                     // hunt 19 H1-12: a tool that throws answers with what went wrong (it was read as "didn't answer in time");
                     // H1-13: a question whose assistant hung up while it waited is dropped, never run late
-                    try { int pid = Native.PipeClientPid(p.SafePipeHandle); res = Run(tool, args ?? new Dictionary<string, object>(), m, () => p.IsConnected, pid > 0 ? "pid " + pid : null); }
+                    try { int pid = Native.PipeClientPid(p.SafePipeHandle); res = Run(tool, args ?? new Dictionary<string, object>(), m, () => { try { return p.IsConnected && Native.PipeAlive(p.SafePipeHandle.DangerousGetHandle()); } catch (ObjectDisposedException) { return false; } catch (InvalidOperationException) { return false; } }, pid > 0 ? "pid " + pid : null); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp " + tool + ": " + e.Message); res = Tuple.Create(false, "AdeeboMeter couldn't finish " + tool + ": " + e.Message); }
                 }
                 // 21 Dec (a timeout everywhere): a big answer fills the pipe and the write waits for the helper to read - 10 s at most,
@@ -586,14 +602,16 @@ namespace AdeeboMeter
                     catch (Exception e) { if (e is OutOfMemoryException || !aj.Off()) throw; Program.Log("ask: " + tool + " stopped: " + e.Message); return AskJob.Told; }
                     finally { Within.Off = null; }
                 }
+                callerHere = alive;   /* 22 Dec: an assistant that is gone (closed, killed, Ctrl+C) no longer holds the turn */
                 if (fromAsk || !Measures(tool)) return Do(tool, args, m);
                 // 22 Dec: a diagnosis went on for 107 s after assistants were turned off, and its answer was still sent
-                Func<bool> off = () => Cfg.McpLevel < need; Within.Off = off; Tuple<bool, string> r = null;
+                Func<bool> off = () => Cfg.McpLevel < need || alive != null && !alive(); Within.Off = off; Tuple<bool, string> r = null;
                 try { r = Do(tool, args, m); } catch (Exception e) { if (e is OutOfMemoryException || !off()) throw; Program.Log("mcp: " + tool + " stopped: " + e.Message); } finally { Within.Off = null; }
-                return off() ? Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped.") : r;
+                return off() ? Tuple.Create(false, Cfg.McpLevel < need ? "AI assistants were turned off in AdeeboMeter - the check was stopped." : "The assistant hung up - the check was stopped.") : r;
             }
-            finally { System.Threading.Monitor.Exit(runLock); }
+            finally { callerHere = null; System.Threading.Monitor.Exit(runLock); }
         }
+        [ThreadStatic] static Func<bool> callerHere;
         // 22 Dec: a check without the input it can't do without ran, and "type a name" came back as if it were an answer
         static List<Dictionary<string, object>> Boxes(string id)
         {
@@ -688,6 +706,7 @@ namespace AdeeboMeter
                             {
                                 if (mj != null && mj.Off()) { if (done.Wait(2500)) break; return AskJob.Told; }   /* the person stopped it: what it measured, if it ends now */
                                 if (run.Stop && (fromAsk || Cfg.McpLevel >= 2)) { if (done.Wait(10000)) break; return Tuple.Create(false, "The check took too long and was stopped."); }   /* its own time limit: what it did find is on its way */
+                                if (!fromAsk && callerHere != null && !callerHere()) { run.Stop = true; Program.Log("mcp: " + id + " stopped - the assistant hung up"); done.Wait(3000); return Tuple.Create(false, "The assistant hung up - the check was stopped."); }
                                 if (!fromAsk && Cfg.McpLevel < 2) { run.Stop = true; return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped."); }   /* outstanding report */
                                 if (DateTime.UtcNow > until) { run.Stop = true; return Tuple.Create(false, "The check didn't finish in 6 minutes and was stopped."); }
                             }
