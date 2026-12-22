@@ -7704,8 +7704,8 @@ No problem was seen, but some of it wasn't measured.	No se vio ningún problema,
 Couldn't list the installed apps	No se pudieron listar las aplicaciones instaladas
 No answer from your broker yet - nothing measured.	Tu bróker aún no responde: no se ha medido nada.
 Same certificate - not trusted	Mismo certificado: no es de confianza
-No real problem - but a few readings above are amber; keep an eye on them.	Ningún problema real, pero algunas lecturas de arriba están en ámbar; vigílalas.
-No problem in what could be read - some readings weren't available (see above).	Ningún problema en lo que se pudo leer; algunas lecturas no estaban disponibles (ver arriba).
+No real problem - but a few readings are amber; keep an eye on them.	Ningún problema real, pero algunas lecturas están en ámbar; vigílalas.
+No problem in what could be read - some readings weren't available.	Ningún problema en lo que se pudo leer; algunas lecturas no estaban disponibles.
 {0} outage	{0} corte
 {0} outages	{0} cortes
 {0} in all	{0} en total

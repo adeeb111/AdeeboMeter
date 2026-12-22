@@ -7696,8 +7696,8 @@ No problem was seen, but some of it wasn't measured.	没有发现问题，但有
 Couldn't list the installed apps	无法列出已安装的应用
 No answer from your broker yet - nothing measured.	你的券商还没有回应 - 尚未测量任何数据。
 Same certificate - not trusted	相同的证书 - 不受信任
-No real problem - but a few readings above are amber; keep an eye on them.	没有真正的问题 - 但上面有几项读数是琥珀色的，请留意。
-No problem in what could be read - some readings weren't available (see above).	可读取的部分没有问题 - 有些读数不可用（见上文）。
+No real problem - but a few readings are amber; keep an eye on them.	没有真正的问题 - 但有几项读数是琥珀色的，请留意。
+No problem in what could be read - some readings weren't available.	可读取的部分没有问题 - 有些读数不可用。
 {0} outage	{0} 次中断
 {0} outages	{0} 次中断
 {0} in all	共 {0}
