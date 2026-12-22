@@ -37,7 +37,7 @@ namespace AdeeboMeter
         public Ring Cpu = new Ring(120), Mem = new Ring(120), Commit = new Ring(120), Disk = new Ring(120);
         public Ring CpuUtil = new Ring(120);   /* % Processor Utility (Task Manager's CPU), NaN when Windows doesn't give it - shown only, never judged */
         public Ring Down = new Ring(120), Up = new Ring(120);
-        public Ring GwPing = new Ring(30), NetPing = new Ring(30), Loss = new Ring(20), Dns = new Ring(12);
+        public Ring GwPing = new Ring(30), NetPing = new Ring(30), Loss = new Ring(20), Dns = new Ring(12); internal readonly Ring GwLong = new Ring(120), NetLong = new Ring(120);   /* the last 120 answers of each hop, for loss too thin for a short count */
         public long NetTries, NetLostN; int icmpMiss;   /* internet probes and lost ones since the network last changed (the Loss lab needs more than 20) */
         public Ring Retx = new Ring(120), Rst = new Ring(120), Fail = new Ring(120), Unreach = new Ring(120), UdpDrop = new Ring(120);
 
@@ -346,9 +346,9 @@ namespace AdeeboMeter
                     }
                     // internet check turned off: forget what it measured, so old pings and loss are never judged as now
                     if (netSec == 0 && Cfg.NetSec == 0 && netDown >= 3) { Events.Add(1, "inet", "Internet check switched off while the internet was quiet - the outage log stops here"); netDown = 0; }
-                    if (Cfg.GwSec == 0) lock (L) if (GwEverReplied || !double.IsNaN(GwPing.Last)) { GwPing.Clear(); GwEverReplied = false; GwAnswering = false; }   /* 22 Dec (R119 Mika): off is off - no older green stays */
+                    if (Cfg.GwSec == 0) lock (L) if (GwEverReplied || !double.IsNaN(GwPing.Last)) { GwPing.Clear(); GwLong.Clear(); GwEverReplied = false; GwAnswering = false; }   /* 22 Dec (R119 Mika): off is off - no older green stays */
                     if (netSec == 0 && Cfg.NetSec == 0) lock (L) if (!double.IsNaN(Dns.Last) || DnsFailedLast) { Dns.Clear(); DnsFailedLast = false; }
-                    if (netSec == 0 && Cfg.NetSec == 0) lock (L) if (NetEverReplied || !double.IsNaN(NetPing.Last)) { NetPing.Clear(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; }
+                    if (netSec == 0 && Cfg.NetSec == 0) lock (L) if (NetEverReplied || !double.IsNaN(NetPing.Last)) { NetPing.Clear(); NetLong.Clear(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; }
                     // 1.1.8: a VPN or another Wi-Fi that the regular refresh notices first (its address event came before the adapter was up,
                     // or never came) is a new network too - it used to change the VPN flag quietly and keep the old network's history
                     if ((t0 - lastIf).TotalSeconds >= IfEvery) { lastIf = t0; var cm = Cost.Start(); RefreshInterfaces(); WatchGatewayMac(); LearnIsp(); Cost.Stop("probe.adapters", cm); if (!StillSameNet()) { netChanged = true; wake.Set(); } }
@@ -383,13 +383,14 @@ namespace AdeeboMeter
         }
         // ---------- 1.1.8 network rules, out of the probe loop so the self-test can drive them with made-up samples
         DateTime movedAt = DateTime.MinValue; bool woke;
+        internal volatile int VpnWay = -1; volatile List<int> vpnIdx = new List<int>();   /* does the internet go through the VPN? 1 yes, 0 no (a split VPN: company traffic only), -1 not known */
         string joinedId; int okRoute;   /* joinedId: the network this PC last started fresh on; okRoute: the adapter the internet last answered through */
         // one router ping's answer (NaN = no answer)
         internal void GwSample(double g)
         {
             lock (L)
             {
-                GwPing.Add(g); GwAt = Clock.Mono; if (!double.IsNaN(g)) GwEverReplied = true; GwAnswering = !double.IsNaN(g);
+                GwPing.Add(g); if (GwEverReplied || !double.IsNaN(g)) GwLong.Add(g); GwAt = Clock.Mono; if (!double.IsNaN(g)) GwEverReplied = true; GwAnswering = !double.IsNaN(g);
                 DateTime up;
                 if (!double.IsNaN(g) && Primary != null && ethUp.TryGetValue(Primary.Id, out up) && up != DateTime.MinValue)
                 {
@@ -406,7 +407,8 @@ namespace AdeeboMeter
             if (moved) { movedAt = Clock.Mono; netHard = true; netChanged = true; wake.Set(); Program.Log("monitor: the route to " + tgt + " moved to another adapter - checking afresh"); }
             if ((chg || moved) && double.IsNaN(n)) return;   /* never a miss, never an outage: the next round starts this network afresh */
             if (!double.IsNaN(n) && route > 0) okRoute = route;
-            lock (L) { NetPing.Add(n); netAt = Clock.Mono; if (!double.IsNaN(n)) NetEverReplied = true; else if (!NetEverReplied) NetNeverN++; if (NetEverReplied) { Loss.Add(double.IsNaN(n) ? 1 : 0); NetTries++; if (double.IsNaN(n)) NetLostN++; } }
+            if (route > 0) VpnWay = vpnIdx.Contains(route) ? 1 : 0;
+            lock (L) { NetPing.Add(n); netAt = Clock.Mono; if (!double.IsNaN(n)) NetEverReplied = true; else if (!NetEverReplied) NetNeverN++; if (NetEverReplied) { NetLong.Add(n); Loss.Add(double.IsNaN(n) ? 1 : 0); NetTries++; if (double.IsNaN(n)) NetLostN++; } }
             if (!NetEverReplied) return;
             if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) netDown = 0;   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
             else if (double.IsNaN(n))
@@ -439,7 +441,7 @@ namespace AdeeboMeter
             double ms = PingMs(tgt); if (double.IsNaN(ms)) { IPAddress ip; if (IPAddress.TryParse(tgt, out ip)) ms = GamePing.TcpMs(ip, 443, 1500); }
             lock (L) { Other.Add(ms); otherAt = Clock.Mono; }
             // three in a row: the measuring address is the dead thing, not the line - the other one takes over, with a fresh count
-            lock (L) { var o = Other.Values(3); var v = NetPing.Values(3); if (Gateway != "" && o.Length == 3 && v.Length == 3 && v.All(double.IsNaN) && !o.Any(double.IsNaN)) { Program.Log("monitor: " + NetTarget + " went quiet while " + tgt + " answers - measuring with that one"); NetTarget = tgt; Loss.Clear(); NetPing.Add(ms); Loss.Add(0); NetEverReplied = true; Other.Clear(); otherAt = DateTime.MinValue; netDown = 0; } }
+            lock (L) { var o = Other.Values(3); var v = NetPing.Values(3); if (Gateway != "" && o.Length == 3 && v.Length == 3 && v.All(double.IsNaN) && !o.Any(double.IsNaN)) { Program.Log("monitor: " + NetTarget + " went quiet while " + tgt + " answers - measuring with that one"); NetTarget = tgt; Loss.Clear(); NetLong.Clear(); NetLong.Add(ms); NetPing.Add(ms); Loss.Add(0); NetEverReplied = true; Other.Clear(); otherAt = DateTime.MinValue; netDown = 0; } }
         }
         // Windows' own sign-in test, on a network where no ping was ever answered: at most every 5 minutes, every minute while a page is up
         void SignLook()
@@ -460,8 +462,8 @@ namespace AdeeboMeter
             /* 21 Dec (Tomas 11): after a sleep it isn't known that anything changed - the outage before the lid closed is a real one */
             bool slept = woke; woke = false;
             if (netDown >= 3) Events.Add(1, "inet", (slept ? "PC slept" : "Network changed") + " while the internet was quiet (down since " + netDownSince.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ") - checking afresh");
-            netChanged = false; netHard = false; netGen++; netJoinedAt = Clock.Mono; gwNoted = false; icmpMiss = 0; okRoute = 0;
-            lock (L) { NetPing.Clear(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; Other.Clear(); otherAt = DateTime.MinValue; }
+            netChanged = false; netHard = false; netGen++; netJoinedAt = Clock.Mono; gwNoted = false; icmpMiss = 0; okRoute = 0; VpnWay = -1;
+            lock (L) { NetPing.Clear(); NetLong.Clear(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwLong.Clear(); GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; Other.Clear(); otherAt = DateTime.MinValue; }
             SignInSeen = 0; signAt = DateTime.MinValue; NetProxied = false; gwMacKey = ""; gwMac = "";   /* a new network: its router is judged on its own, never on the last network's */
             WinNet.Forget();   /* Windows' "internet?" answer about the last network isn't this one's (a sign-in page must not look confirmed) */
         }
@@ -547,7 +549,7 @@ namespace AdeeboMeter
         {
             try
             {
-                NetworkInterface best = null, vpn = null; string gw = ""; bool winBest = false, phys = false; var vpnIds = new List<string>();
+                NetworkInterface best = null, vpn = null; string gw = ""; bool winBest = false, phys = false; var vpnIds = new List<string>(); var vpnIx = new List<int>();
                 var all = NetworkInterface.GetAllNetworkInterfaces();
                 lock (L)
                 {
@@ -563,7 +565,7 @@ namespace AdeeboMeter
                 {
                     if (n.OperationalStatus != OperationalStatus.Up) continue;
                     if (n.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
-                    if (IsVpn(n)) { if (vpn == null) vpn = n; vpnIds.Add(n.Id); continue; }   /* (tunnel adapters too - they are often the VPN) */
+                    if (IsVpn(n)) { if (vpn == null) vpn = n; vpnIds.Add(n.Id); try { vpnIx.Add(n.GetIPProperties().GetIPv4Properties().Index); } catch { } continue; }   /* (tunnel adapters too - they are often the VPN) */
                     if (n.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
                     if (!IsVirtualNic(n)) phys = true;   /* with or without a router: Wi-Fi off and cable out leave none */
                     string g = "";
@@ -610,7 +612,7 @@ namespace AdeeboMeter
                         try { PrimaryMtu = best.GetIPProperties().GetIPv4Properties().Mtu; } catch { PrimaryMtu = 0; }
                     }
                     else { Adapter = ""; Gateway = ""; Gateway6 = ""; LinkSpeed = ""; IfaceId = ""; }
-                    VpnUp = vpn != null; VpnName = vpn != null ? vpn.Description : ""; VpnMtu = 0; vpnIds.Sort(StringComparer.Ordinal); VpnSet = string.Join(",", vpnIds); PhysUp = phys;
+                    vpnIdx = vpnIx; VpnUp = vpn != null; VpnName = vpn != null ? vpn.Description : ""; VpnMtu = 0; vpnIds.Sort(StringComparer.Ordinal); VpnSet = string.Join(",", vpnIds); PhysUp = phys;
                     if (vpn != null) try { VpnMtu = vpn.GetIPProperties().GetIPv4Properties().Mtu; } catch { }
                     var dnsFrom = vpn ?? best; DnsServer = "";
                     if (dnsFrom != null)
@@ -1177,6 +1179,7 @@ namespace AdeeboMeter
             else if (call && sit.Lv == 0) Set(0, Voice.P("Call looks smooth. Go impress them.", "No trouble seen on your side of this call."));   /* hunt 19 T15-1: a slow leg or a busy PC is said, even in a call */
             else if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} is only half connected: the router gave it no IPv4 address, so some sites and apps may fail. Reconnect; if that doesn't help, restart the router.", apipaNow));
             // review 1.1.6 D1 #1: nothing past this PC measured yet (or every check is off) - say so, never a green "all quiet" from no data
+            else if (sit.Few) { Set(0, AdeeboMeter.L.T("Checking your connection...")); waiting = true; }   /* the first seconds on a network: too early for "all quiet" */
             else if (sit.NoNet && (sit.NoRouter || sit.RouterQuiet) && sit.NoNames) { Set(0, Cfg.NetSec == 0 && Cfg.GwSec == 0 ? AdeeboMeter.L.T("Nothing measured - the router and internet checks are off in Settings.") : Cfg.NetSec == 0 && sit.RouterQuiet ? AdeeboMeter.L.T("Your router never answers checks and the internet check is off in Settings, so nothing is said about the connection.") : AdeeboMeter.L.T("Checking your connection...")); waiting = true; }
             // hunt 19 T15-1: the internet leg not measured (its check off or stale) - never "All quiet" over it
             else if (sit.NoNet) { Set(0, Cfg.NetSec == 0 ? AdeeboMeter.L.T("Your router answers - the internet check is off in Settings, so the internet isn't judged.") : AdeeboMeter.L.T("Your router answers - the internet hasn't been checked lately.")); waiting = true; }
@@ -1184,7 +1187,7 @@ namespace AdeeboMeter
             else if (sit.NoPc && PcRecord.Mine(this).Count >= 3) { Set(0, AdeeboMeter.L.T("Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.")); waiting = true; }
             else Set(0, Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet."));
             // the Investigate check that fits the headline's cause: a red PC first, then a lost or weak link (drops) vs a slow gateway (slow), then DNS, then a call in progress
-            flow = level == 0 ? "" : f == null ? "calls" : f.P == Situation.Part.Pc ? "pc" : offline || has(Situation.Kind.Near) || has(Situation.Kind.WifiWeak) || has(Situation.Kind.LinkLoss) ? "drops" : f.P == Situation.Part.Names ? "site" : f.P == Situation.Part.Web || Situation.IsDead(f.K) ? "whats" : call ? "calls" : "slow";
+            flow = level == 0 ? "" : f == null ? "calls" : f.P == Situation.Part.Pc ? "pc" : offline || has(Situation.Kind.Near) || has(Situation.Kind.WifiWeak) || has(Situation.Kind.LinkLoss) || has(Situation.Kind.LinkSwing) ? "drops" : f.P == Situation.Part.Names ? "site" : f.P == Situation.Part.Web || Situation.IsDead(f.K) ? "whats" : call ? "calls" : "slow";
 
             // gateway latency jumps (against its own calm baseline)
             if (!double.IsNaN(gw))
@@ -1228,7 +1231,7 @@ namespace AdeeboMeter
         string HeadFor(Situation.Finding f, Situation.In x, Situation.Result sit, string apipaNow, string linkName, double mem, double cpu, Culprit.Pick busiest, string hogs, string hogsT)
         {
             bool others = Whose.Others(this); Func<double, string> n = v => v.ToString("0", CultureInfo.CurrentCulture); string ms = Draw.Fmt(f.Ms, "0", " ms");
-            string where = !sit.NoRouter && !sit.RouterQuiet && sit.Of(Situation.Part.Link) == 0 ? " " + AdeeboMeter.L.T(f.VpnToo ? "Your router answers normally, so it's past it: the VPN, the line or your provider." : "Your router answers normally, so it's past it: the line, your provider or beyond.") : "";
+            string where = !sit.NoRouter && !sit.RouterQuiet && sit.LinkClean ? " " + AdeeboMeter.L.T(f.VpnToo ? "Your router answers normally, so it's past it: the VPN, the line or your provider." : "Your router answers normally, so it's past it: the line, your provider or beyond.") : "";
             switch (f.K)
             {
                 case Situation.Kind.NoAddress: return Voice.Red(apipaNow + " is connected, but the router never gave it an address (it has a 169.254 one) - restart the router, or unplug and replug.", AdeeboMeter.L.F(others ? "{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, tell whoever runs this network." : "{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, restart the router.", apipaNow));
@@ -1242,7 +1245,9 @@ namespace AdeeboMeter
                 case Situation.Kind.SignIn: return AdeeboMeter.L.T("This network wants you to sign in first. Open your browser and its sign-in page should appear.");
                 case Situation.Kind.WifiWeak: case Situation.Kind.WifiLow: return Voice.Red("Boss, your Wi-Fi is whispering (signal " + n(f.Pct) + "%). Move closer or plug in a cable.", string.Format(AdeeboMeter.L.T("Wi-Fi signal is weak ({0}%). Move closer to the router or use a cable."), n(f.Pct)));
                 case Situation.Kind.LinkLoss: return AdeeboMeter.L.F("Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Move closer or check the cable.", f.Lost, f.Sent, linkName);
+                case Situation.Kind.LinkSwing: return AdeeboMeter.L.F("Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.", linkName, ms);
                 case Situation.Kind.LinkSlow: return Voice.Red("Found it: your " + linkName + " is dragging (gateway " + ms + ").", AdeeboMeter.L.F(others ? "Your router is slow to answer: {1} over the {0}. If it stays slow, tell whoever runs this network." : "Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.", linkName, ms));
+                case Situation.Kind.Flaky: return AdeeboMeter.L.F("The internet comes and goes: {0} of the last {1} checks were slow or got no answer.", f.Lost, f.Sent) + where;
                 case Situation.Kind.Loss: return AdeeboMeter.L.F("The internet is losing replies: {0} of the last {1}.", f.Lost, f.Sent) + where;
                 case Situation.Kind.Slow: return AdeeboMeter.L.F("The internet is slow to answer ({0}).", ms) + where;
                 case Situation.Kind.Upload: return AdeeboMeter.L.T("This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.");
@@ -1252,7 +1257,7 @@ namespace AdeeboMeter
                 case Situation.Kind.Cpu: return f.Lv < 2 ? Voice.P("Busy, but holding. Maybe don't open another big app just yet.", "This PC is busy but keeping up. Wait before you open another big app.") : Voice.Red(Culprit.Buddy(cpu, busiest), Culprit.Headline(cpu, busiest));
                 case Situation.Kind.Disk: return AdeeboMeter.L.T("This PC's disk can't keep up, so programs wait for it. What's running shows what is using it.");
                 case Situation.Kind.Driver: return AdeeboMeter.L.F("A driver keeps this PC's processor busy ({0}%), which can cause stutter. Update the Wi-Fi, sound and graphics drivers.", n(f.Pct));
-                case Situation.Kind.Held: return AdeeboMeter.L.F("This PC's processor is held back to {0}% of its speed, by heat, the battery saver or the power plan.", n(f.Pct));
+                case Situation.Kind.Held: return AdeeboMeter.L.F("This PC's processor is held back to {0}% of its speed ({1}).", n(f.Pct), AdeeboMeter.L.T(HwLive.HeldWhyNow()));
                 case Situation.Kind.Graphics: return AdeeboMeter.L.F("The graphics card's memory is full ({0}%), so games, video and windows may stutter.", n(f.Pct));
                 default: return Voice.P("Network's a bit sleepy.", "The network is a little slow or losing replies.");
             }

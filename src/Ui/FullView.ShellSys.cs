@@ -435,7 +435,7 @@ namespace AdeeboMeter
             kv("Architecture", arch == "AMD64" ? "x86_64" : arch == "ARM64" ? "aarch64" : arch == "X86" ? "i686" : arch.ToLowerInvariant());   /* #79 */
             kv("CPU(s)", Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture)); kv("On-line CPU(s) usable", UsableCpus().ToString(CultureInfo.InvariantCulture));
             var hs = HwLive.Specs();   /* 21 Dec (duplicate reads): the same processor facts as My PC › Hardware */
-            if (hs != null && hs.BaseMhz > 0) mhz = hs.BaseMhz.ToString(CultureInfo.InvariantCulture);
+            { int bm = HwLive.BaseMhz(hs, HwLive.Get(600)); if (bm > 0) mhz = bm.ToString(CultureInfo.InvariantCulture); }   /* 22 Dec: the one base speed, as My PC › Hardware */
             kv("Model name", name == "" ? "-" : name); if (mhz != "") kv("CPU rated MHz", mhz + "  (the rated speed - it boosts and throttles around it)");
             if (hs != null) { if (hs.Cores > 0) kv("Core(s)", hs.Cores.ToString(CultureInfo.InvariantCulture)); if (hs.L2Kb > 0) kv("L2 cache", hs.L2Kb + " KiB"); if (hs.L3Kb > 0) kv("L3 cache", hs.L3Kb + " KiB"); if (hs.Virt >= 0) kv("Virtualization", hs.Virt == 1 ? "enabled" : "disabled"); }
             kv("Identifier", Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "-");

@@ -8957,3 +8957,6 @@ Making the key from the code - slow on purpose, so nobody can guess it...	正在
 Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	路由器通过 {0} 的应答忽快忽慢：有些要 {1}。通话和游戏最先受影响。请靠近一些，或检查网线。
 Your router's answers also jump about.	路由器的应答也忽快忽慢。
 your router's answers were jumping about (some took {0} ms)	路由器的应答忽快忽慢（有些用了 {0} ms）
+The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	网络时断时续：最近 {1} 次检查中有 {0} 次很慢或没有应答。
+The internet also comes and goes.	网络也时断时续。
+the internet came and went ({0} of the last {1} checks were slow or got no answer)	网络时断时续（最近 {1} 次检查中有 {0} 次很慢或没有应答）

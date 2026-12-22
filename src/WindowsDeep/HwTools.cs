@@ -29,7 +29,7 @@ namespace AdeeboMeter
         // ---------- how each part works, told with this PC's own numbers
         internal static string Explain(string part, HwSpecs.Specs s)
         {
-            double ghz = s.BaseMhz / 1000.0; string g = ghz > 0 ? ghz.ToString("0.0#", CultureInfo.CurrentCulture) : "3"; var sd = HwSpecs.SystemDisk(s); var ig = s.Gpus.FirstOrDefault(x => x.Integrated); var dg = s.Gpus.FirstOrDefault(x => !x.Integrated && !x.Software);
+            double ghz = HwLive.BaseMhz(s, HwLive.Last) / 1000.0; string g = ghz > 0 ? ghz.ToString("0.0#", CultureInfo.CurrentCulture) : "3"; var sd = HwSpecs.SystemDisk(s); var ig = s.Gpus.FirstOrDefault(x => x.Integrated); var dg = s.Gpus.FirstOrDefault(x => !x.Integrated && !x.Software);
             switch (part)
             {
                 case "cores": return s.Cores + " cores = " + s.Cores + " workers that each run their own job at the same moment. " + (s.Threads > s.Cores ? s.Threads + " threads: each core juggles two streams of work, filling the gaps while one waits for memory. " : "") + "One program often keeps only one or a few workers busy - so a game cares about the speed of one core, while exporting a video or zipping files uses all " + s.Cores + ".";
@@ -193,14 +193,23 @@ namespace AdeeboMeter
         }
 
         // ---------- the processor under load: how fast it really runs, and what holds it back
+        // the shared reason (HwLive.HeldWhy) as the end of the verdict; what the test itself saw comes before a guess
+        internal static string HeldSaid(HwTests.CpuResult r, bool saver, bool onBat, string plan)
+        {
+            string why = HwLive.HeldWhy(r.Limit, saver, onBat, plan);
+            if (why == "battery saver") return "battery saver is on."; if (why == "running on battery") return "it's on battery.";
+            if (why == "a firmware limit: heat or power") return "a firmware limit, for heat or power: it allows " + F(r.Limit) + "%.";
+            if (r.PerfFirst - r.PerfLast > 20) return "it slowed within seconds - heat, or the end of its short boost (a power limit).";
+            return why == "the power plan" ? "the power plan (" + plan + ") limits it." : "heat or a power limit (the maker's app may have a quiet / eco mode on).";
+        }
         internal static List<string[]> Cpu(Toolkit.Run run)
         {
-            var rows = new List<string[]>(); var s = HwSpecs.Get();
-            rows.Add(R(3, "Processor", (s.Cpu == "" ? "not reported" : s.Cpu) + " · " + s.Cores + " cores / " + s.Threads + " threads · rated " + (s.BaseMhz > 0 ? (s.BaseMhz / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "?"), "", "w"));
+            var rows = new List<string[]>(); var s = HwSpecs.Get(); int rated = HwLive.BaseMhz(s, HwLive.Get(600));   /* 22 Dec: the one base speed, as My PC › Hardware */
+            rows.Add(R(3, "Processor", (s.Cpu == "" ? "not reported" : s.Cpu) + " · " + s.Cores + " cores / " + s.Threads + " threads · rated " + (rated > 0 ? (rated / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "?"), "", "w"));
             if (run != null) run.Status = L.T("Running every core for 3 seconds...");
             var r = HwTests.Cpu(run);
             if (r.Stopped) { rows.Insert(0, R(3, "Verdict", "Stopped - nothing was measured; the last full score is kept.", "", "u")); return rows; }
-            Func<double, string> ghz = p => s.BaseMhz <= 0 || double.IsNaN(p) ? "" : " ≈ " + (s.BaseMhz * p / 100000).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz";
+            Func<double, string> ghz = p => rated <= 0 || double.IsNaN(p) ? "" : " ≈ " + (rated * p / 100000).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz";
             var plsC = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus; bool onBat = plsC == System.Windows.Forms.PowerLineStatus.Offline, plugUnk = plsC == System.Windows.Forms.PowerLineStatus.Unknown, saver = HwSpecs.BatterySaver();   /* T47-5: unknown isn't "plugged in" */
             if (!double.IsNaN(r.PerfAvg))
             {
@@ -211,8 +220,8 @@ namespace AdeeboMeter
             rows.Add(R(onBat ? 1 : plugUnk ? 3 : 0, "Power", (onBat ? "on battery" : plugUnk ? "power source not reported" : "plugged in") + (saver ? " · battery saver ON" : "") + (s.Power != "" ? " · plan: " + s.Power : ""), onBat || saver ? "Laptops hold the processor back on battery and in battery saver - plug in for full speed." : "", "w"));
             string v; int lv;
             if (double.IsNaN(r.PerfAvg)) { lv = 3; v = "Windows didn't report the processor's speed here, so only the work done is shown (compare it with the next run)."; }
-            else if (r.PerfAvg >= 85) { lv = 0; v = "The processor runs at full speed under load (" + F(r.PerfAvg) + "%" + ghz(r.PerfAvg) + ")."; }
-            else { lv = r.PerfAvg < 60 ? 2 : 1; v = "Held back to " + F(r.PerfAvg) + "% of its speed under load" + ghz(r.PerfAvg) + " - " + (saver ? "battery saver is on." : onBat ? "it's on battery." : r.PerfFirst - r.PerfLast > 20 ? "it slowed within seconds - heat, or the end of its short boost (a power limit)." : Regex.IsMatch(s.Power, "saver|quiet|eco", RegexOptions.IgnoreCase) ? "the power plan (" + s.Power + ") limits it." : "heat or a power limit (the maker's app may have a quiet / eco mode on)."); }
+            else if (r.PerfAvg >= 85 && !(r.Limit > 0 && r.Limit < Limits.FwLimit)) { lv = 0; v = "The processor runs at full speed under load (" + F(r.PerfAvg) + "%" + ghz(r.PerfAvg) + ")."; }
+            else { lv = r.PerfAvg < 60 ? 2 : 1; v = "Held back to " + F(r.PerfAvg) + "% of its speed under load" + ghz(r.PerfAvg) + " - " + HeldSaid(r, saver, onBat, s.Power); }
             /* 19 Dec (T25-6): full speed on average, but it slowed within seconds or runs on battery - the verdict says it and is amber */
             if (lv == 0 && r.PerfFirst - r.PerfLast > 20) { lv = 1; v += " But it slowed within seconds (" + F(r.PerfFirst) + "% → " + F(r.PerfLast) + "%) - heat or the short boost ending; a longer load may run slower."; }
             else if (lv == 0 && (onBat || saver)) { lv = 1; v += " It's " + (saver ? "on battery saver" : "on battery") + " - plugged in it may hold more."; }

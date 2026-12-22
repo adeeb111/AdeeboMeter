@@ -159,7 +159,7 @@ namespace AdeeboMeter
         }
 
         // the processor under full load for 3 s: how fast it really ran (from Windows' own "% of rated speed"), first second vs last
-        internal sealed class CpuResult { public double Score = double.NaN, OneScore = double.NaN, PerfFirst = double.NaN, PerfLast = double.NaN, PerfAvg = double.NaN; public bool Stopped; }
+        internal sealed class CpuResult { public double Score = double.NaN, OneScore = double.NaN, PerfFirst = double.NaN, PerfLast = double.NaN, PerfAvg = double.NaN, Limit = double.NaN; public bool Stopped; }
         internal static CpuResult Cpu(Toolkit.Run run)
         {
             var r = new CpuResult(); int th = Environment.ProcessorCount; var counts = new long[th]; bool stop = false;
@@ -171,13 +171,14 @@ namespace AdeeboMeter
             // PC-027: every worker waits at the gate; the clock starts when the gate opens, so only timed work is counted
             var ts = new List<Thread>(); var go = new ManualResetEventSlim(false);
             for (int i = 0; i < th; i++) { int me = i; var t = new Thread(() => { go.Wait(); while (!stop) counts[me] += Spin(100000); }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }; ts.Add(t); t.Start(); }
-            Thread.Sleep(50); var perf = new List<double>(); var sw = Stopwatch.StartNew(); go.Set();
+            Thread.Sleep(50); var perf = new List<double>(); var allowed = new List<double>(); var sw = Stopwatch.StartNew(); go.Set();
             PcHealth.Sample();
-            while (sw.Elapsed.TotalSeconds < 3.2 && !halt()) { Thread.Sleep(400); double p; if (PcHealth.Sample().TryGetValue("perf", out p) && !double.IsNaN(p)) perf.Add(p); }
+            while (sw.Elapsed.TotalSeconds < 3.2 && !halt()) { Thread.Sleep(400); double p; var smp = PcHealth.Sample(); if (smp.TryGetValue("perf", out p) && !double.IsNaN(p)) perf.Add(p); if (smp.TryGetValue("plimit", out p) && p > 0) allowed.Add(p); }
             stop = true; double secs = sw.Elapsed.TotalSeconds; bool joined = true; foreach (var t in ts) joined &= t.Join(5000); if (joined) go.Dispose();   /* 21 Dec: a timeout everywhere - a stuck worker is left to end, never waited on for ever */
             if (halt()) { r.Stopped = true; return r; }   /* a part-run isn't a score and isn't kept */
             r.Score = counts.Sum() / 1e6 / secs;
             if (perf.Count > 0) { r.PerfFirst = perf.First(); r.PerfLast = perf.Last(); r.PerfAvg = perf.Average(); }
+            if (allowed.Count > 0) r.Limit = allowed.Average();   /* what the firmware allowed meanwhile */
             SaveLast("cpu", r.Score, r.OneScore, r.PerfAvg);
             return r;
         }

@@ -257,7 +257,7 @@ namespace AdeeboMeter
                 // "not measured" - grey, never a red outage
                 Func<double, string> ms = v => double.IsNaN(v) ? "not measured" : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
                 double pd0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][0] : double.NaN, pf0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][1] : double.NaN;
-                int pcLv = (cpu > 90 || mem > 92 || pd0 > 50 || pf0 > 300) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15 || pf0 > 60) ? 1 : double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : 0;   /* 17 Dec: fine only when CPU and memory were both measured */
+                int pcLv = (cpu > 90 || mem > 92 || pd0 > 50 || Limits.Short(mem, double.NaN, pf0)) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15) ? 1 : /* 22 Dec: pages read back only count with a memory that is nearly full */ double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : 0;   /* 17 Dec: fine only when CPU and memory were both measured */
                 int lanLv = double.IsNaN(gw) ? 3 : gw > 50 ? 2 : gw > 15 ? 1 : (wifi >= 0 && wifi < 35) ? 1 : 0;
                 int netLv = double.IsNaN(net) ? 3 : (net > 150 || loss > 5) ? 2 : (net > 80 || loss > 1) ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 17 Dec: loss not measured isn't fine */
                 var snapAt = new Snap { Level = lvAll };
@@ -280,7 +280,7 @@ namespace AdeeboMeter
                 bool known = !double.IsNaN(gw) && !double.IsNaN(net);
                 string hh = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);   /* QA 29 Nov CORE-L2: every verdict below goes through L.T */
                 string also = pcLv >= 1 && (netLv == 1 || netLv == 2) ? " " + string.Format(L.T("The internet was slow too ({0})."), ms(net)) : "";
-                string busyWhy = pd0 > 50 ? string.Format(L.T("the disk took {0} ms per request"), pd0.ToString("0", CultureInfo.CurrentCulture)) : pf0 > 300 ? L.T("memory was full") : string.Format(L.T("CPU {0}%"), cpu.ToString("0", CultureInfo.CurrentCulture));
+                string busyWhy = pd0 > 50 ? string.Format(L.T("the disk took {0} ms per request"), pd0.ToString("0", CultureInfo.CurrentCulture)) : mem > 92 || Limits.Short(mem, double.NaN, pf0) ? string.Format(L.T("memory was {0}% full"), mem.ToString("0", CultureInfo.CurrentCulture)) : string.Format(L.T("CPU {0}%"), cpu.ToString("0", CultureInfo.CurrentCulture));
                 string netDet = ms(net) + (double.IsNaN(loss) ? "" : ", " + string.Format(L.T("{0}% lost"), loss.ToString("0.#", CultureInfo.CurrentCulture)));
                 string plain = lvAll == 0 && known ? string.Format(L.T("Everything measured was fine at {0}: router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
                     : lvAll == 0 ? string.Format(L.T("Nothing looked wrong at {0} in what was measured - router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
@@ -325,7 +325,7 @@ namespace AdeeboMeter
                     new object[] { "Processor / memory", (double.IsNaN(cpu) ? "?" : cpu.ToString("0", CultureInfo.CurrentCulture)) + "% / " + (double.IsNaN(mem) ? "?" : mem.ToString("0", CultureInfo.CurrentCulture)) + "%", "w", replayMed[2], cpu, "%" } };
                 double pdisk = replayIdx < data.Pc.Count ? data.Pc[replayIdx][0] : double.NaN, pfault = replayIdx < data.Pc.Count ? data.Pc[replayIdx][1] : double.NaN;
                 if (!double.IsNaN(pdisk)) rows.Add(new object[] { "Disk latency", pdisk.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request" + (pdisk > 15 ? " - slow" : ""), "w", double.NaN, double.NaN, "" });
-                if (!double.IsNaN(pfault)) rows.Add(new object[] { L.T("Memory read back from disk"), pfault.ToString("0", CultureInfo.CurrentCulture) + " pages/s" + (pfault > 60 ? " - memory was full" : ""), "w", double.NaN, double.NaN, "" });
+                if (!double.IsNaN(pfault)) rows.Add(new object[] { L.T("Memory read back from disk"), pfault.ToString("0", CultureInfo.CurrentCulture) + " pages/s" + (pfault > Limits.PagesAmber ? mem > Limits.MemShort ? " - memory was nearly full" : " - memory wasn't full: mostly files being opened" : ""), "w", double.NaN, double.NaN, "" });
                 if (Cfg.Details) { rows.Add(new object[] { L.T("Wi-Fi link rate"), double.IsNaN(rx) ? "-" : rx.ToString("0", CultureInfo.CurrentCulture) + " Mb/s", "w", replayMed[12], rx, " Mb/s" }); rows.Add(new object[] { L.T("Data that minute"), (double.IsNaN(mbD) ? "?" : mbD.ToString("0.0", CultureInfo.CurrentCulture)) + " MB down · " + (double.IsNaN(mbU) ? "?" : mbU.ToString("0.0", CultureInfo.CurrentCulture)) + " MB up", "w", double.NaN, double.NaN, "" }); }
                 float nameW = Math.Min(230 * S, w * 0.3f), cmpW = Math.Min(220 * S, w * 0.28f);
                 // the rows sit on a raised card

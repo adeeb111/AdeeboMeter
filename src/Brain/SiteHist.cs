@@ -53,12 +53,12 @@ namespace AdeeboMeter
                             conn = sw.Elapsed.TotalMilliseconds;
                             if (tls)
                             {
-                                X509Certificate2 cert = null; SslPolicyErrors errs = SslPolicyErrors.None;
-                                using (var ssl = new SslStream(c.GetStream(), false, (o, ce, ch, e) => { if (ce != null) cert = new X509Certificate2(ce); errs = e; return true; }))   /* only looked at - nothing is sent over it */
+                                X509Certificate2 cert = null; SslPolicyErrors errs = SslPolicyErrors.None; string why = "";
+                                using (var ssl = new SslStream(c.GetStream(), false, (o, ce, ch, e) => { if (ce != null) cert = new X509Certificate2(ce); errs = e; why = TlsWhy.Of(ce, ch, e, h).Say; return true; }))   /* only looked at - nothing is sent over it */
                                 {
                                     sw.Restart(); var a = ssl.AuthenticateAsClientAsync(h);
                                     if (!a.Wait(6000)) problem = "TLS handshake didn't finish";
-                                    else { hand = sw.Elapsed.TotalMilliseconds; if (cert != null) { days = Math.Floor((cert.NotAfter - DateTime.Now).TotalDays); cid = cert.Thumbprint.Substring(0, Math.Min(12, cert.Thumbprint.Length)); } if (errs != SslPolicyErrors.None) problem = "certificate: " + errs; }
+                                    else { hand = sw.Elapsed.TotalMilliseconds; if (cert != null) { days = Math.Floor((cert.NotAfter - DateTime.Now).TotalDays); cid = cert.Thumbprint.Substring(0, Math.Min(12, cert.Thumbprint.Length)); } if (errs != SslPolicyErrors.None) problem = why != "" ? why : "certificate: " + errs; }
                                 }
                                 if (cert != null) cert.Dispose();
                             }

@@ -204,7 +204,7 @@ namespace AdeeboMeter
                     if (zero32 || zero40) { rows.Add(R(2, h, "answered without a time in it (empty timestamps)", "RFC 4330: a reply with no receive or transmit time is thrown away - this server's time can't be used.", "m")); return rows; }
                     var t2 = ReadNtp(r, 32); var t3 = ReadNtp(r, 40);
                     double offset = ((t2 - t1).TotalMilliseconds + (t3 - t4).TotalMilliseconds) / 2, delay = (t4 - t1).TotalMilliseconds - (t3 - t2).TotalMilliseconds;
-                    string refid = stratum <= 1 ? Encoding.ASCII.GetString(r, 12, 4).TrimEnd('\0') : new IPAddress(new[] { r[12], r[13], r[14], r[15] }).ToString();
+                    string refid = RefId(stratum, r);
                     if (delay < 0 || delay > 10000 || t3 < t2) { rows.Add(R(2, h, "answered with timestamps that don't add up (delay " + Ms(delay) + ")", "This server's time can't be used.", "m")); return rows; }
                     rows.Add(R(stratum > 15 ? 2 : 0, h, "answers · stratum " + stratum + (stratum == 1 ? " (has its own clock: " + refid + ")" : " (gets time from " + refid + ")") + " · round trip " + Ms(delay), stratum > 15 ? "Stratum 16 means the server has no working time source of its own." : "", "m"));   /* L-14: stratum 0 is handled above as the kiss of death */
                     bool? right = null;
@@ -270,10 +270,10 @@ namespace AdeeboMeter
                     {
                     if (implicitTls) { var ssl = new SslStream(st, false, (s, c, ch, e) => { if (c != null) cert = new X509Certificate2(c); bad = TlsWhy.Of(c, ch, e, h); return e == SslPolicyErrors.None; }); Tls(ssl, h, tc, 8000); st = ssl; }
                     var rd = new Lines(st, 20, run); var wr = new StreamWriter(st, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
-                    string banner = rd.Next() ?? "";
-                    rows.Add(R(banner.StartsWith("220", StringComparison.Ordinal) || banner.StartsWith("* OK", StringComparison.Ordinal) || banner.StartsWith("+OK", StringComparison.Ordinal) ? 0 : 1, kind + " greeting (" + sw.ElapsedMilliseconds + " ms)", Draw.Trunc(banner, 140), "", "m"));
+                    string banner; try { banner = rd.Next() ?? ""; } catch (IOException e) { var se = e.InnerException as SocketException; if (se == null || se.SocketErrorCode != SocketError.TimedOut) throw; rows.Add(R(2, h + ":" + p, "the port is open, but no mail greeting came in 8 s", "A mail server speaks first. The service behind the port is hung or slow on purpose, or it isn't a mail server.", "m")); return rows; }
+                    rows.Add(R(banner.StartsWith("220", StringComparison.Ordinal) || banner.StartsWith("* OK", StringComparison.Ordinal) || banner.StartsWith("+OK", StringComparison.Ordinal) ? 0 : 1, kind + " greeting (" + sw.ElapsedMilliseconds + " ms)", banner == "" ? "the server closed the connection without a word" : Draw.Trunc(banner, 140), "", "m"));
                     /* 19 Dec (T123-4): a server that refused at its greeting (554, a tarpit, a block) isn't asked anything more - the refusal is the answer */
-                    if (kind == "SMTP" && !banner.StartsWith("220", StringComparison.Ordinal)) { rows.Add(R(2, "Refused", "the server refused at its greeting - nothing more was asked", "A 554 (or any non-220) greeting means no mail service for this PC: blocked address, wrong server, or a tarpit.", "m")); }
+                    if (kind == "SMTP" && !banner.StartsWith("220", StringComparison.Ordinal)) { if (banner == "") rows.Add(R(2, "No greeting", "connected, then closed before any greeting", "A server that turns this PC away says so with a 554. Silence means the service behind the port is down, busy, or it isn't a mail server.", "m")); else rows.Add(R(2, "Refused", "the server refused at its greeting - nothing more was asked", banner.StartsWith("421", StringComparison.Ordinal) ? "421 means not now: the server is busy or limits how often you connect. Try again in a few minutes." : "A 554 (or any non-220) greeting means no mail service for this PC: blocked address, wrong server, or a tarpit.", "m")); }
                     else if (kind == "SMTP")
                     {
                         wr.WriteLine("EHLO adeebometer.local"); var caps = new List<string>(); string l; while ((l = rd.Next()) != null && caps.Count < 50) { caps.Add(l.Length > 4 ? l.Substring(4) : l); if (l.Length < 4 || l[3] != '-') break; }
@@ -300,6 +300,11 @@ namespace AdeeboMeter
 
         // ---------- SSH banner (no login)
         internal static int BannerMs = 12000;   /* from the connect: a banner dripped a byte at a time had 256 x 2 s */
+        internal static string RefId(int stratum, byte[] r)   /* 22 Dec: 86.77.84.80 is no address but the letters VMTP - time.windows.com runs in a virtual machine and says so */
+        {
+            string word = Encoding.ASCII.GetString(r, 12, 4).TrimEnd('\0'); if (stratum <= 1) return word;
+            return word == "VMTP" ? "VMTP: the computer its virtual machine runs on" : new IPAddress(new[] { r[12], r[13], r[14], r[15] }).ToString();
+        }
         public static List<string[]> Ssh(string target)
         {
             var rows = new List<string[]>(); string h; int p; if (!Split(target, 22, out h, out p)) { rows.Add(R(2, "Server", "type host or host:port", "", "u")); return rows; }
@@ -317,6 +322,7 @@ namespace AdeeboMeter
                     if (old != null) rows.Add(R(1, "Version", old, "Distributions often patch without changing the number (the banner then carries their own tag, e.g. 'Ubuntu-3ubuntu13.4') - check the server's package updates before worrying.", "m"));
                 }
             }
+            catch (IOException e) { var se = e.InnerException as SocketException; bool quiet = se != null && se.SocketErrorCode == SocketError.TimedOut; rows.Add(R(2, h + ":" + p, quiet ? "the port is open, but no SSH greeting came in 5 s" : Draw.Trunc(e.Message, 90), quiet ? "An SSH server speaks first. The service behind the port is hung, or it isn't SSH." : "", "m")); }
             catch (Exception e) { rows.Add(R(2, h + ":" + p, Draw.Trunc(e.Message, 90), "", "m")); }
             return rows;
         }

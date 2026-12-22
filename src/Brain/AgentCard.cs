@@ -107,6 +107,9 @@ namespace AdeeboMeter
                 var newest = m.NetAt > m.GwAt ? m.NetAt : m.GwAt; d["newest_reading_seconds_ago"] = newest == DateTime.MinValue ? null : (object)Math.Round(Math.Max(0, (Clock.Mono - newest).TotalSeconds));
                 d["history_kept"] = Cfg.History; string first = ""; try { var days = History.Days(); if (days.Count > 0) first = days.Min().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
                 d["history_since"] = first;
+                /* 22 Dec: the minutes go back less far than the monthly record of the line (isp_passport) - both are said */
+                string month = ""; try { month = Passport.Months(12).Select(x => Convert.ToString(x["month"], CultureInfo.InvariantCulture)).Where(x => x != "").OrderBy(x => x, StringComparer.Ordinal).FirstOrDefault() ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("capabilities months: " + e.Message); }
+                d["monthly_record_since"] = month;
             }
             d["tasks"] = Tasks.Select(x => (object)new Dictionary<string, object> { { "task", x[0] }, { "ask", x[1] } }).ToList();
             d["tools"] = Mcp.Tools.Select(t =>

@@ -201,7 +201,7 @@ namespace AdeeboMeter
             if (run != null) run.Status = L.T("Checking this month's Windows fixes...");
             rows.Add(R(-1, "WINDOWS FIXES", "", "", "", ""));
             bool late; var fix = Security.LastHotfix(out late); rows.Add(PatchRow(DateTime.Now, fix, kev, have, late));
-            if (run != null && !run.Stop) { run.Status = L.T("Comparing your apps with CISA's list..."); rows.Add(R(-1, "APPS", "", "", "", "")); rows.AddRange(AppRows(Installed(), kev, DateTime.Now, have)); }
+            if (run == null || !run.Stop) { if (run != null) run.Status = L.T("Comparing your apps with CISA's list..."); rows.Add(R(-1, "APPS", "", "", "", "")); rows.AddRange(AppRows(Installed(), kev, DateTime.Now, have)); }
             rows.Add(R(3, "CISA's list", kev.Count > 0 ? kev.Count + " flaws, fetched " + at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + (have ? "" : " - too old to compare") : Applies ? "on its way - it comes with the next hourly look" : "off - nothing is downloaded", "", "i", "settings"));
             return Verdict(rows, run != null && run.Stop);
         }
@@ -214,7 +214,7 @@ namespace AdeeboMeter
             // describes the list - the apps row already counts a missing or too-old one (it was counted twice)
             bool listOff = rows.Any(r => r.Length > 2 && r[1] == "CISA's list" && r[2].StartsWith("off", StringComparison.Ordinal));
             int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && r[1] != "CISA's list" && !r[2].StartsWith("off", StringComparison.Ordinal) && !(listOff && r[2].StartsWith("no list yet", StringComparison.Ordinal))
-                && ((r.Length > 4 && r[4] == "u") || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
+                && ((r.Length > 4 && r[4] == "u") || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0 || r[2].IndexOf("didn't answer", StringComparison.Ordinal) >= 0));
             string v = bad.Count == 0 && stopped ? "Stopped early - nothing risky in what was checked, but not every part ran"   /* 19 Dec (T15-12) */
                 : bad.Count == 0 ? (listOff ? "Nothing risky found in its settings or its Windows fixes - your apps aren't compared with CISA's list (Security lists is off)" : "Nothing risky found in its settings, its Windows fixes or your apps") + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
                 : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]

@@ -13,6 +13,7 @@ namespace AdeeboMeter
     sealed class PalItem
     {
         public string Group, Title, Sub = "", Icon = "star", Acc = "toolbox", Pin, Words; public Action Go;
+        public bool Sure;   /* Ask knows where this sentence leads: no guess is put above it */
         public bool Header; public int Rank; internal string Low;   /* the title in lower case, made once */
         public Ask.Reply Answer;   /* Ask's card: drawn taller, with the numbers behind the answer */
         public override string ToString() { return (Title ?? "") + (string.IsNullOrEmpty(Sub) ? "" : " - " + Sub); }   /* 19 Dec (H6-11): what a screen reader says for the row */
@@ -102,7 +103,7 @@ namespace AdeeboMeter
             Func<string, List<PalItem>> hits = q =>
             {
                 var l = toolHits(q); var ask = AskRows(q);
-                if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
+                if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null || ask[0].Sure) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
                 var sym = CaseOf(q);
                 if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
                 else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
@@ -132,9 +133,24 @@ namespace AdeeboMeter
         {
             q = (q ?? "").Trim(); int n = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
             if (n < 3 && !(n >= 2 && q.EndsWith("?", StringComparison.Ordinal))) return null;
-            var g = AdeeboMeter.Ask.Understand(q);
-            if (!g.English)
+            if (AskDo.Foreign(q))   /* 22 Dec: it was "few of these words are in ask.txt", and plain English questions were told they weren't English */
                 return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) && !q.EndsWith("?", StringComparison.Ordinal) ? null :   /* 19 Dec (H1-21): a question mark says it's a question - the note shows in English too */ new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
+            var g = AdeeboMeter.Ask.Understand(q); string lead = AskDo.Leads(q, M, null);
+            /* a page, a setting or a check by what it does, in a whole sentence: straight there */
+            if (lead.StartsWith("page:", StringComparison.Ordinal)) { string pg = lead.Substring(5); string[] nm; return new List<PalItem> { new PalItem { Group = "Ask", Title = pg == "settings" || !tabNames.TryGetValue(pg, out nm) ? L.T("Settings") : L.T(nm[0]), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo(pg); } } }; }
+            if (lead.StartsWith("set:", StringComparison.Ordinal))
+            {
+                string lb = lead.Substring(4); var all = SetItems(); var si = all.FirstOrDefault(i => i.Label == lb) ?? all.FirstOrDefault(i => i.Label.StartsWith(lb, StringComparison.OrdinalIgnoreCase));
+                if (si != null) return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T(si.Label), Sub = L.T("Settings"), Icon = "settings", Acc = "reports", Words = q, Sure = true, Go = delegate { OpenSettingsAt(si.Sec); if (settingsSearch != null) settingsSearch.Box.Text = si.Label; } } };
+            }
+            if (lead.StartsWith("check:", StringComparison.Ordinal))
+            {
+                string cid = lead.Substring(6); var tl = Tools2().FirstOrDefault(x => x.Id == cid);
+                if (tl != null) return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T(tl.Title), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo("tool:" + cid); } } };
+            }
+            bool own = lead == "ask:now" || lead.StartsWith("ask:no:", StringComparison.Ordinal);   /* another time, one program, or something that can't be done: AskGate's answer, never the numbers of now */
+            if (!Cfg.AskOn && (own || lead == "ask:tool:status" || lead == "ask:top:apps")) return AnswerRows(q);
+            if (Cfg.AskOn && (own || lead.StartsWith("ask:", StringComparison.Ordinal))) { string q2 = q; return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Sure = true, Go = delegate { AskWindow.AskNow(M, q2); } } }; }
             if (!g.Sure || (!Cfg.AskOn && AdeeboMeter.Ask.IsTopic(g.Intent))) return null;   /* a question about the app (flows, a page, connecting an assistant) is Ask's; with Ask off the search has it */
             /* option A (15 Dec): the search only knows it is a problem; Ask reads it with MindBot (which problem, the live
                numbers, the check to offer), so there is one reader, and the search stays light (no browser until chosen) */
@@ -150,6 +166,17 @@ namespace AdeeboMeter
             rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });
             foreach (var a in r.Acts.Skip(1)) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = a[0], Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
             // hunt 19 H9-5: the answer is in English - in another language, one plain line says so, whatever the question's language
+            if (L.Code != "en") rows.Add(new PalItem { Group = "Ask", Title = L.T("Answers are in English for now"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "home", Words = q });
+            return rows;
+        }
+        // with Ask off: the same answer Ask gives (AskDo), its lines as rows; Enter opens the page they come from
+        List<PalItem> AnswerRows(string q)
+        {
+            var d = AskDo.Answer(q, "", M, null); object o; string text = d != null && d.TryGetValue("text", out o) ? o as string ?? "" : ""; if (text == "" || d.ContainsKey("problem")) return null;
+            string go = "changes"; if (d.TryGetValue("chips", out o)) { var c = ((List<object>)o).OfType<Dictionary<string, object>>().Select(x => x["call"] as string ?? "").FirstOrDefault(x => x.StartsWith("open:", StringComparison.Ordinal)); if (c != null) go = c.Substring(5); }
+            var lines = new List<string>();
+            foreach (var l0 in text.Split('\n')) { string l = l0.Trim(); while (l.Length > 88) { int cut = l.LastIndexOf(' ', 88); if (cut < 30) cut = 88; lines.Add(l.Substring(0, cut)); l = l.Substring(cut).Trim(); } if (l != "") lines.Add(l); }
+            var rows = new List<PalItem>(); foreach (var l in lines.Take(9)) rows.Add(new PalItem { Group = "Ask", Title = l, Icon = rows.Count == 0 ? "question" : "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo(go); } });
             if (L.Code != "en") rows.Add(new PalItem { Group = "Ask", Title = L.T("Answers are in English for now"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "home", Words = q });
             return rows;
         }
@@ -383,7 +410,7 @@ namespace AdeeboMeter
             foreach (var grp in FullView.SearchGroups)
             {
                 var gl = hits.Where(h => h.Group == grp).ToList(); if (gl.Count == 0) continue;
-                int cap = grp == "Tools" ? 8 : 5;   /* bug-hunt L-156: "5 of 12" when more matched than are shown */
+                int cap = grp == "Tools" ? 8 : grp == "Ask" ? 10 : 5;   /* bug-hunt L-156: "5 of 12" when more matched than are shown */
                 rows.Add(new PalItem { Header = true, Title = L.T(grp) + "  ·  " + (gl.Count > cap ? cap + " " + L.T("of") + " " + gl.Count : gl.Count.ToString(CultureInfo.CurrentCulture)), Acc = "" });
                 rows.AddRange(gl.Take(cap));
             }

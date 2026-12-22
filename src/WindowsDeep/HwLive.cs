@@ -38,7 +38,7 @@ namespace AdeeboMeter
             public bool Held() { return !double.IsNaN(Limit) && Limit > 0 && Limit < Limits.FwLimit; }   /* % Performance Limit is what the firmware allows (100 = no limit); 0 = not reported */
             // pages read back only mean memory is short when memory or what Windows promised programs is nearly full (on their own
             // they are often files being opened)
-            public bool MemShort() { return !double.IsNaN(PagesIn) && PagesIn >= Limits.PagesAmber && ((CommitLimitMb > 0 && CommitMb / CommitLimitMb >= Limits.CommitAmber) || (TotalMb > 0 && UsedMb() / TotalMb >= 0.85)); }
+            public bool MemShort() { return !double.IsNaN(PagesIn) && PagesIn >= Limits.PagesAmber && ((CommitLimitMb > 0 && CommitMb / CommitLimitMb >= Limits.CommitAmber) || (TotalMb > 0 && UsedMb() / TotalMb >= Limits.MemShort / 100)); }
             public double UsedMb() { return double.IsNaN(TotalMb) || double.IsNaN(AvailMb) ? double.NaN : TotalMb - AvailMb; }
         }
         static InstanceDataCollectionCollection pPrev, sPrev, mPrev, dPrev; static DateTime prevAt = DateTime.MinValue;
@@ -306,7 +306,23 @@ namespace AdeeboMeter
                 if (g.Hot()) r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card is held back by heat" });
                 if (g.MaxWidth > 0 && g.Busy >= 30 && (g.LinkWidth < g.MaxWidth || g.LinkGen < g.MaxGen)) r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card runs on a narrower slot link than it can use" });
             }
-            return r;
+            return r.OrderBy(z => z.Where == "errors" ? 1 : 0).ToList();   /* 22 Dec: what slows it now first - "1 thing holds it back" was followed by a past blue screen */
+        }
+        // 22 Dec: the one reason a held-back processor gets, wherever it is said. What the person can change comes first; the plan is
+        // blamed only when its name says it saves power, as a whole word ("ASUS Recommended" has "eco" in it)
+        internal static string HeldWhy(double limit, bool saver, bool onBattery, string plan)
+        {
+            if (saver) return "battery saver"; if (onBattery) return "running on battery";
+            if (limit > 0 && limit < Limits.FwLimit) return "a firmware limit: heat or power";
+            return PlanSaves(plan) ? "the power plan" : "heat or a power limit";
+        }
+        internal static bool PlanSaves(string plan) { return System.Text.RegularExpressions.Regex.IsMatch(plan ?? "", @"\b(power saver|battery saver|saver|quiet|silent|whisper|eco)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
+        // limit: the firmware's own, % of the speed; NaN = the newest one read
+        internal static string HeldWhyNow(double limit = double.NaN)
+        {
+            if (double.IsNaN(limit)) { var p = PcRecord.Newest(); limit = p != null && Clock.Age(p.T).TotalMinutes < 2 ? p.Limit : double.NaN; }
+            if (double.IsNaN(limit)) { var l = Last; if (l != null && Clock.Age(l.At).TotalMinutes < 2) limit = l.Limit; }
+            return HeldWhy(limit, HwSpecs.BatterySaver(), System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline, HwSpecs.PowerPlan());
         }
         // past errors don't hold a PC back - only what slows it now is counted
         internal static int Slowing(List<Find> h) { return h.Count(z => z.Where != "errors"); }
@@ -318,6 +334,12 @@ namespace AdeeboMeter
             return slow == 1 ? "1 thing is holding this PC back" : slow + " things are holding this PC back";
         }
 
+        // what slows it, then the past errors as their own sentence
+        internal static string Said(List<Find> h)
+        {
+            string slow = string.Join("; ", h.Where(z => z.Where != "errors").Select(z => z.Text)), errs = string.Join("; ", h.Where(z => z.Where == "errors").Select(z => z.Text));
+            return slow + (slow != "" && errs != "" ? ". Not what slows it now: " : "") + errs + ".";
+        }
         // the rows the Terminal, a flow step and an assistant share (part: "", cpu, mem, disk, board, screens, errors)
         public static List<string[]> Rows(string part, HwSpecs.Specs s, Facts f, Live l, GpuNow.Snap g)
         {
@@ -326,7 +348,7 @@ namespace AdeeboMeter
             var h = Holding(s, f, l, g); int hl; string head = Headline(h, out hl);
             if (part == "")
             {
-                r.Add(R(hl, "Verdict", head + (h.Count == 0 ? "." : ": " + string.Join("; ", h.Select(z => z.Text)) + ".")));
+                r.Add(R(hl, "Verdict", head + (h.Count == 0 ? "." : ": " + Said(h))));
             }
             if ((part == "" || part == "cpu") && s != null)
             {
@@ -422,7 +444,8 @@ namespace AdeeboMeter
         public static Dictionary<string, object> ToDict(string part, HwSpecs.Specs s, Facts f, Live l, GpuNow.Snap g)
         {
             var rows = Rows(part, s, f, l, g); var d = new Dictionary<string, object>(); string sec = "summary"; var cur = new Dictionary<string, object>();
-            var h = Holding(s, f, l, g); int lv; d["verdict"] = Headline(h, out lv); d["level"] = (double)lv; d["holding_back"] = h.Select(z => (object)new Dictionary<string, object> { { "where", z.Where }, { "what", z.Text }, { "level", (double)z.Lv } }).ToList();
+            var h = Holding(s, f, l, g); int lv; d["verdict"] = Headline(h, out lv); d["level"] = (double)lv; Func<IEnumerable<Find>, List<object>> each = l0 => l0.Select(z => (object)new Dictionary<string, object> { { "where", z.Where }, { "what", z.Text }, { "level", (double)z.Lv } }).ToList();
+            d["holding_back"] = each(h.Where(z => z.Where != "errors")); d["errors_in_30_days"] = each(h.Where(z => z.Where == "errors"));   /* 22 Dec: a past blue screen isn't what holds it back */
             foreach (var row in rows)
             {
                 if (row[0] == "-1") { if (cur.Count > 0) d[sec] = cur; sec = row[1].ToLowerInvariant().Replace(" · ", "_").Replace(' ', '_'); cur = new Dictionary<string, object>(); continue; }

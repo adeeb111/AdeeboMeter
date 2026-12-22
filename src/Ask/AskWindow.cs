@@ -543,6 +543,7 @@ namespace AdeeboMeter
         {
             /* MindBot read which problem it is (ctx.kind, from the registry's problems): taken as read; an older MindBot without
                it still gets AdeeboMeter's own reading */
+            if (AskDo.NotNow(q)) return new Dictionary<string, object> { { "sure", false }, { "intent", kind ?? "" }, { "score", 0.0 } };   /* 22 Dec: another day is never answered with the numbers of now (AskGate has it) */
             var g = !string.IsNullOrEmpty(kind) ? AdeeboMeter.Ask.Given(kind, sure) : AdeeboMeter.Ask.Understand(q);
             if (!g.Sure || AdeeboMeter.Ask.IsTopic(g.Intent)) return new Dictionary<string, object> { { "sure", false }, { "intent", g.Intent }, { "score", g.Score } };
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
@@ -604,6 +605,7 @@ namespace AdeeboMeter
 
         Dictionary<string, object> NetFactsNow(string q)
         {
+            if (AskDo.NotNow(q)) return new Dictionary<string, object> { { "lines", new List<object>() } };   /* "my signal on friday" is not the signal now */
             string ip, gw, dns, kind, ad, ssid, link; int sig, rate;
             lock (M.L) { ip = M.LocalIp; gw = M.Gateway != "" ? M.Gateway : M.Gateway6; dns = M.DnsServer; kind = M.AdapterKind; ad = M.Adapter; ssid = M.Ssid; sig = M.WifiSignal; rate = M.RxRate; link = M.LinkSpeed; }
             var l = NetFacts(q, ip ?? "", gw ?? "", dns ?? "", kind ?? "", ad ?? "", ssid ?? "", sig, rate, link ?? "");

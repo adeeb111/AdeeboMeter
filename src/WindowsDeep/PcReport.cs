@@ -152,7 +152,7 @@ namespace AdeeboMeter
             // ---------- 1.1.8 plan S: the security check's answer in one row (its own tool has every line)
             if (run != null) run.Status = L.T("Reading this PC's security settings...");
             sec("SECURITY");
-            var ps = Safe(run, r => PcSecure.Run(m, null), "pcsecure");
+            var ps = Safe(run, r => PcSecure.Run(m, r), "pcsecure");
             if (ps != null) add(Lv(ps), "Is this PC secure?", ps[2], "", "i", "tool:pcsecure"); else add(3, "Is this PC secure?", "couldn't be read here", "", "u", "tool:pcsecure");
             return Done(rows, issues, false);
         }

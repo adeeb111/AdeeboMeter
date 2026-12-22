@@ -277,6 +277,8 @@ namespace AdeeboMeter
             var v = new Verdict { Id = d.Id, Title = d.Title }; Verdict was; lock (previous) previous.TryGetValue(pkey, out was);
             if (was != null && Clock.Age(was.At).TotalHours > 2) was = null;   /* "did the fix work?" is a re-run within 2 hours; later runs use kept answers again */
             int ep0 = m == null ? 0 : m.Epoch; bool mixed = false;   /* T5-8: sleep or a new network during the run */
+            /* the kind of link comes from the link: no "Wi-Fi" finding on a PC that hangs on a cable */
+            if (m != null) { string kind; lock (m.L) kind = m.AdapterKind; if (kind == "LAN" && d.Steps.Any(s => s.Area == "Wi-Fi")) { var w = new Def { Id = d.Id, Title = d.Title, Icon = d.Icon, Blurb = d.Blurb, Seconds = d.Seconds, Ask = d.Ask }; foreach (var s in d.Steps) w.Steps.Add(s.Area != "Wi-Fi" ? s : new Step { Area = "Connection", Kind = s.Kind, Id = s.Id, Inputs = s.Inputs, Ttl = s.Ttl }); d = w; } }
             foreach (var s in d.Steps)
             {
                 if (stop != null && stop()) { v.Stopped = true; break; }

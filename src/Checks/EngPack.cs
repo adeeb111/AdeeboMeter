@@ -45,7 +45,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string t = (target ?? "").Trim(); if (t.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || t.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) { Uri u; if (Uri.TryCreate(t, UriKind.Absolute, out u)) t = u.Host + (u.IsDefaultPort ? "" : ":" + u.Port); }
             string h; int port; if (!Lab.Split(t, 443, out h, out port) || !Games.ValidHost(h)) { rows.Add(R(2, "Site", "type a site - e.g. outlook.office.com or https://intranet.example.com", "", "")); return rows; }
             var snap = new CertSnap { Host = h + (port != 443 ? ":" + port : ""), Name = string.IsNullOrWhiteSpace(name) ? "run " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Clean(name, 40), T = DateTime.Now };
-            SslPolicyErrors errs = SslPolicyErrors.None;
+            SslPolicyErrors errs = SslPolicyErrors.None; string why = "";
             try
             {
                 using (var tc = Toolkit.Open(h, port, 6000))
@@ -53,7 +53,7 @@ namespace AdeeboMeter
                     if (tc == null) { rows.Add(R(2, snap.Host, "couldn't connect - " + (Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer in 6 s"), "", "m")); return rows; }
                     using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) =>
                     {
-                        errs = e;
+                        errs = e; why = TlsWhy.Of(c, ch, e, h).Say;
                         if (ch != null) foreach (var el in ch.ChainElements) { var x = el.Certificate; snap.Chain.Add(new[] { x.GetNameInfo(X509NameType.SimpleName, false), x.GetNameInfo(X509NameType.SimpleName, true), Hex(Sha256(x.RawData)), x.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), snap.Chain.Count == 0 ? Sans(x) : "" }); }
                         if (snap.Chain.Count == 0 && c != null) using (var x = new X509Certificate2(c)) {   /* bug-hunt ML-31: let go once read */ snap.Chain.Add(new[] { x.GetNameInfo(X509NameType.SimpleName, false), x.GetNameInfo(X509NameType.SimpleName, true), Hex(Sha256(x.RawData)), x.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Sans(x) }); }
                         return e == SslPolicyErrors.None;   /* an untrusted certificate is still recorded above - then the handshake stops */
@@ -64,7 +64,7 @@ namespace AdeeboMeter
                 }
             }
             catch (Exception e) { if (!(e is SocketException || e is IOException || e is AggregateException || e is TimeoutException || e is System.Security.Authentication.AuthenticationException)) throw; if (snap.Chain.Count == 0) { rows.Add(R(2, snap.Host, "TLS failed: " + Draw.Trunc(e.Message, 100), "", "m")); return rows; } }
-            snap.Trust = errs == SslPolicyErrors.None ? "trusted by Windows" : "NOT trusted: " + errs;
+            snap.Trust = errs == SslPolicyErrors.None ? "trusted by Windows" : "NOT trusted: " + (why != "" ? why : errs.ToString());
             CertSnap prev;
             lock (histLock)   /* 19 Dec (T7-5): one read-modify-write at a time; read lazily (Take stops reading), written whole then renamed */
             {

@@ -20,7 +20,7 @@ namespace AdeeboMeter
         public static readonly string[] Icons = { "windows", "home", "route", "search", "world", "app" };
         public readonly int[] Lv = { -1, -1, -1, -1, -1, -1 };   /* -1 waiting, -2 running, 0 fine, 1 note, 2 failed, 3 skipped */
         public readonly string[] Val = { "", "", "", "", "", "" };
-        public volatile int BreakAt = -1, Level = -1; public volatile bool Done, Proxied, Captive, Others;   /* Others: a company's network - its people restart the router, not you (Whose) */
+        public volatile int BreakAt = -1, Level = -1; public volatile bool Done, Proxied, Captive, Others, VpnPart;   /* VpnPart: the internet isn't seen going through the VPN */   /* Others: a company's network - its people restart the router, not you (Whose) */
         public volatile bool Sure; public volatile string Basis = "";   /* IDEA-001: Confirmed (a direct test proved it) or Likely, and what the verdict rests on */   /* Proxied: direct ways out blocked, the web works through the system proxy; Captive: a sign-in page answers instead of the internet */ public volatile string Verdict = "", Why = ""; public DateTime At = DateTime.Now;
     }
 
@@ -37,7 +37,7 @@ namespace AdeeboMeter
             Action<int, int, string> set = (i, lv, v) => { r.Lv[i] = lv; r.Val[i] = v; changed(); };
             Func<int, bool> halted = from => { if (stop == null || !stop()) return false; for (int j = from; j < 6; j++) { r.Lv[j] = 3; r.Val[j] = "stopped"; } changed(); return true; };
 
-            r.Others = Whose.Others(m);
+            r.Others = Whose.Others(m); r.VpnPart = m.VpnWay != 1; if (m.VpnWay == 0) vpn = false;   /* a split VPN carries company traffic only: a dead internet isn't its doing */
             // 1. this PC
             set(0, -2, "");
             if (ad == "") { set(0, 2, "no network connection is up"); for (int i = 1; i < 6; i++) set(i, 3, "skipped"); Verdict(r, vpn); changed(); return; }
@@ -109,7 +109,14 @@ namespace AdeeboMeter
                 int ok = res.Count(v => !double.IsNaN(v));
                 set(5, ok == mine.Count ? 0 : ok > 0 ? 1 : 2, ok + " of " + mine.Count + " answer" + (ok < mine.Count ? " · " + string.Join(", ", mine.Where((a, i) => double.IsNaN(res[i])).Select(a => a.App == "?" ? a.Ip : a.App).Distinct()) + " didn't" : ""));
             }
-            Verdict(r, vpn); changed();
+            Verdict(r, vpn); SameColour(r, m.Sit); changed();
+        }
+        // the way out works, yet Home sees a slow or losing line right now: the same colour here, and what it is
+        internal static void SameColour(BreakResult r, Situation.Result sit)
+        {
+            if (sit == null || r.BreakAt >= 0 || r.Level < 0 || r.Level > 1) return;
+            var f = sit.Found.FirstOrDefault(z => z.Lv > 0 && z.P != Situation.Part.Pc && z.K != Situation.Kind.WifiLow); if (f == null || sit.NoWayOut) return;
+            r.Level = Math.Max(r.Level, f.Lv); r.Why = (r.Why + " " + SituationNow.Also(f)).Trim();
         }
 
         // read all six steps into one answer: where it breaks, and why that's the place
@@ -138,7 +145,7 @@ namespace AdeeboMeter
             else Say(r, 4, 2, L.T("Break past your provider"), L.T("Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here."));
             Confidence(r, vpn);
             NoAllClearOverAProblem(r);
-            if (vpn && r.Verdict != L.T("Break inside the VPN")) r.Why = (r.Why + " " + L.T("Your VPN is on - everything goes through it.")).Trim();
+            if (vpn && !r.VpnPart && r.Verdict != L.T("Break inside the VPN")) r.Why = (r.Why + " " + L.T("Your VPN is on - everything goes through it.")).Trim();
             r.Done = true;
         }
         // IDEA-001 (Adeeb, 5 Dec - "no unsupported root-cause claims"): a verdict is Confirmed only when a direct test showed it

@@ -74,6 +74,49 @@ namespace AdeeboMeter
                 foreach (var kv in new[] { "flush_dns|2", "run_check|2", "pin_destination|3" }) { var p = kv.Split('|'); var t = Mcp.Tools.FirstOrDefault(x => x[0] == p[0]); if (t != null && int.Parse(t[3]) < 2) bad.Add(p[0] + " no longer asks first"); }
                 done("8 refusals, 3 settings opened, not changed", bad);
             });
+            T("r119 ask: the time asked about is read whole - the part of the day, the clock, a date, a span", () =>
+            {
+                var bad = new List<string>(); var now = new DateTime(2026, 12, 22, 15, 0, 0);   /* a Tuesday */ Func<DateTime, string> f = d => d.ToString("MM-dd HH:mm");
+                foreach (var w in new[] { "friday evening|12-18 18:00|12-19 00:00", "on thursday morning|12-17 06:00|12-17 12:00", "friday night's|12-18 18:00|12-19 06:00", "last night at 10:30pm|12-21 21:30|12-21 23:30", "yesterday at noon|12-21 11:00|12-21 13:00", "yesterday|12-21 00:00|12-22 00:00", "between 2 and 4 pm on saturday|12-19 14:00|12-19 16:00",
+                    "on 18 december|12-18 00:00|12-19 00:00", "2 hours ago|12-22 12:00|12-22 14:00", "last night at 2am|12-22 01:00|12-22 03:00", "at 9 yesterday evening|12-21 20:00|12-21 22:00", "this week|12-16 00:00|12-22 15:00" })
+                { var p = w.Split('|'); var g = AskDo.WhenIn(p[0], now); if (f(g.From) != p[1] || f(g.To) != p[2]) bad.Add(p[0] + " is " + f(g.From) + " to " + f(g.To)); }
+                if (!AskDo.WhenIn("at 6pm today", now).Ahead) bad.Add("18:00 is not ahead of 15:00");
+                foreach (var q in new[] { "how was my wifi on friday", "ping last night at 10pm" }) if (!AskDo.NotNow(q)) bad.Add("taken for now: " + q);
+                foreach (var q in new[] { "my internet is slow", "my wifi is bad today", "what is my ping" }) if (AskDo.NotNow(q)) bad.Add("not taken for now: " + q);
+                done("12 ways to say when, one still to come, now kept apart from then", bad);
+            });
+            T("r119 ask: another day is answered from that day's record, one program with its own numbers, and nothing recorded is never fine", () =>
+            {
+                var bad = new List<string>(); string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-askgate-" + Guid.NewGuid().ToString("N")), hist = System.IO.Path.Combine(tmp, "h"), led = System.IO.Path.Combine(tmp, "l"); bool keepHist = Cfg.History, keepTesting = Ledger.Testing;
+                var ci = System.Globalization.CultureInfo.InvariantCulture; var day = DateTime.Today.AddDays(-9); string iso = day.ToString("yyyy-MM-dd", ci), gone = day.AddDays(-1).ToString("yyyy-MM-dd", ci);
+                try
+                {
+                    System.IO.Directory.CreateDirectory(hist); System.IO.Directory.CreateDirectory(led); var m = new StringBuilder();
+                    for (int i = 0; i < 1440; i++) { bool weak = i >= 1140 && i < 1260, off = i >= 1200 && i < 1212, hot = i >= 840 && i < 960; m.Append(TimeSpan.FromMinutes(i).ToString("hh\\:mm\\:ss", ci)).Append(",0,").Append(hot ? "96" : "12").Append(",55,2,").Append(weak ? "60" : "4").Append(',').Append(off ? "" : weak ? "142" : "19").Append(',').Append(weak ? "30" : "82").Append(",0.5,6,30,").Append(off ? "100" : "0").Append(",400,5,1,aa,0.3,50,-300,w\r\n"); }
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(hist, iso + ".csv"), m.ToString()); System.IO.File.WriteAllText(System.IO.Path.Combine(hist, iso + "-events.csv"), "20:00:00,2,inet,The internet stopped answering\r\n20:12:00,0,inet,The internet is back after 12 min\r\n");
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(led, "apps-" + day.ToString("yyyy-MM", ci) + ".csv"), iso + "T14,HandBrake,80,1200,60\r\n" + iso + "T14,chrome,4,900,60\r\n");
+                    History.DirOverride = hist; Ledger.Testing = false; Ledger.DirOverride = led; Ledger.ResetForTest(); Cfg.History = true;
+                    Action<string, string, string> has = (q, want, not) =>
+                    {
+                        object o; var d = ask(q, ""); string got = d.TryGetValue("text", out o) ? o as string ?? "" : ""; foreach (var x in want.Split('|')) if (got.IndexOf(x, StringComparison.Ordinal) < 0) bad.Add("\"" + q + "\" has no \"" + x + "\": " + got.Replace("\n", " / "));
+                        foreach (var x in not.Split('|')) if (x != "" && got.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0) bad.Add("\"" + q + "\" says \"" + x + "\"");
+                    };
+                    has("how was my wifi signal on " + iso + " at 7:30 pm", "30%", "82%"); has("what was my ping on " + iso + " at noon", "19 ms", "142"); has("how busy was the cpu on " + iso + " at 3pm", "96%", "right now");
+                    has("did my internet drop on " + iso, "20:00 to 20:12|12 min", "No outage"); has("why was the internet down on " + iso + " at 9am", "don't see that in the record|no outage", "network is fine");
+                    has("how much cpu did chrome use on " + iso, "Chrome|4%", "96%"); has("how was my ping on " + gone, "recorded nothing", "no problems|fine|19 ms"); has("did the internet drop on " + gone, "recorded nothing", "no problems|no outage|fine");
+                    string c1 = ctxOf(ask("how busy was the cpu on " + iso + " at 3pm", "")); var fo = ask("and the memory?", c1); if (((string)fo["text"]).IndexOf("55%", StringComparison.Ordinal) < 0) bad.Add("\"and the memory?\" lost its time: " + fo["text"]);
+                }
+                finally { History.DirOverride = null; Ledger.DirOverride = null; Ledger.ResetForTest(); Ledger.Testing = keepTesting; Cfg.History = keepHist; try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } }
+                done("eight questions about two days, and one that follows", bad);
+            });
+            T("r119 ask: what can't be measured is said, what is to come isn't known, and English is English", () =>
+            {
+                var bad = new List<string>(); Action<string, string> to = (q, want) => { string got = did(ask(q, "")); if (got != want) bad.Add("\"" + q + "\" -> " + got + ", wanted " + want); };
+                to("how hot is my processor", "no:temperature"); to("how fast are my fans spinning", "no:fans"); to("how many fps did i get in minecraft", "no:fps"); to("how will my wifi be tomorrow", "past:ahead");
+                foreach (var q in new[] { "could you kindly tell me whether everything seems alright", "which programs launch when windows boots", "my printer refuses to print", "make the corner widget larger" }) if (AskDo.Foreign(q)) bad.Add("English, taken for another language: " + q);
+                foreach (var q in new[] { "pourquoi mon internet est lent", "mi internet es muy lento", "warum ist mein wlan so langsam", "\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a \u0628\u0637\u064a\u0621" }) if (!AskDo.Foreign(q)) bad.Add("taken for English: " + q);
+                done("4 honest answers, 4 English sentences, 4 others", bad);
+            });
             T("r119 ask: the network isn't called fine before it is measured", () =>
             {
                 var bad = new List<string>(); var s = new Snap(); s.Cpu = 100; s.Mem = 50; s.GwMs = s.Ping = s.LossPct = s.Jitter = double.NaN; s.CpuSteady = 100;

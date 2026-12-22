@@ -265,7 +265,7 @@ namespace AdeeboMeter
             Fact cpu = Pct("CPU", "cpu", cpuV, 100, 80, 92);
             Fact mem = Pct("Memory", "cpu", s.Mem, 100, 80.5, 95);   /* 19 Dec: amber above 80%, as on the rest of the app (Monitor.MemLevel) */
             // 22 Dec (the true cause): Home's own judgement when there is one, else the same rules over these numbers - Ask only words it
-            var sit = s.Sit ?? Situation.Judge(Numbers(s, gwV, netV, dnsV, cpuV, lossV, usualGw, usualNet));
+            var sit = s.Sit ?? Situation.Judge(Numbers(s, gwV, netV, dnsV, cpuV, lossV, usualGw, usualNet)); if (s.Sit == null) foreach (var lf in sit.Found) if (lf.Sent == 200) { lf.Lost /= 2; lf.Sent = 100; }   /* said as the percentage it is */
             router.Lv = sit.NoRouter || double.IsNaN(gwV) && sit.Of(Situation.Part.Link) == 0 ? 3 : sit.Of(Situation.Part.Link); cpu.Lv = double.IsNaN(cpuV) ? 3 : LvOf(sit, Situation.Kind.Cpu); mem.Lv = double.IsNaN(s.Mem) ? 3 : LvOf(sit, Situation.Kind.Memory);
             var lossF = sit.Get(Situation.Kind.Loss) ?? sit.Get(Situation.Kind.LinkLoss); loss.Lv = sit.NoNet || double.IsNaN(lossV) ? 3 : lossF != null ? lossF.Lv : 0; if (lossF != null) loss.Value = lossF.Lost + " of " + lossF.Sent;
             var upF = sit.Get(Situation.Kind.Upload); int lineLv = Math.Max(LvOf(sit, Situation.Kind.Slow), upF != null ? upF.Lv : 0); inet.Lv = sit.NoWayOut && sit.Of(Situation.Part.Line) == 2 ? 2 : sit.NoNet || double.IsNaN(netV) ? 3 : lineLv; if (sit.NoWayOut && double.IsNaN(netV)) inet.Value = "no answer";
@@ -324,8 +324,8 @@ namespace AdeeboMeter
             // the network, from your PC outwards: the first part that's wrong is the answer, and a second fault is said after it
             if (top != null && top.P == Situation.Part.Pc && top.Lv == 2)
             {
-                bool netOk = seen && !sit.NetFault; string its = top.K == Situation.Kind.Cpu ? "the processor is at " + cpu.Value : top.K == Situation.Kind.Memory ? "memory is at " + mem.Value + " and Windows is swapping to disk" : top.K == Situation.Kind.Disk ? "its disk can't keep up, so programs wait" : top.K == Situation.Kind.Driver ? "a driver keeps the processor busy" : top.K == Situation.Kind.Held ? "the processor is held back to " + N0(top.Pct) + "% of its speed" : "the graphics card's memory is full";
-                Say(r, 2, netOk && realtime ? "Your internet might not be the problem" : (top.K == Situation.Kind.Memory ? "Your PC is short of memory" : top.K == Situation.Kind.Cpu ? "Your PC is the busy one" : "Your PC is holding things up") + (netOk ? ", not the internet" : sit.NetFault ? " - and the network has a fault too" : " - the network isn't fully measured"), (netOk ? "The network is fine; " : "") + (netOk ? its : char.ToUpperInvariant(its[0]) + its.Substring(1)));
+                bool netOk = seen && !sit.NetFault && sit.LinkClean, named = realtime || id == "site";   /* named: a game, a call, a site - its own servers weren't asked, so the network isn't vouched for beyond what was measured */ string its = top.K == Situation.Kind.Cpu ? "the processor is at " + cpu.Value : top.K == Situation.Kind.Memory ? "memory is at " + mem.Value + " and Windows is swapping to disk" : top.K == Situation.Kind.Disk ? "its disk can't keep up, so programs wait" : top.K == Situation.Kind.Driver ? "a driver keeps the processor busy" : top.K == Situation.Kind.Held ? "the processor is held back to " + N0(top.Pct) + "% of its speed" : "the graphics card's memory is full";
+                Say(r, 2, netOk && realtime ? "Your internet might not be the problem" : (top.K == Situation.Kind.Memory ? "Your PC is short of memory" : top.K == Situation.Kind.Cpu ? "Your PC is the busy one" : "Your PC is holding things up") + (netOk ? ", not the internet" : sit.NetFault ? " - and the network has a fault too" : " - the network isn't fully measured"), (!netOk ? "" : id == "site" ? "Your router and the internet answer in time; " : "The network is fine; ") + (netOk ? its : char.ToUpperInvariant(its[0]) + its.Substring(1)) + (netOk && named ? ". The " + (id == "site" ? "site or app" : "service") + " itself wasn't asked" : ""));
             }
             else if (top != null && top.P != Situation.Part.Pc && !(realtime && Bad(jit.Lv) && top.Lv == 1)) NetSay(r, top, sit, realtime);
             else if (realtime && Bad(jit.Lv)) Say(r, jit.Lv, "Replies arrive unevenly (jitter)", "Games and calls feel this more than downloads do");
@@ -334,6 +334,7 @@ namespace AdeeboMeter
             else if (sit.Has(Situation.Kind.Proxy)) Say(r, 3, "Web pages go through a proxy here - no fault seen", "The internet can't be checked directly on this network");
             else if (sit.NoNet || sit.NoNames || sit.NoRouter || cpu.Lv == 3 || loss.Lv == 3 || (realtime && jit.Lv == 3)) Say(r, 3, "Can't call it fine yet - some of it isn't measured", "Not measured: " + string.Join(", ", new[] { sit.NoRouter ? router : null, inet, dns, loss, cpu }.Concat(realtime ? new[] { jit } : new Fact[0]).Where(f => f != null && f.Lv == 3).Select(f => f.Name)) + " - the case measures them");   /* hunt 19 H1-5: unmeasured is not fine */
             else if (id == "vpn") Say(r, 0, s.PathLabel.Length > 2 && s.PathLabel[2] == "VPN" ? "The VPN is up and the path through it looks fine" : "No VPN is up right now", "The case checks the tunnel, the routes and the names");
+            else if (realtime || id == "site") Say(r, 0, "Nothing looks wrong between this PC and the internet", "The " + (id == "site" ? "site or app" : "service") + " itself wasn't asked - it can still be down. What's wrong? checks more");
             else Say(r, 0, "Nothing looks wrong right now", "If it comes and goes, the case looks back at the last 30 minutes too");
             if (top != null && sit.Second != null) { string also = SituationNow.AlsoEn(sit.Second); if (also != "") r.Sub = r.Sub + (r.Sub.EndsWith(".", StringComparison.Ordinal) ? " " : ". ") + also; }
             // the three numbers that tell this story
@@ -385,7 +386,7 @@ namespace AdeeboMeter
         static Situation.In Numbers(Snap s, double gw, double net, double dns, double cpu, double loss, double usualGw, double usualNet)
         {
             var x = new Situation.In { GwMs = gw, NetMs = net, NamesMs = dns, NamesN = double.IsNaN(dns) ? 0 : 3, Cpu = cpu, Mem = s.Mem, Disk = s.Disk, UsualGw = usualGw, UsualNet = usualNet, GwEver = !double.IsNaN(gw), NetEver = !double.IsNaN(net), GwSent = double.IsNaN(gw) ? 0 : 10, NetSent = double.IsNaN(net) ? 0 : 100 };
-            if (!double.IsNaN(loss)) { x.NetLost = (int)Math.Round(loss); x.NetLostLately = x.NetLost; }
+            if (!double.IsNaN(loss)) { x.NetSent = double.IsNaN(net) ? 0 : 200; x.NetLost = (int)Math.Round(loss * 2);   /* only a percentage was handed over, already counted by whoever measured it: it's taken as said, not weighed again as a handful of replies */ x.NetLostLately = x.NetLost; }
             x.MemLv = s.Mem > 95 ? 2 : s.Mem > 90 ? 1 : 0; x.DiskShare = double.IsNaN(s.Disk) ? double.NaN : s.Disk >= 98 ? 1 : 0; return x;
         }
         // the PC's own fault, in Ask's words
@@ -397,7 +398,7 @@ namespace AdeeboMeter
                 case Situation.Kind.Memory: Say(r, f.Lv, "Memory is nearly full", f.Lv == 2 ? "Windows is swapping to disk - apps open slowly" : "Windows is coping for now - close what you don't need"); break;
                 case Situation.Kind.Disk: Say(r, f.Lv, f.Lv == 2 ? "Your disk is flat out" : "Your disk is busy at times", "Everything that reads or writes waits on it - see what's using it"); break;
                 case Situation.Kind.Driver: Say(r, f.Lv, "A driver is keeping your processor busy", "That can cause stutter and crackling sound - update the Wi-Fi, sound and graphics drivers"); break;
-                case Situation.Kind.Held: Say(r, f.Lv, "Your processor is held back", "It runs at " + N0(f.Pct) + "% of its speed - heat, the battery saver or the power plan"); break;
+                case Situation.Kind.Held: Say(r, f.Lv, "Your processor is held back", "It runs at " + N0(f.Pct) + "% of its speed - " + HwLive.HeldWhyNow()); break;
                 default: Say(r, f.Lv, "Your graphics card's memory is full", "Games, video and windows may stutter - close what's holding it"); break;
             }
         }
@@ -416,10 +417,12 @@ namespace AdeeboMeter
                 case Situation.Kind.NamesDown: Say(r, f.Lv, "Names can't be looked up - DNS isn't answering", sit.NoNet ? "Websites won't open until it does" : "The internet itself answers, but websites won't open until DNS does"); break;
                 case Situation.Kind.NamesSlow: Say(r, f.Lv, "Names are slow - DNS, not your connection", sit.Second == null && !sit.NoNet ? "The internet itself answers in time; looking up names is the wait" : "Looking up names adds " + N0(f.Ms) + " ms to every new site"); break;
                 case Situation.Kind.WifiWeak: case Situation.Kind.WifiLow: Say(r, f.Lv, "The link to your router is the slow part", "The Wi-Fi signal is weak (" + N0(f.Pct) + "%) - move closer or use a cable"); break;
+                case Situation.Kind.LinkSwing: Say(r, f.Lv, "The link to your router is unsteady", "Its answers jump about, and some take " + N0(f.Ms) + " ms - calls and games feel that first. Move closer, or check the cable"); break;
                 case Situation.Kind.LinkSlow: case Situation.Kind.LinkLoss: Say(r, f.Lv, f.Lv == 2 ? "The link to your router is the slow part" : "The link to your router is a little slow", f.Sent > 0 ? SituationNow.Lost(f) + " replies from it went missing - everything past it waits on this" : "Wi-Fi or cable - everything past it waits on this"); break;
+                case Situation.Kind.Flaky: Say(r, f.Lv, "The internet comes and goes", SituationNow.Lost(f) + " checks were slow or got no answer" + (f.VpnToo ? " - the VPN, the line or your provider" : " - the modem, the line or your provider")); break;
                 case Situation.Kind.Loss: Say(r, realtime ? 2 : f.Lv, "Packets are getting lost on the way", SituationNow.Lost(f) + " replies never came. " + (realtime ? "That's what makes games jump and voices break" : "They are sent again, so pages crawl")); break;
                 case Situation.Kind.Upload: Say(r, f.Lv, "Your own upload is filling the line", "Pause it or let it finish - everything else waits behind it"); break;
-                default: Say(r, f.Lv, "The delay starts past your router", f.VpnToo ? "The VPN, your provider or beyond - try once with the VPN off" : "Your provider or the internet beyond" + (sit.NoRouter || sit.RouterQuiet ? "" : " - your router answers in time")); break;
+                default: Say(r, f.Lv, "The delay starts past your router", f.VpnToo ? "The VPN, your provider or beyond - try once with the VPN off" : "Your provider or the internet beyond" + (sit.LinkClean ? " - your router answers in time" : "")); break;
             }
         }
         static void Say(Reply r, int lv, string title, string sub) { r.Lv = lv; r.Title = title; r.Sub = sub ?? ""; }

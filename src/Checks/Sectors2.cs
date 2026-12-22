@@ -78,12 +78,14 @@ namespace AdeeboMeter
         internal static string Safe(string host) { var sb = new StringBuilder(); foreach (char c in host) sb.Append(char.IsLetterOrDigit(c) || c == '.' || c == '-' ? c : '_'); return sb.ToString(); }
         static void Cert(string host, out string issuer, out string expires, out string fp) { DateTime na; Cert(host, 443, out issuer, out expires, out fp, out na); }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate only - nothing is sent")]
-        static void Cert(string host, int port, out string issuer, out string expires, out string fp, out DateTime notAfter)
+        static void Cert(string host, int port, out string issuer, out string expires, out string fp, out DateTime notAfter) { TlsWhy.Found f; Cert(host, port, out issuer, out expires, out fp, out notAfter, out f); }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate only - nothing is sent")]
+        static void Cert(string host, int port, out string issuer, out string expires, out string fp, out DateTime notAfter, out TlsWhy.Found fault)
         {
-            issuer = expires = fp = ""; notAfter = DateTime.MinValue; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
-            try { using (var c = Toolkit.Open(host, port, 4000)) { if (c == null) return; using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(host)); bool done; try { done = hs.Wait(8000); } catch (AggregateException) { done = true; } if (!done) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } } }   /* review 1.1.6 P3 #3: an 8 s deadline - a port that accepts and then waits can't hang the tool (closing the socket ends the handshake) */
+            var bad = fault = new TlsWhy.Found(); issuer = expires = fp = ""; notAfter = DateTime.MinValue; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
+            try { using (var c = Toolkit.Open(host, port, 4000)) { if (c == null) { fault = new TlsWhy.Found { Say = Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer on port " + port }; return; } using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); bad = TlsWhy.Of(cert, ch, e, host); return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(host)); bool done; try { done = hs.Wait(8000); } catch (AggregateException) { done = true; } if (!done) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } } }   /* review 1.1.6 P3 #3: an 8 s deadline - a port that accepts and then waits can't hang the tool (closing the socket ends the handshake) */
             catch (IOException) { } catch (System.Security.Authentication.AuthenticationException) { } catch (SocketException) { }
-            if (got == null) return;
+            fault = bad; if (got == null) return;
             using (got) { notAfter = got.NotAfter; issuer = got.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, true); expires = got.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); fp = got.GetCertHashString().Substring(0, 16); }
         }
         static string Banner(string host, int port)

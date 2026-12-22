@@ -81,12 +81,21 @@ namespace AdeeboMeter
             var agents = Agents.Read(inc.Start.AddDays(-1), "").Where(c => T(c[0]) <= inc.Last && T(c[1]) >= inc.Start).Select(c => (object)c[2]).Distinct().ToList();
             var events = Ledger.Events(inc.Start.AddMinutes(-10)).Where(e => e.T <= inc.Last.AddMinutes(2) && e.Inc != inc.Id).OrderBy(e => e.T).Take(15).Select(e => (object)(e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " " + e.Text)).ToList();
             var ranked = measures.Where(x => x.Item4 > 0).OrderByDescending(x => x.Item4).ToList();
-            string probable = ranked.Count == 0 && !routerGone ? "Nothing measured moved clearly." : Probable(ranked.Select(x => x.Item1).ToList(), measures.ToDictionary(x => x.Item1, x => x), routerGone);
+            string cant = routerGone ? "" : CantTell(before.Count, during.Count, measures.Count(x => !double.IsNaN(x.Item2) && !double.IsNaN(x.Item3)));
+            string probable = cant != "" ? cant : ranked.Count == 0 && !routerGone ? "Nothing measured moved clearly." : Probable(ranked.Select(x => x.Item1).ToList(), measures.ToDictionary(x => x.Item1, x => x), routerGone);
             return new Dictionary<string, object> { { "incident", (double)inc.Id }, { "title", inc.Title }, { "start", inc.Start.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) },
                 { "measures", measures.Select(x => (object)new Dictionary<string, object> { { "measure", x.Item1 }, { "before", R(x.Item2, 1) }, { "during", R(x.Item3, 1) }, { "result", routerGone && x.Item1 == "router_ms" ? "stopped answering" : double.IsNaN(x.Item2) || double.IsNaN(x.Item3) ? "not measured" : x.Item4 > 0 ? "moved" : "stable" } }).ToList() },
                 { "moved_most", ranked.Take(3).Select(x => (object)x.Item1).ToList() }, { "probable", probable }, { "programs_busiest_then", apps }, { "sessions_then", sessions }, { "agents_then", agents }, { "events_around", events },
                 { "coverage", new Dictionary<string, object> { { "seconds_before", (double)before.Count }, { "seconds_during", (double)during.Count }, { "recording", rows == null ? "none - only incidents since 20 Dec have one" : "yes" } } },
                 { "note", "Things that moved together - a probable explanation, not proof of the cause." } };
+        }
+        // 22 Dec: nothing to compare isn't "nothing moved" - what is missing, or "" when there is something to compare
+        internal const string NoCompare = "Can't tell: ";
+        internal static string CantTell(int before, int during, int both)
+        {
+            if (before == 0 && during == 0) return NoCompare + "there is no by-the-second recording of this incident to compare.";
+            if (before == 0 || during == 0) return NoCompare + "the recording has no seconds " + (before == 0 ? "from before" : "during") + " the incident to compare with.";
+            return both == 0 ? NoCompare + "no measure was read both before and during the incident." : "";
         }
         // QA 21 Dec round 4 (BUG-60): the programs of the hour before the start to the end - by time, across midnight and months
         internal static List<string[]> AppsAround(DateTime start, DateTime last)

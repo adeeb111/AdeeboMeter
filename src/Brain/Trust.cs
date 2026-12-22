@@ -10,6 +10,7 @@ namespace AdeeboMeter
     // 21 Dec: what lets an agent check an answer instead of believing it. Every JSON answer to an assistant or the Terminal's am ends
     // with one more field, "trust" (added - the answer's own fields stay as they were):
     //   all of them        source, version, schema_version, answered_at
+    //                      and confidence: "not rated" on a list of kept facts, else from how much was kept (22 Dec: Rated, KeptBlock)
     //   a diagnosis too    measured_at, age_seconds, sample_count and what was counted, confidence and why, sensors_missing,
     //                      limitations, and Windows commands that check the same thing (verify_with, at most three)
     // confidence here is about the evidence, in one scale for every tool: high, medium, low, unknown. High needs a direct test and at
@@ -62,6 +63,49 @@ namespace AdeeboMeter
         // a host as given by the caller goes into a command only when it is nothing but a host
         internal static bool PlainHost(string h) { return !string.IsNullOrEmpty(h) && h.Length <= 253 && h[0] != '-' && h.All(c => c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '.' || c == '-' || c == ':'); }
 
+        // 22 Dec: a grey row is missing only when it couldn't be read - most grey rows are plain facts (a name, a count, a date)
+        internal static bool Unread(string level, string value, string evidence)
+        {
+            if (level == "") return true; if (level != "3") return false; string v = (value ?? "").Trim();
+            return v == "" || v == "?" || evidence == "u" || System.Text.RegularExpressions.Regex.IsMatch(v, @"^(not (measured|reported|available|read|checked|tested|known)|no (answer|reading)|unknown|skipped)|\b(couldn't|could not|didn't (say|answer|give|report|finish)|isn't answering)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
+
+        // ---------- answers from the kept record that can be more or less sure: how much is behind them. Never high - a kept average or
+        // count has gaps - except coverage and two or more hours of measured minutes, as in compare
+        internal static readonly string[] Rated = { "sessions", "agent_history", "isp_passport", "coverage", "seen_before", "app_history", "app_compare", "storage_growth", "sites", "networks", "agents", "ai_cost", "readiness", "activity", "away_summary", "snapshot", "ai_lab" };
+        // the rest list what was recorded or set, and judge nothing: said the same way on each
+        internal const string NotRated = "not rated", NotRatedWhy = "this lists what was recorded or set; nothing is judged";
+        static int Len(Dictionary<string, object> d, string k) { var l = Get(d, k) as List<object>; return l == null ? 0 : l.Count; }
+        internal static T Kept(string tool, Dictionary<string, object> d)
+        {
+            var t = new T { Why = "nothing is kept for that yet" }; var cov = Get(d, "coverage") as Dictionary<string, object>; double pct = Num(cov, "coverage_pct"); double n = 0; string what = "", most = "medium"; int few = 3;
+            switch (tool)
+            {
+                case "sessions": n = Math.Max(Len(d, "sessions"), Len(d, "programs")); what = "kept sessions or programs"; t.Limits.Add("read about once a minute: a short burst inside a session can be missed"); break;
+                case "agent_history": n = Len(d, "sessions"); what = "agent sessions"; t.Limits.Add("read once a minute: a session under a minute can be missed, and CPU is the average of those readings, each session by its length"); break;
+                case "isp_passport":
+                    {
+                        var ms = Rows(d, "months"); double h = ms.Select(x => Num(x, "hours_measured")).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Sum(); n = h; what = "measured hours"; few = 20; most = "high";
+                        foreach (var x in ms.Where(x => !(Get(x, "problem_minutes") is double))) t.Missing.Add("problem_minutes of " + Str(x, "month")); t.Limits.Add("only while AdeeboMeter ran: hours_measured says how much of each month"); break;
+                    }
+                case "coverage": { double asked = Num(d, "asked_minutes"); n = double.IsNaN(asked) ? 0 : asked; what = "asked minutes, counted from its own minute files"; few = 1; most = "high"; break; }
+                case "seen_before": n = Num(d, "times_in_the_year"); what = "earlier times in the kept year"; if (n == 0) { t.Samples = 0; t.Counted = "none in the kept year"; t.Conf = "low"; t.Why = "none was recorded, but only the time AdeeboMeter ran counts (coverage)"; return t; } t.Limits.Add("a time AdeeboMeter wasn't running isn't counted"); break;
+                case "app_history": n = Rows(d, "programs").Select(x => Num(x, "hours_among_the_busiest")).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Sum(); what = "program-hours"; t.Limits.Add("only hours a program was among the busiest: a quiet program isn't in it"); t.Missing.AddRange(Rows(d, "programs").Where(x => Get(x, "average_cpu_pct") is string).Select(x => "CPU of " + Str(x, "program"))); break;
+                case "app_compare": n = d.Count(x => x.Value is Dictionary<string, object>) + d.Where(x => x.Value is List<object>).Sum(x => ((List<object>)x.Value).Count); what = "sides compared"; few = 99; t.Limits.Add("two periods differ in more than the version: treat a small difference as none"); break;
+                case "storage_growth": n = Num(d, "walks"); what = "weekly drive checks"; t.Limits.Add("folders are kept three levels deep"); break;
+                case "sites": n = Len(d, "sites"); what = "pinned sites"; few = 1; t.Limits.Add("each check is one moment: a short outage between two checks isn't seen"); break;
+                case "networks": n = Rows(d, "networks").Select(x => Num(x, "hours_in_30_days")).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Sum(); what = "measured hours"; few = 20; t.Limits.Add("kind (home, office, public) is a guess from the hours it is used"); break;
+                case "ai_cost": n = Len(d, "per_day"); what = "days with an agent"; t.Limits.Add("energy is estimated from the processor and graphics card, not measured"); break;
+                case "ai_lab": n = Len(d, "models"); what = "local models"; t.Limits.Add("whether a model fits is worked out from its size, not tried"); break;
+                case "away_summary": { double w = Num(d, "minutes_watched"), a = Num(d, "minutes_away"); n = double.IsNaN(w) ? 0 : w; what = "watched minutes"; few = 5; if (a > 0) pct = 100 * n / a; break; }
+                case "agents": n = Str(d, "read_at") == "not yet" ? 0 : 1; what = "reading"; most = "low"; t.Limits.Add("one reading, up to a minute old: ask again to see if it holds"); break;
+                case "readiness": case "activity": case "snapshot": n = d.Count > 0 ? 1 : 0; what = "reading of this moment"; most = "low"; t.Limits.Add("one moment: ask again before relying on it"); break;
+            }
+            if (double.IsNaN(n)) n = 0; t.Samples = (int)Math.Min(int.MaxValue, Math.Ceiling(n)); t.Counted = Math.Round(n, 1).ToString(CultureInfo.InvariantCulture) + " " + what; if (n <= 0) return t;
+            string[] rank = { "unknown", "low", "medium", "high" }; int c = Math.Min(Array.IndexOf(rank, most), n < few ? 1 : most == "high" ? 3 : 2); if (pct < 50) c = 1;   /* NaN: this answer has no coverage of its own */
+            t.Conf = rank[c]; t.Why = t.Counted + (double.IsNaN(pct) ? "" : ", " + Math.Round(pct).ToString(CultureInfo.InvariantCulture) + "% of the time recorded"); return t;
+        }
+
         // ---------- one tool's evidence
         static int Probes(Monitor m, out double age)
         {
@@ -91,7 +135,7 @@ namespace AdeeboMeter
                     }
                 case "whats_wrong":
                     {
-                        var obs = Rows(d, "observed"); t.Missing.AddRange(obs.Where(o => Get(o, "level") == null || Num(o, "level") == 3).Select(o => Str(o, "what")).Distinct()); t.Samples = net; t.Counted = net + " internet checks and " + (obs.Count - t.Missing.Count) + " steps";
+                        var obs = Rows(d, "observed"); t.Missing.AddRange(obs.Where(o => Unread(double.IsNaN(Num(o, "level")) ? "" : Num(o, "level").ToString(CultureInfo.InvariantCulture), Str(o, "value"), Str(o, "evidence"))).Select(o => Str(o, "what")).Distinct()); t.Samples = net; t.Counted = net + " internet checks and " + obs.Count(o => Num(o, "level") >= 0 && Num(o, "level") < 3) + " steps judged";
                         t.Conf = Cap(Str(d, "verdict") == "unknown" ? "unknown" : t.Missing.Count > 0 ? "low" : "medium", net, nAge); t.Why = "one run; " + t.Counted; t.Limits.Add("a problem that comes and goes can be missed by one run"); t.Check = Commands("net", m); break;
                     }
                 case "where_is_the_break":
@@ -136,14 +180,14 @@ namespace AdeeboMeter
                     }
                 case "run_check":
                     {
-                        var rows = Rows(d, "rows"); t.Missing.AddRange(rows.Where(r => Str(r, "level") == "3").Select(r => Str(r, "name")).Take(8)); int got = rows.Count(r => Str(r, "level") != "3" && Str(r, "level") != "-1"); t.Samples = got; t.Counted = got + " result rows from one run"; t.Conf = Cap(t.Missing.Count > 0 ? "low" : "medium", got, 0); t.Why = t.Counted;
+                        var rows = Rows(d, "rows"); rows = rows.Where(r => Str(r, "level") != "-1").ToList(); var un = rows.Where(r => Unread(Str(r, "level"), Str(r, "value"), Str(r, "evidence"))).ToList(); t.Missing.AddRange(un.Select(r => Str(r, "name")).Take(8)); int got = rows.Count - un.Count; t.Samples = got; t.Counted = got + " result row" + (got == 1 ? "" : "s") + " from one run"; bool blind = un.Any(r => Str(r, "name") == "Verdict") || un.Count > 0 && un.Count >= got; t.Conf = got == 0 ? "unknown" : blind ? "low" : "medium"; t.Why = t.Counted;
                         t.Limits.Add("one run"); string id = Str(d, "check"); string area = new[] { "ping", "mtr", "dig", "dnscmp", "dnsrace", "route", "gateway", "http", "https", "httptime", "tcpping", "bloat", "speedtest", "lag", "teams" }.Contains(id) ? "net" : new[] { "roams", "wifirate" }.Contains(id) ? "wifi" : new[] { "gpu", "gpucheck", "aiwhy" }.Contains(id) ? "gpu" : new[] { "pcwhy", "mypc", "pressure", "bg", "cpuheld", "leaks" }.Contains(id) ? "pc" : ""; if (area != "") t.Check = Commands(area, m); else t.Limits.Add("no matching Windows command is listed for this check"); break;
                     }
                 case "what_happened":
                     {
                         var cov = Get(d, "coverage") as Dictionary<string, object>; double pct = Num(cov, "coverage_pct"), rec = Num(cov, "recorded_minutes"); t.Samples = double.IsNaN(rec) ? 0 : (int)rec; t.Counted = t.Samples + " recorded minutes, " + pct + "% of the time"; t.Conf = t.Samples == 0 ? "unknown" : pct >= 90 ? "medium" : "low"; t.Why = t.Counted + "; a reading of kept records, so never high";
                         DateTime f, to; if (DateTime.TryParseExact(Str(d, "from"), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out f) && DateTime.TryParseExact(Str(d, "to"), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out to)) { t.At = to; t.Age = Math.Max(0, (DateTime.Now - to).TotalSeconds); t.Check.Add(LogFor(f, to)); }
-                        t.Check.Add(new[] { "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5", "Windows updates" }); if (pct < 100) t.Missing.Add("the minutes in coverage.gaps"); t.Limits.Add("programs are kept by the hour, sessions of agents from one minute"); break;
+                        t.Check.Add(new[] { "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5", "Windows updates" }); if (pct < 100) t.Missing.Add("the minutes in coverage.gaps"); foreach (var i in Rows(d, "incidents").Where(i => Str(i, "probable").StartsWith(Proof.NoCompare, StringComparison.Ordinal))) t.Missing.Add("a recording to compare for incident " + Num(i, "id").ToString(CultureInfo.InvariantCulture)); t.Limits.Add("programs are kept by the hour, sessions of agents from one minute"); break;
                     }
             }
             return t;
@@ -154,6 +198,12 @@ namespace AdeeboMeter
             d["measured_at"] = Iso(t.At); d["age_seconds"] = Math.Round(t.Age); d["sample_count"] = (double)t.Samples; d["counted"] = t.Counted; d["confidence"] = t.Conf; d["confidence_why"] = t.Why; d["sensors_missing"] = t.Missing.Distinct().Take(12).Cast<object>().ToList(); d["limitations"] = t.Limits.Take(3).Cast<object>().ToList();
             d["verify_with"] = t.Check.Take(3).Select(c => (object)new Dictionary<string, object> { { "run", c[0] }, { "compare", c[1] } }).ToList(); return d;
         }
+        // the kept record's block: how much is behind the answer and how sure it is, or that there is nothing to be sure of
+        internal static Dictionary<string, object> KeptBlock(T t)
+        {
+            var d = Block(null); if (t == null) { d["confidence"] = NotRated; d["confidence_why"] = NotRatedWhy; return d; }
+            d["sample_count"] = (double)t.Samples; d["counted"] = t.Counted; d["confidence"] = t.Conf; d["confidence_why"] = t.Why; d["sensors_missing"] = t.Missing.Distinct().Take(12).Cast<object>().ToList(); d["limitations"] = t.Limits.Take(3).Cast<object>().ToList(); return d;
+        }
         static string Iso(DateTime t) { return t.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture); }
 
         // ---------- added to an answer: its text is kept as it is and the field goes in before the last brace
@@ -161,11 +211,11 @@ namespace AdeeboMeter
         {
             try
             {
-                if (tool == "capabilities" || string.IsNullOrEmpty(text)) return text; bool full = Full.Contains(tool);
+                if (tool == "capabilities" || string.IsNullOrEmpty(text)) return text; bool full = Full.Contains(tool), rated = Rated.Contains(tool);
                 if (tool == "check_destination" || tool == "pc_report") return text.TrimEnd() + "\n\n" + Lines(tool, a, m);
                 string s = text.TrimEnd(); if (s.Length < 2 || s[0] != '{' || s[s.Length - 1] != '}') return text;
-                Dictionary<string, object> d = null; if (full) { d = Json.ParseWhole(s) as Dictionary<string, object>; if (d == null) return text; }
-                string body = s.Substring(0, s.Length - 1).TrimEnd(); return body + (body == "{" ? "" : ",") + "\"trust\":" + Json.Write(Block(full ? Of(tool, a, d, m) : null)) + "}";
+                Dictionary<string, object> d = null; if (full || rated) { d = Json.ParseWhole(s) as Dictionary<string, object>; if (d == null) return text; }
+                string body = s.Substring(0, s.Length - 1).TrimEnd(); return body + (body == "{" ? "" : ",") + "\"trust\":" + Json.Write(full ? Block(Of(tool, a, d, m)) : KeptBlock(rated ? Kept(tool, d) : null)) + "}";
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("trust " + tool + ": " + e.Message); return text; }   /* an answer never fails over its label */
         }

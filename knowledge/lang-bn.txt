@@ -8965,3 +8965,6 @@ Making the key from the code - slow on purpose, so nobody can guess it...	কো
 Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	{0} দিয়ে আপনার রাউটারের উত্তর ওঠানামা করছে: কিছুতে {1} লাগে। কল ও গেমে এটা আগে টের পাওয়া যায়। কাছে যান বা কেবল দেখে নিন।
 Your router's answers also jump about.	আপনার রাউটারের উত্তরও ওঠানামা করছে।
 your router's answers were jumping about (some took {0} ms)	আপনার রাউটারের উত্তর ওঠানামা করছিল (কিছুতে {0} ms লেগেছে)
+The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	ইন্টারনেট আসছে আর যাচ্ছে: শেষ {1}টি পরীক্ষার {0}টি ধীর ছিল বা উত্তর পায়নি।
+The internet also comes and goes.	ইন্টারনেটও আসছে আর যাচ্ছে।
+the internet came and went ({0} of the last {1} checks were slow or got no answer)	ইন্টারনেট আসছিল আর যাচ্ছিল (শেষ {1}টি পরীক্ষার {0}টি ধীর ছিল বা উত্তর পায়নি)

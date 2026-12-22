@@ -62,6 +62,73 @@ namespace AdeeboMeter
                 if (j("gw=60 net=62 ugw=3").Lv != 2) bad.Add("a slow first hop");
                 end(bad);
             });
+            T("r119 situation: the link is judged by its own count and spread, hops are compared as rates", () =>
+            {
+                var bad = new List<string>(); Func<Action<Situation.In>, Situation.Result> j = set => { var x = World("net=18"); x.GwSent = 30; x.OtherSent = 0; set(x); return Situation.Judge(x); };
+                Action<string, string, int, Action<Situation.In>> want = (what, k, lv, set) => { var r = j(set); if (said(r) != k || r.Lv != lv) bad.Add(what + ": " + r.Lv + " " + said(r) + ", should be " + lv + " " + k); };
+                want("a bad cable", "LinkLoss", 2, x => { x.GwLost = 6; x.NetLost = 5; x.NetLostLately = 2; });
+                want("thin loss over the long count", "LinkLoss", 1, x => { x.GwLost = 1; x.GwLongLost = 10; x.GwLongSent = 120; x.NetLongLost = 4; x.NetLongSent = 60; });
+                want("a router that drops only its own pings", "", 0, x => { x.GwLost = 9; x.NetLongSent = 120; });
+                want("far more loss past the router", "LinkLoss,Loss", 2, x => { x.GwLost = 8; x.GwSent = 60; x.NetLost = 14; x.NetLostLately = 5; });
+                want("one lost at the router", "", 0, x => { x.GwLost = 1; });
+                want("answers that jump, on the way through too", "LinkSwing", 1, x => { x.GwSwing = 0.3; x.GwHigh = 90; x.NetSwing = 0.3; });
+                want("a router whose own answers jump", "", 0, x => { x.GwSwing = 0.5; x.GwHigh = 90; });
+                want("slow names on a satellite line", "", 0, x => { x.NetMs = 620; x.UsualNet = 600; x.NamesMs = 1300; });
+                want("slow names on a quick line", "NamesSlow", 1, x => { x.NamesMs = 600; });
+                want("the first seconds on a network", "", 3, x => { x.NetSent = 1; x.Few = true; });
+                if (!j(x => { }).LinkClean || j(x => { x.GwLost = 2; }).LinkClean || j(x => { x.Wifi = true; x.Signal = 28; }).LinkClean || j(x => { x.GwSwing = 0.3; x.NetSwing = 0.3; }).LinkClean) bad.Add("\"your router answers normally\" beside a doubtful link");
+                int l, s; double h; double X = double.NaN; Situation.Count(new[] { 2, X, X, X, X, X, 2, 2, X, 2.0 }, out l, out s); if (l != 1 || s != 5) bad.Add("an outage that's over counts as loss: " + l + "/" + s);
+                Situation.Count(new[] { 2.0, 2, X, X, X, X }, out l, out s); if (l != 4) bad.Add("one going on now doesn't count: " + l);
+                if (Situation.Swing(Enumerable.Range(0, 30).Select(i => i % 3 == 0 ? 90.0 : 3).ToArray(), out h) < 0.3 || h != 90) bad.Add("swing"); if (Situation.Swing(Enumerable.Range(0, 30).Select(i => 3.0 + i % 9).ToArray(), out h) != 0) bad.Add("a calm link swings");
+                end(bad);
+            });
+            T("r119 situation: steady - healthy lines stay quiet, a coming-and-going fault stays said, a repair clears", () =>
+            {
+                /* the real rings and rules at the default pace: the router every 2 s, the internet every 15 s, no second address asked. Before = null and no spells is the judge without memory */
+                var bad = new List<string>(); double X = double.NaN; const int day = 5760;
+                Func<int, int, bool, Func<Random, int, double[]>, int, double[]> run = (seed, steps, steady, line, repairAt) =>
+                {
+                    /* answers: raised, changes, share bad, steps to show, steps to clear after repairAt, changes between showing and the repair */
+                    var rnd = new Random(seed); var g = new List<double>(); var n = new List<double>(); Situation.Result held = null; bool was = false; int raised = 0, flips = 0, sick = 0, show = -1, clear = -1, midFlips = 0;
+                    for (int t = -130; t < steps; t++)
+                    {
+                        for (int i = 0; i < 7 + (t & 1); i++) { g.Add(line(rnd, t)[0]); } n.Add(line(rnd, t)[1]); if (g.Count > 120) g.RemoveRange(0, g.Count - 120); if (n.Count > 120) n.RemoveAt(0);
+                        var ga = g.ToArray(); var na = n.ToArray(); if (t < 0 && t < -10) continue; var x = new Situation.In { GwEver = true, NetEver = true, HomeRouter = true, Cpu = 10, Mem = 40, NamesMs = 20, NamesN = 3, UsualGw = X, UsualNet = X, Signal = -1, Before = steady ? held : null };
+                        SituationNow.Rings(x, ga.Skip(Math.Max(0, ga.Length - 30)).ToArray(), na.Skip(Math.Max(0, na.Length - 30)).ToArray(), na.Skip(Math.Max(0, na.Length - 20)).Select(v => double.IsNaN(v) ? 1.0 : 0).ToArray(), ga, na, 0, 40);
+                        if (!steady) x.NetSpells = x.GwSpells = 0; held = Situation.Judge(x); bool now = held.Lv > 0 && held.Lv < 3; if (t < 0) { was = now; continue; }
+                        if (now) sick++; if (now != was) { flips++; if (now) raised++; if (show >= 0 && t < repairAt) midFlips++; } if (now && show < 0) show = t; if (repairAt > 0 && t >= repairAt) { if (now) clear = -1; else if (clear < 0) clear = t - repairAt; } was = now;
+                    }
+                    return new[] { raised, flips, (double)sick / steps, show, clear, midFlips };
+                };
+                Func<Random, double, double, double> one = (r, ms, loss) => r.NextDouble() < loss ? X : ms + r.NextDouble() * 4;
+                var good = new Dictionary<string, Func<Random, int, double[]>> { { "0.5% random loss", (r, t) => new[] { one(r, 3, 0.005), one(r, 18, 0.005) } }, { "1% random loss", (r, t) => new[] { one(r, 3, 0.01), one(r, 18, 0.01) } },
+                    { "Wi-Fi swings, 0.5% loss", (r, t) => { double j = r.NextDouble() < 0.08 ? 20 + r.NextDouble() * 100 : 0, k = r.NextDouble() < 0.08 ? 20 + r.NextDouble() * 100 : 0; return new[] { one(r, 5 + j, 0.005), one(r, 25 + k, 0.005) }; } } };
+                foreach (var kv in good) foreach (bool st in new[] { false, true })
+                {
+                    double a = 0, f = 0; for (int seed = 1; seed <= 4; seed++) { var z = run(seed * 119, day * 10, st, kv.Value, 0); a += z[0]; f += z[1]; } a /= 40; f /= 40;
+                    sb.AppendLine("      " + kv.Key + (st ? ", steady" : ", no memory") + ": false alarms " + a.ToString("0.00", CultureInfo.InvariantCulture) + " a day, changes " + f.ToString("0.00", CultureInfo.InvariantCulture) + " a day"); if (st && a > (kv.Key.StartsWith("Wi-Fi", StringComparison.Ordinal) ? 0.5 : 0.1)) bad.Add(kv.Key + ": " + a.ToString("0.00", CultureInfo.InvariantCulture) + " false alarms a day");
+                }
+                var sickLines = new Dictionary<string, Func<Random, int, double[]>> { { "10% loss past the router", (r, t) => new[] { one(r, 3, 0), one(r, 18, t >= 0 && t < 240 ? 0.1 : 0) } }, { "10% loss on the link", (r, t) => new[] { one(r, 3, t >= 0 && t < 240 ? 0.1 : 0), one(r, 18, t >= 0 && t < 240 ? 0.1 : 0) } },
+                    { "a minute down, two up", (r, t) => new[] { one(r, 3, 0), one(r, 18, t >= 0 && t < 240 && t % 12 < 4 ? 1 : 0) } }, { "a minute slow, two quick", (r, t) => new[] { one(r, 3, 0), one(r, t >= 0 && t < 240 && t % 12 < 4 ? 300 : 18, 0) } } };
+                foreach (var kv in sickLines) foreach (bool st in new[] { false, true })
+                {
+                    var show = new List<double>(); var clear = new List<double>(); double flips = 0; for (int seed = 1; seed <= 20; seed++) { var z = run(seed * 7, 480, st, kv.Value, 240); show.Add(z[3] < 0 ? 999 : z[3] / 4); clear.Add(z[4] < 0 ? 999 : z[4] / 4); flips += z[5]; }
+                    double s = Ring.Middle(show.ToArray()), c = Ring.Middle(clear.ToArray()); flips /= 20; sb.AppendLine("      " + kv.Key + (st ? ", steady" : ", no memory") + ": shows after " + s.ToString("0.0", CultureInfo.InvariantCulture) + " min, " + flips.ToString("0.0", CultureInfo.InvariantCulture) + " changes in the hour, clears " + c.ToString("0.0", CultureInfo.InvariantCulture) + " min after the repair (slowest " + clear.Max().ToString("0.0", CultureInfo.InvariantCulture) + ")");
+                    if (st && (s > 20 /* 15 s apart, thin loss takes that long to be more than luck */ || c > 10 || flips > 6)) bad.Add(kv.Key + ": shows " + s + ", clears " + c + ", changes " + flips);
+                }
+                var w = World("net=18"); w.NetBad = 8; w.NetSpells = 2; w.NetSpan = 40; w.NetCalm = 3; var cg = Situation.Judge(w); if (!cg.Has(Situation.Kind.Flaky) || cg.Lv != 1) bad.Add("two spells: " + said(cg)); w.NetSpells = 1; if (Situation.Judge(w).Lv != 0) bad.Add("one spell that's over is an alarm");
+                end(bad);
+            });
+            T("r119 situation: past and now, a split VPN and the same colour", () =>
+            {
+                var bad = new List<string>(); var m = new Monitor(); lock (m.L) { m.AdapterKind = "LAN"; m.Adapter = "Ethernet"; m.Gateway = "192.168.1.1"; }
+                Func<int, GuideRun> drops = n => { var g = new GuideRun(); Investigate.DropsVerdict(m, g, Enumerable.Range(1, n).Select(i => new Timeline.Ev { T = DateTime.Now.AddHours(-i), Kind = "inet", Lv = 2, Text = "Internet quiet" }).ToList(), 24); return g; };
+                if (drops(1).Lv != 1) bad.Add("one gap that's over: " + drops(1).Lv); if (drops(4).Lv != 2) bad.Add("four gaps: " + drops(4).Lv);
+                if (drops(1).Finding.Contains("Wi-Fi")) bad.Add("Wi-Fi on a cable: " + drops(1).Finding);
+                foreach (bool part in new[] { true, false }) { var r = new BreakResult { VpnPart = part }; for (int i = 0; i < 6; i++) r.Lv[i] = 0; BreakCheck.Verdict(r, true); if (r.Why.Contains(L.T("Your VPN is on - everything goes through it.")) == part) bad.Add("split " + part + ": " + r.Why); }
+                var b = new BreakResult(); for (int i = 0; i < 6; i++) b.Lv[i] = 0; BreakCheck.Verdict(b, false); BreakCheck.SameColour(b, Situation.Judge(World("net=320 other=310"))); if (b.Level != 2) bad.Add("a slow line is " + b.Level + " here, red on Home");
+                end(bad);
+            });
             T("r119 situation: every fault keeps its place when a second one joins it", () =>
             {
                 /* any pair of a PC fault and a network fault: both are said, and neither part ends up fine */

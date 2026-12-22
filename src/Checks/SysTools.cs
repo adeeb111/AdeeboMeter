@@ -366,7 +366,7 @@ namespace AdeeboMeter
                     rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint, "w"));
                 }
             }
-            rows.Insert(0, R(3, "Errors and warnings, last 24 h", (capped.Count > 0 ? "at least " : "") + total + (filter != "" ? " matching \"" + filter + "\"" : "") + (capped.Count > 0 ? " - only the newest 400 a log were read (" + string.Join(", ", capped) + "); the counts are for those" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));
+            rows.Insert(0, R(3, "Errors and warnings, last 24 h", (capped.Count > 0 ? total == 0 ? "none found so far" : "at least " + total : total.ToString(CultureInfo.CurrentCulture)) + (filter != "" ? " matching \"" + filter + "\"" : "") + (capped.Count > 0 ? " - only the newest 400 a log were read (" + string.Join(", ", capped) + "); the counts are for those" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));
             return rows;
         }
 

@@ -18,14 +18,15 @@ using System.Text.RegularExpressions;
 
 namespace AdeeboMeter
 {
-    static class AskDo
+    static partial class AskDo
     {
         // ---------------------------------------------------------------- the sentence
         const RegexOptions Ic = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
         static readonly string[][] Slang = {
-            new[] { @"\bw(?:h)?ats?\s+(?=(?:my|the|this|using|eating|hogging|new|wrong|going|happening|up|inside|in|on|a|is|making|filling)\b)", "what is " }, new[] { @"\bwats\b", "what is" }, new[] { @"\bwat\b", "what" }, new[] { @"\bwhos\b", "who is" }, new[] { @"\bhows\b", "how is" }, new[] { @"\bwheres\b", "where is" }, new[] { @"\bwhens\b", "when is" },
+            new[] { @"\bw(?:h)?ats?\s+(?=(?:my|the|this|using|eating|hogging|new|wrong|going|happening|up|inside|in|on|a|making|filling)\b)", "what is " }, new[] { @"\binternets\b", "internet is" }, new[] { @"\bwats\b", "what is" }, new[] { @"\bwat\b", "what" }, new[] { @"\bwhos\b", "who is" }, new[] { @"\bhows\b", "how is" }, new[] { @"\bwheres\b", "where is" }, new[] { @"\bwhens\b", "when is" },
             new[] { @"\b(what|who|how|where|when|that|there|it)'s\b", "$1 is" }, new[] { @"\bi'?m\b", "i am" }, new[] { @"\b(can|won)'?t\b|\bcannot\b", "can not" }, new[] { @"\b(do|does|did|is|are|was|has|have|would|should)n'?t\b", "$1 not" },
             new[] { @"\bni(?:te|ght)s?\b", "night" }, new[] { @"\bppl\b", "people" }, new[] { @"\brly\b", "really" }, new[] { @"\bur\b", "your" }, new[] { @"\bu\b", "you" }, new[] { @"\by(?:es)?t?da?y\b|\byesterda?y\b|\byesturday\b|\byesterdy\b", "yesterday" }, new[] { @"\bgonna\b", "going to" }, new[] { @"\bhappend\b|\bhapened\b|\bhappned\b", "happened" },
+            new[] { @"\btwo(?= (?:min|hour|day|week|month))", "2" }, new[] { @"\bthree(?= (?:min|hour|day|week|month))", "3" }, new[] { @"\bfour(?= (?:min|hour|day|week|month))", "4" }, new[] { @"\bfive(?= (?:min|hour|day|week|month))", "5" }, new[] { @"\bsix(?= (?:min|hour|day|week|month))", "6" }, new[] { @"\b(?:an?|one)(?= (?:minute|min|hour|day|week|month)s? ago)", "1" }, new[] { @"\bhalf an hour(?= ago)", "30 minutes" },
             new[] { @"\bspeed ?tests?\b", "speed test" }, new[] { @"\b(please|pls|plz|thanks|thx|hey|hi|hello)\b", " " }, new[] { @"\b(super|really|totally|extremely|kinda|kind of|a bit|a little|damn|bloody|fucking|like crazy|as hell|so much|all the time)\b", " " } };
         static string Tidy(string q)
         {
@@ -41,8 +42,10 @@ namespace AdeeboMeter
         static readonly HashSet<string> KnownApps = new HashSet<string>(("chrome edge firefox opera brave teams zoom discord slack skype whatsapp telegram spotify steam epic origin outlook excel word powerpoint onenote onedrive dropbox photoshop premiere obs vlc notepad explorer defender " +
             "claude chatgpt codex cursor copilot ollama docker node python java winword msedge valorant fortnite minecraft roblox").Split(' '), StringComparer.Ordinal);
         const string Providers = @"\b(rogers|bell|telus|shaw|videotron|cogeco|fizz|teksavvy|comcast|xfinity|verizon|at&t|spectrum|cox|t-mobile|virgin|vodafone|sky|bt|orange|starlink)\b";
-        const string DayRe = @"\b(?:the )?day before yesterday\b|\byesterday(?: (?:morning|afternoon|evening|night))?\b|\b(?:last|over) ?night\b|\btonight\b|\bthis (?:morning|afternoon|evening|week|month|year)\b|\b(?:(?:over )?(?:the )?)(?:last|past) (?:few |couple of |\d+ )?(?:days?|weeks?|months?|years?|weekend|hours?|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?\b|\b(?:over |on )?the weekend\b|\b(?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b\d{4}-\d\d-\d\d\b|\b\d+ (?:days?|weeks?) ago\b|\btoday\b";
-        static string ClockRe = @"\b(?:at|around|about) (\d{1,2})(?::(\d\d))?\s*(am|pm)?\b|\b(\d{1,2}):(\d\d)\b";
+        const string Mon = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+        const string DateRe = @"\b(?:on )?(?:the )?(?:\d{1,2}(?:st|nd|rd|th)? (?:of )?" + Mon + "|" + Mon + @" \d{1,2}(?:st|nd|rd|th)?)\b(?:,? \d{4}\b)?";
+        const string DayRe = @"\b(?:the )?day before yesterday\b|\byesterday(?: (?:morning|afternoon|evening|night))?\b|\b(?:last|over) ?night\b|\btonight\b|\bthis (?:morning|afternoon|evening|week|month|year)\b|\b(?:(?:over )?(?:the )?)(?:last|past) (?:few |couple of |\d+ )?(?:days?|weeks?|months?|years?|weekend|hours?|minutes?|mins?|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?\b|\b(?:over |on )?the weekend\b|\b(?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:'?s)?(?: (?:morning|afternoon|evening|night)(?:'?s)?)?\b|\b\d{4}-\d\d-\d\d\b|\b\d+ (?:minutes?|mins?|hours?|days?|weeks?) ago\b|" + DateRe + @"|\b(?:on )?the \d{1,2}(?:st|nd|rd|th)\b|\btoday\b";
+        const string ClockRe = @"\b(?:(?:at|around|about|by|since) )?(\d{1,2})(?::(\d\d))? ?(am|pm)\b|\b(?:at|around|about) (\d{1,2})(?::(\d\d))?\b(?! ?(?:%|ms|mb|gb|kb|percent|degrees|times|minutes|hours|days))|\b(\d{1,2}):(\d\d)\b|\b(?:at |around )?(noon|midday|midnight)\b";
         internal static string AppIn(string t, Monitor M)
         {
             var ws = Regex.Matches(t, @"[a-z][a-z0-9+_-]{2,}").Cast<Match>().Select(m => m.Value).ToList();
@@ -54,7 +57,8 @@ namespace AdeeboMeter
         }
         static readonly HashSet<string> Common = new HashSet<string>("it this that them one app program my pc computer system memory registry windows services service search idle start home code phone widgets settings network internet host time calculator store update speed test ping check".Split(' '), StringComparer.Ordinal);
 
-        internal sealed class When { public string Arg = "", Say = "", Period = ""; public double Hours = double.NaN; public int Days = 1; public bool Given; public DateTime Day = DateTime.MinValue; }
+        internal sealed class When { public string Arg = "", Say = "", Period = ""; public double Hours = double.NaN; public int Days = 1; public bool Given; public DateTime Day = DateTime.MinValue;
+            public DateTime From = DateTime.MinValue, To = DateTime.MinValue, At = DateTime.MinValue; public bool Span, Ahead; }   /* From - To: the time asked about (AskGate); At: a clock time; Span: "the last 7 days"; Ahead: still to come */
         static string Iso(DateTime d) { return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
         // the day or time a sentence names, as what_happened, compare and the "days" of the other questions take it
         internal static When WhenIn(string t, DateTime now)
@@ -67,10 +71,13 @@ namespace AdeeboMeter
             if (d == "") { }
             else if (d.Contains("before yesterday")) day(now.Date.AddDays(-2), "The day before yesterday");
             else if (d.StartsWith("yesterday", StringComparison.Ordinal)) { day(now.Date.AddDays(-1), "Yesterday"); w.Period = "yesterday"; if (d.EndsWith("evening", StringComparison.Ordinal) || d.EndsWith("night", StringComparison.Ordinal)) { w.Arg += " 21:00"; w.Hours = 6; w.Say += ", 18:00 to midnight"; } else if (d.EndsWith("morning", StringComparison.Ordinal)) { w.Arg += " 09:00"; w.Hours = 6; w.Say += ", 6:00 to noon"; } else if (d.EndsWith("afternoon", StringComparison.Ordinal)) { w.Arg += " 15:00"; w.Hours = 6; w.Say += ", noon to 18:00"; } }
-            else if (Regex.IsMatch(d, "night")) { w.Given = true; w.Arg = d == "tonight" ? "today" : "last_night"; w.Say = d == "tonight" ? "Today" : "Last night (18:00 to 6:00)"; w.Days = d == "tonight" ? 1 : 2; w.Period = d == "tonight" ? "today" : "yesterday"; }
+            else if (Regex.IsMatch(d, "^(?:last|over) ?night$|^tonight$")) { w.Given = true; w.Arg = d == "tonight" ? "today" : "last_night"; w.Say = d == "tonight" ? "Today" : "Last night (18:00 to 6:00)"; w.Days = d == "tonight" ? 1 : 2; w.Period = d == "tonight" ? "today" : "yesterday"; }
             else if (d == "this morning") { day(now.Date, "This morning"); w.Arg += " 09:00"; w.Hours = 6; w.Say += ", 6:00 to noon"; w.Period = "today"; if (now.Hour < 7) { w.Arg = "today"; w.Hours = double.NaN; w.Say = "Today so far"; } }
             else if (d == "today" || d == "this afternoon" || d == "this evening") { w.Given = true; w.Arg = "today"; w.Say = "Today so far"; w.Period = "today"; w.Day = now.Date; }
             else if (DateTime.TryParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out iso)) day(iso, "That day");
+            else if (Regex.IsMatch(d, @"(?:hours?|minutes?|mins?) ago$")) { w.Given = true; w.Arg = "today"; w.Period = "today"; w.At = now.AddMinutes(-(d.Contains("hour") ? 60 : 1) * (double)Math.Min(nn, 9999)); w.Day = w.At.Date; w.Say = "Around " + w.At.ToString("H:mm, ddd d MMM", CultureInfo.InvariantCulture); }
+            else if (Regex.IsMatch(d, @"^(?:on )?the \d{1,2}(?:st|nd|rd|th)$")) { var x = now.Date; for (int i = 0; i < 62 && x.Day != nn; i++) x = x.AddDays(-1); if (x.Day == nn) day(x, "That day"); }
+            else if (Regex.IsMatch(d, "^" + DateRe + "$", Ic)) { DateTime x; if (DateOf(d, now, out x)) day(x, "That day"); }
             else if (d.EndsWith("days ago", StringComparison.Ordinal) || d.EndsWith("day ago", StringComparison.Ordinal)) { if (nn <= 366) day(now.Date.AddDays(-nn), nn + " days ago"); }
             else if (d.EndsWith("ago", StringComparison.Ordinal)) { if (nn <= 52) day(now.Date.AddDays(-7 * nn), nn + (nn == 1 ? " week" : " weeks") + " ago"); }
             else if (d.Contains("weekend")) { int back = ((int)now.DayOfWeek + 1) % 7; if (back == 0) back = 7; day(now.Date.AddDays(now.DayOfWeek == DayOfWeek.Sunday ? -1 : -back), "The weekend"); w.Hours = 48; }
@@ -80,22 +87,12 @@ namespace AdeeboMeter
                 while (!string.Equals(x.DayOfWeek.ToString(), nm, StringComparison.OrdinalIgnoreCase)) x = x.AddDays(-1);
                 day(x, char.ToUpperInvariant(nm[0]) + nm.Substring(1));
             }
-            else if (d.Contains("hour")) { w.Given = true; w.Arg = "today"; w.Say = "Today so far"; w.Period = "today"; }
+            else if (Regex.IsMatch(d, "hour|min")) { w.Given = true; w.Arg = "today"; w.Period = "today"; bool h1 = d.Contains("hour"); w.Say = "The last " + (h1 ? nn == 1 ? "hour" : nn + " hours" : nn == 1 ? "minute" : nn + " minutes"); w.From = now.AddMinutes(-(h1 ? 60 : 1) * (double)Math.Min(nn, 9999)); w.To = now; }
             else if (d.Contains("week")) span(7 * Math.Max(1, nn), nn > 1 ? "The last " + nn + " weeks" : "The last 7 days", nn > 1 ? "month" : "week");
             else if (d.Contains("month")) span(30 * Math.Max(1, nn), nn > 1 ? "The last " + nn + " months" : "The last 30 days", nn > 1 ? "year" : "month");
             else if (d.Contains("year")) span(365, "The last year", "year");
             else if (d.Contains("day")) span(Math.Max(1, nn), "The last " + nn + " days", nn <= 1 ? "today" : nn <= 7 ? "week" : "month");
-            var c = Regex.Match(t, ClockRe, Ic);
-            if (c.Success && w.Hours != 48)
-            {
-                int h = int.Parse(c.Groups[1].Success ? c.Groups[1].Value : c.Groups[4].Value, CultureInfo.InvariantCulture), mi = c.Groups[2].Success ? int.Parse(c.Groups[2].Value, CultureInfo.InvariantCulture) : c.Groups[5].Success ? int.Parse(c.Groups[5].Value, CultureInfo.InvariantCulture) : 0; string ap = c.Groups[3].Value.ToLowerInvariant();
-                if (ap == "pm" && h < 12) h += 12; if (ap == "am" && h == 12) h = 0;
-                if (h < 24 && mi < 60)
-                {
-                    var b = w.Day == DateTime.MinValue ? (d.Contains("night") && h >= 12 ? now.Date.AddDays(-1) : now.Date) : w.Day; var at = b.AddHours(h).AddMinutes(mi); if (at > now && w.Day == DateTime.MinValue) at = at.AddDays(-1);
-                    w.Given = true; w.Arg = at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); w.Hours = 2; w.Say = "Around " + at.ToString("H:mm, ddd d MMM", CultureInfo.InvariantCulture);
-                }
-            }
+            Times(t, d, w, now);
             return w;
         }
         internal static string MetricIn(string t)
@@ -244,13 +241,13 @@ namespace AdeeboMeter
                 string pg = PageIn(rest, true); if (pg != "" && (was.StartsWith("page:", StringComparison.Ordinal) || Regex.IsMatch(rest, @"\b(?:page|one)$", Ic))) return OpenPage(pg);
                 return Turn(rest, c, M, checks, lastCall, 1) ?? (pg != "" ? OpenPage(pg) : null);
             }
-            if (was != "" && words <= 8) { var f = Follow(t, was, c, M, checks); if (f != null) return f; }
+            if (was != "" && words <= 9) { var f = Same(t, was, c, M, checks, depth) ?? Follow(t, was, c, M, checks); if (f != null) return f; }
             // "open ...": a page by its own name
             var op = Regex.Match(t, @"^(?:can you |could you |i want (?:to )?(?:see )?|let me see |i need )?(?:open|show(?: me)?|go to|take me to|bring (?:me to|up)|switch to|jump to|where is|where do i find|where are|launch|see|the)?\s*(?:up )?(?:the |my |your )*(.+)$", Ic);
             bool verb = Regex.IsMatch(t, @"^(?:can you |could you )?(?:open|show|go to|take me to|bring (?:me to|up)|switch to|jump to|where is|where are|where do i find|i want|let me see|launch)\b", Ic);
             if (op.Success) { string pg = PageIn(op.Groups[1].Value, verb || Regex.IsMatch(t, @"\b(?:page|tab|screen)$", Ic)); if (pg != "" && (verb || Regex.IsMatch(t, @"\b(?:page|tab|screen)$", Ic))) return OpenPage(pg); }
 
-            var g = Read(t, M, checks); string plain = Plain(t, M, g.Intent); R one = plain != "" ? Act(plain, t, c, M, checks) : Clear(g) ? Act(g.Intent, t, c, M, checks) : null;
+            var g = Read(t, M, checks); string plain = Plain(t, M, g.Intent); R one = Gate(plain != "" ? plain : Clear(g) ? g.Intent : "", t, M, checks) ?? Cover(plain != "" ? Act(plain, t, c, M, checks) : Clear(g) ? Act(g.Intent, t, c, M, checks) : null, t, M);
             // two things at once: each half must stand on its own, and the whole must not be the better reading
             if (depth == 0 && words >= 5)
                 foreach (Match j in Regex.Matches(t, @",? (?:and then|and also|and|then|also|plus)\b |, |; ", Ic))
@@ -260,6 +257,7 @@ namespace AdeeboMeter
                     var rb = Turn(b, ra.Ctx, M, checks, "", 2); if (rb == null || rb.Problem != "" || rb.Did.Contains("cancel") || rb.Did[0] == ra.Did[0] && S(rb.Ctx, "metric") == S(ra.Ctx, "metric")) continue;
                     return Both(ra, rb);
                 }
+            if (depth == 0 && one != null) Left(one, t, M, checks);
             if (one != null) return one;
             /* "open notepad": only AdeeboMeter's own pages open from here */
             if (depth == 0 && Regex.IsMatch(t, @"^(?:can you |could you )?(?:open|launch|start(?! with)|go to|take me to) \S+(?: \S+){0,2}$", Ic) && HostIn(t) == "") { var r = new R(); r.Did.Add("no:open"); r.Chips.Add(Open("toolbox")); return r.Say("I can't open that: only AdeeboMeter's own pages open from here - Today, Your Wi-Fi, What's running, Internet traffic, Hardware, GPU, My storage, My Security, My Apps, History, Toolbox, Settings..."); }
@@ -333,6 +331,7 @@ namespace AdeeboMeter
             {
                 string id = was == "tool:status" || was.StartsWith("problem:", StringComparison.Ordinal) || was == "tool:compare" ? "tool:compare" : was == "top:apps" ? "tool:what_happened" : was;
                 if (was == "problem:pc" || was == "problem:drops" || was == "problem:disk") id = "tool:what_happened";
+                if (id == "tool:compare" && w.Period == "" || w.At != DateTime.MinValue && id != "tool:what_happened") { string mq = S(c, "metric"); var pf = Turn((app != "" ? app + " " : mq == "" || mq == "internet" ? "ping " : mq == "down" ? "traffic " : mq + " ") + rest, new Dictionary<string, object>(), M, checks, "", 2); if (pf != null) { pf.Keep = true; return pf; } }
                 if (TakesTime.Contains(id)) { string mt = S(c, "metric"); var f = Act(id, (mt != "" ? mt + " " : "") + rest + (app != "" && id == "tool:app_passport" ? " " + app : ""), c, M, checks); if (f != null) { f.Keep = true; return f; } }
             }
             if (metricOnly && (said || bare.Split(' ').Length <= 2))
@@ -563,7 +562,7 @@ namespace AdeeboMeter
             var a = new Dictionary<string, object>(); double days = w.Given ? w.Days : 7; bool guessed = false;
             switch (tool)
             {
-                case "what_happened": if (!w.Given) w = WhenIn("yesterday", DateTime.Now); a["when"] = w.Arg; if (!double.IsNaN(w.Hours)) a["hours"] = w.Hours; if (w.Day != DateTime.MinValue) r.Ctx["day"] = Iso(w.Day); break;
+                case "what_happened": if (!w.Given) w = WhenIn("yesterday", DateTime.Now); a["when"] = w.Arg; if (!double.IsNaN(w.Hours)) a["hours"] = w.Hours; if (w.From != DateTime.MinValue && !w.Span && (w.At != DateTime.MinValue || w.To - w.From < TimeSpan.FromHours(23) || w.To - w.From > TimeSpan.FromHours(26))) { a["when"] = (w.From + TimeSpan.FromTicks((w.To - w.From).Ticks / 2)).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); a["hours"] = (w.To - w.From).TotalHours; } r.Ctx["wt"] = TimeWords(t); if (w.Day != DateTime.MinValue) r.Ctx["day"] = Iso(w.Day); break;
                 case "compare":
                     {
                         string mt = MetricIn(t); if (mt == "" || mt == "disk" || mt == "jitter") mt = mt == "" && S(c, "metric") != "" && Array.IndexOf(new[] { "router", "internet", "loss", "cpu", "memory", "down", "up" }, S(c, "metric")) >= 0 ? S(c, "metric") : "internet";
@@ -586,7 +585,10 @@ namespace AdeeboMeter
             if (d == null) return r.Say(got.Item2);
             /* "tell me a joke about cows": a word taken for an app that isn't one here is not a question for the passport */
             if (guessed && S(d, "found") == "no") { string gp = S(a, "app"); lock (M.L) if (!M.Apps.Any(x => gp.Length >= 4 && x.Name.IndexOf(gp, StringComparison.OrdinalIgnoreCase) >= 0)) return null; }
-            Say(tool, a, d, w, r, M, t); if (r.Text.Count == 0) r.Say(S(d, "note")); return r.Text.Count == 0 ? null : r;
+            /* one day asked: the rows of that day, and the answer says that day */
+            bool oneDay = w.Given && !w.Span && !w.Ahead && w.From != DateTime.MinValue && (tool == "privacy_log" || tool == "security_events");
+            if (oneDay) { string lk = tool == "privacy_log" ? "uses" : "changes"; d[lk] = Lst(d, lk).Where(x => { var o1 = x as Dictionary<string, object>; string s1 = S(o1, "start"); if (s1 == "") s1 = S(o1, "time"); DateTime t1; return !DateTime.TryParse(s1, CultureInfo.InvariantCulture, DateTimeStyles.None, out t1) || t1 >= w.From && t1 < w.To; }).ToList(); }
+            Say(tool, a, d, w, r, M, t); if (oneDay) for (int i = 0; i < r.Text.Count; i++) r.Text[i] = Regex.Replace(r.Text[i], @"\b(?:in )?the last [\d.,]+ (?:hours?|days?)\b", On(w)); if (r.Text.Count == 0) r.Say(S(d, "note")); return r.Text.Count == 0 ? null : r;
         }
         static string PeriodWord(string p) { return p == "week" ? "last week" : p == "month" ? "last month" : p == "year" ? "last year" : p; }
         static string At(string s) { DateTime d; return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out d) ? d.ToString("ddd H:mm", CultureInfo.InvariantCulture) : s; }
@@ -604,7 +606,7 @@ namespace AdeeboMeter
                     {
                         double n = D(d, "incidents_total"), ch = D(d, "changes_total"); int maj = Rows(d, "incidents").Count(x => S(x, "major") == "yes"); r.Chips.Add(Open("changes"));
                         r.Say(w.Say + ": " + (n == 0 ? cov < 1 ? "nothing was recorded" : "no problems recorded" : N(n) + (n == 1 ? " problem" : " problems")) + (cov < 1 && n == 0 ? "" : ", " + N(ch) + (ch == 1 ? " change" : " changes")) + ".").Say(Seen(cov));
-                        foreach (var i in Rows(d, "incidents")) { string pr = S(i, "probable"); r.Say("• " + At(S(i, "start")) + ", " + Dur(D(i, "minutes")) + ": " + Cut(S(i, "title"), 130) + (pr != "" ? " Probably: " + Low(pr) : "")); }
+                        foreach (var i in Rows(d, "incidents")) { string pr = S(i, "probable"); r.Say("• " + At(S(i, "start")) + ", " + Dur(D(i, "minutes")) + ": " + Cut(S(i, "title"), 130) + (pr == "" ? "" : pr.StartsWith("Can't tell", StringComparison.Ordinal) ? " " + pr : " Probably: " + Low(pr))); }
                         if (n > 3) r.Say("(the 3 biggest; the rest is in What's happened)");
                         var pg = Rows(d, "programs").Take(3).Select(x => S(x, "program")).ToList(); if (pg.Count > 0) r.Say("Busiest programs then: " + string.Join(", ", pg.Select(Culprit.English)) + ".");
                         var cs = Lst(d, "changes").OfType<string>().Where(x => x.IndexOf("On Wi-Fi", StringComparison.Ordinal) < 0 && x.IndexOf("gateway", StringComparison.Ordinal) < 0).Take(3).ToList(); foreach (var x in cs) r.Say("• changed: " + Cut(x, 140));
@@ -752,7 +754,7 @@ namespace AdeeboMeter
                     {
                         r.Chips.Add(Open("hw")); var p = Obj(d, "processor"); var m = Obj(d, "memory"); r.Say("Processor: " + S(p, "Processor") + ".").Say("Memory: " + S(m, "In use") + ".");
                         foreach (var x in Lst(d, "disks").Take(3)) { var dd = x as Dictionary<string, object>; r.Say("Disk: " + (dd != null ? string.Join(", ", dd.Values.OfType<string>().Take(3)) : x as string)); }
-                        var h = Rows(d, "holding_back"); if (h.Count > 0) { r.Say(S(d, "verdict") + ":"); foreach (var x in h.Take(4)) r.Say("• " + S(x, "what")); } else r.Say(S(d, "verdict")); break;
+                        var h = Rows(d, "holding_back"); if (h.Count > 0) { r.Say(S(d, "verdict") + ":"); foreach (var x in h.Take(4)) r.Say("• " + S(x, "what")); } else r.Say(S(d, "verdict")); var er = Rows(d, "errors_in_30_days"); if (er.Count > 0) { r.Say("In the last 30 days, not what slows it now:"); foreach (var x in er.Take(3)) r.Say("• " + S(x, "what")); } break;
                     }
                 case "ai_lab":
                     { r.Chips.Add(Open("ai")); var l = Rows(d, "models"); if (l.Count == 0) { r.Say(note != "" ? note : "No local models found."); break; } r.Say("Models here:"); foreach (var x in l.Take(6)) r.Say("• " + string.Join(", ", x.Values.OfType<string>().Take(3))); break; }

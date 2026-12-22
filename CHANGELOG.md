@@ -56,7 +56,14 @@ Your PC. Your network. Human-readable. Agent-ready. Your apps, your security and
 - Hotel and café sign-in pages, a VPN that drops for a moment and a PC that slept are told apart from a real outage.
 - A portable copy on a stick that can't be written to no longer writes into the installed copy's data.
 - Numbers that can be read two ways ("5.000", "50,45") are asked about instead of guessed, on the PC and on the phone page.
-- The first opening of a page is ready sooner, the top bar fits in every language, and an update no longer finds the old copy still closing.
+- The top bar fits in every language, and an update no longer finds the old copy still closing.
+- One judge behind the diagnosis: Home, the phone, Ask, What's wrong?, The internet is slow, It felt slow and Find out why take their verdict from the same rules. A fault that comes and goes is called that, with the count, and the headline stays steady.
+- One address that doesn't answer isn't an outage any more: a second one is asked before the internet is blamed.
+- The Toolbox's certificate and port tools say what is really wrong: an expired certificate, a wrong name, an unknown issuer, a refused port or no answer.
+- The provider report no longer calls a strained PC healthy, and lists slow spells apart from outages. The PC report includes apps with known flaws.
+- The processor has one base speed and one reason for being held back on the pages and reports. "Memory is full" needs memory that has really run out.
+- Ask and Ctrl+K answer for the day, app and measure in the question, or say what they can't do. A time AdeeboMeter wasn't running is "not recorded", never "no problems".
+- About 190 texts reworded in plainer words, and about 2,100 Arabic and 1,560 Chinese texts corrected.
 - Phone page: Back returns to the screen before, typed numbers stay, and an old tab says which day its result is from.
 
 ## 1.1.8 (2026-12-06)

@@ -8965,3 +8965,6 @@ Making the key from the code - slow on purpose, so nobody can guess it...	Creand
 Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	Las respuestas de tu router por {0} son irregulares: algunas tardan {1}. Las llamadas y los juegos lo notan primero. Acércate o revisa el cable.
 Your router's answers also jump about.	Las respuestas de tu router también son irregulares.
 your router's answers were jumping about (some took {0} ms)	las respuestas de tu router eran irregulares (algunas tardaron {0} ms)
+The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	Internet va y viene: {0} de las últimas {1} comprobaciones fueron lentas o no tuvieron respuesta.
+The internet also comes and goes.	Internet también va y viene.
+the internet came and went ({0} of the last {1} checks were slow or got no answer)	internet iba y venía ({0} de las últimas {1} comprobaciones fueron lentas o no tuvieron respuesta)

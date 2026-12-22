@@ -224,6 +224,10 @@ namespace AdeeboMeter
             return rows;
         }
 
+        internal static string[] CalRow(string site, int days, string by, TlsWhy.Found bad)   /* 22 Dec: a wrong name or an unknown signer is red, however many days are left */
+        {
+            return R(days < 0 || bad.Bad ? 2 : days < 14 ? 2 : days < 30 ? 1 : 0, site, (days < 0 ? "expired" + (days <= -2 ? " " + (-days) + " days ago" : "") : days == 0 ? "expires today" : "expires in " + days + " days") + " · " + by + (bad.Bad && days >= 0 ? " · " + bad.Say : ""), bad.Bad && days >= 0 ? bad.Do : days < 30 && days >= 0 ? "Renew it now - automatic renewals usually run 30 days ahead; if this one didn't, check why." : "", "m");
+        }
         // ---------- servers: every certificate you watch, and the days it has left
         public static List<string[]> CertCalendar(string list, Toolkit.Run run)
         {
@@ -241,18 +245,18 @@ namespace AdeeboMeter
             if (unreadable > 0) rows.Add(R(1, "Not a site", unreadable + " of what you typed isn't a host name or address - left out", "", "u"));
             if (over > 0) rows.Add(R(1, "Too many", "only the first 20 sites were checked - " + over + " more weren't", "Run it again with the rest typed in the box.", "u"));
             if (hosts.Count == 0) { rows.Add(R(3, "Certificate calendar", "type the sites to watch, e.g. mail.example.com, vpn.example.com", "Or pin sites, or add them to the Service board - they show here by themselves.", "u")); return rows; }
-            var got = new List<Tuple<string, int, string>>();
+            var got = new List<Tuple<string, int, string, TlsWhy.Found>>();
             foreach (var h in hosts)
             {
-                if (run.Stop) break; run.Status = h + "..."; string hh; int hp; Split(h, 443, out hh, out hp); string iss, exp, fp; DateTime na; Cert(hh, hp, out iss, out exp, out fp, out na);
-                if (na == DateTime.MinValue) { rows.Add(R(3, h, "no certificate read (no TLS on port " + hp + ")", "", "m")); continue; }
+                if (run.Stop) break; run.Status = h + "..."; string hh; int hp; Split(h, 443, out hh, out hp); string iss, exp, fp; DateTime na; TlsWhy.Found bad; Cert(hh, hp, out iss, out exp, out fp, out na, out bad);
+                if (na == DateTime.MinValue) { rows.Add(R(3, h, "no certificate read - " + (!bad.Bad && bad.Say != "" ? bad.Say : "connected, but no secure handshake on port " + hp), "", "m")); continue; }
                 var left = na - DateTime.Now; int days = left.Ticks < 0 ? -(int)Math.Ceiling(-left.TotalDays) : (int)Math.Floor(left.TotalDays);   /* expired an hour ago = expired, not "0 days left" */
-                got.Add(Tuple.Create(h, left.Ticks < 0 && days == 0 ? -1 : days, iss));
+                got.Add(Tuple.Create(h, left.Ticks < 0 && days == 0 ? -1 : days, iss, bad));
                 lock (wk) seenCerts[h] = na;
             }
             if (got.Count > 0) SaveCerts(whole && !run.Stop ? hosts : null);   /* T51-3: a run that read nothing (or was stopped) doesn't count as "last looked" */
             foreach (var g in got.OrderBy(z => z.Item2))
-                rows.Insert(rows.Count - rows.Count(r => r[2].StartsWith("no certificate", StringComparison.Ordinal)), R(g.Item2 < 0 ? 2 : g.Item2 < 14 ? 2 : g.Item2 < 30 ? 1 : 0, g.Item1, (g.Item2 < 0 ? "expired" + (g.Item2 <= -2 ? " " + (-g.Item2) + " days ago" : "") : g.Item2 == 0 ? "expires today" : "expires in " + g.Item2 + " days") + " · " + g.Item3, g.Item2 < 30 && g.Item2 >= 0 ? "Renew it now - automatic renewals usually run 30 days ahead; if this one didn't, check why." : "", "m"));
+                rows.Insert(rows.Count - rows.Count(r => r[2].StartsWith("no certificate", StringComparison.Ordinal)), CalRow(g.Item1, g.Item2, g.Item3, g.Item4));
             return rows;
         }
 

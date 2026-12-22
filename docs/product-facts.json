@@ -6,11 +6,11 @@
   "alternateName": "আদীবওমিটার",
   "url": "https://adeebometer.com/",
   "description": "Free, local-first network monitor and troubleshooter for Windows 10 and 11. Compare PC, Wi-Fi, router, DNS and internet evidence, then share a visual report.",
-  "softwareVersion": "1.1.8",
+  "softwareVersion": "1.1.9",
   "operatingSystem": "Windows 10, Windows 11",
   "applicationCategory": "UtilitiesApplication",
   "softwareRequirements": "64-bit Windows 10 or 11 with .NET Framework 4.8. Core operation needs no administrator rights. Optional capture features require additional software or permissions.",
-  "downloadUrl": "https://github.com/adeeb111/AdeeboMeter/releases/download/v1.1.8/AdeeboMeter-1.1.8-win64.zip",
+  "downloadUrl": "https://github.com/adeeb111/AdeeboMeter/releases/download/v1.1.9/AdeeboMeter-1.1.9-win64.zip",
   "installUrl": "https://apps.microsoft.com/detail/9PFGXJPL9CLJ",
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
   "offers": {
@@ -29,5 +29,5 @@
     "Encrypt and open code-protected .adeebo files locally in the browser; recipient-key files have different requirements.",
     "Let an AI assistant on the same PC ask AdeeboMeter over MCP (AdeeboMeter.exe --mcp); off until you turn it on in Settings, with access levels and your approval before it acts."
   ],
-  "releaseNotes": "https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8"
+  "releaseNotes": "https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.9"
 }

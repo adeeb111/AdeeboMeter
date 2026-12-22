@@ -188,16 +188,10 @@ namespace AdeeboMeter
                 run.Status = L.T("Asking Cloudflare for your public address (you said yes)...");
                 string pub = PublicIp(); rows.Add(R(3, "Your public address", pub != "" ? pub : "couldn't get it", "Your provider can find your line by it. Leave it out if you'll post the report publicly.", "m"));
             }
+            bool pcFine = false;
             {
                 var pts = PcRecord.Last(900); var hs = HwSpecs.Get(); var nl = HwTools.NetLinkIssue(m, hs);
-                if (pts.Count >= 6)
-                {
-                    double c = pts.Where(p => !double.IsNaN(p.Cpu)).Select(p => p.Cpu).DefaultIfEmpty(double.NaN).Average(), d = pts.Where(p => !double.IsNaN(p.Busy)).Select(p => p.Busy).DefaultIfEmpty(double.NaN).Average();
-                    bool ok = !(c > 85) && !(d > 85);
-                    if (double.IsNaN(c) && double.IsNaN(d)) rows.Add(R(3, "This PC (last 15 min)", "not measured - Windows gave no processor or disk counters", "", "u"));   /* hunt 19 T3-2/T16-1: no exoneration without a measurement */
-                    else
-                    rows.Add(R(ok ? 0 : 1, "This PC (last 15 min)", ok ? "healthy - processor " + F(c, "%") + ", disk " + F(d, "%") + " busy: the slowness isn't the computer" : "busy - processor " + F(c, "%") + ", disk " + F(d, "%") + " busy (fix this before blaming the line)", "", "m"));
-                }
+                if (pts.Count >= 6) { var pcr = PcRow(pts); pcFine = pcr[0] == "0"; rows.Add(pcr); }
                 if (nl != null) rows.Add(R(int.Parse(nl[0], CultureInfo.InvariantCulture), "This PC's link", nl[2], nl[3], "w"));
                 else if (!double.IsNaN(hs.NicMbps)) { var sp0 = SpeedTest.Last; bool wide = hs.NicMbps >= 1000 || (sp0 != null && !double.IsNaN(sp0.Down) && hs.NicMbps >= sp0.Down * 1.5); rows.Add(R(wide ? 0 : 3, "This PC's link", hs.NicKind + " at " + HwSpecs.Fmt(hs.NicMbps) + " Mbps" + (wide ? " - wide enough" : " - compare it with your plan's speed"), "", "w")); }   /* 19 Dec (T3-11): "wide enough" only when it is */
             }
@@ -212,6 +206,9 @@ namespace AdeeboMeter
             var outs = Outages.Last(m, 7).OrderByDescending(o => o.Len).ToList();
             foreach (var o in outs.Take(5)) rows.Add(R(2, "Internet outage", Outages.Text(o), "", "h"));
             if (outs.Count > 5) rows.Add(R(3, "More outages", "+" + (outs.Count - 5) + " shorter ones this week", "", "h"));
+            var spells = SlowWeek(outs).OrderBy(s => s.Elsewhere == "" ? 0 : 1).ThenByDescending(s => s.Minutes).ToList();
+            foreach (var s in spells.Take(5)) rows.Add(R(s.Elsewhere == "" ? 1 : 3, "Slow spell", SpellText(s), "", "h"));
+            if (spells.Count > 5) rows.Add(R(3, "More slow spells", "+" + (spells.Count - 5) + " shorter ones this week, " + spells.Skip(5).Sum(s => s.Minutes) + " minutes together", "", "h"));
             if (sp.Count == 0) rows.Add(R(3, "Spikes", "none recorded yet", "", "m"));
             // the rest of the week's evidence: every slow moment the streaming, trading and gaming records put past the router
             var pm = Weekly.ProviderMoments(7);
@@ -229,7 +226,7 @@ namespace AdeeboMeter
             int sig; lock (m.L) sig = m.WifiSignal;
             if (wifi && sig >= 60) ruled.Add("Wi-Fi signal (" + sig + "%)"); else if (cable) ruled.Add("Wi-Fi - measured on a cable");
             double dnsMs = m.Dns.Avg(10); if (!double.IsNaN(dnsMs) && dnsMs < 100) ruled.Add("DNS - names look up in " + Math.Round(dnsMs) + " ms");
-            var snap = m.Latest; if (snap != null && !double.IsNaN(snap.Cpu) && snap.Cpu < 70) ruled.Add("this PC - CPU " + Math.Round(snap.Cpu) + "%");
+            if (pcFine) ruled.Add("this PC - its processor, memory, disk and drivers were fine for the last 15 minutes");
             if (spd != null && Clock.Age(spd.T).TotalHours < 24 && spd.Grade.StartsWith("A", StringComparison.Ordinal)) ruled.Add("the router's queue - grade " + spd.Grade + " under load");
             rows.Add(R(-1, "ALREADY RULED OUT", "", "", "m"));
             if (ruled.Count == 0) rows.Add(R(3, "Nothing yet", "fix what the report found on the home side first, then run it again", "", "m"));
@@ -249,6 +246,55 @@ namespace AdeeboMeter
             if (csv != null) rows.Add(new[] { "3", "Raw data", Path.GetFileName(csv) + " - every hop of every route, for a network engineer", "", "m", "show:" + csv });
             try { rows.AddRange(IspEvidence.IspRows()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("isp evidence: " + e.Message); }   /* 20 Dec: the record behind the test - incidents and the months measured */
             return rows;
+        }
+        // 22 Dec: this PC over the last 15 minutes, by the same judge as Home and What's wrong? (Situation): a processor held back, short
+        // memory, a driver or a waiting disk counts too - it said "healthy: the slowness isn't the computer" from two averages
+        internal static string[] PcRow(List<PcRecord.Pt> pts)
+        {
+            Func<Func<PcRecord.Pt, double>, double> avg = f => pts.Select(f).Where(v => !double.IsNaN(v)).DefaultIfEmpty(double.NaN).Average();
+            var x = new Situation.In { Cpu = avg(p => p.Cpu), Mem = avg(p => p.Mem), Disk = avg(p => p.Busy) }; PcRecord.Into(x, pts);
+            var sit = Situation.Judge(x); var w = sit.Worst(Situation.Part.Pc); int lv = sit.Of(Situation.Part.Pc); const string name = "This PC (last 15 min)";
+            string read = "processor " + F(x.Cpu, "%") + ", memory " + F(x.Mem, "%") + ", disk " + F(x.Disk, "%") + " busy";
+            if (w != null) return R(w.Lv, name, "not fine - " + Investigate.PcLine(w, sit) + " (" + read + ")", "Put this right before blaming the line: it can feel just like a slow connection.", "m");
+            if (double.IsNaN(x.Cpu) && double.IsNaN(x.Mem) && double.IsNaN(x.Disk)) return R(3, name, "not measured - Windows gave no processor, memory or disk counters", "", "u");   /* hunt 19 T3-2/T16-1: no exoneration without a measurement */
+            return lv != 0 ? R(3, name, "only partly measured (" + read + "), so it can't be ruled out", "", "u") : R(0, name, "healthy - " + read + ": the slowness isn't the computer", "", "m");
+        }
+        // 22 Dec: the week's slow spells from the minutes History keeps - the line's trouble as the monthly record counts it (the router
+        // answered, checks past it were lost or slow for this network), never minutes on a VPN or inside an outage. Slow, not down.
+        internal sealed class Spell { public DateTime From, To; public int Minutes; public double Ms = double.NaN, Loss = double.NaN; public string Elsewhere = ""; /* another network than the one now: its name - not this provider's */ }
+        internal static List<Spell> Slow(DateTime date, History.Day day, string net, double usualNet, List<Outages.O> outs)
+        {
+            var l = new List<Spell>(); Spell s = null;
+            for (int i = 0; i < day.M.Count && i < day.Net.Count; i++)
+            {
+                if (net != "" && day.Net[i] != net || i < day.Link.Count && (day.Link[i] ?? "").Contains("v")) continue;
+                var x = day.M[i]; if (!Passport.LineBad(x, usualNet)) continue;
+                var t = date.Date.AddSeconds(x[0]); if (outs.Any(o => t >= o.From.AddMinutes(-1) && t <= o.From + o.Len)) continue;
+                if (s == null || (t - s.To).TotalMinutes > 10) { s = new Spell { From = t }; l.Add(s); }
+                s.To = t; s.Minutes++; if (double.IsNaN(s.Ms) || x[6] > s.Ms) s.Ms = x[6]; if (double.IsNaN(s.Loss) || x[11] > s.Loss) s.Loss = x[11];
+            }
+            return l;
+        }
+        internal static string SpellText(Spell s)
+        {
+            return s.From.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture) + (s.Minutes > 1 ? "-" + s.To.ToString("HH:mm", CultureInfo.InvariantCulture) : "") + " · " + s.Minutes + (s.Minutes == 1 ? " minute" : " minutes") + " slow or losing replies past your router"
+                + (double.IsNaN(s.Ms) ? "" : " · up to " + F(s.Ms, " ms")) + (s.Loss > 0 ? " · up to " + F(s.Loss, "%") + " of the checks lost" : "") + (s.Elsewhere == "" ? "" : " · on another network" + (s.Elsewhere == "unnamed" ? "" : " (" + s.Elsewhere + ")") + ", so maybe not this provider");
+        }
+        static List<Spell> SlowWeek(List<Outages.O> outs)
+        {
+            var l = new List<Spell>(); string now = Brain.NetKey;
+            for (int i = 6; i >= 0; i--)
+                try
+                {
+                    var date = DateTime.Today.AddDays(-i); var day = History.Load(date);
+                    foreach (var key in day.Net.Where(k => k != "" && k != "offline").Distinct().ToList())
+                    {
+                        double ug, un; Baseline.Usual(key, out ug, out un); string label = Baseline.LabelOf(key);
+                        foreach (var s in Slow(date, day, key, un, outs)) { if (now != "" && key != now) s.Elsewhere = label == "" ? "unnamed" : label; l.Add(s); }
+                    }
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("isp slow spells: " + e.Message); }
+            return l;
         }
         // loss at a hop that doesn't carry on is that router ignoring probes: amber at most, never red
         static int Shown(double loss, bool real) { int l = Lv(loss); return real || l == 0 ? l : 3; }   /* release check 24 Nov: loss that stops at that hop is a router ignoring probes - said, not coloured (a report for the provider said "loss 47%" in amber on the home router) */

@@ -17,7 +17,7 @@ namespace AdeeboMeter
         internal enum Kind
         {
             None, Offline, NoAddress, Near, Cut, Down, DownVpn, Blocked, Quiet, SignIn, Unconfirmed, Proxy, NamesDown, NamesSlow,
-            WifiWeak, WifiLow, LinkSlow, LinkLoss, RouterPing, Loss, Slow, Upload, OneAddress, Cpu, Memory, Disk, Driver, Held, Graphics, PcBusy
+            WifiWeak, WifiLow, LinkSlow, LinkLoss, LinkSwing, Flaky, RouterPing, Loss, Slow, Upload, OneAddress, Cpu, Memory, Disk, Driver, Held, Graphics, PcBusy
         }
         internal enum Sure { CantTell, Possible, Likely, Confirmed }
         internal sealed class Finding
@@ -30,8 +30,12 @@ namespace AdeeboMeter
             public readonly List<Finding> Found = new List<Finding>();   /* the one that explains the most first; level 0 = worth knowing, no fault */
             public bool NoPc, NoRouter, NoNet, NoNames;   /* not measured (off, not started, unreadable) */
             public bool RouterQuiet;                      /* the router never answers ping: not a fault, and not a measurement */
+            public bool Few;                              /* just joined: too few answers to say anything yet */
+            public bool LinkClean;                        /* the hop to the router was measured, and nothing about it is doubtful: only then "your router answers normally" */
             public int Lv;                                /* 0 fine, 1 a look, 2 a problem, 3 can't tell */
             public Finding Top { get { return Found.Count > 0 && Found[0].Lv > 0 ? Found[0] : null; } }
+            // the hop to the router as one colour: slow, losing replies, jumping, or slow over a weak signal
+            public int Hop { get { int lv = 0; foreach (var f in Found) if (f.K == Kind.LinkSlow || f.K == Kind.LinkLoss || f.K == Kind.LinkSwing || f.K == Kind.WifiWeak) lv = Math.Max(lv, f.Lv); return lv; } }
             public Finding Get(Kind k) { foreach (var f in Found) if (f.K == k) return f; return null; }
             public bool Has(Kind k) { return Get(k) != null; }
             // the worst level of a part: 0 fine, 3 not measured
@@ -62,6 +66,12 @@ namespace AdeeboMeter
             public bool GwEver, NetEver, NetStale;
             // a second, independent address, asked only when the first one looks wrong
             public int OtherSent, OtherLost; public double OtherMs = double.NaN;
+            // the same two hops over their last 120 answers, for loss too thin for a short count; Swing: the share of answers far over the hop's own quick ones
+            public int GwLongLost, GwLongSent, NetLongLost, NetLongSent; public double GwSwing, NetSwing, GwHigh = double.NaN; public bool Few;
+            // coming and going: over about the last ten minutes, how many checks were slow or unanswered, in how many spells of two or more, and
+            // how many good ones came after the last. Before: what was said a moment ago - a finding clears at a lower line than it is raised at,
+            // so one good or bad sample can't switch the headline (Judge stays pure: both come in from outside)
+            public int NetBad, NetSpells, NetSpan, NetCalm, GwBad, GwSpells, GwSpan, GwCalm, NetLostKeep; public Result Before;
             // names; SignIn: 0 not known, 1 a sign-in page answers, 2 the web test passes
             public bool NamesFailed; public double NamesMs = double.NaN; public int NamesN, SignIn; public bool Unconfirmed;
             // what this network is normally like, and what this PC sends
@@ -73,7 +83,50 @@ namespace AdeeboMeter
 
         // how many misses it takes, and how many clean answers of the second address clear the line (a 5% chance of being luck)
         internal const int DeadAfter = 3, LossAfter = 3;
-        internal static bool LossSeen(int lost, int sent) { return lost >= LossAfter && sent > 0 && (double)lost / sent >= 0.05; }
+        // a good line loses about one reply in a hundred. The chance that it loses this many of this many is what a claim has to beat:
+        // the internet is asked every few seconds to a minute, the router every two seconds, so the router's count has to be surer
+        internal const double Stray = 0.01, LuckNet = 3e-4, LuckLink = 1e-5;
+        internal static double Luck(int lost, int sent)
+        {
+            if (lost <= 0) return 1; if (sent <= 0 || lost > sent) return 0; double p = Math.Pow(1 - Stray, sent), below = 0;
+            for (int i = 0; i < lost; i++) { below += p; p *= (double)(sent - i) / (i + 1) * Stray / (1 - Stray); }
+            return Math.Max(0, 1 - below);
+        }
+        internal static bool LossSeen(int lost, int sent, double luck = LuckNet) { return lost >= LossAfter && sent > 0 && (double)lost / sent >= 0.05 && Luck(lost, sent) <= luck; }
+        // the short count when it carries the claim, else the long one (still going on: something was lost lately too)
+        static bool Pick(int l1, int s1, int l2, int s2, bool lately, double luck, out int lost, out int sent)
+        {
+            lost = l1; sent = s1; if (LossSeen(l1, s1, luck)) return true;
+            if (!lately || !LossSeen(l2, s2, luck)) return false; lost = l2; sent = s2; return true;
+        }
+        // lost of sent in these answers. Four and more in a row that ended are an outage that's over (the log has it), not a line that loses replies
+        internal static void Count(double[] v, out int lost, out int sent)
+        {
+            lost = 0; sent = 0; int run = 0;
+            for (int i = 0; i <= v.Length; i++)
+            {
+                if (i < v.Length && double.IsNaN(v[i])) { run++; continue; }
+                if (run > 0 && (run < 4 || i == v.Length)) { lost += run; sent += run; } run = 0; if (i < v.Length) sent++;
+            }
+        }
+        internal static void Spells(double[] v, Func<double, bool> bad, out int n, out int spells, out int calm)
+        {
+            n = 0; spells = 0; calm = 0; int run = 0; foreach (var d in v) { if (bad(d)) { n++; run++; if (run == 2) spells++; if (run >= 2) calm = 0; } else { run = 0; calm++; } }
+        }
+        // raised after the second spell, while it's fresh; told until half the span (about five minutes) has passed without one
+        static bool ComesAndGoes(int bad, int spells, int span, int calm, bool held) { return span >= 20 && (held ? spells >= 1 && bad >= 3 && calm <= span / 2 : spells >= 2 && bad >= 5 && calm <= span / 4); }
+        static Finding Was(In x, Kind k) { var f = x.Before == null ? null : x.Before.Get(k); return f != null && f.Lv > 0 ? f : null; }
+        // a level already said stays until the number is a fifth better than what raised it
+        static int Hold(Finding was, int lv, Func<double, int> at, double ms) { return was == null || lv >= was.Lv ? lv : Math.Max(lv, Math.Min(was.Lv, at(ms * 1.25))); }
+        // how much the answers jump: the share that took over 40 ms longer than the quickest quarter does, and what those took
+        internal static double Swing(double[] v, out double high)
+        {
+            var x = new List<double>(); foreach (var d in v) if (!double.IsNaN(d)) x.Add(d); high = double.NaN; if (x.Count < 15) return 0;
+            x.Sort(); double calm = x[x.Count / 4]; int n = 0; foreach (var d in x) if (d > calm + 40) n++;
+            if (n > 0) high = x[x.Count - 1 - n / 2]; return (double)n / x.Count;
+        }
+        // a lookup is a few trips over the line: slow only when it takes much longer than the line itself does
+        internal static bool NamesSlowAt(double ms, double line) { return ms > Math.Max(300, double.IsNaN(line) ? 0 : line * 2.5 + 100); }
         internal static bool Cleared(int lost, int sent, int otherLost, int otherSent)
         {
             if (sent <= 0 || otherSent <= 0) return false; double p = (double)lost / sent;
@@ -93,10 +146,11 @@ namespace AdeeboMeter
         {
             var r = new Result();
             Pc(x, r);
-            r.NoRouter = x.GwSent == 0; r.NoNet = x.NetStale || x.NetSent == 0; r.NoNames = !x.NamesFailed && double.IsNaN(x.NamesMs);
+            r.NoRouter = x.GwSent == 0; r.Few = x.Few && x.NetMiss < DeadAfter && x.SignIn != 1; r.NoNet = x.NetStale || x.NetSent == 0 || r.Few; r.NoNames = !x.NamesFailed && double.IsNaN(x.NamesMs);
             r.RouterQuiet = !r.NoRouter && !x.GwEver && x.GwLost == x.GwSent;
             if (x.Offline) Add(r, x.NoAddress ? Kind.NoAddress : Kind.Offline, Part.Link, 2, Sure.Confirmed);
             else if (!x.Joining) Net(x, r);
+            r.LinkClean = !r.NoRouter && !r.RouterQuiet && r.Of(Part.Link) == 0 && x.GwLost < 2 && Luck(x.GwLongLost, x.GwLongSent) > 0.01 && !(x.Wifi && x.Signal >= 0 && x.Signal < 40);
             Weigh(r);
             if (r.Lv == 0 && (r.NoPc || r.NoNet || x.Joining || r.Has(Kind.Unconfirmed) || r.Has(Kind.Proxy) && r.NoNames)) r.Lv = 3;
             return r;
@@ -109,7 +163,7 @@ namespace AdeeboMeter
         }
         static int Weight(Finding f)
         {
-            int w = IsDead(f.K) ? 90 : f.K == Kind.NamesDown ? 80 : f.P == Part.Pc ? 70 : f.P == Part.Link ? 60 : f.K == Kind.Loss ? 50 : f.K == Kind.Upload ? 49 : f.K == Kind.Slow ? 48 : 40;
+            int w = IsDead(f.K) ? 90 : f.K == Kind.NamesDown ? 80 : f.P == Part.Pc ? 70 : f.P == Part.Link ? 60 : f.K == Kind.Loss || f.K == Kind.Flaky ? 50 : f.K == Kind.Upload ? 49 : f.K == Kind.Slow ? 48 : 40;
             if (IsDead(f.K) && f.Lv > 0) return w + 200;   /* nothing online explains more than a busy PC, sure or not */
             return f.Lv == 2 ? w + 200 : f.Lv == 1 ? w + 100 : w;
         }
@@ -170,32 +224,57 @@ namespace AdeeboMeter
         static bool Link(In x, Result r, bool gwUp, bool netKnown)
         {
             if (!gwUp) return false;
-            bool weak = x.Wifi && x.Signal >= 0 && x.Signal < 40; int lv = SlowLv(x.GwMs, x.UsualGw, RouterAmber, RouterRed, RouterAmber);
+            bool weak = x.Wifi && x.Signal >= 0 && x.Signal < 40; Func<double, int> slowAt = v => SlowLv(v, x.UsualGw, RouterAmber, RouterRed, RouterAmber); int lv = Hold(Was(x, Kind.LinkSlow) ?? Was(x, Kind.WifiWeak), slowAt(x.GwMs), slowAt, x.GwMs);
+            // replies lost on this hop, by its own count; or a few at both hops, when neither count is enough alone
+            int gl, gs, nl = x.NetLost, ns = x.NetSent; if (x.NetLongSent > ns) { nl = x.NetLongLost; ns = x.NetLongSent; }
+            bool loss = Pick(x.GwLost, x.GwSent, x.GwLongLost, x.GwLongSent, x.GwLost > 0, LuckLink, out gl, out gs);
+            if (!loss && netKnown && x.GwLost + x.NetLost > 0)
+            {
+                int l2 = Math.Max(x.GwLost, x.GwLongLost), s2 = Math.Max(x.GwSent, x.GwLongSent);
+                if (l2 >= 2 && nl >= 2 && (double)l2 / s2 >= 0.03 && (double)nl / ns <= 3.0 * l2 / s2 && LossSeen(l2 + nl, s2 + ns, LuckLink)) { loss = true; gl = l2; gs = s2; }
+            }
+            var wasL = Was(x, Kind.LinkLoss) ?? Was(x, Kind.WifiWeak); if (wasL != null && wasL.Sent == 0) wasL = null;
+            if (!loss && wasL != null && x.GwLost > 0) { if (x.GwLongSent > x.GwSent) { gl = x.GwLongLost; gs = x.GwLongSent; } loss = gs > 0 && (double)gl / gs >= 0.03; }
+            if (!loss && ComesAndGoes(x.GwBad, x.GwSpells, x.GwSpan, x.GwCalm, wasL != null) && (!netKnown || x.NetSpells > 0 || nl > 0)) { loss = true; gl = x.GwBad; gs = x.GwSpan; }
+            bool ownPings = loss && netKnown && Cleared(gl, gs, nl, ns);   /* the internet through it comes back complete: the router only answers its own pings when it has time */
+            if (ownPings) { loss = false; Say(Add(r, Kind.RouterPing, Part.Link, 0, Sure.Confirmed), gl, gs, x.GwMs); }
+            // answers that jump: the average hides them, a call or a game doesn't - seen on the way through too, or it's the router's own habit
+            bool wasS = Was(x, Kind.LinkSwing) != null, swing = x.GwSwing >= (wasS ? 0.15 : 0.25) && (!netKnown || x.NetSwing >= (wasS ? 0.1 : 0.2));
             // the router's own reply comes last in its queue: when the internet through it is quicker, the link is fine
-            if (lv > 0 && netKnown && x.NetMs < x.GwMs * 0.8) { Add(r, Kind.RouterPing, Part.Link, 0, Sure.Confirmed).Ms = x.GwMs; lv = 0; }
+            if (lv > 0 && netKnown && x.NetMs < x.GwMs * 0.8) { if (!ownPings) Add(r, Kind.RouterPing, Part.Link, 0, Sure.Confirmed).Ms = x.GwMs; lv = 0; }
             else if (lv == 2 && !netKnown) lv = 1;   /* nothing to compare it with */
-            bool loss = LossSeen(x.GwLost, x.GwSent) && (!netKnown || LossSeen(x.NetLost, x.NetSent));   /* lost at the router only: it answers its own pings when it has time */
-            if (lv == 0 && !loss) return false;
-            if (loss && lv < 2) lv = netKnown ? 2 : 1;
-            var f = Add(r, weak ? Kind.WifiWeak : loss ? Kind.LinkLoss : Kind.LinkSlow, Part.Link, lv, netKnown ? Sure.Likely : Sure.Possible);
-            Say(f, loss ? x.GwLost : 0, loss ? x.GwSent : 0, x.GwMs); if (weak) f.Pct = x.Signal;
-            if (loss) return true;
-            // a slow first hop explains the slowness behind it, as long as the rest of the way is quick
-            return !(x.NetMs - x.GwMs > (x.Vpn ? NetRedVpn : NetRed)) && !LossSeen(x.NetLost, x.NetSent);
+            if (lv == 0 && !loss && !swing) return false;
+            if (loss) lv = Math.Max(lv, netKnown && nl > 0 && ((double)gl / gs >= (wasL != null && wasL.Lv == 2 ? 0.07 : 0.1) || LossSeen(nl, ns)) ? 2 : 1); else if (lv == 0) lv = x.GwSwing >= 0.4 && netKnown ? 2 : 1;
+            var f = Add(r, weak ? Kind.WifiWeak : loss ? Kind.LinkLoss : swing ? Kind.LinkSwing : Kind.LinkSlow, Part.Link, lv, netKnown ? Sure.Likely : Sure.Possible);
+            Say(f, loss ? gl : 0, loss ? gs : 0, f.K == Kind.LinkSwing ? x.GwHigh : x.GwMs); if (weak) f.Pct = x.Signal;
+            // what this hop loses or adds is there further out too; more than that starts past it
+            bool moreLost = LossSeen(nl, ns) && (!loss || (double)nl / ns > 3.0 * gl / gs);
+            return !moreLost && !(x.NetMs - x.GwMs > (x.Vpn ? NetRedVpn : NetRed));
         }
 
         // past the router
+        internal static int NetSlow(In x, double ms) { return x.Vpn ? SlowLv(ms, x.UsualNet, NetAmberVpn, NetRedVpn, NetAmberVpn) : SlowLv(ms, x.UsualNet, NetAmber, NetRed, NetAmber); }
+        static bool PickNet(In x, out int nl, out int ns)
+        {
+            nl = x.NetLost; ns = x.NetSent; if (x.NetLostLately > 0 && LossSeen(nl, ns)) return true;
+            if (x.NetLostLately > 0 && LossSeen(x.NetLongLost, x.NetLongSent, LuckLink)) { nl = x.NetLongLost; ns = x.NetLongSent; return true; }   /* the long count is looked at far more often than it's new: it has to be surer */
+            if (Was(x, Kind.Loss) == null || x.NetLostKeep == 0) return false; if (x.NetLongSent > ns) { nl = x.NetLongLost; ns = x.NetLongSent; } return ns > 0 && (double)nl / ns >= 0.03;
+        }
         static void Line(In x, Result r)
         {
             bool tested = x.OtherSent > 0; double ms = x.NetMs;
-            if (LossSeen(x.NetLost, x.NetSent) && x.NetLostLately > 0)
+            if (ComesAndGoes(x.NetBad, x.NetSpells, x.NetSpan, x.NetCalm, Was(x, Kind.Flaky) != null) && !(x.OtherSent >= 9 && Cleared(x.NetBad, x.NetSpan, x.OtherLost, x.OtherSent) && x.OtherMs < (x.Vpn ? NetAmberVpn : NetAmber)))
+            { var c = Add(r, Kind.Flaky, Part.Line, x.NetBad * 3 >= x.NetSpan ? 2 : 1, Sure.Likely); Say(c, x.NetBad, x.NetSpan, ms); c.VpnToo = x.Vpn; return; }
+            int nl, ns; bool both = x.OtherLost > 0, seen = PickNet(x, out nl, out ns);
+            if (seen && x.OtherSent >= 9 && !Cleared(nl, ns, x.OtherLost, x.OtherSent) && !LossSeen(nl + x.OtherLost, ns + x.OtherSent)) seen = false;   /* with the second address's answers added it could be luck again */
+            if (!seen && both && x.NetLost >= 2 && x.NetLostLately > 0 && LossSeen(x.NetLost + x.OtherLost, x.NetSent + x.OtherSent)) { seen = true; nl = x.NetLost; ns = x.NetSent; }   /* a few at each address: together they carry it */
+            if (seen)
             {
-                bool one = Cleared(x.NetLost, x.NetSent, x.OtherLost, x.OtherSent);
-                bool both = x.OtherLost > 0;
-                Say(Add(r, one ? Kind.OneAddress : Kind.Loss, Part.Line, one ? 0 : both && x.NetLost * 10 >= x.NetSent ? 2 : 1, one ? Sure.Confirmed : both ? Sure.Likely : Sure.Possible), x.NetLost, x.NetSent, one ? x.OtherMs : ms);
+                bool one = Cleared(nl, ns, x.OtherLost, x.OtherSent);
+                Say(Add(r, one ? Kind.OneAddress : Kind.Loss, Part.Line, one ? 0 : both && nl * 10 >= ns && LossSeen(nl + x.OtherLost, ns + x.OtherSent, LuckLink) ? 2 : 1, one ? Sure.Confirmed : both ? Sure.Likely : Sure.Possible), nl, ns, one ? x.OtherMs : ms);
                 r.Found[r.Found.Count - 1].VpnToo = x.Vpn;
             }
-            int lv = x.Vpn ? SlowLv(ms, x.UsualNet, NetAmberVpn, NetRedVpn, NetAmberVpn) : SlowLv(ms, x.UsualNet, NetAmber, NetRed, NetAmber);
+            Func<double, int> slowAt = v => NetSlow(x, v); int lv = Hold(Was(x, Kind.Slow), slowAt(ms), slowAt, ms);
             if (lv > 0 && tested && x.OtherMs < Math.Min(ms / 2, x.Vpn ? NetAmberVpn : NetAmber)) { if (!r.Has(Kind.OneAddress)) Add(r, Kind.OneAddress, Part.Line, 0, Sure.Confirmed).Ms = x.OtherMs; return; }
             // this PC fills the line itself: it sends now, the router is known to queue then, and without that queue the line is quick
             if (x.UpMbps > 2 && x.RouterAdds > 80 && ms > 80 && ms - x.RouterAdds < NetAmber) { Add(r, Kind.Upload, Part.Line, 1, Sure.Likely).Ms = x.RouterAdds; return; }
@@ -206,7 +285,7 @@ namespace AdeeboMeter
         {
             if (x.NamesFailed) { if (!x.Proxied || x.NetEver) Add(r, Kind.NamesDown, Part.Names, 2, netKnown ? Sure.Confirmed : Sure.Possible); return; }
             // the middle of several lookups: one slow answer says nothing. Slow names delay the start of a page, they don't stop it
-            if (!double.IsNaN(x.NamesMs) && x.NamesN >= 2 && x.NamesMs > 300 && !(r.Has(Kind.Slow) && x.NamesMs < x.NetMs * 2)) Add(r, Kind.NamesSlow, Part.Names, 1, Sure.Confirmed).Ms = x.NamesMs;
+            if (!double.IsNaN(x.NamesMs) && x.NamesN >= 2 && NamesSlowAt(Was(x, Kind.NamesSlow) != null ? x.NamesMs * 1.25 : x.NamesMs, double.IsNaN(x.NetMs) ? x.UsualNet : x.NetMs)) Add(r, Kind.NamesSlow, Part.Names, 1, Sure.Confirmed).Ms = x.NamesMs;
         }
     }
 }

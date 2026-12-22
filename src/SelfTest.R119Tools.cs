@@ -86,6 +86,9 @@ namespace AdeeboMeter
                 Func<byte[], TlsWhy.Found> ask = a => R119Serve(a, true, p => TlsWhy.NoHandshake(IPAddress.Loopback, p, "shop.test", CertChain.ReadHello(IPAddress.Loopback, p, "shop.test", 0x0303), true));
                 var old = ask(R119Hello(0x0301)); R119Same("TLS 1.0 only", "oldtls", old.Kind); R119Same("its version", "TLS 1.0", old.Ver); R119Same("TLS 1.1 only", "TLS 1.1", ask(R119Hello(0x0302)).Ver);
                 R119Same("a web page on the port", "nottls", ask(Encoding.ASCII.GetBytes("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")).Kind);
+                R119Same("a mail server on the port", "nottls", ask(Encoding.ASCII.GetBytes("220 lab.example ESMTP ready\r\n")).Kind);
+                var mute = new TcpListener(IPAddress.Loopback, 0); mute.Start(); int was = CertChain.HelloMs; CertChain.HelloMs = 900;
+                try { int mp = ((IPEndPoint)mute.LocalEndpoint).Port; R119Same("a port that says nothing", "silent", TlsWhy.NoHandshake(IPAddress.Loopback, mp, "shop.test", CertChain.ReadHello(IPAddress.Loopback, mp, "shop.test", 0x0303), false).Kind); } finally { CertChain.HelloMs = was; mute.Stop(); }
                 R119Same("an alert", "refused", ask(new byte[] { 21, 3, 3, 0, 2, 2, 40 }).Kind); R119Same("closed", "closed", ask(new byte[0]).Kind);
                 var all = R119Serve(R119Hello(0x0301), true, p => CertChain.Https("127.0.0.1:" + p.ToString(ci), new Toolkit.Run())); if (!all[0][2].Contains("TLS 1.0") || all[0][0] != "2") throw new InvalidOperationException("HTTPS check on a TLS 1.0 server: " + all[0][2]);
             });
@@ -111,7 +114,7 @@ namespace AdeeboMeter
                         var r = R119Serve(page(c.Item1), true, p => t.Value("http://127.0.0.1:" + p.ToString(ci) + "/")); bool said = r.Any(x => x[0] == "2" && x[2].Contains("cut short"));
                         if (said != c.Item2) throw new InvalidOperationException(t.Key + (c.Item2 ? " took a page that broke off for a whole one: " : " called a whole page cut: ") + R119Rows(r));
                     }
-                foreach (bool w in new[] { true, false }) { var r = R119Serve(page(chunk + (w ? end : "")), true, p => Protocols.HttpTiming("http://127.0.0.1:" + p.ToString(ci) + "/", "1", new Toolkit.Run())); R119Same("in pieces, whole: " + w, !w, r.Any(x => x[2].Contains("cut short"))); }
+                foreach (var tl in new[] { "httptime", "http" }) foreach (bool w in new[] { true, false }) { var r = R119Serve(page(chunk + (w ? end : "")), true, p => tools[tl]("http://127.0.0.1:" + p.ToString(ci) + "/")); R119Same("in pieces, whole: " + w, !w, r.Any(x => x[2].Contains("cut short"))); }
             });
             T("r119 tools: TACACS+ is there only after a TACACS+ answer", () =>
             {
@@ -143,6 +146,7 @@ namespace AdeeboMeter
                 R119Same("half busy", 50.0, HwTools.BusyOf(50, 100)); R119Same("full", 100.0, HwTools.BusyOf(0, 100)); if (!double.IsNaN(HwTools.BusyOf(0, 0))) throw new InvalidOperationException("no time passed isn't a share");
                 R119Same("5 ms behind", 0, Picks.RaceVerdict(17, 17, 12, false, 0)); R119Same("far behind", 1, Picks.RaceVerdict(90, 90, 12, false, 0)); R119Same("quick, one missed", 3, Picks.RaceVerdict(64, 14, 12, false, 1)); R119Same("mostly silent", 1, Picks.RaceVerdict(812, 12, 12, false, 16));
                 var d = UdpMtu.DnsRow(540, false, 1500); R119Same("silence on port 53", "3", d[0]); R119No("silence on port 53", d[2] + d[3], "VPN", "PPPoE", "tunnel"); R119Same("full size answered", "0", UdpMtu.DnsRow(1500, false, 1500)[0]);
+                R119Same("a machine's own time source", true, Protocols.RefId(4, Encoding.ASCII.GetBytes("xxxxxxxxxxxxVMTP")).StartsWith("VMTP", StringComparison.Ordinal)); R119Same("an address", "192.0.2.1", Protocols.RefId(2, new byte[12].Concat(new byte[] { 192, 0, 2, 1 }).ToArray()));
                 R119Same("the server is wrong", "This server's clock", Protocols.NtpApart(3600000, true)[1]); var n = Protocols.NtpApart(-3600000, null); if (!n[2].Contains("one of the two")) throw new InvalidOperationException(n[2]);
             });
             T("r119 tools: browser extensions - an older readable folder is used, an unreadable one is counted", () =>
@@ -156,6 +160,14 @@ namespace AdeeboMeter
                 }
                 finally { try { Directory.Delete(d, true); } catch (IOException) { } }
                 var rows = PcKnows.ExtRows(new List<PcKnows.Ext>(), true, 4); R119No("four unread", rows[0][2], "no extensions installed"); if (!rows.Any(r => r[1] == "Not read" && r[2].StartsWith("4 ", StringComparison.Ordinal))) throw new InvalidOperationException("four unread aren't counted: " + R119Rows(rows));
+            });
+            T("r119 tools: days left don't make a wrong certificate green, and a silent mail server isn't a refusal", () =>
+            {
+                R119Same("in order", "0", Sectors.CalRow("a.test", 69, "CA", new TlsWhy.Found())[0]); var w = Sectors.CalRow("a.test", 69, "CA", new TlsWhy.Found { Kind = "name", Say = "the certificate is for b.test" });
+                if (w[0] != "2" || !w[2].Contains("b.test") || !w[2].Contains("69 days")) throw new InvalidOperationException("a wrong name: " + string.Join(" ", w));
+                string quiet = R119Serve(new byte[0], false, p => R119Rows(Protocols.Mail("127.0.0.1:" + p.ToString(ci)))), no = R119Serve(Encoding.ASCII.GetBytes("554 no service here\r\n"), false, p => R119Rows(Protocols.Mail("127.0.0.1:" + p.ToString(ci))));
+                if (quiet.Contains("refused at") || !quiet.Contains("No greeting")) throw new InvalidOperationException("silent: " + quiet); if (!no.Contains("refused at its greeting")) throw new InvalidOperationException("554: " + no);
+                string busy = R119Serve(Encoding.ASCII.GetBytes("421 too busy\r\n"), false, p => R119Rows(Protocols.Mail("127.0.0.1:" + p.ToString(ci)))); if (!busy.Contains("Try again in a few minutes") || busy.Contains("blocked address")) throw new InvalidOperationException("421: " + busy);
             });
             T("r119 tools: a new key says what it is for, and P-384 isn't swapped for RSA", () =>
             {

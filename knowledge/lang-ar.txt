@@ -8965,3 +8965,6 @@ Making the key from the code - slow on purpose, so nobody can guess it...	جار
 Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	ردود الراوتر عبر {0} غير منتظمة: بعضها يستغرق {1}. المكالمات والألعاب تتأثر أولًا. اقترب أو افحص الكابل.
 Your router's answers also jump about.	ردود الراوتر غير منتظمة أيضًا.
 your router's answers were jumping about (some took {0} ms)	كانت ردود الراوتر غير منتظمة (بعضها استغرق {0} ms)
+The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	الإنترنت يأتي وينقطع: {0} من آخر {1} فحصًا كانت بطيئة أو بلا رد.
+The internet also comes and goes.	الإنترنت أيضًا يأتي وينقطع.
+the internet came and went ({0} of the last {1} checks were slow or got no answer)	كان الإنترنت يأتي وينقطع ({0} من آخر {1} فحصًا كانت بطيئة أو بلا رد)

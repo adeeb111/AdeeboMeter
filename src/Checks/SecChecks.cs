@@ -730,13 +730,14 @@ namespace AdeeboMeter
             catch (SocketException e) { err = e.Message; if (got != null) got.Dispose(); return null; }
             trust = pe0; return got;
         }
+        static string SiteFault(X509Certificate2 c, System.Net.Security.SslPolicyErrors trust, string h) { var f = TlsWhy.Read(c, null, trust, h); return f.Bad ? f.Say : "not trusted by Windows"; }
         static List<string[]> CertExpiry(Monitor m, List<string> sites)
         {
             return PerSite(sites, "Certificate", h =>
             {
                 string err; System.Net.Security.SslPolicyErrors trust; var c = SiteCert(h, SslProtocols.Tls12 | (DestCheck.Tls13Client() ? (SslProtocols)12288 : 0), out err, out trust);   /* 20 Dec: TLS 1.3 only where Windows has it - asked for on Windows 10, every handshake failed */
                 if (c == null) return R(3, "Certificate · " + h, "couldn't check - " + Draw.Trunc(err, 60), "", null);
-                if (trust != System.Net.Security.SslPolicyErrors.None) { using (c) return R(2, "Certificate · " + h, (trust.HasFlag(System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch) ? "for another name (" + Regex.Match(c.Subject, "CN=([^,]+)").Groups[1].Value + ")" : "not trusted by Windows") + " - visitors get a warning", "Fix the certificate on the server (the right name, and the whole chain).", null); }   /* review 1.1.6 P3 #9 */
+                if (trust != System.Net.Security.SslPolicyErrors.None) { using (c) return R(2, "Certificate · " + h, SiteFault(c, trust, h) + " - visitors get a warning", TlsWhy.Read(c, null, trust, h).Do, null); }   /* review 1.1.6 P3 #9 */
                 using (c) { int d = DateTime.Now > c.NotAfter ? -1 : (int)(c.NotAfter - DateTime.Now).TotalDays; /* expired is expired, even 12 hours ago */ return R(d < 0 ? 2 : d < 14 ? 2 : d < 30 ? 1 : 0, "Certificate · " + h, d < 0 ? "EXPIRED " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : d + (d == 1 ? " day left (" : " days left (") + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")", d < 30 ? "Renew it before visitors get a warning." : "", null); }
             });
         }

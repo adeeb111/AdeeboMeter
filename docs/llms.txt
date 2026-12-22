@@ -2,7 +2,7 @@
 
 > Your PC. Your network. Human-readable. Agent-ready. Free, local-first network monitor and troubleshooter for Windows 10 and 11. It measures a PC and its network, keeps the history on that PC, and an AI agent running there can ask it.
 
-Publisher-provided reference links. Released version: 1.1.8. Reviewed: 2026-12-21.
+Publisher-provided reference links. Released version: 1.1.9. Reviewed: 2026-12-21.
 
 ## For AI agents
 
@@ -17,7 +17,7 @@ AdeeboMeter runs on the person's PC. There is no web API and no remote MCP serve
 - [Product facts](https://adeebometer.com/product-facts.html): requirements, features and limits, also as [JSON-LD](https://adeebometer.com/product-facts.json)
 - [Download for Windows](https://adeebometer.com/get)
 - [Privacy](https://adeebometer.com/privacy.html)
-- [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8)
+- [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.9)
 - [Guides](https://adeebometer.com/blog/)
 - [Learn](https://adeebometer.com/learn/)
 - [Network lab playground](https://adeebometer.com/lab.html)

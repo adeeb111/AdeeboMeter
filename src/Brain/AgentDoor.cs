@@ -39,7 +39,7 @@ namespace AdeeboMeter
                         int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); string agent = Memory.Word(a, "agent");
                         var l = Agents.Read(DateTime.Now.AddDays(-days), agent);
                         Func<string, double> P = Count;
-                        var per = l.GroupBy(c => c[2]).Select(g => (object)new Dictionary<string, object> { { "agent", g.Key }, { "sessions", (double)g.Count() }, { "hours", Math.Round(g.Sum(c => P(c[3])) / 60, 1) }, { "cpu_avg_pct", Math.Round(g.Average(c => P(c[4])), 1) }, { "memory_max_mb", g.Max(c => P(c[6])) }, { "gpu_memory_max_mb", g.Max(c => P(c[7])) },
+                        var per = l.GroupBy(c => c[2]).Select(g => (object)new Dictionary<string, object> { { "agent", g.Key }, { "sessions", (double)g.Count() }, { "hours", Math.Round(g.Sum(c => P(c[3])) / 60, 1) }, { "cpu_avg_pct", Math.Round(CpuOf(g.Select(c => Tuple.Create(P(c[3]), P(c[4])))), 1) }, { "memory_max_mb", g.Max(c => P(c[6])) }, { "gpu_memory_max_mb", g.Max(c => P(c[7])) },
                             { "processes_max", g.Max(c => P(c[8])) }, { "crashes", (double)g.Count(c => c[13].StartsWith("crash", StringComparison.Ordinal)) }, { "left_processes_behind", (double)g.Count(c => c[13].Contains("+left")) }, { "ai_service_fails", g.Sum(c => P(c[12])) }, { "energy_wh_estimated", Math.Round(g.Sum(c => P(c[14])), 1) } }).ToList();
                         var rows = l.OrderByDescending(c => c[0], StringComparer.Ordinal).Take(40).Select(c => (object)string.Join(" | ", c[0].Replace('T', ' '), c[1].Replace('T', ' '), c[2], c[3] + " min", c[4] + "% cpu", c[6] + " MB", c[13] == "running" ? "" : c[13]).TrimEnd(' ', '|')).ToList();   /* a running one says so once, in the end column */
                         var events = Ledger.Events(DateTime.Now.AddDays(-days)).Where(e => e.Kind == "agents" && (agent == "" || e.Text.IndexOf(agent, StringComparison.OrdinalIgnoreCase) >= 0)).OrderByDescending(e => e.T).Take(30).Select(e => (object)(e.T.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " " + e.Text)).ToList();
@@ -246,6 +246,12 @@ namespace AdeeboMeter
         // Returns "" (free), "user" (a game or a call), "gpu" (the card's memory 92% full), "cpu" (over 75%) or "incident" (a major
         // incident is open); detail is the game or call, or the incident's title. The numbers come from the caller - the page paints
         // from Agents.Now, readiness from the Monitor - so nothing slow is read here.
+        // 22 Dec: sessions of (minutes, average CPU) as one average - each by its length, so a 2-minute one doesn't weigh as much as a 5-hour one
+        internal static double CpuOf(IEnumerable<Tuple<double, double>> l)
+        {
+            double min = 0, sum = 0, plain = 0; int n = 0; foreach (var t in l) { min += Math.Max(0, t.Item1); sum += Math.Max(0, t.Item1) * t.Item2; plain += t.Item2; n++; }
+            return min > 0 ? sum / min : n > 0 ? plain / n : 0;
+        }
         internal static double Count(string s) { double v; return double.TryParse((s ?? "").TrimEnd('+'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }   /* gaps4: "400+" (a family too big to count whole) read as 0 */
         internal static string Ready(double cpu, double gpuUsedMb, double gpuTotalMb, out string detail)
         {

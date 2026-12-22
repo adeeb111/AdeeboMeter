@@ -808,13 +808,14 @@ namespace AdeeboMeter
         // "" = as long as the server said it would be, or it can't be told (no length given, stopped at our own limit)
         internal static string Short(HttpWebResponse r, long? got, int max, int ms)
         {
-            long said = r.ContentLength; int code = (int)r.StatusCode; if (said <= 0 || r.Method == "HEAD" || code == 204 || code == 304) return "";
+            long said = r.ContentLength; int code = (int)r.StatusCode; bool pieces = said < 0 && got == null && (r.Headers["Transfer-Encoding"] ?? "").IndexOf("chunked", StringComparison.OrdinalIgnoreCase) >= 0; if ((said <= 0 && !pieces) || r.Method == "HEAD" || code == 204 || code == 304) return "";
             string broke = "";
             if (got == null)
             {
                 long n = 0; var sw = Stopwatch.StartNew();
                 try { using (var s = r.GetResponseStream()) { if (s.CanTimeout) s.ReadTimeout = ms; var b = new byte[16384]; int k; while ((k = s.Read(b, 0, b.Length)) > 0) { n += k; if (n >= max || sw.ElapsedMilliseconds > ms) return ""; } } }
                 catch (Exception e) { if (!(e is System.IO.IOException || e is WebException)) throw; if (sw.ElapsedMilliseconds >= ms) return ""; broke = " (" + Draw.Trunc(e.Message, 50) + ")"; }
+                if (pieces) return broke != "" ? "cut short: the page's end never arrived" : "";   /* sent in pieces: no length, but a last piece that says so */
                 got = n;
             }
             return got.Value < said ? "cut short: " + got.Value.ToString("N0", CultureInfo.CurrentCulture) + " of " + said.ToString("N0", CultureInfo.CurrentCulture) + " bytes arrived" + broke : "";
@@ -885,7 +886,7 @@ namespace AdeeboMeter
         static List<string[]> Tls(string host, int port, string sni)
         {
             host = (host ?? "").Trim('[', ']'); sni = (sni ?? "").Trim('[', ']');
-            var rows = new List<string[]>(); X509Certificate2 cert = null; SslPolicyErrors errs = SslPolicyErrors.None, trustBad = SslPolicyErrors.None; List<string[]> chainRows = null; List<X509Certificate2> sentAll = null;
+            var rows = new List<string[]>(); X509Certificate2 cert = null; SslPolicyErrors errs = SslPolicyErrors.None, trustBad = SslPolicyErrors.None; List<string[]> chainRows = null; List<X509Certificate2> sentAll = null; IPAddress at = null;
             foreach (var proto in new[] { Tuple.Create("TLS 1.3", (SslProtocols)12288), Tuple.Create("TLS 1.2", SslProtocols.Tls12) })
             {
                 errs = SslPolicyErrors.None;   /* 21 Dec: each version's own answer - a TLS 1.2 not offered isn't "certificate not trusted" from the try before */
@@ -896,12 +897,14 @@ namespace AdeeboMeter
                     using (var tc = Toolkit.Open(host, port, 5000))
                     {
                         if (tc == null) { rows.Add(R(2, proto.Item1, "couldn't connect", "", "m")); continue; }
+                        at = ((IPEndPoint)tc.Client.RemoteEndPoint).Address;
                         using (var ssl = new SslStream(tc.GetStream(), false, (s, c, ch, e) => { if (cert == null && c != null) cert = new X509Certificate2(c); if (chainRows == null && ch != null) chainRows = Chain(ch); if (sentAll == null && ch != null) sentAll = ch.ChainPolicy.ExtraStore.Cast<X509Certificate2>().Select(x => new X509Certificate2(x.RawData)).ToList(); errs = e; return e == SslPolicyErrors.None; }))
                         { ssl.ReadTimeout = 5000; var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(sni, null, proto.Item2, false)); bool hd; try { hd = hs.Wait(8000); } catch (AggregateException ae) { throw ae.InnerException ?? ae; } if (!hd) { tc.Close(); try { hs.Wait(1000); } catch (AggregateException) { } throw new TimeoutException("no TLS answer in 8 s"); } rows.Add(R(0, proto.Item1, "supported · " + ssl.CipherAlgorithm + " " + ssl.CipherStrength + "-bit", "", "m")); }
                     }
                 }
-                catch (Exception e) { if (errs != SslPolicyErrors.None) trustBad = errs; rows.Add(R(errs != SslPolicyErrors.None ? 2 : 3, proto.Item1, errs != SslPolicyErrors.None ? "certificate not trusted - " + Why(cert, sentAll, errs, sni) : "not offered (" + Draw.Trunc(e.Message, 50) + ")", "", "m")); }
+                catch (Exception e) { if (errs != SslPolicyErrors.None) trustBad = errs; rows.Add(R(errs != SslPolicyErrors.None ? 2 : 3, proto.Item1, errs != SslPolicyErrors.None ? "certificate not trusted - " + Why(cert, sentAll, errs, sni) : "no handshake", "", "m")); }
             }
+            if (cert == null && at != null) { var nf = TlsWhy.NoHandshake(at, port, sni, CertChain.ReadHello(at, port, sni, 0x0303), true); if (nf.Bad) rows.Add(R(2, "Why no handshake", nf.Say, nf.Do, "m")); }   /* 22 Dec: "see inner exception" was no answer */
             if (cert != null)
                 using (cert)
                 {

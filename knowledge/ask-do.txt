@@ -161,6 +161,7 @@ when was my camera used
 is someone spying on me
 
 =? tool:app_passport
+what do you know about appname
 tell me about appname
 is appname safe
 who makes appname
@@ -173,6 +174,7 @@ details of appname
 more about this app
 
 =? tool:sessions
+how many hours did i spend in games
 how long did i play
 how much did i play dayword
 time spent in games
@@ -287,6 +289,7 @@ how much do i spend on ai
 what does claude cost me
 
 =? tool:agents
+are any ai agents running
 is any ai running
 which agents are active
 what are my ai agents doing
@@ -354,6 +357,7 @@ troubleshoot my connection
 test everything on my internet
 
 =? act:where_is_the_break
+at which point does the internet stop
 at what step does the internet stop
 how far does my connection get
 where does my connection break
@@ -492,6 +496,10 @@ battery dies quickly
 check my battery
 
 =? check:startup
+too many things launch at boot
+which programs launch when windows boots
+what runs when i turn on the computer
+programs that open by themselves at boot
 too many programs open at boot
 too much starts when i log in
 what starts with windows
@@ -536,6 +544,7 @@ printer offline
 print job stuck
 
 =? check:usb
+webcam not detected
 my camera is not detected
 keyboard is not recognized
 device not detected
@@ -612,6 +621,7 @@ download time for a game
 how long does it take to download
 
 =? check:plan
+am i getting the speed i pay for
 is 100 mbps enough for us
 is my plan fast enough
 which internet plan do i need
@@ -635,6 +645,7 @@ check my drivers
 outdated drivers
 
 =? check:pcsecure
+am i protected against hackers
 is my pc secure
 is my computer protected
 am i protected
@@ -655,6 +666,9 @@ write to my isp
 message for my provider
 
 =? check:ispreport
+something to email my provider as proof
+proof for my internet company
+evidence i can send to my provider
 report for my isp
 make a report for my provider
 isp report
@@ -719,6 +733,7 @@ find out why my pc is slow
 step by step why is my pc slow
 
 =? page:outages
+is there an outage in my country
 is my provider down for everyone
 is there an outage in my area
 internet outage in my country
@@ -784,6 +799,8 @@ change the font
 the letters are too small
 
 =? set:Corner widget size
+make the corner widget larger
+the widget is too small
 make the widget bigger
 make the widget smaller
 the widget is too small
