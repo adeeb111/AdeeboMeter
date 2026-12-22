@@ -225,6 +225,15 @@ def _():
     time.sleep(62); r = subprocess.run("npx mcp-inspector --cli \"%s\" --mcp --method tools/list" % app.exe, shell=True, cwd=HERE, capture_output=True, timeout=90); d = js(r.stdout.decode("utf8", "replace")); n = len((d or {}).get("tools", []))
     R.add("MCP Inspector's command line lists the questions at level Act", len(DOC), n if d else (r.stdout[-200:] + r.stderr[-300:]).decode("utf8", "replace"), n == len(DOC) if d else None)
 
+@guard("snapshot after a restart")
+def _():
+    s = js(once(app.exe, ("snapshot", {}))[0].text) or {}; i = str(s.get("id")); time.sleep(20); a = once(app.exe, ("verify", {"id": i, "goal": "memory_used_pct"}))[0]
+    m = once(app.exe, ("my_internet", {}))[0]; d = js(m.text) or {}
+    R.add("my_internet: connections open now, or null and when they were last seen", "open_now is there; when it is null, open_when_seen and a note are there", {k: str(d.get(k, "MISSING"))[:120] for k in ("open_now", "open_when_seen", "note")}, "open_now" in d and (d["open_now"] is not None or ("open_when_seen" in d and bool(d.get("note")))))
+    app.quit(); app.start(40); b = once(app.exe, ("verify", {"id": i, "goal": "memory_used_pct"}))[0]
+    R.add("a snapshot's id can't be mistaken for another run's", "works before a restart, refused after it", [i, a.ok, b.ok, b.text[:160]], len(i) > 4 and a.ok and not b.ok)
+R.add("a snapshot is refused after 24 hours", "refused", "a job here ends after 75 minutes", None)
+
 @guard("program closed")
 def _():
     app.quit(); a = tool(app, "status"); b = tool(app, "capabilities"); d = js(b[1]) or {}
