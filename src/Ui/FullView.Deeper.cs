@@ -34,7 +34,7 @@ namespace AdeeboMeter
             {
                 var r = new RectangleF(x + (i % cols) * (tw + 10 * S), y + (i / cols) * (th + 10 * S), tw, th); deeperRect[i] = r;
                 DeeperTile(g, i, r, i == deeperHot);
-                var d = Deeper[i]; string id = d[0], title = d[1]; Act(deeperCanvas, r, delegate { RunTool("tb:" + id, L.T(title)); }); Hint(deeperCanvas, r, "tb." + id);
+                var d = Deeper[i]; string id = d[0], title = d[1]; ActNamed(deeperCanvas, r, delegate { RunTool("tb:" + id, L.T(title)); }, L.T(title)); Hint(deeperCanvas, r, "tb." + id);
             }
         }
         void DeeperTile(Graphics g, int i, RectangleF r, bool hot)

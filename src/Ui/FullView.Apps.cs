@@ -23,13 +23,20 @@ namespace AdeeboMeter
         List<string> appsDrives = new List<string>();   /* 14 Dec: the drives whose checks gave the sizes (C: and D:...) */
         Dictionary<string, DriveCheck.History> appsHist = new Dictionary<string, DriveCheck.History>(StringComparer.OrdinalIgnoreCase); string appsSort = "total", appsOpen = ""; bool appsAll;
         readonly Dictionary<string, double[]> appsRun = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);   /* AppKey -> { memory bytes, CPU % } */
-        readonly Dictionary<int, TimeSpan> appsCpu = new Dictionary<int, TimeSpan>(); DateTime appsCpuAt; volatile bool appsSampling; int appsTick;
+        volatile bool appsSampling; DateTime appsAskedAt = DateTime.MinValue, appsRunAt = DateTime.MinValue;   /* Clock.Mono: the last look asked for, the last good one */
+        readonly AppsWatch appsWatch = new AppsWatch(); AppsOwners appsOwn; List<Storage.App> appsOwnFor;   /* the sampler's own (one look at a time) */
+        int appsRunVer;   /* appsRunVer: goes up when an app starts or ends */
         readonly Dictionary<string, AppFacts> appsFacts = new Dictionary<string, AppFacts>(StringComparer.OrdinalIgnoreCase);
-        AppsCrashLog appsCrashes;   /* crashes and hangs in 30 days; null until read (a failed read isn't kept: the next app opened tries again) */
+        readonly HashSet<string> appsLooking = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* a look at these is on its way */
         Dictionary<string, Bitmap> appsIcons;   /* AppKey -> its own icon, read off the window's thread; let go when the page closes */
+        readonly HashSet<string> appsIconAsked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // the rows in order, kept until the list, the filter, the sort or what it sorts by changes (QA-091)
+        List<Storage.App> appsRows; List<string> appsRowKeys = new List<string>(); object[] appsRowsFor;
+        // what the last paint showed of the live numbers: a new sample repaints only what differs from it (QA-080, QA-082)
+        HashSet<string> appsDrawnRun = new HashSet<string>(StringComparer.OrdinalIgnoreCase); int appsDrawnVer = -1; string appsDrawnLine, appsDrawnGpu = "", appsPassDrawn = ""; RectangleF appsLineAt;
         // 19 Dec PC review: appsFacts, appsRun and appsIcons are keyed by AppKey (name, publisher, folder) like the open row -
         // a per-user and a machine-wide install of one app no longer share their signer, crashes, memory or icon
-        sealed class AppFacts { public bool Done; public string Signer = "", Exe = ""; public bool Startup; public int Crashes = -1; public bool CrashCapped, CrashErr; }
+        sealed class AppFacts { public DateTime At; public string Signer = "", Exe = "", CrashWho = ""; public bool Startup; public int Crashes = -1; public bool CrashCapped, CrashErr; }
         internal sealed class AppsCrashLog { public readonly List<string[]> Ev = new List<string[]>(); public bool Capped; public string Err = ""; }   /* Ev: { program's file name, its full path or "" } */
         const int AppsCrashMax = 600;
 
@@ -65,154 +72,288 @@ namespace AdeeboMeter
             var peek = ToolMemory.Latest(PageKeep.Prefix + "apps", 7 * 1440);   /* the soft run may have read since */
             if (!refresh && appsList != null && (peek == null || peek.At <= appsAt) && PageKeep.Plan(appsAt, false, Cfg.SoftHour == -2, DateTime.Now) == 0) return;
             myAppsLoading = true; string drive = SystemDrive(); var known = storageScan != null && storageScan.Drive == drive ? storageScan : null; DateTime shownAt = appsAt;
-            if (refresh) { appsReading = true; PageKeep.Asked("apps"); }
+            if (refresh) { appsReading = true; PageKeep.Asked("apps"); sharedCrashOld = true; }
             ThreadPool.QueueUserWorkItem(delegate
             {
+                Action last = null;   /* QA-083: the last list and "done" land together - one repaint */
                 try
                 {
                     PageKeep.Apps k = null; int plan = 2;
                     if (!refresh) { var r = PageKeep.Kept("apps"); k = PageKeep.Unrow<PageKeep.Apps>(r); if (k != null) { k.At = r.At; plan = PageKeep.Plan(r, false); } }
                     if (plan != 0 && !refresh) { appsReading = true; PageKeep.Asked("apps"); }
-                    if (k != null && k.At > shownAt) AppsPost(k);
+                    if (k != null && k.At > shownAt)
+                    {
+                        last = AppsReady(k);
+                        if (plan != 0) { var first = last; last = null; try { BeginInvoke(first); } catch (InvalidOperationException) { } }   /* the kept one stays up while it is read again */
+                    }
                     if (refresh || plan != 0)
                     {
                         var f = PageKeep.Testing ? null : PageKeep.ReadApps(known);
-                        if (f != null) { PageKeep.Keep("apps", f); AppsPost(f); }
+                        if (f != null) { PageKeep.Keep("apps", f); last = AppsReady(f); }
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps: " + e.Message); }
                 finally { appsReading = false; }
-                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (tab == "apps") appsCanvas.Invalidate(); if (tab == "startup") startupCanvas.Invalidate(); })); }
+                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (last != null) last(); if (tab == "apps") appsCanvas.Invalidate(); if (tab == "startup") startupCanvas.Invalidate(); })); }
                 catch (InvalidOperationException) { myAppsLoading = false; }
             });
         }
         // a list read (kept or now) onto the pages - off the window's thread up to the hand-over
-        void AppsPost(PageKeep.Apps k)
+        Action AppsReady(PageKeep.Apps k)
         {
             var hist = new Dictionary<string, DriveCheck.History>(StringComparer.OrdinalIgnoreCase);
             foreach (var d in k.Drives) try { hist[d] = DriveCheck.HistoryOf(d); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var sig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); foreach (var x in k.Signers) if (x.Length > 1) sig[x[0]] = x[1];
-            try { BeginInvoke((Action)(() => AppsUse(k, hist, sig))); } catch (InvalidOperationException) { }
+            return () => AppsUse(k, hist, sig);
         }
         internal void AppsUse(PageKeep.Apps k, Dictionary<string, DriveCheck.History> hist, Dictionary<string, string> sig)
         {
             if (IsDisposed || k.List == null) return;
-            appsList = k.List; AppsUseLoad(k.List); appsAt = k.At; appsScan = k.ScanAt > DateTime.MinValue ? new Storage.Scan { Drive = k.ScanDrive, At = k.ScanAt } : null; appsDrives = k.Drives; appsHist = hist;
+            var was = appsList == null || appsOpen == "" ? null : appsList.FirstOrDefault(a => AppKey(a) == appsOpen);
+            appsList = k.List; AppsUseLoad(k.List); appsAskedAt = DateTime.MinValue; appsAt = k.At; appsScan = k.ScanAt > DateTime.MinValue ? new Storage.Scan { Drive = k.ScanDrive, At = k.ScanAt } : null; appsDrives = k.Drives; appsHist = hist;
             if (k.Start != null) { stItems = k.Start; stSigner = sig; stAt = k.At; }
-            if (tab == "apps") { AppsLoadIcons(k.List); appsCanvas.Invalidate(); }
+            // what was kept for apps no longer listed goes (QA-084); an upgraded app has a new key - its open row stays open
+            var keys = new HashSet<string>(k.List.Select(AppKey), StringComparer.OrdinalIgnoreCase);
+            foreach (var gone in appsFacts.Keys.Where(z => !keys.Contains(z)).ToList()) appsFacts.Remove(gone);
+            if (appsIcons != null) foreach (var gone in appsIcons.Keys.Where(z => !keys.Contains(z)).ToList()) { appsIcons[gone].Dispose(); appsIcons.Remove(gone); }
+            appsIconAsked.IntersectWith(keys);
+            if (was != null) { var now = k.List.FirstOrDefault(a => AppKey(a) == appsOpen) ?? k.List.FirstOrDefault(a => a.Name == was.Name && a.Publisher == was.Publisher && a.Install == was.Install); appsOpen = now == null ? "" : AppKey(now); if (now != null && tab == "apps") AppsLookAt(now); }
+            if (tab == "apps") appsCanvas.Invalidate();
             if (tab == "startup") startupCanvas.Invalidate(); if (tab == "passport") passportCanvas.Invalidate();
         }
         void AppsHidden()
         {
             if (appsFind != null) appsFind.Visible = false;
-            var ic = appsIcons; appsIcons = null; if (ic != null) foreach (var b in ic.Values) if (b != null) b.Dispose();   /* light: the pictures go with the page */
+            appsIconAsked.Clear(); var ic = appsIcons; appsIcons = null; if (ic != null) foreach (var b in ic.Values) if (b != null) b.Dispose();   /* light: the pictures go with the page */
         }
-        // each app's own icon (the file its uninstall entry names), once per visit
-        void AppsLoadIcons(List<Storage.App> list)
+        // each app's own icon (the file its uninstall entry names): asked for by the paint, for the rows on (or near) the screen,
+        // once per visit each - so a new app, a filtered one or a return to the page gets its picture (QA-087, QA-088, QA-090)
+        void AppsLoadIcons(List<Storage.App> rows)
         {
-            if (appsIcons != null) return;
-            var mine = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase); appsIcons = mine;
-            var want = list.Where(a => a.IconFile != "").Take(400).Select(a => new KeyValuePair<string, string>(AppKey(a), a.IconFile)).ToList();
+            if (PageKeep.Testing) return;
+            var want = rows.Where(a => a.IconFile != "" && appsIconAsked.Add(AppKey(a))).Select(a => new KeyValuePair<string, string>(AppKey(a), a.IconFile)).ToList();   /* asked once: one bitmap per key (QA-089) */
+            if (want.Count == 0) return;
+            if (appsIcons == null) appsIcons = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase); var mine = appsIcons;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                var got = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+                var got = new List<KeyValuePair<string, Bitmap>>();
                 foreach (var kv in want)
                 {
-                    try { if (!System.IO.File.Exists(kv.Value)) continue; using (var ico = Icon.ExtractAssociatedIcon(kv.Value)) if (ico != null) got[kv.Key] = ico.ToBitmap(); }
+                    try { if (!System.IO.File.Exists(kv.Value)) continue; using (var ico = Icon.ExtractAssociatedIcon(kv.Value)) if (ico != null) got.Add(new KeyValuePair<string, Bitmap>(kv.Key, ico.ToBitmap())); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* no icon: the row shows its first letter */
                 }
-                try { BeginInvoke((Action)(() => { if (!IsDisposed && appsIcons == mine) { foreach (var kv in got) mine[kv.Key] = kv.Value; if (tab == "apps") appsCanvas.Invalidate(); } else foreach (var b in got.Values) b.Dispose(); })); }
-                catch (InvalidOperationException) { foreach (var b in got.Values) b.Dispose(); }
-            });
-        }
-        // once a second (OnTimer2): the running apps every 3 s, while the page is open
-        void AppsTick() { if ((tab != "apps" && tab != "passport") || appsCanvas == null) return; if (++appsTick % 3 == 0) AppsSample(); }
-
-        // which apps are running: a process whose program sits in an app's own install folder is that app's
-        void AppsSample()
-        {
-            var list = appsList; if (list == null || appsSampling) return;
-            appsSampling = true;
-            var folders = list.Where(a => a.Install != "" && Storage.OwnFolder(a.Install)).Select(a => new KeyValuePair<string, string>(a.Install + "\\", AppKey(a))).OrderByDescending(kv => kv.Key.Length).ToList();
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                var mem = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase); var cpuNow = new Dictionary<int, TimeSpan>(); var cpuBy = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-                DateTime at = DateTime.UtcNow; double secs = appsCpuAt == DateTime.MinValue ? 0 : (at - appsCpuAt).TotalSeconds;
-                Process[] ps = new Process[0];
-                try { ps = Process.GetProcesses(); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; }
-                foreach (var p in ps)
-                {
-                    try
-                    {
-                        string path = Native.ExePath(p.Id); if (path == "") continue;
-                        string app = null; foreach (var f in folders) if (path.StartsWith(f.Key, StringComparison.OrdinalIgnoreCase)) { app = f.Value; break; }
-                        if (app == null) continue;
-                        double m; mem.TryGetValue(app, out m); mem[app] = m + p.WorkingSet64;
-                        TimeSpan t; try { t = p.TotalProcessorTime; } catch (Exception e) { if (e is OutOfMemoryException) throw; continue; }   /* another account's process: memory only */
-                        cpuNow[p.Id] = t; TimeSpan before;
-                        if (secs > 0 && appsCpu.TryGetValue(p.Id, out before)) { double c; cpuBy.TryGetValue(app, out c); cpuBy[app] = c + Math.Max(0, (t - before).TotalSeconds) / secs / Environment.ProcessorCount * 100; }
-                    }
-                    catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* gone mid-look */
-                    finally { p.Dispose(); }
-                }
+                if (got.Count == 0) return;
                 try
                 {
                     BeginInvoke((Action)(() =>
                     {
-                        appsSampling = false; appsCpu.Clear(); foreach (var kv in cpuNow) appsCpu[kv.Key] = kv.Value; appsCpuAt = at;
-                        /* 21 Dec review: the page was redrawn every 1.5 s whether or not a number moved - now only when one shown changed */
-                        bool moved = appsRun.Count != mem.Count;
-                        foreach (var kv in mem)
+                        foreach (var kv in got)
                         {
-                            double c; double cn = cpuBy.TryGetValue(kv.Key, out c) ? c : double.NaN; double[] was;
-                            if (!moved && (!appsRun.TryGetValue(kv.Key, out was) || Math.Abs(was[0] - kv.Value) > Math.Max(1048576, 0.02 * was[0]) || (double.IsNaN(was[1]) != double.IsNaN(cn)) || Math.Abs((double.IsNaN(cn) ? 0 : cn) - (double.IsNaN(was[1]) ? 0 : was[1])) >= 1)) moved = true;
+                            if (IsDisposed || appsIcons != mine || !appsIconAsked.Contains(kv.Key)) { kv.Value.Dispose(); continue; }   /* the page closed, or the app went */
+                            Bitmap old; if (mine.TryGetValue(kv.Key, out old)) old.Dispose(); mine[kv.Key] = kv.Value;
                         }
-                        appsRun.Clear(); foreach (var kv in mem) { double c; appsRun[kv.Key] = new[] { kv.Value, cpuBy.TryGetValue(kv.Key, out c) ? c : double.NaN }; }
-                        if (tab == "apps" && moved) appsCanvas.Invalidate();
+                        if (!IsDisposed && tab == "apps" && appsIcons == mine) appsCanvas.Invalidate();
                     }));
                 }
+                catch (InvalidOperationException) { foreach (var kv in got) kv.Value.Dispose(); }
+            });
+        }
+        // every tick (OnTimer2, twice a second): the running apps every 3 s by the clock, while the page is open (QA-073: it counted ticks)
+        void AppsTick()
+        {
+            if ((tab != "apps" && tab != "passport") || appsCanvas == null || !AppsDue(appsAskedAt, Clock.Mono)) return;
+            if (tab == "apps" && appsSort == "gpu") GpuNow.Touch();
+            AppsSample();
+        }
+        internal static bool AppsDue(DateTime last, DateTime now) { return last == DateTime.MinValue || (now - last).TotalSeconds >= 2.9; }
+
+        // which app a program belongs to: the app that names this very program first, then the app of the nearest folder above it.
+        // Two apps on one folder: the one whose own program is in it, then by key - the same one every time (QA-075, QA-076)
+        internal sealed class AppsOwners
+        {
+            readonly Dictionary<string, string> exe = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), dir = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            public AppsOwners(IEnumerable<Storage.App> list)
+            {
+                string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\');
+                foreach (var a in list.OrderBy(a => In(a.Exe, a.Install) ? 0 : 1).ThenBy(AppKey, StringComparer.OrdinalIgnoreCase))
+                {
+                    string k = AppKey(a);
+                    if (a.Exe != "" && !In(a.Exe, win) && !exe.ContainsKey(a.Exe)) exe[a.Exe] = k;   /* an entry that borrows a Windows program for its picture (msiexec.exe) doesn't own it */
+                    if (a.Install != "" && Storage.OwnFolder(a.Install)) { string d = a.Install.TrimEnd('\\'); if (!dir.ContainsKey(d)) dir[d] = k; }
+                }
+            }
+            static bool In(string path, string folder) { return folder != "" && path.StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
+            public string Of(string path)   /* null: no installed app's */
+            {
+                string k; if (string.IsNullOrEmpty(path)) return null; if (exe.TryGetValue(path, out k)) return k;
+                for (int i = path.LastIndexOf('\\'); i > 2; i = path.LastIndexOf('\\', i - 1)) if (dir.TryGetValue(path.Substring(0, i), out k)) return k;
+                return null;
+            }
+        }
+        // the running programs from one look to the next, each known by its pid and start time - a new program on an old pid starts
+        // afresh (QA-077). Its path is asked for once (QA-074); its CPU counts from the look before, and only when that was seconds ago (QA-078)
+        internal sealed class AppsWatch
+        {
+            sealed class Seen { public long Born; public string Path = "", App; public TimeSpan Cpu; public int Tries; }
+            Dictionary<int, Seen> seen = new Dictionary<int, Seen>(); AppsOwners own; DateTime at = DateTime.MinValue;
+            public const int GapSec = 10;
+            // AppKey -> { memory bytes, CPU % (NaN: not known yet) }; null when there was no list to read - what is known stays (QA-079)
+            public Dictionary<string, double[]> Look(List<ProcSnap.P> ps, AppsOwners o, DateTime now, Func<int, string> pathOf, int cores)
+            {
+                if (ps == null || ps.Count == 0) return null;
+                double secs = at == DateTime.MinValue ? 0 : (now - at).TotalSeconds; if (secs > GapSec) secs = 0;
+                var next = new Dictionary<int, Seen>(ps.Count); var run = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);
+                foreach (var p in ps)
+                {
+                    if (p.Pid <= 4) continue;
+                    Seen s; bool same = seen.TryGetValue(p.Pid, out s) && s.Born == p.Born && p.Born != 0;   /* no start time: can't be told from its forerunner */
+                    if (!same) s = new Seen { Born = p.Born };
+                    if (s.Path == "" && s.Tries < 3)
+                    {
+                        s.Tries++; string path = pathOf(p.Pid) ?? "";
+                        if (s.Tries == 1 && path != "" && p.Name != "" && !ProcSnap.ShortName(path).Equals(p.Name, StringComparison.OrdinalIgnoreCase)) path = "";   /* perhaps the pid moved on while we asked: asked again next time (a renamed running program is then taken as it is) */
+                        s.Path = path; s.App = o.Of(path);
+                    }
+                    else if (own != o) s.App = o.Of(s.Path);
+                    double cpu = same && secs > 0 ? Math.Max(0, (p.Cpu - s.Cpu).TotalSeconds) / secs / Math.Max(1, cores) * 100 : double.NaN;
+                    s.Cpu = p.Cpu; next[p.Pid] = s; if (s.App == null) continue;
+                    double[] r; if (!run.TryGetValue(s.App, out r)) run[s.App] = r = new[] { 0, double.NaN };
+                    r[0] += p.WorkingSet; if (!double.IsNaN(cpu)) r[1] = (double.IsNaN(r[1]) ? 0 : r[1]) + cpu;
+                }
+                seen = next; own = o; at = now; return run;
+            }
+        }
+        // the running programs: Windows' one list; its slower way where there is none; null when neither answers
+        static List<ProcSnap.P> AppsProcs()
+        {
+            var l = ProcSnap.Take(); if (l != null) return l;
+            Process[] ps; try { ps = Process.GetProcesses(); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+            l = new List<ProcSnap.P>();
+            foreach (var p in ps)
+            {
+                try
+                {
+                    var q = new ProcSnap.P { Pid = p.Id, Name = p.ProcessName, WorkingSet = p.WorkingSet64 };
+                    try { long b = p.StartTime.ToFileTimeUtc(); q.Cpu = p.TotalProcessorTime; q.Born = b; } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* another account's: memory only */
+                    l.Add(q);
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* gone mid-look */
+                finally { p.Dispose(); }
+            }
+            return l;
+        }
+        void AppsSample()
+        {
+            var list = appsList; if (list == null || appsSampling) return;
+            appsSampling = true; appsAskedAt = Clock.Mono;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                Dictionary<string, double[]> run = null;
+                try
+                {
+                    if (appsOwnFor != list) { appsOwn = new AppsOwners(list); appsOwnFor = list; }
+                    var ps = AppsProcs(); run = appsWatch.Look(ps, appsOwn, Clock.Mono, Native.ExePath, Environment.ProcessorCount);
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps running: " + e.Message); }
+                try { BeginInvoke((Action)(() => { appsSampling = false; AppsLand(run); })); }
                 catch (InvalidOperationException) { appsSampling = false; }
             });
+        }
+        // a look landed: the page is redrawn only where it now says something else than what is painted
+        void AppsLand(Dictionary<string, double[]> run)
+        {
+            if (IsDisposed) return;
+            if (run != null) appsRunAt = Clock.Mono;
+            else if (appsRun.Count == 0 || (Clock.Mono - appsRunAt).TotalSeconds <= 30) return;   /* a failed look: the last good one stands for half a minute, then nothing is said to be running */
+            else run = new Dictionary<string, double[]>();
+            if (run.Count != appsRun.Count || run.Keys.Any(k => !appsRun.ContainsKey(k))) appsRunVer++;
+            appsRun.Clear(); foreach (var kv in run) appsRun[kv.Key] = kv.Value;
+            if (tab == "passport")
+            {   /* QA-081: its CPU and memory, and its tiles' "running now" */
+                double[] r; string now = appsRunVer.ToString(CultureInfo.InvariantCulture); if (passApp != null && appsRun.TryGetValue(AppKey(passApp), out r)) now += "|" + Storage.Size((long)r[0]) + "|" + r[1].ToString("0", CultureInfo.InvariantCulture);
+                if (now != appsPassDrawn) { appsPassDrawn = now; passportCanvas.Invalidate(); }
+                return;
+            }
+            if (tab != "apps") return;
+            if (appsRows == null) { appsCanvas.Invalidate(); return; }
+            var use = appsUse; DateTime wk = DateTime.Now.AddDays(-7);
+            Func<string, bool> counted = k => { AppUse u; return use != null && (!use.TryGetValue(k, out u) || u.Last < wk); };   /* only running puts it in "seen this week" */
+            if (AppsMoved(appsDrawnRun, appsRun.Keys, appsSort, appsRowKeys, AppsMax(appsRows.Count), counted) || (appsSort == "gpu" && AppsGpuSig() != appsDrawnGpu)) { appsCanvas.Invalidate(); return; }
+            double[] open; if (appsDrawnLine != null && appsRun.TryGetValue(appsOpen, out open) && AppsRunText(open) != appsDrawnLine)
+            { var sp = appsCanvas.AutoScrollPosition; var at = Rectangle.Ceiling(appsLineAt); at.Offset(sp.X, sp.Y); at.Inflate(2, 2); appsCanvas.Invalidate(at); }   /* the open app's own line only */
+        }
+        // did an app start or end that the page shows: a drawn row, any matching row when they stand by last use, or one of the counts on top
+        internal static bool AppsMoved(ICollection<string> was, ICollection<string> now, string sort, List<string> rows, int max, Func<string, bool> counted)
+        {
+            var d = new HashSet<string>(was, StringComparer.OrdinalIgnoreCase); d.SymmetricExceptWith(now); if (d.Count == 0) return false;
+            if (d.Any(counted)) return true;
+            int n = sort == "used" ? rows.Count : Math.Min(max, rows.Count); for (int i = 0; i < n; i++) if (d.Contains(rows[i])) return true;
+            return false;
+        }
+        int AppsMax(int rows) { return appsAll ? rows : Math.Min(30, rows); }
+        static string AppsRunText(double[] run) { return string.Format(L.T("running: {0} memory"), L.Iso(Storage.Size((long)run[0]))) + (double.IsNaN(run[1]) ? "" : ", " + string.Format(L.T("{0}% CPU"), run[1].ToString(run[1] < 10 ? "0.0" : "0", CultureInfo.CurrentCulture))); }
+
+        // graphics memory held now, per app: every program of the app added up (QA-093), once per reading of the card. A reading over
+        // 20 s old isn't "now" (QA-094)
+        Dictionary<string, double> appsGpu = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase); object[] appsGpuFor;
+        internal static bool AppsGpuFresh(DateTime at, DateTime now) { double s = (now - at).TotalSeconds; return s > -300 && s <= 20; }
+        internal static double AppsGpuSum(IEnumerable<GpuNow.App> all, Func<string, bool> mine) { return all.Where(z => !double.IsNaN(z.DedMb) && mine(z.Name)).Sum(z => z.DedMb); }
+        Dictionary<string, double> AppsGpuNow()
+        {
+            var gs = GpuNow.Last; if (gs != null && !AppsGpuFresh(gs.At, DateTime.Now)) gs = null;
+            var want = new object[] { gs, appsList, appsUse }; if (appsGpuFor != null && want.SequenceEqual(appsGpuFor)) return appsGpu;
+            var d = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            if (gs != null && appsList != null && appsUse != null) foreach (var a in appsList) { var aa = a; double mb = AppsGpuSum(gs.Apps, n => AppMatchesGpu(aa, n)); if (mb >= 16) d[AppKey(a)] = mb; }
+            appsGpu = d; appsGpuFor = want; return d;
+        }
+        string AppsGpuSig() { return string.Join("|", AppsGpuNow().OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + GpuNow.Gb(kv.Value))); }
+        string AppsGpuText(Storage.App a)
+        {
+            var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return L.T("Reading...");
+            double mb; if (AppsGpuNow().TryGetValue(AppKey(a), out mb)) return GpuNow.Gb(mb) + " · " + L.T("now");
+            return double.IsNaN(u.Gpu) || u.Gpu <= 0 ? "—" : GpuNow.Gb(u.Gpu) + " · " + L.T("most held");
         }
 
         // the opened app: who signed its program ("no signature in its file" is not "unsigned": some programs, Microsoft's
         // among them, are signed in Windows' catalogue instead - seen on Visual Studio, 14 Dec), does it start with Windows, how often did it crash - once, off the window's thread
         void AppsLookAt(Storage.App a)
         {
-            string key = AppKey(a); if (appsFacts.ContainsKey(key)) return;
-            var f = new AppFacts(); appsFacts[key] = f; var aa = a; bool readCrashes = appsCrashes == null;
+            // looked at again after 10 minutes, or when the list was read since (Check again); the last answer stays up meanwhile
+            string key = AppKey(a); AppFacts had; if (appsFacts.TryGetValue(key, out had) && had.At >= appsAt && Clock.Age(had.At).TotalMinutes < 10) return;
+            if (!appsLooking.Add(key)) return; var f = new AppFacts { At = DateTime.Now }; var aa = a;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                AppsCrashLog crashes = null;
                 try
                 {
-                    var exes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    if (aa.Exe != "") exes.Add(System.IO.Path.GetFileName(aa.Exe));
-                    string main = aa.Exe != "" && System.IO.File.Exists(aa.Exe) ? aa.Exe : "";
-                    if (aa.Install != "" && Storage.OwnFolder(aa.Install) && StorageLocalDisk(aa.Install) && System.IO.Directory.Exists(aa.Install))
-                    {
-                        var top = new System.IO.DirectoryInfo(aa.Install).EnumerateFiles("*.exe").Take(40).ToList();
-                        foreach (var x in top) if (!x.Name.StartsWith("unins", StringComparison.OrdinalIgnoreCase)) exes.Add(x.Name);
-                        if (main == "") { var big = top.Where(x => !x.Name.StartsWith("unins", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.Length).FirstOrDefault(); if (big != null) main = big.FullName; }
-                    }
+                    string main; var exes = AppPassport.ExesOf(aa, out main); var me = new AppPassport.P { App = aa, Main = main, Exes = exes };   /* the passport's own answers: which program is the app's, and what starts it */
                     f.Exe = main; f.Signer = main != "" ? Signed.Name(main) : "";
-                    foreach (var it in Startup.List()) if (!it.Off && it.Exe != "" && (exes.Contains(System.IO.Path.GetFileName(it.Exe)) || (aa.Install != "" && it.Exe.StartsWith(aa.Install + "\\", StringComparison.OrdinalIgnoreCase)))) { f.Startup = true; break; }
-                    if (readCrashes) crashes = AppsReadCrashes();
-                    var cr = crashes ?? appsCrashes;
+                    f.Startup = Startup.List().Any(it => AppPassport.StartsIt(me, it));
+                    var cr = AppsReadCrashesShared();
                     if (cr != null && cr.Err != "") f.CrashErr = true;   /* 19 Dec PC review: a failed read is said, never "no crashes" */
-                    else if (cr != null) { f.Crashes = AppsCountCrashes(cr, exes, aa.Install != "" && Storage.OwnFolder(aa.Install) ? aa.Install : "", main); f.CrashCapped = cr.Capped; }
+                    else if (cr != null) { f.Crashes = AppsCountCrashes(cr, exes, aa.Install != "" && Storage.OwnFolder(aa.Install) ? aa.Install : "", main); f.CrashCapped = cr.Capped; f.CrashWho = AppsCrashWho(cr, exes, aa.Install != "" && Storage.OwnFolder(aa.Install) ? aa.Install : "", main); }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps look: " + e.Message); }
-                try { BeginInvoke((Action)(() => { if (crashes != null && crashes.Err == "") appsCrashes = crashes; f.Done = true; if (tab == "apps") appsCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)(() => { appsLooking.Remove(key); appsFacts[key] = f; if (tab == "apps") appsCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
             });
         }
         // the crash and hang reporters' events of the last 30 days, by program (the same events PC Care reads for a week)
         // 19 Dec PC review: the read's error and its cap are kept - a failed read said "no crashes in 30 days", over 600 events
         // was a count with no "at least"
-        // the crash log for the passport (and its tool): read again after 10 minutes
-        static AppsCrashLog sharedCrashes; static DateTime sharedCrashesAt = DateTime.MinValue; static readonly object sharedCrashK = new object();
-        internal static AppsCrashLog AppsReadCrashesShared() { lock (sharedCrashK) { if (sharedCrashes == null || Clock.Since(sharedCrashesAt).TotalMinutes > 10) { sharedCrashes = AppsReadCrashes(); sharedCrashesAt = DateTime.UtcNow; } return sharedCrashes; } }
+        // the one crash log - My apps, the passport and its tool: read again after 10 minutes, on Check again, or half a minute after
+        // a failed read (QA-085). One read at a time: whoever asks meanwhile gets that one's answer, or waits 10 s at most (QA-086)
+        static AppsCrashLog sharedCrashes; static DateTime sharedCrashesAt = DateTime.MinValue; static volatile bool sharedCrashOld; static readonly object sharedCrashK = new object();
+        internal static AppsCrashLog AppsReadCrashesShared() { return AppsReadCrashesShared(AppsReadCrashes); }
+        internal static AppsCrashLog AppsReadCrashesShared(Func<AppsCrashLog> read)
+        {
+            if (!System.Threading.Monitor.TryEnter(sharedCrashK, 10000)) return new AppsCrashLog { Err = "The crash log is still being read." };
+            try
+            {
+                if (sharedCrashes == null || sharedCrashOld || Clock.Since(sharedCrashesAt).TotalMinutes > (sharedCrashes.Err == "" ? 10 : 0.5)) { sharedCrashOld = false; sharedCrashes = read(); sharedCrashesAt = DateTime.UtcNow; }
+                return sharedCrashes;
+            }
+            finally { System.Threading.Monitor.Exit(sharedCrashK); }
+        }
+        internal static void AppsCrashesOld() { sharedCrashOld = true; }
         static AppsCrashLog AppsReadCrashes()
         {
             string err;
@@ -222,21 +363,27 @@ namespace AdeeboMeter
             log.Err = evs.Count == 0 ? err ?? "" : "";
             return log;
         }
-        // each event's program: its file name (the first .exe in the data) and its full path when the event carries one
-        // (Application Error 1000 and Application Hang 1002 both name the program's path)
+        // each event's program: its file name, and its full path when the event carries one. By the fields' names (AppName, AppPath;
+        // a hang's ExeFileName) - never the faulting module's, whatever the order (QA-052). An older Windows gives no names: the
+        // first program named is the app, and only a path to that same file is its path
         internal static AppsCrashLog AppsParseCrashes(IEnumerable<string> xmls)
         {
             var log = new AppsCrashLog();
             foreach (var x in xmls)
             {
-                string name = "", path = "";
-                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(x ?? "", @"<Data(?: Name=['""][^'""]*['""])?>([^<]*\.exe)</Data>", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                string name = "", path = ""; bool nameSure = false, pathSure = false;
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(x ?? "", @"<Data(?:\s+Name=['""]([^'""]*)['""])?\s*>([^<]*)</Data>", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                 {
-                    string v = System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Trim();
-                    if (v.StartsWith(@"\\?\", StringComparison.Ordinal)) v = v.Substring(4);
-                    bool full = v.Length > 3 && v[1] == ':' && v[2] == '\\';
-                    if (full) { if (path == "") path = v; if (name == "") name = v.Substring(v.LastIndexOf('\\') + 1); }
-                    else if (name == "") name = v;
+                    string field = m.Groups[1].Value; if (field.StartsWith("Module", StringComparison.OrdinalIgnoreCase)) continue;
+                    string v = System.Net.WebUtility.HtmlDecode(m.Groups[2].Value).Trim(); if (!v.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (v.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) v = @"\\" + v.Substring(8); else if (v.StartsWith(@"\\?\", StringComparison.Ordinal)) v = v.Substring(4);
+                    bool full = v.Length > 3 && (v[1] == ':' && v[2] == '\\' || v.StartsWith(@"\\", StringComparison.Ordinal));   /* a network path is a path too (QA-050) */
+                    string file = v.Substring(v.LastIndexOf('\\') + 1);
+                    if (field.Equals("AppName", StringComparison.OrdinalIgnoreCase)) { name = file; nameSure = true; }
+                    else if (name == "" && !nameSure) name = file;
+                    if (!full || pathSure) continue;
+                    if (field.Equals("AppPath", StringComparison.OrdinalIgnoreCase) || field.Equals("ExeFileName", StringComparison.OrdinalIgnoreCase)) { path = v; pathSure = true; if (!nameSure) name = file; }
+                    else if (path == "" && file.Equals(name, StringComparison.OrdinalIgnoreCase)) path = v;
                 }
                 if (name != "") log.Ev.Add(new[] { name, path });
             }
@@ -244,15 +391,18 @@ namespace AdeeboMeter
         }
         // 19 Dec PC review: by the program's full path when the event has it - inside the app's own folder, or its own program -
         // so another app's Update.exe doesn't add to this one; by file name only when the event names no path
-        internal static int AppsCountCrashes(AppsCrashLog log, HashSet<string> exes, string install, string main)
+        internal static int AppsCountCrashes(AppsCrashLog log, HashSet<string> exes, string install, string main) { return AppsCrashesOf(log, exes, install, main).Count(); }
+        static IEnumerable<string[]> AppsCrashesOf(AppsCrashLog log, HashSet<string> exes, string install, string main)
         {
-            int n = 0; string inDir = install != "" ? install.TrimEnd('\\') + "\\" : ""; bool byPath = inDir != "" || main != "";
-            foreach (var e in log.Ev)
-            {
-                if (byPath && e[1] != "") { if ((inDir != "" && e[1].StartsWith(inDir, StringComparison.OrdinalIgnoreCase)) || (main != "" && string.Equals(e[1], main, StringComparison.OrdinalIgnoreCase))) n++; }
-                else if (exes.Contains(e[0])) n++;
-            }
-            return n;
+            string inDir = install != "" ? install.TrimEnd('\\') + "\\" : ""; bool byPath = inDir != "" || main != "";
+            return log.Ev.Where(e => byPath && e[1] != "" ? (inDir != "" && e[1].StartsWith(inDir, StringComparison.OrdinalIgnoreCase)) || (main != "" && string.Equals(e[1], main, StringComparison.OrdinalIgnoreCase)) : exes.Contains(e[0]));
+        }
+        // QA-053: which program crashed, when it wasn't (only) the app's main one - a helper in its folder counts, and is named
+        internal static string AppsCrashWho(AppsCrashLog log, HashSet<string> exes, string install, string main)
+        {
+            var by = AppsCrashesOf(log, exes, install, main).GroupBy(e => e[0], StringComparer.OrdinalIgnoreCase).OrderByDescending(z => z.Count()).ThenBy(z => z.Key, StringComparer.OrdinalIgnoreCase).Select(z => z.Key).ToList();
+            string m = main.Substring(main.LastIndexOf('\\') + 1); if (by.All(z => z.Equals(m, StringComparison.OrdinalIgnoreCase))) return "";
+            return string.Join(", ", by.Take(2)) + (by.Count > 2 ? ", ..." : "");
         }
         internal static string AppsCrashText(int n, bool capped)
         {
@@ -276,13 +426,27 @@ namespace AdeeboMeter
             {
                 case "install": return a.Measured >= 0 ? a.Measured : a.RegKb * 1024;
                 case "cache": return a.Cache; case "data": return a.Data;
-                case "used": case "net": case "cpu": case "gpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; if (sort == "used") { var last = AppsLast(a, u); return last == DateTime.MinValue ? -1 : Math.Max(0, (long)(last - DateTime.Now.AddDays(-90)).TotalMinutes); }   /* 21 Dec PC test: minutes inside the last 90 days, so the bar is how recent (minutes since year 1 filled every bar) */ if (sort == "gpu") { var gs = GpuNow.Last; var ga = gs == null ? null : gs.Apps.FirstOrDefault(z => AppMatchesGpu(a, z.Name)); return ga != null && ga.DedMb >= 16 ? 100000000L + (long)ga.DedMb : double.IsNaN(u.Gpu) ? -1 : (long)u.Gpu; }   /* holding graphics memory now first, then the most it held in a session (MB, not a busy %) */ return sort == "net" ? u.Net : (long)(u.Cpu * 100); }
+                case "used": case "net": case "cpu": case "gpu": { var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return -1; if (sort == "used") { var last = AppsLast(a, u); return last == DateTime.MinValue ? -1 : Math.Max(0, (long)(last - DateTime.Now.AddDays(-90)).TotalMinutes); }   /* 21 Dec PC test: minutes inside the last 90 days, so the bar is how recent (minutes since year 1 filled every bar) */ if (sort == "gpu") { double mb; return AppsGpuNow().TryGetValue(AppKey(a), out mb) ? (long)mb : double.IsNaN(u.Gpu) ? -1 : (long)u.Gpu; }   /* MB held now, or the most it held in a session - raw, for the bars (QA-092); the order puts "now" first (AppsOrder) */ return sort == "net" ? u.Net : (long)(u.Cpu * 100); }
                 default: return a.Known;
             }
         }
 
+        // the rows in order; made again only when the list, the words searched, the sort or what it sorts by changed
+        List<Storage.App> AppsOrder(List<Storage.App> list, string q)
+        {
+            var gpu = appsSort == "gpu" ? AppsGpuNow() : null;
+            var want = new object[] { list, q, appsSort, appsUse, appsSort == "used" ? appsRunVer : 0, gpu, L.Code };
+            if (appsRows != null && appsRowsFor != null && want.SequenceEqual(appsRowsFor)) return appsRows;
+            var hit = list.Where(a => (a.Known > 0 || a.Install != "") && (q == "" || a.Name.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0 || a.Publisher.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0));
+            var rows = appsSort == "name" ? hit.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
+                     : hit.OrderBy(a => gpu != null && gpu.ContainsKey(AppKey(a)) ? 0 : 1).ThenByDescending(a => AppsKey(a, appsSort)).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            appsRows = rows; appsRowKeys = rows.Select(AppKey).ToList(); appsRowsFor = want; return rows;
+        }
+
         float PaintApps(Graphics g, float x, float y, float w, Point sp)
         {
+            appsDrawnLine = null; if (appsDrawnVer != appsRunVer) { appsDrawnRun = new HashSet<string>(appsRun.Keys, StringComparer.OrdinalIgnoreCase); appsDrawnVer = appsRunVer; }
+            if (appsSort == "gpu") { GpuNow.Touch(); appsDrawnGpu = AppsGpuSig(); }
             var list = appsList; var s = appsScan; bool rtl = L.IsRtl;   /* 19 Dec PC review: Arabic mirrors the rows, bars and chevrons too, not only the header */
             var dir = rtl ? StringFormatFlags.DirectionRightToLeft : 0;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var blue = new SolidBrush(Theme.BlueText))
@@ -320,7 +484,7 @@ namespace AdeeboMeter
                 if (appsFind == null)
                 {
                     appsFind = new TextBox { Font = Draw.fInput, MaxLength = 80, BorderStyle = BorderStyle.None, AccessibleName = L.T("Find an app") };
-                    appsFind.TextChanged += delegate { appsAll = false; appsCanvas.Invalidate(); };
+                    appsFind.TextChanged += delegate { appsAll = false; if (appsCanvas.AutoScrollPosition.Y != 0) appsCanvas.AutoScrollPosition = Point.Empty; appsCanvas.Invalidate(); };   /* QA-095: the first match in sight */
                     appsFind.KeyDown += (o, e) => { if (e.KeyCode == Keys.Escape && appsFind.Text != "") { e.SuppressKeyPress = true; e.Handled = true; appsFind.Text = ""; } };   /* Esc empties the box first */
                     string cue = L.T("Find an app"); var box = appsFind;
                     appsFind.HandleCreated += delegate { AppsCue(box.Handle, 0x1501, (IntPtr)1, cue); };   /* EM_SETCUEBANNER: the grey hint in the empty box */
@@ -349,15 +513,18 @@ namespace AdeeboMeter
 
                 // ---- the rows
                 string q = appsFind.Text.Trim();
-                var rows = shown.Where(a => q == "" || a.Name.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0 || a.Publisher.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
-                rows = appsSort == "name" ? rows.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList() : rows.OrderByDescending(a => AppsKey(a, appsSort)).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                var rows = AppsOrder(list, q);
                 if (rows.Count == 0) { g.DrawString(q == "" ? L.T("Windows didn't list any installed apps this account can see.") : L.T("No app matches that."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return y + 34 * S; }
-                int max = appsAll ? rows.Count : Math.Min(30, rows.Count);
+                int max = AppsMax(rows.Count);
                 long most = Math.Max(1, rows.Take(max).Max(a => Math.Max(0, AppsKey(a, appsSort == "name" ? "total" : appsSort))));
                 var open = rows.Take(max).FirstOrDefault(a => AppKey(a) == appsOpen);   /* 19 Dec (H2-32): name and publisher - two apps of one name open the one clicked */
                 float openH = open != null ? AppsDetailH(open) : 0;
                 var card = new RectangleF(x, y, w, max * 46 * S + openH + 8 * S); Kit.Box(g, card, 12 * S);
                 float ry = y + 4 * S, nameW = w * 0.5f;
+                {   /* the pictures for the rows on the screen, and a screen either side */
+                    float rh = 46 * S, seenH = appsCanvas.ClientSize.Height; int from0 = Math.Max(0, (int)((-sp.Y - seenH - ry - openH) / rh)), to0 = Math.Min(max, (int)Math.Ceiling((-sp.Y + 2 * seenH - ry) / rh));
+                    if (to0 > from0) AppsLoadIcons(rows.GetRange(from0, to0 - from0));
+                }
                 foreach (var a in rows.Take(max))
                 {
                     string nm = AppKey(a);
@@ -404,7 +571,7 @@ namespace AdeeboMeter
                     if (bw > 30 * S) { var bar = new RectangleF(bx, row.Y + 21 * S, bw, 4 * S); Theme.Fill(g, AppsM(bar, x, w), 2 * S, Theme.Track); if (key > 0) Theme.Fill(g, AppsM(new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * key / (float)most), bar.Height), x, w), 2 * S, Theme.Blue); }
                     string size = appsSort == "cache" ? (a.Cache >= 0 ? AppsSizeText(a.Cache, false) : L.T("can't see")) : appsSort == "data" ? (a.Data >= 0 ? AppsSizeText(a.Data, false) : L.T("can't see"))
                                 : appsSort == "install" ? (a.Measured >= 0 ? AppsSizeText(a.Measured, false) : a.RegKb > 0 ? AppsSizeText(a.RegKb * 1024, true) : L.T("can't see"))
-                                : appsSort == "used" || appsSort == "net" || appsSort == "cpu" || appsSort == "gpu" ? AppsUseText(a, appsSort)
+                                : appsSort == "used" || appsSort == "net" || appsSort == "cpu" ? AppsUseText(a, appsSort) : appsSort == "gpu" ? AppsGpuText(a)
                                 : a.Known > 0 ? AppsSizeText(a.Known, AppsEstimated(a)) : L.T("can't see");   /* 19 Dec PC review: Windows' estimate is "about" under Size too */
                     g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, AppsM(new RectangleF(row.Right - 106 * S, row.Y + 13 * S, 86 * S, 20 * S), x, w), rf);
                     var aa = a;
@@ -430,7 +597,9 @@ namespace AdeeboMeter
         }
         // PaintAppDetail's own steps: the facts line, a bar per part it can see (or one line when it sees none), the buttons
         float AppsDetailH(Storage.App a) { return 30 * S + (AppsSeesData(a) ? 4 : 2) * 26 * S + 4 * S + 46 * S; }
-        internal static string AppKey(Storage.App a) { return a.Name + "\u0001" + a.Publisher + "\u0001" + a.Install; }
+        // one installed app: also by its version and program, so two versions side by side aren't one (QA-049) and an upgrade is looked
+        // at afresh (QA-084). Only ever kept in memory - nothing stored uses it
+        internal static string AppKey(Storage.App a) { return a.Name + "\u0001" + a.Publisher + "\u0001" + a.Install + "\u0001" + a.Version + "\u0001" + a.Exe; }
         static string DataRoot(string p) { return p.IndexOf(@"\AppData\Local\", StringComparison.OrdinalIgnoreCase) >= 0 ? "Local" : p.IndexOf(@"\AppData\Roaming\", StringComparison.OrdinalIgnoreCase) >= 0 ? "Roaming" : p.IndexOf(@"\AppData\LocalLow\", StringComparison.OrdinalIgnoreCase) >= 0 ? "LocalLow" : "ProgramData"; }
         static bool AppsSeesData(Storage.App a) { return a.Data >= 0 || a.Cache >= 0 || a.Logs >= 0; }
 
@@ -439,15 +608,15 @@ namespace AdeeboMeter
         {
             AppFacts f; appsFacts.TryGetValue(AppKey(a), out f);
             var facts = new List<string>();
-            if (f == null || !f.Done) facts.Add(L.T("Looking..."));
+            if (f == null) facts.Add(L.T("Looking..."));
             else
             {
                 if (f.Signer != "") facts.Add(string.Format(L.T("signed by {0}"), L.Iso(f.Signer))); else if (f.Exe != "") facts.Add(L.T("no signature in its file"));   /* no program found: nothing to say */
                 if (f.Startup) facts.Add(L.T("starts with Windows"));
                 if (f.CrashErr) facts.Add(L.T("couldn't read the crash log"));   /* 19 Dec PC review: not "no crashes" */
-                else if (f.Crashes >= 0) facts.Add(AppsCrashText(f.Crashes, f.CrashCapped));
+                else if (f.Crashes >= 0) facts.Add(AppsCrashText(f.Crashes, f.CrashCapped) + (f.CrashWho != "" ? " (" + L.Iso(f.CrashWho) + ")" : ""));
             }
-            if (run != null) facts.Insert(0, string.Format(L.T("running: {0} memory"), L.Iso(Storage.Size((long)run[0]))) + (double.IsNaN(run[1]) ? "" : ", " + string.Format(L.T("{0}% CPU"), run[1].ToString(run[1] < 10 ? "0.0" : "0", CultureInfo.CurrentCulture))));
+            if (run != null) { appsDrawnLine = AppsRunText(run); facts.Insert(0, appsDrawnLine); appsLineAt = new RectangleF(x, y + 4 * S, w, 20 * S); }
             if (a.Installed != DateTime.MinValue) facts.Add(string.Format(L.T("installed {0}"), L.Iso(a.Installed.ToString("d MMM yyyy", CultureInfo.CurrentCulture))));
             g.DrawString(string.Join(" · ", facts), Draw.fSmall, sub, AppsM(new RectangleF(x + 26 * S, y + 4 * S, w - 26 * S, 20 * S), x, w), nf);   /* 19 Dec PC review: AppsM - Arabic reads from the right */
             y += 30 * S;

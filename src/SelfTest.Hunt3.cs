@@ -1,6 +1,7 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -141,6 +142,71 @@ namespace AdeeboMeter
                     using (var bmp = new System.Drawing.Bitmap(600, 400)) tv.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, 600, 400));
                     string all = tv.ShownText(); if (all.IndexOf("running 2 s", StringComparison.Ordinal) < 0 || all.IndexOf("running 1 s", StringComparison.Ordinal) >= 0 || tv.AllText().IndexOf("running", StringComparison.Ordinal) >= 0 /* T81-4: not in the copied log */) throw new InvalidOperationException("status line: " + all.Replace("\n", "\\n"));
                 }
+            });
+            T("QA 21 Dec round 5: passport - traffic sum, name prefixes, change flags, merged sessions, 7-day clip, unknown states, start-up dedupe and first seen", () =>
+            {
+                var bad = new List<string>(); var now = DateTime.Now; string capsWas = Cfg.AppCaps;
+                Func<string, DateTime, double, string, string, string[]> ses = (prog, from, min, ver, gpu) => { var c = new string[24]; for (int i = 0; i < 24; i++) c[i] = ""; c[0] = from.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture); c[1] = from.AddMinutes(min).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture); c[2] = prog; c[4] = ver; c[5] = min.ToString(CultureInfo.InvariantCulture); c[20] = gpu; return c; };
+                var app = new Storage.App { Name = "Widget", Install = @"C:\Apps\Widget" }; var exes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Widget.exe", "helper.exe" }; string main = @"C:\Apps\Widget\Widget.exe";
+                var none = new List<string[]>(); var noCam = new List<SecWatch.Sess>(); var noEv = new List<Ledger.E>();
+                Func<List<string[]>, AppBytes.View, List<SecWatch.Sess>, List<Conn>, List<Ledger.E>, AppPassport.P> make = (s, v, c, n, e) => AppPassport.Make(app, exes, main, s, v, c, n, e);
+                try
+                {
+                    Cfg.AppCaps = "";
+                    /* QA-037, 038: every row of its programs, in any order, and never Widget Pro's */
+                    foreach (var turn in new[] { false, true })
+                    {
+                        var rows = new List<AppBytes.Row> { new AppBytes.Row { Name = "Widget", Down = 100, Up = 1 }, new AppBytes.Row { Name = "helper", Down = 200, Up = 2 }, new AppBytes.Row { Name = "Widget Pro", Down = 5000 } }; if (turn) rows.Reverse();
+                        var v = new AppBytes.View { State = AppBytes.State.Ready }; v.Days[2].AddRange(rows); var p = make(none, v, noCam, null, noEv); if (p.Down != 300 || p.Up != 3 || !p.DataRead) bad.Add("traffic " + p.Down + "/" + p.Up + (turn ? " reversed" : ""));
+                    }
+                    var ff = new AppPassport.P { App = new Storage.App { Name = "Mozilla Firefox (x64 en-US)" } }; if (!AppPassport.Mine(ff, "Mozilla Firefox")) bad.Add("a version in the name isn't another app"); if (AppPassport.Mine(new AppPassport.P { App = app }, "Widget Pro") || AppPassport.Mine(new AppPassport.P { App = new Storage.App { Name = "Widget Pro" } }, "Widget")) bad.Add("Widget and Widget Pro taken for one app");
+                    /* QA-039, 040, 041 */
+                    Func<string, Ledger.E> sec = t => new Ledger.E { T = now.AddDays(-2), Kind = "Security", Lv = 2, Text = t };
+                    if (make(none, null, noCam, null, new List<Ledger.E> { sec("WidgetsPro.exe's publisher changed - was A") }).PublisherChanged || make(none, null, noCam, null, new List<Ledger.E> { sec("Widget Pro's publisher changed") }).PublisherChanged) bad.Add("another app's publisher change flagged");
+                    var many = new List<Ledger.E> { sec("Widget.exe's Publisher changed - was A") }; for (int i = 0; i < 12; i++) many.Add(new Ledger.E { T = now.AddHours(-i), Kind = "change", Text = "Widget updated: " + i });
+                    var pm = make(none, null, noCam, null, many); if (!pm.PublisherChanged || pm.History.Count != 10) bad.Add("a publisher change was lost behind ten newer lines");
+                    if (!make(none, null, noCam, null, new List<Ledger.E> { sec("helper.exe is no longer signed - It was signed by A") }).PublisherChanged) bad.Add("a lost signature isn't flagged");
+                    if (AppPassport.Names("WidgetsPro went online", "Widget") || AppPassport.Names("Widget Pro went online", "Widget") || !AppPassport.Names("New start-up item: Widget", "Widget") || !AppPassport.Names("widget.exe is waiting for connections on port 80", "Widget")) bad.Add("whole names in History");
+                    /* QA-042, 043, 054: side by side counts once, versions of the main program only, and only 30 days */
+                    var d3 = now.AddDays(-3);
+                    var ps = make(new List<string[]> { ses("helper", d3, 60, "2", ""), ses("Widget", d3, 60, "1", "0"), ses("Widget", d3.AddMinutes(30), 60, "1", ""), ses("Widget", now.AddDays(-45), 600, "0.9", "") }, null, noCam, null, noEv);
+                    if (Math.Abs(ps.Hours - 1.5) > 0.02 || ps.Sessions != 3) bad.Add("merged hours " + ps.Hours + ", sessions " + ps.Sessions); if (string.Join(",", ps.Versions) != "1") bad.Add("versions " + string.Join(",", ps.Versions));
+                    var old = make(new List<string[]> { ses("Widget", now.AddDays(-45), 600, "1", "") }, null, noCam, null, noEv); if (old.Hours != 0 || old.Sessions != 0 || old.LastUsed < now.AddDays(-46)) bad.Add("a session 45 days ago counted in 30 days");
+                    /* QA-044, 048 */
+                    var ls = Enumerable.Range(3001, 11).Select(i => new Conn { Proc = "Widget", State = "LISTEN", Local = "0.0.0.0:" + i, LocalPort = i }).ToList(); if (make(none, null, noCam, ls, noEv).Ports.Count != 11) bad.Add("not every port");
+                    /* QA-045, 046 */
+                    var pc = make(none, null, new List<SecWatch.Sess> { new SecWatch.Sess { Sense = "webcam", App = "Widget", Start = now.AddDays(-9), Stop = now.AddDays(-5) }, new SecWatch.Sess { Sense = "webcam", App = "Widget", Start = now.AddDays(-9), Stop = now.AddDays(-8) }, new SecWatch.Sess { Sense = "location", App = "Widget", Start = now.AddHours(-2), Stop = now } }, null, noEv);
+                    if (pc.Cam != 1 || Math.Abs(pc.CamMin - 2880) > 2 || pc.Mic != 0) bad.Add("7-day edge: " + pc.Cam + " uses, " + pc.CamMin + " min, mic " + pc.Mic);
+                    /* QA-047, 048, 072, 098: not known is null, and known zero stays zero */
+                    var pn = make(none, null, noCam, null, noEv); var js = AppPassport.Json(pn); var nt = (Dictionary<string, object>)js["network"]; var dk = (Dictionary<string, object>)js["disk"]; var pv = (Dictionary<string, object>)js["privacy_7_days"];
+                    if (nt["ports_open_to_network"] != null || !false.Equals(nt["connections_read"]) || dk["install_bytes"] != null || (string)dk["install_from"] != "not known" || pv["starts_with_windows"] != null || !false.Equals(pv["startup_read"]) || !double.IsNaN(pn.GpuMax)) bad.Add("unknown told as known: " + Json.Write(js));
+                    pn = make(none, null, noCam, new List<Conn>(), noEv); pn.Startup = false; js = AppPassport.Json(pn); nt = (Dictionary<string, object>)js["network"]; pv = (Dictionary<string, object>)js["privacy_7_days"];
+                    if (!(nt["ports_open_to_network"] is List<object>) || !true.Equals(nt["connections_read"]) || !false.Equals(pv["starts_with_windows"]) || ps.GpuMax != 0) bad.Add("known told as unknown: " + Json.Write(js));
+                }
+                finally { Cfg.AppCaps = capsWas; }
+                /* QA-055, 056: 90 days, watched without a hole of over a week */
+                Func<int, int, List<string[]>> daily = (a, b) => Enumerable.Range(b, a - b + 1).Select(i => ses("x", now.AddDays(-i), 60, "", "")).ToList();
+                if (!FullView.AppsIdleKnown(AppPassport.WatchedSince(daily(92, 0), now), now) || FullView.AppsIdleKnown(AppPassport.WatchedSince(daily(88, 0), now), now)) bad.Add("90 days of watching");
+                var hole = daily(95, 60); hole.AddRange(daily(20, 0)); double hd = (now - AppPassport.WatchedSince(hole, now)).TotalDays; if (hd > 21 || hd < 19) bad.Add("a 40-day hole is watching: " + hd); if (AppPassport.WatchedSince(new List<string[]>(), now) != now) bad.Add("nothing watched");
+                /* QA-062: the same app, read again */
+                if (!AppPassport.Same(app, new Storage.App { Name = "Widget", Install = @"C:\Apps\Widget" }) || AppPassport.Same(app, null)) bad.Add("same app");
+                /* QA-096: the program with the app's name, not the biggest */
+                Func<string, string[], string> pick = (n, f) => AppPassport.PickMain(f.Select((z, i) => new KeyValuePair<string, long>(@"C:\Apps\W\" + z, 1000L * (i + 1))).ToList(), n);
+                if (pick("Widget", new[] { "Widget.exe", "tool.exe", "WidgetUpdater.exe" }) != @"C:\Apps\W\Widget.exe" || pick("Widget", new[] { "one.exe", "two.exe" }) != "" || pick("Widget", new[] { "main.exe", "Update.exe" }) != @"C:\Apps\W\main.exe") bad.Add("main program");
+                /* QA-097, 069: by the full path */
+                var pw = new AppPassport.P { App = app, Exes = exes, Main = main }; exes.Add("Update.exe");
+                Func<string, Startup.Item> run = cmd => new Startup.Item { Name = "n", Bucket = "Run", Command = cmd, Exe = Startup.ExeOf(cmd) };
+                if (AppPassport.StartsIt(pw, run("\"C:\\Apps\\Other\\Update.exe\" --start")) || !AppPassport.StartsIt(pw, run("\"C:\\Apps\\Widget\\Update.exe\" --start")) || !AppPassport.StartsIt(pw, run("Widget.exe"))) bad.Add("starts with Windows by path");
+                var other = new Storage.App { Name = "Other", Install = @"C:\Apps\Other", Exe = @"C:\Apps\Other\Update.exe" }; var two = new List<Storage.App> { other, app };
+                if (AppPassport.FindAt(two, "Update", @"C:\Apps\Widget\Update.exe") != app || AppPassport.FindAt(two, "Update", @"C:\Apps\Third\Update.exe") != null || AppPassport.FindAt(two, "Widget", "") != app) bad.Add("passport by path");
+                /* QA-064 to 067 */
+                var its = Enumerable.Range(0, 90).Select(i => run(@"C:\Apps\Same\same.exe -n " + i)).ToList(); its.Add(run(@"C:\Apps\Last\last.exe")); var progs = FullView.StartupPrograms(its); if (progs.Count != 2 || !progs[1].EndsWith("last.exe", StringComparison.Ordinal)) bad.Add("start-up programs: " + progs.Count);
+                string sg = null; if (FullView.StartupDot(its[0], false, ref sg) != 3) bad.Add("not looked at is green"); sg = "?"; if (FullView.StartupDot(its[0], false, ref sg) != 1 || sg != "?") bad.Add("a missing file is green");
+                sg = "?"; if (FullView.StartupDot(run("rundll32 x.dll"), false, ref sg) != 3 || sg != null) bad.Add("rundll32 called missing"); sg = "Acme"; if (FullView.StartupDot(its[0], false, ref sg) != 0) bad.Add("a signed one isn't green");
+                var from0 = now.AddDays(-60); if (FullView.StartupAge(from0, from0, now) != 1 || FullView.StartupAge(now.AddDays(-5), from0, now) != 2 || FullView.StartupAge(now.AddDays(-40), from0, now) != 3 || FullView.StartupAge(DateTime.MinValue, from0, now) != 0) bad.Add("start-up age");
+                var u1 = new Startup.Item { Name = "Tray", Bucket = "Run", User = true }; var u2 = new Startup.Item { Name = "Tray", Bucket = "Run32" }; Func<string, DateTime> byName = key => key == "start|Tray" ? from0 : DateTime.MinValue;
+                if (FullView.StartupSeen(u1, new List<Startup.Item> { u1, u2 }, byName) != DateTime.MinValue || FullView.StartupSeen(u1, new List<Startup.Item> { u1 }, byName) != from0) bad.Add("two entries of one name share a first-seen date");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
         }
     }

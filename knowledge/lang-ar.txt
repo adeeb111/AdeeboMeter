@@ -8574,7 +8574,7 @@ If the card were free: {0} · 4-bit · 8K context	لو كانت البطاقة �
 Committed	المُلتزَم بها
 Core clock	تردد النواة
 Disk errors	أخطاء القرص
-Drawing as it reads, every 2 seconds...	يُرسم مع كل قراءة، كل 2 ثانية...
+Drawing as it reads, every {0} seconds...	يُرسم مع كل قراءة، كل {0} ثوانٍ...
 Driver time (DPC)	وقت التعريفات (DPC)
 Dual channel	قناة مزدوجة
 Errors the hardware reported (WHEA)	أخطاء أبلغ عنها العتاد (WHEA)
@@ -8755,3 +8755,13 @@ Checked once a day while the PC is idle. Nothing is deleted for you.	يُفحص 
 Only {0} free on {1} - updates can fail when a drive is this full	المساحة الحرة {0} فقط على {1} - قد تفشل التحديثات عندما يمتلئ القرص إلى هذا الحد
 {0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	تعذّر حذف {0} من ملفات السجل لأن برنامجًا آخر يفتحها. أغلقه وانقر على حذف مرة أخرى.
 Making the PDF...	جارٍ إنشاء PDF...
+The connection is fine. Your PC is worth a look.	الاتصال جيد. حاسوبك يستحق نظرة.
+10 s average {0}%	متوسط 10 ثوانٍ {0}%
+ended {0}	انتهى {0}
+still going	ما زال مستمرًا
+next check: {0} or later, while the PC is idle	الفحص التالي: {0} أو بعد ذلك، عندما يكون الحاسوب خاملًا
+Open at {0}	مفتوحة عند {0}
+open at {0}	مفتوح عند {0}
+{0} connections · {1} open at {2}	{0} اتصالات · {1} مفتوحة عند {2}
+Can't save the history - trying again each minute	تعذّر حفظ السجل - تُعاد المحاولة كل دقيقة
+Couldn't put this passport together just now. Check again tries once more.	تعذّر تجهيز هذا الجواز الآن. زر افحص مجددًا يعيد المحاولة.

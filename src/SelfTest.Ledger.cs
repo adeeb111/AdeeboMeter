@@ -416,7 +416,7 @@ namespace AdeeboMeter
                 var conns = new List<Conn> { new Conn { Proc = "ms-teams", State = "ESTABLISHED", RemoteIp = "52.1.1.1" }, new Conn { Proc = "ms-teams", State = "ESTABLISHED", RemoteIp = "52.1.1.2" }, new Conn { Proc = "ms-teams", State = "LISTEN", Local = "0.0.0.0:8443", LocalPort = 8443 }, new Conn { Proc = "chrome", State = "ESTABLISHED", RemoteIp = "8.8.8.8" } };
                 var events = new List<Ledger.E> { new Ledger.E { T = DateTime.Now.AddDays(-1), Kind = "change", Text = "ms-teams updated to 25.11.3" }, new Ledger.E { T = DateTime.Now, Kind = "security", Lv = 2, Text = "ms-teams.exe's publisher changed - was Microsoft" }, new Ledger.E { T = DateTime.Now, Kind = "app", Text = "chrome went online" } };
                 var p = AppPassport.Make(app, exes, "", sessions, view, cams, conns, events);
-                if (p.Sessions != 2 || Math.Abs(p.Hours - 4) > 0.01 || p.Calls != 1 || p.CallsLag != 1 || p.Growing != 1) bad.Add("sessions: " + p.Sessions + " " + p.Hours + " " + p.Calls + " " + p.Growing);
+                if (p.Sessions != 2 || Math.Abs(p.Hours - 2) > 0.01 || p.Calls != 1 || p.CallsLag != 1 || p.Growing != 1) bad.Add("sessions: " + p.Sessions + " " + p.Hours + " " + p.Calls + " " + p.Growing);
                 if (string.Join(",", p.Versions) != "25.11.1,25.11.3") bad.Add("versions: " + string.Join(",", p.Versions));
                 if (p.Down != 10L << 30 || p.DataName != "Microsoft Teams") bad.Add("data by app not matched");
                 if (p.Cam != 1 || p.Mic != 0) bad.Add("camera: Teams yes, Zoom no - " + p.Cam + "/" + p.Mic);
@@ -427,7 +427,7 @@ namespace AdeeboMeter
                 var run = Ses("ms-teams", "", "25.11.3", "0"); run[1] = "running"; var odd = Ses("ms-teams", "", "25.11.3", "0"); odd[5] = "x";
                 var p2 = AppPassport.Make(app, exes, "", new List<string[]> { Ses("ms-teams", "", "25.11.3", "0"), run, odd }, null, new List<SecWatch.Sess>(), null, new List<Ledger.E>());
                 if ((DateTime.Now - p2.LastUsed).TotalMinutes > 1) bad.Add("a running app isn't used now: " + p2.LastUsed);
-                if (Math.Abs(p2.Hours - 4) > 0.01) bad.Add("one unreadable session changed the hours: " + p2.Hours);
+                if (Math.Abs(p2.Hours - 2) > 0.01) bad.Add("one unreadable session changed the hours: " + p2.Hours);
                 if (AppPassport.Find(new List<Storage.App> { app }, "ms") != null) bad.Add("a 2-letter name matched an app");
                 var js = AppPassport.Json(p); if (!(Json.Parse(Json.Write(js)) is Dictionary<string, object>) || !js.ContainsKey("network")) bad.Add("passport JSON");
                 if (!Mcp.Tools.Any(t => t[0] == "app_passport" && t[3] == "1")) bad.Add("app_passport tool");

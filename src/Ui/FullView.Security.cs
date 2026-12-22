@@ -235,12 +235,13 @@ namespace AdeeboMeter
                             { float ax = x + w - 28 * S, ay = y + 31 * S, d = open ? -1 : 1; g.DrawLines(cp, new[] { new PointF(ax - 5 * S, ay - 2.5f * S * d), new PointF(ax, ay + 2.5f * S * d), new PointF(ax + 5 * S, ay - 2.5f * S * d) }); }
                             string gid = grp[0]; Act(secCanvas, new RectangleF(x, y, w, 58 * S), delegate { if (!secOpen.Remove(gid)) secOpen.Add(gid); secCanvas.Invalidate(); });
                             float cx0 = x + 62 * S, cy = y + 56 * S, cmax = x + w - 20 * S; int shownN = 0;
+                            float moreW = open ? 0 : g.MeasureString("+" + checks.Count + " " + L.T("more"), Draw.fSmall).Width + 26 * S;   /* room kept for "+N more": it was pushed back over the last check */
                             foreach (var c in checks)
                             {
                                 if (!open && shownN >= 5 && checks.Count > 6) break;
                                 List<string[]> r0; bool done = res.TryGetValue(c.Id, out r0); int lv = done ? SecLevel(r0) : -1;
                                 string t = L.T(c.Title); float tw3 = g.MeasureString(t, Draw.fSmall).Width + 30 * S;
-                                if (cx0 + tw3 > cmax && cx0 > x + 62 * S) { if (!open) break; cx0 = x + 62 * S; cy += 32 * S; }
+                                if (cx0 + tw3 + (shownN + 1 < checks.Count ? moreW : 0) > cmax && cx0 > x + 62 * S) { if (!open) break; cx0 = x + 62 * S; cy += 32 * S; }
                                 var chr = new RectangleF(cx0, cy, tw3, 26 * S); Theme.Fill(g, chr, 7 * S, Theme.Soft);
                                 if (lv >= 0) Draw.LvDot(g, lv, chr.X + 10 * S, chr.Y + 9 * S, 8 * S, 8 * S); else using (var ob = new Pen(Theme.Line, 1.4f * S)) g.DrawEllipse(ob, chr.X + 10 * S, chr.Y + 9 * S, 8 * S, 8 * S);
                                 using (var cb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, cb, chr.X + 22 * S, chr.Y + (26 * S - Draw.fSmall.GetHeight(g)) / 2);

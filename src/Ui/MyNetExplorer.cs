@@ -176,7 +176,8 @@ namespace AdeeboMeter
             if (mouse.X < 0 || dragging) return;
             var near = dots.Where(d => Math.Abs(d.Item1.X - mouse.X) < 10 * S && Math.Abs(d.Item1.Y - mouse.Y) < 10 * S).OrderBy(d => Math.Abs(d.Item1.X - mouse.X) + Math.Abs(d.Item1.Y - mouse.Y)).FirstOrDefault();
             if (near == null) return; var p = near.Item2;   /* NearDot: the same pick */
-            var lines = new List<string> { FullView.CountryLabel(p.Cc), string.Format(L.T("{0} connections · {1} open now"), p.Flows, p.Active) };
+            string was = FullView.MyNetWas(MyNet.Current);
+            var lines = new List<string> { FullView.CountryLabel(p.Cc), was != "" ? string.Format(L.T("{0} connections · {1} open at {2}"), p.Flows, p.Active, was) : string.Format(L.T("{0} connections · {1} open now"), p.Flows, p.Active) };
             lines.AddRange(p.Apps.Take(4).Select(a => FullView.AppLabel(a.Key) + " · " + a.Value));
             lines.AddRange(p.Ips.Take(4));
             float w = lines.Max(l => g.MeasureString(l, Draw.fSmall).Width) + 24 * S, h = lines.Count * 19 * S + 16 * S;

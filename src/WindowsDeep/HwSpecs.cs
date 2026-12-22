@@ -273,26 +273,9 @@ namespace AdeeboMeter
         }
 
         // ---------- startup apps, the power plan, restart time
-        // bug-hunt M-20: the same places Inside.Startup reads - both Run keys (64- and 32-bit) and both Startup folders -
-        // each with its own StartupApproved list, so an item switched off in Task Manager isn't counted
-        internal static List<string> StartupApps()
-        {
-            var r = new List<string>();
-            Action<RegistryKey, string, string> read = (root, p, approved) =>
-            {
-                try
-                {
-                    using (var kk = root.OpenSubKey(p)) if (kk != null) foreach (var n in kk.GetValueNames()) { if (n != "" && !Disabled(root, approved, n)) r.Add(n); }
-                }
-                catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (IOException) { }
-            };
-            read(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run", "Run"); read(Registry.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Run", "Run");
-            read(Registry.LocalMachine, @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", "Run32");
-            foreach (var where in new[] { Tuple.Create(Environment.SpecialFolder.Startup, Registry.CurrentUser), Tuple.Create(Environment.SpecialFolder.CommonStartup, Registry.LocalMachine) })
-                try { foreach (var f in Directory.GetFiles(Environment.GetFolderPath(where.Item1))) if (!f.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) && !Disabled(where.Item2, "StartupFolder", Path.GetFileName(f))) r.Add(Path.GetFileNameWithoutExtension(f)); }
-                catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
-            return r.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        }
+        // what starts with Windows and isn't switched off in Task Manager: Start-up's own list (QA 21 Dec, QA-015: it was read a
+        // second way here, and the same name twice counted once - 12 on one page, 13 on another)
+        internal static List<string> StartupApps() { return Startup.List().Where(z => !z.Off && z.Name != "").Select(z => z.Name).ToList(); }
         // Task Manager's "Disabled": the first byte of StartupApproved is odd
         internal static bool Disabled(RegistryKey root, string list, string name)
         {

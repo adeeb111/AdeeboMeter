@@ -120,10 +120,9 @@ namespace AdeeboMeter
         }
         internal static void ReadStart(Apps k)
         {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             k.Start = Startup.List(); k.Signers.Clear();
-            foreach (var it in k.Start.Where(z => z.Exe != "" && z.Bucket != "StartupFolder").Take(80))   /* a Startup-folder entry is a shortcut, not the program */
-            { string full = FullView.StartupFullOf(it); if (seen.Add(full)) k.Signers.Add(new[] { full, System.IO.File.Exists(full) ? Signed.Name(full) : "?" }); }
+            foreach (var full in FullView.StartupPrograms(k.Start))
+            { k.Signers.Add(new[] { full, System.IO.File.Exists(full) ? Signed.Name(full) : "?" }); }
         }
 
         // ================================================================== Hardware

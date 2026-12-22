@@ -8566,7 +8566,7 @@ If the card were free: {0} · 4-bit · 8K context	如果显卡空闲：{0} · 4 
 Committed	已提交
 Core clock	核心频率
 Disk errors	磁盘错误
-Drawing as it reads, every 2 seconds...	边读边画，每 2 秒一次...
+Drawing as it reads, every {0} seconds...	边读边画，每 {0} 秒一次...
 Driver time (DPC)	驱动占用 (DPC)
 Dual channel	双通道
 Errors the hardware reported (WHEA)	硬件报告的错误 (WHEA)
@@ -8747,3 +8747,13 @@ Checked once a day while the PC is idle. Nothing is deleted for you.	每天在�
 Only {0} free on {1} - updates can fail when a drive is this full	{1} 仅剩 {0} 可用 - 磁盘这么满时更新可能失败
 {0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	有 {0} 个历史文件无法删除，因为另一个程序正在打开它们。请关闭该程序，然后再次点击删除。
 Making the PDF...	正在生成 PDF...
+The connection is fine. Your PC is worth a look.	连接正常。你的电脑值得看一下。
+10 s average {0}%	10 秒平均 {0}%
+ended {0}	已于 {0} 结束
+still going	仍在持续
+next check: {0} or later, while the PC is idle	下次检查：{0} 或之后，电脑空闲时
+Open at {0}	{0} 时打开
+open at {0}	{0} 时打开
+{0} connections · {1} open at {2}	{0} 个连接 · {2} 时 {1} 个打开
+Can't save the history - trying again each minute	无法保存历史记录 - 每分钟重试一次
+Couldn't put this passport together just now. Check again tries once more.	暂时无法生成此护照。点“重新检查”可再试一次。

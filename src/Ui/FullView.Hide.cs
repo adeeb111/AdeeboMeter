@@ -111,13 +111,13 @@ namespace AdeeboMeter
                     if (prim) Theme.Fill(g, r, 10 * Draw.S, Theme.Blue); else { Theme.Fill(g, r, 10 * Draw.S, Theme.Card); Theme.Stroke(g, r, 10 * Draw.S, Theme.Line, 1); }
                     using (var b = new SolidBrush(prim ? Theme.OnBlue : it.Item2 == 1 ? Theme.BlueText : Theme.Sub)) g.DrawString(it.Item1, Draw.fBtn, b, r.X + 13 * Draw.S, r.Y + (h - Draw.fBtn.GetHeight(g)) / 2);
                     int kind = it.Item2; var rr = r;
-                    Act(overviewCanvas, r, delegate
+                    ActNamed(overviewCanvas, r, delegate
                     {
                         if (kind == 0) ShowHideMenu(overviewCanvas, new Point((int)rr.X, (int)(rr.Bottom + 4 * Draw.S) + overviewCanvas.AutoScrollPosition.Y));
                         else if (kind == 1) { tab = "procs"; ShowTab(); }
                         else if (kind == 3) UnhideProblem();
                         else { string fl = snap.Flow; tab = "guide"; ShowTab(); if (fl != "") StartGuide(fl, false); }
-                    });
+                    }, it.Item1.Replace("  ▾", ""));
                 }
                 x -= 8 * Draw.S;
             }

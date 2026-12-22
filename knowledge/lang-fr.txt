@@ -8586,7 +8586,7 @@ If the card were free: {0} · 4-bit · 8K context	Si la carte était libre : {0}
 Committed	Engagée
 Core clock	Fréquence du cœur
 Disk errors	Erreurs de disque
-Drawing as it reads, every 2 seconds...	Tracé au fil des lectures, toutes les 2 secondes...
+Drawing as it reads, every {0} seconds...	Tracé au fil des lectures, toutes les {0} secondes...
 Driver time (DPC)	Temps des pilotes (DPC)
 Dual channel	Double canal
 Errors the hardware reported (WHEA)	Erreurs signalées par le matériel (WHEA)
@@ -8767,3 +8767,13 @@ Checked once a day while the PC is idle. Nothing is deleted for you.	Vérifié u
 Only {0} free on {1} - updates can fail when a drive is this full	Seulement {0} libres sur {1} - les mises à jour peuvent échouer quand un disque est aussi plein
 {0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	{0} fichiers d'historique n'ont pas pu être supprimés, car un autre programme les a ouverts. Fermez-le et cliquez à nouveau sur Supprimer.
 Making the PDF...	Création du PDF...
+The connection is fine. Your PC is worth a look.	La connexion va bien. Votre PC mérite un coup d'œil.
+10 s average {0}%	moyenne sur 10 s : {0}%
+ended {0}	terminé à {0}
+still going	toujours en cours
+next check: {0} or later, while the PC is idle	prochaine vérification : {0} ou plus tard, quand le PC est inactif
+Open at {0}	Ouvertes à {0}
+open at {0}	ouvert à {0}
+{0} connections · {1} open at {2}	{0} connexions · {1} ouvertes à {2}
+Can't save the history - trying again each minute	Impossible d'enregistrer l'historique - nouvel essai chaque minute
+Couldn't put this passport together just now. Check again tries once more.	Impossible d'assembler ce passeport pour l'instant. Vérifier à nouveau fait un nouvel essai.

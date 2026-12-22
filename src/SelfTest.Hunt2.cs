@@ -141,6 +141,49 @@ namespace AdeeboMeter
                 finally { Flows.GaveUp = gaveUp0; Flows.Testing = false; Flows.DirOverride = null; Flows.OutOverride = null; Flows.ResetForTest(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("QA 21 Dec round 5: GPU - history reload, borrowed memory, gaps, age cut-off, adapter identity, future times, prune replace", () =>
+            {
+                var bad = new List<string>(); var now = DateTime.Now; string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-gpu5-" + Guid.NewGuid().ToString("N").Substring(0, 8)), file = System.IO.Path.Combine(dir, "gpu-history.txt"), was = GpuNow.HistOverride;
+                Func<DateTime, string> st = t => t.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+                try
+                {
+                    System.IO.Directory.CreateDirectory(dir); GpuNow.HistOverride = file;
+                    // QA-017/023/024: kept under a minute, read again after it, asked once at a time, another range asked at once
+                    if (FullView.GpuHistDue("1h", "1h", now.AddSeconds(-20), "", DateTime.MinValue)) bad.Add("QA-017 a fresh series was read again");
+                    if (!FullView.GpuHistDue("1h", "", DateTime.MinValue, "", DateTime.MinValue) || !FullView.GpuHistDue("1h", "1h", now.AddSeconds(-61), "", DateTime.MinValue)) bad.Add("QA-024 a missing or old series wasn't read");
+                    if (FullView.GpuHistDue("1h", "", DateTime.MinValue, "1h", now.AddSeconds(-2)) || !FullView.GpuHistDue("1h", "", DateTime.MinValue, "7d", now.AddSeconds(-2)) || !FullView.GpuHistDue("1h", "", DateTime.MinValue, "1h", now.AddSeconds(-40))) bad.Add("QA-023 asking while a read runs");
+                    // QA-018/034: a built-in card's line keeps what it borrows; another card's line stays out; an old line gives no memory
+                    var own = new GpuNow.Snap { At = now.AddMinutes(-5), Real = true, Full = true, Integrated = true, Name = "Built-in, A", DedTotalMb = 128, DedUsedMb = 0, SharedTotalMb = 8000, SharedUsedMb = 300, Busy = 12 };
+                    var big = new GpuNow.Snap { At = now.AddMinutes(-4), Real = true, Full = true, Name = "Big B", DedTotalMb = 24000, DedUsedMb = 12000, SharedUsedMb = 50, Busy = 90 };
+                    System.IO.File.WriteAllLines(file, new[] { st(now.AddDays(-9)) + ",1,1,1,1,", st(now.AddMinutes(-6)) + ",40,7000,60,100,old:7000", GpuNow.LineOf(own, true), GpuNow.LineOf(big, true), st(now.AddDays(2)) + ",99,9,9,9,", "not a line" });
+                    bool failed; var h = GpuNow.History(now.AddHours(-1), now, out failed);
+                    if (failed || h.Count != 3 || h[0].Adapter != "" || h[0].MemMb != 7000 || h[1].SharedMb != 300 || h[1].CapMb != 8000 || h[2].CapMb != 24000) bad.Add("QA-031/033/034 history: " + h.Count + " " + string.Join(";", h.Select(p => p.Adapter + " " + p.MemMb + " " + p.SharedMb + " " + p.CapMb)));
+                    var a = GpuNow.Build(h, own.Name, true, "k", now, 150); if (a.T.Length != 2 || a.StMem[2] != 300 || !double.IsNaN(a.Mem[0]) || Math.Abs(a.Mem[1] - 0.0375) > 0.0001 || a.StBusy[2] != 40) bad.Add("QA-018 borrowed: high " + a.StMem[2] + ", " + a.T.Length + " points");
+                    var b = GpuNow.Build(h, big.Name, false, "k", now, 150); if (b.T.Length != 2 || b.StMem[2] != 12000 || Math.Abs(b.Mem[1] - 0.5) > 0.0001) bad.Add("QA-034 its own memory: " + b.StMem[2]);
+                    // QA-019: a missing reading and a long gap both end the line
+                    var t0 = now.AddHours(-1); var runs = GpuNow.Runs(new[] { t0, t0.AddMinutes(1), t0.AddMinutes(2), t0.AddMinutes(3), t0.AddMinutes(4), t0.AddMinutes(30) }, new[] { 0.1, 0.2, double.NaN, 0.3, 0.4, 0.5 }, 150);
+                    if (string.Join(" ", runs.Select(r => r[0] + "-" + r[1])) != "0-1 3-4 5-5") bad.Add("QA-019 runs: " + string.Join(" ", runs.Select(r => r[0] + "-" + r[1])));
+                    // QA-020/033: the last few minutes go by the clock
+                    var l = new List<GpuNow.Pt> { new GpuNow.Pt { T = now.AddMinutes(-48) }, new GpuNow.Pt { T = now.AddMinutes(-2) }, new GpuNow.Pt { T = now.AddMinutes(30) } }; GpuNow.TrimRecent(l, now); if (l.Count != 1 || l[0].T != now.AddMinutes(-2)) bad.Add("QA-020 kept " + l.Count);
+                    // QA-032: only the old line (and the one that isn't a reading) goes, the rest stays as it was, no part file left
+                    var before = System.IO.File.ReadAllLines(file); GpuNow.Prune(now); var after = System.IO.File.ReadAllLines(file);
+                    if (!after.SequenceEqual(before.Skip(1).Take(4)) || System.IO.Directory.GetFiles(dir).Length != 1) bad.Add("QA-032 after shortening: " + after.Length + " lines, " + System.IO.Directory.GetFiles(dir).Length + " files");
+                    // QA-031: a full week, read from its end, gives the same hour; the week still comes back whole
+                    var start = now.AddDays(-7).AddMinutes(2); int mins = (int)(now - start).TotalMinutes;
+                    System.IO.File.WriteAllLines(file, Enumerable.Range(0, mins + 1).Select(i => st(start.AddMinutes(i)) + ",5,1000,50,60,some_program:900 another_program:80 a_third_one:20,Big B,24000,50"));
+                    int hour = GpuNow.History(now.AddHours(-1), now, out failed).Count, week = GpuNow.History(now.AddDays(-7), now, out failed).Count; if (hour < 59 || hour > 61 || week != mins + 1) bad.Add("QA-031 hour " + hour + ", week " + week + " of " + (mins + 1));
+                    // QA-035: failing twice is said, one good save ends it
+                    GpuNow.HistOverride = System.IO.Path.Combine(file, "x", "gpu-history.txt"); bool s1 = GpuNow.Save("a"), one = GpuNow.SaveFailing, s2 = GpuNow.Save("a"), two = GpuNow.SaveFailing; GpuNow.HistOverride = file; bool s3 = GpuNow.Save(GpuNow.LineOf(big, true));
+                    if (s1 || s2 || one || !two || !s3 || GpuNow.SaveFailing) bad.Add("QA-035 save: " + s1 + one + s2 + two + s3 + GpuNow.SaveFailing);
+                    // QA-012/021/028: the values in words; nvidia-smi only for an NVIDIA card; the same reading redraws nothing
+                    string w = FullView.GpuWords(own, a, "R"); if (w.IndexOf("12%", StringComparison.Ordinal) < 0 || w.IndexOf("300 MB", StringComparison.Ordinal) < 0 || w.IndexOf("NaN", StringComparison.Ordinal) >= 0) bad.Add("QA-012 words: " + w);
+                    if (own.NeedsSmi() || !new GpuNow.Snap { NvCard = true }.NeedsSmi() || new GpuNow.Snap { NvCard = true, Nv = true }.NeedsSmi()) bad.Add("QA-021 nvidia-smi asked of the wrong card");
+                    var g1 = FullView.GpuSigs(own, a); own.Busy = 12.2; var g2 = FullView.GpuSigs(own, a); own.Busy = 70; var g3 = FullView.GpuSigs(own, a); if (!g1.SequenceEqual(g2) || g1[2] == g3[2] || g1[0] != g3[0]) bad.Add("QA-028 what is redrawn");
+                    if (FullView.HwWords("Fine", new HwLive.Live { Busy = 41, TotalMb = 16384, AvailMb = 6144 }, 0).IndexOf("41%", StringComparison.Ordinal) < 0) bad.Add("QA-011 words");
+                }
+                finally { GpuNow.HistOverride = was; try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

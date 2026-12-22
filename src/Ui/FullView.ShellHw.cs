@@ -39,6 +39,7 @@ namespace AdeeboMeter
             if (a.Contains("hist"))
             {
                 var h = GpuNow.History(DateTime.Now.AddHours(-24));
+                if (s != null && s.Real) { string me = GpuNow.AdapterKey(s.Name); h = h.Where(z => z.Adapter == "" || z.Adapter == me).ToList(); foreach (var z in h) if (z.Adapter == "") z.MemMb = double.NaN; else if (s.Integrated) z.MemMb = z.SharedMb; }   /* this card's own lines; a built-in one borrows memory (QA-018, QA-034) */
                 if (h.Count == 0) { OL(c, Cfg.GpuHistory ? "no history yet - one line is kept each minute" : "GPU history is off (Settings › History & data)", ShDim); ToolLevel(null, null, 0); return 0; }
                 var b = GpuNow.Stats(h.Select(z => z.Busy)); var m = GpuNow.Stats(h.Select(z => z.MemMb)); var t = GpuNow.Stats(h.Select(z => z.TempC));
                 Func<double[], string, string> L3 = (v, u) => double.IsNaN(v[0]) ? "-" : "low " + Math.Round(v[0]) + u + " · usual " + Math.Round(v[1]) + u + " · high " + Math.Round(v[2]) + u;

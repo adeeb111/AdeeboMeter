@@ -155,6 +155,70 @@ namespace AdeeboMeter
                 finally { Ledger.DirOverride = null; AppHistory.ResetForTest(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("QA 21 Dec round 5: My apps - UNC paths, crash fields, app keys, pid reuse, shared folders, GPU sums and bars, stale samples", () =>
+            {
+                var bad = new List<string>();
+                // QA-050 to 053: whose crash it was
+                Func<string, string, string> d = (n, v) => "<Data" + (n == "" ? "" : " Name='" + n + "'") + ">" + v + "</Data>";
+                var exes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Widget.exe" }; const string dir = @"C:\Widget", main = @"C:\Widget\Widget.exe";
+                Action<string, string, int> crash = (what, xml, want) => { int n = FullView.AppsCountCrashes(FullView.AppsParseCrashes(new[] { xml }), exes, dir, main); if (n != want) bad.Add(what + ": " + n + ", want " + want); };
+                crash("network copy", d("AppName", "Widget.exe") + d("AppPath", @"\\server\Other\Widget.exe"), 0);
+                crash("network copy, long form", d("AppName", "Widget.exe") + d("AppPath", @"\\?\UNC\server\Other\Widget.exe"), 0);
+                crash("a space after the path", d("AppName", "Widget.exe") + d("AppPath", @"C:\Other\Widget.exe "), 0);
+                crash("module path first", d("ModulePath", @"C:\Other\Service.exe") + d("AppPath", main), 1);
+                crash("its module, another app's crash", d("ModulePath", main) + d("AppPath", @"C:\Other\Service.exe"), 0);
+                crash("no field names", d("", "Widget.exe") + d("", "1.0") + d("", "Service.exe") + d("", main) + d("", @"C:\Other\Service.exe"), 1);
+                crash("no field names, only the module's path", d("", "Other.exe") + d("", "1.0") + d("", main), 0);
+                var helper = FullView.AppsParseCrashes(new[] { d("AppPath", @"C:\Widget\NotAnApp.exe") }); if (FullView.AppsCrashWho(helper, exes, dir, main) != "NotAnApp.exe") bad.Add("the helper that crashed isn't named");
+                if (FullView.AppsCrashWho(FullView.AppsParseCrashes(new[] { d("AppPath", main) }), exes, dir, main) != "") bad.Add("the app's own program named for nothing");
+                // QA-085, QA-086: one read shared; read again when it is old
+                try
+                {
+                    int reads = 0; Func<FullView.AppsCrashLog> read = () => { System.Threading.Interlocked.Increment(ref reads); System.Threading.Thread.Sleep(50); return new FullView.AppsCrashLog(); };
+                    FullView.AppsCrashesOld(); var ts = Enumerable.Range(0, 3).Select(i => new System.Threading.Thread(() => FullView.AppsReadCrashesShared(read)) { IsBackground = true }).ToList(); foreach (var t in ts) t.Start(); foreach (var t in ts) t.Join(5000);
+                    if (reads != 1) bad.Add("three apps opened together read the crash log " + reads + " times");
+                    FullView.AppsCrashesOld(); FullView.AppsReadCrashesShared(read); if (reads != 2) bad.Add("Check again kept the old crash log");
+                }
+                finally { FullView.AppsCrashesOld(); }
+                // QA-049: two versions side by side
+                Func<string, string, string, string, Storage.App> A = (n, ins, ver, exe) => new Storage.App { Name = n, Publisher = "Acme", Install = ins, Version = ver, Exe = exe };
+                if (FullView.AppKey(A("Acme", @"C:\Acme", "1", @"C:\Acme\v1.exe")) == FullView.AppKey(A("Acme", @"C:\Acme", "2", @"C:\Acme\v2.exe"))) bad.Add("two versions share a key");
+                // QA-075, QA-076: whose program it is, whatever the list's order
+                var one = A("One", @"C:\Suite", "1", @"C:\Suite\one.exe"); var two = A("Two", @"C:\Suite", "1", @"C:\Suite\two.exe"); var inner = A("Inner", @"C:\Suite\Inner", "1", ""); var alone = A("Alone", "", "1", @"C:\Tools\alone.exe");
+                var apps = new List<Storage.App> { one, two, inner, alone }; var own = new FullView.AppsOwners(apps); var rev = new FullView.AppsOwners(Enumerable.Reverse(apps));
+                foreach (var o in new[] { own, rev })
+                {
+                    if (o.Of(@"C:\Suite\two.exe") != FullView.AppKey(two) || o.Of(@"c:\suite\ONE.exe") != FullView.AppKey(one)) bad.Add("shared folder: not told by the program");
+                    if (o.Of(@"C:\Suite\Inner\bin\x.exe") != FullView.AppKey(inner)) bad.Add("the nearest folder doesn't win");
+                    if (o.Of(@"C:\Tools\alone.exe") != FullView.AppKey(alone) || o.Of(@"C:\Tools\other.exe") != null || o.Of(@"C:\SuiteX\a.exe") != null) bad.Add("no install folder: its own program only");
+                }
+                if (own.Of(@"C:\Suite\helper.exe") == null || own.Of(@"C:\Suite\helper.exe") != rev.Of(@"C:\Suite\helper.exe")) bad.Add("a shared folder's owner changes with the list's order");
+                // QA-074, QA-077 to 079: one program = pid + start time
+                var w = new FullView.AppsWatch(); int asked = 0; var t0 = new DateTime(2026, 1, 1); string k1 = FullView.AppKey(one);
+                Func<int, string> path = pid => { asked++; return @"C:\Suite\one.exe"; };
+                Func<long, double, List<ProcSnap.P>> ps = (born, cpu) => new List<ProcSnap.P> { new ProcSnap.P { Pid = 100, Born = born, Name = "one", WorkingSet = 1000, Cpu = TimeSpan.FromSeconds(cpu) } };
+                var r = w.Look(ps(1, 50), own, t0, path, 1); if (r == null || !r.ContainsKey(k1) || r[k1][0] != 1000 || !double.IsNaN(r[k1][1])) { bad.Add("first look: a CPU % from one reading, or not found"); }
+                else
+                {
+                    r = w.Look(ps(1, 51.5), own, t0.AddSeconds(3), path, 1); if (Math.Abs(r[k1][1] - 50) > 0.01) bad.Add("cpu " + r[k1][1] + ", want 50"); if (asked != 1) bad.Add("path asked for " + asked + " times");
+                    r = w.Look(ps(2, 60), own, t0.AddSeconds(6), path, 1); if (!double.IsNaN(r[k1][1]) || asked != 2) bad.Add("a new program on an old pid took over its CPU time or path");
+                    if (w.Look(null, own, t0.AddSeconds(9), path, 1) != null) bad.Add("a failed list read as nothing running");
+                    r = w.Look(ps(2, 90), own, t0.AddMinutes(20), path, 1); if (!double.IsNaN(r[k1][1])) bad.Add("back after 20 minutes: CPU averaged over the absence");
+                    r = w.Look(ps(2, 90), own, t0.AddMinutes(20).AddSeconds(3), path, 1); if (r[k1][1] != 0) bad.Add("the second look back has no CPU");
+                    r = w.Look(ps(2, 90), new FullView.AppsOwners(new[] { inner }), t0.AddMinutes(20).AddSeconds(6), path, 1); if (r.Count != 0 || asked != 2) bad.Add("a new list: the old owner kept");
+                }
+                // QA-073: every 3 s by the clock
+                int looks = 0; var last = DateTime.MinValue; for (int i = 0; i < 120; i++) { var now = t0.AddMilliseconds(500 * i); if (FullView.AppsDue(last, now)) { looks++; last = now; } } if (looks != 20) bad.Add(looks + " looks in 60 s, want 20");
+                // QA-082: only what is shown
+                var rows = new List<string> { "a", "b", "c" }; Func<string, bool> none = k => false;
+                if (FullView.AppsMoved(new[] { "a" }, new[] { "A" }, "total", rows, 3, none) || FullView.AppsMoved(new string[0], new[] { "z" }, "used", rows, 3, none) || FullView.AppsMoved(new string[0], new[] { "c" }, "total", rows, 2, none)) bad.Add("repainted for an app that isn't shown");
+                if (!FullView.AppsMoved(new string[0], new[] { "c" }, "used", rows, 2, none) || !FullView.AppsMoved(new[] { "b" }, new string[0], "total", rows, 2, none) || !FullView.AppsMoved(new string[0], new[] { "z" }, "total", rows, 2, k => k == "z")) bad.Add("a shown app started or ended without a repaint");
+                // QA-093, QA-094: graphics memory
+                var gpu = new[] { new GpuNow.App { Name = "help", DedMb = 16 }, new GpuNow.App { Name = "other", DedMb = 500 }, new GpuNow.App { Name = "render", DedMb = 4096 } };
+                if (FullView.AppsGpuSum(gpu, n => n != "other") != 4112) bad.Add("graphics memory isn't the sum of the app's programs");
+                if (!FullView.AppsGpuFresh(t0, t0.AddSeconds(5)) || FullView.AppsGpuFresh(t0, t0.AddSeconds(60))) bad.Add("an old reading of the card counts as now");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

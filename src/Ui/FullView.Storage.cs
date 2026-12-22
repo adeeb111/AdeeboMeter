@@ -161,7 +161,7 @@ namespace AdeeboMeter
         }
         bool storageDrivesBusy;
         // a folder on a fixed disk of this PC (a mapped network letter or a disc can take a minute to answer while painting)
-        static bool StorageLocalDisk(string path)
+        internal static bool StorageLocalDisk(string path)
         {
             try { string root = System.IO.Path.GetPathRoot(path); return !string.IsNullOrEmpty(root) && (new System.IO.DriveInfo(root).DriveType == System.IO.DriveType.Fixed || new System.IO.DriveInfo(root).DriveType == System.IO.DriveType.Removable); }
             catch (ArgumentException) { return false; }
