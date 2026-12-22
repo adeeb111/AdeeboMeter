@@ -30,8 +30,9 @@ PAGES = {"home": ["Home"], "ai": ["AI & Agents"], "storage": ["My PC", MY_STORAG
 def scales():
     screen(); note("scale now, possible", scale()); A = App(r"C:\amq\look"); cl = program("claude", mb=100, cpu=20)
     for s in (100, 125, 150, 175, 200):
-        r = scale(s)
-        if r[1] != s: check("scale %d %%" % s, "Windows takes it", r, None); continue
+        if s == 200: screen(1600, 1200)   # Windows offers 200 % only on a taller screen than 1080
+        r = scale(s); real = u32.GetDpiForSystem()
+        if s not in scale()[1]: check("scale %d %%" % s, "Windows takes it", r, None); continue
         A.start(12); h = A.open(); u32.ShowWindow(h, 9); time.sleep(.5); u32.SetWindowPos(h, 0, 0, 0, 200, 200, 0x14); time.sleep(2); b = wt.RECT(); u32.GetWindowRect(h, ctypes.byref(b)); dpi = u32.GetDpiForWindow(h); note("%d %%: the smallest window" % s, ((b.right - b.left, b.bottom - b.top), "dpi", dpi))
         for name, way in PAGES.items():
             try: [(A.press(w, left=True), time.sleep(1.2)) for w in way]
@@ -48,12 +49,20 @@ def scales():
     os.path.exists(OUT + r"\full.png") and os.remove(OUT + r"\full.png"); scale(100); end(cl)
 
 ASK = [("status", {}), ("my_internet", {}), ("whats_wrong", {}), ("where_is_the_break", {}), ("hardware_now", {}), ("gpu_now", {}), ("agents", {}), ("agent_passport", {}), ("workload_plan", {}), ("readiness", {}), ("snapshot", {}), ("networks", {}), ("compare", {"metric": "internet_ms"}), ("compare", {"metric": "cpu"}), ("devices_and_drivers", {}), ("security_events", {}), ("pc_report", {}), ("diagnose", {"family": "pc"}), ("diagnose", {"family": "net"})] + [("run_check", {"id": i}) for i in ("disk", "pressure", "crash", "bsod", "pcsecure", "drivers", "winupdate", "svcfail", "startup", "endurance", "gateway", "dupip", "pcwhy", "events", "speedtest", "mtu")]
+def cable(on):
+    if on: return ps("Get-NetAdapter -Physical | Enable-NetAdapter -Confirm:$false; Start-Sleep 25; Test-NetConnection 1.1.1.1 -Port 443 -InformationLevel Quiet")
+    subprocess.Popen(["powershell", "-NoProfile", "-Command", "Start-Sleep 230; Get-NetAdapter -Physical | Enable-NetAdapter -Confirm:$false"]); return ps("Get-NetAdapter -Physical | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | select Name,Status | ft")
+OFF = [ASK[i] for i in (0, 1, 2, 3, 9, 10, 11, 12, 8)] + [("run_check", {"id": i}) for i in ("gateway", "speedtest", "mtu", "dupip")]
 def offline():
-    A = App(r"C:\amq\offline"); A.start(30); subprocess.Popen(["powershell", "-NoProfile", "-Command", "Start-Sleep 540; Get-NetAdapter | Enable-NetAdapter -Confirm:$false"])
+    """twice under 4 minutes: GitHub gives up a machine it can't reach for longer"""
+    A = App(r"C:\amq\offline"); A.start(45)
     try:
-        note("adapters off", ps("Get-NetAdapter -Physical | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | select Name,Status | ft")); time.sleep(75); r = A.answers("offline", ASK); [(A.open(p), time.sleep(2.5), shot("offline-" + n)) for n, p in (("home", ["Home"]), ("traffic", ["My Internet", "(Internet traffic|Traffic)"]), ("break", ["My Internet", "(Where's the break\\?|Break)"]))]
-        A.quit(); A.start(60); r2 = A.answers("offline-from-the-start", ASK[:14]); A.open(["Home"]); time.sleep(2); shot("offline-started-home")
-    finally: note("adapters on", ps("Get-NetAdapter | Enable-NetAdapter -Confirm:$false; Start-Sleep 20; Test-NetConnection 1.1.1.1 -Port 443 -InformationLevel Quiet"))
+        note("adapters off", cable(False)); time.sleep(60); r = A.answers("offline", OFF); [(A.open(p), time.sleep(2), shot("offline-" + n)) for n, p in (("home", ["Home"]), ("traffic", ["My Internet", "(Internet traffic|Traffic)"]), ("break", ["My Internet", "(Where's the break\\?|Break)"]))]
+    finally: note("adapters on", cable(True))
+    A.quit(); time.sleep(70)
+    try:
+        note("adapters off again", cable(False)); A.start(60); r2 = A.answers("offline-from-the-start", OFF); A.open(["Home"]); time.sleep(2); shot("offline-started-home")
+    finally: note("adapters on again", cable(True))
     A.quit()
     for tag, x in (("offline", r), ("started offline", r2)):
         s = x["snapshot"]; m = json.loads(s.split("] ", 1)[1]).get("measures", {}); check(tag + ": a snapshot's internet numbers", "none, or 100 % lost; never 0 ms or 0 % lost", m, not any(v == 0 for k, v in m.items() if re.search("internet|dns|router", k)))
@@ -61,7 +70,7 @@ def offline():
         note(tag + ": what's wrong", x["whats_wrong"][:1200])
 def standard():
     """a standard Windows account made for this run on this throwaway machine"""
-    import secrets; pw = secrets.token_urlsafe(16) + "aA1!"; r = subprocess.run(["net", "user", "lifestd", pw, "/add"], capture_output=True, text=True); d = r"C:\amq\std"; A = App(d); subprocess.run(["icacls", d, "/grant", "lifestd:(OI)(CI)F", "/T"], capture_output=True); o = d + r"\out"; os.makedirs(o, exist_ok=True)
+    import secrets; pw = secrets.token_urlsafe(16) + "aA1!"; r = subprocess.run(["net", "user", "lifestd", pw, "/add", "/y"], capture_output=True, text=True); d = r"C:\amq\std"; A = App(d); subprocess.run(["icacls", d, "/grant", "lifestd:(OI)(CI)F", "/T"], capture_output=True); o = d + r"\out"; os.makedirs(o, exist_ok=True)
     open(d + r"\asks.json", "w").write(json.dumps(ASK)); shutil.copy(HERE + r"\std.py", d); env = os.environ.copy(); env["LIFE_PW"] = pw
     r = subprocess.run(["powershell", "-NoProfile", "-Command", "$c = New-Object Management.Automation.PSCredential('lifestd', (ConvertTo-SecureString $env:LIFE_PW -AsPlainText -Force)); Remove-Item Env:LIFE_PW; $p = Start-Process '%s' -ArgumentList '%s' -WorkingDirectory '%s' -Credential $c -PassThru; if (-not $p.WaitForExit(600000)) { 'too long'; Stop-Process $p -Force }; 'exit ' + $p.ExitCode" % (sys.executable, d + r"\std.py", d)], capture_output=True, text=True, env=env, timeout=700); note("standard account run", (r.stdout + r.stderr)[-600:])
     for f in os.listdir(o): shutil.copy(o + "\\" + f, OUT + r"\std-" + f)
