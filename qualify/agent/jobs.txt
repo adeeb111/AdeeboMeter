@@ -1,2 +1,8 @@
 freeze
 deeptest
+deeptest2
+endure_ask
+endure_ui
+measure
+physical_test
+tools_gdi
