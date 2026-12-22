@@ -359,6 +359,27 @@ namespace AdeeboMeter
         readonly Font fTitle, fTag, fBody, fBtn, fSmall;
         readonly Dictionary<string, RectangleF> hot = new Dictionary<string, RectangleF>();
         readonly List<string> hotOrder = new List<string>();   /* the order they were painted - a Dictionary doesn't promise one (QA 29 Nov CORE-ML4) */
+        readonly Dictionary<string, string> hotSay = new Dictionary<string, string>();   /* 22 Dec: each painted button's words, for a screen reader */
+        protected override AccessibleObject CreateAccessibilityInstance() { return new CardAcc(this); }
+        sealed class CardAcc : ControlAccessibleObject
+        {
+            readonly SetupWindow o; public CardAcc(SetupWindow w) : base(w) { o = w; }
+            public override AccessibleRole Role { get { return AccessibleRole.Dialog; } }
+            public override int GetChildCount() { return o.hotOrder.Count; }
+            public override AccessibleObject GetChild(int i) { return i >= 0 && i < o.hotOrder.Count ? new HotAcc(o, o.hotOrder[i], this) : null; }
+        }
+        sealed class HotAcc : AccessibleObject
+        {
+            readonly SetupWindow o; readonly string key; readonly AccessibleObject parent;
+            public HotAcc(SetupWindow w, string k, AccessibleObject p) { o = w; key = k; parent = p; }
+            public override AccessibleObject Parent { get { return parent; } }
+            public override string Name { get { string s; return key == "close" ? L.T("Close") : key == "auto" ? L.T("Start with Windows") : o.hotSay.TryGetValue(key, out s) ? s : ""; } set { } }
+            public override AccessibleRole Role { get { return key == "auto" ? AccessibleRole.CheckButton : AccessibleRole.PushButton; } }
+            public override AccessibleStates State { get { return AccessibleStates.Focusable | (key == "auto" && o.autoStart ? AccessibleStates.Checked : AccessibleStates.None) | (o.st == St.Working ? AccessibleStates.Unavailable : AccessibleStates.None); } }
+            public override Rectangle Bounds { get { RectangleF r; return o.hot.TryGetValue(key, out r) ? o.RectangleToScreen(Rectangle.Round(r)) : Rectangle.Empty; } }
+            public override string DefaultAction { get { return key == "auto" ? L.T("Change") : L.T("Open"); } }
+            public override void DoDefaultAction() { string k = key; if (o.IsHandleCreated && !o.IsDisposed) o.BeginInvoke((Action)delegate { if (o.hot.ContainsKey(k)) o.Press(k); }); }
+        }
         void Hot(string key, RectangleF r) { if (!hot.ContainsKey(key)) hotOrder.Add(key); hot[key] = r; }
         string hover = "";
         string focus; bool kbd, autoTouched;   /* hunters10 M-1: Tab/arrows move a focus ring over the painted buttons, Enter/Space press it */
@@ -443,7 +464,7 @@ namespace AdeeboMeter
 
         void Btn(Graphics g, string key, RectangleF r, string label, Color bg, Color fg, bool filled)
         {
-            Hot(key, r);
+            Hot(key, r); hotSay[key] = L.T(label);
             bool h = hover == key;
             if (filled) Theme.Fill(g, r, 10 * S, h ? ControlPaint.Dark(bg, 0.08f) : bg);
             else if (h) Theme.Fill(g, r, 10 * S, Theme.Soft);
