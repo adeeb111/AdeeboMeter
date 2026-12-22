@@ -10,7 +10,7 @@ permissions:
   actions: read
 env:
   SOURCE: commit          # commit = built here with the project's own build; dev = the newest green build of dev-1.1.9
-  COMMIT: ""              # with "commit": the commit to test; empty = the one this branch starts from (this push)
+  COMMIT: "0b3b7fbbc433513d17398b49a83441e5d5eefdd0"              # with "commit": the commit to test; empty = the one this branch starts from (this push)
 concurrency:
   group: qualify-life-${{ github.ref }}-${{ github.run_id }}
 jobs:
