@@ -757,7 +757,7 @@ namespace AdeeboMeter
                     using (var b = new SolidBrush(can ? Theme.OnBlue : Theme.Muted)) g.DrawString(L.T("Sniff"), Draw.fSmall, b, br, center);
                 }
                 g.ResetClip();
-                if (view.Count == 0) g.DrawString(ReadFailed && Filter == "All" && Query == "" ? L.T("Couldn't read Windows' connection list just now - trying again.") : Voice.P("Nothing matches. Either the filter's too picky or it's really quiet out there.", "No connections match."), Draw.fBody, muted, x0, HeadH + 14 * S);
+                if (view.Count == 0) g.DrawString(!loaded && !ReadFailed ? L.T("Reading...") : ReadFailed && Filter == "All" && Query == "" ? L.T("Couldn't read Windows' connection list just now - trying again.") : Voice.P("Nothing matches. Either the filter's too picky or it's really quiet out there.", "No connections match."), Draw.fBody, muted, x0, HeadH + 14 * S);
             }
         }
         static void Text2(Graphics g, string a, string b, float x, float y, int w, Brush ink, Brush muted, Font fa, Font fb)

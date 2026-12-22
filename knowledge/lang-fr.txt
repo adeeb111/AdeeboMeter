@@ -7923,7 +7923,7 @@ Move the router to the middle of the home, or put a mesh point halfway to these 
 Moved the router? Walk again and compare.	Routeur déplacé ? Refaites le parcours et comparez.
 New walk	Nouveau parcours
 No app on record	Aucune appli enregistrée
-Off: My PC and Security are checked when you open them.	Désactivé : Mon PC et Sécurité sont vérifiés quand vous les ouvrez.
+Off: pages show their last answers, with their age, until you press Check again.	Désactivé : les pages montrent leurs dernières réponses, avec leur âge, jusqu'à ce que vous appuyiez sur Vérifier à nouveau.
 On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	Activé : Mon PC, Mon Internet, Mes applications, Ma sécurité et Mon stockage sont vérifiés discrètement avant que vous les ouvriez. La vérification lit ce PC, envoie quelques petits pings pour voir si Internet fonctionne, et attend pendant que vous jouez ou êtes sur batterie.
 Only your own router is asked. Kept on this PC.	Seul votre routeur est interrogé. Conservé sur ce PC.
 Reading the battery's own meter...	Lecture de la jauge de la batterie...

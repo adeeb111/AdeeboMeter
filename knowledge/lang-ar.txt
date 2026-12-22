@@ -7911,7 +7911,7 @@ Move the router to the middle of the home, or put a mesh point halfway to these 
 Moved the router? Walk again and compare.	نقلت الراوتر؟ أعد الجولة وقارن.
 New walk	جولة جديدة
 No app on record	لا يوجد تطبيق مسجل
-Off: My PC and Security are checked when you open them.	إيقاف: يُفحص جهازي والأمان عند فتحهما.
+Off: pages show their last answers, with their age, until you press Check again.	إيقاف: تعرض الصفحات آخر إجاباتها مع عمرها إلى أن تضغط على «افحص مجددًا».
 On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	تشغيل: تُفحص صفحات حاسوبي والإنترنت لديّ وتطبيقاتي وأماني والتخزين بهدوء قبل أن تفتحها. يقرأ الفحص هذا الحاسوب ويرسل بضع إشارات ping صغيرة ليرى هل يعمل الإنترنت، وينتظر أثناء اللعب أو العمل على البطارية.
 Only your own router is asked. Kept on this PC.	يُسأل الراوتر الخاص بك فقط. يُحفظ على هذا الكمبيوتر.
 Reading the battery's own meter...	قراءة عدّاد البطارية...

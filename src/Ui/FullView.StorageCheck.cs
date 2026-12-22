@@ -112,7 +112,7 @@ namespace AdeeboMeter
                 else
                 {
                     var s = storageScan;
-                    if (s == null) { Kit.Icon(g, "disk", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Muted); head = L.T("Not checked yet"); tail = L.T("the first check takes a few minutes"); }
+                    if (s == null) { Kit.Icon(g, "disk", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Muted); head = L.T(storageLooking ? "Reading..." : "Not checked yet"); tail = storageLooking ? "" : L.T("the first check takes a few minutes"); }
                     else
                     {
                         Kit.Icon(g, "check", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Green);

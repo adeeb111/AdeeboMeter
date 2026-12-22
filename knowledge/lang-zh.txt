@@ -7903,7 +7903,7 @@ Move the router to the middle of the home, or put a mesh point halfway to these 
 Moved the router? Walk again and compare.	移动了路由器？再走一遍并比较。
 New walk	新的走动
 No app on record	没有应用记录
-Off: My PC and Security are checked when you open them.	关：打开“我的电脑”和“安全”时才检查。
+Off: pages show their last answers, with their age, until you press Check again.	关：页面显示上次的结果及其时间，直到您按“重新检查”。
 On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	开启：在你打开“我的电脑”“我的网络”“我的应用”“我的安全”和“我的存储”之前，会先安静地检查好。它只读取这台电脑，并发送少量小 ping 来看网络是否正常；玩游戏或使用电池时会等待。
 Only your own router is asked. Kept on this PC.	只询问您自己的路由器。保存在本机。
 Reading the battery's own meter...	正在读取电池自身的读数...

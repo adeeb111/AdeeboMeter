@@ -24,14 +24,22 @@ namespace AdeeboMeter
             doctorPage.Controls.Add(doctorCanvas);
             return doctorPage;
         }
+        // 22 Dec: two weeks of event logs and history can take many seconds - the daily soft run looks (PageKeep, "page:doctor"), the page
+        // opens on that with its time. It looks by itself only when nothing was ever kept; Check again looks in front of you
         void DoctorShown()
         {
-            if (docBusy || (docRes != null && (DateTime.Now - docRes.At).TotalMinutes < 10)) return;
+            if (docBusy) return; if (docRes == null && !PageKeep.Testing && !ToolMemory.Ready) { ToolMemory.Warm(); return; }   /* KeptTick calls again once they're read in */
+            KeptShow("doctor"); if (docRes == null) DoctorRead();
+        }
+        void DocUse(Doctor.Result r, DateTime at) { r.At = at; docRes = r; docFailed = false; docDiffKey = ""; }
+        void DoctorRead()
+        {
+            if (docBusy) return; PageKeep.Asked("doctor"); if (PageKeep.Testing) return;
             docBusy = true; doctorCanvas.Invalidate();
             new Thread(() =>
             {
                 Doctor.Result r = null;
-                try { Doctor.SnapToday(); r = Doctor.Analyse(14); }
+                try { Doctor.SnapToday(); r = Doctor.Analyse(14); if (r != null) KeepOwn("doctor", PageKeep.Of(r), 0); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("doctor: " + e.Message); }
                 finally
                 {
@@ -73,10 +81,12 @@ namespace AdeeboMeter
                 {
                     // the first look failed (QA 29 Nov CORE-ML2): say so, with a way to try again without leaving the page
                     g.DrawString(L.T("Couldn't look through the changes this time."), Draw.fBody, muted, x, y);
-                    var rb = MkBtn(g, L.T("Try again"), x, y + 30 * S, true); Act(doctorCanvas, rb, delegate { DoctorShown(); });
+                    var rb = MkBtn(g, L.T("Try again"), x, y + 30 * S, true); Act(doctorCanvas, rb, delegate { DoctorRead(); });
                     SetNeed(doctorCanvas, new Size(0, (int)(rb.Bottom + 30 * S))); return;
                 }
                 if (r == null) { g.DrawString(L.T(docBusy ? "Looking through two weeks of changes..." : "Opening..."), Draw.fBody, muted, x, y); SetNeed(doctorCanvas, new Size(0, (int)(y + 60 * S))); return; }
+
+                y = KeptLine(g, doctorCanvas, x, y, w, r.At, docBusy, DoctorRead);
 
                 // ---- the suspect
                 {

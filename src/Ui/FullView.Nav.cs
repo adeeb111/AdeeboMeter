@@ -36,6 +36,8 @@ namespace AdeeboMeter
             { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
             { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" },
             { "passportCanvas", "passport" }, { "startupCanvas", "startup" }, { "flowList", "flows" }, { "aboutCanvas", "about" } };
+        // every page there is, for the self-test's rule about slow checks (SoftPages)
+        internal static List<string> AllPages() { return Secs.SelectMany(s => s.Skip(2)).Concat(tabNames.Keys).Concat(PanelPage.Values).Distinct().ToList(); }
         static string PanelName(string n)
         {
             if (n == "sideNav") return L.T("Sections");

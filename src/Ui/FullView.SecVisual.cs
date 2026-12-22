@@ -32,7 +32,7 @@ namespace AdeeboMeter
         }
         int secToFix;   /* what the headline counts */
         static volatile SecVisualData secVis;
-        internal static SecVisualData SecVisualNow { get { var v = secVis; return v == null || v.Waiting ? null : v; } }   /* the last security checkup's picture, for the decisions (Decide.cs) */
+        internal static SecVisualData SecVisualNow { get { var v = secVis; return v == null || v.Waiting || Clock.Age(v.At).TotalDays > 7 ? null : v; } }   /* the last security checkup's picture, for the decisions (Decide.cs) */
 
         // the circle and the locks from the checks' answers alone - nothing is read, so the page can open with it
         internal static SecVisualData SecLocksOnly(Func<string, List<string[]>> rowsOf)
@@ -62,6 +62,27 @@ namespace AdeeboMeter
             foreach (var o in d.Apps.Where(o => o[0] == "2" || o[0] == "1")) d.Fix.Add(Tuple.Create("", o));
             d.Risky += d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2"); d.Fix = d.Fix.OrderByDescending(t => t.Item2[0]).ToList();
             d.At = DateTime.Now; d.Waiting = false; return d;
+        }
+
+        // 22 Dec: the page's own circle and locks beside the last kept Windows fixes and apps (asking Windows for its last fix, and
+        // matching every installed app, takes seconds: the soft run does it - PageKeep, "page:secpic")
+        static PageKeep.SecPic secPic; static DateTime secPicAt = DateTime.MinValue;
+        SecVisualData SecWith(PageKeep.SecPic p, DateTime at)
+        {
+            var d = SecLocksOnly(SecRowsOf); if (p == null || p.Patch == null || p.Patch.Length < 3) return d;
+            d.LastFix = p.LastFix; d.Patch = p.Patch; d.Apps = p.Apps; d.Waiting = false; d.At = at;
+            foreach (var o in new[] { p.Patch }.Concat(p.Apps)) if (o.Length > 2 && (o[0] == "2" || o[0] == "1")) d.Fix.Add(Tuple.Create("", o));
+            d.Risky += d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2"); d.Fix = d.Fix.OrderByDescending(t => t.Item2[0]).ToList(); return d;
+        }
+        void SecPicKeep(SecVisualData d) { var p = PageKeep.Of(d); if (p == null) return; secPic = p; secPicAt = d.At; KeepOwn("secpic", p, 0); }
+        // the kept answers and the kept picture into the shared view; false: no answer yet
+        bool SecFromKept()
+        {
+            SecUseRead(); if (!ToolMemory.Ready) { ToolMemory.Warm(); return false; }
+            SecLoad(); DateTime newest; lock (secRes) { if (secRes.Count == 0) return false; newest = secWhen.Count == 0 ? DateTime.MinValue : secWhen.Values.Max(); }
+            DateTime at; if (!PageKeep.Testing) { var p = KeptNew<PageKeep.SecPic>("secpic", secPicAt, out at); if (p != null && p.Patch != null) { secPic = p; secPicAt = at; } }
+            if (secVis != null && secVisAt >= newest && (secPic == null || !secVis.Waiting && secVis.At >= secPicAt)) return true;
+            secVis = SecWith(secPic, secPicAt); secVisAt = newest; return true;
         }
 
         // Home or Strict picked: the circle and the locks from the same answers at once - nothing is checked again

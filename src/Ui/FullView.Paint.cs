@@ -255,7 +255,7 @@ namespace AdeeboMeter
             }
             bool done = d != null && d.Done;
             int lv = d == null ? 3 : done ? d.Level : -2;
-            string title = d == null ? "READY" : done ? "RESULT · " + d.Target : "CHECKING " + d.Target;
+            bool keptD = d != null && d == destKept; string title = d == null ? "READY" : done ? "RESULT · " + d.Target + (keptD ? " · " + KeptText(d.At, false, DateTime.Now) : "") : "CHECKING " + d.Target;
             string verdict = d == null ? Voice.P("Give me a host, an IP or a URL and press Check. Nothing runs until you do.", "Type a host, IP or URL and press Check.")
                                            + (Cfg.Pins.Count == 0 ? Voice.P("\nTip: press Pin to save places you check often - the VPN head-end, Jira, the lab jump host - then run them all at once.", "\nTip: Pin saves a destination; Run all checks every saved one.") : "")
                            : done ? d.Verdict : (d.Note ?? Voice.P("Working through DNS, route, ping, TCP, TLS, HTTP, MTU and path...", "Checking..."));
@@ -267,7 +267,7 @@ namespace AdeeboMeter
             using (var b = new SolidBrush(fg)) { g.DrawString(Kit.Sent(title), Draw.fBodyB, b, x + 16 * S, y + 12 * S); g.DrawString(verdict, vf, b, new RectangleF(x + 16 * S, y + 34 * S, w - 32 * S, vh + 4)); }
             y += vb.Height + 20 * S;
             y = PaintDestBuddy(g, d, x, y - 8 * S, w);
-            if (d == null)
+            if (d == null || keptD)
             {
                 // one tap to check again: this session's checks and your pinned places (PLAN 11.5)
                 var chips = destRecent.Concat(Cfg.Pins).Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList();
@@ -360,6 +360,7 @@ namespace AdeeboMeter
                         HealthPoints);
                     return;
                 }
+                if (healthAt != DateTime.MinValue) { using (var kb = new SolidBrush(!healthRunning && Clock.Age(healthAt).TotalHours > PageKeep.ReadyHours ? Theme.LvText(1) : Theme.Muted)) g.DrawString(KeptText(healthAt, healthRunning, DateTime.Now), Draw.fSmall, kb, x, y + 4 * S); y += 28 * S; }
                 float nameW = 250 * S;
                 foreach (var row in health)
                 {
