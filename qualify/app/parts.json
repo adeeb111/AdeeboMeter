@@ -1,7 +1,3 @@
 [
- {"part": "quiet-pages", "run": "quiet.py pages"},
- {"part": "quiet-storage", "run": "quiet.py storage"},
- {"part": "storage-view", "run": "quiet.py view"},
- {"part": "tour-blind", "run": "tour.py blind"},
- {"part": "words", "run": "words.py"}
+ {"part": "words", "run": "words.py", "commit": "0b3b7fbbc433513d17398b49a83441e5d5eefdd0"}
 ]

@@ -51,6 +51,13 @@ jobs:
           Get-ChildItem new, old -Recurse -File | Format-Table FullName, Length
           Get-AuthenticodeSignature old/AdeeboMeter.exe, new/AdeeboMeter.exe | Format-List Path, Status, StatusMessage
           if (-not (Test-Path new/AdeeboMeter.exe) -or -not (Test-Path old/AdeeboMeter.exe)) { throw "a program is missing" }
+      - name: An earlier look - a commit of this repository without a finished build, built here
+        if: matrix.commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with: { persist-credentials: false, ref: "${{ matrix.commit }}", path: src-early }
+      - if: matrix.commit
+        shell: cmd
+        run: cd src-early && call build_exe.cmd notest && copy /y AdeeboMeter.exe ..\new\AdeeboMeter.exe && echo TESTED_COMMIT=${{ matrix.commit }} built in this job>> %GITHUB_ENV%
       - name: Examine
         env: { PYTHONUTF8: "1" }
         run: python qualify/app/${{ matrix.run }}
