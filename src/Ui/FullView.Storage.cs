@@ -216,7 +216,7 @@ namespace AdeeboMeter
                 if (s == null)
                 {
                     var card = new RectangleF(x, y, w, 70 * S); Theme.Fill(g, card, 12 * S, Theme.Soft);
-                    g.DrawString(storageLooking ? L.T("Reading...") : storageBusy ? L.T("The first look takes a few minutes. You can use the rest of the app meanwhile.") : L.T("Press Scan now to see what fills this drive."), Draw.fBody, sub, new RectangleF(card.X + 18 * S, card.Y + 14 * S, card.Width - 36 * S, card.Height - 20 * S), WrapFmt());
+                    g.DrawString(storageLooking ? L.T("Reading...") : storageBusy ? L.T("The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.") : L.T("Press Scan now to see what fills this drive."), Draw.fBody, sub, new RectangleF(card.X + 18 * S, card.Y + 14 * S, card.Width - 36 * S, card.Height - 20 * S), WrapFmt());
                     return card.Bottom + 12 * S;
                 }
 
@@ -242,7 +242,7 @@ namespace AdeeboMeter
                     string head = (s.Total > 0 ? L.F("{0} used of {1} · {2} free", Storage.Size(used), Storage.Size(s.Total), Storage.Size(s.Free)) : L.F("{0} counted", Storage.Size(s.Counted))) + CheckDay(s.At, now);
                     g.DrawString(head, Draw.fBodyB, ink, new RectangleF(x, y, w, 24 * S), hnf);
                     y = bar.Bottom + 8 * S;
-                    string legend = L.F("Blue: counted ({0})", Storage.Size(s.Counted)) + (unseen > 0 ? "   " + L.F("Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read", Storage.Size(unseen)) : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
+                    string legend = (s.Total > 0 && s.Counted > used + used / 100 ? L.F("Blue: counted ({0}) - more than is used, because some files have several names and are counted under each", Storage.Size(s.Counted)) : L.F("Blue: counted ({0})", Storage.Size(s.Counted))) + (unseen > 0 ? "   " + L.F("Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read", Storage.Size(unseen)) : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
                     g.DrawString(legend, Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), hnf);
                     y += 24 * S;
                     if (s.BlockedCount > 0)

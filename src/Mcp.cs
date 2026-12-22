@@ -157,7 +157,11 @@ namespace AdeeboMeter
         public static int Cli(string[] a)
         {
             Stream outS = null;
-            try { if (!Console.IsOutputRedirected) AttachConsole(-1); outS = Console.OpenStandardOutput(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            try
+            {
+                if (Console.IsOutputRedirected) { outS = Console.OpenStandardOutput(); AttachConsole(-1); }   /* 22 Dec: attached too - without it Ctrl+C in cmd or Git Bash never reached a command whose answer goes to a file */
+                else { AttachConsole(-1); outS = Console.OpenStandardOutput(); }
+            } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var w = new StreamWriter(outS ?? Stream.Null, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             // 22 Dec: --json anywhere: the answer is one JSON object whatever happens - an error and a plain-text answer too
             bool js = a.Contains("--json"); a = a.Where(x => x != "--json").ToArray();
