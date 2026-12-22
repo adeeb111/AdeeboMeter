@@ -17,6 +17,7 @@ namespace AdeeboMeter
             R119EngineTests(T, sb, M);   /* 22 Dec: the engine behind AI & Agents (SelfTest.R119Engine.cs) */
             R119KeepTests(T, sb, M);   /* 22 Dec: deleted stays deleted, off stays off, one model rule (SelfTest.R119Keep.cs) */
             R119RankTests(T, sb, M);   /* 22 Dec: what leads an answer (SelfTest.R119Rank.cs) */
+            R119CountsTests(T, sb, M);   /* 22 Dec: the token counts and the AI folders (SelfTest.R119Counts.cs) */
             R119StoreTests(T, sb, M);   /* 22 Dec: the Microsoft Store copy (SelfTest.R119Store.cs) */
             LayoutTests(T, sb, M);   /* 2 Dec: narrow windows, the top line, the onboarding order (SelfTest.Layout.cs) */
             Fix19Tests(T, sb, M);   /* 19 Dec: the confirmed bugs fixed before 1.1.9 (SelfTest.Fix19.cs) */
@@ -49,6 +50,7 @@ namespace AdeeboMeter
         static partial void R119EngineTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119KeepTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119RankTests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void R119CountsTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119StoreTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119LastTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Fix19Tests(Action<string, Action> T, StringBuilder sb, Monitor M);

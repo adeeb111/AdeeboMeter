@@ -445,6 +445,7 @@ namespace AdeeboMeter
     // each day per agent: minutes, energy (Wh, estimated), tokens (with "Count tokens" on) - aidays-yyyy-MM.csv, one line per agent per day
     static class Days
     {
+        public static volatile int Epoch;
         public sealed class D { public double Minutes, Wh, TokIn, TokOut, TokCached, Active, Idle; }   /* Active, Idle: minutes (22 Dec); NaN in Since for a day kept before they were counted */
         static readonly object k = new object(); static Dictionary<string, D> today = new Dictionary<string, D>(), unkept = new Dictionary<string, D>();   /* unkept: seen with recording off or paused - shown while the app is open, never written (22 Dec) */ static DateTime day = DateTime.Today; static DateTime savedAt = DateTime.MinValue; static bool loaded;
         static readonly object fk = new object();   /* gaps4: one reader or writer of the month's file at a time (the agents' thread and the tokens' thread both save); taken after k, never before it */
