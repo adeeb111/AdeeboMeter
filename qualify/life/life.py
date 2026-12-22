@@ -204,7 +204,9 @@ def fill(d, dirs, each, size=0):
             with open("%s\\f%d.dat" % (p, j), "wb") as f: size and f.write(b"x" * size)
 def storage(app, letter="V"):
     """My PC > My storage, the drive's chip"""
-    h = app.open(["My PC", MY_STORAGE]); app.press(letter + ":.*", secs=15); time.sleep(2); return h
+    h = app.open(["My PC", MY_STORAGE]); until(lambda: any(re.fullmatch("[A-Z]:.*", e[0].strip()) for e in tree(h)), 15)
+    if any(re.fullmatch(letter + ":.*", e[0].strip()) for e in tree(h)): app.press(letter + ":.*")   # the drive already chosen isn't among the pressable ones
+    time.sleep(2); return h
 def scan(app, letter="V"):
     """a walk of that drive, asked for by its button; one of another drive that began by itself is stopped first"""
     storage(app, letter); t = [e[0] for e in tree(app.window())]
