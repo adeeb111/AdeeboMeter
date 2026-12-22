@@ -12,6 +12,11 @@ namespace AdeeboMeter
         /* line | pieces that must be gone (split by |) | a piece that must stay */
         static readonly string[][] LastSecret =
         {
+            new[] { "username admin privilege 15 secret 5 $1$mERr$hx5rVt7rPNoS4wqbXKX7m0", "hx5rVt7r|$1$", "username admin" },
+            new[] { "username bob secret 9 $9$Zq1w2e3r4t$abcDEF", "Zq1w2e|abcDEF", "username bob" },
+            new[] { "password $6$rounds$abcDEF012", "abcDEF012|$6$", "password" },
+            new[] { "password: $ecret123", "ecret123", "password:" },
+            new[] { "password (9x!kd", "9x!kd", "password" },
             new[] { "pass: correct horse battery staple", "correct|staple", "pass" },
             new[] { "aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "wJalrXUtnFEMI", "aws_secret_access_key" },
             new[] { "aws_access_key_id = AKIA" + "IOSFODNN7EXAMPLE", "AKIA" + "IOSFODNN7EXAMPLE", "aws_access_key_id" },
@@ -67,6 +72,7 @@ namespace AdeeboMeter
         };
         static readonly string[] LastPlain =
         {
+            "password: $DB_PASSWORD", "password=${SECRET}", "password $password", "password: <your password>", "token [hidden]",
             "Password:\nhostname r1",
             "password: required",
             "Password: not set",

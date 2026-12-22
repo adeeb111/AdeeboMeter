@@ -167,7 +167,7 @@ namespace AdeeboMeter
         internal static Dictionary<string, object> Happened(DateTime from, DateTime to)
         {
             Func<DateTime, string> S = t => t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            var incs = Ledger.Incidents(from).Where(i => i.Start <= to).OrderByDescending(i => i.Major).ThenByDescending(i => i.Count).ToList();
+            var incs = Ledger.Incidents(from).Where(i => i.Start < to).OrderByDescending(i => i.Major).ThenByDescending(i => i.Count).ToList();
             var shown = incs.Take(3).Select(i =>
             {
                 var c = Proof.Correlate(i);

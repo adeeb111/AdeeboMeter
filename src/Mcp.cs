@@ -661,7 +661,7 @@ namespace AdeeboMeter
                         var ins = (inl ?? new List<object>()).Take(8).Select(x => x is string ? ((string)x).Trim() : x is double ? ((double)x).ToString(CultureInfo.InvariantCulture) : "").Select(x => x.Length > 300 ? x.Substring(0, 300) : x).ToArray();
                         var cr = CheckRun; if (cr == null) return Tuple.Create(false, "Checks aren't ready - try again in a moment.");
                         var ca = CheckAllowed; if (ca != null && !ca(id)) return Tuple.Create(false, Explain.Term("tb." + id) == null ? "There is no check \"" + id + "\" - list_checks find=<word> brief=true finds one, e.g. dig, mtr, https." : "'" + id + "' isn't offered to assistants (it needs a password, sends test packets of your own making, or changes something) - pick one from list_checks.");
-                        var boxes = Boxes(id); string joined; List<object> unused; ins = FitInputs(ins, boxes, out joined, out unused);
+                        var boxes = Boxes(id); string joined; List<object> unused; int asPort; bool hp = id == "tcpping" && ins.Length > 1 && ins[0] != "" && ins[0].IndexOf(':') < 0 && ins[0].IndexOf('/') < 0 && int.TryParse(ins[1], NumberStyles.None, CultureInfo.InvariantCulture, out asPort) && asPort > 500 && asPort < 65536;   /* "how many" ends at 500: over that it is the port */ if (hp) ins = new[] { ins[0] + ":" + ins[1] }.Concat(ins.Skip(2)).ToArray(); ins = FitInputs(ins, boxes, out joined, out unused); if (hp) joined = ins[0];
                         if (joined != "") { string hj = HomeBlockedInput(id, joined); if (hj != null) return Tuple.Create(false, hj); }
                         string needs = CheckNeeds(id, ins, boxes); if (needs != "") return Tuple.Create(false, needs);
                         if (FullView.McpHeavy(id))
@@ -839,7 +839,7 @@ namespace AdeeboMeter
         const string HomeNo = "Not allowed: checks from an assistant can't reach this PC or the home network. The user can allow it in AdeeboMeter's Settings > General > Home network for assistants.";
         // 22 Dec: the checks that look for devices at home by themselves - no address is typed, so nothing else would stop them.
         // My sites, the board and the certificate calendar read the user's own list when none is given: one at home stops them
-        static readonly HashSet<string> HomeFinders = new HashSet<string> { "inventory", "hairpin", "printer", "dc", "sweep", "arpwho", "dhcpopt", "shares", "wol" };
+        static readonly HashSet<string> HomeFinders = new HashSet<string> { "inventory", "hairpin", "printer", "dc", "sweep", "arpwho", "dhcpopt", "shares", "wol", "arp", "discover", "rlisten", "v6routers" };   /* the last four list or listen for what is at home (22 Dec, R2) */
         internal static string HomeOwn(string id, string[] ins)
         {
             id = (id ?? "").Trim(); if (Cfg.McpHome) return null; bool none = ins == null || ins.Length == 0 || (ins[0] ?? "").Trim() == "";

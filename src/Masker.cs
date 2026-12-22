@@ -30,7 +30,7 @@ namespace AdeeboMeter
         static readonly Regex Named = new Regex(@"(?<n>(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]*?(?:" + Latin + @")(?:[-_]?(?:[0-9]{1,2}|hash|value|base64|old|new|prod|dev|test|live))?|(?<![A-Za-z0-9_])(?:pass|community|snmp-community)|" + Words + @")(?<q>[""']?)(?<d>(?:[ \t]*\([^()\r\n]{1,24}\))?[ \t]*(?:=>|:=|[:=：])[ \t]*)(?<v>""(?:[^""\\\r\n]|\\.)*""?|'(?:[^'\\\r\n]|\\.)*'?|[^\r\n]+)", I | C);
         static readonly Regex Next = new Regex(@"[ \t]*[,;|&][ \t]*(?=[""']?[\w.-]+[""']?[ \t]*[:=])|[ \t]+(?=[\w.-]+[:=](?!=))|[ \t]*[,;]?[ \t]*[})\]][,;)}\]]*[ \t]*$|[ \t]+(?:#|//)[ \t]|[ \t]*[,;]?[ \t]*$|\|", O);
         static readonly Regex Plain = new Regex(@"^(?:|\*+|x{3,}|•+|\.{2,}|-+|yes|no|on|off|true|false|null|none|nil|undefined|required|optional|enabled|disabled|(?:is |was )?(?:not )?(?:set|required|needed|changed|found|shown|kept|saved|stored|empty|expired|valid|given|used)|empty|unknown|n/?a|missing|incorrect|wrong|invalid|protected|hidden|masked|redacted|failed|ok|fine|never|always|bearer|basic|str|string|bytes|bool|boolean|int|text|password|secret|token|" +
-            @"<[^>]*>|\$\{?[A-Za-z_]\w*\}?|\$\(.*|%\w+%|\{\{?[^}]*\}\}?|\[[^\]]*\]|\([^)]*\)|(?:str|string|Optional\[.*|SecretStr)(?:[ ,)=].*)?|(?:getpass|input|prompt|read|process\.env|os\.environ|os\.getenv|env)\b.*|at least .*|minimum .*|[0-9]{1,3}(?:[ -].*)?|[0-9]+:[0-9]+)[.,;!?]?$", I);
+            @"<[^>]*>|\$\{[^}]*\}?|\$(?:env:)?(?-i:[A-Z_][A-Z0-9_]*)|\$(?:env:)?\w*(?:pass|pwd|pw|secret|token|key|cred|psk)[A-Za-z_]*|\$\(.*|%\w+%|\{\{?[^}]*\}\}?|\[[^\]]*\]|\([^)]*\)|(?:str|string|Optional\[.*|SecretStr)(?:[ ,)=].*)?|(?:getpass|input|prompt|read|process\.env|os\.environ|os\.getenv|env)\b.*|at least .*|minimum .*|[0-9]{1,3}(?:[ -].*)?|[0-9]+:[0-9]+)[.,;!?]?$", I);
         // name value, no sign between. Always: only settings are written so. Maybe: judged by what follows
         const string Kind = @"(?:(?:ascii-text|ascii|hexadecimal|hex|plain-text|clear|md5|sha\d*|encrypted|[0-9]{1,2})[ \t]+)?";
         const string Val = @"(?<v>""[^""\r\n]*""|'[^'\r\n]*'|[^\s""']\S*)";
@@ -52,12 +52,14 @@ namespace AdeeboMeter
         {
             int n = 0; string s = text ?? "";
             s = Pem.Replace(s, m => { n++; return "-----PRIVATE KEY REDACTED-----"; });
-            s = Known.Replace(s, m => { n++; return Hide; });
             // the rest reads one line at a time, and only a line with a word that can name a secret (a 1.5 MB log took 25 s)
             var sb = new System.Text.StringBuilder(s.Length + 64); int at = 0;
-            while (at < s.Length) { int e = s.IndexOf('\n', at); e = e < 0 ? s.Length : e + 1; string line = s.Substring(at, e - at); at = e; sb.Append(Hint.IsMatch(line) ? Line(line, ref n) : line); }
+            while (at < s.Length) { int e = s.IndexOf('\n', at); e = e < 0 ? s.Length : e + 1; string line = s.Substring(at, e - at); at = e; if (Long(line)) line = Shapes(line, ref n); sb.Append(Hint.IsMatch(line) ? Line(line, ref n) : line); }
             hits = n; return sb.ToString();
         }
+        // no key of a known shape is shorter than 12 characters in one piece
+        static bool Long(string s) { int run = 0; foreach (char c in s) { if (c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.' || c == ':') { if (++run >= 12) return true; } else run = 0; } return false; }
+        static string Shapes(string s, ref int hits) { int n = 0; s = Known.Replace(s, m => { n++; return Hide; }); hits += n; return s; }
         static readonly Regex Hint = new Regex(@"pass|pwd|psk|secret|token|key|code|phrase|community|mdp|clave|contrase|hash|encrypted|cipher|md5|[^\x00-\x7F]", I | C);
         static string Line(string s, ref int hits)
         {
@@ -80,7 +82,7 @@ namespace AdeeboMeter
                 string v = m.Groups["v"].Value, bare = v.TrimEnd('.', ',', ';', ':', '!', '?', ')'), w = m.Groups["w"].Value.ToLowerInvariant();
                 if (v.StartsWith(Hide, StringComparison.Ordinal) || bare == "") return m.Value;
                 if (v[0] == '"' || v[0] == '\'') return One(ref n, m.Groups["p"].Value + Hide);
-                if (Word(v) || Plain.IsMatch(bare) || Regex.IsMatch(bare, @"^[<\[({$|=>&-]")) return m.Value;
+                if (Word(v) || Plain.IsMatch(bare) || Regex.IsMatch(bare, @"^(?:[<\[({][A-Za-z _.-]*[>\]})]?$|\$[({]|\{\{|[|=>&-])")   /* <password>, ${VAR}, [hidden] - never $1$..., $6$... or (9x!: those are the secret itself */) return m.Value;
                 int ls = m.Index == 0 ? 0 : all.LastIndexOf('\n', m.Index - 1) + 1, le = all.IndexOf('\n', m.Index + m.Length); if (le < 0) le = all.Length;
                 string before = all.Substring(ls, m.Index - ls), after = all.Substring(m.Index + m.Length, le - m.Index - m.Length).TrimEnd('\r');
                 bool looks = Regex.IsMatch(bare, @"[0-9]") && Regex.IsMatch(bare, @"[^0-9.:/-]") || Regex.IsMatch(bare, @"[!@#$%^&*+=~\\]") || Regex.IsMatch(bare, @"^[0-9]{4,}$") || Regex.IsMatch(bare, @"[a-z][A-Z]");

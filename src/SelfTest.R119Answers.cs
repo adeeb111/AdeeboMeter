@@ -195,11 +195,11 @@ namespace AdeeboMeter
                     Func<string, string, Dictionary<string, object>> box = (l, h) => new Dictionary<string, object> { { "label", l }, { "hint", h }, { "default", "" }, { "needed", false } };
                     Mcp.CheckList = () => new List<object> { new Dictionary<string, object> { { "id", "port" }, { "inputs", new List<object> { box("host:port", "e.g. smtp.office365.com:587") } } }, new Dictionary<string, object> { { "id", "http" }, { "inputs", new List<object> { box("Site", "e.g. example.com") } } } };
                     Func<string, object[], Tuple<bool, string>> go = (id, ins) => { ran = null; return Mcp.Run("run_check", new Dictionary<string, object> { { "id", id }, { "inputs", ins.ToList() } }, M); };
-                    foreach (var id in new[] { "inventory", "hairpin", "printer", "dc" }) if (go(id, new object[0]).Item1 || ran != null) bad.Add(id + " ran");
+                    foreach (var id in new[] { "inventory", "hairpin", "printer", "dc", "arp", "discover", "rlisten", "v6routers" }) if (go(id, new object[0]).Item1 || ran != null) bad.Add(id + " ran");
                     if (Mcp.HomeOwn("gateway", new string[0]) != null || Mcp.HomeOwn("ping", new string[0]) != null) bad.Add("the router's ping was refused");
                     var r = go("port", new object[] { "example.com", "18999" }); if (!r.Item1 || ran != "example.com:18999" || !r.Item2.Contains("\"checked\"")) bad.Add("port: " + ran);
                     r = go("port", new object[] { "example.com:25", "18999" }); if (!r.Item1 || ran != "example.com:25" || !r.Item2.Contains("inputs_not_used")) bad.Add("port twice: " + ran);
-                    r = go("http", new object[] { "example.com", "extra" }); if (!r.Item1 || ran != "example.com" || !r.Item2.Contains("inputs_not_used")) bad.Add("http: " + ran);
+                    r = go("tcpping", new object[] { "example.com", "18999" }); if (!r.Item1 || ran != "example.com:18999") bad.Add("tcpping: " + ran); r = go("http", new object[] { "example.com", "extra" }); if (!r.Item1 || ran != "example.com" || !r.Item2.Contains("inputs_not_used")) bad.Add("http: " + ran);
                     r = go("http", new object[] { "example.com" }); if (!r.Item1 || r.Item2.Contains("inputs_not_used")) bad.Add("one input");
                     Cfg.McpHome = true; if (Mcp.HomeOwn("inventory", new string[0]) != null) bad.Add("allowed, still refused");
                 }

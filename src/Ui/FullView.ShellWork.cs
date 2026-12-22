@@ -133,7 +133,8 @@ namespace AdeeboMeter
         static int Stars(string s) { int n = 0; for (int i = s.IndexOf("****", StringComparison.Ordinal); i >= 0; i = s.IndexOf("****", i + 4, StringComparison.Ordinal)) n++; return n; }
         internal static string Redact(string text, out int hits)
         {
-            string s = Masker.Text(text, out hits); int had = Stars(s); s = ShScrub(s, false); hits += Math.Max(0, Stars(s) - had); return s;
+            string s = Masker.Text(text, out hits); int had = Stars(s), at = 0; var sb = new StringBuilder(s.Length + 16);   /* a line at a time: over a whole log one pattern ran into its 5 s limit */
+            while (at < s.Length) { int e = s.IndexOf('\n', at); e = e < 0 ? s.Length : e + 1; sb.Append(ShScrub(s.Substring(at, e - at), false)); at = e; } s = sb.ToString(); hits += Math.Max(0, Stars(s) - had); return s;
         }
         int RedactCmd(List<string> args, ShCtx c)
         {
