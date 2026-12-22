@@ -81,6 +81,8 @@ namespace AdeeboMeter
         }
         // the checks whose answer is a day old or missing: caught up on while the PC is in use (DriveCheck.Gentle)
         internal static List<string> Late(IEnumerable<string> ids, Func<string, DateTime?> at, DateTime now) { return ids.Where(id => DriveCheck.Late(at(id), now)).OrderBy(id => at(id) ?? DateTime.MinValue).ToList(); }
+        // 22 Dec: with an hour picked, nothing runs in the background before it - catching up neither
+        internal static bool HourCame(DateTime now, int hour) { return hour < 0 || now.Hour >= hour; }
         // the drives' catch-up goes after this one: nothing late is left, or today's minutes are used
         internal static bool CaughtUp()
         {
@@ -95,6 +97,7 @@ namespace AdeeboMeter
             nextLook = Clock.Mono.AddMinutes(1);
             PcKnows.ChargeWatch();   /* one power read a minute - a charger that can't keep up shows only while you work */
             if (Cfg.SoftHour == -2 || Running || DriveCheck.Busy || FullView.CareBusy || !ToolMemory.Ready) return;
+            if (!HourCame(DateTime.Now, Cfg.SoftHour)) return;
             bool away = Cfg.SoftHour < 0, late = false, settled = DriveCheck.SettledIn(ToolMemory.Latest("startup", 7 * 1440) == null ? 2 : 10);   /* a new install: the pages are ready within minutes */
             if (!DriveCheck.Quiet(away ? 300 : 0)) { if (!settled || !DriveCheck.Gentle()) return; late = true; away = false; }
             if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }

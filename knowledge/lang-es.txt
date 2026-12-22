@@ -8719,7 +8719,7 @@ nothing - idle, saving power	nada - en reposo, ahorrando energía
 Comfortable	Holgado
 Fits, little room left	Cabe, poco margen
 Part on the processor	Parte en el procesador
-Won't fit	No cabe
+Won't fit the card	No cabe en la tarjeta
 no graphics card memory to judge	sin memoria gráfica para juzgar
 Graphics memory full	Memoria gráfica llena
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	Cuando la memoria de la tarjeta gráfica está casi llena: quién la ocupa, y la memoria del PC.

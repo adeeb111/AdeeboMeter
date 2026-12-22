@@ -213,7 +213,7 @@ namespace AdeeboMeter
         // what fits now, one more worker, and the speed test
         float AiReady(Graphics g, Agents.Now nw, float x, float y, float w)
         {
-            double freeV = !double.IsNaN(nw.GpuTotalMb) && !double.IsNaN(nw.GpuUsedMb) ? nw.GpuTotalMb - nw.GpuUsedMb : double.NaN, freeR = nw.RamMb > 0 && !double.IsNaN(nw.MemPct) ? nw.RamMb * (100 - nw.MemPct) / 100 : 0;
+            double freeV = !double.IsNaN(nw.GpuTotalMb) && !double.IsNaN(nw.GpuUsedMb) ? nw.GpuTotalMb - nw.GpuUsedMb : double.NaN, freeR = nw.RamMb > 0 && !double.IsNaN(nw.MemPct) ? nw.RamMb * (100 - nw.MemPct) / 100 : double.NaN;
             AgentLab.Refresh(freeV, freeR, nw.GpuTotalMb);
             var models = AgentLab.Models().OrderByDescending(m => m.Mb).Take(5).ToList(); var sp = AgentLab.LastSpeed;
             float h = 48 * S + Math.Max(1, models.Count) * 24 * S + 24 * S + 44 * S + (sp != null ? 22 * S : 0);
@@ -231,10 +231,10 @@ namespace AdeeboMeter
                 }
                 foreach (var m in models)
                 {
-                    int lv = m.Fit == "gpu" ? 0 : m.Fit == "partly" || m.Fit == "tight" ? 1 : 2;
-                    AiMark(g, m.Fit != "no", new RectangleF(ix, iy + 2 * S, 14 * S, 14 * S), Theme.LvText(lv));
+                    int lv = m.Fit == "gpu" ? 0 : m.Fit == "partly" || m.Fit == "tight" ? 1 : m.Fit == "unknown" ? 3 : 2;
+                    AiMark(g, m.Fit != "no" && m.Fit != "unknown", new RectangleF(ix, iy + 2 * S, 14 * S, 14 * S), Theme.LvText(lv));
                     Txt(g, m.Name, Draw.fBody, ink, new RectangleF(ix + 22 * S, iy, iw - 150 * S, 20 * S), nowrap);
-                    string fit = Gb(m.Mb) + " · " + L.T(m.Fit == "gpu" ? "on the GPU" : m.Fit == "tight" ? "may just fit" : m.Fit == "partly" ? "partly on CPU" : "not now");
+                    string fit = Gb(m.Mb) + " · " + L.T(m.Fit == "gpu" ? "on the GPU" : m.Fit == "tight" ? "may just fit" : m.Fit == "partly" ? "partly on CPU" : m.Fit == "unknown" ? "Not known yet" : "not now");
                     var fs = g.MeasureString(fit, Draw.fSmall); using (var fb = new SolidBrush(Theme.LvText(lv == 0 ? 3 : lv))) Txt(g, fit, Draw.fSmall, fb, ix + iw - fs.Width, iy + 2 * S);
                     iy += 24 * S;
                 }
@@ -520,7 +520,7 @@ namespace AdeeboMeter
                 aiHistBusy = true;
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
                 {
-                    try { aiHist = AiHistRead(v, min, now); }
+                    try { int ep = Days.Epoch; var hd = AiHistRead(v, min, now); if (ep == Days.Epoch) aiHist = hd; }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ai history: " + e.Message); if (aiHist == null) aiHist = AiHistNone(v, min, now); }
                     finally { aiHistBusy = false; }
                     try { if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)delegate { if (tab == "ai" && aiCanvas != null) aiCanvas.Invalidate(); }); } catch (InvalidOperationException) { }

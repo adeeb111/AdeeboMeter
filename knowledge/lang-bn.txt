@@ -8719,7 +8719,7 @@ nothing - idle, saving power	কিছু না - অলস, পাওয়া
 Comfortable	স্বচ্ছন্দে
 Fits, little room left	আঁটে, জায়গা কম
 Part on the processor	কিছুটা প্রসেসরে
-Won't fit	আঁটবে না
+Won't fit the card	কার্ডে আঁটবে না
 no graphics card memory to judge	বিচার করার মতো গ্রাফিক্স মেমরি নেই
 Graphics memory full	গ্রাফিক্স মেমরি ভর্তি
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	গ্রাফিক্স কার্ডের মেমরি প্রায় ভরে গেলে: কে দখল করেছে, আর পিসির মেমরি।

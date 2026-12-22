@@ -8731,7 +8731,7 @@ nothing - idle, saving power	rien - au repos, économie d'énergie
 Comfortable	Confortable
 Fits, little room left	Ça tient, peu de marge
 Part on the processor	En partie sur le processeur
-Won't fit	Ne tient pas
+Won't fit the card	Ne tient pas sur la carte
 no graphics card memory to judge	pas de mémoire graphique pour juger
 Graphics memory full	Mémoire graphique pleine
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	Quand la mémoire de la carte graphique est presque pleine : qui l'occupe, et la mémoire du PC.

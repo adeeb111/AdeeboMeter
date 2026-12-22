@@ -531,7 +531,7 @@ namespace AdeeboMeter
                     v = GpuNow.Blame(s, "Game-Win64", out lv); if (lv != 1 || v.IndexOf("ollama", StringComparison.Ordinal) < 0) bad.Add("blame names the other program: " + v);
                     s.DedUsedMb = 6000; s.TempC = 90; v = GpuNow.Verdict(s, out lv); if (lv != 1 || v.IndexOf("heat", StringComparison.Ordinal) < 0) bad.Add("verdict hot: " + v);
                     s.TempC = 60; v = GpuNow.Verdict(s, out lv); if (lv != 0) bad.Add("verdict fine: " + v);
-                    if (GpuNow.Fits(5.2, s, out lv) != "Comfortable" || GpuNow.Fits(20.1, s, out lv) != "Fits, little room left" || GpuNow.Fits(42, s, out lv) != "Part on the processor" || GpuNow.Fits(68, s, out lv) != "Won't fit" || lv != 2) bad.Add("model fits");
+                    if (GpuNow.Fits(5.2, s, out lv) != "Comfortable" || GpuNow.Fits(20.1, s, out lv) != "Fits, little room left" || GpuNow.Fits(42, s, out lv) != "Part on the processor" || GpuNow.Fits(68, s, out lv) != "Won't fit the card" || lv != 2) bad.Add("model fits");
                     var rows = GpuNow.Rows(s); if (rows[0][1] != "Verdict" || !rows.Any(r => r[1] == "Held back by" && r[2] == "its power limit") || !rows.Any(r => r[1].Trim() == "ollama")) bad.Add("gpu rows");
                     var d = GpuNow.ToDict(s); if (!(d["programs"] is List<object>) || !d.ContainsKey("temperature_c") || !d.ContainsKey("engines_pct")) bad.Add("gpu answer");
                     var none = GpuNow.Verdict(new GpuNow.Snap(), out lv); if (lv != 3) bad.Add("no card: " + none);
