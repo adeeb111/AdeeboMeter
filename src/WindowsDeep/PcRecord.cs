@@ -101,9 +101,11 @@ namespace AdeeboMeter
             double diskS = Share(pts, p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), diskBusy), heldS = Share(pts, p => !double.IsNaN(HeldTo(p)) && p.Cpu > 50), dpcS = Share(pts, p => p.Dpc > Limits.DriverRed);
             // PC-004: the internet and the router are judged each against its own readings
             int inetN = pts.Count(p => !double.IsNaN(p.Net) || p.Lost), gwN = pts.Count(p => !double.IsNaN(p.Gw)), lost = pts.Count(p => p.Lost);
-            double inetS = inetN == 0 ? 0 : (double)pts.Count(p => p.Lost && lost >= Situation.LossAfter || p.Net > 150) / inetN, gwS = gwN == 0 ? 0 : (double)pts.Count(p => p.Gw > 50) / gwN;
+            double ug, un; bool tun = sit != null ? sit.Vpn : owner != null && owner.VpnUp && owner.VpnWay != 0; if (sit != null) { ug = sit.UsualGw; un = sit.UsualNet; } else Baseline.Usual(Brain.NetKey, out ug, out un);   /* slow is what it is on Home: a line that is always far away isn't slow for being far */
+            Func<double, bool> netRed = v => Situation.SlowLv(v, un, tun ? Situation.NetAmberVpn : Situation.NetAmber, tun ? Situation.NetRedVpn : Situation.NetRed, tun ? Situation.NetAmberVpn : Situation.NetAmber) == 2, gwRed = v => Situation.SlowLv(v, ug, Situation.RouterAmber, Situation.RouterRed, Situation.RouterAmber) == 2;
+            double inetS = inetN == 0 ? 0 : (double)pts.Count(p => p.Lost && lost >= Situation.LossAfter || netRed(p.Net)) / inetN, gwS = gwN == 0 ? 0 : (double)pts.Count(p => gwRed(p.Gw)) / gwN;
             double gwMid = Ring.Middle(pts.Select(p => p.Gw).ToArray()), netMid = Ring.Middle(pts.Select(p => p.Net).ToArray()); if (netMid < gwMid * 0.8) gwS = 0;   /* 22 Dec: traffic passes faster than the router answers its own ping - the router isn't slow */
-            if (sit != null && (sit.Has(Situation.Kind.OneAddress) || sit.Has(Situation.Kind.Proxy))) { inetS = 0; if (netMid > 150 || double.IsNaN(netMid)) inetN = sit.Has(Situation.Kind.Proxy) ? 0 : inetN; }   /* only the measuring address, or everything goes through a proxy */
+            if (sit != null && (sit.Has(Situation.Kind.OneAddress) || sit.Has(Situation.Kind.Proxy))) { inetS = 0; if (netRed(netMid) || double.IsNaN(netMid)) inetN = sit.Has(Situation.Kind.Proxy) ? 0 : inetN; }   /* only the measuring address, or everything goes through a proxy */
             var nf = sit == null ? null : sit.Found.FirstOrDefault(f => f.Lv > 0 && f.P != Situation.Part.Pc && f.K != Situation.Kind.WifiLow);
             bool unsure = sit != null && (sit.Has(Situation.Kind.Unconfirmed) || sit.Has(Situation.Kind.Proxy));
             bool netKnown = inetN > 0 || gwN > 0 || nf != null, netBad = inetS >= 0.25 || gwS >= 0.25 || nf != null, near = gwS >= 0.25 && gwS >= inetS;
@@ -143,6 +145,8 @@ namespace AdeeboMeter
                 c.Cause = near ? string.Format(L.T("your router / Wi-Fi was slow to answer ({0} ms)"), HwSpecs.Fmt(Avg(pts, p => p.Gw))) : double.IsNaN(netAvg) ? string.Format(L.T("the internet beyond your router didn't answer ({0} lost replies)"), lost)
                     : lost > 0 ? string.Format(L.T("the internet beyond your router was slow or dropped replies ({0} ms, {1} lost)"), HwSpecs.Fmt(netAvg), lost) : string.Format(L.T("the internet beyond your router was slow or dropped replies ({0} ms)"), HwSpecs.Fmt(netAvg));
                 string nw = NetWords(nf), nx = NetFix(nf); if (nw != "") { c.Cause = nw; c.Lv = nf.Lv; }
+                else if (sit != null && !sit.LinkClean && !near) { c.Cause = netNow; if (nf != null) c.Lv = nf.Lv; }   /* the router isn't cleared for that stretch: what was measured, not "beyond your router" */
+                else if (nf != null) c.Lv = Math.Max(c.Lv, nf.Lv);
                 c.Text = when + (pcBlind ? L.T("the internet.") : L.T("the internet, not this PC.")) + " " + Up(c.Cause) + ". " + pcFine;   /* PC-002: only cleared when it was read */
                 if (sit != null && nf != null && nf == sit.Top && sit.Second != null && sit.Second.P != Situation.Part.Pc) c.Text += SituationNow.Also(sit.Second);   /* two faults on the way out: both are said */
                 c.Fix = nx != "" ? nx : near ? L.T("move closer to the router or use a cable") : L.T("if it keeps happening, Report for my provider puts the numbers together");
@@ -161,7 +165,7 @@ namespace AdeeboMeter
             else
             {
                 c.Who = "app"; c.Lv = 1;
-                c.Text = when + string.Format(L.T("not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work."), pcStats, netNow);
+                c.Text = when + string.Format(L.T("not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work."), pcStats, netNow) + " " + L.T("Opening web pages wasn't tried.");
                 c.Fix = L.T("try another site or app: if only this one is slow, it's on their side");
             }
             return c;
@@ -180,7 +184,8 @@ namespace AdeeboMeter
                 case Situation.Kind.Blocked: return L.T("nothing online connected - a firewall, the modem or your provider");
                 case Situation.Kind.SignIn: return L.T("this network wants you to sign in first");
                 case Situation.Kind.NamesDown: return L.T("website addresses couldn't be found (DNS)");
-                case Situation.Kind.NamesSlow: return string.Format(L.T("finding website addresses (DNS) took {0} ms"), HwSpecs.Fmt(f.Ms));
+                case Situation.Kind.Quiet: return f.Or.Length > 0 ? L.T("website addresses stopped being found, and the internet hadn't answered since") : "";
+                case Situation.Kind.NamesSlow: if (f.Sent > 0) return string.Format(L.T("finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)"), f.Lost, f.Sent); return string.Format(L.T("finding website addresses (DNS) took {0} ms"), HwSpecs.Fmt(f.Ms));
                 case Situation.Kind.Upload: return L.T("this PC's own upload was filling the line");
                 case Situation.Kind.LinkLoss: return string.Format(L.T("replies went missing between this PC and your router ({0} of the last {1})"), f.Lost, f.Sent);
                 case Situation.Kind.LinkSwing: return string.Format(L.T("your router's answers were jumping about (some took {0} ms)"), HwSpecs.Fmt(f.Ms));

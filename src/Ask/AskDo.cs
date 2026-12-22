@@ -98,7 +98,7 @@ namespace AdeeboMeter
         internal static string MetricIn(string t)
         {
             return Regex.IsMatch(t, @"\b(cpu|processor)\b", Ic) ? "cpu" : Regex.IsMatch(t, @"\b(ram|memory)\b", Ic) ? "memory" : Regex.IsMatch(t, @"\b(loss|lost|losing|packets?)\b", Ic) ? "loss" : Regex.IsMatch(t, @"\brouter\b", Ic) ? "router"
-                : Regex.IsMatch(t, @"\b(disk|drive)\b", Ic) ? "disk" : Regex.IsMatch(t, @"\bjitter\b", Ic) ? "jitter" : Regex.IsMatch(t, @"\b(download\w*|upload\w*|traffic|data)\b", Ic) ? "down" : Regex.IsMatch(t, @"\b(ping|latency|internet|net|connection|wi-?fi|delay)\b", Ic) ? "internet" : "";
+                : Regex.IsMatch(t, @"\b(disk|drive)\b", Ic) ? "disk" : Regex.IsMatch(t, @"\bjitter\b", Ic) ? "jitter" : Regex.IsMatch(t, @"\bupload\w*\b", Ic) && !Regex.IsMatch(t, @"\bdownload\w*\b", Ic) ? "up" : Regex.IsMatch(t, @"\b(download\w*|traffic|data)\b", Ic) ? "down" : Regex.IsMatch(t, @"\b(ping|latency|internet|net|connection|wi-?fi|delay)\b", Ic) ? "internet" : "";
         }
 
         // ---------------------------------------------------------------- the meaning: the examples, matched as the problems are
@@ -201,10 +201,11 @@ namespace AdeeboMeter
         static string Cut(string s, int n) { return Draw.Trunc(s ?? "", n); }
         static string Times(double n) { return n == 1 ? "once" : N(n) + " times"; }
 
+        [ThreadStatic] static string chat;   /* this chat's answers so far, for "you said ..." */
         // null: nothing here for it (MindBot has it, as before)
-        internal static Dictionary<string, object> Answer(string q, string ctx, Monitor M, List<object> checks, string lastCall = "")
+        internal static Dictionary<string, object> Answer(string q, string ctx, Monitor M, List<object> checks, string lastCall = "", string said = "")
         {
-            if (string.IsNullOrWhiteSpace(q) || q.Length > 300) return null;
+            chat = said ?? ""; if (string.IsNullOrWhiteSpace(q) || q.Length > 300) return null;
             Dictionary<string, object> c = null; if (!string.IsNullOrEmpty(ctx) && ctx.Length < 4000) try { c = Json.ParseWhole(ctx) as Dictionary<string, object>; } catch (FormatException) { }
             var r = Turn(Tidy(q), c ?? new Dictionary<string, object>(), M, checks, lastCall ?? "", 0); if (r != null) return r.Out();
             string near = Near(q, M, checks); return near == "" ? null : new Dictionary<string, object> { { "maybe", near } };
@@ -241,13 +242,16 @@ namespace AdeeboMeter
                 string pg = PageIn(rest, true); if (pg != "" && (was.StartsWith("page:", StringComparison.Ordinal) || Regex.IsMatch(rest, @"\b(?:page|one)$", Ic))) return OpenPage(pg);
                 return Turn(rest, c, M, checks, lastCall, 1) ?? (pg != "" ? OpenPage(pg) : null);
             }
+            if (depth == 0) { var sd = Told(t, chat ?? "", c, M, checks) ?? Normal(t, was, c, M); if (sd != null) return sd; }
             if (was != "" && words <= 9) { var f = Same(t, was, c, M, checks, depth) ?? Follow(t, was, c, M, checks); if (f != null) return f; }
             // "open ...": a page by its own name
             var op = Regex.Match(t, @"^(?:can you |could you |i want (?:to )?(?:see )?|let me see |i need )?(?:open|show(?: me)?|go to|take me to|bring (?:me to|up)|switch to|jump to|where is|where do i find|where are|launch|see|the)?\s*(?:up )?(?:the |my |your )*(.+)$", Ic);
             bool verb = Regex.IsMatch(t, @"^(?:can you |could you )?(?:open|show|go to|take me to|bring (?:me to|up)|switch to|jump to|where is|where are|where do i find|i want|let me see|launch)\b", Ic);
             if (op.Success) { string pg = PageIn(op.Groups[1].Value, verb || Regex.IsMatch(t, @"\b(?:page|tab|screen)$", Ic)); if (pg != "" && (verb || Regex.IsMatch(t, @"\b(?:page|tab|screen)$", Ic))) return OpenPage(pg); }
 
-            var g = Read(t, M, checks); string plain = Plain(t, M, g.Intent); R one = Gate(plain != "" ? plain : Clear(g) ? g.Intent : "", t, M, checks) ?? Cover(plain != "" ? Act(plain, t, c, M, checks) : Clear(g) ? Act(g.Intent, t, c, M, checks) : null, t, M);
+            var g = Read(t, M, checks); string plain = Plain(t, M, g.Intent); string id0 = plain != "" ? plain : Clear(g) ? g.Intent : "";
+            if (id0.StartsWith("no:", StringComparison.Ordinal) && id0 != "no:hack" && g.Score < 1 && !Request(t)) id0 = "";   /* a question, not a request: "I can't change that" is no answer to it */
+            R one = Known(t, id0, c, was, M, checks, depth) ?? Gate(id0, t, M, checks) ?? Cover(id0 != "" ? Act(id0, t, c, M, checks) : null, t, M);
             // two things at once: each half must stand on its own, and the whole must not be the better reading
             if (depth == 0 && words >= 5)
                 foreach (Match j in Regex.Matches(t, @",? (?:and then|and also|and|then|also|plus)\b |, |; ", Ic))
@@ -313,7 +317,7 @@ namespace AdeeboMeter
         static R Follow(string t, string was, Dictionary<string, object> c, Monitor M, List<object> checks)
         {
             if (Regex.IsMatch(t, @"^(?:but |and |ok |so )?(?:why|how come|why is that|why so|how do you know|says who|are you sure|really)$", Ic)) return Why(was, c, M);
-            if (Regex.IsMatch(t, @"^(?:again|once more|one more time|and now|now|check again|refresh|update)$", Ic) && !was.StartsWith("problem:", StringComparison.Ordinal)) { var again = Act(was, S(c, "q"), c, M, checks); if (again != null) return again; }
+            if (Regex.IsMatch(t, @"^(?:again|once more|one more time|and now|now|check again|refresh|update)$", Ic) && !was.StartsWith("problem:", StringComparison.Ordinal)) { var again = Regex.IsMatch(was, "^(?:fact|def|about|past):") ? Turn(S(c, "q"), new Dictionary<string, object>(), M, checks, "", 2) : Act(was, S(c, "q"), c, M, checks); if (again != null) return again; }
             string app = S(c, "app"), target = S(c, "target");
             bool aboutIt = Regex.IsMatch(t, @"^(?:tell me |show me |and |what )*(?:more|details|more details)?\s*(?:about |on |is )?(?:it|that|that one|this one|that app|that program|more)$", Ic);
             if (aboutIt && app != "" && (was == "top:apps" || was == "data:apps")) return Act("tool:app_passport", app, c, M, checks, app);
@@ -397,7 +401,7 @@ namespace AdeeboMeter
             if (kind == "set")
             {
                 r.Offer = Chip("Open that setting", "open:settings:" + what); r.Go = true; r.Chips.Add(r.Offer);
-                return r.Say("I don't change settings from the chat. This one is Settings › " + what + " - opening it there for you.");
+                return r.Say((Request(t) ? "I don't change settings from the chat. This one is Settings › " : "That is in Settings › ") + what + " - opening it there for you.");
             }
             if (kind == "no") return No(what, r);
             if (kind == "top") return Top(t, r, M);
@@ -456,7 +460,7 @@ namespace AdeeboMeter
             r.Offer = Chip("Run " + title.TrimEnd('?', ' ') + on, "run_check", args); r.Chips.Add(r.Offer);
             r.Go = Regex.IsMatch(t, @"^(?:ok |yes |now |just |then |can you |could you |i want (?:to |you to )?)*(?:run|do|test|check|ping|trace|traceroute|tracert|mtr|dig|measure|start|scan|look up|make|speed test|redo)\b", Ic);
             bool heavy = def.ContainsKey("heavy") && def["heavy"] is bool && (bool)def["heavy"];
-            r.Say(on == "" && title.EndsWith("?", StringComparison.Ordinal) ? title + " " + Cut(what, 220) : title.TrimEnd('?') + on + ". " + Cut(what, 220)).Say((heavy ? "It takes a minute or more and uses the line or the PC while it runs. " : "") + "It starts when you press Run."); return r;
+            r.Say(on == "" && title.EndsWith("?", StringComparison.Ordinal) ? title + " " + Cut(what, 220) : title.TrimEnd('?') + on + ". " + Cut(what, 220)).Say((heavy ? "It takes a minute or more and uses the line or the PC while it runs. " : "") + "It starts when you press Run."); if (id == "speedtest" && !Request(t)) { string ls = LastSpeed(); if (ls != "") r.Text.Insert(0, ls); } return r;
         }
         static R Do(string call, string t, R r, Monitor M, string named)
         {
@@ -551,8 +555,9 @@ namespace AdeeboMeter
             if (m == "cpu" || m == "") { var p = Culprit.Of(s); r.Say("Processor: " + Pc(s.Cpu) + (p.Named ? " - most by " + p.Name + " (" + Pc(p.App.Cpu) + ")" : "") + "."); }
             if (m == "memory" || m == "") r.Say("Memory: " + Pc(s.Mem) + " in use" + (s.MemText != "" ? " (" + s.MemText + ")" : "") + ".");
             if (m == "disk") r.Say("Disk: " + Pc(s.Disk) + " busy.");
-            if (m == "down") r.Say("Right now: " + Mbps(s.Down) + " down, " + Mbps(s.Up) + " up.").Say("Today, while AdeeboMeter ran: " + Storage.Size((long)s.TodayDown) + " down, " + Storage.Size((long)s.TodayUp) + " up.");
-            r.Chips.Add(Open(m == "cpu" || m == "memory" ? "procs" : m == "down" ? "mynet" : "overview")); return r;
+            if (m == "up" || m == "down" && Regex.IsMatch(t, @"\bdownload\w*\b", Ic) && !Regex.IsMatch(t, @"\bupload\w*\b", Ic)) { bool u = m == "up"; r.Say((u ? "Upload" : "Download") + " right now: " + Mbps(u ? s.Up : s.Down) + ".").Say("Today, while AdeeboMeter ran: " + Storage.Size((long)(u ? s.TodayUp : s.TodayDown)) + (u ? " up" : " down") + ". This is what your programs move now, not what the line can do: that takes a speed test."); }
+            else if (m == "down") r.Say("Right now: " + Mbps(s.Down) + " down, " + Mbps(s.Up) + " up.").Say("Today, while AdeeboMeter ran: " + Storage.Size((long)s.TodayDown) + " down, " + Storage.Size((long)s.TodayUp) + " up.");
+            r.Chips.Add(Open(m == "cpu" || m == "memory" ? "procs" : m == "down" || m == "up" ? "mynet" : "overview")); return r;
         }
         static string Mbps(double bytes) { return double.IsNaN(bytes) ? "not measured" : N(Math.Round(bytes * 8 / 1e6, 1)) + " Mb/s"; }
 

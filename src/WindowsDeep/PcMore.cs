@@ -37,7 +37,7 @@ namespace AdeeboMeter
             foreach (var i in on.OrderBy(x => x.User ? 0 : 1).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Take(40))
             {
                 bool miss = gone.Contains(i);
-                rows.Add(R(miss ? 1 : 3, i.Name, miss ? "points at a file that's gone" : i.Bucket == "Store" ? "Microsoft Store app" : Publisher(PathOf(i)), miss ? "Left behind by an app that was removed - safe to turn off." : i.Where, "w"));
+                rows.Add(R(miss ? 1 : 3, i.Name, miss ? "points at a file that's gone" : i.Bucket == "Store" ? "Microsoft Store app" : PublisherSaid(Publisher(PathOf(i))), miss ? "Left behind by an app that was removed - safe to turn off." : i.Where, "w"));
             }
             var off = items.Where(i => i.Off).ToList();
             if (off.Count > 0) rows.Add(R(3, "Switched off", off.Count + ": " + string.Join(", ", off.Select(x => x.Name).Take(8)) + (off.Count > 8 ? "…" : ""), "", "w"));
@@ -77,6 +77,8 @@ namespace AdeeboMeter
             try { if (string.IsNullOrEmpty(exe)) return ""; if (OnNetwork(exe)) return "on a network drive - not checked"; if (!File.Exists(exe)) return ""; var v = FileVersionInfo.GetVersionInfo(exe); return (v.CompanyName ?? "").Trim() != "" ? v.CompanyName.Trim() : "no publisher named"; }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; }
         }
+        // 22 Dec: a shortcut or a program with no publisher to read is a reading, not a sensor that is missing (Trust calls an empty value that)
+        internal static string PublisherSaid(string who) { return string.IsNullOrEmpty(who) ? "publisher not given" : who; }
         static double Ms(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
         static string Secs(double s) { return s >= 90 ? (int)(s / 60) + " min " + (int)(s % 60) + " s" : Math.Round(s) + " s"; }
         // 1 = worth a look: many apps, a slow start (over 90 s), or an entry left behind. A slow start is never "a problem" alone.

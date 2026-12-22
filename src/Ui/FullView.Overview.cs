@@ -300,6 +300,12 @@ namespace AdeeboMeter
             return plain(then) == plain(now);
         }
         DateTime majorAt, majorEnded = DateTime.MinValue;   /* the end once seen: the event list keeps two hours */
+        // does Home's "This PC" show memory? A colour is the judge's (its memory rule is Limits.Short's); with nothing wrong, a high memory is the number worth showing
+        internal static bool PcTileMemory(int lv, Situation.Finding f, double mem, double cpu)
+        {
+            if (double.IsNaN(mem)) return false; if (lv == 1 || lv == 2) return f != null && f.K == Situation.Kind.Memory;
+            return mem >= 85 && (double.IsNaN(cpu) || mem >= cpu);
+        }
         // Home's live part: the four tiles and the connection line (drawn by the page, and alone by its live spot)
         void PaintOvNow(Graphics g, float ix, float ty, float iw, int cols, float tw, float th, float ny)
         {
@@ -312,9 +318,10 @@ namespace AdeeboMeter
                 // 23 Nov polish: one row of readings, This PC first - the same order as the chain (PC, router, internet, names) -
                 // no boxes inside the card, no badges; where each number comes from is in the line under them
                 var s0 = snap; int lvPc = s0.Path.Length > 0 && s0.Path[0] >= 0 && s0.Path[0] <= 2 ? s0.Path[0] : 3;
-                bool memHot = !double.IsNaN(s0.Mem) && s0.Mem >= 85 && (double.IsNaN(s0.Cpu) || s0.Mem - 85 >= s0.Cpu - 85);
-                double c10 = M.Cpu.Avg(10); if (!memHot && (lvPc == 1 || lvPc == 2) && CpuLv(c10) == 0 && s0.Mem > 75) memHot = true;   /* the processor is calm: the warning is memory's, so its number shows */
-                string pcMain = memHot ? Draw.Fmt(s0.Mem, "0", "% ") + L.T("memory") : Draw.Fmt(s0.Cpu, "0", "% ") + Kit.Sent("CPU");
+                // 22 Dec: the number under the dot is the one the judge named (What's wrong? names the same) - 77% memory was red while the processor was held back
+                var st = M.Sit; var pf = st == null ? null : st.Worst(Situation.Part.Pc); double c10 = M.Cpu.Avg(10);
+                bool memHot = PcTileMemory(lvPc, pf, s0.Mem, s0.Cpu), held = (lvPc == 1 || lvPc == 2) && pf != null && pf.K == Situation.Kind.Held && !double.IsNaN(pf.Pct), diskHot = (lvPc == 1 || lvPc == 2) && pf != null && pf.K == Situation.Kind.Disk && !double.IsNaN(s0.Disk);
+                string pcMain = held ? Draw.Fmt(pf.Pct, "0", "% ") + L.T("speed") : diskHot ? Draw.Fmt(s0.Disk, "0", "% ") + L.T("disk") : memHot ? Draw.Fmt(s0.Mem, "0", "% ") + L.T("memory") : Draw.Fmt(s0.Cpu, "0", "% ") + Kit.Sent("CPU");
                 string pcSub = memHot ? Kit.Sent("CPU") + " " + Draw.Fmt(s0.Cpu, "0", "%") + " · " + L.T("disk") + " " + Draw.Fmt(s0.Disk, "0", "%")
                                       : L.T("memory") + " " + Draw.Fmt(s0.Mem, "0", "%") + " · " + L.T("disk") + " " + Draw.Fmt(s0.Disk, "0", "%");
                 if (lvPc >= 1 && lvPc <= 2 && pcHidden) pcSub = L.T("hidden while it stays like this");
@@ -325,7 +332,8 @@ namespace AdeeboMeter
                 if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; }
                 int lvGw = gwOff || M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
                 if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, "plenty of room to spare", "busy - things may feel slow", !memHot && (s0.Busiest == null || !s0.Busiest.CanClose) ? "very busy right now" : "very busy - close something heavy");   /* 21 Dec (Ines): never "close something" when it is Windows' own work, or nobody stands out */
-                string cw10 = memHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;
+                if (held && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = L.T(HwLive.HeldWhyNow()) + (Cfg.Details ? " · " + pcSub : "");
+                string cw10 = memHot || held || diskHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;
                 var tiles = new[] {
                     new[] { "This PC", pcMain, pcSub, lvPc.ToString(CultureInfo.InvariantCulture), "path.PC" },
                     // hunters10 M-1 (R2-076): nothing measured yet (or the check is off) is grey "not yet" - red "no answer" only after pings came back empty

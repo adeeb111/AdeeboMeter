@@ -74,6 +74,51 @@ namespace AdeeboMeter
                 if (Proof.CantTell(90, 90, 4) != "") bad.Add("a recording there");
                 End(bad);
             });
+            T("r119 answers: two figures for a held-back processor are each said for what they are", () =>
+            {
+                var bad = new List<string>(); Func<double, string> Said = p => HwTools.HeldSaid(new HwTests.CpuResult { PerfAvg = p, PerfFirst = p, PerfLast = p, Limit = 77 }, false, false, "Balanced");
+                if (Said(86).Contains("allows") || !Said(86).Contains("The limit itself is set to 77%") || !Said(86).Contains("short bursts")) bad.Add("86: " + Said(86));
+                if (Said(72).Contains("bursts") || !Said(72).Contains("77%")) bad.Add("72: " + Said(72));
+                End(bad);
+            });
+            T("r119 answers: Replay's headline and its dots follow one rule", () =>
+            {
+                var bad = new List<string>(); double pct; int pc, lan, net;
+                if (FullView.ReplayWhy("Held:75", out pct) != Situation.Kind.Held || pct != 75) bad.Add("Held:75");
+                if (FullView.ReplayWhy("NamesSlow", out pct) != Situation.Kind.NamesSlow || !double.IsNaN(pct) || FullView.ReplayWhy("", out pct) != Situation.Kind.None || FullView.ReplayWhy("7:1", out pct) != Situation.Kind.None || FullView.ReplayWhy("Nonsense", out pct) != Situation.Kind.None) bad.Add("codes");
+                pc = lan = net = 0; if (FullView.ReplayDots(2, Situation.Kind.Held, ref pc, ref lan, ref net) != 2 || pc != 2 || lan != 0 || net != 0) bad.Add("held back: " + pc + lan + net);
+                pc = lan = net = 0; if (FullView.ReplayDots(1, Situation.Kind.LinkLoss, ref pc, ref lan, ref net) != 1 || pc != 0 || lan != 1) bad.Add("link");
+                pc = lan = net = 0; if (FullView.ReplayDots(2, Situation.Kind.Loss, ref pc, ref lan, ref net) != 2 || net != 2 || pc != 0) bad.Add("line");
+                pc = lan = net = 0; if (FullView.ReplayDots(1, Situation.Kind.NamesSlow, ref pc, ref lan, ref net) != 1 || pc + lan + net != 0) bad.Add("names");
+                pc = 2; lan = 0; net = 3; if (FullView.ReplayDots(0, Situation.Kind.None, ref pc, ref lan, ref net) != 2) bad.Add("a red reading under a fine headline");
+                pc = lan = 0; net = 3; if (FullView.ReplayDots(3, Situation.Kind.None, ref pc, ref lan, ref net) != 0) bad.Add("not judged isn't a problem");
+                var r = Situation.Judge(new Situation.In { Cpu = 55, Mem = 77, Disk = 5, HeldShare = 1, Held = 75 }); var f = r.Worst(Situation.Part.Pc); if (f == null || f.K != Situation.Kind.Held) bad.Add("the judge");
+                if (!Brain.WhyCode(r).StartsWith(r.Top.K.ToString(), StringComparison.Ordinal) || Brain.WhyCode(null) != "") bad.Add("why: " + Brain.WhyCode(r));
+                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-why-" + Guid.NewGuid().ToString("N")), was = History.DirOverride;
+                try
+                {
+                    History.DirOverride = dir; System.IO.Directory.CreateDirectory(dir); var at = new DateTime(2026, 12, 20, 3, 48, 0); var v = Enumerable.Repeat(1.0, 14).ToArray();
+                    string old = History.MinuteLine(at.AddMinutes(1), v, "aa", 1, 2, "w", ""); System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "2026-12-20.csv"), History.MinuteLine(at, v, "aa", 1, 2, "w", "Held:75") + "\r\n" + old.Substring(0, old.Length - 1) + "\r\n"); var d = History.Load(at.Date);
+                    if (d.M.Count != 2 || d.Why.Count != 2 || d.Why[0] != "Held:75" || d.Why[1] != "" || d.Link[0] != "w") bad.Add("kept: " + d.M.Count + " " + string.Join("|", d.Why));
+                }
+                finally { History.DirOverride = was; try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { } }
+                End(bad);
+            });
+            T("r119 answers: Home's PC number is the one the judge named", () =>
+            {
+                var bad = new List<string>(); var held = new Situation.Finding { K = Situation.Kind.Held, Lv = 2, Pct = 75 }; var mem = new Situation.Finding { K = Situation.Kind.Memory, Lv = 2, Pct = 93 };
+                if (FullView.PcTileMemory(2, held, 77, 52) || FullView.PcTileMemory(2, held, 90, 52)) bad.Add("memory shown for a held-back processor");
+                if (!FullView.PcTileMemory(2, mem, 93, 99)) bad.Add("a memory fault without its number"); if (FullView.PcTileMemory(1, null, 77, 10)) bad.Add("nothing named");
+                if (!FullView.PcTileMemory(0, null, 88, 20) || FullView.PcTileMemory(0, null, 77, 20) || FullView.PcTileMemory(0, null, double.NaN, 20)) bad.Add("nothing wrong");
+                End(bad);
+            });
+            T("r119 answers: a start-up app with no publisher is a reading, and Reading... has an end", () =>
+            {
+                var bad = new List<string>(); if (PcMore.PublisherSaid("") != "publisher not given" || PcMore.PublisherSaid(null) != "publisher not given" || PcMore.PublisherSaid("Contoso") != "Contoso") bad.Add("publisher");
+                var t = (Dictionary<string, object>)((Dictionary<string, object>)Json.ParseWhole(Trust.Add("run_check", new Dictionary<string, object>(), "{\"check\":\"startup\",\"rows\":[{\"level\":\"3\",\"name\":\"App\",\"value\":\"" + PcMore.PublisherSaid("") + "\",\"evidence\":\"w\"}]}", new Monitor())))["trust"]; if (((List<object>)t["sensors_missing"]).Count != 0) bad.Add("called missing");
+                var at = new DateTime(2026, 12, 22, 4, 0, 0); if (FullView.StartupLate(DateTime.MinValue, at) || FullView.StartupLate(at, at.AddSeconds(FullView.StartupWaitSec - 1)) || !FullView.StartupLate(at, at.AddSeconds(FullView.StartupWaitSec))) bad.Add("the wait");
+                End(bad);
+            });
             T("r119 answers: trust - a grey fact isn't a missing sensor, and every answer says how sure it is", () =>
             {
                 var bad = new List<string>(); var none = new Dictionary<string, object>(); var m = new Monitor();

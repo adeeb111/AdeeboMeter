@@ -331,7 +331,7 @@ namespace AdeeboMeter
             var f = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var x in v.All.Where(z => z.Lv == 1 || z.Lv == 2))
             {
-                string id = x.SrcId.StartsWith("flow:", StringComparison.Ordinal) ? x.SrcId.Substring(5) : x.SrcId, area = x.Area.ToLowerInvariant().Replace(' ', '_');
+                string id = x.SrcId.StartsWith("flow:", StringComparison.Ordinal) ? x.SrcId.Substring(5) : x.SrcId, area = x.Area.ToLowerInvariant().Replace(' ', '_'); if (area == "connection") area = "wi-fi";   /* the same step on a cable: the rules know it by one name */
                 if (!f.ContainsKey(id + ":1")) f[id + ":1"] = x.Name + (x.Val != "" ? ": " + x.Val : "");
                 if (x.Lv == 2 && !f.ContainsKey(id + ":2")) f[id + ":2"] = x.Name + (x.Val != "" ? ": " + x.Val : "");
                 if (!f.ContainsKey("area." + area + ":" + x.Lv)) f["area." + area + ":" + x.Lv] = x.Name + (x.Val != "" ? ": " + x.Val : "");

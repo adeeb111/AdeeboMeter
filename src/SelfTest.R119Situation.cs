@@ -86,37 +86,75 @@ namespace AdeeboMeter
             {
                 /* the real rings and rules at the default pace: the router every 2 s, the internet every 15 s, no second address asked. Before = null and no spells is the judge without memory */
                 var bad = new List<string>(); double X = double.NaN; const int day = 5760;
+                double usual = 20; Action<int, Situation.Result> seen = null;
                 Func<int, int, bool, Func<Random, int, double[]>, int, double[]> run = (seed, steps, steady, line, repairAt) =>
                 {
                     /* answers: raised, changes, share bad, steps to show, steps to clear after repairAt, changes between showing and the repair */
-                    var rnd = new Random(seed); var g = new List<double>(); var n = new List<double>(); Situation.Result held = null; bool was = false; int raised = 0, flips = 0, sick = 0, show = -1, clear = -1, midFlips = 0;
+                    var rnd = new Random(seed); var g = new List<double>(); var n = new List<double>(); var mk = new List<double>(); var wh = new List<double>(); var dn = new List<double>(); double seq = 0; Situation.Result held = null; bool was = false; int raised = 0, flips = 0, sick = 0, show = -1, clear = -1, midFlips = 0;
                     for (int t = -130; t < steps; t++)
                     {
-                        for (int i = 0; i < 7 + (t & 1); i++) { g.Add(line(rnd, t)[0]); } n.Add(line(rnd, t)[1]); if (g.Count > 120) g.RemoveRange(0, g.Count - 120); if (n.Count > 120) n.RemoveAt(0);
-                        var ga = g.ToArray(); var na = n.ToArray(); if (t < 0 && t < -10) continue; var x = new Situation.In { GwEver = true, NetEver = true, HomeRouter = true, Cpu = 10, Mem = 40, NamesMs = 20, NamesN = 3, UsualGw = X, UsualNet = X, Signal = -1, Before = steady ? held : null };
-                        SituationNow.Rings(x, ga.Skip(Math.Max(0, ga.Length - 30)).ToArray(), na.Skip(Math.Max(0, na.Length - 30)).ToArray(), na.Skip(Math.Max(0, na.Length - 20)).Select(v => double.IsNaN(v) ? 1.0 : 0).ToArray(), ga, na, 0, 40);
-                        if (!steady) x.NetSpells = x.GwSpells = 0; held = Situation.Judge(x); bool now = held.Lv > 0 && held.Lv < 3; if (t < 0) { was = now; continue; }
+                        for (int i = 0; i < 7 + (t & 1); i++) { g.Add(line(rnd, t)[0]); seq++; } var ln = line(rnd, t); n.Add(ln[1]); mk.Add(seq); wh.Add(t * 15); if (g.Count > 320) g.RemoveRange(0, g.Count - 320); if (n.Count > 120) { n.RemoveAt(0); mk.RemoveAt(0); wh.RemoveAt(0); }
+                        if ((t & 3) == 0) { dn.Add(ln.Length > 2 ? ln[2] : rnd.NextDouble() < 0.005 && rnd.NextDouble() < 0.005 ? X /* ProbeDns asks a second name before it says failed */ : rnd.NextDouble() < 0.01 ? 400 + rnd.NextDouble() * 400 : 20); if (dn.Count > 12) dn.RemoveAt(0); }
+                        var ga = g.ToArray(); var na = n.ToArray(); if (t < 0 && t < -10) continue; var x = new Situation.In { GwEver = true, NetEver = true, HomeRouter = true, Cpu = 10, Mem = 40, NamesMs = 20, NamesN = 3, UsualGw = steady ? 4 : X, UsualNet = steady ? usual : X, Signal = -1, Before = steady ? held : null };
+                        SituationNow.Rings(x, ga.Skip(Math.Max(0, ga.Length - 30)).ToArray(), na.Skip(Math.Max(0, na.Length - 30)).ToArray(), na.Skip(Math.Max(0, na.Length - 20)).Select(v => double.IsNaN(v) ? 1.0 : 0).ToArray(), ga.Skip(Math.Max(0, ga.Length - 120)).ToArray(), na, 0, 40); if (steady) { SituationNow.Same(x, ga, seq, na, mk.ToArray(), wh.ToArray(), 40, 3); var da = dn.ToArray(); SituationNow.Lookups(x, da); var d5 = da.Skip(Math.Max(0, da.Length - 5)).ToArray(); x.NamesMs = Monitor.DnsMedian(d5); x.NamesN = d5.Count(v => !double.IsNaN(v)); x.NamesFailed = x.NamesFailRun > 0; }
+                        if (!steady) x.NetSpells = x.GwSpells = 0; held = Situation.Judge(x); if (seen != null) seen(t, held); bool now = held.Lv > 0 && held.Lv < 3; if (t < 0) { was = now; continue; }
                         if (now) sick++; if (now != was) { flips++; if (now) raised++; if (show >= 0 && t < repairAt) midFlips++; } if (now && show < 0) show = t; if (repairAt > 0 && t >= repairAt) { if (now) clear = -1; else if (clear < 0) clear = t - repairAt; } was = now;
                     }
                     return new[] { raised, flips, (double)sick / steps, show, clear, midFlips };
                 };
                 Func<Random, double, double, double> one = (r, ms, loss) => r.NextDouble() < loss ? X : ms + r.NextDouble() * 4;
                 var good = new Dictionary<string, Func<Random, int, double[]>> { { "0.5% random loss", (r, t) => new[] { one(r, 3, 0.005), one(r, 18, 0.005) } }, { "1% random loss", (r, t) => new[] { one(r, 3, 0.01), one(r, 18, 0.01) } },
-                    { "Wi-Fi swings, 0.5% loss", (r, t) => { double j = r.NextDouble() < 0.08 ? 20 + r.NextDouble() * 100 : 0, k = r.NextDouble() < 0.08 ? 20 + r.NextDouble() * 100 : 0; return new[] { one(r, 5 + j, 0.005), one(r, 25 + k, 0.005) }; } } };
+                    { "Wi-Fi swings, 0.5% loss", (r, t) => { double j = r.NextDouble() < 0.08 ? 20 + r.NextDouble() * 100 : 0, k = r.NextDouble() < 0.08 ? 20 + r.NextDouble() * 100 : 0; return new[] { one(r, 5 + j, 0.005), one(r, 25 + k, 0.005) }; } }, { "a satellite's 600 ms", (r, t) => new[] { one(r, 3, 0.005), one(r, 600, 0.005), 900 + r.NextDouble() * 500 } } };
                 foreach (var kv in good) foreach (bool st in new[] { false, true })
                 {
-                    double a = 0, f = 0; for (int seed = 1; seed <= 4; seed++) { var z = run(seed * 119, day * 10, st, kv.Value, 0); a += z[0]; f += z[1]; } a /= 40; f /= 40;
+                    usual = kv.Key.StartsWith("a sat", StringComparison.Ordinal) ? 602 : 20; if (!st && usual > 100) continue; double a = 0, f = 0; for (int seed = 1; seed <= 4; seed++) { var z = run(seed * 119, day * 10, st, kv.Value, 0); a += z[0]; f += z[1]; } a /= 40; f /= 40;
                     sb.AppendLine("      " + kv.Key + (st ? ", steady" : ", no memory") + ": false alarms " + a.ToString("0.00", CultureInfo.InvariantCulture) + " a day, changes " + f.ToString("0.00", CultureInfo.InvariantCulture) + " a day"); if (st && a > (kv.Key.StartsWith("Wi-Fi", StringComparison.Ordinal) ? 0.5 : 0.1)) bad.Add(kv.Key + ": " + a.ToString("0.00", CultureInfo.InvariantCulture) + " false alarms a day");
                 }
-                var sickLines = new Dictionary<string, Func<Random, int, double[]>> { { "10% loss past the router", (r, t) => new[] { one(r, 3, 0), one(r, 18, t >= 0 && t < 240 ? 0.1 : 0) } }, { "10% loss on the link", (r, t) => new[] { one(r, 3, t >= 0 && t < 240 ? 0.1 : 0), one(r, 18, t >= 0 && t < 240 ? 0.1 : 0) } },
-                    { "a minute down, two up", (r, t) => new[] { one(r, 3, 0), one(r, 18, t >= 0 && t < 240 && t % 12 < 4 ? 1 : 0) } }, { "a minute slow, two quick", (r, t) => new[] { one(r, 3, 0), one(r, t >= 0 && t < 240 && t % 12 < 4 ? 300 : 18, 0) } } };
+                usual = 20; var sickLines = new Dictionary<string, Func<Random, int, double[]>> { { "10% loss past the router", (r, t) => new[] { one(r, 3, 0), one(r, 18, t >= 0 && t < 240 ? 0.1 : 0) } }, { "10% loss on the link", (r, t) => new[] { one(r, 3, t >= 0 && t < 240 ? 0.1 : 0), one(r, 18, t >= 0 && t < 240 ? 0.1 : 0) } },
+                    { "a minute down, two up", (r, t) => new[] { one(r, 3, 0), one(r, 18, t >= 0 && t < 240 && t % 12 < 4 ? 1 : 0) } }, { "names fail every third time", (r, t) => new[] { one(r, 3, 0), one(r, 18, 0), t >= 0 && t < 240 && t / 4 % 3 == 0 ? X : 20 } }, { "a minute slow, two quick", (r, t) => new[] { one(r, 3, 0), one(r, t >= 0 && t < 240 && t % 12 < 4 ? 300 : 18, 0) } } };
                 foreach (var kv in sickLines) foreach (bool st in new[] { false, true })
                 {
+                    if (!st && kv.Key.StartsWith("names", StringComparison.Ordinal)) continue;
                     var show = new List<double>(); var clear = new List<double>(); double flips = 0; for (int seed = 1; seed <= 20; seed++) { var z = run(seed * 7, 480, st, kv.Value, 240); show.Add(z[3] < 0 ? 999 : z[3] / 4); clear.Add(z[4] < 0 ? 999 : z[4] / 4); flips += z[5]; }
                     double s = Ring.Middle(show.ToArray()), c = Ring.Middle(clear.ToArray()); flips /= 20; sb.AppendLine("      " + kv.Key + (st ? ", steady" : ", no memory") + ": shows after " + s.ToString("0.0", CultureInfo.InvariantCulture) + " min, " + flips.ToString("0.0", CultureInfo.InvariantCulture) + " changes in the hour, clears " + c.ToString("0.0", CultureInfo.InvariantCulture) + " min after the repair (slowest " + clear.Max().ToString("0.0", CultureInfo.InvariantCulture) + ")");
                     if (st && (s > 20 /* 15 s apart, thin loss takes that long to be more than luck */ || c > 10 || flips > 6)) bad.Add(kv.Key + ": shows " + s + ", clears " + c + ", changes " + flips);
                 }
+                /* the router itself goes away for a minute every five: the last one is out of its own four minutes while the internet remembers ten. Never "past your router" */
+                foreach (int every in new[] { 12, 20, 32 })
+                {
+                    string wrong = ""; int told = 0; seen = (t, r) => { if (t < every + 8 || t >= 240 || r.Lv == 0) return; if (r.LinkClean) wrong = "cleared at " + t + ": " + said(r); else if (r.Has(Situation.Kind.LinkLoss) || r.Has(Situation.Kind.Near)) told++; };
+                    for (int seed = 1; seed <= 3; seed++) run(seed, 240, true, (r, t) => t > 0 && t % every < 4 ? new[] { X, X } : new[] { one(r, 3, 0), one(r, 18, 0) }, 0); if (wrong != "") bad.Add("the router drops out every " + every * 15 + " s, yet it's " + wrong); if (every < 32 && told == 0) bad.Add("the router dropping out every " + every * 15 + " s is never named");
+                }
+                seen = null;
                 var w = World("net=18"); w.NetBad = 8; w.NetSpells = 2; w.NetSpan = 40; w.NetCalm = 3; var cg = Situation.Judge(w); if (!cg.Has(Situation.Kind.Flaky) || cg.Lv != 1) bad.Add("two spells: " + said(cg)); w.NetSpells = 1; if (Situation.Judge(w).Lv != 0) bad.Add("one spell that's over is an alarm");
+                end(bad);
+            });
+            T("r119 situation: the router is cleared only over its own record, a second address's connection never clears loss", () =>
+            {
+                var bad = new List<string>(); double X = double.NaN; string head;
+                Func<Monitor> mon = () => { var m = new Monitor(); lock (m.L) { m.AdapterKind = "LAN"; m.Adapter = "Ethernet"; m.IfaceId = "eth0"; m.Gateway = "192.168.1.1"; m.PhysUp = true; m.LinkRead = true; m.NetIcmpEver = true; } for (int i = 0; i < 30; i++) { m.Cpu.Add(12); m.Mem.Add(45); m.Commit.Add(50); m.Disk.Add(5); } for (int i = 0; i < 6; i++) m.Dns.Add(20); return m; };
+                Action<Monitor, int, double, double> go = (m, n, gw, net) => { for (int i = 0; i < n; i++) { for (int k = 0; k < 7; k++) m.GwSample(gw); m.NetSample(net, "1.1.1.1", -1); } };
+                var a = mon(); go(a, 20, 2, 18); go(a, 4, X, X); go(a, 6, 2, 18); go(a, 4, X, X); go(a, 1, 2, 18); a.JudgeForTest(out head); if (!a.Sit.Has(Situation.Kind.LinkLoss) || a.Sit.LinkClean) bad.Add("the router took the internet down twice: " + said(a.Sit) + " - " + head);
+                a = mon(); go(a, 20, 2, 18); go(a, 4, 2, X); go(a, 6, 2, 18); go(a, 4, 2, X); go(a, 1, 2, 18); a.JudgeForTest(out head); if (!a.Sit.Has(Situation.Kind.Flaky) || !a.Sit.LinkClean) bad.Add("the line stopped twice, the router never: " + said(a.Sit) + " clean " + a.Sit.LinkClean);
+                var gap = World("net=320"); SituationNow.Same(gap, Enumerable.Repeat(2.0, 30).ToArray(), 30, Enumerable.Repeat(320.0, 20).ToArray(), Enumerable.Range(1, 20).Select(i => Math.Min(30.0, i * 3)).ToArray(), Enumerable.Range(1, 20).Select(i => i * 15.0).ToArray(), 40, 3); if (gap.GwCover || Situation.Judge(gap).LinkClean) bad.Add("a gap in the router's record is cleared");
+                a = mon(); go(a, 10, 2, 18); go(a, 8, 2, 320); a.JudgeForTest(out head); if (!a.Sit.Has(Situation.Kind.Slow) || !a.Sit.LinkClean) bad.Add("a slow line behind a router that answered all through: " + said(a.Sit));
+                a = mon(); go(a, 20, 2, 18); go(a, 3, X, X); go(a, 4, 2, X); a.OtherSample(X, X); lock (a.L) { a.DnsFailedLast = true; a.Dns.Add(X); } a.JudgeForTest(out head); if (!a.Sit.Has(Situation.Kind.Cut)) bad.Add("the router is back, the internet isn't: " + said(a.Sit)); var g = new GuideRun(); Investigate.Slow(a, g, X, new PcRecord.Capture { Who = "app", Lv = 1 }); if (g.Finding.Contains("isn't answering at all")) bad.Add("a router that answers is said not to: " + g.Finding);
+                /* B: 20% loss; every lost ping of the second address is reached by a connection */
+                a = mon(); for (int i = 0; i < 40; i++) { for (int k = 0; k < 7; k++) a.GwSample(2); a.NetSample(i % 5 == 4 ? X : 18, "1.1.1.1", -1); a.OtherSample(i % 5 == 2 ? X : 18, 18); } a.JudgeForTest(out head); if (!a.Sit.Has(Situation.Kind.Loss)) bad.Add("20% loss cleared by connections: " + said(a.Sit));
+                a = mon(); go(a, 20, 2, 18); for (int i = 0; i < 5; i++) { a.NetSample(X, "1.1.1.1", -1); a.OtherSample(X, 30); } a.JudgeForTest(out head); if (a.Sit.NoWayOut) bad.Add("a connection gets out, yet it's an outage: " + said(a.Sit));
+                a = mon(); go(a, 20, 2, 18); a.ViaTcpNow = true; a.NetSample(40, "1.1.1.1", -1); a.ViaTcpNow = false; if (a.NetLong.Values(120).Length != 20) bad.Add("a ping rescued by a connection counts as an answer");
+                /* C, D, H */
+                var x = World("dns=fail"); x.NamesFirst = true; var r = Situation.Judge(x); if (r.Has(Situation.Kind.NamesDown) || r.Lv != 1 || !r.Has(Situation.Kind.Quiet)) bad.Add("names fail before the internet was asked again: " + said(r)); x = World("dns=fail lost=1"); x.NetMiss = 1; if (Situation.Judge(x).Has(Situation.Kind.NamesDown)) bad.Add("names blamed over an unanswered internet"); x.NetMiss = 2; if (!Situation.Judge(x).Has(Situation.Kind.Down)) bad.Add("two witnesses: " + said(Situation.Judge(x)));
+                x = World("dns=20"); x.NamesOf = 12; x.NamesFails = x.NamesBad = 2; x.NamesCalm = 1; r = Situation.Judge(x); if (r.Lv != 1 || !r.Has(Situation.Kind.NamesSlow)) bad.Add("a name server on and off: " + said(r)); x.NamesCalm = 6; if (Situation.Judge(x).Lv != 0) bad.Add("a name server that works again"); x.NamesCalm = 1; x.NetDrops = 1; if (Situation.Judge(x).Lv != 0) bad.Add("names that failed with the line");
+                x = World("net=75 unet=18"); x.NetMsLong = 74; if (Situation.Judge(x).Lv != 1) bad.Add("four times the usual delay for ten minutes is fine"); x.NetMsLong = 19; if (Situation.Judge(x).Lv != 0) bad.Add("a short rise is an alarm"); x = World("gw=80 net=40"); x.GwMsSame = 38; if (!Situation.Judge(x).Has(Situation.Kind.LinkSlow)) bad.Add("a router getting slower is dismissed: " + said(Situation.Judge(x))); x = World("gw=40 net=27"); x.GwMsSame = 8; if (Situation.Judge(x).Lv != 0) bad.Add("half a minute of slow router pings is an alarm: " + said(Situation.Judge(x)));
+                end(bad);
+            });
+            T("r119 situation: far away isn't slow, a web page is tried before all is well, sentences stand on their own", () =>
+            {
+                var bad = new List<string>(); double X = double.NaN; Func<double, PcRecord.Pt> pt = net => new PcRecord.Pt { T = DateTime.Now, Cpu = 10, Busy = 5, DiskMs = 2, Faults = 5, Perf = 100, Dpc = 1, Mem = 40, Net = net, Gw = 2 };
+                var sat = Enumerable.Range(0, 12).Select(i => pt(610)).ToList(); var c = PcRecord.Judge(sat, DateTime.Now, Situation.Judge(World("net=610 unet=600"))); if (c.Who != "app") bad.Add("a satellite's own delay is It felt slow's culprit: " + c.Text); c = PcRecord.Judge(sat, DateTime.Now, Situation.Judge(World("net=610 unet=20"))); if (c.Who != "internet" || c.Lv != 2) bad.Add("a line gone slow: " + c.Who + " " + c.Lv);
+                foreach (var one in new[] { new[] { "", "refused", "1" }, new[] { "", "", "0" }, new[] { "", "off", "0" }, new[] { "a sign-in page", "", "1" } }) { var g = new GuideRun(); g.Conclude(0, "fine"); Investigate.PageSaid(g, one[0], one[1]); if (g.Lv.ToString(CultureInfo.InvariantCulture) != one[2]) bad.Add("page '" + one[0] + "' '" + one[1] + "': " + g.Lv); }
+                foreach (var row in SitTable) { var p = row.Split('|'); var r = Situation.Judge(World(p[1])); var b = new BreakResult(); for (int i = 0; i < 6; i++) b.Lv[i] = 0; BreakCheck.Verdict(b, false); BreakCheck.SameColour(b, r); if (b.Level > 0 && (b.Verdict == L.T("No break - the way out works") || b.Why == "")) bad.Add(p[0] + ": " + b.Verdict + " / " + b.Why); }
                 end(bad);
             });
             T("r119 situation: past and now, a split VPN and the same colour", () =>

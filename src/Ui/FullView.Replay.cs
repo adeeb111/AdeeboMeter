@@ -116,6 +116,30 @@ namespace AdeeboMeter
         }
         void ReplayStep(int by) { var d = replayData; if (d == null || d.M.Count == 0) return; double now = replayGap >= 0 ? replayGap : d.M[Math.Max(0, Math.Min(d.M.Count - 1, replayIdx))][0]; ReplayAt(Math.Max(0, Math.Min(86399, now + by * 60.0)) / 86400.0); }   /* T90-2: "+10 min" is ten minutes on the clock - a gap says "No recording at", it isn't skipped */
         void ReplayNextProblem(int dir) { int i = ProblemFrom(dir); if (i >= 0) { replayIdx = i; replayGap = -1; replayCanvas.Invalidate(); } }
+        internal static Situation.Kind ReplayWhy(string code, out double pct)
+        {
+            var p = (code ?? "").Split(':'); Situation.Kind k; if (p.Length < 2 || !double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out pct)) pct = double.NaN;
+            return p[0] != "" && !char.IsDigit(p[0][0]) && Enum.TryParse(p[0], out k) ? k : Situation.Kind.None;
+        }
+        // 22 Dec: the headline and the dots from one rule. The judge knows more than the readings kept by the minute (the processor's speed,
+        // the graphics card's memory), so the part it named takes the minute's colour; a red reading is never under "everything was fine".
+        // Answers the level the headline goes by: 0 fine, 1-2 something to say
+        internal static int ReplayDots(int lvAll, Situation.Kind why, ref int pc, ref int lan, ref int net)
+        {
+            if ((lvAll == 1 || lvAll == 2) && why != Situation.Kind.None)
+            {
+                Func<int, int> up = v => v == 3 ? lvAll : Math.Max(v, lvAll);
+                switch (why)
+                {
+                    case Situation.Kind.Cpu: case Situation.Kind.Memory: case Situation.Kind.Disk: case Situation.Kind.Driver: case Situation.Kind.Held: case Situation.Kind.Graphics: case Situation.Kind.PcBusy: pc = up(pc); break;
+                    case Situation.Kind.Offline: case Situation.Kind.NoAddress: case Situation.Kind.Near: case Situation.Kind.WifiWeak: case Situation.Kind.WifiLow: case Situation.Kind.LinkSlow: case Situation.Kind.LinkLoss: case Situation.Kind.LinkSwing: case Situation.Kind.RouterPing: lan = up(lan); break;
+                    case Situation.Kind.NamesDown: case Situation.Kind.NamesSlow: break;   /* no dot of its own here: the sentence says it */
+                    default: net = up(net); break;
+                }
+            }
+            if (lvAll == 1 || lvAll == 2) return lvAll;
+            int lv = 0; foreach (int v in new[] { pc, lan, net }) if (v == 1 || v == 2) lv = Math.Max(lv, v); return lv;
+        }
         // the next (dir 1) or previous (dir -1) minute where a problem starts, or -1 - the buttons show disabled at the ends (review ML-3)
         int ProblemFrom(int dir)
         {
@@ -260,6 +284,7 @@ namespace AdeeboMeter
                 int pcLv = (cpu > 90 || mem > 92 || pd0 > 50 || Limits.Short(mem, double.NaN, pf0)) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15) ? 1 : /* 22 Dec: pages read back only count with a memory that is nearly full */ double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : 0;   /* 17 Dec: fine only when CPU and memory were both measured */
                 int lanLv = double.IsNaN(gw) ? 3 : gw > 50 ? 2 : gw > 15 ? 1 : (wifi >= 0 && wifi < 35) ? 1 : 0;
                 int netLv = double.IsNaN(net) ? 3 : (net > 150 || loss > 5) ? 2 : (net > 80 || loss > 1) ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 17 Dec: loss not measured isn't fine */
+                double whyPct; var why = ReplayWhy(replayIdx < data.Why.Count ? data.Why[replayIdx] : "", out whyPct); int lvSay = ReplayDots(lvAll, why, ref pcLv, ref lanLv, ref netLv);
                 var snapAt = new Snap { Level = lvAll };
                 snapAt.Path = new[] { pcLv, lanLv, netLv, 3, netLv };
                 snapAt.PathMain = new[] { double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "% CPU", ms(gw), double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost", "not kept", ms(net) };
@@ -280,14 +305,16 @@ namespace AdeeboMeter
                 bool known = !double.IsNaN(gw) && !double.IsNaN(net);
                 string hh = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);   /* QA 29 Nov CORE-L2: every verdict below goes through L.T */
                 string also = pcLv >= 1 && (netLv == 1 || netLv == 2) ? " " + string.Format(L.T("The internet was slow too ({0})."), ms(net)) : "";
-                string busyWhy = pd0 > 50 ? string.Format(L.T("the disk took {0} ms per request"), pd0.ToString("0", CultureInfo.CurrentCulture)) : mem > 92 || Limits.Short(mem, double.NaN, pf0) ? string.Format(L.T("memory was {0}% full"), mem.ToString("0", CultureInfo.CurrentCulture)) : string.Format(L.T("CPU {0}%"), cpu.ToString("0", CultureInfo.CurrentCulture));
+                string busyWhy = why == Situation.Kind.Held && !double.IsNaN(whyPct) ? string.Format(L.T("the processor was held back to {0}% of its speed"), whyPct.ToString("0", CultureInfo.CurrentCulture)) : why == Situation.Kind.Graphics && !double.IsNaN(whyPct) ? string.Format(L.T("the graphics card's memory was {0}% full"), whyPct.ToString("0", CultureInfo.CurrentCulture)) : why == Situation.Kind.Driver && !double.IsNaN(whyPct) ? string.Format(L.T("a driver kept the processor busy ({0}% on interrupts) - stutter, crackling sound, mouse lag"), whyPct.ToString("0", CultureInfo.CurrentCulture)) : pd0 > 50 ? string.Format(L.T("the disk took {0} ms per request"), pd0.ToString("0", CultureInfo.CurrentCulture)) : why == Situation.Kind.Memory && !double.IsNaN(mem) || mem > 92 || Limits.Short(mem, double.NaN, pf0) ? string.Format(L.T("memory was {0}% full"), mem.ToString("0", CultureInfo.CurrentCulture)) : string.Format(L.T("CPU {0}%"), cpu.ToString("0", CultureInfo.CurrentCulture));
                 string netDet = ms(net) + (double.IsNaN(loss) ? "" : ", " + string.Format(L.T("{0}% lost"), loss.ToString("0.#", CultureInfo.CurrentCulture)));
-                string plain = lvAll == 0 && known ? string.Format(L.T("Everything measured was fine at {0}: router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
-                    : lvAll == 0 ? string.Format(L.T("Nothing looked wrong at {0} in what was measured - router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
+                string plain = lvSay == 0 && lvAll == 0 && known ? string.Format(L.T("Everything measured was fine at {0}: router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
+                    : lvSay == 0 ? string.Format(L.T("Nothing looked wrong at {0} in what was measured - router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
                     : pcLv == 2 ? (also != "" ? string.Format(L.T("Your PC was the busy one at {0} ({1})."), hh, busyWhy) + also : string.Format(L.T("Your PC was the busy one at {0} ({1})."), hh, busyWhy))
                     : (lanLv == 1 || lanLv == 2) && (netLv == 3 || lanLv >= netLv) ? (wifi >= 0 ? string.Format(L.T("The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%."), hh, ms(gw), wifi.ToString("0", CultureInfo.CurrentCulture)) : string.Format(L.T("The trouble at {0} was close to you - the router took {1}."), hh, ms(gw)))
                     : netLv == 1 || netLv == 2 ? (lanLv == 0 ? string.Format(L.T("Your side was fine at {0} (router {1}); the internet was slow or dropping ({2})."), hh, ms(gw), netDet) : lanLv == 3 ? string.Format(L.T("At {0} the internet was slow or dropping ({1}). The router wasn't measured then, so it could have been on your side too."), hh, netDet) : string.Format(L.T("At {0} the internet was slow or dropping ({1})."), hh, netDet))
-                    : string.Format(L.T("Something needed attention at {0} - see what changed around then below."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));
+                    : pcLv == 1 ? string.Format(L.T("Your PC was the busy one at {0} ({1})."), hh, busyWhy)
+                    : why == Situation.Kind.NamesDown || why == Situation.Kind.NamesSlow ? string.Format(L.T("Websites were slow to open at {0}, or didn't: finding their addresses (DNS) was the slow part."), hh)
+                    : string.Format(L.T("AdeeboMeter marked {0} as worth a look, but the readings kept from that minute don't show why."), hh);   /* 22 Dec: said over five green dots, so it says that they are */
                 if (replayGap >= 0) plain = string.Format(L.T("No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}"), replayDay.Value.Date.AddSeconds(replayGap).ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), hh, plain);
                 // AM-CG-269: the hour the clocks go back happens twice - the second one says so
                 if (replayIdx < data.Off.Count && data.Off[replayIdx] != int.MinValue) { int oi = data.Off[replayIdx]; if (Enumerable.Range(0, replayIdx).Any(j => j < data.Off.Count && data.Off[j] != int.MinValue && data.Off[j] != oi && Math.Abs(data.M[j][0] - sec) < 60)) plain = string.Format(L.T("({0} for the second time - the clocks went back) {1}"), hh, plain); }

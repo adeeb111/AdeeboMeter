@@ -5319,7 +5319,6 @@ Router answers in	路由器响应耗时
 Everything measured was fine at {0}: router {1}, internet {2}.	{0} 的所有实测项目正常：路由器 {1}，互联网 {2}。
 Latency under load	负载下延迟
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	{0} 的实测项目未见异常，路由器 {1}，互联网 {2}。
-Something needed attention at {0} - see what changed around then below.	{0} 有项目需要留意，请查看下方同时段的变化。
 Turn on history in Settings to see your week.	在设置中开启历史，查看一周回顾。
 My Teams	我的球队
 Live Scores	实时比分
@@ -8561,7 +8560,10 @@ Right after a lag spike: the path, the delay and what else is busy.	卡顿尖峰
 Right after a call stutters: Teams' path, the delay and the headset.	通话卡顿后立刻查：Teams 路径、延迟和耳机。
 Ask (pilot)	Ask（试用）
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	开启:Ask 出现在托盘菜单中,在搜索(Ctrl+K)中输入的问题会在那里提问。它在本机的小窗口中运行 MindBot;不发送任何内容。
-Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	关闭:没有 Ask 窗口,不额外运行任何东西。在搜索(Ctrl+K)中输入的问题会得到快速回答。
+Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	关闭：没有 Ask 窗口，不额外运行任何东西。搜索（Ctrl+K）只查找页面、设置和检查，不给出回答。
+Empty Windows' name cache (flush DNS)	清空 Windows 的名称缓存（DNS）
+Check this PC	检查这台电脑
+Put a note on the timeline	在时间线上加一条备注
 1 thing is holding this PC back	有 1 项拖慢了这台电脑
 1 thread	1 个线程
 Also on the graphics card	显卡上还有
@@ -8960,3 +8962,15 @@ your router's answers were jumping about (some took {0} ms)	路由器的应答�
 The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	网络时断时续：最近 {1} 次检查中有 {0} 次很慢或没有应答。
 The internet also comes and goes.	网络也时断时续。
 the internet came and went ({0} of the last {1} checks were slow or got no answer)	网络时断时续（最近 {1} 次检查中有 {0} 次很慢或没有应答）
+speed	速度
+the processor was held back to {0}% of its speed	处理器被限制在 {0}% 的速度
+Websites were slow to open at {0}, or didn't: finding their addresses (DNS) was the slow part.	{0} 时网站打开很慢或打不开：慢在查找网址（DNS）。
+AdeeboMeter marked {0} as worth a look, but the readings kept from that minute don't show why.	AdeeboMeter 把 {0} 标为值得留意，但那一分钟保存的读数看不出原因。
+Website addresses just stopped being found. Checking whether the internet still answers.	刚刚开始找不到网站地址。正在检查网络是否还有应答。
+Website addresses just stopped being found.	刚刚开始找不到网站地址。
+Finding website addresses (DNS) also works on and off.	查找网站地址（DNS）也时好时坏。
+Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.	查找网站地址（DNS）时好时坏：最近 {1} 次查找中有 {0} 次失败或很慢。
+Opening web pages wasn't tried.	没有尝试打开网页。
+website addresses stopped being found, and the internet hadn't answered since	找不到网站地址了，而且此后网络一直没有应答
+finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)	查找网站地址（DNS）时好时坏（最近 {1} 次查找中有 {0} 次失败或很慢）
+The way out works, but not well	出口能用，但状况不好

@@ -151,9 +151,15 @@ export function askBot({ mindbot, registry, bridge, store }) {
   const infos = new WeakMap();
   /* ctx: the few words AdeeboMeter gave with its last answer, handed back so "and yesterday?" keeps the subject.
      maybe: the sentence it asked about ("Did you mean ...?") */
-  let lastOffer = null, lastFlow = null, ctx = '', maybe = '';
+  let lastOffer = null, lastFlow = null, ctx = '', maybe = '', told = '';
   const flowIn = l => (l || []).find(c => c && /^flow_ready:/.test(c.call || '')) || null;
+  /* told: this chat's answers, the newest 4,000 letters, so "you said ..." can be checked */
   async function respond(text, s) {
+    const out = await answer(text, s);
+    told = (told + '\n' + ((out && (mindbot.replyText ? mindbot.replyText(out) : out.text)) || '')).slice(-4000);
+    return out;
+  }
+  async function answer(text, s) {
     const t0 = performance.now();
     if (maybe && YES.test(text || '')) text = maybe;
     maybe = '';
@@ -178,7 +184,7 @@ export function askBot({ mindbot, registry, bridge, store }) {
         const out = { kind: 'say', text: f.data.lines.join('\n') };
         infos.set(out, { by: 'measure', offer: null, ms: performance.now() - t0 });
         if (s && Array.isArray(s.why)) s.why.push('Read now from this PC\'s network settings; nothing was sent.');
-        lastOffer = null; ctx = '';
+        lastOffer = null; ctx = JSON.stringify({ did: 'netfacts', q: String(text || '').slice(0, 200) });
         return out;
       }
     }
@@ -186,7 +192,7 @@ export function askBot({ mindbot, registry, bridge, store }) {
        answers only when it is sure; a problem ("my internet is slow") is named and goes on to MindBot, as before */
     let problem = '', near = '';
     if (bridge) {
-      const a = await bridge.call('askapp', { text, ctx });
+      const a = await bridge.call('askapp', { text, ctx, said: told });
       const d = (a && a.ok && a.data) || {};
       if (typeof d.text === 'string' && d.text) {
         const chips = Array.isArray(d.chips) ? d.chips : [];

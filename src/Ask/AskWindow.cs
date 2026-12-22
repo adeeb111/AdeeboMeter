@@ -260,7 +260,7 @@ namespace AdeeboMeter
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine(M)); return;
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"), S(args, "kind"), S(args, "sure") == "1")); return;
-                case "askapp": { string q1 = S(args, "text"), c1 = S(args, "ctx"); Off(id, () => (object)AskApp(q1, c1)); return; }   /* what AdeeboMeter can do, in plain words (AskDo): its readings, checks, pages and settings */
+                case "askapp": { string q1 = S(args, "text"), c1 = S(args, "ctx"), s1 = S(args, "said"); Off(id, () => (object)AskApp(q1, c1, s1)); return; }   /* what AdeeboMeter can do, in plain words (AskDo): its readings, checks, pages and settings */
                 case "notnow": { bool any = showing != null; while (showing != null) Answer(false); Reply(id, true, new Dictionary<string, object> { { "waiting", any }, { "running", going > 0 } }); return; }   /* "no, wait": the page can say Not now for the person, never Run */
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
@@ -271,10 +271,10 @@ namespace AdeeboMeter
         }
         volatile string lastDone = "";   /* what was last run or changed here, for "undo it" */
         volatile int going;   /* calls the person let run that haven't answered yet */
-        internal Dictionary<string, object> AskApp(string text, string ctx)
+        internal Dictionary<string, object> AskApp(string text, string ctx, string said = "")
         {
             var l = checksKept; if (l == null) l = Checks() as List<object>;
-            return AskDo.Answer(text, ctx, M, l, lastDone) ?? new Dictionary<string, object>();
+            return AskDo.Answer(text, ctx, M, l, lastDone, said) ?? new Dictionary<string, object>();
         }
         static string S(Dictionary<string, object> m, string k) { object v; return m != null && m.TryGetValue(k, out v) && v is string ? (string)v : ""; }
 
@@ -610,7 +610,7 @@ namespace AdeeboMeter
 
         Dictionary<string, object> NetFactsNow(string q)
         {
-            if (AskDo.NotNow(q)) return new Dictionary<string, object> { { "lines", new List<object>() } };   /* "my signal on friday" is not the signal now */
+            if (AskDo.NotNow(q) || AskDo.Settled(q, M)) return new Dictionary<string, object> { { "lines", new List<object>() } };   /* "my signal on friday" is not the signal now, and "what is dns" asks what the word means */
             string ip, gw, dns, kind, ad, ssid, link; int sig, rate;
             lock (M.L) { ip = M.LocalIp; gw = M.Gateway != "" ? M.Gateway : M.Gateway6; dns = M.DnsServer; kind = M.AdapterKind; ad = M.Adapter; ssid = M.Ssid; sig = M.WifiSignal; rate = M.RxRate; link = M.LinkSpeed; }
             var l = NetFacts(q, ip ?? "", gw ?? "", dns ?? "", kind ?? "", ad ?? "", ssid ?? "", sig, rate, link ?? "");

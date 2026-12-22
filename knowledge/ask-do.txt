@@ -217,6 +217,8 @@ how good is my provider
 internet quality by month
 
 =? tool:networks
+what networks do you know
+which networks do you know
 networks i was on
 known networks
 which networks have i used
@@ -734,6 +736,8 @@ step by step why is my pc slow
 
 =? page:outages
 is there an outage in my country
+is there an outage in canada
+is there an internet outage in canada
 is my provider down for everyone
 is there an outage in my area
 internet outage in my country

@@ -21,7 +21,7 @@ namespace AdeeboMeter
         Storage.App passApp; AppPassport.P pass; volatile bool passBusy; bool passFailed; string passWant = "", passWantPath = "";   /* passFailed: the last read of this app gave nothing */
         Dictionary<string, Bitmap> passIcons = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase); readonly HashSet<string> passIconAsked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* the tiles' icons; let go when the page closes */
         readonly List<Tuple<RectangleF, Storage.App>> passTiles = new List<Tuple<RectangleF, Storage.App>>();   /* the tiles drawn last (the self-test) */
-        List<Startup.Item> stItems; Dictionary<string, string> stSigner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); volatile bool stBusy; bool stFailed; DateTime stAt = DateTime.MinValue;
+        List<Startup.Item> stItems; Dictionary<string, string> stSigner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); volatile bool stBusy; bool stFailed; int stGen; DateTime stAsked = DateTime.MinValue; DateTime stAt = DateTime.MinValue;
 
         Panel[] BuildMyAppsPages()
         {
@@ -45,7 +45,7 @@ namespace AdeeboMeter
                 if (passApp != null && (pass == null || !AppPassport.Same(pass.App, passApp) || Clock.Age(pass.At).TotalMinutes >= 5)) PassBuild();
             }
             if (tab == "startup") startupCanvas.AccessibleName = L.T("Start-up");
-            if (tab == "startup" && stItems == null) { if (appsList == null || myAppsLoading) AppsOpen(false); else StartupLoad(); }   /* 1.1.9: kept with My apps' list (PageKeep); Check again reads it again */
+            if (tab == "startup" && stItems == null) { if (appsList == null || myAppsLoading) AppsOpen(false); else StartupLoad(); StartupWait(); }   /* 1.1.9: kept with My apps' list (PageKeep); Check again reads it again */
         }
         // an app asked for by name before the list was there
         void PassResolve()
@@ -446,16 +446,25 @@ namespace AdeeboMeter
         // ================================================================== Start-up
         void StartupLoad()
         {
-            if (stBusy) return; stBusy = true; PageKeep.Asked("startup"); if (startupCanvas != null) startupCanvas.Invalidate();
+            if (stBusy && !StartupLate(stAsked, Clock.Mono)) return; stBusy = true; int gen = ++stGen; PageKeep.Asked("startup"); if (startupCanvas != null) startupCanvas.Invalidate();
             if (PageKeep.Testing) { stBusy = false; return; }
+            StartupWait();
             Task.Factory.StartNew(() =>
             {
                 List<Startup.Item> l = null; var sig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 try { l = Startup.List(); foreach (var full in StartupPrograms(l)) sig[full] = System.IO.File.Exists(full) ? Signed.Name(full) : "?"; }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("start-up page: " + e.Message); }
-                finally { stBusy = false; }
-                try { BeginInvoke((Action)delegate { if (IsDisposed) return; stFailed = l == null; if (l != null) { stItems = l; stSigner = sig; stAt = DateTime.Now; } if (tab == "startup") startupCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)delegate { if (IsDisposed || gen != stGen) return; stBusy = false; stFailed = l == null; if (l != null) { stItems = l; stSigner = sig; stAt = DateTime.Now; } if (tab == "startup") startupCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
+        }
+        // 22 Dec: "Reading..." has an end. The list waited for My apps' whole read, and one program on a drive that doesn't answer held it for
+        // good, with no way to ask again. After 20 seconds the page says so and Check again works; an answer that still comes is shown
+        internal const int StartupWaitSec = 20;
+        internal static bool StartupLate(DateTime asked, DateTime now) { return asked != DateTime.MinValue && (now - asked).TotalSeconds >= StartupWaitSec; }
+        void StartupWait()
+        {
+            stAsked = Clock.Mono; if (PageKeep.Testing) return;
+            Task.Delay(StartupWaitSec * 1000 + 200).ContinueWith(t => { try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { if (!IsDisposed && tab == "startup" && (stItems == null || stBusy)) startupCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
         }
         // the programs whose signature is looked at, each once, 80 at most (QA-064: the 80 were counted before the doubles went).
         // A Startup-folder entry is a shortcut, not the program
@@ -510,11 +519,12 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 Txt(g, L.T("Start-up"), Draw.fTitle, ink, x + 46 * S, y + (34 * S - Draw.fTitle.GetHeight(g)) / 2);
-                string wait = stFailed && !stBusy ? L.T("couldn't read") : L.T("Reading..."), pill = items == null ? wait : string.Format(L.T("{0} start with Windows"), on) + (fresh > 0 ? " · " + string.Format(L.T("{0} new in 30 days"), fresh) : "");
+                bool reading = (stBusy || items == null && myAppsLoading) && !StartupLate(stAsked, Clock.Mono);
+                string wait = !reading && (stFailed || StartupLate(stAsked, Clock.Mono)) ? L.T("couldn't read") : L.T("Reading..."), pill = items == null ? wait : string.Format(L.T("{0} start with Windows"), on) + (fresh > 0 ? " · " + string.Format(L.T("{0} new in 30 days"), fresh) : "");
                 var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(x + w - ps.Width - 18 * S, y + 6 * S, ps.Width + 18 * S, 24 * S);
                 Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
                 y += 50 * S;
-                y = KeptLine(g, startupCanvas, x, y, w, items == null ? DateTime.MinValue : stAt, stBusy || (items == null && myAppsLoading), delegate { StartupLoad(); });   /* 1.1.9: read by the soft run with My apps - when, and Check again */
+                y = KeptLine(g, startupCanvas, x, y, w, items == null ? DateTime.MinValue : stAt, reading, delegate { StartupLoad(); });   /* 1.1.9: read by the soft run with My apps - when, and Check again */
                 var card = new RectangleF(x, y, w, 46 * S + Math.Max(1, rows == null ? 1 : rows.Count) * 46 * S + 36 * S); Kit.Box(g, card, 14 * S);
                 MsLabel(g, "pc", L.T("What starts with Windows"), card.X + 16 * S, card.Y + 14 * S);
                 MsLink(g, startupCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 13 * S, delegate { SecFix("ms-settings:startupapps"); });

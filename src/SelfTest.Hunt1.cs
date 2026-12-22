@@ -57,7 +57,7 @@ namespace AdeeboMeter
                 if (WorldPath.Place(null, null, false, rdns).Count != 0 || WorldPath.Place(new List<PathTools.Hop>(), null, false, rdns).Count != 0) throw new InvalidOperationException("no hops");
             });
             // Ask pilot: the page rides in the exe (an installed copy has no ask folder) and unpacks whole, once per build
-            T("ask: on unless turned off - off, Ctrl+K gives the quick answer; on, it is asked in Ask; the setting is kept", () =>
+            T("ask: on unless turned off - off, Ctrl+K only finds pages, settings and checks; on, it is asked in Ask; the setting is kept", () =>
             {
                 var bad = new List<string>(); bool was = Cfg.AskOn;
                 var fv = new FullView(null, M); fv.WindowState = System.Windows.Forms.FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); System.Windows.Forms.Application.DoEvents();
@@ -67,7 +67,7 @@ namespace AdeeboMeter
                     Cfg.Read("ask", "0"); if (Cfg.AskOn) bad.Add("ask=0 left it on");
                     if (!Cfg.Lines().Contains("ask=0")) bad.Add("off is not saved as ask=0");
                     var off = fv.AskRows("my internet is really slow today");
-                    if (off == null || off.Count == 0 || off.Any(r => r.Title == L.T("Ask about this"))) bad.Add("off: the search still sends the problem to Ask");
+                    if (off == null || off.Count == 0 || off.Any(r => r.Title == L.T("Ask about this"))) bad.Add("off: the search still sends the problem to Ask"); if (off != null && off.Any(r => r.Answer != null)) bad.Add("off: the search still answers");
                     Cfg.Read("ask", "1"); if (!Cfg.AskOn) bad.Add("ask=1 left it off");
                     var on = fv.AskRows("my internet is really slow today");
                     if (on == null || on.Count != 1 || on[0].Title != L.T("Ask about this")) bad.Add("on: the search doesn't offer Ask");

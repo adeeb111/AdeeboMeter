@@ -80,6 +80,7 @@ namespace AdeeboMeter
                     PageKeep.Apps k = null; int plan = 2;
                     if (!refresh) { var r = PageKeep.Kept("apps"); k = PageKeep.Unrow<PageKeep.Apps>(r); if (k != null) { k.At = r.At; plan = PageKeep.Plan(r, false); } }
                     if (plan != 0 && !refresh) { appsReading = true; PageKeep.Asked("apps"); }
+                    if (k == null && !PageKeep.Testing) try { BeginInvoke((Action)(() => { if (tab == "startup" && stItems == null) StartupLoad(); })); } catch (InvalidOperationException) { }   /* 22 Dec: nothing kept - the start-up list alone takes a moment, every app and its size takes much longer */
                     if (k != null && k.At > shownAt)
                     {
                         last = AppsReady(k);

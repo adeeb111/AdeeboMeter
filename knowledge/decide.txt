@@ -46,7 +46,7 @@ slowpc-crashes | slow-pc,healthy,all | crash:2 | 1 | - | Apps or drivers crash: 
 slowpc-background | slow-pc,slow-net,calls,game | bg:1 | 1 | - | Something is busy in the background: {bg:1}. | It usually finishes by itself; Background jobs shows what it is.
 healthy-security | healthy,all | pcsecure:2 | 2 | lead | Fix this first: {pcsecure:2}. | PC Care › Security has the Windows page for each fix.
 healthy-drive | healthy,all | disk:2,!pcsecure:2 | 2 | lead | The drive needs attention: {disk:2}. | Back up what matters, then look at Disk: who, health, space.
-net-pc-bottleneck | slow-net,calls,game | pressure:2,!area.network:2,!area.wi-fi:2 | 2 | lead | This PC is the bottleneck, not the internet: {pressure:2}. | Close what's using memory, then try again.
+net-pc-bottleneck | slow-net,calls,game | pressure:2,!area.network:2,!area.wi-fi:2,!area.network:1,!area.wi-fi:1 | 2 | lead | This PC is the bottleneck, not the internet: {pressure:2}. | Close what's using memory, then try again.
 game-server | game | lag:2,!area.network:2,!area.wi-fi:2 | 2 | lead | The lag looks like the game's side: {lag:2}. | Nothing to fix at home - try another server or region.
 #
 # ---- 2 Dec: any tool's kept answer (2 hours at most, ToolMemory.Facts) - the tools people ran tell What's wrong what they saw

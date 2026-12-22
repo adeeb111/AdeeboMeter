@@ -5329,7 +5329,6 @@ Router answers in	يجيب الموجّه خلال
 Everything measured was fine at {0}: router {1}, internet {2}.	كل ما قيس كان بخير عند {0}: الموجّه {1}، الإنترنت {2}.
 Latency under load	زمن الاستجابة تحت الحمل
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	لم يبدُ شيء خاطئًا عند {0} فيما قيس - الموجّه {1}، الإنترنت {2}.
-Something needed attention at {0} - see what changed around then below.	كان هناك ما يحتاج انتباهًا عند {0} - انظر أدناه ما تغير حول ذلك الوقت.
 Turn on history in Settings to see your week.	فعّل السجل في الإعدادات لرؤية أسبوعك.
 My Teams	فِرَقي
 Live Scores	النتائج المباشرة
@@ -8569,7 +8568,10 @@ Right after a lag spike: the path, the delay and what else is busy.	مباشرة
 Right after a call stutters: Teams' path, the delay and the headset.	مباشرة بعد تقطّع المكالمة: مسار Teams والتأخير والسماعة.
 Ask (pilot)	Ask (تجريبي)
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	مُفعّل: يظهر Ask في قائمة منطقة الإشعارات، وتُطرح فيه المشكلة التي تكتبها في البحث (Ctrl+K). يشغّل MindBot في نافذة صغيرة على هذا الحاسوب؛ ولا يُرسل شيء.
-Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	متوقف: لا نافذة Ask ولا شيء إضافي يعمل. المشكلة التي تكتبها في البحث (Ctrl+K) تحصل على الإجابة السريعة.
+Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	متوقف: لا نافذة Ask ولا شيء إضافي يعمل. البحث (Ctrl+K) يجد الصفحات والإعدادات والفحوصات، ولا يقدّم إجابات.
+Empty Windows' name cache (flush DNS)	إفراغ ذاكرة الأسماء في Windows (DNS)
+Check this PC	فحص هذا الكمبيوتر
+Put a note on the timeline	وضع ملاحظة على الخط الزمني
 1 thing is holding this PC back	1 شيء يُبطئ هذا الحاسوب
 1 thread	1 خيط
 Also on the graphics card	أيضًا على بطاقة الرسوميات
@@ -8968,3 +8970,15 @@ your router's answers were jumping about (some took {0} ms)	كانت ردود ا
 The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	الإنترنت يأتي وينقطع: {0} من آخر {1} فحصًا كانت بطيئة أو بلا رد.
 The internet also comes and goes.	الإنترنت أيضًا يأتي وينقطع.
 the internet came and went ({0} of the last {1} checks were slow or got no answer)	كان الإنترنت يأتي وينقطع ({0} من آخر {1} فحصًا كانت بطيئة أو بلا رد)
+speed	السرعة
+the processor was held back to {0}% of its speed	كان المعالج مقيّدًا عند {0}% من سرعته
+Websites were slow to open at {0}, or didn't: finding their addresses (DNS) was the slow part.	عند {0} كانت المواقع بطيئة في الفتح أو لم تفتح: البطء كان في العثور على عناوينها (DNS).
+AdeeboMeter marked {0} as worth a look, but the readings kept from that minute don't show why.	سجّل AdeeboMeter أن {0} تستحق نظرة، لكن القراءات المحفوظة من تلك الدقيقة لا تُظهر السبب.
+Website addresses just stopped being found. Checking whether the internet still answers.	توقف للتو العثور على عناوين المواقع. جارٍ التحقق مما إذا كان الإنترنت لا يزال يرد.
+Website addresses just stopped being found.	توقف للتو العثور على عناوين المواقع.
+Finding website addresses (DNS) also works on and off.	العثور على عناوين المواقع (DNS) يعمل أيضًا بشكل متقطع.
+Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.	العثور على عناوين المواقع (DNS) يعمل بشكل متقطع: {0} من آخر {1} عملية بحث فشلت أو كانت بطيئة.
+Opening web pages wasn't tried.	لم تتم تجربة فتح صفحات الويب.
+website addresses stopped being found, and the internet hadn't answered since	توقف العثور على عناوين المواقع، ولم يرد الإنترنت منذ ذلك الحين
+finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)	كان العثور على عناوين المواقع (DNS) يعمل بشكل متقطع ({0} من آخر {1} عملية بحث فشلت أو كانت بطيئة)
+The way out works, but not well	المخرج يعمل، لكن ليس جيدًا

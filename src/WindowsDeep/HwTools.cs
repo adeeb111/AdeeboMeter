@@ -198,7 +198,7 @@ namespace AdeeboMeter
         {
             string why = HwLive.HeldWhy(r.Limit, saver, onBat, plan);
             if (why == "battery saver") return "battery saver is on."; if (why == "running on battery") return "it's on battery.";
-            if (why == "a firmware limit: heat or power") return "a firmware limit, for heat or power: it allows " + F(r.Limit) + "%.";
+            if (why == "a firmware limit: heat or power") return "a firmware limit, for heat or power. The limit itself is set to " + F(r.Limit) + "%" + (r.PerfAvg > r.Limit + 1 ? ": short bursts can go over it, which lifts the average." : ".");   /* 22 Dec: two figures, each said for what it is - "held back to 86% ... it allows 77%" read as a contradiction */
             if (r.PerfFirst - r.PerfLast > 20) return "it slowed within seconds - heat, or the end of its short boost (a power limit).";
             return why == "the power plan" ? "the power plan (" + plan + ") limits it." : "heat or a power limit (the maker's app may have a quiet / eco mode on).";
         }
@@ -221,7 +221,7 @@ namespace AdeeboMeter
             string v; int lv;
             if (double.IsNaN(r.PerfAvg)) { lv = 3; v = "Windows didn't report the processor's speed here, so only the work done is shown (compare it with the next run)."; }
             else if (r.PerfAvg >= 85 && !(r.Limit > 0 && r.Limit < Limits.FwLimit)) { lv = 0; v = "The processor runs at full speed under load (" + F(r.PerfAvg) + "%" + ghz(r.PerfAvg) + ")."; }
-            else { lv = r.PerfAvg < 60 ? 2 : 1; v = "Held back to " + F(r.PerfAvg) + "% of its speed under load" + ghz(r.PerfAvg) + " - " + HeldSaid(r, saver, onBat, s.Power); }
+            else { lv = r.PerfAvg < 60 ? 2 : 1; v = "Held back: it averaged " + F(r.PerfAvg) + "% of its rated speed under full load" + ghz(r.PerfAvg) + " - " + HeldSaid(r, saver, onBat, s.Power); }
             /* 19 Dec (T25-6): full speed on average, but it slowed within seconds or runs on battery - the verdict says it and is amber */
             if (lv == 0 && r.PerfFirst - r.PerfLast > 20) { lv = 1; v += " But it slowed within seconds (" + F(r.PerfFirst) + "% → " + F(r.PerfLast) + "%) - heat or the short boost ending; a longer load may run slower."; }
             else if (lv == 0 && (onBat || saver)) { lv = 1; v += " It's " + (saver ? "on battery saver" : "on battery") + " - plugged in it may hold more."; }

@@ -132,6 +132,8 @@ namespace AdeeboMeter
         internal List<PalItem> AskRows(string q)
         {
             q = (q ?? "").Trim(); int n = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            /* a check by its own name, or something to be done: that, never a diagnosis (22 Dec, round 3) */
+            if (n >= 2) { var byName = ToolNamed(q); if (byName != null) return byName; if (n < 3 && !q.EndsWith("?", StringComparison.Ordinal) && AskDo.Request(q.ToLowerInvariant())) { var done = Command(AskDo.Leads(q, M, null), q); if (done != null) return done; } }
             if (n < 3 && !(n >= 2 && q.EndsWith("?", StringComparison.Ordinal))) return null;
             if (AskDo.Foreign(q))   /* 22 Dec: it was "few of these words are in ask.txt", and plain English questions were told they weren't English */
                 return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) && !q.EndsWith("?", StringComparison.Ordinal) ? null :   /* 19 Dec (H1-21): a question mark says it's a question - the note shows in English too */ new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
@@ -148,37 +150,50 @@ namespace AdeeboMeter
                 string cid = lead.Substring(6); var tl = Tools2().FirstOrDefault(x => x.Id == cid);
                 if (tl != null) return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T(tl.Title), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo("tool:" + cid); } } };
             }
+            var act = Command(lead, q); if (act != null) return act;
             bool own = lead == "ask:now" || lead.StartsWith("ask:no:", StringComparison.Ordinal);   /* another time, one program, or something that can't be done: AskGate's answer, never the numbers of now */
-            if (!Cfg.AskOn && (own || lead == "ask:tool:status" || lead == "ask:top:apps")) return AnswerRows(q);
+            /* Ask off: no answers here, only where it is - the page that shows it (22 Dec, round 3) */
+            if (!Cfg.AskOn && lead.StartsWith("ask:", StringComparison.Ordinal)) { string at = lead == "ask:now" ? "changes" : AskDo.PageOf(lead.Substring(4)); return at == "" ? null : new List<PalItem> { PageRow(at, q) }; }
             if (Cfg.AskOn && (own || lead.StartsWith("ask:", StringComparison.Ordinal))) { string q2 = q; return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Sure = true, Go = delegate { AskWindow.AskNow(M, q2); } } }; }
             if (!g.Sure || (!Cfg.AskOn && AdeeboMeter.Ask.IsTopic(g.Intent))) return null;   /* a question about the app (flows, a page, connecting an assistant) is Ask's; with Ask off the search has it */
             /* option A (15 Dec): the search only knows it is a problem; Ask reads it with MindBot (which problem, the live
                numbers, the check to offer), so there is one reader, and the search stays light (no browser until chosen) */
             string q1 = q;
             if (Cfg.AskOn) return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Go = delegate { AskWindow.AskNow(M, q1); } } };
-            /* 21 Dec: with Ask off (Settings > General) the quick answer from the live numbers, as on dev-1.1.9 */
-            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
-            bool yd = System.Text.RegularExpressions.Regex.IsMatch(q, @"\byesterday\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase); var day = yd ? DateTime.Today.AddDays(-1) : DateTime.Today;   /* 19 Dec (26ca817f): "yesterday" is asked of yesterday */
-            int drops = Outages.Last(M, 2).Count(o => (!yd && o.Ongoing) || o.From.Date == day || o.To.Date == day);   /* hunt 19 H1-2: the outage log (kept files, real outages only), not the last 2 hours in memory */
-            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops, yd);
-            var rows = new List<PalItem>();
-            string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";
-            rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });
-            foreach (var a in r.Acts.Skip(1)) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = a[0], Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
-            // hunt 19 H9-5: the answer is in English - in another language, one plain line says so, whatever the question's language
-            if (L.Code != "en") rows.Add(new PalItem { Group = "Ask", Title = L.T("Answers are in English for now"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "home", Words = q });
-            return rows;
+            /* with Ask off (Settings > General): the checks and pages for that problem, no answer */
+            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un); var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, 0, false);
+            var rows = new List<PalItem>(); foreach (var a in r.Acts) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = L.T(a[0]), Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
+            return rows.Count == 0 ? new List<PalItem> { PageRow("guide", q) } : rows;
         }
-        // with Ask off: the same answer Ask gives (AskDo), its lines as rows; Enter opens the page they come from
-        List<PalItem> AnswerRows(string q)
+        PalItem PageRow(string pg, string q) { string[] nm; return new PalItem { Group = "Ask", Title = pg == "settings" || !tabNames.TryGetValue(pg, out nm) ? L.T("Settings") : L.T(nm[0]), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo(pg); } }; }
+        // "flush my dns", "check example.com": the thing itself. What changes something goes to Ask, where its card waits for your Yes
+        List<PalItem> Command(string lead, string q)
         {
-            var d = AskDo.Answer(q, "", M, null); object o; string text = d != null && d.TryGetValue("text", out o) ? o as string ?? "" : ""; if (text == "" || d.ContainsKey("problem")) return null;
-            string go = "changes"; if (d.TryGetValue("chips", out o)) { var c = ((List<object>)o).OfType<Dictionary<string, object>>().Select(x => x["call"] as string ?? "").FirstOrDefault(x => x.StartsWith("open:", StringComparison.Ordinal)); if (c != null) go = c.Substring(5); }
-            var lines = new List<string>();
-            foreach (var l0 in text.Split('\n')) { string l = l0.Trim(); while (l.Length > 88) { int cut = l.LastIndexOf(' ', 88); if (cut < 30) cut = 88; lines.Add(l.Substring(0, cut)); l = l.Substring(cut).Trim(); } if (l != "") lines.Add(l); }
-            var rows = new List<PalItem>(); foreach (var l in lines.Take(9)) rows.Add(new PalItem { Group = "Ask", Title = l, Icon = rows.Count == 0 ? "question" : "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo(go); } });
-            if (L.Code != "en") rows.Add(new PalItem { Group = "Ask", Title = L.T("Answers are in English for now"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "home", Words = q });
-            return rows;
+            if (!lead.StartsWith("act:", StringComparison.Ordinal)) return null; string call = lead.Substring(4), title, page, host = AskDo.HostIn(q.ToLowerInvariant()); string[] nm; bool ask = Cfg.AskOn; Action go = null;
+            switch (call)
+            {
+                case "flush_dns": title = L.T("Empty Windows' name cache (flush DNS)"); page = "care"; break;
+                case "whats_wrong": title = L.T("What's wrong?"); page = "guide:whats"; ask = false; break;
+                case "where_is_the_break": title = L.T("Where's the break?"); page = "break"; ask = false; break;
+                case "pc_report": title = L.T("Check this PC"); page = "care"; break;
+                case "check_destination": title = tabNames.TryGetValue("dest", out nm) ? L.T(nm[0]) : host; page = "dest"; ask = false; if (host != "") go = delegate { CheckSite(host); }; break;
+                case "pin_destination": case "unpin_destination": title = tabNames.TryGetValue("dest", out nm) ? L.T(nm[0]) : host; page = "dest"; break;
+                case "mark_timeline": title = L.T("Put a note on the timeline"); page = "changes"; break;
+                default: return null;
+            }
+            if (go == null) go = ask ? (Action)delegate { AskWindow.AskNow(M, q); } : delegate { FixGo(page); };
+            return new List<PalItem> { new PalItem { Group = "Ask", Title = title, Sub = host, Icon = "go", Acc = "home", Words = q, Sure = true, Go = go } };
+        }
+        // a check's own name, with or without "run", "tool", "test": that check
+        static string BareName(string s)
+        {
+            s = System.Text.RegularExpressions.Regex.Replace(s.ToLowerInvariant(), @"\([^)]*\)|[?!.,]", " ").Trim(); s = System.Text.RegularExpressions.Regex.Replace(s, @"^(?:(?:please|can you|run|start|do|open|launch|show|me|a|an|the|my) )+|(?: (?:tool|now|please|for me))+$", "").Trim(); return System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ");
+        }
+        List<PalItem> ToolNamed(string q)
+        {
+            string want = BareName(q); if (want.Length < 3) return null; Func<string, string> less = x => System.Text.RegularExpressions.Regex.Replace(x, @" (?:check|test|tool)$", ""); var all = Tools2();
+            var t = all.FirstOrDefault(x => BareName(x.Title) == want || BareName(L.T(x.Title)) == want) ?? all.FirstOrDefault(x => x.Id == want.Replace(" ", "") || x.Id == less(want)); if (t == null && less(want).Contains(' ')) t = all.FirstOrDefault(x => less(BareName(x.Title)) == less(want)); if (t == null) return null; string id = t.Id;
+            return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T(t.Title), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo("tool:" + id); } } };
         }
         internal void CheckSite(string site) { tab = "dest"; ShowTab(); SyncNav(); destBox.Box.Text = site; StartDest(); }
 

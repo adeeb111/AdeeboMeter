@@ -118,7 +118,7 @@ namespace AdeeboMeter
             if (double.IsNaN(gw) && g != null) { var knocks = new[] { 53, 80, 443 }.Select(p => System.Threading.Tasks.Task.Factory.StartNew(() => TcpReach(g, p, 2600))).ToArray(); System.Threading.Tasks.Task.WaitAll(knocks); gwTcp = knocks.Select(k => k.Result).Where(v => !double.IsNaN(v)).DefaultIfEmpty(double.NaN).Min(); }   /* 22 Dec: a refusal takes Windows about 2 s to report - at 0.8 s a router that said no counted as silent */
             if (g == null) r.Obs("w", vpn ? 3 : 2, "3. Your router", vpn ? "no local router (the VPN carries everything)" : "no default gateway - Windows has no way out");
             bool gwSilent = g != null && double.IsNaN(gw) && double.IsNaN(gwTcp);   /* judged after the internet test: many routers just ignore ping and TCP */
-            if (g != null) r.Obs("m", gwSilent ? 1 : !sit.NoRouter && !sit.RouterQuiet ? sit.Hop : Situation.SlowLv(gw, double.NaN, Situation.RouterAmber, Situation.RouterRed, Situation.RouterAmber) > 0 && !(net < gw * 0.8) ? gw > Situation.RouterRed ? 2 : 1 : 0, "3. Your router (" + g + ")", !double.IsNaN(gw) ? F(gw, " ms") + HopNote(sit) : !double.IsNaN(gwTcp) ? "doesn't answer ping, but answers on TCP in " + F(gwTcp, " ms") + " - it's there" : "no answer to ping or TCP");
+            if (g != null) r.Obs("m", gwSilent ? 1 : !sit.NoRouter && !sit.RouterQuiet ? sit.Hop : Situation.SlowLv(gw, sit.UsualGw, Situation.RouterAmber, Situation.RouterRed, Situation.RouterAmber) > 0 && !(net < gw * 0.8) ? gw > Situation.RouterRed ? 2 : 1 : 0, "3. Your router (" + g + ")", !double.IsNaN(gw) ? F(gw, " ms") + HopNote(sit) : !double.IsNaN(gwTcp) ? "doesn't answer ping, but answers on TCP in " + F(gwTcp, " ms") + " - it's there" : "no answer to ping or TCP");
             /* Rosa 1: right after the start the gateway may not be read yet - only a silent internet makes "no way out" true */
             if (g == null && !vpn)
             {
@@ -134,7 +134,7 @@ namespace AdeeboMeter
             if (double.IsNaN(net)) net = PingNow(t1, 3);
             if (double.IsNaN(net) && v6only) net = PingNow(t6, 3);
             double netTcp = double.NaN; if (double.IsNaN(net)) { netTcp = TcpReach(t1, 443, 2000); if (double.IsNaN(netTcp)) netTcp = TcpReach(IPAddress.Parse("8.8.8.8"), 443, 2000); if (double.IsNaN(netTcp) && v6only) netTcp = TcpReach(t6, 443, 2000); }
-            r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : Math.Max(sit.Found.Where(f => f.K == Situation.Kind.Loss || f.K == Situation.Kind.LinkLoss || f.K == Situation.Kind.Slow || f.K == Situation.Kind.Flaky || f.K == Situation.Kind.Upload).Select(f => f.Lv).DefaultIfEmpty(0).Max(), double.IsNaN(m.NetPing.Last) && net > (vpn ? Situation.NetRedVpn : Situation.NetRed) ? 1 : 0), "4. The internet",   /* 22 Dec: Home's judgement of the last checks - one lost reply or one slow answer isn't it */
+            r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : Math.Max(sit.Found.Where(f => f.K == Situation.Kind.Loss || f.K == Situation.Kind.LinkLoss || f.K == Situation.Kind.Slow || f.K == Situation.Kind.Flaky || f.K == Situation.Kind.Upload).Select(f => f.Lv).DefaultIfEmpty(0).Max(), double.IsNaN(m.NetPing.Last) && Situation.SlowLv(net, sit.UsualNet, vpn ? Situation.NetAmberVpn : Situation.NetAmber, vpn ? Situation.NetRedVpn : Situation.NetRed, vpn ? Situation.NetAmberVpn : Situation.NetAmber) == 2 ? 1 : 0), "4. The internet",   /* 22 Dec: Home's judgement of the last checks - one lost reply or one slow answer isn't it */
                 !double.IsNaN(net) ? F(net, " ms") + (sit.Has(Situation.Kind.Flaky) ? " now, but it comes and goes: " + SituationNow.Lost(sit.Get(Situation.Kind.Flaky)) + " checks were slow or got no answer" : LostNote(m)) + (sit.Has(Situation.Kind.Upload) ? " while this PC uploads - its own upload fills the line" : vpn && sit.Has(Situation.Kind.Slow) ? " through the VPN - try once with it off" : "") + (Cfg.NetSec == 0 ? " (your internet check is off - tested once now)" : "") : !double.IsNaN(netTcp) ? "ping is blocked here, but a TCP connection works (" + F(netTcp, " ms") + ")" : "no answer to ping or TCP 443");
             if (normal != "") r.Obs("i", 3, "Normal for this network", normal);
             if (double.IsNaN(net) && double.IsNaN(netTcp))
@@ -172,7 +172,8 @@ namespace AdeeboMeter
             if (gwSilent) r.Obs("i", 3, "Your router is quiet", "it ignores ping and TCP from this PC, but traffic passes through it - that's a setting on the router, not a fault");
             if (double.IsNaN(net) && double.IsNaN(netTcp))
             {
-                r.Conclude(2, "Your router answers, but nothing beyond it does - the break is between your router and the internet: your provider, the modem, or " + (vpn ? "the VPN." : "a company firewall."));
+                if (sit.Has(Situation.Kind.Cut)) r.Conclude(2, "Nothing online answers. Your router does now, but it dropped out in this time or wasn't asked all through it, so it could be the router, the modem or your provider.");
+                else r.Conclude(2, "Your router answers, but nothing beyond it does - the break is between your router and the internet: your provider, the modem, or " + (vpn ? "the VPN." : "a company firewall."));
                 if (vpn) r.Next.Add("Turn the VPN off for a moment: if the internet comes back, it was the VPN.");
                 r.Next.Add("Check the modem's lights; restart it if other devices are offline too."); r.Next.Add("If only this PC is affected, try another network to rule out a block on this one.");
                 r.GoTab = "guide:slow"; r.GoLabel = "Run The internet is slow"; around(); return;
@@ -197,10 +198,10 @@ namespace AdeeboMeter
                 catch (AggregateException) { }
             }
             /* one slow answer isn't slow DNS: asked twice more, and the middle of these and the background's last ones counts, as on Home */
-            var looks = new List<double>(m.Dns.Values(3)); looks.Add(dnsNow); double line = double.IsNaN(net) ? netTcp : net;
+            var looks = new List<double>(m.Dns.Values(4)); looks.Add(dnsNow); var onOff = sit.Get(Situation.Kind.NamesSlow); if (onOff != null && onOff.Sent == 0) onOff = null; double line = double.IsNaN(net) ? netTcp : net;
             if (dnsNow > 300 && ds != null) foreach (var again in new[] { "www.cloudflare.com", "www.wikipedia.org" }) { var sw2 = System.Diagnostics.Stopwatch.StartNew(); var q2 = Toolkit.Query(ds, again, 1, true); if (q2 != null && q2.Rcode == 0) looks.Add(sw2.ElapsedMilliseconds); }
             if (!double.IsNaN(dnsNow)) dnsNow = Ring.Middle(looks.ToArray());
-            r.Obs("m", double.IsNaN(dnsNow) ? 2 : looks.Count(z => !double.IsNaN(z)) >= 2 && Situation.NamesSlowAt(dnsNow, line) ? 1 : 0, "5. Names (DNS)", !double.IsNaN(dnsNow) ? F(dnsNow, " ms") + (viaWindows ? " through Windows (encrypted DNS or the VPN's rules - " + dnsErr + ")" : " from " + ds) : dnsErr);
+            r.Obs("m", double.IsNaN(dnsNow) ? 2 : sit.Has(Situation.Kind.NamesSlow) || looks.Count(z => !double.IsNaN(z)) >= 2 && Situation.NamesSlowAt(dnsNow, line) ? 1 : 0, "5. Names (DNS)", !double.IsNaN(dnsNow) ? F(dnsNow, " ms") + (onOff != null ? ", but " + SituationNow.Lost(onOff) + " lookups failed or were slow" : "") + (viaWindows ? " through Windows (encrypted DNS or the VPN's rules - " + dnsErr + ")" : " from " + ds) : dnsErr);
             if (double.IsNaN(dnsNow))
             {
                 r.Conclude(2, "The internet works, but website addresses can't be found (DNS: " + dnsErr + "). Most sites and apps won't open until DNS answers.");

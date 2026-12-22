@@ -95,7 +95,7 @@ namespace AdeeboMeter
             new[] { "cpu", @"\b(?:cpu|processor)\b", "2", "Processor", "%" }, new[] { "memory", @"\b(?:ram|memory)\b", "3", "Memory in use", "%" }, new[] { "wifi", @"\b(?:signal|wi-?fi|wlan|wireless)\b", "7", "Wi-Fi signal", "%" },
             new[] { "router", @"\b(?:router|gateway)\b", "5", "Ping to your router", " ms" }, new[] { "internet", @"\b(?:ping|latency|delay|lag|internet|connection|net)\b", "6", "Ping to the internet", " ms" }, new[] { "loss", @"\b(?:loss|lost|losing|packets?)\b", "11", "Lost packets", "%" },
             new[] { "jitter", @"\bjitter\b", "10", "Slowest answer in the minute", " ms" }, new[] { "down", @"\b(?:download\w*|traffic|bandwidth)\b", "4", "Download traffic", " Mb/s" }, new[] { "up", @"\bupload\w*\b", "8", "Upload traffic", " Mb/s" }, new[] { "disk", @"\b(?:disk|drive|ssd)\b", "15", "Disk answer time", " ms" } };
-        static List<string> MeasuresIn(string t) { return Measures.Where(m => Regex.IsMatch(t, m[1], Ic)).Select(m => m[0]).ToList(); }
+        static List<string> MeasuresIn(string t) { bool up = Regex.IsMatch(t, @"\bupload\w*\b", Ic) && !Regex.IsMatch(t, @"\bdownload\w*\b", Ic); return Measures.Where(m => Regex.IsMatch(t, m[1], Ic) && !(up && m[0] == "down")).Select(m => m[0]).ToList(); }   /* "upload traffic" is the upload */
         static readonly object namesK = new object(); static HashSet<string> names; static DateTime namesAt = DateTime.MinValue;
         // a program the record knows, though it isn't running now
         static string Named(string t, Monitor M)
@@ -105,7 +105,7 @@ namespace AdeeboMeter
             {
                 if (names == null || Clock.Mono - namesAt > TimeSpan.FromMinutes(3))
                 {
-                    var from = DateTime.Now.AddDays(-14); names = new HashSet<string>(AppHistory.Read(from, "").Select(c => c[1]).Concat(AppTrack.Read(from, "", "").Select(c => c[2])).Select(x => x.ToLowerInvariant()).Where(x => x.Length >= 4 && !Common.Contains(x))); namesAt = Clock.Mono;
+                    var from = DateTime.Now.AddDays(-14); names = new HashSet<string>(AppHistory.Read(from, "").Select(c => c[1]).Concat(AppTrack.Read(from, "", "").Select(c => c[2])).Concat(Agents.Read(from, "").Select(c => c[2].Split(' ')[0])).Select(x => x.ToLowerInvariant()).Where(x => x.Length >= 4 && !Common.Contains(x))); namesAt = Clock.Mono;
                 }
                 n = names;
             }
@@ -119,8 +119,12 @@ namespace AdeeboMeter
         // null: nothing in the sentence needs it - the plain reading of now is right
         static R Gate(string id, string t, Monitor M, List<object> checks)
         {
-            if (id.StartsWith("no:", StringComparison.Ordinal) && id != "no:power" || id.StartsWith("set:", StringComparison.Ordinal) || id.StartsWith("page:", StringComparison.Ordinal) || id.StartsWith("act:", StringComparison.Ordinal) || id == "connect" || id.StartsWith("flow", StringComparison.Ordinal) || id == "tool:ai_cost" || id == "tool:agent_history" || id == "tool:away_summary" || id == "tool:world_snapshot") return null;
+            /* "what did codex do on saturday": its kept sessions, before "how do I connect it" */
+            string ag = AppIn(t, M); if (Agentish(ag) && !Request(t) && Regex.IsMatch(t, @"\b(?:work\w*|doing|busy|active|do|run|runs|ran|running|open|used?)\b", Ic) && !Regex.IsMatch(t, @"\b(?:connect\w*|set ?up|cost\w*|data|tokens?|crash\w*|" + "slow|memory|ram|cpu|processor)\\b", Ic)) { var wa = WhenIn(t, DateTime.Now); if (wa.Given && !wa.Ahead && !wa.Span) return AgentsAt(ag, wa, t); }
+            if (id.StartsWith("no:", StringComparison.Ordinal) && id != "no:power" || id.StartsWith("set:", StringComparison.Ordinal) || id.StartsWith("page:", StringComparison.Ordinal) || id.StartsWith("act:", StringComparison.Ordinal) || id == "connect" || id.StartsWith("flow", StringComparison.Ordinal) || id == "tool:ai_cost" || id == "tool:away_summary" || id == "tool:world_snapshot") return null;
             lastM = M; var now = DateTime.Now; var w = WhenIn(t, now); bool past = Past(w, now), bad = Regex.IsMatch(t, Bad, Ic), problem = id != "" && id.IndexOf(':') < 0 && !AdeeboMeter.Ask.IsTopic(id); string app = Named(t, M); var ms = MeasuresIn(t);
+            // an AI agent at a time that is over: its own kept sessions
+            if (past && !w.Span && (id == "tool:agent_history" || id == "tool:agents" || app != "" && Agentish(app) && ms.Count == 0 && !bad && Regex.IsMatch(t, @"\b(?:work\w*|doing|busy|active|do)\b", Ic)) && id != "data:apps") return AgentsAt(app, w, t); if (id == "tool:agent_history") return null;
             // the PC restarted: Windows' own log says whether it did
             if (app == "" && Regex.IsMatch(t, RestartRe, Ic) && Regex.IsMatch(t, @"\b(?:pc|computer|laptop|machine|windows|it|restarts?|reboots?|blue ?screen)\b", Ic) && !Regex.IsMatch(t, @"\b(?:router|modem|service|how (?:do|can) (?:i|you)|wi-?fi|internet)\b", Ic) && !Regex.IsMatch(t, @"^(?:please |can you |could you )?(?:restart|reboot|shut|turn|switch|power)", Ic) && (w.Given || Regex.IsMatch(t, @"\b(?:did|was|has|when|last)\b", Ic))) return Restarts(w, now, t);
             if (id == "no:power") return null;
@@ -131,13 +135,13 @@ namespace AdeeboMeter
             }
             var cant = CanNot(id, t, w, past, app, M, checks); if (cant != null) return cant;
             // two times against each other, where one of them is a day of its own
-            bool versus = Regex.IsMatch(t, @"\b(?:than|compar\w*|vs|versus|better|worse|difference)\b", Ic); var days = Regex.Matches(t, DayRe, Ic).Cast<Match>().Select(m => m.Value.Trim()).Distinct().ToList();
+            var days = Regex.Matches(t, DayRe, Ic).Cast<Match>().Select(m => m.Value.Trim()).Distinct().ToList(); bool versus = Regex.IsMatch(t, @"\b(?:than|compar\w*|vs|versus|better|worse|difference)\b", Ic) || days.Count == 2 && Regex.IsMatch(t, @"\b(?:higher|lower|slower|faster|busier|quicker|stronger|weaker|more|less|same|which)\b", Ic);
             if (app == "" && (ms.Count > 0 || versus && bad) && days.Count == 2 && ClockIn(t) == "")
             {
                 var a = WhenIn(days[0], now); var b = WhenIn(days[1], now); if (versus && a.Period != "" && b.Period != "") return Act("tool:compare", t, new Dictionary<string, object>(), M, checks);
-                return Two(ms.Count > 0 ? ms[0] : "internet", a, b, versus, t);
+                return Two(ms.Count > 0 ? MainOf(ms) : "internet", a, b, versus, t);
             }
-            if (versus && days.Count == 1 && w.Period == "" && w.Given && app == "" && w.At == DateTime.MinValue && !w.Span && ms.Count + (bad ? 1 : 0) > 0) return Two(ms.Count > 0 ? ms[0] : "internet", WhenIn("today", now), w, true, t);
+            if (versus && days.Count == 1 && w.Period == "" && w.Given && app == "" && w.At == DateTime.MinValue && !w.Span && ms.Count + (bad ? 1 : 0) > 0) return Two(ms.Count > 0 ? MainOf(ms) : "internet", WhenIn("today", now), w, true, t);
             if (id == "tool:compare" && (versus || Regex.IsMatch(t, @"\b(?:usual|normal|normally|slower|faster)\b", Ic))) return null;
             // when was it worst
             var top = Regex.Match(t, @"\b(?:when|what time|which (?:hour|day)|at what)\b.*\b(worst|highest|slowest|weakest|lowest|best|strongest|fastest|peak\w*|busiest|most|max\w*)\b", Ic);
@@ -190,7 +194,7 @@ namespace AdeeboMeter
             if (id.StartsWith("no:", StringComparison.Ordinal) || id.StartsWith("set:", StringComparison.Ordinal) || id.StartsWith("page:", StringComparison.Ordinal) || id.StartsWith("act:", StringComparison.Ordinal) || id.StartsWith("past:", StringComparison.Ordinal) || id == "tool:what_happened" || id == "tool:compare" || id == "tool:away_summary" || id == "tool:isp_passport" || id == "tool:storage_growth" || id.IndexOf(':') < 0) return r;
             if (id.StartsWith("check:", StringComparison.Ordinal)) { if (!Regex.IsMatch(t, @"\b(?:was|were|did|had)\b", Ic) || TimeChecks.Contains(id.Substring(6))) return r; r.Text.Insert(0, "This check measures now: it can't look back " + On(w) + ". \"what happened " + TimeWords(t) + "\" reads what was kept."); return r; }
             if (TakesTime.Contains(id)) { if (!w.Span && (id == "tool:ai_cost" || id == "tool:agent_history") && w.Period != "today") r.Text.Add("One day alone isn't split out here: this covers every day since " + DayName(now.Date.AddDays(1 - w.Days)) + "."); return r; }
-            r.Text.Insert(0, "This is how it is now: I have no record of it " + On(w) + "."); return r;
+            r.Text.Insert(0, "This is how it is now. It isn't one of the things kept over time, so I can't say how it was " + On(w) + "."); return r;
         }
         static readonly HashSet<string> TimeChecks = new HashSet<string> { "crash", "bsod", "changed", "ispreport", "letter", "mysites", "wifidrop", "drivers", "updates", "growth", "pcsecure" };
         // the half of a sentence that got no answer is named, not dropped
@@ -207,8 +211,8 @@ namespace AdeeboMeter
         // "and the memory?", "and on sunday?", "and at 10 pm?" after an answer about a time: what isn't said again stays
         static R Same(string t, string was, Dictionary<string, object> c, Monitor M, List<object> checks, int depth)
         {
-            string wt = S(c, "wt"), q = S(c, "q"); if (depth > 1 || wt == "" || q == "") return null;
-            if (Regex.IsMatch(t, @"^(?:but |and |ok |so )?(?:why|how come|why is that|why so)$", Ic) && was != "tool:what_happened") { var y = Act("tool:what_happened", wt, new Dictionary<string, object>(), M, checks); if (y != null) { y.Keep = true; y.Text.Insert(0, "What else was written down at that time:"); } return y; }
+            string wt = S(c, "wt"), q = S(c, "q"); if (depth > 1 || wt == "" && !was.StartsWith("fact:", StringComparison.Ordinal) || q == "") return null;
+            if (Regex.IsMatch(t, @"^(?:but |and |ok |so )?(?:why|how come|why is that|why so)$", Ic) && was != "tool:what_happened" && wt != "") { var y = Act("tool:what_happened", wt, new Dictionary<string, object>(), M, checks); if (y != null) { y.Keep = true; y.Text.Insert(0, "What else was written down at that time:"); } return y; }
             var lead = More.Match(t); string rest = lead.Success ? t.Substring(lead.Length).Trim() : t, tw = TimeWords(t), body = Body(lead.Success ? rest : t); bool day = Regex.IsMatch(t, DayRe, Ic); bool then = Regex.IsMatch(t, @"\b(?:then|that day|that time|that night|back then)$", Ic), step = Regex.IsMatch(t, @"^(?:and )?(?:the )?(?:day|next day)(?: (?:after|before))?(?: that)?$", Ic); if (then) body = Regex.Replace(body, @"\s*\b(?:then|on that day|that day|at that time|that time|that night|back then)$", "", Ic).Trim();
             if (!step && !lead.Success && !then && (tw == "" || body != "")) return null;
             if (!step && body == "" && tw == "") return null; bool about = then || body != "" && (MeasuresIn(body).Count > 0 || Named(body, M) != ""); if (!step && body != "" && !about) return null;
@@ -237,6 +241,7 @@ namespace AdeeboMeter
         static R NotKept(When w, string t, string what)
         {
             var r = New("past:none", w, t); r.Chips.Add(Open("replay")); if (!Cfg.History) return r.Say("History is off in Settings, so nothing was recorded and I can't say " + what + " " + On(w) + ".");
+            var other = Others(w); if (other.Count > 0) { r.Say("The minutes " + On(w) + " aren't on record, so I can't say " + what + ". What else was written down for that time:"); foreach (var x in other) r.Say(x); return r; }
             r.Say("AdeeboMeter recorded nothing " + On(w) + ": it wasn't running, or the PC was off or asleep. So I can't say " + what + ". Not recorded means not known, either way.");
             var days = History.Days().OrderBy(d => d).ToList(); if (days.Count == 0) return r; if (w.To <= days[0]) return r.Say("The record begins on " + days[0].ToString("d MMM yyyy", CultureInfo.InvariantCulture) + ".");
             var b = days.Where(d => d <= w.From.Date).Reverse().Take(2).SelectMany(d => Minutes(d, d.AddDays(1))).Where(x => x.T < w.From).Select(x => x.T).DefaultIfEmpty(DateTime.MinValue).Max(); var a = days.Where(d => d >= w.To.Date).Take(2).SelectMany(d => Minutes(d, d.AddDays(1))).Where(x => x.T >= w.To).Select(x => x.T).DefaultIfEmpty(DateTime.MaxValue).Min();
@@ -345,11 +350,10 @@ namespace AdeeboMeter
         }
         static R SessionsAt(string app, string kind, When w, string t)
         {
-            var ci = CultureInfo.InvariantCulture; Func<string, DateTime> T = s => { DateTime d; return DateTime.TryParseExact(s, "yyyy-MM-ddTHH:mm", ci, DateTimeStyles.None, out d) ? d : DateTime.MinValue; };
-            var l = AppTrack.Read(w.From, app, kind).Select(c => new { N = c[2], A = T(c[0]), Z = T(c[1]) }).Where(x => x.A != DateTime.MinValue && x.A < w.To && x.Z > w.From).OrderBy(x => x.A).ToList(); string what = app != "" ? Cap(app) : kind == "game" ? "Games" : kind == "call" ? "Calls" : "Programs";
+            var l = Kept(app, kind, w); string what = app != "" ? Cap(app) : kind == "game" ? "Games" : kind == "call" ? "Calls" : "Programs";
             var r = New("tool:sessions", w, t); r.Chips.Add(Open("replay")); if (app != "") r.Ctx["app"] = app; if (l.Count == 0 && Minutes(w).Count == 0) return NotKept(w, t, kind == "game" ? "how long you played" : "how long it was open");
             if (l.Count == 0) return r.Say("No " + (app != "" ? "session of " + Cap(app) : kind == "game" ? "game" : kind == "call" ? "call" : "session") + " on record " + On(w) + ". One is kept when it ends, from 2 minutes up.").Say(Seen(Cov(w)));
-            Func<DateTime, DateTime, double> len = (a, z) => ((z > w.To ? w.To : z) - (a < w.From ? w.From : a)).TotalMinutes; r.Say(what + " " + On(w) + ": " + Dur(l.Sum(x => len(x.A, x.Z))) + "."); foreach (var x in l.Take(6)) r.Say("• " + Culprit.English(x.N) + ": " + Clk(x.A) + " to " + Clk(x.Z) + (x.A.Date != w.From.Date || w.To - w.From > TimeSpan.FromHours(25) ? " (" + DayName(x.A) + ")" : "") + ", " + Dur(len(x.A, x.Z)));
+            Func<DateTime, DateTime, double> len = (a, z) => ((z > w.To ? w.To : z) - (a < w.From ? w.From : a)).TotalMinutes; r.Say(what + " " + On(w) + ": " + Dur(l.Sum(x => len(x.A, x.Z))) + "."); foreach (var x in l.Take(6)) r.Say("• " + x.N + ": " + Clk(x.A) + " to " + Clk(x.Z) + (x.A.Date != w.From.Date || w.To - w.From > TimeSpan.FromHours(25) ? " (" + DayName(x.A) + ")" : "") + ", " + Dur(len(x.A, x.Z)));
             return r.Say(Seen(Cov(w)));
         }
 
@@ -360,7 +364,7 @@ namespace AdeeboMeter
             var l = AppHistory.Read(h, to, "", out cut).Where(c => c[1].IndexOf(app, StringComparison.OrdinalIgnoreCase) >= 0).ToList(); if (l.Count > 0) nm = Cap(l[l.Count - 1][1]);
             if (l.Count > 0) { double cpu = AppHistory.AvgCpu(l), mem = l.Select(c => AppHistory.Num(c[3])).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max(); int hrs = l.Select(c => c[0]).Distinct().Count(); r.Say(nm + " " + (w.At != DateTime.MinValue ? "on " + DayName(w.At) + ", " + Clk(h) + " to " + Clk(h.AddHours(1)) : On(w)) + ": " + Pc(cpu) + " of the processor on average, up to " + Mb(mem) + " of memory" + (w.At == DateTime.MinValue ? ", among the busiest programs in " + N(hrs) + (hrs == 1 ? " hour" : " hours") : "") + "."); }
             else r.Say(nm + " wasn't among the busiest programs " + On(w) + ", so its numbers weren't kept: only the top ones of each hour are.");
-            var ss = AppTrack.Read(w.From, app, "").Where(c => string.CompareOrdinal(c[0], w.To.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)) < 0).Take(3).ToList(); if (ss.Count > 0) r.Say("Open: " + string.Join(", ", ss.Select(c => At(c[0]) + " to " + At(c[1]))) + ".");
+            var ss = Kept(app, "", w).Take(3).ToList(); if (ss.Count > 0) r.Say("Open: " + string.Join(", ", ss.Select(x => x.A.ToString("ddd H:mm", CultureInfo.InvariantCulture) + " to " + x.Z.ToString("ddd H:mm", CultureInfo.InvariantCulture) + (x.Agent ? " (" + x.N + ")" : ""))) + ".");
             if (Regex.IsMatch(t, @"\b(?:crash\w*|clos\w*|quit\w*|froze|freez\w*|hang\w*|hung|not respond\w*)\b", Ic))
             {
                 string err; var ev = EvLog.Recent("Application", "EventID=1000 or EventID=1002", Math.Min(720, Math.Max(1, (DateTime.Now - w.From).TotalHours)), 200, out err).Where(e => e.T >= w.From && e.T <= w.To && (e.Xml ?? "").IndexOf(app, StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(e => e.T).ToList();
@@ -439,7 +443,8 @@ namespace AdeeboMeter
         // where a typed question leads, with nothing read or run: a page, a setting, a check, "ask" (an answer in words) or ""
         internal static string Leads(string q, Monitor M, List<object> checks)
         {
-            string t = Tidy(q); if (t == "" || t.Length > 300) return ""; var now = DateTime.Now; var w = WhenIn(t, now); var g = Read(t, M, checks); string id = Plain(t, M, g.Intent); if (id == "" && Clear(g)) id = g.Intent; bool fixedOne = id.StartsWith("page:", StringComparison.Ordinal) || id.StartsWith("set:", StringComparison.Ordinal) || id.StartsWith("no:", StringComparison.Ordinal);
+            string t = Tidy(q); if (t == "" || t.Length > 300) return ""; var now = DateTime.Now; var w = WhenIn(t, now); var g = Read(t, M, checks); string id = Plain(t, M, g.Intent); if (id == "" && Clear(g)) id = g.Intent; if (id.StartsWith("no:", StringComparison.Ordinal) && id != "no:hack" && g.Score < 1 && !Request(t)) id = "";
+            if (id.StartsWith("act:", StringComparison.Ordinal) && (Request(t) || id == "act:whats_wrong" || id == "act:where_is_the_break" || id == "act:check_destination")) return id; if (!Request(t)) { string kn = KnownId(t, id, M); if (kn != "") return "ask:" + kn; } bool fixedOne = id.StartsWith("page:", StringComparison.Ordinal) || id.StartsWith("set:", StringComparison.Ordinal) || id.StartsWith("no:", StringComparison.Ordinal);
             var ms = MeasuresIn(t); if (!fixedOne && (Past(w, now) || w.Ahead) && (id != "" || ms.Count > 0 || Regex.IsMatch(t, Bad + "|" + RestartRe, Ic))) return "ask:now";
             if (!fixedOne && !id.StartsWith("check:", StringComparison.Ordinal) && id != "data:apps" && (ms.Count > 0 || Regex.IsMatch(t, Bad, Ic)) && Named(t, M) != "") return "ask:now";
             if (id.StartsWith("page:", StringComparison.Ordinal) || id.StartsWith("set:", StringComparison.Ordinal) || id.StartsWith("check:", StringComparison.Ordinal)) return id; return id == "" ? "" : id.IndexOf(':') < 0 && !AdeeboMeter.Ask.IsTopic(id) ? "problem:" + id : "ask:" + id;

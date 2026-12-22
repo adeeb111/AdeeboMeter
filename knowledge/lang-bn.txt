@@ -5329,7 +5329,6 @@ Router answers in	রাউটার সাড়া দেয়
 Everything measured was fine at {0}: router {1}, internet {2}.	{0}-এ যা মাপা হয়েছে সব ঠিক ছিল: রাউটার {1}, ইন্টারনেট {2}।
 Latency under load	লোডে ল্যাটেন্সি
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	{0}-এ মাপা কিছুতে ভুল দেখা যায়নি - রাউটার {1}, ইন্টারনেট {2}।
-Something needed attention at {0} - see what changed around then below.	{0}-এ কিছুতে মনোযোগ দরকার ছিল - সেই সময়ের আশপাশে কী বদলেছে নিচে দেখুন।
 Turn on history in Settings to see your week.	আপনার সপ্তাহ দেখতে সেটিংসে ইতিহাস চালু করুন।
 My Teams	আমার দল
 Live Scores	লাইভ স্কোর
@@ -8569,7 +8568,10 @@ Right after a lag spike: the path, the delay and what else is busy.	ল্যা
 Right after a call stutters: Teams' path, the delay and the headset.	কল আটকে গেলে ঠিক পরে: Teams-এর পথ, দেরি ও হেডসেট।
 Ask (pilot)	Ask (পাইলট)
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	চালু: Ask ট্রে মেনুতে থাকে, আর সার্চে (Ctrl+K) লেখা সমস্যা সেখানে জিজ্ঞেস করা হয়। এটি এই পিসিতে একটি ছোট উইন্ডোতে MindBot চালায়; কিছুই পাঠানো হয় না।
-Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	বন্ধ: কোনো Ask উইন্ডো নেই, বাড়তি কিছু চলে না। সার্চে (Ctrl+K) লেখা সমস্যা দ্রুত উত্তর পায়।
+Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	বন্ধ: কোনো Ask উইন্ডো নেই, বাড়তি কিছু চলে না। সার্চ (Ctrl+K) পেজ, সেটিংস আর চেক খুঁজে দেয়, কোনো উত্তর দেয় না।
+Empty Windows' name cache (flush DNS)	Windows-এর নামের ক্যাশ খালি করুন (DNS)
+Check this PC	এই পিসি পরীক্ষা করুন
+Put a note on the timeline	টাইমলাইনে একটি নোট রাখুন
 1 thing is holding this PC back	1টি জিনিস এই পিসিকে পিছিয়ে রাখছে
 1 thread	1টি থ্রেড
 Also on the graphics card	গ্রাফিক্স কার্ডে আরও আছে
@@ -8968,3 +8970,15 @@ your router's answers were jumping about (some took {0} ms)	আপনার র�
 The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	ইন্টারনেট আসছে আর যাচ্ছে: শেষ {1}টি পরীক্ষার {0}টি ধীর ছিল বা উত্তর পায়নি।
 The internet also comes and goes.	ইন্টারনেটও আসছে আর যাচ্ছে।
 the internet came and went ({0} of the last {1} checks were slow or got no answer)	ইন্টারনেট আসছিল আর যাচ্ছিল (শেষ {1}টি পরীক্ষার {0}টি ধীর ছিল বা উত্তর পায়নি)
+speed	গতি
+the processor was held back to {0}% of its speed	প্রসেসরকে তার গতির {0}%-এ আটকে রাখা হয়েছিল
+Websites were slow to open at {0}, or didn't: finding their addresses (DNS) was the slow part.	{0}-এ ওয়েবসাইট খুলতে দেরি হচ্ছিল বা খুলছিল না: ঠিকানা খোঁজার কাজটাই (DNS) ধীর ছিল।
+AdeeboMeter marked {0} as worth a look, but the readings kept from that minute don't show why.	AdeeboMeter {0}-কে দেখার মতো বলে চিহ্নিত করেছে, কিন্তু ওই মিনিটের রাখা মাপগুলোতে কারণ দেখা যায় না।
+Website addresses just stopped being found. Checking whether the internet still answers.	ওয়েবসাইটের ঠিকানা এইমাত্র পাওয়া বন্ধ হয়েছে। ইন্টারনেট এখনও উত্তর দেয় কি না দেখা হচ্ছে।
+Website addresses just stopped being found.	ওয়েবসাইটের ঠিকানা এইমাত্র পাওয়া বন্ধ হয়েছে।
+Finding website addresses (DNS) also works on and off.	ওয়েবসাইটের ঠিকানা খোঁজাও (DNS) থেমে থেমে কাজ করছে।
+Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.	ওয়েবসাইটের ঠিকানা খোঁজা (DNS) থেমে থেমে কাজ করছে: শেষ {1}টির {0}টি ব্যর্থ বা ধীর ছিল।
+Opening web pages wasn't tried.	ওয়েব পাতা খোলা পরীক্ষা করা হয়নি।
+website addresses stopped being found, and the internet hadn't answered since	ওয়েবসাইটের ঠিকানা পাওয়া বন্ধ হয়েছিল, আর তারপর থেকে ইন্টারনেট উত্তর দেয়নি
+finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)	ওয়েবসাইটের ঠিকানা খোঁজা (DNS) থেমে থেমে কাজ করছিল (শেষ {1}টির {0}টি ব্যর্থ বা ধীর ছিল)
+The way out works, but not well	বাইরে যাওয়ার পথ কাজ করছে, তবে ভালোভাবে নয়

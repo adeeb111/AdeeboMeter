@@ -1411,7 +1411,7 @@ in: |yes
 3|How graphics work|A graphics chip has thousands of small cores doing the same maths on many pixels at once.||i
 
 == cpuheld
-1|Verdict|Held back to 68% of its speed under load ≈ 1.43 GHz - it slowed within seconds - heat, or the end of its short boost (a power limit).||m
+1|Verdict|Held back: it averaged 68% of its rated speed under full load ≈ 1.43 GHz - it slowed within seconds - heat, or the end of its short boost (a power limit).||m
 3|Processor|AMD Ryzen 5 5500U with Radeon Graphics · 6 cores / 12 threads · rated 2.1 GHz||w
 1|Speed under full load|68% of its rated speed ≈ 1.43 GHz||m
 1|Slowed while running|104% → 61% within 3 seconds|It slowed within seconds: heat, or the processor dropping from its short boost to the power it can hold (normal on laptops). If it keeps dropping further, clean the vents and fan and don't run it on a bed or lap.|m

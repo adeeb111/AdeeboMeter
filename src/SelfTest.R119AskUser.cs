@@ -126,6 +126,50 @@ namespace AdeeboMeter
                 var r2 = AdeeboMeter.Ask.Answer("slow", quiet, double.NaN, double.NaN, 0); if (r2.Facts.Any(f => f.Lv == 3) && AskWindow.VoiceKey("slow", r2, 0, false) == "all.good") bad.Add("\"everything is fine\" over " + r2.Facts.Count(f => f.Lv == 3) + " facts not measured");
                 done("a busy PC with no network reading: \"" + r.Title + "\"", bad);
             });
+
+            // ---------- round 3: the plain facts, what words mean, the app itself, the answer before
+            Func<Dictionary<string, object>, string> says = d => d.ContainsKey("text") ? (string)d["text"] : "";
+            T("r119 ask: a plain question gets the fact its page shows, a word its meaning, a question about the app the true answer", () =>
+            {
+                var bad = new List<string>();
+                foreach (var p in new[] { "how much memory is free|fact:memory|GB", "what version of adeebometer is this|about:version|" + Program.Version, "how long has my pc been running|fact:uptime|since", "is my antivirus on|fact:av|", "is the firewall on|fact:fw|", "how many programs start with windows|fact:startup|with Windows",
+                    "what is my battery at|fact:battery|attery", "how full is my drive|fact:space|free of", "what processor do i have|fact:cpu|", "what does jitter mean|def:jitter|uneven", "what is dns|def:dns|name", "explain packet loss to me|def:packet loss|never arrive", "which ai are you using|about:model|No online AI", "can you see my passwords|about:passwords|No.",
+                    "does adeebometer send my data to anyone|about:sends|No information about you", "is adeebometer free|about:price|free", "what is a good ping|fact:rule|under 50 ms", "when was this computer turned on|fact:uptime|since", "do i need to plug in soon|fact:battery|attery", "how much am i uploading now|tool:status|Upload right now", "is it good|need:what|Which one do you mean" })
+                {
+                    var x = p.Split('|'); var d = ask(x[0], ""); string t0 = says(d); if (!d.ContainsKey("did")) { if (x[1] != "fact:cpu") bad.Add(x[0] + ": no answer"); continue; }
+                    if (did(d) != x[1] || t0.IndexOf(x[2], StringComparison.OrdinalIgnoreCase) < 0) bad.Add(x[0] + ": " + did(d) + ", " + Draw.Trunc(t0, 80)); if (t0.IndexOf("I can't change", StringComparison.Ordinal) >= 0) bad.Add(x[0] + ": \"can't change\" to a question");
+                }
+                foreach (var q in new[] { "turn off my firewall", "restart my router" }) if (!did(ask(q, "")).StartsWith("no:", StringComparison.Ordinal)) bad.Add(q + ": " + did(ask(q, "")));
+                done("21 plain questions", bad);
+            });
+            T("r119 ask: \"is that normal\" judges the last answer's subject, \"you said\" is checked against what was said", () =>
+            {
+                var bad = new List<string>(); var a = ask("how much memory is free", ""); var b = ask("is that normal?", ctxOf(a)); if (says(b).IndexOf("Memory in use now", StringComparison.Ordinal) < 0 || says(b).IndexOf("Processor", StringComparison.Ordinal) >= 0) bad.Add("normal after memory: " + Draw.Trunc(says(b), 120));
+                var g = ask("and what is a good one", ctxOf(ask("what does ping mean", ""))); if (says(g).IndexOf("under 50 ms", StringComparison.Ordinal) < 0) bad.Add("a good one, after ping: " + Draw.Trunc(says(g), 120));
+                foreach (var q in new[] { "what did codex do yesterday", "was claude code working on something yesterday" }) if (!did(ask(q, "")).StartsWith("past:", StringComparison.Ordinal)) bad.Add(q + ": " + did(ask(q, "")));
+                var n = AskDo.Answer("you said the internet dropped on 2 january", "", M, checks, "", "Memory in use: 5 GB"); if (says(n).IndexOf("I didn't say that in this chat", StringComparison.Ordinal) != 0) bad.Add("never said: " + Draw.Trunc(says(n), 120));
+                var y = AskDo.Answer("you said memory is 45% full", "", M, checks, "", "The memory is 45% full now."); if (says(y).IndexOf("What I said here was: \"The memory is 45% full now.\"", StringComparison.Ordinal) != 0) bad.Add("said: " + Draw.Trunc(says(y), 120)); done("4 follow-ups, 2 about an AI agent", bad);
+            });
+            T("r119 ask: outages come from the outage list with every day asked; two spans are the two asked for; upload stays upload", () =>
+            {
+                var bad = new List<string>(); string two = says(ask("were there any outages on monday or tuesday", "")); if (two.Split('\n').Count(l => l.StartsWith("• On ", StringComparison.Ordinal)) != 2) bad.Add("two days: " + Draw.Trunc(two, 160)); if (two.IndexOf("middle value", StringComparison.Ordinal) >= 0) bad.Add("two days answered with ping figures");
+                string wk = says(ask("did i have more outages this week than last week", "")); if (wk.IndexOf("the 7 days before", StringComparison.Ordinal) < 0) bad.Add("this week and last week: " + Draw.Trunc(wk, 160)); string up = says(ask("how much upload is there right now", "")); if (up.IndexOf("down", StringComparison.Ordinal) >= 0 || up.IndexOf("pload", StringComparison.Ordinal) < 0) bad.Add("upload: " + Draw.Trunc(up, 160)); done("3 questions", bad);
+            });
+            T("r119 ask: Ctrl+K opens a check by its name, offers a command, and answers nothing with Ask off", () =>
+            {
+                var bad = new List<string>(); bool was = Cfg.AskOn;
+                using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) try
+                {
+                    foreach (var on in new[] { true, false })
+                    {
+                        Cfg.AskOn = on; string w = on ? "on: " : "off: ";
+                        foreach (var p in new[] { "flush my dns|" + L.T("Empty Windows' name cache (flush DNS)"), "flush dns|" + L.T("Empty Windows' name cache (flush DNS)"), "speed test|" + L.T("Speed test"), "port check tool|" + L.T("Port test") }) { var r = v.AskRows(p.Split('|')[0]); if (r == null || r.Count == 0 || !r[0].Sure || r[0].Title.IndexOf(p.Split('|')[1], StringComparison.OrdinalIgnoreCase) < 0) bad.Add(w + p + ": " + (r == null || r.Count == 0 ? "nothing" : r[0].Title)); }
+                    }
+                    foreach (var q in new[] { "how much memory is free", "my internet is really slow today", "what happened to my internet yesterday", "what does jitter mean", "is my antivirus on" }) { var r = v.AskRows(q); if (r != null && r.Any(x => x.Answer != null || x.Title == L.T("Ask about this") || x.Title.Length > 60 || x.Title.IndexOf(" GB", StringComparison.Ordinal) >= 0)) bad.Add("off, answered: " + q + ": " + r[0].Title); }
+                }
+                finally { Cfg.AskOn = was; }
+                done("13 searches", bad);
+            });
         }
     }
 }

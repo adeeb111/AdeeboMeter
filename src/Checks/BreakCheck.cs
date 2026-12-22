@@ -109,14 +109,15 @@ namespace AdeeboMeter
                 int ok = res.Count(v => !double.IsNaN(v));
                 set(5, ok == mine.Count ? 0 : ok > 0 ? 1 : 2, ok + " of " + mine.Count + " answer" + (ok < mine.Count ? " · " + string.Join(", ", mine.Where((a, i) => double.IsNaN(res[i])).Select(a => a.App == "?" ? a.Ip : a.App).Distinct()) + " didn't" : ""));
             }
-            Verdict(r, vpn); SameColour(r, m.Sit); changed();
+            Verdict(r, vpn); SameColour(r, m.Sit, kind == "Wi-Fi"); changed();
         }
         // the way out works, yet Home sees a slow or losing line right now: the same colour here, and what it is
-        internal static void SameColour(BreakResult r, Situation.Result sit)
+        internal static void SameColour(BreakResult r, Situation.Result sit, bool wifi = false)
         {
             if (sit == null || r.BreakAt >= 0 || r.Level < 0 || r.Level > 1) return;
             var f = sit.Found.FirstOrDefault(z => z.Lv > 0 && z.P != Situation.Part.Pc && z.K != Situation.Kind.WifiLow); if (f == null || sit.NoWayOut) return;
-            r.Level = Math.Max(r.Level, f.Lv); r.Why = (r.Why + " " + SituationNow.Also(f)).Trim();
+            string said = SituationNow.Plain(f, wifi); if (said == "") return;
+            r.Level = Math.Max(r.Level, f.Lv); r.Verdict = L.T("The way out works, but not well"); r.Why = (said + " " + r.Why).Trim();
         }
 
         // read all six steps into one answer: where it breaks, and why that's the place

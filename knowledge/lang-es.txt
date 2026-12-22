@@ -5329,7 +5329,6 @@ Router answers in	El router responde en
 Everything measured was fine at {0}: router {1}, internet {2}.	Todo lo medido estaba bien a las {0}: router {1}, internet {2}.
 Latency under load	Latencia bajo carga
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	Nada parecía ir mal a las {0} en lo medido: router {1}, internet {2}.
-Something needed attention at {0} - see what changed around then below.	Algo necesitaba atención a las {0}: mira abajo qué cambió por entonces.
 Turn on history in Settings to see your week.	Activa el historial en Ajustes para ver tu semana.
 My Teams	Mis equipos
 Live Scores	En directo
@@ -8569,7 +8568,10 @@ Right after a lag spike: the path, the delay and what else is busy.	Justo tras u
 Right after a call stutters: Teams' path, the delay and the headset.	Justo tras un corte en la llamada: la ruta de Teams, el retraso y los auriculares.
 Ask (pilot)	Ask (piloto)
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	Activado: Ask está en el menú de la bandeja, y un problema escrito en la búsqueda (Ctrl+K) se pregunta ahí. Ejecuta MindBot en una ventana pequeña en este PC; no se envía nada.
-Off: no Ask window, nothing extra running. A problem typed in the search (Ctrl+K) gets the quick answer.	Desactivado: sin ventana de Ask, nada más en marcha. Un problema escrito en la búsqueda (Ctrl+K) recibe la respuesta rápida.
+Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	Desactivado: sin ventana de Ask, nada más en marcha. La búsqueda (Ctrl+K) encuentra páginas, ajustes y comprobaciones, sin dar respuestas.
+Empty Windows' name cache (flush DNS)	Vaciar la caché de nombres de Windows (DNS)
+Check this PC	Comprobar este PC
+Put a note on the timeline	Poner una nota en la cronología
 1 thing is holding this PC back	1 cosa frena este PC
 1 thread	1 hilo
 Also on the graphics card	También en la tarjeta gráfica
@@ -8968,3 +8970,15 @@ your router's answers were jumping about (some took {0} ms)	las respuestas de tu
 The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	Internet va y viene: {0} de las últimas {1} comprobaciones fueron lentas o no tuvieron respuesta.
 The internet also comes and goes.	Internet también va y viene.
 the internet came and went ({0} of the last {1} checks were slow or got no answer)	internet iba y venía ({0} de las últimas {1} comprobaciones fueron lentas o no tuvieron respuesta)
+speed	velocidad
+the processor was held back to {0}% of its speed	el procesador estaba limitado al {0}% de su velocidad
+Websites were slow to open at {0}, or didn't: finding their addresses (DNS) was the slow part.	A las {0} las webs tardaban en abrirse o no se abrían: lo lento era encontrar sus direcciones (DNS).
+AdeeboMeter marked {0} as worth a look, but the readings kept from that minute don't show why.	AdeeboMeter marcó las {0} como algo que mirar, pero las mediciones guardadas de ese minuto no muestran por qué.
+Website addresses just stopped being found. Checking whether the internet still answers.	Las direcciones de los sitios acaban de dejar de encontrarse. Comprobando si internet aún responde.
+Website addresses just stopped being found.	Las direcciones de los sitios acaban de dejar de encontrarse.
+Finding website addresses (DNS) also works on and off.	La búsqueda de direcciones de sitios (DNS) también funciona a ratos.
+Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.	La búsqueda de direcciones de sitios (DNS) funciona a ratos: {0} de las últimas {1} consultas fallaron o fueron lentas.
+Opening web pages wasn't tried.	No se probó a abrir páginas web.
+website addresses stopped being found, and the internet hadn't answered since	las direcciones de los sitios dejaron de encontrarse e internet no había respondido desde entonces
+finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)	la búsqueda de direcciones de sitios (DNS) funcionaba a ratos ({0} de las últimas {1} consultas fallaron o fueron lentas)
+The way out works, but not well	La salida funciona, pero no bien
