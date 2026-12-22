@@ -74,7 +74,10 @@ namespace AdeeboMeter
             return new E { Id = id, T = t, Lv = lv, Sev = f[3], Kind = f[4], Inc = inc, Why = f[6], Text = f[7] };
         }
         internal static string LineE(E e) { return e.Id.ToString(CultureInfo.InvariantCulture) + "," + Iso(e.T) + "," + e.Lv.ToString(CultureInfo.InvariantCulture) + "," + e.Sev + "," + e.Kind.Replace(',', ' ') + "," + e.Inc.ToString(CultureInfo.InvariantCulture) + "," + e.Why.Replace(',', ' ') + "," + Clean(e.Text); }
-        public static List<E> Events(DateTime from)
+        // with the old lines from before this log began first (Old)
+        public static List<E> Events(DateTime from) { List<E> was; List<Inc> i; Old(from, out was, out i); var l = Own(from); if (was.Count == 0) return l; var own = new HashSet<string>(l.Select(e => Iso(e.T) + e.Text)); was.RemoveAll(e => own.Contains(Iso(e.T) + e.Text)); was.AddRange(l); return was; }
+        // only the lines this log wrote: their numbers are what events_since counts from
+        static List<E> Own(DateTime from)
         {
             var byId = new Dictionary<string, E>(StringComparer.Ordinal); bool ahead = ClockGuard.Good; var soon = DateTime.Now.AddDays(1);   /* 21 Dec (Tomas 5, 7): a line dated ahead isn't "the last days"; two PCs' lines with one number are two lines */
             foreach (var f in Files("events"))
@@ -98,7 +101,7 @@ namespace AdeeboMeter
             var r = new Dictionary<string, Inc>(StringComparer.Ordinal); bool ahead = ClockGuard.Good; var soon = DateTime.Now.AddDays(1);
             foreach (var f in Files("incidents")) foreach (var s in LinesOf(f)) { var i = ParseI(s); if (i != null && i.Last >= from && !(ahead && i.Last > soon)) r[Same(i)] = i; }
             lock (k) { foreach (var c in closedRecent) if (c.Last >= from) r[Same(c)] = c.Copy(); if (open != null) r[Same(open)] = open.Copy(); }
-            return r.Values.OrderByDescending(i => i.Start).ToList();
+            List<E> we; List<Inc> was; Old(from, out we, out was); return r.Values.Concat(was).OrderByDescending(i => i.Start).ToList();
         }
 
         static void Append(string file, string line)
@@ -109,9 +112,108 @@ namespace AdeeboMeter
         static void Ensure()
         {
             if (week != null) return;
-            var from = DateTime.Now.AddDays(-8); List<E> w = Testing ? new List<E>() : Events(from);
+            var from = DateTime.Now.AddDays(-8); List<E> w = Testing ? new List<E>() : Own(from);
             long max = 0; if (!Testing) foreach (var f in Files("events").Reverse().Take(2)) foreach (var s in LinesOf(f)) { var e = ParseE(s); if (e != null && e.Id > max) max = e.Id; }
             week = w; nextId = max + 1;
+        }
+
+        // ---------------------------------------------------------------- the days before this log began (22 Dec)
+        // 1.1.8 wrote what happened only to the history folder (yyyy-mm-dd-events.csv). After an upgrade those days read "no
+        // problems recorded" though the outage was in that file. For the time before this log's first live line the old lines are
+        // read and grouped the way Record does; a day whose list isn't there is "not known", never "no problems".
+        static readonly object oldK = new object(); static string oldKey = ""; static DateTime oldFrom; static List<E> oldE = new List<E>(); static List<Inc> oldI = new List<Inc>();
+        static string startKey = ""; static DateTime startAt;
+        static readonly string[] LiveKinds = { "inet", "gw", "net", "wifi", "dns", "vpn", "verdict", "pc", "route", "base", "lan", "wake", "call", "stream", "storage" };   /* written as they happen; a line read from Windows (update, power, disk) can be days older than this log */
+        const string ClearedFile = "ledger-cleared.txt";
+        static DateTime Cleared() { if (DirOverride != null) return DateTime.MinValue; var r = Store.Read(ClearedFile).FirstOrDefault(z => z.Length > 0); return r == null ? DateTime.MinValue : FromIso(r[0]); }
+        // when this log began: its first live line; now while there is none yet
+        internal static DateTime Began()
+        {
+            var fs = Files("events").ToList(); string key = Dir + "|" + (fs.Count > 0 ? fs[0] : ""); lock (oldK) if (startKey == key) return startAt;
+            bool ahead = ClockGuard.Good; var soon = DateTime.Now.AddDays(1);
+            foreach (var f in fs)
+            {
+                var first = DateTime.MaxValue; foreach (var s in LinesOf(f)) { var e = ParseE(s); if (e != null && e.T < first && !(ahead && e.T > soon) && LiveKinds.Contains(e.Kind)) first = e.T; }
+                if (first != DateTime.MaxValue) { lock (oldK) { startKey = key; startAt = first; } return first; }
+            }
+            return DateTime.Now;
+        }
+        static void Old(DateTime from, out List<E> ev, out List<Inc> inc)
+        {
+            ev = new List<E>(); inc = new List<Inc>(); if (Testing || !Cfg.History || Report.Active) return;
+            var began = Began(); if (from >= began) return; var cleared = Cleared(); if (from < cleared) from = cleared; if (from >= began) return;
+            string key = Dir + "|" + History.Dir + "|" + Iso(began > DateTime.Now.AddSeconds(-5) ? DateTime.Today : began) + "|" + Iso(cleared);   /* no line yet: began is now, and the old days stay read */
+            lock (oldK)
+            {
+                if (oldKey != key || from < oldFrom)
+                {
+                    var day0 = from.Date.AddDays(-1); var l = new List<Timeline.Ev>();   /* a day more: an outage over midnight keeps its start, and its number */
+                    foreach (var d in History.Days(true).Where(d => d >= day0 && d <= began.Date).OrderBy(d => d)) l.AddRange(History.EventsOf(d).Where(e => e.T < began && e.T >= cleared));
+                    List<Inc> made; oldE = Group(l, out made); oldI = made; oldFrom = from.Date; oldKey = key;
+                }
+                ev = oldE.Where(e => e.T >= from).ToList(); inc = oldI.Where(i => i.Last >= from).Select(i => i.Copy()).ToList();
+            }
+        }
+        // the old lines as this log would have kept them: problems within 10 minutes are one incident, an outage over 2 minutes is
+        // major. An incident's number is its start (202612192100) - far above any number this log gives, and the same every time
+        internal static List<E> Group(List<Timeline.Ev> lines, out List<Inc> incs)
+        {
+            var r = new List<E>(); incs = new List<Inc>(); Inc o = null; DateTime down = DateTime.MinValue;
+            foreach (var x in lines.OrderBy(z => z.T))
+            {
+                if (x.Kind == "app") { down = DateTime.MinValue; continue; }   /* AdeeboMeter started again: an outage left open has no known end */
+                var e = new E { T = x.T, Lv = x.Lv, Kind = x.Kind ?? "", Text = Clean(x.Text) }; r.Add(e);
+                bool problem = x.Lv == 1 || x.Lv == 2, live = !ChangeKinds.Contains(e.Kind) && e.Kind != "diagnosis", waiting = down != DateTime.MinValue && (x.T - down).TotalHours < 24;
+                if (live && o != null && (problem || x.Lv == 0) && (waiting || (x.T - o.Last).TotalMinutes <= 10)) JoinOld(o, e);
+                else if (live && problem) { o = new Inc { Id = long.Parse(x.T.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture), Start = x.T, Last = x.T }; while (incs.Count > 0 && incs[incs.Count - 1].Id >= o.Id) o.Id = incs[incs.Count - 1].Id + 1; incs.Add(o); JoinOld(o, e); }
+                if (e.Kind == "inet" && x.Lv == 2) { if (!waiting) down = x.T; }
+                else if (e.Kind == "inet" && (x.Lv == 0 || x.Lv == 1)) { if (x.Lv == 0 && waiting && (x.T - down).TotalMinutes >= 2 && o != null && KindOn("inet")) { o.Major = true; var first = r.FirstOrDefault(z => z.Kind == "inet" && z.T == down); if (first != null) { first.Sev = "M"; first.Why = "inet"; } } down = DateTime.MinValue; }
+            }
+            return r;
+        }
+        static void JoinOld(Inc i, E e)
+        {
+            e.Inc = i.Id; i.Count++; if (e.T > i.Last) i.Last = e.T; if (i.Title == "") i.Title = e.Text;
+            if (e.Lv == 2 && !i.ProblemAfterFix) { i.Title = e.Text; i.ProblemAfterFix = true; }   /* the first real problem names it (the flag is free here: an old incident has no fix) */
+            if (("," + i.Kinds + ",").IndexOf("," + e.Kind + ",", StringComparison.Ordinal) < 0) i.Kinds = i.Kinds == "" ? e.Kind : i.Kinds + "," + e.Kind;
+        }
+        // the days in that time that were watched but have no list of what happened ("" when there are none): before this log, with
+        // the old list missing, or emptied with Clear
+        internal static string NotKnown(DateTime from, DateTime to)
+        {
+            if (Testing || !Cfg.History || Report.Active) return ""; var began = Began(); if (from >= began) return ""; var cleared = Cleared();
+            var l = History.Days().Where(d => d.AddDays(1) > from && d < to && d < began.Date && (d < cleared || History.EventsStamp(d) == "")).OrderBy(d => d).ToList(); if (l.Count == 0) return "";
+            string f = l[0].Year == DateTime.Today.Year ? "ddd d MMM" : "ddd d MMM yyyy";
+            return "what happened isn't known for " + (l.Count <= 3 ? string.Join(", ", l.Select(d => d.ToString(f, CultureInfo.InvariantCulture))) : l.Count + " days, " + l[0].ToString(f, CultureInfo.InvariantCulture) + " to " + l[l.Count - 1].ToString("ddd d MMM", CultureInfo.InvariantCulture)) + ": AdeeboMeter ran, but there is no list of events from then";
+        }
+        // the first day anything is known from: what a count over "the kept year" really covers
+        internal static DateTime KnownFrom()
+        {
+            var y = DateTime.Today.AddYears(-1); var b = Began(); if (Testing || !Cfg.History) return b.Date < y ? y : b.Date;
+            var c = Cleared(); var d = History.Days(true).Where(x => x >= y && x.AddDays(1) > c && History.EventsStamp(x) != "").DefaultIfEmpty(b.Date).Min(); if (d > b.Date) d = b.Date; return d < y ? y : d;
+        }
+        // History's list: the last 7 days' old lines. Read once off the window's thread; landed is called when they are in
+        static List<Notes.N> oldNotes; static bool oldNotesBusy; static DateTime oldNotesDay;
+        internal static List<Notes.N> OldNotes(Action landed)
+        {
+            lock (oldK)
+            {
+                if (oldNotes != null && oldNotesDay == DateTime.Today) return oldNotes.Select(n => n.Copy()).ToList();
+                if (!oldNotesBusy) { oldNotesBusy = true; System.Threading.ThreadPool.QueueUserWorkItem(delegate { List<Notes.N> l = null; try { l = MakeOldNotes(DateTime.Now.AddDays(-Notes.KeepDays)); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("old notes: " + e.Message); } lock (oldK) { oldNotes = l ?? new List<Notes.N>(); oldNotesDay = DateTime.Today; oldNotesBusy = false; } if (l != null && l.Count > 0 && landed != null) landed(); }); }
+                return new List<Notes.N>();
+            }
+        }
+        internal static List<Notes.N> MakeOldNotes(DateTime from)
+        {
+            List<E> ev; List<Inc> inc; Old(from, out ev, out inc); var l = new List<Notes.N>();
+            foreach (var e in ev)
+            {
+                var n = new Notes.N { T = e.T, Kind = e.Kind, Lv = Math.Max(0, Math.Min(3, e.Lv)), Title = e.Text, Text = "", Act = e.Kind == "wifi" ? "link" : e.Kind == "pc" ? "procs" : "", More = "", Held = "", Quiet = true, Key = "", Sev = e.Sev };
+                string fk = Notes.Fold(n); var same = l.FirstOrDefault(z => z.T.Date == n.T.Date && (n.T - z.T).TotalHours < Notes.FoldHours && Notes.Fold(z) == fk);
+                if (same == null) { n.Times.Add(e.T); l.Add(n); continue; }
+                same.Count++; same.Times.Add(e.T); if (same.Times.Count > Notes.TimesKept) same.Times.RemoveAt(0); same.T = e.T; same.Title = n.Title; if (n.Sev == "M") same.Sev = "M";
+            }
+            return l.OrderByDescending(n => n.T).ToList();
         }
 
         // ---------------------------------------------------------------- writing: every line that reaches What's happened
@@ -307,7 +409,7 @@ namespace AdeeboMeter
         // ---------------------------------------------------------------- what History's filters and the agents ask
         public static List<E> Since(long after, string sev, int limit, out long newest)
         {
-            var all = Events(DateTime.Now.AddMonths(-13)); newest = all.Count > 0 ? all.Max(e => e.Id) : 0;
+            var all = Own(DateTime.Now.AddMonths(-13)); newest = all.Count > 0 ? all.Max(e => e.Id) : 0;
             lock (k) if (nextId > 0) newest = Math.Max(newest, nextId - 1);
             return all.Where(e => e.Id > after && (sev == "major" ? e.Sev == "M" : sev == "minor" ? e.Sev != "M" : true)).Take(Math.Max(1, Math.Min(101, limit))).ToList();   /* 101: events_since asks one more than its 100 to know if more wait */
         }
@@ -321,6 +423,8 @@ namespace AdeeboMeter
         public static int Clear()
         {
             lock (k) { week = new List<E>(); open = null; closedRecent.Clear(); Pending = ""; }
+            if (DirOverride == null) Store.Write(ClearedFile, new[] { new[] { Iso(DateTime.Now) } });   /* the old lines stay in the history folder, for the graphs: this list doesn't bring them back */
+            lock (oldK) { startKey = ""; oldKey = ""; oldE = new List<E>(); oldI = new List<Inc>(); oldNotes = null; }
             History.DropWaiting(Dir); int left = History.DeleteAll(Dir) + History.DeleteAll(Path.Combine(Dir, ClockGuard.AsideDir)) + Recorder.Clear(); Version++;
             return left;
         }

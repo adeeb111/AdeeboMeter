@@ -183,14 +183,16 @@ namespace AdeeboMeter
                 .Select(g => new { Name = g.Key, N = g.Count(), Cpu = g.Select(c => P(c[4])).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max(), Mem = g.Select(c => P(c[6])).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max(), Gpu = g.Select(c => P(c[7])).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max(), Crash = g.Count(c => c[13].StartsWith("crash", StringComparison.Ordinal)) })
                 .OrderByDescending(x => double.IsNaN(x.Cpu) ? 0 : x.Cpu).Take(6).Select(x => (object)new Dictionary<string, object> { { "agent", x.Name }, { "sessions", (double)x.N }, { "busiest_session_cpu_avg_pct", R(x.Cpu, 1) }, { "memory_max_mb", R(x.Mem, 0) }, { "gpu_memory_max_mb", R(x.Gpu, 0) }, { "crashes", (double)x.Crash } }).ToList();
             var cov = Proof.Coverage(from, to); double pct = (double)cov["coverage_pct"]; var kinds = (Dictionary<string, object>)cov["by_kind"];
-            string head = Headline(incs.Count, incs.Count(i => i.Major), ch.Count, pct);
-            return new Dictionary<string, object> { { "from", S(from) }, { "to", S(to) }, { "headline", head }, { "incidents_total", (double)incs.Count }, { "incidents", shown }, { "more_incident_ids", incs.Skip(3).Take(12).Select(i => (object)(double)i.Id).ToList() },
+            string unk = Ledger.NotKnown(from, to), head = Headline(incs.Count, incs.Count(i => i.Major), ch.Count, pct, unk);
+            return new Dictionary<string, object> { { "from", S(from) }, { "to", S(to) }, { "headline", head }, { "not_known", unk }, { "incidents_total", (double)incs.Count }, { "incidents", shown }, { "more_incident_ids", incs.Skip(3).Take(12).Select(i => (object)(double)i.Id).ToList() },
                 { "changes_from", S(chFrom) }, { "changes_total", (double)ch.Count }, { "changes", ch.Take(10).Select(e => (object)(S(e.T) + "  " + e.Text)).ToList() }, { "programs", programs }, { "agents", agents },
                 { "coverage", new Dictionary<string, object> { { "asked_minutes", cov["asked_minutes"] }, { "recorded_minutes", cov["recorded_minutes"] }, { "coverage_pct", pct }, { "longest_gap_minutes", cov["longest_gap_minutes"] }, { "gaps", cov["gaps"] }, { "agents", kinds["agents"] } } },
                 { "note", "Things that happened together, not proof of a cause. An agent's CPU is its session's average, which can reach outside this time. One incident in full: incidents id=<id> seconds=true." } };
         }
-        internal static string Headline(int n, int major, int changes, double pct)
+        internal static string Headline(int n, int major, int changes, double pct, string notKnown = "")
         {
+            /* 22 Dec: days watched before this list was kept are never "no incident, recorded 100%" */
+            if (notKnown != "") return n == 0 ? "Not known: " + notKnown + "." : n + " incident" + (n == 1 ? "" : "s") + (major > 0 ? " (" + major + " major)" : "") + ", " + changes + " change" + (changes == 1 ? "" : "s") + "; but " + notKnown + ".";
             string rec = "recorded " + pct.ToString("0", CultureInfo.InvariantCulture) + "% of the time";
             if (n == 0 && pct < 50) return "Unknown: AdeeboMeter " + rec + ", so no incident here doesn't mean nothing happened.";
             return (n == 0 ? "No incident" : n + " incident" + (n == 1 ? "" : "s") + (major > 0 ? " (" + major + " major)" : "")) + ", " + changes + " change" + (changes == 1 ? "" : "s") + "; " + rec + ".";

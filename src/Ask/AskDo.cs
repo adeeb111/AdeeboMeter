@@ -610,7 +610,8 @@ namespace AdeeboMeter
                 case "what_happened":
                     {
                         double n = D(d, "incidents_total"), ch = D(d, "changes_total"); int maj = Rows(d, "incidents").Count(x => S(x, "major") == "yes"); r.Chips.Add(Open("changes"));
-                        r.Say(w.Say + ": " + (n == 0 ? cov < 1 ? "nothing was recorded" : "no problems recorded" : N(n) + (n == 1 ? " problem" : " problems")) + (cov < 1 && n == 0 ? "" : ", " + N(ch) + (ch == 1 ? " change" : " changes")) + ".").Say(Seen(cov));
+                        string nk = S(d, "not_known"); if (n == 0 && nk != "") r.Say(w.Say + ": " + nk + ".");
+                        else r.Say(w.Say + ": " + (n == 0 ? cov < 1 ? "nothing was recorded" : "no problems recorded" : N(n) + (n == 1 ? " problem" : " problems")) + (cov < 1 && n == 0 ? "" : ", " + N(ch) + (ch == 1 ? " change" : " changes")) + ".").Say(Seen(cov));
                         foreach (var i in Rows(d, "incidents")) { string pr = S(i, "probable"); r.Say("• " + At(S(i, "start")) + ", " + Dur(D(i, "minutes")) + ": " + Cut(S(i, "title"), 130) + (pr == "" ? "" : pr.StartsWith("Can't tell", StringComparison.Ordinal) ? " " + pr : " Probably: " + Low(pr))); }
                         if (n > 3) r.Say("(the 3 biggest; the rest is in What's happened)");
                         var pg = Rows(d, "programs").Take(3).Select(x => S(x, "program")).ToList(); if (pg.Count > 0) r.Say("Busiest programs then: " + string.Join(", ", pg.Select(Culprit.English)) + ".");
@@ -684,7 +685,7 @@ namespace AdeeboMeter
                 case "incidents":
                     {
                         var l = Rows(d, "incidents"); string sp = "in the last " + S(a, "days") + (S(a, "days") == "1" ? " day" : " days"); r.Chips.Add(Open("changes"));
-                        r.Say(l.Count == 0 ? "No problems recorded " + sp + "." : (l.Count >= 100 ? "100 or more" : N(l.Count)) + (l.Count == 1 ? " problem " : " problems ") + sp + ", " + N(l.Count(x => S(x, "major") == "yes")) + " of them major. The newest:");
+                        string nk = S(d, "not_known"); r.Say(l.Count == 0 ? (nk != "" ? "I can't say: " + nk + "." : "No problems recorded " + sp + ".") : (l.Count >= 100 ? "100 or more" : N(l.Count)) + (l.Count == 1 ? " problem " : " problems ") + sp + ", " + N(l.Count(x => S(x, "major") == "yes")) + " of them major. The newest:");
                         foreach (var x in l.Take(5)) r.Say("• " + AtDay(S(x, "start")) + (S(x, "open") == "yes" ? " (still open)" : "") + ": " + Cut(S(x, "title"), 130)); r.Say(Seen(cov)); break;
                     }
                 case "seen_before":

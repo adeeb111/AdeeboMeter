@@ -133,7 +133,7 @@ namespace AdeeboMeter
                 var dr = Within.Part(run, "my pc doctor", r => { Doctor.SnapToday(); return Doctor.Analyse(14); });
                 int nBoot = dr.Changes.Count(c => c.Kind == "restart"), nCrash = dr.Changes.Count(c => c.Kind == "crash"), nRest = dr.Changes.Count - nBoot - nCrash;   /* 19 Dec (T145-1): restarts and crashes counted apart from changes */
                 add(3, "Changes in 14 days", dr.Changes.Count == 0 ? "none recorded" : (dr.Capped ? "at least " : "") + nRest + " (updates, drivers, apps, settings, hardware)" + (nCrash > 0 ? " · " + nCrash + " crashes or power losses" : "") + (nBoot > 0 ? " · " + nBoot + " restarts" : ""), "", "w", "doctor");
-                if (dr.Suspect != null) add(1, "Suspect", dr.Suspect.What + " · " + dr.Suspect.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), dr.Why, "w", "doctor");
+                if (dr.Suspect != null) add(1, "Suspect", dr.Suspect.What + " · " + PcKnows.Fmt(dr.Suspect.T, "ddd d MMM"), dr.Why, "w", "doctor");
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc doctor: " + e.Message); add(3, "Changes", "couldn't be read here", "", "u", "doctor"); }
             if (UpdateBreak.Strong != "") add(1, "Windows update", UpdateBreak.Strong, "", "w", "tool:winupdate");

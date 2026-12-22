@@ -1016,6 +1016,8 @@ namespace AdeeboMeter
         public sealed class Item { public string What; public DateTime At = DateTime.UtcNow; public void End() { lock (all) all.Remove(this); } }
         static readonly List<Item> all = new List<Item>();
         public static Item Begin(string what) { var i = new Item { What = what ?? "" }; lock (all) all.Add(i); return i; }
+        // 22 Dec: a question to Windows, said for people - the query itself ("SELECT ... FROM Win32_...") was on the status bar
+        public static Item Asking() { return Begin(L.T("Asking Windows about this PC")); }
         public const int ShowAfterSec = 5;
         // the longest-waiting item past the threshold, and how many others are past it too
         public static Item Oldest(out int others)

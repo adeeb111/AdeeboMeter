@@ -29,7 +29,7 @@ namespace AdeeboMeter
         {
             var d = w.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(z => z.Split('=')).ToDictionary(z => z[0], z => z[1]);
             Func<string, string, string> s = (k, v) => { string z; return d.TryGetValue(k, out z) ? z : v; }; Func<string, double, double> n = (k, v) => { string z = s(k, ""); return z == "" ? v : z == "X" || z == "-" || z == "fail" ? double.NaN : double.Parse(z, CultureInfo.InvariantCulture); }; Func<string, bool> on = k => s(k, "0") == "1";
-            var x = new Situation.In { Offline = on("offline"), NoAddress = on("noaddr"), Wifi = d.ContainsKey("wifi"), Signal = d.ContainsKey("wifi") ? (int)n("wifi", 80) : -1, Vpn = on("vpn"), Proxied = on("proxy"), HomeRouter = s("home", "1") == "1", GwEver = s("gwever", "1") == "1", NetEver = s("netever", "1") == "1", Unconfirmed = on("unconf"), SignIn = on("sign") ? 1 : 0 };
+            var x = new Situation.In { Offline = on("offline"), NoAddress = on("noaddr"), Wifi = d.ContainsKey("wifi"), Signal = d.ContainsKey("wifi") ? (int)n("wifi", 80) : -1, Vpn = on("vpn"), Proxied = on("proxy"), HomeRouter = s("home", "1") == "1", GwEver = s("gwever", "1") == "1", NetEver = s("netever", "1") == "1", Unconfirmed = on("unconf"), SignIn = on("sign") ? 1 : 0, Page = (int)n("page", 0), NamesLately = on("lately") };
             x.GwMs = n("gw", 2); x.GwSent = s("gw", "") == "-" ? 0 : 20; x.GwLost = x.GwMiss = s("gw", "") == "X" ? 20 : 0;
             x.NetMs = n("net", 18); x.NetSent = s("net", "") == "-" ? 0 : 30; x.NetMiss = s("net", "") == "X" ? 20 : 0; x.NetLost = x.NetMiss > 0 ? 20 : (int)n("lost", 0); x.NetLostLately = Math.Min(10, x.NetLost);
             string o = s("other", "-"); x.OtherSent = o == "-" ? 0 : (int)n("osent", 9); x.OtherLost = o == "X" ? x.OtherSent : (int)n("olost", 0); x.OtherMs = n("other", double.NaN);
@@ -152,7 +152,7 @@ namespace AdeeboMeter
             T("r119 situation: far away isn't slow, a web page is tried before all is well, sentences stand on their own", () =>
             {
                 var bad = new List<string>(); double X = double.NaN; Func<double, PcRecord.Pt> pt = net => new PcRecord.Pt { T = DateTime.Now, Cpu = 10, Busy = 5, DiskMs = 2, Faults = 5, Perf = 100, Dpc = 1, Mem = 40, Net = net, Gw = 2 };
-                var sat = Enumerable.Range(0, 12).Select(i => pt(610)).ToList(); var c = PcRecord.Judge(sat, DateTime.Now, Situation.Judge(World("net=610 unet=600"))); if (c.Who != "app") bad.Add("a satellite's own delay is It felt slow's culprit: " + c.Text); c = PcRecord.Judge(sat, DateTime.Now, Situation.Judge(World("net=610 unet=20"))); if (c.Who != "internet" || c.Lv != 2) bad.Add("a line gone slow: " + c.Who + " " + c.Lv);
+                var sat = Enumerable.Range(0, 12).Select(i => pt(610)).ToList(); var c = PcRecord.Judge(sat, DateTime.Now, Situation.Judge(World("net=610 unet=600 page=1"))); if (c.Who != "app") bad.Add("a satellite's own delay is It felt slow's culprit: " + c.Text); c = PcRecord.Judge(sat, DateTime.Now, Situation.Judge(World("net=610 unet=20"))); if (c.Who != "internet" || c.Lv != 2) bad.Add("a line gone slow: " + c.Who + " " + c.Lv);
                 foreach (var one in new[] { new[] { "", "refused", "1" }, new[] { "", "", "0" }, new[] { "", "off", "0" }, new[] { "a sign-in page", "", "1" } }) { var g = new GuideRun(); g.Conclude(0, "fine"); Investigate.PageSaid(g, one[0], one[1]); if (g.Lv.ToString(CultureInfo.InvariantCulture) != one[2]) bad.Add("page '" + one[0] + "' '" + one[1] + "': " + g.Lv); }
                 foreach (var row in SitTable) { var p = row.Split('|'); var r = Situation.Judge(World(p[1])); var b = new BreakResult(); for (int i = 0; i < 6; i++) b.Lv[i] = 0; BreakCheck.Verdict(b, false); BreakCheck.SameColour(b, r); if (b.Level > 0 && (b.Verdict == L.T("No break - the way out works") || b.Why == "")) bad.Add(p[0] + ": " + b.Verdict + " / " + b.Why); }
                 end(bad);
@@ -165,6 +165,37 @@ namespace AdeeboMeter
                 if (drops(1).Finding.Contains("Wi-Fi")) bad.Add("Wi-Fi on a cable: " + drops(1).Finding);
                 foreach (bool part in new[] { true, false }) { var r = new BreakResult { VpnPart = part }; for (int i = 0; i < 6; i++) r.Lv[i] = 0; BreakCheck.Verdict(r, true); if (r.Why.Contains(L.T("Your VPN is on - everything goes through it.")) == part) bad.Add("split " + part + ": " + r.Why); }
                 var b = new BreakResult(); for (int i = 0; i < 6; i++) b.Lv[i] = 0; BreakCheck.Verdict(b, false); BreakCheck.SameColour(b, Situation.Judge(World("net=320 other=310"))); if (b.Level != 2) bad.Add("a slow line is " + b.Level + " here, red on Home");
+                end(bad);
+            });
+            T("r119 situation: nothing is cleared or blamed past what was measured, a rule matches its own row", () =>
+            {
+                var bad = new List<string>(); double X = double.NaN; string head;
+                /* 1: It felt slow */
+                Func<double, bool, PcRecord.Pt> pt = (cpu, lost) => new PcRecord.Pt { T = DateTime.Now, Cpu = cpu, Busy = 5, DiskMs = 2, Faults = 5, Perf = 100, Dpc = 1, Mem = 40, Net = lost ? X : 18, Gw = 2, Lost = lost }; var quiet = Enumerable.Range(0, 12).Select(i => pt(10, false)).ToList(); var hole = Enumerable.Range(0, 12).Select(i => pt(10, i == 5)).ToList(); var busy = Enumerable.Range(0, 12).Select(i => pt(99, false)).ToList();
+                foreach (var w in new[] { "", "page=-1", "page=1 lately=1" }) { var c = PcRecord.Judge(quiet, DateTime.Now, Situation.Judge(World(w))); if (c.Who != "notpc" || c.Lv != 3) bad.Add("felt slow, " + w + ": " + c.Who + " " + c.Text); c = PcRecord.Judge(busy, DateTime.Now, Situation.Judge(World(w))); if (c.Who != "pc" || c.Text.Contains(L.T("this PC, not the internet."))) bad.Add("busy PC, " + w + ": " + c.Text); }
+                if (PcRecord.Judge(hole, DateTime.Now, Situation.Judge(World("page=1"))).Who != "notpc") bad.Add("a lost reply, yet the site is blamed"); if (PcRecord.Judge(quiet, DateTime.Now, Situation.Judge(World("page=1"))).Who != "app") bad.Add("all measured and fine: not the site"); if (!PcRecord.Judge(busy, DateTime.Now, Situation.Judge(World("page=1"))).Text.Contains(L.T("this PC, not the internet."))) bad.Add("all measured: the internet isn't cleared");
+                /* 2: Where's the break? */
+                Func<int, Situation.Result, BreakResult> brk = (dns, sit) => { var r = new BreakResult(); for (int i = 0; i < 6; i++) r.Lv[i] = 0; r.Lv[3] = dns; BreakCheck.Verdict(r, false); BreakCheck.SameColour(r, sit); return r; };
+                var on = World("dns=20"); on.NamesOf = 12; on.NamesFails = on.NamesBad = 4; on.NamesCalm = 1; var onOff = Situation.Judge(on);
+                foreach (int dns in new[] { 0, 2 }) { var r = brk(dns, onOff); if (r.Sure || r.Level != 1 || r.Verdict != L.T("Finding website addresses comes and goes")) bad.Add("name server on and off, step " + dns + ": " + r.Verdict + " " + r.Level + " " + r.Sure); }
+                if (!brk(2, Situation.Judge(World("dns=fail"))).Sure || brk(0, Situation.Judge(World("dns=fail"))).Sure || brk(0, Situation.Judge(World(""))).Level != 0) bad.Add("break: steady cases");
+                /* 3: Home and Ask */
+                foreach (var w in new[] { "page=-1", "lately=1" }) if (Situation.Judge(World(w)).Lv != 3) bad.Add(w + " is plain fine"); if (Situation.Judge(World("page=1")).Lv != 0 || Situation.Judge(World("net=320 page=-1")).Lv != 2) bad.Add("page: other levels moved");
+                foreach (int k in new[] { 0, 1, 2 })
+                {
+                    var m = new Monitor(); lock (m.L) { m.AdapterKind = "LAN"; m.Adapter = "Ethernet"; m.IfaceId = "eth0"; m.Gateway = "192.168.1.1"; m.PhysUp = true; m.LinkRead = true; m.NetIcmpEver = true; } for (int i = 0; i < 30; i++) { m.Cpu.Add(12); m.Mem.Add(45); m.Commit.Add(50); m.Disk.Add(5); m.Up.Add(0.1); m.Down.Add(1); m.GwSample(2); m.NetSample(18, "1.1.1.1", -1); } for (int i = 0; i < 6; i++) m.Dns.Add(20);
+                    if (k == 1) m.PageSaw(false, m.Epoch); if (k == 2) lock (m.L) m.NamesBadAt = Clock.Mono; int lv = m.JudgeForTest(out head); var s = m.BuildSnap(); foreach (var q in new[] { "slow", "down" }) { var a = Ask.Answer(q, s, X, X, 0); if (lv != 0 || s.Waiting != (k > 0) || a.Lv != (k > 0 ? 3 : 0)) bad.Add("doubt " + k + ": Home " + lv + " " + head + ", Ask " + a.Lv + " " + a.Title); }
+                    if (k == 1) { m.PageSaw(true, m.Epoch); m.JudgeForTest(out head); if (m.BuildSnap().Waiting) bad.Add("a page that opens again: " + head); }
+                }
+                /* 4: the rules */
+                var d = Checkups.Find("slow-pc"); Func<string[][], string> judged = rows => { var v = new Checkups.Verdict { Id = d.Id, Title = d.Title }; foreach (var z in rows) v.All.Add(new Checkups.Fact { SrcId = z[0], Src = z[0], Area = z[0] == "disk" ? "Disk" : "Memory", Lv = int.Parse(z[1], CultureInfo.InvariantCulture), Name = z[2], Val = z[3] }); Checkups.Judge(v, d, new Dictionary<string, string>()); return v.Sentence; };
+                string slowCpu = judged(new[] { new[] { "disk", "2", "Space on C:", "4 GB free" }, new[] { "pressure", "0", "Committed memory", "61%" }, new[] { "pressure", "1", "Processor speed", "55% of its rated speed" } }); if (slowCpu.Contains("spilling") || slowCpu.Contains("because of the drive")) bad.Add("the processor's row read as memory: " + slowCpu);
+                if (!judged(new[] { new[] { "disk", "2", "Latency now", "80 ms" }, new[] { "pressure", "1", "Memory read back from disk", "340 pages/s" } }).Contains("because of the drive")) bad.Add("a slow drive and paging isn't said"); if (judged(new[] { new[] { "pressure", "2", "Driver interrupts", "20%" } }).Contains("memory is full")) bad.Add("a driver read as full memory");
+                foreach (var rule in Decide.Rules()) foreach (var w in rule.When) if (new[] { "pressure:", "disk:", "lag:", "clock:", "vpnleak:", "feltslow:", "ipv6score:", "startup:", "usb:", "speedtest:", "winupdate:" }.Any(z => w.TrimStart('!').StartsWith(z, StringComparison.Ordinal))) bad.Add(rule.Id + " takes any row: " + w);
+                /* 5: sentences */
+                if (Investigate.RowSaid("Your router", "no answer") != "Your router: no answer" || Investigate.RowSaid("Your router answers in", "60 ms") != "Your router answers in 60 ms") bad.Add("row in a sentence");
+                var lossy = new Situation.Finding { K = Situation.Kind.LinkLoss, Lost = 3, Sent = 20 }; if (SituationNow.Plain(lossy, false).Contains("Move closer") || L.Code == "en" && !SituationNow.Plain(lossy, true).Contains("Move closer")) bad.Add("move closer on a cable: " + SituationNow.Plain(lossy, false));
+                var felt = new Dictionary<string, string> { { "feltslow[who]:2", "this PC" } }; Func<bool, string> lead = net => { var g = new GuideRun { NetFault = net }; g.Conclude(2, net ? "The internet is losing replies." : "x"); Decide.Apply("slow", felt, g); return g.Finding; }; if (lead(true).Contains("this PC") || !lead(false).Contains("it was this PC")) bad.Add("network named, then this PC: " + lead(true) + " / " + lead(false));
                 end(bad);
             });
             T("r119 situation: every fault keeps its place when a second one joins it", () =>
@@ -208,7 +239,7 @@ namespace AdeeboMeter
                 Func<double, double, PcRecord.Pt> pt = (net, gw) => new PcRecord.Pt { T = DateTime.Now, Cpu = 10, Busy = 5, DiskMs = 2, Faults = 5, Perf = 100, Dpc = 1, Mem = 40, Net = net, Gw = gw }; var pts = Enumerable.Range(0, 12).Select(i => pt(18, 2)).ToList();
                 foreach (var w in new[] { "dns=fail", "gw=X net=X other=X dns=fail", "offline=1 gw=- net=- dns=-", "sign=1" }) { var c = PcRecord.Judge(pts, DateTime.Now, Situation.Judge(World(w))); if (c.Who != "internet" || c.Lv != 2 || c.Text.Contains("was fine (")) bad.Add(w + ": " + c.Who + " " + c.Text); }
                 if (PcRecord.Judge(pts, DateTime.Now, Situation.Judge(World("net=20 unconf=1"))).Who == "app") bad.Add("an unconfirmed internet is cleared");
-                if (PcRecord.Judge(Enumerable.Range(0, 12).Select(i => pt(18, 60)).ToList(), DateTime.Now).Who != "app") bad.Add("a router slow only to its own ping");
+                if (PcRecord.Judge(Enumerable.Range(0, 12).Select(i => pt(18, 60)).ToList(), DateTime.Now, Situation.Judge(World("page=1"))).Who != "app") bad.Add("a router slow only to its own ping");
                 end(bad);
             });
         }

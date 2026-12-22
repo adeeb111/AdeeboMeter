@@ -27,6 +27,7 @@ namespace AdeeboMeter
         public List<string[]> ObservedCopy() { lock (Observed) return Observed.ToList(); }
         // a row judged again once more is known (bug-hunt ML-94: a quiet router turns out fine when the internet works through it)
         public void Relevel(string whatStarts, int lv) { lock (Observed) foreach (var o in Observed) if (o[2].StartsWith(whatStarts, StringComparison.Ordinal)) o[1] = lv.ToString(CultureInfo.InvariantCulture); }
+        public bool NetFault;   /* the flow found a fault on the network */
         public void Conclude(int lv, string finding) { Lv = lv; Finding = finding; }
     }
 
@@ -81,8 +82,10 @@ namespace AdeeboMeter
         }
 
         // ---------- the internet is slow
-        static void Slow(Monitor m, GuideRun r) { m.LookAgain(); int nb; double bloat = Bloat.Extra(out nb); Slow(m, r, bloat, PcRecord.Judge(PcRecord.Last(120), DateTime.Now)); if (r.Lv == 0) { string page, err; PortalTest(out page, out err); PageSaid(r, page, err); } }
+        static void Slow(Monitor m, GuideRun r) { m.LookAgain(); int nb; double bloat = Bloat.Extra(out nb); Slow(m, r, bloat, PcRecord.Judge(PcRecord.Last(120), DateTime.Now)); if (r.Lv == 0) { string page, err; int ep = m.Epoch; PortalTest(out page, out err); PageKept(m, page, err, ep); PageSaid(r, page, err); } }
         // quick replies say nothing about web pages: a firewall or a dead proxy lets pings through and stops the rest. A check someone started tries one page before it says all is well
+        // kept for Home, Ask and It felt slow. The switch off, or a test server in trouble, says nothing either way
+        internal static void PageKept(Monitor m, string page, string err, int epoch) { if (err == "off" || err.StartsWith("the test server", StringComparison.Ordinal)) return; m.PageSaw(page == "" && err == "", epoch); }
         internal static void PageSaid(GuideRun r, string page, string err)
         {
             if (err == "off") { r.NotEst.Add("Whether web pages open - the sign-in page check is off in Settings, so none was tried."); return; }
@@ -105,7 +108,7 @@ namespace AdeeboMeter
             var x = SituationNow.Of(m); x.RouterAdds = bloat; x.NetStale = netOff; if (double.IsNaN(x.Mem)) { x.Mem = mem; bool hiM = mem > 90; x.MemLv = double.IsNaN(mem) ? 0 : Math.Max(0, Monitor.MemLevel(mem, m.Commit.Avg(10), m.Disk.Avg(10), ref hiM) - (hiM ? 0 : 1)); }
             if (cap.Pts.Count >= 3) PcRecord.Into(x, cap.Pts);
             var sit = Situation.Judge(x); if ((cap.Who == "pc" || cap.Who == "both") && cap.Lv >= 1 && sit.Worst(Situation.Part.Pc) == null) { sit.Found.Add(new Situation.Finding { K = Situation.Kind.PcBusy, P = Situation.Part.Pc, Lv = cap.Lv, S = Situation.Sure.Confirmed }); Situation.Weigh(sit); }
-            var top = sit.Top; var lossF = sit.Get(Situation.Kind.Loss) ?? sit.Get(Situation.Kind.LinkLoss);
+            r.NetFault = sit.NetFault; var top = sit.Top; var lossF = sit.Get(Situation.Kind.Loss) ?? sit.Get(Situation.Kind.LinkLoss);
             r.Obs(double.IsNaN(cpu) ? "u" : "w", double.IsNaN(cpu) ? 3 : cpu > 90 ? 2 : cpu > 80 ? 1 : 0, "Your PC: processor", F(cpu, "% busy (10 s average)"));
             if (!double.IsNaN(mem)) { var mf = sit.Get(Situation.Kind.Memory); r.Obs("w", mf == null ? 0 : mf.Lv, "Your PC: memory", F(mem, "% in use")); }   /* the same rule as the headline: red only when it hurts */   /* full alone is worth a look - the paging line ("Memory read back") is the one that says it hurts */
             if (wifi) r.Obs(sig < 0 ? "u" : "w", sig < 0 ? 3 : sig < 40 && sit.NetFault ? 1 : 0, "Wi-Fi signal and link rate", sig < 0 ? "hidden by Windows (location is off)" + (rate > 0 ? " · link " + rate + " Mb/s" : "") : sig + "%" + (rate > 0 ? " · link " + rate + " Mb/s" : ""));
@@ -134,7 +137,7 @@ namespace AdeeboMeter
             else if (gwQuiet && netOff) { r.Conclude(3, Cfg.NetSec == 0 ? "Can't tell how the network is: your router doesn't answer checks here (some never do) and the internet check is off. Turn it on in Settings › Background checks, wait a minute and run this again." : "Can't tell how the network is: your router doesn't answer checks here (some never do) and the internet hasn't been measured yet. Wait a minute and run this again."); }
             else if (r.ObservedCopy().Any(o => o[1] == "1" || o[1] == "2"))   /* 19 Dec (T36-1): a red row (memory, the router under load) counts too, at its own level */
             {
-                var amber = r.ObservedCopy().Where(o => o[1] == "1" || o[1] == "2").OrderByDescending(o => o[1]).Select(o => o[2] + " " + o[3]).Take(3).ToList();
+                var amber = r.ObservedCopy().Where(o => o[1] == "1" || o[1] == "2").OrderByDescending(o => o[1]).Select(o => RowSaid(o[2], o[3])).Take(3).ToList();
                 r.Conclude(r.ObservedCopy().Any(o => o[1] == "2") ? 2 : 1, "Nothing is badly slow, but not everything is clean: " + string.Join("; ", amber) + ". That's enough to notice on calls or games; on browsing it usually isn't.");
                 r.Next.Add("Run it again when it feels slow. If the same thing is worse then, it's the likely cause.");
             }
@@ -148,6 +151,8 @@ namespace AdeeboMeter
             if (double.IsNaN(bloat)) r.NotEst.Add("Latency under load - not enough busy and quiet minutes yet.");
         }
 
+        // a row inside a sentence: "Your router answers in 60 ms", but "Your router: no answer"
+        internal static string RowSaid(string name, string val) { return name + (name.EndsWith(" in", StringComparison.Ordinal) || name.EndsWith(" adds", StringComparison.Ordinal) || name.EndsWith(" using", StringComparison.Ordinal) ? " " : ": ") + val; }
         // the first finding in this check's words, and the first step that fits it
         static void SlowSay(Monitor m, GuideRun r, Situation.In x, Situation.Result sit, PcRecord.Capture cap, double cpu, double gw, double net, double bloat, bool wifi, bool gwOff, string also)
         {

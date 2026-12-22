@@ -3014,7 +3014,6 @@ each square is a core; split ones run two threads, whole ones one - lit = workin
 every row	chaque ligne
 feels like	ressenti
 fetched only while a Sports page is open, every 5 minutes at most	récupéré seulement quand une page Sports est ouverte, au plus toutes les 5 minutes
-free	gratuit
 from the	depuis le
 futures, from your quote key · delayed while open	contrats à terme, de votre clé de cotations · en différé pendant l'ouverture
 growth	croissance
@@ -6246,7 +6245,6 @@ none of the {0} install days changed your connection - ping and drops stayed the
 not enough History around it to compare ({0} day(s) before, {1} after)	pas assez d'historique autour pour comparer ({0} jour(s) avant, {1} après)
 not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install	pas encore assez d'historique pour comparer - AdeeboMeter a besoin d'environ deux jours avant et d'un jour après une installation
 not sure	pas sûr
-not this PC - the internet wasn't measured	pas ce PC - Internet n'a pas été mesuré
 not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app.	pas ce PC - {0}. Internet n'a pas été mesuré (les vérifications en arrière-plan sont désactivées), donc ça pourrait être Internet ou le site / l'appli.
 not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work.	ni ce PC ni Internet - les deux allaient bien ({0}, {1}). La lenteur vient fort probablement du site ou de l'appli elle-même - ses serveurs, ou son propre travail.
 nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update	rien n'a été installé dans les 14 derniers jours - si ça s'est dégradé, ce n'est pas Windows Update
@@ -7151,7 +7149,9 @@ Home network for assistants	Réseau domestique pour les assistants
 Blocked	Bloqué
 Allowed	Autorisé
 Allowed: an assistant can point checks at your router and other devices at home.	Autorisé : un assistant peut viser votre routeur et les autres appareils de la maison.
-Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	Bloqué : les vérifications d'un assistant n'atteignent qu'internet, jamais ce PC ni les appareils de la maison.
+Blocked: an assistant can't point a check at this PC or at devices at home, and checks that look for them are refused. Only the question whether your router answers, and the name lookups that go through it, stay.	Bloqué : un assistant ne peut pas viser ce PC ni les appareils de la maison avec une vérification, et celles qui les cherchent sont refusées. Restent seulement la question de savoir si votre routeur répond et les recherches de noms qui passent par lui.
+What an assistant reads from AdeeboMeter goes to that assistant, and an online assistant sends it on to its provider. AdeeboMeter itself sends it nowhere else.	Ce qu'un assistant lit dans AdeeboMeter va à cet assistant, et un assistant en ligne l'envoie à son fournisseur. AdeeboMeter ne l'envoie nulle part ailleurs.
+Off - until you turn AI assistants on in Settings.	Désactivé - jusqu'à ce que vous activiez les assistants IA dans les Paramètres.
 1 crash in 30 days	1 plantage en 30 jours
 Apps: {0} in {1} apps	Applis : {0} dans {1} applis
 By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	Selon la dernière modification de chaque fichier. Windows et les programmes installés sont exclus : ce sont vos fichiers et les données de vos applis.
@@ -8990,7 +8990,28 @@ Website addresses just stopped being found. Checking whether the internet still 
 Website addresses just stopped being found.	Les adresses des sites viennent de ne plus être trouvées.
 Finding website addresses (DNS) also works on and off.	La recherche des adresses de sites (DNS) marche aussi par intermittence.
 Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.	La recherche des adresses de sites (DNS) marche par intermittence : {0} des {1} dernières recherches ont échoué ou étaient lentes.
-Opening web pages wasn't tried.	L'ouverture de pages web n'a pas été essayée.
 website addresses stopped being found, and the internet hadn't answered since	les adresses des sites n'étaient plus trouvées, et internet n'avait pas répondu depuis
 finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)	la recherche des adresses de sites (DNS) marchait par intermittence ({0} des {1} dernières recherches ont échoué ou étaient lentes)
 The way out works, but not well	La sortie fonctionne, mais mal
+Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Check the cable, or try another port on the router.	Des réponses se perdent entre ce PC et votre routeur ({0} des {1} dernières), par {2}. Vérifiez le câble ou essayez un autre port du routeur.
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Check the cable, or try another port on the router.	Les réponses de votre routeur par {0} sont irrégulières : certaines prennent {1}. Les appels et les jeux le sentent en premier. Vérifiez le câble ou essayez un autre port du routeur.
+check the cable, or try another port on the router	vérifier le câble ou essayer un autre port du routeur
+The connection answers, but a test web page didn't open a few minutes ago. Some websites may not open.	La connexion répond, mais une page web de test ne s'est pas ouverte il y a quelques minutes. Certains sites risquent de ne pas s'ouvrir.
+Finding website addresses (DNS) failed a few minutes ago. It works again now.	La recherche des adresses de sites (DNS) a échoué il y a quelques minutes. Elle remarche maintenant.
+Finding website addresses comes and goes	La recherche des adresses de sites va et vient
+Your DNS server answered this time, but not a few minutes ago.	Votre serveur DNS a répondu cette fois, mais pas il y a quelques minutes.
+measured over the last minutes	mesuré sur les dernières minutes
+opening web pages wasn't tried	l'ouverture de pages web n'a pas été essayée
+a test web page didn't open	une page web de test ne s'est pas ouverte
+finding website addresses (DNS) failed a few minutes ago	la recherche des adresses de sites (DNS) a échoué il y a quelques minutes
+not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}, but {2}.	pas ce PC - {0}. Impossible de dire si c'était internet ou le site / l'application : {1}, mais {2}.
+not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}.	pas ce PC - {0}. Impossible de dire si c'était internet ou le site / l'application : {1}.
+run The internet is slow under What's wrong? - it tries a web page too	lancez « Internet est lent » dans « Qu'est-ce qui ne va pas? » : une page web y est aussi essayée
+check again in a few minutes	vérifiez à nouveau dans quelques minutes
+A test web page opened too.	Une page web de test s'est aussi ouverte.
+not this PC - the rest isn't clear	pas ce PC - le reste n'est pas clair
+not in use	non utilisé
+Asking Windows about this PC	Question à Windows sur ce PC
+{0} of {1} checks to fix	{0} contrôles sur {1} à corriger
+Checked when you press Check again. Nothing is deleted for you.	Vérifié quand vous appuyez sur Vérifier à nouveau. Rien n'est supprimé à votre place.
+Once a day while Get the pages ready once a day is on.	Une fois par jour tant que « Préparer les pages une fois par jour » est activé.

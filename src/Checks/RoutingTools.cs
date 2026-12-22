@@ -53,7 +53,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string gw, wait; lock (m.L) { gw = m.Gateway; wait = m.LinkWait; }
             if (gw == "") { rows.Add(R(2, "Gateway", "this PC has no default gateway right now", "", "m")); return rows; }
-            PathTools.Connect(IPAddress.Parse(gw), 1, 300);   /* a refused connect is enough to make sure the ARP entry is fresh */
+            try { using (var p = new Ping()) p.Send(IPAddress.Parse(gw), 300); } catch (PingException) { }   /* asking is enough to make the ARP entry fresh, answered or not. A ping, no connection: an assistant may run this one too */
             string mac = Arp.MacOf(gw), g = "", kind = Virtual(mac, out g);
             rows.Add(R(3, "Your gateway", gw + (mac != "" ? "  ·  " + mac + " " + Toolkit.Vendor(mac) : ""), "", "m"));
             if (kind != "") rows.Add(R(0, "Redundant gateway", kind + (g != "" ? " group " + g : "") + " - a virtual address shared by two or more routers", "If one router fails the other takes over in about 1-3 s (seconds of loss, then fine). AdeeboMeter watches the MAC address and notes a takeover on the timeline.", "m"));

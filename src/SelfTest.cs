@@ -460,7 +460,7 @@ namespace AdeeboMeter
                     var pcSlow = PcRecord.Judge(Enumerable.Range(0, 20).Select(i => pt(30, 99, 14, 2, false)).ToList(), DateTime.Now);
                     var netSlow = PcRecord.Judge(Enumerable.Range(0, 20).Select(i => pt(10, 5, 400, 2, i % 3 == 0)).ToList(), DateTime.Now);
                     var appSlow = PcRecord.Judge(Enumerable.Range(0, 20).Select(i => pt(10, 5, 14, 2, false)).ToList(), DateTime.Now);
-                    if (pcSlow.Who != "pc" || !pcSlow.Text.Contains("MsMpEng") || netSlow.Who != "internet" || appSlow.Who != "app" || PcRecord.Judge(new List<PcRecord.Pt>(), DateTime.Now).Who != "unknown")
+                    if (pcSlow.Who != "pc" || !pcSlow.Text.Contains("MsMpEng") || netSlow.Who != "internet" || appSlow.Who != "notpc" /* 22 Dec: no web page was tried, so the site isn't blamed */ || PcRecord.Judge(new List<PcRecord.Pt>(), DateTime.Now).Who != "unknown")
                         throw new InvalidOperationException("felt-slow verdicts wrong: " + pcSlow.Who + "/" + netSlow.Who + "/" + appSlow.Who);
                     if (!PcRecord.Series(Enumerable.Range(0, 3).Select(i => pt(50, 60, 20, 2, i == 1)).ToList()).Contains("Ping 20 x 20")) throw new InvalidOperationException("felt-slow series wrong");
                     // PC-001..005: no internet readings isn't "fine"; blind counters don't clear the PC; a lone page spike isn't memory; router and internet each count against their own readings; all lost is loss

@@ -263,6 +263,9 @@ namespace AdeeboMeter
         }
         // the weather sentence reads the outage log (files, when History is on): never on the paint, never more than twice a minute
         string weather = ""; DateTime weatherAt = DateTime.MinValue; volatile bool weatherBusy;
+        // 22 Dec (Arabic Home): a sentence that mixes Arabic with "Windows (Defender)" or "19 ms" reads from the right as a whole; drawn
+        // left to right its pieces and the full stop changed places. It still starts at the card's edge, like the line under the numbers
+        internal static StringFormat Reads(string t) { bool r = L.RunsRtl(t) || L.IsRtl && (t ?? "").Any(c => c >= '\u0600' && c <= '\u08ff'); return new StringFormat { FormatFlags = r ? StringFormatFlags.DirectionRightToLeft : 0, Alignment = r ? StringAlignment.Far : StringAlignment.Near }; }
         string WeatherLine()
         {
             if (!weatherBusy && (DateTime.UtcNow - weatherAt).TotalSeconds > 30)
@@ -406,13 +409,13 @@ namespace AdeeboMeter
                 {
                     // hunters10 (display ML-1): the buttons are measured first and the question wraps into the room left, the card growing to fit -
                     // at the smallest window the second half of the sentence was cut off
-                    string tt = L.T("Keep this"), nt = L.T("Classic tabs"), q = L.T("New look: sections down the left, search on top, a live meter. Prefer the Classic tabs?");
+                    string tt = L.T("Keep this"), nt = L.T("Classic tabs"), q = L.T("New look: sections down the left, search on top, a live meter. Prefer the Classic tabs?");   /* 22 Dec: the Arabic line says "on the right", where they are */
                     var ts = g.MeasureString(tt, Draw.fBtn); var ns = g.MeasureString(nt, Draw.fBtn);
                     float bw = ns.Width + 16 * S + ts.Width + 20 * S + 14 * S + 30 * S, qw = Math.Max(120 * S, w - 48 * S - bw - 12 * S);
                     float qh = g.MeasureString(q, Draw.fBodyB, (int)qw).Height, chh = Math.Max(58 * S, qh + 26 * S);
                     var cr = new RectangleF(x, y, w, chh); Theme.Fill(g, cr, 12 * S, Kit.Soft("home"));
                     Kit.Icon(g, "layout", new RectangleF(cr.X + 16 * S, cr.Y + (chh - 20 * S) / 2, 20 * S, 20 * S), Kit.Accent("home"));
-                    using (var hb = new SolidBrush(Kit.Ink("home"))) g.DrawString(q, Draw.fBodyB, hb, new RectangleF(cr.X + 48 * S, cr.Y + (chh - qh) / 2, qw, qh + 2));
+                    using (var hb = new SolidBrush(Kit.Ink("home"))) using (var qf = Reads(q)) g.DrawString(q, Draw.fBodyB, hb, new RectangleF(cr.X + 48 * S, cr.Y + (chh - qh) / 2, qw, qh + 2), qf);
                     var nr = new RectangleF(cr.Right - ns.Width - 30 * S, cr.Y + (chh - 32 * S) / 2, ns.Width + 16 * S, 32 * S); var tr = new RectangleF(nr.X - ts.Width - 30 * S, nr.Y, ts.Width + 20 * S, 32 * S);
                     Theme.Fill(g, tr, 10 * S, Kit.Accent("home")); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(tt, Draw.fBtn, wb, tr.X + 10 * S, tr.Y + (32 * S - ts.Height) / 2);
                     using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(nt, Draw.fBtn, mb, nr.X + 8 * S, nr.Y + (32 * S - ns.Height) / 2);
@@ -435,7 +438,7 @@ namespace AdeeboMeter
                     float lh = Math.Min(g.MeasureString(words, Draw.fBody, (int)lw).Height, 44 * S), mh = Math.Max(44 * S, lh + 18 * S);
                     var mr = new RectangleF(x, y, w, mh); Theme.Fill(g, mr, 12 * S, Theme.Soft); Theme.Stroke(g, mr, 12 * S, mst == 2 ? Theme.Line : Theme.Lv(2), 1);
                     Draw.LvDot(g, mst == 2 ? 3 : 2, mr.X + 16 * S, mr.Y + (mh - 12 * S) / 2, 12 * S, 12 * S);
-                    using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(words, Draw.fBody, mb, new RectangleF(mr.X + 38 * S, mr.Y + (mh - lh) / 2, lw, lh + 2));
+                    using (var mb = new SolidBrush(Theme.Ink)) using (var mf = Reads(words)) g.DrawString(words, Draw.fBody, mb, new RectangleF(mr.X + 38 * S, mr.Y + (mh - lh) / 2, lw, lh + 2), mf);
                     var gr = new RectangleF(mr.Right - gs.Width - 30 * S, mr.Y + (mh - 30 * S) / 2, gs.Width + 18 * S, 30 * S);
                     Theme.Fill(g, gr, 10 * S, Theme.Soft); Theme.Stroke(g, gr, 10 * S, Theme.Line, 1); using (var gb = new SolidBrush(Theme.Sub)) g.DrawString(go, Draw.fBtn, gb, gr.X + 9 * S, gr.Y + (30 * S - gs.Height) / 2);
                     Act(overviewCanvas, gr, delegate { tab = "changes"; ShowTab(); SyncNav(); }, go);
@@ -468,8 +471,8 @@ namespace AdeeboMeter
                     Kit.Box(g, vr, 14 * S);
                     if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 28 * S, y + 22 * S, gaugeW - 40 * S, 64 * S), s.Shown);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
                     if (problem || hid) PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, false);
-                    using (var hb = new SolidBrush(Theme.Ink)) g.DrawString(head, Draw.fBig, hb, new RectangleF(ix, y + 15 * S, hw0, hh + 6));   /* ink: the gauge and the reading carry the colour */
-                    if (wx != "") { g.DrawString(wx, Draw.fBody, sub, new RectangleF(ix, y + 21 * S + hh, hw0, wh)); Hint(overviewCanvas, new RectangleF(ix, y + 21 * S + hh, hw0, wh), "ov.WEATHER"); }
+                    using (var hb = new SolidBrush(Theme.Ink)) using (var hf = Reads(head)) g.DrawString(head, Draw.fBig, hb, new RectangleF(ix, y + 15 * S, hw0, hh + 6), hf);   /* ink: the gauge and the reading carry the colour */
+                    if (wx != "") { using (var wf = Reads(wx)) g.DrawString(wx, Draw.fBody, sub, new RectangleF(ix, y + 21 * S + hh, hw0, wh), wf); Hint(overviewCanvas, new RectangleF(ix, y + 21 * S + hh, hw0, wh), "ov.WEATHER"); }
                     using (var dl = new Pen(Theme.Line2)) g.DrawLine(dl, ix, y + 15 * S + hh + 6 * S + wh + 4 * S, ix + iw, y + 15 * S + hh + 6 * S + wh + 4 * S);
                     float ty = y + 15 * S + hh + 6 * S + wh + 10 * S;
                     float ny = ty + tilesH + 12 * S;

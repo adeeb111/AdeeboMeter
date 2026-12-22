@@ -148,7 +148,7 @@ namespace AdeeboMeter
             {
                 if (!string.IsNullOrEmpty(r.Key) || r.Id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal)) continue;   /* hunt 19 H5-10: an answer about one server, game or broker isn't evidence about the one in front of you now */
                 int lv = Level(r); if (lv != 1 && lv != 2) continue; string line = Line(r);
-                f[r.Id + ":1"] = line; if (lv == 2) f[r.Id + ":2"] = line;
+                f[r.Id + ":1"] = line; if (lv == 2) f[r.Id + ":2"] = line; foreach (var x in r.Rows) { int one; if (x.Length > 2 && !(x.Length > 4 && x[4] == "u") && int.TryParse(x[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out one)) Decide.RowFact(f, r.Id, one, x[1], x[2]); }
             }
             return f;
         }
@@ -293,7 +293,7 @@ namespace AdeeboMeter
                         if (status != null) status(L.T("Running") + ": " + L.T(title) + "...");
                         try { var tin = ins.Concat(Enumerable.Repeat("", 4)).Take(Math.Max(4, ins.Length)).ToArray(); string sid = s.Id; rows = Toolkit.Guarded(rr => tool(sid, tin, rr), new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(Math.Min(60, left() - 3)) }, (int)Math.Max(1, Math.Min(90, left() - 3))) ?? new List<string[]>(); }   /* 60 s soft, 90 s hard (hang hunt 13 Dec) */
                         catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup " + s.Id + ": " + e.Message); rows = new List<string[]> { new[] { "3", "Couldn't check", Draw.Trunc(e.Message, 90), "", "u" } }; }
-                        at = DateTime.Now; if (m != null && m.Epoch != ep0) mixed = true; if (!mixed) ToolMemory.Put(s.Id, ins, rows);   /* a step measured across a change isn't kept */
+                        at = DateTime.Now; if (m != null && m.Epoch != ep0) mixed = true; if (!mixed && !(stop != null && stop())) ToolMemory.Put(s.Id, ins, rows);   /* a step measured across a change isn't kept */
                     }
                     if (seconds > 0 && left() < 1) { v.NotRun.Add(s.Id); v.Stopped = true; }   /* cut while it ran: its rows so far stand */
                     foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0 && r.Length > 4 && r[4] == "u" && v.Missing.Count < 6) v.Missing.Add(L.T(title) + ": " + r[2]);   /* 21 Dec: what couldn't be measured */
@@ -310,6 +310,7 @@ namespace AdeeboMeter
                     if (g.Lv >= 0 && g.Finding != "") v.All.Add(new Fact { Lv = g.Lv, Area = s.Area, Name = "Verdict", Val = g.Finding, Src = g.Title, SrcId = "flow:" + s.Id, At = DateTime.Now, Act = g.GoTab });
                 }
             }
+            if (stop != null && stop()) v.Stopped = true;   /* stopped during its last step */
             if (m != null && m.Epoch != ep0) mixed = true;
             Judge(v, d, Decide.Facts(m));
             if (mixed) v.Also = L.T("The network changed during this checkup (sleep or another network) - run it again for one clean answer.") + (v.Also != "" ? " " + v.Also : "");
@@ -332,6 +333,7 @@ namespace AdeeboMeter
             foreach (var x in v.All.Where(z => z.Lv == 1 || z.Lv == 2))
             {
                 string id = x.SrcId.StartsWith("flow:", StringComparison.Ordinal) ? x.SrcId.Substring(5) : x.SrcId, area = x.Area.ToLowerInvariant().Replace(' ', '_'); if (area == "connection") area = "wi-fi";   /* the same step on a cable: the rules know it by one name */
+                Decide.RowFact(f, id, x.Lv, x.Name, x.Val);
                 if (!f.ContainsKey(id + ":1")) f[id + ":1"] = x.Name + (x.Val != "" ? ": " + x.Val : "");
                 if (x.Lv == 2 && !f.ContainsKey(id + ":2")) f[id + ":2"] = x.Name + (x.Val != "" ? ": " + x.Val : "");
                 if (!f.ContainsKey("area." + area + ":" + x.Lv)) f["area." + area + ":" + x.Lv] = x.Name + (x.Val != "" ? ": " + x.Val : "");
@@ -355,14 +357,14 @@ namespace AdeeboMeter
             var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(x => x.Lv).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();
             var whyAll = bad.GroupBy(x => x.Name + "|" + x.Val).Select(g => g.First()).ToList(); v.Why = whyAll.Take(8).ToList(); v.WhyMore = Math.Max(0, whyAll.Count - 8);
             // the rules: the shared facts and every tool's own, for this checkup
-            var facts = new Dictionary<string, string>(known, StringComparer.Ordinal); foreach (var kv in ToolFacts(v)) facts[kv.Key] = kv.Value;
+            var facts = new Dictionary<string, string>(known, StringComparer.Ordinal); foreach (var id in v.All.Select(x => x.SrcId ?? "").Distinct()) foreach (var old in facts.Keys.Where(z => z.StartsWith(id + "[", StringComparison.Ordinal)).ToList()) facts.Remove(old);   /* the rows just read, never an older row beside them */ foreach (var kv in ToolFacts(v)) facts[kv.Key] = kv.Value;
             var rules = Decide.Rules().Where(r => Decide.Matches(r, d.Id, facts)).OrderByDescending(r => r.Lv == 3 ? -1 : r.Lv).ToList();
             var lead = rules.FirstOrDefault(r => r.Lead && r.Lv >= Math.Min(2, Math.Max(0, v.Lv == 3 ? 0 : v.Lv)));
             var worst = v.Why.FirstOrDefault(x => x.Name != "Verdict") ?? v.Why.FirstOrDefault();
             /* 22 Dec: the first guided check already weighed its own rows - at the same level its finding is said, not one of its rows */
             var said = v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (said != null && worst != null && said.Val != "" && said.Lv <= 2 && said.Lv >= worst.Lv) worst = said;
             v.Led = lead != null;
-            if (lead != null) { var fresh = new Verdict(); fresh.All.AddRange(v.All.Where(x => !x.Kept)); var ff = ToolFacts(fresh); v.LedTested = lead.When.Any(w => !w.StartsWith("!", StringComparison.Ordinal) && ff.ContainsKey(w)); }
+            if (lead != null) { var fresh = new Verdict(); fresh.All.AddRange(v.All.Where(x => !x.Kept)); var ff = ToolFacts(fresh); v.LedTested = lead.When.Any(w => { string got; return !w.StartsWith("!", StringComparison.Ordinal) && Decide.Find(ff, w, out got); }); }
             foreach (var a in v.Areas.Where(a => a.Lv == 3)) if (!v.Missing.Contains(a.Name)) v.Missing.Add(a.Name);
             if (lead != null) { v.Sentence = Decide.Fill(lead.Finding, facts); v.Lv = Math.Max(lead.Lv, v.Lv == 3 ? 0 : v.Lv); }
             else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + (worst.Name == "Verdict" ? worst.Val : worst.Val != "" ? worst.Name.TrimEnd(':') : worst.Name) + (worst.Name != "Verdict" && worst.Val != "" ? ": " + worst.Val : "");

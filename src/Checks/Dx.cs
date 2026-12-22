@@ -156,7 +156,7 @@ namespace AdeeboMeter
             string id = CheckupOf(family); if (id == "") return Tuple.Create(false, "No family \"" + family + "\" - one of: " + string.Join(", ", Families.Select(f => f[0])));
             var d = Checkups.Find(id); if (d == null) return Tuple.Create(false, "No checkup " + id);
             if (d.Ask != "" && d.Id == "site") return Tuple.Create(false, "site needs a website - use run_check http, or the Terminal: checkup site example.com");
-            var v = Checkups.Run(d, m, "", tool, t => t, null, null, Within.Diagnose);
+            var v = Checkups.Run(d, m, "", tool, t => t, null, Within.Off, Within.Diagnose);
             return Tuple.Create(!v.Stopped || v.Sentence != "", Json.Write(ToDict(v, Within.Diagnose)));
         }
         // the families agents and the Terminal ask for, and the checkup each runs

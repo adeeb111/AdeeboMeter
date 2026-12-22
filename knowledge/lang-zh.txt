@@ -4391,7 +4391,6 @@ each square is a core; split ones run two threads, whole ones one - lit = workin
 every row	每一行
 feels like	体感温度
 fetched only while a Sports page is open, every 5 minutes at most	仅体育页面打开时获取，最多每 5 分钟一次
-free	免费
 from the	来自
 futures, from your quote key · delayed while open	期货数据，来自你的行情密钥，开市期间有延迟
 growth	增长
@@ -6226,7 +6225,6 @@ none of the {0} install days changed your connection - ping and drops stayed the
 not enough History around it to compare ({0} day(s) before, {1} after)	前后的历史记录不足，无法对比（之前 {0} 天，之后 {1} 天）
 not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install	历史记录尚不足以对比：AdeeboMeter 需要安装前约两天和安装后一天的数据
 not sure	不确定
-not this PC - the internet wasn't measured	不是这台电脑：未测量互联网
 not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app.	不是这台电脑：{0}。未测量互联网（后台检查已关闭），所以可能是互联网，也可能是网站或应用的问题。
 not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work.	不是这台电脑，也不是互联网：两者都正常（{0}，{1}）。变慢很可能是网站或应用本身造成的，可能是其服务器，也可能是应用自身的处理。
 nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update	最近 14 天没有安装任何内容：如果情况变差，那不是 Windows 更新导致的
@@ -7131,7 +7129,9 @@ Home network for assistants	助手可用的家庭网络
 Blocked	已阻止
 Allowed	已允许
 Allowed: an assistant can point checks at your router and other devices at home.	已允许：助手可以检查你的路由器和家中的其他设备。
-Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	已阻止：助手的检查只能到达互联网，不会到达这台电脑或家中设备。
+Blocked: an assistant can't point a check at this PC or at devices at home, and checks that look for them are refused. Only the question whether your router answers, and the name lookups that go through it, stay.	已阻止：助手不能把检查指向这台电脑或家中设备，会寻找这些设备的检查也会被拒绝。只保留查看路由器是否应答，以及经由路由器的域名查询。
+What an assistant reads from AdeeboMeter goes to that assistant, and an online assistant sends it on to its provider. AdeeboMeter itself sends it nowhere else.	助手从 AdeeboMeter 读到的内容会交给该助手，在线助手会把它发送给其服务商。AdeeboMeter 本身不会把它发送到其他地方。
+Off - until you turn AI assistants on in Settings.	关闭 - 直到你在设置中开启 AI 助手。
 1 crash in 30 days	30 天内崩溃 1 次
 Apps: {0} in {1} apps	应用：{1} 个应用共 {0}
 By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	按每个文件最后修改的时间。不含 Windows 和已安装的程序——这些是你的文件和应用的数据。
@@ -8970,7 +8970,28 @@ Website addresses just stopped being found. Checking whether the internet still 
 Website addresses just stopped being found.	刚刚开始找不到网站地址。
 Finding website addresses (DNS) also works on and off.	查找网站地址（DNS）也时好时坏。
 Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.	查找网站地址（DNS）时好时坏：最近 {1} 次查找中有 {0} 次失败或很慢。
-Opening web pages wasn't tried.	没有尝试打开网页。
 website addresses stopped being found, and the internet hadn't answered since	找不到网站地址了，而且此后网络一直没有应答
 finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)	查找网站地址（DNS）时好时坏（最近 {1} 次查找中有 {0} 次失败或很慢）
 The way out works, but not well	出口能用，但状况不好
+Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Check the cable, or try another port on the router.	这台电脑和路由器之间有回应丢失（最近 {1} 次中有 {0} 次），通过{2}。请检查网线，或换路由器的另一个接口。
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Check the cable, or try another port on the router.	路由器通过 {0} 的应答忽快忽慢：有些要 {1}。通话和游戏最先受影响。请检查网线，或换路由器的另一个接口。
+check the cable, or try another port on the router	检查网线，或换路由器的另一个接口
+The connection answers, but a test web page didn't open a few minutes ago. Some websites may not open.	连接有应答，但几分钟前一个测试网页没有打开。有些网站可能打不开。
+Finding website addresses (DNS) failed a few minutes ago. It works again now.	几分钟前查找网站地址（DNS）失败过。现在又正常了。
+Finding website addresses comes and goes	查找网站地址时好时坏
+Your DNS server answered this time, but not a few minutes ago.	你的 DNS 服务器这次有应答，但几分钟前没有。
+measured over the last minutes	根据最近几分钟的测量
+opening web pages wasn't tried	没有尝试打开网页
+a test web page didn't open	一个测试网页没有打开
+finding website addresses (DNS) failed a few minutes ago	几分钟前查找网站地址（DNS）失败过
+not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}, but {2}.	不是这台电脑：{0}。无法判断是互联网还是网站 / 应用的问题：{1}，但{2}。
+not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}.	不是这台电脑：{0}。无法判断是互联网还是网站 / 应用的问题：{1}。
+run The internet is slow under What's wrong? - it tries a web page too	在“出了什么问题？”中运行“网络很慢”：它也会尝试打开一个网页
+check again in a few minutes	几分钟后再检查一次
+A test web page opened too.	一个测试网页也打开了。
+not this PC - the rest isn't clear	不是这台电脑：其余原因不明
+not in use	未使用
+Asking Windows about this PC	正在向 Windows 查询这台电脑的信息
+{0} of {1} checks to fix	{1} 项检查中有 {0} 项需修复
+Checked when you press Check again. Nothing is deleted for you.	点“重新检查”时才检查。不会替您删除任何东西。
+Once a day while Get the pages ready once a day is on.	开启“每天准备一次页面”时，每天一次。

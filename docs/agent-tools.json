@@ -68,6 +68,7 @@
     "from",
     "to",
     "headline",
+    "not_known",
     "incidents_total",
     "incidents",
     "more_incident_ids",
@@ -333,6 +334,7 @@
    "changes": "nothing",
    "answer_fields": [
     "days",
+    "not_known",
     "incidents"
    ]
   },

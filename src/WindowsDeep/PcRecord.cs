@@ -108,6 +108,9 @@ namespace AdeeboMeter
             if (sit != null && (sit.Has(Situation.Kind.OneAddress) || sit.Has(Situation.Kind.Proxy))) { inetS = 0; if (netRed(netMid) || double.IsNaN(netMid)) inetN = sit.Has(Situation.Kind.Proxy) ? 0 : inetN; }   /* only the measuring address, or everything goes through a proxy */
             var nf = sit == null ? null : sit.Found.FirstOrDefault(f => f.Lv > 0 && f.P != Situation.Part.Pc && f.K != Situation.Kind.WifiLow);
             bool unsure = sit != null && (sit.Has(Situation.Kind.Unconfirmed) || sit.Has(Situation.Kind.Proxy));
+            // what keeps the internet from being called fine, though its pings were: no page was tried, a lookup failed or a reply went missing
+            var doubts = new List<string>(); if (sit == null || sit.Page == 0) doubts.Add(L.T("opening web pages wasn't tried")); else if (sit.Page < 0) doubts.Add(L.T("a test web page didn't open")); if (sit != null && sit.NamesLately) doubts.Add(L.T("finding website addresses (DNS) failed a few minutes ago"));
+            bool cleared = doubts.Count == 0 && lost == 0;
             bool netKnown = inetN > 0 || gwN > 0 || nf != null, netBad = inetS >= 0.25 || gwS >= 0.25 || nf != null, near = gwS >= 0.25 && gwS >= inetS;
             var pc = new List<Tuple<double, string, string, string, double>>();   /* share, cause, culprit, fix, tie-break */
             if (memS > 0 || pageS > 0) pc.Add(Tuple.Create(Math.Max(pageS, memS), string.Format(L.T("memory was {0}% full"), HwSpecs.Fmt(Peak(pts, p => p.Mem))) + (Peak(pts, p => p.Commit) > 92 ? " " + string.Format(L.T("({0}% of what Windows promised programs)"), HwSpecs.Fmt(Peak(pts, p => p.Commit))) : "") + " - " + L.T("Windows swaps programs out to the disk and back") + (double.IsNaN(Peak(pts, p => p.Faults)) ? "" : " " + string.Format(L.T("({0} pages/s read back at worst)"), HwSpecs.Fmt(Peak(pts, p => p.Faults)))), "", L.T("close the heaviest app (Hardware nerds > Why is this PC struggling? shows how much each one frees), or add memory"), 0.05));
@@ -135,21 +138,21 @@ namespace AdeeboMeter
             {
                 c.Cause = best.Item2; c.Culprit = best.Item3; c.Fix = best.Item4; c.Lv = best.Item1 >= 0.5 ? 2 : 1;
                 c.Who = netBad ? "both" : "pc";
-                if (nf != null && (Situation.IsDead(nf.K) || nf.K == Situation.Kind.SignIn || nf.K == Situation.Kind.NamesDown) && NetFix(nf) != "") c.Fix = NetFix(nf);   /* nothing opens until this is right: the network's step first */
+                if (nf != null && (Situation.IsDead(nf.K) || nf.K == Situation.Kind.SignIn || nf.K == Situation.Kind.NamesDown) && NetFix(nf, sit) != "") c.Fix = NetFix(nf, sit);   /* nothing opens until this is right: the network's step first */
                 // PC-001: an unmeasured internet isn't cleared
-                string nw = NetWords(nf); if (nw == "" && nf != null && Situation.IsDead(nf.K)) nw = L.T("nothing past your router answered"); c.Text = when + (netBad ? L.T("both this PC and the internet.") : netKnown ? L.T("this PC, not the internet.") : L.T("this PC.")) + " " + Up(c.Cause) + (c.Culprit != "" ? " - " + string.Format(L.T("mostly {0}"), c.Culprit) : "") + ". " + (netBad ? nw != "" ? Up(nw) + "." : string.Format(L.T("The internet was slow too ({0})."), netNow) : Up(netNow) + ".") + " " + string.Format(L.T("Try: {0}."), c.Fix);
+                string nw = NetWords(nf); if (nw == "" && nf != null && Situation.IsDead(nf.K)) nw = L.T("nothing past your router answered"); c.Text = when + (netBad ? L.T("both this PC and the internet.") : netKnown && cleared && !unsure ? L.T("this PC, not the internet.") : L.T("this PC.")) + " " + Up(c.Cause) + (c.Culprit != "" ? " - " + string.Format(L.T("mostly {0}"), c.Culprit) : "") + ". " + (netBad ? nw != "" ? Up(nw) + "." : string.Format(L.T("The internet was slow too ({0})."), netNow) : Up(netNow) + ".") + " " + string.Format(L.T("Try: {0}."), c.Fix);
             }
             else if (netBad)
             {
                 c.Who = "internet"; c.Lv = Math.Max(inetS, gwS) >= 0.5 ? 2 : 1;
                 c.Cause = near ? string.Format(L.T("your router / Wi-Fi was slow to answer ({0} ms)"), HwSpecs.Fmt(Avg(pts, p => p.Gw))) : double.IsNaN(netAvg) ? string.Format(L.T("the internet beyond your router didn't answer ({0} lost replies)"), lost)
                     : lost > 0 ? string.Format(L.T("the internet beyond your router was slow or dropped replies ({0} ms, {1} lost)"), HwSpecs.Fmt(netAvg), lost) : string.Format(L.T("the internet beyond your router was slow or dropped replies ({0} ms)"), HwSpecs.Fmt(netAvg));
-                string nw = NetWords(nf), nx = NetFix(nf); if (nw != "") { c.Cause = nw; c.Lv = nf.Lv; }
+                string nw = NetWords(nf), nx = NetFix(nf, sit); if (nw != "") { c.Cause = nw; c.Lv = nf.Lv; }
                 else if (sit != null && !sit.LinkClean && !near) { c.Cause = netNow; if (nf != null) c.Lv = nf.Lv; }   /* the router isn't cleared for that stretch: what was measured, not "beyond your router" */
                 else if (nf != null) c.Lv = Math.Max(c.Lv, nf.Lv);
                 c.Text = when + (pcBlind ? L.T("the internet.") : L.T("the internet, not this PC.")) + " " + Up(c.Cause) + ". " + pcFine;   /* PC-002: only cleared when it was read */
                 if (sit != null && nf != null && nf == sit.Top && sit.Second != null && sit.Second.P != Situation.Part.Pc) c.Text += SituationNow.Also(sit.Second);   /* two faults on the way out: both are said */
-                c.Fix = nx != "" ? nx : near ? L.T("move closer to the router or use a cable") : L.T("if it keeps happening, Report for my provider puts the numbers together");
+                c.Fix = nx != "" ? nx : near ? L.T(sit != null && !sit.Wifi ? "check the cable, or try another port on the router" : "move closer to the router or use a cable") : L.T("if it keeps happening, Report for my provider puts the numbers together");
             }
             else if (pcBlind)
             {
@@ -162,10 +165,16 @@ namespace AdeeboMeter
                 c.Text = when + string.Format(netOff ? L.T("not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app.") : L.T("not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app."), pcStats);
                 c.Fix = netOff ? L.T("turn the background checks on (Settings) so next time the internet is measured too") : L.T("wait a minute and check again - the internet is measured by then");
             }
+            else if (!cleared)
+            {   /* quick pings alone don't put it on the site or app */
+                c.Who = "notpc"; c.Lv = 3;
+                c.Text = when + (doubts.Count > 0 ? string.Format(L.T("not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}, but {2}."), pcStats, netNow, string.Join(", ", doubts)) : string.Format(L.T("not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}."), pcStats, netNow));
+                c.Fix = sit == null || sit.Page == 0 ? L.T("run The internet is slow under What's wrong? - it tries a web page too") : L.T("check again in a few minutes");
+            }
             else
             {
                 c.Who = "app"; c.Lv = 1;
-                c.Text = when + string.Format(L.T("not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work."), pcStats, netNow) + " " + L.T("Opening web pages wasn't tried.");
+                c.Text = when + string.Format(L.T("not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work."), pcStats, netNow) + " " + L.T("A test web page opened too.");
                 c.Fix = L.T("try another site or app: if only this one is slow, it's on their side");
             }
             return c;
@@ -194,7 +203,7 @@ namespace AdeeboMeter
                 default: return "";
             }
         }
-        static string NetFix(Situation.Finding f)
+        static string NetFix(Situation.Finding f, Situation.Result sit)
         {
             if (f == null) return "";
             switch (f.K)
@@ -204,12 +213,12 @@ namespace AdeeboMeter
                 case Situation.Kind.DownVpn: return L.T("turn the VPN off for a moment: if it works then, it was the VPN");
                 case Situation.Kind.SignIn: return L.T("open your browser and sign in to this network");
                 case Situation.Kind.NamesDown: case Situation.Kind.NamesSlow: return L.T("disconnect and reconnect; if that doesn't help, try another DNS server");
-                case Situation.Kind.LinkSwing: case Situation.Kind.LinkLoss: return L.T("move closer to the router or use a cable");
+                case Situation.Kind.LinkSwing: case Situation.Kind.LinkLoss: return L.T(sit != null && !sit.Wifi ? "check the cable, or try another port on the router" : "move closer to the router or use a cable");
                 case Situation.Kind.Upload: return L.T("pause the upload, or let it finish");
                 default: return "";
             }
         }
-        internal static string WhoText(string who) { return who == "pc" ? L.T("this PC") : who == "both" ? L.T("this PC and the internet") : who == "internet" ? L.T("the internet / your router") : who == "app" ? L.T("the site or app itself") : who == "notpc" ? L.T("not this PC - the internet wasn't measured") : L.T("not sure"); }   /* PC-010 */
+        internal static string WhoText(string who) { return who == "pc" ? L.T("this PC") : who == "both" ? L.T("this PC and the internet") : who == "internet" ? L.T("the internet / your router") : who == "app" ? L.T("the site or app itself") : who == "notpc" ? L.T("not this PC - the rest isn't clear") : L.T("not sure"); }   /* PC-010 */
         static string Up(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
 
         // ---------- pressing "It feels slow": freeze the last 2 minutes, judge, keep the last 30
@@ -277,7 +286,7 @@ namespace AdeeboMeter
                 double dpc = Peak(pts, p => p.Dpc); if (!double.IsNaN(dpc)) rows.Add(R(dpc > 15 ? 1 : 0, "Driver interrupts", "up to " + HwSpecs.Fmt(dpc) + "% of the processor", "", "m"));
                 int lostN = pts.Count(p => p.Lost); double netA = Avg(pts, p => p.Net), gwA = Avg(pts, p => p.Gw);
                 string inet = !double.IsNaN(netA) ? HwSpecs.Fmt(netA) + " ms on average · " + lostN + " lost replies" : lostN > 0 ? "no replies - " + lostN + " lost" : "not measured";   /* PC-005 */
-                rows.Add(R(c.Who == "internet" || c.Who == "both" ? 1 : double.IsNaN(netA) && lostN == 0 && double.IsNaN(gwA) ? 3 : 0, "Internet", inet + (double.IsNaN(gwA) ? "" : " · router " + HwSpecs.Fmt(gwA) + " ms"), "", "m"));
+                rows.Add(R(c.Who == "internet" || c.Who == "both" ? 1 : c.Who == "notpc" ? 3 : double.IsNaN(netA) && lostN == 0 && double.IsNaN(gwA) ? 3 : 0, "Internet", inet + (double.IsNaN(gwA) ? "" : " · router " + HwSpecs.Fmt(gwA) + " ms"), "", "m"));
                 // PC-009: the real spacing - 5 s normally, 15 s on Penny, longer if the PC was asleep
                 var gaps = pts.Zip(pts.Skip(1), (a, b) => (b.T - a.T).TotalSeconds).Where(g => g > 0).OrderBy(g => g).ToList(); double step = gaps.Count > 0 ? Ring.Middle(gaps.ToArray()) : 5;   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
                 rows.Add(R(3, "Timeline (about " + HwSpecs.Fmt(step) + " s steps)", Series(pts), "", "m"));

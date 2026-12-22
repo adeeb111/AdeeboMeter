@@ -89,6 +89,7 @@ namespace AdeeboMeter
         {
             if (Cfg.McpHome || a.Count == 0) return null; int i = 0; string id = a[0].ToLowerInvariant(); if (id == "tool" && a.Count > 1) id = a[i = 1].ToLowerInvariant();
             if (!FlowNet.Contains(id) && !tool(id)) return null;
+            if (tool(id)) { string own = Mcp.HomeOwn(id, a.Skip(i + 1).ToArray()); if (own != null) return own; }   /* a check that looks for home devices by itself */
             foreach (var x in a.Skip(i + 1))
             {
                 string v = x; int eq = v.IndexOf('='); if (eq > 0 && !v.Contains("/")) v = v.Substring(eq + 1); else if (v.StartsWith("-", StringComparison.Ordinal)) continue;

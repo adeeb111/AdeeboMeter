@@ -39,13 +39,33 @@ namespace AdeeboMeter
         public static bool Matches(Rule r, string flow, Dictionary<string, string> facts)
         {
             if (!r.Flows.Contains("*") && !r.Flows.Contains(flow)) return false;
-            foreach (var w in r.When) { bool not = w.StartsWith("!", StringComparison.Ordinal); string n = not ? w.Substring(1) : w; if (facts.ContainsKey(n) == not) return false; }
+            foreach (var w in r.When) { bool not = w.StartsWith("!", StringComparison.Ordinal); string n = not ? w.Substring(1) : w, v; if (Find(facts, n, out v) == not) return false; }
             return r.When.Length > 0;
+        }
+        // a fact by its key. tool[word/word]:lv is a row of that tool, not the tool as a whole: any of the words in the row's name, ~word: in its
+        // whole text, -word: not in its name. A rule about memory must not fire on the processor's row of the same tool
+        internal static bool Find(Dictionary<string, string> facts, string key, out string v)
+        {
+            int a = key.IndexOf('['), b = key.LastIndexOf(']'); if (a < 0 || b < a) return facts.TryGetValue(key, out v);
+            string head = key.Substring(0, a + 1), tail = key.Substring(b); var words = key.Substring(a + 1, b - a - 1).ToLowerInvariant().Split('/');
+            foreach (var kv in facts)
+            {
+                if (kv.Key.Length < head.Length + tail.Length || !kv.Key.StartsWith(head, StringComparison.Ordinal) || !kv.Key.EndsWith(tail, StringComparison.Ordinal)) continue;
+                string name = kv.Key.Substring(head.Length, kv.Key.Length - head.Length - tail.Length), text = (kv.Value ?? "").ToLowerInvariant();
+                if (words.Any(w => w.StartsWith("-", StringComparison.Ordinal) && name.Contains(w.Substring(1)))) continue; var want = words.Where(w => !w.StartsWith("-", StringComparison.Ordinal)).ToList();
+                if (want.Count == 0 || want.Any(w => w.StartsWith("~", StringComparison.Ordinal) ? text.Contains(w.Substring(1)) : name.Contains(w))) { v = kv.Value; return true; }
+            }
+            v = null; return false;
+        }
+        internal static void RowFact(Dictionary<string, string> f, string id, int lv, string name, string val)
+        {
+            if (lv != 1 && lv != 2) return; name = name ?? ""; string said = name == "Verdict" || name == "Who" ? val : name + (string.IsNullOrEmpty(val) ? "" : ": " + val);
+            for (int n = 1; n <= lv; n++) { string k = id + "[" + name.ToLowerInvariant() + "]:" + n; if (!f.ContainsKey(k)) f[k] = said; }
         }
         /* 19 Dec (T119-2): one pass over the text - a value put in (a feed's name with braces in it) is never read again as a {key} */
         public static string Fill(string text, Dictionary<string, string> facts)
         {
-            return System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\{([^{}\s]+)\}", m => { string v; if (!facts.TryGetValue(m.Groups[1].Value, out v)) return m.Value; int e = m.Index + m.Length; return v != null && v.EndsWith(".", StringComparison.Ordinal) && !v.EndsWith("..", StringComparison.Ordinal) && e < text.Length && text[e] == '.' ? v.Substring(0, v.Length - 1) : v; });   /* 22 Dec: a fact that ends its own sentence gave ".." */
+            return System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\{([^{}\s]+)\}", m => { string v; if (!Find(facts, m.Groups[1].Value, out v)) return m.Value; int e = m.Index + m.Length; return v != null && v.EndsWith(".", StringComparison.Ordinal) && !v.EndsWith("..", StringComparison.Ordinal) && e < text.Length && text[e] == '.' ? v.Substring(0, v.Length - 1) : v; });   /* 22 Dec: a fact that ends its own sentence gave ".." */
         }
 
         // ---------- the facts: what's already known, read from what the app keeps (a few files and the live monitor)
@@ -84,6 +104,7 @@ namespace AdeeboMeter
                 if (wifi) f["on_wifi"] = "1";
                 var now = m.Sit;   /* 22 Dec: a weak signal with quick, complete answers is no finding; DNS failing on a dead line is a result of it */
                 if (wifi && sig >= 0 && sig < 50 && (now == null || now.Has(Situation.Kind.WifiWeak) || now.Has(Situation.Kind.LinkSlow) || now.Has(Situation.Kind.LinkLoss) || now.NoNet && now.NoRouter)) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
+                if (now != null && now.NetFault) f["net_fault"] = "1";
                 if (dnsBad && !m.NetProxied && (now == null || !now.NoWayOut)) f["dns_failing"] = "1";
                 var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && Clock.Age(e.T).TotalHours < 24 && IsGwMoved(e.Text)).Select(e => e.Text).FirstOrDefault(); if (gw != null) f["gw_moved"] = gw;   /* newest first; the router's latency notes share the kind */
             });
@@ -129,6 +150,7 @@ namespace AdeeboMeter
         public static void Apply(string flow, Dictionary<string, string> facts, GuideRun r)
         {
             if (r.LinkDead && !facts.ContainsKey("link_dead")) { facts = new Dictionary<string, string>(facts, StringComparer.Ordinal); facts["link_dead"] = "1"; }   /* the flow found the link or router dead: no reported outage leads */
+            if (r.NetFault && !facts.ContainsKey("net_fault")) { facts = new Dictionary<string, string>(facts, StringComparer.Ordinal); facts["net_fault"] = "1"; }   /* the flow named the network: no rule leads with "it was this PC" */
             var hits = Rules().Where(x => Matches(x, flow, facts)).OrderByDescending(x => x.Lv == 3 ? -1 : x.Lv).ToList(); if (hits.Count == 0) return;
             var seen = new HashSet<string>(r.ObservedCopy().Select(o => o[2]), StringComparer.Ordinal); int at = 0;
             foreach (var h in hits.Take(6))

@@ -59,11 +59,11 @@ namespace AdeeboMeter
         internal static readonly Dictionary<string, string> Outputs = new Dictionary<string, string>
         {
             { "capabilities", "app,version,schema_version,state,access,next_step,newest_reading_seconds_ago,history_kept,history_since,monthly_record_since,tasks,tools,key,windows_does_as_well,limits" },
-            { "what_happened", "from,to,headline,incidents_total,incidents,more_incident_ids,changes_from,changes_total,changes,programs,agents,coverage,note" },
+            { "what_happened", "from,to,headline,not_known,incidents_total,incidents,more_incident_ids,changes_from,changes_total,changes,programs,agents,coverage,note" },
             { "events_since", "after,events,ask_next_with_after,more_waiting" }, { "diagnoses", "window_minutes,diagnoses,last,note" },
             { "gpu_now", "verdict,level,card,busy_pct,engines_pct,memory_used_mb,memory_total_mb,temperature_c,held_back_by,programs,note" }, { "hardware_now", "verdict,level,holding_back,errors_in_30_days,processor,memory,disks,board_and_power,screens,hardware_errors_30_days,note" },
             { "flow_list", "flows,ready_made,kept_days,note" }, { "flow_results", "runs,note" }, { "flow_run", "started,flow,note" }, { "flow_propose", "saved,flow,on,when,note" },
-            { "incidents", "days,incidents" },
+            { "incidents", "days,not_known,incidents" },
             { "compare", "metric,unit,today,week,usual_this_hour_of_the_week" },
             { "seen_before", "kind,counted_since,fixes_tried,times_in_the_year,last_7_days,last_time,incidents" },
             { "differences", "from,to,changes" },
@@ -162,7 +162,7 @@ namespace AdeeboMeter
                         }
                         int days = (int)Math.Max(1, Math.Min(365, Num(a, "days", 7))); string st = Word(a, "state");
                         var l = Ledger.Incidents(DateTime.Now.AddDays(-days)).Where(i => st == "open" ? i.Open : st == "closed" ? !i.Open : true).Take(100).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "days", (double)days }, { "incidents", l.Select(i => (object)In(i, l.Count <= 10)).ToList() }, { "note", "An incident is problems within 10 minutes of each other. Ask with id (and seconds=true) for one in full. after_the_fix says what followed a fix AdeeboMeter or an assistant ran - never that it was the cause." } }));
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "days", (double)days }, { "not_known", Ledger.NotKnown(DateTime.Now.AddDays(-days), DateTime.Now) }, { "incidents", l.Select(i => (object)In(i, l.Count <= 10)).ToList() }, { "note", "An incident is problems within 10 minutes of each other. Ask with id (and seconds=true) for one in full. after_the_fix says what followed a fix AdeeboMeter or an assistant ran - never that it was the cause." } }));
                     }
                 case "compare": return Compare(Word(a, "metric"), Word(a, "a"), Word(a, "b"));
                 case "seen_before":
@@ -180,7 +180,7 @@ namespace AdeeboMeter
                         var allInc = incs.Where(i => ("," + i.Kinds + ",").Contains("," + kind + ",") && (of == null || i.Id != of.Id) && i.Start >= since).ToList(); var inc = allInc.Take(10).ToList();
                         // what worked before: each fix tried on this kind of trouble, and how often the trouble stopped soon after it
                         var fixes = allInc.Where(i => i.Fix != "").GroupBy(i => i.Fix.Split('(')[0].Trim()).Select(g => (object)new Dictionary<string, object> { { "fix", g.Key }, { "tried", (double)g.Count() }, { "stopped_soon_after", (double)g.Count(i => i.Outcome.StartsWith("gone", StringComparison.Ordinal)) }, { "no_change", (double)g.Count(i => i.Outcome.StartsWith("no change", StringComparison.Ordinal)) } }).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "kind", kind }, { "counted_since", since == DateTime.MinValue ? "the start of the kept year" : since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (the " + part + " was replaced then)" }, { "fixes_tried", fixes }, { "times_in_the_year", (double)same.Count }, { "last_7_days", (double)same.Count(e => (DateTime.Now - e.T).TotalDays <= 7) }, { "last_time", same.Count > 0 ? T(same[same.Count - 1].T) : "" },
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "kind", kind }, { "counted_since", since == DateTime.MinValue ? Ledger.KnownFrom().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (the " + part + " was replaced then)" }, { "fixes_tried", fixes }, { "times_in_the_year", (double)same.Count }, { "last_7_days", (double)same.Count(e => (DateTime.Now - e.T).TotalDays <= 7) }, { "last_time", same.Count > 0 ? T(same[same.Count - 1].T) : "" },
                             { "incidents", inc.Select(i => (object)new Dictionary<string, object> { { "id", (double)i.Id }, { "start", T(i.Start) }, { "minutes", Math.Round((i.Last - i.Start).TotalMinutes) }, { "major", i.Major }, { "fix_tried", i.Fix }, { "after_the_fix", i.Outcome } }).ToList() } }));
                     }
                 case "differences":
@@ -194,7 +194,7 @@ namespace AdeeboMeter
                         double h = Math.Max(1, Math.Min(720, Num(a, "hours", 24))); var from = to.AddHours(-h);
                         var l = Ledger.Changes(from, to).OrderByDescending(e => e.T).Take(200).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "from", T(from) }, { "to", T(to) }, { "changes", l.Select(e => (object)new Dictionary<string, object> { { "time", T(e.T) }, { "kind", e.Kind }, { "level", (double)e.Lv }, { "major", e.Sev == "M" }, { "what", e.Text } }).ToList() },
-                            { "note", l.Count == 0 ? "Nothing recorded as changed in that window." : "Network changes are seen as they happen; the rest by the daily check (once a day), so its time is when it was noticed, not when it changed." } }));
+                            { "note", l.Count == 0 ? (Ledger.NotKnown(from, to) != "" ? "Not known: " + Ledger.NotKnown(from, to) + "." : "Nothing recorded as changed in that window.") : "Network changes are seen as they happen; the rest by the daily check (once a day), so its time is when it was noticed, not when it changed." } }));
                     }
                 case "incident_file":
                     {

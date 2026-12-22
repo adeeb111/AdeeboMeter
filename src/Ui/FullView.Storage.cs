@@ -34,7 +34,7 @@ namespace AdeeboMeter
             {
                 Prep(e.Graphics); var sp = storageCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(storageCanvas);
                 float x = 24 * S, y = 18 * S, w = storageCanvas.ClientSize.Width - 48 * S;
-                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", Cfg.SoftHour == -2 ? "Checked once a week while the PC is idle. Nothing is deleted for you." : "Checked once a day while the PC is idle. Nothing is deleted for you.", "home") + 10 * S;   /* 21 Dec: the daily soft run walks it (DriveCheck.DailyDue) */
+                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", StorageWhen(Cfg.DriveWeekly, Cfg.SoftHour), "home") + 10 * S;   /* 21 Dec: the daily soft run walks it (DriveCheck.DailyDue) */
                 y = PaintStorage(e.Graphics, x, y, w, sp); Need(storageCanvas, y + 16 * S);
             };
             Wire(storageCanvas); storagePage.Controls.Add(storageCanvas);

@@ -31,7 +31,7 @@ namespace AdeeboMeter
             rows.Add(R(lv, "Verdict", StartupVerdict(on.Count, boot, gone.Count), lv > 0 ? "Turn off what you don't need right away: Task Manager › Startup apps. Nothing here is changed for you." : "", "w"));
             rows.Add(R(3, "Start-up took", !double.IsNaN(boot) ? Secs(boot) + (!double.IsNaN(main) && main > 0 ? " · " + Secs(main) + " before the desktop" : "") : "not readable without admin on this PC",
                        double.IsNaN(boot) ? "Windows keeps start-up timing in a log only admins can read here." : "", "w"));
-            if (last > DateTime.MinValue) rows.Add(R(3, "Last start", last.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + DaysText(last, DateTime.Now), "", "w"));
+            if (last > DateTime.MinValue) rows.Add(R(3, "Last start", PcKnows.Fmt(last, "ddd d MMM HH:mm") + " · " + DaysText(last, DateTime.Now), "", "w"));
             rows.Add(R(3, "What is counted", on.Count(i => i.Bucket != "Store") + " from the Run lists and Startup folders · " + on.Count(i => i.Bucket == "Store") + " from Microsoft Store apps", AdeeboMeter.Startup.Counts, "i"));
             rows.Add(R(-1, "STARTS WITH WINDOWS (" + on.Count + ")", "", "", ""));
             foreach (var i in on.OrderBy(x => x.User ? 0 : 1).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Take(40))
@@ -122,10 +122,10 @@ namespace AdeeboMeter
                        + (same != null ? " - the same code " + same.Count() + " times: " + Name(same.Key) : "");
             if (capped) v = "at least " + v + " (the newest 500 hardware records were read)";   /* T96-3: the log read stops at 500 (HwErrors) */
             rows.Add(R(lv, "Verdict", v, same != null ? Hint(same.Key) : blue.Count > 0 ? Hint(blue[0].Item2) : cut.Count > 0 ? "Restarts without a blue screen: power cut, a loose cable, or a battery or power supply that gives up under load." : "", "w"));
-            foreach (var b in blue.Take(12)) rows.Add(R(2, b.Item1.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Name(b.Item2), Hint(b.Item2), "w"));
-            if (blue.Count > 12) rows.Add(R(3, "Earlier blue screens", "+" + (blue.Count - 12).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + blue[blue.Count - 1].Item1.ToString(Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), "", "w"));   /* T95-5: the rest are said, with the first one */
-            foreach (var c in cut.Take(6)) rows.Add(R(1, c.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "restarted without shutting down", "", "w"));
-            if (cut.Count > 6) rows.Add(R(3, "Earlier sudden restarts", "+" + (cut.Count - 6).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + cut[cut.Count - 1].ToString(Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), "", "w"));
+            foreach (var b in blue.Take(12)) rows.Add(R(2, PcKnows.Fmt(b.Item1, "ddd d MMM HH:mm"), Name(b.Item2), Hint(b.Item2), "w"));
+            if (blue.Count > 12) rows.Add(R(3, "Earlier blue screens", "+" + (blue.Count - 12).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + PcKnows.Fmt(blue[blue.Count - 1].Item1, "ddd d MMM"), "", "w"));   /* T95-5: the rest are said, with the first one */
+            foreach (var c in cut.Take(6)) rows.Add(R(1, PcKnows.Fmt(c, "ddd d MMM HH:mm"), "restarted without shutting down", "", "w"));
+            if (cut.Count > 6) rows.Add(R(3, "Earlier sudden restarts", "+" + (cut.Count - 6).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + PcKnows.Fmt(cut[cut.Count - 1], "ddd d MMM"), "", "w"));
             return rows;
         }
         // "0x0000009f (0x0000000000000003, ...)" or a decimal "159" -> 0x9F

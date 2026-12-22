@@ -35,7 +35,11 @@ namespace AdeeboMeter
         }
         float PaintNotes(Graphics g, float x, float y, float w)
         {
-            var all7 = Notes.Recent(); var every = NoteFilter(all7, noteFilter); var list = every.Take(noteShow).ToList();
+            var all7 = Notes.Recent();
+            /* 22 Dec: the days before 1.1.9 kept this list (an upgrade from 1.1.8) come from the history folder's own lines */
+            var was = Ledger.OldNotes(delegate { try { if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)delegate { if (changesCanvas != null && !changesCanvas.IsDisposed) changesCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
+            if (was.Count > 0) all7 = all7.Concat(was).OrderByDescending(n => n.T).ToList();
+            var every = NoteFilter(all7, noteFilter); var list = every.Take(noteShow).ToList();
             float fy = 50 * S;   /* the filter pills' row under the title */
             float pad = 18 * S, timeW = NoteTimeW(g, list), dotW = 24 * S, btnW = 92 * S;
             float tx = x + pad + timeW + dotW, tw = Math.Max(120 * S, w - (tx - x) - pad - btnW - 12 * S);

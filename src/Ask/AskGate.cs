@@ -319,7 +319,7 @@ namespace AdeeboMeter
             {
                 var o = OutagesIn(w); bool drop = Regex.IsMatch(t, @"\b(?:down|drop\w*|outages?|offline|disconnect\w*|cut\w*|out|stopp?ed|dead)\b", Ic);
                 foreach (var x in o.Take(5)) r.Say("The internet stopped answering " + (w.To - w.From > TimeSpan.FromHours(25) ? "on " + DayName(x.From) + " " : "") + "from " + Clk(x.From) + " to " + (x.Ongoing ? "now" : Clk(x.To) + (x.EndUnseen ? " or earlier" : "")) + " (" + Dur(x.Len.TotalMinutes) + ")."); if (o.Count > 5) r.Say("(and " + (o.Count - 5) + " more)");
-                if (o.Count == 0 && (drop || about == "")) r.Say((Regex.IsMatch(t, @"^why\b", Ic) ? "I don't see that in the record: no outage " : "No outage recorded ") + On(w) + (cov < 90 ? ", in the part that was recorded." : "."));
+                if (o.Count == 0 && (drop || about == "") && Ledger.NotKnown(w.From, w.To) == "") r.Say((Regex.IsMatch(t, @"^why\b", Ic) ? "I don't see that in the record: no outage " : "No outage recorded ") + On(w) + (cov < 90 ? ", in the part that was recorded." : "."));
             }
             if (net) { var ping = Measures.First(x => x[0] == "internet"); var hrs = l.Where(x => !double.IsNaN(x.V[6])).GroupBy(x => x.T.Date.AddHours(x.T.Hour)).Where(g => g.Count() >= 10).Select(g => new { T = g.Key, Mid = Mid(g.Select(x => x.V[6])), Gw = Mid(g.Select(x => x.V[5])) }).ToList(); double us = Usual(6, w);
                 var slow = double.IsNaN(us) ? hrs.Take(0).ToList() : hrs.Where(h => h.Mid > Math.Max(us * 2, us + 25)).ToList();
@@ -328,7 +328,7 @@ namespace AdeeboMeter
                 Line("internet", l, w, r); if (Regex.IsMatch(t, @"\bwi-?fi|signal|wireless\b", Ic) || l.Any(x => x.V[7] >= 0 && x.V[7] < 40)) Line("wifi", l, w, r); }
             if (pc) { Line("cpu", l, w, r); Line("memory", l, w, r); Programs(w, "cpu", r, "Busiest programs then: "); if (premise && Regex.IsMatch(t, @"\b(?:slow\w*|lag\w*|busy|freez\w*|froze)\b", Ic) && l.All(x => !(x.V[2] >= 85) && !(x.V[3] >= 90))) r.Say("Nothing there explains a slow PC: neither the processor nor the memory was near full."); }
             var inc = Ledger.Incidents(w.From).Where(i => i.Start <= w.To && (about == "" || PcKind(i) == (about == "pc"))).OrderByDescending(i => i.Major).ThenByDescending(i => i.Last - i.Start).ToList(); if (inc.Count > 0) r.Say("Written down " + (about == "" ? "- " + N(inc.Count) + (inc.Count == 1 ? " problem:" : " problems:") : "at the time:")); foreach (var i in inc.Take(4)) r.Say("• " + At(i.Start.ToString("s", CultureInfo.InvariantCulture)) + ", " + Dur((i.Last - i.Start).TotalMinutes) + ": " + Cut(i.Title, 130));
-            if (inc.Count == 0 && about == "") r.Say("No problems recorded " + On(w) + (cov < 90 ? ", in the part that was recorded." : ".")); return r.Say(Seen(cov));
+            string nk = Ledger.NotKnown(w.From, w.To); if (nk != "") r.Say("I can't say more: " + nk + "."); else if (inc.Count == 0 && about == "") r.Say("No problems recorded " + On(w) + (cov < 90 ? ", in the part that was recorded." : ".")); return r.Say(Seen(cov));
         }
         static bool PcKind(Ledger.Inc i) { return Regex.IsMatch(i.Title ?? "", @"\b(?:PC|processor|memory|disk|drive|CPU|program|crash\w*)\b"); }
         // the middle value of the week before that time: what "usual" was then

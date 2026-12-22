@@ -155,7 +155,7 @@ namespace AdeeboMeter
                     double ag = double.IsNaN(r.Item2) ? 0 : Math.Max(0, Math.Min(100, r.Item2)), all = double.IsNaN(r.Item3) ? ag : Math.Max(ag, Math.Min(100, r.Item3));
                     if (all > 0) Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(4 * S, track.Width * (float)(all / 100)), track.Height), 4.5f * S, Theme.Line);
                     if (ag > 0) Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(4 * S, track.Width * (float)(ag / 100)), track.Height), 4.5f * S, AiBar);
-                    string v = double.IsNaN(r.Item3) ? L.T("not known") : Math.Round(100 - all).ToString(CultureInfo.CurrentCulture) + "% " + L.T("free");
+                    string v = double.IsNaN(r.Item3) ? L.T("not known") : string.Format(L.T("{0} free"), Math.Round(100 - all).ToString(CultureInfo.CurrentCulture) + "%");   /* 22 Dec: "free" alone is translated as free of charge */
                     var vsz = g.MeasureString(v, Draw.fSmall); Txt(g, v, Draw.fSmall, muted, ix + iw - vsz.Width, iy + 2 * S);
                     iy += 26 * S;
                 }
@@ -166,7 +166,7 @@ namespace AdeeboMeter
                 iy += 18 * S;
             }
             float lx = ix + 110 * S;
-            foreach (var lg in new[] { Tuple.Create(AiBar, L.T("agents")), Tuple.Create(Theme.Line, L.T("you and the rest")), Tuple.Create(Theme.Track, L.T("free")) })
+            foreach (var lg in new[] { Tuple.Create(AiBar, L.T("agents")), Tuple.Create(Theme.Line, L.T("you and the rest")), Tuple.Create(Theme.Track, L.T("not in use")) })
             {
                 Theme.Fill(g, new RectangleF(lx, iy + 4 * S, 9 * S, 9 * S), 2 * S, lg.Item1);
                 using (var b = new SolidBrush(Theme.Muted)) Txt(g, lg.Item2, Draw.fSmall, b, lx + 13 * S, iy);

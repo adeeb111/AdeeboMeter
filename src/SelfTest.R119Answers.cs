@@ -136,6 +136,76 @@ namespace AdeeboMeter
                 t = Tr("sessions", "{\"sessions\":[1,2,3,4],\"coverage\":{\"coverage_pct\":20}}"); if ((string)t["confidence"] != "low") bad.Add("little recorded: " + t["confidence"]);
                 End(bad);
             });
+            T("r119 answers: days from before 1.1.9 are read from the old lists, never 'no problems'", () =>
+            {
+                var bad = new List<string>(); string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-old118-" + Guid.NewGuid().ToString("N")), led = System.IO.Path.Combine(dir, "ledger"), hist = System.IO.Path.Combine(dir, "history");
+                string hWas = History.DirOverride, lWas = Ledger.DirOverride; bool keepWas = Cfg.History, testWas = Ledger.Testing; var ci = System.Globalization.CultureInfo.InvariantCulture;
+                try
+                {
+                    System.IO.Directory.CreateDirectory(led); System.IO.Directory.CreateDirectory(hist); Cfg.History = true; History.DirOverride = hist; Ledger.Testing = false; Ledger.DirOverride = led; Ledger.ResetForTest();
+                    DateTime a = DateTime.Today.AddDays(-3), b = DateTime.Today.AddDays(-2), c = DateTime.Today.AddDays(-1);   /* a: an outage in 1.1.8's own lines; b: minutes, no list; c: 1.1.9's first day */
+                    foreach (var d in new[] { a, b, c }) System.IO.File.WriteAllLines(System.IO.Path.Combine(hist, d.ToString("yyyy-MM-dd", ci) + ".csv"), Enumerable.Range(0, 1440).Select(i => d.AddMinutes(i).ToString("HH:mm:ss", ci) + ",0,12,55,2,4,19,82,0.5,6,30,0,400,5,1,aa,0.3,50,-300,w").ToArray());
+                    System.IO.File.WriteAllLines(System.IO.Path.Combine(hist, a.ToString("yyyy-MM-dd", ci) + "-events.csv"), new[] { "08:00:00,3,app,AdeeboMeter started", "21:00:00,2,inet,The internet went quiet - no replies from 1.1.1.1", "21:04:00,0,inet,Internet back after 4 min" });
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(led, "events-" + c.ToString("yyyy-MM", ci) + ".csv"), Ledger.LineE(new Ledger.E { Id = 1, T = c.AddHours(9), Lv = 1, Sev = "", Kind = "gw", Why = "", Text = "The router answered slowly" }) + "\r\n");
+                    var ev = Ledger.Events(a.AddHours(-1)); var inc = Ledger.Incidents(a.AddHours(-1)); var o = inc.FirstOrDefault(i => i.Start == a.AddHours(21));
+                    if (ev.Count(e => e.Kind == "inet") != 2 || ev.Any(e => e.Kind == "app")) bad.Add("events: " + string.Join(" | ", ev.Select(e => e.Kind + " " + e.Text)));
+                    if (o == null || !o.Major || (o.Last - o.Start).TotalMinutes != 4 || o.Open) bad.Add("the outage: " + (o == null ? "none" : o.Start + " to " + o.Last + " major " + o.Major)); else if (ev.Count(e => e.Inc == o.Id) != 2) bad.Add("its lines aren't tied to it");
+                    if (inc.Count(i => i.Start.Date == a) != 1) bad.Add("incidents that day: " + inc.Count(i => i.Start.Date == a));
+                    if (Ledger.NotKnown(a, a.AddDays(1)) != "") bad.Add("a day with a list: " + Ledger.NotKnown(a, a.AddDays(1)));
+                    string nk = Ledger.NotKnown(b, b.AddDays(1)); if (!nk.StartsWith("what happened isn't known for ", StringComparison.Ordinal)) bad.Add("a day with no list: " + nk);
+                    if (Ledger.KnownFrom() != a) bad.Add("counted since " + Ledger.KnownFrom());
+                    Func<string, Dictionary<string, object>, Dictionary<string, object>> ask = (tool, args) => { var r = Memory.Answer(tool, args, "the self-test", M); if (!r.Item1) bad.Add(tool + ": " + r.Item2); return r.Item1 ? (Dictionary<string, object>)Json.ParseWhole(r.Item2) : new Dictionary<string, object>(); };
+                    Func<DateTime, string> iso = d => d.ToString("yyyy-MM-ddTHH:mm:ss", ci); object h;
+                    var w = ask("what_happened", new Dictionary<string, object> { { "from", iso(a.AddHours(20)) }, { "to", iso(a.AddHours(22)) } }); if (!w.TryGetValue("headline", out h) || !(h as string ?? "").StartsWith("1 incident", StringComparison.Ordinal)) bad.Add("what_happened: " + h);
+                    w = ask("what_happened", new Dictionary<string, object> { { "from", iso(b) }, { "to", iso(b.AddDays(1)) } }); if (!w.TryGetValue("headline", out h) || !(h as string ?? "").StartsWith("Not known: ", StringComparison.Ordinal)) bad.Add("a day not known: " + h);
+                    w = ask("seen_before", new Dictionary<string, object> { { "kind", "inet" } }); if (!w.TryGetValue("times_in_the_year", out h) || Convert.ToDouble(h, ci) < 1) bad.Add("seen_before: " + h); if (!w.TryGetValue("counted_since", out h) || (h as string ?? "") != a.ToString("yyyy-MM-dd", ci)) bad.Add("counted since " + h);
+                    if (!Ledger.MakeOldNotes(a).Any(n => n.Title.StartsWith("The internet went quiet", StringComparison.Ordinal))) bad.Add("History's list leaves the outage out");
+                    long top = 0; foreach (var e in Ledger.Events(c)) if (e.Id > top) top = e.Id; if (top <= 0 || top > 1000000) bad.Add("a number an old line gave: " + top);
+                }
+                finally { History.DirOverride = hWas; Ledger.DirOverride = lWas; Ledger.ResetForTest(); Ledger.Testing = testWas; Cfg.History = keepWas; try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { } }
+                End(bad);
+            });
+            T("r119 answers: a date from another year says the year", () =>
+            {
+                var bad = new List<string>(); var now = new DateTime(2026, 12, 22, 12, 0, 0);
+                if (!PcKnows.When(new DateTime(2022, 11, 25, 9, 0, 0), now).Contains("2022")) bad.Add(PcKnows.When(new DateTime(2022, 11, 25, 9, 0, 0), now)); if (PcKnows.When(new DateTime(2026, 11, 25, 9, 0, 0), now).Contains("2026")) bad.Add("this year said");
+                var old = new DateTime(DateTime.Now.Year - 1, 6, 5, 9, 0, 0); if (!PcKnows.Fmt(old, "ddd d MMM HH:mm").Contains(old.Year.ToString())) bad.Add(PcKnows.Fmt(old, "ddd d MMM HH:mm"));
+                End(bad);
+            });
+            T("r119 answers: work an assistant asked for ends when assistants are turned off", () =>
+            {
+                var bad = new List<string>(); bool off = false, ended = false; var sw = System.Diagnostics.Stopwatch.StartNew(); Within.Off = () => off;
+                try
+                {
+                    var t = new System.Threading.Timer(_ => off = true, null, 300, System.Threading.Timeout.Infinite);
+                    bool whole = Within.Run(30, "self-test off", (stop, step) => { if (Within.Off == null) bad.Add("not handed on to the work"); while (true) { System.Threading.Thread.Sleep(20); if (stop()) { ended = true; return; } } }); t.Dispose();
+                    if (whole || !ended || sw.Elapsed.TotalSeconds > 6) bad.Add("whole " + whole + ", ended " + ended + ", " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s");
+                    try { Within.Part(new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(30) }, "self-test part", r => 1); bad.Add("a part still ran"); } catch (TimeoutException) { }
+                }
+                finally { Within.Off = null; }
+                End(bad);
+            });
+            T("r119 answers: a check that looks for home devices by itself is refused, and inputs left over are named", () =>
+            {
+                var bad = new List<string>(); bool homeWas = Cfg.McpHome; int lvWas = Cfg.McpLevel; var runWas = Mcp.CheckRun; var okWas = Mcp.CheckAllowed; var listWas = Mcp.CheckList; var resWas = Mcp.Resolve; string ran = null;
+                try
+                {
+                    Cfg.McpHome = false; Cfg.McpLevel = 2; lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); } lock (Mcp.heavyAt) Mcp.heavyAt.Clear(); Mcp.Resolve = h => new[] { System.Net.IPAddress.Parse("93.184.216.34") };
+                    Mcp.CheckAllowed = id => true; Mcp.CheckRun = (id, ins, run, done) => { ran = string.Join("|", ins); done("t", new List<string[]> { new[] { "0", "a", "b", "", "m" } }); };
+                    Func<string, string, Dictionary<string, object>> box = (l, h) => new Dictionary<string, object> { { "label", l }, { "hint", h }, { "default", "" }, { "needed", false } };
+                    Mcp.CheckList = () => new List<object> { new Dictionary<string, object> { { "id", "port" }, { "inputs", new List<object> { box("host:port", "e.g. smtp.office365.com:587") } } }, new Dictionary<string, object> { { "id", "http" }, { "inputs", new List<object> { box("Site", "e.g. example.com") } } } };
+                    Func<string, object[], Tuple<bool, string>> go = (id, ins) => { ran = null; return Mcp.Run("run_check", new Dictionary<string, object> { { "id", id }, { "inputs", ins.ToList() } }, M); };
+                    foreach (var id in new[] { "inventory", "hairpin", "printer", "dc" }) if (go(id, new object[0]).Item1 || ran != null) bad.Add(id + " ran");
+                    if (Mcp.HomeOwn("gateway", new string[0]) != null || Mcp.HomeOwn("ping", new string[0]) != null) bad.Add("the router's ping was refused");
+                    var r = go("port", new object[] { "example.com", "18999" }); if (!r.Item1 || ran != "example.com:18999" || !r.Item2.Contains("\"checked\"")) bad.Add("port: " + ran);
+                    r = go("port", new object[] { "example.com:25", "18999" }); if (!r.Item1 || ran != "example.com:25" || !r.Item2.Contains("inputs_not_used")) bad.Add("port twice: " + ran);
+                    r = go("http", new object[] { "example.com", "extra" }); if (!r.Item1 || ran != "example.com" || !r.Item2.Contains("inputs_not_used")) bad.Add("http: " + ran);
+                    r = go("http", new object[] { "example.com" }); if (!r.Item1 || r.Item2.Contains("inputs_not_used")) bad.Add("one input");
+                    Cfg.McpHome = true; if (Mcp.HomeOwn("inventory", new string[0]) != null) bad.Add("allowed, still refused");
+                }
+                finally { Cfg.McpHome = homeWas; Cfg.McpLevel = lvWas; Mcp.CheckRun = runWas; Mcp.CheckAllowed = okWas; Mcp.CheckList = listWas; Mcp.Resolve = resWas; lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); } lock (Mcp.heavyAt) Mcp.heavyAt.Clear(); }
+                End(bad);
+            });
         }
     }
 }

@@ -100,6 +100,7 @@ namespace AdeeboMeter
             return l;
         }
 
+        internal static string SecTally(int bad, int of) { return string.Format(L.T("{0} of {1} checks to fix"), bad, of); }
         // the picture on the Security page, under the summary card; returns where it ends
         float PaintSecVisual(Graphics g, float x, float y, float w, SecVisualData d, Brush ink, Brush sub, Brush muted)
         {
@@ -129,8 +130,9 @@ namespace AdeeboMeter
                 { int cf, cl; if (SecCounts(out cf, out cl)) { bad = cf; look = cl; } }   /* the headline's counts, not the findings inside them */
                 if (bad + look == 0 && secToFix > 0) bad = secToFix;   /* never "Nothing to fix" under a headline that says there is */
                 string tally = bad + look == 0 ? L.T("Nothing to fix") : string.Join(" · ", new[] { bad > 0 ? string.Format(L.T("{0} to fix"), bad) : "", look > 0 ? string.Format(L.T("{0} worth a look"), look) : "" }.Where(z => z != ""));
-                using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(2) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat(nowrap) { Alignment = StringAlignment.Center })
-                    g.DrawString(tally, Draw.fBodyB, tb, new RectangleF(b1.X + 8 * S, cy + rr + 14 * S, b1.Width - 16 * S, 22 * S), ctr);
+                int of; lock (secRes) of = secRes.Count; if (bad > 0 && look == 0 && of >= bad && of > d.Locks.Length) tally = SecTally(bad, of);   /* 22 Dec: "12/12" over "4 to fix" read as a contradiction - the ring is Windows' locks, this line is every check */
+                using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(2) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (L.RunsRtl(tally) ? StringFormatFlags.DirectionRightToLeft : 0) })
+                    g.DrawString(tally, Draw.fBodyB, tb, new RectangleF(b1.X + 8 * S, cy + rr + 12 * S, b1.Width - 16 * S, Math.Max(22 * S, Math.Min(44 * S, b1.Bottom - 4 * S - (cy + rr + 12 * S)))), ctr);
 
                 // ---- the locks: chips, a click checks that one again
                 Kit.Box(g, b2, 14 * S);

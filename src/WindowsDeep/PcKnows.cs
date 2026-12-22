@@ -172,7 +172,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); DateTime at; int from, to, mins; bool past = false;
             if (kept != null && kept.Length >= 4 && DateTime.TryParse(kept[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out at) && (now - at).TotalDays >= 0 && (now - at).TotalDays <= 30
                 && int.TryParse(kept[1], NumberStyles.None, CultureInfo.InvariantCulture, out from) && int.TryParse(kept[2], NumberStyles.None, CultureInfo.InvariantCulture, out to) && int.TryParse(kept[3], NumberStyles.None, CultureInfo.InvariantCulture, out mins))
-            { past = true; rows.Add(R(1, "While plugged in", "the battery fell from " + from + "% to " + to + "% in " + mins + " min on " + at.ToString("d MMM", CultureInfo.CurrentCulture), "", "m")); }
+            { past = true; rows.Add(R(1, "While plugged in", "the battery fell from " + from + "% to " + to + "% in " + mins + " min on " + Day(at, DateTime.Now), "", "m")); }
             bool draining = rates.Count >= 3 && rates.All(r => r > 1);
             if (!plugged) rows.Add(R(3, "Right now", "on battery - plug in and run this again", "", "i"));
             else if (rates.Count < 3) rows.Add(R(3, "Right now", "the battery's meter didn't answer", "", "u"));
@@ -235,7 +235,7 @@ namespace AdeeboMeter
             rows.Add(odd.Count == 0 && unknown > 0 ? R(3, "Verdict", "woke " + also, "Windows didn't record what woke it - it could have been you. The list below says when.", "w")
                 : odd.Count == 0 ? R(0, "Verdict", "nothing woke it at night in 14 days", "", "w") : R(1, "Verdict", "woke " + odd.Count + (odd.Count == 1 ? " time" : " times") + " at night by itself - " + (odd.Count == 1 ? "" : "mostly ") + top + (also == "" ? "" : " · " + also),
                 top.StartsWith("a scheduled task", StringComparison.Ordinal) ? "Settings > Power > Edit plan settings > Change advanced power settings > Sleep > Allow wake timers: Disable." : "Device Manager > that device > Power Management: untick \"Allow this device to wake the computer\".", "w"));
-            foreach (var w in l.OrderByDescending(w => w.Woke).Take(30)) rows.Add(R(Night(w.Woke) && odd.Contains(w) ? 1 : 3, w.Woke.ToString(Draw.Loc("ddd d MMM HH:mm"), c), WakeBy(w), w.Slept > DateTime.MinValue && w.Woke > w.Slept ? "asleep for " + Span(w.Woke - w.Slept) : "", "w"));
+            foreach (var w in l.OrderByDescending(w => w.Woke).Take(30)) rows.Add(R(Night(w.Woke) && odd.Contains(w) ? 1 : 3, PcKnows.Fmt(w.Woke, "ddd d MMM HH:mm"), WakeBy(w), w.Slept > DateTime.MinValue && w.Woke > w.Slept ? "asleep for " + Span(w.Woke - w.Slept) : "", "w"));
             return rows;
         }
         static string Span(TimeSpan t) { return t.TotalHours >= 1 ? F(Math.Floor(t.TotalHours), "0") + " h " + t.Minutes + " min" : Math.Max(1, (int)t.TotalMinutes) + " min"; }
@@ -342,7 +342,10 @@ namespace AdeeboMeter
             rows.Insert(0, any == 0 ? R(3, "Camera, microphone, location", "Windows keeps no record here", "", "u") : R(3, "Camera, microphone, location", "the last time each app used them", "Don't know an app? Turn it off in Settings > Privacy & security.", "w", "fix:ms-settings:privacy-webcam"));
             return rows;
         }
-        internal static string When(DateTime t, DateTime now) { string hm = t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); return t.Date == now.Date ? L.T("today") + " " + hm : t.Date == now.Date.AddDays(-1) ? L.T("yesterday") + " " + hm : t.ToString(Draw.Loc("d MMM"), CultureInfo.CurrentCulture); }
+        // 22 Dec: "Nov 25" was 2022 - a date from another year always says which
+        internal static string Day(DateTime t, DateTime now) { return t.ToString(Draw.Loc(t.Year == now.Year ? "d MMM" : "d MMM yyyy"), CultureInfo.CurrentCulture); }
+        internal static string Fmt(DateTime t, string f) { return t.ToString(Draw.Loc(t.Year == DateTime.Now.Year ? f : f.Replace("MMM", "MMM yyyy")), CultureInfo.CurrentCulture); }
+        internal static string When(DateTime t, DateTime now) { string hm = t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); return t.Date == now.Date ? L.T("today") + " " + hm : t.Date == now.Date.AddDays(-1) ? L.T("yesterday") + " " + hm : Day(t, now); }
 
         // ================================================================ what can browser extensions read?
         // Only each extension's own description file is read - never history, passwords, cookies or pages.

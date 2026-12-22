@@ -565,6 +565,7 @@ namespace AdeeboMeter
             {
                 object io0; var in0 = args.TryGetValue("inputs", out io0) ? io0 as List<object> : null;
                 foreach (var x in (in0 ?? new List<object>()).Take(8)) { string hn = HomeBlockedInput(Arg(args, "id"), x); if (hn != null) return Tuple.Create(false, hn); }
+                if (!fromAsk) { string own = HomeOwn(Arg(args, "id"), (in0 ?? new List<object>()).Select(x => x as string ?? "").ToArray()); if (own != null) return Tuple.Create(false, own); }
             }
             // hunt 19 H1-11: instant answers (status, the list, history, what's been seen) never queue behind a 6-minute check
             if (Instant(tool)) return Do(tool, args, m);
@@ -575,15 +576,37 @@ namespace AdeeboMeter
                 // hunt 19 H1-4: asked again just before it runs - a Yes clicked after AI assistants were turned off or down (or a request
                 // that waited on another one meanwhile) does nothing
                 if (!fromAsk && Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed any more: AI assistants were turned off or down in AdeeboMeter's Settings while this waited.");
-                return Do(tool, args, m);
+                if (fromAsk || !Measures(tool)) return Do(tool, args, m);
+                // 22 Dec: a diagnosis went on for 107 s after assistants were turned off, and its answer was still sent
+                Func<bool> off = () => Cfg.McpLevel < need; Within.Off = off; Tuple<bool, string> r = null;
+                try { r = Do(tool, args, m); } catch (Exception e) { if (e is OutOfMemoryException || !off()) throw; Program.Log("mcp: " + tool + " stopped: " + e.Message); } finally { Within.Off = null; }
+                return off() ? Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped.") : r;
             }
             finally { System.Threading.Monitor.Exit(runLock); }
         }
         // 22 Dec: a check without the input it can't do without ran, and "type a name" came back as if it were an answer
-        static string CheckNeeds(string id, string[] ins)
+        static List<Dictionary<string, object>> Boxes(string id)
         {
-            var f = CheckList; if (f == null || ins.Length > 0 && ins[0] != "") return ""; var l = f(); var c = l == null ? null : l.OfType<Dictionary<string, object>>().FirstOrDefault(d => d.ContainsKey("id") && (d["id"] as string) == id);
-            object io; var bx = c != null && c.TryGetValue("inputs", out io) && io is List<object> ? ((List<object>)io).OfType<Dictionary<string, object>>().ToList() : null; object nd; if (bx == null || bx.Count == 0 || !bx[0].TryGetValue("needed", out nd) || !(nd is bool) || !(bool)nd) return "";
+            var f = CheckList; if (f == null) return null; var l = f(); var c = l == null ? null : l.OfType<Dictionary<string, object>>().FirstOrDefault(d => d.ContainsKey("id") && (d["id"] as string) == id);
+            object io; return c != null && c.TryGetValue("inputs", out io) && io is List<object> ? ((List<object>)io).OfType<Dictionary<string, object>>().ToList() : null;
+        }
+        // 22 Dec: port ["example.com","18999"] answered for 443 and never said the port was dropped. A port given on its own to a
+        // check with one host:port box is put with its host; anything else over what the check takes is named in the answer
+        internal static string[] FitInputs(string[] ins, List<Dictionary<string, object>> boxes, out string joined, out List<object> unused)
+        {
+            joined = ""; unused = new List<object>(); if (boxes == null || ins.Length <= boxes.Count) return ins;
+            object lb, hi; string box = boxes.Count == 1 ? (boxes[0].TryGetValue("label", out lb) ? lb as string : "") + " " + (boxes[0].TryGetValue("hint", out hi) ? hi as string : "") : ""; int port; var r = ins.ToList(); IPAddress ip;
+            if (box.IndexOf("port", StringComparison.OrdinalIgnoreCase) >= 0 && r[0] != "" && r[0].IndexOf('/') < 0 && int.TryParse(r[1].TrimStart(':'), NumberStyles.None, CultureInfo.InvariantCulture, out port) && port >= 1 && port <= 65535)
+            {
+                string h = r[0]; bool v6 = IPAddress.TryParse(h.Trim('[', ']'), out ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
+                if (v6 || h.IndexOf(':') < 0) { joined = (v6 ? "[" + h.Trim('[', ']') + "]" : h) + ":" + port.ToString(CultureInfo.InvariantCulture); r[0] = joined; r.RemoveAt(1); }
+            }
+            foreach (var x in r.Skip(boxes.Count).Where(x => x != "")) unused.Add(x);
+            return r.Take(boxes.Count).ToArray();
+        }
+        static string CheckNeeds(string id, string[] ins, List<Dictionary<string, object>> bx)
+        {
+            if (ins.Length > 0 && ins[0] != "") return ""; object nd; if (bx == null || bx.Count == 0 || !bx[0].TryGetValue("needed", out nd) || !(nd is bool) || !(bool)nd) return "";
             var ex = Examples.Get(id); return "The check " + id + " needs inputs: " + string.Join(", ", bx.Select(b => (string)b["label"])) + "." + (ex != null && ex.In.Any(x => x != "") ? " For example: [" + string.Join(", ", ex.In.Select(x => "\"" + x + "\"")) + "]" : "");
         }
         // the questions that only look and aren't Memory's (status, the last events, this day, the checks): the Terminal's am asks them too
@@ -638,7 +661,9 @@ namespace AdeeboMeter
                         var ins = (inl ?? new List<object>()).Take(8).Select(x => x is string ? ((string)x).Trim() : x is double ? ((double)x).ToString(CultureInfo.InvariantCulture) : "").Select(x => x.Length > 300 ? x.Substring(0, 300) : x).ToArray();
                         var cr = CheckRun; if (cr == null) return Tuple.Create(false, "Checks aren't ready - try again in a moment.");
                         var ca = CheckAllowed; if (ca != null && !ca(id)) return Tuple.Create(false, Explain.Term("tb." + id) == null ? "There is no check \"" + id + "\" - list_checks find=<word> brief=true finds one, e.g. dig, mtr, https." : "'" + id + "' isn't offered to assistants (it needs a password, sends test packets of your own making, or changes something) - pick one from list_checks.");
-                        string needs = CheckNeeds(id, ins); if (needs != "") return Tuple.Create(false, needs);
+                        var boxes = Boxes(id); string joined; List<object> unused; ins = FitInputs(ins, boxes, out joined, out unused);
+                        if (joined != "") { string hj = HomeBlockedInput(id, joined); if (hj != null) return Tuple.Create(false, hj); }
+                        string needs = CheckNeeds(id, ins, boxes); if (needs != "") return Tuple.Create(false, needs);
                         if (FullView.McpHeavy(id))
                         {
                             lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count >= 3) return Tuple.Create(false, "Resource limit: 3 heavy checks (speed test, MTR, disk or memory tests) per 10 minutes - try again later or use a lighter check."); heavyAt.Add(DateTime.UtcNow); }
@@ -660,7 +685,10 @@ namespace AdeeboMeter
                         if (!fromAsk && Cfg.McpLevel < 2) return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the answer wasn't sent.");
                         var outRows = (rows ?? new List<string[]>()).Take(400).Select(rw => (object)new Dictionary<string, object> {
                             { "level", rw.Length > 0 ? rw[0] : "" }, { "name", rw.Length > 1 ? rw[1] : "" }, { "value", rw.Length > 2 ? rw[2] : "" }, { "advice", rw.Length > 3 ? rw[3] : "" }, { "evidence", rw.Length > 4 ? rw[4] : "" } }).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "measured", AgentInput.Measured(rows) }, { "rows", outRows } }));
+                        var ans = new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "measured", AgentInput.Measured(rows) }, { "rows", outRows } };
+                        if (joined != "") ans["checked"] = joined;
+                        if (unused.Count > 0) { ans["inputs_not_used"] = unused; ans["inputs_note"] = "This check takes " + (boxes.Count == 0 ? "no input" : boxes.Count == 1 ? "one input (" + boxes[0]["label"] + ")" : boxes.Count + " inputs (" + string.Join(", ", boxes.Select(b => b["label"] as string)) + ")") + " - the rest was not used, so the answer says nothing about it."; }
+                        return Tuple.Create(true, Json.Write(ans));
                     }
                 case "flush_dns": { Ledger.FixBy = "an assistant"; try { return Tuple.Create(true, OnUi(() => CareFix.FlushDns())); } finally { Ledger.FixBy = null; } }   /* 20 Dec: tied to the open incident - what followed is said when it closes */
                 case "pin_destination":
@@ -701,7 +729,7 @@ namespace AdeeboMeter
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", h }, { "events_total", (double)uniq.Count }, { "truncated", uniq.Count > 300 }, { "events", ev }, { "note", ev.Count == 0 ? "Nothing happened in that time (or AdeeboMeter started after it)." : "Newest first. level: 0 fine, 1 worth a look, 2 problem." } }));
                     }
                 case "diagnose":
-                    return Dx.Run(Arg(args, "family"), m, RunSync);
+                    { bool ask = fromAsk; var off = Within.Off; return Dx.Run(Arg(args, "family"), m, (id, ins, run) => RunSync(id, ins, run, ask, off)); }   /* the steps run on their own threads: who asked is handed to them */
                 case "diagnoses": return Memory.Answer(tool, args, "an assistant", m);
                 case "whats_wrong":
                     {
@@ -736,7 +764,8 @@ namespace AdeeboMeter
                     }
                 case "pc_report":
                     {
-                        var rows = AdeeboMeter.PcReport.Run(m, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(Within.Report - 3) });
+                        var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(Within.Report - 3) }; if (!fromAsk) lock (inFlight) inFlight.Add(run); List<string[]> rows;
+                        try { rows = AdeeboMeter.PcReport.Run(m, run); } finally { lock (inFlight) inFlight.Remove(run); }
                         var sb = new StringBuilder("AdeeboMeter " + Program.Version + " · PC report · " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "\n(level: 0 fine, 1 worth a look, 2 problem)\n");
                         foreach (var rw in rows)
                         {
@@ -787,13 +816,14 @@ namespace AdeeboMeter
         public static Func<string, string, bool> AskHook;
         // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
         // a Toolbox check run to the end for a checkup step (the diagnose tool): the same gate run_check uses
-        static List<string[]> RunSync(string id, string[] ins, Toolkit.Run run)
+        static List<string[]> RunSync(string id, string[] ins, Toolkit.Run run, bool ask, Func<bool> off)
         {
             var cr = CheckRun; var ca = CheckAllowed;
             if (cr == null || (ca != null && !ca(id))) return new List<string[]> { new[] { "3", "Not offered here", id, "", "u" } };
+            string own = ask ? null : HomeOwn(id, ins); if (own != null) return new List<string[]> { new[] { "3", "Not run", own, "", "u" } };
             List<string[]> rows = null; var done = new ManualResetEventSlim(false);
             cr(id, ins, run, (t, res) => { rows = res; done.Set(); });
-            var end = DateTime.UtcNow.AddSeconds(90); while (!done.Wait(200)) if (run.Stop || DateTime.UtcNow > end) { run.Stop = true; if (done.Wait(1500)) break;   /* 22 Dec: a checkup out of time isn't held here for the rest of the 90 s */ return new List<string[]> { new[] { "3", "Didn't finish in time", id, "", "u" } }; }
+            var end = DateTime.UtcNow.AddSeconds(90); while (!done.Wait(200)) if (run.Stop || DateTime.UtcNow > end || off != null && off()) { run.Stop = true; if (done.Wait(1500)) break;   /* 22 Dec: a checkup out of time isn't held here for the rest of the 90 s */ return new List<string[]> { new[] { "3", "Didn't finish in time", id, "", "u" } }; }
             return rows ?? new List<string[]>();
         }
         public static Func<List<object>> CheckList; public static Func<string, bool> CheckAllowed; public static Action<string, string[], Toolkit.Run, Action<string, List<string[]>>> CheckRun;
@@ -807,6 +837,18 @@ namespace AdeeboMeter
         // private, link-local, carrier NAT, multicast; a name that resolves to one, or a single-label/.local name) unless
         // Settings > AI assistants > Home network allows it. null = fine. loose: an input that isn't a destination is fine.
         const string HomeNo = "Not allowed: checks from an assistant can't reach this PC or the home network. The user can allow it in AdeeboMeter's Settings > General > Home network for assistants.";
+        // 22 Dec: the checks that look for devices at home by themselves - no address is typed, so nothing else would stop them.
+        // My sites, the board and the certificate calendar read the user's own list when none is given: one at home stops them
+        static readonly HashSet<string> HomeFinders = new HashSet<string> { "inventory", "hairpin", "printer", "dc", "sweep", "arpwho", "dhcpopt", "shares", "wol" };
+        internal static string HomeOwn(string id, string[] ins)
+        {
+            id = (id ?? "").Trim(); if (Cfg.McpHome) return null; bool none = ins == null || ins.Length == 0 || (ins[0] ?? "").Trim() == "";
+            if (HomeFinders.Contains(id) || id == "ldapcheck" && none) return "Not allowed: the check " + id + " looks for devices on the home network. " + HomeNo.Substring("Not allowed: ".Length).Replace("checks from", "Checks from");
+            if (id != "mysites" && !(none && (id == "board" || id == "certcal"))) return null;
+            var l = new List<string>(); lock (Cfg.Pins) l.AddRange(Cfg.Pins);
+            if (id == "certcal") { int mins; string wl; Sectors.Watch(out mins, out wl); l.AddRange((wl ?? "").Split(new[] { ',', ' ', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)); try { string dir = Path.Combine(Program.DataDir, "servers"); if (Directory.Exists(dir)) l.AddRange(Directory.GetFiles(dir, "*.txt").Select(f => Path.GetFileNameWithoutExtension(f))); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            return l.Any(x => HomeBlocked(x) != null) ? "Not allowed: the user's own list for " + id + " has a place at home (or one whose name didn't resolve). Give the public sites as the input" + (id == "mysites" ? " of another check, e.g. http" : "") + ", or the user can allow it in AdeeboMeter's Settings > General > Home network for assistants." : null;
+        }
         // calculators only do sums: "10.5" there is a number, never an address
         static readonly HashSet<string> OnlySums = new HashSet<string> { "stack", "vlsm", "bandwidth", "binhex", "wildcard", "v6split", "subnet", "overlap", "bdp", "units", "cellular", "wifirate", "linkbudget", "raid", "backup", "ups", "sla", "growth", "stream", "datause", "plan", "tdm", "jitterbuf", "fxconv", "pnl", "possize", "avgcost", "compound", "pctback", "tradelat", "comunits", "futures", "perunit", "tickrate" };
         // checks whose input is a list of destinations: every one is judged, not only the text as a whole

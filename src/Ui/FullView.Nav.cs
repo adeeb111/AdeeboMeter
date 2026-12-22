@@ -94,19 +94,21 @@ namespace AdeeboMeter
                 foreach (Control c in tabs.Controls.Cast<Control>().ToList()) { tabs.Controls.Remove(c); c.Dispose(); }   /* search lives in the top line now */
                 navStrip = new NavStrip();
                 navStrip.Pick = it => { if (it.Id == "more") { var r = navStrip.BoundsOf(it); ShowMoreMenu(navStrip, new Point(r.X, r.Bottom)); } else OpenNav(it.Id); };
-                tabs.Controls.Add(navStrip);
+                tabs.Controls.Add(navStrip); tabs.SizeChanged += delegate { NavRoom(); };
             }
             navStrip.Items.Clear();
             foreach (var id in NavBar()) navStrip.Add(id, NavName(id), NavAccent(id));
             moreItem = navStrip.Add("more", L.T("More") + "  ▾", null);
             NavShown(); tabs.ResumeLayout(true); SyncNav();
         }
+        // 22 Dec (1.1.9): the row folds into More where it was cut off (History, Learn and More itself were gone at 1600 px)
+        void NavRoom() { if (navStrip != null && tabs.ClientSize.Width > tabs.Padding.Left * 4) navStrip.Room = tabs.ClientSize.Width - tabs.Padding.Left * 2; }
         // Simple mode shows only its sections on the bar (More stays)
         void NavShown()
         {
             if (navStrip == null) return;
             foreach (var it in navStrip.Items) it.Shown = !Cfg.Simple || SimpleSecs.Contains(it.Id) || it.Id == "more";
-            navStrip.Relayout();
+            NavRoom(); navStrip.Relayout();
         }
         void SyncNav()
         {
@@ -124,7 +126,7 @@ namespace AdeeboMeter
         void ShowMoreMenu(Control at, Point p)
         {
             var m = Menus.Make();
-            foreach (var id in (at == sideNav ? navHidden : new List<string>()).Concat(NavMore()).Distinct())
+            foreach (var id in (at == sideNav ? navHidden : navStrip != null ? navStrip.Items.Where(z => z.Shown && z.Folded).Select(z => z.Id).ToList() : new List<string>()).Concat(NavMore()).Distinct())
             {
                 string nid = id; var it = new ToolStripMenuItem(L.T(NavName(id)), NavBitmap(NavIcon(id), Kit.Accent(NavAccent(id))));
                 it.Click += delegate { OpenNav(nid); }; it.Padding = new Padding(0, Sc(3), 0, Sc(3)); m.Items.Add(it);
@@ -211,8 +213,8 @@ namespace AdeeboMeter
             foreach (var id in more.Take(fitMore)) row(id, true);
             if (fitMore < more.Count || fitBar < bar.Count)
             {
-                var rr = new RectangleF(x, y, w, 36 * S); Kit.Icon(g, "more", new RectangleF(x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);
-                using (var b = new SolidBrush(sub)) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore + bar.Count - fitBar).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2);
+                var rr = new RectangleF(x, y, w, 36 * S); bool mrtl = L.IsRtl; Kit.Icon(g, "more", new RectangleF(mrtl ? x + w - 32 * S : x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);   /* 22 Dec (Arabic): mirrored like the rows above it - "(1" and ")" stood apart */
+                using (var b = new SolidBrush(sub)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mrtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore + bar.Count - fitBar).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, new RectangleF(mrtl ? x + 8 * S : x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2, w - 50 * S, Draw.fBody.GetHeight(g) + 2), tf);
                 ActNamed(sideNav, rr, delegate { ShowMoreMenu(sideNav, new Point((int)rr.X, (int)rr.Bottom)); }, L.T("More...")); y += 38 * S;
             }
             // Settings at the bottom, always (AM-CG-102: it went missing when the list filled the sidebar); the live meter sits

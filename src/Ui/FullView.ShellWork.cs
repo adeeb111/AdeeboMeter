@@ -129,19 +129,11 @@ namespace AdeeboMeter
             return Grep(g, c);
         }
         // passwords, keys and tokens masked; the original never changed. A file, or what a pipe sends
-        static readonly Regex[] RedactRx = {
-            new Regex(@"(?i)\b(password|passwd|pass|secret|pre-shared-key|preshared-key|psk|authentication-key|auth-key|md5-key|hmac-key|private-key|api[-_]?key|access[-_]?key|token|community|snmp-community|enable-secret|key-string|(?:tacacs|radius)-server(?:\s+host\s+\S+)?\s+key|message-digest-key\s+\d+\s+md5)(\s*[:=]?\s+|\s*[:=]\s*)((?:[0-9]\s+)?(?:""[^""]*""|'[^']*'|\S+))", RegexOptions.Compiled),   /* 19 Dec PC review: Cisco's "password 7 0822..." / "secret 5 $1$..." - the type digit was masked, the secret left */
-            new Regex(@"(?i)\b(hash2?|encrypted|cipher)\s+(""[^""]{6,}""|\S{12,})", RegexOptions.Compiled),
-            new Regex(@"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", RegexOptions.Compiled),
-        };
+        /* 22 Dec: the rules are in Masker.cs; what the terminal hides anyway (sign-in headers, --token x, user:password@) goes on top and counts too */
+        static int Stars(string s) { int n = 0; for (int i = s.IndexOf("****", StringComparison.Ordinal); i >= 0; i = s.IndexOf("****", i + 4, StringComparison.Ordinal)) n++; return n; }
         internal static string Redact(string text, out int hits)
         {
-            int n = 0; string s = text ?? "";
-            s = RedactRx[2].Replace(s, m => { n++; return "-----PRIVATE KEY REDACTED-----"; });
-            s = RedactRx[0].Replace(s, m => { n++; return m.Groups[1].Value + m.Groups[2].Value + "****"; });
-            s = RedactRx[1].Replace(s, m => { n++; return m.Value.Substring(0, m.Value.Length - m.Groups[2].Value.Length) + "****"; });
-            s = ShScrub(s);
-            hits = n; return s;
+            string s = Masker.Text(text, out hits); int had = Stars(s); s = ShScrub(s, false); hits += Math.Max(0, Stars(s) - had); return s;
         }
         int RedactCmd(List<string> args, ShCtx c)
         {

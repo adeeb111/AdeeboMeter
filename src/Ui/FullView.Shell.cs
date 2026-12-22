@@ -420,11 +420,15 @@ namespace AdeeboMeter
             foreach (char c in s) if (c >= 0x20 && !(c >= 0x7F && c < 0xA0) || c == '\t' || c == '\n' || c == '\r') sb.Append(c);
             return sb.ToString();
         }
-        internal static string ShScrub(string s)
+        static readonly Regex ScrubCred = new Regex(@"(?i)\b([A-Za-z0-9_]*(?:authorization|credentials?)=)(""[^""]*""|'[^']*'|[^\s;|&]+)", RegexOptions.Compiled);
+        internal static string ShScrub(string s) { return ShScrub(s, true); }
+        /* vars off: redact judges name=value itself (Masker) - max_tokens=4096 and PWD=/home/bob are no secrets */
+        static string ShScrub(string s, bool vars)
         {
             if (string.IsNullOrEmpty(s)) return s ?? "";
             s = ScrubAuth.Replace(s, m => m.Groups[1].Value + "****");
-            s = ScrubVar.Replace(s, m => m.Groups[2].Value == "****" ? m.Value : m.Groups[1].Value + "****");
+            if (!vars) s = ScrubCred.Replace(s, m => m.Groups[1].Value + "****");
+            else s = ScrubVar.Replace(s, m => m.Groups[2].Value == "****" ? m.Value : m.Groups[1].Value + "****");
             s = ScrubFlag.Replace(s, m => m.Groups[1].Value + "****");
             s = ScrubJoined.Replace(s, m => m.Groups[2].Value.Contains("****") ? m.Value : m.Groups[1].Value + "****");
             s = ScrubSpaced.Replace(s, m => m.Groups[2].Value.Contains("****") ? m.Value : m.Groups[1].Value + "****");

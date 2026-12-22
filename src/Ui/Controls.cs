@@ -327,7 +327,7 @@ namespace AdeeboMeter
     // row; Left / Right move between its tabs (then on, past the ends); Enter / Space opens. A screen reader sees a tab list.
     sealed class NavStrip : Control
     {
-        public sealed class Item { public string Id, Text, Accent, Badge = ""; public int BadgeLv = -1; public bool Selected, Shown = true; public Rectangle R; }
+        public sealed class Item { public string Id, Text, Accent, Badge = ""; public int BadgeLv = -1; public bool Selected, Shown = true, Folded; public Rectangle R; public bool Vis { get { return Shown && !Folded; } } }   /* Folded: no room in the row for it now - it is in the More menu */
         // a section's flag at the end of its tab ("3 new", "REC"); lv -1 neutral, 0-2 green/amber/red, 4 blue - as PillButton.SetBadge
         public void SetBadge(Item it, string b, int lv) { b = b ?? ""; if (it.Badge == b && it.BadgeLv == lv) return; bool resize = it.Badge != b; it.Badge = b; it.BadgeLv = lv; if (resize) Relayout(); else Invalidate(Grow(it.R)); }
         static int BadgeW(Item it) { return it.Badge == "" ? 0 : (int)Draw.Measure(it.Badge, Draw.fTiny, 0).Width + (int)(16 * Draw.S); }
@@ -342,33 +342,55 @@ namespace AdeeboMeter
         }
         public Item Add(string id, string text, string accent) { var it = new Item { Id = id, Text = L.T(text), Accent = accent }; Items.Add(it); return it; }
         public void SetText(Item it, string t) { t = L.T(t); if (it.Text == t) return; it.Text = t; Relayout(); }
-        // widths from the words; the row is as wide as its tabs (the strip it sits in clips it, as the buttons were)
+        // 22 Dec (1.1.9): which tabs a row `room` wide shows (0 = no limit). The last one is More: always there. The open one is always
+        // there too. The others go in order while there is room; from the first that has none on, they fold into More. w: 0 = not shown at all
+        internal static bool[] Fit(int[] w, int gap, int room, int open)
+        {
+            int n = w.Length; var on = new bool[n]; int all = 0; for (int i = 0; i < n; i++) if (w[i] > 0) { on[i] = true; all += w[i] + gap; }
+            if (room <= 0 || n == 0 || all - gap <= room) return on;
+            int used = w[n - 1]; bool keep = open >= 0 && open < n - 1 && w[open] > 0; if (keep) used += gap + w[open];
+            bool full = false;
+            for (int i = 0; i < n - 1; i++)
+            {
+                if (w[i] == 0 || keep && i == open) continue;
+                if (!full && used + gap + w[i] <= room) used += gap + w[i]; else { full = true; on[i] = false; }
+            }
+            return on;
+        }
+        int room, need; public bool Folds { get { return Items.Any(z => z.Shown && z.Folded); } }
+        // how wide the row may be: the bar it sits in, set again whenever that changes
+        public int Room { get { return room; } set { int v = Math.Max(0, value), o = room; if (v == o) return; room = v; if (Folds || o == 0 && need > v || o > 0 && need > Math.Min(o, v)) Relayout(); } }
+        // widths from the words; the row is as wide as its tabs, and never wider than its bar
         public void Relayout()
         {
-            float S = Draw.S; int x = 0, h = (int)(42 * S);
-            foreach (var it in Items)
+            float S = Draw.S; int x = 0, h = (int)(42 * S), gap = (int)(2 * S);
+            var ws = new int[Items.Count]; need = 0;
+            for (int i = 0; i < ws.Length; i++) if (Items[i].Shown) { ws[i] = (int)Math.Ceiling(Draw.Measure(Items[i].Text, Draw.fBtn, 0).Width) + (int)(30 * S) + BadgeW(Items[i]); need += ws[i] + gap; }
+            var on = Fit(ws, gap, room, Items.FindIndex(z => z.Selected && z.Shown));
+            for (int i = 0; i < ws.Length; i++)
             {
-                if (!it.Shown) { it.R = Rectangle.Empty; continue; }
-                int w = (int)Math.Ceiling(Draw.Measure(it.Text, Draw.fBtn, 0).Width) + (int)(30 * S) + BadgeW(it);
-                it.R = new Rectangle(x, 0, w, h); x += w + (int)(2 * S);
+                var it = Items[i]; it.Folded = it.Shown && !on[i];
+                if (!on[i]) { it.R = Rectangle.Empty; continue; }
+                it.R = new Rectangle(x, 0, ws[i], h); x += ws[i] + gap;
             }
             var sz = new Size(Math.Max(1, x), h); if (Size != sz) Size = sz;
             Invalidate();
         }
         public void Select(string id)
         {
-            foreach (var it in Items) { bool s = it.Id == id; if (it.Selected != s) { it.Selected = s; Invalidate(Grow(it.R)); } }
+            bool moved = false; foreach (var it in Items) { bool s = it.Id == id; if (it.Selected != s) { it.Selected = s; moved = true; Invalidate(Grow(it.R)); } }
+            if (moved && Folds) Relayout();   /* the open tab comes out of More, the one that was there for being open may go back in */
         }
         static Rectangle Grow(Rectangle r) { r.Inflate(2, 2); return r; }
-        int At(Point p) { for (int i = 0; i < Items.Count; i++) if (Items[i].Shown && Items[i].R.Contains(p)) return i; return -1; }
+        int At(Point p) { for (int i = 0; i < Items.Count; i++) if (Items[i].Vis && Items[i].R.Contains(p)) return i; return -1; }
         void Mark(ref int field, int v) { if (field == v) return; if (field >= 0 && field < Items.Count) Invalidate(Grow(Items[field].R)); field = v; if (v >= 0 && v < Items.Count) Invalidate(Grow(Items[v].R)); }
         protected override void OnMouseMove(MouseEventArgs e) { Mark(ref hot, At(e.Location)); base.OnMouseMove(e); }
         protected override void OnMouseLeave(EventArgs e) { Mark(ref hot, -1); Mark(ref down, -1); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { int i = At(e.Location); if (e.Button == MouseButtons.Left && i >= 0) { Mark(ref focusAt, i); Mark(ref down, i); Focus(); } base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { int i = At(e.Location), d = down; Mark(ref down, -1); if (e.Button == MouseButtons.Left && i >= 0 && i == d) Fire(i); base.OnMouseUp(e); }
-        void Fire(int i) { if (i < 0 || i >= Items.Count || !Items[i].Shown) return; var p = Pick; if (p != null) p(Items[i]); }
+        void Fire(int i) { if (i < 0 || i >= Items.Count || !Items[i].Vis) return; var p = Pick; if (p != null) p(Items[i]); }
         public Rectangle BoundsOf(Item it) { return it.R; }
-        protected override void OnGotFocus(EventArgs e) { if (focusAt < 0 || focusAt >= Items.Count || !Items[focusAt].Shown) { int s = Items.FindIndex(z => z.Selected && z.Shown); Mark(ref focusAt, s >= 0 ? s : Items.FindIndex(z => z.Shown)); } else Invalidate(Grow(Items[focusAt].R)); Announce(); base.OnGotFocus(e); }
+        protected override void OnGotFocus(EventArgs e) { if (focusAt < 0 || focusAt >= Items.Count || !Items[focusAt].Vis) { int s = Items.FindIndex(z => z.Selected && z.Vis); Mark(ref focusAt, s >= 0 ? s : Items.FindIndex(z => z.Vis)); } else Invalidate(Grow(Items[focusAt].R)); Announce(); base.OnGotFocus(e); }
         protected override void OnLostFocus(EventArgs e) { held = false; if (focusAt >= 0 && focusAt < Items.Count) Invalidate(Grow(Items[focusAt].R)); base.OnLostFocus(e); }
         void Announce() { if (focusAt >= 0) AccessibilityNotifyClients(AccessibleEvents.Focus, focusAt); }
         protected override bool IsInputKey(Keys k) { var c = k & Keys.KeyCode; return c == Keys.Enter || c == Keys.Space || c == Keys.Left || c == Keys.Right || c == Keys.Up || c == Keys.Down || c == Keys.Home || c == Keys.End || base.IsInputKey(k); }
@@ -380,7 +402,7 @@ namespace AdeeboMeter
             {
                 e.Handled = true; bool fwd = c == Keys.Right || c == Keys.Home; if (RightToLeft == RightToLeft.Yes && (c == Keys.Left || c == Keys.Right)) fwd = !fwd;
                 int i = c == Keys.Home ? -1 : c == Keys.End ? Items.Count : focusAt, n = i;
-                do n += fwd ? 1 : -1; while (n >= 0 && n < Items.Count && !Items[n].Shown);
+                do n += fwd ? 1 : -1; while (n >= 0 && n < Items.Count && !Items[n].Vis);
                 if (n >= 0 && n < Items.Count) { Mark(ref focusAt, n); Announce(); }
                 else if (DB.Hop != null && c != Keys.Home && c != Keys.End) DB.Hop(this, c);   /* past the ends: on to what's beside the row */
             }
@@ -398,7 +420,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
                 for (int i = 0; i < Items.Count; i++)
                 {
-                    var it = Items[i]; if (!it.Shown || !e.ClipRectangle.IntersectsWith(Grow(it.R))) continue;
+                    var it = Items[i]; if (!it.Vis || !e.ClipRectangle.IntersectsWith(Grow(it.R))) continue;
                     var r = it.R; bool sel = it.Selected;
                     if (hot == i && !sel) Theme.Fill(g, new RectangleF(r.X + 2, 6 * S, r.Width - 4, h - 14 * S), 8 * S, Theme.Soft);
                     if (sel) Theme.Fill(g, new RectangleF(r.X + 8 * S, h - 3 * S, r.Width - 16 * S, 2.5f * S), 1.25f * S, it.Accent == null ? Theme.Blue : Kit.Accent(it.Accent));
@@ -430,8 +452,8 @@ namespace AdeeboMeter
             public override string Name { get { var t = It; return t == null ? "" : t.Text; } }
             public override AccessibleRole Role { get { return AccessibleRole.PageTab; } }
             public override AccessibleObject Parent { get { return parent; } }
-            public override AccessibleStates State { get { var t = It; var s = AccessibleStates.Focusable | AccessibleStates.Selectable; if (t == null || !t.Shown) s |= AccessibleStates.Invisible; if (t != null && t.Selected) s |= AccessibleStates.Selected; if (o.Focused && o.focusAt == i) s |= AccessibleStates.Focused; return s; } }
-            public override Rectangle Bounds { get { var t = It; return t == null || !t.Shown || !o.IsHandleCreated ? Rectangle.Empty : o.RectangleToScreen(t.R); } }
+            public override AccessibleStates State { get { var t = It; var s = AccessibleStates.Focusable | AccessibleStates.Selectable; if (t == null || !t.Vis) s |= AccessibleStates.Invisible; if (t != null && t.Selected) s |= AccessibleStates.Selected; if (o.Focused && o.focusAt == i) s |= AccessibleStates.Focused; return s; } }
+            public override Rectangle Bounds { get { var t = It; return t == null || !t.Vis || !o.IsHandleCreated ? Rectangle.Empty : o.RectangleToScreen(t.R); } }
             public override string DefaultAction { get { return "Open"; } }
             public override void DoDefaultAction() { int k = i; if (o.IsHandleCreated) o.BeginInvoke((Action)delegate { o.Fire(k); }); }
         }

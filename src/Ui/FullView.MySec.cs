@@ -509,7 +509,7 @@ namespace AdeeboMeter
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, fc.X + 16 * S, fy - 2 * S, fc.Right - 16 * S, fy - 2 * S);
                     Draw.LvDot(g, f.State, fc.X + 16 * S, fy + 9 * S, 9 * S, 9 * S);
                     Txt(g, f.Name != "" ? f.Name : f.Cve, Draw.fBodyB, ink, new RectangleF(fc.X + 34 * S, fy + 2 * S, fc.Width * 0.6f, 20 * S), nowrap);
-                    Txt(g, f.Product + " · " + f.Cve + " · " + f.Added.ToString(Draw.Loc("d MMM"), CultureInfo.CurrentCulture), Draw.fSmall, muted, new RectangleF(fc.X + 34 * S, fy + 21 * S, fc.Width * 0.6f, 18 * S), nowrap);
+                    Txt(g, f.Product + " · " + f.Cve + " · " + PcKnows.Day(f.Added, DateTime.Now), Draw.fSmall, muted, new RectangleF(fc.X + 34 * S, fy + 21 * S, fc.Width * 0.6f, 18 * S), nowrap);
                     string st = f.State == 2 ? string.Format(L.T("On this PC ({0}) - update it"), f.App) : f.State == 0 ? string.Format(L.T("On this PC ({0}) - updated since"), f.App) : L.T("Not on this PC");
                     using (var sbr = new SolidBrush(f.State == 2 ? Theme.LvText(2) : f.State == 0 ? Theme.LvText(0) : Theme.Muted))
                     { var ss = g.MeasureString(st, Draw.fSmall); Txt(g, st, Draw.fSmall, sbr, new RectangleF(Math.Max(fc.X + 34 * S + fc.Width * 0.6f, fc.Right - 16 * S - ss.Width), fy + 10 * S, Math.Min(ss.Width + 2, fc.Width * 0.4f - 50 * S), 18 * S), nowrap); }

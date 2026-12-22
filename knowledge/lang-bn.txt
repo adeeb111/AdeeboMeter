@@ -4393,7 +4393,6 @@ each square is a core; split ones run two threads, whole ones one - lit = workin
 every row	প্রতিটি সারি
 feels like	অনুভূত
 fetched only while a Sports page is open, every 5 minutes at most	শুধু খেলাধুলা পেজ খোলা থাকলে আনা হয়, বড়জোর প্রতি 5 মিনিটে
-free	ফ্রি
 from the	থেকে
 futures, from your quote key · delayed while open	ফিউচার্স, আপনার কোট কী থেকে · খোলা থাকলে দেরিতে
 growth	বৃদ্ধি
@@ -6234,7 +6233,6 @@ none of the {0} install days changed your connection - ping and drops stayed the
 not enough History around it to compare ({0} day(s) before, {1} after)	তুলনা করার মতো যথেষ্ট ইতিহাস নেই (আগে {0} দিন, পরে {1} দিন)
 not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install	তুলনার মতো যথেষ্ট ইতিহাস এখনো নেই—AdeeboMeter-এর ইনস্টলের আগে প্রায় দুই দিন ও পরে এক দিনের ইতিহাস দরকার
 not sure	নিশ্চিত নয়
-not this PC - the internet wasn't measured	এই পিসি নয়—ইন্টারনেট মাপা হয়নি
 not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app.	এই পিসি নয়—{0}। ইন্টারনেট মাপা হয়নি (ব্যাকগ্রাউন্ড চেক বন্ধ), তাই সমস্যা ইন্টারনেটে বা সাইট / অ্যাপে হতে পারে।
 not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work.	এই পিসিও নয়, ইন্টারনেটও নয়—দুটোই ঠিক ছিল ({0}, {1})। ধীরগতি সম্ভবত সাইট বা অ্যাপেরই—তাদের সার্ভার, বা অ্যাপের নিজের কাজ।
 nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update	গত 14 দিনে কিছু ইনস্টল হয়নি—অবস্থা খারাপ হলেও তা Windows Update-এর জন্য নয়
@@ -7139,7 +7137,9 @@ Home network for assistants	সহকারীদের জন্য হোম �
 Blocked	বন্ধ
 Allowed	অনুমোদিত
 Allowed: an assistant can point checks at your router and other devices at home.	অনুমোদিত: সহকারী আপনার রাউটার ও বাড়ির অন্য ডিভাইসে পরীক্ষা চালাতে পারে।
-Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	বন্ধ: সহকারীর পরীক্ষা শুধু ইন্টারনেটে যায়, এই পিসি বা বাড়ির ডিভাইসে কখনো নয়।
+Blocked: an assistant can't point a check at this PC or at devices at home, and checks that look for them are refused. Only the question whether your router answers, and the name lookups that go through it, stay.	বন্ধ: সহকারী কোনো পরীক্ষা এই পিসি বা বাড়ির ডিভাইসের দিকে চালাতে পারে না, আর যেসব পরীক্ষা সেগুলো খোঁজে সেগুলো ফিরিয়ে দেওয়া হয়। শুধু আপনার রাউটার সাড়া দেয় কি না সেই প্রশ্ন আর তার মাধ্যমে নাম খোঁজা চালু থাকে।
+What an assistant reads from AdeeboMeter goes to that assistant, and an online assistant sends it on to its provider. AdeeboMeter itself sends it nowhere else.	সহকারী AdeeboMeter থেকে যা পড়ে তা সেই সহকারীর কাছে যায়, আর অনলাইন সহকারী তা তার সেবাদাতার কাছে পাঠায়। AdeeboMeter নিজে তা আর কোথাও পাঠায় না।
+Off - until you turn AI assistants on in Settings.	বন্ধ - যতক্ষণ না আপনি সেটিংসে AI সহকারী চালু করেন।
 1 crash in 30 days	30 দিনে 1 বার ক্র্যাশ
 Apps: {0} in {1} apps	অ্যাপ: {1}টি অ্যাপে {0}
 By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	প্রতিটি ফাইল শেষ কবে বদলেছে সেই অনুযায়ী। Windows ও ইনস্টল করা প্রোগ্রাম বাদ - এগুলো আপনার ফাইল ও আপনার অ্যাপের ডেটা।
@@ -8978,7 +8978,28 @@ Website addresses just stopped being found. Checking whether the internet still 
 Website addresses just stopped being found.	ওয়েবসাইটের ঠিকানা এইমাত্র পাওয়া বন্ধ হয়েছে।
 Finding website addresses (DNS) also works on and off.	ওয়েবসাইটের ঠিকানা খোঁজাও (DNS) থেমে থেমে কাজ করছে।
 Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.	ওয়েবসাইটের ঠিকানা খোঁজা (DNS) থেমে থেমে কাজ করছে: শেষ {1}টির {0}টি ব্যর্থ বা ধীর ছিল।
-Opening web pages wasn't tried.	ওয়েব পাতা খোলা পরীক্ষা করা হয়নি।
 website addresses stopped being found, and the internet hadn't answered since	ওয়েবসাইটের ঠিকানা পাওয়া বন্ধ হয়েছিল, আর তারপর থেকে ইন্টারনেট উত্তর দেয়নি
 finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)	ওয়েবসাইটের ঠিকানা খোঁজা (DNS) থেমে থেমে কাজ করছিল (শেষ {1}টির {0}টি ব্যর্থ বা ধীর ছিল)
 The way out works, but not well	বাইরে যাওয়ার পথ কাজ করছে, তবে ভালোভাবে নয়
+Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Check the cable, or try another port on the router.	এই পিসি আর রাউটারের মাঝে উত্তর হারাচ্ছে (শেষ {1}টির মধ্যে {0}টি), {2} দিয়ে। কেবল দেখুন বা রাউটারের অন্য পোর্টে লাগিয়ে দেখুন।
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Check the cable, or try another port on the router.	{0} দিয়ে আপনার রাউটারের উত্তর ওঠানামা করছে: কিছুতে {1} লাগে। কল ও গেমে এটা আগে টের পাওয়া যায়। কেবল দেখুন বা রাউটারের অন্য পোর্টে লাগিয়ে দেখুন।
+check the cable, or try another port on the router	কেবল দেখুন বা রাউটারের অন্য পোর্টে লাগিয়ে দেখুন
+The connection answers, but a test web page didn't open a few minutes ago. Some websites may not open.	সংযোগ উত্তর দিচ্ছে, কিন্তু কয়েক মিনিট আগে একটি পরীক্ষার ওয়েব পাতা খোলেনি। কিছু ওয়েবসাইট নাও খুলতে পারে।
+Finding website addresses (DNS) failed a few minutes ago. It works again now.	কয়েক মিনিট আগে ওয়েবসাইটের ঠিকানা খোঁজা (DNS) ব্যর্থ হয়েছিল। এখন আবার কাজ করছে।
+Finding website addresses comes and goes	ওয়েবসাইটের ঠিকানা খোঁজা থেমে থেমে কাজ করছে
+Your DNS server answered this time, but not a few minutes ago.	আপনার DNS সার্ভার এবার উত্তর দিয়েছে, কিন্তু কয়েক মিনিট আগে দেয়নি।
+measured over the last minutes	গত কয়েক মিনিটে মাপা
+opening web pages wasn't tried	ওয়েব পাতা খোলা পরীক্ষা করা হয়নি
+a test web page didn't open	একটি পরীক্ষার ওয়েব পাতা খোলেনি
+finding website addresses (DNS) failed a few minutes ago	কয়েক মিনিট আগে ওয়েবসাইটের ঠিকানা খোঁজা (DNS) ব্যর্থ হয়েছিল
+not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}, but {2}.	এই পিসি নয়—{0}। কারণটা ইন্টারনেট না সাইট / অ্যাপ, বলা যাচ্ছে না: {1}, তবে {2}।
+not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}.	এই পিসি নয়—{0}। কারণটা ইন্টারনেট না সাইট / অ্যাপ, বলা যাচ্ছে না: {1}।
+run The internet is slow under What's wrong? - it tries a web page too	«কী সমস্যা?»-এ «ইন্টারনেট ধীর» চালান—এটি একটি ওয়েব পাতাও খুলে দেখে
+check again in a few minutes	কয়েক মিনিট পরে আবার দেখুন
+A test web page opened too.	একটি পরীক্ষার ওয়েব পাতাও খুলেছে।
+not this PC - the rest isn't clear	এই পিসি নয়—বাকিটা স্পষ্ট নয়
+not in use	ব্যবহার হচ্ছে না
+Asking Windows about this PC	এই পিসি সম্পর্কে Windows-কে জিজ্ঞাসা করা হচ্ছে
+{0} of {1} checks to fix	{1}টি পরীক্ষার মধ্যে {0}টি ঠিক করতে হবে
+Checked when you press Check again. Nothing is deleted for you.	"আবার পরীক্ষা করুন" চাপলে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
+Once a day while Get the pages ready once a day is on.	"দিনে একবার পাতাগুলো প্রস্তুত রাখুন" চালু থাকলে দিনে একবার।

@@ -37,7 +37,7 @@ namespace AdeeboMeter
         public Ring Cpu = new Ring(120), Mem = new Ring(120), Commit = new Ring(120), Disk = new Ring(120);
         public Ring CpuUtil = new Ring(120);   /* % Processor Utility (Task Manager's CPU), NaN when Windows doesn't give it - shown only, never judged */
         public Ring Down = new Ring(120), Up = new Ring(120);
-        public Ring GwPing = new Ring(30), NetPing = new Ring(30), Loss = new Ring(20), Dns = new Ring(12); internal readonly Ring GwLong = new Ring(120), NetLong = new Ring(120), GwHist = new Ring(3200), NetMark = new Ring(120), NetWhen = new Ring(120), OtherUp = new Ring(30); internal double GwSeq; internal DateTime NetOkAt = DateTime.MinValue, NamesFailAt = DateTime.MinValue; int tcpRun; internal bool ViaTcpNow;   /* the last 120 answers of each hop, for loss too thin for a short count */
+        public Ring GwPing = new Ring(30), NetPing = new Ring(30), Loss = new Ring(20), Dns = new Ring(12); internal readonly Ring GwLong = new Ring(120), NetLong = new Ring(120), GwHist = new Ring(3200), NetMark = new Ring(120), NetWhen = new Ring(120), OtherUp = new Ring(30); internal double GwSeq; internal DateTime NetOkAt = DateTime.MinValue, NamesFailAt = DateTime.MinValue, NamesBadAt = DateTime.MinValue, PageAt = DateTime.MinValue; internal int PageState; int tcpRun; internal bool ViaTcpNow;   /* the last 120 answers of each hop, for loss too thin for a short count */
         public long NetTries, NetLostN; int icmpMiss;   /* internet probes and lost ones since the network last changed (the Loss lab needs more than 20) */
         public Ring Retx = new Ring(120), Rst = new Ring(120), Fail = new Ring(120), Unreach = new Ring(120), UdpDrop = new Ring(120);
 
@@ -399,6 +399,8 @@ namespace AdeeboMeter
                 }
             }
         }
+        // what a check someone started saw when it tried a web page (nothing is sent for this). Not during an outage: that says enough by itself
+        internal void PageSaw(bool ok, int epoch) { var s = Sit; if (epoch != Epoch || !ok && s != null && s.NoWayOut) return; lock (L) { PageState = ok ? 1 : -1; PageAt = Clock.Mono; } }
         void ClearNet() { NetLong.Clear(); NetMark.Clear(); NetWhen.Clear(); tcpRun = 0; }
         void KeepNet(double n) { NetLong.Add(n); NetMark.Add(GwSeq); NetWhen.Add((Clock.Mono - DateTime.MinValue).TotalSeconds); }
         // one internet probe's answer (NaN = no answer), and the adapter Windows sent it out of (-1 = not known)
@@ -471,7 +473,7 @@ namespace AdeeboMeter
             bool slept = woke; woke = false;
             if (netDown >= 3) Events.Add(1, "inet", (slept ? "PC slept" : "Network changed") + " while the internet was quiet (down since " + netDownSince.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ") - checking afresh");
             netChanged = false; netHard = false; netGen++; netJoinedAt = Clock.Mono; gwNoted = false; icmpMiss = 0; okRoute = 0; VpnWay = -1;
-            lock (L) { NetPing.Clear(); ClearNet(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwLong.Clear(); GwHist.Clear(); GwSeq = 0; GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; NamesFailAt = DateTime.MinValue; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; }
+            lock (L) { NetPing.Clear(); ClearNet(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwLong.Clear(); GwHist.Clear(); GwSeq = 0; GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; NamesFailAt = DateTime.MinValue; NamesBadAt = DateTime.MinValue; PageAt = DateTime.MinValue; PageState = 0; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; }
             SignInSeen = 0; signAt = DateTime.MinValue; NetProxied = false; gwMacKey = ""; gwMac = "";   /* a new network: its router is judged on its own, never on the last network's */
             WinNet.Forget();   /* Windows' "internet?" answer about the last network isn't this one's (a sign-in page must not look confirmed) */
         }
@@ -702,7 +704,7 @@ namespace AdeeboMeter
             // carry-over D1-A2: one failure is asked again (another name, 2 s later) before the headline turns red - a single lost
             // UDP packet isn't "DNS lost the phone book"
             if (failed) { System.Threading.Thread.Sleep(2000); double ms2; int rc2 = DnsTimeBounded("www.cloudflare.com", out ms2); /* -1 (the first is still waiting after 7 s) is a failure too */ if (resumes != r0) return; if (!(rc2 != 0 && rc2 != 9003 && rc2 != 9501)) { failed = false; ms = ms2; } }
-            lock (L) { if (failed && !DnsFailedLast) NamesFailAt = Clock.Mono; if (!failed) NamesFailAt = DateTime.MinValue; DnsFailedLast = failed; Dns.Add(failed ? double.NaN : ms); }
+            lock (L) { if (failed) NamesBadAt = Clock.Mono; if (failed && !DnsFailedLast) NamesFailAt = Clock.Mono; if (!failed) NamesFailAt = DateTime.MinValue; DnsFailedLast = failed; Dns.Add(failed ? double.NaN : ms); }
         }
         // 21 Dec (a timeout everywhere): the lookup on its own thread, 5 s at most - DnsQuery waits for Windows' own retries (10-30 s)
         // and held the router and internet pings behind it. 5 s without an answer is a failed lookup (1460 = timed out); a lookup
@@ -1172,6 +1174,7 @@ namespace AdeeboMeter
             var sit = Situation.Judge(x); situation = sit; var f = sit.Top; Func<Situation.Kind, bool> has = k => f != null && f.K == k;
             int pc = sit.Of(Situation.Part.Pc), link = sit.Of(Situation.Part.Link), isp = sit.Of(Situation.Part.Line), dn = sit.Of(Situation.Part.Names), web = sit.Of(Situation.Part.Web);
             if (joining) link = 3; int inet = joining || isp == 3 || sit.NoNet ? 3 : Math.Max(isp, web == 3 ? 0 : web); if (inet < 2 && tcpOnly) inet = 3; if (sit.NoNet && isp == 0) isp = 3; if (joining) { isp = 3; dn = 3; }
+            if (inet < 1 && sit.Page < 0) inet = 3; if (dn == 0 && sit.NamesLately) dn = 3;   /* not plain green: see Doubt */
             if (sit.RouterQuiet && link == 0 && !hasWifi) link = 3;   /* a router that never answers ping: not a fault, not a measurement */
             path = new[] { pc == 3 ? 0 : pc, link, isp, dn, inet };
             proxiedNow = proxied && !netEver && inet == 3;
@@ -1194,6 +1197,7 @@ namespace AdeeboMeter
             else if (sit.NoNet && (sit.NoRouter || sit.RouterQuiet) && sit.NoNames) { Set(0, Cfg.NetSec == 0 && Cfg.GwSec == 0 ? AdeeboMeter.L.T("Nothing measured - the router and internet checks are off in Settings.") : Cfg.NetSec == 0 && sit.RouterQuiet ? AdeeboMeter.L.T("Your router never answers checks and the internet check is off in Settings, so nothing is said about the connection.") : AdeeboMeter.L.T("Checking your connection...")); waiting = true; }
             // hunt 19 T15-1: the internet leg not measured (its check off or stale) - never "All quiet" over it
             else if (sit.NoNet) { Set(0, Cfg.NetSec == 0 ? AdeeboMeter.L.T("Your router answers - the internet check is off in Settings, so the internet isn't judged.") : AdeeboMeter.L.T("Your router answers - the internet hasn't been checked lately.")); waiting = true; }
+            else if (sit.Doubt && f == null) { Set(0, SituationNow.DoubtText(sit)); waiting = true; }
             else if (memCalm) Set(0, AdeeboMeter.L.F("Memory use is high ({0}%), as usual on this PC, and it isn't causing trouble now. Closing {1} would free the most.", mem.ToString("0", CultureInfo.CurrentCulture), two(topShut)));   /* 19 Dec (T1-7): the reading now, not minutes the state doesn't really count */
             else if (sit.NoPc && PcRecord.Mine(this).Count >= 3) { Set(0, AdeeboMeter.L.T("Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.")); waiting = true; }
             else Set(0, Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet."));
@@ -1255,8 +1259,8 @@ namespace AdeeboMeter
                 case Situation.Kind.Quiet: return AdeeboMeter.L.T(f.Or.Length > 0 ? "Website addresses just stopped being found. Checking whether the internet still answers." : "The internet isn't answering right now. Checking with a second address to be sure.");
                 case Situation.Kind.SignIn: return AdeeboMeter.L.T("This network wants you to sign in first. Open your browser and its sign-in page should appear.");
                 case Situation.Kind.WifiWeak: case Situation.Kind.WifiLow: return Voice.Red("Boss, your Wi-Fi is whispering (signal " + n(f.Pct) + "%). Move closer or plug in a cable.", string.Format(AdeeboMeter.L.T("Wi-Fi signal is weak ({0}%). Move closer to the router or use a cable."), n(f.Pct)));
-                case Situation.Kind.LinkLoss: return AdeeboMeter.L.F("Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Move closer or check the cable.", f.Lost, f.Sent, linkName);
-                case Situation.Kind.LinkSwing: return AdeeboMeter.L.F("Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.", linkName, ms);
+                case Situation.Kind.LinkLoss: return SituationNow.LinkLost(f, sit.Wifi, linkName);
+                case Situation.Kind.LinkSwing: return SituationNow.LinkJumps(sit.Wifi, linkName, ms);
                 case Situation.Kind.LinkSlow: return Voice.Red("Found it: your " + linkName + " is dragging (gateway " + ms + ").", AdeeboMeter.L.F(others ? "Your router is slow to answer: {1} over the {0}. If it stays slow, tell whoever runs this network." : "Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.", linkName, ms));
                 case Situation.Kind.Flaky: return AdeeboMeter.L.F("The internet comes and goes: {0} of the last {1} checks were slow or got no answer.", f.Lost, f.Sent) + where;
                 case Situation.Kind.Loss: return AdeeboMeter.L.F("The internet is losing replies: {0} of the last {1}.", f.Lost, f.Sent) + where;

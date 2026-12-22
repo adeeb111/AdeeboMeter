@@ -209,7 +209,7 @@ namespace AdeeboMeter
             }
             // 6. the way in: Windows' own connectivity test (a sign-in page answers it with something else)
             step(L.T("Checking for a sign-in page..."));
-            string portal, portalErr; PortalTest(out portal, out portalErr);
+            int epoch0 = m.Epoch; string portal, portalErr; PortalTest(out portal, out portalErr); PageKept(m, portal, portalErr, epoch0);
             bool portalOff = portalErr == "off";
             if (portalOff) { r.NotEst.Add("Whether a sign-in page stands in the way - the sign-in page check is off in Settings."); portalErr = ""; }
             else r.Obs(portal == "" && portalErr != "" ? "u" : "m", portal != "" ? 1 : portalErr != "" ? 3 : 0, "6. The way in", portal != "" ? "Windows' connectivity test got " + portal : portalErr != "" ? "Windows' connectivity test couldn't run (" + portalErr + ") - web traffic may need a proxy here" : "Windows' connectivity test passes" + (vpn ? " · VPN on" : ""));

@@ -463,7 +463,7 @@ namespace AdeeboMeter
                 long sum = shown.Sum(a => a.Known); bool anyEst = shown.Any(AppsEstimated);   /* 19 Dec PC review: a total with an estimate in it is "about" */
                 g.DrawString(string.Format(L.T("{0} apps · {1}"), shown.Count.ToString("N0", CultureInfo.CurrentCulture), AppsSizeText(sum, anyEst)), Draw.fBodyB, ink, new RectangleF(x, y, w, 24 * S), nf);
                 string from = s == null ? L.T("Install sizes are Windows' own estimates until My storage scans this drive.")
-                            : string.Format(L.T("Sizes from My storage's check of {0}, {1}."), L.Iso(string.Join(", ", appsDrives.Select(d => d.TrimEnd('\\')))), s.At.Date == DateTime.Today ? L.T("today") : L.Iso(s.At.ToString("d MMM", CultureInfo.CurrentCulture)));
+                            : string.Format(L.T("Sizes from My storage's check of {0}, {1}."), L.Iso(string.Join(", ", appsDrives.Select(d => d.TrimEnd('\\')))), s.At.Date == DateTime.Today ? L.T("today") : L.Iso(PcKnows.Day(s.At, DateTime.Now)));
                 g.DrawString(from, Draw.fSmall, sub, new RectangleF(x, y + 24 * S, w, 20 * S), nf);
                 if (s == null)
                 {

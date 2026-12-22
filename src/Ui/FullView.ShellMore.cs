@@ -728,13 +728,56 @@ namespace AdeeboMeter
         // no id lists the incidents of the last 30 days that have one. The same answers as am incidents id=<id> seconds=true.
         int ReplayCmd(List<string> a, ShCtx c)
         {
-            long id; var args = new Dictionary<string, object>();
-            if (a.Count == 0) { args["days"] = "30"; var r0 = Memory.Answer("incidents", args, "you", M); if (!r0.Item1) { Err(c, "replay: " + r0.Item2); return 1; } OL(c, AgentInput.Unmeasured(r0.Item2)); if (c.Out.Screen) OL(c, "replay <id> plays one (its seconds, as CSV in JSON); replay <id> page=1 for the next 120", ShDim); return 0; }   /* 22 Dec: into a pipe or a file only the JSON */
+            long id; var args = new Dictionary<string, object>(); bool json = a.Contains("--json"); a = a.Where(z => z != "--json").ToList();
+            if (json && a.Count == 0) { args["days"] = "30"; var rj = Memory.Answer("incidents", args, "you", M); if (!rj.Item1) { Err(c, "replay: " + rj.Item2); return 1; } OL(c, AgentInput.Unmeasured(rj.Item2)); return 0; }
+            if (a.Count == 0) { args["days"] = "30"; var r0 = Memory.Answer("incidents", args, "you", M); if (!r0.Item1) { Err(c, "replay: " + r0.Item2); return 1; } if (c.Out.Screen) { foreach (var z in ReplayList(AdeeboMeter.Json.ParseWhole(r0.Item2) as Dictionary<string, object>)) OL(c, z); OL(c, "replay <id> opens one · replay --json for a program", ShDim); } else OL(c, AgentInput.Unmeasured(r0.Item2)); return 0; }   /* 22 Dec: into a pipe or a file only the JSON */
             if (!long.TryParse(a[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out id) || id <= 0) { Err(c, "replay: give an incident's id (replay alone lists them)"); return 2; }
             args["id"] = id.ToString(System.Globalization.CultureInfo.InvariantCulture); args["seconds"] = "true";
             foreach (var kv in a.Skip(1).Where(z => z != "--json")) { int eq = kv.IndexOf('='); if (eq > 0 && kv.Substring(0, eq) == "page") args["page"] = kv.Substring(eq + 1); }
             var r = Memory.Answer("incidents", args, "you", M); if (!r.Item1) { Err(c, "replay: " + r.Item2); return 1; }
+            if (c.Out.Screen && !json) { foreach (var z in ReplayOne(AdeeboMeter.Json.ParseWhole(r.Item2) as Dictionary<string, object>, args.ContainsKey("page"))) OL(c, z); return 0; }
             OL(c, r.Item2); return 0;
+        }
+        // 22 Dec: at the prompt a person reads lines, not JSON; into a pipe, a file or with --json it is the JSON as before
+        static string RpWhen(object o) { DateTime t; return DateTime.TryParse(Convert.ToString(o, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture) : "?"; }
+        static string RpLong(Dictionary<string, object> i)
+        {
+            DateTime f, t; if (!DateTime.TryParse(RpS(i, "start"), CultureInfo.InvariantCulture, DateTimeStyles.None, out f) || !DateTime.TryParse(RpS(i, "last_event"), CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) return "";
+            int m = (int)Math.Round((t - f).TotalMinutes); return RpS(i, "open") == "True" ? "still going" : m < 1 ? "under a minute" : m < 120 ? m + " min" : (m / 60) + " h " + (m % 60) + " min";
+        }
+        static string RpS(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; }
+        internal static List<string> ReplayList(Dictionary<string, object> d)
+        {
+            var r = new List<string>(); object o; var l = d != null && d.TryGetValue("incidents", out o) ? o as List<object> : null;
+            if (l == null || l.Count == 0) { r.Add("No problems recorded in the last 30 days."); return r; }
+            r.Add(l.Count == 1 ? "1 problem in the last 30 days:" : l.Count + " problems in the last 30 days, the newest first:");
+            foreach (var i in l.OfType<Dictionary<string, object>>()) r.Add("  " + RpS(i, "id").PadLeft(4) + "  " + RpWhen(RpS(i, "start")).PadRight(17) + RpLong(i).PadRight(16) + (RpS(i, "major") == "True" ? "major  " : "minor  ") + RpS(i, "title"));
+            return r;
+        }
+        internal static List<string> ReplayOne(Dictionary<string, object> d, bool page)
+        {
+            var r = new List<string>(); if (d == null) { r.Add("This one can't be read."); return r; } object o;
+            r.Add(RpS(d, "title")); string ln = RpLong(d); r.Add("  " + RpWhen(RpS(d, "start")) + (ln == "" ? "" : ", " + ln) + (RpS(d, "major") == "True" ? ", major" : ", minor"));
+            if (d.TryGetValue("timeline", out o) && o is List<object>) foreach (var z in (List<object>)o) r.Add("  " + z);
+            if (RpS(d, "fix_tried") != "") r.Add("  Tried: " + RpS(d, "fix_tried") + (RpS(d, "after_the_fix") == "" ? "" : " - " + RpS(d, "after_the_fix")));
+            if (d.TryGetValue("notes", out o) && o is List<object>) foreach (var z in (List<object>)o) r.Add("  Note: " + z);
+            string csv = RpS(d, "seconds_csv"); if (csv == "") { if (RpS(d, "seconds") != "") r.Add("  " + RpS(d, "seconds")); return r; }
+            var rows = csv.Split('\n').Select(z => z.Split(',')).ToList(); var head = rows[0].ToList(); rows.RemoveAt(0); Func<string[], string, string> at = (z, n) => { int i = head.IndexOf(n); return i >= 0 && i < z.Length ? z[i] : ""; };
+            Func<string, List<double>> nums = n => rows.Select(z => { double v; return double.TryParse(at(z, n), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }).Where(v => !double.IsNaN(v)).ToList();
+            double pg, pgs; double.TryParse(RpS(d, "page"), NumberStyles.Float, CultureInfo.InvariantCulture, out pg); double.TryParse(RpS(d, "pages"), NumberStyles.Float, CultureInfo.InvariantCulture, out pgs);
+            var cols = new[] { new[] { "router_ms", "router", " ms" }, new[] { "internet_ms", "internet", " ms" }, new[] { "wifi_signal_pct", "Wi-Fi", "%" }, new[] { "down_mbps", "down", " Mb/s" }, new[] { "up_mbps", "up", " Mb/s" }, new[] { "cpu_pct", "CPU", "%" }, new[] { "memory_pct", "memory", "%" }, new[] { "disk_ms", "disk", " ms" } };
+            if (page)
+            {
+                r.Add("  " + "time".PadRight(20) + string.Concat(cols.Select(k => k[1].PadLeft(9)))); foreach (var z in rows) r.Add("  " + at(z, "time").Replace('T', ' ').PadRight(20) + string.Concat(cols.Select(k => (at(z, k[0]) == "" ? "-" : at(z, k[0])).PadLeft(9))));
+            }
+            else
+            {
+                r.Add("  Recorded: " + RpS(d, "rows_total") + " readings. The first " + rows.Count + ":");
+                foreach (var k in cols) { var v = nums(k[0]); if (v.Count > 0) r.Add("    " + k[1].PadRight(10) + "usually " + v.OrderBy(z => z).ElementAt(v.Count / 2).ToString("0.#", CultureInfo.InvariantCulture) + k[2] + ", highest " + v.Max().ToString("0.#", CultureInfo.InvariantCulture) + k[2]); }
+                int lost = nums("internet_lost").Count(z => z > 0); if (lost > 0) r.Add("    no answer from the internet in " + lost + " of them");
+            }
+            string id = RpS(d, "id"); r.Add(page ? "  Page " + ((int)pg + 1) + " of " + (int)pgs + (pg + 1 < pgs ? " · replay " + id + " page=" + ((int)pg + 1) + " for the next" : "") : "  replay " + id + " page=0 shows them line by line · replay " + id + " --json for a program");
+            return r;
         }
         // worldoutages [refresh]: internet outages around the world (the Outages page): countries, networks and services, and
         // whether this PC's provider or country is among them. Reads the kept list; refresh asks the Live service once.

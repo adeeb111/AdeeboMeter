@@ -143,6 +143,7 @@ namespace AdeeboMeter
             trayPx = Math.Max(16, (int)(16 * sc)); tray.Icon = Theme.MakeIcon(trayPx);
             tray.Text = "AdeeboMeter"; tray.ContextMenuStrip = menu; trayMenu = menu; menuBold = miFull; menuLang = L.Code; menuBack = MenuBack(menu.Items); menu.Opening += delegate { if (L.Code == menuLang && MenuNew(menu.Items, menuBack)) menuBack = MenuBack(menu.Items); };   /* 19 Dec (H3-8): the language map is built again only when the menu has a text it hasn't seen */   /* items added since are covered too */
             tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenFull(); };
+            tray.MouseMove += delegate { Warm.Go(); };   /* a click may come next */
             tray.Visible = true;
             // Alerts: only when there's something to do; never at night (Settings) or while you present / play full screen.
             // Alerts: a balloon only when there's something to do; held back at night (Settings), when muted from the phone or while

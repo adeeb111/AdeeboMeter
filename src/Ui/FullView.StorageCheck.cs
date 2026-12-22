@@ -57,7 +57,9 @@ namespace AdeeboMeter
         // 19 Dec PC review (Arabic): a piece of a box at the same place counted from the other side
         internal static RectangleF Mir(RectangleF r, RectangleF box, bool rtl) { return rtl ? new RectangleF(box.X + box.Right - r.Right, r.Y, r.Width, r.Height) : r; }
         // 19 Dec PC review: the used and free in the header are the check's - said with its day when it wasn't today (the chips are now)
-        internal static string CheckDay(DateTime at, DateTime now) { return at.Date == now.Date ? "" : " · " + string.Format(L.T("at the check on {0}"), at.ToString("d MMM", CultureInfo.CurrentCulture)); }
+        // 22 Dec: as DriveCheck walks (Due, DailyDue): off, once a week, or once a day with the daily check on (Get the pages ready once a day)
+        internal static string StorageWhen(bool on, int softHour) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : softHour == -2 ? L.N("Checked once a week while the PC is idle. Nothing is deleted for you.") : L.N("Checked once a day while the PC is idle. Nothing is deleted for you."); }
+        internal static string CheckDay(DateTime at, DateTime now) { return at.Date == now.Date ? "" : " · " + string.Format(L.T("at the check on {0}"), PcKnows.Day(at, DateTime.Now)); }
         // 19 Dec PC review (Arabic): My storage is laid out left to right as before, then every piece is put at the same place
         // counted from the right of the page's column (SM); text reads right to left (SFmt), a Latin name or size stays one
         // piece (SI), a path stays left to right but sits at the right (PathFmt). storageCol is set where the page paints
@@ -105,7 +107,7 @@ namespace AdeeboMeter
                     Kit.Icon(g, "search", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Blue);
                     head = L.F("Checking {0}", run.TrimEnd('\\'));
                     tail = DriveCheck.Manual ? L.T("Scan now") : L.T("slowly, so the PC stays quick");
-                    var s0 = storageScan; if (s0 != null && string.Equals(s0.Drive, run, StringComparison.OrdinalIgnoreCase)) tail += " · " + string.Format(L.T("showing the check from {0} until it's done"), s0.At.ToString("d MMM", CultureInfo.CurrentCulture));
+                    var s0 = storageScan; if (s0 != null && string.Equals(s0.Drive, run, StringComparison.OrdinalIgnoreCase)) tail += " · " + string.Format(L.T("showing the check from {0} until it's done"), PcKnows.Day(s0.At, DateTime.Now));
                 }
                 else
                 {
@@ -269,7 +271,7 @@ namespace AdeeboMeter
                     ry += 46 * S;
                 }
             y = card.Bottom + 6 * S;
-            if (h.BeforeAt != DateTime.MinValue) SPut(g, string.Format(L.T("Compared with the check on {0}."), h.BeforeAt.ToString("d MMM", CultureInfo.CurrentCulture)), Draw.fSmall, mut, x, y);
+            if (h.BeforeAt != DateTime.MinValue) SPut(g, string.Format(L.T("Compared with the check on {0}."), PcKnows.Day(h.BeforeAt, DateTime.Now)), Draw.fSmall, mut, x, y);
             return y + 34 * S;
         }
 

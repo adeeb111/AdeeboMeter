@@ -227,7 +227,7 @@ namespace AdeeboMeter
         static string OlFree()
         {
             if ((DateTime.UtcNow - olFreeAt).TotalSeconds < 60) return olFree; olFreeAt = DateTime.UtcNow;
-            try { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)); olFree = (d.AvailableFreeSpace / 1073741824.0).ToString("N0", CultureInfo.CurrentCulture) + " GB " + L.T("free"); }
+            try { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)); olFree = string.Format(L.T("{0} free"), (d.AvailableFreeSpace / 1073741824.0).ToString("N0", CultureInfo.CurrentCulture) + " GB"); }
             catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException)) throw; olFree = "-"; }
             return olFree;
         }
