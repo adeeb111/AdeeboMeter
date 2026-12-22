@@ -8753,3 +8753,19 @@ last used {0}	usada por última vez {0}
 {0} on disk	{0} en el disco
 Checked once a day while the PC is idle. Nothing is deleted for you.	Se revisa una vez al día con el PC inactivo. No se borra nada por ti.
 Only {0} free on {1} - updates can fail when a drive is this full	Solo {0} libres en {1}: las actualizaciones pueden fallar con una unidad tan llena
+A plan for all agents is split by each agent's time today.	Un plan para todos los agentes se reparte según el tiempo de cada agente hoy.
+A plan for all agents stays shared until an agent has time today.	Un plan para todos los agentes queda compartido hasta que un agente tenga tiempo hoy.
+All agents	Todos los agentes
+Any plan by any name, at the price on your bill, in your own money. A suggestion only fills in the name.	Cualquier plan con cualquier nombre, al precio de tu factura, en tu propia moneda. Una sugerencia solo rellena el nombre.
+Each agent's share	Parte de cada agente
+Give the plan a name.	Ponle un nombre al plan.
+No plans yet - add each one you pay for, by any name.	Aún no hay planes: añade cada uno que pagas, con cualquier nombre.
+Plan name - any name	Nombre del plan - cualquiera
+Plans today	Planes hoy
+Plans: monthly price × 12 ÷ 365 a day, all plans added.	Planes: precio mensual × 12 ÷ 365 al día, todos los planes sumados.
+Plans: the monthly prices added. A plan for some agents goes to them, a plan for all agents by each agent's hours this month.	Planes: los precios mensuales sumados. Un plan para algunos agentes va a ellos; uno para todos, según las horas de cada agente este mes.
+Price a month	Precio al mes
+Type what it costs a month, for example 20.	Escribe lo que cuesta al mes, por ejemplo 20.
+{0} a day	{0} al día
+{0} a month	{0} al mes
+{0} plans at most.	{0} planes como máximo.

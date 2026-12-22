@@ -711,7 +711,7 @@ namespace AdeeboMeter
                 case "aiprobe": AiProbe = v == "1"; break;
                 case "agentwatch": AgentWatch = v != "0"; break;
                 case "kwh": { double d; if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d) && d >= 0 && d < 100) KwhPrice = d; break; }
-                case "aiplans": AiPlans = AiCost.Parse(v.Replace(";", ",").Replace("|", " ")); break;
+                case "aiplans": AiPlans = AiCost.Load(v); break;   /* 21 Dec: the plan editor's "name|price|agents" kept; old "name|price" and free text still read */
                 case "majoroff": MajorOff = string.Join(",", (v ?? "").Split(',').Where(x => Ledger.MajorKinds.Contains(x)).Distinct()); break;
                 case "alerts": Alerts = v != "0"; break;
                 case "quiet": Quiet = v != "0"; break;

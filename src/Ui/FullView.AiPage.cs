@@ -92,6 +92,7 @@ namespace AdeeboMeter
             float ry = wide ? y : ly + 14 * S;
             ry = AiReady(g, nw, rx, ry, rw);
             ry = AiToday(g, rx, ry + 14 * S, rw);
+            ry = AiPlansCard(g, rx, ry + 14 * S, rw);   /* 21 Dec: the plans, edited on the page */
             return Math.Max(ly, ry);
         }
         // 21 Dec (Adeeb, the GPU view): who holds the graphics card's memory, how much of the loaded model spilled onto the
@@ -187,11 +188,12 @@ namespace AdeeboMeter
                     if (!Cfg.AgentWatch) using (var bl = new SolidBrush(AiText)) { var on = L.T("Turn on"); var ow = g.MeasureString(on, Draw.fBodyB).Width; var or = new RectangleF(c0.Right - 14 * S - ow, c0.Y + 40 * S, ow, 20 * S); Txt(g, on, Draw.fBodyB, bl, or.X, or.Y); Act(aiCanvas, or, delegate { Cfg.AgentWatch = true; Cfg.Save(); aiCanvas.Invalidate(); }, on); }
                     return c0.Bottom;
                 }
-                float rowH = 54 * S; Func<Agents.A, float> OpenH = ag => { int cols = w - 28 * S > 600 * S ? 3 : 2; return ((6 + cols - 1) / cols) * 52 * S + Math.Min(2, ag.Problems.Count) * 18 * S + 10 * S; };   /* six tiles, then up to two problems */
+                float rowH = 54 * S; Func<Agents.A, float> OpenH = ag => { int cols = w - 28 * S > 600 * S ? 3 : 2; return ((7 + cols - 1) / cols) * 52 * S + Math.Min(2, ag.Problems.Count) * 18 * S + 10 * S; };   /* seven tiles, then up to two problems */
                 float h = 40 * S + nw.List.Sum(a => rowH + (aiOpenRows.Contains(a.Key) ? OpenH(a) : 0));
                 var c = AiCard(g, x, y, w, h); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
                 AiLabel(g, "ai", string.Format(L.T("Agents ({0})"), nw.List.Count), ix, iy); iy += 28 * S;
-                var today = Days.Since(DateTime.Today).GroupBy(t => t.Item2).ToDictionary(t => t.Key, t => t.First().Item3);
+                var days0 = Days.Since(DateTime.Today); var today = days0.GroupBy(t => t.Item2).ToDictionary(t => t.Key, t => t.First().Item3);
+                double shared0; var planSplit = AiCost.Split(AiCost.Plans(), AiMinutes(days0), p => p.Day, out shared0);   /* each agent's share of the plans today */
                 using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var ln = new Pen(Theme.Line2))
                     foreach (var a in nw.List)
                     {
@@ -219,6 +221,7 @@ namespace AdeeboMeter
                         tiles.Add(new[] { "disk", L.T("Disk writes"), Keep.Mb((long)(a.WriteMb * 1048576)) });
                         tiles.Add(new[] { "speed", L.T("Power today"), d != null && d.Wh > 0 ? "≈ " + d.Wh.ToString("0", CultureInfo.CurrentCulture) + " Wh" + (Cfg.KwhPrice > 0 ? " · " + AiCost.Money(AiCost.PowerCost(d.Wh)) : "") : "-" });
                         tiles.Add(new[] { "time", L.T("Hours today"), d != null ? AiDur(TimeSpan.FromMinutes(d.Minutes)) : "-" });
+                        double share; tiles.Add(new[] { "calc", L.T("Plans today"), planSplit.TryGetValue(a.Agent, out share) && share >= 0.005 ? AiCost.Money(share) : "-" });
                         int cols = iw > 600 * S ? 3 : 2; float tw = (iw - 40 * S - (cols - 1) * 8 * S) / cols, th = 46 * S;
                         for (int i = 0; i < tiles.Count; i++)
                         {
@@ -292,18 +295,40 @@ namespace AdeeboMeter
             }
             return c.Bottom;
         }
-        // today's money: your plans (per day) + power at your price; tokens with Count tokens on
+        // agent minutes per kind of agent in some days (what a plan for all agents is split by)
+        static Dictionary<string, double> AiMinutes(IEnumerable<Tuple<DateTime, string, Days.D>> days)
+        {
+            return days.GroupBy(t => t.Item2, StringComparer.OrdinalIgnoreCase).ToDictionary(t => t.Key, t => t.Sum(z => z.Item3.Minutes), StringComparer.OrdinalIgnoreCase);
+        }
+        // "Claude Code $5.10 · Codex $2.13 · shared $0.66"
+        static string AiShareLine(Dictionary<string, double> split, double shared)
+        {
+            var l = split.Where(kv => kv.Value >= 0.005).OrderByDescending(kv => kv.Value).Select(kv => kv.Key + " " + AiCost.Money(kv.Value)).ToList();
+            if (shared >= 0.005) l.Add(L.T("shared") + " " + AiCost.Money(shared));
+            return string.Join(" · ", l);
+        }
+        // a plan, one line: its name and an amount at the right
+        void AiPlanLine(Graphics g, string name, string val, float ix, float iy, float iw, Brush nb, Brush vb, StringFormat nowrap)
+        {
+            var vs = g.MeasureString(val, Draw.fSmall); Txt(g, val, Draw.fSmall, vb, ix + iw - vs.Width, iy);
+            Txt(g, name, Draw.fSmall, nb, new RectangleF(ix, iy, Math.Max(10 * S, iw - vs.Width - 10 * S), 18 * S), nowrap);
+        }
+        // today's money: your plans (per day) + power at your price; tokens with Count tokens on. 21 Dec (Adeeb: "how do you
+        // count that"): each plan's day share, each agent's share and how it is counted, under the total
         float AiToday(Graphics g, float x, float y, float w)
         {
-            var days = Days.Since(DateTime.Today); double wh = days.Sum(t => t.Item3.Wh), tok = days.Sum(t => t.Item3.TokIn + t.Item3.TokOut), plans = AiCost.PerDay(), power = AiCost.PowerCost(wh);
-            var c = AiCard(g, x, y, w, 186 * S); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
+            var days = Days.Since(DateTime.Today); double wh = days.Sum(t => t.Item3.Wh), tok = days.Sum(t => t.Item3.TokIn + t.Item3.TokOut), power = AiCost.PowerCost(wh);
+            var pl = AiCost.Plans(); double plans = pl.Sum(p => p.Day), shared; var split = AiCost.Split(pl, AiMinutes(days), p => p.Day, out shared);
+            int shown = Math.Min(pl.Count, 6);
+            float h = 186 * S + (pl.Count == 0 ? 0 : shown * 20 * S + (pl.Count > shown ? 18 * S : 0) + 22 * S + 38 * S);
+            var c = AiCard(g, x, y, w, h); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
             AiLabel(g, "calc", L.T("Today"), ix, iy); iy += 26 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var bl = new SolidBrush(AiText))
             using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
             {
                 double total = plans + (double.IsNaN(power) ? 0 : power);
-                Txt(g, AiCost.Plans().Count == 0 && double.IsNaN(power) ? "-" : AiCost.Money(total), Draw.fHead, ink, ix, iy); iy += 34 * S;
-                string sub = L.T("plans") + " " + (AiCost.Plans().Count == 0 ? L.T("not set") : AiCost.Money(plans)) + " · " + L.T("power") + " " + (double.IsNaN(power) ? "≈ " + wh.ToString("0", CultureInfo.CurrentCulture) + " Wh" : "≈ " + AiCost.Money(power));
+                Txt(g, pl.Count == 0 && double.IsNaN(power) ? "-" : AiCost.Money(total), Draw.fHead, ink, ix, iy); iy += 34 * S;
+                string sub = L.T("plans") + " " + (pl.Count == 0 ? L.T("not set") : AiCost.Money(plans)) + " · " + L.T("power") + " " + (double.IsNaN(power) ? "≈ " + wh.ToString("0", CultureInfo.CurrentCulture) + " Wh" : "≈ " + AiCost.Money(power));
                 Txt(g, sub, Draw.fSmall, muted, new RectangleF(ix, iy, iw, 18 * S), nowrap); iy += 22 * S;
                 if (total > 0)
                 {
@@ -312,9 +337,18 @@ namespace AdeeboMeter
                     if (!double.IsNaN(power) && power > 0) Theme.Fill(g, new RectangleF(tr.X + tr.Width * pf, tr.Y, Math.Max(3 * S, tr.Width * (1 - pf)), tr.Height), 3.5f * S, AiBar2);
                 }
                 iy += 16 * S;
+                if (pl.Count > 0)
+                {
+                    foreach (var p in pl.Take(shown)) { AiPlanLine(g, p.Name, string.Format(L.T("{0} a day"), AiCost.Money(p.Day)), ix, iy, iw, ink, muted, nowrap); iy += 20 * S; }
+                    if (pl.Count > shown) { Txt(g, string.Format(L.T("and {0} more"), pl.Count - shown), Draw.fSmall, muted, ix, iy); iy += 18 * S; }
+                    string sh = AiShareLine(split, shared);
+                    Txt(g, L.T("Each agent's share") + ": " + (sh == "" ? "-" : sh), Draw.fSmall, ink, new RectangleF(ix, iy + 2 * S, iw, 18 * S), nowrap); iy += 22 * S;
+                    string how = L.T("Plans: monthly price × 12 ÷ 365 a day, all plans added.") + " " + (shared >= 0.005 ? L.T("A plan for all agents stays shared until an agent has time today.") : L.T("A plan for all agents is split by each agent's time today."));
+                    Txt(g, how, Draw.fTiny, muted, new RectangleF(ix, iy, iw, 34 * S)); iy += 38 * S;
+                }
                 Txt(g, L.T("Tokens") + ": " + (Cfg.AiTokens ? AiTok(tok) : L.T("off")), Draw.fSmall, muted, ix, iy); iy += 26 * S;
                 float lx = ix;
-                foreach (var lk in new[] { Tuple.Create(L.T("My plans"), (Action)AskAiPlans), Tuple.Create(L.T("Power price"), (Action)AskKwh), Tuple.Create(Cfg.AiTokens ? L.T("Stop counting tokens") : L.T("Count tokens"), (Action)delegate { Cfg.AiTokens = !Cfg.AiTokens; Cfg.Save(); aiCanvas.Invalidate(); }) })
+                foreach (var lk in new[] { Tuple.Create(L.T("Power price"), (Action)AskKwh), Tuple.Create(Cfg.AiTokens ? L.T("Stop counting tokens") : L.T("Count tokens"), (Action)delegate { Cfg.AiTokens = !Cfg.AiTokens; Cfg.Save(); aiCanvas.Invalidate(); }) })
                 {
                     var ls = g.MeasureString(lk.Item1, Draw.fBodyB); var lr = new RectangleF(lx, iy, ls.Width, 20 * S);
                     if (lr.Right > ix + iw) { lx = ix; iy += 22 * S; lr = new RectangleF(lx, iy, ls.Width, 20 * S); }
@@ -330,11 +364,169 @@ namespace AdeeboMeter
             if (v.Trim() == "") Cfg.KwhPrice = 0; else if (double.TryParse(v.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out d) && d >= 0 && d < 100) Cfg.KwhPrice = d;
             Cfg.Save(); aiCanvas.Invalidate();
         }
-        void AskAiPlans()
+        // 21 Dec (Adeeb: "I've three separate plans ... people could have a plan no one heard about, so let them write the plan
+        // name and price"): the plans edited on the page. One row each - name, price a month, which agents it pays for (all, or
+        // some), × to remove; then a name box, a price box and Add. The suggestions only fill in the name: prices differ by
+        // country and change, so none is built in.
+        //   [calc] My plans                         $255 a month · $8.38 a day
+        //   Claude Max      $200 a month   Claude Code, Claude app  ›  ×
+        //   ChatGPT Plus    $20 a month    All agents               ›  ×
+        //   Zorblax Ultra   $35 a month    Codex                    ›  ×
+        //   [ Plan name - any name ] [ Price a month ] ( + Add )
+        //   (Claude Pro) (Claude Max) (ChatGPT Plus) (ChatGPT Pro) (Cursor Pro) (GitHub Copilot)
+        static readonly string[] AiPlanNames = { "Claude Pro", "Claude Max", "ChatGPT Plus", "ChatGPT Pro", "Cursor Pro", "GitHub Copilot" };
+        string aiDraftName = "", aiDraftPrice = "", aiPlanSaid = ""; int aiPlanOpen = -1; bool aiPlanNoSave;
+        List<RectangleF> AiChips(Graphics g, IList<string> labels, float x, float y, float w)
         {
-            string now = string.Join(", ", AiCost.Plans().Select(p => p.Name + " " + p.Month.ToString("0.##", CultureInfo.InvariantCulture)));
-            string v = AiAsk(L.T("My plans"), L.T("Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them."), now);
-            if (v == null) return; Cfg.AiPlans = AiCost.Parse(v); Cfg.Save(); aiCanvas.Invalidate();
+            var l = new List<RectangleF>(); float cx = x, cy = y;
+            foreach (var t in labels)
+            {
+                float tw = g.MeasureString(t, Draw.fSmall).Width + 18 * S; if (cx > x && cx + tw > x + w) { cx = x; cy += 30 * S; }
+                l.Add(new RectangleF(cx, cy, Math.Min(tw, w), 24 * S)); cx += tw + 6 * S;
+            }
+            return l;
+        }
+        void AiChip(Graphics g, RectangleF r, string text, bool on, StringFormat nowrap)
+        {
+            Theme.Fill(g, r, 12 * S, on ? AiSoft : Theme.Card); if (!on) Theme.Stroke(g, r, 12 * S, Theme.Line, 1);
+            using (var b = new SolidBrush(on ? AiText : Theme.Ink)) Txt(g, text, on ? Draw.fBodyB : Draw.fSmall, b, new RectangleF(r.X + 9 * S, r.Y + 4 * S, r.Width - 12 * S, 18 * S), nowrap);
+        }
+        // a box over the page where its field is painted (mirrored in Arabic); the Flow editor's own inline box
+        void AiEdit(RectangleF r, string value, Action<string> commit)
+        {
+            var sr = L.IsRtl ? new RectangleF(aiCanvas.ClientSize.Width - r.Right, r.Y, r.Width, r.Height) : r;
+            FlowFieldEdit(aiCanvas, sr, value, false, commit);
+        }
+        float AiPlansCard(Graphics g, float x, float y, float w)
+        {
+            var plans = AiCost.Plans(); if (aiPlanOpen >= plans.Count) aiPlanOpen = -1;
+            float iw = w - 28 * S; bool two = iw < 440 * S; float rowH = two ? 50 * S : 32 * S, xw = 22 * S, priceW = two ? 104 * S : 120 * S;
+            var covLabels = new List<string> { L.T("All agents") }; covLabels.AddRange(Agents.Defs.Select(d => d.Name));
+            var cov = aiPlanOpen >= 0 ? AiChips(g, covLabels, 0, 0, iw) : null; float covH = cov == null ? 0 : cov.Max(r => r.Bottom) + 10 * S;
+            var sugg = AiChips(g, AiPlanNames, 0, 0, iw); float suggH = sugg.Max(r => r.Bottom);
+            float h = 40 * S + (plans.Count == 0 ? 26 * S : plans.Count * rowH) + covH + 12 * S + 40 * S + suggH + 10 * S + (aiPlanSaid != "" ? 20 * S : 0) + 50 * S;
+            var c = AiCard(g, x, y, w, h); float ix = c.X + 14 * S, iy = c.Y + 12 * S;
+            AiLabel(g, "calc", L.T("My plans"), ix, iy);
+            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var bl = new SolidBrush(AiText)) using (var ln = new Pen(Theme.Line2))
+            using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
+            {
+                if (plans.Count > 0)
+                {
+                    string tot = string.Format(L.T("{0} a month"), AiCost.Money(plans.Sum(p => p.Month))) + " · " + string.Format(L.T("{0} a day"), AiCost.Money(plans.Sum(p => p.Day)));
+                    var ts = g.MeasureString(tot, Draw.fSmall); Txt(g, tot, Draw.fSmall, muted, ix + iw - ts.Width, iy);
+                }
+                iy += 28 * S;
+                if (plans.Count == 0) { Txt(g, L.T("No plans yet - add each one you pay for, by any name."), Draw.fBody, muted, new RectangleF(ix, iy, iw, 20 * S), nowrap); iy += 26 * S; }
+                for (int i = 0; i < plans.Count; i++)
+                {
+                    var p = plans[i]; int i0 = i; bool open = i == aiPlanOpen;
+                    g.DrawLine(ln, ix, iy, ix + iw, iy);
+                    float nameW = two ? iw - priceW - xw - 16 * S : iw * 0.34f;
+                    var nr = new RectangleF(ix, iy + 5 * S, nameW, 22 * S);
+                    var pr = new RectangleF(two ? ix + iw - xw - 8 * S - priceW : ix + nameW + 8 * S, iy + 5 * S, priceW, 22 * S);
+                    var cr = two ? new RectangleF(ix, iy + 27 * S, iw - xw - 8 * S, 20 * S) : new RectangleF(pr.Right + 8 * S, iy + 5 * S, ix + iw - xw - 8 * S - pr.Right - 8 * S, 22 * S);
+                    var xr = new RectangleF(ix + iw - xw, iy + 6 * S, xw, 20 * S);
+                    Txt(g, p.Name, Draw.fBodyB, ink, new RectangleF(nr.X, nr.Y + 1 * S, nr.Width, 20 * S), nowrap);
+                    Act(aiCanvas, nr, delegate { AiEdit(nr, p.Name, v => AiPlanRename(i0, v)); }, L.T("Rename") + ": " + p.Name);
+                    Txt(g, string.Format(L.T("{0} a month"), AiCost.Money(p.Month)), Draw.fBody, ink, new RectangleF(pr.X, pr.Y + 1 * S, pr.Width, 20 * S), nowrap);
+                    Act(aiCanvas, pr, delegate { AiEdit(pr, p.Month.ToString("0.##", CultureInfo.CurrentCulture), v => AiPlanReprice(i0, v)); }, L.T("Change") + ": " + L.T("Price") + " · " + p.Name);
+                    string ct = p.Covers.Count == 0 ? L.T("All agents") : string.Join(", ", p.Covers);
+                    Txt(g, ct, Draw.fSmall, bl, new RectangleF(cr.X, cr.Y + 2 * S, Math.Max(10 * S, cr.Width - 18 * S), 18 * S), nowrap);
+                    Ico(g, open ? "back" : "go", new RectangleF(cr.Right - 14 * S, cr.Y + 4 * S, 12 * S, 12 * S), AiText);
+                    Act(aiCanvas, cr, delegate { aiPlanOpen = aiPlanOpen == i0 ? -1 : i0; aiCanvas.Invalidate(); }, L.T("Change") + ": " + ct);
+                    AiMark(g, false, new RectangleF(xr.X + 3 * S, xr.Y + 2 * S, 16 * S, 16 * S), Theme.Muted);
+                    Act(aiCanvas, xr, delegate { AiPlanRemove(i0); }, L.T("Remove") + ": " + p.Name);
+                    iy += rowH;
+                    if (!open) continue;
+                    for (int k = 0; k < covLabels.Count; k++)
+                    {
+                        var r = cov[k]; r.Offset(ix, iy); string who = k == 0 ? "" : covLabels[k]; bool on = k == 0 ? p.Covers.Count == 0 : p.Covers.Contains(who, StringComparer.OrdinalIgnoreCase);
+                        AiChip(g, r, covLabels[k], on, nowrap);
+                        Act(aiCanvas, r, delegate { AiPlanCover(i0, who); }, L.T("Change") + ": " + covLabels[k]);
+                    }
+                    iy += covH;
+                }
+                g.DrawLine(ln, ix, iy, ix + iw, iy); iy += 12 * S;
+                /* the new plan: a name box, a price box, Add */
+                string add = L.T("Add"); float addW = g.MeasureString(add, Draw.fBodyB).Width + 40 * S;
+                var nb = new RectangleF(ix, iy, Math.Max(60 * S, iw - priceW - addW - 16 * S), 30 * S); var pb = new RectangleF(nb.Right + 8 * S, iy, priceW, 30 * S); var ab = new RectangleF(pb.Right + 8 * S, iy, addW, 30 * S);
+                foreach (var bx in new[] { Tuple.Create(nb, aiDraftName, L.T("Plan name - any name")), Tuple.Create(pb, aiDraftPrice, L.T("Price a month")) })
+                {
+                    Theme.Fill(g, bx.Item1, 7 * S, Theme.Card); Theme.Stroke(g, bx.Item1, 7 * S, Theme.Line, 1);
+                    Txt(g, bx.Item2 == "" ? bx.Item3 : bx.Item2, Draw.fBody, bx.Item2 == "" ? muted : ink, new RectangleF(bx.Item1.X + 8 * S, bx.Item1.Y + 5 * S, bx.Item1.Width - 12 * S, 20 * S), nowrap);
+                }
+                var nb0 = nb; var pb0 = pb;
+                Act(aiCanvas, nb, delegate { AiEdit(nb0, aiDraftName, v => { aiDraftName = v.Trim(); aiPlanSaid = ""; }); }, L.T("Edit") + ": " + L.T("Plan name - any name"));
+                Act(aiCanvas, pb, delegate { AiEdit(pb0, aiDraftPrice, v => { aiDraftPrice = v.Trim(); aiPlanSaid = ""; }); }, L.T("Edit") + ": " + L.T("Price a month"));
+                Theme.Fill(g, ab, 15 * S, AiSoft); Ico(g, "plus", new RectangleF(ab.X + 12 * S, ab.Y + 8 * S, 14 * S, 14 * S), AiText); Txt(g, add, Draw.fBodyB, bl, ab.X + 30 * S, ab.Y + 5 * S);
+                Act(aiCanvas, ab, AiPlanAdd, add);
+                iy += 40 * S;
+                for (int k = 0; k < AiPlanNames.Length; k++)
+                {
+                    var r = sugg[k]; r.Offset(ix, iy); string nm = AiPlanNames[k];
+                    AiChip(g, r, nm, aiDraftName == nm, nowrap);
+                    Act(aiCanvas, r, delegate { aiDraftName = nm; aiPlanSaid = ""; aiCanvas.Invalidate(); }, nm);
+                }
+                iy += suggH + 10 * S;
+                if (aiPlanSaid != "") { using (var wb = new SolidBrush(Theme.LvText(1))) Txt(g, aiPlanSaid, Draw.fSmall, wb, new RectangleF(ix, iy, iw, 18 * S), nowrap); iy += 20 * S; }
+                Txt(g, L.T("Any plan by any name, at the price on your bill, in your own money. A suggestion only fills in the name."), Draw.fTiny, muted, new RectangleF(ix, iy, iw, 44 * S));
+            }
+            return c.Bottom;
+        }
+        void AiPlansSet(List<AiCost.Plan> l)
+        {
+            Cfg.AiPlans = AiCost.Write(l); if (!aiPlanNoSave) Cfg.Save();
+            if (aiCanvas != null) aiCanvas.Invalidate();
+        }
+        static string AiPlanName(string v) { v = (v ?? "").Replace("\r", " ").Replace("\n", " ").Trim(); return v.Length > 40 ? v.Substring(0, 40).Trim() : v; }
+        void AiPlanAdd()
+        {
+            var l = AiCost.Plans(); string name = AiPlanName(aiDraftName); double price = AiCost.Price(aiDraftPrice);
+            if (name == "") aiPlanSaid = L.T("Give the plan a name.");
+            else if (double.IsNaN(price)) aiPlanSaid = L.T("Type what it costs a month, for example 20.");
+            else if (l.Count >= AiCost.Max) aiPlanSaid = string.Format(L.T("{0} plans at most."), AiCost.Max);
+            else { l.Add(new AiCost.Plan { Name = name, Month = price }); aiDraftName = ""; aiDraftPrice = ""; aiPlanSaid = ""; AiPlansSet(l); return; }
+            if (aiCanvas != null) aiCanvas.Invalidate();
+        }
+        void AiPlanRemove(int i) { var l = AiCost.Plans(); if (i < 0 || i >= l.Count) return; l.RemoveAt(i); if (aiPlanOpen == i) aiPlanOpen = -1; else if (aiPlanOpen > i) aiPlanOpen--; AiPlansSet(l); }
+        void AiPlanRename(int i, string v) { var l = AiCost.Plans(); string n = AiPlanName(v); if (i < 0 || i >= l.Count || n == "") return; l[i].Name = n; AiPlansSet(l); }
+        void AiPlanReprice(int i, string v)
+        {
+            var l = AiCost.Plans(); if (i < 0 || i >= l.Count) return; double p = AiCost.Price(v);
+            if (double.IsNaN(p)) { aiPlanSaid = L.T("Type what it costs a month, for example 20."); if (aiCanvas != null) aiCanvas.Invalidate(); return; }
+            l[i].Month = p; aiPlanSaid = ""; AiPlansSet(l);
+        }
+        /* "" = all agents; an agent's name turns it on or off for that plan (none left = all agents again) */
+        void AiPlanCover(int i, string agent)
+        {
+            var l = AiCost.Plans(); if (i < 0 || i >= l.Count) return; var cv = l[i].Covers;
+            if (agent == "") cv.Clear(); else if (cv.RemoveAll(z => string.Equals(z, agent, StringComparison.OrdinalIgnoreCase)) == 0) cv.Add(agent);
+            AiPlansSet(l);
+        }
+        // self-test: the editor adds plans by any name, refuses a missing name or price, sets what a plan pays for and removes one
+        internal string AiPlansCheck()
+        {
+            var bad = new List<string>(); string was = Cfg.AiPlans, saidWas = aiPlanSaid; aiPlanNoSave = true;
+            try
+            {
+                Cfg.AiPlans = "";
+                aiDraftName = "Claude Max"; aiDraftPrice = "$200"; AiPlanAdd();
+                aiDraftName = "Zorblax Ultra | team; 2"; aiDraftPrice = "35,50"; AiPlanAdd();
+                aiDraftName = ""; aiDraftPrice = "20"; AiPlanAdd(); if (aiPlanSaid == "") bad.Add("a plan with no name was taken");
+                aiDraftName = "ChatGPT Plus"; aiDraftPrice = "twenty"; AiPlanAdd(); if (aiPlanSaid == "") bad.Add("a price that isn't one was taken");
+                aiDraftPrice = "20"; AiPlanAdd();
+                var l = AiCost.Plans();
+                if (string.Join("/", l.Select(p => p.Name + "=" + p.Month.ToString(CultureInfo.InvariantCulture))) != "Claude Max=200/Zorblax Ultra | team; 2=35.5/ChatGPT Plus=20") bad.Add("added: " + Cfg.AiPlans);
+                if (aiDraftName != "" || aiDraftPrice != "" || aiPlanSaid != "") bad.Add("the boxes weren't emptied after Add");
+                AiPlanCover(1, "Codex"); AiPlanCover(1, "Claude Code"); AiPlanCover(1, "Claude Code");
+                l = AiCost.Plans(); if (l.Count != 3 || string.Join(",", l[1].Covers) != "Codex") bad.Add("covers: " + Cfg.AiPlans);
+                AiPlanCover(1, ""); if (AiCost.Plans()[1].Covers.Count != 0) bad.Add("All agents didn't clear the list");
+                AiPlanReprice(2, "22.5"); AiPlanRename(2, "  ChatGPT Plus (work)  ");
+                AiPlanRemove(0); l = AiCost.Plans();
+                if (l.Count != 2 || l[0].Name != "Zorblax Ultra | team; 2" || l[1].Name != "ChatGPT Plus (work)" || l[1].Month != 22.5) bad.Add("after remove: " + Cfg.AiPlans);
+            }
+            finally { Cfg.AiPlans = was; aiPlanNoSave = false; aiDraftName = ""; aiDraftPrice = ""; aiPlanSaid = saidWas; aiPlanOpen = -1; }
+            return string.Join("; ", bad);
         }
         string AiAsk(string title, string text, string value)
         {
@@ -453,22 +645,39 @@ namespace AdeeboMeter
         float AiMonth(Graphics g, float x, float y, float w)
         {
             var month = AiHist().Month; double wh = month.Sum(t => t.Item3.Wh), hours = month.Sum(t => t.Item3.Minutes) / 60, tok = month.Sum(t => t.Item3.TokIn + t.Item3.TokOut);
-            double plans = AiCost.Plans().Sum(p => p.Month), power = AiCost.PowerCost(wh), total = plans + (double.IsNaN(power) ? 0 : power);
-            var c = AiCard(g, x, y, w, 150 * S); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
+            var pl = AiCost.Plans(); double plans = pl.Sum(p => p.Month), power = AiCost.PowerCost(wh), total = plans + (double.IsNaN(power) ? 0 : power);
+            double shared; var split = AiCost.Split(pl, AiMinutes(month), p => p.Month, out shared); int shown = Math.Min(pl.Count, 6);
+            float h = 150 * S + (pl.Count == 0 ? 0 : shown * 18 * S + (pl.Count > shown ? 18 * S : 0) + 4 * S + 22 * S + 36 * S);
+            var c = AiCard(g, x, y, w, h); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
             AiLabel(g, "calc", L.T("This month"), ix, iy); iy += 28 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
+            using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
             {
-                foreach (var r in new[] { Tuple.Create(L.T("Plans"), AiCost.Plans().Count == 0 ? double.NaN : plans, AiBar), Tuple.Create(L.T("Power") + " ≈", power, AiBar2) })
+                bool first = true;
+                foreach (var r in new[] { Tuple.Create(L.T("Plans"), pl.Count == 0 ? double.NaN : plans, AiBar), Tuple.Create(L.T("Power") + " ≈", power, AiBar2) })
                 {
                     Txt(g, r.Item1, Draw.fBody, ink, ix, iy);
                     var tr = new RectangleF(ix + 90 * S, iy + 7 * S, Math.Max(30 * S, iw - 170 * S), 6 * S); Theme.Fill(g, tr, 3 * S, Theme.Track);
                     if (!double.IsNaN(r.Item2) && total > 0) Theme.Fill(g, new RectangleF(tr.X, tr.Y, Math.Max(3 * S, tr.Width * (float)(r.Item2 / total)), tr.Height), 3 * S, r.Item3);
                     string v = double.IsNaN(r.Item2) ? L.T("not set") : AiCost.Money(r.Item2); var vs = g.MeasureString(v, Draw.fSmall); Txt(g, v, Draw.fSmall, muted, ix + iw - vs.Width, iy + 2 * S);
                     iy += 26 * S;
+                    if (first && pl.Count > 0)   /* each plan under Plans */
+                    {
+                        foreach (var p in pl.Take(shown)) { AiPlanLine(g, p.Name, AiCost.Money(p.Month), ix + 14 * S, iy, iw - 14 * S, muted, muted, nowrap); iy += 18 * S; }
+                        if (pl.Count > shown) { Txt(g, string.Format(L.T("and {0} more"), pl.Count - shown), Draw.fSmall, muted, ix + 14 * S, iy); iy += 18 * S; }
+                        iy += 4 * S;
+                    }
+                    first = false;
                 }
                 string per = hours > 0 && total > 0 ? "≈ " + AiCost.Money(total / hours) + " " + L.T("per agent hour") : (Math.Round(hours, 1) == 1 ? L.T("1 agent hour") : hours.ToString("0.#", CultureInfo.CurrentCulture) + " " + L.T("agent hours"));
                 Txt(g, per + (Cfg.AiTokens ? " · " + AiTok(tok) + " " + L.T("tokens") : ""), Draw.fSmall, muted, ix, iy + 4 * S);
                 Txt(g, wh.ToString("0", CultureInfo.CurrentCulture) + " Wh " + L.T("estimated"), Draw.fSmall, muted, ix, iy + 24 * S);
+                if (pl.Count > 0)
+                {
+                    iy += 48 * S; string sh = AiShareLine(split, shared);
+                    Txt(g, L.T("Each agent's share") + ": " + (sh == "" ? "-" : sh), Draw.fSmall, ink, new RectangleF(ix, iy, iw, 18 * S), nowrap); iy += 22 * S;
+                    Txt(g, L.T("Plans: the monthly prices added. A plan for some agents goes to them, a plan for all agents by each agent's hours this month."), Draw.fTiny, muted, new RectangleF(ix, iy, iw, 32 * S));
+                }
             }
             return c.Bottom;
         }

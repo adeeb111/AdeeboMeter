@@ -75,7 +75,7 @@ namespace AdeeboMeter
             { "readiness", "verdict,user_busy,cpu_pct,memory_pct,gpu_memory_free_mb,agents_running,open_incident,advice,cursor,changed_since_cursor" },
             { "agents", "read_at,agents,agents_cpu_pct,agents_memory_mb,agents_gpu_memory_mb,power_watts_estimated,gpu_temperature_c,watching" },
             { "agent_history", "days,agents,sessions,events" },
-            { "ai_cost", "days,per_day,plans,plans_cost_for_these_days,power_cost,currency,counting_tokens" },
+            { "ai_cost", "days,per_day,plans,plans_cost_for_these_days,plan_list,plans_by_agent,plans_shared_not_split,plans_counting,power_cost,currency,counting_tokens" },
             { "can_i_start", "work,verdict,why,recheck_seconds,measured,confidence" },
             { "activity", "states,idle_minutes,advice" },
             { "snapshot", "id,taken,measures" },

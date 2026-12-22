@@ -28,7 +28,7 @@ namespace AdeeboMeter
                 BeginInvoke((Action)(() =>
                 {
                     if (IsDisposed) return;
-                    if (s == null) storageNote = note == "stopped" ? L.T("Stopped - the next check goes on from where it stopped.") : note == "toobig" ? L.T("Stopped: this drive needs more memory than the app may use. The last check stays.") : L.T("The check stopped - try again");
+                    if (s == null) storageNote = note == "stopped" || note == "lowmem" ? L.T("Stopped - the next check goes on from where it stopped.") : note == "toobig" ? L.T("Stopped: this drive needs more memory than the app may use. The last check stays.") : L.T("The check stopped - try again");
                     else storageNote = "";
                     if (s != null && string.Equals(drive, storageDrive, StringComparison.OrdinalIgnoreCase)) { SetStorage(s, null); LoadStorageApps(s); }
                     if (s != null && drive == SystemDrive()) { appsScan = null; appsAt = DateTime.MinValue; }   /* 1.1.9: the sizes changed - My apps reads its list again when it opens */

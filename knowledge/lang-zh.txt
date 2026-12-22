@@ -8745,3 +8745,19 @@ last used {0}	上次使用 {0}
 {0} on disk	占用磁盘 {0}
 Checked once a day while the PC is idle. Nothing is deleted for you.	每天在电脑空闲时检查一次。不会替您删除任何东西。
 Only {0} free on {1} - updates can fail when a drive is this full	{1} 仅剩 {0} 可用 - 磁盘这么满时更新可能失败
+A plan for all agents is split by each agent's time today.	面向所有代理的套餐按今天各代理的使用时间分摊。
+A plan for all agents stays shared until an agent has time today.	面向所有代理的套餐在今天有代理运行之前保持共享。
+All agents	所有代理
+Any plan by any name, at the price on your bill, in your own money. A suggestion only fills in the name.	任何名字的任何套餐，按账单上的价格，用你自己的货币。建议只填入名字。
+Each agent's share	各代理的分摊
+Give the plan a name.	给套餐起个名字。
+No plans yet - add each one you pay for, by any name.	还没有套餐——把你付费的每一个都加上，名字随意。
+Plan name - any name	套餐名称——任意名字
+Plans today	今天的套餐
+Plans: monthly price × 12 ÷ 365 a day, all plans added.	套餐：月价 × 12 ÷ 365 为每天，所有套餐相加。
+Plans: the monthly prices added. A plan for some agents goes to them, a plan for all agents by each agent's hours this month.	套餐：月价相加。只给部分代理的套餐归它们，给所有代理的套餐按本月各代理的小时数分摊。
+Price a month	每月价格
+Type what it costs a month, for example 20.	输入每月费用，例如 20。
+{0} a day	每天 {0}
+{0} a month	每月 {0}
+{0} plans at most.	最多 {0} 个套餐。
