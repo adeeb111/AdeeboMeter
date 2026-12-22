@@ -13,6 +13,7 @@ AdeeboMeter runs on the person's PC. There is no web API and no remote MCP serve
 
 ## Reference
 
+- [Check Windows startup apps and camera or microphone activity](https://adeebometer.com/pc-monitoring.html)
 - [See which Windows apps connect to the internet](https://adeebometer.com/blog/which-apps-connect-to-internet-windows.html)
 - [Product facts](https://adeebometer.com/product-facts.html): requirements, features and limits, also as [JSON-LD](https://adeebometer.com/product-facts.json)
 - [Download for Windows](https://adeebometer.com/get)

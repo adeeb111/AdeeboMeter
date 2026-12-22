@@ -19,6 +19,9 @@
     "priceCurrency": "USD"
   },
   "featureList": [
+    "Review Windows startup entries in My Apps and check an app’s publisher, memory use and crash history in Passport.",
+    "Review this week’s camera, microphone and location activity in My Security.",
+    "Compare data use by app today and over the last 7 or 30 days in My Internet.",
     "See sampled Windows TCP connections by app and remote address in My Internet, with IPv4/IPv6 shares, port-based web categories and optional address-registration country mapping.",
     "Read TCP, TLS and HTTP results for a destination, with network verdicts labeled Confirmed or Likely and their supporting evidence.",
     "Review PC Care across Storage, Speed, Battery and sleep, Devices, Windows, Stability and Start-up.",
