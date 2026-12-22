@@ -7095,7 +7095,7 @@ Show fewer	Afficher moins
 Sizes are what the files hold. Links and junctions aren't followed.	Les tailles sont ce que contiennent les fichiers. Les liens et jonctions ne sont pas suivis.
 Stopped - nothing was kept. Scan again when you like.	Arrêté - rien n'a été gardé. Relancez l'analyse quand vous voulez.
 Temp files	Fichiers temporaires
-The first look takes a few minutes. You can use the rest of the app meanwhile.	Le premier examen prend quelques minutes. Vous pouvez utiliser le reste de l'appli en attendant.
+The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	Le premier contrôle peut prendre 20 minutes ou plus sur un disque plein. Vous pouvez utiliser le reste de l'app pendant ce temps.
 The scan stopped - try again	L'analyse s'est arrêtée - réessayez
 Uninstall in Windows	Désinstaller dans Windows
 Where space can come back	Où récupérer de l'espace
@@ -7222,7 +7222,7 @@ next check the next time the PC is idle	prochaine vérification dès que le PC e
 probably	probablement
 showing the check from {0} until it's done	la vérification du {0} reste affichée jusqu'à la fin
 slowly, so the PC stays quick	lentement, pour que le PC reste rapide
-the first check takes a few minutes	la première vérification prend quelques minutes
+the first check can take 20 minutes or more	le premier contrôle peut prendre 20 minutes ou plus
 virtual disk	disque virtuel
 weekly check is off (Settings)	vérification hebdomadaire désactivée (Paramètres)
 yesterday	hier
@@ -8731,7 +8731,7 @@ nothing - idle, saving power	rien - au repos, économie d'énergie
 Comfortable	Confortable
 Fits, little room left	Ça tient, peu de marge
 Part on the processor	En partie sur le processeur
-Won't fit	Ne tient pas
+Won't fit the card	Ne tient pas sur la carte
 no graphics card memory to judge	pas de mémoire graphique pour juger
 Graphics memory full	Mémoire graphique pleine
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	Quand la mémoire de la carte graphique est presque pleine : qui l'occupe, et la mémoire du PC.
@@ -9190,3 +9190,5 @@ The Windows drive is also almost full.	Le disque de Windows est aussi presque pl
 a download on this PC was filling the line	un téléchargement sur ce PC remplissait la ligne
 pause the download, or let it finish	mettez le téléchargement en pause, ou laissez-le finir
 Worth knowing	À savoir
+Paused to keep the app's memory low - the next check goes on from where it stopped.	En pause pour limiter la mémoire de l'app - le prochain contrôle reprendra là où il s'est arrêté.
+Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	Bleu : compté ({0}) - plus que l'espace utilisé, car certains fichiers ont plusieurs noms et sont comptés sous chacun

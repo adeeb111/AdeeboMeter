@@ -62,13 +62,14 @@ namespace AdeeboMeter
             });
         }
         // what opening does: 0 show the kept walk, 2 walk (nothing kept). partial: a walk stopped half way (the weekly check goes on with it)
-        internal static int StoragePlan(DateTime keptAt, bool partial) { return keptAt == DateTime.MinValue && !partial ? 2 : 0; }
+        // auto: the automatic drive checks are on (22 Dec: with them off, only the button starts a walk)
+        internal static int StoragePlan(DateTime keptAt, bool partial, bool auto) { return auto && keptAt == DateTime.MinValue && !partial ? 2 : 0; }
         internal void StorageApply(string drive, Storage.Scan kept, bool partial, bool onPage)
         {
             if (IsDisposed || drive != storageDrive) return; storageLooking = false;
             if (kept != null && kept != storageScan) { SetStorage(kept, storageApps); if (storageApps == null && !PageKeep.Testing) LoadStorageApps(kept); }
             else if (kept != null && !PageKeep.Testing) RefreshBin(kept);   /* hunt 19 H2-18: the Recycle Bin is asked again on every visit - it may have been emptied */
-            int plan = StoragePlan(kept == null ? DateTime.MinValue : kept.At, partial);
+            int plan = StoragePlan(kept == null ? DateTime.MinValue : kept.At, partial, Cfg.DriveWeekly);
             if (onPage && plan != 0 && (!SelfTest.Running || PageKeep.Testing) && !storageBusy) StartStorage();
             if (tab == "storage") storageCanvas.Invalidate();
         }
@@ -91,7 +92,7 @@ namespace AdeeboMeter
                 else if (!storageBusy) { int b0 = n(); rf(); if (n() != b0 + 1) bad.Add("Check again didn't start a fresh walk"); }
                 var old = new Storage.Scan { Drive = kept.Drive, At = DateTime.Now.AddHours(-40), Root = kept.Root }; int o0 = n();
                 if (!storageBusy) { StorageApply(kept.Drive, old, false, true); if (n() != o0) bad.Add("a walk 40 h old was walked again on opening"); if (storageScan != old) bad.Add("a walk 40 h old wasn't shown"); }
-                if (StoragePlan(DateTime.MinValue, false) != 2 || StoragePlan(DateTime.Now.AddHours(-3), false) != 0 || StoragePlan(DateTime.Now.AddDays(-9), false) != 0 || StoragePlan(DateTime.MinValue, true) != 0) bad.Add("the opening plan");
+                if (StoragePlan(DateTime.MinValue, false, true) != 2 || StoragePlan(DateTime.MinValue, false, false) != 0 || StoragePlan(DateTime.Now.AddHours(-3), false, true) != 0 || StoragePlan(DateTime.Now.AddDays(-9), false, true) != 0 || StoragePlan(DateTime.MinValue, true, true) != 0) bad.Add("the opening plan");
             }
             finally { storageDrive = was; storageScan = null; storageApps = null; storageTrail.Clear(); }
             return string.Join("; ", bad);
@@ -216,7 +217,7 @@ namespace AdeeboMeter
                 if (s == null)
                 {
                     var card = new RectangleF(x, y, w, 70 * S); Theme.Fill(g, card, 12 * S, Theme.Soft);
-                    g.DrawString(storageLooking ? L.T("Reading...") : storageBusy ? L.T("The first look takes a few minutes. You can use the rest of the app meanwhile.") : L.T("Press Scan now to see what fills this drive."), Draw.fBody, sub, new RectangleF(card.X + 18 * S, card.Y + 14 * S, card.Width - 36 * S, card.Height - 20 * S), WrapFmt());
+                    g.DrawString(storageLooking ? L.T("Reading...") : storageBusy ? L.T("The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.") : L.T("Press Scan now to see what fills this drive."), Draw.fBody, sub, new RectangleF(card.X + 18 * S, card.Y + 14 * S, card.Width - 36 * S, card.Height - 20 * S), WrapFmt());
                     return card.Bottom + 12 * S;
                 }
 
@@ -242,7 +243,7 @@ namespace AdeeboMeter
                     string head = (s.Total > 0 ? L.F("{0} used of {1} · {2} free", Storage.Size(used), Storage.Size(s.Total), Storage.Size(s.Free)) : L.F("{0} counted", Storage.Size(s.Counted))) + CheckDay(s.At, now);
                     g.DrawString(head, Draw.fBodyB, ink, new RectangleF(x, y, w, 24 * S), hnf);
                     y = bar.Bottom + 8 * S;
-                    string legend = L.F("Blue: counted ({0})", Storage.Size(s.Counted)) + (unseen > 0 ? "   " + L.F("Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read", Storage.Size(unseen)) : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
+                    string legend = (s.Total > 0 && s.Counted > used + used / 100 ? L.F("Blue: counted ({0}) - more than is used, because some files have several names and are counted under each", Storage.Size(s.Counted)) : L.F("Blue: counted ({0})", Storage.Size(s.Counted))) + (unseen > 0 ? "   " + L.F("Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read", Storage.Size(unseen)) : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
                     g.DrawString(legend, Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), hnf);
                     y += 24 * S;
                     if (s.BlockedCount > 0)

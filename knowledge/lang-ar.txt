@@ -7083,7 +7083,7 @@ Show fewer	عرض أقل
 Sizes are what the files hold. Links and junctions aren't followed.	الأحجام هي ما تحتويه الملفات. لا يتم تتبع الروابط ونقاط الوصل.
 Stopped - nothing was kept. Scan again when you like.	توقف - لم يُحفظ شيء. افحص مجددًا متى شئت.
 Temp files	الملفات المؤقتة
-The first look takes a few minutes. You can use the rest of the app meanwhile.	الفحص الأول يستغرق بضع دقائق. يمكنك استخدام بقية التطبيق في الأثناء.
+The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	قد يستغرق الفحص الأول 20 دقيقة أو أكثر على قرص ممتلئ. يمكنك استخدام بقية التطبيق في هذه الأثناء.
 The scan stopped - try again	توقف الفحص - حاول مجددًا
 Uninstall in Windows	إلغاء التثبيت في Windows
 Where space can come back	أين يمكن استعادة المساحة
@@ -7210,7 +7210,7 @@ next check the next time the PC is idle	الفحص التالي في المرة 
 probably	على الأرجح
 showing the check from {0} until it's done	يُعرض فحص {0} حتى ينتهي
 slowly, so the PC stays quick	ببطء، ليبقى الحاسوب سريعًا
-the first check takes a few minutes	يستغرق الفحص الأول بضع دقائق
+the first check can take 20 minutes or more	قد يستغرق الفحص الأول 20 دقيقة أو أكثر
 virtual disk	قرص افتراضي
 weekly check is off (Settings)	الفحص الأسبوعي متوقف (الإعدادات)
 yesterday	أمس
@@ -8719,7 +8719,7 @@ nothing - idle, saving power	لا شيء - خاملة، توفّر الطاقة
 Comfortable	مريح
 Fits, little room left	يتسع، مع مساحة قليلة
 Part on the processor	جزء على المعالج
-Won't fit	لا يتسع
+Won't fit the card	لا يتسع في البطاقة
 no graphics card memory to judge	لا توجد ذاكرة رسوميات للحكم
 Graphics memory full	ذاكرة الرسوميات ممتلئة
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	عندما تكاد تمتلئ ذاكرة بطاقة الرسوميات: من يشغلها، وذاكرة الحاسوب.
@@ -9178,3 +9178,5 @@ The Windows drive is also almost full.	قرص Windows ممتلئ تقريبًا 
 a download on this PC was filling the line	كان تنزيل على هذا الكمبيوتر يملأ الخط
 pause the download, or let it finish	أوقف التنزيل مؤقتًا أو دعه ينتهي
 Worth knowing	جدير بالمعرفة
+Paused to keep the app's memory low - the next check goes on from where it stopped.	توقف مؤقتًا لإبقاء ذاكرة التطبيق منخفضة - سيتابع الفحص التالي من حيث توقف.
+Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	الأزرق: المحسوب ({0}) - أكثر من المستخدم، لأن لبعض الملفات عدة أسماء وتُحسب تحت كل منها

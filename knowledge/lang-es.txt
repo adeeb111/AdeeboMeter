@@ -7083,7 +7083,7 @@ Show fewer	Mostrar menos
 Sizes are what the files hold. Links and junctions aren't followed.	Los tamaños son lo que contienen los archivos. Los vínculos y uniones no se siguen.
 Stopped - nothing was kept. Scan again when you like.	Detenido - no se guardó nada. Vuelve a analizar cuando quieras.
 Temp files	Archivos temporales
-The first look takes a few minutes. You can use the rest of the app meanwhile.	El primer vistazo tarda unos minutos. Mientras, puedes usar el resto de la app.
+The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	La primera revisión puede tardar 20 minutos o más en una unidad llena. Mientras tanto puedes usar el resto de la app.
 The scan stopped - try again	El análisis se detuvo - inténtalo de nuevo
 Uninstall in Windows	Desinstalar en Windows
 Where space can come back	Dónde recuperar espacio
@@ -7210,7 +7210,7 @@ next check the next time the PC is idle	próxima revisión la próxima vez que e
 probably	probablemente
 showing the check from {0} until it's done	se muestra la revisión del {0} hasta que termine
 slowly, so the PC stays quick	despacio, para que el PC siga rápido
-the first check takes a few minutes	la primera revisión tarda unos minutos
+the first check can take 20 minutes or more	la primera revisión puede tardar 20 minutos o más
 virtual disk	disco virtual
 weekly check is off (Settings)	revisión semanal desactivada (Ajustes)
 yesterday	ayer
@@ -8719,7 +8719,7 @@ nothing - idle, saving power	nada - en reposo, ahorrando energía
 Comfortable	Holgado
 Fits, little room left	Cabe, poco margen
 Part on the processor	Parte en el procesador
-Won't fit	No cabe
+Won't fit the card	No cabe en la tarjeta
 no graphics card memory to judge	sin memoria gráfica para juzgar
 Graphics memory full	Memoria gráfica llena
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	Cuando la memoria de la tarjeta gráfica está casi llena: quién la ocupa, y la memoria del PC.
@@ -9178,3 +9178,5 @@ The Windows drive is also almost full.	La unidad de Windows también está casi 
 a download on this PC was filling the line	una descarga en este PC llenaba la línea
 pause the download, or let it finish	pausa la descarga o deja que termine
 Worth knowing	Conviene saber
+Paused to keep the app's memory low - the next check goes on from where it stopped.	En pausa para mantener baja la memoria de la app: la próxima revisión sigue desde donde se detuvo.
+Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	Azul: contado ({0}): más de lo usado, porque algunos archivos tienen varios nombres y se cuentan en cada uno

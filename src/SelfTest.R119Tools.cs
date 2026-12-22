@@ -104,6 +104,17 @@ namespace AdeeboMeter
                 th.ForEach(t => t.Start()); foreach (var t in th) if (!t.Join(9000)) throw new InvalidOperationException("a port tool still waits after 9 s");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("r119 tools: Stop ends the web check at once, whatever it is waiting for", () =>
+            {
+                var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); l.Start();   /* takes the connection and never answers */
+                try
+                {
+                    var run = new Toolkit.Run(); List<string[]> got = null; string at = "http://127.0.0.1:" + ((System.Net.IPEndPoint)l.LocalEndpoint).Port.ToString(ci) + "/";
+                    var th = new System.Threading.Thread(() => got = Toolkit.Http(at, "", run)) { IsBackground = true }; th.Start(); System.Threading.Thread.Sleep(500); var sw = System.Diagnostics.Stopwatch.StartNew(); run.Stop = true;
+                    if (!th.Join(2500)) throw new InvalidOperationException("still running " + sw.ElapsedMilliseconds + " ms after Stop"); if (got == null || got.Count != 1 || got[0][1] != "Stopped") throw new InvalidOperationException("a stopped check says: " + (got == null ? "nothing" : R119Rows(got)));
+                }
+                finally { l.Stop(); }
+            });
             T("r119 tools: a page that breaks off is never green", () =>
             {
                 Func<string, byte[]> page = s => Encoding.ASCII.GetBytes(s); string cut = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5000\r\nConnection: close\r\n\r\n" + new string('x', 100), whole = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 100\r\nConnection: close\r\n\r\n" + new string('x', 100);

@@ -158,7 +158,7 @@ namespace AdeeboMeter
             });
         }
         static readonly Dictionary<string, S> open = new Dictionary<string, S>();   /* by the instance's root identity */
-        sealed class S { public string Agent = "", Name = ""; public DateTime Start, Last; public int Samples, ProcsMax; public double CpuSum, CpuMax, MemMax, GpuMax, WriteMb, ApiSum, Wh; public int ApiN, ApiFails, ConnsMax; public HashSet<string> Keys = new HashSet<string>(); public string Net = "", RootKey = ""; public bool Truncated; }
+        sealed class S { public string Agent = "", Name = ""; public DateTime Start, Last; public int Samples, ProcsMax; public double CpuSum, CpuMax, MemMax, GpuMax, WriteMb, ApiSum, Wh; public int ApiN, ApiFails, ConnsMax; public HashSet<string> Keys = new HashSet<string>(); public string Net = "", RootKey = ""; public bool Truncated, Rec; public readonly int Epoch = Days.Epoch; }   /* Rec: watched while history was recorded - the only sessions that are written */
         static void Read(Monitor m)
         {
             var procs = Snapshot();
@@ -266,7 +266,8 @@ namespace AdeeboMeter
             {
                 fresh = !open.TryGetValue(g.RootKey, out s);
                 if (!fresh && (t - s.Last).TotalMinutes > GapMinutes) { paused = s; open.Remove(g.RootKey); fresh = true; }   /* asleep or not read for a while: no made-up hours */
-                if (fresh) open[g.RootKey] = s = new S { Agent = def.Name, Name = a.Name, Start = t, Last = t, Net = Brain.NetLabel ?? "", RootKey = g.RootKey };
+                if (!fresh && s.Rec != Recorded) { paused = s; open.Remove(g.RootKey); fresh = true; }   /* 22 Dec: recording was turned on or off - a session never spans both */
+                if (fresh) open[g.RootKey] = s = new S { Rec = Recorded, Agent = def.Name, Name = a.Name, Start = t, Last = t, Net = Brain.NetLabel ?? "", RootKey = g.RootKey };
             }
             if (paused != null) Write(paused, "paused");
             double secs = fresh ? 0 : Math.Max(0, (t - s.Last).TotalSeconds);   /* gaps4: the clock going back never takes minutes away */
@@ -404,9 +405,13 @@ namespace AdeeboMeter
         {
             string line = string.Join(",", Row(s, ended == "running" ? "ended at quit" : ended));
             if (Testing) { TestLines.Add(line); return; }
-            if (!Cfg.History) return;
+            if (!Cfg.History || !s.Rec || s.Epoch != Days.Epoch) return;
             try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(Path.Combine(Ledger.Dir, "agents-" + s.Start.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"), line + "\r\n"); } catch (IOException e) { Program.Log("agents: " + e.Message); }
         }
+        internal static bool Recorded { get { return Testing || SoftRun.Recorded(); } }
+        // "Delete all saved history": what is only in memory goes too - sessions going on, today's sums, passports, past peaks (22 Dec:
+        // they were written back at quit). An agent still running starts again from now
+        internal static void Clear() { lock (k) { open.Clear(); usual.Clear(); } Days.Clear(); AgentWork.Off(); AgentPlan.Forget(); System.Threading.Interlocked.Increment(ref Ver); }
         internal static readonly List<string> TestLines = new List<string>();
         public static void Flush() { List<S> l; lock (k) { l = open.Values.ToList(); open.Clear(); } foreach (var s in l) Write(s, "running"); Days.Save(); AgentTimeline.Flush(); }
         public static List<string[]> Read(DateTime from, string agent)
@@ -441,7 +446,7 @@ namespace AdeeboMeter
     static class Days
     {
         public sealed class D { public double Minutes, Wh, TokIn, TokOut, TokCached, Active, Idle; }   /* Active, Idle: minutes (22 Dec); NaN in Since for a day kept before they were counted */
-        static readonly object k = new object(); static Dictionary<string, D> today = new Dictionary<string, D>(); static DateTime day = DateTime.Today; static DateTime savedAt = DateTime.MinValue; static bool loaded;
+        static readonly object k = new object(); static Dictionary<string, D> today = new Dictionary<string, D>(), unkept = new Dictionary<string, D>();   /* unkept: seen with recording off or paused - shown while the app is open, never written (22 Dec) */ static DateTime day = DateTime.Today; static DateTime savedAt = DateTime.MinValue; static bool loaded;
         static readonly object fk = new object();   /* gaps4: one reader or writer of the month's file at a time (the agents' thread and the tokens' thread both save); taken after k, never before it */
         internal static bool Testing;
         static string FileOf(DateTime d) { return Path.Combine(Ledger.Dir, "aidays-" + d.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"); }
@@ -451,21 +456,32 @@ namespace AdeeboMeter
             lock (k)
             {
                 Load();
-                if (d.Date != day) { if (d.Date < day) { Past(agent, d.Date, minutes, wh, tin, tout, tcached); return; } Save(); today = new Dictionary<string, D>(); day = d.Date; }
-                D x; if (!today.TryGetValue(agent, out x)) today[agent] = x = new D(); x.Minutes += minutes; x.Wh += wh; x.TokIn += tin; x.TokOut += tout; x.TokCached += tcached;
+                bool rec = Testing || SoftRun.Recorded();
+                if (d.Date != day) { if (d.Date < day) { if (rec) Past(agent, d.Date, minutes, wh, tin, tout, tcached); return; } Save(); today = new Dictionary<string, D>(); unkept = new Dictionary<string, D>(); day = d.Date; }
+                var into = rec ? today : unkept; D x; if (!into.TryGetValue(agent, out x)) into[agent] = x = new D(); x.Minutes += minutes; x.Wh += wh; x.TokIn += tin; x.TokOut += tout; x.TokCached += tcached;
             }
             if (Clock.Since(savedAt).TotalMinutes >= 10) Save();
         }
         // 22 Dec: of those minutes, how many it worked and how many it was idle (told right after Add, by the same reading)
         public static void Work(string agent, double active, double idle)
         {
-            lock (k) { if (day != DateTime.Today) return; D x; if (!today.TryGetValue(agent, out x)) return; x.Active += active; x.Idle += idle; }
+            lock (k) { if (day != DateTime.Today) return; D x; if (!(Testing || SoftRun.Recorded() ? today : unkept).TryGetValue(agent, out x)) return; x.Active += active; x.Idle += idle; }
         }
         // today so far, from memory; null = nothing yet
         public static D Today(string agent)
         {
-            lock (k) { Load(); D x; return day == DateTime.Today && today.TryGetValue(agent, out x) ? Copy(x) : null; }
+            lock (k) { Load(); D x; return day == DateTime.Today && All().TryGetValue(agent, out x) ? Copy(x) : null; }
         }
+        // today's kept and unkept numbers together (under k)
+        static Dictionary<string, D> All()
+        {
+            if (unkept.Count == 0) return today; var r = today.ToDictionary(z => z.Key, z => Copy(z.Value));
+            foreach (var u in unkept) { D x; if (!r.TryGetValue(u.Key, out x)) { r[u.Key] = Copy(u.Value); continue; } x.Minutes += u.Value.Minutes; x.Wh += u.Value.Wh; x.TokIn += u.Value.TokIn; x.TokOut += u.Value.TokOut; x.TokCached += u.Value.TokCached; x.Active += u.Value.Active; x.Idle += u.Value.Idle; }
+            return r;
+        }
+        // goes up with every deletion: what was read or copied before it is never written after it
+        public static volatile int Epoch;
+        internal static void Clear() { lock (k) { Epoch++; today = new Dictionary<string, D>(); unkept = new Dictionary<string, D>(); day = DateTime.Today; loaded = true; } lock (fk) { } }   /* fk: a write under way ends before the files are deleted */
         static D Copy(D x) { return new D { Minutes = x.Minutes, Wh = x.Wh, TokIn = x.TokIn, TokOut = x.TokOut, TokCached = x.TokCached, Active = x.Active, Idle = x.Idle }; }
         // a past day (tokens read late): added into that day's lines
         static void Past(string agent, DateTime d, double minutes, double wh, double tin, double tout, double tc)
@@ -490,13 +506,14 @@ namespace AdeeboMeter
         }
         public static void Save()
         {
-            Dictionary<string, D> copy; DateTime d; lock (k) { Load(); if (!loaded) return; copy = today.ToDictionary(x => x.Key, x => Copy(x.Value)); d = day; savedAt = DateTime.UtcNow; }
+            Dictionary<string, D> copy; DateTime d; int ep; lock (k) { Load(); if (!loaded) return; ep = Epoch; copy = today.ToDictionary(x => x.Key, x => Copy(x.Value)); d = day; savedAt = DateTime.UtcNow; }
             if (Testing || !Cfg.History || copy.Count == 0) return;
             try
             {
                 var key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); 
                 lock (fk)
                 {
+                if (ep != Epoch) return;   /* deleted since the copy */
                 var was = ReadFile(d); if (was == null) { Program.Log("ai days: the month's file is in use - saved next time"); return; }   /* gaps4: read as empty, the whole month was written over with today alone */
                 var all = was.Where(r => r[0] != key).ToList();
                 foreach (var x in copy) all.Add(new[] { key, x.Key, x.Value.Minutes.ToString("0.#", CultureInfo.InvariantCulture), x.Value.Wh.ToString("0.##", CultureInfo.InvariantCulture), x.Value.TokIn.ToString("0", CultureInfo.InvariantCulture), x.Value.TokOut.ToString("0", CultureInfo.InvariantCulture), x.Value.TokCached.ToString("0", CultureInfo.InvariantCulture), x.Value.Active.ToString("0.#", CultureInfo.InvariantCulture), x.Value.Idle.ToString("0.#", CultureInfo.InvariantCulture) });
@@ -521,11 +538,11 @@ namespace AdeeboMeter
                     r.Add(Tuple.Create(d, c[1], new D { Minutes = P(2), Wh = P(3), TokIn = P(4), TokOut = P(5), TokCached = P(6), Active = c.Length > 8 ? P(7) : double.NaN, Idle = c.Length > 8 ? P(8) : double.NaN }));
                 }
             }
-            lock (k) { Load(); if (day == DateTime.Today) foreach (var x in today) r.Add(Tuple.Create(day, x.Key, Copy(x.Value))); }
+            lock (k) { Load(); if (day == DateTime.Today) foreach (var x in All()) r.Add(Tuple.Create(day, x.Key, Copy(x.Value))); }
             return r;
         }
         internal static void ResetForTest() { ResetForTest(false); }
-        internal static void ResetForTest(bool fromDisk) { lock (k) { today = new Dictionary<string, D>(); day = DateTime.Today; loaded = !fromDisk; } }
+        internal static void ResetForTest(bool fromDisk) { lock (k) { today = new Dictionary<string, D>(); unkept = new Dictionary<string, D>(); day = DateTime.Today; loaded = !fromDisk; } }
     }
 
     // money: the plans you pay for (a month each) and power at your price; all in your own currency

@@ -98,13 +98,13 @@ namespace AdeeboMeter
                 case "snapshot":
                     {
                         var s = Measure(m); string id;
-                        lock (snaps) { id = "s" + (++snapN).ToString(CultureInfo.InvariantCulture); snaps[id] = s; foreach (var old in snaps.Where(x => (DateTime.Now - x.Value.At).TotalHours > 24).Select(x => x.Key).ToList()) snaps.Remove(old); while (snaps.Count > 20) snaps.Remove(snaps.OrderBy(x => x.Value.At).First().Key); }
+                        lock (snaps) { id = NewId(); snaps[id] = s; Expire(DateTime.Now); while (snaps.Count > 20) snaps.Remove(snaps.OrderBy(x => x.Value.At).First().Key); }
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "id", id }, { "taken", s.At.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "measures", s.V.ToDictionary(x => x.Key, x => R(x.Value, 1)) }, { "note", "Do your work, then ask verify with this id (kept 24 hours, the last 20)." } }));
                     }
                 case "verify":
                     {
-                        string id = Memory.Word(a, "id"); Snap0 before; lock (snaps) snaps.TryGetValue(id, out before);
-                        if (before == null) return Tuple.Create(false, "No snapshot " + id + " (kept 24 hours, the last 20). Take one with snapshot first.");
+                        string id = Memory.Word(a, "id"); Snap0 before; lock (snaps) { Expire(DateTime.Now); snaps.TryGetValue(id, out before); }
+                        if (before == null) return Tuple.Create(false, "No snapshot " + id + " (kept 24 hours, the last 20, and gone when AdeeboMeter restarts). Take one with snapshot first.");
                         string goal = Memory.Word(a, "goal"), odd = goal.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(g => !before.V.ContainsKey(g)); if (odd != null) return Tuple.Create(false, "No measure \"" + odd + "\" in that snapshot - goal is one or more of: " + string.Join(", ", before.V.Keys) + ".");   /* 22 Dec: it said inconclusive, as if it had measured */
                         var after = Measure(m); return Tuple.Create(true, Json.Write(Verify(before.V, after.V, before.At, after.At, Memory.Word(a, "goal"))));
                     }
@@ -174,12 +174,13 @@ namespace AdeeboMeter
                 case "local_model":
                     {
                         // an estimate: the file plus ~15% and half a GB for a short context; a long context needs more
-                        double need = double.IsNaN(sizeGb) ? double.NaN : sizeGb * 1.15 + 0.5;
+                        double need = double.IsNaN(sizeGb) ? double.NaN : sizeGb * 1.15 + 0.5; string fit = AgentLab.FitOf(need, x.VramFree, x.RamFree);
                         if (double.IsNaN(need)) Need("the model's size (give size_gb)");
                         else if (double.IsNaN(x.VramFree) && double.IsNaN(x.RamFree)) Need("free graphics card and system memory");
-                        else if (!double.IsNaN(x.VramFree) && need <= x.VramFree * 0.85) why.Add("fits the graphics card: about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB needed, " + x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB free (an estimate - long contexts need more)");
-                        else if (!double.IsNaN(x.VramFree) && need <= x.VramFree) Say("reduce", "only just fits the graphics card (about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " of " + x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB) - a long context may spill onto the CPU", 0);
-                        else if (need <= (double.IsNaN(x.VramFree) ? 0 : x.VramFree) + (double.IsNaN(x.RamFree) ? 0 : x.RamFree - 2)) Say("reduce", "runs only partly on the graphics card (slower): about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB needed, the card has " + (double.IsNaN(x.VramFree) ? "an unknown amount" : x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB") + " free - a smaller or more compressed model would fit", 0);
+                        else if (fit == "unknown") Need("free system memory");
+                        else if (fit == "gpu") why.Add("fits the graphics card: about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB needed, " + x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB free (an estimate - long contexts need more)");
+                        else if (fit == "tight") Say("reduce", "only just fits the graphics card (about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " of " + x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB) - a long context may spill onto the CPU", 0);
+                        else if (fit == "partly") Say("reduce", "runs only partly on the graphics card (slower): about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB needed, the card has " + (double.IsNaN(x.VramFree) ? "an unknown amount" : x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB") + " free - a smaller or more compressed model would fit", 0);
                         else Say("no", "needs about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB - more than the card's and the memory's free space together", 300);
                         if (userBusy) Say("wait", "the user is " + busyWords + " - loading a model takes the graphics card from them", 300);
                         break;
@@ -230,6 +231,12 @@ namespace AdeeboMeter
         // ---------- before and after
         sealed class Snap0 { public DateTime At; public Dictionary<string, double> V = new Dictionary<string, double>(); }
         static readonly Dictionary<string, Snap0> snaps = new Dictionary<string, Snap0>(); static int snapN;
+        // 22 Dec: "s1" came back after every restart, so one agent could verify its work against another's measurement: the id carries
+        // this run's own part. And a snapshot over a day old (or dated ahead) is gone when it is asked for, not only when a new one is taken
+        static readonly string runPart = Guid.NewGuid().ToString("N").Substring(0, 8);
+        static string NewId() { return "s" + (++snapN).ToString(CultureInfo.InvariantCulture) + "-" + runPart; }
+        static void Expire(DateTime now) { foreach (var old in snaps.Where(x => (now - x.Value.At).TotalHours >= 24 || x.Value.At > now.AddMinutes(5)).Select(x => x.Key).ToList()) snaps.Remove(old); }
+        internal static bool AgeForTest(string id, double hours) { lock (snaps) { Snap0 s; if (!snaps.TryGetValue(id, out s)) return false; s.At = s.At.AddHours(-hours); return true; } }
         // the same measures each time; lower is better for all but the free ones
         static readonly HashSet<string> Higher = new HashSet<string> { "memory_free_gb", "disk_free_gb", "gpu_memory_free_gb" };
         static Snap0 Measure(Monitor m)

@@ -7075,7 +7075,7 @@ Show fewer	收起
 Sizes are what the files hold. Links and junctions aren't followed.	大小是文件本身所占的内容。链接和联接点不会跟随。
 Stopped - nothing was kept. Scan again when you like.	已停止 - 没有保留任何结果。随时可以再次扫描。
 Temp files	临时文件
-The first look takes a few minutes. You can use the rest of the app meanwhile.	第一次查看需要几分钟。期间你可以使用应用的其他部分。
+The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	磁盘较满时，首次检查可能需要 20 分钟或更久。期间可以使用应用的其他部分。
 The scan stopped - try again	扫描已停止 - 请重试
 Uninstall in Windows	在 Windows 中卸载
 Where space can come back	哪里可以腾出空间
@@ -7202,7 +7202,7 @@ next check the next time the PC is idle	下次电脑空闲时进行下次检查
 probably	可能
 showing the check from {0} until it's done	完成前显示 {0} 的检查
 slowly, so the PC stays quick	慢慢进行，让电脑保持流畅
-the first check takes a few minutes	第一次检查需要几分钟
+the first check can take 20 minutes or more	首次检查可能需要 20 分钟或更久
 virtual disk	虚拟磁盘
 weekly check is off (Settings)	每周检查已关闭（设置）
 yesterday	昨天
@@ -8711,7 +8711,7 @@ nothing - idle, saving power	没有 - 空闲省电
 Comfortable	宽裕
 Fits, little room left	装得下，余量小
 Part on the processor	部分在处理器上
-Won't fit	装不下
+Won't fit the card	显卡装不下
 no graphics card memory to judge	没有显存可判断
 Graphics memory full	显存已满
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	显存快满时：谁占用了它，以及电脑内存。
@@ -9170,3 +9170,5 @@ The Windows drive is also almost full.	Windows 所在的驱动器也快满了。
 a download on this PC was filling the line	这台电脑上的下载占满了线路
 pause the download, or let it finish	暂停下载，或等它完成
 Worth knowing	值得了解
+Paused to keep the app's memory low - the next check goes on from where it stopped.	为保持应用内存较低而暂停 - 下次检查会从停止处继续。
+Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	蓝色：已统计（{0}）- 多于已用空间，因为有些文件有多个名称，每个名称都计入

@@ -7083,7 +7083,7 @@ Show fewer	কম দেখান
 Sizes are what the files hold. Links and junctions aren't followed.	আকার মানে ফাইলগুলোতে যা আছে। লিংক ও জাংশন অনুসরণ করা হয় না।
 Stopped - nothing was kept. Scan again when you like.	থেমেছে - কিছুই রাখা হয়নি। যখন খুশি আবার স্ক্যান করুন।
 Temp files	টেম্প ফাইল
-The first look takes a few minutes. You can use the rest of the app meanwhile.	প্রথমবার দেখতে কয়েক মিনিট লাগে। এর মধ্যে অ্যাপের বাকিটা ব্যবহার করতে পারেন।
+The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	ভরা ড্রাইভে প্রথমবার দেখতে 20 মিনিট বা তার বেশি লাগতে পারে। এর মধ্যে অ্যাপের বাকি অংশ ব্যবহার করতে পারেন।
 The scan stopped - try again	স্ক্যান থেমে গেছে - আবার চেষ্টা করুন
 Uninstall in Windows	Windows-এ আনইনস্টল
 Where space can come back	কোথা থেকে জায়গা ফেরত আসতে পারে
@@ -7210,7 +7210,7 @@ next check the next time the PC is idle	পরের পরীক্ষা প�
 probably	সম্ভবত
 showing the check from {0} until it's done	শেষ না হওয়া পর্যন্ত {0}-এর পরীক্ষা দেখানো হচ্ছে
 slowly, so the PC stays quick	ধীরে, যাতে পিসি দ্রুত থাকে
-the first check takes a few minutes	প্রথম পরীক্ষায় কয়েক মিনিট লাগে
+the first check can take 20 minutes or more	প্রথম পরীক্ষায় 20 মিনিট বা তার বেশি লাগতে পারে
 virtual disk	ভার্চুয়াল ডিস্ক
 weekly check is off (Settings)	সাপ্তাহিক পরীক্ষা বন্ধ (সেটিংস)
 yesterday	গতকাল
@@ -8719,7 +8719,7 @@ nothing - idle, saving power	কিছু না - অলস, পাওয়া
 Comfortable	স্বচ্ছন্দে
 Fits, little room left	আঁটে, জায়গা কম
 Part on the processor	কিছুটা প্রসেসরে
-Won't fit	আঁটবে না
+Won't fit the card	কার্ডে আঁটবে না
 no graphics card memory to judge	বিচার করার মতো গ্রাফিক্স মেমরি নেই
 Graphics memory full	গ্রাফিক্স মেমরি ভর্তি
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	গ্রাফিক্স কার্ডের মেমরি প্রায় ভরে গেলে: কে দখল করেছে, আর পিসির মেমরি।
@@ -9178,3 +9178,5 @@ The Windows drive is also almost full.	Windows ড্রাইভও প্র�
 a download on this PC was filling the line	এই পিসির একটি ডাউনলোড লাইন ভরে ফেলছিল
 pause the download, or let it finish	ডাউনলোড থামিয়ে রাখুন, বা শেষ হতে দিন
 Worth knowing	জেনে রাখা ভালো
+Paused to keep the app's memory low - the next check goes on from where it stopped.	অ্যাপের মেমোরি কম রাখতে থামানো হয়েছে - পরের পরীক্ষা যেখানে থেমেছিল সেখান থেকে চলবে।
+Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	নীল: গোনা হয়েছে ({0}) - ব্যবহৃতের চেয়ে বেশি, কারণ কিছু ফাইলের একাধিক নাম আছে ও প্রতিটিতে গোনা হয়
