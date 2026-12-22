@@ -31,6 +31,10 @@ namespace AdeeboMeter
             public readonly List<App> Apps = new List<App>();   /* by memory held, then busy */
             public bool Nv; public double TempC = double.NaN, Watts = double.NaN, WattLimit = double.NaN, Clk = double.NaN, ClkMax = double.NaN, MemClk = double.NaN, MemClkMax = double.NaN, Fan = double.NaN;
             public int LinkGen, LinkWidth, MaxGen, MaxWidth; public string Held = "", Driver = ""; public int Rebar = -1;   /* Held: "" not known, none, idle, power, heat, hardware */
+            public bool NvCard;   /* an NVIDIA card: nvidia-smi could read its sensors */
+            public bool NeedsSmi() { return NvCard && !Nv; }   /* QA-021: only then is "needs nvidia-smi" true */
+            public double HeldMb() { return Integrated ? SharedUsedMb : DedUsedMb; }   /* the memory the card uses - a built-in one borrows the PC's */
+            public double RoomMb() { return Integrated ? SharedTotalMb : DedTotalMb; }
             public double FreeMb() { return double.IsNaN(DedTotalMb) || double.IsNaN(DedUsedMb) ? double.NaN : Math.Max(0, DedTotalMb - DedUsedMb); }
             public double MemPct() { return double.IsNaN(DedTotalMb) || DedTotalMb <= 0 || double.IsNaN(DedUsedMb) ? double.NaN : 100 * DedUsedMb / DedTotalMb; }
             public bool Hot() { return Held == "heat" || TempC >= Limits.GpuHotC; }
@@ -40,8 +44,8 @@ namespace AdeeboMeter
         public static Snap Last { get { return Testing ? TestSnap : last; } }
         // a page, the widget or Gamer says "I'm showing it" - the next ticks keep it fresh (every everySec) while it is asked for
         // 21 Dec (idle cost): the pages ask every 5 s, the widget's tile every 10 s; a light read (memory only) counts as stale
-        public static void Touch() { Touch(5); }
-        public static void Touch(int everySec) { touched = DateTime.UtcNow; var l = last; if (l == null || !l.Full || (DateTime.Now - l.At).TotalSeconds >= everySec) Refresh(); }
+        public static void Touch() { Touch(ReadEvery); }
+        public static void Touch(int everySec) { touched = DateTime.UtcNow; var l = last; if (l == null || !l.Full || Clock.Age(l.At).TotalSeconds >= everySec) Refresh(); }
         public static bool Wanted { get { return (DateTime.UtcNow - touched).TotalSeconds < 15; } }
         // 21 Dec (idle cost): a full read (engines sampled 600 ms apart, nvidia-smi) only while something shows the card (Wanted);
         // otherwise - the agents' tick, AppTrack, Keep - a light read: the memory categories only, as MemNow
@@ -60,21 +64,21 @@ namespace AdeeboMeter
         // background (the agents' tick, AppTrack's minute); null when there is none that recent
         public static Snap Fresh(int maxSec)
         {
-            var l = Last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;
-            Refresh(); return l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec * 3 ? l : null;
+            var l = Last; if (l != null && Clock.Age(l.At).TotalSeconds <= maxSec) return l;
+            Refresh(); return l != null && Clock.Age(l.At).TotalSeconds <= maxSec * 3 ? l : null;
         }
         // for a verdict: no older than maxSec (a stale one asks for a new read and says "not known" this time)
         public static Snap Within(int maxSec)
         {
-            var l = Last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;
+            var l = Last; if (l != null && Clock.Age(l.At).TotalSeconds <= maxSec) return l;
             Refresh(); return null;
         }
         // one answer now, for the Terminal and the assistants (on their own thread): fresh if older than maxSec
         public static Snap Get(int maxSec)
         {
             if (Testing) return TestSnap;
-            var l = last; if (l != null && l.Full && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;   /* a light read has no busy % - read it all */
-            lock (k) { l = last; if (l != null && l.Full && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l; var s = Read(true); if (s != null) { last = s; Ring(s); } return s; }
+            var l = last; if (l != null && l.Full && Clock.Age(l.At).TotalSeconds <= maxSec) return l;   /* a light read has no busy % - read it all */
+            lock (k) { l = last; if (l != null && l.Full && Clock.Age(l.At).TotalSeconds <= maxSec) return l; var s = Read(true); if (s != null) { last = s; Ring(s); } return s; }
         }
         static Snap ReadLight() { lock (k) { var s = Read(false); if (s != null) { last = s; Ring(s); } return s; } }
 
@@ -123,7 +127,7 @@ namespace AdeeboMeter
             var main = real.Where(g => !g.Integrated).OrderByDescending(g => g.DedicatedMb).FirstOrDefault() ?? real.FirstOrDefault();
             var s = new Snap { At = DateTime.Now, Full = full };
             if (main == null) return s;
-            s.Real = true; s.Name = main.Name; s.Luid = main.Luid; s.Integrated = main.Integrated; s.DedTotalMb = main.DedicatedMb; s.SharedTotalMb = main.SharedMb;
+            s.Real = true; s.Name = main.Name; s.Luid = main.Luid; s.Integrated = main.Integrated; s.DedTotalMb = main.DedicatedMb; s.SharedTotalMb = main.SharedMb; s.NvCard = main.Vendor == 0x10DE || main.Name.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0;
             s.LinkGen = main.LinkGen; s.LinkWidth = main.LinkWidth; s.MaxGen = main.MaxGen; s.MaxWidth = main.MaxWidth;
             foreach (var g in real) s.Cards.Add(new Card { Luid = g.Luid, Name = g.Name, Integrated = g.Integrated, DedTotalMb = g.DedicatedMb, SharedTotalMb = g.SharedMb });
             Func<long, Card> CardOf = l => s.Cards.FirstOrDefault(c => c.Luid == l);
@@ -137,13 +141,14 @@ namespace AdeeboMeter
                     // two decode engines at 30% each are 30% "Video decode", not 60%
                     var engSum = new Dictionary<string, double>(StringComparer.Ordinal); var engOf = new Dictionary<string, Tuple<long, string>>(StringComparer.Ordinal);
                     var pidSum = new Dictionary<string, double>(StringComparer.Ordinal); var pidOf = new Dictionary<string, Tuple<int, long, string>>(StringComparer.Ordinal);
+                    var has = new HashSet<Tuple<long, string>>();   /* QA-026: the engine groups Windows lists, busy or not */
                     if (d1 != null && d2 != null)
                         foreach (System.Diagnostics.InstanceData i2 in d2.Values)
                         {
                             if (!d1.Contains(i2.InstanceName)) continue;
                             string e = EngOf(i2.InstanceName); if (e == "") continue; long l = LuidOf(i2.InstanceName);
                             double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
-                            if (double.IsNaN(x) || x <= 0) continue;
+                            if (double.IsNaN(x)) continue; has.Add(Tuple.Create(l, e)); if (x <= 0) continue;
                             string ek = EngKey(i2.InstanceName, l, e); double so; engSum.TryGetValue(ek, out so); engSum[ek] = so + x; engOf[ek] = Tuple.Create(l, e);
                             int pid = PidOf(i2.InstanceName); if (pid <= 0) continue;
                             string pk = pid.ToString(CultureInfo.InvariantCulture) + "|" + ek; double ps; pidSum.TryGetValue(pk, out ps); pidSum[pk] = ps + x; pidOf[pk] = Tuple.Create(pid, l, e);
@@ -157,8 +162,9 @@ namespace AdeeboMeter
                         foreach (var tgt in l == main.Luid ? new[] { byPid, mainPid } : new[] { byPid })
                         { Dictionary<string, double> pe; if (!tgt.TryGetValue(pid, out pe)) tgt[pid] = pe = new Dictionary<string, double>(); Top(pe, e, x); }
                     }
-                    foreach (var c in s.Cards) { c.Busy = c.Eng.Count == 0 ? 0 : c.Eng.Values.Max(); foreach (var kv in c.PidEng) c.PidBusy[kv.Key] = kv.Value.Values.Max(); c.PidEng.Clear(); }   /* as Task Manager: the busiest engine */
-                    var mc = CardOf(main.Luid); if (mc != null) { foreach (var kv in mc.Eng) s.Eng[kv.Key] = kv.Value; s.Busy = mc.Busy; } else s.Busy = 0;
+                    foreach (var he in has) { var card = CardOf(he.Item1); if (card != null && !card.Eng.ContainsKey(he.Item2)) card.Eng[he.Item2] = 0; }   /* listed and idle: 0 - not listed: not there, never 0 */
+                    foreach (var c in s.Cards) { c.Busy = has.Count == 0 ? double.NaN : c.Eng.Count == 0 ? 0 : c.Eng.Values.Max(); foreach (var kv in c.PidEng) c.PidBusy[kv.Key] = kv.Value.Values.Max(); c.PidEng.Clear(); }   /* as Task Manager: the busiest engine */
+                    var mc = CardOf(main.Luid); if (mc != null) { foreach (var kv in mc.Eng) s.Eng[kv.Key] = kv.Value; s.Busy = mc.Busy; }
                     foreach (var kv in byPid) s.PidBusy[kv.Key] = kv.Value.Values.Max();   /* per program, as Task Manager: its busiest engine */
                 }
             }
@@ -170,7 +176,7 @@ namespace AdeeboMeter
                     var mem = new PerformanceCounterCategory("GPU Adapter Memory").ReadCategory();
                     var dc = mem["Dedicated Usage"]; if (dc != null) foreach (System.Diagnostics.InstanceData i in dc.Values) { var c = CardOf(LuidOf(i.InstanceName)); if (c != null) c.DedUsedMb = (double.IsNaN(c.DedUsedMb) ? 0 : c.DedUsedMb) + i.RawValue / 1048576.0; }
                     var sc = mem["Shared Usage"]; if (sc != null) foreach (System.Diagnostics.InstanceData i in sc.Values) { var c = CardOf(LuidOf(i.InstanceName)); if (c != null) c.SharedUsedMb = (double.IsNaN(c.SharedUsedMb) ? 0 : c.SharedUsedMb) + i.RawValue / 1048576.0; }
-                    var m0 = CardOf(main.Luid); if (m0 != null && !double.IsNaN(m0.DedUsedMb)) { s.DedUsedMb = m0.DedUsedMb; s.SharedUsedMb = double.IsNaN(m0.SharedUsedMb) ? 0 : m0.SharedUsedMb; }
+                    var m0 = CardOf(main.Luid); if (m0 != null) { s.DedUsedMb = m0.DedUsedMb; s.SharedUsedMb = m0.SharedUsedMb; }   /* not reported stays not known */
                 }
                 if (PerformanceCounterCategory.Exists("GPU Process Memory"))
                 {
@@ -190,7 +196,7 @@ namespace AdeeboMeter
             foreach (var g in pids.Select(p => new App { Pid = p, Busy = mainPid.ContainsKey(p) ? mainPid[p].Values.Max() : 0, DedMb = s.PidMemMain.ContainsKey(p) ? s.PidMemMain[p] : 0 }).Where(a => a.DedMb >= 16 || a.Busy >= 1).GroupBy(a => NameOf(a.Pid), StringComparer.OrdinalIgnoreCase))
                 s.Apps.Add(new App { Name = g.Key, Pid = g.First().Pid, Busy = Math.Min(100, g.Sum(a => a.Busy)), DedMb = g.Sum(a => a.DedMb) });
             s.Apps.Sort((a, b) => b.DedMb != a.DedMb ? b.DedMb.CompareTo(a.DedMb) : b.Busy.CompareTo(a.Busy));
-            if (full && (main.Vendor == 0x10DE || main.Name.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0)) Nvidia(s);   /* a light read: no nvidia-smi */
+            if (full && s.NvCard) Nvidia(s);   /* a light read: no nvidia-smi */
             return s;
         }
         // 21 Dec (the duplicate-reads audit): the card's memory in use and its size for callers that need only that (readiness,
@@ -199,7 +205,7 @@ namespace AdeeboMeter
         static DateTime memAt = DateTime.MinValue; static double[] memLast;
         public static double[] MemNow(int maxSec)
         {
-            var l = Last; if (l != null && l.Real && (DateTime.Now - l.At).TotalSeconds <= maxSec) return new[] { l.DedUsedMb, l.DedTotalMb };
+            var l = Last; if (l != null && l.Real && Clock.Age(l.At).TotalSeconds <= maxSec) return new[] { l.DedUsedMb, l.DedTotalMb };
             if (Testing) return new[] { double.NaN, double.NaN };
             if (memLast != null && (DateTime.UtcNow - memAt).TotalSeconds <= maxSec) return memLast;
             double used = double.NaN, total = double.NaN;
@@ -290,10 +296,13 @@ namespace AdeeboMeter
             return "none";
         }
 
-        // ---------------------------------------------------------------- the last few minutes, while something shows it (2 s apart)
-        static readonly List<double[]> ring = new List<double[]>();   /* {ticks, busy, dedUsedMb, tempC} */
-        static void Ring(Snap s) { lock (ring) { ring.Add(new[] { s.At.Ticks, s.Busy, s.DedUsedMb, s.TempC }); if (ring.Count > 600) ring.RemoveRange(0, ring.Count - 600); } }
-        public static List<double[]> Recent() { lock (ring) return ring.ToList(); }
+        // ---------------------------------------------------------------- the last few minutes, while something shows it (ReadEvery apart)
+        internal const int ReadEvery = 5, RecentMin = 10;   /* seconds between a page's readings; minutes "The last few minutes" goes back */
+        static readonly List<Pt> ring = new List<Pt>();
+        static void Ring(Snap s) { if (s.Real) lock (ring) { ring.Add(PtOf(s)); TrimRecent(ring, DateTime.Now); } }
+        public static List<Pt> Recent() { lock (ring) { TrimRecent(ring, DateTime.Now); return ring.ToList(); } }
+        // by time, not by count (QA-020) - and nothing dated after now
+        internal static void TrimRecent(List<Pt> l, DateTime now) { l.RemoveAll(p => p.T > now || (now - p.T).TotalMinutes > RecentMin); if (l.Count > 600) l.RemoveRange(0, l.Count - 600); }
 
         // ---------------------------------------------------------------- History: one line a minute, kept 7 days
         internal static string HistFile { get { return Path.Combine(Ledger.Dir, "gpu-history.txt"); } }
@@ -305,17 +314,14 @@ namespace AdeeboMeter
         public static void Keep()
         {
             if (!Cfg.GpuHistory) return;
-            var s = last; if (s == null || (DateTime.Now - s.At).TotalSeconds > 50) { s = Wanted ? Get(0) : ReadLight(); }   /* 21 Dec (idle cost): nothing shows the card - memory only, no engine sampling, no nvidia-smi */
+            var s = last; if (s == null || Clock.Age(s.At).TotalSeconds > 50) { s = Wanted ? Get(0) : ReadLight(); }   /* 21 Dec (idle cost): nothing shows the card - memory only, no engine sampling, no nvidia-smi */
             if (s == null || !s.Real) return;
-            bool fresh = s.Full && (DateTime.Now - s.At).TotalSeconds <= 50;   /* busy, heat and watts only from a fresh full read */
-            string top = string.Join(" ", s.Apps.Take(3).Select(a => a.Name.Replace(' ', '_').Replace(',', '_') + ":" + Math.Round(a.DedMb).ToString(CultureInfo.InvariantCulture)));
-            string line = string.Join(",", s.At.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), F(fresh ? s.Busy : double.NaN), F(s.DedUsedMb), F(fresh ? s.TempC : double.NaN), F(fresh ? s.Watts : double.NaN), top);
-            try
+            bool fresh = s.Full && Clock.Age(s.At).TotalSeconds <= 50;   /* busy, heat and watts only from a fresh full read */
+            if (Save(LineOf(s, fresh)) && Clock.Age(pruneAt).TotalHours >= 6)
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(HF)); File.AppendAllText(HF, line + "\n");
-                if ((DateTime.Now - pruneAt).TotalHours >= 6) { pruneAt = DateTime.Now; Prune(); }
+                pruneAt = DateTime.Now;
+                try { Prune(DateTime.Now); } catch (IOException e) { Program.Log("gpu history, shortening: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("gpu history, shortening: " + e.Message); }
             }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
             double mp = s.MemPct();
             if (!s.Integrated && mp >= Limits.GpuMemFull && (DateTime.Now - memSaid).TotalMinutes >= 30)
             {
@@ -328,30 +334,113 @@ namespace AdeeboMeter
                 Notes.Log("hardware", 1, "Graphics card held back by heat" + (double.IsNaN(s.TempC) ? "" : " at " + Math.Round(s.TempC).ToString(CultureInfo.InvariantCulture) + "°C") + (double.IsNaN(s.Fan) ? "" : ", fan " + Math.Round(s.Fan).ToString(CultureInfo.InvariantCulture) + "%"), "", "gpu");
             }
         }
+        // QA-035: twice in a row it couldn't be saved - the GPU page says so until a line is kept again; the log hears it at most every 30 minutes
+        const string Stamp = "yyyy-MM-ddTHH:mm"; static int saveFails; static DateTime saveSaid = DateTime.MinValue;
+        internal static bool SaveFailing { get { return System.Threading.Volatile.Read(ref saveFails) >= 2; } }
+        internal static bool Save(string line)
+        {
+            string why;
+            try { Directory.CreateDirectory(Path.GetDirectoryName(HF)); File.AppendAllText(HF, line + "\n"); System.Threading.Volatile.Write(ref saveFails, 0); return true; }
+            catch (IOException e) { why = e.Message; } catch (UnauthorizedAccessException e) { why = e.Message; }
+            Interlocked.Increment(ref saveFails);
+            if (SaveFailing && Clock.Age(saveSaid).TotalMinutes >= 30) { saveSaid = DateTime.Now; Program.Log("gpu history not saved: " + why); }
+            return false;
+        }
         static string F(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
         internal static string Gb(double mb) { return double.IsNaN(mb) ? "?" : mb >= 1024 ? (mb / 1024).ToString(mb >= 10240 ? "0" : "0.0", CultureInfo.InvariantCulture) + " GB" : Math.Round(mb).ToString(CultureInfo.InvariantCulture) + " MB"; }
-        static void Prune()
+        // QA-032: written beside the file, checked, then put in its place - a failed rewrite leaves the kept lines as they were
+        internal static void Prune(DateTime now)
         {
-            if (!File.Exists(HF)) return; var keep = DateTime.Now.AddDays(-7).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+            if (!File.Exists(HF)) return; var keep = now.AddDays(-7).ToString(Stamp, CultureInfo.InvariantCulture);
             var lines = File.ReadAllLines(HF); var kept = lines.Where(l => l.Length >= 16 && string.CompareOrdinal(l.Substring(0, 16), keep) >= 0).ToArray();
-            if (kept.Length < lines.Length) File.WriteAllLines(HF, kept);
+            if (kept.Length == lines.Length) return;
+            string tmp = HF + ".tmp";
+            try
+            {
+                using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+                using (var w = new StreamWriter(f, new System.Text.UTF8Encoding(false))) { foreach (var l in kept) w.Write(l + "\n"); w.Flush(); f.Flush(true); }
+                if (File.ReadLines(tmp).Count() != kept.Length) throw new IOException("the shortened copy came out incomplete");
+                Program.ReplaceFile(tmp, HF);
+            }
+            finally { try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         }
-        internal sealed class Pt { public DateTime T; public double Busy = double.NaN, MemMb = double.NaN, TempC = double.NaN, Watts = double.NaN; public string Top = ""; }
-        public static List<Pt> History(DateTime from)
+        // QA-034: Adapter "" = a line from before the card was kept (its memory can't be told apart from another card's)
+        internal sealed class Pt { public DateTime T; public double Busy = double.NaN, MemMb = double.NaN, TempC = double.NaN, Watts = double.NaN, CapMb = double.NaN, SharedMb = double.NaN; public string Top = "", Adapter = ""; }
+        internal static string AdapterKey(string name) { return (name ?? "").Replace(',', ' ').Replace('\r', ' ').Replace('\n', ' ').Trim(); }
+        static Pt PtOf(Snap s) { return new Pt { T = s.At, Busy = s.Busy, MemMb = s.DedUsedMb, SharedMb = s.SharedUsedMb, CapMb = s.RoomMb(), TempC = s.TempC, Watts = s.Watts, Adapter = AdapterKey(s.Name) }; }
+        // time, busy, dedicated MB, heat, watts, the top programs, then (QA-034) the card, its memory in MB and the borrowed MB
+        internal static string LineOf(Snap s, bool fresh)
         {
-            var r = new List<Pt>();
+            string top = string.Join(" ", s.Apps.Take(3).Select(a => a.Name.Replace(' ', '_').Replace(',', '_') + ":" + Math.Round(a.DedMb).ToString(CultureInfo.InvariantCulture)));
+            return string.Join(",", s.At.ToString(Stamp, CultureInfo.InvariantCulture), F(fresh ? s.Busy : double.NaN), F(s.DedUsedMb), F(fresh ? s.TempC : double.NaN), F(fresh ? s.Watts : double.NaN), top, AdapterKey(s.Name), F(s.RoomMb()), F(s.SharedUsedMb));
+        }
+        internal static Pt LinePt(string l)
+        {
+            var c = l.TrimEnd('\r').Split(','); DateTime t;
+            if (c.Length < 5 || !DateTime.TryParseExact(c[0], Stamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) return null;
+            return new Pt { T = t, Busy = N(c, 1), MemMb = N(c, 2), TempC = N(c, 3), Watts = N(c, 4), Top = c.Length > 5 ? c[5] : "", Adapter = c.Length > 6 ? c[6] : "", CapMb = N(c, 7), SharedMb = N(c, 8) };
+        }
+        public static List<Pt> History(DateTime from) { bool failed; return History(from, DateTime.Now, out failed); }
+        // from..to, oldest first; a line dated after "to" (the clock was wrong, or went back) is left out (QA-033)
+        internal static List<Pt> History(DateTime from, DateTime to, out bool failed)
+        {
+            var r = new List<Pt>(); failed = false;
             try
             {
                 if (!File.Exists(HF)) return r;
-                foreach (var l in File.ReadAllLines(HF))
+                string a = from.ToString(Stamp, CultureInfo.InvariantCulture), b = to.ToString(Stamp, CultureInfo.InvariantCulture); bool sorted = true;
+                foreach (var l in Tail(HF, a, (long)Math.Max(0, Math.Min(20000, (to - from).TotalMinutes)) * 160))
                 {
-                    var c = l.Split(','); if (c.Length < 5) continue; DateTime t;
-                    if (!DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) || t < from) continue;
-                    Func<string, double> d = z => { double v; return double.TryParse(z, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; };
-                    r.Add(new Pt { T = t, Busy = d(c[1]), MemMb = d(c[2]), TempC = d(c[3]), Watts = d(c[4]), Top = c.Length > 5 ? c[5] : "" });
+                    if (l.Length < 16 || string.CompareOrdinal(l, 0, a, 0, 16) < 0 || string.CompareOrdinal(l, 0, b, 0, 16) > 0) continue;
+                    var p = LinePt(l); if (p == null || p.T < from || p.T > to) continue;
+                    if (r.Count > 0 && p.T < r[r.Count - 1].T) sorted = false; r.Add(p);
+                }
+                if (!sorted) r = r.OrderBy(p => p.T).ToList();
+            }
+            catch (IOException) { failed = true; } catch (UnauthorizedAccessException) { failed = true; }
+            return r;
+        }
+        // QA-031: only the end of the file - enough for the time asked, more while its first line is still inside that time
+        const int TailMin = 65536, TailMax = 16 << 20;
+        static string[] Tail(string path, string fromKey, long guess)
+        {
+            using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                long len = f.Length;
+                for (long want = Math.Min(TailMax, Math.Max(TailMin, guess)); ; want = Math.Min(TailMax, want * 4))
+                {
+                    long at = Math.Max(0, len - want); var buf = new byte[(int)(len - at)]; f.Position = at; int got = 0, n;
+                    while (got < buf.Length && (n = f.Read(buf, got, buf.Length - got)) > 0) got += n;
+                    var ls = System.Text.Encoding.UTF8.GetString(buf, 0, got).Split('\n'); if (at == 0) return ls;
+                    ls[0] = "";   /* cut in the middle */
+                    string first = ls.FirstOrDefault(l => l.Length >= 16 && l[4] == '-' && l[13] == ':');
+                    if (want >= TailMax || (first != null && string.CompareOrdinal(first, 0, fromKey, 0, 16) < 0)) return ls;
                 }
             }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        // ---------------------------------------------------------------- what the page's chart and low / usual / high are made from
+        internal sealed class View { public string Key = ""; public DateTime At; public bool Failed; public double GapSec; public DateTime[] T = new DateTime[0]; public double[] Busy = new double[0], Mem = new double[0], StBusy, StTemp, StMem; public bool Any; }   /* Busy, Mem: 0..1; At: the right edge */
+        // one card's readings: another card's lines are left out; memory only from lines that say whose it is, against the memory that
+        // card had then - what it borrows for a built-in one, its own for the rest (QA-018, QA-034)
+        internal static View Build(List<Pt> all, string adapter, bool integrated, string key, DateTime at, double gapSec)
+        {
+            string me = AdapterKey(adapter); var p = all.Where(z => z.Adapter == "" || z.Adapter == me).ToList();
+            Func<Pt, double> mem = z => z.Adapter == "" ? double.NaN : integrated ? z.SharedMb : z.MemMb;
+            var v = new View { Key = key, At = at, GapSec = gapSec, T = p.Select(z => z.T).ToArray(), Busy = p.Select(z => z.Busy / 100).ToArray(), Mem = p.Select(z => z.CapMb > 0 ? mem(z) / z.CapMb : double.NaN).ToArray(), StBusy = Stats(p.Select(z => z.Busy)), StTemp = Stats(p.Select(z => z.TempC)), StMem = Stats(p.Select(mem)) };
+            v.Any = v.T.Length >= 2 && (v.Busy.Any(z => !double.IsNaN(z)) || v.Mem.Any(z => !double.IsNaN(z)));
+            return v;
+        }
+        // the runs a line is drawn through, {first, last}: a missing reading or a long time gap ends one (QA-019)
+        internal static List<int[]> Runs(DateTime[] t, double[] v, double gapSec)
+        {
+            var r = new List<int[]>(); int a = -1;
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (double.IsNaN(v[i])) { if (a >= 0) r.Add(new[] { a, i - 1 }); a = -1; continue; }
+                if (a >= 0 && (t[i] - t[i - 1]).TotalSeconds > gapSec) { r.Add(new[] { a, i - 1 }); a = -1; }
+                if (a < 0) a = i;
+            }
+            if (a >= 0) r.Add(new[] { a, v.Length - 1 });
             return r;
         }
         // low / usual (the median) / high of a column
@@ -359,7 +448,7 @@ namespace AdeeboMeter
         {
             var v = vals.Where(z => !double.IsNaN(z)).OrderBy(z => z).ToList();
             if (v.Count == 0) return new[] { double.NaN, double.NaN, double.NaN };
-            return new[] { v[0], v[v.Count / 2], v[v.Count - 1] };
+            return new[] { v[0], AdeeboMeter.Ring.Middle(v.ToArray()), v[v.Count - 1] };   /* QA BUG-14: the true middle (mean of two for an even count) */
         }
 
         // ---------------------------------------------------------------- what it all means, in one line (the GPU page, Gamer, the Terminal, the assistants)
@@ -407,7 +496,7 @@ namespace AdeeboMeter
             Func<int, string, string, string[]> R = (l, n, val) => new[] { l.ToString(CultureInfo.InvariantCulture), n, val, "", "m" };
             r.Add(R(lv, "Verdict", v)); if (s == null || !s.Real) return r;
             r.Add(R(3, "Card", s.Name + (s.Driver != "" ? " · driver " + s.Driver : "")));
-            if (!double.IsNaN(s.Busy)) r.Add(R(0, "Busy", Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "%" + (s.Eng.Count == 0 ? "" : " (" + string.Join(", ", EngOrder.Where(e => s.Eng.ContainsKey(e)).Select(e => EngName(e) + " " + Math.Round(s.Eng[e]).ToString(CultureInfo.InvariantCulture) + "%")) + ")")));
+            if (!double.IsNaN(s.Busy)) r.Add(R(0, "Busy", Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "%" + (!s.Eng.Values.Any(v2 => v2 >= 0.5) ? "" : " (" + string.Join(", ", EngOrder.Where(e => s.Eng.ContainsKey(e) && s.Eng[e] >= 0.5).Select(e => EngName(e) + " " + Math.Round(s.Eng[e]).ToString(CultureInfo.InvariantCulture) + "%")) + ")")));
             if (!double.IsNaN(s.DedUsedMb)) r.Add(R(s.MemPct() >= Limits.GpuMemFull && !s.Integrated ? 1 : 0, "Memory", s.Integrated ? Gb(s.SharedUsedMb) + " borrowed from the PC" : Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + (s.SharedUsedMb > 300 ? " + " + Gb(s.SharedUsedMb) + " in shared memory" : "")));
             if (!double.IsNaN(s.TempC)) r.Add(R(s.Hot() ? 1 : 0, "Temperature", Math.Round(s.TempC).ToString(CultureInfo.InvariantCulture) + "°C" + (double.IsNaN(s.Fan) ? "" : " · fan " + Math.Round(s.Fan).ToString(CultureInfo.InvariantCulture) + "%")));
             if (!double.IsNaN(s.Watts)) r.Add(R(0, "Power", Math.Round(s.Watts).ToString(CultureInfo.InvariantCulture) + " W" + (double.IsNaN(s.WattLimit) ? "" : " of " + Math.Round(s.WattLimit).ToString(CultureInfo.InvariantCulture) + " W")));

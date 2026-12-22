@@ -230,6 +230,18 @@ namespace AdeeboMeter
             state = lv == 2 ? L.T("Problem") : lv == 1 ? L.T("Look") : L.T("Fine");
             line = lv == 0 ? L.T("Nothing to do") : SectionSay.Brief(t.Line);
         }
+        // a tile's bar: 1 or 2 when what it measures is high, 0 the area's own colour, -1 a neutral grey - the bar is memory in use or
+        // the drive's space, so it never shows a calm green under a red Problem about something else (QA-007)
+        internal static int CareBarLv(double bar, int shown) { return bar >= 0.9 ? 2 : bar >= 0.8 ? 1 : shown == 0 ? 0 : -1; }
+        // when the daily look comes next (QA-008), by SoftRun.Due's own rule; hour: Cfg.SoftHour. "" = it's off
+        internal static string CareNext(DateTime oldest, DateTime now, int hour)
+        {
+            if (hour == -2) return "";
+            DateTime line = now.Date.AddHours(Math.Max(0, hour)), due = oldest == DateTime.MinValue || oldest > now.AddMinutes(5) ? now : hour < 0 ? oldest.AddHours(SoftRun.FreshHours) : oldest >= line ? line.AddDays(1) : line;
+            if (due <= now) return L.T("next check the next time the PC is idle");
+            string at = due.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); if (due.Date != now.Date) at = L.T("tomorrow") + " " + at;
+            return string.Format(L.T("next check: {0} or later, while the PC is idle"), at);
+        }
         List<SectionSay.Tile> CareTiles(Dictionary<string, List<string[]>> res) { return SectionSay.PcTiles(id => CareKept(res, id)).Where(t => t.Id != "security").ToList(); }   /* 21 Dec: shown in My Security */
 
         void PaintCare(Graphics g)
@@ -252,6 +264,7 @@ namespace AdeeboMeter
                 string sum = busy ? string.Format(L.T("Checking this PC... {0} of {1}"), CareStep(answered, busy, now), tiles.Count) : SectionSay.RingVerdict(tiles);
                 DateTime oldest = busy ? DateTime.MinValue : CareOldest(); if (!busy && oldest > DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + Checkups.Ago(oldest);   /* 1.1.9: the oldest answer's age, wherever it came from */
                 else if (!busy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc(careAt.Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture);   /* 19 Dec (T4-12): yesterday's check says its day */
+                if (!busy) { string nx = CareNext(oldest, DateTime.Now, Cfg.SoftHour); if (nx != "") sum += "  ·  " + nx; }
                 /* 2 Dec (Adeeb: the ring "isn't going with the flow, it's distracting"): no ring - the verdict in words, and one thin bar
                    of eight parts under it, one per area in the order of the cards below (grey = not checked) */
                 float ring = 50 * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
@@ -303,9 +316,9 @@ namespace AdeeboMeter
                     if (barTool != "") lock (careRes) { double bv; if (careBar.TryGetValue(barTool, out bv)) bar = bv; }
                     if (!double.IsNaN(bar))
                     {
-                        var track = new RectangleF(r.X + 12 * S, r.Bottom - 12 * S, r.Width - 24 * S, 3 * S); int blv = bar >= 0.9 ? 2 : bar >= 0.8 ? 1 : 0;
+                        var track = new RectangleF(r.X + 12 * S, r.Bottom - 12 * S, r.Width - 24 * S, 3 * S); int blv = CareBarLv(bar, shown);
                         Theme.Fill(g, track, 2 * S, Theme.Dark ? Theme.Line : Theme.Line2);
-                        Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, bar))), track.Height), 2 * S, blv > 0 ? Theme.LvText(blv) : tc);
+                        Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, bar))), track.Height), 2 * S, blv > 0 ? Theme.LvText(blv) : blv < 0 ? Theme.Muted : tc);
                     }
                 }
                 y += ((tiles.Count + cols - 1) / cols) * (ch + gap) + 6 * S;

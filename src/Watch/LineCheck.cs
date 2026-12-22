@@ -64,9 +64,9 @@ namespace AdeeboMeter
             int lost = recent.Count(s => s.FarLost && !s.NoProbe);   /* R2-012: "couldn't look it up" is not a lost knock */
             if (recent.Count > 0 && recent.Any(s => !s.NoProbe) && recent.Where(s => !s.NoProbe).All(s => s.Refused) && hasBroker) { r.Verdict = "Your broker refused"; r.Line = "The broker's server is there, but nothing answers on that port - check the port in the broker's address."; return r; }   /* T167-2: refused isn't lost */
             if (recent.Count > 0 && recent.All(s => s.NoProbe) && hasBroker) { r.Verdict = "Couldn't find your broker"; r.Line = "The broker's server name didn't resolve - check the address, or whether names work (DNS)."; return r; }
-            r.FarMs = far.Count == 0 ? double.NaN : far.OrderBy(x => x).ElementAt(far.Count / 2);
+            r.FarMs = Ring.Middle(far.ToArray());   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
             var normals = days.Where(d => !double.IsNaN(d.FarNormal)).Select(d => d.FarNormal).ToList();
-            r.Usual = normals.Count == 0 ? double.NaN : normals.OrderBy(x => x).ElementAt(normals.Count / 2);
+            r.Usual = Ring.Middle(normals.ToArray());   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
             r.Days = days.Select(d => d.Start.Date).Distinct().Count();
             r.DaysClean = days.GroupBy(d => d.Start.Date).Count(g => g.All(s => s.Dips.Count == 0));
             if (!hasBroker) { r.Verdict = "Pick your broker"; r.Line = "Choose your broker below and AdeeboMeter checks the line to it."; return r; }

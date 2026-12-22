@@ -60,7 +60,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; if (i > 0) fail++; }
             }
             if (t.Count == 0) return new[] { double.NaN, double.NaN, fail };
-            t.Sort(); return new[] { t[t.Count / 2], t[t.Count - 1] - t[0], fail };
+            t.Sort(); return new[] { Ring.Middle(t.ToArray()), t[t.Count - 1] - t[0], fail };   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
         }
         static double Num(List<string[]> rows, string name)
         {

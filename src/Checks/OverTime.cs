@@ -71,7 +71,7 @@ namespace AdeeboMeter
             }
             p.GwAvg = gwN > 0 ? gwS / gwN : double.NaN; p.NetAvg = netN > 0 ? netS / netN : double.NaN; p.LossAvg = lossN > 0 ? lossS / lossN : double.NaN;
             if (months) foreach (var mo in p.Months.Values) mo.GwAvg = mo.gwCount > 0 ? mo.gwSum / mo.gwCount : double.NaN;
-            foreach (var o in Outages.Last(m, Math.Max(1, (int)(DateTime.Today - p.From).TotalDays + 1)).Where(o => o.From.Date >= p.From && o.From.Date <= p.To)) { p.OutageCount++; Period om; if (months && p.Months.TryGetValue(new DateTime(o.From.Year, o.From.Month, 1), out om)) om.OutageCount++; if (!o.EndUnseen) { p.OutageMin += o.Len.TotalMinutes; long a = o.From.Ticks / TimeSpan.TicksPerMinute, b = a + (long)Math.Min(o.Len.TotalMinutes, 60 * 24 * 31); for (long x = a; x < b; x++) if (!badAt.Contains(x)) p.OutageUnrecorded++; } }
+            foreach (var o in Outages.Last(m, Math.Max(1, (int)(DateTime.Today - p.From).TotalDays + 2))) AddOutage(p, o.From, o.From + o.Len, o.EndUnseen, badAt);   /* a day more: one that began the evening before still counts its part */
             // rush hour: the slowest (weekday, hour) by router delay, among hours with at least 30 minutes of data
             for (int dw = 0; dw < 7; dw++) for (int h = 0; h < 24; h++) if (hourN[dw, h] >= 30) { double a = hourGw[dw, h] / hourN[dw, h]; if (double.IsNaN(p.RushGw) || a > p.RushGw) { p.RushGw = a; p.RushDow = dw; p.RushHour = h; } }
             // the laggiest game: highest average ping across its history rows in the period (game history is kept GameDays)
@@ -89,6 +89,34 @@ namespace AdeeboMeter
             }
             return p;
         }
+        // QA 21 Dec round 4 (BUG-63): an outage's minutes inside a period - one crossing midnight into a new month is split there
+        internal static double MinutesIn(DateTime oFrom, DateTime oTo, DateTime from, DateTime to) { var a = oFrom > from ? oFrom : from; var b = oTo < to ? oTo : to; return b > a ? (b - a).TotalMinutes : 0; }
+        static DateTime DayAfter(DateTime d) { return d.Date < DateTime.MaxValue.Date ? d.Date.AddDays(1) : DateTime.MaxValue; }
+        static DateTime MonthAfter(DateTime first) { return first.Year == 9999 && first.Month == 12 ? DateTime.MaxValue : first.AddMonths(1); }
+        internal static void AddOutage(Period p, DateTime oFrom, DateTime oTo, bool endUnseen, HashSet<long> badAt)
+        {
+            DateTime end = DayAfter(p.To);
+            if (oFrom >= end) return;
+            if (endUnseen)   /* its end not seen: counted where it began, no minutes */
+            {
+                if (oFrom < p.From) return; p.OutageCount++;
+                Period om; if (p.Months != null && p.Months.TryGetValue(new DateTime(oFrom.Year, oFrom.Month, 1), out om)) om.OutageCount++;
+                return;
+            }
+            if (oTo < oFrom) oTo = oFrom;
+            if (oFrom < p.From && oTo <= p.From) return;
+            double mins = MinutesIn(oFrom, oTo, p.From, end); p.OutageCount++; p.OutageMin += mins;
+            if (p.Months != null)
+                foreach (var kv in p.Months)   /* each month the outage reaches: counted there, with its own minutes */
+                {
+                    var mEnd = MonthAfter(kv.Key); double mm = MinutesIn(oFrom, oTo, kv.Key, mEnd);
+                    if (mm > 0 || (oFrom >= kv.Key && oFrom < mEnd)) { kv.Value.OutageCount++; kv.Value.OutageMin += mm; }
+                }
+            var a0 = oFrom > p.From ? oFrom : p.From; long a = a0.Ticks / TimeSpan.TicksPerMinute, b = a + (long)Math.Min(mins, 60 * 24 * 31);
+            for (long x = a; x < b; x++) if (badAt == null || !badAt.Contains(x)) p.OutageUnrecorded++;
+        }
+        // QA 21 Dec round 4 (BUG-64): the same share of rough minutes (within 0.1 point) is "about the same", never "smoother"
+        internal static string Compared(double now, double was) { return Math.Abs(now - was) < 0.1 ? "about the same" : now < was ? "smoother" : "rougher"; }
         static void PeriodRows(Period p, List<string[]> rows)
         {
             var c = CultureInfo.CurrentCulture; double online = 100.0 * (p.Known - p.BadMinutes) / Math.Max(1, p.Known);
@@ -123,6 +151,9 @@ namespace AdeeboMeter
                 else if (DateTime.TryParseExact(w, new[] { "yyyy-MM", "yyyy-M", "MM/yyyy", "M/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) first = d;
                 else { rows.Add(R(2, "Month", "type a month - e.g. october, 2026-10, this or last", "", "u")); return rows; }
             }
+            // QA 21 Dec round 4: a month ahead (December 9999 had no month after it) or before History could hold any - said, no date sums
+            if (first > thisMonth) { rows.Add(R(1, "Month", first.ToString("yyyy-MM", CultureInfo.InvariantCulture) + " is still ahead - type this month or one before it", "", "u")); return rows; }
+            if (first.Year < 2000) { rows.Add(R(1, "Month", "nothing recorded in " + first.ToString("yyyy-MM", CultureInfo.InvariantCulture), "History keeps " + Cfg.HistoryDays + " days (Settings).", "u")); return rows; }
             var last = first.AddMonths(1).AddDays(-1); if (last > t) last = t;
             var p = Sum(m, first, last, run);
             rows.Add(R(-1, first.ToString(AdeeboMeter.Draw.Loc("MMMM yyyy"), CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture) + " ON YOUR NETWORK", "", "", "m"));
@@ -132,7 +163,8 @@ namespace AdeeboMeter
             if (prev.Days >= 7 && !double.IsNaN(prev.GwAvg) && !double.IsNaN(p.GwAvg))
             {
                 double now = 100.0 * p.BadMinutes / Math.Max(1, p.Known), was = 100.0 * prev.BadMinutes / Math.Max(1, prev.Known);
-                rows.Add(R(now <= was ? 0 : 1, "Compared with " + first.AddMonths(-1).ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), (now <= was ? "smoother" : "rougher") + " - " + N1(now) + "% rough minutes (was " + N1(was) + "%), " + N1(p.OutageMin / Math.Max(1, p.Days)) + " outage min a day (was " + N1(prev.OutageMin / Math.Max(1, prev.Days)) + ")", "", "m"));   /* per day: this month may be only part-way through */
+                string said = Compared(now, was);
+                rows.Add(R(said == "rougher" ? 1 : 0, "Compared with " + first.AddMonths(-1).ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), said + " - " + N1(now) + "% rough minutes (was " + N1(was) + "%), " + N1(p.OutageMin / Math.Max(1, p.Days)) + " outage min a day (was " + N1(prev.OutageMin / Math.Max(1, prev.Days)) + ")", "", "m"));   /* per day: this month may be only part-way through */
             }
             return rows;
         }
@@ -305,7 +337,7 @@ namespace AdeeboMeter
             var c = CultureInfo.CurrentCulture;
             if (tests.Count > 0)
             {
-                var med = tests.Select(x => x.Item2).OrderBy(x => x).ElementAt(tests.Count / 2);
+                var med = Ring.Middle(tests.Select(x => x.Item2).ToArray());   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
                 rows.Add(R(0, "At your measured speed", dur(med) + " at " + N0(med) + " Mbps", "The middle of " + tests.Count + " speed test" + (tests.Count == 1 ? "" : "s") + " you ran in the last 30 days.", "m"));
                 var ev = tests.Where(x => x.Item1.Hour >= 18 && x.Item1.Hour <= 23).Select(x => x.Item2).ToList();
                 if (ev.Count > 0) rows.Add(R(3, "In the evening", dur(ev.Average()) + " at " + N0(ev.Average()) + " Mbps", "Speed tests run between 18:00 and midnight.", "m"));

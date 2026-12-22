@@ -147,7 +147,7 @@ namespace AdeeboMeter
             }
             return by.Values.OrderByDescending(x => x.Minutes).ToList();
         }
-        internal static double Mid(List<double> l) { if (l.Count == 0) return double.NaN; var s = l.OrderBy(x => x).ToList(); return s[s.Count / 2]; }
+        internal static double Mid(List<double> l) { return Ring.Middle(l.ToArray()); }   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
         internal static double P95(List<double> l) { if (l.Count == 0) return double.NaN; var s = l.OrderBy(x => x).ToList(); return s[Math.Min(s.Count - 1, (int)Math.Ceiling(s.Count * 0.95) - 1)]; }
     }
 
@@ -156,7 +156,8 @@ namespace AdeeboMeter
     {
         static string FileOf(int year) { return Path.Combine(Ledger.Dir, "passport-" + year.ToString(CultureInfo.InvariantCulture) + ".csv"); }
         static string N(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
-        // date,network key,minutes,router middle,internet middle,internet slow 5%,loss %,problem minutes,label
+        // date,network key,minutes,router middle,internet middle,internet slow 5%,loss %,problem minutes,label,internet minutes by ms
+        // (QA 21 Dec round 4, BUG-65: the last column - "ms:count;..." - lets a month's slowest 5% come from all its minutes)
         internal static List<string> DayLines(DateTime d, History.Day day)
         {
             var groups = new Dictionary<string, List<double[]>>();
@@ -167,9 +168,30 @@ namespace AdeeboMeter
                 var rows = g.Value; Func<int, List<double>> col = c => rows.Select(x => x[c]).Where(x => !double.IsNaN(x) && x >= 0).ToList();
                 double loss = col(11).DefaultIfEmpty(double.NaN).Average(); int bad = rows.Count(x => x[1] == 2);
                 string label = Baseline.LabelOf(g.Key).Replace(',', ' ');
-                lines.Add(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "," + g.Key.Replace(',', ' ') + "," + rows.Count + "," + N(NetProfile.Mid(col(5))) + "," + N(NetProfile.Mid(col(6))) + "," + N(NetProfile.P95(col(6))) + "," + N(loss) + "," + bad + "," + label);
+                lines.Add(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "," + g.Key.Replace(',', ' ') + "," + rows.Count + "," + N(NetProfile.Mid(col(5))) + "," + N(NetProfile.Mid(col(6))) + "," + N(NetProfile.P95(col(6))) + "," + N(loss) + "," + bad + "," + label + "," + Hist(col(6)));
             }
             return lines;
+        }
+        // a day's internet minutes by whole ms: "20:3;900:1" (a few hundred bytes - the minutes themselves stay in History)
+        internal static string Hist(List<double> v)
+        {
+            return string.Join(";", v.Where(x => !double.IsNaN(x) && x >= 0).GroupBy(x => (long)Math.Round(x)).OrderBy(g => g.Key).Select(g => g.Key.ToString(CultureInfo.InvariantCulture) + ":" + g.Count().ToString(CultureInfo.InvariantCulture)));
+        }
+        // the slowest 5% of every minute in the days' counts - the same rank as NetProfile.P95 (NaN when none)
+        internal static double P95Hist(IEnumerable<string> days)
+        {
+            var all = new SortedDictionary<long, long>(); long n = 0;
+            foreach (var d in days)
+                foreach (var part in (d ?? "").Split(';'))
+                {
+                    int i = part.IndexOf(':'); long ms, c; if (i <= 0) continue;
+                    if (!long.TryParse(part.Substring(0, i), NumberStyles.Integer, CultureInfo.InvariantCulture, out ms) || !long.TryParse(part.Substring(i + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out c) || c <= 0) continue;
+                    long had; all.TryGetValue(ms, out had); all[ms] = had + c; n += c;
+                }
+            if (n == 0) return double.NaN;
+            long rank = Math.Min(n, (long)Math.Ceiling(n * 0.95)), seen = 0;
+            foreach (var kv in all) { seen += kv.Value; if (seen >= rank) return kv.Key; }
+            return double.NaN;
         }
         // the night after: yesterday's lines (and any missed days of the last 30)
         public static void Roll()
@@ -188,64 +210,181 @@ namespace AdeeboMeter
         public static List<Dictionary<string, object>> Months(int months)
         {
             var from = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-(months - 1)); var rows = new List<string[]>();
-            for (int y = from.Year; y <= DateTime.Today.Year; y++) { var f = FileOf(y); if (File.Exists(f)) try { rows.AddRange(File.ReadAllLines(f).Select(s => s.Split(',')).Where(c => c.Length >= 9 && string.CompareOrdinal(c[0], from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) >= 0)); } catch (IOException) { } }
+            for (int y = from.Year; y <= DateTime.Today.Year; y++) { var f = FileOf(y); if (File.Exists(f)) try { rows.AddRange(File.ReadAllLines(f).Select(s => s.Split(',')).Where(c => { DateTime dd; return c.Length >= 9 && DateTime.TryParseExact(c[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dd) && dd >= from; })); }   /* a line without a whole date is skipped, never a crash */ catch (IOException) { } }
             Func<string, double> P = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; };
             var res = new List<Dictionary<string, object>>();
             foreach (var g in rows.GroupBy(c => c[0].Substring(0, 7) + "|" + c[1]).OrderByDescending(g => g.Key, StringComparer.Ordinal))
             {
                 double mins = g.Sum(c => P(c[2])); Func<int, double> W = i => { var v = g.Where(c => !double.IsNaN(P(c[i]))).ToList(); double w = v.Sum(c => P(c[2])); return w > 0 ? v.Sum(c => P(c[i]) * P(c[2])) / w : double.NaN; };
                 Func<double, object> R = v => double.IsNaN(v) ? (object)"" : Math.Round(v, 1);
+                // QA 21 Dec round 4 (BUG-65): the month's slowest 5% over all its minutes; a month with older lines (no minute counts) says it is the slowest day's
+                bool allMin = g.All(c => c.Length >= 10); double slow = allMin ? P95Hist(g.Select(c => c[9])) : g.Select(c => P(c[5])).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max();
                 res.Add(new Dictionary<string, object> { { "month", g.Key.Substring(0, 7) }, { "network", g.Select(c => c[8]).FirstOrDefault(x => x != "") ?? "" }, { "days_measured", (double)g.Count() }, { "hours_measured", Math.Round(mins / 60, 1) },
-                    { "router_ms", R(W(3)) }, { "internet_ms", R(W(4)) }, { "internet_slow_5pct_ms", R(g.Select(c => P(c[5])).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max()) }, { "loss_pct", R(W(6)) }, { "problem_minutes", (double)g.Sum(c => P(c[7])) } });
+                    { "router_ms", R(W(3)) }, { "internet_ms", R(W(4)) }, { "internet_slow_5pct_ms", R(slow) }, { "internet_slow_5pct_from", allMin ? "every minute of the month" : "the slowest day (lines from before 21 Dec 2026 keep only each day's figure)" }, { "loss_pct", R(W(6)) }, { "problem_minutes", (double)g.Sum(c => P(c[7])) } });
             }
             return res;
         }
     }
 
     // ================================================================== the busiest programs each hour, a year
+    // QA 21 Dec round 4: one line per program and hour - hour,program,average CPU % (empty = never read),highest memory MB,
+    // minutes in the top,minutes its CPU was read. The program is escaped without loss (%2C for a comma, %25 for %); a line
+    // of 5 columns (before 21 Dec) is read as it was written. A partial hour written at exit and the rest of it written later
+    // are merged when read, never counted twice.
     static class AppHistory
     {
-        static readonly object k = new object(); static readonly Dictionary<string, double[]> hour = new Dictionary<string, double[]>(); static DateTime hourOf = DateTime.MinValue;   /* name -> {cpu sum, minutes, memory max MB} */
+        static readonly object k = new object(); static readonly Dictionary<string, double[]> hour = new Dictionary<string, double[]>(StringComparer.Ordinal); static DateTime hourOf = DateTime.MinValue;   /* name -> {cpu sum, minutes cpu read, memory max MB, minutes in the top} */
+        internal const int Cap = 40, PerHour = 10, ReadCap = 20000;
+        static bool hooked;
         static string FileOf(DateTime t) { return Path.Combine(Ledger.Dir, "apps-" + t.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"); }
         // once a minute: the top programs by CPU and by memory right now
         public static void Minute(Snap s)
         {
             if (s == null || !Cfg.History || Report.Active) return;
-            var now = DateTime.Now; var h = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0); string flush = null;
+            Hook(); Record(s.TopCpu, s.TopMem, DateTime.Now);
+        }
+        // QA 21 Dec round 4 (BUG-55): the hour so far is written when AdeeboMeter quits (AppTrack.Flush), when Windows ends the
+        // session, or when the process ends any other tidy way
+        static void Hook()
+        {
+            if (hooked) return; hooked = true;
+            try { AppDomain.CurrentDomain.ProcessExit += delegate { Flush(); }; Microsoft.Win32.SystemEvents.SessionEnded += delegate { Flush(); }; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history hook: " + e.Message); }
+        }
+        internal static void ResetForTest() { lock (k) { hour.Clear(); hourOf = DateTime.MinValue; } }
+        internal static int TrackedForTest { get { lock (k) return hour.Count; } }
+        // the weight of a program in its hour: its CPU over the hour (CPU-minutes / 60) plus its memory in GB
+        static double Sig(double[] v) { return v[0] / 60 + v[2] / 1000; }
+        static void Add(double[] v, double cpu, double mb)
+        {
+            v[2] = Math.Max(v[2], mb); if (v[3] >= 60) return; v[3]++;
+            if (!double.IsNaN(cpu)) { v[0] += cpu; v[1]++; }   /* QA 21 Dec round 4 (BUG-52): a CPU not read is missing, never 0 */
+        }
+        internal static void Record(List<AppStat> cpu, List<AppStat> mem, DateTime now)
+        {
+            var h = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0); string flush = null; DateTime flushOf = DateTime.MinValue;
+            // QA 21 Dec round 4 (BUG-51): a program in both lists is one program this minute - its CPU reading and its highest memory
+            var seen = new Dictionary<string, double[]>(StringComparer.Ordinal);
+            foreach (var a in (cpu ?? new List<AppStat>()).Take(5).Concat((mem ?? new List<AppStat>()).Take(5)))
+            {
+                if (a == null || string.IsNullOrEmpty(a.Name)) continue;
+                double c = double.IsNaN(a.Cpu) || double.IsInfinity(a.Cpu) || a.Cpu < 0 ? double.NaN : a.Cpu, mb = Math.Max(0, a.Mem / 1048576.0);
+                double[] x; if (!seen.TryGetValue(a.Name, out x)) { seen[a.Name] = new[] { c, mb }; continue; }
+                if (double.IsNaN(x[0])) x[0] = c; else if (!double.IsNaN(c)) x[0] = Math.Max(x[0], c); x[1] = Math.Max(x[1], mb);
+            }
             lock (k)
             {
-                if (hourOf != DateTime.MinValue && hourOf != h) flush = Lines(hourOf);
-                if (hourOf != h) { hour.Clear(); hourOf = h; }
-                foreach (var a in (s.TopCpu ?? new List<AppStat>()).Take(5).Concat((s.TopMem ?? new List<AppStat>()).Take(5)))
+                if (hourOf != h) { if (hourOf != DateTime.MinValue && hour.Count > 0) { flush = Lines(hourOf); flushOf = hourOf; } hour.Clear(); hourOf = h; }
+                foreach (var kv in seen)
                 {
-                    if (a == null || string.IsNullOrEmpty(a.Name)) continue; string n = a.Name.Replace(',', ' ');
-                    double[] v; if (!hour.TryGetValue(n, out v)) { if (hour.Count >= 40) continue; hour[n] = v = new double[3]; }
-                    if (v[1] < 60) { v[0] += double.IsNaN(a.Cpu) ? 0 : a.Cpu; v[1]++; } v[2] = Math.Max(v[2], a.Mem / 1048576.0);
+                    double[] v;
+                    if (hour.TryGetValue(kv.Key, out v)) { Add(v, kv.Value[0], kv.Value[1]); continue; }
+                    v = new double[4]; Add(v, kv.Value[0], kv.Value[1]);
+                    // QA 21 Dec round 4 (BUG-53): 40 kept - the least of them makes way for a newcomer that outweighs it
+                    if (hour.Count >= Cap)
+                    {
+                        string low = null; double lowSig = double.MaxValue;
+                        foreach (var e in hour) { double sg = Sig(e.Value); if (sg < lowSig || (sg == lowSig && string.CompareOrdinal(e.Key, low) > 0)) { lowSig = sg; low = e.Key; } }
+                        if (low == null || lowSig >= Sig(v)) continue;
+                        hour.Remove(low);
+                    }
+                    hour[kv.Key] = v;
                 }
             }
-            if (flush != null) try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(hourOf.AddHours(-1)), flush); } catch (IOException e) { Program.Log("app history: " + e.Message); }
+            if (flush != null) Write(flushOf, flush);   /* QA 21 Dec round 4 (BUG-56): the file of the hour the lines belong to, not of now */
         }
-        // hour,program,average CPU % while in the top,highest memory MB,minutes in the top - the 10 busiest of the hour
+        // the hour so far, written now (quit, session end); what follows in the same hour is merged with it when read
+        public static void Flush()
+        {
+            string s = null; DateTime of;
+            lock (k) { of = hourOf; if (hourOf != DateTime.MinValue && hour.Count > 0) s = Lines(hourOf); hour.Clear(); }
+            if (s != null) Write(of, s);
+        }
+        static void Write(DateTime of, string lines)
+        {
+            try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(of), lines); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }
+        }
+        // the 10 weightiest of the hour (caller holds k)
         static string Lines(DateTime h)
         {
-            var sb = new StringBuilder();
-            foreach (var kv in hour.OrderByDescending(x => x.Value[0] / Math.Max(1, x.Value[1]) + x.Value[2] / 1000).Take(10))
-                sb.Append(h.ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture)).Append(',').Append(kv.Key).Append(',').Append((kv.Value[0] / Math.Max(1, kv.Value[1])).ToString("0.#", CultureInfo.InvariantCulture)).Append(',').Append(kv.Value[2].ToString("0", CultureInfo.InvariantCulture)).Append(',').Append(kv.Value[1].ToString("0", CultureInfo.InvariantCulture)).Append("\r\n");
+            var sb = new StringBuilder(); var ci = CultureInfo.InvariantCulture;
+            foreach (var kv in hour.OrderByDescending(x => Sig(x.Value)).ThenBy(x => x.Key, StringComparer.Ordinal).Take(PerHour))
+            {
+                var v = kv.Value;
+                sb.Append(h.ToString("yyyy-MM-ddTHH", ci)).Append(',').Append(Esc(kv.Key)).Append(',').Append(v[1] > 0 ? (v[0] / v[1]).ToString("0.#", ci) : "").Append(',')
+                  .Append(v[2].ToString("0", ci)).Append(',').Append(v[3].ToString("0", ci)).Append(',').Append(v[1].ToString("0", ci)).Append("\r\n");
+            }
             return sb.ToString();
         }
-        public static List<string[]> Read(DateTime from, string app)
+        // QA 21 Dec round 4 (BUG-54): lossless - "a,b" and "a b" stay two programs
+        internal static string Esc(string s) { return (s ?? "").Replace("%", "%25").Replace(",", "%2C").Replace("\r", "%0D").Replace("\n", "%0A"); }
+        internal static string Unesc(string s)
         {
-            var r = new List<string[]>();
+            if (s.IndexOf('%') < 0) return s; var sb = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                string e = s[i] == '%' && i + 2 < s.Length ? s.Substring(i, 3) : "";
+                if (e == "%25") { sb.Append('%'); i += 2; } else if (e == "%2C") { sb.Append(','); i += 2; } else if (e == "%0D") { sb.Append('\r'); i += 2; } else if (e == "%0A") { sb.Append('\n'); i += 2; } else sb.Append(s[i]);
+            }
+            return sb.ToString();
+        }
+        internal static double Num(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
+        // the average CPU of rows, each hour weighed by the minutes its CPU was read (QA 21 Dec round 4, BUG-58)
+        internal static double AvgCpu(IEnumerable<string[]> rows)
+        {
+            double s = 0, w = 0; foreach (var c in rows) { double v = Num(c[2]), n = c.Length > 5 ? Num(c[5]) : double.NaN; if (double.IsNaN(v) || double.IsNaN(n) || n <= 0) continue; s += v * n; w += n; }
+            return w > 0 ? s / w : double.NaN;
+        }
+        sealed class Row { public DateTime T; public string Name; public double CpuSum, CpuMin, Mem, Min; }
+        public static List<string[]> Read(DateTime from, string app) { bool cut; return Read(from, DateTime.MaxValue, app, out cut); }
+        // QA 21 Dec round 4 (BUG-57): newest first, so a cap keeps the newest (truncated says so); one row per hour and program
+        // (BUG-55: the parts of an hour merged), in time order: hour, program, cpu ("" = not read), memory MB, minutes, cpu minutes
+        internal static List<string[]> Read(DateTime from, DateTime to, string app, out bool truncated)
+        {
+            truncated = false; var by = new Dictionary<string, Row>(StringComparer.Ordinal); DateTime oldest = DateTime.MaxValue; bool stop = false; var ci = CultureInfo.InvariantCulture;
             try
             {
-                if (!Directory.Exists(Ledger.Dir)) return r;
-                foreach (var f in Directory.GetFiles(Ledger.Dir, "apps-????-??.csv").OrderBy(x => x, StringComparer.Ordinal))
-                    foreach (var s in File.ReadLines(f)) { var c = s.Split(','); if (c.Length < 5) continue; DateTime t; if (!DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) || t < from) continue; if (app != "" && c[1].IndexOf(app, StringComparison.OrdinalIgnoreCase) < 0) continue; r.Add(c); if (r.Count >= 20000) return r; }
+                if (Directory.Exists(Ledger.Dir))
+                    foreach (var f in Directory.GetFiles(Ledger.Dir, "apps-????-??.csv").OrderByDescending(x => x, StringComparer.Ordinal))
+                    {
+                        if (stop) break;
+                        DateTime m; if (!DateTime.TryParseExact(Path.GetFileName(f).Substring(5, 7), "yyyy-MM", ci, DateTimeStyles.None, out m)) continue;
+                        int mi = m.Year * 12 + m.Month;   /* month numbers, never AddMonths at the calendar's ends */
+                        if (mi < from.Year * 12 + from.Month - 1) break;   /* newest first: the rest are older (one month of slack for lines written late) */
+                        if (to != DateTime.MaxValue && mi > to.Year * 12 + to.Month + 1) continue;
+                        var lines = File.ReadAllLines(f);
+                        for (int i = lines.Length - 1; i >= 0 && !stop; i--)
+                        {
+                            var c = lines[i].Split(','); if (c.Length < 5) continue; DateTime t;
+                            if (!DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH", ci, DateTimeStyles.None, out t) || t < from || t > to) continue;
+                            string name = c.Length >= 6 ? Unesc(c[1]) : c[1];
+                            if (app != "" && name.IndexOf(app, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                            double cpu = Num(c[2]), mem = Num(c[3]), min = Num(c[4]), cmin = c.Length >= 6 ? Num(c[5]) : double.IsNaN(cpu) ? 0 : min;
+                            if (double.IsNaN(min)) min = 0; if (double.IsNaN(cmin) || double.IsNaN(cpu)) cmin = 0;
+                            string key = c[0] + "\n" + name; Row r;
+                            if (!by.TryGetValue(key, out r))
+                            {
+                                if (by.Count >= ReadCap) { truncated = true; if (t < oldest) stop = true; continue; }   /* full: an older hour ends the read */
+                                by[key] = r = new Row { T = t, Name = name, Mem = double.NaN }; if (t < oldest) oldest = t;
+                            }
+                            r.CpuSum += cpu * cmin; r.CpuMin += cmin; r.Min += min; if (!double.IsNaN(mem) && (double.IsNaN(r.Mem) || mem > r.Mem)) r.Mem = mem;
+                        }
+                    }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history read: " + e.Message); }
-            return r;
+            return by.Values.OrderBy(r => r.T).ThenByDescending(r => r.CpuMin > 0 ? r.CpuSum / r.CpuMin : -1).ThenBy(r => r.Name, StringComparer.Ordinal)
+                .Select(r => new[] { r.T.ToString("yyyy-MM-ddTHH", ci), r.Name, r.CpuMin > 0 ? (r.CpuSum / r.CpuMin).ToString("0.#", ci) : "", double.IsNaN(r.Mem) ? "" : r.Mem.ToString("0", ci), r.Min.ToString("0", ci), r.CpuMin.ToString("0", ci) }).ToList();
         }
-        public static void Prune() { try { var cut = DateTime.Today.AddMonths(-12); foreach (var f in Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "apps-????-??.csv") : new string[0]) { DateTime m; if (DateTime.TryParseExact(Path.GetFileName(f).Substring(5, 7), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out m) && m.AddMonths(1) < cut) File.Delete(f); } } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        public static void Prune()
+        {
+            try
+            {
+                int cut = DateTime.Today.Year * 12 + DateTime.Today.Month - 12;   /* month numbers: a file named 9999-12 is no overflow */
+                foreach (var f in Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "apps-????-??.csv") : new string[0]) { DateTime m; if (DateTime.TryParseExact(Path.GetFileName(f).Substring(5, 7), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out m) && m.Year * 12 + m.Month + 1 <= cut) File.Delete(f); }
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 
     // ================================================================== notes on incidents: one assistant hands over to the next

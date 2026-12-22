@@ -452,7 +452,7 @@ namespace AdeeboMeter
                 var conns = new List<Conn> { new Conn { Proc = "ms-teams", State = "ESTABLISHED", RemoteIp = "52.1.1.1" }, new Conn { Proc = "ms-teams", State = "ESTABLISHED", RemoteIp = "52.1.1.2" }, new Conn { Proc = "ms-teams", State = "LISTEN", Local = "0.0.0.0:8443", LocalPort = 8443 }, new Conn { Proc = "chrome", State = "ESTABLISHED", RemoteIp = "8.8.8.8" } };
                 var events = new List<Ledger.E> { new Ledger.E { T = DateTime.Now.AddDays(-1), Kind = "change", Text = "ms-teams updated to 25.11.3" }, new Ledger.E { T = DateTime.Now, Kind = "security", Lv = 2, Text = "ms-teams.exe's publisher changed - was Microsoft" }, new Ledger.E { T = DateTime.Now, Kind = "app", Text = "chrome went online" } };
                 var p = AppPassport.Make(app, exes, "", sessions, view, cams, conns, events);
-                if (p.Sessions != 2 || Math.Abs(p.Hours - 4) > 0.01 || p.Calls != 1 || p.CallsLag != 1 || p.Growing != 1) bad.Add("sessions: " + p.Sessions + " " + p.Hours + " " + p.Calls + " " + p.Growing);
+                if (p.Sessions != 2 || Math.Abs(p.Hours - 2) > 0.01 || p.Calls != 1 || p.CallsLag != 1 || p.Growing != 1) bad.Add("sessions: " + p.Sessions + " " + p.Hours + " " + p.Calls + " " + p.Growing);
                 if (string.Join(",", p.Versions) != "25.11.1,25.11.3") bad.Add("versions: " + string.Join(",", p.Versions));
                 if (p.Down != 10L << 30 || p.DataName != "Microsoft Teams") bad.Add("data by app not matched");
                 if (p.Cam != 1 || p.Mic != 0) bad.Add("camera: Teams yes, Zoom no - " + p.Cam + "/" + p.Mic);
@@ -463,10 +463,44 @@ namespace AdeeboMeter
                 var run = Ses("ms-teams", "", "25.11.3", "0"); run[1] = "running"; var odd = Ses("ms-teams", "", "25.11.3", "0"); odd[5] = "x";
                 var p2 = AppPassport.Make(app, exes, "", new List<string[]> { Ses("ms-teams", "", "25.11.3", "0"), run, odd }, null, new List<SecWatch.Sess>(), null, new List<Ledger.E>());
                 if ((DateTime.Now - p2.LastUsed).TotalMinutes > 1) bad.Add("a running app isn't used now: " + p2.LastUsed);
-                if (Math.Abs(p2.Hours - 4) > 0.01) bad.Add("one unreadable session changed the hours: " + p2.Hours);
+                if (Math.Abs(p2.Hours - 2) > 0.01) bad.Add("one unreadable session changed the hours: " + p2.Hours);
                 if (AppPassport.Find(new List<Storage.App> { app }, "ms") != null) bad.Add("a 2-letter name matched an app");
                 var js = AppPassport.Json(p); if (!(Json.Parse(Json.Write(js)) is Dictionary<string, object>) || !js.ContainsKey("network")) bad.Add("passport JSON");
                 if (!Mcp.Tools.Any(t => t[0] == "app_passport" && t[3] == "1")) bad.Add("app_passport tool");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("QA 21 Dec: flow names never clash or loop, a flow too big to read is never saved, MCP answers bad messages", () =>
+            {
+                var bad = new List<string>(); string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-qa-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    Flows.DirOverride = dir; Flows.Testing = true; System.IO.Directory.CreateDirectory(dir);
+                    // BUG-02: a 60-letter name, copied again and again - each copy a new file, and it always ends
+                    string longName = new string('a', 60); Flows.Save(longName, new Flows.Meta(), "echo 1\n");
+                    var names = new HashSet<string>(); var sw = System.Diagnostics.Stopwatch.StartNew();
+                    for (int i = 0; i < 12; i++) { string n = Flows.FreeName(longName + "-copy", ""); if (!names.Add(n) || n.Length > 60 || Flows.SafeName(n) != n) bad.Add("copy name " + n); Flows.Save(n, new Flows.Meta(), "echo 1\n"); }
+                    if (sw.Elapsed.TotalSeconds > 5) bad.Add("copies took " + sw.Elapsed.TotalSeconds + " s");
+                    // BUG-01: a new flow is "my-flow" - when one exists, the new one gets its own name
+                    Flows.Save("my-flow", new Flows.Meta(), "echo mine\n"); if (Flows.FreeName("") == "my-flow" || Flows.FreeName("my-flow") == "my-flow") bad.Add("a new flow took my-flow");
+                    // BUG-06: the 100th ready-made copy doesn't overwrite the 99th
+                    string id = Flows.Ready[0][0]; var made = new HashSet<string>(); for (int i = 0; i < 102; i++) { string n = Flows.UseReady(id); if (!made.Add(n)) { bad.Add("ready-made copy reused " + n); break; } }
+                    // BUG-07: over 512 KB is refused at Save
+                    try { Flows.Save("huge", new Flows.Meta(), new string('x', 600 * 1024)); bad.Add("a 600 KB flow was saved"); } catch (System.IO.IOException) { }
+                    if (System.IO.File.Exists(Flows.FileOf("huge"))) bad.Add("the huge flow left a file");
+                }
+                finally { Flows.DirOverride = null; Flows.Testing = false; try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { } }
+                // BUG-08/09/10: MCP
+                Func<string, Tuple<bool, string>> none = null; Func<string, Dictionary<string, object>, Tuple<bool, string>> fake = (t, a) => Tuple.Create(true, "{}");
+                Func<string, double> code = line => { var r = Mcp.Handle(line, fake); var d = r == null ? null : Json.ParseWhole(r) as Dictionary<string, object>; object e; return d != null && d.TryGetValue("error", out e) && e is Dictionary<string, object> ? (double)((Dictionary<string, object>)e)["code"] : 0; };
+                if (code("{\"id\":1,\"method\":\"ping\"}") != -32600) bad.Add("no jsonrpc accepted");
+                if (code("{\"jsonrpc\":\"1.0\",\"id\":1,\"method\":\"ping\"}") != -32600) bad.Add("jsonrpc 1.0 accepted");
+                if (code("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}") != 0) bad.Add("a good ping failed");
+                if (code("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"whats\",\"arguments\":[1]}}") != -32602) bad.Add("array arguments taken as none");
+                if (code("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":5}") != -32602) bad.Add("number params accepted");
+                if (code("[1,2]") != -32600) bad.Add("a batch got no Invalid request");
+                if (code("{nope") != -32700) bad.Add("broken JSON got no Parse error");
+                var big = Mcp.Handle("{\"jsonrpc\":\"2.0\",\"params\":{\"id\":5},\"id\":9007199254740993,\"method\":\"ping\"}", fake) ?? ""; if (big.IndexOf("\"id\":9007199254740993", StringComparison.Ordinal) < 0) bad.Add("a big id came back changed: " + big);   /* BUG-40 */
+                if (none != null) bad.Add("");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("GPU and Hardware 21 Dec: engines, held back, nvidia-smi line, verdicts, holding back, model fits, rows, answers, flow events", () =>

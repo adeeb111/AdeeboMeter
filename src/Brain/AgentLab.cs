@@ -138,7 +138,7 @@ namespace AdeeboMeter
             var last = l[l.Count - 1]; double now = P(last, 2); if (double.IsNaN(now) || last.Length < 2) return "";
             DateTime at; if (!DateTime.TryParseExact(last[0], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out at) || (DateTime.Now - at).TotalHours > 24) return "";   /* an old test says nothing about now */
             var before = l.Take(l.Count - 1).Where(x => x.Length > 2 && x[1] == last[1]).Select(x => P(x, 2)).Where(v => !double.IsNaN(v)).Reverse().Take(5).OrderBy(v => v).ToList();
-            if (before.Count < 2) return ""; double usual = before[before.Count / 2]; if (now >= usual * 0.67) return "";
+            if (before.Count < 2) return ""; double usual = Ring.Middle(before.ToArray());   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */ if (now >= usual * 0.67) return "";
             string why = ""; double oc = P(last, 5), sh = P(last, 7);
             if (!double.IsNaN(oc) && oc >= 20) why = ", " + Math.Round(oc).ToString(CultureInfo.InvariantCulture) + "% of the model on the processor";
             else if (last.Length > 8 && last[8] != "") why = ", " + last[8] + " held the graphics card";

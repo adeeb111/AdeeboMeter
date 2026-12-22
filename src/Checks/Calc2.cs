@@ -14,10 +14,16 @@ namespace AdeeboMeter
     // from the PC. Every answer says what it means in one line; the formula sits in the advice for Details.
     static partial class Calc
     {
-        static readonly Regex AnyNum = new Regex(@"(?<![0-9.,])-?[0-9]+(?:[.,][0-9]+)?", RegexOptions.CultureInvariant);   /* "20-70 ms" is 20 and 70, "-80 dBm" is -80 */
-        static double First(string t) { var m = AnyNum.Match(t ?? ""); double v; return m.Success && double.TryParse(m.Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
-        static double[] Nums(string t) { return AnyNum.Matches(t ?? "").Cast<Match>().Select(m => { double v; return double.TryParse(m.Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }).Where(v => !double.IsNaN(v)).ToArray(); }
+        /* First, Nums and Num1 - the strict number readers - live in Calc.cs beside Parse2 */
         static List<string[]> Need(string box, string what) { return new List<string[]> { R(2, box, what, "", "u") }; }
+        static bool Finite(params double[] xs) { return xs.All(x => !double.IsNaN(x) && !double.IsInfinity(x)); }   /* never NaN or Infinity in a row */
+        // QA 21 Dec BUG-94: the smallest k with 2^k >= n, in exact whole numbers (2,147,483,649 needs 2^32, not 2^31)
+        static int Log2Up(string text, double n)
+        {
+            var m = AnyNum.Match(text ?? ""); string d = m.Success && Regex.IsMatch(m.Value, @"^([0-9]+|[0-9]{1,3}(,[0-9]{3})+)$") ? m.Value.Replace(",", "") : ""; decimal dn;
+            if (d.Length > 0 && d.Length <= 28 && decimal.TryParse(d, NumberStyles.None, CultureInfo.InvariantCulture, out dn)) { int k = 0; decimal p2 = 1; while (p2 < dn && k < 93) { p2 *= 2; k++; } if (p2 >= dn) return k; }
+            int j = 0; double q2 = 1; while (q2 < n && j < 1100) { q2 *= 2; j++; } return j;
+        }
         static string Pct(double v) { string s = F(v, v < 1 ? "0.###" : "0.##"); if (v < 100 && s == "100") s = F(v, "0.#####"); return s + "%"; }   /* round 6: 99.999% never reads as 100% */
 
         // ---------- wildcard mask: mask <-> prefix <-> wildcard, and what an ACL line with it matches
@@ -55,7 +61,7 @@ namespace AdeeboMeter
             string it = (intoText ?? "").Trim(); int q;
             if (it.StartsWith("/", StringComparison.Ordinal)) { if (!int.TryParse(it.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out q)) return Need("Split into", "type /56, /64 or a count like 256"); }
             else if (it != "" && (double.IsNaN(First(it)) || First(it) < 2)) return Need("Split into", "type /56, /64 or a count like 256");   /* FRESH-003: only a blank picks the default */
-            else { double n = First(it); if (double.IsNaN(n)) { q = p <= 56 ? 64 : Math.Min(128, p + 8); } else { int bits = (int)Math.Ceiling(Math.Log(n, 2) - 1e-9); q = p + bits; } }
+            else { double n = First(it); if (double.IsNaN(n)) { q = p <= 56 ? 64 : Math.Min(128, p + 8); } else { if (!Whole(n)) return Need("Split into", "a whole count, e.g. 256 - or a prefix, /56"); q = p + Log2Up(it, n); } }
             if (q <= p || q > 128) return Need("Split into", "has to be longer than /" + p + " and at most /128");
             int extra = q - p; var b = ip.GetAddressBytes(); var typedB = ip.GetAddressBytes(); ClearFrom(b, p);
             var rows = new List<string[]>();
@@ -106,14 +112,17 @@ namespace AdeeboMeter
             string tech = (techText ?? "").Trim().ToLowerInvariant(); bool nr = tech.Contains("nr") || tech.Contains("5g");
             if (!nr && !tech.Contains("lte") && !tech.Contains("4g")) return Need("Technology", "type LTE or NR (5G)");
             double bw = First(bwText); if (double.IsNaN(bw) || bw <= 0) return Need("Bandwidth", "type e.g. 20 MHz");
-            string mm = (mimoText ?? "").ToLowerInvariant(); var lm = Regex.Match(mm, @"(\d)\s*[x×]\s*(\d)"); var lb = Regex.Match(mm, @"^\s*(\d)\s*(layers?)?\s*$|(\d)\s*layers?");   /* bug-hunt L-128: a bare "4" (or "4 layers") is the layer count */
+            string mm = (mimoText ?? "").ToLowerInvariant(); var lm = Regex.Match(mm, @"(?<![0-9])(\d{1,3})\s*[x×]\s*(\d{1,3})(?![0-9])"); var lb = Regex.Match(mm, @"^\s*(\d{1,3})\s*(layers?)?\s*$|(?<![0-9])(\d{1,3})\s*layers?");   /* bug-hunt L-128: a bare "4" (or "4 layers") is the layer count; QA 21 Dec BUG-48: "16x16" is 16, not the 6x1 inside it */
             int layers = lm.Success ? Math.Min(int.Parse(lm.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(lm.Groups[2].Value, CultureInfo.InvariantCulture)) : lb.Success ? int.Parse(lb.Groups[1].Success ? lb.Groups[1].Value : lb.Groups[3].Value, CultureInfo.InvariantCulture) : 2;
-            int qm = mm.Contains("1024") ? 10 : mm.Contains("256") ? 8 : mm.Contains("64") ? 6 : mm.Contains("16") ? 4 : mm.Contains("qpsk") ? 2 : 8;
-            if (layers < 1 || layers > 8) return Need("MIMO", "layers are 1 to 8, e.g. 4x4");
+            string rest = lm.Success ? mm.Remove(lm.Index, lm.Length) : lb.Success ? mm.Remove(lb.Index, lb.Length) : mm;   /* the modulation is read without the MIMO numbers ("16x16" isn't 16QAM) */
+            var qa = Regex.Match(rest, @"(?<![0-9])(\d{1,4})\s*-?\s*qam|(?<![0-9])(16|64|256|1024)(?![0-9])"); int qm;
+            if (qa.Success) { string qs = qa.Groups[1].Success ? qa.Groups[1].Value : qa.Groups[2].Value; qm = qs == "4" ? 2 : qs == "16" ? 4 : qs == "64" ? 6 : qs == "256" ? 8 : qs == "1024" ? 10 : -1; if (qm < 0) return Need("Modulation", "QPSK, 16QAM, 64QAM, 256QAM or 1024QAM"); }
+            else qm = rest.Contains("qpsk") ? 2 : 8;
+            if (layers < 1 || layers > 8) return Need("MIMO", layers + " layers isn't supported - LTE and NR take 1 to 8 layers (1x1, 2x2, 4x4 or 8x8)");
             var rows = new List<string[]>(); double mbps;
             if (nr)
             {
-                double scs = First(scsText); if (double.IsNaN(scs)) scs = 30; if (scs != 15 && scs != 30 && scs != 60) return Need("Subcarrier spacing", "FR1 uses 15, 30 or 60 kHz");   /* FRESH-007 */
+                double scs = string.IsNullOrWhiteSpace(scsText) ? 30 : First(scsText);   /* blank is 30; "1..2" is refused, not 30 */ if (scs != 15 && scs != 30 && scs != 60) return Need("Subcarrier spacing", "FR1 uses 15, 30 or 60 kHz");   /* FRESH-007 */
                 int col = scs == 15 ? 0 : scs == 30 ? 1 : 2; int mu = col;
                 // FRESH-009: 20.9 MHz isn't 20
                 int[] prbs; if (!Whole(bw) || !NrPrb.TryGetValue((int)bw, out prbs) || prbs[col] == 0) return Need("Bandwidth", "NR FR1 at " + F(15 * Math.Pow(2, col), "0") + " kHz takes " + string.Join(", ", NrPrb.Where(k => k.Value[col] > 0).Select(k => k.Key)) + " MHz");
@@ -139,12 +148,17 @@ namespace AdeeboMeter
         // ---------- Wi-Fi PHY rate by generation, channel width and streams (top MCS, short guard interval)
         public static List<string[]> WifiRate(string genText, string widthText, string ssText)
         {
-            int gen = (int)First(genText); string g0 = (genText ?? "").ToLowerInvariant();
-            if (g0.Contains("ax")) gen = 6; else if (g0.Contains("be")) gen = 7; else if (g0.Contains("ac")) gen = 5; else if (Regex.IsMatch(g0, @"(\b|11)n\b")) gen = 4;   /* bug-hunt ML-60: "802.11n" too */
-            if (gen < 4 || gen > 7) return Need("Generation", "type 4 (n), 5 (ac), 6 (ax) or 7 (be)");
-            double wf = First(widthText), sf = First(ssText);   /* FRESH-010/011: 80.9 MHz or 2.9 streams aren't settings */
-            int w = double.IsNaN(wf) ? (gen >= 6 ? 80 : gen == 5 ? 80 : 40) : Whole(wf) ? (int)wf : -1;
-            int ss = double.IsNaN(sf) ? 2 : Whole(sf) ? (int)sf : -1;
+            /* QA 21 Dec BUG-49: only real generations - "6.9" isn't Wi-Fi 6. Wi-Fi 6, wifi6e, 802.11ax, 11n and ax all read */
+            string g0 = Regex.Replace((genText ?? "").ToLowerInvariant(), @"ieee|wi\s*-?\s*fi|802\s*\.?\s*11|[\s\-]", ""); if (Regex.IsMatch(g0, @"^11[a-z]")) g0 = g0.Substring(2);
+            int gen = g0 == "4" || g0 == "n" ? 4 : g0 == "5" || g0 == "ac" ? 5 : g0 == "6" || g0 == "6e" || g0 == "ax" ? 6 : g0 == "7" || g0 == "be" ? 7 : -1;
+            if (gen < 0) return Need("Generation", "type 4 (n), 5 (ac), 6 (ax), 6E or 7 (be)");
+            /* QA 21 Dec BUG-96: 80+80 is two 80 MHz pieces - counted as 160 and said so; any other sum is refused, never read as its first number */
+            bool w8080 = Regex.IsMatch(widthText ?? "", @"^\s*80\s*\+\s*80\s*(mhz)?\s*$", RegexOptions.IgnoreCase);
+            if (w8080 && (gen == 4 || gen == 7)) return Need("Channel width", "80+80 is Wi-Fi 5 and 6 only - type 160 for Wi-Fi 7");
+            if (!w8080 && Nums(widthText).Length > 1) return Need("Channel width", "one width - 20, 40, 80, 160 or 320 MHz (80+80 counts as 160)");
+            double wf = w8080 ? 160 : First(widthText), sf = First(ssText);   /* FRESH-010/011: 80.9 MHz or 2.9 streams aren't settings */
+            int w = string.IsNullOrWhiteSpace(widthText) ? (gen >= 5 ? 80 : 40) : !double.IsNaN(wf) && Whole(wf) ? (int)wf : -1;
+            int ss = string.IsNullOrWhiteSpace(ssText) ? 2 : !double.IsNaN(sf) && Whole(sf) ? (int)sf : -1;
             int maxW = gen == 4 ? 40 : gen == 7 ? 320 : 160, maxSs = gen == 4 ? 4 : gen == 7 ? 16 : 8;
             if (w != 20 && w != 40 && w != 80 && w != 160 && w != 320 || w > maxW) return Need("Channel width", "Wi-Fi " + gen + " takes 20" + (maxW >= 40 ? ", 40" : "") + (maxW >= 80 ? ", 80" : "") + (maxW >= 160 ? ", 160" : "") + (maxW >= 320 ? ", 320" : "") + " MHz");
             if (ss < 1 || ss > maxSs) return Need("Streams", "1 to " + maxSs + " (laptops and phones have 2)");
@@ -152,23 +166,32 @@ namespace AdeeboMeter
             if (gen >= 6) { sc = w == 20 ? 234 : w == 40 ? 468 : w == 80 ? 980 : w == 160 ? 1960 : 3920; bits = gen == 7 ? 12 * 5.0 / 6 : 10 * 5.0 / 6; sym = 13.6e-6; }
             else { sc = w == 20 ? 52 : w == 40 ? 108 : w == 80 ? 234 : 468; bits = gen == 5 ? 8 * 5.0 / 6 : 6 * 5.0 / 6; sym = 3.6e-6; }
             double phy = sc * bits * ss / sym / 1e6;
-            return new List<string[]> {
+            var wrows = new List<string[]> {
                 R(0, "Link rate", F(phy, "0") + " Mbps", "Data subcarriers × bits per subcarrier (top MCS) × streams ÷ symbol time.", "i"),
                 R(3, "Real downloads", "about " + F(phy * 0.55, "0") + "-" + F(phy * 0.7, "0") + " Mbps close to the router - airtime, ACKs and sharing take the rest", "", "i"),
                 R(3, "Top MCS", (gen == 7 ? "4096-QAM 5/6" : gen == 6 ? "1024-QAM 5/6" : gen == 5 ? "256-QAM 5/6" : "64-QAM 5/6") + " - needs a strong signal (about -55 dBm or better); further away it steps down", "", "i"),
                 R(3, "Wider isn't free", w >= 80 ? (w == 80 ? "an " : "a ") + w + " MHz channel is easier to clash with neighbours - 40 MHz is often faster in flats" : "few neighbours to clash with at " + w + " MHz", "", "i") };
+            if (w8080) wrows.Insert(1, R(3, "Channel width", "80+80 MHz - two separate 80 MHz pieces, counted as 160 MHz", "", "i"));
+            return wrows;
         }
 
         // ---------- link budget: free-space loss (Friis), received power, margin, and the Fresnel zone to keep clear
         public static List<string[]> LinkBudget(string txText, string gainText, string distText, string sensText)
         {
-            double tx = First(txText); if (double.IsNaN(tx)) return Need("Transmit power", "type e.g. 20 dBm");
-            if (Regex.IsMatch(txText ?? "", @"(?<![A-Za-z])M[wW]\b")) return Need("Transmit power", "MW is megawatts - type mW for milliwatts");   /* hunters11 lab L-4 */
-            if (Regex.IsMatch(txText ?? "", @"(?<![a-z])m?W\b", RegexOptions.IgnoreCase) && !Regex.IsMatch(txText, "dbm", RegexOptions.IgnoreCase))   /* bug-hunt ML-61: "100mW" and "1W" with no space */
+            /* QA 21 Dec BUG-95: one number and its unit - dBm (or none), dBW, µW, mW, W, kW; any other unit is refused ("1 kW" was read as 1 dBm) */
+            var tm = Regex.Match((txText ?? "").Trim(), @"^(-?[0-9][0-9.,]*)\s*([A-Za-zµμ]*)$"); double tx = tm.Success ? NumTok(tm.Groups[1].Value) : double.NaN;
+            if (double.IsNaN(tx)) return Need("Transmit power", "type e.g. 20 dBm, 100 mW or 1 W");
+            string tu = tm.Groups[2].Value;
+            if (tu == "MW" || tu == "Mw") return Need("Transmit power", "MW is megawatts - type mW for milliwatts");   /* hunters11 lab L-4 */
+            string tl = tu.ToLowerInvariant();
+            if (tl == "dbw") tx += 30;
+            else if (tl == "w" || tl == "mw" || tl == "kw" || tl == "uw" || tl == "µw" || tl == "μw")   /* bug-hunt ML-61: "100mW" and "1W" with no space */
             {
                 if (tx <= 0) return Need("Transmit power", "has to be more than 0 W");   /* FRESH-013 */
-                tx = 10 * Math.Log10(tx * (Regex.IsMatch(txText, @"(?<![a-z])mw\b", RegexOptions.IgnoreCase) ? 1 : 1000));   /* FRESH-012: 100 mw is milliwatts */
+                tx = 10 * Math.Log10(tx * (tl == "kw" ? 1e6 : tl == "w" ? 1000 : tl == "mw" ? 1 : 1e-3));   /* FRESH-012: 100 mw is milliwatts */
             }
+            else if (tl != "" && tl != "dbm") return Need("Transmit power", "\"" + tu + "\" isn't a power unit - use dBm, dBW, mW, W or kW");
+            if (!string.IsNullOrWhiteSpace(gainText) && Nums(gainText).Length == 0) return Need("Antenna gains", "type e.g. 14 dBi, or 14 and 23");
             var gains = Nums(gainText); if (gains.Length > 2) return Need("Antenna gains", "one number for both ends, or two (sender, receiver) - e.g. 14 dBi 14 dBi");   /* bug-hunt L-125 */
             double gt = gains.Length > 0 ? gains[0] : 0, gr = gains.Length > 1 ? gains[1] : gt;
             string dt = (distText ?? "").ToLowerInvariant(); var dm = Regex.Match(dt, @"(-?[0-9.,]+)\s*(km|m|mi)\b"); var fm = Regex.Match(dt, @"(-?[0-9.,]+)\s*(ghz|mhz)");   /* FRESH-014: keep the minus, so -1 km is refused */
@@ -181,7 +204,7 @@ namespace AdeeboMeter
             var rows = new List<string[]> { R(0, "Received", F(rx, "0.#") + " dBm", "Transmit + gains − free-space loss. Real links lose another 5-20 dB to walls, rain, trees and cables.", "i"),
                 R(3, "Free-space loss", F(fspl, "0.#") + " dB over " + F(d, "0.###") + " km at " + F(fmhz, "0") + " MHz", "FSPL = 20·log10(km) + 20·log10(MHz) + 32.44", "i"),
                 R(3, "Antenna gains", F(gt, "0.#") + " + " + F(gr, "0.#") + " dBi" + (gains.Length == 1 ? " - one value given, used at both ends" : gains.Length == 0 ? " - none given" : ""), "", "i") };   /* FRESH-071 */
-            double sens = First(sensText);
+            double sens = First(sensText); if (!string.IsNullOrWhiteSpace(sensText) && double.IsNaN(sens)) return Need("Receiver sensitivity", "type e.g. -80 dBm");
             if (!double.IsNaN(sens)) { double mg = rx - sens; rows.Add(R(mg < 10 ? (mg < 0 ? 2 : 1) : 0, "Margin", F(mg, "0.#") + " dB" + (mg < 0 ? " - won't link" : mg < 10 ? " - thin; fades will drop it" : mg < 20 ? " - OK" : " - comfortable"), "Aim for 15-20 dB on outdoor links.", "i")); }
             double fres = 8.657 * Math.Sqrt(d / (fmhz / 1000));
             rows.Add(R(3, "Keep clear", F(fres, "0.#") + " m around the line at the middle (first Fresnel zone) - 60% of it at least", "", "i"));
@@ -222,7 +245,7 @@ namespace AdeeboMeter
             double eff = 0.7, full = bytes * 8 / (bps * eff);
             var rows = new List<string[]> { R(0, "Full copy", Dur(full) + " at about 70% of " + Bits(bps), "Disks, encryption, small files and the far end rarely let a copy run at the full link speed.", "i"),
                 R(3, "At the full link speed", Dur(bytes * 8 / bps), "", "i") };
-            double ch = First(changeText);
+            double ch = First(changeText); if (!string.IsNullOrWhiteSpace(changeText) && double.IsNaN(ch)) return Need("Daily change", "type e.g. 3% or 60 GB");
             if (!double.IsNaN(ch) && ch > 0)
             {
                 if (Bare(changeText)) return Need("Daily change", "say which: " + changeText.Trim() + "% or " + changeText.Trim() + " GB");   /* bug-hunt ML-63: a bare number could be either */
@@ -240,20 +263,32 @@ namespace AdeeboMeter
         {
             string b = (battText ?? "").ToLowerInvariant(); double wh;
             // FRESH-017/072: kWh, and a minus is kept
-            var whm = Regex.Match(b, @"(-?[0-9.,]+)\s*(k?)wh"); var ahm = Regex.Match(b, @"(-?[0-9.,]+)\s*ah"); var vm = Regex.Match(b, @"(-?[0-9.,]+)\s*v\b"); var xm = Regex.Match(b, @"\b(\d{1,3})\s*[x×]");
-            Func<Match, double> v = m => { double x; return double.TryParse(m.Groups[1].Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out x) ? x : double.NaN; };   /* review 1.1.6 P2 #6: "1.2.3 kWh" is refused, not a crash */
-            if (whm.Success) wh = v(whm) * (whm.Groups[2].Value == "k" ? 1000 : 1);
-            else if (ahm.Success && vm.Success) wh = v(ahm) * v(vm) * (xm.Success ? int.Parse(xm.Groups[1].Value, CultureInfo.InvariantCulture) : 1);
+            var whm = Regex.Match(b, @"(-?[0-9.,]+)\s*(k?)wh"); var ahm = Regex.Match(b, @"(-?[0-9.,]+)\s*ah"); var vm = Regex.Match(b, @"(-?[0-9.,]+)\s*v\b");
+            /* QA 21 Dec BUG-43: a count before ("2x", "2 x", "2×") or after ("x2", "× 2") multiplies Wh as well as V × Ah; "2 x 12 V" is a count of 2, not ×12 */
+            var xa = Regex.Match(b, @"(?<![0-9.,])(\d{1,3})\s*[x×*]"); var xb = Regex.Match(b, @"(?<![a-z])(?<![0-9.,]\s*)[x×*]\s*(\d{1,3})(?![0-9.,])");
+            int mult = (xa.Success ? int.Parse(xa.Groups[1].Value, CultureInfo.InvariantCulture) : 1) * (xb.Success ? int.Parse(xb.Groups[1].Value, CultureInfo.InvariantCulture) : 1);
+            /* review 1.1.6 P2 #6 / QA 21 Dec BUG-44/45: the strict parser - "1..2 Wh" and "1.2.3 kWh" are refused, a minus is refused by name */
+            if (whm.Success) { double e = Num1(whm.Groups[1].Value); if (e < 0) return Need("Battery", "can't be negative - type e.g. 216 Wh"); wh = e * (whm.Groups[2].Value == "k" ? 1000 : 1) * mult; }
+            else if (ahm.Success && vm.Success) { double ah = Num1(ahm.Groups[1].Value), vv = Num1(vm.Groups[1].Value); if (ah < 0 || vv < 0) return Need("Battery", "volts and amp-hours can't be negative - type e.g. 2 x 12 V 9 Ah"); wh = ah * vv * mult; }
             else return Need("Battery", "type the energy (216 Wh) or volts and amp-hours (2 x 12 V 9 Ah) - a VA rating alone doesn't say how long it lasts");
+            if (!Finite(wh)) return Need("Battery", "\"" + (battText ?? "").Trim() + "\" has a number I can't read - type e.g. 216 Wh or 2 x 12 V 9 Ah");
             if (wh <= 0) return Need("Battery", "has to be more than 0 Wh");
-            double load = First(loadText); if (Regex.IsMatch(loadText ?? "", @"(?<![a-z])kw\b", RegexOptions.IgnoreCase)) load *= 1000;   /* FRESH-073; bug-hunt ML-100: "1.5kW" with no space too */
-            if (double.IsNaN(load) || load <= 0) return Need("Load", "type the watts, e.g. 300 W");
-            double eff = First(effText); eff = double.IsNaN(eff) ? 0.85 : (effText ?? "").Contains("%") || eff > 1 || (eff == 1 && !(effText ?? "").Contains(".")) ? eff / 100 : eff;   /* FRESH-019: 1% is 1%; hunters11 L-2: a bare 1 too (0.85 and 1.0 stay fractions) */
-            if (eff <= 0 || eff > 1) return Need("Efficiency", "0 to 100% - most inverters are 80-90%");   /* FRESH-018 */
+            string lt = Regex.Replace((loadText ?? "").Trim(), @"\s*(k?w|watts?)\s*$", "", RegexOptions.IgnoreCase); double load = Num1(lt); if (Regex.IsMatch(loadText ?? "", @"(?<![a-z])kw\b", RegexOptions.IgnoreCase)) load *= 1000;   /* FRESH-073; bug-hunt ML-100: "1.5kW" with no space too */
+            if (load < 0) return Need("Load", "can't be negative - type the watts, e.g. 300 W");
+            if (!Finite(load) || load <= 0) return Need("Load", "type the watts, e.g. 300 W");
+            /* QA 21 Dec BUG-46: with % it's a percent; without, up to 1 is a fraction (0.85, 1, 1.0, 1,0 = 100%) and above 1 a percent - and the result says which */
+            string et = (effText ?? "").Trim(); double eff = 0.85; string effHow = "";
+            if (et != "")
+            {
+                bool pc = et.Contains("%"); double e = Num1(et.Replace("%", "")); if (!Finite(e)) return Need("Efficiency", "type a percent (85%) or a fraction (0.85)");
+                eff = pc || e > 1 ? e / 100 : e; effHow = pc ? "" : " (" + et + " read as a " + (e > 1 ? "percent" : "fraction") + ")";
+            }
+            if (eff <= 0 || eff > 1) return Need("Efficiency", "0 to 100% (or a fraction, 0 to 1) - most inverters are 80-90%");   /* FRESH-018 */
             double hours = wh * eff / load, real = hours * (load > wh ? 0.6 : 0.8);
+            if (!Finite(hours, real)) return Need("Battery", "those numbers don't make a runtime - check them");
             return new List<string[]> {
                 R(real < 5.0 / 60 ? 1 : 0, "Runtime", "about " + Dur(real * 3600) + " at " + F(load, "0") + " W", "Energy × inverter efficiency ÷ load, less ~20% (more at heavy loads) for battery chemistry and age.", "i"),
-                R(3, "On paper", Dur(hours * 3600) + " from " + F(wh, "0") + " Wh at " + Pct(eff * 100) + " efficiency", "", "i"),
+                R(3, "On paper", Dur(hours * 3600) + " from " + F(wh, "0") + " Wh at " + Pct(eff * 100) + " efficiency" + effHow, "", "i"),
                 R(3, "Rule of thumb", "batteries lose a lot of runtime after 3-5 years - test it once a year", "", "i") };
         }
 
@@ -264,17 +299,19 @@ namespace AdeeboMeter
             double n = First(t); if (double.IsNaN(n)) return Need("Uptime", "type e.g. 99.9% - or a downtime, e.g. 4 h a year");
             const double Year = 365.25 * 86400;
             if (!t.Contains("%") && !Regex.IsMatch(t, "[a-z]") && n > 100) return Need("Uptime", "a percentage is 0 to 100 - for a downtime add its unit, e.g. 2 h a year");   /* hunters11 lab L-3 */
-            if (t.Contains("%") || (n > 0 && n <= 100 && !Regex.IsMatch(t, "[a-z]"))) up = n / 100;   /* bug-hunt ML-62: a bare number is a percentage (a downtime needs its unit: 4 h) */
+            if (t.Contains("%") || (n >= 0 && n <= 100 && !Regex.IsMatch(t, "[a-z]"))) up = n / 100;   /* bug-hunt ML-62: a bare number is a percentage (a downtime needs its unit: 4 h); QA 21 Dec BUG-41: a bare 0 is 0%, as "0%" is */
             else
             {
-                double secs = Time(Regex.Replace(t, @"\s*(a|per|/)\s*(year|quarter|month|week|day).*$", "").Trim()); if (double.IsNaN(secs)) return Need("Uptime", "type e.g. 99.9% or 4 h a year");
-                double per = t.Contains("quarter") ? Year / 4 : t.Contains("month") ? Year / 12 : t.Contains("week") ? 7 * 86400 : t.Contains("day") ? 86400 : Year;
+                /* QA 21 Dec BUG-42: the period is the word after "a", "per" or "/" - not any "day" in the text ("1 day a year"); the long unit words read too (Time) */
+                var pm = Regex.Match(t, @"\s*(?:\ba\b|\bper\b|/)\s*(year|yr|quarter|month|week|day)s?\b.*$"); string pw = pm.Success ? pm.Groups[1].Value : "year";
+                double secs = Time((pm.Success ? t.Substring(0, pm.Index) : t).Trim()); if (double.IsNaN(secs)) return Need("Uptime", "type e.g. 99.9% or 4 h a year");
+                double per = pw == "quarter" ? Year / 4 : pw == "month" ? Year / 12 : pw == "week" ? 7 * 86400 : pw == "day" ? 86400 : Year;
                 up = 1 - secs / per;
             }
-            if (up <= 0 || up > 1) return Need("Uptime", "has to be between 0 and 100%");
+            if (!Finite(up) || up < 0 || up > 1) return Need("Uptime", "has to be between 0 and 100% - a downtime can't be longer than its period");   /* 0% is allowed: always down */
             double down = 1 - up; Func<double, string> D = s2 => down == 0 ? "none" : Dur(s2);   /* FRESH-020: 100% is a target with no downtime */
             return new List<string[]> {
-                R(0, "Uptime", Pct(up * 100) + "  (" + (down == 0 ? "no downtime at all - nothing real promises this" : F(-Math.Log10(down), "0.#") + " nines") + ")", "", "i"),
+                R(0, "Uptime", Pct(up * 100) + "  (" + (down == 0 ? "no downtime at all - nothing real promises this" : up == 0 ? "down all the time - no uptime at all" : F(-Math.Log10(down), "0.#") + " nines") + ")", "", "i"),
                 R(3, "Down a year", D(down * Year), "", "i"), R(3, "Down a month", D(down * Year / 12), "", "i"),
                 R(3, "Down a week", D(down * 7 * 86400), "", "i"), R(3, "Down a day", D(down * 86400), "", "i"),
                 R(3, "Two in a row", "two " + Pct(up * 100) + " parts in series give " + Pct(up * up * 100) + " - each link in the chain counts", "", "i") };
@@ -286,19 +323,26 @@ namespace AdeeboMeter
             double now = Bare(nowText) ? First(nowText) * 1e12 : Size(nowText);   /* a bare number is TB; "10 elephants" isn't (FRESH-054) */
             if (double.IsNaN(now) || now <= 0) return Need("Storage now", "type e.g. 10 TB");
             string g = (growText ?? "").ToLowerInvariant(); double gv = First(g); if (double.IsNaN(gv) || gv < 0) return Need("Growth", "type e.g. 3% a month or 2 TB a year");   /* FRESH-021: 0 is flat */
-            bool pct = g.Contains("%"); double perMonth = g.Contains("year") ? 1.0 / 12 : g.Contains("week") ? 52.0 / 12 : g.Contains("day") ? 30.4 : 1;
-            Func<double, double> after = mo => pct ? now * Math.Pow(1 + gv / 100, mo * perMonth) : now + Size(Regex.Replace(g, @"\s*(a|per|/)\s*(year|month|week|day).*$", "")) * mo * perMonth;
+            /* QA 21 Dec BUG-99: the period is the word after "a", "per", "/", "every" or "each" - hour, day, week, month, quarter or year; any other is refused (none = a month) */
+            bool pct = g.Contains("%"); var gp = Regex.Match(g, @"\s*(?:\ba\b|\bper\b|/|\bevery\b|\beach\b)\s*([a-z]+)"); string gw = gp.Success ? gp.Groups[1].Value : "month"; if (gw.Length > 2 && gw.EndsWith("s", StringComparison.Ordinal)) gw = gw.Substring(0, gw.Length - 1);
+            double perMonth = gw == "hour" || gw == "hr" || gw == "h" ? 30.4 * 24 : gw == "day" || gw == "d" ? 30.4 : gw == "week" || gw == "wk" || gw == "w" ? 52.0 / 12 : gw == "month" || gw == "mo" ? 1 : gw == "quarter" ? 1.0 / 3 : gw == "year" || gw == "yr" || gw == "y" ? 1.0 / 12 : -1;
+            if (perMonth < 0) return Need("Growth", "per hour, day, week, month or year - e.g. 3% a month or 2 TB a year");
+            string g0 = (growText ?? "").Trim(), gAmt = gp.Success ? (growText ?? "").Substring(0, Math.Min(gp.Index, (growText ?? "").Length)).Trim() : g0;   /* the typed case: TB is bytes, Tb bits */
+            Func<double, double> after = mo => pct ? now * Math.Pow(1 + gv / 100, mo * perMonth) : now + Size(gAmt) * mo * perMonth;
             if (!pct && double.IsNaN(after(1))) return Need("Growth", "type e.g. 3% a month or 2 TB a year");
-            var rows = new List<string[]> { R(3, "In 12 months", ByteSize(after(12)), "", "i"), R(3, "In 3 years", ByteSize(after(36)), "", "i") };
-            double cap = Bare(capText) ? First(capText) * 1e12 : Size(capText);
+            Func<double, string> big = x => Finite(x) && x < 1e30 ? ByteSize(x) : "over 10^30 bytes - more than all the storage there is";
+            var rows = new List<string[]> { R(3, "In 12 months", big(after(12)), "", "i"), R(3, "In 3 years", big(after(36)), "", "i") };
+            double cap = Bare(capText) ? First(capText) * 1e12 : Size(capText); if (!string.IsNullOrWhiteSpace(capText) && double.IsNaN(cap)) return Need("Capacity", "type e.g. 40 TB");
             if (!double.IsNaN(cap) && cap > 0)
             {
                 if (cap <= now) rows.Insert(0, R(2, "Full", "already at or past " + ByteSize(cap), "", "i"));
                 else
                 {
-                    int mo = 0; while (after(mo) < cap && mo < 1200) mo++;
-                    int warn = 0; while (after(warn) < cap * 0.8 && warn < 1200) warn++;
-                    rows.Insert(0, R(mo <= 6 ? 2 : mo <= 18 ? 1 : 0, "Full in", mo >= 1200 ? (gv == 0 ? "never - it isn't growing" : "over 100 years") : (mo < 24 ? mo + " months" : F(mo / 12.0, "0.#") + " years") + " · 80% in " + (warn < 24 ? warn + " months" : F(warn / 12.0, "0.#") + " years"), "Order more at 80% - buying, shipping and migrating takes months.", "i"));
+                    /* QA 21 Dec BUG-100: full in exactly 100 years (month 1200) says 100 years; only past it is "over 100 years" */
+                    int mo = 0; while (after(mo) < cap && mo <= 1200) mo++;
+                    int warn = 0; while (after(warn) < cap * 0.8 && warn <= 1200) warn++;
+                    Func<int, string> when = k => k <= 1 ? "within a month" : k < 24 ? k + " months" : F(k / 12.0, "0.#") + " years";
+                    rows.Insert(0, R(mo <= 6 ? 2 : mo <= 18 ? 1 : 0, "Full in", mo > 1200 ? (gv == 0 ? "never - it isn't growing" : "over 100 years") : when(mo) + " · 80% in " + when(warn), "Order more at 80% - buying, shipping and migrating takes months.", "i"));
                 }
             }
             return rows;
@@ -338,14 +382,23 @@ namespace AdeeboMeter
             foreach (var bx in new[] { Tuple.Create(videoText, vh, "Video"), Tuple.Create(callText, ch, "Calls"), Tuple.Create(gameText, gh, "Games") })   /* bug-hunt L-130: a box that isn't hours says so */
                 if (!string.IsNullOrWhiteSpace(bx.Item1) && double.IsNaN(bx.Item2)) return Need(bx.Item3, "\"" + bx.Item1.Trim() + "\" isn't hours a day - e.g. 3 h or 30 min");
             foreach (var x in new[] { vh, ch, gh }) if (x < 0 || x > 24) return Need("Hours", "0 to 24 hours a day - e.g. 3 h HD or 30 min");   /* FRESH-025 */
-            double vRate = v.Contains("4k") || v.Contains("uhd") ? 7 : v.Contains("sd") ? 1 : 3;   /* GB an hour (the big streaming services' own figures) */
+            string vName = "HD (720p)"; double vRate = 3; bool vFound = false;   /* GB an hour (the big streaming services' own figures) */
+            for (int ri = 0; ri < VideoRes.Length && !vFound; ri++) for (int ai = 2; ai < VideoRes[ri].Length && !vFound; ai++)
+                if (Regex.IsMatch(v, @"(?<![a-z0-9])" + Regex.Escape(VideoRes[ri][ai]) + @"(?![a-z])")) { vFound = true; vName = VideoRes[ri][0]; vRate = double.Parse(VideoRes[ri][1], CultureInfo.InvariantCulture); }
+            if (!vFound && Regex.IsMatch(v, @"(?<![0-9])[0-9]{3,4}\s*p(?![a-z])|(?<![0-9])[0-9]+\s*k(?![a-z])")) return Need("Video", "pick a quality: SD (480p), HD (720p), 1080p, 1440p or 4K (2160p)");
             double[] gb = { double.IsNaN(vh) ? 0 : vh * vRate * 30.4, double.IsNaN(ch) ? 0 : ch * 1.0 * 30.4, double.IsNaN(gh) ? 0 : gh * 0.1 * 30.4 };
-            double total = gb.Sum();
+            double total = gb.Sum(); if (!Finite(total)) return Need("Hours", "0 to 24 hours a day - e.g. 3 h HD or 30 min");
             return new List<string[]> {
-                R(0, "A month", F(total, "0") + " GB", "Video " + F(vRate, "0") + " GB an hour, video calls ~1 GB, online games ~0.1 GB (not counting game downloads and updates, often 50-150 GB each).", "i"),
+                R(0, "A month", F(total, "0") + " GB", "Video at " + vName + " " + F(vRate, "0") + " GB an hour, video calls ~1 GB, online games ~0.1 GB (not counting game downloads and updates, often 50-150 GB each).", "i"),
                 R(3, "Video", F(gb[0], "0") + " GB", "", "i"), R(3, "Calls", F(gb[1], "0") + " GB", "", "i"), R(3, "Games", F(gb[2], "0") + " GB", "", "i"),
                 R(total > 1000 ? 1 : 3, "Plan", total > 1000 ? "over 1 TB - check your plan's cap" : "fits most capped plans above " + F(Math.Ceiling(total / 100) * 100, "0") + " GB", "", "i") };
         }
+
+        // QA 21 Dec BUG-47: one table of video qualities - name, GB an hour, then every way it is written (2160p = 4K = UHD).
+        // The first row that matches wins, so "ultra hd" and "full hd" are found before plain "hd"
+        static readonly string[][] VideoRes = {
+            new[] { "4K (2160p)", "7", "2160p", "4k", "uhd", "ultra hd" }, new[] { "1440p", "5", "1440p", "2k", "qhd" },
+            new[] { "1080p", "3", "1080p", "fhd", "full hd" }, new[] { "HD (720p)", "3", "720p", "hd" }, new[] { "SD (480p)", "1", "480p", "sd" } };
 
         // hours a day from "2 h", "30 min", "4K 2 h" or a bare "3" - the 4 of 4K or the 1080 of 1080p is not a time (FRESH-024/075)
         static double Hours(string t)
@@ -400,9 +453,9 @@ namespace AdeeboMeter
             double dM = down / 1e6, uM = double.IsNaN(up) ? double.NaN : up / 1e6;
             int ok = unknown.Count > 0 ? 1 : 0;   /* FRESH-076: with something left out, green would be a guess */
             var rows = new List<string[]> {
-                R(dM >= needD * 1.3 ? ok : dM >= needD ? 1 : 2, "Download", F(needD, "0") + " Mbps needed of your " + F(dM, "0") + (dM >= needD * 1.3 ? " - plenty" : dM >= needD ? " - tight; Wi-Fi usually gets less than the plan" : " - not enough at once"), "Plans are the most you'll get on a cable; Wi-Fi often delivers half to two thirds.", "i") };
-            if (!double.IsNaN(uM)) rows.Add(R(uM >= needU * 1.3 ? ok : uM >= needU ? 1 : 2, "Upload", F(needU, "0.#") + " Mbps needed of your " + F(uM, "0.#") + (uM >= needU ? "" : " - calls and streams will break up first"), "", "i"));
-            else rows.Add(R(3, "Upload", F(needU, "0.#") + " Mbps needed - type your plan's upload to check it", "", "i"));
+                R(dM >= needD * 1.3 ? ok : dM >= needD ? 1 : 2, "Download", Bits(needD * 1e6) + " needed of your " + Bits(down) + (dM >= needD * 1.3 ? " - plenty" : dM >= needD ? " - tight; Wi-Fi usually gets less than the plan" : " - not enough at once"), "Plans are the most you'll get on a cable; Wi-Fi often delivers half to two thirds.", "i") };
+            if (!double.IsNaN(uM)) rows.Add(R(uM >= needU * 1.3 ? ok : uM >= needU ? 1 : 2, "Upload", Bits(needU * 1e6) + " needed of your " + Bits(up) + (uM >= needU ? "" : " - calls and streams will break up first"), "", "i"));
+            else rows.Add(R(3, "Upload", Bits(needU * 1e6) + " needed - type your plan's upload to check it", "", "i"));
             rows.Add(R(unknown.Count > 0 ? 1 : 3, "Counted", string.Join(", ", what) + (unknown.Count > 0 ? "  ·  not known, so not counted: " + string.Join(", ", unknown) : ""), unknown.Count > 0 ? "Known: " + string.Join(", ", Uses.Keys) + "." : "", "i"));
             return rows;
         }
@@ -424,7 +477,7 @@ namespace AdeeboMeter
                 double bytes = Size(t); if (double.IsNaN(bytes)) { double mult = u.StartsWith("T", StringComparison.OrdinalIgnoreCase) ? 1e12 : u.StartsWith("G", StringComparison.OrdinalIgnoreCase) ? 1e9 : u.StartsWith("M", StringComparison.OrdinalIgnoreCase) ? 1e6 : u.StartsWith("K", StringComparison.OrdinalIgnoreCase) ? 1e3 : 1; bytes = v * mult / 8; }
                 rows.Add(R(0, "Decimal", ByteSize(bytes) + " (what drive makers and networks use)", "", "i"));
                 rows.Add(R(0, "Binary", BinSize(bytes) + " (what Windows shows, though it writes GB)", "", "i"));
-                rows.Add(R(3, "Bits", Bits(bytes * 8).Replace("ps", "") + " · " + (bytes * 8 < 9.2e18 ? I((long)(bytes * 8)) : (bytes * 8).ToString("0.###e0", CultureInfo.InvariantCulture)) + " bits", "", "i"));
+                rows.Add(R(3, "Bits", Bits(bytes * 8).Replace("ps", "") + " · " + (bytes * 8 < 9.2e18 ? (Whole(bytes * 8) ? I((long)Math.Round(bytes * 8)) : F(bytes * 8, "0.##")) : (bytes * 8).ToString("0.###e0", CultureInfo.InvariantCulture)) + " bits", "", "i"));
             }
             else
             {
@@ -440,7 +493,7 @@ namespace AdeeboMeter
         {
             string l = (lineText ?? "").ToLowerInvariant(); bool e1 = l.Contains("e1"), t1 = l.Contains("t1") || l.Contains("ds1");
             if (!e1 && !t1) return Need("Line", "type E1 or T1");
-            int max = e1 ? 31 : 24; double n = First(slotsText); int ts = double.IsNaN(n) ? (e1 ? 30 : 24) : Whole(n) ? (int)n : -1;   /* FRESH-027: 2.9 slots isn't 2 */
+            int max = e1 ? 31 : 24; double n = First(slotsText); int ts = string.IsNullOrWhiteSpace(slotsText) ? (e1 ? 30 : 24) : double.IsNaN(n) ? -1 : Whole(n) ? (int)n : -1;   /* FRESH-027: 2.9 slots isn't 2 */
             if (ts < 1 || ts > max) return Need("Timeslots", "1 to " + max + " on " + (e1 ? "an E1" : "a T1"));
             var rows = new List<string[]> {
                 R(0, "Bandwidth", I(ts * 64) + " kbps for " + ts + " timeslot" + (ts == 1 ? "" : "s"), "Each timeslot (DS0) is 8 bits × 8000 frames a second = 64 kbps.", "i"),
@@ -456,16 +509,21 @@ namespace AdeeboMeter
             var pd = Nums(pdvText); if (pd.Length == 0) return Need("Delay variation", "type e.g. 30 ms, or the measured range 20-70 ms");
             if (pd.Length > 2) return Need("Delay variation", "one number, or a range of two - e.g. 30 ms, or 20-70 ms");   /* bug-hunt L-126 */
             if (pd.Any(x => x < 0)) return Need("Delay variation", "can't be negative - e.g. 30 ms, or 20-70 ms");   /* FRESH-028 */
-            double pdv = pd.Length >= 2 ? Math.Abs(pd[1] - pd[0]) : pd[0]; double pt = First(ptimeText);
-            if (string.IsNullOrWhiteSpace(ptimeText)) pt = 20; else if (double.IsNaN(pt) || pt <= 0) return Need("Packet time", "more than 0 - usually 20 ms");   /* FRESH-051 */
+            double pdv = pd.Length >= 2 ? Math.Abs(pd[1] - pd[0]) : pd[0];
+            /* QA 21 Dec BUG-50: a unit on the packet time counts ("0.02 s" is 20 ms); a plain number stays ms - and the result says which */
+            string ptt = (ptimeText ?? "").Trim(); double pt; string ptHow;
+            if (ptt == "") { pt = 20; ptHow = "assumed"; } else if (Bare(ptt)) { pt = Num1(ptt); ptHow = "a plain number is ms"; } else { pt = Time(ptt) * 1000; ptHow = "from " + ptt; }
+            if (!Finite(pt) || pt <= 0) return Need("Packet time", "more than 0 - usually 20 ms (a plain number is ms; 0.02 s works too)");   /* FRESH-051 */
+            pt = Math.Round(pt, 6);
             double buf = Math.Ceiling(pdv * 1.5 / pt) * pt; if (buf < pt) buf = pt;
             string c = (codecText ?? "").ToLowerInvariant(); double cd = c.Contains("729") ? 25 : c.Contains("opus") ? 26.5 : 1;   /* codec + look-ahead delay, ms */
             bool known = c.Trim() == "" || c.Contains("729") || c.Contains("opus") || c.Contains("711") || c.Contains("pcm");   /* FRESH-052 */
             double net = pd.Length >= 2 ? Math.Min(pd[0], pd[1]) : 40;
-            double m2e = cd + pt + net + buf;
+            double m2e = cd + pt + net + buf; if (!Finite(buf, m2e)) return Need("Delay variation", "type e.g. 30 ms, or the measured range 20-70 ms");
             return new List<string[]> {
-                R(0, "Buffer", F(buf, "0") + " ms (" + F(buf / pt, "0") + " packets of " + F(pt, "0") + " ms)", "About 1.5 × the delay variation, rounded up to whole packets - big enough that late packets still play.", "i"),
+                R(0, "Buffer", F(buf, "0.##") + " ms (" + F(buf / pt, "0") + " packets of " + F(pt, "0.##") + " ms)", "About 1.5 × the delay variation, rounded up to whole packets - big enough that late packets still play.", "i"),
                 R(m2e > 400 ? 2 : m2e > 150 ? 1 : 0, "Mouth to ear", "about " + F(m2e, "0") + " ms" + (m2e > 400 ? " - people will talk over each other" : m2e > 150 ? " - noticeable; ITU G.114 says keep under 150 ms" : " - fine"), "Codec + packet time + network delay" + (pd.Length < 2 ? " (40 ms assumed)" : "") + " + buffer." + (known ? "" : " The delay of " + (codecText ?? "").Trim() + " isn't in my table - 1 ms assumed; most compressed codecs add 20-40 ms."), "i"),
+                R(3, "Packet time", F(pt, "0.##") + " ms (" + ptHow + ")", "", "i"),
                 R(3, "Too small", "packets that arrive later than the buffer are dropped - choppy audio even with 0% network loss", "", "i") };
         }
     }

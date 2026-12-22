@@ -55,7 +55,7 @@ namespace AdeeboMeter
                 g.DrawString(L.T("Choose your view"), Draw.fTitle, ink, x, y);
                 if (viewNote != "") using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(viewNote, Draw.fSmall, nb, x + g.MeasureString(L.T("Choose your view"), Draw.fTitle).Width + 16 * S, y + 10 * S);
                 string cl = L.T("Close"); var cs = g.MeasureString(cl, Draw.fBodyB); var cr = new RectangleF(x + w - cs.Width, y + 4 * S, cs.Width, cs.Height);
-                g.DrawString(cl, Draw.fBodyB, sub, cr.X, cr.Y); Act(viewSheet, cr, HideViewSheet);
+                g.DrawString(cl, Draw.fBodyB, sub, cr.X, cr.Y); ActNamed(viewSheet, cr, HideViewSheet, cl);
                 y += 36 * S;
                 g.DrawString(L.T("One click changes the pages, how hard it watches and what sits in the corner. Each view keeps your own changes. Learn is in every view."), Draw.fBody, sub, new RectangleF(x, y, w, 40 * S)); y += 40 * S;
                 var all = Views.All(); all = all.Where(v => !Views.IsBuiltIn(v[0])).Concat(all.Where(v => Views.IsBuiltIn(v[0]))).ToList(); int cols = w > 980 * S ? 3 : w > 640 * S ? 2 : 1; float gap = 14 * S, cw = (w - (cols - 1) * gap) / cols, ch = 250 * S;
@@ -63,7 +63,7 @@ namespace AdeeboMeter
                 {
                     var v = all[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
                     PaintViewCard(g, v, r);
-                    string id = v[0]; Act(viewSheet, r, delegate { StartSwitch(id); });
+                    string id = v[0]; ActNamed(viewSheet, r, delegate { StartSwitch(id); }, Views.NameOf(id));
                 }
                 y += ((all.Count + cols - 1) / cols) * (ch + gap) + 6 * S;
                 // make one / put back / remove / pages one by one
@@ -73,7 +73,7 @@ namespace AdeeboMeter
                     var ts = g.MeasureString(t, Draw.fBodyB); var pr = new RectangleF(bx, y, ts.Width + 32 * S, 38 * S);
                     Theme.Fill(g, pr, 19 * S, acc == null ? Theme.Card : Kit.Soft(acc)); Theme.Stroke(g, pr, 19 * S, acc == null ? Theme.Line : Kit.Accent(acc), 1);
                     using (var b = new SolidBrush(acc == null ? Theme.Ink : Kit.Ink(acc))) g.DrawString(t, Draw.fBodyB, b, pr.X + 16 * S, pr.Y + (38 * S - ts.Height) / 2);
-                    Act(viewSheet, pr, a); bx = pr.Right + 10 * S;
+                    ActNamed(viewSheet, pr, a, t); bx = pr.Right + 10 * S;
                 };
                 pill(L.T("+ Make a view from what I have now"), "mine", MakeView);
                 string cur = Cfg.View;

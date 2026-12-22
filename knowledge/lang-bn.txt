@@ -8579,7 +8579,7 @@ If the card were free: {0} · 4-bit · 8K context	কার্ড খালি �
 Committed	কমিটেড
 Core clock	কোর ক্লক
 Disk errors	ডিস্ক ত্রুটি
-Drawing as it reads, every 2 seconds...	পড়ার সাথে সাথে আঁকা হচ্ছে, প্রতি 2 সেকেন্ডে...
+Drawing as it reads, every {0} seconds...	পড়ার সাথে সাথে আঁকা হচ্ছে, প্রতি {0} সেকেন্ডে...
 Driver time (DPC)	ড্রাইভারের সময় (DPC)
 Dual channel	ডুয়াল চ্যানেল
 Errors the hardware reported (WHEA)	হার্ডওয়্যার যে ত্রুটি জানিয়েছে (WHEA)
@@ -8774,3 +8774,15 @@ Type what it costs a month, for example 20.	মাসে কত খরচ তা
 {0} a day	দিনে {0}
 {0} a month	মাসে {0}
 {0} plans at most.	সর্বোচ্চ {0}টি প্ল্যান।
+{0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	{0}টি ইতিহাস ফাইল মুছে ফেলা যায়নি, কারণ অন্য একটি প্রোগ্রাম সেগুলো খুলে রেখেছে। সেটি বন্ধ করে আবার মুছুন-এ ক্লিক করুন।
+Making the PDF...	PDF তৈরি হচ্ছে...
+The connection is fine. Your PC is worth a look.	সংযোগ ঠিক আছে। আপনার পিসিটা একবার দেখা দরকার।
+10 s average {0}%	10 সেকেন্ডের গড় {0}%
+ended {0}	শেষ হয়েছে {0}
+still going	এখনও চলছে
+next check: {0} or later, while the PC is idle	পরের পরীক্ষা: {0} বা তার পরে, পিসি অলস থাকলে
+Open at {0}	{0}-এ খোলা
+open at {0}	{0}-এ খোলা
+{0} connections · {1} open at {2}	{0}টি সংযোগ · {2}-এ {1}টি খোলা
+Can't save the history - trying again each minute	ইতিহাস সংরক্ষণ করা যাচ্ছে না - প্রতি মিনিটে আবার চেষ্টা হচ্ছে
+Couldn't put this passport together just now. Check again tries once more.	এই মুহূর্তে পাসপোর্টটি তৈরি করা যায়নি। আবার পরীক্ষা করুন চাপলে আরেকবার চেষ্টা হবে।

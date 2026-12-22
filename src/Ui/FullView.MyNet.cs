@@ -49,12 +49,20 @@ namespace AdeeboMeter
             if (tab == "mynet" && mynetCanvas != null && (MyNet.Version != mnVer || AppBytes.Version != dbaVer)) { mnVer = MyNet.Version; dbaVer = AppBytes.Version; mynetCanvas.Invalidate(); }
         }
         static string ModeName(int secs) { return secs == MyNet.Live ? L.T("Live") : secs == 0 ? L.T("Snapshot") : secs == 30 ? L.T("30 s") : secs == 60 ? L.T("1 min") : L.T("2 min"); }
+        // a running time: 1:01, and 1:01:01 from the first hour on (QA-099: an hour and a minute read as a minute)
+        internal static string Clock3(double secs)
+        {
+            var d = TimeSpan.FromSeconds(double.IsNaN(secs) ? 0 : Math.Max(0, Math.Min(secs, 1e8)));
+            return (d.TotalHours >= 1 ? ((int)d.TotalHours).ToString(CultureInfo.InvariantCulture) + ":" : "") + d.ToString(d.TotalHours >= 1 ? @"mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
+        }
+        // "now" only while it watches; a snapshot or a stopped watch says when it was (QA-016). "" = now
+        internal static string MyNetWas(MyNet.View v) { return v.Running || v.State == MyNet.State.Idle ? "" : (v.Ended != DateTime.MinValue ? v.Ended : v.Started).ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); }
         internal static string MyNetStatus(MyNet.View v)
         {
             if (v.State == MyNet.State.Failed) return L.T("Couldn't read the connection table") + (v.Error != "" ? " - " + v.Error : "");
             if (v.State == MyNet.State.Idle) return L.T("Nothing watched yet");
-            string t = TimeSpan.FromSeconds(Math.Max(0, v.Elapsed)).ToString(@"m\:ss", CultureInfo.InvariantCulture);
-            if (v.Running) return v.Secs == MyNet.Live ? L.T("Watching live") + " · " + t : v.Secs > 0 ? string.Format(L.T("Watching · {0} left"), TimeSpan.FromSeconds(Math.Max(0, Math.Ceiling(v.Secs - v.Elapsed))).ToString(@"m\:ss", CultureInfo.InvariantCulture)) : L.T("Taking a snapshot...");
+            string t = Clock3(v.Elapsed);
+            if (v.Running) return v.Secs == MyNet.Live ? L.T("Watching live") + " · " + t : v.Secs > 0 ? string.Format(L.T("Watching · {0} left"), Clock3(Math.Ceiling(v.Secs - v.Elapsed))) : L.T("Taking a snapshot...");
             return v.Secs == 0 ? string.Format(L.T("Snapshot at {0}"), v.Started.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : string.Format(L.T("Watched {0} · stopped"), t);
         }
 
@@ -122,7 +130,7 @@ namespace AdeeboMeter
             }
             g.DrawImageUnscaled(mnMapBmp, (int)mr.X, (int)mr.Y);
             MyNetArcs(g, mr, v, 50, 0f, ranks);
-            PaintMyNetKey(g, x + 16 * S, box.Bottom - 54 * S, mapW - 32 * S);
+            PaintMyNetKey(g, x + 16 * S, box.Bottom - 54 * S, mapW - 32 * S, MyNetWas(v));
 
             // ---- under the map: what kind of traffic, and the busiest addresses
             float uy = box.Bottom + 14 * S;
@@ -150,7 +158,7 @@ namespace AdeeboMeter
         internal static string AppLabel(string app) { return app == "?" ? L.T("Unknown app") : app; }
 
         // the key: you, a line open now, a line from earlier; then what "country" means
-        void PaintMyNetKey(Graphics g, float x, float y, float w)
+        void PaintMyNetKey(Graphics g, float x, float y, float w, string was)
         {
             using (var mb = new SolidBrush(Theme.Muted))
             {
@@ -159,7 +167,7 @@ namespace AdeeboMeter
                 using (var bp = new Pen(Theme.Blue, 2 * S)) g.DrawEllipse(bp, kx, ky - 5 * S, 10 * S, 10 * S);
                 kx += 16 * S; string t = L.T("you"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
                 using (var lp = new Pen(Theme.Sub, 2 * S)) g.DrawLine(lp, kx, ky, kx + 18 * S, ky);
-                kx += 24 * S; t = L.T("open now"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
+                kx += 24 * S; t = was != "" ? string.Format(L.T("open at {0}"), was) : L.T("open now"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
                 using (var lp = new Pen(Theme.Sub, 2 * S) { DashStyle = DashStyle.Dash }) g.DrawLine(lp, kx, ky, kx + 18 * S, ky);
                 kx += 24 * S; t = L.T("earlier"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
                 t = L.T("darker = more connections"); if (kx + g.MeasureString(t, Draw.fSmall).Width < x + w) g.DrawString(t, Draw.fSmall, mb, kx, y);
@@ -215,8 +223,9 @@ namespace AdeeboMeter
             var card = new RectangleF(x, y, w, 10); float py = y + 14 * S, px = x + 14 * S, pw = w - 28 * S;
             int kept = v.Secure + v.Web + v.OtherPort, fam = v.V4 + v.V6, placed = v.Places.Sum(p => p.Flows), unknown = v.Unplaced + v.NoList;
             Func<int, int, string> pct = (a, b) => b == 0 ? "-" : ((int)Math.Round(100.0 * a / b)).ToString(CultureInfo.CurrentCulture) + "%";
+            string was = MyNetWas(v);
             var tiles = new[] {
-                Tuple.Create("join", L.T("Open now"), v.Active.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("of {0}"), v.Unique.ToString("N0", CultureInfo.CurrentCulture)), v.Unique == 0 ? 0f : v.Active / (float)v.Unique),
+                Tuple.Create("join", was != "" ? string.Format(L.T("Open at {0}"), was) : L.T("Open now"), v.Active.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("of {0}"), v.Unique.ToString("N0", CultureInfo.CurrentCulture)), v.Unique == 0 ? 0f : v.Active / (float)v.Unique),
                 Tuple.Create("world", L.T("Countries"), v.Places.Count.ToString(CultureInfo.CurrentCulture), unknown > 0 ? string.Format(L.T("+{0} unknown"), unknown) : "", placed + unknown == 0 ? 0f : placed / (float)(placed + unknown)),
                 Tuple.Create("lock", L.T("Secure web"), pct(v.Secure, kept), "", kept == 0 ? 0f : v.Secure / (float)kept),
                 Tuple.Create("route", "IPv6", pct(v.V6, fam), "", fam == 0 ? 0f : v.V6 / (float)fam) };

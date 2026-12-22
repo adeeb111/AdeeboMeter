@@ -257,11 +257,31 @@ namespace AdeeboMeter
         public static object ParseWhole(string s) { int i = 0; depth = 0; try { var v = Val(s, ref i); Ws(s, ref i); return i >= s.Length ? v : null; } catch (InvalidDataException) { return null; } }
         // a value written back as JSON that is also safe inside a <script>: < > & and the two line separators escaped
         public static string Write(object v) { var sb = new StringBuilder(); Write(sb, v, 0); return sb.ToString(); }
+        // 21 Dec QA (BUG-40): a number written exactly as it came - a JSON-RPC id like 9007199254740993 doesn't survive a double
+        public sealed class RawNum { public readonly string Text; public RawNum(string t) { Text = t; } }
+        static readonly System.Text.RegularExpressions.Regex NumRx = new System.Text.RegularExpressions.Regex(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$");
+        // the text of a top-level member's number (depth 1 only - an "id" inside params is never taken), or null
+        public static string TopLevelNumber(string s, string key)
+        {
+            if (s == null || s.Length > 2000000) return null; int depth = 0; bool inStr = false; int keyStart = -1; string lastKey = null; bool afterColon = false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (inStr) { if (c == '\\') { i++; continue; } if (c == '"') { inStr = false; if (depth == 1 && !afterColon && keyStart >= 0) lastKey = s.Substring(keyStart, i - keyStart); } continue; }
+                if (c == '"') { inStr = true; keyStart = i + 1; continue; }
+                if (c == '{' || c == '[') { depth++; afterColon = false; continue; }
+                if (c == '}' || c == ']') { depth--; afterColon = false; continue; }
+                if (depth == 1 && c == ':') { afterColon = true; if (lastKey == key) { int j = i + 1; while (j < s.Length && char.IsWhiteSpace(s[j])) j++; int st = j; while (j < s.Length && "+-0123456789.eE".IndexOf(s[j]) >= 0) j++; string t = s.Substring(st, j - st); return NumRx.IsMatch(t) ? t : null; } continue; }
+                if (depth == 1 && c == ',') { afterColon = false; lastKey = null; }
+            }
+            return null;
+        }
         static void Write(StringBuilder sb, object v, int d)
         {
             if (d > 64) throw new InvalidDataException("JSON nested too deep");
             if (v == null) { sb.Append("null"); return; }
             if (v is bool) { sb.Append((bool)v ? "true" : "false"); return; }
+            if (v is RawNum) { sb.Append(((RawNum)v).Text); return; }
             if (v is double) { double x = (double)v; sb.Append(double.IsNaN(x) || double.IsInfinity(x) ? "null" : x.ToString("R", CultureInfo.InvariantCulture)); return; }
             var str = v as string;
             if (str != null)

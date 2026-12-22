@@ -76,19 +76,21 @@ namespace AdeeboMeter
             // 25 Nov (Adeeb): one line, not two - the buddy's line when the buddy speaks (it carries the same fact in its voice),
             // the plain verdict when it doesn't (Serious, face only, quiet with no problem)
             // a problem keeps the plain verdict (as the widget's hover card does), and so does a page showing its own line
-            string quip = snap.Level == 2 && !snap.Waiting || PageSpeaks() ? "" : Mood.Quip(snap); string head = quip != "" ? Typing.Show("verdict", quip, on, vr) : (snap.Level == 0 && !snap.Waiting && !Voice.Serious ? Voice.Greet() + " " : "") + snap.Headline;   /* T38-2: no cheery greeting before "Checking..." */ string fullHead = quip != "" ? quip : head; quip = "";
+            string scoped = HeaderScoped(snap.Headline, snap.Level, snap.Waiting, snap.Path.Length > 0 ? snap.Path[0] : 3, CareLvCached());   /* QA-004 */
+            string quip = snap.Level == 2 && !snap.Waiting || scoped != null || PageSpeaks() ? "" : Mood.Quip(snap); string head = scoped != null ? scoped : quip != "" ? Typing.Show("verdict", quip, on, vr) : (snap.Level == 0 && !snap.Waiting && !Voice.Serious ? Voice.Greet() + " " : "") + snap.Headline;   /* T38-2: no cheery greeting before "Checking..." */ string fullHead = quip != "" ? quip : head; quip = "";
             string link = L.T("Investigate") + "  ›"; float lw = snap.Level > 0 && snap.Flow != "" ? g.MeasureString(link, Draw.fBodyB).Width + 16 * S : 0;
             float room = Math.Max(0, right - x - lw); if (room < 60 * S) return x;
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             using (var hf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.RunsRtl(head) ? StringFormatFlags.DirectionRightToLeft : 0) })   /* 2 Dec (Arabic test): an Arabic verdict read left to right put "rustc" among the wrong words */
             {
-                float full = g.MeasureString(head, Draw.fBodyB).Width + 2, hw = Math.Min(full, room);
+                float full = g.MeasureString(fullHead, Draw.fBodyB).Width + 2, hw = Math.Min(full, room);
+                /* QA-002: the room is the whole line's while it types itself out - Investigate keeps its place, never against half a word */
                 // the buddy's line must not be cut off (Adeeb, 14 Nov): when both don't fit on one line, the line goes under the verdict
                 float qneed = quip == "" ? 0 : g.MeasureString("  ·  " + quip, Draw.fBody).Width + 2; bool stack = quip != "" && full + qneed > room;
                 float hy = stack ? cy - 19 * S : cy - 10 * S;
                 using (var hb = new SolidBrush(snap.Level == 0 || snap.Level == 3 ? Theme.Ink : Theme.LvText(snap.Level))) g.DrawString(head, Draw.fBodyB, hb, new RectangleF(x, hy, hw, 22 * S), hf);
                 // 2 Dec (Windows test at 1000 px): a line cut to "…" keeps its whole text one hover away - the ? at its end opens it
-                if (fullHead.Length > 0 && (full > room || g.MeasureString(fullHead, Draw.fBodyB).Width + 2 > room)) Hint(on, new RectangleF(x, hy, hw, 22 * S), "say:" + fullHead);
+                if (fullHead.Length > 0 && full > room) Hint(on, new RectangleF(x, hy, hw, 22 * S), "say:" + fullHead);
                 float qx = x + hw;
                 if (stack)
                 {
@@ -105,7 +107,7 @@ namespace AdeeboMeter
                     // a problem leads straight to the check that investigates it
                     var lr = new RectangleF(qx + 14 * S, hy, lw - 14 * S, 22 * S); string fl = snap.Flow;
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(link, Draw.fBodyB, lb, lr.X, lr.Y);
-                    Act(on, lr, delegate { tab = "guide"; ShowTab(); StartGuide(fl, false); });
+                    ActNamed(on, lr, delegate { tab = "guide"; ShowTab(); StartGuide(fl, false); }, link);
                     qx = lr.Right;
                 }
                 return qx;
@@ -281,7 +283,7 @@ namespace AdeeboMeter
                         var cr = new RectangleF(cx0, cy0, cw, 28 * S); Theme.Fill(g, cr, 14 * S, Kit.Soft("dest"));
                         if (pin) Kit.Icon(g, "pin", new RectangleF(cr.X + 10 * S, cr.Y + 7 * S, 14 * S, 14 * S), Kit.Accent("dest"));
                         using (var cb = new SolidBrush(Kit.Ink("dest"))) g.DrawString(c, Draw.fSmall, cb, cr.X + (pin ? 26 : 12) * S, cr.Y + (cr.Height - cs.Height) / 2);
-                        Act(destCanvas, cr, delegate { if (destRunning) return; destBox.Box.Text = c; StartDest(); });
+                        Act(destCanvas, cr, delegate { if (destRunning) return; destBox.Box.Text = c; StartDest(); }, L.T("Check") + " " + c);
                         cx0 += cw + 8 * S;
                     }
                     y = cy0 + 46 * S;
@@ -311,8 +313,8 @@ namespace AdeeboMeter
                 string ct = destCopied > DateTime.Now.AddSeconds(-3) ? "Copied ✓" : L.T("Copy as text"), st = "Save...";
                 var cs = g.MeasureString(ct, Draw.fSmall); var ss = g.MeasureString(st, Draw.fSmall); var cr = new RectangleF(x + w - 16 * S - cs.Width, vb.Y + 8 * S, cs.Width, cs.Height); var sr = new RectangleF(cr.X - 14 * S - ss.Width, cr.Y, ss.Width, ss.Height);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { g.DrawString(ct, Draw.fSmall, lb, cr.X, cr.Y); g.DrawString(st, Draw.fSmall, lb, sr.X, sr.Y); }
-                var dd = d; Act(destCanvas, cr, delegate { try { Clipboard.SetText(dd.Text()); destCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } destCanvas.Invalidate(); });
-                Act(destCanvas, sr, delegate { SaveText("AdeeboMeter-check-" + Draw.Trunc(dd.Target, 40).Replace(':', '-'), dd.Text()); });
+                var dd = d; ActNamed(destCanvas, cr, delegate { try { Clipboard.SetText(dd.Text()); destCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } destCanvas.Invalidate(); }, ct);
+                ActNamed(destCanvas, sr, delegate { SaveText("AdeeboMeter-check-" + Draw.Trunc(dd.Target, 40).Replace(':', '-'), dd.Text()); }, st);
             }
             int n = DestResult.Steps.Length; float slot = w / n, dot = 30 * S;
             using (var line = new Pen(Theme.Rail, 2 * S)) for (int i = 0; i < n - 1; i++) g.DrawLine(line, x + slot * i + slot / 2 + dot / 2 + 2 * S, y + dot / 2, x + slot * (i + 1) + slot / 2 - dot / 2 - 2 * S, y + dot / 2);
@@ -417,7 +419,7 @@ namespace AdeeboMeter
                     if (o.Counts || o.Marked)
                     {
                         string lk = o.Counts ? L.T("That was me") : L.T("Undo"); float lx = x + 20 * S + g.MeasureString(tx, Draw.fBody).Width + 14 * S; var ls = g.MeasureString(lk, Draw.fSmall);
-                        if (lx + ls.Width < x + w) { var lr = new RectangleF(lx, y + 2 * S, ls.Width, ls.Height); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(lk, Draw.fSmall, lb, lr.X, lr.Y); var oo = o; bool mark = o.Counts; Act(changesCanvas, lr, delegate { Outages.MarkMine(oo, mark); changesCanvas.Invalidate(); }); }
+                        if (lx + ls.Width < x + w) { var lr = new RectangleF(lx, y + 2 * S, ls.Width, ls.Height); using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(lk, Draw.fSmall, lb, lr.X, lr.Y); var oo = o; bool mark = o.Counts; ActNamed(changesCanvas, lr, delegate { Outages.MarkMine(oo, mark); changesCanvas.Invalidate(); }, lk + ": " + tx); }
                     }
                     y += 24 * S;
                 }
@@ -504,7 +506,7 @@ namespace AdeeboMeter
             {
                 string t = Cfg.History ? L.T("History is on - the first day appears here after a few minutes.") : L.T("Want to look back at yesterday? Turn on 7-day history in Settings  >");
                 using (var b = new SolidBrush(Cfg.History ? Theme.Muted : (Theme.Dark ? Theme.BlueDark : Theme.Blue))) g.DrawString(t, Draw.fBody, b, x, y);
-                if (!Cfg.History) Act(changesCanvas, new RectangleF(x, y, g.MeasureString(t, Draw.fBody).Width, 20 * S), delegate { tab = "settings"; ShowTab(); });
+                if (!Cfg.History) ActNamed(changesCanvas, new RectangleF(x, y, g.MeasureString(t, Draw.fBody).Width, 20 * S), delegate { tab = "settings"; ShowTab(); }, t);
                 return y + 32 * S;
             }
             float cx = x;
@@ -516,7 +518,7 @@ namespace AdeeboMeter
                 bool on = histDay == o.Value;
                 Theme.Fill(g, r, 15 * S, on ? Theme.Blue : Theme.Soft); if (!on) Theme.Stroke(g, r, 15 * S, Theme.Line, 1);
                 using (var b = new SolidBrush(on ? Theme.OnBlue : Theme.Sub)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(o.Key, Draw.fBody, b, r, c);
-                var pick = o.Value; Act(changesCanvas, r, delegate { if (histDay == pick) pick = null; histDay = pick; histData = pick == null ? null : History.Load(pick.Value); changesCanvas.Invalidate(); });   /* the day picked again: closed */
+                var pick = o.Value; ActNamed(changesCanvas, r, delegate { if (histDay == pick) pick = null; histDay = pick; histData = pick == null ? null : History.Load(pick.Value); changesCanvas.Invalidate(); }, o.Key);   /* the day picked again: closed */
                 cx += tw + 8 * S; if (cx > x + w - 120 * S) break;
             }
             return y + 44 * S;

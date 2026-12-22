@@ -1027,7 +1027,8 @@ namespace AdeeboMeter
             if (quitting || gpuKeeping || (DateTime.UtcNow - gpuKeepAt).TotalSeconds < 60) return; gpuKeepAt = DateTime.UtcNow; gpuKeeping = true;
             System.Threading.Tasks.Task.Factory.StartNew(() => { try { GpuNow.Keep(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("gpu keep: " + e.Message); } finally { gpuKeeping = false; } }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
         }
-        volatile bool flowGpuReading; double flowGpuPct = double.NaN;
+        volatile bool flowGpuReading; double flowGpuPct = double.NaN; DateTime flowGpuAt = DateTime.MinValue;
+        DateTime flowOnlineAt = DateTime.MinValue; bool flowWasOnline;   /* QA r3 BUG-23: when the line last came back (seen at a look) */
         void FlowTick()
         {
             if (quitting || (DateTime.UtcNow - flowTickAt).TotalSeconds < 30) return; flowTickAt = DateTime.UtcNow;
@@ -1036,7 +1037,7 @@ namespace AdeeboMeter
                 if (Flows.Starter == null) Flows.Starter = (name, who) => { bool inFlow = FullView.InFlowThread; /* 21 Dec review: started by a running flow - as unattended as it */ string r = OnUi(() => FlowRunAuto(name, who == "you" ? (inFlow ? "started by another flow" : "am flow_run in the Terminal") : "asked by " + who, who == "you" ? "" : who, who != "you" || inFlow) ?? "", 15000); return r == null ? "AdeeboMeter is busy - try again in a moment." : r == "" ? null : r; };
                 var flows = Flows.List(); var now = DateTime.Now;
                 // 21 Dec review: no flow on, or recording paused: nothing more is read - and what changed starts again from the next look
-                if (Cfg.Paused || !flows.Any(f => f.M.On)) { flowFirst = false; flowEvId = -1; flowOpen = null; flowNet = null; flowVpn = true; flowGpuMem = flowGpuHot = true; flowSpikes.Clear(); flowDrops.Clear(); flowBounced = false; return; }
+                if (Cfg.Paused || !flows.Any(f => f.M.On)) { flowFirst = false; flowEvId = -1; flowOpen = null; flowNet = null; flowVpn = true; flowGpuMem = flowGpuHot = true; flowSpikes.Clear(); flowDrops.Clear(); flowBounced = false; flowWasOnline = false; return; }
                 var g = new Flows.Sig { FirstLook = flowFirst, IdleSec = DriveCheck.IdleSeconds(), Busy = AppTrack.Busy() };
                 // what changed since the last look: History's new lines by id, from its in-memory week (21 Dec review: the month's file was
                 // read every 30 s; times are whole seconds, so a line in the same second as the look was missed, and an update logged
@@ -1058,6 +1059,7 @@ namespace AdeeboMeter
                 foreach (var e in g.Events.Where(z => z.Lv == 2 && (z.Kind == "inet" || z.Kind == "wifi" || z.Kind == "gw"))) { var t0 = e.T; if (!flowDrops.Any(t => Math.Abs((t - t0).TotalSeconds) < 60)) flowDrops.Add(t0); }   /* 21 Dec review: one dropout logs the router and the internet together - lines within a minute are one drop */
                 flowDrops.RemoveAll(t => (now - t).TotalMinutes > 15); if (flowDrops.Count >= 3 && !flowBounced) { g.Bounce = true; flowBounced = true; } if (flowDrops.Count == 0) flowBounced = false;
                 g.Online = (Brain.NetKey ?? "") != "offline";
+                if (g.Online && !flowWasOnline) flowOnlineAt = now; flowWasOnline = g.Online; g.OnlineSince = g.Online ? flowOnlineAt : DateTime.MinValue;   /* the first look counts from now: since when is not known */
                 if (flowOpen != null) foreach (var o in open.Where(z => !flowOpen.Contains(z))) { int bar = o.LastIndexOf('|'); g.Started.Add(new[] { o.Substring(0, bar), o.Substring(bar + 1) }); }
                 flowOpen = open;
                 string net = Brain.NetKey ?? ""; g.NetChanged = flowNet != null && net != flowNet && net != "" && net != "offline"; flowNet = net;
@@ -1066,8 +1068,11 @@ namespace AdeeboMeter
                 // 21 Dec (the GPU view): graphics memory nearly full / held back by heat - when it starts, not every look while it lasts
                 /* 21 Dec review: with "Graphics card history" off nothing kept the reading fresh, so these flows never ran - a cheap
                    memory read (no engine sampling) off the window's thread, only while such a flow is on */
-                if (flows.Any(f => f.M.On && (f.T.Kind == "gpumem" || f.T.Kind == "gpuhot")) && (GpuNow.Last == null || (now - GpuNow.Last.At).TotalSeconds > 90) && !flowGpuReading)
-                { flowGpuReading = true; System.Threading.Tasks.Task.Factory.StartNew(() => { try { var mm = GpuNow.MemNow(60); flowGpuPct = mm[1] > 0 ? 100 * mm[0] / mm[1] : double.NaN; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flow gpu: " + e.Message); } finally { flowGpuReading = false; } }); }
+                /* QA r3 BUG-28: heat comes only from a full read (the memory read has no temperature) - with a gpuhot flow on, a full
+                   read once a minute (GpuNow.Get, off this thread); gpumem alone keeps the cheap memory read */
+                bool wantHot = flows.Any(f => f.M.On && f.T.Kind == "gpuhot"), wantMem = flows.Any(f => f.M.On && f.T.Kind == "gpumem"); var gl = GpuNow.Last;
+                if ((wantHot || wantMem) && !flowGpuReading && (now - flowGpuAt).TotalSeconds >= 55 && (gl == null || (wantHot ? !gl.Full || (now - gl.At).TotalSeconds > 55 : (now - gl.At).TotalSeconds > 90)))
+                { flowGpuReading = true; flowGpuAt = now; bool full = wantHot; System.Threading.Tasks.Task.Factory.StartNew(() => { try { if (full) GpuNow.Get(50); else { var mm = GpuNow.MemNow(60); flowGpuPct = mm[1] > 0 ? 100 * mm[0] / mm[1] : double.NaN; } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flow gpu: " + e.Message); } finally { flowGpuReading = false; } }); }
                 var gs = GpuNow.Last; bool gs0 = gs != null && gs.Real && (now - gs.At).TotalSeconds < 150;
                 bool gm = gs0 ? !gs.Integrated && gs.MemPct() >= Limits.GpuMemFull : !double.IsNaN(flowGpuPct) && flowGpuPct >= Limits.GpuMemFull, gh = gs != null && gs.Real && (now - gs.At).TotalSeconds < 150 && gs.Hot();
                 g.GpuMemFull = gm && !flowGpuMem; g.GpuHot = gh && !flowGpuHot; flowGpuMem = gm; flowGpuHot = gh;

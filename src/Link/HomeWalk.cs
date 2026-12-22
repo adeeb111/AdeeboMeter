@@ -58,7 +58,7 @@ namespace AdeeboMeter
             if (sent > 0 && ms.Count > 0) r.Loss = 100.0 * lost / sent; r.At = DateTime.Now; return r;
         }
         internal static int Dbm(int quality) { return quality <= 0 ? -100 : quality >= 100 ? -50 : quality / 2 - 100; }   /* Windows' own scale: 0% is -100 dBm, 100% is -50 dBm or better */
-        static int Mid(List<int> l) { var s = l.OrderBy(v => v).ToList(); return s[s.Count / 2]; }
+        static int Mid(List<int> l) { return (int)Math.Round(Ring.Middle(l.Select(v => (double)v).ToArray())); }   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
 
         // ---------- judged: 0 good, 1 so-so, 2 bad, 3 can't tell. The kind says which advice fits
         public static bool Weak(Room r) { return r.Rssi != 0 ? r.Rssi <= -70 : r.Signal >= 0 && r.Signal < 60; }   /* Windows' percent: 60% is about -70 dBm */

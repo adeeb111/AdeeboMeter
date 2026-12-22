@@ -32,12 +32,13 @@ namespace AdeeboMeter
             { "insideList", "windows" }, { "insideInfo", "windows" }, { "labCanvas", "lab" }, { "learnList", "learn" }, { "learnInfo", "learn" },
             { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" }, { "outCanvas", "outages" }, { "mynetCanvas", "mynet" }, { "breakCanvas", "break" }, { "storageCanvas", "storage" },
             { "sportsCanvas", "sports" }, { "aiCanvas", "ai" }, { "secviewCanvas", "secview" }, { "privacyCanvas", "privacy" }, { "worldCanvas", "world" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
-            { "gpuCanvas", "gpu" }, { "hwCanvas", "hw" }, { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "deeperCanvas", "dest" }, { "healthCanvas", "health" },
+            { "gpuCanvas", "gpu" }, { "hwCanvas", "hw" }, { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "healthCanvas", "health" },
             { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
             { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" } };
         static string PanelName(string n)
         {
             if (n == "sideNav") return L.T("Sections");
+            if (n == "deeperCanvas") return Kit.Sent("LOOK DEEPER");   /* QA-010: its own heading, not Check a destination */
             string id; string[] t; if (!PanelPage.TryGetValue(n, out id)) return null;
             if (tabNames.TryGetValue(id, out t)) return L.T(t[0]);
             return id == "settings" ? L.T("Settings") : id == "points" ? L.T("Points") : null;
@@ -201,7 +202,7 @@ namespace AdeeboMeter
             {
                 var rr = new RectangleF(x, y, w, 36 * S); Kit.Icon(g, "more", new RectangleF(x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);
                 using (var b = new SolidBrush(sub)) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2);
-                Act(sideNav, rr, delegate { ShowMoreMenu(sideNav, new Point((int)rr.X, (int)rr.Bottom)); }); y += 38 * S;
+                ActNamed(sideNav, rr, delegate { ShowMoreMenu(sideNav, new Point((int)rr.X, (int)rr.Bottom)); }, L.T("More...")); y += 38 * S;
             }
             // Settings at the bottom, always (AM-CG-102: it went missing when the list filled the sidebar); the live meter sits
             // under it when there's room - the gear at the top right is the other way in
@@ -250,7 +251,7 @@ namespace AdeeboMeter
                         g.DrawString(kv[0], Draw.fBody, b, kr.X, ly); g.DrawString(kv[1], Draw.fBody, b, vr.X, ly); ly += 19 * S;
                     }
                 }
-                Act(sideNav, mr, delegate { tab = "procs"; ShowTab(); SyncNav(); });
+                ActNamed(sideNav, mr, delegate { tab = "procs"; ShowTab(); SyncNav(); }, mt);
             }
         }
 
@@ -404,10 +405,10 @@ namespace AdeeboMeter
             {
                 string title, icon, acc; Action go = MineTarget(it, out title, out icon, out acc); if (go == null) continue;
                 var r = new RectangleF(x + (i % cols) * (cw + 12 * S), y + (i / cols) * (ch + 12 * S), cw, ch);
-                Kit.Tile(g, r, icon, title, null, acc, false, -1); Act(mineCanvas, r, go);
+                Kit.Tile(g, r, icon, title, null, acc, false, -1); ActNamed(mineCanvas, r, go, title);
                 var xr = new RectangleF(r.Right - 26 * S, r.Y + 8 * S, 18 * S, 18 * S);   /* unpin */
                 using (var m = new SolidBrush(Theme.Muted)) g.DrawString("×", Draw.fHead, m, xr.X + 3 * S, xr.Y - 3 * S);
-                string item = it; Act(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt != null) { tt.Items.Remove(item); SaveMyTabs(l); } mineCanvas.Invalidate(); });
+                string item = it; ActNamed(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt != null) { tt.Items.Remove(item); SaveMyTabs(l); } mineCanvas.Invalidate(); }, L.T("Unpin") + " " + title);
                 i++;
             }
             mineCanvas.AutoScrollMinSize = new Size(0, (int)(y + ((i + cols - 1) / cols) * (ch + 12 * S) + 30 * S));

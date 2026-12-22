@@ -315,10 +315,10 @@ namespace AdeeboMeter
                 long ms = (long)Math.Max(60000, (DateTime.Now - from).TotalMilliseconds + 60000);
                 string q = "*[System[" + PcHealth.CrashProviders + " and (EventID=1000 or EventID=1002) and TimeCreated[timediff(@SystemTime) <= " + ms.ToString(CultureInfo.InvariantCulture) + "]]]";
                 using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("Application", System.Diagnostics.Eventing.Reader.PathType.LogName, q)))
-                    for (var ev = r.ReadEvent(); ev != null; ev = r.ReadEvent())
-                        using (ev)
+                    for (int nEv = 0; nEv < 2000; nEv++)   /* 21 Dec: a timeout and a count, everywhere */
+                        using (var ev = r.ReadEvent(TimeSpan.FromSeconds(10)))
                         {
-                            var p = ev.Properties; if (p == null || p.Count == 0) continue; string app = (p[0].Value as string ?? "").ToLowerInvariant();
+                            if (ev == null) break; var p = ev.Properties; if (p == null || p.Count == 0) continue; string app = (p[0].Value as string ?? "").ToLowerInvariant();
                             if (exes.Contains(app)) return true;
                         }
             }

@@ -357,6 +357,80 @@ namespace AdeeboMeter
                 var rows = SysTools.Ping6("::1", new Toolkit.Run { Stop = true });
                 if (rows.Count == 0 || !rows[0][2].StartsWith("0 of 0 answered", StringComparison.Ordinal)) throw new InvalidOperationException("a run stopped before any ping says: " + (rows.Count == 0 ? "nothing" : rows[0][2]));
             });
+            T("QA 21 Dec round 4: AWK - regex operands, side effects once, number output, truth, uninit, string types, arrays, split, POSIX classes, leftmost-longest, gsub, substr, printf flags, OFMT", () =>
+            {
+                var bad = new List<string>();
+                Func<string, string, string> run = (prog, input) => { var a = new ShellAwk(prog, " ", new List<KeyValuePair<string, string>>()); var o = new StringBuilder(); a.Out = x => o.Append(x); a.Cancelled = () => false; try { a.Run(new List<string> { input }); } catch (FormatException e) { return "ERR " + e.Message; } return o.ToString().TrimEnd('\n'); };
+                string[][] cases =
+                {
+                    new[] { "{print ($2 ~ /2/), ($1 ~ /2/)}", "10 2", "1 0" },   /* BUG-66 */
+                    new[] { "{print ($1 !~ /2/)}", "10 2", "1" },
+                    new[] { "{a = 1; b[a++]++; print a, b[1], (2 in b)}", "x", "2 1 0" },   /* BUG-67 */
+                    new[] { "{i = 1; $(i++) += 5; print i, $0}", "1 2", "2 6 2" },
+                    new[] { "BEGIN {i = 1; c[i++] -= 3; print i, c[1]}", "", "2 -3" },
+                    new[] { "BEGIN {print (1/3)*3, 0.1+0.2, 1/3, 7}", "", "1 0.3 0.333333 7" },   /* BUG-68 */
+                    new[] { "BEGIN {if (\"0\") print \"t\"; else print \"f\"}", "", "t" },   /* BUG-69 */
+                    new[] { "{if ($1) print \"t\"; else print \"f\"}", "0", "f" },
+                    new[] { "BEGIN {print (x == 0), (x == \"\")}", "", "1 1" },   /* BUG-70 */
+                    new[] { "BEGIN {x = \"10\"; y = x; print (y < 2)}", "", "1" },   /* BUG-71 */
+                    new[] { "{x = $1; y = x; print (y < 2)}", "10", "0" },
+                    new[] { "BEGIN {x = a[\"k\"]; print (\"k\" in a), (\"j\" in a)}", "", "1 0" },   /* BUG-72 */
+                    new[] { "BEGIN {n = split(\"abc\", a, \"\"); print n, a[1], a[2], a[3]}", "", "3 a b c" },   /* BUG-73 */
+                    new[] { "BEGIN {n = split(\"a,b;c\", a, /(,|;)/); print n, a[1], a[2], a[3]}", "", "3 a b c" },   /* BUG-74 */
+                    new[] { "{print ($0 ~ /^[[:alpha:]]+[[:digit:]][[:space:]][[:upper:]][[:lower:]][[:punct:]][[:xdigit:]][[:blank:]][[:alnum:]][[:graph:]][[:print:]]$/)}", "ab1 Xy!f 9~ ", "1" },   /* BUG-75 */
+                    new[] { "{gsub(/[^[:alnum:]]/, \"_\"); print}", "a-b c", "a_b_c" },
+                    new[] { "BEGIN {match(\"aa\", \"a|aa\"); print RSTART, RLENGTH}", "", "1 2" },   /* BUG-76 */
+                    new[] { "BEGIN {s = \"aaa\"; gsub(/a|aa/, \"<&>\", s); print s}", "", "<aa><a>" },
+                    new[] { "BEGIN {s = \"abc\"; gsub(/.*/, \"X\", s); t = \"abc\"; gsub(/x*/, \"-\", t); print s, t}", "", "X -a-b-c-" },   /* BUG-77 */
+                    new[] { "BEGIN {print substr(\"abcdef\", 1.7, 2), substr(\"abc\", 0, 2)}", "", "ab a" },   /* BUG-78 */
+                    new[] { "BEGIN {printf \"%#x %#X %#o\", 42, 42, 8}", "", "0x2a 0X2A 010" },   /* BUG-79 */
+                    new[] { "BEGIN {printf \"%.4d|%5.3d|%-5.3d|%.0d|%+.3d\", 42, 7, 7, 0, 5}", "", "0042|  007|007  ||+005" },   /* BUG-80 */
+                    new[] { "BEGIN {OFMT = \"%.2f\"; print 1.5; x = 1.5 \"\"; print x; print 3}", "", "1.50\n1.5\n3" },   /* BUG-81 */
+                    new[] { "BEGIN {CONVFMT = \"%.3f\"; y = 3.14159 \"\"; print y}", "", "3.142" },
+                    new[] { "BEGIN {for (i = 0; i < 3; i++) s += i; print s}", "", "3" },
+                };
+                foreach (var c in cases) { string r = run(c[0], c[1]); if (r != c[2]) bad.Add(c[0] + " => " + Draw.Trunc(r, 60) + " (want " + c[2] + ")"); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("QA 21 Dec round 5: window - no duplicate accessible buttons after 100 paints, header and banner agree, long live times, chart key sees inner changes", () =>
+            {
+                var bad = new List<string>(); string was = L.Code;
+                var fv = new FullView(null, M); fv.WindowState = System.Windows.Forms.FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); System.Windows.Forms.Application.DoEvents();
+                try { L.Use("en"); bad.AddRange(fv.AccTest()); }
+                finally { L.Use(was); fv.Close(); fv.Dispose(); }
+                try
+                {
+                    L.Use("en");
+                    // QA-004: a PC warning beside the header's line
+                    string quiet = Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet.");
+                    if (FullView.HeaderScoped(quiet, 0, false, 0, 1) != "The connection is fine. Your PC is worth a look.") bad.Add("header beside a PC warning: " + FullView.HeaderScoped(quiet, 0, false, 0, 1));
+                    if (FullView.HeaderScoped(quiet, 0, false, 0, 0) != null || FullView.HeaderScoped(quiet, 0, false, 0, 3) != null || FullView.HeaderScoped(quiet, 0, true, 0, 2) != null || FullView.HeaderScoped("x", 2, false, 0, 2) != null) bad.Add("header changed with no PC warning, while checking, or over a problem");
+                    // QA-005: the banner's event, ended or not
+                    var at = new DateTime(2026, 12, 21, 19, 22, 0); DateTime end;
+                    var red = new Timeline.Ev { T = at, Lv = 2, Kind = "verdict", Text = "CPU 92%" }; var other = new Timeline.Ev { T = at.AddMinutes(1), Lv = 0, Kind = "vpn", Text = "VPN connected" }; var back = new Timeline.Ev { T = at.AddMinutes(2), Lv = 0, Kind = "verdict", Text = "Recovered." }; var later = new Timeline.Ev { T = at.AddMinutes(9), Lv = 0, Kind = "verdict", Text = "Recovered." };
+                    if (FullView.MajorState(new List<Timeline.Ev> { later, back, other, red }, at.AddMilliseconds(40), 0, out end) != 2 || end != at.AddMinutes(2)) bad.Add("a past event's end: " + end);
+                    if (FullView.MajorState(new List<Timeline.Ev> { other, red }, at, 2, out end) != 1) bad.Add("an event still going isn't said");
+                    if (FullView.MajorState(new List<Timeline.Ev> { other, red }, at, 1, out end) != 0 || FullView.MajorState(new List<Timeline.Ev>(), at, 2, out end) != 0) bad.Add("an end that isn't known was guessed");
+                    // QA-006: the window named only when the number and the judged average disagree
+                    if (FullView.CpuWindow(46, 71) != "10 s average 71%" || FullView.CpuWindow(78, 45) != "10 s average 45%" || FullView.CpuWindow(70, 75) != "" || FullView.CpuWindow(double.NaN, 75) != "") bad.Add("CPU window: " + FullView.CpuWindow(46, 71) + " / " + FullView.CpuWindow(78, 45) + " / " + FullView.CpuWindow(70, 75));
+                    // QA-007
+                    if (FullView.CareBarLv(0.6, 2) != -1 || FullView.CareBarLv(0.6, 0) != 0 || FullView.CareBarLv(0.95, 2) != 2 || FullView.CareBarLv(0.85, 0) != 1) bad.Add("PC Care bar colour");
+                    // QA-008: the next daily look - after 20 hours while away, or after its own hour
+                    var am = new DateTime(2026, 12, 20, 8, 7, 0); var idle = "next check the next time the PC is idle"; string tm = new DateTime(2026, 12, 22, 7, 0, 0).ToString(Draw.Loc("HH:mm"), System.Globalization.CultureInfo.CurrentCulture);
+                    if (FullView.CareNext(am, new DateTime(2026, 12, 21, 19, 30, 0), -1) != idle || FullView.CareNext(am, am.AddHours(1), -2) != "" || FullView.CareNext(DateTime.MinValue, am, -1) != idle) bad.Add("next check when it is due");
+                    if (FullView.CareNext(am, am.AddHours(1), -1) != "next check: tomorrow " + am.AddHours(20).ToString(Draw.Loc("HH:mm"), System.Globalization.CultureInfo.CurrentCulture) + " or later, while the PC is idle") bad.Add("next check: " + FullView.CareNext(am, am.AddHours(1), -1));
+                    if (FullView.CareNext(new DateTime(2026, 12, 21, 7, 5, 0), new DateTime(2026, 12, 21, 9, 0, 0), 7) != "next check: tomorrow " + tm + " or later, while the PC is idle") bad.Add("next check at 7: " + FullView.CareNext(new DateTime(2026, 12, 21, 7, 5, 0), new DateTime(2026, 12, 21, 9, 0, 0), 7));
+                    // QA-016, QA-099
+                    if (FullView.MyNetWas(new MyNet.View { State = MyNet.State.Observing }) != "" || FullView.MyNetWas(new MyNet.View { State = MyNet.State.Done, Started = at, Ended = at.AddSeconds(1) }) != at.ToString(Draw.Loc("HH:mm"), System.Globalization.CultureInfo.CurrentCulture)) bad.Add("an old snapshot is called now");
+                    string live = FullView.MyNetStatus(new MyNet.View { State = MyNet.State.Observing, Secs = MyNet.Live, Elapsed = 3661 });
+                    if (!live.EndsWith("1:01:01", StringComparison.Ordinal) || FullView.Clock3(61) != "1:01" || FullView.Clock3(3599) != "59:59" || FullView.Clock3(90061) != "25:01:01") bad.Add("live time: " + live + ", " + FullView.Clock3(3599) + ", " + FullView.Clock3(90061));
+                }
+                finally { L.Use(was); }
+                // QA-100
+                if (FullView.HistKey(new double[] { 1, 2, 9, 3, 1 }) == FullView.HistKey(new double[] { 1, 3, 9, 2, 1 })) bad.Add("the chart key misses an inner change");
+                if (FullView.HistKey(new double[] { 1, double.NaN, 3 }) != FullView.HistKey(new double[] { 1, double.NaN, 3 }) || FullView.HistKey(new double[] { 1, double.NaN, 3 }) == FullView.HistKey(new double[] { 1, 0, 3 })) bad.Add("the chart key: the same line twice, or a gap read as 0");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

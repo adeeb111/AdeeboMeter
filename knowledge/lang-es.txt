@@ -8579,7 +8579,7 @@ If the card were free: {0} · 4-bit · 8K context	Si la tarjeta estuviera libre:
 Committed	Comprometida
 Core clock	Reloj del núcleo
 Disk errors	Errores de disco
-Drawing as it reads, every 2 seconds...	Se dibuja a medida que lee, cada 2 segundos...
+Drawing as it reads, every {0} seconds...	Se dibuja a medida que lee, cada {0} segundos...
 Driver time (DPC)	Tiempo de controladores (DPC)
 Dual channel	Doble canal
 Errors the hardware reported (WHEA)	Errores que informó el hardware (WHEA)
@@ -8774,3 +8774,15 @@ Type what it costs a month, for example 20.	Escribe lo que cuesta al mes, por ej
 {0} a day	{0} al día
 {0} a month	{0} al mes
 {0} plans at most.	{0} planes como máximo.
+{0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	No se pudieron eliminar {0} archivos del historial porque otro programa los tiene abiertos. Ciérrelo y vuelva a hacer clic en Eliminar.
+Making the PDF...	Creando el PDF...
+The connection is fine. Your PC is worth a look.	La conexión va bien. Conviene revisar tu PC.
+10 s average {0}%	media de 10 s: {0}%
+ended {0}	terminó a las {0}
+still going	sigue en curso
+next check: {0} or later, while the PC is idle	próxima revisión: {0} o más tarde, con el PC inactivo
+Open at {0}	Abiertas a las {0}
+open at {0}	abierta a las {0}
+{0} connections · {1} open at {2}	{0} conexiones · {1} abiertas a las {2}
+Can't save the history - trying again each minute	No se puede guardar el historial - se reintenta cada minuto
+Couldn't put this passport together just now. Check again tries once more.	No se pudo preparar este pasaporte ahora mismo. Comprobar de nuevo lo intenta otra vez.

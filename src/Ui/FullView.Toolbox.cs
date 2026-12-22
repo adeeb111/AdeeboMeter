@@ -938,6 +938,9 @@ namespace AdeeboMeter
             return sb == null ? s : sb.ToString();
         }
 
+        // 21 Dec (a timeout everywhere): the longest any Toolbox tool may run (long captures and iperf runs stay well inside) - past it the
+        // tool is told to stop and its partial answer kept
+        const int ToolHardSec = 1800;
         void StartTool()
         {
             var t = Tools2().First(x => x.Id == tbSel); var a = Inputs(); UiActivity.Doing = "starting tool " + t.Id;
@@ -967,16 +970,18 @@ namespace AdeeboMeter
             string key = string.Join("|", IsSnmp(t.Id) ? new[] { shown[0], shown[2] } : shown) + SecretPrint(t, a); var run = new Toolkit.Run(); tbRun0 = run; tbRows = null; tbRowsKey = ""; tbAward = ""; tbBusy = UiActivity.ToolRunning = true; BuddyReact.Set("sweaty", 3600);   /* the face is nervous while a tool runs */ tbRun.Text = AdeeboMeter.L.T("Stop"); tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin("Running " + L.T(t.Title)); try { 
-                List<string[]> res; bool crashed = false;
+                List<string[]> res; bool crashed = false; string part = null;
+                // SNMP's partial note belongs to the thread the tool ran on: taken there
+                Func<Toolkit.Run, List<string[]>> doIt = rr => { try { return t.Do(a, rr); } finally { if (IsSnmp(t.Id)) part = SnmpTools.TakePartial(); } };
                 try
                 {
-                    if (senderOk != null) { var gate = new List<string[]>(); res = Lab.Allowed(M, senderOk, gate) ? gate.Concat(t.Do(a, run) ?? new List<string[]>()).ToList() : gate; }
-                    else res = t.Do(a, run);
+                    if (senderOk != null) { var gate = new List<string[]>(); res = Lab.Allowed(M, senderOk, gate) ? gate.Concat(Toolkit.Guarded(doIt, run, ToolHardSec) ?? new List<string[]>()).ToList() : gate; }
+                    else res = Toolkit.Guarded(doIt, run, ToolHardSec);   /* 21 Dec (a timeout everywhere): Stop was the only way out */
                 }
                 catch (Exception e) { Program.Log("tool " + t.Id + ": " + e); crashed = true; res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 100), "", "u" } }; }
                 if (res != null && !run.Stop && !demo) RememberTool(t, a, res);   /* 1.1.8: checkups reuse a fresh answer (ToolMemory) */
-                if (IsSnmp(t.Id)) { var part = SnmpTools.TakePartial(); if (part != null && res != null) res.Insert(0, new[] { "1", part.StartsWith("stopped by you", StringComparison.Ordinal) ? "Stopped - partial result" : "Partial result", part, "The device stopped answering part-way: anything missing below may simply not have arrived - run it again before trusting a gap.", "m" }); }
-                try { BeginInvoke((Action)delegate { if (run.LetGo) { Stuck.Ended(); return; } /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbInputsEdited = false; tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; if (!demo) Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ if (!crashed && !run.Stop) { PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); }   /* 19 Dec (T171-1): a crashed or stopped run is never the compare baseline */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
+                if (IsSnmp(t.Id)) { if (part != null && res != null) res.Insert(0, new[] { "1", part.StartsWith("stopped by you", StringComparison.Ordinal) ? "Stopped - partial result" : "Partial result", part, "The device stopped answering part-way: anything missing below may simply not have arrived - run it again before trusting a gap.", "m" }); }
+                try { BeginInvoke((Action)delegate { if (run.LetGo && tbRun0 != run) { Stuck.Ended(); return; } /* tbRun0 still this run: the hard limit let go, not the page - its row is shown */ /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbInputsEdited = false; tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; if (!demo) Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ if (!crashed && !run.Stop) { PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); }   /* 19 Dec (T171-1): a crashed or stopped run is never the compare baseline */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 

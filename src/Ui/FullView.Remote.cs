@@ -153,13 +153,13 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             {
                 List<string[]> res; List<string[]> hops = null;
-                remoteGate.Wait();   /* 19 Dec (T11-3): the phone and an assistant share this runner - one check at a time, so an MTR's hops are its own */
+                if (!remoteGate.Wait(TimeSpan.FromMinutes(7))) { done(L.T(t.Title), new List<string[]> { R4("2", "Didn't start", "another check from the phone or an assistant is still running - try again in a few minutes", "") }, null); return; }   /* 21 Dec: a timeout everywhere (the longest check, an MTR, is 5 minutes) */
                 try
                 {
-                    if (id == "mtu") res = RemoteMtu(a.Length > 0 ? a[0] : "", run, out hops);
+                    List<string[]> mh = null; if (id == "mtu") { res = Toolkit.Guarded(r0 => RemoteMtu(a.Length > 0 ? a[0] : "", r0, out mh), run, 400); hops = mh; }   /* 21 Dec: a timeout everywhere - a stuck check never holds the gate for later ones */
                     else
                     {
-                        res = t.Do(a, run) ?? new List<string[]>();
+                        res = Toolkit.Guarded(r0 => t.Do(a, r0), run, 400) ?? new List<string[]>();
                         if (!run.Stop) RememberTool(t, a, res);   /* T19-1: a phone or assistant run is kept too */
                         if (id == "mtr" && mtrHops != null) hops = mtrHops.ToList().Select(h => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", h.Ip == "" ? "-1" : loss >= 5 ? "1" : "0" }; }).ToList();
                     }

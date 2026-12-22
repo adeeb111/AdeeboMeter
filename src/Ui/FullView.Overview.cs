@@ -1,5 +1,6 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
@@ -64,10 +65,10 @@ namespace AdeeboMeter
         string ovFast = "";
         void OverviewTick()
         {
-            var s = snap; Func<double, string> r = v => double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture);
+            var s = snap; Func<double, string> r = v => double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture); double c10 = M.Cpu.Avg(10);
             int sig; lock (M.L) sig = M.WifiSignal;
             // what moves every second (the four numbers, the path) redraws only its own spots; anything else redraws the page
-            string lsp; lock (M.L) lsp = M.LinkSpeed; string fast = r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + r(M.Dns.Avg(6)) + "|" + Draw.Pair(M.Down.Last, M.Up.Last) + "|" + sig + "|" + lsp + "|" + r(s.Cpu / 10);
+            string lsp; lock (M.L) lsp = M.LinkSpeed; string fast = r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + r(M.Dns.Avg(6)) + "|" + Draw.Pair(M.Down.Last, M.Up.Last) + "|" + sig + "|" + lsp + "|" + r(s.Cpu / 10) + "|" + (CpuWindow(s.Cpu, c10) == "" ? "" : "~" + r(c10 / 10));   /* QA-006: the 10 s average shows when the two disagree */
             string k = s.Headline + "|" + s.Level + "|" + weather + "|" + (DateTime.Now.Minute / 10) + "|" + M.Events.Recent(1).Select(e => e.T.Ticks).FirstOrDefault() + "|" + Cfg.Details + "|" + speedRun.Status + "|" + speedFinding + "|" + Cfg.SpeedServer + "|" + (SpeedTest.Last != null ? SpeedTest.Last.T.Ticks : 0);
             if (k != ovKey) { ovKey = k; ovFast = fast; overviewCanvas.Invalidate(); }
             else if (fast != ovFast) { ovFast = fast; if (!RedrawSpots(overviewCanvas, "ov.now")) overviewCanvas.Invalidate(); }
@@ -153,7 +154,7 @@ namespace AdeeboMeter
                     using (var df = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (rtl ? StringFormatFlags.DirectionRightToLeft : 0) })
                         g.DrawString(L.T(q[3]), Draw.fSmall, mut, new RectangleF(tx, r.Y + 34 * S, tw, chh - 38 * S), df);   /* two lines at most */
                 }
-                string go = q[0]; Act(overviewCanvas, r, delegate { FixGo(go); });
+                string go = q[0]; Act(overviewCanvas, r, delegate { FixGo(go); }, L.T(q[2]));
             }
             return y + ((Quick.Length + cols - 1) / cols) * (chh + gap) + 8 * S;
         }
@@ -188,7 +189,7 @@ namespace AdeeboMeter
             using (var tb = new SolidBrush(Theme.Ink))
             using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
                 g.DrawString(s.Text + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S, 22 * S), nw);
-            string go = s.Go; Act(overviewCanvas, r, delegate { FixGo(go); }); overviewCanvas.Acc.Add(Tuple.Create(s.Text, Rectangle.Round(r), (Action)delegate { FixGo(go); }));   /* screen readers hear it */
+            string go = s.Go; ActNamed(overviewCanvas, r, delegate { FixGo(go); }, s.Text);   /* screen readers hear it */
             return y + r.Height + 10 * S;
         }
         // 14 Dec: a drive nearly full, or filling within 3 months by the weekly checks - one quiet line, only then. Worked out
@@ -208,6 +209,13 @@ namespace AdeeboMeter
             if (level != 0 || !(pcLv == 1 || pcLv == 2 || diskLine)) return head;
             if (head != Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet.")) return head;
             return Voice.P("The connection's quiet - but your PC has something for you below.", "The connection is fine. Your PC has something worth a look below.");
+        }
+        // the header's line when PC Care's chip beside it says "worth a look" (QA-004): about the connection only, and no "everything's
+        // solid" from the buddy. null = nothing to put right
+        internal static string HeaderScoped(string headline, int level, bool waiting, int pcLive, int care)
+        {
+            if (level != 0 || waiting || pcLive != 0 || (care != 1 && care != 2)) return null;
+            return headline == Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet.") ? L.T("The connection is fine. Your PC is worth a look.") : headline;
         }
         float PaintHomeDisk(Graphics g, float x, float y, float w)
         {
@@ -243,7 +251,7 @@ namespace AdeeboMeter
                 g.DrawString(homeDisk + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S - bw - 12 * S, 22 * S), nw);
             var bar = new RectangleF(r.Right - 20 * S - bw, r.Y + 15 * S, bw, 5 * S); Theme.Fill(g, bar, 2.5f * S, Theme.Track);
             Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * homeDiskFrac), bar.Height), 2.5f * S, Theme.Amber);
-            Act(overviewCanvas, r, delegate { tab = "storage"; ShowTab(); SyncNav(); }); overviewCanvas.Acc.Add(Tuple.Create(homeDisk, Rectangle.Round(r), (Action)delegate { tab = "storage"; ShowTab(); SyncNav(); }));
+            ActNamed(overviewCanvas, r, delegate { tab = "storage"; ShowTab(); SyncNav(); }, homeDisk);
             return y + r.Height + 10 * S;
         }
         // the weather sentence reads the outage log (files, when History is on): never on the paint, never more than twice a minute
@@ -260,6 +268,25 @@ namespace AdeeboMeter
         // the first Home paint after a start, timed part by part and written to the log once (a real PC: 250-690 ms cold, 20-40 warm)
         System.Diagnostics.Stopwatch ovLap; System.Text.StringBuilder ovLaps; bool ovTimed;
         void OvLap(string part) { if (ovLaps == null) return; ovLaps.Append(part).Append(' ').Append(ovLap.ElapsedMilliseconds).Append(" · "); ovLap.Restart(); }
+        // This PC's level is judged on the last 10 seconds, its big number is the last one: when the two disagree ("46 %" beside
+        // "busy", "78 %" beside "plenty of room" - QA-006) the average is named beside it. "" = they agree, or there's no reading
+        internal static int CpuLv(double v) { return double.IsNaN(v) ? -1 : v > 88 ? 2 : v > 60 ? 1 : 0; }   /* Monitor.Judge's lines */
+        internal static string CpuWindow(double now, double avg10)
+        {
+            if (CpuLv(now) < 0 || CpuLv(avg10) < 0 || CpuLv(now) == CpuLv(avg10)) return "";
+            return string.Format(L.T("10 s average {0}%"), avg10.ToString("0", CultureInfo.CurrentCulture));
+        }
+        // the unseen major line is about something that happened (QA-005): 2 = it ended (when), 1 = still going, 0 = can't tell.
+        // evs: newest first; a recovery is the same kind of event at level 0 after it
+        static readonly string[] MajorEnds = { "verdict", "inet", "gw", "wifi", "net", "vpn" };
+        internal static int MajorState(List<Timeline.Ev> evs, DateTime at, int level, out DateTime ended)
+        {
+            ended = DateTime.MinValue;
+            var e = evs.FirstOrDefault(z => (z.Lv == 1 || z.Lv == 2) && Math.Abs((z.T - at).TotalSeconds) <= 2); if (e == null || !MajorEnds.Contains(e.Kind)) return 0;
+            var up = evs.LastOrDefault(z => z.Kind == e.Kind && z.Lv == 0 && z.T >= e.T); if (up != null) { ended = up.T; return 2; }
+            return e.Kind == "verdict" && e.Lv == 2 && level == 2 ? 1 : 0;
+        }
+        DateTime majorAt, majorEnded = DateTime.MinValue;   /* the end once seen: the event list keeps two hours */
         // Home's live part: the four tiles and the connection line (drawn by the page, and alone by its live spot)
         void PaintOvNow(Graphics g, float ix, float ty, float iw, int cols, float tw, float th, float ny)
         {
@@ -273,6 +300,7 @@ namespace AdeeboMeter
                 // no boxes inside the card, no badges; where each number comes from is in the line under them
                 var s0 = snap; int lvPc = s0.Path.Length > 0 && s0.Path[0] >= 0 && s0.Path[0] <= 2 ? s0.Path[0] : 3;
                 bool memHot = !double.IsNaN(s0.Mem) && s0.Mem >= 85 && (double.IsNaN(s0.Cpu) || s0.Mem - 85 >= s0.Cpu - 85);
+                double c10 = M.Cpu.Avg(10); if (!memHot && (lvPc == 1 || lvPc == 2) && CpuLv(c10) == 0 && s0.Mem > 75) memHot = true;   /* the processor is calm: the warning is memory's, so its number shows */
                 string pcMain = memHot ? Draw.Fmt(s0.Mem, "0", "% ") + L.T("memory") : Draw.Fmt(s0.Cpu, "0", "% ") + Kit.Sent("CPU");
                 string pcSub = memHot ? Kit.Sent("CPU") + " " + Draw.Fmt(s0.Cpu, "0", "%") + " · " + L.T("disk") + " " + Draw.Fmt(s0.Disk, "0", "%")
                                       : L.T("memory") + " " + Draw.Fmt(s0.Mem, "0", "%") + " · " + L.T("disk") + " " + Draw.Fmt(s0.Disk, "0", "%");
@@ -282,6 +310,7 @@ namespace AdeeboMeter
                 Func<int, string, string, string, string> plain = (lv, ok, warn, bad) => lv == 0 ? L.T(ok) : lv == 1 ? L.T(warn) : lv == 2 ? L.T(bad) : "";
                 int lvGw = M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
                 if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, "plenty of room to spare", "busy - things may feel slow", "very busy - close something heavy");
+                string cw10 = memHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;
                 var tiles = new[] {
                     new[] { "This PC", pcMain, pcSub, lvPc.ToString(CultureInfo.InvariantCulture), "path.PC" },
                     // hunters10 M-1 (R2-076): nothing measured yet (or the check is off) is grey "not yet" - red "no answer" only after pings came back empty
@@ -290,7 +319,7 @@ namespace AdeeboMeter
                     new[] { "Name lookups", double.IsNaN(dns) ? L.T("not yet") : ms(dns), plain(lvDns, "sites open without waiting", "new sites are slow to start", "sites may not open"), double.IsNaN(dns) ? "3" : dns > 300 ? "1" : "0", "path.DNS" },
                     new[] { "Your traffic", Draw.Pair(down, up), L.T("what this PC uses right now"), "3", "ov.TRAFFIC" } };
                 var rects = PaintReadings(g, overviewCanvas, tiles, ix, ty, iw, cols, th);
-                if (rects.Length > 0) { var pr = rects[0]; Act(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }); }
+                if (rects.Length > 0) { var pr = rects[0]; ActNamed(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }, L.T("This PC")); }
                 string netLine = (kind == "Wi-Fi" ? L.T("On Wi-Fi") + (ssid != "" ? " \"" + ssid + "\"" : " " + L.T("(name hidden - location is off)")) + (sig >= 0 ? " · " + L.T("signal") + " " + sig + "%" : "") : L.T("On") + " " + kind) + (speed != "" ? " · " + L.T("link") + " " + speed : "") + (vpn ? " · " + L.T("VPN on") : "");
                 if (gate == "" && !vpn) netLine = L.T("Not connected.").TrimEnd('.', '。');   /* 3 Dec (Wi-Fi off): it said "On Wi-Fi (name hidden...)" with no Wi-Fi at all */
                 netLine += ". " + L.T("Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.");
@@ -362,8 +391,8 @@ namespace AdeeboMeter
                     var nr = new RectangleF(cr.Right - ns.Width - 30 * S, cr.Y + (chh - 32 * S) / 2, ns.Width + 16 * S, 32 * S); var tr = new RectangleF(nr.X - ts.Width - 30 * S, nr.Y, ts.Width + 20 * S, 32 * S);
                     Theme.Fill(g, tr, 10 * S, Kit.Accent("home")); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(tt, Draw.fBtn, wb, tr.X + 10 * S, tr.Y + (32 * S - ts.Height) / 2);
                     using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(nt, Draw.fBtn, mb, nr.X + 8 * S, nr.Y + (32 * S - ns.Height) / 2);
-                    Act(overviewCanvas, tr, delegate { Cfg.SidebarTried = true; Cfg.Save(); overviewCanvas.Invalidate(); });
-                    Act(overviewCanvas, nr, delegate { SetLayout("classic"); });
+                    ActNamed(overviewCanvas, tr, delegate { Cfg.SidebarTried = true; Cfg.Save(); overviewCanvas.Invalidate(); }, tt);
+                    ActNamed(overviewCanvas, nr, delegate { SetLayout("classic"); }, nt);
                     y += cr.Height + 14 * S;
                 }
                 // 20 Dec: something major that hasn't been seen - one quiet line, a click opens History (nothing ever pops up)
@@ -372,10 +401,14 @@ namespace AdeeboMeter
                 {
                     string lead = L.T("Major"), when = Ledger.PendingAt.Date == DateTime.Today ? Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture);
                     string go = L.T("Open History"); var gs = g.MeasureString(go, Draw.fBtn);
-                    float lw = w - 48 * S - gs.Width - 30 * S; string words = lead + ": " + major + "  ·  " + when;
+                    float lw = w - 48 * S - gs.Width - 30 * S; DateTime mend; int mst = MajorState(M.Events.Recent(300), Ledger.PendingAt, s.Level, out mend);
+                    if (majorAt != Ledger.PendingAt) { majorAt = Ledger.PendingAt; majorEnded = DateTime.MinValue; }
+                    if (mst == 2) majorEnded = mend; else if (majorEnded != DateTime.MinValue) { mst = 2; mend = majorEnded; }
+                    string state = mst == 2 ? " · " + string.Format(L.T("ended {0}"), mend.ToString(AdeeboMeter.Draw.Loc(mend.Date == Ledger.PendingAt.Date ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture)) : mst == 1 ? " · " + L.T("still going") : "";
+                    string words = lead + " · " + when + state + ": " + major;   /* QA-005: when it happened and whether it's over, before what it said then */
                     float lh = Math.Min(g.MeasureString(words, Draw.fBody, (int)lw).Height, 44 * S), mh = Math.Max(44 * S, lh + 18 * S);
-                    var mr = new RectangleF(x, y, w, mh); Theme.Fill(g, mr, 12 * S, Theme.Soft); Theme.Stroke(g, mr, 12 * S, Theme.Lv(2), 1);
-                    Draw.LvDot(g, 2, mr.X + 16 * S, mr.Y + (mh - 12 * S) / 2, 12 * S, 12 * S);
+                    var mr = new RectangleF(x, y, w, mh); Theme.Fill(g, mr, 12 * S, Theme.Soft); Theme.Stroke(g, mr, 12 * S, mst == 2 ? Theme.Line : Theme.Lv(2), 1);
+                    Draw.LvDot(g, mst == 2 ? 3 : 2, mr.X + 16 * S, mr.Y + (mh - 12 * S) / 2, 12 * S, 12 * S);
                     using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(words, Draw.fBody, mb, new RectangleF(mr.X + 38 * S, mr.Y + (mh - lh) / 2, lw, lh + 2));
                     var gr = new RectangleF(mr.Right - gs.Width - 30 * S, mr.Y + (mh - 30 * S) / 2, gs.Width + 18 * S, 30 * S);
                     Theme.Fill(g, gr, 10 * S, Theme.Soft); Theme.Stroke(g, gr, 10 * S, Theme.Line, 1); using (var gb = new SolidBrush(Theme.Sub)) g.DrawString(go, Draw.fBtn, gb, gr.X + 9 * S, gr.Y + (30 * S - gs.Height) / 2);
@@ -443,7 +476,7 @@ namespace AdeeboMeter
                         Theme.Fill(g, orr, 12 * S, i == 0 ? Theme.BlueSoft : Theme.Soft); Theme.Stroke(g, orr, 12 * S, i == 0 ? Theme.Blue : Theme.Line, i == 0 ? 2 : 1);
                         g.DrawString(L.T(opts[i][1]), Draw.fHead, ink, orr.X + 18 * S, orr.Y + 12 * S);
                         g.DrawString(L.T(opts[i][2]), Draw.fBody, muted, new RectangleF(orr.X + 18 * S, orr.Y + 40 * S, orr.Width - 36 * S, 40 * S));
-                        string m = opts[i][0]; Act(overviewCanvas, orr, delegate { SetModeTo(m); });
+                        string m = opts[i][0]; ActNamed(overviewCanvas, orr, delegate { SetModeTo(m); }, L.T(opts[i][1]));
                     }
                     y += oh + 8 * S;
                     g.DrawString(L.T("You can switch any time in Settings › General."), Draw.fSmall, muted, x, y); y += 30 * S;
@@ -467,7 +500,7 @@ namespace AdeeboMeter
                 {
                     var ur = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, ur, 10 * S, Theme.LvSoft(1));
                     using (var tb = new SolidBrush(Theme.LvText(1))) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(ub + "  ›", Draw.fBodyB, tb, new RectangleF(x + 14 * S, y + 8 * S, w - 28 * S, 20 * S), nw);
-                    Act(overviewCanvas, ur, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("winupdate"); }); y += 44 * S;
+                    ActNamed(overviewCanvas, ur, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("winupdate"); }, ub); y += 44 * S;
                 }
                 // 28 Nov (Adeeb): "Needs attention" is gone from Home - the verdict on top already says what's wrong now, and every
                 // event is in History › What changed. A watched host that's down still shows here (it's yours to act on).

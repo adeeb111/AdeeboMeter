@@ -134,7 +134,7 @@ namespace AdeeboMeter
             lock (live.L)
             {
                 // a box: the worst of what ran inside it
-                foreach (var kv in live.Inside.OrderByDescending(z => z.Key)) { var st = live.Steps[kv.Key]; if (live.Kinds[kv.Key] == "if") continue; int worst = kv.Value.Select(i => live.Steps[i].State).Where(s => s >= 0 && s <= 3).DefaultIfEmpty(-1).Max(); if (worst >= 0) st.State = Math.Max(st.State, worst); }
+                foreach (var kv in live.Inside.OrderByDescending(z => z.Key)) { var st = live.Steps[kv.Key]; if (live.Kinds[kv.Key] == "if") continue; int worst = kv.Value.Select(i => live.Steps[i].State).Where(s => s >= 0 && s <= 3).DefaultIfEmpty(-1).Max(); if (worst >= 0) { if (worst >= 1 && worst >= st.State) st.Inherited = true; /* QA r3 BUG-38: shown on the box, counted on the step */ st.State = Math.Max(st.State, worst); } }
                 r.Steps = live.Steps.Values.OrderBy(z => z.N).ToList();
             }
             var ran = r.Steps.Where(s => s.State >= 0 && s.State <= 3).ToList();
@@ -143,8 +143,8 @@ namespace AdeeboMeter
             try { Flows.Keep(r, live.M); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("flow keep: " + e.Message); }
             Flows.Ran(live.Name, lv, found);
             if (live.M.Out.Contains("history") && (lv == 1 || lv == 2 || blocked != null))
-                try { Notes.Log("flow", blocked != null ? 1 : lv, "Flow " + live.Name + ": " + found, r.Why + " · " + string.Join("; ", r.Steps.Where(s => s.State == 1 || s.State == 2 || s.State == 3).Take(3).Select(s => s.Title + (s.Summary != "" ? " - " + s.Summary : ""))), "flows"); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            if (live.M.Out.Contains("pdf") && r.Folder != "") try { FlowPdf(r, Path.Combine(r.Folder, "report.pdf")); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flow pdf: " + e.Message); }
+                try { Notes.Log("flow", blocked != null ? 1 : lv, "Flow " + live.Name + ": " + found, r.Why + " · " + string.Join("; ", r.Steps.Where(s => (s.State == 1 || s.State == 2 || s.State == 3) && !s.Inherited).Take(3).Select(s => s.Title + (s.Summary != "" ? " - " + s.Summary : ""))), "flows"); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            if (live.M.Out.Contains("pdf") && r.Folder != "") try { FlowPdfSafe(r, Path.Combine(r.Folder, "report.pdf")); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flow pdf: " + e.Message); }
         }
         void FlowAfterRun(FlowLive live)
         {
@@ -157,7 +157,8 @@ namespace AdeeboMeter
         // the Run button: saved first (a flow IS its file), then run here, on the page
         void FlowRunHere()
         {
-            if (flowDirty || !File.Exists(Flows.FileOf(flowName))) if (FlowSaveNow() == null) return;
+            FlowApplyText();
+            if (flowDirty || flowFrom == "" || !File.Exists(Flows.FileOf(flowName))) if (FlowSaveNow() == null) return;   /* BUG-04: a new flow never saved is saved first - never someone else's file of the same name */
             flowOutOpen = false; flowSel = null; flowCard = "";
             string why = FlowStart(flowName, L.T("pressed Run"), "", false, null); if (why != null) { FlowFlash(why); return; }
             FlowOutStripShow(); FlowAfterEdit(false);
@@ -177,7 +178,7 @@ namespace AdeeboMeter
         // the run on the right: how far, what was found
         float PaintFlowRunSide(Graphics g, FlowLive live, float x, float y, float w)
         {
-            List<Flows.Step> steps; int cur; lock (live.L) { steps = live.Steps.Values.OrderBy(z => z.N).Select(z => new Flows.Step { N = z.N, Title = z.Title, State = z.State, Summary = z.Summary, Secs = z.Secs }).ToList(); cur = live.Cur; }
+            List<Flows.Step> steps; int cur; lock (live.L) { steps = live.Steps.Values.OrderBy(z => z.N).Select(z => new Flows.Step { N = z.N, Title = z.Title, State = z.State, Summary = z.Summary, Secs = z.Secs, Inherited = z.Inherited }).ToList(); cur = live.Cur; }
             int doneN = steps.Count(s => s.State >= 0), all = Math.Max(1, steps.Count); double secs = live.Done ? live.Rec.Secs : (DateTime.Now - live.Rec.Start).TotalSeconds;
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             {
@@ -185,7 +186,7 @@ namespace AdeeboMeter
                 string head = live.Done ? Flows.Found(live.Rec) : string.Format(L.T("Step {0} of {1}"), Math.Max(1, cur), all);
                 g.DrawString(head + " · " + ((int)secs / 60).ToString(CultureInfo.CurrentCulture) + ":" + ((int)secs % 60).ToString("00", CultureInfo.InvariantCulture), Draw.fHead, ink, new RectangleF(x, y, w, 30 * S)); y += 34 * S;
                 MsBar(g, x, y, w, live.Done ? 1 : doneN / (double)all, live.Done && live.Rec.Worst >= 1 ? Theme.Lv(Math.Min(2, live.Rec.Worst)) : Theme.Blue); y += 20 * S;
-                var counts = new[] { Tuple.Create(steps.Count(s => s.State == 0), L.T("fine"), 0), Tuple.Create(steps.Count(s => s.State == 1), L.T("worth a look"), 1), Tuple.Create(steps.Count(s => s.State == 2 || s.State == 3), L.T("problems"), 2) };
+                var counts = new[] { Tuple.Create(steps.Count(s => s.State == 0), L.T("fine"), 0), Tuple.Create(steps.Count(s => s.State == 1 && !s.Inherited), L.T("worth a look"), 1), Tuple.Create(steps.Count(s => (s.State == 2 || s.State == 3) && !s.Inherited), L.T("problems"), 2) };
                 float cw = (w - 16 * S) / 3;
                 for (int i = 0; i < 3; i++)
                 {
@@ -280,11 +281,22 @@ namespace AdeeboMeter
                 Func<Dictionary<string, object>, string, string> V = (d, k) => { object v; return d.TryGetValue(k, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; };
                 var r = new Flows.Rec { Flow = V(j, "flow"), Why = V(j, "why") }; DateTime t; if (DateTime.TryParseExact(V(j, "started"), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) r.Start = t;
                 double secs; double.TryParse(V(j, "seconds"), NumberStyles.Float, CultureInfo.InvariantCulture, out secs); r.Secs = secs;
-                object so; if (j.TryGetValue("steps", out so) && so is List<object>) foreach (var d in ((List<object>)so).OfType<Dictionary<string, object>>()) { string res = V(d, "result"); r.Steps.Add(new Flows.Step { Title = V(d, "title"), Cmd = V(d, "command"), Summary = V(d, "summary"), State = res == "fine" ? 0 : res == "worth a look" ? 1 : res == "problem" ? 2 : res == "didn't work" ? 3 : res == "skipped" ? 4 : -1 }); }
+                object so; if (j.TryGetValue("steps", out so) && so is List<object>) foreach (var d in ((List<object>)so).OfType<Dictionary<string, object>>()) { string res = V(d, "result"); r.Steps.Add(new Flows.Step { Title = V(d, "title"), Cmd = V(d, "command"), Summary = V(d, "summary"), State = res == "fine" ? 0 : res == "worth a look" ? 1 : res == "problem" ? 2 : res == "didn't work" ? 3 : res == "skipped" ? 4 : -1, Inherited = V(d, "inherited").Equals("true", StringComparison.OrdinalIgnoreCase) }); }
+                string res0 = V(j, "result"); r.Worst = res0 == "fine" ? 0 : res0 == "worth a look" ? 1 : res0 == "problem" ? 2 : res0 == "didn't work" ? 3 : -1;   /* QA r3 BUG-37: the run's own state, for its summary */
                 string of = Path.Combine(folder, "output.txt"); r.Output = File.Exists(of) ? File.ReadAllText(of) : "";
-                return FlowPdf(r, Path.Combine(folder, "report.pdf"));
+                return FlowPdfSafe(r, Path.Combine(folder, "report.pdf"));
             }
             catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+        }
+        // 21 Dec (a timeout everywhere): printing waits on Windows' print spooler, which can hang - always on a thread of its own
+        // (printing wants STA), at most 90 s; a stuck one is left behind and the answer is "didn't make it"
+        static bool FlowPdfSafe(Flows.Rec r, string pdf)
+        {
+            bool ok = false; var done = new ManualResetEventSlim(false);
+            var th = new Thread(() => { try { ok = FlowPdf(r, pdf); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("flow pdf: " + e.Message); } finally { try { done.Set(); } catch (ObjectDisposedException) { } } }) { IsBackground = true, Name = "flow pdf" };
+            th.SetApartmentState(ApartmentState.STA); th.Start();
+            if (!done.Wait(90000)) { Program.Log("flow pdf: the print spooler didn't answer in 90 s - left"); return false; }
+            done.Dispose(); return ok;
         }
         static bool FlowPdf(Flows.Rec r, string pdf)
         {

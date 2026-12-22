@@ -26,6 +26,14 @@ namespace AdeeboMeter
     // follow the Linux tools, so scripts that parse them keep working.
     sealed partial class FullView
     {
+        // 21 Dec (a timeout everywhere): a disconnected network drive makes IsReady wait for Windows' own timeout (20 s and more) -
+        // df, lsblk and mount ask it on a thread of their own, 2 s at most; local drives answer at once and are asked directly
+        static bool DriveReady(DriveInfo d)
+        {
+            if (d.DriveType != DriveType.Network) return d.IsReady;
+            var t = System.Threading.Tasks.Task.Factory.StartNew(() => { try { return d.IsReady; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } });
+            return t.Wait(2000) && t.Result;
+        }
         int SysCmd(string cmd, List<string> a, ShCtx c)
         {
             switch (cmd)
@@ -243,7 +251,7 @@ namespace AdeeboMeter
             {
                 if (only != null && !only.Contains(d.Name.TrimEnd('\\'))) continue;
                 long tot, avail, free; string fs;
-                try { if (!d.IsReady) continue; tot = d.TotalSize; avail = d.AvailableFreeSpace; free = d.TotalFreeSpace; fs = d.DriveFormat; } catch (IOException) { continue; } catch (UnauthorizedAccessException) { continue; }
+                try { if (!DriveReady(d)) continue; tot = d.TotalSize; avail = d.AvailableFreeSpace; free = d.TotalFreeSpace; fs = d.DriveFormat; } catch (IOException) { continue; } catch (UnauthorizedAccessException) { continue; }
                 long used = tot - free; Func<long, string> f = v => h ? Human(v) : m ? (v / 1048576).ToString(CultureInfo.InvariantCulture) : (v / 1024).ToString(CultureInfo.InvariantCulture);
                 string pct = used + avail > 0 ? Math.Ceiling(100.0 * used / (used + avail)).ToString("0", CultureInfo.InvariantCulture) + "%" : "-";
                 string name = d.Name.TrimEnd('\\');
@@ -297,7 +305,7 @@ namespace AdeeboMeter
                                         {
                                             ulong psz = 0; try { psz = Convert.ToUInt64(o["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                                             string dl = Convert.ToString(o["DriveLetter"], CultureInfo.InvariantCulture).Trim('\0', ' '), fs = "", lab = "";
-                                            if (dl != "") { placed.Add(dl + ":"); try { var di = new DriveInfo(dl); if (di.IsReady) { fs = di.DriveFormat.ToLowerInvariant(); lab = di.VolumeLabel; } } catch (IOException) { } catch (ArgumentException) { } }
+                                            if (dl != "") { placed.Add(dl + ":"); try { var di = new DriveInfo(dl); if (DriveReady(di)) { fs = di.DriveFormat.ToLowerInvariant(); lab = di.VolumeLabel; } } catch (IOException) { } catch (ArgumentException) { } }
                                             sp.Add(new[] { Convert.ToString(o["PartitionNumber"], CultureInfo.InvariantCulture), Human(psz), fs, lab, dl == "" ? "" : "/mnt/" + dl.ToLowerInvariant() });
                                         }
                                 }
@@ -312,7 +320,7 @@ namespace AdeeboMeter
             foreach (var d in DriveInfo.GetDrives().Where(d => !placed.Contains(d.Name.Substring(0, 2))))
             {
                 string fs = "", lab = ""; long sz = 0; bool ready = false;
-                try { ready = d.IsReady; if (ready) { fs = d.DriveFormat.ToLowerInvariant(); lab = d.VolumeLabel; sz = d.TotalSize; } } catch (IOException) { }
+                try { ready = DriveReady(d); if (ready) { fs = d.DriveFormat.ToLowerInvariant(); lab = d.VolumeLabel; sz = d.TotalSize; } } catch (IOException) { }
                 string type = d.DriveType == DriveType.CDRom ? "rom" : d.DriveType == DriveType.Network ? "net" : d.DriveType == DriveType.Removable ? "removable" : d.DriveType == DriveType.Ram ? "ram" : "volume";
                 rows.Add(new[] { d.Name.Substring(0, 2).ToLowerInvariant(), ready ? Human(sz) : "-", type, fs, lab, ready ? MntOf(d) : "(not ready)", "" });
             }
@@ -662,7 +670,7 @@ namespace AdeeboMeter
                         sb.AppendLine(LoadText(" ") + " " + runnable + "/" + count + " " + newest); break;
                     }
                 case "mounts":
-                    foreach (var d in DriveInfo.GetDrives()) { string fs = "-"; try { if (d.IsReady) fs = d.DriveFormat.ToLowerInvariant(); } catch (IOException) { } sb.AppendLine(d.Name.TrimEnd('\\') + " " + MntOf(d) + " " + fs + " " + (d.DriveType == DriveType.CDRom || ReadOnlyVol(d.Name) ? "ro" : "rw") + " 0 0"); }
+                    foreach (var d in DriveInfo.GetDrives()) { string fs = "-"; try { if (DriveReady(d)) fs = d.DriveFormat.ToLowerInvariant(); } catch (IOException) { } sb.AppendLine(d.Name.TrimEnd('\\') + " " + MntOf(d) + " " + fs + " " + (d.DriveType == DriveType.CDRom || ReadOnlyVol(d.Name) ? "ro" : "rw") + " 0 0"); }
                     break;
                 case "cpuinfo":
                     {

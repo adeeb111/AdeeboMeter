@@ -42,7 +42,7 @@ namespace AdeeboMeter
             {
                 using (var r = new EventLogReader(new EventLogQuery("System", PathType.LogName, q)))
                     for (int i = 0; i < 2000; i++)
-                        using (var e = r.ReadEvent())
+                        using (var e = r.ReadEvent(TimeSpan.FromSeconds(10)))
                         {
                             if (e == null) break;
                             if (e.TimeCreated == null || e.TimeCreated > DateTime.Now.AddMinutes(5)) continue;   /* T31-1: ahead of now - the clock moved */

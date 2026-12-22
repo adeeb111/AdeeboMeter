@@ -232,6 +232,72 @@ namespace AdeeboMeter
                 finally { Flows.Testing = false; Flows.DirOverride = null; Flows.OutOverride = null; Flows.ResetForTest(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("QA 21 Dec round 2: history delete, packing recovery, median, compare windows, hourly roll-up, calculator units", () =>
+            {
+                var bad = new List<string>(); string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-qa2-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                string hist = System.IO.Path.Combine(tmp, "history"), led = System.IO.Path.Combine(tmp, "ledger"); System.IO.Directory.CreateDirectory(hist); System.IO.Directory.CreateDirectory(led);
+                bool keepTesting = Ledger.Testing;
+                try
+                {
+                    History.DirOverride = hist; Ledger.DirOverride = led;
+                    Func<int, string> line = h => (h < 10 ? "0" : "") + h + ":00:00,0,5,40,1,2,20,0,1,,,0,,3,1";
+                    var day = DateTime.Today.AddDays(-3); string csv = System.IO.Path.Combine(hist, day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + ".csv");
+                    // BUG-13: a pack, then a pack cut off after its .gz was written (the .packing left), then one cut off before it (.packing and a late .csv)
+                    System.IO.File.WriteAllText(csv, line(1) + "\r\n" + line(2) + "\r\n"); History.Pack(csv);
+                    System.IO.File.WriteAllText(csv, line(3) + "\r\n"); History.Pack(csv);
+                    System.IO.File.WriteAllText(csv + ".packing", line(3) + "\r\n");
+                    int n1 = History.Load(day).M.Count; if (n1 != 3 || System.IO.File.Exists(csv + ".packing")) bad.Add("a .packing already in the .gz: " + n1 + " rows (3 wanted), packing left " + System.IO.File.Exists(csv + ".packing"));
+                    System.IO.File.WriteAllText(csv + ".packing", line(4) + "\r\n"); System.IO.File.WriteAllText(csv, line(5));
+                    int n2 = History.Load(day).M.Count; if (n2 != 5 || System.IO.File.Exists(csv + ".packing") || System.IO.File.Exists(csv)) bad.Add("a .packing and a .csv after a cut-off pack: " + n2 + " rows (5 wanted)");
+                    // BUG-12: every file tried, the ones left counted
+                    foreach (var nm in new[] { "a.csv", "b.csv", "c.csv" }) System.IO.File.WriteAllText(System.IO.Path.Combine(hist, nm), "x");
+                    int left;
+                    using (new System.IO.FileStream(System.IO.Path.Combine(hist, "a.csv"), System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.None)) left = History.Clear();
+                    int still = System.IO.Directory.GetFiles(hist).Length;
+                    if (System.IO.File.Exists(System.IO.Path.Combine(hist, "b.csv")) || System.IO.File.Exists(System.IO.Path.Combine(hist, "c.csv")) || left != still) bad.Add("clear: " + still + " files left, " + left + " counted");
+                    History.Clear();
+                    // BUG-14: an even count
+                    if (Ring.Middle(new[] { 4.0, 1, 3, 2 }) != 2.5) bad.Add("median of 1,2,3,4: " + Ring.Middle(new[] { 4.0, 1, 3, 2 }));
+                    // BUG-19: the same day rolled twice is there once; a doubled hour in an old file counts once; the hour's middle is the mean of two
+                    var dd = new History.Day(); foreach (var ms in new[] { 10.0, 20 }) { var r = new double[History.Cols]; for (int i = 0; i < r.Length; i++) r[i] = double.NaN; r[0] = 3600 * 9 + ms; r[1] = 0; r[2] = 30; r[3] = 50; r[6] = ms; r[13] = 45; r[14] = 9; dd.M.Add(r); }
+                    Hourly.RollDay(day, dd); Hourly.RollDay(day, dd);
+                    string hf = System.IO.Path.Combine(led, "hourly-" + day.Year + ".csv");
+                    int lines = System.IO.File.ReadAllLines(hf).Length; var hr = Hourly.Read(day, day.AddDays(1));
+                    if (lines != 1 || hr.Count != 1) bad.Add("roll-up twice: " + lines + " lines, " + hr.Count + " hours");
+                    else if (hr[0].Net != 15 || hr[0].Min != 2) bad.Add("hour line: internet " + hr[0].Net + " (15 wanted), minutes " + hr[0].Min);
+                    System.IO.File.AppendAllText(hf, System.IO.File.ReadAllText(hf)); if (Hourly.Read(day, day.AddDays(1)).Count != 1) bad.Add("a doubled hour read twice");
+                    // BUG-15..18: windows, units, data sources
+                    var now = DateTime.Now; DateTime wf, wt; string ws;
+                    if (!Memory.Window("week", now, out wf, out wt, out ws) || wf != now.AddDays(-7) || wt != now) bad.Add("week window: " + ws);
+                    if (!Memory.Window("year", now, out wf, out wt, out ws) || wt != now.Date || wf != now.Date.AddDays(-365)) bad.Add("year window: " + ws);
+                    var yd = Memory.Period(5, "year", now); double want = 90.0 * 8 / 120;
+                    if (yd == null || !yd.Hours || yd.Count != 1 || Math.Abs(yd.Val - want) > 0.01 || yd.Minutes != 2) bad.Add("year download: " + (yd == null ? "null" : yd.Val + " Mb/s, " + yd.Count + " hours, " + yd.Minutes + " minutes"));
+                    var yc = Memory.Period(3, "year", now); if (yc == null || yc.Val != 30) bad.Add("year cpu: " + (yc == null ? "null" : yc.Val.ToString()));
+                    var norm = Hourly.Normal(DateTime.Today.AddDays(-28), DateTime.Today, h => Memory.HourOf(3, h)); double nu;
+                    if (!norm.TryGetValue(Hourly.Slot(day.AddHours(9)), out nu) || nu != 30) bad.Add("usual cpu for the hour: none");
+                    // BUG-11: Delete all reaches the ledger folder - hourly lines, GPU minutes, the recorder
+                    System.IO.File.WriteAllText(GpuNow.HistFile, "x"); System.IO.Directory.CreateDirectory(System.IO.Path.Combine(led, "rec")); System.IO.File.WriteAllText(System.IO.Path.Combine(led, "rec", "7.csv.gz"), "x");
+                    int ll = Ledger.Clear(); if (ll != 0 || System.IO.Directory.GetFiles(led).Length > 0 || System.IO.Directory.GetFiles(System.IO.Path.Combine(led, "rec")).Length > 0) bad.Add("ledger clear left files");
+                    // BUG-39: more_waiting only when there is one more
+                    Ledger.Testing = true; Ledger.ResetForTest();
+                    string ef = System.IO.Path.Combine(led, "events-" + now.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) + ".csv");
+                    Func<int, string> ev = i => Ledger.LineE(new Ledger.E { Id = i, T = now.AddMinutes(-10 + i), Lv = 3, Kind = "mark", Text = "qa2 " + i });
+                    System.IO.File.WriteAllText(ef, ev(1) + "\r\n" + ev(2) + "\r\n");
+                    Func<string> more = () => Memory.Answer("events_since", new Dictionary<string, object> { { "after", 0.0 }, { "limit", 2.0 } }).Item2.Replace(" ", "");
+                    if (!more().Contains("\"more_waiting\":false")) bad.Add("2 events, limit 2: said more are waiting");
+                    System.IO.File.AppendAllText(ef, ev(3) + "\r\n"); if (!more().Contains("\"more_waiting\":true")) bad.Add("3 events, limit 2: didn't say more wait");
+                    // BUG-31: text as given; words still matched in any case
+                    var args = new Dictionary<string, object> { { "script", "  echo \"Test $LEVEL\" " }, { "mode", "Wifi" } };
+                    if (Memory.Str(args, "script") != "echo \"Test $LEVEL\"" || Memory.Word(args, "mode") != "wifi") bad.Add("Str/Word: " + Memory.Str(args, "script") + " / " + Memory.Word(args, "mode"));
+                    // BUG-20: b bits, B bytes, the prefix in any case, Ki binary
+                    var units = new Dictionary<string, double> { { "kb", 1e3 }, { "Kb", 1e3 }, { "kB", 8e3 }, { "KB", 8e3 }, { "Mb", 1e6 }, { "mB", 8e6 }, { "KiB", 8192 }, { "Kib", 1024 }, { "kbit", 1e3 }, { "GBytes", 8e9 } };
+                    foreach (var u in units) if (Calc.UnitBits(u.Key) != u.Value) bad.Add("unit " + u.Key + " = " + Calc.UnitBits(u.Key) + " bits (" + u.Value + " wanted)");
+                    if (!double.IsNaN(Calc.UnitBits("ib")) || !double.IsNaN(Calc.UnitBits("xb"))) bad.Add("a non-unit read as one");
+                    if (Calc.Bandwidth("1 Kb", "1 Kbps", "").Any(r => r[0] == "2")) bad.Add("Kb / Kbps refused");
+                }
+                finally { History.DirOverride = null; Ledger.DirOverride = null; Ledger.ResetForTest(); Ledger.Testing = keepTesting; try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

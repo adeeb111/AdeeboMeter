@@ -18,10 +18,10 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         Panel passportPage, startupPage; DB passportCanvas, startupCanvas;
-        Storage.App passApp; AppPassport.P pass; volatile bool passBusy; string passWant = "";
+        Storage.App passApp; AppPassport.P pass; volatile bool passBusy; bool passFailed; string passWant = "", passWantPath = "";   /* passFailed: the last read of this app gave nothing */
         Dictionary<string, Bitmap> passIcons = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase); readonly HashSet<string> passIconAsked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* the tiles' icons; let go when the page closes */
         readonly List<Tuple<RectangleF, Storage.App>> passTiles = new List<Tuple<RectangleF, Storage.App>>();   /* the tiles drawn last (the self-test) */
-        List<Startup.Item> stItems; Dictionary<string, string> stSigner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); volatile bool stBusy; DateTime stAt = DateTime.MinValue;
+        List<Startup.Item> stItems; Dictionary<string, string> stSigner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); volatile bool stBusy; bool stFailed; DateTime stAt = DateTime.MinValue;
 
         Panel[] BuildMyAppsPages()
         {
@@ -41,18 +41,29 @@ namespace AdeeboMeter
             if (tab == "passport")
             {
                 if (appsList == null) try { AppsShown(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("passport apps: " + e.Message); }
-                if (passApp == null && passWant != "" && appsList != null) { var f = AppPassport.Find(appsList, passWant); if (f != null) { passApp = f; passWant = ""; } }
-                if (passApp != null && (pass == null || pass.App != passApp || Clock.Age(pass.At).TotalMinutes >= 5)) PassBuild();
+                PassResolve(); PassName();
+                if (passApp != null && (pass == null || !AppPassport.Same(pass.App, passApp) || Clock.Age(pass.At).TotalMinutes >= 5)) PassBuild();
             }
+            if (tab == "startup") startupCanvas.AccessibleName = L.T("Start-up");
             if (tab == "startup" && stItems == null) { if (appsList == null || myAppsLoading) AppsOpen(false); else StartupLoad(); }   /* 1.1.9: kept with My apps' list (PageKeep); Check again reads it again */
         }
-        // from All apps, Privacy, Start-up and any other page that names an app
-        internal void OpenPassport(Storage.App a) { passApp = a; pass = null; passWant = ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty; }
-        internal void OpenPassportByName(string name)
+        // an app asked for by name before the list was there
+        void PassResolve()
         {
-            var f = appsList != null ? AppPassport.Find(appsList, name) : null;
+            if (passApp != null || passWant == "" || appsList == null) return;
+            var f = AppPassport.FindAt(appsList, passWant, passWantPath); if (f != null) { passApp = f; passWant = passWantPath = ""; }
+        }
+        // QA-013: what a screen reader calls the page - with the app it shows
+        void PassName() { string n = L.T("Passport") + (passApp != null ? " - " + passApp.Name : ""); if (passportCanvas.AccessibleName != n) passportCanvas.AccessibleName = n; }
+        // from All apps, Privacy, Start-up and any other page that names an app
+        internal void OpenPassport(Storage.App a) { passApp = a; pass = null; passFailed = false; passWant = passWantPath = ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty; }
+        internal void OpenPassportByName(string name) { OpenPassportAt(name, ""); }
+        // path: the program's full path when the page knows it (Start-up) - two apps can both have an Update.exe (QA-069)
+        internal void OpenPassportAt(string name, string path)
+        {
+            var f = appsList != null ? AppPassport.FindAt(appsList, name, path) : null;
             if (f != null) { OpenPassport(f); return; }
-            passApp = null; pass = null; passWant = name ?? ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty;
+            passApp = null; pass = null; passFailed = false; passWant = name ?? ""; passWantPath = path ?? ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty;
         }
         void PassBuild()
         {
@@ -62,8 +73,18 @@ namespace AdeeboMeter
             {
                 AppPassport.P p = null;
                 try { p = AppPassport.Build(a, M); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("passport: " + e.Message); }
-                finally { passBusy = false; }
-                try { BeginInvoke((Action)delegate { if (IsDisposed) return; if (p != null && passApp == a) pass = p; if (tab == "passport") passportCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                /* QA-060: another app was opened while this one was read - its answer is dropped and the one open now is read next */
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        passBusy = false; if (IsDisposed) return;
+                        if (AppPassport.Same(passApp, a)) { if (p != null) pass = p; passFailed = p == null; }
+                        else if (passApp != null && tab == "passport") PassBuild();
+                        if (tab == "passport") passportCanvas.Invalidate();
+                    });
+                }
+                catch (InvalidOperationException) { passBusy = false; }
             }, TaskCreationOptions.LongRunning);
         }
 
@@ -76,9 +97,9 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 var back = MsLink(g, passportCanvas, "‹ " + L.T("All apps"), x, y, delegate { tab = "apps"; ShowTab(); SyncNav(); }); y += 28 * S;
-                var a = passApp; var p = pass != null && pass.App == a ? pass : null;
+                var a = passApp; var p = pass != null && a != null && AppPassport.Same(pass.App, a) ? pass : null; bool failed = p == null && passFailed && !passBusy;
                 if (a != null) { float y0 = y; y = PassTiles(g, x, y, w, true); if (y > y0) y += 14 * S; }   /* 1.1.9: the other apps, one row - a click jumps to one */
-                if (a != null) y = KeptLine(g, passportCanvas, x, y, w, p == null ? DateTime.MinValue : p.At, passBusy, delegate { PassBuild(); });   /* 1.1.9: when it was put together, and Check again */
+                if (a != null) y = KeptLine(g, passportCanvas, x, y, w, p == null ? DateTime.MinValue : p.At, passBusy, delegate { passIconAsked.RemoveWhere(k => !passIcons.ContainsKey(k)); AppsCrashesOld(); PassBuild(); });   /* QA-063: an icon that couldn't be read is asked for again too */   /* 1.1.9: when it was put together, and Check again */
                 if (a == null)
                 {
                     Txt(g, passWant != "" ? (appsList == null ? L.T("Reading your apps...") : string.Format(L.T("\"{0}\" isn't in the installed apps list."), passWant)) : appsList != null ? L.T("Pick an app below, or open one in All apps.") : L.T("Open an app in All apps to see its passport."), Draw.fBody, muted, x, y + 10 * S);
@@ -94,7 +115,7 @@ namespace AdeeboMeter
                 Txt(g, a.Name, Draw.fHead, ink, new RectangleF(tx, hb.Y + 12 * S, tw * 0.6f, 26 * S), nowrap);
                 string who = string.Join(" · ", new[] { a.Publisher, a.Version != "" ? L.T("version") + " " + a.Version : "", p == null ? "" : p.Main == "" ? "" : p.Signer == "" ? L.T("no signature in its file") : string.Format(L.T("signed by {0}"), p.Signer) }.Where(z => z != ""));
                 Txt(g, who, Draw.fSmall, muted, new RectangleF(tx, hb.Y + 42 * S, tw * 0.62f, 18 * S), nowrap);
-                string pill = p == null ? L.T("Reading...") : p.Look.Count == 0 ? L.T("Nothing to look at") : string.Format(L.T("{0} worth a look"), p.Look.Count); int plv = p == null ? 3 : p.PublisherChanged ? 2 : p.Look.Count > 0 ? 1 : 0;
+                string pill = failed ? L.T("couldn't read") : p == null ? L.T("Reading...") : p.Look.Count == 0 ? L.T("Nothing to look at") : string.Format(L.T("{0} worth a look"), p.Look.Count); int plv = failed ? 1 : p == null ? 3 : p.PublisherChanged ? 2 : p.Look.Count > 0 ? 1 : 0;
                 var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(hb.Right - 16 * S - ps.Width - 18 * S, hb.Y + 26 * S, ps.Width + 18 * S, 24 * S);
                 Theme.Fill(g, pr, 12 * S, Theme.LvSoft(plv)); using (var pb = new SolidBrush(Theme.LvText(plv))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
                 y = hb.Bottom + 14 * S;
@@ -104,21 +125,22 @@ namespace AdeeboMeter
                 double[] run; bool running = appsRun.TryGetValue(AppKey(a), out run) && run != null;
                 long disk = a.Measured >= 0 ? a.Measured : a.RegKb > 0 ? a.RegKb * 1024 : -1;
                 var tiles = new[] {
-                    Tuple.Create(L.T("CPU"), running && !double.IsNaN(run[1]) ? run[1].ToString("0", CultureInfo.CurrentCulture) + "%" : p != null && !double.IsNaN(p.CpuAvg) ? p.CpuAvg.ToString("0", CultureInfo.CurrentCulture) + "%" : "—", running && !double.IsNaN(run[1]) ? run[1] / 100 : p != null && !double.IsNaN(p.CpuAvg) ? p.CpuAvg / 100 : 0, p == null ? "" : !double.IsNaN(p.CpuMax) ? string.Format(L.T("highest {0}% · {1} h in 30 days"), p.CpuMax.ToString("0", CultureInfo.CurrentCulture), p.Hours.ToString("0.#", CultureInfo.CurrentCulture)) : L.T("not seen running in 30 days")),
-                    Tuple.Create(L.T("Memory"), running ? Storage.Size((long)run[0]) : p != null && !double.IsNaN(p.MemMaxMb) ? Storage.Size((long)(p.MemMaxMb * 1048576)) : "—", running ? run[0] / 4294967296.0 : 0, p == null ? "" : !double.IsNaN(p.MemMaxMb) ? string.Format(L.T("highest {0}"), Storage.Size((long)(p.MemMaxMb * 1048576))) + (p.Growing > 0 ? " · " + L.T("kept growing") : "") : ""),
-                    Tuple.Create(L.T("Data in 30 days"), p != null && p.Down >= 0 ? Storage.Size(p.Down + p.Up) : "—", p != null && p.Down >= 0 ? (p.CapGb > 0 ? (p.Down + p.Up) / (p.CapGb * 1073741824.0) : (p.Down + p.Up) / 53687091200.0) : 0, p == null ? "" : p.Down >= 0 ? "↓ " + Storage.Size(p.Down) + "  ↑ " + Storage.Size(p.Up) + (p.CapGb > 0 ? " · " + string.Format(L.T("limit {0} GB"), p.CapGb.ToString("0.#", CultureInfo.CurrentCulture)) : "") : L.T("not in Windows' count for this connection")),
-                    Tuple.Create(L.T("On disk"), disk >= 0 ? AppsSizeText(disk, AppsEstimated(a)) : "—", disk >= 0 ? disk / 10737418240.0 : 0, a.Cache > 0 ? string.Format(L.T("cache {0}"), Storage.Size(a.Cache)) + (a.Data > 0 ? " · " + string.Format(L.T("data {0}"), Storage.Size(a.Data)) : "") : a.Data > 0 ? string.Format(L.T("data {0}"), Storage.Size(a.Data)) : "") };
+                    Tuple.Create(L.T("CPU"), running && !double.IsNaN(run[1]) ? run[1].ToString("0", CultureInfo.CurrentCulture) + "%" : p != null && !double.IsNaN(p.CpuAvg) ? p.CpuAvg.ToString("0", CultureInfo.CurrentCulture) + "%" : "—", running && !double.IsNaN(run[1]) ? run[1] / 100 : p != null && !double.IsNaN(p.CpuAvg) ? p.CpuAvg / 100 : double.NaN, p == null ? "" : !double.IsNaN(p.CpuMax) ? string.Format(L.T("highest {0}% · {1} h in 30 days"), p.CpuMax.ToString("0", CultureInfo.CurrentCulture), p.Hours.ToString("0.#", CultureInfo.CurrentCulture)) : L.T("not seen running in 30 days")),
+                    Tuple.Create(L.T("Memory"), running ? Storage.Size((long)run[0]) : p != null && !double.IsNaN(p.MemMaxMb) ? Storage.Size((long)(p.MemMaxMb * 1048576)) : "—", running ? run[0] / ((Program.RamGB > 0 ? Program.RamGB : 4) * 1073741824.0) : double.NaN, p == null ? "" : !double.IsNaN(p.MemMaxMb) ? string.Format(L.T("highest {0}"), Storage.Size((long)(p.MemMaxMb * 1048576))) + (p.Growing > 0 ? " · " + L.T("kept growing") : "") : ""),
+                    Tuple.Create(L.T("Data in 30 days"), p != null && p.Down >= 0 ? Storage.Size(p.Down + p.Up) : "—", p != null && p.Down >= 0 && p.CapGb > 0 ? p.CapUsed : double.NaN, p == null ? "" : p.Down >= 0 ? "↓ " + Storage.Size(p.Down) + "  ↑ " + Storage.Size(p.Up) + (p.CapGb > 0 ? " · " + string.Format(L.T("limit {0} GB"), p.CapGb.ToString("0.#", CultureInfo.CurrentCulture)) : "") : p.DataRead ? L.T("not in Windows' count for this connection") : L.T("couldn't read")),
+                    Tuple.Create(L.T("On disk"), disk >= 0 ? AppsSizeText(disk, AppsEstimated(a)) : "—", disk >= 0 ? disk / 10737418240.0 : double.NaN, a.Cache > 0 ? string.Format(L.T("cache {0}"), Storage.Size(a.Cache)) + (a.Data > 0 ? " · " + string.Format(L.T("data {0}"), Storage.Size(a.Data)) : "") : a.Data > 0 ? string.Format(L.T("data {0}"), Storage.Size(a.Data)) : "") };
+                /* the bars: CPU of all of it, memory of this PC's memory (QA-070: it was of 4 GB on every PC), data of its limit - no limit, no bar (QA-071: 50 GB looked like one). NaN: nothing to draw */
                 bool four = w >= 820 * S; int cols = four ? 4 : 2; float tg = 12 * S, tw2 = (w - (cols - 1) * tg) / cols, th = 92 * S;
                 for (int i = 0; i < tiles.Length; i++)
                 {
                     var t = tiles[i]; var r = new RectangleF(x + (i % cols) * (tw2 + tg), y + (i / cols) * (th + tg), tw2, th); Kit.Box(g, r, 14 * S);
                     Txt(g, t.Item1, Draw.fSmall, muted, r.X + 14 * S, r.Y + 10 * S);
                     Txt(g, t.Item2, Draw.fHead, ink, new RectangleF(r.X + 14 * S, r.Y + 28 * S, r.Width - 28 * S, 26 * S), nowrap);
-                    MsBar(g, r.X + 14 * S, r.Y + 58 * S, r.Width - 28 * S, t.Item3, t.Item1 == L.T("Data in 30 days") && p != null && p.CapGb > 0 && t.Item3 >= 0.8 ? Theme.Amber : Theme.Blue);
+                    if (!double.IsNaN(t.Item3)) MsBar(g, r.X + 14 * S, r.Y + 58 * S, r.Width - 28 * S, t.Item3, t.Item1 == L.T("Data in 30 days") && p != null && p.CapGb > 0 && t.Item3 >= 0.8 ? Theme.Amber : Theme.Blue);
                     Txt(g, t.Item4, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 68 * S, r.Width - 28 * S, 18 * S), nowrap);
                 }
                 y += (tiles.Length / cols) * (th + tg) + 2 * S;
-                if (p == null) { Txt(g, L.T("Reading..."), Draw.fSmall, muted, x, y); Need(passportCanvas, y + 40 * S); return; }
+                if (p == null) { Txt(g, failed ? L.T("Couldn't put this passport together just now. Check again tries once more.") : L.T("Reading..."), Draw.fSmall, muted, x, y); Need(passportCanvas, y + 40 * S); return; }
 
                 // ---- two columns
                 bool wide = w >= 860 * S; float lw = wide ? (w - 14 * S) * 0.52f : w, rx = wide ? x + lw + 14 * S : x, rw = wide ? w - lw - 14 * S : w;
@@ -138,19 +160,19 @@ namespace AdeeboMeter
                 };
                 Func<string, string, int, Tuple<string, string, int>> Rw = (k, v, lv) => Tuple.Create(k, v, lv);
                 float ly = Card(new RectangleF(x, y, lw, 0), "internet", L.T("Network"), new List<Tuple<string, string, int>> {
-                    Rw(L.T("Places connected now"), p.PlacesNow < 0 ? "—" : p.PlacesNow.ToString(CultureInfo.CurrentCulture), 3),
-                    Rw(L.T("Waiting for connections"), p.Ports.Count == 0 ? L.T("none from the network") : L.T("port") + " " + string.Join(", ", p.Ports), p.Ports.Count > 0 ? 1 : 3),
+                    Rw(L.T("Places connected now"), p.PlacesNow < 0 ? L.T("couldn't read") : p.PlacesNow.ToString(CultureInfo.CurrentCulture), 3),
+                    Rw(L.T("Waiting for connections"), p.PlacesNow < 0 ? L.T("couldn't read") : p.Ports.Count == 0 ? L.T("none from the network") : L.T("port") + " " + string.Join(", ", p.Ports.Take(5)) + (p.Ports.Count > 5 ? " +" + (p.Ports.Count - 5).ToString(CultureInfo.CurrentCulture) : ""), p.Ports.Count > 0 ? 1 : 3),
                     Rw(L.T("Calls in 30 days"), p.Calls == 0 ? "—" : p.CallsLag > 0 ? string.Format(L.T("{0} · {1} with lag spikes"), p.Calls, p.CallsLag) : p.Calls.ToString(CultureInfo.CurrentCulture), p.CallsLag > 0 ? 1 : 3) });
                 ly = Card(new RectangleF(x, ly + 14 * S, lw, 0), "camera", L.T("Privacy"), new List<Tuple<string, string, int>> {
-                    Rw(L.T("Camera this week"), p.Cam == 0 ? L.T("not used") : string.Format(L.T("used {0}× · {1} min"), p.Cam, Math.Round(p.CamMin)), 3),
-                    Rw(L.T("Microphone this week"), p.Mic == 0 ? L.T("not used") : string.Format(L.T("used {0}× · {1} min"), p.Mic, Math.Round(p.MicMin)), 3),
-                    Rw(L.T("Starts with Windows"), p.Startup ? L.T("yes") : L.T("no"), 3) });
+                    Rw(L.T("Camera this week"), p.Cam == 0 ? (p.CamsKept ? L.T("not used") : "—") : string.Format(L.T("used {0}× · {1} min"), p.Cam, Math.Round(p.CamMin)), 3),
+                    Rw(L.T("Microphone this week"), p.Mic == 0 ? (p.CamsKept ? L.T("not used") : "—") : string.Format(L.T("used {0}× · {1} min"), p.Mic, Math.Round(p.MicMin)), 3),
+                    Rw(L.T("Starts with Windows"), !p.Startup.HasValue ? L.T("couldn't read") : p.Startup.Value ? L.T("yes") : L.T("no"), 3) });
                 {   /* 21 Dec (Adeeb, the GPU view): the graphics card - now, and the most of its memory held in 30 days */
                     var gs = GpuNow.Last; var ga = gs == null || !gs.Real ? null : gs.Apps.FirstOrDefault(z => AppPassport.Mine(p, z.Name)); if (gs != null && gs.Real) GpuNow.Touch();
                     ly = Card(new RectangleF(x, ly + 14 * S, lw, 0), "gpu", L.T("Graphics card"), new List<Tuple<string, string, int>> {
-                        Rw(L.T("Busy now"), ga == null ? (running ? "0%" : "—") : Math.Round(ga.Busy).ToString(CultureInfo.CurrentCulture) + "%", 3),
+                        Rw(L.T("Busy now"), ga == null ? (running && gs != null && gs.Real ? "0%" : "—") : Math.Round(ga.Busy).ToString(CultureInfo.CurrentCulture) + "%", 3),
                         Rw(L.T("Graphics memory now"), ga == null || ga.DedMb < 1 ? "—" : GpuNow.Gb(ga.DedMb) + (gs != null && gs.DedTotalMb > 0 ? " · " + Math.Round(100 * ga.DedMb / gs.DedTotalMb).ToString(CultureInfo.CurrentCulture) + "%" : ""), ga != null && gs != null && gs.DedTotalMb > 0 && ga.DedMb / gs.DedTotalMb >= 0.5 ? 1 : 3),
-                        Rw(L.T("Most memory held in 30 days"), double.IsNaN(p.GpuMax) || p.GpuMax <= 0 ? L.T("not seen using it") : GpuNow.Gb(p.GpuMax), 3) });
+                        Rw(L.T("Most memory held in 30 days"), double.IsNaN(p.GpuMax) ? "—" : p.GpuMax <= 0 ? L.T("not seen using it") : GpuNow.Gb(p.GpuMax), 3) });
                 }
                 float ry2 = wide ? y : ly + 14 * S;
                 ry2 = Card(new RectangleF(rx, ry2, rw, 0), "pulse", L.T("Reliability and versions"), new List<Tuple<string, string, int>> {
@@ -217,7 +239,7 @@ namespace AdeeboMeter
             var list = appsList; if (list == null) return y;
             var use = appsUse; var open = passApp;
             float gap = 12 * S, th = 68 * S; int cols = Math.Max(1, (int)((w + gap) / (164 * S + gap))); float tw = (w - (cols - 1) * gap) / cols;
-            var pick = PassPick(list, use, appsRun.Keys, strip ? 2 * cols + 1 : 30).Where(z => z != open).Take(strip ? 2 * cols : 30).ToList();   /* 21 Dec (Adeeb: "add more apps"): 30, and two rows above an open passport */
+            var pick = PassPick(list, use, appsRun.Keys, strip ? 2 * cols + 1 : 30).Where(z => !AppPassport.Same(z, open)).Take(strip ? 2 * cols : 30).ToList();   /* 21 Dec (Adeeb: "add more apps"): 30, and two rows above an open passport */
             if (pick.Count == 0) return y;
             PassIconsLoad(pick);
             using (var ink = new SolidBrush(Theme.Ink)) using (var letter = new SolidBrush(Theme.BlueText))
@@ -259,7 +281,7 @@ namespace AdeeboMeter
                     try { if (!System.IO.File.Exists(kv.Value)) continue; using (var ico = Icon.ExtractAssociatedIcon(kv.Value)) if (ico != null) got[kv.Key] = ico.ToBitmap(); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* no icon: the tile shows its first letter */
                 }
-                try { BeginInvoke((Action)(() => { if (!IsDisposed && passIcons == mine) { foreach (var kv in got) mine[kv.Key] = kv.Value; if (tab == "passport" && got.Count > 0) passportCanvas.Invalidate(); } else foreach (var b in got.Values) b.Dispose(); })); }
+                try { BeginInvoke((Action)(() => { if (!IsDisposed && passIcons == mine) { foreach (var kv in got) if (mine.ContainsKey(kv.Key)) kv.Value.Dispose(); else mine[kv.Key] = kv.Value; if (tab == "passport" && got.Count > 0) passportCanvas.Invalidate(); } else foreach (var b in got.Values) b.Dispose(); })); }
                 catch (InvalidOperationException) { foreach (var b in got.Values) b.Dispose(); }
             });
         }
@@ -319,23 +341,26 @@ namespace AdeeboMeter
         // ================================================================== All apps: last used, internet use, CPU (from what is kept)
         internal sealed class AppUse { public DateTime Last = DateTime.MinValue; public long Net = -1; public double Cpu = double.NaN, Gpu = double.NaN, Hours; public bool Look; public int Lv; public string Why = ""; }   /* Hours: used in 30 days; Lv, Why: its worst History line (Passport's tiles) */
         static volatile Dictionary<string, AppUse> appsUse; volatile bool appsUseBusy; DateTime appsUseAt = DateTime.MinValue;
+        List<Storage.App> appsUseNext;   /* a list that came while the last one was worked out */
         int appsInstalled = -1, appsWeek = -1, appsIdle = -1, appsLook = -1; long appsIdleBytes, appsDisk; DateTime appsSince = DateTime.Now;
         void AppsUseLoad(List<Storage.App> list)
         {
-            if (appsUseBusy || appsUse != null && Clock.Age(appsUseAt).TotalMinutes < 10) return; appsUseBusy = true;
+            if (tab == "passport" && passApp == null && passWant != "") { PassResolve(); PassName(); if (passApp != null) PassBuild(); }   /* the list an app was waiting for */
+            if (appsUseBusy) { appsUseNext = list; return; }   /* QA-058: the newest list is looked at when this one is done */
+            var was = appsUse; if (was != null && Clock.Age(appsUseAt).TotalMinutes < 10 && list.All(a => was.ContainsKey(AppKey(a)))) return;   /* QA-057: an app just installed isn't in it yet */
+            appsUseBusy = true; appsUseNext = null;
             Task.Factory.StartNew(() =>
             {
-                var d = new Dictionary<string, AppUse>(StringComparer.Ordinal); DateTime since = DateTime.Now;
+                var d = new Dictionary<string, AppUse>(StringComparer.Ordinal); DateTime since = DateTime.Now; bool ok = false; var probes = new Dictionary<string, AppPassport.P>(StringComparer.Ordinal);
                 try
                 {
-                    var ses = AppTrack.Read(DateTime.Now.AddDays(-90), "", ""); var data = AppBytes.Fresh(8000);
+                    var ses = AppTrack.Read(DateTime.Now.AddDays(-98), "", ""); var data = AppBytes.Fresh(8000);
                     var ev = Ledger.Events(DateTime.Now.AddDays(-30)).Where(e => (e.Lv == 1 || e.Lv == 2) && (SecWatch.Kinds.Contains(e.Kind) || e.Kind == "usage")).ToList();
                     var byProg = ses.Where(c => c.Length >= 16).GroupBy(c => c[2], StringComparer.OrdinalIgnoreCase).ToList();   /* a few hundred programs, matched once per app */
-                    DateTime first = DateTime.MaxValue; foreach (var c in ses) { DateTime t0; if (DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t0) && t0 < first) first = t0; }
-                    since = first == DateTime.MaxValue ? DateTime.Now : first;
+                    since = AppPassport.WatchedSince(ses, DateTime.Now);   /* a week more than 90 days is read, so 90 days without a hole can be told */
                     foreach (var a in list)
                     {
-                        string main; var exes = AppPassport.ExesOf(a, out main); var probe = new AppPassport.P { App = a, Exes = exes }; lock (gpuProbe) gpuProbe[AppKey(a)] = probe;
+                        string main; var exes = AppPassport.ExesOf(a, out main); var probe = new AppPassport.P { App = a, Exes = exes }; probes[AppKey(a)] = probe;
                         var rows = byProg.Where(gr => AppPassport.Mine(probe, gr.Key)).SelectMany(gr => gr).ToList();
                         var p = AppPassport.Make(a, exes, main, rows, data, new List<SecWatch.Sess>(), null, ev);
                         var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Gpu = p.GpuMax, Look = p.History.Count > 0, Hours = p.Hours };
@@ -343,10 +368,20 @@ namespace AdeeboMeter
                         if (worst != null) { u.Lv = worst.Lv == 2 ? 2 : 1; string t = worst.Text ?? ""; int dash = t.IndexOf(" - ", StringComparison.Ordinal); u.Why = dash > 0 ? t.Substring(0, dash) : t; }
                         d[AppKey(a)] = u;
                     }
+                    ok = true; lock (gpuProbe) { gpuProbe.Clear(); foreach (var kv in probes) gpuProbe[kv.Key] = kv.Value; }   /* QA-059: only the apps in the list now */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps use: " + e.Message); }
-                appsUseBusy = false;
-                try { BeginInvoke((Action)delegate { if (IsDisposed) return; appsUse = d; appsUseAt = DateTime.Now; appsInstalled = 0; appsSince = since; if (tab == "apps") appsCanvas.Invalidate(); if (tab == "passport") passportCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        appsUseBusy = false; if (IsDisposed) return; var next = appsUseNext; appsUseNext = null;
+                        if (ok || appsUse == null) { appsUse = d; appsUseAt = DateTime.Now; appsInstalled = 0; appsSince = since; }   /* a failed read doesn't replace a good one */
+                        if (tab == "apps") appsCanvas.Invalidate(); if (tab == "passport") passportCanvas.Invalidate();
+                        if (next != null) AppsUseLoad(next);
+                    });
+                }
+                catch (InvalidOperationException) { appsUseBusy = false; }
             }, TaskCreationOptions.LongRunning);
         }
         // 21 Dec PC test: a session is kept only once a program is busy (10% CPU or 300 MB), so Edge open and quiet all day was
@@ -379,15 +414,16 @@ namespace AdeeboMeter
             var st = appsUse; AppUse u; if (st == null || !st.TryGetValue(AppKey(a), out u)) return L.T("Reading...");
             if (sort == "used") { if (appsRun.ContainsKey(AppKey(a))) return L.T("now"); return u.Last == DateTime.MinValue ? L.T("not seen running") : MsWhen(u.Last); }
             if (sort == "net") return u.Net < 0 ? "—" : Storage.Size(u.Net);
-            if (sort == "gpu") { var gs = GpuNow.Last; var ga = gs == null ? null : gs.Apps.FirstOrDefault(z => AppMatchesGpu(a, z.Name)); return ga != null && ga.DedMb >= 16 ? GpuNow.Gb(ga.DedMb) + " · " + L.T("now") : double.IsNaN(u.Gpu) || u.Gpu <= 0 ? "—" : GpuNow.Gb(u.Gpu) + " · " + L.T("most held"); }
+            if (sort == "gpu") return AppsGpuText(a);   /* one answer: summed over its programs, never an old reading */
             return double.IsNaN(u.Cpu) ? "—" : u.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%";
         }
+        internal static bool AppsIdleKnown(DateTime since, DateTime now) { return (now - since).TotalDays >= 90; }   /* QA-055: it was 85 */
         // four counts over the list: installed, on disk, not seen running in 90 days (and the space), worth a look
         float AppsSummary(Graphics g, float x, float y, float w)
         {
             var all = appsList; if (all != null) AppsCount(all.Where(a => a.Known > 0 || a.Install != "").ToList());   /* the list's own filter (PaintApps) */
             if (appsInstalled < 0) return y;
-            bool full = (DateTime.Now - appsSince).TotalDays >= 85;   /* under 90 days of sessions, "not in 90 days" (and "you could free") would be a guess */
+            bool full = AppsIdleKnown(appsSince, DateTime.Now);   /* under 90 days of sessions, "not in 90 days" (and "you could free") would be a guess */
             var tiles = new[] {
                 Tuple.Create(L.T("Installed"), appsInstalled.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("{0} seen running this week"), appsWeek), 3),
                 Tuple.Create(L.T("On disk"), Storage.Size(appsDisk), "", 3),
@@ -415,12 +451,33 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             {
                 List<Startup.Item> l = null; var sig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                try { l = Startup.List(); foreach (var it in l.Where(z => z.Exe != "" && z.Bucket != "StartupFolder").Take(80))   /* a Startup-folder entry is a shortcut, not the program */ { string full = StartupFull(it); if (!sig.ContainsKey(full)) sig[full] = System.IO.File.Exists(full) ? Signed.Name(full) : "?"; } }
+                try { l = Startup.List(); foreach (var full in StartupPrograms(l)) sig[full] = System.IO.File.Exists(full) ? Signed.Name(full) : "?"; }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("start-up page: " + e.Message); }
                 finally { stBusy = false; }
-                try { BeginInvoke((Action)delegate { if (IsDisposed) return; if (l != null) { stItems = l; stSigner = sig; stAt = DateTime.Now; } if (tab == "startup") startupCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)delegate { if (IsDisposed) return; stFailed = l == null; if (l != null) { stItems = l; stSigner = sig; stAt = DateTime.Now; } if (tab == "startup") startupCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
+        // the programs whose signature is looked at, each once, 80 at most (QA-064: the 80 were counted before the doubles went).
+        // A Startup-folder entry is a shortcut, not the program
+        internal static List<string> StartupPrograms(IEnumerable<Startup.Item> items)
+        { return items.Where(z => z.Exe != "" && z.Bucket != "StartupFolder").Select(StartupFull).Distinct(StringComparer.OrdinalIgnoreCase).Take(80).ToList(); }
+        // an entry's dot: 1 new, no signature, or its file is gone; 0 signed; 3 turned off or not known (QA-065: that was green).
+        // "?" (no file there) counts as gone only for a full path on this PC - "rundll32 x.dll" and a share off the VPN aren't
+        internal static int StartupDot(Startup.Item it, bool isNew, ref string signer)
+        {
+            if (signer == "?") { string p = PcMore.PathOf(it); if (p == "" || PcMore.IsUnc(p)) signer = null; }
+            return it.Off ? 3 : isNew || signer == "" || signer == "?" ? 1 : signer == null ? 3 : 0;
+        }
+        // when the watcher first saw an entry. It keeps names: two entries of one name share a line, and whose it is isn't known
+        // (QA-066) - its own key (where it is and its name) is used when the watcher has written one
+        internal static DateTime StartupSeen(Startup.Item it, List<Startup.Item> all, Func<string, DateTime> first)
+        {
+            var t = first("start|" + it.Key); if (t != DateTime.MinValue) return t;
+            return all.Count(z => string.Equals(z.Name, it.Name, StringComparison.OrdinalIgnoreCase)) > 1 ? DateTime.MinValue : first("start|" + it.Name);
+        }
+        // 0 not known, 1 there when watching started, 2 new in the last 30 days, 3 came later than that (QA-067: that was said to be there from the start)
+        internal static int StartupAge(DateTime seen, DateTime watchFrom, DateTime now)
+        { return seen == DateTime.MinValue || watchFrom == DateTime.MinValue ? 0 : seen <= watchFrom.AddMinutes(1) ? 1 : (now - seen).TotalDays <= 30 ? 2 : 3; }
         // the program's full path: a bare name ("SecurityHealthSystray.exe") is Windows' own, in System32
         internal static string StartupFullOf(Startup.Item it) { return StartupFull(it); }
         static string StartupFull(Startup.Item it)
@@ -434,13 +491,15 @@ namespace AdeeboMeter
             g.TranslateTransform(startupCanvas.AutoScrollPosition.X, startupCanvas.AutoScrollPosition.Y);
             float x = 22 * S, y = 16 * S, w = startupCanvas.ClientSize.Width - 44 * S; Begin(startupCanvas);
             var items = stItems; var watchFrom = SecWatch.FirstSeen("base|start");
-            int on = items == null ? 0 : items.Count(z => !z.Off), fresh = items == null ? 0 : items.Count(z => { var t = SecWatch.FirstSeen("start|" + z.Name); return t != DateTime.MinValue && watchFrom != DateTime.MinValue && t > watchFrom.AddMinutes(1) && (DateTime.Now - t).TotalDays <= 30; });
+            int on = items == null ? 0 : items.Count(z => !z.Off), fresh = 0; var now = DateTime.Now;
+            var rows = items == null ? null : items.Select(z => { var t = StartupSeen(z, items, SecWatch.FirstSeen); return new { it = z, seen = t, age = StartupAge(t, watchFrom, now) }; }).OrderBy(z => z.it.Off).ThenByDescending(z => z.seen).ToList();
+            if (rows != null) fresh = rows.Count(z => z.age == 2);
             var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, Theme.BlueSoft); Gly(g, "clock", new RectangleF(tile.X + 8 * S, tile.Y + 8 * S, 18 * S, 18 * S), Theme.BlueText);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 Txt(g, L.T("Start-up"), Draw.fHead, ink, x + 46 * S, y + 4 * S);
-                string pill = items == null ? L.T("Reading...") : string.Format(L.T("{0} start with Windows"), on) + (fresh > 0 ? " · " + string.Format(L.T("{0} new in 30 days"), fresh) : "");
+                string wait = stFailed && !stBusy ? L.T("couldn't read") : L.T("Reading..."), pill = items == null ? wait : string.Format(L.T("{0} start with Windows"), on) + (fresh > 0 ? " · " + string.Format(L.T("{0} new in 30 days"), fresh) : "");
                 var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(x + w - ps.Width - 18 * S, y + 6 * S, ps.Width + 18 * S, 24 * S);
                 Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
                 y += 50 * S;
@@ -449,20 +508,22 @@ namespace AdeeboMeter
                 MsLabel(g, "pc", L.T("What starts with Windows"), card.X + 16 * S, card.Y + 14 * S);
                 MsLink(g, startupCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 15 * S, delegate { SecFix("ms-settings:startupapps"); });
                 float ry = card.Y + 44 * S;
-                if (items == null) Txt(g, L.T("Reading..."), Draw.fSmall, muted, card.X + 16 * S, ry + 6 * S);
-                else foreach (var it in items.OrderBy(z => z.Off).ThenByDescending(z => SecWatch.FirstSeen("start|" + z.Name)))
+                if (items == null) Txt(g, wait, Draw.fSmall, muted, card.X + 16 * S, ry + 6 * S);
+                else foreach (var row in rows)
                 {
+                    var it = row.it; var seen = row.seen; bool isNew = row.age == 2;
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, card.X + 16 * S, ry, card.Right - 16 * S, ry);
-                    var seen = SecWatch.FirstSeen("start|" + it.Name); bool isNew = seen != DateTime.MinValue && watchFrom != DateTime.MinValue && seen > watchFrom.AddMinutes(1) && (DateTime.Now - seen).TotalDays <= 30;
                     string signer = null; if (it.Bucket != "StartupFolder") stSigner.TryGetValue(StartupFull(it), out signer);
-                    int lv = it.Off ? 3 : isNew ? 1 : signer == "" ? 1 : 0;
+                    int lv = StartupDot(it, isNew, ref signer);
                     Draw.LvDot(g, lv, card.X + 16 * S, ry + 17 * S, 8 * S, 8 * S);
                     using (var nb = new SolidBrush(it.Off ? Theme.Muted : Theme.Ink)) Txt(g, it.Name, Draw.fBodyB, nb, new RectangleF(card.X + 32 * S, ry + 5 * S, card.Width * 0.4f, 20 * S), nowrap);
                     string sub2 = string.Join(" · ", new[] { System.IO.Path.GetFileName(it.Exe ?? ""), signer == null ? "" : signer == "?" ? L.T("file not found") : signer == "" ? L.T("no signature in its file") : signer }.Where(z => z != ""));
                     Txt(g, sub2, Draw.fSmall, muted, new RectangleF(card.X + 32 * S, ry + 25 * S, card.Width * 0.5f, 18 * S), nowrap);
-                    string right = it.Off ? L.T("turned off") : isNew ? string.Format(L.T("new since {0}"), MsWhen(seen)) : seen != DateTime.MinValue ? L.T("there since AdeeboMeter started watching") : "";
+                    string right = it.Off ? L.T("turned off") : isNew ? string.Format(L.T("new since {0}"), MsWhen(seen)) : row.age == 1 ? L.T("there since AdeeboMeter started watching") : row.age == 3 ? L.T("First seen") + " " + MsWhen(seen) : "";
                     var rs = g.MeasureString(right, Draw.fSmall); using (var rb = new SolidBrush(isNew && !it.Off ? Theme.LvText(1) : Theme.Muted)) Txt(g, right, Draw.fSmall, rb, card.Right - 16 * S - rs.Width, ry + 14 * S);
-                    var it0 = it; Act(startupCanvas, new RectangleF(card.X + 10 * S, ry + 2 * S, card.Width * 0.55f, 42 * S), delegate { OpenPassportByName(System.IO.Path.GetFileNameWithoutExtension(it0.Exe ?? "") != "" ? System.IO.Path.GetFileNameWithoutExtension(it0.Exe) : it0.Name); });
+                    /* QA-014, 068, 069: the whole row, named, and by the program's full path. A shortcut and a program that isn't found go by name */
+                    string full = it.Bucket == "StartupFolder" ? "" : StartupFull(it), leaf = System.IO.Path.GetFileNameWithoutExtension(it.Exe ?? ""), want = full.IndexOf('\\') >= 0 || leaf == "" ? it.Name : leaf;
+                    Act(startupCanvas, new RectangleF(card.X + 10 * S, ry + 2 * S, card.Width - 20 * S, 42 * S), delegate { OpenPassportAt(want, full); }, L.T("Passport") + " - " + (it.Name != "" ? it.Name : leaf));
                     ry += 46 * S;
                 }
                 Txt(g, watchFrom == DateTime.MinValue ? L.T("\"New since\" starts once Watch my security has looked once.") : string.Format(L.T("Watching since {0}. A click opens the app's passport."), MsWhen(watchFrom)), Draw.fSmall, muted, new RectangleF(card.X + 16 * S, card.Bottom - 28 * S, card.Width - 32 * S, 18 * S), nowrap);

@@ -98,7 +98,7 @@ namespace AdeeboMeter
                     try { var p = ProxyReg.Get(); if (p.Read) Proxy(p.On, p.Server, p.Pac); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("proxy watch: " + e.Message); }
                     try { Hosts(ReadHosts()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hosts watch: " + e.Message); }
                     try { var o = Security.Run("netsh.exe", "wlan show interfaces", 8000); var fl = o == null ? null : LinkInfo.Fields(LinkInfo.ActiveBlock(o)); string ssid = "", auth = ""; if (fl != null && fl.TryGetValue("SSID", out ssid) && fl.TryGetValue("Authentication", out auth)) Wifi(ssid.Trim(), auth.Trim()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("wifi watch: " + e.Message); }
-                    try { Startup(HwSpecs.StartupApps()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("startup watch: " + e.Message); }
+                    try { var st = AdeeboMeter.Startup.List().Where(z => !z.Off && z.Name != "").ToList(); Startup(st.Select(z => z.Name).ToList()); StartupKeys(st); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("startup watch: " + e.Message); }
                     if (DateTime.Now.Minute < 15 || upVer < 0) AppBytes.Refresh();   /* about once an hour: Windows' own per-app count, asked off this thread */
                 }
                 int v = AppBytes.Version;
@@ -172,6 +172,19 @@ namespace AdeeboMeter
             foreach (var n in items.Where(z => !string.IsNullOrEmpty(z)))
                 if (Fresh("start|" + n, "start")) Say("startup", 1, "New start-up item: " + Draw.Trunc(n, 60), "It now starts with Windows. Turn it off in Task Manager › Startup apps if you don't need it.", "secview");
             Based("start");
+        }
+
+        // each entry by its own scope and list too, so two of the same name keep their own first-seen dates (QA-066). The first look
+        // takes over the name's date: what was already there doesn't become new today. No second line in History: the name's is enough
+        internal static void StartupKeys(List<Startup.Item> items)
+        {
+            bool first = !seen.ContainsKey("base|startkey");
+            foreach (var it in items)
+            {
+                string key = "start|" + it.Key; if (seen.ContainsKey(key)) continue; DateTime t; Fresh(key, "startkey");
+                if (first && seen.TryGetValue("start|" + it.Name, out t)) seen[key] = t;
+            }
+            Based("startkey");
         }
 
         // ---------------------------------------------------------------- the camera and the microphone
@@ -360,7 +373,7 @@ namespace AdeeboMeter
         public static DateTime Mark { get { var r = Store.Read(File0, 4); long t; return r.Count > 0 && r[r.Count - 1].Length > 0 && long.TryParse(r[r.Count - 1][0], NumberStyles.Integer, CultureInfo.InvariantCulture, out t) && t > 0 && t < DateTime.MaxValue.Ticks ? new DateTime(t, DateTimeKind.Local) : DateTime.MinValue; } }
         public static void Save(string why) { Store.Write(File0, new[] { new[] { DateTime.Now.Ticks.ToString(CultureInfo.InvariantCulture), (why ?? "").Replace("\t", " ") } }); try { Ledger.Record(DateTime.Now, "mark", 0, "Before-and-after mark" + (string.IsNullOrEmpty(why) ? "" : ": " + why), "", true); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
         public static void Clear() { Store.Delete(File0); }
-        static double Med(IEnumerable<double> v) { var l = v.Where(x => !double.IsNaN(x) && x >= 0).OrderBy(x => x).ToList(); return l.Count == 0 ? double.NaN : l[l.Count / 2]; }
+        static double Med(IEnumerable<double> v) { return Ring.Middle(v.Where(x => !double.IsNaN(x) && x >= 0).ToArray()); }   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
         internal static Dictionary<string, double> Avg(List<Mins.M1> mins)
         {
             return new Dictionary<string, double> { { "internet_ms", Med(mins.Select(h => h.Net)) }, { "router_ms", Med(mins.Select(h => h.Gw)) }, { "internet_lost_pct", mins.Count == 0 ? double.NaN : mins.Where(h => !double.IsNaN(h.Loss)).Select(h => h.Loss).DefaultIfEmpty(double.NaN).Average() }, { "cpu_pct", Med(mins.Select(h => h.Cpu)) }, { "memory_used_pct", Med(mins.Select(h => h.Mem)) } };

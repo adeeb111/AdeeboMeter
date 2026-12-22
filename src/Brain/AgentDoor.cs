@@ -36,7 +36,7 @@ namespace AdeeboMeter
                     }
                 case "agent_history":
                     {
-                        int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); string agent = Memory.Str(a, "agent");
+                        int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); string agent = Memory.Word(a, "agent");
                         var l = Agents.Read(DateTime.Now.AddDays(-days), agent);
                         Func<string, double> P = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; };
                         var per = l.GroupBy(c => c[2]).Select(g => (object)new Dictionary<string, object> { { "agent", g.Key }, { "sessions", (double)g.Count() }, { "hours", Math.Round(g.Sum(c => P(c[3])) / 60, 1) }, { "cpu_avg_pct", Math.Round(g.Average(c => P(c[4])), 1) }, { "memory_max_mb", g.Max(c => P(c[6])) }, { "gpu_memory_max_mb", g.Max(c => P(c[7])) },
@@ -61,7 +61,7 @@ namespace AdeeboMeter
                             { "power_cost", double.IsNaN(power) ? (object)"power price not set" : Math.Round(power, 2) }, { "currency", CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol }, { "counting_tokens", Cfg.AiTokens },
                             { "note", "Power is estimated from how busy each agent kept the processor and the graphics card (real watts only where NVIDIA's nvidia-smi reports them). Tokens come from Claude Code's and Codex's own logs on this PC, numbers only, with Count tokens on." } }));
                     }
-                case "can_i_start": return CanIStart(Memory.Str(a, "work"), Memory.Num(a, "size_gb", double.NaN), Memory.Num(a, "workers", double.NaN), m);
+                case "can_i_start": return CanIStart(Memory.Word(a, "work"), Memory.Num(a, "size_gb", double.NaN), Memory.Num(a, "workers", double.NaN), m);
                 case "activity": return Tuple.Create(true, Json.Write(Activity(m)));
                 case "ai_lab": return Tuple.Create(true, Json.Write(Lab()));
                 case "snapshot":
@@ -72,9 +72,9 @@ namespace AdeeboMeter
                     }
                 case "verify":
                     {
-                        string id = Memory.Str(a, "id"); Snap0 before; lock (snaps) snaps.TryGetValue(id, out before);
+                        string id = Memory.Word(a, "id"); Snap0 before; lock (snaps) snaps.TryGetValue(id, out before);
                         if (before == null) return Tuple.Create(false, "No snapshot " + id + " (kept 24 hours, the last 20). Take one with snapshot first.");
-                        var after = Measure(m); return Tuple.Create(true, Json.Write(Verify(before.V, after.V, before.At, after.At, Memory.Str(a, "goal"))));
+                        var after = Measure(m); return Tuple.Create(true, Json.Write(Verify(before.V, after.V, before.At, after.At, Memory.Word(a, "goal"))));
                     }
             }
             return Tuple.Create(false, "Unknown: " + tool);

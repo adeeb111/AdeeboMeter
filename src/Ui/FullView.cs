@@ -153,7 +153,7 @@ namespace AdeeboMeter
             };
             Wire(pathPanel);
             pathPanel.Controls.Add(onlineChip);   /* online lookups: at the end of the path line, not crowding the top */
-            EventHandler placeChip = delegate { onlineChip.Location = new Point(pathPanel.Width - onlineChip.Width - Sc(20), (pathPanel.Height - onlineChip.Height) / 2); };
+            EventHandler placeChip = delegate { onlineChip.Location = new Point(pathPanel.Width - onlineChip.Width - Sc(20), (pathPanel.Height - onlineChip.Height) / 2); pathPanel.Invalidate(); };   /* QA-002: the chip sets where the verdict ends - drawn again whole, or half of the old line stayed */
             pathPanel.Resize += placeChip; onlineChip.Resize += placeChip; onlineChip.VisibleChanged += placeChip;
             footer = new DB { Name = "footer", Dock = DockStyle.Bottom, Height = Sc(30), BackColor = Theme.Card };
             footer.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFooter(e.Graphics, footer.ClientRectangle); };
@@ -715,12 +715,13 @@ namespace AdeeboMeter
             if (snap.Level != logoLv) { logoLv = snap.Level; header.Invalidate(new Rectangle(0, 0, Sc(60), header.Height)); }
             // 23 Nov (motion review): no 5-minute "breath" - a loop on a window that stays open is decoration; the needle still moves to the new level
         }
-        // a health row's history in a few numbers - one pass for its low and high (bug-hunt ML-147: it was two scans per row)
-        static string HistKey(double[] h)
+        // a health row's history as one short key: its length and a hash over every sample its line plots (QA-100: the first, last,
+        // low and high alone missed two samples changing places)
+        internal static string HistKey(double[] h)
         {
             if (h.Length == 0) return "";
-            double mx = double.NaN, mn = double.NaN; foreach (var z in h) { if (double.IsNaN(z)) continue; if (double.IsNaN(mx) || z > mx) mx = z; if (double.IsNaN(mn) || z < mn) mn = z; }
-            var ic = CultureInfo.InvariantCulture; return h.Length + ":" + h[0].ToString("0.#", ic) + ":" + h[h.Length - 1].ToString("0.#", ic) + ":" + (double.IsNaN(mx) ? 0 : mx).ToString("0.#", ic) + ":" + (double.IsNaN(mn) ? 0 : mn).ToString("0.#", ic);
+            ulong k = 14695981039346656037UL; foreach (var z in h) unchecked { k = (k ^ (double.IsNaN(z) ? 1UL : (ulong)BitConverter.DoubleToInt64Bits(z))) * 1099511628211UL; k ^= k >> 32; }
+            return h.Length.ToString(CultureInfo.InvariantCulture) + ":" + k.ToString("x", CultureInfo.InvariantCulture);
         }
         int outLanded;
         internal static string PathKey(Snap s, int toolVer, int care)
@@ -1149,7 +1150,9 @@ namespace AdeeboMeter
         {
             List<KeyValuePair<RectangleF, string>> h; if (hints.TryGetValue(c, out h)) h.Clear(); else hints[c] = new List<KeyValuePair<RectangleF, string>>();
             List<KeyValuePair<RectangleF, Action>> a; if (acts.TryGetValue(c, out a)) a.Clear(); else acts[c] = new List<KeyValuePair<RectangleF, Action>>();
-            { List<Tuple<string, Rectangle, Action>> mine; var db = c as DB; if (!spotOnly && db != null && actAcc.TryGetValue(c, out mine) && mine.Count > 0) { var gone = new HashSet<Tuple<string, Rectangle, Action>>(mine); db.Acc.RemoveAll(gone.Contains); mine.Clear(); } }
+            /* QA-001: every button's name goes with its click area - the painter lists them all again. Only the ones Act named were taken
+               out before; a page that added its own kept one more of each on every paint */
+            { List<Tuple<string, Rectangle, Action>> mine; var db = c as DB; if (!spotOnly && db != null) { db.Acc.Clear(); if (actAcc.TryGetValue(c, out mine)) mine.Clear(); } }
             // and its live spots: a paint that no longer draws one (Streaming showing a record, a card gone) must not leave its painter
             // behind to draw the old card over the new page (perf hunt M1 - more spots paint themselves now)
             if (!spotOnly) { Dictionary<string, RectangleF> ls; if (liveSpots.TryGetValue(c, out ls)) ls.Clear(); Dictionary<string, KeyValuePair<Color, Action<Graphics>>> lp; if (spotPainters.TryGetValue(c, out lp)) lp.Clear(); }
@@ -1299,8 +1302,47 @@ namespace AdeeboMeter
             List<Tuple<string, Rectangle, Action>> mine; if (!actAcc.TryGetValue(c, out mine)) actAcc[c] = mine = new List<Tuple<string, Rectangle, Action>>(); mine.Add(t);
         }
         // a screen-reader entry from a page painted with its scroll applied: moved to where it is on screen, as Act does (review r2)
-        void AccAt(DB c, Tuple<string, Rectangle, Action> t) { var sp = ScrollOf(c); var r = t.Item2; r.Offset(sp.X, sp.Y); c.Acc.Add(Tuple.Create(t.Item1, r, t.Item3)); }
+        void AccAt(DB c, Tuple<string, Rectangle, Action> t)
+        {
+            if (spotOnly) return;   /* a live spot repainting itself: the full paint's entries stay, none is added twice */
+            var sp = ScrollOf(c); var r = Rectangle.Round(MirRect(c, t.Item2)); r.Offset(sp.X, sp.Y); if (!Kit.BadRect(r)) c.Acc.Add(Tuple.Create(t.Item1.Trim(' ', '›', '▾', '+'), r, t.Item3));
+        }
+        // a click area with its name for screen readers, for the ones that start or change something: the self-test's button sweep
+        // presses what Act names, never these
+        void ActNamed(Control c, RectangleF r, Action a, string name)
+        {
+            Act(c, r, a); var db = c as DB; if (db != null && !string.IsNullOrEmpty(name)) AccAt(db, Tuple.Create(name, Rectangle.Round(r), a));
+        }
         readonly Dictionary<Control, List<Tuple<string, Rectangle, Action>>> actAcc = new Dictionary<Control, List<Tuple<string, Rectangle, Action>>>();   /* what Act put in a page's Acc: taken out again by its next full paint (Begin) */
+        // self-test: 100 paints of a page leave each named button once (QA-001), on Home's own page too, a live spot adds none; the
+        // quick checks and Look deeper's tiles are named (QA-003, QA-009, QA-010)
+        internal List<string> AccTest()
+        {
+            var bad = new List<string>(); Action none = delegate { };
+            using (var c = new DB { Width = 300, Height = 200 })
+            {
+                for (int i = 0; i < 100; i++)
+                {
+                    Begin(c); Act(c, new RectangleF(0, 0, 50, 20), none, "One"); ActNamed(c, new RectangleF(0, 30, 50, 20), none, "Two"); c.Acc.Add(Tuple.Create("Three", new Rectangle(0, 60, 50, 20), none));
+                    spotOnly = true; try { Act(c, new RectangleF(0, 0, 50, 20), none, "One"); ActNamed(c, new RectangleF(0, 30, 50, 20), none, "Two"); } finally { spotOnly = false; }
+                }
+                if (string.Join(",", c.Acc.Select(a => a.Item1)) != "One,Two,Three") bad.Add("after 100 paints: " + c.Acc.Count + " named buttons, want 3");
+                acts.Remove(c); hints.Remove(c); actAcc.Remove(c);
+            }
+            string diskWas = homeDisk;
+            using (var bmp = new Bitmap(900, 700)) using (var g = Graphics.FromImage(bmp))
+            {
+                Prep(g); homeDisk = "Z: 93% full"; homeDiskAt = DateTime.UtcNow;
+                try { for (int i = 0; i < 20; i++) { Begin(overviewCanvas); PaintHomeDisk(g, 0, 20, 800); PaintQuickChecks(g, 0, 80, 800); } }
+                finally { homeDisk = diskWas; }
+                if (overviewCanvas.Acc.Count(a => a.Item1 == "Z: 93% full") != 1) bad.Add("the drive line is named " + overviewCanvas.Acc.Count(a => a.Item1 == "Z: 93% full") + " times");
+                foreach (var q in Quick) if (overviewCanvas.Acc.Count(a => a.Item1 == L.T(q[2])) != 1) bad.Add(q[2] + ": not named once");
+                PaintDeeper(g); PaintDeeper(g);
+                if (deeperCanvas.Acc.Count != Deeper.Length || Deeper.Any(d => deeperCanvas.Acc.Count(a => a.Item1 == L.T(d[1])) != 1)) bad.Add("Look deeper: " + deeperCanvas.Acc.Count + " named tiles of " + Deeper.Length);
+            }
+            if (PanelName("deeperCanvas") != Kit.Sent("LOOK DEEPER")) bad.Add("Look deeper's panel is called " + PanelName("deeperCanvas"));
+            return bad;
+        }
         // keyboard: the painted actions of a page in reading order; Tab walks them, Enter presses
         readonly Dictionary<Control, int> actFocus = new Dictionary<Control, int>();
         List<KeyValuePair<RectangleF, Action>> ActsInOrder(Control c)

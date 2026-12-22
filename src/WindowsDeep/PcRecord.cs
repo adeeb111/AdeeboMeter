@@ -199,7 +199,7 @@ namespace AdeeboMeter
                 string inet = !double.IsNaN(netA) ? HwSpecs.Fmt(netA) + " ms on average · " + lostN + " lost replies" : lostN > 0 ? "no replies - " + lostN + " lost" : "not measured";   /* PC-005 */
                 rows.Add(R(c.Who == "internet" || c.Who == "both" ? 1 : double.IsNaN(netA) && lostN == 0 && double.IsNaN(gwA) ? 3 : 0, "Internet", inet + (double.IsNaN(gwA) ? "" : " · router " + HwSpecs.Fmt(gwA) + " ms"), "", "m"));
                 // PC-009: the real spacing - 5 s normally, 15 s on Penny, longer if the PC was asleep
-                var gaps = pts.Zip(pts.Skip(1), (a, b) => (b.T - a.T).TotalSeconds).Where(g => g > 0).OrderBy(g => g).ToList(); double step = gaps.Count > 0 ? gaps[gaps.Count / 2] : 5;
+                var gaps = pts.Zip(pts.Skip(1), (a, b) => (b.T - a.T).TotalSeconds).Where(g => g > 0).OrderBy(g => g).ToList(); double step = gaps.Count > 0 ? Ring.Middle(gaps.ToArray()) : 5;   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
                 rows.Add(R(3, "Timeline (about " + HwSpecs.Fmt(step) + " s steps)", Series(pts), "", "m"));
                 rows.Add(R(3, "Judged on", pts.First().T.ToString("T", CultureInfo.CurrentCulture) + " - " + pts.Last().T.ToString("T", CultureInfo.CurrentCulture) + " · " + pts.Count + " readings · a part counts as the cause when it's over its line for a quarter of them: processor over 90%, memory over 90% full, more than 300 pages/s read back, disk over 90% busy or 50 ms per request, processor below 60% of its speed while busy, drivers over 15%; the internet: over 150 ms, the router over 50 ms, or lost replies", "", "i"));
             }
