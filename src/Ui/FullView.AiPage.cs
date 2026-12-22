@@ -278,7 +278,7 @@ namespace AdeeboMeter
                     var fs = g.MeasureString(fit, Draw.fSmall); using (var fb = new SolidBrush(Theme.LvText(lv == 0 ? 3 : lv))) Txt(g, fit, Draw.fSmall, fb, ix + iw - fs.Width, iy + 2 * S);
                     iy += 24 * S;
                 }
-                bool worker = freeR >= 2048 && (double.IsNaN(nw.CpuAll) || nw.CpuAll <= 70);
+                string whyNot; bool worker = freeR >= 2048 && (double.IsNaN(nw.CpuAll) || nw.CpuAll <= 70) && AgentDoor.Ready(nw.CpuAll, nw.GpuUsedMb, nw.GpuTotalMb, out whyNot) == "";   /* 22 Dec: a green tick stood beside "keep agents light" - one rule with the line above */
                 AiMark(g, worker, new RectangleF(ix, iy + 2 * S, 14 * S, 14 * S), Theme.LvText(worker ? 0 : 1));
                 Txt(g, L.T("One more agent or worker"), Draw.fBody, ink, ix + 22 * S, iy); iy += 30 * S;
                 string bt = AgentLab.Testing ? L.T("Testing...") : L.T("Test speed"); var bs = g.MeasureString(bt, Draw.fBodyB);
