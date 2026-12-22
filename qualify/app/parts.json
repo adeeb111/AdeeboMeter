@@ -1,0 +1,6 @@
+[
+ {"part": "interrupted-1", "run": "faults.py at-once old-has-quit half-copy program-there"},
+ {"part": "interrupted-2", "run": "faults.py settings-there entries-written new-just-started"},
+ {"part": "faults", "run": "faults.py locked deleted disk"},
+ {"part": "uninstall", "run": "leave.py"}
+]

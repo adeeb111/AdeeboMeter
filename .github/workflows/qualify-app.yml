@@ -10,15 +10,25 @@ on:
 permissions:
   contents: read
   actions: read
+# each push runs only the parts its commit names in qualify/app/parts.json, beside an earlier run, never instead of it
 concurrency:
-  group: qualify-app-${{ github.ref }}
-  cancel-in-progress: true
+  group: qualify-app-${{ github.run_id }}
 jobs:
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { list: "${{ steps.p.outputs.list }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with: { persist-credentials: false, sparse-checkout: qualify/app }
+      - id: p
+        run: echo "list=$(jq -c . qualify/app/parts.json)" >> "$GITHUB_OUTPUT"
   examine:
+    needs: parts
     strategy:
       fail-fast: false
       matrix:
-        part: [fresh, upgrade]
+        include: ${{ fromJSON(needs.parts.outputs.list) }}
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -43,7 +53,7 @@ jobs:
           if (-not (Test-Path new/AdeeboMeter.exe) -or -not (Test-Path old/AdeeboMeter.exe)) { throw "a program is missing" }
       - name: Examine
         env: { PYTHONUTF8: "1" }
-        run: python qualify/app/${{ matrix.part }}.py
+        run: python qualify/app/${{ matrix.run }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         if: always()
         with: { name: "qualify-app-${{ matrix.part }}", path: out/*, if-no-files-found: ignore }
