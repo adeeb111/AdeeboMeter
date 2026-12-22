@@ -48,7 +48,7 @@ namespace AdeeboMeter
         public static void Touch() { touched = DateTime.UtcNow; var l = last; if (l == null || Clock.Age(l.At).TotalSeconds >= 2) Refresh(); }
         public static bool Wanted { get { return (DateTime.UtcNow - touched).TotalSeconds < 10; } }
         // 21 Dec: nothing shows it - let go of the kept counter samples (they are whole categories)
-        public static void Release() { if (pPrev == null || Wanted || busy) return; lock (k) { pPrev = sPrev = mPrev = dPrev = null; } }
+        public static void Release() { if (pPrev != null) Drop(); }
         public static void Refresh(Action done = null)
         {
             if (Testing || busy) return; busy = true;
@@ -61,7 +61,12 @@ namespace AdeeboMeter
             }, TaskCreationOptions.LongRunning);
         }
         // 21 Dec (duplicate reads): the page closed - let the last whole-category reads go (they hold every counter of every instance)
-        public static void Drop() { if (Wanted || busy) return; lock (k) { pPrev = sPrev = mPrev = dPrev = null; } }
+        public static void Drop()
+        {
+            if (Wanted || busy || !System.Threading.Monitor.TryEnter(k)) return;   /* 22 Dec: the window asks this every half second. It waited here for a reading under way (over a second) in every PC diagnosis; now the next tick asks again */
+            try { pPrev = sPrev = mPrev = dPrev = null; } finally { System.Threading.Monitor.Exit(k); }
+        }
+        internal static void HoldForTest(Action inside) { lock (k) inside(); }
         public static Live Get(int maxSec)
         {
             if (Testing) return TestLive;
