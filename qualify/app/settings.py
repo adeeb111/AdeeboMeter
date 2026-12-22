@@ -24,7 +24,7 @@ def palette(h, text):
     win32gui.SetForegroundWindow(h); send_keys('^k'); time.sleep(1); send_keys(text, with_spaces=True); time.sleep(1.5); shot('palette-' + text); send_keys('{ENTER}'); time.sleep(3)
 def report():
     wipe(); q = install(NEW, 'rep', '1.1.9'); time.sleep(3); killall(); seed('1.1.9', mine={**MINE, 'lang': 'en', 'theme': 'light', 'mcp': '0', 'zoom': '100'}); os.startfile(LNK); q = one(); time.sleep(10); h = hotkey_open(q.pid)['h']; time.sleep(3); palette(h, 'Report for my provider'); shot('report-tool'); dump(h, 'report-tool')
-    docs = HOME / 'Documents'; had = set(DATA.rglob('*.html')) | set(docs.rglob('*.html')); b = find(h, '^Run$', ('Button',)); note('the Run button', b and b[:3]); press(h, '^Run$', ('Button',)); f = until(lambda: (set(DATA.rglob('*.html')) | set(docs.rglob('*.html'))) - had, 150, 1); time.sleep(3); shot('report-result'); dump(h, 'report-result'); f = f and sorted(f)[0]
+    docs = HOME / 'Documents'; had = set(DATA.rglob('*.html')) | set(docs.rglob('*.html')); b = find(h, '^Run$', ('Button',)); note('the Run button', b and b[:3]); e = next(i for i in items(h, ('Edit',)) if i[1] == 'How long'); click(e[2][0] + 20, e[2][1] + 8); send_keys('1'); press(h, '^Run$', ('Button',)); t = time.time(); f = until(lambda: (set(DATA.rglob('*.html')) | set(docs.rglob('*.html'))) - had, 420, 1); note('seconds to make the report', round(time.time() - t)); time.sleep(3); shot('report-result'); dump(h, 'report-result'); f = f and sorted(f)[0]
     check('a report for the provider is made from the window', 'an HTML file', f and f.name, f)
     if f:
         t = f.read_text(encoding='utf-8', errors='replace'); shutil.copy(f, OUT / 'report-made.html'); from html.parser import HTMLParser; HTMLParser().feed(t); check('the report is a whole page with the made-up outages in it', '<html ... </html>, and the outage data', (len(t), t.strip()[-8:]), '<html' in t.lower() and t.strip().lower().endswith('</html>') and re.search(r'14:0|14:1|outage', t, re.I) and 'NaN' not in t and '\ufffd' not in t)
@@ -36,5 +36,6 @@ def report():
         check('the locked file does not show its text', 'not readable', '', b'4711' not in k[0].read_bytes()); win32gui.PostMessage(h, win32con.WM_CLOSE, 0, 0); time.sleep(2)
         for n, stop in (('while it runs', False), ('when it is closed', True)):
             if stop: killall()
-            os.startfile(k[0]); q = one(); f = until(lambda: full(q.pid), 25); time.sleep(4); shot('open-locked-' + n); g = f and [(i[1], i[3].get_value()) for i in items(f['h'], ('Edit',))]; check('a double-click on the .adeebo file opens it, ' + n, 'the Open page with its path', g, g and any(k[0].name in str(v) for _, v in g)); f and win32gui.PostMessage(f['h'], win32con.WM_CLOSE, 0, 0); time.sleep(2)
+            os.startfile(k[0]); time.sleep(4); q = one();   # a second start hands over and ends: the one that stays is looked at
+            f = until(lambda: full(q.pid), 25); time.sleep(4); shot('open-locked-' + n); g = f and [(i[1], i[3].get_value()) for i in items(f['h'], ('Edit',))]; check('a double-click on the .adeebo file opens it, ' + n, 'the Open page with its path', g, g and any(k[0].name in str(v) for _, v in g)); f and win32gui.PostMessage(f['h'], win32con.WM_CLOSE, 0, 0); time.sleep(2)
 about(); wipe(); part({'change': change, 'report': report}[sys.argv[1]]); finish()

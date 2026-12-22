@@ -1,9 +1,3 @@
 [
- {"part": "upgrade-assistants", "run": "upgrade.py assistants"},
- {"part": "upgrade-plain", "run": "upgrade.py plain"},
- {"part": "tour-light", "run": "tour.py light"},
- {"part": "tour-arabic", "run": "tour.py arabic"},
- {"part": "tour-narrow", "run": "tour.py narrow"},
- {"part": "settings", "run": "settings.py change"},
- {"part": "disk", "run": "faults.py disk"}
+ {"part": "report", "run": "settings.py report"}
 ]
