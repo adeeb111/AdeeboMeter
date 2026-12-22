@@ -1,3 +1,6 @@
 [
- {"part": "cards", "run": "cards.py", "commit": "a9258527c072a512f0ba239c0939a9c42450a81d"}
+ {"part": "fresh", "run": "fresh.py"},
+ {"part": "upgrade-plain", "run": "upgrade.py plain"},
+ {"part": "upgrade-assistants", "run": "upgrade.py assistants"},
+ {"part": "words", "run": "words.py"}
 ]
