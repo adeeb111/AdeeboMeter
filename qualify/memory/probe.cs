@@ -20,9 +20,22 @@ namespace AdeeboMeter
             Compact(); double c = Mb();
             Console.WriteLine(id.PadRight(26) + string.Join(" ", Enumerable.Range(1, 3).Select(i => (v[i] - v[i - 1]).ToString("+0.00;-0.00").PadLeft(8))) + "   now " + v[3].ToString("0.0") + "   heaps compacted " + c.ToString("0.0"));
         }
-        [STAThread]
-        static int Main()
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool CreateDirectoryW(string p, IntPtr a);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFileW(string n, uint a, uint s, IntPtr sec, uint d, uint f, IntPtr t);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        // the drive walk on a tree 420 folders deep (it goes 400 deep at most), on a stack of this many KB
+        static int Deep(int kb)
         {
+            string top = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-deep"), p = @"\\?\" + top; int made = 0;
+            if (CreateDirectoryW(p, IntPtr.Zero)) made++;
+            for (int i = 0; i < 420; i++) { p += @"\deepfolder" + i; if (CreateDirectoryW(p, IntPtr.Zero)) made++; var h = CreateFileW(p + @"\a.txt", 0x40000000, 0, IntPtr.Zero, 2, 0, IntPtr.Zero); if (h != new IntPtr(-1)) CloseHandle(h); }
+            Storage.Scan s = null; var t = new Thread(() => { s = Storage.Run(top, new Storage.Progress(), new string[0], TimeSpan.FromSeconds(60)); }, kb << 10); t.Start(); t.Join();
+            Console.WriteLine("stack " + kb + " KB: walked, folders made now " + made + ", files seen " + (s == null ? -1 : s.Files)); return 0;
+        }
+        [STAThread]
+        static int Main(string[] args)
+        {
+            if (args.Length == 2 && args[0] == "stack") return Deep(int.Parse(args[1]));
             Cfg.Mode = "pro"; Draw.Init(1f); var m = new Monitor(); m.RefreshInterfaces(); Console.WriteLine("start " + Mb().ToString("0.0"));
             One("nothing", () => { });
             One("Fam (installed fonts)", () => Draw.Fam("Nirmala UI", "Vrinda"));
