@@ -13,3 +13,9 @@ HELD = [
  ("answering", [H("noping", "net"), S("slow", {"delay": 450}), C("perl", 4, settle=35), S("bigload", {"rate": 8, "queue": 500}, prog="python"), H("dns60", "net"), S("dns_flap", {"dns": "flap", "period": 7}), two(mem2, S("dns_all", {"dns": "refused"}))]),
  ("raw", [S("dns_name", {"dns": "name_nx", "name": "www.ietf.org"}, target="www.ietf.org"), H("blip", "net"), ("space", {"where": "C", "left": 0.9}, "pc"), H("bigdown", "all"), ("service", {"target": "www.w3.org"}, "net"), H("backup", "all"), two(diskD, S("slow", {"delay": 450}))]),
 ]
+# 30-32: a regression check on a later build, made from this set's answers, so it is no score: the faults that went wrong, again, and four more healthy periods.
+HELD += [None] * 6 + [
+ ("raw", [("space", {"where": "C", "left": 0.9}, "pc"), H("bigdown", "all"), H("web", "net")]),
+ ("answering", [spaceD, S("bigload", {"rate": 8, "queue": 500}, prog="python"), H("idle", "pc")]),
+ ("raw", [S("noinet", {"block": "beyond"}, "nonet", settle=30), H("idle", "pc"), H("idle", "all")]),
+]

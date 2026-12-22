@@ -64,6 +64,21 @@ jobs:
           Copy-Item C:\exam\dl\AdeeboMeter.exe C:\exam\app\
           py -3.12 -m pip install --quiet --disable-pip-version-check --require-hashes --only-binary=:all: -r qualify/truth/requirements.txt
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        if: matrix.n >= 30 && matrix.n < 40
+        with:
+          persist-credentials: false
+          ref: 0b3b7fbbc433513d17398b49a83441e5d5eefdd0
+          path: later
+      - name: The later build, for the regression cases only (compiled here, GitHub has no finished file of it)
+        if: matrix.n >= 30 && matrix.n < 40
+        shell: pwsh
+        run: |
+          cmd /c "later\build_exe.cmd notest"
+          if ($LASTEXITCODE -ne 0) { throw 'the later build did not compile' }
+          Copy-Item later\AdeeboMeter.exe C:\exam\app\ -Force
+          "EXAM_COMMIT=0b3b7fbbc433513d17398b49a83441e5d5eefdd0" >> $env:GITHUB_ENV
+          "EXAM_BUILD=compiled on this machine" >> $env:GITHUB_ENV
       - name: Cases
         shell: pwsh
         timeout-minutes: 58
