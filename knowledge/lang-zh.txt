@@ -9008,3 +9008,4 @@ Windows didn't allow writing to the install folder. A security program or your I
 Installed, but it didn't start: {0}.	已安装，但没有启动：{0}。
 Your earlier version is running again, with your settings.	您之前的版本已重新运行，设置保持不变。
 it closed again at once	它立即又关闭了
+This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	应用商店更新 AdeeboMeter 后，此命令将失效：届时请重新复制设置，或先在 Windows 设置中打开 AdeeboMeter 的应用执行别名。

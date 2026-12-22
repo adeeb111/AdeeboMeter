@@ -9016,3 +9016,4 @@ Windows didn't allow writing to the install folder. A security program or your I
 Installed, but it didn't start: {0}.	تم التثبيت، لكنه لم يبدأ: {0}.
 Your earlier version is running again, with your settings.	إصدارك السابق يعمل من جديد، بإعداداتك.
 it closed again at once	أُغلق على الفور
+This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	يتوقف هذا الأمر عن العمل عندما يحدّث المتجر AdeeboMeter: انسخ الإعداد مرة أخرى حينها، أو شغّل أولًا الاسم المستعار لتنفيذ AdeeboMeter في إعدادات Windows.

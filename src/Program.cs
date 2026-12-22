@@ -250,6 +250,9 @@ namespace AdeeboMeter
             // lock, never whether anyone still holds it. A lock nobody holds is ours at once
             if (!created) created = Single.Take(mtx, 0);
             if (!created && Restarted) created = Single.Take(mtx, 20000);
+            // 22 Dec: the Store copy's startup task while another copy (the installed one, usually) runs or is just starting: end quietly -
+            // it opened the full window at every sign-in. Asked only when the lock is taken; a start by hand goes on below
+            if (!created && Packaged && StoreCopy.EndQuietly(StoreCopy.SignInStart(), StoreCopy.Running, () => Single.Take(mtx, 8000), ref created)) { Log("start: Windows' sign-in start, and another AdeeboMeter runs - this one ends"); return 0; }
             if (!created)
             {
                 // an OLDER copy is running and this one is newer (a fresh download, maybe renamed "AdeeboMeter (1).exe"):

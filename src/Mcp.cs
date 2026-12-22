@@ -141,7 +141,8 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is ArgumentException)) throw; Program.Log("agent link: " + e.Message); return File.Exists(link) ? link : exe; }
         }
-        static string Stable(string exe) { return Setup.RunningInstalled && string.Equals(exe, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) ? LinkIn(Path.Combine(Setup.Base, "agent"), exe) : exe; }
+        // 22 Dec: a Store copy (its folder is read-only and named by the version too) names its app execution alias instead (StoreCopy)
+        internal static string Stable(string exe) { return Program.Packaged && string.Equals(exe, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) ? StoreCopy.Agent(exe) : Setup.RunningInstalled && string.Equals(exe, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) ? LinkIn(Path.Combine(Setup.Base, "agent"), exe) : exe; }
         internal static string SetupJson(string exe) { exe = Stable(exe); return "{\"mcpServers\": {\"adeebometer\": {\"command\": " + Json.Write(exe) + ", \"args\": [\"--mcp\"]}}}"; }
         public static string LevelName(int lv) { return lv <= 0 ? "Off" : lv == 1 ? "Look" : lv == 2 ? "Look and run checks" : "Act"; }
 

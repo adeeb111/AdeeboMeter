@@ -468,6 +468,7 @@ namespace AdeeboMeter
                 string setup = AdeeboMeter.Mcp.SetupJson(Application.ExecutablePath);
                 try { Clipboard.SetText(setup); settingsNote = AdeeboMeter.L.T("AI assistants are on. The setup is copied - paste it into the assistant's settings."); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; settingsNote = AdeeboMeter.L.T("AI assistants are on. Setup: ") + setup; }
+                if (StoreCopy.AgentMoves) settingsNote += " " + AdeeboMeter.L.T("This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.");
             }
             else if (lv == 0) settingsNote = AdeeboMeter.L.T("AI assistants are off - none can ask AdeeboMeter now.");
             if (settingsCanvas != null) settingsCanvas.Invalidate();
@@ -496,7 +497,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var blue = new SolidBrush(Theme.Blue))
             using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisPath })
             {
-                string dir = Program.DataDir;
+                string dir = StoreCopy.RealFolder(Program.DataDir);   /* a Store copy's files are in its package's folder */
                 var open = AdeeboMeter.L.T("Open folder"); var ow = g.MeasureString(open, Draw.fBodyB).Width + 4 * S;
                 g.DrawString(dir, Draw.fSmall, sub, new RectangleF(x, y + 2 * S, w - ow - 12 * S, 20 * S), nowrap);
                 var or = new RectangleF(x + w - ow, y, ow, 22 * S); g.DrawString(open, Draw.fBodyB, blue, or.X, or.Y); Act(settingsCanvas, or, delegate { Program.Explorer("\"" + dir + "\""); }, open);

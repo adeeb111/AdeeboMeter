@@ -425,9 +425,9 @@ namespace AdeeboMeter
             }
             if (call == "copy_mcp_setup")
             {
-                string setup = Mcp.SetupJson(Application.ExecutablePath);
-                try { Clipboard.SetText(setup); Reply(id, true, new Dictionary<string, object> { { "done", "Copied: " + setup + (Cfg.McpLevel == 0 ? "\nAI assistants is Off - choose a level in Settings › General › AI assistants, or the assistant gets no answers." : "") } }); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Reply(id, true, new Dictionary<string, object> { { "done", "Couldn't copy it - here it is: " + setup } }); }
+                string setup = Mcp.SetupJson(Application.ExecutablePath), more = StoreCopy.AgentMoves ? "\n" + StoreCopy.AliasOff : "";
+                try { Clipboard.SetText(setup); Reply(id, true, new Dictionary<string, object> { { "done", "Copied: " + setup + (Cfg.McpLevel == 0 ? "\nAI assistants is Off - choose a level in Settings › General › AI assistants, or the assistant gets no answers." : "") + more } }); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Reply(id, true, new Dictionary<string, object> { { "done", "Couldn't copy it - here it is: " + setup + more } }); }
                 return;
             }
             if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); lastDone = call; Off(id, () => new Dictionary<string, object> { { "done", AskTopics.SetUpReady(rid) } }); return; }

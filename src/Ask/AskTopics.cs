@@ -244,9 +244,9 @@ namespace AdeeboMeter
             bool gpt = Regex.IsMatch(t, @"\b(chat ?gpt|gpt|openai)\b"), codex = t.Contains("codex"), desk = t.Contains("desktop"), code = Regex.IsMatch(t, @"claude ?code"),
                  claude = t.Contains("claude"), other = Regex.IsMatch(t, @"\b(cursor|vs ?code|copilot|gemini|ollama|llama|other)\b");
             bool all = !(gpt || codex || claude || other);
-            var l = new List<string> { "AdeeboMeter talks to AI assistants over MCP: the assistant starts \"" + exe + "\" --mcp on this PC, and that asks the running AdeeboMeter. Nothing is opened to the network." };
+            var l = new List<string> { "AdeeboMeter talks to AI assistants over MCP: the assistant starts \"" + Mcp.Stable(exe) + "\" --mcp on this PC, and that asks the running AdeeboMeter. Nothing is opened to the network." };
             l.Add("1. Settings › General › AI assistants: choose how much - Look (readings, history, the PC report; nothing sent or changed), Look and run checks (also What's wrong?, Where's the break? and the Toolbox checks - test traffic only) or Act (also flush DNS and watch a destination; it asks you first). It is " + Mcp.LevelName(level) + " now.");
-            l.Add("2. Leaving Off copies the setup: " + Mcp.SetupJson(exe));
+            l.Add("2. Leaving Off copies the setup: " + Mcp.SetupJson(exe) + (StoreCopy.AgentMoves ? " " + StoreCopy.AliasOff : ""));
             if (all || claude && !code || desk) l.Add("Claude Desktop: paste it into its config (the mcpServers part) and restart Claude.");
             if (all || code || codex || other) l.Add((code ? "Claude Code" : codex ? "Codex" : other ? "Other apps (Cursor, VS Code, Gemini...)" : "Claude Code, Codex and other MCP apps") + ": add a local (stdio) MCP server named adeebometer whose command is the exe above with the argument --mcp - the same two things the setup holds.");
             if (gpt) l.Add("ChatGPT (the app or the website) can't start a program on your PC, so it can't use AdeeboMeter directly. OpenAI's Codex, which runs on your PC, can - as above.");
