@@ -339,7 +339,7 @@ namespace AdeeboMeter
                 bool dnsBad; lock (M.L) dnsBad = !netOff && M.DnsFailedLast;
                 bool gwQuiet = !gwOff && double.IsNaN(gw) && M.Sit != null && M.Sit.RouterQuiet;   /* 22 Dec (outside test): a router that never answers ping is not measured, not red */
                 int lvGw = gwOff || gwQuiet || M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = dnsBad ? 2 : double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
-                if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, "plenty of room to spare", "busy - things may feel slow", !memHot && (s0.Busiest == null || !s0.Busiest.CanClose) ? "very busy right now" : "very busy - close something heavy");   /* 21 Dec (Ines): never "close something" when it is Windows' own work, or nobody stands out */
+                if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, s0.Cpu >= 70 ? "busy, but keeping up" : "plenty of room to spare", "busy - things may feel slow", !memHot && (s0.Busiest == null || !s0.Busiest.CanClose) ? "very busy right now" : "very busy - close something heavy");   /* 21 Dec (Ines): never "close something" when it is Windows' own work, or nobody stands out */
                 if (held && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = L.T(HwLive.HeldWhyNow()) + (Cfg.Details ? " · " + pcSub : "");
                 string cw10 = memHot || held || diskHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;
                 var tiles = new[] {

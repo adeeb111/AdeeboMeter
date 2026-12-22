@@ -312,7 +312,7 @@ namespace AdeeboMeter
             }
             if (cpu > 88 && causes.Count > 0) red.Add(causes[causes.Count - 1].Item2); else if (perf < 60 && cpu > 40 && causes.Count > 0 && System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus != System.Windows.Forms.PowerLineStatus.Offline) red.Add(causes[causes.Count - 1].Item2);   /* on battery it's meant to run slower */
             // 3. the disk
-            bool waits = busy > 80 || dms > 30 && !(q < 0.5);   /* 22 Dec (outside test): 82 ms per request with nothing waiting and the disk 20% busy slows nobody down */
+            bool waits = busy > 80 || dms > 30 && !(q < 0.5) && !(busy < 20);   /* 22 Dec (outside test): 82 ms per request with nothing waiting and the disk 20% busy slows nobody down */
             if (waits)
             {
                 string top = mover == "" ? "" : Culprit.English(mover); double waitQ = double.IsNaN(q) || double.IsNaN(dms) ? double.NaN : q * dms;

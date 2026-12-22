@@ -9181,3 +9181,5 @@ pause the download, or let it finish	ডাউনলোড থামিয়ে
 Worth knowing	জেনে রাখা ভালো
 Paused to keep the app's memory low - the next check goes on from where it stopped.	অ্যাপের মেমোরি কম রাখতে থামানো হয়েছে - পরের পরীক্ষা যেখানে থেমেছিল সেখান থেকে চলবে।
 Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	নীল: গোনা হয়েছে ({0}) - ব্যবহৃতের চেয়ে বেশি, কারণ কিছু ফাইলের একাধিক নাম আছে ও প্রতিটিতে গোনা হয়
+Nothing is wrong, but the processor is {0}% busy.	কোনো সমস্যা নেই, তবে প্রসেসর {0}% ব্যস্ত।
+busy, but keeping up	ব্যস্ত, তবে সামলে নিচ্ছে

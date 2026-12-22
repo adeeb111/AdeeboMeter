@@ -9193,3 +9193,5 @@ pause the download, or let it finish	mettez le téléchargement en pause, ou lai
 Worth knowing	À savoir
 Paused to keep the app's memory low - the next check goes on from where it stopped.	En pause pour limiter la mémoire de l'app - le prochain contrôle reprendra là où il s'est arrêté.
 Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	Bleu : compté ({0}) - plus que l'espace utilisé, car certains fichiers ont plusieurs noms et sont comptés sous chacun
+Nothing is wrong, but the processor is {0}% busy.	Rien ne va mal, mais le processeur est occupé à {0} %.
+busy, but keeping up	occupé, mais il suit
