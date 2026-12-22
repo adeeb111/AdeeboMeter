@@ -8091,7 +8091,6 @@ My plans	我的套餐
 No agent running now.	现在没有智能体在运行。
 No agent sessions kept yet.	还没有保存智能体会话。
 No local model found.	未找到本地模型。
-None yet - Test speed is on the Now tab.	还没有 - “测试速度”在“现在”标签页。
 Nothing worth knowing this week.	本周没有值得注意的事。
 On the CPU	在 CPU 上
 One more agent or worker	再加一个智能体或工作进程
@@ -9014,3 +9013,34 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	你的 AI 智能体和本地模型：占用多少、花费多少，以及这台电脑是否还有余力。角落显示速度 + 状态。
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	关闭：在此视图中隐藏。智能体的活动仍会保留，由“监视 AI 智能体”设置控制。
 Show AI & Agents	显示 AI 与智能体
+1 hour	1 小时
+30 min	30 分钟
+Activity	活动
+Agents and this PC over time	智能体和这台电脑随时间的变化
+Agents running	正在运行的智能体
+Can I run more?	还能再运行吗？
+Can't be known	无法得知
+Cost	费用
+Cost today	今日费用
+Events in this time	这段时间的事件
+Highest memory	最高内存
+Idle for	已空闲
+Idle this session	本次会话空闲
+Look into it	查看原因
+None yet - press Test speed.	还没有 - 请按“测试速度”。
+Not known	未知
+Not read yet	尚未读取
+Nothing kept for this time yet.	这段时间还没有保存的记录。
+Nothing stands out.	没有异常。
+Room for more	是否还有余量
+Still running after the agent closed	智能体关闭后仍在运行
+Tokens in today	今日输入令牌
+Tokens out today	今日输出令牌
+What fits right now	现在能运行什么
+What it runs	它正在运行的程序
+What started what	启动关系
+What they use	它们的占用
+Working this session	本次会话工作时间
+closed {0} ago	{0}前关闭
+{0} of memory	内存 {0}
+{0} working, {1} idle	{0} 个工作中，{1} 个空闲

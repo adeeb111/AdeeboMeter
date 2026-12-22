@@ -10,16 +10,13 @@ namespace AdeeboMeter
 {
     // 21 Dec (Adeeb: "yes, build it" - the AI agent view, two tabs, icons, an AI look kept quiet): on the bar only when an AI app or
     // agent is on this PC (AiApps).
-    //   Now     - is the PC free for heavy work; who uses the CPU, memory and the graphics card's memory (agents / you / free -
-    //             the one bold element); each agent as a row that opens in place (no hover); what fits now and a speed test;
-    //             today's cost (your plans + power at your price, ≈ when estimated) and tokens (with Count tokens on)
-    //   History - agent hours for 7 days, what happened (crashes, a local model on the internet, ran during a call or a game),
-    //             each agent's week, this month's cost, the AI folders on disk, the speed tests
+    // 22 Dec (Adeeb: "very shallow"): five tabs, one per question (FullView.AiOps.cs) - Overview: what are they doing; Agents: each
+    // one's passport; Activity: what happened while I was away; Cost; Can I run more?
     // One indigo accent for this view (its bar colour); the rest is the app's own greys, amber only for a problem. No animation
     // (no loop on a page left open). Numbers are read off the UI thread; nothing runs for the page when it's closed.
     sealed partial class FullView
     {
-        Panel aiPage; DB aiCanvas; long aiNavVer = -1, aiVer = -1; string aiTab = "now"; readonly HashSet<string> aiOpenRows = new HashSet<string>(StringComparer.Ordinal);
+        Panel aiPage; DB aiCanvas; long aiNavVer = -1, aiVer = -1; string aiTab = "over"; readonly HashSet<string> aiOpenRows = new HashSet<string>(StringComparer.Ordinal);
         static readonly Color AiInk = Theme.C("#534AB7"), AiSoftL = Theme.C("#EEEDFE"), AiSoftD = Theme.C("#2A2750"), AiBar = Theme.C("#7F77DD"), AiBar2 = Theme.C("#AFA9EC");
         static Color AiSoft { get { return Theme.Dark ? AiSoftD : AiSoftL; } }
         static Color AiText { get { return Theme.Dark ? Theme.C("#CECBF6") : AiInk; } }
@@ -38,7 +35,7 @@ namespace AdeeboMeter
             if (v != aiNavVer) { aiNavVer = v; if (navStrip != null) BuildNavBar(); }
             if (tab != "ai" || aiCanvas == null) return;
             if (Agents.PageOpen) Agents.Tick(M);
-            long av = System.Threading.Interlocked.Read(ref Agents.Ver) * 31 + (AgentLab.Testing ? 1 : 0);
+            long av = System.Threading.Interlocked.Read(ref Agents.Ver) * 31 + (AgentLab.Testing ? 1 : 0) + System.Threading.Interlocked.Read(ref AgentWork.Ver) * 7 + System.Threading.Interlocked.Read(ref AgentTimeline.Ver) * 11 + System.Threading.Interlocked.Read(ref AgentPlan.Ver) * 13;
             if (av != aiVer) { aiVer = av; aiCanvas.Invalidate(); }
         }
         void PaintAi(Graphics g)
@@ -53,10 +50,11 @@ namespace AdeeboMeter
             Theme.Fill(g, vr, 12 * S, Theme.LvSoft(lv)); using (var vb = new SolidBrush(Theme.LvText(lv))) Txt(g, verdict, Draw.fSmall, vb, vr.X + 9 * S, vr.Y + 4 * S);
             y += 48 * S;
             float tx = x;
-            foreach (var t in new[] { new[] { "now", "Now", "speed" }, new[] { "hist", "History", "time" } })
+            foreach (var t in AiTabs)
             {
                 bool on = aiTab == t[0]; string label = L.T(t[1]); var ts = g.MeasureString(label, Draw.fBodyB);
                 var r = new RectangleF(tx, y, ts.Width + 26 * S, 28 * S); Color c = on ? AiText : Theme.Muted;
+                if (r.Right > x + w && tx > x) { tx = x; y += 32 * S; r = new RectangleF(tx, y, r.Width, r.Height); }   /* a narrow window: the tabs go on a second line */
                 Ico(g, t[2], new RectangleF(r.X, r.Y + 4 * S, 16 * S, 16 * S), c);
                 using (var b = new SolidBrush(c)) Txt(g, label, on ? Draw.fBodyB : Draw.fBody, b, r.X + 22 * S, r.Y + 2 * S);
                 if (on) Theme.Fill(g, new RectangleF(r.X, r.Bottom - 2 * S, r.Width, 2.5f * S), 1 * S, AiText);
@@ -65,7 +63,7 @@ namespace AdeeboMeter
             }
             using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, x, y + 28 * S, x + w, y + 28 * S);
             y += 42 * S;
-            y = aiTab == "hist" ? AiHistory(g, x, y, w) : AiNow(g, nw, x, y, w);
+            y = AiBody(g, nw, x, y, w);
             Need(aiCanvas, y + 24 * S);
         }
         static string AiVerdict(Agents.Now nw, out int lv)
@@ -74,19 +72,7 @@ namespace AdeeboMeter
             return why == "user" ? L.T("You're busy - keep agents light") : why == "gpu" ? L.T("GPU memory almost full") : why == "cpu" ? L.T("The PC is busy") : why == "incident" ? L.T("A problem is open - keep agents light") : blind ? L.T("Not measured") : L.T("Free for heavy work");
         }
 
-        // ================================================================== Now
-        float AiNow(Graphics g, Agents.Now nw, float x, float y, float w)
-        {
-            bool wide = w >= 860 * S; float lw = wide ? (w - 16 * S) * 0.6f : w, rx = wide ? x + lw + 16 * S : x, rw = wide ? w - lw - 16 * S : w;
-            float ly = AiUsage(g, nw, x, y, lw);
-            ly = AiAgentList(g, nw, x, ly + 14 * S, lw);
-            ly = AiGpu(g, nw, x, ly + 14 * S, lw);   /* 21 Dec (the GPU view) */
-            float ry = wide ? y : ly + 14 * S;
-            ry = AiReady(g, nw, rx, ry, rw);
-            ry = AiToday(g, rx, ry + 14 * S, rw);
-            ry = AiPlansCard(g, rx, ry + 14 * S, rw);   /* 21 Dec: the plans, edited on the page */
-            return Math.Max(ly, ry);
-        }
+        // ================================================================== the cards (FullView.AiOps.cs puts them on their tabs)
         // 21 Dec (Adeeb, the GPU view): who holds the graphics card's memory, how much of the loaded model spilled onto the
         // processor, which model sizes this card can run, and the room left - the shared reader (GpuNow), nothing new collected
         float AiGpu(Graphics g, Agents.Now nw, float x, float y, float w)
@@ -180,7 +166,7 @@ namespace AdeeboMeter
                     if (!Cfg.AgentWatch) using (var bl = new SolidBrush(AiText)) { var on = L.T("Turn on"); var ow = g.MeasureString(on, Draw.fBodyB).Width; var or = new RectangleF(c0.Right - 14 * S - ow, c0.Y + 40 * S, ow, 20 * S); Txt(g, on, Draw.fBodyB, bl, or.X, or.Y); Act(aiCanvas, or, delegate { Cfg.AgentWatch = true; Cfg.Save(); aiCanvas.Invalidate(); }, on); }
                     return c0.Bottom;
                 }
-                float rowH = 54 * S; Func<Agents.A, float> OpenH = ag => { int cols = w - 28 * S > 600 * S ? 3 : 2; return ((7 + cols - 1) / cols) * 52 * S + Math.Min(2, ag.Problems.Count) * 18 * S + 10 * S; };   /* seven tiles, then up to two problems */
+                float rowH = 54 * S; Func<Agents.A, float> OpenH = ag => AiPassport(g, ag, null, null, 0, 0, w - 68 * S, false) + 12 * S;
                 float h = 40 * S + nw.List.Sum(a => rowH + (aiOpenRows.Contains(a.Key) ? OpenH(a) : 0));
                 var c = AiCard(g, x, y, w, h); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
                 AiLabel(g, "ai", string.Format(L.T("Agents ({0})"), nw.List.Count), ix, iy); iy += 28 * S;
@@ -204,26 +190,8 @@ namespace AdeeboMeter
                         string nm = a.Key; Act(aiCanvas, row, delegate { if (!aiOpenRows.Remove(nm)) aiOpenRows.Add(nm); aiCanvas.Invalidate(); }, a.Name);
                         iy += rowH;
                         if (!open) continue;
-                        Days.D d; today.TryGetValue(a.Agent, out d);   /* the day lines are per kind of agent */
-                        var tiles = new List<string[]>();
-                        if (!a.Local) tiles.Add(new[] { "world", L.T("AI service"), !Cfg.AiProbe ? L.T("not checked") : double.IsNaN(a.ApiMs) ? (a.ApiFails > 0 ? string.Format(L.T("{0} failed"), a.ApiFails) : "-") : Math.Round(a.ApiMs) + " ms" + (a.ApiFails > 0 ? " · " + string.Format(L.T("{0} failed"), a.ApiFails) : "") });
-                        else tiles.Add(new[] { "cpu", L.T("On the CPU"), double.IsNaN(a.OnCpuPct) ? (Cfg.AiLook ? "-" : L.T("Look at Ollama is off")) : Math.Round(a.OnCpuPct) + "%" });
-                        tiles.Add(new[] { "calc", L.T("Tokens today"), !Cfg.AiTokens ? L.T("off") : d != null && d.TokIn + d.TokOut > 0 ? AiTok(d.TokIn + d.TokOut) : "-" });
-                        tiles.Add(new[] { "link", L.T("Connections"), a.Local ? string.Format(L.T("{0} ({1} to the internet)"), a.Conns, a.External) : a.Conns.ToString(CultureInfo.CurrentCulture) });
-                        tiles.Add(new[] { "disk", L.T("Disk writes"), Keep.Mb((long)(a.WriteMb * 1048576)) });
-                        tiles.Add(new[] { "speed", L.T("Power today"), d != null && d.Wh > 0 ? "≈ " + d.Wh.ToString("0", CultureInfo.CurrentCulture) + " Wh" + (Cfg.KwhPrice > 0 ? " · " + AiCost.Money(AiCost.PowerCost(d.Wh)) : "") : "-" });
-                        tiles.Add(new[] { "time", L.T("Hours today"), d != null ? AiDur(TimeSpan.FromMinutes(d.Minutes)) : "-" });
-                        double share; tiles.Add(new[] { "calc", L.T("Plans today"), planSplit.TryGetValue(a.Agent, out share) && share >= 0.005 ? AiCost.Money(share) : "-" });
-                        int cols = iw > 600 * S ? 3 : 2; float tw = (iw - 40 * S - (cols - 1) * 8 * S) / cols, th = 46 * S;
-                        for (int i = 0; i < tiles.Count; i++)
-                        {
-                            var tr = new RectangleF(ix + 40 * S + (i % cols) * (tw + 8 * S), iy + (i / cols) * (th + 6 * S), tw, th); Theme.Fill(g, tr, 8 * S, Theme.Card);
-                            Ico(g, tiles[i][0], new RectangleF(tr.X + 8 * S, tr.Y + 7 * S, 13 * S, 13 * S), Theme.Muted);
-                            Txt(g, tiles[i][1], Draw.fSmall, muted, new RectangleF(tr.X + 25 * S, tr.Y + 5 * S, tw - 30 * S, 16 * S), nowrap);
-                            Txt(g, tiles[i][2], Draw.fBody, ink, new RectangleF(tr.X + 8 * S, tr.Y + 23 * S, tw - 14 * S, 20 * S), nowrap);
-                        }
-                        float py = iy + ((tiles.Count + cols - 1) / cols) * (th + 6 * S);
-                        using (var wb = new SolidBrush(Theme.LvText(1))) foreach (var p in a.Problems.Take(2)) { Txt(g, "⚠ " + p, Draw.fSmall, wb, new RectangleF(ix + 40 * S, py, iw - 40 * S, 18 * S), nowrap); py += 18 * S; }
+                        Days.D d; today.TryGetValue(a.Agent, out d); double share; if (!planSplit.TryGetValue(a.Agent, out share)) share = 0;   /* the day lines are per kind of agent */
+                        AiPassport(g, a, d, share >= 0.005 ? AiCost.Money(share) : null, ix + 40 * S, iy, iw - 40 * S, true);
                         iy += OpenH(a);
                     }
                 return c.Bottom;
@@ -554,19 +522,6 @@ namespace AdeeboMeter
             h.Speeds = AgentLab.Speeds() ?? new List<string[]>();
             aiHist = h; return h;
         }
-        float AiHistory(Graphics g, float x, float y, float w)
-        {
-            bool wide = w >= 860 * S; float lw = wide ? (w - 16 * S) * 0.55f : w, rx = wide ? x + lw + 16 * S : x, rw = wide ? w - lw - 16 * S : w;
-            var days = AiHist().Days30; var week = AiHist().Week;
-            float ly = AiWeekChart(g, days, x, y, lw);
-            ly = AiHappened(g, week, x, ly + 14 * S, lw);
-            ly = AiPerAgent(g, week, x, ly + 14 * S, lw);
-            float ry = wide ? y : ly + 14 * S;
-            ry = AiMonth(g, rx, ry, rw);
-            ry = AiDisk(g, rx, ry + 14 * S, rw);
-            ry = AiSpeeds(g, rx, ry + 14 * S, rw);
-            return Math.Max(ly, ry);
-        }
         float AiWeekChart(Graphics g, List<Tuple<DateTime, string, Days.D>> days, float x, float y, float w)
         {
             var c = AiCard(g, x, y, w, 170 * S); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
@@ -701,7 +656,7 @@ namespace AdeeboMeter
             AiLabel(g, "speed", L.T("Speed tests"), ix, iy); iy += 28 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
             {
-                if (l.Count == 0) Txt(g, L.T("None yet - Test speed is on the Now tab."), Draw.fBody, muted, ix, iy);
+                if (l.Count == 0) Txt(g, L.T("None yet - press Test speed."), Draw.fBody, muted, ix, iy);
                 foreach (var r in l)
                 {
                     Txt(g, r[1], Draw.fBody, ink, new RectangleF(ix, iy, iw * 0.45f, 20 * S), nowrap);

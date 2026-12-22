@@ -8099,7 +8099,6 @@ My plans	اشتراكاتي
 No agent running now.	لا يعمل أي وكيل الآن.
 No agent sessions kept yet.	لا توجد جلسات وكلاء محفوظة بعد.
 No local model found.	لم يُعثر على نموذج محلي.
-None yet - Test speed is on the Now tab.	لا شيء بعد - «اختبار السرعة» في تبويب «الآن».
 Nothing worth knowing this week.	لا شيء يستحق الذكر هذا الأسبوع.
 On the CPU	على المعالج
 One more agent or worker	وكيل أو عامل إضافي
@@ -9022,3 +9021,34 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	وكلاء الذكاء الاصطناعي والنماذج المحلية لديك: ماذا تستهلك، وكم تكلّف، وهل يتسع هذا الحاسوب للمزيد. السرعة + الحالة في الزاوية.
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	إيقاف: مخفي في هذا العرض. ما فعله الوكلاء ما زال يُحفظ، ويتحكم في ذلك إعداد مراقبة وكلاء الذكاء الاصطناعي.
 Show AI & Agents	إظهار الذكاء الاصطناعي والوكلاء
+1 hour	ساعة واحدة
+30 min	30 دقيقة
+Activity	النشاط
+Agents and this PC over time	الوكلاء وهذا الجهاز مع مرور الوقت
+Agents running	وكلاء قيد التشغيل
+Can I run more?	هل يمكنني تشغيل المزيد؟
+Can't be known	لا يمكن معرفته
+Cost	التكلفة
+Cost today	تكلفة اليوم
+Events in this time	أحداث هذه الفترة
+Highest memory	أعلى ذاكرة
+Idle for	خامل منذ
+Idle this session	خامل في هذه الجلسة
+Look into it	افحصها
+None yet - press Test speed.	لا يوجد بعد - اضغط اختبار السرعة.
+Not known	غير معروف
+Not read yet	لم يُقرأ بعد
+Nothing kept for this time yet.	لا شيء محفوظ لهذه الفترة بعد.
+Nothing stands out.	لا شيء لافت.
+Room for more	متسع للمزيد
+Still running after the agent closed	ما زالت تعمل بعد إغلاق الوكيل
+Tokens in today	الرموز الداخلة اليوم
+Tokens out today	الرموز الخارجة اليوم
+What fits right now	ما يتسع الآن
+What it runs	ما الذي يشغّله
+What started what	ما الذي شغّل ماذا
+What they use	ما يستخدمونه
+Working this session	يعمل في هذه الجلسة
+closed {0} ago	أُغلق منذ {0}
+{0} of memory	{0} من الذاكرة
+{0} working, {1} idle	{0} يعمل، {1} خامل

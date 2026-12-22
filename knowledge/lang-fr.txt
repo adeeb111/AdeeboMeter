@@ -8111,7 +8111,6 @@ My plans	Mes abonnements
 No agent running now.	Aucun agent en cours.
 No agent sessions kept yet.	Aucune session d'agent enregistrée.
 No local model found.	Aucun modèle local trouvé.
-None yet - Test speed is on the Now tab.	Aucun pour l'instant - Tester la vitesse est dans l'onglet Maintenant.
 Nothing worth knowing this week.	Rien à signaler cette semaine.
 On the CPU	Sur le CPU
 One more agent or worker	Un agent ou un worker de plus
@@ -9034,3 +9033,34 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	Vos agents IA et modèles locaux : ce qu'ils utilisent, ce qu'ils coûtent, et si ce PC a de la place pour d'autres. Vitesse + état dans le coin.
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	Désactivé : masqué dans cette vue. Ce que les agents ont fait est toujours conservé - le réglage « Surveiller les agents IA » s'en charge.
 Show AI & Agents	Afficher IA et agents
+1 hour	1 heure
+30 min	30 min
+Activity	Activité
+Agents and this PC over time	Les agents et ce PC au fil du temps
+Agents running	Agents en marche
+Can I run more?	Puis-je en lancer plus ?
+Can't be known	Impossible à savoir
+Cost	Coût
+Cost today	Coût aujourd'hui
+Events in this time	Événements de cette période
+Highest memory	Mémoire maximale
+Idle for	Inactif depuis
+Idle this session	Inactif cette session
+Look into it	Examiner
+None yet - press Test speed.	Aucun pour l'instant - appuyez sur Tester la vitesse.
+Not known	Inconnu
+Not read yet	Pas encore lu
+Nothing kept for this time yet.	Rien d'enregistré pour cette période.
+Nothing stands out.	Rien à signaler.
+Room for more	Place pour d'autres
+Still running after the agent closed	Toujours en marche après la fermeture de l'agent
+Tokens in today	Jetons reçus aujourd'hui
+Tokens out today	Jetons produits aujourd'hui
+What fits right now	Ce qui passe maintenant
+What it runs	Ce qu'il fait tourner
+What started what	Qui a lancé quoi
+What they use	Ce qu'ils utilisent
+Working this session	Actif cette session
+closed {0} ago	fermé il y a {0}
+{0} of memory	{0} de mémoire
+{0} working, {1} idle	{0} actifs, {1} inactifs

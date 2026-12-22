@@ -44,7 +44,7 @@ namespace AdeeboMeter
             if (tab != "hw" && tab != "gamer" && !HwLive.Wanted) HwLive.Release();
             if (tab == "hw" && hwPage.Visible) { HwTouch5(); GpuNow.Touch(5); var l = HwLive.Last; if (l != null && l.At != hwDrawn) { hwDrawn = l.At; HwRedraw(l); } SayValues(hwCanvas, ref hwSaidAt, HwSpoken); }
             if (tab != "hw" && tab != "gamer") HwLive.Drop();
-            if (tab == "gamer" || (tab == "ai" && aiTab == "now"))
+            if (tab == "gamer" || (tab == "ai" && (aiTab == "over" || aiTab == "agents" || aiTab == "run")))
             {
                 GpuNow.Touch(5); if (tab == "gamer") HwTouch5();
                 var s = GpuNow.Last; if (s != null && s.At != gpuDrawn)
