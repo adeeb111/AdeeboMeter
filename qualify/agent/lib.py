@@ -147,6 +147,25 @@ class Pulse:
             time.sleep(.1)
     def end(self): self.stop = True; self.th.join(35); return round(self.longest, 2), self.over
 
+def freezes(app):
+    """what the program's own watchdog wrote: freezes of its message queue of 2 s and more"""
+    try: return [l.strip()[:150] for l in open(os.path.join(app.dir, "AdeeboMeter.log"), encoding="utf-8-sig", errors="replace") if "window froze" in l]
+    except OSError: return ["no log"]
+class Clicks:
+    """What a person feels: a real mouse click on one of two menu entries, then the time until that entry turns blue on the screen.
+    (Pulse, above, only sees a window that is blocked outright: a .NET window that waits still answers sent messages.)"""
+    def __init__(self, spots): self.spots, self.took, self.stop = spots, [], False
+    def go(self, until):
+        from PIL import ImageGrab
+        def blue(r):
+            x, y = r[0] + 6, (r[1] + r[3]) // 2; p = ImageGrab.grab((x, y, x + 1, y + 1)).getpixel((0, 0)); return p[2] > 150 and p[2] - p[0] > 80
+        i = 0
+        while not until() and not self.stop:
+            r = self.spots[i % 2]; i += 1; t = time.time(); click(r)
+            while not blue(r) and time.time() - t < 30: time.sleep(.02)
+            self.took.append((round(t, 1), round(time.time() - t, 2))); time.sleep(.35)
+        return self
+
 def shot(name, app=None):
     try:
         from PIL import ImageGrab

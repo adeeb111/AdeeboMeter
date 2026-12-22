@@ -40,6 +40,7 @@ try:
     j = trend.judge(rows); R.note("pages_trend", j); R.add("1,000 page changes", "1,000, the program still runs, the picture changes each time it is looked at", "%d changes, %d without a change, running: %s" % (n, same, app.p.is_running()), n >= 1000 and same == 0 and app.p.is_running(), time.time() - t)
     R.add("nothing grows over 1,000 page changes", trend.LIMIT, trend.show(j), not any(v["growing"] for v in j.values())); m = max(r["private_mb"] for r in rows); R.add("private memory with the full window, hard limit", "at most 99 MB", "most %.1f MB" % m, m <= 99)
     worst, over = pulse.end(); R.add("the window never freezes for a person: 500 openings and 1,000 page changes", "answers Windows within 2 s every time (the program's own watchdog calls 2 s a freeze)", "longest %.2f s; over 1 s: %s" % (worst, over[:10] or "none"), worst < 2)
+    R.add("the program's own log has no freeze over all that", "no line 'window froze'", freezes(app) or "none", not freezes(app))
     app.close_window(); time.sleep(120); r = read("after", []); R.add("two minutes after closing: private memory back near the start", "at most 99 MB; the target is 64", r, r["private_mb"] <= 99)
 except Exception as e:
     import traceback; R.add("this suite runs to the end", "yes", traceback.format_exc()[-700:], False); shot("stopped")
