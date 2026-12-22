@@ -82,6 +82,21 @@ namespace AdeeboMeter
             }
             return null;
         }
+        // 22 Dec (security review): a flow an assistant started keeps to "Home network for assistants" like a single check does - looked at
+        // as each command runs, so a variable can't carry an address past it. The router's own ping stays, as it does there
+        static readonly HashSet<string> FlowNet = new HashSet<string> { "ping", "mtr", "dig", "whois", "nc", "netcat", "telnet", "openssl", "nmap", "curl", "wget", "nslookup", "host", "tracert", "traceroute", "iperf", "iperf3", "am" };
+        internal static string FlowHome(List<string> a, string gw, Func<string, bool> tool)
+        {
+            if (Cfg.McpHome || a.Count == 0) return null; int i = 0; string id = a[0].ToLowerInvariant(); if (id == "tool" && a.Count > 1) id = a[i = 1].ToLowerInvariant();
+            if (!FlowNet.Contains(id) && !tool(id)) return null;
+            foreach (var x in a.Skip(i + 1))
+            {
+                string v = x; int eq = v.IndexOf('='); if (eq > 0 && !v.Contains("/")) v = v.Substring(eq + 1); else if (v.StartsWith("-", StringComparison.Ordinal)) continue;
+                v = v.TrimStart('@'); if (id == "ping" && v != "" && v == gw) continue;
+                string no = Mcp.HomeBlockedInput(id, v); if (no != null) return no;
+            }
+            return null;
+        }
         // one command of an unattended run: null = it changes nothing. Asked twice - on the flow's lines before it starts, and by
         // Dispatch as each command runs, so time, xargs, parallel, $( ), a variable or an alias can't carry one past the first look
         string FlowCmdBlocked(List<string> w, string shown)
@@ -104,6 +119,7 @@ namespace AdeeboMeter
         {
             if (shTools == null) shTools = Tools2();
             Flows.Meta m; string w0; string body = Flows.Read(name, out m, out w0); if (body == null) return w0;
+            if (!string.IsNullOrEmpty(by) && !m.On && m.By != "") return "This flow was proposed by " + m.By + " and waits for the person to turn it on.";   /* asked again where it starts */
             var blocks = FlowParse(body); var ids = new Dictionary<FBlock, int>(); var live = new FlowLive { Name = name, M = m, Body = FlowScript(blocks) };
             int n = 0; Action<List<FBlock>, int> walk = null;
             walk = (l, owner) => { foreach (var b in l) { if (b.Kind == "note") continue; ids[b] = ++n; int me = n; live.Kinds[me] = b.Kind; live.Steps[me] = new Flows.Step { N = me, Title = FlowTitle(b, blocks), Cmd = b.Box ? FlowScript(new List<FBlock> { b }).Split('\n')[0] : FlowLine(b), State = b.Off ? 4 : -1 }; if (owner > 0) { List<int> li; if (!live.Inside.TryGetValue(owner, out li)) live.Inside[owner] = li = new List<int>(); li.Add(me); } walk(b.Kids, me); if (b.Else != null) walk(b.Else, me); } };
@@ -114,7 +130,7 @@ namespace AdeeboMeter
             if (!Flows.Begin(name)) return L.T("It's running already.");
             lock (flowLives) flowLives[name] = live; if (name == flowName) flowLive = live;
             string blocked = unattended ? FlowBlocked(FlowFlat(blocks)) : null;
-            var job = new ShJob { Id = 0, Cmd = "flow " + name, Started = DateTime.UtcNow, Bg = true, Unattended = unattended }; live.Job = job;
+            var job = new ShJob { Id = 0, Cmd = "flow " + name, Started = DateTime.UtcNow, Bg = true, Unattended = unattended, Agent = !string.IsNullOrEmpty(by) }; live.Job = job;
             string script = FlowMarked(blocks, 0, ids) + "flowstep end\n";
             var t = new Thread(() =>
             {
@@ -124,6 +140,7 @@ namespace AdeeboMeter
                     var watch = new Timer(_ => { if (!job.Done) { job.Cancel = true; job.CancelAt = DateTime.UtcNow; } }, null, FlowMaxMinutes * 60000, Timeout.Infinite);
                     try
                     {
+                        if (job.Agent) Resolve.GuardStart();   /* this thread is the flow's own: it ends with it */
                         tEnv = shMain.Clone(); tEnv.Cwd = "/data/flows"; tEnv.LastExit = 0; lock (tEnv.Vars) tEnv.Vars["LEVEL"] = "0"; tFlow = live;
                         ex = ShRunText(script, new ShCtx { Job = job, Out = new ShOut { Job = job }, Script = true }, "flow: ");
                     }

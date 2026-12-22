@@ -801,7 +801,8 @@ namespace AdeeboMeter
             if (followed) rows.Add(R(1, "Stopped", "after 8 redirects - the chain goes on (a redirect loop?)", "", "m"));
             // a redirect's host gets the TLS rows only when every address it has is on the internet: the TLS check connects
             // straight to it, so a refused *.nip.io hop must not be reached that way either (any port the redirect names)
-            if (u.Scheme == "https" && (u.Host.Equals(first, StringComparison.OrdinalIgnoreCase) || PublicOnly(u.DnsSafeHost))) rows.AddRange(Tls(u.Host, u.Port, u.Host == first && sni != "" ? sni : u.Host));
+            bool moved = !u.Host.Equals(first, StringComparison.OrdinalIgnoreCase); if (moved) Resolve.GuardAdd(u.DnsSafeHost);   /* an assistant's check: the second lookup may not land at home either */
+            if (u.Scheme == "https" && (!moved || PublicOnly(u.DnsSafeHost))) rows.AddRange(Tls(u.Host, u.Port, u.Host == first && sni != "" ? sni : u.Host));
             return rows;
         }
         internal const string Cut = "The answer broke off: the server or something on the way closed the connection early. A browser shows a half page or an error.";

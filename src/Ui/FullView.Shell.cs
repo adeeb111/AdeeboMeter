@@ -55,7 +55,7 @@ namespace AdeeboMeter
         ShEnv Env { get { return tEnv ?? shMain; } }
         T InSub<T>(Func<T> f) { var saved = tEnv; tEnv = Env.Clone(); try { return f(); } finally { tEnv = saved; } }
 
-        sealed class ShJob { public int Id; public string Cmd = ""; public DateTime Started = DateTime.UtcNow; public volatile bool Cancel, Done, Abandoned; public bool Bg, Unattended /* a flow that started by itself: nothing it runs may change anything */; public int Exit; public readonly List<Toolkit.Run> Runs = new List<Toolkit.Run>(); public readonly StringBuilder Saved = new StringBuilder(); public DateTime CancelAt = DateTime.MinValue; }
+        sealed class ShJob { public int Id; public string Cmd = ""; public DateTime Started = DateTime.UtcNow; public volatile bool Cancel, Done, Abandoned; public bool Bg, Agent /* an assistant started it */, Unattended /* a flow that started by itself: nothing it runs may change anything */; public int Exit; public readonly List<Toolkit.Run> Runs = new List<Toolkit.Run>(); public readonly StringBuilder Saved = new StringBuilder(); public DateTime CancelAt = DateTime.MinValue; }
         // where output goes: the screen (coloured), or text for the next command in a pipe / a file. Errors have their own way
         // (shell scrutiny #2): dropped (2>/dev/null), kept for a file (2> f), or passed on to where they went before (ErrTo) -
         // never into the data a pipe hands on.
@@ -844,7 +844,7 @@ namespace AdeeboMeter
         {
             /* each job is a thread: while true; do x & done made one per round */
             { int live; lock (shJobs) live = shJobs.Count(z => !z.Done); if (live >= ShMaxJobs) { Err(c, "terminal: " + ShMaxJobs + " jobs are running already - wait for some to finish (wait), or stop one (kill %n)"); return 1; } }
-            var job = new ShJob { Id = Interlocked.Increment(ref shJobN), Bg = true, Unattended = c.Job != null && c.Job.Unattended, Cmd = ShMasked(p.Text ?? "(job)") };   /* hunters11 shell ML-1: started, done and jobs show it masked */ lock (shJobs) shJobs.Add(job);
+            var job = new ShJob { Id = Interlocked.Increment(ref shJobN), Bg = true, Unattended = c.Job != null && c.Job.Unattended, Agent = c.Job != null && c.Job.Agent, Cmd = ShMasked(p.Text ?? "(job)") };   /* hunters11 shell ML-1: started, done and jobs show it masked */ lock (shJobs) shJobs.Add(job);
             Node body = p.Cmds.Count == 1 && !p.Not ? p.Cmds[0] : new NPipe { Cmds = p.Cmds, Not = p.Not, Text = p.Text };
             var env = Env.Clone(); var args = c.Args; bool yes = c.Yes;
             OL(c, "[" + job.Id + "] started  " + job.Cmd, ShDim);
@@ -1584,6 +1584,7 @@ namespace AdeeboMeter
                 if (fb != null) return CallFunc(cmd, fb, args, c);
                 { bool ranA; int ra = RunAlias(cmd, args, c, out ranA); if (ranA) return ra; }   /* 29 Nov: alias ll='ls -l' */
                 if (c.Job != null && c.Job.Unattended) { string no = FlowCmdBlocked(a, ShMasked(string.Join(" ", a))); if (no != null) { Err(c, "flow: " + no); return 126; } }
+                if (c.Job != null && c.Job.Agent) { string hm = FlowHome(a, M.Gateway, id => shTools != null && shTools.Any(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase))); if (hm != null) { Err(c, "flow: " + hm); return 126; } }
                 if (cmd.EndsWith(".sh", StringComparison.OrdinalIgnoreCase) || cmd.StartsWith("./", StringComparison.Ordinal)) return Source(cmd, args, c);
                 if (args.Contains("--json")) { int rj = ShJson(low, args, c); if (rj != int.MinValue) return rj; }   /* 22 Dec: --json was taken for a target, or passed over */
                 int r = Builtin(low, args, c); if (r != int.MinValue) return r;

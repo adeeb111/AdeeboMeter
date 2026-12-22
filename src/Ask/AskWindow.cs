@@ -328,6 +328,7 @@ namespace AdeeboMeter
         void AskFirst(object id, string call, Dictionary<string, object> cargs)
         {
             if (waitingOk.Count >= 5) { Reply(id, false, "Too many things are waiting for an answer already."); return; }
+            string odd = AgentInput.Read(call, cargs, new List<string>()); if (odd != "") { Reply(id, false, odd); return; }   /* 22 Dec (security review): read first, so the strip shows exactly what Run would use */
             waitingOk.Enqueue(new Waiting { Id = id, Call = call, Args = cargs }); asking++;
             if (showing == null) NextApproval();
         }
@@ -439,11 +440,15 @@ namespace AdeeboMeter
                 case "flow_run": return "Run the flow " + Brief(S(a, "flow")) + " now - only its checks that change nothing.";
                 case "pc_report": return "Check this PC - up to 30 s. It reads its parts and settings and changes nothing.";
                 case "mark_timeline": return "Put this on AdeeboMeter's timeline: \"" + Brief(S(a, "text")) + "\".";
+                case "diagnose": return "Find out why - it looks at the network and this PC together, up to a minute. It changes nothing.";
+                case "note_incident": return "Write this note into What's happened: " + Every(a) + ".";
+                case "flow_propose": return "Save the flow " + Brief(S(a, "name")) + ", switched off - it runs only after you turn it on.";
                 case "mood": return "Change the mood to " + Lines.MoodName(S(a, "id")) + ".";
             }
             if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); var rr = Flows.Ready.FirstOrDefault(z => z[0] == rid); return "Set up the " + Flows.ReadyTitle(rid) + " flow and turn it on - it runs by itself " + (rr != null ? (Flows.Trig.Parse(rr[1]) ?? new Flows.Trig()).Say().ToLowerInvariant() : "") + " and keeps what it finds."; }
-            return call;
+            string ev = Every(a); return call.Replace('_', ' ') + (ev != "" ? " - " + ev : "");
         }
+        static string Every(Dictionary<string, object> a) { return Brief(string.Join(", ", a.Where(x => x.Value != null && !(x.Value is Dictionary<string, object>)).Select(x => x.Key + ": " + (x.Value is List<object> ? Inputs(new Dictionary<string, object> { { "inputs", x.Value } }) : Convert.ToString(x.Value, CultureInfo.InvariantCulture))))); }
         // 21 Dec: what a check is pointed at is in the question - Run was pressed without seeing the address. The page's words are
         // shown plain (no line breaks, no hidden marks); a long one keeps its end too, where a host name's real domain is
         static string Inputs(Dictionary<string, object> a)

@@ -98,17 +98,18 @@ namespace AdeeboMeter
         internal static string Names(X509Certificate2 c)
         {
             var l = new List<string>(); var san = c.Extensions.Cast<X509Extension>().FirstOrDefault(x => x.Oid != null && x.Oid.Value == "2.5.29.17");
-            if (san != null) try { l = DnsNames(san.RawData); } catch (IndexOutOfRangeException) { l.Clear(); }
+            if (san != null) try { l = DnsNames(san.RawData); } catch (IndexOutOfRangeException) { l.Clear(); } catch (ArgumentException) { l.Clear(); }
             if (l.Count == 0) return Cn(c);
             return string.Join(", ", l.Take(2)) + (l.Count > 2 ? " and " + (l.Count - 2).ToString(CultureInfo.CurrentCulture) + " more" : "");
         }
-        static List<string> DnsNames(byte[] d)
+        // 22 Dec (security review): the bytes are the server's. A length that isn't one (-1) ends the reading: a negative one stepped back for ever
+        internal static List<string> DnsNames(byte[] d)
         {
-            var l = new List<string>(); int p = 1, end = Len(d, ref p) + p;
-            while (p < end && p < d.Length) { int tag = d[p++], n = Len(d, ref p); if (p + n > d.Length) break; if (tag == 0x82) l.Add(System.Text.Encoding.ASCII.GetString(d, p, n)); else if (tag == 0x87 && (n == 4 || n == 16)) l.Add(new IPAddress(d.Skip(p).Take(n).ToArray()).ToString()); p += n; }
+            var l = new List<string>(); int p = 1, all = Len(d, ref p); if (all < 0) return l; int end = all > d.Length - p ? d.Length : p + all;
+            while (p < end && p < d.Length) { int tag = d[p++], n = Len(d, ref p); if (n < 0 || n > d.Length - p) break; if (tag == 0x82) l.Add(System.Text.Encoding.ASCII.GetString(d, p, n)); else if (tag == 0x87 && (n == 4 || n == 16)) l.Add(new IPAddress(d.Skip(p).Take(n).ToArray()).ToString()); p += n; }
             return l;
         }
-        static int Len(byte[] d, ref int p) { int n = d[p++]; if (n < 0x80) return n; int k = n & 0x7F, v = 0; while (k-- > 0) v = v << 8 | d[p++]; return v; }
+        static int Len(byte[] d, ref int p) { int n = d[p++]; if (n < 0x80) return n; int k = n & 0x7F, v = 0; if (k == 0 || k > 4) return -1; while (k-- > 0) v = v << 8 | d[p++]; return v < 0 ? -1 : v; }
 
         // No certificate came, or Windows gave up before looking at it: what one plain hello of our own got back
         internal static Found NoHandshake(IPAddress a, int port, string sni, CertChain.Hello h, bool tls12)

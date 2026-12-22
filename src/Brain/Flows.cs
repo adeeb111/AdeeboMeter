@@ -606,11 +606,12 @@ namespace AdeeboMeter
                 case "flow_run":
                     {
                         string name = Memory.Str(a, "flow"); if (name == "") return Tuple.Create(false, "Give flow: its name, e.g. flow=morning-health (flow_list lists them).");
+                        name = Path.GetFileNameWithoutExtension(FileOf(name));   /* 22 Dec (security review): one name for the look and the start - "my flow" was looked at and my-flow started */
                         Meta m; string why; if (Read(name, out m, out why) == null) return Tuple.Create(false, why);
                         if (!m.On && m.By != "") return Tuple.Create(false, "This flow was proposed by " + m.By + " and waits for the person to turn it on.");
                         if (Starter == null) return Tuple.Create(false, "Flows can't run right now - AdeeboMeter is starting or closing.");
-                        string said = Starter(SafeName(name), who ?? "an assistant");
-                        return said == null ? Tuple.Create(true, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "started", true }, { "flow", SafeName(name) }, { "note", "Running. Ask flow_results with flow=" + SafeName(name) + " in a minute or two." } })) : Tuple.Create(false, said);
+                        string said = Starter(name, who ?? "an assistant");
+                        return said == null ? Tuple.Create(true, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "started", true }, { "flow", name }, { "note", "Running. Ask flow_results with flow=" + name + " in a minute or two." } })) : Tuple.Create(false, said);
                     }
                 case "flow_propose":
                     {

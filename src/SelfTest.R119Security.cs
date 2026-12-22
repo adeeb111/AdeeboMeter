@@ -45,6 +45,31 @@ namespace AdeeboMeter
                 finally { Cfg.McpHome = homeWas; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; Mcp.Resolve = resWas; Mcp.CheckRun = runWas; Mcp.CheckAllowed = okWas; }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("r119 security: a certificate's names with a broken length end the reading", () =>
+            {
+                var bad = new List<string>();
+                foreach (var h in new[] { "3006 8684FFFFFFFA", "3006 8284FFFFFFFA", "3006 8280000000", "3084FFFFFFFF 8201", "3003 82857F", "30", "3009 82856162636465", "300A 82847FFFFFFF61626364" })
+                {
+                    string x = h.Replace(" ", ""); var d = Enumerable.Range(0, x.Length / 2).Select(i => Convert.ToByte(x.Substring(i * 2, 2), 16)).ToArray(); bool ended = false;
+                    var t = new System.Threading.Thread(() => { try { TlsWhy.DnsNames(d); } catch (IndexOutOfRangeException) { } catch (ArgumentException) { } ended = true; }) { IsBackground = true }; t.Start(); if (!t.Join(5000) || !ended) bad.Add(h);
+                }
+                var ok = TlsWhy.DnsNames(new byte[] { 0x30, 9, 0x82, 1, 0x61, 0x87, 4, 10, 0, 0, 1 }); if (string.Join(",", ok) != "a,10.0.0.1") bad.Add("a good one read as " + string.Join(",", ok));
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("r119 security: a flow an assistant started stays out of the home network", () =>
+            {
+                var bad = new List<string>(); bool was = Cfg.McpHome; var res = Mcp.Resolve;
+                try
+                {
+                    Cfg.McpHome = false; Mcp.Resolve = h => h == "nas" ? new[] { IPAddress.Parse("192.168.1.20") } : h.EndsWith("example.com", StringComparison.Ordinal) ? new[] { IPAddress.Parse("93.184.216.34") } : new IPAddress[0];
+                    Func<string, string> F = s => FullView.FlowHome(s.Split(' ').ToList(), "192.168.1.1", id => id == "http");
+                    foreach (var s in new[] { "ping 192.168.1.20", "tool http nas", "http https://192.168.1.1/admin", "nc -w 2 10.0.0.5 22", "dig example.com @192.168.1.1", "openssl s_client -connect nas:443", "am check_destination target=192.168.1.20", "http 192.168.1.1" }) if (F(s) == null) bad.Add("ran: " + s);
+                    foreach (var s in new[] { "ping 192.168.1.1 10", "ping 1.1.1.1 20", "http www.example.com", "echo 192.168.1.20", "grep nas x.txt" }) if (F(s) != null) bad.Add("refused: " + s);
+                    Cfg.McpHome = true; if (F("ping 192.168.1.20") != null) bad.Add("allowed, still refused");
+                }
+                finally { Cfg.McpHome = was; Mcp.Resolve = res; }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("security: a flow that starts by itself changes nothing, however the line is wrapped", () =>
             {
                 var bad = new List<string>(); string dir = Path.Combine(Program.DataDir, "selftest-unattended"), f = Path.Combine(dir, "keep.txt"); Directory.CreateDirectory(dir);

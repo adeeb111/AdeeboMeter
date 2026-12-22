@@ -469,7 +469,7 @@ namespace AdeeboMeter
                     var page = PcRecord.Judge(Enumerable.Range(0, 5).Select(i => new PcRecord.Pt { T = DateTime.Now, Cpu = 10, Busy = 5, DiskMs = 2, Faults = i == 0 ? 900 : 5, Perf = 100, Dpc = 1, Mem = 20, Net = 14, Gw = 2 }).ToList(), DateTime.Now);
                     var gw1 = PcRecord.Judge(Enumerable.Range(0, 5).Select(i => new PcRecord.Pt { T = DateTime.Now, Cpu = 10, Busy = 5, DiskMs = 2, Faults = 5, Perf = 100, Dpc = 1, Mem = 20, Net = i == 0 ? 14 : double.NaN, Gw = i == 2 ? 90 : 2 }).ToList(), DateTime.Now);
                     var allLost = PcRecord.Judge(Enumerable.Range(0, 6).Select(i => pt(10, 5, double.NaN, 2, true)).ToList(), DateTime.Now);
-                    if (noNet.Who != "notpc" || blind.Text.Contains("was fine") || page.Who == "pc" || gw1.Who == "internet" || allLost.Who != "internet" || allLost.Text.Contains("?"))
+                    if (noNet.Who != "notpc" || blind.Text.Contains("itself was fine") || !blind.Text.Contains("can't say whether") || page.Who == "pc" || gw1.Who == "internet" || allLost.Who != "internet" || allLost.Text.Contains("?"))
                         throw new InvalidOperationException("felt-slow edge verdicts wrong: " + noNet.Who + "/" + blind.Text + "/" + page.Who + "/" + gw1.Who + "/" + allLost.Text);
                     // PC-064: a folder named x.exe.backup isn't the program; PC-037/038: A1 + A2 is one channel, nothing listed is unknown
                     string ex1 = Startup.ExeOf(@"C:\Apps\archive.exe.backup\launcher.exe --start"), ex2 = Startup.ExeOf(@"C:\Program Files\X\x.exe -s");
@@ -1912,8 +1912,8 @@ namespace AdeeboMeter
                         }
                         // a real freeze shows the card, and it goes when the window answers
                         fv.TestShow("overview"); pump(500); int shown0 = FreezeCard.Shown;
-                        System.Threading.Thread.Sleep(3300); pump(2500);
-                        if (FreezeCard.Shown == shown0) bad.Add("freeze card: a 3 s freeze didn't show it");
+                        System.Threading.Thread.Sleep(5300); pump(2500);   /* 22 Dec: the card is due after 3 s and looked for once a second - 3.3 s was luck on a busy PC */
+                        if (FreezeCard.Shown == shown0) bad.Add("freeze card: a 5 s freeze didn't show it");
                         if (FreezeCard.Visible) bad.Add("freeze card: still up after the window answered");
                         // waking from sleep isn't a freeze
                         int shown1 = FreezeCard.Shown; fv.TestSlept(); pump(2500);
