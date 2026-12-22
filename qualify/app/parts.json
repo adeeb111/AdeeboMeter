@@ -2,5 +2,6 @@
  {"part": "fresh", "run": "fresh.py"},
  {"part": "upgrade-plain", "run": "upgrade.py plain"},
  {"part": "upgrade-assistants", "run": "upgrade.py assistants"},
+ {"part": "uninstall", "run": "leave.py"},
  {"part": "words", "run": "words.py"}
 ]
