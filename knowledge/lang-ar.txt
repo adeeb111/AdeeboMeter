@@ -8758,3 +8758,19 @@ last used {0}	آخر استخدام {0}
 {0} on disk	{0} على القرص
 Checked once a day while the PC is idle. Nothing is deleted for you.	يُفحص مرة يوميًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
 Only {0} free on {1} - updates can fail when a drive is this full	المساحة الحرة {0} فقط على {1} - قد تفشل التحديثات عندما يمتلئ القرص إلى هذا الحد
+A plan for all agents is split by each agent's time today.	تُقسَّم الخطة المخصّصة لكل الوكلاء حسب وقت كل وكيل اليوم.
+A plan for all agents stays shared until an agent has time today.	تبقى الخطة المخصّصة لكل الوكلاء مشتركة حتى يعمل أحد الوكلاء اليوم.
+All agents	كل الوكلاء
+Any plan by any name, at the price on your bill, in your own money. A suggestion only fills in the name.	أي خطة بأي اسم، بالسعر الذي في فاتورتك وبعملتك. الاقتراح يملأ الاسم فقط.
+Each agent's share	حصة كل وكيل
+Give the plan a name.	أعطِ الخطة اسمًا.
+No plans yet - add each one you pay for, by any name.	لا خطط بعد - أضف كل خطة تدفع لها، بأي اسم.
+Plan name - any name	اسم الخطة - أي اسم
+Plans today	الخطط اليوم
+Plans: monthly price × 12 ÷ 365 a day, all plans added.	الخطط: السعر الشهري × 12 ÷ 365 لليوم، مع جمع كل الخطط.
+Plans: the monthly prices added. A plan for some agents goes to them, a plan for all agents by each agent's hours this month.	الخطط: مجموع الأسعار الشهرية. خطة بعض الوكلاء تذهب إليهم، وخطة كل الوكلاء حسب ساعات كل وكيل هذا الشهر.
+Price a month	السعر في الشهر
+Type what it costs a month, for example 20.	اكتب كم تكلّف في الشهر، مثلًا 20.
+{0} a day	{0} في اليوم
+{0} a month	{0} في الشهر
+{0} plans at most.	{0} خطة على الأكثر.

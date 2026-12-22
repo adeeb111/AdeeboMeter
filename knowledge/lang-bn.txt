@@ -8758,3 +8758,19 @@ last used {0}	শেষ ব্যবহার {0}
 {0} on disk	ডিস্কে {0}
 Checked once a day while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে দিনে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Only {0} free on {1} - updates can fail when a drive is this full	{1}-এ মাত্র {0} খালি - ড্রাইভ এত ভরা থাকলে আপডেট ব্যর্থ হতে পারে
+A plan for all agents is split by each agent's time today.	সব এজেন্টের প্ল্যান আজ প্রতিটি এজেন্টের সময় অনুযায়ী ভাগ হয়।
+A plan for all agents stays shared until an agent has time today.	সব এজেন্টের প্ল্যান ভাগ করা থাকে, যতক্ষণ না আজ কোনো এজেন্ট সময় পায়।
+All agents	সব এজেন্ট
+Any plan by any name, at the price on your bill, in your own money. A suggestion only fills in the name.	যেকোনো নামে যেকোনো প্ল্যান, আপনার বিলের দামে, আপনার নিজের মুদ্রায়। একটি পরামর্শ শুধু নামটা বসায়।
+Each agent's share	প্রতিটি এজেন্টের ভাগ
+Give the plan a name.	প্ল্যানের একটা নাম দিন।
+No plans yet - add each one you pay for, by any name.	এখনো কোনো প্ল্যান নেই - যেগুলোর জন্য টাকা দেন, যেকোনো নামে যোগ করুন।
+Plan name - any name	প্ল্যানের নাম - যেকোনো নাম
+Plans today	আজকের প্ল্যান
+Plans: monthly price × 12 ÷ 365 a day, all plans added.	প্ল্যান: মাসিক দাম × 12 ÷ 365 দিনে, সব প্ল্যান যোগ করে।
+Plans: the monthly prices added. A plan for some agents goes to them, a plan for all agents by each agent's hours this month.	প্ল্যান: মাসিক দামগুলো যোগ করা। কিছু এজেন্টের প্ল্যান তাদের ভাগে যায়, সব এজেন্টের প্ল্যান এই মাসে প্রতিটি এজেন্টের ঘণ্টা অনুযায়ী।
+Price a month	মাসিক দাম
+Type what it costs a month, for example 20.	মাসে কত খরচ তা লিখুন, যেমন 20।
+{0} a day	দিনে {0}
+{0} a month	মাসে {0}
+{0} plans at most.	সর্বোচ্চ {0}টি প্ল্যান।

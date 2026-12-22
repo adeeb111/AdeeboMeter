@@ -217,7 +217,7 @@ namespace AdeeboMeter
             var list = appsList; if (list == null) return y;
             var use = appsUse; var open = passApp;
             float gap = 12 * S, th = 68 * S; int cols = Math.Max(1, (int)((w + gap) / (164 * S + gap))); float tw = (w - (cols - 1) * gap) / cols;
-            var pick = PassPick(list, use, appsRun.Keys, strip ? cols + 1 : 12).Where(z => z != open).Take(strip ? cols : 12).ToList();
+            var pick = PassPick(list, use, appsRun.Keys, strip ? 2 * cols + 1 : 30).Where(z => z != open).Take(strip ? 2 * cols : 30).ToList();   /* 21 Dec (Adeeb: "add more apps"): 30, and two rows above an open passport */
             if (pick.Count == 0) return y;
             PassIconsLoad(pick);
             using (var ink = new SolidBrush(Theme.Ink)) using (var letter = new SolidBrush(Theme.BlueText))
@@ -282,7 +282,7 @@ namespace AdeeboMeter
                 Action paint = () => { passportCanvas.Size = new Size(1100, 900); using (var b = new Bitmap(1100, 900)) passportCanvas.DrawToBitmap(b, new Rectangle(0, 0, 1100, 900)); };
                 paint();
                 var t = passTiles.ToList();
-                if (t.Count < 8 || t.Count > 12) bad.Add(t.Count + " tiles, not 8 to 12");
+                if (t.Count != 16) bad.Add(t.Count + " tiles for 16 apps (up to 30 are shown)");
                 else
                 {
                     if (t[0].Item2 != list[7] || t[1].Item2 != list[3]) bad.Add("the apps with a problem aren't first (red, then amber): " + t[0].Item2.Name + ", " + t[1].Item2.Name);
@@ -305,7 +305,7 @@ namespace AdeeboMeter
                             paint(); var s = passTiles.ToList();
                             if (s.Count == 0) bad.Add("no row of apps above an open passport");
                             else if (s.Any(z => z.Item2 == want)) bad.Add("the open app is in its own row");
-                            else if (s.Any(z => Math.Abs(z.Item1.Y - s[0].Item1.Y) > 0.5f)) bad.Add("the row above a passport is more than one row");
+                            else if (s.Select(z => (int)z.Item1.Y).Distinct().Count() > 2) bad.Add("the apps above a passport take more than two rows");
                         }
                     }
                 }

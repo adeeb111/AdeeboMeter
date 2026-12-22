@@ -8770,3 +8770,19 @@ last used {0}	utilisée {0}
 {0} on disk	{0} sur le disque
 Checked once a day while the PC is idle. Nothing is deleted for you.	Vérifié une fois par jour quand le PC est inactif. Rien n'est supprimé à votre place.
 Only {0} free on {1} - updates can fail when a drive is this full	Seulement {0} libres sur {1} - les mises à jour peuvent échouer quand un disque est aussi plein
+A plan for all agents is split by each agent's time today.	Un forfait pour tous les agents est réparti selon le temps de chaque agent aujourd'hui.
+A plan for all agents stays shared until an agent has time today.	Un forfait pour tous les agents reste partagé tant qu'aucun agent n'a de temps aujourd'hui.
+All agents	Tous les agents
+Any plan by any name, at the price on your bill, in your own money. A suggestion only fills in the name.	N'importe quel forfait, sous n'importe quel nom, au prix de votre facture, dans votre monnaie. Une suggestion ne remplit que le nom.
+Each agent's share	Part de chaque agent
+Give the plan a name.	Donnez un nom au forfait.
+No plans yet - add each one you pay for, by any name.	Aucun forfait - ajoutez chacun de ceux que vous payez, sous n'importe quel nom.
+Plan name - any name	Nom du forfait - n'importe lequel
+Plans today	Forfaits aujourd'hui
+Plans: monthly price × 12 ÷ 365 a day, all plans added.	Forfaits : prix mensuel × 12 ÷ 365 par jour, tous les forfaits additionnés.
+Plans: the monthly prices added. A plan for some agents goes to them, a plan for all agents by each agent's hours this month.	Forfaits : les prix mensuels additionnés. Un forfait pour certains agents leur revient, un forfait pour tous selon les heures de chaque agent ce mois-ci.
+Price a month	Prix par mois
+Type what it costs a month, for example 20.	Tapez ce qu'il coûte par mois, par exemple 20.
+{0} a day	{0} par jour
+{0} a month	{0} par mois
+{0} plans at most.	{0} forfaits au plus.

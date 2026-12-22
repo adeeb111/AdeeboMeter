@@ -5,8 +5,8 @@
 //     game or full-screen app. Settings > My PC can turn it off. Scan now (My storage) starts one at once
 //   - how light: one thread in Windows' background mode (low CPU, disk and memory priority, no admin). It sleeps between
 //     batches - weekly about 6 times as long as it worked, Scan now about 1.5 times - and waits while you use the PC, the
-//     CPU is over 20% or the disk is busy (weekly), or a game is in front (both). Memory: Storage.Run keeps fewer folders near
-//     85 MB and stops near 95 MB (the app's limit is 99 MB)
+//     CPU is over 20% or the disk is busy (weekly), or a game is in front (both). Memory: 21 Dec - what the walk holds is bounded
+//     (~16 MB on any drive, see Storage.cs); if the whole app passes 99 MB it pauses and goes on later from its saved point
 //   - a walk that stops (sleep, restart, Stop) goes on next time from storage-<drive>.partial
 //   - never: reading the disk's own file table or change journal (both need admin), going inside a folder that is only in the
 //     cloud, opening a file's contents
@@ -120,23 +120,34 @@ namespace AdeeboMeter
         // memory limit - the same drive needs the same memory). Kept in storage-<drive>.wait (the time it may go again, UTC
         // ticks) so a restart doesn't forget it. Scan now still starts at once
         internal static int WaitDays(string note) { return note == "toobig" ? WeekDays : note == "failed" || note == "unreadable" ? 1 : 0; }
+        internal static TimeSpan WaitFor(string note) { return note == "lowmem" ? TimeSpan.FromHours(2) : TimeSpan.FromDays(WaitDays(note)); }   /* 21 Dec: the app was heavy, not the drive - a short wait */
+        // 21 Dec: the wait file is "<until, UTC ticks>\t<why>\t2". A bare time is from before the bounded walk: it waited a week
+        // after the old memory limit (C: and D: on Adeeb's PC, 19 Dec), which no longer applies - cleared, so the drive goes next
+        internal const string WaitStamp = "2";
+        internal static bool OldWait(string text) { return (text ?? "").Trim() != "" && (text ?? "").IndexOf('\t') < 0; }
         internal static bool WaitHolds(string text, DateTime nowUtc)
         {
-            long t; if (!long.TryParse((text ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out t) || t <= 0 || t > DateTime.MaxValue.Ticks) return false;
+            long t; if (!long.TryParse((text ?? "").Split('\t')[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out t) || t <= 0 || t > DateTime.MaxValue.Ticks) return false;
             var until = new DateTime(t, DateTimeKind.Utc); return until > nowUtc && until - nowUtc <= TimeSpan.FromDays(WeekDays + 1);   /* a time far ahead (the clock was moved back) doesn't hold */
         }
         static string WaitFile(string drive) { return Storage.FileFor(drive, ".wait"); }
         internal static bool Waiting(string drive)
         {
-            try { string p = WaitFile(drive); return File.Exists(p) && WaitHolds(File.ReadAllText(p), DateTime.UtcNow); }
+            try
+            {
+                string p = WaitFile(drive); if (!File.Exists(p)) return false;
+                string t = File.ReadAllText(p);
+                if (OldWait(t)) { File.Delete(p); Program.Log("drive check: " + drive + " - a wait from before the bounded walk, cleared"); return false; }
+                return WaitHolds(t, DateTime.UtcNow);
+            }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
         }
-        static void SetWait(string drive, string note)
+        internal static void SetWait(string drive, string note)
         {
             try
             {
-                int days = WaitDays(note); string p = WaitFile(drive);
-                if (days > 0) SafeFile.WriteText(p, DateTime.UtcNow.AddDays(days).Ticks.ToString(CultureInfo.InvariantCulture));
+                var wait = WaitFor(note); string p = WaitFile(drive);
+                if (wait > TimeSpan.Zero) SafeFile.WriteText(p, (DateTime.UtcNow + wait).Ticks.ToString(CultureInfo.InvariantCulture) + "\t" + note + "\t" + WaitStamp);
                 else if (note == "" && File.Exists(p)) File.Delete(p);   /* a walk that finished: no more waiting */
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check wait: " + e.Message); }
@@ -196,7 +207,9 @@ namespace AdeeboMeter
                 {
                     var apps = Storage.InstalledApps();
                     s = Storage.Run(drive, p, apps.Where(a => Storage.OwnFolder(a.Install)).Select(a => a.Install), TimeSpan.Zero, Storage.PartialFor(drive));
+                    Program.Log("drive check: " + drive + " walk held at most " + (p.PeakHeld >> 20) + " MB (app " + (p.PeakApp >> 20) + " MB), " + p.Files + " files");
                     if (p.TooBig) { note = "toobig"; s = null; }
+                    else if (p.LowMem) { note = "lowmem"; s = null; }   /* 21 Dec: the app was heavy - its place is kept, it goes on in 2 hours */
                     else if (p.Stop || s.Partial) { note = "stopped"; s = null; }
                     else if (Storage.Unreadable(s)) { note = "unreadable"; s = null; }
                     else { Storage.Keep(s); AddHistory(s); FolderGrowth.Add(s); Tell(s); }   /* 21 Dec: the folders kept for months too */

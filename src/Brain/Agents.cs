@@ -489,18 +489,69 @@ namespace AdeeboMeter
     }
 
     // money: the plans you pay for (a month each) and power at your price; all in your own currency
+    // 21 Dec (Adeeb: "I've three separate plans, how do you count that ... let them write the plan name and price"): any number
+    // of plans up to 20, any name, each optionally for some agents. The setting is "name|price[|agent,agent]" joined by ";";
+    // the old "name|price" still reads. %, |, ; and , in a name are %-escaped.
     static class AiCost
     {
-        public sealed class Plan { public string Name = ""; public double Month; }
-        public static List<Plan> Plans()
+        public const int Max = 20;
+        public sealed class Plan
+        {
+            public string Name = ""; public double Month; public List<string> Covers = new List<string>();   /* empty = all agents */
+            public double Day { get { return Month * 12 / 365.0; } }
+        }
+        static string Esc(string s) { return (s ?? "").Replace("%", "%25").Replace("|", "%7C").Replace(";", "%3B").Replace(",", "%2C").Replace("\r", " ").Replace("\n", " "); }
+        static string Unesc(string s) { return (s ?? "").Replace("%2C", ",").Replace("%3B", ";").Replace("%7C", "|").Replace("%25", "%"); }
+        public static List<Plan> Read(string setting)
         {
             var l = new List<Plan>();
-            foreach (var p in (Cfg.AiPlans ?? "").Split(';'))
+            foreach (var p in (setting ?? "").Split(';'))
             {
-                int bar = p.LastIndexOf('|'); if (bar <= 0) continue; double v;
-                if (double.TryParse(p.Substring(bar + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v >= 0 && v < 100000) l.Add(new Plan { Name = p.Substring(0, bar).Trim(), Month = v });
+                var f = p.Split('|'); if (f.Length < 2) continue; double v;
+                if (!double.TryParse(f[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v) || v < 0 || v >= 100000) continue;
+                var pl = new Plan { Name = Unesc(f[0]).Trim(), Month = v }; if (pl.Name == "") pl.Name = "Plan";
+                if (f.Length >= 3) pl.Covers = f[2].Split(',').Select(z => Unesc(z).Trim()).Where(z => z != "").Distinct(StringComparer.OrdinalIgnoreCase).Take(Agents.Defs.Length).ToList();
+                l.Add(pl); if (l.Count >= Max) break;
             }
-            return l.Take(10).ToList();
+            return l;
+        }
+        public static string Write(IEnumerable<Plan> plans)
+        {
+            return string.Join(";", plans.Take(Max).Select(p => Esc(p.Name.Trim()) + "|" + Math.Round(p.Month, 2).ToString("0.##", CultureInfo.InvariantCulture) + (p.Covers.Count > 0 ? "|" + string.Join(",", p.Covers.Select(Esc)) : "")));
+        }
+        public static List<Plan> Plans() { return Read(Cfg.AiPlans); }
+        // the saved setting as it's read back: "name|price..." entries kept as they are, a free-text part ("Claude Max 200") parsed
+        public static string Load(string v)
+        {
+            var l = new List<Plan>();
+            foreach (var part in (v ?? "").Split(';'))
+                if (part.IndexOf('|') >= 0) l.AddRange(Read(part)); else l.AddRange(Read(Parse(part)));
+            return Write(l);
+        }
+        // a price as typed: "20", "$20.50", "20,50 €" -> 20.5; NaN if it isn't one
+        public static double Price(string s)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(s ?? "", @"^[\s$€£৳₹A-Za-z]*([0-9]+(?:[.,][0-9]{1,2})?)[\s$€£৳₹A-Za-z/.]*$");
+            double v; if (!m.Success || !double.TryParse(m.Groups[1].Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) || v < 0 || v >= 100000) return double.NaN;
+            return v;
+        }
+        // each plan's money split onto agents. A plan for some agents goes to them by their time (equally when none has time);
+        // a plan for all agents by every agent's time - with no time known it stays a shared amount
+        public static Dictionary<string, double> Split(List<Plan> plans, IDictionary<string, double> minutes, Func<Plan, double> amount, out double shared)
+        {
+            var r = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase); shared = 0;
+            Func<string, double> M = a => { double v; return minutes != null && minutes.TryGetValue(a, out v) && v > 0 ? v : 0; };
+            Action<string, double> add = (a, v) => { double o; r.TryGetValue(a, out o); r[a] = o + v; };
+            foreach (var p in plans)
+            {
+                double amt = amount(p); if (amt <= 0) continue;
+                var who = p.Covers.Count > 0 ? p.Covers : (minutes == null ? new List<string>() : minutes.Keys.Where(k => M(k) > 0).ToList());
+                double sum = who.Sum(M);
+                if (sum > 0) foreach (var a in who) { if (M(a) > 0) add(a, amt * M(a) / sum); }
+                else if (p.Covers.Count > 0) foreach (var a in who) add(a, amt / who.Count);
+                else shared += amt;
+            }
+            return r;
         }
         // "Claude Max 200, ChatGPT Plus 20" -> the setting (the last number on each part is the monthly price)
         public static string Parse(string text)
@@ -511,7 +562,7 @@ namespace AdeeboMeter
                 var m = System.Text.RegularExpressions.Regex.Match(part.Trim(), @"^(.*?)[\s:=$€£৳₹]*([0-9]+(?:[.,][0-9]{1,2})?)\s*(?:[$€£৳₹]|[A-Za-z]{3})?\s*$");
                 if (!m.Success) continue; string name = m.Groups[1].Value.Trim().Replace("|", " ").Replace(";", " "); if (name == "") name = "Plan";
                 double v; if (!double.TryParse(m.Groups[2].Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) continue;
-                l.Add(name + "|" + v.ToString("0.##", CultureInfo.InvariantCulture)); if (l.Count >= 10) break;
+                l.Add(Esc(name) + "|" + v.ToString("0.##", CultureInfo.InvariantCulture)); if (l.Count >= Max) break;
             }
             return string.Join(";", l);
         }

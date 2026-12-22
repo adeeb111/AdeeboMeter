@@ -134,6 +134,134 @@ namespace AdeeboMeter
                 finally { PageKeep.Testing = false; }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // 21 Dec (Adeeb: "they will hit it everywhere"): the walk holds the same on any drive. A made-up tree of 2 million files
+            // and 60,000 folders - one folder of 40,000 folders (the old walk held every one of them: rows, lists and names, ~40 MB)
+            // - fed to the walk without touching the disk
+            T("walk21: a 2-million-file tree walks in bounded memory - totals, biggest folders, going on after a stop", () =>
+            {
+                var bad = new List<string>();
+                string root = Storage.Norm(Path.Combine(Path.GetTempPath(), "am-walk21-fake")), part = Path.Combine(Path.GetTempPath(), "am-walk21-" + Guid.NewGuid().ToString("N") + ".partial");
+                long oldTicks = DateTime.UtcNow.AddDays(-400).Ticks;
+                Func<int, int, int, long> size = (n, m, k) => 1 + (n * 7 + m * 3 + k) % 997;
+                Func<string, bool, IEnumerable<Storage.Entry>> fake = (path, folders) => Walk21List(root, path, folders, size, oldTicks);
+                var saveEvery = Storage.SaveEvery; var linkRoots = Storage.LinkRootsFor; var dataRoots = Storage.DataRootsFor;
+                try
+                {
+                    Storage.ListFor = fake; Storage.LinkRootsFor = new[] { Path.Combine(root, "no-such-folder") }; Storage.DataRootsFor = new string[0];
+                    // what it must find, counted here
+                    long want = 5 * 1000L, wide = 0; var dBytes = new long[200];
+                    for (int n = 0; n < 200; n++) for (int m = 0; m < 100; m++) for (int k = 0; k < 100; k++) dBytes[n] += size(n, m, k);
+                    want += dBytes.Sum(); for (int i = 0; i < 40000; i++) wide += i + 1; want += wide;
+                    long wantFiles = 2000000 + 40000 + 5, wantFolders = 1 + 1 + 40000 + 200 + 200 * 100;
+                    // the memory: .NET's own, after a full collection, every 64th time the walk gives way
+                    GC.Collect(); GC.WaitForPendingFinalizers(); long baseMem = GC.GetTotalMemory(true), peak = 0; int calls = 0;
+                    var p = new Storage.Progress { AppMax = long.MaxValue };
+                    p.Hold = () => { if (++calls % 64 == 0) { long g = GC.GetTotalMemory(true) - baseMem; if (g > peak) peak = g; } return 0; };
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var s = Storage.Run(root, p, null, TimeSpan.Zero, null); sw.Stop();
+                    sb.AppendLine("      2,040,005 made-up files: " + sw.ElapsedMilliseconds + " ms, the walk's count " + (p.PeakHeld >> 10) + " KB, .NET memory grew at most " + (peak >> 10) + " KB");
+                    if (p.TooBig || p.LowMem || s.Partial) bad.Add("the walk stopped (too big " + p.TooBig + ", low memory " + p.LowMem + ")");
+                    if (peak > 24L << 20) bad.Add(".NET memory grew by " + (peak >> 20) + " MB - over the 24 MB bound");
+                    if (p.PeakHeld > p.MemLean || s.Lean) bad.Add("the walk's own count reached " + (p.PeakHeld >> 20) + " MB - it went lean");
+                    if (s.Files != wantFiles || s.Root.Bytes != want || s.Folders != wantFolders) bad.Add("found " + s.Files + " files, " + s.Root.Bytes + " bytes, " + s.Folders + " folders; there are " + wantFiles + ", " + want + ", " + wantFolders);
+                    if (s.TypeBytes.Sum() != want || s.TypeFiles[0] != 200 * 100 * 25) bad.Add("kinds: " + s.TypeBytes.Sum() + " bytes, " + s.TypeFiles[0] + " videos");
+                    // the rows: the biggest folders by size, the rest in one "N smaller folders" row, and they add up
+                    var kids = s.Root.Kids; var star = kids.LastOrDefault();
+                    if (kids.Count != 14 || star == null || star.Name != "*") bad.Add("the drive's rows: " + kids.Count + (star != null ? " ending " + star.Name : ""));
+                    else
+                    {
+                        var all = dBytes.Concat(new[] { wide }).OrderByDescending(x => x).ToList();
+                        var shown = kids.Where(k => k.Name != "" && k.Name != "*").Select(k => k.Bytes).ToList();
+                        if (!shown.SequenceEqual(all.Take(shown.Count))) bad.Add("the kept rows aren't the biggest folders");
+                        if (star.Files != 201 - shown.Count || star.Bytes != all.Skip(shown.Count).Sum()) bad.Add("\"smaller folders\": " + star.Files + " folders, " + star.Bytes + " bytes");
+                        if (kids.Sum(k => k.Bytes) != s.Root.Bytes) bad.Add("the rows don't add up to the drive");
+                        var w = kids.FirstOrDefault(k => k.Name == "wide");
+                        if (w == null || w.Kids.Count != 14 || w.Kids[0].Bytes != 40000 || w.Kids.Last().Name != "*" || w.Kids.Last().Files != 40000 - 13 || w.Kids.Sum(k => k.Bytes) != wide) bad.Add("the folder of 40,000 folders: " + (w == null ? "no row" : w.Kids.Count + " rows, biggest " + (w.Kids.Count > 0 ? w.Kids[0].Bytes : 0)));
+                    }
+                    var back = Storage.Load(Storage.Save(s));
+                    if (back == null || back.Root.Bytes != want) bad.Add("the kept walk didn't read back");
+                    // stopped inside the wide folder, then gone on: the same as one walk
+                    Storage.SaveEvery = TimeSpan.Zero;
+                    int inWide = 0; var p1 = new Storage.Progress { AppMax = long.MaxValue }; p1.Hold = () => { if ((p1.Now ?? "").IndexOf("\\wide\\w", StringComparison.Ordinal) >= 0 && ++inWide >= 2) p1.Stop = true; return 0; };   /* asked every 256 entries: the second time inside the wide folder */
+                    var s1 = Storage.Run(root, p1, null, TimeSpan.Zero, part);
+                    if (!s1.Partial || !File.Exists(part)) bad.Add("(the test's stop inside the wide folder didn't happen)");
+                    else
+                    {
+                        Storage.SaveEvery = saveEvery;
+                        var s2 = Storage.Run(root, new Storage.Progress { AppMax = long.MaxValue }, null, TimeSpan.Zero, part);
+                        if (s2.Partial || s2.Files != wantFiles || s2.Root.Bytes != want || s2.Folders != wantFolders) bad.Add("went on to " + s2.Files + " files, " + s2.Root.Bytes + " bytes, " + s2.Folders + " folders");
+                        var w2 = s2.Root.Kids.FirstOrDefault(k => k.Name == "wide");
+                        if (w2 == null || w2.Kids.Sum(k => k.Bytes) != wide || w2.Kids[0].Bytes != 40000 || w2.Kids.Last().Files != 40000 - 13) bad.Add("after going on, the wide folder's rows differ");
+                        if (s2.Root.Kids.Sum(k => k.Bytes) != s2.Root.Bytes) bad.Add("after going on, the rows don't add up");
+                    }
+                    // the safety net still works: a walk past its own limit stops as too big
+                    var p3 = new Storage.Progress { MemLean = 1024, MemStop = 2048, AppMax = long.MaxValue };
+                    var s3 = Storage.Run(root, p3, null, TimeSpan.Zero, null);
+                    if (!p3.TooBig || !s3.Partial) bad.Add("a walk past a tiny limit didn't stop as too big");
+                }
+                finally
+                {
+                    Storage.ListFor = null; Storage.SaveEvery = saveEvery; Storage.LinkRootsFor = linkRoots; Storage.DataRootsFor = dataRoots;
+                    try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("walk21: a wait written before the bounded walk is cleared; new waits say why and hold", () =>
+            {
+                var bad = new List<string>(); string drive = "zq9walk21\\", f = Storage.FileFor(drive, ".wait");
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(f));
+                    File.WriteAllText(f, DateTime.UtcNow.AddDays(5).Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));   /* the old code's week after "too big" */
+                    if (DriveCheck.Waiting(drive)) bad.Add("an old too-big wait still holds");
+                    if (File.Exists(f)) bad.Add("an old wait wasn't cleared");
+                    DriveCheck.SetWait(drive, "toobig");
+                    if (!DriveCheck.Waiting(drive)) bad.Add("a new too-big wait doesn't hold");
+                    if (!File.Exists(f) || File.ReadAllText(f).Split('\t').Length != 3) bad.Add("a new wait doesn't say why");
+                    DriveCheck.SetWait(drive, "lowmem");
+                    if (!DriveCheck.Waiting(drive) || DriveCheck.WaitHolds(File.ReadAllText(f), DateTime.UtcNow.AddHours(3))) bad.Add("a low-memory pause isn't a 2-hour wait");
+                    DriveCheck.SetWait(drive, "");
+                    if (File.Exists(f) || DriveCheck.Waiting(drive)) bad.Add("a finished walk didn't clear the wait");
+                }
+                finally { try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            // off unless ADEEBOMETER_WALK_REAL names a folder or drive: walks it for real (read-only, nothing kept) and says how it went
+            T("walk21: real drive walk (ADEEBOMETER_WALK_REAL)", () =>
+            {
+                string real = Environment.GetEnvironmentVariable("ADEEBOMETER_WALK_REAL"); if (string.IsNullOrEmpty(real)) return;
+                GC.Collect(); GC.WaitForPendingFinalizers(); long baseMem = GC.GetTotalMemory(true), peak = 0; int calls = 0;
+                var p = new Storage.Progress { AppMax = long.MaxValue };
+                p.Hold = () => { if (++calls % 64 == 0) { long g = GC.GetTotalMemory(true) - baseMem; if (g > peak) peak = g; } return 0; };
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var s = Storage.Run(real, p, null, TimeSpan.Zero, null); sw.Stop();
+                sb.AppendLine("      real walk " + real + ": " + s.Files + " files, " + s.Folders + " folders, " + Storage.Size(s.Counted) + " counted of " + Storage.Size(s.Used) + " used, " + s.BlockedCount + " unreadable, " + (sw.ElapsedMilliseconds / 1000) + " s");
+                sb.AppendLine("      real walk memory: the walk's count " + (p.PeakHeld >> 10) + " KB, .NET memory grew at most " + (peak >> 10) + " KB, app private peak " + (p.PeakApp >> 20) + " MB; kept file " + (Storage.Save(s).Length >> 10) + " KB; lean " + s.Lean + ", too big " + p.TooBig);
+                if (p.TooBig || s.Partial || peak > 24L << 20) throw new InvalidOperationException("the real walk stopped or grew past 24 MB");
+            });
+        }
+        // the made-up tree of the walk21 check: root\wide (40,000 folders of one file), root\d000..d199, each e000..e099 of 100 files
+        static IEnumerable<Storage.Entry> Walk21List(string root, string path, bool folders, Func<int, int, int, long> size, long ticks)
+        {
+            string rel = path.Length > root.Length ? path.Substring(root.Length).Trim('\\') : "";
+            string[] parts = rel == "" ? new string[0] : rel.Split('\\');
+            var dir = FileAttributes.Directory; var file = FileAttributes.Normal;
+            if (parts.Length == 0)
+            {
+                if (folders) { yield return new Storage.Entry { Name = "wide", Attr = dir }; for (int n = 0; n < 200; n++) yield return new Storage.Entry { Name = "d" + n.ToString("000"), Attr = dir }; }
+                else for (int i = 0; i < 5; i++) yield return new Storage.Entry { Name = "r" + i + ".txt", Attr = file, Length = 1000, WriteUtc = ticks };
+                yield break;
+            }
+            if (parts[0] == "wide")
+            {
+                if (parts.Length == 1) { if (folders) for (int i = 0; i < 40000; i++) yield return new Storage.Entry { Name = "w" + i.ToString("00000"), Attr = dir }; }
+                else if (!folders) yield return new Storage.Entry { Name = "one.dat", Attr = file, Length = int.Parse(parts[1].Substring(1), System.Globalization.CultureInfo.InvariantCulture) + 1, WriteUtc = ticks };
+                yield break;
+            }
+            int dn = int.Parse(parts[0].Substring(1), System.Globalization.CultureInfo.InvariantCulture);
+            if (parts.Length == 1) { if (folders) for (int m = 0; m < 100; m++) yield return new Storage.Entry { Name = "e" + m.ToString("000"), Attr = dir }; yield break; }
+            int em = int.Parse(parts[1].Substring(1), System.Globalization.CultureInfo.InvariantCulture);
+            if (!folders) for (int k = 0; k < 100; k++) yield return new Storage.Entry { Name = "f" + k + (k % 4 == 0 ? ".mp4" : ".txt"), Attr = file, Length = size(dn, em, k), WriteUtc = ticks };
         }
     }
 }

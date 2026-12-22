@@ -289,6 +289,42 @@ namespace AdeeboMeter
                 foreach (var tool in new[] { "anomalies", "coverage" }) { var r = Memory.Answer(tool, new Dictionary<string, object>()); if (!r.Item1) bad.Add(tool + ": " + r.Item2); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            // 21 Dec (Adeeb: "I've three separate plans, how do you count that ... let them write the plan name and price")
+            T("ai plans 21 Dec: three plans, one nobody has heard of, read back; per day; split onto agents; old settings; the editor; ai_cost", () =>
+            {
+                var bad = new List<string>(); string was = Cfg.AiPlans;
+                try
+                {
+                    var three = new List<AiCost.Plan> { new AiCost.Plan { Name = "Claude Max", Month = 200, Covers = new List<string> { "Claude Code", "Claude app" } }, new AiCost.Plan { Name = "ChatGPT Plus", Month = 20 }, new AiCost.Plan { Name = "Zorblax 50% | team; A,B", Month = 35.5, Covers = new List<string> { "Codex" } } };
+                    string set = AiCost.Write(three); var back = AiCost.Read(set);
+                    if (back.Count != 3 || back[2].Name != "Zorblax 50% | team; A,B" || back[2].Month != 35.5 || string.Join(",", back[0].Covers) != "Claude Code,Claude app" || back[1].Covers.Count != 0 || string.Join(",", back[2].Covers) != "Codex") bad.Add("round trip: " + set);
+                    if (AiCost.Write(back) != set) bad.Add("written twice differently: " + AiCost.Write(back));
+                    if (AiCost.Load(set) != set) bad.Add("the saved setting changes when read: " + AiCost.Load(set));
+                    Cfg.AiPlans = set; if (Math.Abs(AiCost.PerDay() - 255.5 * 12 / 365) > 1e-9) bad.Add("per day: " + AiCost.PerDay());
+                    // old settings: "name|price" and free text still read; 25 plans keep 20
+                    var old = AiCost.Read(AiCost.Load("Claude Max|200;ChatGPT Plus|20.5"));
+                    if (old.Count != 2 || old[1].Name != "ChatGPT Plus" || old[1].Month != 20.5 || old.Any(p => p.Covers.Count != 0)) bad.Add("old format: " + AiCost.Load("Claude Max|200;ChatGPT Plus|20.5"));
+                    if (AiCost.Load("Claude Max 200, ChatGPT Plus 20") != "Claude Max|200;ChatGPT Plus|20") bad.Add("free text: " + AiCost.Load("Claude Max 200, ChatGPT Plus 20"));
+                    if (AiCost.Read(string.Join(";", Enumerable.Range(1, 25).Select(i => "P" + i + "|1"))).Count != AiCost.Max) bad.Add("more than 20 plans kept");
+                    if (AiCost.Price("$20.50") != 20.5 || AiCost.Price("20,5 €") != 20.5 || AiCost.Price("200") != 200 || !double.IsNaN(AiCost.Price("twenty")) || !double.IsNaN(AiCost.Price(""))) bad.Add("prices as typed");
+                    // the split: Claude Max to Claude Code / Claude app by their time, all-agents ChatGPT Plus by everyone's time, Codex's own plan
+                    double sh; var mins = new Dictionary<string, double> { { "Claude Code", 90 }, { "Codex", 30 } };
+                    var sp = AiCost.Split(back, mins, p => p.Month, out sh);
+                    Func<string, double> G = a => { double v; return sp.TryGetValue(a, out v) ? v : 0; };
+                    if (Math.Abs(G("Claude Code") - (200 + 15)) > 1e-9 || Math.Abs(G("Codex") - (35.5 + 5)) > 1e-9 || G("Claude app") != 0 || sh != 0) bad.Add("split: " + string.Join(", ", sp.Select(kv => kv.Key + "=" + kv.Value)) + " shared " + sh);
+                    if (Math.Abs(sp.Values.Sum() + sh - 255.5) > 1e-9) bad.Add("the split doesn't add up to the plans");
+                    var sp0 = AiCost.Split(back, new Dictionary<string, double>(), p => p.Month, out sh);
+                    if (Math.Abs(sp0["Claude Code"] - 100) > 1e-9 || Math.Abs(sp0["Claude app"] - 100) > 1e-9 || Math.Abs(sp0["Codex"] - 35.5) > 1e-9 || sh != 20) bad.Add("no time: " + string.Join(", ", sp0.Select(kv => kv.Key + "=" + kv.Value)) + " shared " + sh);
+                    // the page's editor
+                    using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) { var d = v.AiPlansCheck(); if (d != "") bad.Add("editor: " + d); }
+                    if (Cfg.AiPlans != set) bad.Add("the editor's check left the plans changed");
+                    // ai_cost for assistants: the plan list and each agent's share
+                    var ac = Memory.Answer("ai_cost", new Dictionary<string, object> { { "days", 3.0 } });
+                    if (!ac.Item1 || !ac.Item2.Contains("\"plan_list\"") || !ac.Item2.Contains("Zorblax") || !ac.Item2.Contains("\"plans_by_agent\"") || !ac.Item2.Contains("\"plans_cost_for_these_days\"")) bad.Add("ai_cost: " + (ac.Item2.Length > 300 ? ac.Item2.Substring(0, 300) : ac.Item2));
+                }
+                finally { Cfg.AiPlans = was; }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("my security 21 Dec: section, listeners, learning, proxy, hosts, start-up, camera, uploads, world snapshot, tools", () =>
             {
                 var bad = new List<string>();
