@@ -181,6 +181,7 @@ namespace AdeeboMeter
             Native.DpiAware();
             { int tq = Array.FindIndex(args, a => string.Equals(a, "--tool", StringComparison.OrdinalIgnoreCase)); if (tq >= 0) { HelperMark = Single.MarkHelper(); return AdeeboMeter.Mcp.Cli(args.Skip(tq + 1).ToArray()); } }   /* 20 Dec: one question from a command line, answered by the running copy */
             if (args.Any(a => string.Equals(a, "--mcp", StringComparison.OrdinalIgnoreCase))) { HelperMark = Single.MarkHelper(); return AdeeboMeter.Mcp.Serve(); }   /* hunt 19 T1-1: marked, so a launch never takes it for the running copy */   /* 5 Dec: an AI assistant's helper - stdin/stdout, no window, asks the running copy - before any window setup */
+            if (!Packaged && Setup.PassOn(args)) return 0;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Log("UI error: " + e.Exception); };

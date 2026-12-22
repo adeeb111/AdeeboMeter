@@ -283,7 +283,7 @@ namespace AdeeboMeter
             var lastCpu = new Dictionary<int, TimeSpan>(); DateTime lastProcT = Clock.Mono, lastNet = DateTime.MinValue, lastProc = DateTime.MinValue, lastWifi = DateTime.MinValue, lastIf = Clock.Mono, lastGw = DateTime.MinValue, lastDns = DateTime.MinValue, lastProxy = DateTime.MinValue;
             while (!stop)
             {
-                DateTime t0 = Clock.Mono;
+                DateTime t0 = Clock.Mono; StoodStill(t0, 0);
                 try
                 {
                     bool vf = ViewOpen && ViewActive;   /* memory hunt 13 Dec: the fast pace only while the open window is also active */
@@ -325,6 +325,7 @@ namespace AdeeboMeter
                         // firewall rule, a VPN) while the web still works must not read as "the internet went quiet"
                         else if (!NetIcmpEver || ++icmpMiss >= 3) { IPAddress tip; if (IPAddress.TryParse(tgt, out tip)) { n = GamePing.TcpMs(tip, 443, 1500); if (!double.IsNaN(n)) { ViaTcpNow = true; lock (L) NetViaTcp = true; } } }
                         int route = -1; IPAddress tip4; if (IPAddress.TryParse(tgt, out tip4) && tip4.AddressFamily == AddressFamily.InterNetwork) route = Routes.WindowsPick(tip4);   /* the adapter Windows sends it out of (a full-tunnel VPN moves it) */
+                        if (StoodStill(Clock.Mono, 0)) n = double.NaN;   /* asked before a sleep, answered after it: says nothing about the time between */
                         NetSample(n, tgt, route); ViaTcpNow = false; LookTwice();   /* 22 Dec: only when this address looks wrong - another one is asked before anything is blamed */
                         if (!NetEverReplied && double.IsNaN(n) && ++netFails >= 2) { netFails = 0; ti = (ti + 1) % targets.Length; lock (L) NetTarget = targets[ti]; }
                         // a work network that only lets the web out through a proxy: ping and direct 443 never answer there. Windows'
@@ -364,7 +365,7 @@ namespace AdeeboMeter
                 /* memory hunt 13 Dec: the window counts only while active; the smallest interval that's on by Math.Min, not an array + LINQ every loop */
                 int pace = Waking(Clock.Mono) ? 1 : (ViewOpen && ViewActive) || CallLikely ? 2 : Streams.Active ? Streams.SampleSec : MinOn(MinOn(MinOn(MinOn(Cfg.GwSec, Cfg.NetSec), Cfg.WifiSec), Cfg.AppsSec), IfEvery);
                 int wait = Math.Max(Waking(Clock.Mono) ? 1 : 2, pace) * 1000 - (int)(Clock.Mono - t0).TotalMilliseconds;
-                if (wait > 0) wake.WaitOne(wait);
+                StoodStill(Clock.Mono, Math.Max(0, wait) / 1000); if (wait > 0) wake.WaitOne(wait);
             }
         }
 
@@ -409,7 +410,7 @@ namespace AdeeboMeter
             bool chg = netChanged;   /* a network change seen while this probe was out: its miss belongs to the old network */
             bool moved = double.IsNaN(n) && okRoute > 0 && route > 0 && route != okRoute && (movedAt == DateTime.MinValue || (Clock.Mono - movedAt).TotalSeconds > 120);   /* 21 Dec (Tomas 9): moving back and forth isn't a new network each time - a half-working VPN; its misses count */   /* the way out moved (a full-tunnel VPN took the route after its address event) */
             if (moved) { movedAt = Clock.Mono; netHard = true; netChanged = true; wake.Set(); Program.Log("monitor: the route to " + tgt + " moved to another adapter - checking afresh"); }
-            if ((chg || moved) && double.IsNaN(n)) return;   /* never a miss, never an outage: the next round starts this network afresh */
+            if ((chg || moved) && double.IsNaN(n) || chg && woke) return;   /* never a miss, never an outage: the next round starts this network afresh */
             if (!double.IsNaN(n) && route > 0) okRoute = route;
             if (route > 0) VpnWay = vpnIdx.Contains(route) ? 1 : 0;
             lock (L) { NetPing.Add(n); netAt = Clock.Mono; if (!double.IsNaN(n)) NetEverReplied = true; else if (!NetEverReplied) NetNeverN++; if (!double.IsNaN(n)) NetOkAt = Clock.Mono;
@@ -418,13 +419,13 @@ namespace AdeeboMeter
                 bool rescued = ViaTcpNow && NetIcmpEver && !double.IsNaN(n); if (rescued) tcpRun++; else if (!double.IsNaN(n)) tcpRun = 0;
                 if (NetEverReplied && (!rescued || tcpRun > 10)) { KeepNet(n); Loss.Add(double.IsNaN(n) ? 1 : 0); NetTries++; if (double.IsNaN(n)) NetLostN++; } }
             if (!NetEverReplied) return;
-            if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) netDown = 0;   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
+            if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) { netDown = 0; NamesOurs(); }   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
             else if (double.IsNaN(n))
             {
-                if (++netDown > 3 && netDown <= 12 && !gwNoted && RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* review r3: a slower router check catches up within the next misses */
+                NamesMiss(); if (++netDown > 3 && netDown <= 12 && !gwNoted && RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* review r3: a slower router check catches up within the next misses */
                 if (netDown == 3) { netDownSince = DateTime.Now; netDownMono = Clock.Mono; gwNoted = false; if (RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* Outages.CauseOf: level 2 "gw" at the start = the router, not the provider */ Events.Add(2, "inet", Voice.P("The internet went quiet - no replies from " + tgt + ".", "Internet unreachable (no reply from " + tgt + ").")); }
             }
-            else { if (netDown >= 3) Events.Add(0, "inet", "Internet back after " + Timeline.Ago(Clock.Mono - netDownMono) + " (down " + (DateTime.Now - (Clock.Mono - netDownMono)).ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")"); netDown = 0; }
+            else { if (netDown >= 3) Events.Add(0, "inet", "Internet back after " + Timeline.Ago(Clock.Mono - netDownMono) + " (down " + (DateTime.Now - (Clock.Mono - netDownMono)).ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")"); NamesBack(netDown >= 3); netDown = 0; }
         }
         // ---------- 22 Dec (the true cause): a second, independent address - and, on a network where nothing was confirmed yet, Windows'
         // sign-in test - asked only while the first address looks wrong. Nothing extra is sent on a healthy line.
@@ -451,7 +452,7 @@ namespace AdeeboMeter
             double ping = PingMs(tgt), ms = ping; if (double.IsNaN(ms)) { IPAddress ip; if (IPAddress.TryParse(tgt, out ip)) ms = GamePing.TcpMs(ip, 443, 1500); }
             OtherSample(ping, ms);
             // three in a row: the measuring address is the dead thing, not the line - the other one takes over, with a fresh count
-            lock (L) { var o = Other.Values(3); if (Other.Values(30).All(double.IsNaN)) o = OtherUp.Values(3);   /* it never answers ping: being reached has to do */ var v = NetPing.Values(3); if (Gateway != "" && o.Length == 3 && v.Length == 3 && v.All(double.IsNaN) && !o.Any(double.IsNaN)) { Program.Log("monitor: " + NetTarget + " went quiet while " + tgt + " answers - measuring with that one"); NetTarget = tgt; Loss.Clear(); ClearNet(); KeepNet(ms); NetPing.Add(ms); Loss.Add(0); NetEverReplied = true; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; netDown = 0; } }
+            lock (L) { var o = Other.Values(3); if (Other.Values(30).All(double.IsNaN)) o = OtherUp.Values(3);   /* it never answers ping: being reached has to do */ var v = NetPing.Values(3); if (Gateway != "" && o.Length == 3 && v.Length == 3 && v.All(double.IsNaN) && !o.Any(double.IsNaN)) { Program.Log("monitor: " + NetTarget + " went quiet while " + tgt + " answers - measuring with that one"); NetTarget = tgt; Loss.Clear(); ClearNet(); KeepNet(ms); NetPing.Add(ms); Loss.Add(0); NetEverReplied = true; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; netDown = 0; NamesOurs(); } }
         }
         // Windows' own sign-in test, on a network where no ping was ever answered: at most every 5 minutes, every minute while a page is up
         void SignLook()
@@ -473,7 +474,7 @@ namespace AdeeboMeter
             bool slept = woke; woke = false;
             if (netDown >= 3) Events.Add(1, "inet", (slept ? "PC slept" : "Network changed") + " while the internet was quiet (down since " + netDownSince.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ") - checking afresh");
             netChanged = false; netHard = false; netGen++; netJoinedAt = Clock.Mono; gwNoted = false; icmpMiss = 0; okRoute = 0; VpnWay = -1;
-            lock (L) { NetPing.Clear(); ClearNet(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwLong.Clear(); GwHist.Clear(); GwSeq = 0; GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; NamesFailAt = DateTime.MinValue; NamesBadAt = DateTime.MinValue; PageAt = DateTime.MinValue; PageState = 0; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; }
+            lock (L) { NetPing.Clear(); ClearNet(); Loss.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwLong.Clear(); GwHist.Clear(); GwSeq = 0; GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; NamesFailAt = DateTime.MinValue; NamesBadAt = DateTime.MinValue; namesOut = 0; namesOpen = false; namesPrev = DateTime.MinValue; OutEnd = DateTime.MinValue; PageAt = DateTime.MinValue; PageState = 0; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; }
             SignInSeen = 0; signAt = DateTime.MinValue; NetProxied = false; gwMacKey = ""; gwMac = "";   /* a new network: its router is judged on its own, never on the last network's */
             WinNet.Forget();   /* Windows' "internet?" answer about the last network isn't this one's (a sign-in page must not look confirmed) */
         }
@@ -704,7 +705,41 @@ namespace AdeeboMeter
             // carry-over D1-A2: one failure is asked again (another name, 2 s later) before the headline turns red - a single lost
             // UDP packet isn't "DNS lost the phone book"
             if (failed) { System.Threading.Thread.Sleep(2000); double ms2; int rc2 = DnsTimeBounded("www.cloudflare.com", out ms2); /* -1 (the first is still waiting after 7 s) is a failure too */ if (resumes != r0) return; if (!(rc2 != 0 && rc2 != 9003 && rc2 != 9501)) { failed = false; ms = ms2; } }
-            lock (L) { if (failed) NamesBadAt = Clock.Mono; if (failed && !DnsFailedLast) NamesFailAt = Clock.Mono; if (!failed) NamesFailAt = DateTime.MinValue; DnsFailedLast = failed; Dns.Add(failed ? double.NaN : ms); }
+            NamesSample(failed, ms);
+        }
+        // one lookup's answer. A lookup that failed while the pings failed too is the line's, not the name server's: it isn't kept as a DNS failure once the
+        // line is back. The ping before it and the one after it decide (no ping goes out while a lookup waits)
+        int namesOut; bool namesOpen; DateTime namesPrev = DateTime.MinValue, namesLineAt = DateTime.MinValue;   /* the line's failures at the end of Dns; the last one is still waiting for the next ping; the name server's own failure before that one */
+        internal DateTime OutFrom, OutTo, OutStart = DateTime.MinValue, OutEnd = DateTime.MinValue;   /* the last outage that took the lookups down too: by the clock, and by the steady one */
+        internal void NamesSample(bool failed, double ms)
+        {
+            lock (L)
+            {
+                if (!failed) { NamesFailAt = DateTime.MinValue; NamesStrip(); namesOpen = false; }
+                else
+                {
+                    if (!DnsFailedLast) NamesFailAt = Clock.Mono;
+                    if (netDown > 0 && !OtherAnswers()) { namesOut++; namesLineAt = Clock.Mono; } else { namesOut = 0; namesPrev = NamesBadAt; NamesBadAt = Clock.Mono; namesOpen = true; }
+                }
+                DnsFailedLast = failed; Dns.Add(failed ? double.NaN : ms);
+            }
+        }
+        // the line's failures leave the kept lookups (call it under L)
+        void NamesStrip()
+        {
+            if (namesOut == 0) return; var v = Dns.Values(12); int n = v.Length; while (n > 0 && namesOut > 0 && double.IsNaN(v[n - 1])) { n--; namesOut--; }
+            namesOut = 0; Dns.Clear(); for (int i = 0; i < n; i++) Dns.Add(v[i]);
+        }
+        void NamesMiss() { lock (L) if (namesOpen) { namesOpen = false; NamesBadAt = namesPrev; namesOut++; namesLineAt = Clock.Mono; } }
+        void NamesOurs() { lock (L) { if (namesOut > 0) NamesBadAt = namesLineAt; namesOut = 0; namesOpen = false; } }   /* only the measuring address was quiet: the lookups failed by themselves */
+        void NamesBack(bool wasOut)
+        {
+            lock (L)
+            {
+                namesOpen = false; if (!wasOut) return;
+                if (namesOut > 0 || NamesBadAt != DateTime.MinValue && NamesBadAt >= netDownMono.AddSeconds(-60)) { OutStart = netDownMono; OutEnd = Clock.Mono; OutTo = DateTime.Now; OutFrom = OutTo - (Clock.Mono - netDownMono); }
+                if (namesOut > 0) { NamesStrip(); if (!double.IsNaN(Dns.Last) || Dns.Values(1).Length == 0) { DnsFailedLast = false; NamesFailAt = DateTime.MinValue; } }   /* nothing is known about names until the next lookup, at most a minute away */
+            }
         }
         // 21 Dec (a timeout everywhere): the lookup on its own thread, 5 s at most - DnsQuery waits for Windows' own retries (10-30 s)
         // and held the router and internet pings behind it. 5 s without an answer is a failed lookup (1460 = timed out); a lookup
@@ -797,6 +832,16 @@ namespace AdeeboMeter
         volatile int resumes;
         public int Epoch { get { return netGen + resumes; } }   /* 19 Dec (T5-8): changes with every new network and every wake - a run that sees it change measured two networks */
         public void Resumed() { woke = true; resumes++; wlanApiOk = true; wlanApiFails = 0; netHard = true; netChanged = true; wakeAt = Clock.Mono; wakeGw = double.NaN; wake.Set(); }
+        // 22 Dec: modern standby (S0) often ends without a word from Windows, and 3 lost pings before it plus a good one 8 hours later
+        // read as an 8 hour outage. These checks run every few seconds: when they stood still for minutes, the PC slept. Started afresh
+        // like any wake, but without the wake-up report (standby can wake many times a night)
+        DateTime aliveAt = DateTime.MinValue; int aliveWait;
+        internal bool StoodStill(DateTime now, int waitSec)
+        {
+            DateTime was = aliveAt; int w = aliveWait; aliveAt = now; aliveWait = waitSec; if (was == DateTime.MinValue || (now - was).TotalSeconds < w + 150) return false;
+            Program.Log("monitor: nothing ran for " + (now - was).TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min - the PC slept, checking afresh");
+            woke = true; resumes++; wlanApiOk = true; wlanApiFails = 0; netHard = true; netChanged = true; return true;
+        }
         // the wake-up report: seconds from waking until the router, then DNS, answered - logged once per wake as a "wake" event
         DateTime wakeAt = DateTime.MinValue; double wakeGw = double.NaN;
         // review 1.1.6 P1 #9: while waiting for DNS after a wake, back off - every 1, 2, 4, 8 then 16 s - not a lookup and a ping every second for 2 minutes
@@ -805,7 +850,7 @@ namespace AdeeboMeter
         bool Waking(DateTime t0) { return wakeAt != DateTime.MinValue && (t0 - wakeAt).TotalSeconds < 120; }
         void WakeStep(DateTime t0, bool gwOk, bool dnsOk)
         {
-            if (wakeAt == DateTime.MinValue) return;
+            if (wakeAt == DateTime.MinValue || t0 < wakeAt) return;   /* asked before the wake (it said "router -1.3 s") */
             if (gwOk && double.IsNaN(wakeGw)) wakeGw = (t0 - wakeAt).TotalSeconds;
             // review 1.1.6 P1 #3: with the internet check off DNS isn't asked - the wake report ends on the router, never "DNS didn't answer"
             if ((Cfg.NetSec == 0 || Policy.NoInternetCheck) && !double.IsNaN(wakeGw))
@@ -1174,7 +1219,7 @@ namespace AdeeboMeter
             var sit = Situation.Judge(x); situation = sit; var f = sit.Top; Func<Situation.Kind, bool> has = k => f != null && f.K == k;
             int pc = sit.Of(Situation.Part.Pc), link = sit.Of(Situation.Part.Link), isp = sit.Of(Situation.Part.Line), dn = sit.Of(Situation.Part.Names), web = sit.Of(Situation.Part.Web);
             if (joining) link = 3; int inet = joining || isp == 3 || sit.NoNet ? 3 : Math.Max(isp, web == 3 ? 0 : web); if (inet < 2 && tcpOnly) inet = 3; if (sit.NoNet && isp == 0) isp = 3; if (joining) { isp = 3; dn = 3; }
-            if (inet < 1 && sit.Page < 0) inet = 3; if (dn == 0 && sit.NamesLately) dn = 3;   /* not plain green: see Doubt */
+            if (inet < 1 && (sit.Page < 0 || sit.Out)) inet = 3; if (dn == 0 && sit.NamesLately) dn = 3;   /* not plain green: see Doubt */
             if (sit.RouterQuiet && link == 0 && !hasWifi) link = 3;   /* a router that never answers ping: not a fault, not a measurement */
             path = new[] { pc == 3 ? 0 : pc, link, isp, dn, inet };
             proxiedNow = proxied && !netEver && inet == 3;

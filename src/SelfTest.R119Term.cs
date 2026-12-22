@@ -1,6 +1,7 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -29,6 +30,44 @@ namespace AdeeboMeter
                 }
                 foreach (var k in AgentInput.Choices.Keys.Concat(AgentInput.Ranges.Keys.Where(z => z.Contains(".")))) { var p = k.Split('.'); var t = Mcp.Tools.FirstOrDefault(z => z[0] == p[0]); if (t == null || !((Dictionary<string, object>)Mcp.Schema(t)["properties"]).ContainsKey(p[1])) bad.Add("a rule for nothing: " + k); }
                 foreach (var k in AgentInput.Paged.Keys) if (!((Dictionary<string, object>)Mcp.Schema(Mcp.Tools.First(z => z[0] == k))["properties"]).ContainsKey("limit")) bad.Add(k + " has no limit");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
+            T("r119 term: grep -r doesn't fetch online-only files, and says so", () =>
+            {
+                string d = Path.Combine(Program.DataDir, "grep-cloud-test"); Directory.CreateDirectory(d); string far = Path.Combine(d, "far.txt"); int ex;
+                try
+                {
+                    File.WriteAllText(Path.Combine(d, "near.txt"), "needle\n"); File.WriteAllText(far, "needle\n"); File.SetAttributes(far, FileAttributes.Offline);   /* the mark cloud apps leave */
+                    using (var fv = new FullView(SystemIcons.Application, M))
+                    {
+                        string o = fv.TestShell("grep -r needle /data/grep-cloud-test", out ex);
+                        if (ex != 0 || !o.Contains("near.txt") || o.Contains("far.txt") || !o.Contains("1 file or folder is online only")) throw new InvalidOperationException(ex + " " + o);
+                        o = fv.TestShell("grep needle /data/grep-cloud-test/far.txt", out ex); if (ex != 0 || !o.Contains("needle")) throw new InvalidOperationException("a file you name isn't read: " + ex + " " + o);
+                    }
+                }
+                finally { if (File.Exists(far)) File.SetAttributes(far, FileAttributes.Normal); Directory.Delete(d, true); }
+            });
+            T("r119 storage: a drive that goes away during a walk isn't kept as a whole one; a locked folder is only a locked folder", () =>
+            {
+                var roots = Storage.DataRootsFor; var links = Storage.LinkRootsFor; string root = Storage.Norm(Path.Combine(Path.GetTempPath(), "am-gone-fake")); var bad = new List<string>();
+                try
+                {
+                    Storage.DataRootsFor = new string[0]; Storage.LinkRootsFor = new[] { Path.Combine(root, "none") };
+                    foreach (bool gone in new[] { true, false })
+                    {
+                        Storage.GoneFor = () => gone;
+                        Storage.ListFor = (path, folders) =>
+                        {
+                            string rel = path.Length > root.Length ? path.Substring(root.Length).Trim('\\') : "";
+                            if (rel == "") return folders ? new[] { "a", "b", "c" }.Select(n => new Storage.Entry { Name = n, Attr = FileAttributes.Directory }) : new Storage.Entry[0];
+                            if (rel == "b") throw new IOException("the device isn't ready"); return folders ? new Storage.Entry[0] : new[] { new Storage.Entry { Name = "f.bin", Attr = FileAttributes.Normal, Length = 100, WriteUtc = DateTime.UtcNow.Ticks } };
+                        };
+                        var p = new Storage.Progress { AppMax = long.MaxValue }; var s = Storage.Run(root, p, null, TimeSpan.Zero, null);
+                        if (gone ? !s.Partial || !p.Stop || s.Files != 1 : s.Partial || p.Stop || s.Files != 2 || s.BlockedCount != 1) bad.Add((gone ? "gone" : "locked") + ": partial " + s.Partial + ", stop " + p.Stop + ", files " + s.Files + ", locked " + s.BlockedCount);
+                    }
+                }
+                finally { Storage.GoneFor = null; Storage.ListFor = null; Storage.DataRootsFor = roots; Storage.LinkRootsFor = links; }
+                string[] bt = { OverTime.BtSays(true, true), OverTime.BtSays(false, true), OverTime.BtSays(null, true), OverTime.BtSays(null, false) }; if (bt.Distinct().Count() != 4 || bt[0] != "connected now" || bt[1] != "paired, not connected") bad.Add("Bluetooth: " + string.Join(" / ", bt));
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("r119 term: a message cut off halfway is an error, a long list can be continued, not measured is null", () =>

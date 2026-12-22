@@ -40,6 +40,8 @@ Your PC. Your network. Human-readable. Agent-ready. Your apps, your security and
 - Network story moved from History to My Internet.
 
 ### Fixed
+- Updating is safer: your newest settings always come along and an older copy is kept beside them, an AdeeboMeter.policy file is carried over, and the earlier version stays until the new one has run for 3 minutes. If an update fails, the earlier version starts again and the window says why.
+- An AI assistant set up under 1.1.8 keeps working after the update: while AI assistants are on, the old path stays as a link to the new program.
 - No hangs: live capture, WMI (10 s), DNS (5 s), stuck Toolbox tools (15 s), the Terminal's `read -t`, report printing, Sniff and the assistants' pipe all give up instead of freezing the window; at most 16 stuck name lookups and 8 stuck checks.
 - Lighter: a covered window drops to the slow pace, fewer process lists, and repaints only what changed (verdict strip, connection rows, the corner while the mouse rests, the editor caret).
 - Security: settings can't be slipped in through a line break; tshark reads packets at low integrity; helper processes are capped at 1.5 GB; the assistants' approval card waits 1 s before Yes works; a remembered phone is forgotten after 30 days without a link; the phone link waits for a late message instead of dropping the session.

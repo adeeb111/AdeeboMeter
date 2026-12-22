@@ -25,7 +25,8 @@ namespace AdeeboMeter
             x.NetStale = Cfg.NetSec == 0 && net.Length == 0 || netAt != default(DateTime) && (Clock.Mono - netAt).TotalSeconds > 3 * Math.Max(Cfg.NetSec, 15) + 10;
             if ((Clock.Mono - otherAt).TotalSeconds < OtherKeepSec) { x.OtherSent = other.Length; x.OtherLost = other.Count(double.IsNaN); x.OtherUp = otherUp.Length == other.Length ? otherUp.Count(v => !double.IsNaN(v)) : -1; x.OtherNoPing = x.OtherLost == x.OtherSent && x.OtherUp > 0; x.OtherMs = Middle(x.OtherNoPing ? otherUp : other, 5); }
             else if (!x.NetEver && never >= 6) { x.OtherSent = never / 2; x.OtherLost = never / 2; }   /* never an answer here: the check itself switches between two addresses */
-            x.NamesFailed = dnsFail; var n5 = names.Skip(Math.Max(0, names.Length - 5)).ToArray(); x.NamesMs = Monitor.DnsMedian(n5); x.NamesN = n5.Count(v => !double.IsNaN(v)); Lookups(x, names); x.NamesFirst = dnsFail && sentLate; x.NamesLately = !dnsFail && m.NamesBadAt != DateTime.MinValue && (Clock.Mono - m.NamesBadAt).TotalSeconds < LatelySec; x.Page = m.PageAt != DateTime.MinValue && (Clock.Mono - m.PageAt).TotalSeconds < 2 * LatelySec ? m.PageState : 0; x.SignIn = m.SignInSeen; x.Unconfirmed = m.UnconfirmedNow;
+            if (m.OutEnd != DateTime.MinValue && (Clock.Mono - m.OutEnd).TotalSeconds < LatelySec) { x.OutFrom = m.OutFrom; x.OutTo = m.OutTo; }
+            x.NamesFailed = dnsFail; var n5 = names.Skip(Math.Max(0, names.Length - 5)).ToArray(); x.NamesMs = Monitor.DnsMedian(n5); x.NamesN = n5.Count(v => !double.IsNaN(v)); Lookups(x, names); x.NamesFirst = dnsFail && sentLate; x.NamesLately = !dnsFail && m.NamesBadAt != DateTime.MinValue && (Clock.Mono - m.NamesBadAt).TotalSeconds < LatelySec && (x.OutTo == default(DateTime) || m.NamesBadAt >= m.OutEnd || m.NamesBadAt < m.OutStart.AddSeconds(-60)); x.Page = m.PageAt != DateTime.MinValue && (Clock.Mono - m.PageAt).TotalSeconds < 2 * LatelySec ? m.PageState : 0; x.SignIn = m.SignInSeen; x.Unconfirmed = m.UnconfirmedNow;
             int nb; x.RouterAdds = Bloat.Extra(out nb); double up = m.Up.Avg(10); x.UpMbps = double.IsNaN(up) ? 0 : up;
             double com = m.Commit.Avg(10); x.Cpu = m.Cpu.Avg(10); x.Mem = m.Mem.Avg(10); x.Disk = m.Disk.Avg(10); bool high = m.MemHigh; int lv = Monitor.MemLevel(x.Mem, com, x.Disk, ref high);
             x.MemLv = lv == 2 ? 2 : lv == 1 && high && !m.MemCalmed ? 1 : 0;   /* memory well used isn't short of it */
@@ -135,7 +136,19 @@ namespace AdeeboMeter
         internal static string LinkLost(Situation.Finding f, bool wifi, string link) { return L.F(wifi ? "Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Move closer or check the cable." : "Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Check the cable, or try another port on the router.", f.Lost, f.Sent, link); }
         internal static string LinkJumps(bool wifi, string link, string ms) { return L.F(wifi ? "Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable." : "Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Check the cable, or try another port on the router.", link, ms); }
         // fine this second, with something just before that keeps it from plain green
-        internal static string DoubtText(Situation.Result sit) { return sit.Page < 0 ? L.T("The connection answers, but a test web page didn't open a few minutes ago. Some websites may not open.") : L.T("Finding website addresses (DNS) failed a few minutes ago. It works again now."); }
+        internal static string DoubtText(Situation.Result sit) { return sit.Page < 0 ? L.T("The connection answers, but a test web page didn't open a few minutes ago. Some websites may not open.") : sit.Out && !sit.NamesLately ? OutText(sit) : L.T("Finding website addresses (DNS) failed a few minutes ago. It works again now."); }
+        static string OutText(Situation.Result sit)
+        {
+            string a = sit.OutFrom.ToString(Draw.Loc("HH:mm"), System.Globalization.CultureInfo.CurrentCulture), b = sit.OutTo.ToString(Draw.Loc("HH:mm"), System.Globalization.CultureInfo.CurrentCulture);
+            return a == b ? L.F("The internet was out for a moment at {0}. It works again now.", b) : L.F("The internet was out from {0} to {1}. It works again now.", a, b);
+        }
+        // the same for the guided checks and Ask (their texts stay English); "" when a page test is all that's in doubt
+        internal static string DoubtEn(Situation.Result sit)
+        {
+            if (sit.NamesLately) return "Website lookups (DNS) failed a few minutes ago. They work again now, but it can't tell yet whether that's over.";
+            if (!sit.Out) return ""; string a = sit.OutFrom.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), b = sit.OutTo.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            return "The internet was out " + (a == b ? "for a moment at " + b : "from " + a + " to " + b) + ". It works again now, but it can't tell yet whether that's over.";
+        }
         internal static string Names(Situation.Finding f) { return f.Sent > 0 ? L.F("Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.", f.Lost, f.Sent) : L.F("Websites are slow to start: finding their addresses (DNS) takes {0} ms.", f.Ms.ToString("0", System.Globalization.CultureInfo.CurrentCulture)); }
         internal static string Also(Situation.Finding f) { string e = AlsoEn(f); return e == "" ? "" : " " + L.T(e); }
         // the finding a "is it my PC / is it the network" answer needs beside the first one

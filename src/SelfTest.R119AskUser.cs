@@ -170,6 +170,50 @@ namespace AdeeboMeter
                 finally { Cfg.AskOn = was; }
                 done("13 searches", bad);
             });
+            // ---------- 22 Dec: a check that Ask started can be stopped, and only that one
+            T("r119 ask: cancel, closing the window and Ask off each stop the running check; no verdict from half of it, and the next one runs at once", () =>
+            {
+                var bad = new List<string>(); var cr0 = Mcp.CheckRun; var ca0 = Mcp.CheckAllowed; var cl0 = Mcp.CheckList; bool on0 = Cfg.AskOn; Toolkit.Run last = null; var other = new Toolkit.Run(); bool deaf = false;
+                var pages = new List<AskWindow>(); Func<Func<bool>, int, bool> until = (f, ms) => { var end = DateTime.UtcNow.AddMilliseconds(ms); while (!f()) { if (DateTime.UtcNow > end) return false; System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(20); } return true; };
+                Action quota = () => { lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); } };
+                var one = new Dictionary<string, object> { { "id", "standin" } };
+                try
+                {
+                    Mcp.CheckAllowed = null; Mcp.CheckList = null; Cfg.AskOn = true;
+                    Mcp.CheckRun = (id, ins, run, fin) =>
+                    {
+                        if (id == "quick") { fin("Quick", new List<string[]> { new[] { "0", "Delay", "7 ms", "", "" } }); return; }
+                        last = run; System.Threading.ThreadPool.QueueUserWorkItem(_ => { var end = DateTime.UtcNow.AddSeconds(20); while ((deaf || !run.Stop) && DateTime.UtcNow < end) System.Threading.Thread.Sleep(20); fin("Stand-in", new List<string[]> { new[] { "0", "Delay so far", "12 ms", "", "" }, new[] { "0", "Verdict", "100% fine", "", "" }, new[] { "0", "For calls", "good", "", "" } }); });
+                    };
+                    Func<AskWindow> start = () => { quota(); last = null; var w = AskWindow.ForTest(M); pages.Add(w); w.GoForTest("run_check", one); if (!until(() => last != null, 5000)) bad.Add("the stand-in check didn't start"); return w; };
+                    // cancel
+                    var a = start(); if (last != null && last.Stop) bad.Add("stopped before anyone asked"); var j = a.StopJobs(); if (last == null || !last.Stop) bad.Add("cancel: run.Stop is still false"); string say = AskJob.Say(j);
+                    if (j.Count != 1 || say.IndexOf("Stopped: the standin check.", StringComparison.Ordinal) != 0 || say.IndexOf("Delay so far: 12 ms", StringComparison.Ordinal) < 0) bad.Add("cancel says: " + say);
+                    if (say.IndexOf("fine", StringComparison.Ordinal) >= 0 || say.IndexOf("good", StringComparison.Ordinal) >= 0) bad.Add("a verdict from half a check: " + say);
+                    if (a.JobsNow != 0 || a.StopJobs().Count != 0) bad.Add("a second cancel stopped something again");
+                    // the next one at once
+                    quota(); var sw = System.Diagnostics.Stopwatch.StartNew(); var next = Mcp.RunForAsk("run_check", new Dictionary<string, object> { { "id", "quick" } }, M, new AskJob(-2.0, "run_check", one)); if (!next.Item1 || next.Item2.IndexOf("7 ms", StringComparison.Ordinal) < 0 || sw.ElapsedMilliseconds > 3000) bad.Add("the next check: " + sw.ElapsedMilliseconds + " ms, " + Draw.Trunc(next.Item2, 80));
+                    // the window closes
+                    var b = start(); b.Close(); if (last == null || !last.Stop) bad.Add("window closed: run.Stop is still false");
+                    // Ask turned off; the check itself notices, no window needed
+                    var c = start(); Cfg.AskOn = false; if (!until(() => last != null && last.Stop, 3000)) bad.Add("Ask off: run.Stop is still false"); Cfg.AskOn = true; until(() => c.JobsNow == 0, 4000);
+                    // a check that won't stop: said, and the chat isn't held for it
+                    deaf = true; var e = start(); sw.Restart(); say = AskJob.Say(e.StopJobs(), 300); if (sw.ElapsedMilliseconds > 2000 || say.IndexOf("can't be interrupted", StringComparison.Ordinal) < 0) bad.Add("a check that won't stop: " + say); deaf = false;
+                    if (other.Stop) bad.Add("another run was stopped too");
+                    // a check without a job of Ask's (the Toolbox, an assistant) isn't touched by Ask stopping its own
+                    var mine = new AskJob(-2.0, "run_check", one); var own = new Toolkit.Run(); mine.Add(own); mine.Stop(); if (!own.Stop || other.Stop) bad.Add("the job stopped the wrong run"); var late = new Toolkit.Run(); mine.Add(late); if (!late.Stop) bad.Add("a run that began after the stop goes on");
+                }
+                finally { deaf = false; Cfg.AskOn = on0; foreach (var w in pages) w.Dispose(); until(() => false, 300); Mcp.CheckRun = cr0; Mcp.CheckAllowed = ca0; Mcp.CheckList = cl0; quota(); }
+                done("4 ways to stop, the next check at once", bad);
+            });
+            T("r119 ask: undo says what a note, a saved flow and a flow's run left behind", () =>
+            {
+                var bad = new List<string>(); Func<string, string> undo = l => says(AskDo.Answer("undo", "", M, checks, l) ?? new Dictionary<string, object>());
+                foreach (var p in new[] { "note_incident 12|incident 12", "flow_propose evening-check|evening-check", "flow_propose evening-check|Delete", "flow_run evening-check|Outputs" }) { var x = p.Split('|'); string s = undo(x[0]); if (s.IndexOf(x[1], StringComparison.Ordinal) < 0 || s.IndexOf("nothing to undo", StringComparison.Ordinal) >= 0) bad.Add(x[0] + ": " + s); }
+                if (AskWindow.Did("flow_propose", new Dictionary<string, object> { { "name", "My Flow" } }, "{\"saved\":true,\"flow\":\"my-flow\"}") != "flow_propose my-flow" || AskWindow.Did("note_incident", new Dictionary<string, object> { { "id", 12.0 } }, "Noted") != "note_incident 12") bad.Add("the name of what was done");
+                foreach (var q in new[] { "stop the speed test", "cancel the check", "stop it please", "stop" }) if (did(ask(q, "")) != "cancel") bad.Add(q + ": " + did(ask(q, "")));
+                if (did(ask("stop the weekly drive check", "")) == "cancel") bad.Add("a setting taken for a cancel"); done("3 things left behind, 4 ways to say stop", bad);
+            });
         }
     }
 }

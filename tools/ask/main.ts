@@ -61,6 +61,7 @@ async function run(name: string, args: Msg, label: string): Promise<Msg | null> 
   const r = await call('run', { call: name, args }, 400000);
   if (!r.ok && r.data === 'Okay, not now.') { view?.note('', 'Okay, not now.'); return null; }
   const d = r.data || {};
+  if (d.stopped) return { ok: false, stopped: true };   /* cancelled: the answer to "cancel" says it, nothing is added here */
   view?.note('', !r.ok ? (typeof r.data === 'string' ? r.data : 'That didn\'t work.') : d.done ? [d.line, d.done].filter(Boolean).join('\n\n') : summary(d.text != null ? d.text : JSON.stringify(d)));
   return r;
 }
@@ -124,7 +125,7 @@ const ready = (async () => {
        runner given it says "Completed" without running anything. Its buttons run here (run() still shows the window's
        Run / Not now strip for anything that sends or changes), and this page's own chips for them only where MindBot
        shows no box (Chat mode) - before, both showed, one of them doing nothing */
-    onOffer: async of => { const r = await run(of.call, (of as any).args || {}, of.label); return r === null ? { ok: false, summary: 'Okay, not now.' } : { ok: !!r.ok }; },
+    onOffer: async of => { const r = await run(of.call, (of as any).args || {}, of.label); return r === null ? { ok: false, summary: 'Okay, not now.' } : r.stopped ? { ok: false, summary: 'Stopped.' } : { ok: !!r.ok }; },
     onApprovePlan: async plan => {
       for (const s of (plan as any).steps || []) { const c = stepCall(s); if (!c) continue; const r = await run(c[0], c[1], s.label || s.step); if (!r || !r.ok) return { ok: false }; }
       return { ok: true };

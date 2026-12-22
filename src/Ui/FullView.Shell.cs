@@ -2554,7 +2554,7 @@ namespace AdeeboMeter
             } catch (ArgumentException e) { Err(c, "grep: " + pat + ": not a pattern (" + e.Message.Split('-').Last().Trim() + ")"); return 2; }
             // #47 (28 Nov): -r walks folder by folder - a folder it can't read is named and skipped (its siblings are still
             // searched), and reaching the file limit says so, so a "no match" is never shown as a complete search when it wasn't
-            var skipped = new List<string>(); bool capped = false; const int Cap = 20000;
+            var skipped = new List<string>(); bool capped = false; int inCloud = 0; const int Cap = 20000;
             // 19 Dec (612c8f4b): --include/--exclude are applied while walking, so the 20,000 limit counts only files grep will read
             Func<string, bool> wanted = nm => (incl.Count == 0 || incl.Any(gp => Regex.IsMatch(nm, "^" + GlobRx(gp) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))) && !excl.Any(gp => Regex.IsMatch(nm, "^" + GlobRx(gp) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)));
             if (recurse)
@@ -2575,11 +2575,11 @@ namespace AdeeboMeter
                         catch (IOException) { skipped.Add(shown + "/" + rel.TrimEnd('/')); continue; }
                         catch (System.Security.SecurityException) { skipped.Add(shown + "/" + rel.TrimEnd('/')); continue; }
                         Array.Sort(fs, StringComparer.OrdinalIgnoreCase); Array.Sort(ds, StringComparer.OrdinalIgnoreCase);
-                        foreach (var x in fs) { string nm = Path.GetFileName(x); if (!wanted(nm)) continue; if (more.Count >= Cap) { capped = true; break; } more.Add(shown + "/" + rel + nm); }
+                        foreach (var x in fs) { string nm = Path.GetFileName(x); if (!wanted(nm)) continue; if (Storage.OnlineOnly(x)) { inCloud++; continue; } if (more.Count >= Cap) { capped = true; break; } more.Add(shown + "/" + rel + nm); }   /* 22 Dec: opening an online-only file would download it - a search never fetches someone's whole cloud folder */
                         for (int k = ds.Length - 1; k >= 0; k--)
                         {
                             FileAttributes at; try { at = File.GetAttributes(ds[k]); } catch { skipped.Add(shown + "/" + rel + Path.GetFileName(ds[k])); continue; }
-                            if ((at & FileAttributes.ReparsePoint) == 0) todo.Push(ds[k]);   /* links and junctions aren't followed (no loops) */
+                            if (((int)at & 0x40000) != 0) { inCloud++; continue; }   /* a folder whose list is only in the cloud */ if ((at & FileAttributes.ReparsePoint) == 0) todo.Push(ds[k]);   /* links and junctions aren't followed (no loops) */
                         }
                     }
                 }
@@ -2589,10 +2589,11 @@ namespace AdeeboMeter
             {
                 foreach (var s in skipped.Take(5)) Err(c, "grep: " + s + ": can't read this folder - skipped");
                 if (skipped.Count > 5) Err(c, "grep: " + (skipped.Count - 5) + " more folders couldn't be read - skipped");
+                if (inCloud > 0) Err(c, "grep: " + inCloud.ToString("N0", CultureInfo.InvariantCulture) + (inCloud == 1 ? " file or folder is" : " files or folders are") + " online only - not searched, reading them would download them (name one to search it)");
                 if (capped) Err(c, "grep: stopped after " + Cap.ToString("N0") + " files - the search isn't complete (narrow it: a smaller folder, or --include=*.txt)");
             };
             if ((incl.Count > 0 || excl.Count > 0) && files.Count > 0) { Func<string, List<string>, bool> any = (f, gl) => { string nm = f.Substring(f.LastIndexOf('/') + 1); return gl.Any(g => Regex.IsMatch(nm, "^" + GlobRx(g) + "$", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1))); };   /* QA 29 Nov: a timeout, as every glob */ files = files.Where(f => (incl.Count == 0 || any(f, incl)) && !any(f, excl)).ToList(); if (files.Count == 0) { tell(); return skipped.Count > 0 || capped ? 2 : 1; } }   /* --include / --exclude: by file name */
-            if (files.Count == 0) { if (recurse) { tell(); return skipped.Count > 0 || capped ? 2 : 1; } files.Add("-"); }
+            if (files.Count == 0) { if (recurse) { tell(); return skipped.Count > 0 || capped || inCloud > 0 ? 2 : 1; } files.Add("-"); }
             bool prefix = !noNames && (names || recurse || files.Count > 1);   /* #62: which file matched (always with -r, as GNU grep) */
             int hits = 0, ex = 1;
             foreach (var f in files)

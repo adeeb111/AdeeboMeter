@@ -7825,7 +7825,6 @@ Making room...	جارٍ تجهيز المكان...
 Copying AdeeboMeter...	جارٍ نسخ AdeeboMeter...
 Bringing your settings along...	جارٍ نقل إعداداتك...
 Adding it to Start and to Settings > Apps...	جارٍ إضافته إلى ابدأ وإلى الإعدادات > التطبيقات...
-Tidying up older versions...	جارٍ ترتيب الإصدارات الأقدم...
 Closing AdeeboMeter...	جارٍ إغلاق AdeeboMeter...
 Removing it from Start and Settings > Apps...	جارٍ إزالته من ابدأ ومن الإعدادات > التطبيقات...
 No route - Windows has nowhere to send it.	لا مسار - لا يجد Windows مكانًا لإرساله.
@@ -8312,6 +8311,7 @@ yes	نعم
 My Apps	تطبيقاتي
 Places connected now	وجهات متصلة الآن
 Sessions where memory kept growing	جلسات ظلت فيها الذاكرة تزداد
+Installed (no Store apps)	المثبتة (دون تطبيقات Store)
 Installed	مثبتة
 Not seen running in 90 days	لم تُرَ تعمل خلال 90 يومًا
 named in a security or data line	مذكورة في سطر أمان أو بيانات
@@ -9005,3 +9005,14 @@ Checked when you press Check again. Nothing is deleted for you.	يُفحص عن�
 Once a day while Get the pages ready once a day is on.	مرة يوميًا ما دام "جهّز الصفحات مرة يوميًا" مفعّلًا.
 Turn on Ask (pilot)	تشغيل Ask (تجريبي)
 It answers in words, on this PC. Nothing is sent.	يجيب بالكلمات على هذا الكمبيوتر. لا يُرسل أي شيء.
+The internet was out for a moment at {0}. It works again now.	انقطع الإنترنت للحظة عند {0}. وهو يعمل الآن من جديد.
+The internet was out from {0} to {1}. It works again now.	كان الإنترنت مقطوعًا من {0} إلى {1}. وهو يعمل الآن من جديد.
+the internet was out a few minutes ago	كان الإنترنت مقطوعًا قبل بضع دقائق
+Your DNS server didn't answer just now, and it failed a few minutes ago too. In between it worked.	لم يرد خادم DNS الآن، وفشل أيضًا قبل بضع دقائق. وبينهما كان يعمل.
+Your settings file is in use by another program. Try again in a minute.	ملف إعداداتك يستخدمه برنامج آخر. حاول مرة أخرى بعد دقيقة.
+There isn't enough free space on the disk. Free about 50 MB and try again.	لا توجد مساحة خالية كافية على القرص. أفرغ نحو 50 ميغابايت ثم حاول مرة أخرى.
+Your virus scanner removed the new program file. Look at what it says about AdeeboMeter, then try again.	أزال برنامج مكافحة الفيروسات ملف البرنامج الجديد. اطّلع على ما يقوله عن AdeeboMeter ثم حاول مرة أخرى.
+Windows didn't allow writing to the install folder. A security program or your IT team may block it.	لم يسمح Windows بالكتابة في مجلد التثبيت. ربما يمنع ذلك برنامج أمان أو فريق تقنية المعلومات لديك.
+Installed, but it didn't start: {0}.	تم التثبيت، لكنه لم يبدأ: {0}.
+Your earlier version is running again, with your settings.	إصدارك السابق يعمل من جديد، بإعداداتك.
+it closed again at once	أُغلق على الفور

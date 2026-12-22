@@ -7837,7 +7837,6 @@ Making room...	Préparation de la place...
 Copying AdeeboMeter...	Copie d'AdeeboMeter...
 Bringing your settings along...	Reprise de vos réglages...
 Adding it to Start and to Settings > Apps...	Ajout au menu Démarrer et à Paramètres > Applications...
-Tidying up older versions...	Rangement des anciennes versions...
 Closing AdeeboMeter...	Fermeture d'AdeeboMeter...
 Removing it from Start and Settings > Apps...	Retrait du menu Démarrer et de Paramètres > Applications...
 No route - Windows has nowhere to send it.	Aucune route - Windows ne sait pas où l'envoyer.
@@ -8324,6 +8323,7 @@ yes	oui
 My Apps	Mes applis
 Places connected now	Endroits connectés maintenant
 Sessions where memory kept growing	Sessions où la mémoire n'a cessé de grossir
+Installed (no Store apps)	Installées (hors Store)
 Installed	Installées
 Not seen running in 90 days	Pas vues en marche depuis 90 jours
 named in a security or data line	citées dans une ligne de sécurité ou de données
@@ -9017,3 +9017,14 @@ Checked when you press Check again. Nothing is deleted for you.	Vérifié quand 
 Once a day while Get the pages ready once a day is on.	Une fois par jour tant que « Préparer les pages une fois par jour » est activé.
 Turn on Ask (pilot)	Activer Ask (pilote)
 It answers in words, on this PC. Nothing is sent.	Il répond avec des mots, sur ce PC. Rien n'est envoyé.
+The internet was out for a moment at {0}. It works again now.	Internet a été coupé un instant à {0}. Il remarche maintenant.
+The internet was out from {0} to {1}. It works again now.	Internet a été coupé de {0} à {1}. Il remarche maintenant.
+the internet was out a few minutes ago	internet était coupé il y a quelques minutes
+Your DNS server didn't answer just now, and it failed a few minutes ago too. In between it worked.	Votre serveur DNS n'a pas répondu à l'instant, et il a aussi échoué il y a quelques minutes. Entre les deux, il marchait.
+Your settings file is in use by another program. Try again in a minute.	Votre fichier de réglages est utilisé par un autre programme. Réessayez dans une minute.
+There isn't enough free space on the disk. Free about 50 MB and try again.	Il n'y a pas assez d'espace libre sur le disque. Libérez environ 50 Mo et réessayez.
+Your virus scanner removed the new program file. Look at what it says about AdeeboMeter, then try again.	Votre antivirus a supprimé le nouveau fichier du programme. Regardez ce qu'il dit d'AdeeboMeter, puis réessayez.
+Windows didn't allow writing to the install folder. A security program or your IT team may block it.	Windows n'a pas autorisé l'écriture dans le dossier d'installation. Un logiciel de sécurité ou votre service informatique le bloque peut-être.
+Installed, but it didn't start: {0}.	Installé, mais il n'a pas démarré : {0}.
+Your earlier version is running again, with your settings.	Votre version précédente fonctionne de nouveau, avec vos réglages.
+it closed again at once	il s'est refermé aussitôt

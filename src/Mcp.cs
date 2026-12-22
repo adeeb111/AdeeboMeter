@@ -127,9 +127,9 @@ namespace AdeeboMeter
         // up before it then started nothing. The copied setup names <install folder>\agent\adeebometer-agent.exe instead: a hard link to
         // the installed exe (no second copy on the disk), pointed at the new one when the updated app starts (Host).
         [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)] [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] static extern bool CreateHardLinkW(string link, string existing, IntPtr none);
-        internal static string LinkIn(string dir, string exe)
+        internal static string LinkIn(string dir, string exe, string name = "adeebometer-agent.exe")
         {
-            string link = Path.Combine(dir, "adeebometer-agent.exe");
+            string link = Path.Combine(dir, name);
             try
             {
                 Directory.CreateDirectory(dir); var src = new FileInfo(exe); var has = new FileInfo(link);
@@ -504,7 +504,8 @@ namespace AdeeboMeter
         // (AskWindow.Run), so the assistants' level setting and card don't apply to it
         [ThreadStatic] static bool fromAsk;
         internal static bool FromAsk { get { return fromAsk; } }   /* the chat window shows answers to a person: no trust field there */
-        internal static Tuple<bool, string> RunForAsk(string tool, Dictionary<string, object> args, Monitor m) { fromAsk = true; try { return Run(tool, args, m); } finally { fromAsk = false; } }
+        [ThreadStatic] static AskJob askJob;   /* the check Ask lets the person stop */
+        internal static Tuple<bool, string> RunForAsk(string tool, Dictionary<string, object> args, Monitor m, AskJob job = null) { fromAsk = true; askJob = job; try { return Run(tool, args, m); } finally { fromAsk = false; askJob = null; } }
         // runs the ask; only one that succeeded is listed as "Last asked" (H1-41): refused, denied and failed asks are not
         internal static Tuple<bool, string> Run(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive = null, string caller = null)
         {
@@ -569,13 +570,21 @@ namespace AdeeboMeter
             }
             // hunt 19 H1-11: instant answers (status, the list, history, what's been seen) never queue behind a 6-minute check
             if (Instant(tool)) return Do(tool, args, m);
-            if (!System.Threading.Monitor.TryEnter(runLock, TimeSpan.FromMinutes(7))) return Tuple.Create(false, "AdeeboMeter is still busy with an earlier check (over 7 minutes) - try again later.");   /* 21 Dec: a timeout everywhere - never a wait without end */
+            var aj = askJob; bool mine = false; if (aj != null) { var most = DateTime.UtcNow.AddMinutes(7); while (!aj.Off() && !(mine = System.Threading.Monitor.TryEnter(runLock, 100)) && DateTime.UtcNow < most) { } if (!mine && aj.Off()) return AskJob.Told; }   /* stopped while it waited for its turn: never started */
+            if (!mine && !System.Threading.Monitor.TryEnter(runLock, aj != null ? TimeSpan.Zero : TimeSpan.FromMinutes(7))) return Tuple.Create(false, "AdeeboMeter is still busy with an earlier check (over 7 minutes) - try again later.");   /* 21 Dec: a timeout everywhere - never a wait without end */
             try
             {
                 if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up while this waited - not run.");
                 // hunt 19 H1-4: asked again just before it runs - a Yes clicked after AI assistants were turned off or down (or a request
                 // that waited on another one meanwhile) does nothing
                 if (!fromAsk && Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed any more: AI assistants were turned off or down in AdeeboMeter's Settings while this waited.");
+                if (aj != null)
+                {
+                    if (aj.Off()) return AskJob.Told; Within.Off = aj.Off;
+                    try { var ar = Do(tool, args, m); if (!aj.Off()) return ar; aj.Keep(ar); return AskJob.Told; }
+                    catch (Exception e) { if (e is OutOfMemoryException || !aj.Off()) throw; Program.Log("ask: " + tool + " stopped: " + e.Message); return AskJob.Told; }
+                    finally { Within.Off = null; }
+                }
                 if (fromAsk || !Measures(tool)) return Do(tool, args, m);
                 // 22 Dec: a diagnosis went on for 107 s after assistants were turned off, and its answer was still sent
                 Func<bool> off = () => Cfg.McpLevel < need; Within.Off = off; Tuple<bool, string> r = null;
@@ -669,13 +678,14 @@ namespace AdeeboMeter
                             lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count >= 3) return Tuple.Create(false, "Resource limit: 3 heavy checks (speed test, MTR, disk or memory tests) per 10 minutes - try again later or use a lighter check."); heavyAt.Add(DateTime.UtcNow); }
                         }
                         var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddMinutes(6) }; var done = new ManualResetEventSlim(false); string title = id; List<string[]> rows = null;
-                        if (!fromAsk) lock (inFlight) inFlight.Add(run);   /* turning assistants off stops theirs, never one the person started in Ask */
+                        var mj = askJob; if (mj != null) mj.Add(run); if (!fromAsk) lock (inFlight) inFlight.Add(run);   /* turning assistants off stops theirs, never one the person started in Ask */
                         try
                         {
                             cr(id, ins, run, (t, res) => { title = t; rows = res; done.Set(); });
                             var until = DateTime.UtcNow.AddMinutes(6);
-                            while (!done.Wait(1000))
+                            while (!done.Wait(mj != null ? 200 : 1000))
                             {
+                                if (mj != null && mj.Off()) { if (done.Wait(2500)) break; return AskJob.Told; }   /* the person stopped it: what it measured, if it ends now */
                                 if (run.Stop && (fromAsk || Cfg.McpLevel >= 2)) { if (done.Wait(10000)) break; return Tuple.Create(false, "The check took too long and was stopped."); }   /* its own time limit: what it did find is on its way */
                                 if (!fromAsk && Cfg.McpLevel < 2) { run.Stop = true; return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped."); }   /* outstanding report */
                                 if (DateTime.UtcNow > until) { run.Stop = true; return Tuple.Create(false, "The check didn't finish in 6 minutes and was stopped."); }
@@ -764,7 +774,7 @@ namespace AdeeboMeter
                     }
                 case "pc_report":
                     {
-                        var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(Within.Report - 3) }; if (!fromAsk) lock (inFlight) inFlight.Add(run); List<string[]> rows;
+                        var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(Within.Report - 3) }; if (askJob != null) askJob.Add(run); if (!fromAsk) lock (inFlight) inFlight.Add(run); List<string[]> rows;
                         try { rows = AdeeboMeter.PcReport.Run(m, run); } finally { lock (inFlight) inFlight.Remove(run); }
                         var sb = new StringBuilder("AdeeboMeter " + Program.Version + " · PC report · " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "\n(level: 0 fine, 1 worth a look, 2 problem)\n");
                         foreach (var rw in rows)

@@ -222,7 +222,7 @@ namespace AdeeboMeter
             }
             return "";
         }
-        static readonly Regex Cancel = new Regex(@"^(?:(?:no|nope|nah|wait|stop|oh)[ ,]*)*(?:no|nope|nah|never ?mind|cancel(?: (?:it|that))?|stop(?: (?:it|that))?|forget (?:it|that)|do not|do not do (?:it|that)|not now|leave it|wait)$", Ic);
+        static readonly Regex Cancel = new Regex(@"^(?:(?:no|nope|nah|wait|stop|oh)[ ,]*)*(?:no|nope|nah|never ?mind|cancel(?: (?:it|that))?|stop(?: (?:it|that))?|forget (?:it|that)|do not|do not do (?:it|that)|not now|leave it|wait|(?:please )?(?:stop|cancel|abort|end) (?:it|that|this|(?:(?:the|this|that|my|your) )?(?:running )?(?:check|checks|checkup|test|tests|speed ?test|diagnosis|scan|measurement|run))(?: (?:now|please|running))?|stop (?:running|checking|testing|measuring)(?: (?:it|that|now|please))?)$", Ic);
         static readonly Regex Fix = new Regex(@"^(?:(?:no|nope|nah|sorry|actually|wait|oops|oh|not that|hold on|i mean|i meant|make that|rather)[ ,]+)+(?=\S)", Ic);
         static readonly Regex More = new Regex(@"^(?:and|what about|how about|same for|same but|ok and|also|then|compared (?:to|with)|versus|vs|with|on|for)\b[ ,]*(?:also |then |what about |how about |for |on |the |my |about )*", Ic);
 
@@ -360,6 +360,9 @@ namespace AdeeboMeter
             if (call == "unpin_destination" && arg != "") { r.Offer = Chip("Watch " + arg, "pin_destination", Args("target", arg)); r.Go = true; r.Chips.Add(r.Offer); return r.Say("I can watch " + arg + " again."); }
             if (call == "flush_dns") return r.Say("There is nothing to undo: Windows fills its list of names again by itself as you use the internet.");
             if (call == "mark_timeline") return r.Say("The note stays on the timeline: I can't remove it from the chat.");
+            if (call == "note_incident") { r.Chips.Add(Open("changes")); return r.Say("That added a note to incident " + (arg == "" ? "you named" : arg) + ". It stays there: neither this chat nor a page can remove one note. It is a line in incident-notes.txt, in AdeeboMeter's data folder."); }
+            if (call == "flow_propose") { r.Chips.Add(Open("flows")); return r.Say("That saved the flow" + (arg == "" ? "" : " " + arg) + ", switched off, so it does nothing by itself. To take it away: " + AskTopics.FlowsPage + " › My flows, right-click it, Delete…. I can't do that from the chat."); }
+            if (call == "flow_run") { r.Chips.Add(Open("flows")); return r.Say("That ran the flow" + (arg == "" ? "" : " " + arg) + " once. Its checks changed nothing on this PC, but the run's results were kept: they are in " + AskTopics.FlowsPage + " › Outputs, and go by themselves after " + N(Cfg.FlowKeepDays) + " days."); }
             if (call == "persona" || call == "mood") { r.Chips.Add(Chip("Open Settings at Mood", "open:settings:Mood")); return r.Say("Choose the voice and the mood you had in Settings › Companion."); }
             return r.Say(call == "" ? "I haven't changed anything in this chat, so there is nothing to undo." : "There is nothing to undo: that only measured or showed something, it changed nothing.");
         }

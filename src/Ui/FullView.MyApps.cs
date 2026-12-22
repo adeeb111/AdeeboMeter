@@ -425,7 +425,7 @@ namespace AdeeboMeter
             if (appsInstalled < 0) return y;
             bool full = AppsIdleKnown(appsSince, DateTime.Now);   /* under 90 days of sessions, "not in 90 days" (and "you could free") would be a guess */
             var tiles = new[] {
-                Tuple.Create(L.T("Installed"), appsInstalled.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("{0} seen running this week"), appsWeek), 3),
+                Tuple.Create(L.T("Installed (no Store apps)"), appsInstalled.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("{0} seen running this week"), appsWeek), 3),
                 Tuple.Create(L.T("On disk"), Storage.Size(appsDisk), "", 3),
                 full ? Tuple.Create(L.T("Not seen running in 90 days"), appsIdle.ToString("N0", CultureInfo.CurrentCulture), appsIdleBytes > 0 ? string.Format(L.T("{0} you could free"), Storage.Size(appsIdleBytes)) : "", 3)
                      : Tuple.Create(L.T("Not seen running yet"), appsIdle.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("watching since {0}"), MsWhen(appsSince)), 3),

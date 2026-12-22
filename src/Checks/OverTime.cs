@@ -578,10 +578,12 @@ namespace AdeeboMeter
                         if (me != null) rows.Add(me.Band.StartsWith("2.4", StringComparison.Ordinal) ? R(1, "Shares the air with Wi-Fi?", "yes - your Wi-Fi is on 2.4 GHz too", "If the sound cuts out, use your Wi-Fi's 5 GHz band, or a cable.", "w") : R(0, "Shares the air with Wi-Fi?", "no - your Wi-Fi is on " + me.Band, "", "w"));
                     }
                     rows.Add(R(-1, "PAIRED WITH THIS PC", Math.Min(40, devs.Count) + (devs.Count > 40 ? " of " + devs.Count : "") + (devs.Count == 1 ? " device" : " devices"), "", "w"));
+                    /* 22 Dec: "present" is only "paired and in range once" - a headset in its case read as a green "available". Windows says whether it is connected (either half of a dual one) */
+                    Func<Bt, bool?> on = d => { var all = list.Where(x => x.Id.IndexOf("\\DEV_", StringComparison.OrdinalIgnoreCase) >= 0 && DevKey(x.Id) == DevKey(d.Id)).Select(x => DevInfo.Connected(x.Id)).ToList(); return all.Any(x => x == true) ? true : all.Any(x => x == false) ? false : (bool?)null; };
                     foreach (var d in devs.OrderByDescending(d => d.Present).ThenBy(d => d.Name).Take(40))
                     {   /* bug-hunt L-289: code 45 is Windows' "not connected right now" - for Bluetooth that's just out of range, not a fault */
-                        bool fault = d.Err != 0 && d.Err != 45, here = d.Present && d.Err != 45;
-                        rows.Add(R(fault ? 2 : here ? 0 : 3, d.Name, fault ? DevInfo.Problem((int)d.Err)[0] : here ? "available" : "paired, not around right now", fault ? DevInfo.Problem((int)d.Err)[1] : "", "w"));
+                        bool fault = d.Err != 0 && d.Err != 45, here = d.Present && d.Err != 45; bool? con = on(d);
+                        rows.Add(R(fault ? 2 : con == true ? 0 : 3, d.Name, fault ? DevInfo.Problem((int)d.Err)[0] : BtSays(con, here), fault ? DevInfo.Problem((int)d.Err)[1] : "", "w"));
                     }
                     rows.Add(R(3, "Only yours", "devices paired with this PC - other people's phones and watches nearby are never listed or recorded", "", "i"));
                 }
@@ -591,6 +593,7 @@ namespace AdeeboMeter
         }
 
         sealed class Bt { public string Name = "", Id = ""; public uint Err; public bool Present; }
+        internal static string BtSays(bool? connected, bool here) { return connected == true ? "connected now" : !here ? "paired, not around right now" : connected == false ? "paired, not connected" : "paired - Windows doesn't say if it is connected"; }
         static string DevKey(string id) { var mm = Regex.Match(id ?? "", @"DEV_([0-9A-F]{12})", RegexOptions.IgnoreCase); return mm.Success ? mm.Groups[1].Value.ToUpperInvariant() : id; }   /* two "AirPods" are two devices */
         // ---------- another device using my address? Windows notices it (Tcpip 4199) - read live and for 30 days
         public static List<string[]> DuplicateIp(Monitor m)

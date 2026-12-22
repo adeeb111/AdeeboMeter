@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 
@@ -115,6 +116,18 @@ namespace AdeeboMeter
             "\u5bc6\u7801\u9519\u8bef",
             "The passphrase must be long"
         };
+        sealed class LastCut : Exception { }
+        static string LastSet(string word) { return "autostart=1\r\ntheme=dark\r\npreset=balanced\r\ngw=2\r\nnet=15\r\nwifi=30\r\napps=5\r\nalerts=1\r\nquiet=1\r\nwatch=1\r\nfade=1\r\nfollow=" + word + "\r\nsetupuses=\r\n"; }
+        static void LastUpd(Action<string> run)
+        {
+            string r = Path.Combine(Path.GetTempPath(), "am-upd-" + Guid.NewGuid().ToString("N").Substring(0, 8)), v8 = Path.Combine(r, "1.1.8");
+            try
+            {
+                Directory.CreateDirectory(v8); File.WriteAllText(Path.Combine(v8, SetupFiles.Exe), "old program"); File.WriteAllText(Path.Combine(r, "download.bin"), "the new program"); File.WriteAllText(Path.Combine(v8, SetupFiles.Policy), "history_days = 30\r\n");
+                File.WriteAllText(Path.Combine(v8, SetupFiles.Settings), LastSet("first")); File.SetLastWriteTimeUtc(Path.Combine(v8, SetupFiles.Settings), DateTime.UtcNow.AddDays(-1)); run(r);
+            }
+            finally { try { Directory.Delete(r, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        }
         static partial void R119LastTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
             T("Top row: what doesn't fit goes into More, never off the edge", () =>
@@ -169,6 +182,52 @@ namespace AdeeboMeter
                     if (d.ContainsKey("free")) bad.Add(code + ": the lone word \"free\" is back");
                 }
                 if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
+            });
+            // ---------------------------------------------------------------- the update, on made-up folders: cut after every step, then again from the start
+            T("Update: cut off after any step, then run again - newest settings, policy and a program are always there", () =>
+            {
+                foreach (string step in new[] { "", "folder", "part", "exe", "settings", "policy", "point" }) LastUpd(r =>
+                {
+                    string v8 = Path.Combine(r, "1.1.8"), v9 = Path.Combine(r, "1.1.9"), s8 = Path.Combine(v8, SetupFiles.Settings), s9 = Path.Combine(v9, SetupFiles.Settings); string points = Path.Combine(v8, SetupFiles.Exe);
+                    Action<string> alive = z => { if (!File.Exists(points)) throw new Exception(step + ": nothing to start after " + z); if (File.ReadAllText(points) != (points.Contains("1.1.8") ? "old program" : "the new program")) throw new Exception(step + ": half a program after " + z); };
+                    Action<string> run = cut => { try { SetupFiles.Update(r, "1.1.9", Path.Combine(r, "download.bin"), Path.GetDirectoryName(points), null, null, true, x => points = x, z => { alive(z); if (z == cut) throw new LastCut(); }); } catch (LastCut) { } alive("the cut"); };
+                    if (step != "") { run(step); if (points.Contains("1.1.8")) { File.WriteAllText(s8, LastSet("newer")); File.SetLastWriteTimeUtc(s8, DateTime.UtcNow.AddMinutes(5)); } }   /* back in 1.1.8, a setting is changed */
+                    bool changed = step != "" && step != "point"; run(null);
+                    string got = File.ReadAllText(s9); if (!got.Contains("follow=" + (changed ? "newer" : "first")) || !got.StartsWith("autostart=1", StringComparison.Ordinal)) throw new Exception(step + ": stale settings");
+                    if ((step == "settings" || step == "policy") && Directory.GetFiles(v9, SetupFiles.Settings + ".before-update*").Length != 1) throw new Exception(step + ": the replaced settings weren't kept");
+                    if (!File.Exists(Path.Combine(v9, SetupFiles.Policy)) || !points.Contains("1.1.9") || !File.Exists(s8) || Directory.GetFiles(v9, "*.part").Length > 0) throw new Exception(step + ": policy, program or the old folder");
+                });
+            });
+            T("Update: empty, cut-off and junk settings are never taken for settings", () => LastUpd(r =>
+            {
+                string v8 = Path.Combine(r, "1.1.8"), s8 = Path.Combine(v8, SetupFiles.Settings), s9 = Path.Combine(r, "1.1.9", SetupFiles.Settings); Directory.CreateDirectory(Path.GetDirectoryName(s9)); string whole = LastSet("first");
+                foreach (var bad in new[] { "", "autostart=1\r\n", whole.Substring(0, whole.Length / 2 + 3).TrimEnd('\r', '\n'), "\0\0\0\0", "a=b\r\nc=d\r\n" })
+                {
+                    File.WriteAllText(s9, bad); File.SetLastWriteTimeUtc(s9, DateTime.UtcNow.AddHours(1));
+                    SetupFiles.Update(r, "1.1.9", Path.Combine(r, "download.bin"), v8, null, null, false, x => { }, null);
+                    string got = File.ReadAllText(s9); if (!got.Contains("follow=first") || !got.StartsWith("autostart=0", StringComparison.Ordinal)) throw new Exception("taken for settings: " + bad.Length + " characters");
+                }
+                File.WriteAllText(s8, ""); File.WriteAllText(s8 + ".bak", LastSet("backup")); File.Delete(s9);   /* the one in use is empty: its backup */
+                SetupFiles.Update(r, "1.1.9", Path.Combine(r, "download.bin"), v8, null, null, true, x => { }, null); if (!File.ReadAllText(s9).Contains("follow=backup")) throw new Exception("the backup wasn't used");
+            }));
+            T("Update: a program file that vanishes is never pointed at, and the reason is said", () => LastUpd(r =>
+            {
+                bool pointed = false; Exception got = null;
+                try { SetupFiles.Update(r, "1.1.9", Path.Combine(r, "download.bin"), Path.Combine(r, "1.1.8"), null, null, true, x => pointed = true, z => { if (z == "settings") File.Delete(Path.Combine(r, "1.1.9", SetupFiles.Exe)); }); } catch (IOException e) { got = e; }
+                if (pointed || got == null || SetupFiles.Why(got) == got.Message || SetupFiles.Why(new IOException("x", unchecked((int)0x80070070))) == "x" || !File.Exists(Path.Combine(r, "1.1.8", SetupFiles.Exe))) throw new Exception("pointed " + pointed);
+            }));
+            T("Older versions: cut off after any step, then again - settings and recordings kept, an assistant's path goes on", () =>
+            {
+                foreach (bool door in new[] { false, true }) foreach (string step in new[] { "", "recordings", "backup", "mark", "link", "emptied", "gone" }) LastUpd(r =>
+                {
+                    string v8 = Path.Combine(r, "1.1.8"), v9 = Path.Combine(r, "1.1.9"), at = (door ? "door " : "") + step; Directory.CreateDirectory(Path.Combine(v8, "mtr")); File.WriteAllText(Path.Combine(v8, "mtr", "a.csv"), "1"); Directory.CreateDirectory(Path.Combine(r, "agent")); Directory.CreateDirectory(Path.Combine(r, "my notes"));
+                    SetupFiles.Update(r, "1.1.9", Path.Combine(r, "download.bin"), v8, null, null, true, x => { }, null);
+                    if (SetupFiles.Tidy(r, "1.1.9", d => true, door, null) != 1 || !File.Exists(Path.Combine(v8, SetupFiles.Settings))) throw new Exception("removed while Windows still starts it");
+                    try { SetupFiles.Tidy(r, "1.1.9", d => false, door, z => { if (z == step) throw new LastCut(); }); } catch (LastCut) { }
+                    if (SetupFiles.Tidy(r, "1.1.9", d => false, door, null) != 0) throw new Exception(at + ": left over");
+                    string old = Path.Combine(v8, SetupFiles.Exe); if (door ? !File.Exists(old) || File.ReadAllText(old) != "the new program" || !File.Exists(Path.Combine(v8, SetupFiles.Door)) || File.Exists(Path.Combine(v8, SetupFiles.Settings)) : Directory.Exists(v8)) throw new Exception(at + ": the old folder");
+                    if (!File.Exists(Path.Combine(v9, "mtr", "a.csv")) || !File.ReadAllText(Path.Combine(v9, SetupFiles.Settings + ".from-1.1.8")).Contains("follow=first") || !Directory.Exists(Path.Combine(r, "my notes")) || File.ReadAllText(Path.Combine(v9, SetupFiles.Exe)) != "the new program") throw new Exception(at + ": something was lost");
+                });
             });
         }
     }

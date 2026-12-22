@@ -115,6 +115,9 @@ namespace AdeeboMeter
         internal static void SameColour(BreakResult r, Situation.Result sit, bool wifi = false)
         {
             if (sit != null && !r.Proxied && !r.Captive && ComesAndGoes(r, sit)) return;
+            /* one unanswered look, while Home's own lookups aren't failing: likely, not proven */
+            if (sit != null && r.BreakAt == 3 && !r.Proxied && !r.Captive && !sit.NoWayOut && !sit.Has(Situation.Kind.NamesDown) && (!sit.NoNames || sit.Doubt)) r.Sure = false;
+            if (sit != null && sit.Out && !sit.NetFault && r.BreakAt < 0 && r.Level == 0) { r.Level = 3; r.Why = (SituationNow.DoubtText(sit) + " " + r.Why).Trim(); return; }   /* the outage, by its time: Home is grey for it */
             if (sit == null || r.BreakAt >= 0 || r.Level < 0 || r.Level > 1) return;
             var f = sit.Found.FirstOrDefault(z => z.Lv > 0 && z.P != Situation.Part.Pc && z.K != Situation.Kind.WifiLow); if (f == null || sit.NoWayOut) return;
             string said = SituationNow.Plain(f, wifi); if (said == "") return;
@@ -126,10 +129,10 @@ namespace AdeeboMeter
         {
             if (sit.NoWayOut || r.Lv[4] != 0 && r.Lv[4] != 1 || r.BreakAt >= 0 && r.BreakAt != 3) return false; bool answered = r.Lv[3] == 0 || r.Lv[3] == 1;
             var f = sit.Get(Situation.Kind.NamesSlow); if (f != null && f.Sent == 0) f = null; var down = sit.Get(Situation.Kind.NamesDown);
-            if (f == null && !(answered && (down != null || sit.NamesLately && sit.Top == null))) return false;
+            if (f == null && !(answered && down != null || sit.NamesLately && !sit.NetFault)) return false;
             if (f != null && sit.Found.Any(z => z != f && z.Lv > f.Lv && z.P != Situation.Part.Pc)) return false;   /* something worse is said first */
             r.Verdict = L.T("Finding website addresses comes and goes"); r.Level = f != null ? f.Lv : down != null ? down.Lv : 3; r.Sure = false;
-            r.Why = f != null ? SituationNow.Names(f) : L.T("Your DNS server answered this time, but not a few minutes ago."); r.Basis = L.T("measured over the last minutes"); return true;
+            r.Why = f != null ? SituationNow.Names(f) : L.T(answered ? "Your DNS server answered this time, but not a few minutes ago." : "Your DNS server didn't answer just now, and it failed a few minutes ago too. In between it worked."); r.Basis = L.T("measured over the last minutes"); return true;
         }
 
         // read all six steps into one answer: where it breaks, and why that's the place

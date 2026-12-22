@@ -189,7 +189,7 @@ namespace AdeeboMeter
             public HashSet<string> LinkRoots;   /* where hard links are looked for: the Windows folder */
             public HashSet<ulong> Seen;   /* the ids of hard-linked files already counted */
             public List<Frame> Stack = new List<Frame>(), Restore; public int RestoreAt;   /* the folders being walked; the saved ones being gone back into */
-            public string PartialFile; public DateTime NextSave; public int Breath; public bool Lean; public long MemBase = GC.GetTotalMemory(false);   /* what the app held when the walk began */
+            public bool Gone; public string PartialFile; public DateTime NextSave; public int Breath; public bool Lean; public long MemBase = GC.GetTotalMemory(false);   /* what the app held when the walk began */
             public int Dones;   /* finished-folder names held over all open folders (DoneMax) */
             public System.Diagnostics.Stopwatch Work = System.Diagnostics.Stopwatch.StartNew();   /* time since the last sleep */
             public Dictionary<string, Cloud> CloudAt; public Cloud CurCloud;
@@ -247,7 +247,7 @@ namespace AdeeboMeter
             s.Root = new Node { Name = rootFull, Path = rootFull };
             long cache = 0;
             long logs = 0;
-            s.Root.Bytes = Walk(w, rootFull, 0, s.Root, false, ref cache, false, ref logs, null, 0, false, -1);
+            s.Root.Bytes = Walk(w, rootFull, 0, s.Root, false, ref cache, false, ref logs, null, 0, false, -1); Lost(w);
             Measure(w, true);
             w.Seen = null;
             s.Root.Files = s.Files;
@@ -298,6 +298,15 @@ namespace AdeeboMeter
             return p.Length > 3 ? p.TrimEnd('\\', '/') : p;
         }
 
+        // 22 Dec: a drive unplugged in the middle of a walk: what is left of it can't be read, and half a drive was kept as a whole one
+        // ("shrank by 14 GB"). Asked only when a folder can't be read; the walk stops there and goes on when the drive is back
+        internal static Func<bool> GoneFor;   /* the self-test's made-up drive */
+        static bool Lost(Walker w)
+        {
+            if (w.Gone || w.S.Folders < 2) return w.Gone; bool gone = GoneFor != null ? GoneFor() : ListFor == null && !Directory.Exists(w.S.Drive);
+            if (gone) { w.Gone = true; w.S.Partial = true; w.P.Stop = true; Program.Log("storage: " + w.S.Drive + " went away during the walk - not kept"); } return gone;
+        }
+
         // the bytes under a folder; node: kept when depth <= KeepDepth. data: the AppData record this folder counts toward.
         // A folder the saved walk was inside is gone back into: its own files and its finished folders are taken from the save
         static long Walk(Walker w, string full, int depth, Node node, bool inCache, ref long cacheOut, bool inLogs, ref long logsOut, DataDir data, int dataLevel, bool links, int force)
@@ -328,7 +337,7 @@ namespace AdeeboMeter
                 // its files: counted as Windows lists them, none kept (21 Dec: the folders come after, one at a time)
                 IEnumerable<Entry> items;
                 try { items = List(full, false); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; if (old == null) Blocked(s, full, node); return 0; }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; if (Lost(w)) return 0; if (old == null) Blocked(s, full, node); return 0; }
                 try
                 {
                     foreach (var it in items)
@@ -364,7 +373,7 @@ namespace AdeeboMeter
                         if (++w.Tick % 256 == 0) { Breathe(w); if (DateTime.UtcNow > w.Deadline) { s.Partial = true; break; } }   /* give way: pauses and pace from DriveCheck; the time limit holds inside a huge folder too */
                     }
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; if (old == null) { s.BlockedCount++; if (s.Blocked.Count < 20) s.Blocked.Add(full); } }   /* hunt 19 H2-6: a list that broke part-way - what it gave is kept and its folders are still walked; it's counted as partly unseen */
+                catch (Exception e) { if (e is OutOfMemoryException) throw; if (Lost(w)) return 0; if (old == null) { s.BlockedCount++; if (s.Blocked.Count < 20) s.Blocked.Add(full); } }   /* hunt 19 H2-6: a list that broke part-way - what it gave is kept and its folders are still walked; it's counted as partly unseen */
                 if (old != null) { total = old.FB; cacheHere = old.FC; logsHere = old.FL; if (data != null && old.FN > data.Newest) data.Newest = old.FN; }   /* 19 Dec PC review: the skipped own files and finished folders keep their last change - an app folder in use is never "left by a removed app" after a resume */
                 long filesHere = total; fr.FB = total; fr.FC = cacheHere; fr.FL = logsHere;
                 Dictionary<string, Done> doneAt = null; string first = null;
@@ -385,7 +394,7 @@ namespace AdeeboMeter
                 {
                     Entry sd;
                     try { if (!dirs.MoveNext()) break; sd = dirs.Current; }
-                    catch (Exception e) { if (e is OutOfMemoryException) throw; broke = true; break; }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; broke = true; Lost(w); break; }
                     if (++w.Tick % 256 == 0) Breathe(w);
                     if (w.P.Stop || DateTime.UtcNow > w.Deadline) { s.Partial = true; break; }
                     string sfull = Join(full, sd.Name);
@@ -580,7 +589,7 @@ namespace AdeeboMeter
         // can't be saved) what is finished is written to the partial file; Resume reads it back before the walk starts
         static void SaveSoon(Walker w)
         {
-            if (w.PartialFile == null || DateTime.UtcNow < w.NextSave) return;
+            if (w.PartialFile == null || w.Gone || DateTime.UtcNow < w.NextSave) return;
             foreach (var f in w.Stack) if (f.Links || f.NoCk) return;
             w.NextSave = DateTime.UtcNow + SaveEvery;
             try { SafeFile.WriteText(w.PartialFile, SavePartial(w)); }

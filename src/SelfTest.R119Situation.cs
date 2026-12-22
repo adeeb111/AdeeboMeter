@@ -29,7 +29,7 @@ namespace AdeeboMeter
         {
             var d = w.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(z => z.Split('=')).ToDictionary(z => z[0], z => z[1]);
             Func<string, string, string> s = (k, v) => { string z; return d.TryGetValue(k, out z) ? z : v; }; Func<string, double, double> n = (k, v) => { string z = s(k, ""); return z == "" ? v : z == "X" || z == "-" || z == "fail" ? double.NaN : double.Parse(z, CultureInfo.InvariantCulture); }; Func<string, bool> on = k => s(k, "0") == "1";
-            var x = new Situation.In { Offline = on("offline"), NoAddress = on("noaddr"), Wifi = d.ContainsKey("wifi"), Signal = d.ContainsKey("wifi") ? (int)n("wifi", 80) : -1, Vpn = on("vpn"), Proxied = on("proxy"), HomeRouter = s("home", "1") == "1", GwEver = s("gwever", "1") == "1", NetEver = s("netever", "1") == "1", Unconfirmed = on("unconf"), SignIn = on("sign") ? 1 : 0, Page = (int)n("page", 0), NamesLately = on("lately") };
+            var x = new Situation.In { Offline = on("offline"), NoAddress = on("noaddr"), Wifi = d.ContainsKey("wifi"), Signal = d.ContainsKey("wifi") ? (int)n("wifi", 80) : -1, Vpn = on("vpn"), Proxied = on("proxy"), HomeRouter = s("home", "1") == "1", GwEver = s("gwever", "1") == "1", NetEver = s("netever", "1") == "1", Unconfirmed = on("unconf"), SignIn = on("sign") ? 1 : 0, Page = (int)n("page", 0), NamesLately = on("lately") }; if (on("out")) { x.OutFrom = new DateTime(2026, 12, 22, 14, 2, 0); x.OutTo = new DateTime(2026, 12, 22, 14, 5, 0); }
             x.GwMs = n("gw", 2); x.GwSent = s("gw", "") == "-" ? 0 : 20; x.GwLost = x.GwMiss = s("gw", "") == "X" ? 20 : 0;
             x.NetMs = n("net", 18); x.NetSent = s("net", "") == "-" ? 0 : 30; x.NetMiss = s("net", "") == "X" ? 20 : 0; x.NetLost = x.NetMiss > 0 ? 20 : (int)n("lost", 0); x.NetLostLately = Math.Min(10, x.NetLost);
             string o = s("other", "-"); x.OtherSent = o == "-" ? 0 : (int)n("osent", 9); x.OtherLost = o == "X" ? x.OtherSent : (int)n("olost", 0); x.OtherMs = n("other", double.NaN);
@@ -196,6 +196,31 @@ namespace AdeeboMeter
                 if (Investigate.RowSaid("Your router", "no answer") != "Your router: no answer" || Investigate.RowSaid("Your router answers in", "60 ms") != "Your router answers in 60 ms") bad.Add("row in a sentence");
                 var lossy = new Situation.Finding { K = Situation.Kind.LinkLoss, Lost = 3, Sent = 20 }; if (SituationNow.Plain(lossy, false).Contains("Move closer") || L.Code == "en" && !SituationNow.Plain(lossy, true).Contains("Move closer")) bad.Add("move closer on a cable: " + SituationNow.Plain(lossy, false));
                 var felt = new Dictionary<string, string> { { "feltslow[who]:2", "this PC" } }; Func<bool, string> lead = net => { var g = new GuideRun { NetFault = net }; g.Conclude(2, net ? "The internet is losing replies." : "x"); Decide.Apply("slow", felt, g); return g.Finding; }; if (lead(true).Contains("this PC") || !lead(false).Contains("it was this PC")) bad.Add("network named, then this PC: " + lead(true) + " / " + lead(false));
+                end(bad);
+            });
+            T("r119 situation: a name server that comes and goes, and an outage that's over, are told apart everywhere", () =>
+            {
+                var bad = new List<string>(); double X = double.NaN; string head;
+                /* 1: Where's the break? - one failed look after a recent failure comes and goes; steady failure stays Confirmed */
+                Func<int, string, BreakResult> brk = (dns, w) => { var r = new BreakResult(); for (int i = 0; i < 6; i++) r.Lv[i] = 0; r.Lv[3] = dns; BreakCheck.Verdict(r, false); BreakCheck.SameColour(r, Situation.Judge(World(w))); return r; };
+                foreach (int dns in new[] { 0, 2 }) { var r = brk(dns, "lately=1"); if (r.Sure || r.Level != 3 || r.Verdict != L.T("Finding website addresses comes and goes")) bad.Add("failed lately, step " + dns + ": " + r.Verdict + " " + r.Level + " " + r.Sure); }
+                if (brk(2, "").Sure || !brk(2, "dns=fail").Sure || brk(2, "dns=fail").Level != 2) bad.Add("one failed look, or a steady failure");
+                var o = brk(0, "out=1"); if (o.Level != 3 || o.Verdict == L.T("Finding website addresses comes and goes") || !o.Why.Contains(SituationNow.DoubtText(Situation.Judge(World("out=1"))))) bad.Add("after an outage: " + o.Verdict + " " + o.Level + " " + o.Why);
+                if (L.Code == "en" && SituationNow.DoubtText(Situation.Judge(World("out=1"))).Contains("DNS")) bad.Add("an outage is said as DNS");
+                /* 2: the guided checks say what Home says */
+                foreach (var w in new[] { "lately=1", "out=1" }) { var g = new GuideRun(); if (!Investigate.DoubtSaid(g, Situation.Judge(World(w))) || g.Lv != 3 || g.Finding.Contains("DNS") != (w == "lately=1")) bad.Add("guided, " + w + ": " + g.Lv + " " + g.Finding); } if (Investigate.DoubtSaid(new GuideRun(), Situation.Judge(World("")))) bad.Add("a healthy line in doubt");
+                Func<Monitor> mon = () => { var m = new Monitor(); lock (m.L) { m.AdapterKind = "LAN"; m.Adapter = "Ethernet"; m.IfaceId = "eth0"; m.Gateway = "192.168.1.1"; m.PhysUp = true; m.LinkRead = true; m.NetIcmpEver = true; } for (int i = 0; i < 30; i++) { m.Cpu.Add(12); m.Mem.Add(45); m.Commit.Add(50); m.Disk.Add(5); m.Up.Add(0.1); m.Down.Add(1); m.GwSample(2); m.NetSample(18, "1.1.1.1", -1); } for (int i = 0; i < 6; i++) m.NamesSample(false, 20); return m; };
+                foreach (int k in new[] { 0, 1, 2 })
+                {
+                    var m = mon(); if (k == 1) { m.NamesSample(true, X); m.NetSample(18, "1.1.1.1", -1); m.NamesSample(false, 20); } if (k == 2) lock (m.L) { m.OutFrom = DateTime.Now.AddMinutes(-3); m.OutTo = DateTime.Now.AddMinutes(-1); m.OutStart = Clock.Mono.AddMinutes(-3); m.OutEnd = Clock.Mono.AddMinutes(-1); }
+                    m.JudgeForTest(out head); var s = m.BuildSnap(); m.Latest = s; var a = Ask.Answer("slow", s, X, X, 0); var g = new GuideRun(); Investigate.Slow(m, g, X, new PcRecord.Capture { Who = "app", Lv = 1 }); int want = k > 0 ? 3 : 0;
+                    if (s.Waiting != (k > 0) || a.Lv != want || g.Lv != want || k > 0 && g.Finding.Contains("that service") || k == 2 && (a.Title + a.Sub + g.Finding).Contains("DNS")) bad.Add("case " + k + ": Home " + head + " / Ask " + a.Lv + " " + a.Title + " / slow " + g.Lv + " " + g.Finding);
+                }
+                /* 3: only a lookup that failed while the pings got through is the name server's */
+                Action<Monitor, bool> cut = (m, first) => { if (first) m.NamesSample(true, X); for (int i = 0; i < 6; i++) { m.NetSample(X, "1.1.1.1", -1); m.OtherForTest(X); if (i == 2) m.NamesSample(true, X); } m.NetSample(18, "1.1.1.1", -1); };
+                foreach (bool first in new[] { false, true }) { var m = mon(); cut(m, first); var x = SituationNow.Of(m); if (x.NamesLately || x.NamesFailed || x.NamesFails != 0 || x.OutTo == default(DateTime)) bad.Add("the whole line was out, first " + first + ": lately " + x.NamesLately + ", failed " + x.NamesFailed + ", kept " + x.NamesFails + ", out " + x.OutTo); m.NamesSample(true, X); m.NetSample(18, "1.1.1.1", -1); m.NamesSample(false, 20); if (!SituationNow.Of(m).NamesLately) bad.Add("DNS failing after the outage is forgotten"); }
+                { var m = mon(); m.NamesSample(true, X); m.NetSample(18, "1.1.1.1", -1); cut(m, false); var x = SituationNow.Of(m); if (!x.NamesFailed || x.NamesFails != 1) bad.Add("a name server already down before the outage is cleared by it: " + x.NamesFails); }
+                { var m = mon(); m.OtherForTest(18); for (int i = 0; i < 2; i++) m.NetSample(X, "1.1.1.1", -1); m.NamesSample(true, X); m.NamesSample(false, 20); if (!SituationNow.Of(m).NamesLately) bad.Add("only the measuring address was quiet, and the DNS failure is lost"); }
                 end(bad);
             });
             T("r119 situation: every fault keeps its place when a second one joins it", () =>

@@ -128,6 +128,18 @@ namespace AdeeboMeter
                 for (int i = 0; i < 4; i++) m.NetSample(20, "1.1.1.1", 3); for (int i = 0; i < 4; i++) m.NetSample(double.NaN, "1.1.1.1", 3); m.NewNetwork();
                 if (!m.Events.Recent(9).Any(e => e.Text.StartsWith("Network changed", StringComparison.Ordinal))) throw new InvalidOperationException("a real change isn't said");
             });
+            T("r119 time: a night asleep that Windows didn't mention isn't an outage, a slow minute isn't a sleep", () =>
+            {
+                var bad = new List<string>(); foreach (bool said in new[] { false, true })
+                {
+                    var m = new Monitor(); DateTime t = Clock.Mono; m.StoodStill(t, 0); for (int i = 0; i < 4; i++) m.NetSample(20, "1.1.1.1", 3); for (int i = 0; i < 4; i++) m.NetSample(double.NaN, "1.1.1.1", 3);
+                    if (m.StoodStill(t.AddSeconds(100), 30) || m.StoodStill(t.AddSeconds(270), 0) || m.NetChangePending) bad.Add("a slow minute read as a sleep");
+                    if (said) m.Resumed(); else if (!m.StoodStill(t.AddHours(8), 0) || !m.NetChangePending) bad.Add("8 hours not seen");
+                    m.NetSample(20, "1.1.1.1", 3); m.NewNetwork(); m.NetSample(20, "1.1.1.1", 3); var ev = m.Events.Recent(9);
+                    if (ev.Any(e => e.Text.StartsWith("Internet back", StringComparison.Ordinal))) bad.Add("the night was called an outage"); if (!ev.Any(e => e.Text.StartsWith("PC slept", StringComparison.Ordinal))) bad.Add("the sleep isn't said: " + string.Join(" / ", ev.Select(e => e.Text)));
+                }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("r119 time: sign-in pages sent as 511 or 403 are seen; a proxy's 407, a 503 and a plain 403 aren't", () =>
             {
                 const string form = "<html><form action=/login>room</form></html>"; var l = new TcpListener(IPAddress.Loopback, 0); l.Start();

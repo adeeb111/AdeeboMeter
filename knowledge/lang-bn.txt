@@ -7825,7 +7825,6 @@ Making room...	জায়গা তৈরি হচ্ছে...
 Copying AdeeboMeter...	AdeeboMeter কপি হচ্ছে...
 Bringing your settings along...	আপনার সেটিংস আনা হচ্ছে...
 Adding it to Start and to Settings > Apps...	স্টার্ট ও Settings > Apps-এ যোগ করা হচ্ছে...
-Tidying up older versions...	পুরোনো সংস্করণগুলো গোছানো হচ্ছে...
 Closing AdeeboMeter...	AdeeboMeter বন্ধ হচ্ছে...
 Removing it from Start and Settings > Apps...	স্টার্ট ও Settings > Apps থেকে সরানো হচ্ছে...
 No route - Windows has nowhere to send it.	কোনো রুট নেই - Windows এটি কোথাও পাঠাতে পারে না।
@@ -8312,6 +8311,7 @@ yes	হ্যাঁ
 My Apps	আমার অ্যাপ
 Places connected now	এখন সংযুক্ত জায়গা
 Sessions where memory kept growing	যে সেশনে মেমরি বাড়তে থাকে
+Installed (no Store apps)	ইনস্টল করা (Store অ্যাপ বাদে)
 Installed	ইনস্টল করা
 Not seen running in 90 days	90 দিনে চলতে দেখা যায়নি
 named in a security or data line	নিরাপত্তা বা ডেটার লাইনে নাম আছে
@@ -9005,3 +9005,14 @@ Checked when you press Check again. Nothing is deleted for you.	"আবার �
 Once a day while Get the pages ready once a day is on.	"দিনে একবার পাতাগুলো প্রস্তুত রাখুন" চালু থাকলে দিনে একবার।
 Turn on Ask (pilot)	Ask চালু করুন (পরীক্ষামূলক)
 It answers in words, on this PC. Nothing is sent.	এই পিসিতেই কথায় উত্তর দেয়। কিছুই পাঠানো হয় না।
+The internet was out for a moment at {0}. It works again now.	{0}-এ ইন্টারনেট অল্প সময়ের জন্য বন্ধ ছিল। এখন আবার কাজ করছে।
+The internet was out from {0} to {1}. It works again now.	{0} থেকে {1} পর্যন্ত ইন্টারনেট বন্ধ ছিল। এখন আবার কাজ করছে।
+the internet was out a few minutes ago	কয়েক মিনিট আগে ইন্টারনেট বন্ধ ছিল
+Your DNS server didn't answer just now, and it failed a few minutes ago too. In between it worked.	আপনার DNS সার্ভার এইমাত্র উত্তর দেয়নি, কয়েক মিনিট আগেও ব্যর্থ হয়েছিল। মাঝখানে কাজ করছিল।
+Your settings file is in use by another program. Try again in a minute.	আপনার সেটিংস ফাইলটি অন্য একটি প্রোগ্রাম ব্যবহার করছে। এক মিনিট পরে আবার চেষ্টা করুন।
+There isn't enough free space on the disk. Free about 50 MB and try again.	ডিস্কে যথেষ্ট খালি জায়গা নেই। প্রায় 50 MB খালি করে আবার চেষ্টা করুন।
+Your virus scanner removed the new program file. Look at what it says about AdeeboMeter, then try again.	আপনার অ্যান্টিভাইরাস নতুন প্রোগ্রাম ফাইলটি সরিয়ে দিয়েছে। AdeeboMeter সম্পর্কে সেটি কী বলছে দেখুন, তারপর আবার চেষ্টা করুন।
+Windows didn't allow writing to the install folder. A security program or your IT team may block it.	Windows ইনস্টল ফোল্ডারে লিখতে দেয়নি। কোনো নিরাপত্তা প্রোগ্রাম বা আপনার IT টিম এটি আটকাতে পারে।
+Installed, but it didn't start: {0}.	ইনস্টল হয়েছে, কিন্তু চালু হয়নি: {0}।
+Your earlier version is running again, with your settings.	আপনার আগের সংস্করণটি আবার চলছে, আপনার সেটিংস সহ।
+it closed again at once	সঙ্গে সঙ্গে বন্ধ হয়ে গেছে

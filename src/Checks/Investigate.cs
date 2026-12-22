@@ -27,6 +27,7 @@ namespace AdeeboMeter
         public List<string[]> ObservedCopy() { lock (Observed) return Observed.ToList(); }
         // a row judged again once more is known (bug-hunt ML-94: a quiet router turns out fine when the internet works through it)
         public void Relevel(string whatStarts, int lv) { lock (Observed) foreach (var o in Observed) if (o[2].StartsWith(whatStarts, StringComparison.Ordinal)) o[1] = lv.ToString(CultureInfo.InvariantCulture); }
+        public bool InDoubt;   /* works now, but lookups or the whole line failed minutes ago */
         public bool NetFault;   /* the flow found a fault on the network */
         public void Conclude(int lv, string finding) { Lv = lv; Finding = finding; }
     }
@@ -82,7 +83,7 @@ namespace AdeeboMeter
         }
 
         // ---------- the internet is slow
-        static void Slow(Monitor m, GuideRun r) { m.LookAgain(); int nb; double bloat = Bloat.Extra(out nb); Slow(m, r, bloat, PcRecord.Judge(PcRecord.Last(120), DateTime.Now)); if (r.Lv == 0) { string page, err; int ep = m.Epoch; PortalTest(out page, out err); PageKept(m, page, err, ep); PageSaid(r, page, err); } }
+        static void Slow(Monitor m, GuideRun r) { m.LookAgain(); int nb; double bloat = Bloat.Extra(out nb); Slow(m, r, bloat, PcRecord.Judge(PcRecord.Last(120), DateTime.Now)); if (r.Lv == 0 || r.InDoubt) { string page, err; int ep = m.Epoch; PortalTest(out page, out err); PageKept(m, page, err, ep); PageSaid(r, page, err); } }
         // quick replies say nothing about web pages: a firewall or a dead proxy lets pings through and stops the rest. A check someone started tries one page before it says all is well
         // kept for Home, Ask and It felt slow. The switch off, or a test server in trouble, says nothing either way
         internal static void PageKept(Monitor m, string page, string err, int epoch) { if (err == "off" || err.StartsWith("the test server", StringComparison.Ordinal)) return; m.PageSaw(page == "" && err == "", epoch); }
@@ -117,7 +118,7 @@ namespace AdeeboMeter
             r.Obs(gwOff ? "u" : "m", gwOff || gwQuiet ? 3 : double.IsNaN(gw) ? 2 : sit.Hop, double.IsNaN(gw) ? "Your router" : "Your router answers in", gwOff ? "not measured - the router check is off (Settings)" : gwQuiet ? "doesn't answer ping (some routers never do)" : double.IsNaN(gw) ? "no answer" : F(gw, " ms") + " (worst " + F(gwMax, " ms") + ")" + (sit.Has(Situation.Kind.RouterPing) ? " - it answers its own pings late, but passes traffic faster than that, so it isn't slow" : ""));
             r.Obs(netOff ? "u" : "m", netOff || sit.Has(Situation.Kind.Proxy) ? 3 : sit.Has(Situation.Kind.OneAddress) ? 0 : sit.Of(Situation.Part.Line) == 3 ? 3 : sit.Of(Situation.Part.Line), double.IsNaN(net) ? "The internet" : "The internet answers in", netOff ? "not measured - the internet check is off (Settings)" : double.IsNaN(net) ? "no answer" : F(net, " ms") + (double.IsNaN(jit) ? "" : " · jitter " + F(jit, " ms")) + (sit.Has(Situation.Kind.OneAddress) ? " - only the address it measures; another one answers well" : ""));
             if (x.NetSent > 0 && !netOff) r.Obs("m", lossF != null ? lossF.Lv : 0, "Lost replies", x.NetLost + " of the last " + x.NetSent + (x.NetLost > 0 && lossF == null ? " - too few to call it loss" : ""));
-            r.Obs(double.IsNaN(dns) && !x.NamesFailed ? "u" : "m", x.NamesFailed ? sit.NoWayOut || x.Proxied ? 3 : sit.Has(Situation.Kind.NamesDown) ? 2 : 1 : double.IsNaN(dns) ? 3 : sit.Of(Situation.Part.Names) == 3 ? 0 : sit.Of(Situation.Part.Names), "Name lookups (DNS)", x.NamesFailed ? "no answer" : double.IsNaN(dns) ? "not measured yet" : F(dns, " ms") + (sit.Has(Situation.Kind.NamesSlow) && sit.Get(Situation.Kind.NamesSlow).Sent > 0 ? ", but " + SituationNow.Lost(sit.Get(Situation.Kind.NamesSlow)) + " failed or were slow" : ""));
+            r.Obs(double.IsNaN(dns) && !x.NamesFailed ? "u" : "m", x.NamesFailed ? sit.NoWayOut || x.Proxied ? 3 : sit.Has(Situation.Kind.NamesDown) ? 2 : 1 : double.IsNaN(dns) ? 3 : sit.NamesLately && sit.Of(Situation.Part.Names) == 0 ? 3 : sit.Of(Situation.Part.Names) == 3 ? 0 : sit.Of(Situation.Part.Names), "Name lookups (DNS)", x.NamesFailed ? "no answer" : double.IsNaN(dns) ? "not measured yet" : F(dns, " ms") + (sit.Has(Situation.Kind.NamesSlow) && sit.Get(Situation.Kind.NamesSlow).Sent > 0 ? ", but " + SituationNow.Lost(sit.Get(Situation.Kind.NamesSlow)) + " failed or were slow" : sit.NamesLately ? " now, but failed a few minutes ago" : ""));
             r.Obs("w", sit.Has(Situation.Kind.Upload) ? 1 : 0, "Your PC is using", (double.IsNaN(down) ? "?" : down.ToString("0.0", CultureInfo.CurrentCulture)) + " Mb/s down · " + (double.IsNaN(up) ? "?" : up.ToString("0.0", CultureInfo.CurrentCulture)) + " Mb/s up");
             if (!double.IsNaN(bloat)) r.Obs("i", bloat > 20 ? 1 : 0, "Your router under load adds", F(bloat, " ms"));
             if (vpn) r.Obs("w", 0, "VPN", "connected (" + Draw.Trunc(vpnName, 30) + ") - company traffic takes the long way");
@@ -141,6 +142,7 @@ namespace AdeeboMeter
                 r.Conclude(r.ObservedCopy().Any(o => o[1] == "2") ? 2 : 1, "Nothing is badly slow, but not everything is clean: " + string.Join("; ", amber) + ". That's enough to notice on calls or games; on browsing it usually isn't.");
                 r.Next.Add("Run it again when it feels slow. If the same thing is worse then, it's the likely cause.");
             }
+            else if (!netOff && DoubtSaid(r, sit)) { }
             else if (gwOff || netOff || double.IsNaN(net) || double.IsNaN(cpu)) { r.Conclude(3, "Nothing slow in what was measured: router " + (double.IsNaN(gw) ? (gwOff ? "not measured" : "ignores ping") : F(gw, " ms")) + ", internet " + (double.IsNaN(net) ? "not measured" : F(net, " ms")) + (double.IsNaN(cpu) ? ", processor not measured" : "") + " - turn the checks that are off back on (Settings > Background checks) for a full answer."); }   /* 19 Dec (T28-4): a leg off or unmeasured is no all-clear */
             else { r.Conclude(0, "Nothing on the path is slow right now: router " + (double.IsNaN(gw) ? (gwOff ? "not measured" : "ignores ping") : F(gw, " ms")) + ", internet " + (double.IsNaN(net) ? "not measured" : F(net, " ms")) + ". If one site or app feels slow, it's most likely that service, not your network."); r.Next.Add("Run A website or app won't open with that site's name - it times each step."); r.GoTab = "dest"; r.GoLabel = "Check a destination"; }
 
@@ -151,6 +153,12 @@ namespace AdeeboMeter
             if (double.IsNaN(bloat)) r.NotEst.Add("Latency under load - not enough busy and quiet minutes yet.");
         }
 
+        // Home is grey because lookups, or the whole line, failed minutes ago: the same here, never green and never the site's fault
+        internal static bool DoubtSaid(GuideRun r, Situation.Result sit)
+        {
+            string t = SituationNow.DoubtEn(sit); if (t == "") return false; r.InDoubt = true; r.Conclude(3, t); r.Next.Add("Run this again in a few minutes, or right away when it happens again.");
+            r.GoTab = sit.NamesLately ? "health" : "guide:drops"; r.GoLabel = sit.NamesLately ? "Open Health" : "Run I keep disconnecting"; return true;
+        }
         // a row inside a sentence: "Your router answers in 60 ms", but "Your router: no answer"
         internal static string RowSaid(string name, string val) { return name + (name.EndsWith(" in", StringComparison.Ordinal) || name.EndsWith(" adds", StringComparison.Ordinal) || name.EndsWith(" using", StringComparison.Ordinal) ? " " : ": ") + val; }
         // the first finding in this check's words, and the first step that fits it

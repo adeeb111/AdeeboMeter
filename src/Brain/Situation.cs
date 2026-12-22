@@ -34,7 +34,8 @@ namespace AdeeboMeter
             public bool Vpn; public double UsualGw = double.NaN, UsualNet = double.NaN;   /* what it was judged against */
             public bool LinkClean;                        /* the hop to the router was measured, and nothing about it is doubtful: only then "your router answers normally" */
             public bool Wifi, NamesLately; public int Page;   /* already known, never asked for: a lookup failed in the last minutes; a test web page opened (1), didn't (-1) or wasn't tried lately (0) */
-            public bool Doubt { get { return NamesLately || Page < 0; } }   /* nothing is wrong this second, but it isn't plain fine either */
+            public DateTime OutFrom, OutTo; public bool Out { get { return OutTo != default(DateTime); } }   /* the whole line was out in the last minutes, lookups and all: an outage, never a name server that comes and goes */
+            public bool Doubt { get { return NamesLately || Out || Page < 0; } }   /* nothing is wrong this second, but it isn't plain fine either */
             public int Lv;                                /* 0 fine, 1 a look, 2 a problem, 3 can't tell */
             public Finding Top { get { return Found.Count > 0 && Found[0].Lv > 0 ? Found[0] : null; } }
             // the hop to the router as one colour: slow, losing replies, jumping, or slow over a weak signal
@@ -82,7 +83,7 @@ namespace AdeeboMeter
             // proves the address is there, never that nothing is lost); NoPing: it never answered a ping, so it says nothing about loss
             public int OtherUp = -1; public bool OtherNoPing;
             // the last lookups: failed, failed or slow, good ones since the last bad one, failures in a row; NamesFirst: they failed after the internet's last answer
-            public int NamesOf, NamesFails, NamesBad, NamesCalm, NamesFailRun, Page; public bool NamesFirst, NamesLately;
+            public int NamesOf, NamesFails, NamesBad, NamesCalm, NamesFailRun, Page; public bool NamesFirst, NamesLately; public DateTime OutFrom, OutTo;
             // names; SignIn: 0 not known, 1 a sign-in page answers, 2 the web test passes
             public bool NamesFailed; public double NamesMs = double.NaN; public int NamesN, SignIn; public bool Unconfirmed;
             // what this network is normally like, and what this PC sends
@@ -155,7 +156,7 @@ namespace AdeeboMeter
 
         internal static Result Judge(In x)
         {
-            var r = new Result { Wifi = x.Wifi, Page = x.Page, NamesLately = x.NamesLately && !x.NamesFailed, Vpn = x.Vpn, UsualGw = x.UsualGw, UsualNet = x.UsualNet };
+            var r = new Result { Wifi = x.Wifi, Page = x.Page, NamesLately = x.NamesLately && !x.NamesFailed, OutFrom = x.OutFrom, OutTo = x.OutTo, Vpn = x.Vpn, UsualGw = x.UsualGw, UsualNet = x.UsualNet };
             Pc(x, r);
             r.NoRouter = x.GwSent == 0; r.Few = x.Few && x.NetMiss < DeadAfter && x.SignIn != 1; r.NoNet = x.NetStale || x.NetSent == 0 || r.Few; r.NoNames = !x.NamesFailed && double.IsNaN(x.NamesMs);
             r.RouterQuiet = !r.NoRouter && !x.GwEver && x.GwLost == x.GwSent;

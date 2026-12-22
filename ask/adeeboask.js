@@ -198,9 +198,9 @@ export function askBot({ mindbot, registry, bridge, store }) {
         const chips = Array.isArray(d.chips) ? d.chips : [];
         let say = d.text;
         if (Array.isArray(d.did) && d.did[0] === 'cancel') {
-          /* a check waiting for Run gets its Not now; one already running can't be stopped from here, and that is said */
+          /* a check waiting for Run gets its Not now; one already running is stopped. AdeeboMeter says what happened */
           const c = await bridge.call('notnow', {}); lastOffer = null;
-          if (c && c.ok && c.data && c.data.running) say = 'The check you started finishes by itself; nothing else was started.';
+          if (c && c.ok && c.data && typeof c.data.say === 'string' && c.data.say) say = c.data.say;
         } else { lastFlow = flowIn(chips) || (d.keep ? lastFlow : null); lastOffer = d.offer || (d.keep ? lastOffer : null); if (typeof d.ctx === 'string') ctx = d.ctx; }
         const out = { kind: 'say', text: say };
         infos.set(out, { by: 'app', offer: d.offer || null, chips, go: !!(d.go && d.offer), ms: performance.now() - t0 });

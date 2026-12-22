@@ -201,7 +201,7 @@ namespace AdeeboMeter
             var looks = new List<double>(m.Dns.Values(4)); looks.Add(dnsNow); var onOff = sit.Get(Situation.Kind.NamesSlow); if (onOff != null && onOff.Sent == 0) onOff = null; double line = double.IsNaN(net) ? netTcp : net;
             if (dnsNow > 300 && ds != null) foreach (var again in new[] { "www.cloudflare.com", "www.wikipedia.org" }) { var sw2 = System.Diagnostics.Stopwatch.StartNew(); var q2 = Toolkit.Query(ds, again, 1, true); if (q2 != null && q2.Rcode == 0) looks.Add(sw2.ElapsedMilliseconds); }
             if (!double.IsNaN(dnsNow)) dnsNow = Ring.Middle(looks.ToArray());
-            r.Obs("m", double.IsNaN(dnsNow) ? 2 : sit.Has(Situation.Kind.NamesSlow) || looks.Count(z => !double.IsNaN(z)) >= 2 && Situation.NamesSlowAt(dnsNow, line) ? 1 : 0, "5. Names (DNS)", !double.IsNaN(dnsNow) ? F(dnsNow, " ms") + (onOff != null ? ", but " + SituationNow.Lost(onOff) + " lookups failed or were slow" : "") + (viaWindows ? " through Windows (encrypted DNS or the VPN's rules - " + dnsErr + ")" : " from " + ds) : dnsErr);
+            r.Obs("m", double.IsNaN(dnsNow) ? 2 : sit.Has(Situation.Kind.NamesSlow) || looks.Count(z => !double.IsNaN(z)) >= 2 && Situation.NamesSlowAt(dnsNow, line) ? 1 : sit.NamesLately ? 3 : 0, "5. Names (DNS)", !double.IsNaN(dnsNow) ? F(dnsNow, " ms") + (onOff != null ? ", but " + SituationNow.Lost(onOff) + " lookups failed or were slow" : sit.NamesLately ? " now, but failed a few minutes ago" : "") + (viaWindows ? " through Windows (encrypted DNS or the VPN's rules - " + dnsErr + ")" : " from " + ds) : dnsErr);
             if (double.IsNaN(dnsNow))
             {
                 r.Conclude(2, "The internet works, but website addresses can't be found (DNS: " + dnsErr + "). Most sites and apps won't open until DNS answers.");
@@ -249,6 +249,7 @@ namespace AdeeboMeter
                 r.Conclude(3, "Nothing looks wrong on the network - but this PC's " + string.Join(" and ", unmeasured) + " wasn't measured yet. Ask again in a few seconds.");
                 r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return;
             }
+            if (DoubtSaid(r, sit)) { around(); return; }
             // all fine: say what was checked, hand to the guided checks for a named symptom
             r.Conclude(0, "No problem found right now: your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet" + (portalOff ? " and website addresses (DNS)" : ", website addresses (DNS) and sign-in") + " all work. If something still fails, it's one site or app, or it comes and goes.");
             r.Next.Add("If one site or app fails: run A website or app won't open with its address.");

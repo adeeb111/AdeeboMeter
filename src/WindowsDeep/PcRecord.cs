@@ -109,7 +109,7 @@ namespace AdeeboMeter
             var nf = sit == null ? null : sit.Found.FirstOrDefault(f => f.Lv > 0 && f.P != Situation.Part.Pc && f.K != Situation.Kind.WifiLow);
             bool unsure = sit != null && (sit.Has(Situation.Kind.Unconfirmed) || sit.Has(Situation.Kind.Proxy));
             // what keeps the internet from being called fine, though its pings were: no page was tried, a lookup failed or a reply went missing
-            var doubts = new List<string>(); if (sit == null || sit.Page == 0) doubts.Add(L.T("opening web pages wasn't tried")); else if (sit.Page < 0) doubts.Add(L.T("a test web page didn't open")); if (sit != null && sit.NamesLately) doubts.Add(L.T("finding website addresses (DNS) failed a few minutes ago"));
+            var doubts = new List<string>(); if (sit == null || sit.Page == 0) doubts.Add(L.T("opening web pages wasn't tried")); else if (sit.Page < 0) doubts.Add(L.T("a test web page didn't open")); if (sit != null && sit.Out) doubts.Add(L.T("the internet was out a few minutes ago")); if (sit != null && sit.NamesLately) doubts.Add(L.T("finding website addresses (DNS) failed a few minutes ago"));
             bool cleared = doubts.Count == 0 && lost == 0;
             bool netKnown = inetN > 0 || gwN > 0 || nf != null, netBad = inetS >= 0.25 || gwS >= 0.25 || nf != null, near = gwS >= 0.25 && gwS >= inetS;
             var pc = new List<Tuple<double, string, string, string, double>>();   /* share, cause, culprit, fix, tie-break */

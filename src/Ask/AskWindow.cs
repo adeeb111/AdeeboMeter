@@ -196,7 +196,7 @@ namespace AdeeboMeter
             var at = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             if (!Bench && !BenchProfile && at.Width > 0) { string s = string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", at.X, at.Y, at.Width, at.Height); if (s != Cfg.AskAt) { Cfg.AskAt = s; Cfg.Save(); } }
             if (open == this) open = null;
-            idle.Stop(); trim.Stop(); stripTick.Stop(); waitingOk.Clear(); showing = null; asking = 0;   /* nothing waits on a closed window */
+            idle.Stop(); trim.Stop(); stripTick.Stop(); waitingOk.Clear(); showing = null; asking = 0; StopJobs();   /* nothing waits or runs on for a closed window */
             CloseView();
         }
         void CloseView()
@@ -261,7 +261,12 @@ namespace AdeeboMeter
                 case "environment": Off(id, () => Machine(M)); return;
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"), S(args, "kind"), S(args, "sure") == "1")); return;
                 case "askapp": { string q1 = S(args, "text"), c1 = S(args, "ctx"), s1 = S(args, "said"); Off(id, () => (object)AskApp(q1, c1, s1)); return; }   /* what AdeeboMeter can do, in plain words (AskDo): its readings, checks, pages and settings */
-                case "notnow": { bool any = showing != null; while (showing != null) Answer(false); Reply(id, true, new Dictionary<string, object> { { "waiting", any }, { "running", going > 0 } }); return; }   /* "no, wait": the page can say Not now for the person, never Run */
+                case "notnow":   /* "no, wait": the page can say Not now for the person, never Run - and a running check of this chat is stopped */
+                    {
+                        bool any = showing != null; while (showing != null) Answer(false); var stop = StopJobs(); bool quick = going > 0;
+                        if (stop.Count == 0) { Reply(id, true, new Dictionary<string, object> { { "waiting", any }, { "running", quick }, { "say", quick ? "What you allowed is already being done and can't be stopped halfway. Nothing else was started." : any ? "Okay, it wasn't started." : "" } }); return; }
+                        Off(id, () => new Dictionary<string, object> { { "waiting", any }, { "running", false }, { "say", AskJob.Say(stop) } }); return;
+                    }
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
@@ -270,7 +275,20 @@ namespace AdeeboMeter
             Reply(id, false, "Unknown call: " + name);
         }
         volatile string lastDone = "";   /* what was last run or changed here, for "undo it" */
-        volatile int going;   /* calls the person let run that haven't answered yet */
+        volatile int going;   /* calls the person let run that haven't answered yet and can't be stopped (a quick change) */
+        readonly List<AskJob> jobs = new List<AskJob>();   /* the checks of this chat that are running; only this thread touches the list */
+        // every running check of this chat is told to stop; the page hears it at once, and what they still find is dropped
+        internal List<AskJob> StopJobs()
+        {
+            var l = jobs.ToList(); jobs.Clear();
+            foreach (var j in l) { j.Stop(); Program.Log("ask: stopped " + j.Name); Reply(j.Id, true, new Dictionary<string, object> { { "stopped", true } }); }
+            return l;
+        }
+        static bool exitWired;
+        internal static AskWindow ForTest(Monitor m) { var w = new AskWindow(m) { Bench = true }; var h = w.Handle; return w; }   /* never shown: no browser starts */
+        internal void GoForTest(string call, Dictionary<string, object> a) { Go(-2.0, call, a); }
+        internal int JobsNow { get { return jobs.Count; } }
+        protected override void Dispose(bool disposing) { if (disposing) StopJobs(); base.Dispose(disposing); }
         internal Dictionary<string, object> AskApp(string text, string ctx, string said = "")
         {
             var l = checksKept; if (l == null) l = Checks() as List<object>;
@@ -413,15 +431,37 @@ namespace AdeeboMeter
                 return;
             }
             if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); lastDone = call; Off(id, () => new Dictionary<string, object> { { "done", AskTopics.SetUpReady(rid) } }); return; }
-            var m = M; going++;
+            var m = M;
+            if (AskJob.Can(call))
+            {
+                if (!exitWired) { exitWired = true; Application.ApplicationExit += delegate { var w = Current; if (w != null) w.StopJobs(); }; }
+                var job = new AskJob(id, call, cargs); jobs.Add(job);
+                Task.Factory.StartNew(() =>
+                {
+                    object r; bool ok = true;
+                    try { var x = Mcp.RunForAsk(call, cargs, m, job); if (x.Item1 && !job.Stopped) lastDone = Did(call, cargs, x.Item2); r = new Dictionary<string, object> { { "ok", x.Item1 }, { "text", x.Item2 } }; if (job.Off()) r = new Dictionary<string, object> { { "stopped", true } }; }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; ok = false; r = e.Message; } finally { job.Ended.Set(); }
+                    try { if (!IsDisposed) BeginInvoke((Action)(() => { if (jobs.Remove(job)) Reply(id, ok, r); })); } catch (InvalidOperationException) { }   /* not in the list: it was stopped, and the page knows */
+                }, TaskCreationOptions.LongRunning);
+                return;
+            }
+            going++;
             Off(id, () =>
             {
                 Tuple<bool, string> r; try { r = Mcp.RunForAsk(call, cargs, m); } finally { try { if (!IsDisposed) BeginInvoke((Action)(() => { if (going > 0) going--; })); } catch (InvalidOperationException) { } }
-                if (r.Item1) lastDone = (call + " " + S(cargs, "target")).Trim();
+                if (r.Item1) lastDone = Did(call, cargs, r.Item2);
                 /* the agents' answer ("ask flow_results in a minute") said the person's way */
                 if (call == "flow_run" && r.Item1) return new Dictionary<string, object> { { "done", "Started " + S(cargs, "flow") + ". It takes seconds to a few minutes; ask \"what did my flows find\", or see " + AskTopics.FlowsPage + " › Outputs." } };
                 return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } };
             });
+        }
+        // what "undo" needs of the last thing done: the call and what it was done to (a flow under the name it was saved as)
+        internal static string Did(string call, Dictionary<string, object> a, string answer)
+        {
+            string what = S(a, "target");
+            if (call == "note_incident") { object n; what = a.TryGetValue("id", out n) && n != null ? Convert.ToString(n, CultureInfo.InvariantCulture) : ""; }
+            if (call == "flow_run" || call == "flow_propose") { what = S(a, "flow"); if (what == "") what = S(a, "name"); try { var d = Json.ParseWhole(answer ?? "") as Dictionary<string, object>; if (S(d, "flow") != "") what = S(d, "flow"); } catch (FormatException) { } }
+            return (call + " " + what).Trim();
         }
         // the bench runs only the calls a person would be asked about anyway, and its report says it answered Yes for them
         bool BenchMayRun(string call) { return call == "whats_wrong" || call == "where_is_the_break"; }
