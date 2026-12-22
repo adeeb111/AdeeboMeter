@@ -1,0 +1,66 @@
+# Outside examiner "agent": real MCP clients, measurements against Windows itself, performance and endurance.
+# It downloads the AdeeboMeter.exe that the build workflow made and tests that file from outside. Nothing is built,
+# released or changed here; the token only reads. The suite is in qualify/agent/.
+name: qualify-agent
+on:
+  push:
+    branches: ["qualify-run-agent"]
+    paths: ["qualify/agent/**", ".github/workflows/qualify-agent.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  examine:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.pick.outputs.jobs) }}
+    needs: pick
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            qualify
+            docs/agent-tools.json
+      - name: The program customers get (from the newest green build of dev-1.1.9)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $r = gh run list --workflow build.yml --branch dev-1.1.9 --status success --limit 1 --json databaseId,headSha | ConvertFrom-Json
+          New-Item -ItemType Directory C:\amq\dl -Force | Out-Null
+          gh run download $r[0].databaseId --name AdeeboMeter --dir C:\amq\dl
+          Get-ChildItem C:\amq\dl; Get-FileHash C:\amq\dl\AdeeboMeter.exe
+          "AM_COMMIT=$($r[0].headSha)" >> $env:GITHUB_ENV
+      - name: Clients and tools for the examiner (never part of the program)
+        shell: pwsh
+        run: |
+          python -m pip install -q mcp==1.30.0 uiautomation==2.0.29 psutil==7.2.2 pillow jsonschema
+          Copy-Item qualify/agent C:\amq\suite -Recurse; Copy-Item docs/agent-tools.json C:\amq\suite
+          Set-Location C:\amq\suite; npm init -y | Out-Null; npm install --no-audit --no-fund --ignore-scripts @modelcontextprotocol/sdk@1.32.3 @modelcontextprotocol/inspector@2.20.0
+      - name: Examine
+        shell: pwsh
+        working-directory: C:\amq\suite
+        run: python -u ${{ matrix.job }}.py
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: qualify-agent-${{ matrix.job }}
+          path: C:\amq\out\*
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: qualify
+      - id: p
+        run: echo "jobs=$(python3 -c 'import json;print(json.dumps(open("qualify/agent/jobs.txt").read().split()))')" >> "$GITHUB_OUTPUT"
