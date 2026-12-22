@@ -539,7 +539,7 @@ namespace AdeeboMeter
             List<Routes.R> matched; var best = Routes.Best(routeTable, ip, out matched);
             y = Lead2(g, AdeeboMeter.L.T("Every route that covers ") + target + " is a candidate; the most specific one (the longest prefix) wins, and only a tie goes to the lowest metric. A VPN takes over by adding routes more specific than yours - or two /1 routes that beat your /0 default.", x, y, w);
             var rows = routeTable.OrderBy(r => best == r ? 0 : matched != null && matched.Contains(r) ? 1 : 2).ThenByDescending(r => r.Prefix).ThenBy(r => r.Metric).Take(40).Select(r => { bool m = matched != null && matched.Contains(r), win = best == r; return new[] { Routes.Ip(r.Dest) + "/" + r.Prefix, (win ? "WINS  " : m ? "covers it  " : "") + "via " + (r.OnLink ? "on-link" : r.Gateway) + " · " + r.Iface + " · metric " + r.Metric + (r.Vpn ? " · VPN" : ""), win ? "0" : m ? "1" : "3" }; }).ToList();
-            return InfoCardOn(h, g, "YOUR ROUTE TABLE  ·  " + (best != null ? target + " LEAVES VIA " + (best.OnLink ? "THE LOCAL LINK" : best.Gateway) : "NO ROUTE FOR " + target), rows, null, x, y, w);
+            return InfoCardOn(h, g, best == null ? L.F("YOUR ROUTE TABLE  ·  NO ROUTE FOR {0}", target) : best.OnLink ? L.F("YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK", target) : L.F("YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}", target, best.Gateway), rows, null, x, y, w);
         }
 
         // ================================================================== the game latency budget

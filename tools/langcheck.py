@@ -28,6 +28,10 @@ for d, _, fs in os.walk(os.path.join(root, 'src')):
         t = open(os.path.join(d, f), encoding='utf-8').read()
         for m in re.finditer(r'L\.[TN]\("((?:[^"\\]|\\.)*)"\)', t): want.add(m.group(1).replace('\\"', '"').replace('\\\\', '\\'))
         for m in re.finditer(r'L\.F\("((?:[^"\\]|\\.)*)"\s*,', t): want.add(m.group(1).replace('\\"', '"').replace('\\\\', '\\'))   # L.F(format, args): translated like L.T
+        # 22 Dec: a card's title is translated by the helper that draws it, so it stands in the code without L.T (55 of them stayed English)
+        for m in re.finditer(r'(?:RowsCard\(g, |ListCard\(g, |TextCard\(g, |InfoCard\(g, |InfoCardOn\(\w+, g, |Kit\.Sent\(|DeskTitle\(g, [^"]{0,60})((?:[^",()]*\? )?"(?:[^"\\]|\\.)+"(?: : "(?:[^"\\]|\\.)+")?)(?=\s*[,)])', t):
+            for s in re.findall(r'"((?:[^"\\]|\\.)+)"', m.group(1)):
+                if re.search('[A-Za-z]{3}', s): want.add(s.replace('\\"', '"').replace('\\\\', '\\'))
         if f == 'FullView.Toolbox.cs':
             for m in re.finditer(r'T\("[a-z0-9]+", "([A-Z0-9 &/,\'?.-]+)", "((?:[^"\\]|\\.)*)"', t): want.add(m.group(1)); want.add(m.group(2))
             # hunt 19 H9-3: each input box's label and hint ("Label - hint"), split the way the Toolbox draws them

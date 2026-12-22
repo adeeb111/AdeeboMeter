@@ -9178,3 +9178,88 @@ slow disk warnings	磁盘缓慢警告
 driver warnings	驱动程序警告
 processor speed warnings	处理器速度警告
 graphics card warnings	显卡警告
+WHY IT STARTS	它为什么会启动
+WHERE IT COMES FROM	它来自哪里
+WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}	它现在在做什么  ·  测量于 {0}
+THE SERVICES LIVING IN THIS {0}	这个 {0} 里运行的服务
+AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED	通话之后  ·  只有数字，退出前保存在内存中 - 不录制任何内容
+NEW DEVICES ON YOUR NETWORK	你网络上的新设备
+WHAT IT SHOWS	它说明什么
+YOUR LINE RIGHT NOW	你的线路现在的情况
+YOUR LAST SPEED TEST	你最近一次测速
+THE REAL WALK (ASKED STRAIGHT FROM THIS PC)	真实的查询过程（直接从这台电脑询问）
+YOUR CONVERSATIONS THE ROUTER IS REMEMBERING RIGHT NOW (A FEW)	路由器现在记住的你的部分连接
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}	你的路由表  ·  {0} 从 {1} 出去
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK	你的路由表  ·  {0} 从本地链路出去
+YOUR ROUTE TABLE  ·  NO ROUTE FOR {0}	你的路由表  ·  没有到 {0} 的路由
+WHAT YOUR PC JUST DID  ·  {0} PACKETS	你的电脑刚刚做了什么  ·  {0} 个数据包
+WHAT YOUR PC JUST DID  ·  {0} PACKETS  ·  THE FIRST 30	你的电脑刚刚做了什么  ·  {0} 个数据包  ·  前 30 个
+RADIO	无线信号
+LINK TO YOUR ROUTER	到路由器的连接
+ADDRESSES	地址
+TRAFFIC SINCE THE ADAPTER STARTED	网卡启动以来的流量
+WHAT TO DO ABOUT IT	该怎么办
+At a Glance	概览
+Currencies Desk	货币
+Converter	换算器
+Commodities Desk	大宗商品
+Market Days Ahead	接下来的交易日
+Session Times	交易时段
+World Indexes	全球指数
+The World's Trading Day	全球交易日
+How They're Linked	它们之间的关联
+All Your Currencies	你的所有货币
+Cross Rates	交叉汇率
+How to Make It Better	如何改善
+How Savings Grow	储蓄如何增长
+Your Money Abroad	你的钱在国外
+Keep It Light	保持轻量
+WHAT WAS OBSERVED	观察到的情况
+DIAGNOSED	诊断
+HOW SURE	把握程度
+WHAT IS KNOWN	已知情况
+RULES THAT FIRE	触发的规则
+Match Details	比赛详情
+IPTV / Streaming Readiness	IPTV / 流媒体准备情况
+Weather at Kick-off	开赛时的天气
+Weather now	现在的天气
+Network Outlook	网络展望
+PC Outlook	电脑展望
+Before Kick-off	开赛之前
+The Teams You Follow	你关注的球队
+Where the Scores Come From	比分来自哪里
+Live Now	正在直播
+Final Scores	最终比分
+Check Your Stream	检查你的直播流
+Which Quality Will Play	能播放哪种画质
+Along the Way	沿途情况
+Earlier Checks	之前的检查
+WHO {0} IS TALKING TO	{0} 在和谁通信
+THE WAY TO {0}	到 {0} 的路径
+THE LOCK (TLS)	加密锁（TLS）
+WHICH ROUTE WINS FOR {0}	到 {0} 走哪条路由
+HOW YOUR PC GOT ITS ADDRESSES  ·  {0}	你的电脑如何获得地址  ·  {0}
+THE PROCESS FAMILIES	进程家族
+WHAT THEY'RE TALKING TO  ·  BY ROLE	它们在和什么通信  ·  按用途
+TEAMS CALLS: UDP OR TCP?	Teams 通话：UDP 还是 TCP？
+WHY IS OUTLOOK SLOW?  ·  THE USUAL SUSPECTS, CHECKED	Outlook 为什么慢？  ·  已检查常见原因
+WHAT YOUR TRAFFIC IS MADE OF  ·  {0} PACKETS	你的流量由什么组成  ·  {0} 个数据包
+WHAT IT MEANS	这意味着什么
+WI-FI ADVISOR	Wi-Fi 顾问
+LOOK-ALIKE NETWORKS NEARBY	附近的相似名称网络
+CABLE	网线
+VERDICT	结论
+NEXT	下一步
+WHY	原因
+DO THIS	请这样做
+RULED OUT	已排除
+WI-FI DROPS IN THE LAST 24 HOURS  ·  FROM WINDOWS' OWN LOG	过去 24 小时的 Wi-Fi 断线  ·  来自 Windows 自己的日志
+ADDRESS (DHCP) TROUBLE IN THE LAST 24 HOURS	过去 24 小时的地址（DHCP）问题
+None - your address renewed without a hitch.	没有 - 你的地址顺利续期。
+DEVICES ON YOUR NETWORK  ·  THE ONES YOUR PC HAS TALKED TO (NOTHING IS SCANNED)	你网络上的设备  ·  你的电脑联系过的（不做任何扫描）
+all good	一切正常
+fine, router a bit slow	正常，路由器稍慢
+busy / slow	繁忙 / 缓慢
+PC off / no history	电脑关机 / 无记录
+{0} processes, grouped into {1} programs. I know {2} of them by heart.	{0} 个进程，归为 {1} 个程序。其中 {2} 个我很熟悉。
+Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	Windows 没有提供信号或信道，因此无法判断无线环境 - 只测量了上面路由器的响应。

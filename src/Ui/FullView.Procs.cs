@@ -189,7 +189,7 @@ namespace AdeeboMeter
                 var intro = new Explain.Entry
                 {
                     Friendly = Voice.P("Meet the crew running your PC.", "What's running on this PC"), Close = -1,
-                    Tag = total + " processes, grouped into " + procs.Count + " programs. I know " + known + " of them by heart.",
+                    Tag = L.F("{0} processes, grouped into {1} programs. I know {2} of them by heart.", total, procs.Count, known),
                     What = L.T("Every program on your PC is one or more 'processes' - a running copy with its own memory. Windows itself is dozens of them, each with one job."),
                     How = L.T("Click a row on the left to see what it does and whether it's safe to close."),
                     Why = L.T("Once you know who's who, Task Manager stops being scary - and you'll know exactly what to close when the PC is struggling."),

@@ -173,7 +173,7 @@ namespace AdeeboMeter
                 var rows = new List<string[]> { new[] { "Winner", Routes.Plain(b), "0" } };
                 foreach (var o in m.Skip(1).Take(4)) rows.Add(new[] { "Also matched", Routes.Ip(o.Dest) + "/" + o.Prefix + " via " + o.Gateway + " (metric " + o.Metric + ") - less specific or costlier", "3" });
                 rows.Add(new[] { "Windows' own pick", pick > 0 && nic.TryGetValue(pick, out ni) ? ni.Name + (Monitor.IsVpn(ni) ? " (VPN)" : "") : "-", "3" });
-                y = InfoCardOn(travelCanvas, g, "WHICH ROUTE WINS FOR " + ask, rows, "travel.WINS", x, y, w);
+                y = InfoCardOn(travelCanvas, g, L.F("WHICH ROUTE WINS FOR {0}", ask), rows, "travel.WINS", x, y, w);
             }
             int shownRoutes = routeTable.Count(r => r.Dest >> 28 != 14 && r.Dest != 0xFFFFFFFF);   /* bug-hunt L-362: "the first 60" when there are more */
             y = Head(g, AdeeboMeter.L.T("ACTIVE ROUTES (IPv4)  ·  ") + shownRoutes +   /* 19 Dec (T107-2): the count of the routes listed (multicast and broadcast left out, as below) */ (shownRoutes > 60 ? "  ·  " + AdeeboMeter.L.T("the first") + " 60 " + AdeeboMeter.L.T("shown") : ""), x, y, w, "travel.ROUTES");
@@ -209,7 +209,7 @@ namespace AdeeboMeter
                     if (ip.DnsSuffix != "") rows.Add(new[] { "DNS suffix", ip.DnsSuffix + " - short names like 'printer' are tried as 'printer." + ip.DnsSuffix + "'", "3" });
                 }
                 catch (Exception e) { rows.Add(new[] { "Addresses", e.Message, "1" }); }
-                y = InfoCardOn(travelCanvas, g, "HOW YOUR PC GOT ITS ADDRESSES  ·  " + Draw.Trunc(pn.Name, 30).ToUpperInvariant(), rows, "travel.ADDR", x, y + 10 * S, w);
+                y = InfoCardOn(travelCanvas, g, L.F("HOW YOUR PC GOT ITS ADDRESSES  ·  {0}", Draw.Trunc(pn.Name, 30).ToUpperInvariant()), rows, "travel.ADDR", x, y + 10 * S, w);
             }
             return y;
         }
@@ -348,7 +348,7 @@ namespace AdeeboMeter
             if (chatPkts == null || chatPkts.Count == 0) return y;
             int n = chatPkts.Count;
             var byProto = chatPkts.GroupBy(p => p.Proto).OrderByDescending(gr => gr.Count()).Take(10).Select(gr => new[] { gr.Key, gr.Count() + " packets (" + (100.0 * gr.Count() / n).ToString("0", CultureInfo.CurrentCulture) + "%)", "3" }).ToList();
-            y = InfoCardOn(travelCanvas, g, "WHAT YOUR TRAFFIC IS MADE OF  ·  " + n + " PACKETS", byProto, "travel.CHAT", x, y, w);
+            y = InfoCardOn(travelCanvas, g, L.F("WHAT YOUR TRAFFIC IS MADE OF  ·  {0} PACKETS", n), byProto, "travel.CHAT", x, y, w);
             int v6 = chatPkts.Count(p => p.IpVer == "6" || p.Src.Contains(":")), quic = chatPkts.Count(p => p.Proto == "QUIC");
             var notes = new List<string[]>
             {

@@ -9186,3 +9186,89 @@ slow disk warnings	تحذيرات بطء القرص
 driver warnings	تحذيرات برامج التشغيل
 processor speed warnings	تحذيرات سرعة المعالج
 graphics card warnings	تحذيرات بطاقة الرسوميات
+WHY IT STARTS	لماذا يبدأ
+WHERE IT COMES FROM	من أين أتى
+WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}	ما يفعله الآن  ·  قيس عند {0}
+THE SERVICES LIVING IN THIS {0}	الخدمات الموجودة داخل {0} هذا
+AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED	بعد مكالماتك  ·  أرقام فقط، تبقى في الذاكرة حتى تغلق البرنامج - لا يُسجَّل شيء
+NEW DEVICES ON YOUR NETWORK	أجهزة جديدة على شبكتك
+WHAT IT SHOWS	ما الذي يوضحه
+YOUR LINE RIGHT NOW	خطك الآن
+YOUR LAST SPEED TEST	آخر اختبار سرعة لك
+THE REAL WALK (ASKED STRAIGHT FROM THIS PC)	المسار الحقيقي (بسؤال مباشر من هذا الحاسوب)
+YOUR CONVERSATIONS THE ROUTER IS REMEMBERING RIGHT NOW (A FEW)	بعض محادثاتك التي يتذكرها جهاز التوجيه الآن
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}	جدول المسارات لديك  ·  {0} يخرج عبر {1}
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK	جدول المسارات لديك  ·  {0} يخرج عبر الوصلة المحلية
+YOUR ROUTE TABLE  ·  NO ROUTE FOR {0}	جدول المسارات لديك  ·  لا مسار إلى {0}
+WHAT YOUR PC JUST DID  ·  {0} PACKETS	ما فعله حاسوبك للتو  ·  {0} حزمة
+WHAT YOUR PC JUST DID  ·  {0} PACKETS  ·  THE FIRST 30	ما فعله حاسوبك للتو  ·  {0} حزمة  ·  أول 30
+RADIO	الإشارة اللاسلكية
+LINK TO YOUR ROUTER	الوصلة إلى جهاز التوجيه
+ADDRESSES	العناوين
+TRAFFIC SINCE THE ADAPTER STARTED	البيانات منذ بدء تشغيل المحوّل
+WHAT TO DO ABOUT IT	ما الذي يمكن فعله
+At a Glance	نظرة سريعة
+Currencies Desk	العملات
+Converter	المحوّل
+Commodities Desk	السلع
+Market Days Ahead	أيام السوق القادمة
+Session Times	أوقات الجلسات
+World Indexes	المؤشرات العالمية
+The World's Trading Day	يوم التداول حول العالم
+How They're Linked	كيف ترتبط ببعضها
+All Your Currencies	كل عملاتك
+Cross Rates	الأسعار التقاطعية
+How to Make It Better	كيف تحسّنه
+How Savings Grow	كيف تنمو المدخرات
+Your Money Abroad	أموالك في الخارج
+Keep It Light	حافظ على الخفة
+WHAT WAS OBSERVED	ما تمت ملاحظته
+DIAGNOSED	التشخيص
+HOW SURE	درجة التأكد
+WHAT IS KNOWN	ما هو معروف
+RULES THAT FIRE	القواعد المنطبقة
+Match Details	تفاصيل المباراة
+IPTV / Streaming Readiness	الجاهزية للبث وIPTV
+Weather at Kick-off	الطقس عند انطلاق المباراة
+Weather now	الطقس الآن
+Network Outlook	توقعات الشبكة
+PC Outlook	توقعات الحاسوب
+Before Kick-off	قبل انطلاق المباراة
+The Teams You Follow	الفرق التي تتابعها
+Where the Scores Come From	من أين تأتي النتائج
+Live Now	مباشر الآن
+Final Scores	النتائج النهائية
+Check Your Stream	افحص البث لديك
+Which Quality Will Play	أي جودة ستعمل
+Along the Way	على طول الطريق
+Earlier Checks	الفحوصات السابقة
+WHO {0} IS TALKING TO	مع من يتواصل {0}
+THE WAY TO {0}	الطريق إلى {0}
+THE LOCK (TLS)	القفل (TLS)
+WHICH ROUTE WINS FOR {0}	أي مسار يفوز لـ {0}
+HOW YOUR PC GOT ITS ADDRESSES  ·  {0}	كيف حصل حاسوبك على عناوينه  ·  {0}
+THE PROCESS FAMILIES	عائلات العمليات
+WHAT THEY'RE TALKING TO  ·  BY ROLE	بماذا تتصل  ·  حسب الدور
+TEAMS CALLS: UDP OR TCP?	مكالمات Teams: ‏UDP أم TCP؟
+WHY IS OUTLOOK SLOW?  ·  THE USUAL SUSPECTS, CHECKED	لماذا Outlook بطيء؟  ·  فحص الأسباب المعتادة
+WHAT YOUR TRAFFIC IS MADE OF  ·  {0} PACKETS	مم تتكون بياناتك  ·  {0} حزمة
+WHAT IT MEANS	ماذا يعني ذلك
+WI-FI ADVISOR	مستشار الواي فاي
+LOOK-ALIKE NETWORKS NEARBY	شبكات متشابهة الاسم قريبة
+CABLE	الكابل
+VERDICT	الحكم
+NEXT	التالي
+WHY	لماذا
+DO THIS	افعل هذا
+RULED OUT	تم استبعاده
+Health	الصحة
+WI-FI DROPS IN THE LAST 24 HOURS  ·  FROM WINDOWS' OWN LOG	انقطاعات الواي فاي في آخر 24 ساعة  ·  من سجل ويندوز
+ADDRESS (DHCP) TROUBLE IN THE LAST 24 HOURS	مشكلات العنوان (DHCP) في آخر 24 ساعة
+None - your address renewed without a hitch.	لا شيء - تم تجديد عنوانك دون أي مشكلة.
+DEVICES ON YOUR NETWORK  ·  THE ONES YOUR PC HAS TALKED TO (NOTHING IS SCANNED)	الأجهزة على شبكتك  ·  التي تواصل معها حاسوبك (لا يُفحص شيء)
+all good	كل شيء جيد
+fine, router a bit slow	جيد، جهاز التوجيه بطيء قليلاً
+busy / slow	مشغول / بطيء
+PC off / no history	الحاسوب مطفأ / لا سجل
+{0} processes, grouped into {1} programs. I know {2} of them by heart.	{0} عملية، مجمّعة في {1} برنامجًا. أعرف {2} منها جيدًا.
+Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	لم يذكر ويندوز الإشارة أو القناة، لذا لا يمكن الحكم على الأثير - تُقاس فقط ردود جهاز التوجيه أعلاه.

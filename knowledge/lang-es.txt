@@ -9186,3 +9186,89 @@ slow disk warnings	avisos de disco lento
 driver warnings	avisos de controladores
 processor speed warnings	avisos de velocidad del procesador
 graphics card warnings	avisos de la tarjeta gráfica
+WHY IT STARTS	Por qué se inicia
+WHERE IT COMES FROM	De dónde viene
+WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}	Lo que hace ahora mismo  ·  medido a las {0}
+THE SERVICES LIVING IN THIS {0}	Los servicios dentro de este {0}
+AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED	Después de tus llamadas  ·  solo números, en memoria hasta que cierres - no se graba nada
+NEW DEVICES ON YOUR NETWORK	Dispositivos nuevos en tu red
+WHAT IT SHOWS	Lo que muestra
+YOUR LINE RIGHT NOW	Tu línea ahora mismo
+YOUR LAST SPEED TEST	Tu última prueba de velocidad
+THE REAL WALK (ASKED STRAIGHT FROM THIS PC)	El recorrido real (consultado directamente desde este PC)
+YOUR CONVERSATIONS THE ROUTER IS REMEMBERING RIGHT NOW (A FEW)	Algunas de tus conversaciones que el router recuerda ahora
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}	Tu tabla de rutas  ·  {0} sale por {1}
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK	Tu tabla de rutas  ·  {0} sale por el enlace local
+YOUR ROUTE TABLE  ·  NO ROUTE FOR {0}	Tu tabla de rutas  ·  sin ruta para {0}
+WHAT YOUR PC JUST DID  ·  {0} PACKETS	Lo que tu PC acaba de hacer  ·  {0} paquetes
+WHAT YOUR PC JUST DID  ·  {0} PACKETS  ·  THE FIRST 30	Lo que tu PC acaba de hacer  ·  {0} paquetes  ·  los 30 primeros
+RADIO	Radio
+LINK TO YOUR ROUTER	Enlace con tu router
+ADDRESSES	Direcciones
+TRAFFIC SINCE THE ADAPTER STARTED	Tráfico desde que arrancó el adaptador
+WHAT TO DO ABOUT IT	Qué hacer al respecto
+At a Glance	De un vistazo
+Currencies Desk	Divisas
+Converter	Conversor
+Commodities Desk	Materias primas
+Market Days Ahead	Próximos días de mercado
+Session Times	Horarios de sesión
+World Indexes	Índices mundiales
+The World's Trading Day	El día bursátil en el mundo
+How They're Linked	Cómo están relacionados
+All Your Currencies	Todas tus divisas
+Cross Rates	Tipos cruzados
+How to Make It Better	Cómo mejorarlo
+How Savings Grow	Cómo crecen los ahorros
+Your Money Abroad	Tu dinero en el extranjero
+Keep It Light	Mantenerlo ligero
+WHAT WAS OBSERVED	Lo que se observó
+DIAGNOSED	Diagnóstico
+HOW SURE	Grado de certeza
+WHAT IS KNOWN	Lo que se sabe
+RULES THAT FIRE	Reglas que se activan
+Match Details	Detalles del partido
+IPTV / Streaming Readiness	Listo para IPTV / streaming
+Weather at Kick-off	Tiempo al inicio del partido
+Weather now	Tiempo ahora
+Network Outlook	Previsión de la red
+PC Outlook	Previsión del PC
+Before Kick-off	Antes del inicio
+The Teams You Follow	Los equipos que sigues
+Where the Scores Come From	De dónde vienen los resultados
+Live Now	En vivo ahora
+Final Scores	Resultados finales
+Check Your Stream	Comprueba tu streaming
+Which Quality Will Play	Qué calidad se verá
+Along the Way	Por el camino
+Earlier Checks	Comprobaciones anteriores
+WHO {0} IS TALKING TO	Con quién habla {0}
+THE WAY TO {0}	El camino a {0}
+THE LOCK (TLS)	El candado (TLS)
+WHICH ROUTE WINS FOR {0}	Qué ruta gana para {0}
+HOW YOUR PC GOT ITS ADDRESSES  ·  {0}	Cómo obtuvo tu PC sus direcciones  ·  {0}
+THE PROCESS FAMILIES	Las familias de procesos
+WHAT THEY'RE TALKING TO  ·  BY ROLE	Con qué se comunican  ·  por función
+TEAMS CALLS: UDP OR TCP?	Llamadas de Teams: ¿UDP o TCP?
+WHY IS OUTLOOK SLOW?  ·  THE USUAL SUSPECTS, CHECKED	¿Por qué va lento Outlook?  ·  las causas habituales, comprobadas
+WHAT YOUR TRAFFIC IS MADE OF  ·  {0} PACKETS	De qué se compone tu tráfico  ·  {0} paquetes
+WHAT IT MEANS	Qué significa
+WI-FI ADVISOR	Asesor de Wi-Fi
+LOOK-ALIKE NETWORKS NEARBY	Redes parecidas cerca
+CABLE	Cable
+VERDICT	Veredicto
+NEXT	Siguiente
+WHY	Por qué
+DO THIS	Haz esto
+RULED OUT	Descartado
+Health	Salud
+WI-FI DROPS IN THE LAST 24 HOURS  ·  FROM WINDOWS' OWN LOG	Cortes de Wi-Fi en las últimas 24 horas  ·  del registro de Windows
+ADDRESS (DHCP) TROUBLE IN THE LAST 24 HOURS	Problemas de dirección (DHCP) en las últimas 24 horas
+None - your address renewed without a hitch.	Ninguno: tu dirección se renovó sin problemas.
+DEVICES ON YOUR NETWORK  ·  THE ONES YOUR PC HAS TALKED TO (NOTHING IS SCANNED)	Dispositivos en tu red  ·  con los que tu PC se ha comunicado (no se escanea nada)
+all good	todo bien
+fine, router a bit slow	bien, router algo lento
+busy / slow	ocupado / lento
+PC off / no history	PC apagado / sin historial
+{0} processes, grouped into {1} programs. I know {2} of them by heart.	{0} procesos, agrupados en {1} programas. Conozco {2} de memoria.
+Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	Windows no indicó la señal ni el canal, así que no se puede juzgar el aire; solo se miden las respuestas del router de arriba.

@@ -207,7 +207,7 @@ namespace AdeeboMeter
                         if (storyApp != null && (storyApp.StartsWith("Teams", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("ms-teams", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("Outlook", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("olk", StringComparison.OrdinalIgnoreCase)))
                             y = PaintApps(g, x, y, w);
                         else if (mine.Count > 0)
-                            y = InfoCardOn(travelCanvas, g, "WHO " + storyApp.ToUpperInvariant() + " IS TALKING TO", mine.Where(c => c.RemoteIp != "").GroupBy(c => c.Host != "" ? c.Host : c.RemoteIp).OrderByDescending(gr => gr.Count()).Take(8).Select(gr => new[] { Draw.Trunc(gr.Key, 40), gr.Count() + " connection" + (gr.Count() == 1 ? "" : "s") + " · port" + (gr.Select(c => c.RemotePort).Distinct().Count() == 1 ? " " : "s ") + string.Join(", ", gr.Select(c => c.RemotePort).Distinct().OrderBy(z => z).Take(4).Select(z => z.ToString(CultureInfo.InvariantCulture))), "3" })   /* T61-3: every port, not the first */.ToList(), null, x, y, w);
+                            y = InfoCardOn(travelCanvas, g, L.F("WHO {0} IS TALKING TO", storyApp.ToUpperInvariant()), mine.Where(c => c.RemoteIp != "").GroupBy(c => c.Host != "" ? c.Host : c.RemoteIp).OrderByDescending(gr => gr.Count()).Take(8).Select(gr => new[] { Draw.Trunc(gr.Key, 40), gr.Count() + " connection" + (gr.Count() == 1 ? "" : "s") + " · port" + (gr.Select(c => c.RemotePort).Distinct().Count() == 1 ? " " : "s ") + string.Join(", ", gr.Select(c => c.RemotePort).Distinct().OrderBy(z => z).Take(4).Select(z => z.ToString(CultureInfo.InvariantCulture))), "3" })   /* T61-3: every port, not the first */.ToList(), null, x, y, w);
                         break;
                     case 1:
                         { var t = Knowledge.Topic("apps-internet"); if (t != null && t["ladder"] != "") y = DrawKnowledgeLadder(g, travelCanvas, t["ladder"], x, y, w); }
@@ -218,7 +218,7 @@ namespace AdeeboMeter
                         break;
                     case 3: y = PaintRoutes(g, x, y, w); break;
                     case 4: case 5:
-                        if (r != null && r.Story != null) y = InfoCardOn(travelCanvas, g, "THE WAY TO " + r.Target.ToUpperInvariant(), r.Story.Select(s => new[] { s[0], s.Length > 1 ? s[1] : "", "3" }).ToList(), "card.PATH STORY", x, y, w);
+                        if (r != null && r.Story != null) y = InfoCardOn(travelCanvas, g, L.F("THE WAY TO {0}", r.Target.ToUpperInvariant()), r.Story.Select(s => new[] { s[0], s.Length > 1 ? s[1] : "", "3" }).ToList(), "card.PATH STORY", x, y, w);
                         break;
                     case 6:
                         if (r != null && r.TlsProto != "") y = InfoCardOn(travelCanvas, g, "THE LOCK (TLS)", new List<string[]> { new[] { "Version", r.TlsProto, "3" }, new[] { "Certificate from", r.TlsIssuer, "3" }, new[] { "Inspected on the way?", r.Inspected != "" ? "yes - re-signed by " + r.Inspected : "no", r.Inspected != "" ? "1" : "0" } }, "travel.L6·5", x, y, w);

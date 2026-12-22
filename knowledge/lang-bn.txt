@@ -9186,3 +9186,89 @@ slow disk warnings	ধীর ডিস্কের সতর্কবার্�
 driver warnings	ড্রাইভারের সতর্কবার্তা
 processor speed warnings	প্রসেসরের গতির সতর্কবার্তা
 graphics card warnings	গ্রাফিক্স কার্ডের সতর্কবার্তা
+WHY IT STARTS	কেন এটি চালু হয়
+WHERE IT COMES FROM	এটি কোথা থেকে আসে
+WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}	এখন এটি কী করছে  ·  মাপা হয়েছে {0}
+THE SERVICES LIVING IN THIS {0}	এই {0}-এর ভেতরের পরিষেবাগুলো
+AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED	আপনার কলের পরে  ·  শুধু সংখ্যা, বন্ধ না করা পর্যন্ত মেমরিতে থাকে - কিছুই রেকর্ড হয় না
+NEW DEVICES ON YOUR NETWORK	আপনার নেটওয়ার্কে নতুন ডিভাইস
+WHAT IT SHOWS	এটি যা দেখায়
+YOUR LINE RIGHT NOW	এখন আপনার লাইন
+YOUR LAST SPEED TEST	আপনার শেষ গতি পরীক্ষা
+THE REAL WALK (ASKED STRAIGHT FROM THIS PC)	আসল পথ (সরাসরি এই পিসি থেকে জিজ্ঞাসা করা)
+YOUR CONVERSATIONS THE ROUTER IS REMEMBERING RIGHT NOW (A FEW)	রাউটার এখন আপনার যে সংযোগগুলো মনে রাখছে (কয়েকটি)
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}	আপনার রুট টেবিল  ·  {0} বের হয় {1} দিয়ে
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK	আপনার রুট টেবিল  ·  {0} বের হয় স্থানীয় লিংক দিয়ে
+YOUR ROUTE TABLE  ·  NO ROUTE FOR {0}	আপনার রুট টেবিল  ·  {0}-এর জন্য কোনো রুট নেই
+WHAT YOUR PC JUST DID  ·  {0} PACKETS	আপনার পিসি এইমাত্র যা করল  ·  {0}টি প্যাকেট
+WHAT YOUR PC JUST DID  ·  {0} PACKETS  ·  THE FIRST 30	আপনার পিসি এইমাত্র যা করল  ·  {0}টি প্যাকেট  ·  প্রথম ৩০টি
+RADIO	রেডিও
+LINK TO YOUR ROUTER	আপনার রাউটারের সাথে সংযোগ
+ADDRESSES	ঠিকানা
+TRAFFIC SINCE THE ADAPTER STARTED	অ্যাডাপ্টার চালু হওয়ার পর থেকে ট্রাফিক
+WHAT TO DO ABOUT IT	কী করবেন
+At a Glance	এক নজরে
+Currencies Desk	মুদ্রা
+Converter	রূপান্তরকারী
+Commodities Desk	পণ্য
+Market Days Ahead	সামনের বাজারের দিন
+Session Times	সেশনের সময়
+World Indexes	বিশ্ব সূচক
+The World's Trading Day	বিশ্বের লেনদেনের দিন
+How They're Linked	এগুলো কীভাবে সম্পর্কিত
+All Your Currencies	আপনার সব মুদ্রা
+Cross Rates	ক্রস রেট
+How to Make It Better	কীভাবে আরও ভালো করবেন
+How Savings Grow	সঞ্চয় কীভাবে বাড়ে
+Your Money Abroad	বিদেশে আপনার টাকা
+Keep It Light	হালকা রাখুন
+WHAT WAS OBSERVED	যা দেখা গেছে
+DIAGNOSED	নির্ণয়
+HOW SURE	কতটা নিশ্চিত
+WHAT IS KNOWN	যা জানা আছে
+RULES THAT FIRE	যে নিয়মগুলো কার্যকর
+Match Details	ম্যাচের বিবরণ
+IPTV / Streaming Readiness	আইপিটিভি / স্ট্রিমিং প্রস্তুতি
+Weather at Kick-off	খেলা শুরুর সময় আবহাওয়া
+Weather now	এখনকার আবহাওয়া
+Network Outlook	নেটওয়ার্কের পূর্বাভাস
+PC Outlook	পিসির পূর্বাভাস
+Before Kick-off	খেলা শুরুর আগে
+The Teams You Follow	আপনি যে দলগুলো অনুসরণ করেন
+Where the Scores Come From	স্কোর কোথা থেকে আসে
+Live Now	এখন লাইভ
+Final Scores	চূড়ান্ত স্কোর
+Check Your Stream	আপনার স্ট্রিম পরীক্ষা করুন
+Which Quality Will Play	কোন মান চলবে
+Along the Way	পথের মধ্যে
+Earlier Checks	আগের পরীক্ষাগুলো
+WHO {0} IS TALKING TO	{0} কার সাথে যোগাযোগ করছে
+THE WAY TO {0}	{0}-এ যাওয়ার পথ
+THE LOCK (TLS)	তালা (TLS)
+WHICH ROUTE WINS FOR {0}	{0}-এর জন্য কোন রুট জেতে
+HOW YOUR PC GOT ITS ADDRESSES  ·  {0}	আপনার পিসি কীভাবে ঠিকানা পেল  ·  {0}
+THE PROCESS FAMILIES	প্রসেসের পরিবারগুলো
+WHAT THEY'RE TALKING TO  ·  BY ROLE	এগুলো কীসের সাথে যোগাযোগ করছে  ·  ভূমিকা অনুযায়ী
+TEAMS CALLS: UDP OR TCP?	Teams কল: UDP না TCP?
+WHY IS OUTLOOK SLOW?  ·  THE USUAL SUSPECTS, CHECKED	Outlook ধীর কেন?  ·  সাধারণ কারণগুলো পরীক্ষা করা হয়েছে
+WHAT YOUR TRAFFIC IS MADE OF  ·  {0} PACKETS	আপনার ট্রাফিক কী দিয়ে তৈরি  ·  {0}টি প্যাকেট
+WHAT IT MEANS	এর মানে কী
+WI-FI ADVISOR	ওয়াই-ফাই পরামর্শক
+LOOK-ALIKE NETWORKS NEARBY	কাছাকাছি একই রকম দেখতে নেটওয়ার্ক
+CABLE	কেবল
+VERDICT	ফলাফল
+NEXT	এরপর
+WHY	কেন
+DO THIS	এটি করুন
+RULED OUT	বাদ দেওয়া হয়েছে
+Health	স্বাস্থ্য
+WI-FI DROPS IN THE LAST 24 HOURS  ·  FROM WINDOWS' OWN LOG	গত ২৪ ঘণ্টায় ওয়াই-ফাই বিচ্ছিন্নতা  ·  উইন্ডোজের নিজস্ব লগ থেকে
+ADDRESS (DHCP) TROUBLE IN THE LAST 24 HOURS	গত ২৪ ঘণ্টায় ঠিকানার (DHCP) সমস্যা
+None - your address renewed without a hitch.	কিছু নেই - আপনার ঠিকানা কোনো ঝামেলা ছাড়াই নবায়ন হয়েছে।
+DEVICES ON YOUR NETWORK  ·  THE ONES YOUR PC HAS TALKED TO (NOTHING IS SCANNED)	আপনার নেটওয়ার্কের ডিভাইস  ·  যেগুলোর সাথে আপনার পিসি যোগাযোগ করেছে (কিছুই স্ক্যান করা হয় না)
+all good	সব ঠিক আছে
+fine, router a bit slow	ঠিক আছে, রাউটার একটু ধীর
+busy / slow	ব্যস্ত / ধীর
+PC off / no history	পিসি বন্ধ / কোনো ইতিহাস নেই
+{0} processes, grouped into {1} programs. I know {2} of them by heart.	{0}টি প্রসেস, {1}টি প্রোগ্রামে ভাগ করা। এর মধ্যে {2}টি আমার ভালোভাবে জানা।
+Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	উইন্ডোজ সংকেত বা চ্যানেল জানায়নি, তাই বেতার অবস্থা বিচার করা যাচ্ছে না - শুধু উপরের রাউটারের উত্তর মাপা হয়েছে।

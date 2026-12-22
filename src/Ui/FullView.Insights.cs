@@ -110,7 +110,7 @@ namespace AdeeboMeter
                 }
                 for (int h = 0; h < 24; h += 3) g.DrawString(h.ToString("00", CultureInfo.CurrentCulture), Draw.fSmall, mb, lw + h * cw, 7 * rh + 4 * S);
                 float lx = lw; float ly = 7 * rh + 24 * S;
-                var keys = new[] { new KeyValuePair<Color, string>(Theme.LvSoft(0), "all good"), new KeyValuePair<Color, string>(Theme.LvText(0), "fine, router a bit slow"), new KeyValuePair<Color, string>(Theme.Amber, "busy / slow"), new KeyValuePair<Color, string>(Theme.Red, "problem"), new KeyValuePair<Color, string>(Theme.Line2, "PC off / no history") };
+                var keys = new[] { new KeyValuePair<Color, string>(Theme.LvSoft(0), L.T("all good")), new KeyValuePair<Color, string>(Theme.LvText(0), L.T("fine, router a bit slow")), new KeyValuePair<Color, string>(Theme.Amber, L.T("busy / slow")), new KeyValuePair<Color, string>(Theme.Red, L.T("problem")), new KeyValuePair<Color, string>(Theme.Line2, L.T("PC off / no history")) };
                 foreach (var kv in keys) { Theme.Fill(g, new RectangleF(lx, ly + 3 * S, 10 * S, 10 * S), 3 * S, kv.Key); g.DrawString(kv.Value, Draw.fSmall, mb, lx + 14 * S, ly); lx += g.MeasureString(kv.Value, Draw.fSmall).Width + 30 * S; }
             }
         }
