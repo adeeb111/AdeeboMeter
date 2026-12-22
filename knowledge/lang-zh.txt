@@ -7903,7 +7903,7 @@ Move the router to the middle of the home, or put a mesh point halfway to these 
 Moved the router? Walk again and compare.	移动了路由器？再走一遍并比较。
 New walk	新的走动
 No app on record	没有应用记录
-Off: My PC and Security are checked when you open them.	关：打开“我的电脑”和“安全”时才检查。
+Off: pages show their last answers, with their age, until you press Check again.	关：页面显示上次的结果及其时间，直到您按“重新检查”。
 On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	开启：在你打开“我的电脑”“我的网络”“我的应用”“我的安全”和“我的存储”之前，会先安静地检查好。它只读取这台电脑，并发送少量小 ping 来看网络是否正常；玩游戏或使用电池时会等待。
 Only your own router is asked. Kept on this PC.	只询问您自己的路由器。保存在本机。
 Reading the battery's own meter...	正在读取电池自身的读数...
@@ -8091,7 +8091,6 @@ My plans	我的套餐
 No agent running now.	现在没有智能体在运行。
 No agent sessions kept yet.	还没有保存智能体会话。
 No local model found.	未找到本地模型。
-None yet - Test speed is on the Now tab.	还没有 - “测试速度”在“现在”标签页。
 Nothing worth knowing this week.	本周没有值得注意的事。
 On the CPU	在 CPU 上
 One more agent or worker	再加一个智能体或工作进程
@@ -9014,3 +9013,151 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	你的 AI 智能体和本地模型：占用多少、花费多少，以及这台电脑是否还有余力。角落显示速度 + 状态。
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	关闭：在此视图中隐藏。智能体的活动仍会保留，由“监视 AI 智能体”设置控制。
 Show AI & Agents	显示 AI 与智能体
+1 hour	1 小时
+30 min	30 分钟
+Activity	活动
+Agents and this PC over time	智能体和这台电脑随时间的变化
+Agents running	正在运行的智能体
+Can I run more?	还能再运行吗？
+Can't be known	无法得知
+Cost	费用
+Cost today	今日费用
+Events in this time	这段时间的事件
+Highest memory	最高内存
+Idle for	已空闲
+Idle this session	本次会话空闲
+Look into it	查看原因
+None yet - press Test speed.	还没有 - 请按“测试速度”。
+Not known	未知
+Not read yet	尚未读取
+Nothing kept for this time yet.	这段时间还没有保存的记录。
+Nothing stands out.	没有异常。
+Room for more	是否还有余量
+Still running after the agent closed	智能体关闭后仍在运行
+Tokens in today	今日输入令牌
+Tokens out today	今日输出令牌
+What fits right now	现在能运行什么
+What it runs	它正在运行的程序
+What started what	启动关系
+What they use	它们的占用
+Working this session	本次会话工作时间
+closed {0} ago	{0}前关闭
+{0} of memory	内存 {0}
+{0} working, {1} idle	{0} 个工作中，{1} 个空闲
+Measured	实测
+Reported	已上报
+Estimated	估算
+The agent itself	代理本身
+Compiler or build	编译器或构建
+Test runner	测试运行器
+MCP server	MCP 服务器
+Other programs	其他程序
+What it was asked, and what it answered	向它提了什么，它回答了什么
+Which files it read or sent	它读取或发送了哪些文件
+Whether it is thinking or waiting for you	它是在思考还是在等您
+What one task cost	单个任务花了多少钱
+Needs a second reading	需要第二次读数
+Windows didn't let it be read	Windows 不允许读取
+Part of today isn't split into active and idle	今天的部分时间未区分活动与空闲
+This agent keeps no token record that can be read	此代理没有可读取的令牌记录
+Count tokens is off	令牌计数已关闭
+No tokens counted yet today	今天尚未计入令牌
+Nothing counted yet today	今天尚无统计
+Some of its programs couldn't be read	它的部分程序无法读取
+The graphics card couldn't be read	无法读取显卡
+Read only while a page shows it	仅在页面显示时读取
+Not enough read yet	读数还不够
+Started	已启动
+Was already running	已在运行
+Crashed	已崩溃
+Started a program	启动了程序
+Its program ended	其程序已结束
+Memory almost full	内存几乎已满
+Left programs running	留下了仍在运行的程序
+Part of the record couldn't be read just now	部分记录刚才无法读取
+Only the newest 500 events are shown	仅显示最新的 500 个事件
+History is off: only what was seen since AdeeboMeter started	历史记录已关闭：仅包含 AdeeboMeter 启动后看到的内容
+This month's record is full: only events are added	本月记录已满：仅添加事件
+No agent was seen running in this time	这段时间未发现代理运行
+Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed	仅在代理运行且 AdeeboMeter 打开时保存；短于一分钟的程序可能漏记
+An agent keeps crashing	有代理反复崩溃
+Crashes in the last hour	过去一小时的崩溃次数
+Last crash	上次崩溃
+Why it crashed: Windows records the program, not the reason in the agent	崩溃原因：Windows 只记录程序，不记录代理内部的原因
+Update or reinstall the agent, and look at Windows' crash record before starting it again	请更新或重新安装该代理，并在再次启动前查看 Windows 的崩溃记录
+Memory is nearly full while agents work	代理工作时内存几乎已满
+Memory in use	已用内存
+Held by agents	代理占用
+The biggest	占用最多
+Whether the agents are what filled it: other programs use memory too	是否由代理占满：其他程序也使用内存
+Close an agent that is idle, or wait before starting another	关闭空闲的代理，或稍后再启动新的
+Several heavy agents at once	多个高负载代理同时运行
+How much faster each would be alone	单独运行时各自会快多少
+Let one finish before the next heavy job	等一个完成后再开始下一项繁重任务
+Processor in use	处理器占用
+A closed agent left programs running	已关闭的代理留下了仍在运行的程序
+Still running	仍在运行
+Closed for	已关闭时长
+Whether you still want them, such as a server it started for you	您是否仍需要它们，例如它为您启动的服务器
+If you don't need them, end them in Task Manager	如果不需要，请在任务管理器中结束它们
+Memory they hold	它们占用的内存
+An idle agent holds a lot of memory	空闲的代理占用大量内存
+Memory it holds	它占用的内存
+Whether it is waiting for your answer: idle only means no processor, graphics card or disk work	它是否在等您答复：空闲仅表示没有处理器、显卡或磁盘活动
+Close it if you are done with it; most agents can pick a conversation up again	用完后请关闭；大多数代理可以恢复对话
+An agent's memory keeps growing	某个代理的内存持续增长
+Memory then	当时内存
+Memory now	当前内存
+Watched for	观察时长
+Whether it is a leak or just a long job	这是内存泄漏还是任务时间长
+Restart it when its job is done: that gives the memory back	任务完成后重启它即可释放内存
+Fits	可以运行
+Tight	勉强
+Not known yet	尚不清楚
+Model	模型
+Not read yet: that happens once a minute	尚未读取：每分钟读取一次
+Watch AI agents is off, so nothing is read	“监视 AI 代理”已关闭，因此不读取任何内容
+Free memory	可用内存
+Another session	再开一个会话
+From its own past sessions: a bigger job can need more	根据它自己过去的会话：更大的任务可能需要更多
+Past sessions	过去的会话
+Memory at its highest, usually	通常的内存峰值
+Memory at its highest, the most	最高的内存峰值
+Processor at its highest, usually	通常的处理器峰值
+This PC is offline, and this agent needs its service	此电脑离线，而该代理需要其服务
+The processor is already busy	处理器已经很忙
+Too little memory is free	可用内存太少
+A number it needs couldn't be read	无法读取所需的数值
+Its past sessions are still being read	仍在读取其过去的会话
+Not enough sessions yet	会话还不够多
+Its usual memory doesn't fit in what is free	可用内存容不下它通常的用量
+It fits, with little memory left over	可以运行，但剩余内存很少
+It fits, but the processor is already fairly busy	可以运行，但处理器已比较忙
+Its biggest past session fits, with room left	它过去最大的会话也能容纳，且有余量
+A local model	本地模型
+An estimate from its size: a long conversation needs more	根据大小估算：长对话需要更多
+Give the model's size	请提供模型大小
+Needs about	大约需要
+Free graphics memory	可用显存
+This graphics card shares the PC's memory	此显卡共享电脑内存
+It fits on the graphics card	显卡可以容纳
+It only just fits on the graphics card	显卡勉强容纳
+Other programs hold the graphics card's memory now	其他程序目前占用着显存
+It needs more memory than is free	所需内存超过可用内存
+Part of it would run on the processor, which is much slower	部分会在处理器上运行，速度慢得多
+It would run on the processor, which is much slower	会在处理器上运行，速度慢得多
+You are playing or in a call	您正在玩游戏或通话
+A video call	视频通话
+General limits for a call, not measured on yours	通话的一般限值，并非根据您的通话测得
+Internet checks lost	丢失的网络检测
+This PC is offline	此电脑离线
+The internet is losing too many checks	网络丢失的检测过多
+It works, but the PC is already fairly busy	可以，但电脑已比较忙
+The internet is losing some checks	网络丢失了部分检测
+The processor, memory and internet have room	处理器、内存和网络都有余量
+A big build	大型构建
+General limits for a big build, not measured on yours	大型构建的一般限值，并非根据您的构建测得
+Free on the system drive	系统盘可用空间
+The system drive is almost full	系统盘几乎已满
+This PC is on battery	此电脑正在使用电池
+The processor, memory and drive have room	处理器、内存和硬盘都有余量

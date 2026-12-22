@@ -177,6 +177,12 @@ namespace AdeeboMeter
         // could make AdeeboMeter's pipe name first and answer in its place. A process we can't look into isn't ours.
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
         public static int PipeClientPid(Microsoft.Win32.SafeHandles.SafePipeHandle pipe) { uint pid; try { return GetNamedPipeClientProcessId(pipe, out pid) ? (int)pid : 0; } catch (EntryPointNotFoundException) { return 0; } }   /* which helper asks: one per assistant's session */
+        // 22 Dec: is someone still at the other end? .NET's IsConnected only notices at the next read or write, so a check went on for
+        // a minute for an assistant that was gone, and the next one waited behind it
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool PeekNamedPipe(IntPtr pipe, IntPtr buf, uint size, IntPtr read, IntPtr avail, IntPtr left);
+        public static bool PipeAlive(IntPtr h) { try { if (PeekNamedPipe(h, IntPtr.Zero, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero)) return true; int e = Marshal.GetLastWin32Error(); return !(e == 109 || e == 232 || e == 233); } catch (EntryPointNotFoundException) { return true; } catch (DllNotFoundException) { return true; } }   /* 109 broken, 232 closing, 233 nobody there */
+        [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr GetStdHandle(int n);
+        public static bool StdinAlive() { try { return PipeAlive(GetStdHandle(-10)); } catch (EntryPointNotFoundException) { return true; } catch (DllNotFoundException) { return true; } }
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
         public static bool PipeServerIsMe(Microsoft.Win32.SafeHandles.SafePipeHandle pipe)
         {

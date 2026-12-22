@@ -86,18 +86,50 @@ namespace AdeeboMeter
                 if (!d.Waiting || d.Locks.Count(v => v == 0) != 1 || d.Locks.Count(v => v == 2) != 1 || d.Locks.Count(v => v == 3) != d.Locks.Length - 2 || d.Fix.Count != 1) bad.Add("locks: " + string.Join(",", d.Locks));
                 end(bad);
             });
-            T("kept pages: a fresh kept answer opens the page as it is; old, missing or Check again reads again", () =>
+            T("kept pages: a kept answer opens the page as it is, however old; only missing or Check again reads", () =>
             {
                 var bad = new List<string>(); var now = new DateTime(2026, 12, 21, 18, 0, 0);
-                if (PageKeep.Plan(now.AddHours(-3), false, false, now) != 0) bad.Add("today's");
-                if (PageKeep.Plan(now.AddHours(-40), false, false, now) != 1) bad.Add("over a day and a half");
-                if (PageKeep.Plan(DateTime.MinValue, false, false, now) != 2) bad.Add("nothing kept");
-                if (PageKeep.Plan(now.AddHours(-1), true, false, now) != 1) bad.Add("Check again");
-                if (PageKeep.Plan(now.AddHours(-1), false, true, now) != 1) bad.Add("soft run off");
-                if (PageKeep.Plan(now.AddDays(2), false, false, now) != 1) bad.Add("dated ahead");
+                if (PageKeep.Plan(now.AddHours(-3), false) != 0 || PageKeep.Plan(now.AddDays(-12), false) != 0) bad.Add("a kept answer is read again on opening");
+                if (PageKeep.Plan(DateTime.MinValue, false) != 2) bad.Add("nothing kept");
+                if (PageKeep.Plan(now.AddHours(-1), true) != 1) bad.Add("Check again");
                 if (!FullView.KeptText(now.AddHours(-2), false, now).Contains(Checkups.Ago(now.AddHours(-2))) || !FullView.KeptText(now.AddDays(-3), false, now).Contains(L.T("may be out of date")) || FullView.KeptText(now.AddHours(-3), false, now).Contains(L.T("may be out of date"))) bad.Add("the time line: " + FullView.KeptText(now.AddHours(-2), false, now));
-                if (SoftRun.Jobs.Count(j => j.Id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) != 4) bad.Add("the soft run doesn't read the four pages");
                 end(bad);
+            });
+            T("soft run: every page's check over 2 seconds is a job, or says why not (SoftPages)", () =>
+            {
+                var bad = new List<string>(); var jobs = SoftRun.Jobs.Select(j => j.Id).ToList(); string s = SoftPages.Check(FullView.AllPages(), jobs, SoftPages.Rows); if (s != "") bad.Add(s);
+                if (FullView.AllPages().Count < 35) bad.Add("only " + FullView.AllPages().Count + " pages seen");
+                if (!SoftPages.Check(new[] { "care", "newpage" }, jobs, SoftPages.Rows).Contains("newpage")) bad.Add("a new page got by without a line");
+                if (!SoftPages.Check(new string[0], jobs.Where(j => j != "page:doctor").ToList(), SoftPages.Rows).Contains("page:doctor")) bad.Add("a job taken away wasn't seen");
+                if (!SoftPages.Check(new string[0], jobs.Concat(new[] { "page:zq9" }).ToList(), SoftPages.Rows).Contains("page:zq9")) bad.Add("a page job no page lists wasn't seen");
+                foreach (var id in PageKeep.FromHistory.Where(z => z != "mynet" && z != "gpu" && z != "dest")) if (!jobs.Contains(PageKeep.Prefix + id)) bad.Add(id + " isn't a job");
+                end(bad);
+            });
+            T("kept pages: Doctor, Internet traffic, Passport, My security and the rest come back whole from their kept row", () =>
+            {
+                var bad = new List<string>(); var at = DateTime.Now.AddHours(-5); Func<object, ToolMemory.Res> res = o => new ToolMemory.Res { Id = "page:t", At = at, Rows = PageKeep.Rows(o) };
+                var dr = new Doctor.Result { At = at, DataDays = 9 }; dr.Days.Add(new UpdateBreak.DayStat { D = DateTime.Today, Drops = 3, Ping = 21.5 }); var c1 = new Doctor.Item { T = at, Kind = "driver", What = "Test driver", F = new UpdateBreak.Finding { Lv = 1, Text = "worse since" } }; dr.Changes.Add(new Doctor.Item { T = at, Kind = "app", What = "Zoom" }); dr.Changes.Add(c1); dr.Suspect = c1;
+                var d = PageKeep.ToDoctor(PageKeep.Unrow<PageKeep.Doc>(res(PageKeep.Of(dr)))); if (d == null || d.Days.Count != 1 || d.Days[0].Drops != 3 || d.Changes.Count != 2 || d.Suspect != d.Changes[1] || d.Suspect.F.Text != "worse since") bad.Add("doctor");
+                var mv = new MyNet.View { State = MyNet.State.Done, Samples = 1, Unique = 7, Active = 2, Started = at, Ended = at }; mv.Places.Add(new MyNet.Place { Cc = "CA", Flows = 7, Active = 2, Apps = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Edge", 7) }, Ips = new List<string> { "203.0.113.9" } }); mv.Apps.Add(new MyNet.AppRow { Name = "Edge", Flows = 7 }); mv.Top.Add(new MyNet.Addr { Ip = "203.0.113.9" });
+                var raw = res(PageKeep.Of(mv)); if (raw.Rows[0][2].Contains("203.0.113.9")) bad.Add("an address was kept"); var n = PageKeep.ToNet(PageKeep.Unrow<PageKeep.NetView>(raw), at); if (n == null || n.Places.Count != 1 || n.Places[0].Apps[0].Value != 7 || n.Apps[0].Name != "Edge" || n.Ended != at) bad.Add("internet traffic");
+                var ca = MyNet.Carry(mv, 5, 0); if (ca.Old != at || ca.Places.Count != 1 || !ca.Running || ca.Samples != 0 || mv.Old != DateTime.MinValue) bad.Add("a new watch emptied the last one's lists"); if (MyNet.Carry(new MyNet.View(), 5, 0).Old != DateTime.MinValue) bad.Add("a first watch has an earlier one");
+                var p = new AppPassport.P { App = new Storage.App { Name = "Zoom", Publisher = "Z" }, Startup = false, Hours = 4.5, At = at }; p.Exes.Add("zoom.exe"); p.Ports.Add(443); p.Look.Add("x");
+                var pk = PageKeep.Unrow<PageKeep.Passes>(res(PageKeep.Add(null, p))); var q = pk == null ? null : PageKeep.PassOf(pk.List, new Storage.App { Name = "Zoom", Publisher = "Z" }); if (q == null || q.Startup != false || !q.Exes.Contains("ZOOM.EXE") || q.Ports.Count != 1 || q.Hours != 4.5) bad.Add("passport");
+                var by = PageKeep.ToBytes(PageKeep.Unrow<PageKeep.Bytes>(res(new PageKeep.Bytes { Net = "Home", Day = new List<AppBytes.Row> { new AppBytes.Row { Name = "Edge", Down = 5 } }, Week = new List<AppBytes.Row> { new AppBytes.Row { Name = "Edge", Down = 9 } } })), DateTime.Now.AddDays(-2)); if (by == null || by.Days[1].Count != 1 || by.Days[1][0].Down != 9 || by.Days[0].Count != 0) bad.Add("data by app: two days ago's today is still shown as today");
+                var gs = new GpuNow.Snap { Real = true, Full = true, Name = "Test GPU", Busy = 12, At = at }; gs.Eng["3D"] = 12; gs.Apps.Add(new GpuNow.App { Name = "game" }); var g2 = PageKeep.ToGpu(PageKeep.Unrow<PageKeep.Gpu>(res(PageKeep.Of(gs))), at); if (g2 == null || g2.Eng["3D"] != 12 || g2.Apps.Count != 1 || g2.Busy != 12) bad.Add("gpu");
+                var ds = new DestResult { Target = "example.com", Input = "example.com", Verdict = "ok", Level = 0, Done = true }; ds.Lv[0] = 0; ds.Val[0] = "1 ms"; ds.AddCard("DNS", new List<string[]> { new[] { "a", "b" } }); var d2 = PageKeep.ToDest(PageKeep.Unrow<PageKeep.Dest>(res(PageKeep.Of(ds))), at); if (d2 == null || d2.Val[0] != "1 ms" || d2.CardsCopy().Count != 1 || d2.At != at) bad.Add("destination");
+                var us = new Dictionary<string, FullView.AppUse> { { "k", new FullView.AppUse { Hours = 2, Net = 1L << 40, Why = "w" } } }; var u2 = PageKeep.Unrow<PageKeep.Uses>(res(PageKeep.Of(us, at))); if (u2 == null || u2.List.Count != 1 || u2.List[0].Use.Net != 1L << 40 || u2.List[0].Key != "k") bad.Add("apps' use");
+                end(bad);
+            });
+            T("kept pages: Doctor, Health, My security, Checkup and Where's the break? show the last view until the new one is whole", () =>
+            {
+                var at = DateTime.Now.AddHours(-40); var dr = new Doctor.Result { At = at, Why = "test" }; dr.Days.Add(new UpdateBreak.DayStat { D = DateTime.Today, Ping = 20 });
+                var day = new PageKeep.SecDay { Online = 3, Listen = 2 }; day.Changes.Add(new Ledger.E { T = DateTime.Now.AddHours(-2), Kind = "app", Text = "Test app - new" }); day.Changes.Add(new Ledger.E { T = DateTime.Now.AddHours(-30), Kind = "app", Text = "Old - gone" }); day.Sess.Add(new SecWatch.Sess { Sense = "microphone", App = "Teams", Start = at.AddMinutes(-5) });
+                var pic = new PageKeep.SecPic { LastFix = at, Patch = new[] { "1", "Windows fixes", "one is waiting", "", "w" } }; string s;
+                PageKeep.Testing = true;
+                try { using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) s = v.KeptMoreCheck(dr, new List<string[]> { new[] { "0", "Memory", "fine", "" } }, day, pic, at); }
+                finally { PageKeep.Testing = false; }
+                if (s != "") throw new InvalidOperationException(s); if (day.Changes.Count != 1) throw new InvalidOperationException("a change 30 hours old is still under \"24 hours\"");
             });
             Func<PageKeep.Apps> keptApps = () =>
             {

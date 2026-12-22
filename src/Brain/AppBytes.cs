@@ -32,10 +32,11 @@ namespace AdeeboMeter
         public static View Current { get { lock (k) return view; } }
         public static bool Busy { get { lock (k) return busy; } }
 
-        // the page opened: ask again when the answer is over 5 minutes old; the older one stays up meanwhile
-        public static void Refresh()
+        // ask again when the answer is over 5 minutes old; the older one stays up meanwhile
+        public static void Refresh() { Refresh(false); }
+        public static void Refresh(bool again)   /* again: Check again pressed - asked however new the answer is */
         {
-            lock (k) { if (busy || asked != DateTime.MinValue && (Clock.Mono - asked).TotalMinutes < 5) return; busy = true; asked = Clock.Mono; }
+            lock (k) { if (busy || !again && asked != DateTime.MinValue && (Clock.Mono - asked).TotalMinutes < 5) return; busy = true; asked = Clock.Mono; }
             Version++;
             Task.Factory.StartNew(() =>
             {

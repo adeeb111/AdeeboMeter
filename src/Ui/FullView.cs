@@ -610,6 +610,7 @@ namespace AdeeboMeter
             aboutPage.Visible = tab == "about"; aboutBtn.Selected = tab == "about"; pointsPage.Visible = tab == "points"; if (phonePage != null) { phonePage.Visible = tab == "phone"; if (tab == "phone") phoneCanvas.Invalidate(); } if (tab == "points") pointsCanvas.Invalidate();
             linkPage.Visible = tab == "link"; if (tab == "link") RefreshLink(linkSnap == null);   /* Hunt4 (perf: 103 ms on every open): the last read is shown; a new one only when it is over 10 s old - not two netsh runs, a Wi-Fi scan and two event-log reads per visit */
             travelPage.Visible = tab == "travel"; insidePage.Visible = tab == "windows"; learnPage.Visible = tab == "learn";
+            if (tab == "health") HealthShown(); if (tab == "dest") KeptShow("dest");
             // Review-1: coming back to What's wrong? opens at the verdict, not halfway down the last result
             bool enterGuide = tab == "guide" && !guidePage.Visible;
             doctorPage.Visible = tab == "doctor"; if (tab == "doctor") DoctorShown();
@@ -1096,7 +1097,7 @@ namespace AdeeboMeter
             else if (page == "guide" && sub == "full") StartCheckup();   /* 28 Nov: Check my connection = the Full checkup, which isn't in Investigate.All */
             if (page == "toolbox" && sub != null) { EnsureToolbox(); bool runIt = sub.EndsWith(":run", StringComparison.Ordinal); if (runIt) sub = sub.Substring(0, sub.Length - 4); bool ex = sub.EndsWith(":ex", StringComparison.Ordinal), real = sub.EndsWith(":fillreal", StringComparison.Ordinal), fill = real || sub.EndsWith(":fill", StringComparison.Ordinal); if (ex) sub = sub.Substring(0, sub.Length - 3); if (fill) sub = sub.Substring(0, sub.Length - (real ? 9 : 5)); if (Sections.Any(z => z[0] == sub)) ShowSection(sub); else { OpenTool(sub); if (ex) ShowExample(); if (fill) FillExample(sub); if (real) RealAddresses(); if (runIt) StartTool(); } }   /* toolbox:pcsecure:run presses Run (the PC check list, screenshots); toolbox:ping:ex opens its Example (screenshots); toolbox:ping:fill puts the example's inputs in the boxes (the tool-run test presses Run) */
             if (page == "trade" && sub != null && MkTabs.Any(t => t[0] == sub)) mkTab = sub;
-            if (page == "ai" && (sub == "now" || sub == "hist")) aiTab = sub;   /* ai:hist opens AI & Agents on History */   /* trade:fx opens Markets › Currencies (links and screenshots) */
+            if (page == "ai") AiOpenTab(sub);   /* ai:hist opens AI & Agents on History */   /* trade:fx opens Markets › Currencies (links and screenshots) */
             if (page == "sports" && sub != null) spTab = sub;
             if (destIn == "demo-story" && page == "dest")
             {
@@ -1680,10 +1681,11 @@ namespace AdeeboMeter
         }
 
         // ---------- actions
+        DestResult destKept;   /* the kept result shown until something is checked */
         void StartDest()
         {
             if (destRunning) return;
-            string input = destBox.Box.Text;
+            string input = destBox.Box.Text; destKept = null;
             string rk = (input ?? "").Trim(); if (rk.Length > 0 && rk.Length < 120) { destRecent.Remove(rk); destRecent.Insert(0, rk); if (destRecent.Count > 6) destRecent.RemoveAt(6); }   /* this session only, never saved */
             dest = new DestResult(); pinResults = null; destRunning = true; checkBtn.Enabled = false; destCanvas.Invalidate();
             var r = dest;
@@ -1694,20 +1696,28 @@ namespace AdeeboMeter
                 finally
                 {
                     destRunning = false;
-                    try { if (!IsDisposed) BeginInvoke((Action)delegate { checkBtn.Enabled = true; destCanvas.Invalidate(); }); } catch { }
+                    try { if (!IsDisposed) BeginInvoke((Action)delegate { checkBtn.Enabled = true; if (r.Done && Cfg.Pins.Contains(r.Input)) KeepOwn("dest", PageKeep.Of(r), 0);   /* 22 Dec: a saved destination's last result opens the page next time - a typed one is never kept */ destCanvas.Invalidate(); }); } catch { }
                 }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 
+        // 22 Dec: Health opens on its last rows with their time (its own run, or the daily soft run's - PageKeep, "page:health"); Run
+        // health check runs it in front of you, the older rows staying until the new ones are in
+        void HealthShown()
+        {
+            if (healthRunning || PageKeep.Testing) return; if (!ToolMemory.Ready) { ToolMemory.Warm(); return; }
+            KeptShow("health");
+        }
+        void HealthUse(List<string[]> rows, DateTime at) { health = rows; healthAt = at; healthBtn.Text = AdeeboMeter.L.T("Check again"); }
         void StartHealth()
         {
-            if (healthRunning) return;
-            healthRunning = true; health = null; healthBtn.Enabled = false; healthCanvas.Invalidate();
+            if (healthRunning) return; PageKeep.Asked("health"); if (PageKeep.Testing) return;
+            healthRunning = true; healthBtn.Enabled = false; healthCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Running the health check")); try { 
                 List<string[]> res = null;
                 try { res = HealthCheck.Run(M); } catch (Exception e) { Program.Log("health: " + e); }
-                try { if (!IsDisposed) BeginInvoke((Action)delegate { health = res ?? new List<string[]>(); healthAt = DateTime.Now; healthRunning = false; healthBtn.Enabled = true; healthBtn.Text = AdeeboMeter.L.T("Check again"); healthCanvas.Invalidate(); }); } catch { }
+                try { if (!IsDisposed) BeginInvoke((Action)delegate { if (res != null && res.Count > 0) { HealthUse(res, DateTime.Now); KeepOwn("health", new PageKeep.HealthRows { Rows = res }, 0); } else if (health == null) health = new List<string[]>(); healthRunning = false; healthBtn.Enabled = true; healthCanvas.Invalidate(); }); } catch { }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 

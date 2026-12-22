@@ -40,7 +40,7 @@ namespace AdeeboMeter
         {
             try
             {
-                if (!File.Exists(FileName) || new FileInfo(FileName).Length > 3000000) return;
+                if (!File.Exists(FileName) || new FileInfo(FileName).Length > 6000000) return;
                 var all = Json.Parse(File.ReadAllText(FileName)) as List<object>; if (all == null) { readBad = new FileInfo(FileName).Length > 0; return; }
                 foreach (var o in all.OfType<Dictionary<string, object>>())
                 {
@@ -82,7 +82,7 @@ namespace AdeeboMeter
             if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id).Concat(Sections).Concat(FullView.ReadyIds()), StringComparer.Ordinal); }   /* 19 Dec (H5-25): every tool a Ready card or chip reads is kept too */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: the checkup list could not be read, tried again on the next answer - " + e.GetType().Name); return; } }
             bool page = id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal);   /* 1.1.9 (21 Dec): a page's kept facts - one row of JSON (PageKeep.cs) */
             if (!wanted.Contains(id) && !page && !id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal)) return;   /* 1.1.9: Security's checks are kept the same way */
-            if (page && rows.Sum(r => r.Sum(x => (x ?? "").Length)) > 600000) { Program.Log("tool memory: " + id + " too big to keep"); return; }   /* the file is read only up to 3 MB */
+            if (page && rows.Sum(r => r.Sum(x => (x ?? "").Length)) > 400000) { Program.Log("tool memory: " + id + " too big to keep"); return; }   /* the file is read only up to 6 MB */
             lock (k)
             {
                 Load(); Res was; if (Failed(rows) && mem.TryGetValue(id, out was) && !Failed(was.Rows)) return;   /* a check that got no answer never takes the last good one off the page */
@@ -171,6 +171,12 @@ namespace AdeeboMeter
             catch (IOException e) { Program.Log("tool memory: " + e.Message); return false; } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); return false; }
         }
         static readonly object saving = new object(); static long saveSeq, written;
+        // 22 Dec: "Delete all saved history now" takes the pages worked out from it too - off the memory and the disk, now
+        internal static void Forget(IEnumerable<string> ids)
+        {
+            lock (k) { Load(); foreach (var id in ids) if (mem.Remove(id)) dirty = true; System.Threading.Interlocked.Increment(ref Version); }
+            Save();
+        }
         public static void Save()
         {
             List<object> list; long seq;
@@ -185,7 +191,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (mem == null || !dirty) return; dirty = false; savedAt = DateTime.UtcNow; seq = ++saveSeq;
-                list = mem.Values.Where(r => Clock.Age(r.At).TotalDays <= 7).Select(r => (object)new Dictionary<string, object> { { "id", r.Id }, { "rule", (double)RuleOf(r.Id) }, { "key", r.Key }, { "at", r.At.ToString("o", CultureInfo.InvariantCulture) }, { "rows", r.Rows.Select(x => (object)x.Cast<object>().ToList()).ToList() } }).ToList();
+                list = mem.Values.Where(r => Clock.Age(r.At).TotalDays <= (Shown(r.Id) ? View / 1440 : 7)).Select(r => (object)new Dictionary<string, object> { { "id", r.Id }, { "rule", (double)RuleOf(r.Id) }, { "key", r.Key }, { "at", r.At.ToString("o", CultureInfo.InvariantCulture) }, { "rows", r.Rows.Select(x => (object)x.Cast<object>().ToList()).ToList() } }).ToList();
             }
             lock (saving)   /* written outside k: a page peeking at an answer never waits on the disk */
                 try { if (seq < written) return; SafeFile.WriteText(FileName, Json.Write(list)); written = seq; }   /* an older snapshot never overwrites a newer one */

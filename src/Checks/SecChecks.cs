@@ -187,6 +187,7 @@ namespace AdeeboMeter
         {
             bool ent = Regex.IsMatch(edition ?? "", "^(Enterprise|Education|IoTEnterprise)", RegexOptions.IgnoreCase)   /* EditionID: "ProfessionalEducation" (Pro Education) follows Home/Pro dates */, ltsc = (edition ?? "").IndexOf("LTSC", StringComparison.OrdinalIgnoreCase) >= 0 || (edition ?? "").EndsWith("S", StringComparison.Ordinal) && ent;
             var row = Life.FirstOrDefault(r => r[0] == build);
+            if (Regex.IsMatch(edition ?? "", "^Server", RegexOptions.IgnoreCase)) return One(3, "Windows version", "Windows Server build " + build, "Server editions have their own, longer support dates.", "ms-settings:windowsupdate");   /* 22 Dec: Server 2025 shares build 26100 with Windows 11 24H2 and was called out of support */
             if (ltsc) return One(3, "Windows version", "Windows LTSC build " + build, "Long-term servicing editions have their own, longer support dates.", "ms-settings:windowsupdate");
             if (row == null)
             {

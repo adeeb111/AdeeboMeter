@@ -18,7 +18,7 @@ namespace AdeeboMeter
         {
             { "compare.metric", "router,internet,loss,cpu,memory,down,up" }, { "compare.a", "today,yesterday,week,month,year" }, { "compare.b", "today,yesterday,week,month,year" },
             { "events_since.severity", "all,major,minor" }, { "incidents.state", "open,closed,all" }, { "sessions.kind", "game,call,ai" }, { "readiness.mode", "compact,standard,evidence" },
-            { "can_i_start.work", "coding_agent,local_model,build,tests,download,heavy" }, { "hardware_now.part", "cpu,mem,disk,board,screens,errors" }
+            { "can_i_start.work", "coding_agent,local_model,build,tests,download,heavy" }, { "hardware_now.part", "cpu,mem,disk,board,screens,errors" }, { "agent_timeline.span", "5m,30m,1h,today,7d" }
         };
         // lowest and highest of a number, by question.input or input alone
         internal static readonly Dictionary<string, double[]> Ranges = new Dictionary<string, double[]>

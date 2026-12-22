@@ -31,8 +31,15 @@ namespace AdeeboMeter
         }
         void MyNetShown()
         {
-            AppBytes.Refresh();   /* 1.1.9: Windows' own counts, asked off the window's thread */
-            if (MyNet.Current.State == MyNet.State.Idle) MyNet.Start(M, 0);   /* one snapshot: a local table read, nothing leaves the PC */
+            /* 22 Dec: the last look and the last counts at once (PageKeep, "page:mynet" and "page:bytes"), then one new snapshot behind
+               them (a local table read, about a second, nothing leaves the PC). Windows' counts per app can take 20 seconds: the
+               soft run asks for them; here only when none were ever kept, or on Check again */
+            if (!ToolMemory.Ready && !PageKeep.Testing) ToolMemory.Warm();   /* KeptTick calls again once they're read in */
+            else
+            {
+                KeptShow("mynet"); if (dbaKept == null && AppBytes.Current.State == AppBytes.State.Idle) AppBytes.Refresh();
+                var v = MyNet.Current; if (v.State == MyNet.State.Idle || v.Old != DateTime.MinValue && !v.Running) MyNet.Start(M, 0);
+            }
             if (Cfg.WorldCc && !RirCountry.Fresh() && RirCountry.LastError == "") { RirCountry.Refresh(); mnWaitLists = true; }   /* after a failed download: only when you press Try again */
         }
         // leaving the page: the bitmap goes; leaving the section stops the watching - unless the Explorer is open
@@ -46,7 +53,12 @@ namespace AdeeboMeter
         void MyNetTick()
         {
             if (mnWaitLists && !RirCountry.Busy) { mnWaitLists = false; if (Cfg.WorldCc && RirCountry.Fresh() && !MyNet.Current.Running) MyNet.Start(M, 0); if (tab == "mynet" && mynetCanvas != null) mynetCanvas.Invalidate(); }
-            if (tab == "mynet" && mynetCanvas != null && (MyNet.Version != mnVer || AppBytes.Version != dbaVer)) { mnVer = MyNet.Version; dbaVer = AppBytes.Version; mynetCanvas.Invalidate(); }
+            if (tab == "mynet" && mynetCanvas != null && (MyNet.Version != mnVer || AppBytes.Version != dbaVer)) 
+            {
+                if (AppBytes.Version != dbaVer && AppBytes.Current.State == AppBytes.State.Ready) { dbaKept = AppBytes.Current; if (!AppBytes.Busy) KeepOwn("bytes", PageKeep.Of(dbaKept), 30); }
+                var v = MyNet.Current; if (MyNet.Version != mnVer && v.State == MyNet.State.Done && v.Old == DateTime.MinValue) KeepOwn("mynet", PageKeep.Of(v), 30);
+                mnVer = MyNet.Version; dbaVer = AppBytes.Version; mynetCanvas.Invalidate();
+            }
         }
         static string ModeName(int secs) { return secs == MyNet.Live ? L.T("Live") : secs == 0 ? L.T("Snapshot") : secs == 30 ? L.T("30 s") : secs == 60 ? L.T("1 min") : L.T("2 min"); }
         // a running time: 1:01, and 1:01:01 from the first hour on (QA-099: an hour and a minute read as a minute)
@@ -56,14 +68,15 @@ namespace AdeeboMeter
             return (d.TotalHours >= 1 ? ((int)d.TotalHours).ToString(CultureInfo.InvariantCulture) + ":" : "") + d.ToString(d.TotalHours >= 1 ? @"mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
         }
         // "now" only while it watches; a snapshot or a stopped watch says when it was (QA-016). "" = now
-        internal static string MyNetWas(MyNet.View v) { return v.Running || v.State == MyNet.State.Idle ? "" : (v.Ended != DateTime.MinValue ? v.Ended : v.Started).ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); }
+        internal static string MyNetWas(MyNet.View v) { return v.Running && v.Old == DateTime.MinValue || v.State == MyNet.State.Idle ? "" : MyNetTime(v); }
+        static string MyNetTime(MyNet.View v) { var t = v.Old != DateTime.MinValue ? v.Old : v.Ended != DateTime.MinValue ? v.Ended : v.Started; return t.ToString(Draw.Loc(t.Date == DateTime.Today || t.Year < 2020 ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture); }
         internal static string MyNetStatus(MyNet.View v)
         {
             if (v.State == MyNet.State.Failed) return L.T("Couldn't read the connection table") + (v.Error != "" ? " - " + v.Error : "");
             if (v.State == MyNet.State.Idle) return L.T("Nothing watched yet");
             string t = Clock3(v.Elapsed);
             if (v.Running) return v.Secs == MyNet.Live ? L.T("Watching live") + " · " + t : v.Secs > 0 ? string.Format(L.T("Watching · {0} left"), Clock3(Math.Ceiling(v.Secs - v.Elapsed))) : L.T("Taking a snapshot...");
-            return v.Secs == 0 ? string.Format(L.T("Snapshot at {0}"), v.Started.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : string.Format(L.T("Watched {0} · stopped"), t);
+            return v.Secs == 0 ? string.Format(L.T("Snapshot at {0}"), v.Old != DateTime.MinValue ? MyNetTime(v) : v.Started.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : string.Format(L.T("Watched {0} · stopped"), t);
         }
 
         void PaintMyNet(Graphics g)

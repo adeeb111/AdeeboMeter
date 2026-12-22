@@ -11,7 +11,7 @@ namespace AdeeboMeter
 {
     sealed partial class FullView
     {
-        int dbaDays = 1; bool dbaAll; int dbaVer = -1;   /* 0 today, 1 seven days, 2 thirty days; every app shown */
+        int dbaDays = 1; bool dbaAll; int dbaVer = -1; AppBytes.View dbaKept;   /* dbaKept: Windows' last counts, this run's or the soft run's */   /* 0 today, 1 seven days, 2 thirty days; every app shown */
         static readonly string[] DbaNames = { "Today", "7 days", "30 days" };
 
         float PaintDataByApp(Graphics g, float x, float y, float w)
@@ -19,11 +19,11 @@ namespace AdeeboMeter
             /* 20 Dec (Arabic): laid out left to right, then mirrored in the card - text, pills, bars and the "new" tags, as My apps does */
             Func<RectangleF, RectangleF> M = r => AppsM(r, x, w);
             Action<string, Font, Brush, RectangleF, StringFormat> T = (t, f, b, r, sf) => DbaText(g, t, f, b, M(r), sf);
-            var v = AppBytes.Current; var rows = v.Days[dbaDays]; bool two = w > 700 * S; float px = x + 16 * S, pw = w - 32 * S, gap = 28 * S, cw = two ? (pw - gap) / 2 : pw, rh = 36 * S;
+            var v = AppBytes.Current; if (v.State != AppBytes.State.Ready && dbaKept != null) v = dbaKept;   /* not asked yet, or not connected: the last counts, with their time */ var rows = v.Days[dbaDays]; bool two = w > 700 * S; float px = x + 16 * S, pw = w - 32 * S, gap = 28 * S, cw = two ? (pw - gap) / 2 : pw, rh = 36 * S;
             int shown = dbaAll ? Math.Min(rows.Count, 40) : Math.Min(rows.Count, two ? 8 : 5), lines = two ? (shown + 1) / 2 : shown;
             var fresh = v.Days[1].Where(r => r.New).Select(r => r.Name).ToList();
             string foot = L.T("Counted by Windows for this connection. It can run up to an hour behind."); 
-            bool list = v.State == AppBytes.State.Ready && rows.Count > 0; float fh = list ? Draw.Measure(foot, Draw.fSmall, (int)pw).Height : 0; bool narrow = w < 560 * S;
+            bool list = v.State == AppBytes.State.Ready && rows.Count > 0; float fh = list ? Draw.Measure(foot, Draw.fSmall, (int)Math.Max(60 * S, pw - 28 * S - g.MeasureString(L.T("App data limits") + " ›", Draw.fSmall).Width - g.MeasureString(L.T("Check again"), Draw.fSmall).Width)).Height : 0; bool narrow = w < 560 * S;
             float top = narrow ? 90 * S : 58 * S, h = top + (list ? lines * rh + 4 * S : 30 * S) + (list && rows.Count > (two ? 8 : 5) ? 26 * S : 0) + (list && fresh.Count > 0 ? 26 * S : 0) + (v.State == AppBytes.State.Refused ? 26 * S : 0) + fh + 14 * S;
             var card = new RectangleF(x, y, w, h); Kit.Box(g, card, 14 * S); float py = y + top;
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var lb = new SolidBrush(Theme.BlueText)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
@@ -34,13 +34,13 @@ namespace AdeeboMeter
                 string title = L.T("Data by app"); var ts = g.MeasureString(title, Draw.fHead); T(title, Draw.fHead, ink, new RectangleF(px, y + 16 * S, ts.Width + 2, ts.Height), null);
                 if (list)
                 {
-                    string sum = Storage.Size(rows.Sum(r => r.All)) + (v.Net != "" ? " · " + v.Net : ""); float sx = px + ts.Width + 8 * S, sw = (narrow ? px + pw : pillX - 10 * S) - sx;
+                    string sum = Storage.Size(rows.Sum(r => r.All)) + (v.Net != "" ? " · " + v.Net : "") + " · " + KeptText(v.At, AppBytes.Busy, DateTime.Now); float sx = px + ts.Width + 8 * S, sw = (narrow ? px + pw : pillX - 10 * S) - sx;
                     if (sw > 60 * S) T(sum, Draw.fSmall, mut, new RectangleF(sx, y + 21 * S, sw, 20 * S), nf);
                 }
                 for (int i = 0; i < 3; i++)
                 {
                     int d = i; var r = DbaPill(g, L.T(DbaNames[i]), pillX, pillY, dbaDays == i, x, w); pillX = r.Right + 8 * S; r = M(r);
-                    Act(mynetCanvas, r, delegate { dbaDays = d; dbaAll = false; AppBytes.Refresh(); mynetCanvas.Invalidate(); }, L.T("Data by app") + " · " + L.T(DbaNames[i]));
+                    Act(mynetCanvas, r, delegate { dbaDays = d; dbaAll = false; mynetCanvas.Invalidate(); }, L.T("Data by app") + " · " + L.T(DbaNames[i]));
                 }
                 if (!list)
                 {
@@ -82,7 +82,10 @@ namespace AdeeboMeter
                 if (list)
                 {
                     string lim = L.T("App data limits") + (L.IsRtl ? " ‹" : " ›"); var lsz = g.MeasureString(lim, Draw.fSmall); var lr = new RectangleF(px + pw - lsz.Width - 2, py, lsz.Width + 2, 20 * S);
-                    T(foot, Draw.fSmall, mut, new RectangleF(px, py, pw - lsz.Width - 12 * S, fh + 4), null);
+                    string ag = L.T(AppBytes.Busy ? "Reading..." : "Check again"); var asz = g.MeasureString(ag, Draw.fSmall); var ar = new RectangleF(lr.X - asz.Width - 16 * S, py, asz.Width + 2, 20 * S);
+                    T(foot, Draw.fSmall, mut, new RectangleF(px, py, ar.X - px - 12 * S, fh + 4), null);
+                    using (var agb = new SolidBrush(AppBytes.Busy ? Theme.Muted : Theme.BlueText)) T(ag, Draw.fSmall, agb, ar, null);
+                    if (!AppBytes.Busy) Act(mynetCanvas, M(ar), delegate { AppBytes.Refresh(true); mynetCanvas.Invalidate(); }, L.T("Data by app") + " · " + ag);
                     using (var limb = new SolidBrush(Theme.BlueText)) T(lim, Draw.fSmall, limb, lr, null);
                     Act(mynetCanvas, M(lr), DbaLimits, lim);
                 }

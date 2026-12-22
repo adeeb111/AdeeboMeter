@@ -61,7 +61,7 @@ namespace AdeeboMeter
 
         // ---------- opening the page (1.1.9, 21 Dec): the soft run's kept list (PageKeep, "page:apps") at once - the installed
         // apps with their sizes from My storage's kept walks, what starts with Windows and who signed it. Read again only on
-        // Check again, or when nothing is kept or it is over a day and a half old (the kept one stays up, with its time, until then)
+        // Check again, or when nothing is kept (22 Dec: an old one is shown with its age; the soft run reads it again)
         DateTime appsAt = DateTime.MinValue; volatile bool appsReading;   /* when the list shown was read; a new read going */
         internal static string SystemDriveOf() { return SystemDrive(); }
         void AppsShown() { AppsOpen(false); AppsSample(); }
@@ -69,9 +69,9 @@ namespace AdeeboMeter
         {
             if (myAppsLoading) return;
             var peek = ToolMemory.Latest(PageKeep.Prefix + "apps", ToolMemory.View);   /* the soft run may have read since */
-            if (!refresh && appsList != null && (peek == null || peek.At <= appsAt) && PageKeep.Plan(appsAt, false, Cfg.SoftHour == -2, DateTime.Now) == 0) return;
+            if (!refresh && appsList != null && (peek == null || peek.At <= appsAt) && PageKeep.Plan(appsAt, false) == 0) return;
             myAppsLoading = true; string drive = SystemDrive(); var known = storageScan != null && storageScan.Drive == drive ? storageScan : null; DateTime shownAt = appsAt;
-            if (refresh) { appsReading = true; PageKeep.Asked("apps"); sharedCrashOld = true; }
+            if (refresh) { appsReading = true; PageKeep.Asked("apps"); sharedCrashOld = true; appsUseAgain = true; }
             ThreadPool.QueueUserWorkItem(delegate
             {
                 Action last = null;   /* QA-083: the last list and "done" land together - one repaint */

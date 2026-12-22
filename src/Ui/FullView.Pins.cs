@@ -41,7 +41,12 @@ namespace AdeeboMeter
             string t = Norm(destBox.Box.Text);
             int i = Cfg.Pins.FindIndex(p => string.Equals(p, t, StringComparison.OrdinalIgnoreCase));
             if (i == 0 && Cfg.PinWatch) Cfg.PinWatch = false;   /* 19 Dec (T8-5): the all-day watch was agreed for this address - it never moves on to the next pin */
-            if (i >= 0) lock (Cfg.Pins) Cfg.Pins.RemoveAt(i);
+            if (i >= 0)
+            {
+                lock (Cfg.Pins) Cfg.Pins.RemoveAt(i);
+                if (destKept != null && string.Equals(destKept.Input, t, StringComparison.OrdinalIgnoreCase)) { if (dest == destKept) dest = null; destKept = null; }
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { var k = PageKeep.Unrow<PageKeep.Dest>(PageKeep.Kept("dest")); if (k != null && string.Equals(k.Input, t, StringComparison.OrdinalIgnoreCase)) ToolMemory.Forget(new[] { PageKeep.Prefix + "dest" }); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pin: " + e.Message); } });   /* unpinned: its kept result goes too */
+            }
             else
             {
                 string h; int pt; bool tl; string err = "";

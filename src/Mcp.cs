@@ -38,7 +38,7 @@ namespace AdeeboMeter
             "AdeeboMeter measures this Windows PC and its network and keeps a year of history. Start with status: it is instant. capabilities lists every question with its cost and what it changes. " +
             "For 'why is it slow / what's wrong': whats_wrong (the network path) or diagnose with a family (game, pc, net, nonet, calls, update, healthy, ai, all); " +
             "for something that already happened: what_happened (a day or a time in one call), recent_events, incidents, correlate, seen_before, diagnoses. " +
-            "Graphics card: gpu_now. Processor, memory, disks, board, screens: hardware_now. AI agents and local models: agents, ai_lab, can_i_start. " +
+            "Graphics card: gpu_now. Processor, memory, disks, board, screens: hardware_now. AI agents and local models: agents, agent_passport, agent_timeline, ai_lab, can_i_start, workload_plan. " +
             "About 150 Toolbox checks: list_checks, then run_check. " +
             "To keep evidence for next time (a lag spike, a dropout, a call that stutters, a slow morning), offer a flow: flow_list shows the person's flows and the ready-made ones, " +
             "flow_propose saves one (or a copy of a ready-made one) that stays off until the person turns it on, flow_results reads what its runs found. " +
@@ -104,6 +104,10 @@ namespace AdeeboMeter
             new[] { "can_i_start", "Ask before an expensive job: ready, reduce, wait or no - with the numbers behind it and when to ask again. Input: work = coding_agent, local_model, build, tests, download or heavy; size_gb for local_model and download; workers for tests (it says how many fit).", "start", "1" },
             new[] { "activity", "What the user is doing, in broad words only: gaming, in_a_call, market_hours, on_battery, active / idle / away - and the advice for an agent (light_work_only, good_time_for_heavy_work...). Never which window, file or key.", "", "1" },
             new[] { "ai_lab", "The local AI lab on this PC: the models installed (Ollama, with Look at Ollama on) and whether each fits the graphics card or memory now, the speed tests already run against the user's own Ollama (tokens a second, first token, load time), and the AI folders on disk (models, caches, agents' folders: size now and a month ago) with how many big files are kept twice. Read-only.", "", "1" },
+            new[] { "agent_passport", "One AI agent, or each one running, in full: how long it worked and was idle this session and today, idle since when, memory now and at its highest, the programs it started by kind (terminal, git, compiler, test runner, MCP server, node, python) with CPU, memory and parent, and the findings worth a look with their evidence and what isn't known. Every value says Measured, Reported, Estimated or Can't be known. Never what it was asked or which files it used. Input: agent (part of its name).", "apass", "1" },
+            new[] { "agent_timeline", "What the AI agents did over a time: their CPU, memory and graphics card memory with the PC's own totals, and the events - started, closed, crashed, a compiler, test runner or git started or ended (program names only), memory almost full, programs left running. Input: span (5m, 30m, 1h, today, 7d).", "atime", "1" },
+            new[] { "agent_orphans", "Programs an AI agent started that still run after it closed: name, kind, process id, memory, when the agent closed. Since AdeeboMeter started. It ends nothing.", "", "1" },
+            new[] { "workload_plan", "What fits on this PC now, all in one answer: another Claude Code or Codex session (from that agent's own past sessions here), local models by size, a video call, a big build - fits, tight, not_now or unknown, with the numbers behind it. For one job you are about to start, can_i_start. Input: size_gb (optional: one model's file size).", "plan", "1" },
             new[] { "snapshot", "Measure the PC now and keep it (CPU, memory, disk, graphics card memory, internet, router and DNS time) - returns an id. Do your work, then ask verify with the id.", "", "1" },
             new[] { "verify", "Measure again and compare with a snapshot: each measure better, worse or same within its own tolerance (1 point of loss, 10 of CPU...), and overall improved, degraded, unchanged, mixed or inconclusive. Give goal (a measure, e.g. internet_lost_pct) to judge only what your work was meant to change. Input: id, goal.", "verid", "1" },
             new[] { "correlate", "For an incident: each measure before vs during (from its flight recording), what moved most, the programs and sessions busy then, the events around it, and a probable reading (inside the home, own traffic, the provider, this PC). Things that moved together - never proof of the cause. Input: id.", "corr", "1" },
@@ -189,9 +193,25 @@ namespace AdeeboMeter
             var parts = name.Split('_').Where(p => p.Length > 2).ToList(); var l = Tools.Select(t => t[0]).Where(t => t.StartsWith(name.Substring(0, Math.Min(3, name.Length)), StringComparison.Ordinal) || parts.Any(p => t.Contains(p))).Take(4).ToList();
             return l.Count > 0 ? " (did you mean " + string.Join(", ", l) + "?)" : "";
         }
+        // the program that started this helper; null when it can't be told (its number may belong to a newer program by now)
+        static System.Diagnostics.Process ParentOf()
+        {
+            try
+            {
+                using (var me = System.Diagnostics.Process.GetCurrentProcess())
+                {
+                    int id = me.Id; var all = ProcSnap.Take(); var p = all == null ? null : all.FirstOrDefault(z => z.Pid == id); if (p == null || p.Parent <= 0) return null;
+                    var up = System.Diagnostics.Process.GetProcessById(p.Parent); if (up.StartTime <= me.StartTime) return up; up.Dispose(); return null;
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
+        }
         public static int Serve()
         {
             Program.Log("mcp: an assistant started the helper");
+            // 22 Dec: the program that started it is gone and its line is closed - leave at once, also in the middle of a check. Both,
+            // because a question piped in ("echo ... | AdeeboMeter --mcp") closes its line too and still wants its answer
+            var from = ParentOf(); if (from != null) new Thread(() => { try { while (true) { if (from.WaitForExit(2000) && !Native.StdinAlive()) { Program.Log("mcp: the assistant is gone"); Environment.Exit(0); } if (from.HasExited) Thread.Sleep(2000); } } catch (Exception e) { if (e is OutOfMemoryException) throw; } }) { IsBackground = true, Name = "mcp-parent" }.Start();
             var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             try
@@ -310,6 +330,9 @@ namespace AdeeboMeter
             if (t[2] == "world") P("refresh", "boolean", "true: take a new snapshot first (only with World threat snapshot on)");
             if (t[2] == "markt") { P("text", "string", "The note"); req.Add("text"); }
             if (t[2] == "ahist") { P("agent", "string", "Part of an agent's name"); P("days", "number", "How many days, default 7"); }
+            if (t[2] == "apass") P("agent", "string", "Part of an agent's name");
+            if (t[2] == "atime") P("span", "string", "How far back, default 1h");
+            if (t[2] == "plan") P("size_gb", "number", "One model's file size (optional)");
             if (t[2] == "start") { P("work", "string", "coding_agent, local_model, build, tests, download or heavy"); P("size_gb", "number", "The model's or download's size"); P("workers", "number", "How many test workers you want"); req.Add("work"); }
             if (t[2] == "verid") { P("id", "string", "The snapshot's id"); P("goal", "string", "The measure(s) the work should change, e.g. internet_lost_pct"); req.Add("id"); }
             if (t[2] == "sites") { P("site", "string", "Part of a site's name"); P("days", "number", "How many days, default 7"); }
@@ -457,7 +480,7 @@ namespace AdeeboMeter
                 {
                     // hunt 19 H1-12: a tool that throws answers with what went wrong (it was read as "didn't answer in time");
                     // H1-13: a question whose assistant hung up while it waited is dropped, never run late
-                    try { int pid = Native.PipeClientPid(p.SafePipeHandle); res = Run(tool, args ?? new Dictionary<string, object>(), m, () => p.IsConnected, pid > 0 ? "pid " + pid : null); }
+                    try { int pid = Native.PipeClientPid(p.SafePipeHandle); res = Run(tool, args ?? new Dictionary<string, object>(), m, () => { try { return p.IsConnected && Native.PipeAlive(p.SafePipeHandle.DangerousGetHandle()); } catch (ObjectDisposedException) { return false; } catch (InvalidOperationException) { return false; } }, pid > 0 ? "pid " + pid : null); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp " + tool + ": " + e.Message); res = Tuple.Create(false, "AdeeboMeter couldn't finish " + tool + ": " + e.Message); }
                 }
                 // 21 Dec (a timeout everywhere): a big answer fills the pipe and the write waits for the helper to read - 10 s at most,
@@ -586,14 +609,16 @@ namespace AdeeboMeter
                     catch (Exception e) { if (e is OutOfMemoryException || !aj.Off()) throw; Program.Log("ask: " + tool + " stopped: " + e.Message); return AskJob.Told; }
                     finally { Within.Off = null; }
                 }
+                callerHere = alive;   /* 22 Dec: an assistant that is gone (closed, killed, Ctrl+C) no longer holds the turn */
                 if (fromAsk || !Measures(tool)) return Do(tool, args, m);
                 // 22 Dec: a diagnosis went on for 107 s after assistants were turned off, and its answer was still sent
-                Func<bool> off = () => Cfg.McpLevel < need; Within.Off = off; Tuple<bool, string> r = null;
+                Func<bool> off = () => Cfg.McpLevel < need || alive != null && !alive(); Within.Off = off; Tuple<bool, string> r = null;
                 try { r = Do(tool, args, m); } catch (Exception e) { if (e is OutOfMemoryException || !off()) throw; Program.Log("mcp: " + tool + " stopped: " + e.Message); } finally { Within.Off = null; }
-                return off() ? Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped.") : r;
+                return off() ? Tuple.Create(false, Cfg.McpLevel < need ? "AI assistants were turned off in AdeeboMeter - the check was stopped." : "The assistant hung up - the check was stopped.") : r;
             }
-            finally { System.Threading.Monitor.Exit(runLock); }
+            finally { callerHere = null; System.Threading.Monitor.Exit(runLock); }
         }
+        [ThreadStatic] static Func<bool> callerHere;
         // 22 Dec: a check without the input it can't do without ran, and "type a name" came back as if it were an answer
         static List<Dictionary<string, object>> Boxes(string id)
         {
@@ -633,8 +658,9 @@ namespace AdeeboMeter
                         var v = MyNet.Current;
                         if (v == null || (v.Samples == 0 && v.Places.Count == 0 && v.Apps.Count == 0)) return Tuple.Create(true, "{\"note\":\"Nothing seen yet - open AdeeboMeter's My Internet > Internet traffic once (it watches who this PC talks to).\"}");
                         int all = Math.Max(1, v.Secure + v.Web + v.OtherPort);
+                        if (v.Old != DateTime.MinValue) { v = v.Copy(); v.Active = 0; v.Apps = v.Apps.Select(a => new MyNet.AppRow { Name = a.Name, Flows = a.Flows, Countries = a.Countries }).ToList(); }   /* 22 Dec: an earlier look's lists - nothing in them is "open now" */
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
-                            { "watching", v.Running }, { "watched_seconds", (double)v.Secs }, { "connections_seen", (double)v.Unique }, { "open_now", (double)v.Active },
+                            { "watching", v.Running }, { "seen_at", (v.Old != DateTime.MinValue ? v.Old : v.Ended != DateTime.MinValue ? v.Ended : DateTime.Now).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "watched_seconds", (double)v.Secs }, { "connections_seen", (double)v.Unique }, { "open_now", (double)v.Active },
                             /* hunt 19 H1-10: port 443 is what was counted - said so, and over the connections kept (past the cap, a part) */
                             { "port_443_pct", Math.Round(100.0 * v.Secure / all) }, { "ipv6_pct", Math.Round(100.0 * v.V6 / Math.Max(1, v.V4 + v.V6)) }, { "percent_of", (double)(v.Secure + v.Web + v.OtherPort) }, { "truncated", v.Unique > v.Secure + v.Web + v.OtherPort },
                             { "apps", v.Apps.Take(15).Select(a => (object)new Dictionary<string, object> { { "app", a.Name }, { "connections", (double)a.Flows }, { "open_now", (double)a.Active }, { "countries", (double)a.Countries } }).ToList() },
@@ -688,6 +714,7 @@ namespace AdeeboMeter
                             {
                                 if (mj != null && mj.Off()) { if (done.Wait(2500)) break; return AskJob.Told; }   /* the person stopped it: what it measured, if it ends now */
                                 if (run.Stop && (fromAsk || Cfg.McpLevel >= 2)) { if (done.Wait(10000)) break; return Tuple.Create(false, "The check took too long and was stopped."); }   /* its own time limit: what it did find is on its way */
+                                if (!fromAsk && callerHere != null && !callerHere()) { run.Stop = true; Program.Log("mcp: " + id + " stopped - the assistant hung up"); done.Wait(3000); return Tuple.Create(false, "The assistant hung up - the check was stopped."); }
                                 if (!fromAsk && Cfg.McpLevel < 2) { run.Stop = true; return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped."); }   /* outstanding report */
                                 if (DateTime.UtcNow > until) { run.Stop = true; return Tuple.Create(false, "The check didn't finish in 6 minutes and was stopped."); }
                             }
@@ -725,7 +752,7 @@ namespace AdeeboMeter
                         return Tuple.Create(!said.StartsWith("Not", StringComparison.Ordinal), said);
                     }
                 case "status": return Tuple.Create(true, Json.Write(Status(m)));
-                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts": case "sessions": case "app_compare": case "storage_growth": case "sites": case "devices_and_drivers": case "readiness": case "security_events": case "privacy_log": case "world_snapshot": case "away_summary": case "app_passport": case "flow_list": case "flow_results": case "flow_run": case "flow_propose": case "gpu_now": case "hardware_now": case "agents": case "agent_history": case "ai_cost": case "can_i_start": case "activity": case "snapshot": case "verify": case "ai_lab": case "correlate": case "anomalies": case "coverage": case "mark_timeline":
+                case "events_since": case "incidents": case "compare": case "seen_before": case "differences": case "incident_file": case "daily_summary": case "networks": case "isp_passport": case "app_history": case "note_incident": case "parts": case "sessions": case "app_compare": case "storage_growth": case "sites": case "devices_and_drivers": case "readiness": case "security_events": case "privacy_log": case "world_snapshot": case "away_summary": case "app_passport": case "flow_list": case "flow_results": case "flow_run": case "flow_propose": case "gpu_now": case "hardware_now": case "agents": case "agent_history": case "ai_cost": case "can_i_start": case "activity": case "snapshot": case "verify": case "ai_lab": case "agent_passport": case "agent_timeline": case "agent_orphans": case "workload_plan": case "correlate": case "anomalies": case "coverage": case "mark_timeline":
                 case "capabilities": case "what_happened":
                     return Memory.Answer(tool, args, "an assistant", m);
                 case "recent_events":

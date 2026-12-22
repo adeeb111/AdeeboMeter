@@ -147,7 +147,7 @@ namespace AdeeboMeter
             });
             T("r119 checksB: Windows support dates - 26H2 and 26H1 are known, the next one isn't guessed", () =>
             {
-                var bad = new List<string>(); var d = new DateTime(2026, 12, 21); Func<string, string, DateTime, string> v = (b, ed, on) => { var r = Security.VersionVerdict(b, ed, "", on)[0]; return r[0] + " " + r[2]; };
+                var bad = new List<string>(); var d = new DateTime(2026, 12, 21); Func<string, string, DateTime, string> v = (b, ed, on) => { var r = Security.VersionVerdict(b, ed, "", on)[0]; return r[0] + " " + r[2]; }; if (v("26100", "ServerDatacenter", d) != "3 Windows Server build 26100") bad.Add("Windows Server called out of support: " + v("26100", "ServerDatacenter", d));
                 if (!v("26300", "Professional", d).StartsWith("0 ", StringComparison.Ordinal) || !v("26300", "Professional", d).Contains("26H2") || !v("26300", "Professional", d).Contains("2028-10-10")) bad.Add(v("26300", "Professional", d));
                 if (!v("26300", "Enterprise", d).Contains("2029-10-09")) bad.Add(v("26300", "Enterprise", d));
                 if (!v("28000", "Core", d).StartsWith("0 ", StringComparison.Ordinal) || !v("28000", "Core", d).Contains("26H1") || !v("28000", "Core", d).Contains("2028-03-14")) bad.Add(v("28000", "Core", d));
