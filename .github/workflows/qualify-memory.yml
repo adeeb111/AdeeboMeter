@@ -54,6 +54,7 @@ jobs:
           %WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe @obj\probe.rsp || exit /b 1
           for %%k in (2048 1024 512) do (probe.exe stack %%k & call echo exit %%^errorlevel%%)
           probe.exe pages
+          probe.exe uia
       - name: Measure
         if: matrix.mode != 'probe'
         env: { PYTHONUTF8: "1" }

@@ -42,23 +42,25 @@ namespace AdeeboMeter
             busy = b / 1048576; free = f / 1048576; return d;
         }
         static void Pump(double secs) { var end = DateTime.UtcNow.AddSeconds(secs); while (DateTime.UtcNow < end) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(15); } }
-        static int Pages()
+        static int Pages(bool uia)
         {
+            // a screen reader's view of the window, asked all the time from another program, as the outside examiners do
+            if (uia) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("python", "..\\qualify\\memory\\walk.py " + System.Diagnostics.Process.GetCurrentProcess().Id) { UseShellExecute = false });
             Cfg.Mode = "pro"; Cfg.SetupDone = true; Cfg.DriveWeekly = false; Draw.Init(1f); var m = new Monitor(); m.RefreshInterfaces(); m.Start(); Pump(3); double busy, free;
             using (var icon = Theme.MakeIcon(32))
                 for (int round = 1; round <= 3; round++)
                 {
                     double was = Mb(); Console.WriteLine("---- window " + round + ", before it opens " + was.ToString("0.0")); var before = Blocks(out busy, out free);
-                    var fv = new FullView(icon, m); fv.WindowState = System.Windows.Forms.FormWindowState.Normal; fv.Bounds = new System.Drawing.Rectangle(0, 0, 1900, 1000); fv.Show(); Pump(4);
-                    foreach (var pg in new[] { "overview" }.Concat(FullView.PageNames().Select(z => z.Key).Where(z => z != "storage" && z != "overview")))
+                    var fv = new FullView(icon, m); var weak = new WeakReference(fv); fv.WindowState = System.Windows.Forms.FormWindowState.Normal; fv.Bounds = new System.Drawing.Rectangle(0, 0, 1900, 1000); fv.Show(); Pump(4);
+                    foreach (var pg in new[] { "overview", "toolbox", "flows", "shell" }.Concat(FullView.PageNames().Select(z => z.Key).Where(z => z != "storage" && z != "overview" && z != "toolbox" && z != "flows" && z != "shell")))
                     {
                         try { fv.TestShow(pg); } catch (Exception e) { Console.WriteLine("  " + pg + ": " + e.GetType().Name + " " + e.Message); }
-                        Pump(1.5); double now = Mb(); var b = Blocks(out busy, out free);
+                        Pump(uia ? 5 : 1.5); double now = Mb(); var b = Blocks(out busy, out free);
                         Console.WriteLine(("w" + round + " " + pg).PadRight(16) + now.ToString("0.0").PadLeft(7) + (now - was).ToString("+0.0;-0.0").PadLeft(7) + "   .NET " + (GC.GetTotalMemory(false) / 1048576.0).ToString("0.0") + "   native in use " + busy.ToString("0.0") + ", free inside " + free.ToString("0.0"));
                         if (now - was > 2) foreach (var q in b.Select(z => { long c; before.TryGetValue(z.Key, out c); return new { z.Key, n = z.Value - c }; }).OrderByDescending(z => z.n * (double)z.Key).Take(7)) Console.WriteLine("        " + (q.n * (double)q.Key / 1048576).ToString("0.00") + " MB: " + q.n + " x " + q.Key);
                         was = now; before = b;
                     }
-                    fv.Close(); fv.Dispose(); fv = null; Pump(2); double c1 = Mb(); Blocks(out busy, out free); Compact(); Console.WriteLine("closed " + c1.ToString("0.0") + ", native in use " + busy.ToString("0.0") + ", free inside " + free.ToString("0.0") + ", heaps compacted " + Mb().ToString("0.0"));
+                    fv.Close(); fv.Dispose(); fv = null; Pump(2); double c1 = Mb(); Blocks(out busy, out free); Compact(); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); Console.WriteLine("closed (window still held: " + weak.IsAlive + ") " + c1.ToString("0.0") + ", native in use " + busy.ToString("0.0") + ", free inside " + free.ToString("0.0") + ", heaps compacted " + Mb().ToString("0.0"));
                 }
             Console.Out.Flush(); Environment.Exit(0); return 0;
         }
@@ -66,7 +68,7 @@ namespace AdeeboMeter
         static int Main(string[] args)
         {
             if (args.Length == 2 && args[0] == "stack") return Deep(int.Parse(args[1]));
-            if (args.Length == 1 && args[0] == "pages") return Pages();
+            if (args.Length == 1 && (args[0] == "pages" || args[0] == "uia")) return Pages(args[0] == "uia");
             Cfg.Mode = "pro"; Draw.Init(1f); var m = new Monitor(); m.RefreshInterfaces(); Console.WriteLine("start " + Mb().ToString("0.0"));
             One("nothing", () => { });
             One("Fam (installed fonts)", () => Draw.Fam("Nirmala UI", "Vrinda"));

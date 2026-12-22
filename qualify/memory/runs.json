@@ -1,1 +1,1 @@
-[ {"name": "pages", "ref": "", "mode": "probe"} ]
+[ {"name": "uia", "ref": "", "mode": "probe"}, {"name": "fixed", "ref": "", "mode": "wide"} ]
