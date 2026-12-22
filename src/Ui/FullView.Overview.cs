@@ -281,7 +281,7 @@ namespace AdeeboMeter
         void OvLap(string part) { if (ovLaps == null) return; ovLaps.Append(part).Append(' ').Append(ovLap.ElapsedMilliseconds).Append(" · "); ovLap.Restart(); }
         // This PC's level is judged on the last 10 seconds, its big number is the last one: when the two disagree ("46 %" beside
         // "busy", "78 %" beside "plenty of room" - QA-006) the average is named beside it. "" = they agree, or there's no reading
-        internal static int CpuLv(double v) { return double.IsNaN(v) ? -1 : v > 88 ? 2 : v > 80 ? 1 : 0; }   /* Situation.Pc's lines */
+        internal static int CpuLv(double v) { return double.IsNaN(v) ? -1 : v > 88 ? 2 : v >= 70 ? 1 : 0; }   /* what Home's own words go by: "busy" from 70, the judge's red from 88 */
         internal static string CpuWindow(double now, double avg10)
         {
             if (CpuLv(now) < 0 || CpuLv(avg10) < 0 || CpuLv(now) == CpuLv(avg10)) return "";
