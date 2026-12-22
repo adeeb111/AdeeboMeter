@@ -115,3 +115,12 @@ nav.sitebar .sb-dl,nav.sitebar .sb-theme,.am-dl .dl-opt{transition:transform 140
 @media (prefers-reduced-motion:reduce){dialog.am-send[open],dialog.am-send.closing{animation:none}}
 a.dl-anyway{display:block;margin-top:10px;font-size:14px;color:inherit;opacity:.8;text-underline-offset:3px}
 .am-dl button.dl-opt{background:transparent;color:inherit}.am-dl button.dl-opt.dl-store{background:var(--sb-blue);color:#fff}
+
+/* the last line of every page (site.js, lastLine) */
+.sb-close{box-sizing:border-box;width:100%;clear:both;margin:56px 0 0;padding:52px 24px;background:#1155E0;color:#fff;text-align:center}
+.sb-close p{margin:0 auto;max-width:900px;font:700 clamp(28px,4vw,44px)/1.14 "Barlow SC","Barlow Semi Condensed",Barlow,system-ui,sans-serif;color:#fff;text-wrap:balance}
+.sb-close div{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+.sb-close a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font:600 17px/1.2 Barlow,system-ui,sans-serif;text-decoration:none}
+.sb-close a.sb-dl{background:#fff;color:#0E48BD}.sb-close a.sb-ai{color:#fff;border:1px solid rgba(255,255,255,.55)}
+.inapp .sb-close{display:none}
+@media print{.sb-close{display:none}}

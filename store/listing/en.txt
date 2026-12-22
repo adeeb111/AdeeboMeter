@@ -4,7 +4,7 @@ TITLE: AdeeboMeter
 SHORT DESCRIPTION: Free Windows 10/11 network troubleshooter. No admin rights, no cloud, no telemetry. One glance tells you if it's your PC, Wi-Fi, ISP, DNS or the internet.
 
 DESCRIPTION:
-Find out why your internet or PC is slow.
+Stop guessing. Know why your internet or PC is slow.
 
 Free Windows 10/11 network troubleshooter. No admin rights, no cloud, no telemetry. One glance tells you if it's your PC, Wi-Fi, ISP, DNS or the internet.
 

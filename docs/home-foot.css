@@ -1,0 +1,5 @@
+/* The footer of the home page, How it works and Feedback. */
+footer.hf{border-top:1px solid var(--line);color:var(--sub);font-size:15px}
+footer.hf .wrap{max-width:1120px;margin:0 auto;padding-left:24px;padding-right:24px;padding-top:28px;padding-bottom:40px;display:flex;flex-wrap:wrap;gap:2px 22px}
+footer.hf a{text-decoration:none;padding:11px 0}
+footer.hf .own{flex-basis:100%;margin-top:10px;color:var(--muted)}

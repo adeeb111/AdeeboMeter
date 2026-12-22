@@ -1,0 +1,97 @@
+/* The home page. Colours and type come from base.css; the footer is shared (home-foot.css). */
+:root{--ease-in-out:cubic-bezier(.77,0,.175,1)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+[dir=rtl] svg.go{transform:scaleX(-1)}
+.upd{display:inline-block;margin:0 0 18px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);font-size:16px}.upd[hidden]{display:none}.upd.new{border-color:var(--blue)}
+body{margin:0;background:var(--page);color:var(--ink);font-size:17px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+a{color:inherit}
+button,select{font:inherit;color:inherit}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 22px;border-radius:var(--r-md);border:1px solid transparent;background:var(--face);color:#fff;font-weight:600;font-size:17px;text-decoration:none;cursor:pointer;transition:transform .14s var(--ease-out),background-color .15s ease}
+.btn.line{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:active,.sim button:active{transform:scale(.97)}
+
+/* hero */
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:56px;align-items:center;padding-top:56px;padding-bottom:72px}
+h1{font-weight:700;font-size:clamp(44px,6vw,76px);line-height:.98;letter-spacing:-.01em;margin:0 0 20px;text-wrap:balance}
+.lead{font-size:20px;color:var(--sub);margin:0 0 30px;max-width:27em}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.facts{list-style:none;display:flex;flex-wrap:wrap;gap:4px 20px;margin:24px 0 0;padding:0;color:var(--sub);font-size:15px}
+.facts li{display:flex;align-items:center;gap:6px}.facts svg{width:15px;height:15px;color:var(--ok);stroke-width:2.6}
+
+/* the simulated AdeeboMeter */
+.sim{background:var(--face);color:#fff;border-radius:var(--r-xl);padding:18px;min-height:572px;scroll-margin-top:16px;display:flex;flex-direction:column}
+.sim button{font-weight:600;cursor:pointer;transition:transform .14s var(--ease-out),background-color .15s ease}
+.sbar{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--face-sub);padding:0 4px 14px}
+.sbar b{font:600 17px "Barlow SC",sans-serif;color:#fff}.sbar svg{width:24px;height:24px}.sbar>span{margin-inline-start:auto}
+.note{margin:12px 4px 0;font-size:15px;color:var(--muted);text-align:center}
+.idle{flex:1;display:flex;flex-direction:column}
+.idle .dial{width:100%;max-width:300px;margin:auto auto 0;display:block}
+.idle h2{font-size:32px;line-height:1.08;text-align:center;margin:4px 0 20px;text-wrap:balance}
+.probs{display:grid;gap:8px;margin-top:auto}
+.probs button{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;text-align:start;border:0;border-radius:var(--r-md);background:rgba(255,255,255,.13);color:#fff;font-size:17px}
+.probs button svg:last-child{margin-inline-start:auto}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{background:#0D47BD}.btn.line:hover{background:var(--soft)}.btn.white:hover{background:#E8EEFF}.btn.clear:hover{background:rgba(255,255,255,.12)}
+  .probs button:hover{background:rgba(255,255,255,.2)}
+  footer.hf a:hover{color:var(--ink)}
+}
+
+/* the film */
+.film{border-top:1px solid var(--line)}
+.film .wrap{padding-top:64px;padding-bottom:72px}
+.film p{margin:12px 0 26px;color:var(--sub);max-width:36em}.film a{color:var(--blue)}
+.film video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:var(--r-lg);background:var(--soft)}
+
+/* the page under it */
+section h2{font-size:clamp(30px,3.4vw,40px);line-height:1.08;margin:0;text-wrap:balance}
+.day{border-top:1px solid var(--line)}
+.day .wrap{padding-top:80px;padding-bottom:80px}
+.top2{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:56px;align-items:center}
+.top2 h2,.film h2,.get h2{font-size:clamp(38px,5.4vw,68px);line-height:1}
+.top2 p{margin:18px 0 0;font-size:20px;color:var(--sub)}
+.day img{width:100%;height:auto;display:block}
+.day ul{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.day li{border-top:3px solid var(--blue);padding-top:18px}
+.day h3{font:700 28px/1.1 "Barlow SC",sans-serif;margin:0 0 8px;text-wrap:balance}
+.day li p{margin:0;color:var(--sub);font-size:18px}
+.day li a{color:var(--blue)}
+.now{border-top:1px solid var(--line)}
+.now .wrap{padding-top:64px;padding-bottom:64px}
+.now .links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px}
+.now .links a{display:flex;align-items:center;gap:12px;min-height:64px;padding:0 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);text-decoration:none;font-weight:600;transition:transform .14s var(--ease-out)}
+.now .links a:active{transform:scale(.98)}
+.now .links svg{color:var(--blue)}
+.now p{margin:18px 0 0;color:var(--sub)}
+.get{scroll-margin-top:60px;background:var(--face);color:#fff;text-align:center}
+.get .wrap{padding-top:88px;padding-bottom:72px}
+.get p{margin:18px auto 0;max-width:34em;font-size:20px;color:#DCE6FF}
+.get .ctas{justify-content:center;margin-top:30px}
+.get .slogan{margin-top:44px;font:600 22px/1.3 "Barlow SC",sans-serif;color:#fff}
+.get .meta{margin-top:8px;font-size:15px}.get .meta a{color:#fff}
+.btn.big{min-height:60px;padding:0 30px;font-size:20px}
+.btn.white{background:#fff;color:#0E48BD}.btn.clear{background:transparent;border-color:rgba(255,255,255,.55)}
+
+@media (max-width:920px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:32px;padding-top:36px;padding-bottom:48px}
+  .day .wrap{padding-top:56px;padding-bottom:56px}.top2,.day ul{grid-template-columns:minmax(0,1fr);gap:32px}.day ul{margin-top:40px}
+  .day img{max-width:320px}
+  .now .links{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:620px){
+  .wrap{padding:0 16px}
+  .hero .btn,.get .btn{flex:1 1 100%}
+  .sim{padding:14px;min-height:560px}
+  .now .links a{padding:0 14px;font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.sim button,.now .links a{transition:background-color .15s ease}.btn:active,.sim button:active,.now .links a:active{transform:none}}
+
+/* scripts that need more room above and below than Latin capitals */
+:lang(bn) h1,:lang(bn) h2,:lang(ar) h1,:lang(ar) h2{line-height:1.28;letter-spacing:0}
+/* the picture stops above its Traffic row; the last line breaks between words */
+.day img{aspect-ratio:528/334;object-fit:cover;object-position:top;border-radius:20px}
+.get p{text-wrap:balance}
