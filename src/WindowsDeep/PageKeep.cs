@@ -41,8 +41,8 @@ namespace AdeeboMeter
         static List<string[]> Rows(object o, string skip) { var p = Pack(o); var d = p as Dictionary<string, object>; if (d != null && skip != null) d.Remove(skip); return new List<string[]> { new[] { "3", "kept page", Json.Write(p), "", "i" } }; }
         internal static T Unrow<T>(ToolMemory.Res r) where T : class
         {
-            if (r == null || r.Rows.Count == 0 || r.Rows[0].Length < 3) return null;
-            try { return Unpack(typeof(T), Json.Parse(r.Rows[0][2])) as T; }
+            var rows = r == null ? null : r.Rows; if (rows == null || rows.Count == 0 || rows[0].Length < 3) return null;   /* asked once: a kept page is unpacked on every ask */
+            try { return Unpack(typeof(T), Json.Parse(rows[0][2])) as T; }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kept page " + r.Id + ": " + e.GetType().Name); return null; }
         }
 

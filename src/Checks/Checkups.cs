@@ -16,7 +16,16 @@ namespace AdeeboMeter
 {
     static class ToolMemory
     {
-        public sealed class Res { public string Id = "", Key = ""; public DateTime At; public List<string[]> Rows = new List<string[]>(); }
+        public sealed class Res
+        {
+            public string Id = "", Key = ""; public DateTime At; List<string[]> rows = new List<string[]>(); byte[] small;
+            /* 22 Dec (memory): a page's kept answer is one long text, up to 400 KB each and 14 pages - held packed, unpacked when it is
+               read. Ask once and keep the result: every call unpacks again */
+            public List<string[]> Rows { get { var z = small; return z == null ? rows : ((List<object>)Json.Parse(Unzip(z))).Cast<List<object>>().Select(r => r.Select(x => x as string ?? "").ToArray()).ToList(); } set { rows = value; small = null; } }
+            internal void Pack() { if (small != null || rows.Sum(r => r.Sum(x => (x ?? "").Length)) < 4000) return; small = Zip(Json.Write(rows.Select(r => (object)r.Cast<object>().ToList()).ToList())); rows = null; }
+            static byte[] Zip(string t) { using (var ms = new MemoryStream()) { using (var z = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionLevel.Fastest)) using (var w = new StreamWriter(z, new System.Text.UTF8Encoding(false))) w.Write(t); return ms.ToArray(); } }
+            static string Unzip(byte[] b) { using (var z = new System.IO.Compression.GZipStream(new MemoryStream(b), System.IO.Compression.CompressionMode.Decompress)) using (var r = new StreamReader(z, System.Text.Encoding.UTF8)) return r.ReadToEnd(); }
+        }
         static volatile Dictionary<string, Res> mem; static readonly object k = new object(); static DateTime savedAt = DateTime.MinValue; static bool dirty;
         static string FileName { get { return testFile ?? Path.Combine(Program.DataDir, "tool-results.json"); } }
         static void Load()
@@ -52,7 +61,7 @@ namespace AdeeboMeter
                         object rl; if ((o.TryGetValue("rule", out rl) && rl is double ? (int)(double)rl : 1) < RuleOf(id)) continue;   /* 22 Dec: made by a rule that was wrong - read again, not shown */
                         DateTime t; if (!DateTime.TryParseExact(Convert.ToString(at, CultureInfo.InvariantCulture), "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || Clock.Age(t).TotalDays > (Shown(id) ? View / 1440 : 7)) continue;   /* 19 Dec: dated ahead is as old as can be */
                         var rs = (rows as List<object> ?? new List<object>()).OfType<List<object>>().Select(r => r.Select(x => Convert.ToString(x, CultureInfo.InvariantCulture) ?? "").ToArray()).ToList();
-                        mem[id] = new Res { Id = id, Key = Convert.ToString(key, CultureInfo.InvariantCulture) ?? "", At = t, Rows = rs };
+                        var kept = new Res { Id = id, Key = Convert.ToString(key, CultureInfo.InvariantCulture) ?? "", At = t, Rows = rs }; if (id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) kept.Pack(); mem[id] = kept;
                     }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: an entry skipped - " + e.GetType().Name); }
                 }
@@ -86,7 +95,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 Load(); Res was; if (Failed(rows) && mem.TryGetValue(id, out was) && !Failed(was.Rows)) return;   /* a check that got no answer never takes the last good one off the page */
-                mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => page ? x ?? "" : Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
+                mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => page ? x ?? "" : Draw.Trunc(x ?? "", 400)).ToArray()).ToList() }; if (page) mem[id].Pack();
                 dirty = true; System.Threading.Interlocked.Increment(ref Version);
             }
             SaveSoon();   /* review: never writes under k (a page reading an answer waited on the disk) */
