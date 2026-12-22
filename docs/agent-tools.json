@@ -4,7 +4,7 @@
  "schema_version": "1.0",
  "cost": "time to an answer; \"measures\" in fresh means it runs now and sends test traffic",
  "level": "the access the person has to choose in Settings > General > AI assistants; each level includes the ones before it",
- "count": 58,
+ "count": 62,
  "tools": [
   {
    "name": "capabilities",
@@ -1265,6 +1265,112 @@
     "speed_tests",
     "ai_folders",
     "same_file_twice"
+   ]
+  },
+  {
+   "name": "agent_passport",
+   "description": "One AI agent, or each one running, in full: how long it worked and was idle this session and today, idle since when, memory now and at its highest, the programs it started by kind (terminal, git, compiler, test runner, MCP server, node, python) with CPU, memory and parent, and the findings worth a look with their evidence and what isn't known. Every value says Measured, Reported, Estimated or Can't be known. Never what it was asked or which files it used. Input: agent (part of its name).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent": {
+      "type": "string",
+      "description": "Part of an agent's name"
+     }
+    }
+   },
+   "when": "one agent in full: work, idle, programs, findings",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "read_at",
+    "watching",
+    "agents",
+    "worth_a_look",
+    "cant_be_known",
+    "note"
+   ]
+  },
+  {
+   "name": "agent_timeline",
+   "description": "What the AI agents did over a time: their CPU, memory and graphics card memory with the PC's own totals, and the events - started, closed, crashed, a compiler, test runner or git started or ended (program names only), memory almost full, programs left running. Input: span (5m, 30m, 1h, today, 7d).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "span": {
+      "type": "string",
+      "description": "How far back, default 1h",
+      "enum": [
+       "5m",
+       "30m",
+       "1h",
+       "today",
+       "7d"
+      ]
+     }
+    }
+   },
+   "when": "what the agents did over a time",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "span",
+    "from",
+    "to",
+    "minutes_read",
+    "points",
+    "events",
+    "events_total",
+    "note"
+   ]
+  },
+  {
+   "name": "agent_orphans",
+   "description": "Programs an AI agent started that still run after it closed: name, kind, process id, memory, when the agent closed. Since AdeeboMeter started. It ends nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "what a closed agent left running",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "read_at",
+    "watching",
+    "count",
+    "programs",
+    "note"
+   ]
+  },
+  {
+   "name": "workload_plan",
+   "description": "What fits on this PC now, all in one answer: another Claude Code or Codex session (from that agent's own past sessions here), local models by size, a video call, a big build - fits, tight, not_now or unknown, with the numbers behind it. For one job you are about to start, can_i_start. Input: size_gb (optional: one model's file size).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "size_gb": {
+      "type": "number",
+      "description": "One model's file size (optional)",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    }
+   },
+   "when": "what fits now: a session, a model, a call, a build",
+   "cost": "seconds",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "read_at",
+    "answers",
+    "note"
    ]
   },
   {
