@@ -379,7 +379,7 @@ namespace AdeeboMeter
                 Dictionary<string, Done> doneAt = null; string first = null;
                 if (old != null)
                 {
-                    doneAt = new Dictionary<string, Done>(StringComparer.OrdinalIgnoreCase); foreach (var dn in old.Done) if (!doneAt.ContainsKey(dn.Name)) doneAt[dn.Name] = dn;
+                    doneAt = new Dictionary<string, Done>(StringComparer.OrdinalIgnoreCase); foreach (var dn in old.Done) if (!doneAt.ContainsKey(dn.Name)) { doneAt[dn.Name] = dn; AddDone(w, fr, dn); }   /* 22 Dec (Adeeb's C:): all of them at once - the folder it stopped in is walked first, and a save made there forgot the ones beside it: stopped twice, they were read again and the kinds counted 382 GB of 331 */
                     if (w.Restore != null && w.RestoreAt < w.Restore.Count)   /* the folder it stopped in first */
                     {
                         string next = w.Restore[w.RestoreAt].Path, nname = DriveCheck.Leaf(next);
@@ -411,7 +411,7 @@ namespace AdeeboMeter
                         total += was.B; cacheHere += was.C; logsHere += was.L;
                         if (kept && was.N != null) { node.Kids.Add(was.N); if (node.Kids.Count > FoldAt) Fold(w, node, fr, ref foldB, ref foldN); }
                         else if (kept) { foldB += was.B; foldN++; }   /* summed before it stopped */
-                        AddDone(w, fr, was); continue;
+                        continue;   /* already in fr.Done */
                     }
                     sfull = Norm(sfull);
                     Node child = kept && !w.Lean ? new Node { Name = sd.Name, Path = sfull } : null;

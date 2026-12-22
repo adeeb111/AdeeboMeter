@@ -1284,6 +1284,23 @@ namespace AdeeboMeter
                         if (s2.Root.Kids.Count != full.Root.Kids.Count || s2.Root.Kids.Sum(k => k.Bytes) != full.Root.Kids.Sum(k => k.Bytes)) bad.Add("the kept folders differ after going on");
                         if (File.Exists(part)) bad.Add("the saved point stayed after the walk finished");
                     }
+                    // 22 Dec: stopped twice inside the same folder - the finished folders beside it are not read again
+                    string two = Path.Combine(box, "two"), part2 = box + "-2.partial"; Directory.CreateDirectory(Path.Combine(two, "a"));
+                    try
+                    {
+                        for (int j = 0; j < 300; j++) File.WriteAllBytes(Path.Combine(two, "a", "v" + j + ".mp4"), new byte[100]);
+                        for (int i = 0; i < 40; i++) { string d = Path.Combine(two, "b", "s" + i.ToString("00", CultureInfo.InvariantCulture)); Directory.CreateDirectory(d); for (int j = 0; j < 20; j++) File.WriteAllBytes(Path.Combine(d, "t" + j + ".txt"), new byte[10]); }
+                        var one = Storage.Run(two, new Storage.Progress(), null, TimeSpan.Zero, null);
+                        foreach (int at in new[] { 2, 1 })
+                        {
+                            int c = 0, stopAt = at; var pr = new Storage.Progress(); pr.Hold = () => { if (++c == stopAt) pr.Stop = true; return 0; };
+                            if (!Storage.Run(two, pr, null, TimeSpan.Zero, part2).Partial || !File.Exists(part2)) bad.Add("the walk to stop twice didn't stop");
+                            else if (!File.ReadAllText(part2).Contains("\ta\n")) bad.Add("a saved point forgot the finished folder beside it");
+                        }
+                        var end = Storage.Run(two, new Storage.Progress(), null, TimeSpan.Zero, part2);
+                        if (end.Partial || end.Files != one.Files || end.Root.Bytes != one.Root.Bytes || !end.TypeBytes.SequenceEqual(one.TypeBytes) || end.TypeBytes.Sum() != end.Root.Bytes) bad.Add("stopped twice: " + end.Files + " files, kinds " + end.TypeBytes.Sum() + ", total " + end.Root.Bytes + "; one walk: " + one.Files + ", " + one.TypeBytes.Sum() + ", " + one.Root.Bytes);
+                    }
+                    finally { try { File.Delete(part2); } catch (IOException) { } Directory.Delete(two, true); }
                     // what a walk keeps: the same with 6 times the files (only folders are kept, and few of them)
                     var small = Storage.Save(full).Length;
                     for (int i = 0; i < 40; i++) for (int j = 20; j < 120; j++) File.WriteAllBytes(Path.Combine(box, "f" + i.ToString("00", CultureInfo.InvariantCulture), "c" + j + ".txt"), new byte[10]);
