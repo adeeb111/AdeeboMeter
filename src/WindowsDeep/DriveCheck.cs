@@ -63,10 +63,10 @@ namespace AdeeboMeter
         // work that may wait (this check and the daily soft run)
         public static bool Quiet(double idleSec) { return (idleSec <= 0 || IdleSeconds() >= idleSec) && !Saving() && !Presenting() && !PcBusy(); }
         // 22 Dec (Adeeb: "it should have done a soft run"): on a PC in use all day the quiet never came, so PC Care and My storage had
-        // nothing, or an old answer. A result a day old, or none, is caught up on while you work: still background priority, still
+        // nothing, or an old answer. A result that is due (a drive: a week, a page: a day), or none, is caught up on while you work: still background priority, still
         // never on battery or in a game or full screen, only with the processor and disk well free, and not in the first 10 minutes
         public static bool Gentle() { double c = cpuNow(), d = diskNow(); return !Saving() && !Presenting() && (double.IsNaN(c) || c <= 60) && (double.IsNaN(d) || d <= 60); }
-        internal static bool Late(DateTime? last, DateTime now) { return last == null || now - last.Value >= TimeSpan.FromHours(24) || last.Value > now.AddMinutes(5); }
+        internal static bool Late(DateTime? last, DateTime now, int days) { return last == null || now - last.Value >= TimeSpan.FromDays(days) || last.Value > now.AddMinutes(5); }
         static DateTime upSince = DateTime.MinValue;
         internal static bool SettledIn(double min) { if (upSince == DateTime.MinValue) upSince = Clock.Mono; return (Clock.Mono - upSince).TotalMinutes >= min; }
         // 22 Dec: a picked hour holds for a quiet PC too (a walk began at 10:55 for 11:00, and the soft run waited behind it); from then on the
@@ -95,38 +95,21 @@ namespace AdeeboMeter
         // the first local drive not checked for a week (or with a walk to finish), the system drive first
         static string Due(bool lateOnly)
         {
-            daily = null;
             foreach (var d in Storage.Drives())
             {
                 bool cloud = Storage.CloudDrive(d);
                 lock (logged) if (logged.Add(d.Name)) { string fs = ""; try { fs = d.DriveFormat; } catch (Exception e) { if (e is OutOfMemoryException) throw; } Program.Log("drive check: " + d.Name + " \"" + Storage.DriveLabel(d) + "\" " + fs + (cloud ? " - cloud, never walked" : "")); }   /* once a run: what each drive looks like (to confirm the cloud rule) */
                 if (cloud) continue;
                 if (Waiting(d.Name)) continue;   /* 19 Dec PC review: its last walk failed or ran out of memory - not again every idle minute */
-                if (lateOnly) { if (Late(LastCheck(d.Name), DateTime.Now)) return d.Name; continue; }
+                if (lateOnly) { if (Late(LastCheck(d.Name), DateTime.Now, WeekDays)) return d.Name; continue; }
                 if (File.Exists(Storage.PartialFor(d.Name))) return d.Name;
                 if (OldFormat(d.Name)) return d.Name;   /* kept before data folders had dates: leftovers need one more check */
                 var at = LastCheck(d.Name);
                 if (at == null || DateTime.Now - at.Value >= TimeSpan.FromDays(WeekDays) || at.Value > DateTime.Now.AddMinutes(5)) return d.Name;
-                if (daily == null) daily = DailyOn(); if (daily.Value && DailyDue(at, DateTime.Now, Cfg.SoftHour)) return d.Name;   /* 21 Dec: the daily soft run's walk */
             }
             return null;
         }
-        // 1.1.9 (21 Dec, Adeeb: "my storage should also go in a soft run"): with the daily soft run on, each drive is walked once a
-        // day too - the same walk, pacing and quiet rules as the weekly one (never a second walk), by the soft run's hour - so My
-        // storage opens on today's. It waits until the soft run's own checks are done today (or the PC has been idle 30 minutes:
-        // they had their turn); the two never run together
-        internal static bool DailyDue(DateTime? last, DateTime now, int softHour)
-        {
-            if (softHour == -2) return false;
-            return SoftRun.Due(new[] { "walk" }, id => last, now, softHour).Count > 0;
-        }
-        static bool? daily;
-        static bool DailyOn()
-        {
-            if (Cfg.SoftHour == -2 || !ToolMemory.Ready) return false;
-            if (IdleSeconds() >= 1800) return true;
-            return SoftRun.Due(SoftRun.Ids(), id => { var r = ToolMemory.Latest(id, 7 * 1440); return r == null ? (DateTime?)null : r.At; }, DateTime.Now, Cfg.SoftHour).Count == 0;
-        }
+        // 22 Dec (Adeeb): once a week, not once a day - free space hardly moves in a day, and Check again is always there
         static readonly HashSet<string> logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // 19 Dec PC review: a walk that stops on the memory limit or fails keeps nothing, so the drive stayed due and the weekly
         // check started it again the next idle minute, for ever. After one, the weekly check waits (a day; a week after the
@@ -183,7 +166,7 @@ namespace AdeeboMeter
             return null;
         }
         public static DateTime NextCheck(string drive) { var at = LastCheck(drive); return at == null ? DateTime.Now : NextCheckAfter(at.Value); }
-        public static DateTime NextCheckAfter(DateTime at) { return Cfg.SoftHour != -2 ? at.AddHours(SoftRun.FreshHours) : at.AddDays(WeekDays); }   /* 21 Dec: daily with the soft run on */
+        public static DateTime NextCheckAfter(DateTime at) { return at.AddDays(WeekDays); }
 
         // the pace: how many times as long as it worked the walk sleeps. Scan now about 40% of one core; nobody at the PC a third; while
         // you work a ninth - all at Windows' background priority. 22 Dec: it was 6 and 12, and 1.2 million files took an hour with nobody

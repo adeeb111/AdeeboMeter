@@ -7913,7 +7913,7 @@ Moved the router? Walk again and compare.	রাউটার সরিয়ে�
 New walk	নতুন হাঁটা
 No app on record	কোনো অ্যাপের রেকর্ড নেই
 Off: pages show their last answers, with their age, until you press Check again.	বন্ধ: আপনি “আবার পরীক্ষা করুন” না চাপা পর্যন্ত পাতাগুলো শেষ উত্তর ও তার বয়স দেখায়।
-On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	চালু: আমার PC, আমার ইন্টারনেট, আমার অ্যাপ, আমার নিরাপত্তা ও আমার স্টোরেজ আপনি খোলার আগেই নীরবে পরীক্ষা করা হয়। এটি এই PC পড়ে, ইন্টারনেট চলছে কি না দেখতে কয়েকটি ছোট ping পাঠায়, আর আপনি গেম খেললে বা ব্যাটারিতে থাকলে অপেক্ষা করে।
+On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	চালু: আমার PC, আমার ইন্টারনেট, আমার অ্যাপ ও আমার নিরাপত্তা আপনি খোলার আগেই নীরবে পরীক্ষা করা হয়। এটি এই PC পড়ে, ইন্টারনেট চলছে কি না দেখতে কয়েকটি ছোট ping পাঠায়, আর আপনি গেম খেললে বা ব্যাটারিতে থাকলে অপেক্ষা করে।
 Only your own router is asked. Kept on this PC.	শুধু আপনার নিজের রাউটারকে জিজ্ঞাসা করা হয়। এই পিসিতেই থাকে।
 Reading the battery's own meter...	ব্যাটারির নিজস্ব মিটার পড়া হচ্ছে...
 Reading this PC's parts...	এই পিসির যন্ত্রাংশ পড়া হচ্ছে...
@@ -8762,7 +8762,6 @@ running now	এখন চলছে
 used {0} h in 30 days	৩০ দিনে {0} ঘণ্টা ব্যবহৃত
 last used {0}	শেষ ব্যবহার {0}
 {0} on disk	ডিস্কে {0}
-Checked once a day, slowly in the background. Nothing is deleted for you.	দিনে একবার ধীরে ধীরে পটভূমিতে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Only {0} free on {1} - updates can fail when a drive is this full	{1}-এ মাত্র {0} খালি - ড্রাইভ এত ভরা থাকলে আপডেট ব্যর্থ হতে পারে
 A plan for all agents is split by each agent's time today.	সব এজেন্টের প্ল্যান আজ প্রতিটি এজেন্টের সময় অনুযায়ী ভাগ হয়।
 A plan for all agents stays shared until an agent has time today.	সব এজেন্টের প্ল্যান ভাগ করা থাকে, যতক্ষণ না আজ কোনো এজেন্ট সময় পায়।
@@ -9002,7 +9001,6 @@ not in use	ব্যবহার হচ্ছে না
 Asking Windows about this PC	এই পিসি সম্পর্কে Windows-কে জিজ্ঞাসা করা হচ্ছে
 {0} of {1} checks to fix	{1}টি পরীক্ষার মধ্যে {0}টি ঠিক করতে হবে
 Checked when you press Check again. Nothing is deleted for you.	"আবার পরীক্ষা করুন" চাপলে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
-Once a day while Get the pages ready once a day is on.	"দিনে একবার পাতাগুলো প্রস্তুত রাখুন" চালু থাকলে দিনে একবার।
 Turn on Ask (pilot)	Ask চালু করুন (পরীক্ষামূলক)
 It answers in words, on this PC. Nothing is sent.	এই পিসিতেই কথায় উত্তর দেয়। কিছুই পাঠানো হয় না।
 The internet was out for a moment at {0}. It works again now.	{0}-এ ইন্টারনেট অল্প সময়ের জন্য বন্ধ ছিল। এখন আবার কাজ করছে।

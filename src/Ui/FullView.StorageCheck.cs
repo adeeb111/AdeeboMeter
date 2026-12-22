@@ -57,8 +57,8 @@ namespace AdeeboMeter
         // 19 Dec PC review (Arabic): a piece of a box at the same place counted from the other side
         internal static RectangleF Mir(RectangleF r, RectangleF box, bool rtl) { return rtl ? new RectangleF(box.X + box.Right - r.Right, r.Y, r.Width, r.Height) : r; }
         // 19 Dec PC review: the used and free in the header are the check's - said with its day when it wasn't today (the chips are now)
-        // 22 Dec: as DriveCheck walks (Due, DailyDue): off, once a week, or once a day with the daily check on (Get the pages ready once a day)
-        internal static string StorageWhen(bool on, int softHour) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : softHour == -2 ? L.N("Checked once a week while the PC is idle. Nothing is deleted for you.") : L.N("Checked once a day, slowly in the background. Nothing is deleted for you."); }
+        // 22 Dec: as DriveCheck walks (Due): off, or once a week
+        internal static string StorageWhen(bool on) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : L.N("Checked once a week while the PC is idle. Nothing is deleted for you."); }
         internal static string CheckDay(DateTime at, DateTime now) { return at.Date == now.Date ? "" : " · " + string.Format(L.T("at the check on {0}"), PcKnows.Day(at, DateTime.Now)); }
         // 19 Dec PC review (Arabic): My storage is laid out left to right as before, then every piece is put at the same place
         // counted from the right of the page's column (SM); text reads right to left (SFmt), a Latin name or size stays one
@@ -117,7 +117,7 @@ namespace AdeeboMeter
                     {
                         Kit.Icon(g, "check", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Green);
                         head = KeptText(s.At, false, now);   /* 21 Dec: "Read 3 h ago", the words every kept page uses; over a day and a half, amber */
-                        old = (now - s.At).TotalHours > PageKeep.ReadyHours || s.At > now.AddMinutes(5);
+                        old = (now - s.At).TotalDays > DriveCheck.WeekDays + 1 || s.At > now.AddMinutes(5);
                         double nextDays = (DriveCheck.NextCheckAfter(s.At) - now).TotalDays;
                         tail = !Cfg.DriveWeekly ? L.T("weekly check is off (Settings)") : nextDays <= 0.5 ? L.T("next check the next time the PC is idle") : nextDays < 1.5 ? L.T("next check in about a day, while the PC is idle") : string.Format(L.T("next check in about {0} days, while the PC is idle"), Math.Max(1, (int)Math.Round(nextDays)).ToString(CultureInfo.CurrentCulture));
                     }
