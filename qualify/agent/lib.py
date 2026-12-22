@@ -150,7 +150,7 @@ class Pulse:
 def shot(name, app=None):
     try:
         from PIL import ImageGrab
-        im = ImageGrab.grab(all_screens=False); p = os.path.join(OUT, name + ".png"); im.save(p); return p
+        im = ImageGrab.grab(include_layered_windows=True); p = os.path.join(OUT, name + ".png"); im.save(p); return p
     except Exception as e: say("no picture", name, e)
 
 # ------------------------------------------------------------------ UI Automation from outside
