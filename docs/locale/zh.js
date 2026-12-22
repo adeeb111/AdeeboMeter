@@ -2341,7 +2341,7 @@
  "RTP loss, jitter (RFC 3550), MOS score (ITU-T E-model) — audio stays encrypted": "RTP 丢包、抖动 (RFC 3550)、MOS 评分 (ITU-T E-model)；音频保持加密",
  "Rogue DHCP:": "非法 DHCP 服务器：",
  "two servers answering on one network": "同一网络中有两台服务器在应答",
- "History stays on this PC · 3 days by default (1–90)": "历史保留在这台电脑上 · 默认 3 天（1–90）",
+ "History stays on this PC · 30 days by default, up to 6 months": "历史保留在这台电脑上 · 默认 30 天，最长 6 个月",
  "Replay:": "回放：",
  "drag to any minute — the dots, the numbers, what changed around then": "拖动到任意一分钟：状态点、数字，以及当时发生的变化",
  "The week:": "一周：",

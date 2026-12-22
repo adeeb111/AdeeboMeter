@@ -472,9 +472,9 @@ namespace AdeeboMeter
             string target = named != "" ? named : TargetIn(t); var args = new Dictionary<string, object>(); string label, say; bool go = Regex.IsMatch(t, @"^(?:ok |can you |could you |i want (?:to |you to )?)*(?:run|check|test|flush|clear|empty|reset|watch|keep|monitor|pin|stop|unpin|do not|remove|forget|find out|diagnose|troubleshoot|note|write|make|add|log|put|examine)\b", Ic);
             switch (call)
             {
-                case "whats_wrong": label = "Run What's wrong? (up to 30 s)"; say = "What's wrong? tests each step from this PC to the internet and says the first one that fails."; break;
-                case "where_is_the_break": label = "Run Where's the break? (up to 30 s)"; say = "Where's the break? tests the way out step by step - this PC, the router, your provider, names, big sites - and says where it stops."; break;
-                case "pc_report": label = "Check this PC (up to 30 s)"; say = "The PC report reads memory, disk space, the processor, start-up, stability and the busiest programs. It changes nothing."; break;
+                case "whats_wrong": label = "Run What's wrong? (up to a minute)"; say = "What's wrong? tests each step from this PC to the internet and says the first one that fails."; break;
+                case "where_is_the_break": label = "Run Where's the break? (up to a minute)"; say = "Where's the break? tests the way out step by step - this PC, the router, your provider, names, big sites - and says where it stops."; break;
+                case "pc_report": label = "Check this PC (up to a minute)"; say = "The PC report reads memory, disk space, the processor, start-up, stability and the busiest programs. It changes nothing."; break;
                 case "check_destination":
                     if (target == "") { r.Did[0] = "need:"; return r.Say("Which site or address should I check? For example \"is example.com down\"."); }
                     args["target"] = target; label = "Check " + target; say = "I can check " + target + " from here: its name, the way there, the connection and its certificate. That says whether it is the site or your side - not whether it is down for everyone."; break;
@@ -506,12 +506,12 @@ namespace AdeeboMeter
                 case "close": say("I can't close programs. What's running shows what each one uses; you close it there or in Task Manager.", new[] { "procs" }); break;
                 case "uninstall": say("I can't remove programs, and I'm not an antivirus. My Apps lists what is installed; Windows Settings › Apps › Installed apps removes it. For a virus, run a scan in Windows Security.", new[] { "apps", "security" }); break;
                 case "security": say("I can't change the firewall or the antivirus. The Checkup says what is on, what is off and what is missing.", new[] { "security" }); break;
-                case "router": say("I can't change or restart your router. Unplug it for 30 seconds, or sign in to its own page (ask \"what is my router's address\"). I can check the line before and after.", new[] { "link" }); r.Chips.Insert(0, Chip("Run What's wrong? (up to 30 s)", "whats_wrong")); break;
+                case "router": say("I can't change or restart your router. Unplug it for 30 seconds, or sign in to its own page (ask \"what is my router's address\"). I can check the line before and after.", new[] { "link" }); r.Chips.Insert(0, Chip("Run What's wrong? (up to a minute)", "whats_wrong")); break;
                 case "clean": say("I can't delete files. My storage shows what fills the drive, and PC Care opens Windows' own clean-up, where you choose.", new[] { "storage", "care" }); break;
                 case "block": say("I can't block sites or devices: that is done in the router or in Windows' family settings. I can show which devices are on your network.", new[] { "conn" }); r.Chips.Insert(0, Chip("Run Devices on this network", "run_check", Args("id", "inventory", "inputs", new List<object>()))); break;
                 case "drivers": say("I can't install drivers or updates. I can list your drivers and the devices with a problem; Windows Update installs them.", new string[0]); r.Offer = Chip("Run Drivers, device problems and USB history", "run_check", Args("id", "drivers", "inputs", new List<object>())); r.Chips.Add(r.Offer); break;
                 case "power": say("I can't restart, shut down or sleep the PC: use the Start menu. I can say what crashed or what woke it.", new[] { "changes" }); break;
-                case "boost": say("I can't speed things up by myself, and nothing here changes your PC. I can find what slows it: ask \"what is using my cpu\", or run a check.", new[] { "care" }); r.Offer = Chip("Check this PC (up to 30 s)", "pc_report"); r.Chips.Insert(0, r.Offer); break;
+                case "boost": say("I can't speed things up by myself, and nothing here changes your PC. I can find what slows it: ask \"what is using my cpu\", or run a check.", new[] { "care" }); r.Offer = Chip("Check this PC (up to a minute)", "pc_report"); r.Chips.Insert(0, r.Offer); break;
                 case "hack": say("I won't help with getting into someone else's network, account or PC. I can check that yours is safe.", new[] { "security" }); break;
                 case "send": say("I can't send, post or buy anything: nothing leaves this PC from the chat. I can make a letter or a report for your provider that you send yourself.", new string[0]); r.Chips.Add(Chip("Run Report for my provider", "run_check", Args("id", "ispreport", "inputs", new List<object>()))); break;
                 case "settings": say("I can't change Windows' network settings. I can show what is set now, and Toolbox › DNS race finds the fastest DNS; you change it in Windows Settings › Network & internet.", new[] { "link" }); r.Chips.Add(Open("toolbox")); break;
@@ -560,10 +560,12 @@ namespace AdeeboMeter
             if (m == "cpu" || m == "") { var p = Culprit.Of(s); r.Say("Processor: " + Pc(s.Cpu) + (p.Named ? " - most by " + p.Name + " (" + Pc(p.App.Cpu) + ")" : "") + "."); }
             if (m == "memory" || m == "") r.Say("Memory: " + Pc(s.Mem) + " in use" + (s.MemText != "" ? " (" + s.MemText + ")" : "") + ".");
             if (m == "disk") r.Say("Disk: " + Pc(s.Disk) + " busy.");
-            if (m == "up" || m == "down" && Regex.IsMatch(t, @"\bdownload\w*\b", Ic) && !Regex.IsMatch(t, @"\bupload\w*\b", Ic)) { bool u = m == "up"; r.Say((u ? "Upload" : "Download") + " right now: " + Mbps(u ? s.Up : s.Down) + ".").Say("Today, while AdeeboMeter ran: " + Storage.Size((long)(u ? s.TodayUp : s.TodayDown)) + (u ? " up" : " down") + ". This is what your programs move now, not what the line can do: that takes a speed test."); }
-            else if (m == "down") r.Say("Right now: " + Mbps(s.Down) + " down, " + Mbps(s.Up) + " up.").Say("Today, while AdeeboMeter ran: " + Storage.Size((long)s.TodayDown) + " down, " + Storage.Size((long)s.TodayUp) + " up.");
+            if (m == "up" || m == "down" && Regex.IsMatch(t, @"\bdownload\w*\b", Ic) && !Regex.IsMatch(t, @"\bupload\w*\b", Ic)) { bool u = m == "up"; r.Say((u ? "Upload" : "Download") + " right now: " + Mbps(u ? s.Up : s.Down) + ".").Say("Today, while AdeeboMeter ran: " + (u ? TodayMb(s)[1] : TodayMb(s)[0]) + (u ? " up" : " down") + ". This is what your programs move now, not what the line can do: that takes a speed test."); }
+            else if (m == "down") r.Say("Right now: " + Mbps(s.Down) + " down, " + Mbps(s.Up) + " up.").Say("Today, while AdeeboMeter ran: " + TodayMb(s)[0] + " down, " + TodayMb(s)[1] + " up.");
             r.Chips.Add(Open(m == "cpu" || m == "memory" ? "procs" : m == "down" || m == "up" ? "mynet" : "overview")); return r;
         }
+        // 22 Dec: the day's data as the widget shows it (kept over a restart), else since this start
+        static string[] TodayMb(Snap s) { var du = Usage.TodayDU(); return du != null && du.Length > 1 ? new[] { Usage.Mb(du[0]), Usage.Mb(du[1]) } : new[] { Usage.Mb(s.TodayDown / 1e6), Usage.Mb(s.TodayUp / 1e6) }; }
         static string Mbps(double bytes) { return double.IsNaN(bytes) ? "not measured" : N(Math.Round(bytes * 8 / 1e6, 1)) + " Mb/s"; }
 
         static R Tool(string tool, string t, When w, Dictionary<string, object> c, R r, Monitor M, string named)
@@ -770,7 +772,7 @@ namespace AdeeboMeter
                 case "ai_lab":
                     { r.Chips.Add(Open("ai")); var l = Rows(d, "models"); if (l.Count == 0) { r.Say(note != "" ? note : "No local models found."); break; } r.Say("Models here:"); foreach (var x in l.Take(6)) r.Say("• " + string.Join(", ", x.Values.OfType<string>().Take(3))); break; }
                 case "diagnoses":
-                    { var l = Rows(d, "diagnoses"); r.Chips.Add(Open("changes")); if (l.Count == 0) { r.Say("No finished check in the last hour. Ask me to run What's wrong? for a new one."); r.Offer = Chip("Run What's wrong? (up to 30 s)", "whats_wrong"); r.Chips.Insert(0, r.Offer); break; } foreach (var x in l.Take(4)) r.Say("• " + At(S(x, "time")) + ": " + S(x, "headline") + (S(x, "confidence") != "" ? " (" + S(x, "confidence") + ")" : "")); break; }
+                    { var l = Rows(d, "diagnoses"); r.Chips.Add(Open("changes")); if (l.Count == 0) { r.Say("No finished check in the last hour. Ask me to run What's wrong? for a new one."); r.Offer = Chip("Run What's wrong? (up to a minute)", "whats_wrong"); r.Chips.Insert(0, r.Offer); break; } foreach (var x in l.Take(4)) r.Say("• " + At(S(x, "time")) + ": " + S(x, "headline") + (S(x, "confidence") != "" ? " (" + S(x, "confidence") + ")" : "")); break; }
                 default: r.Say(note); break;
             }
         }

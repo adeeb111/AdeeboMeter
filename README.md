@@ -57,7 +57,7 @@ AdeeboMeter sends none of your information anywhere unless you ask it to.
 - When you start a check, it contacts only the address you typed or the server the tool names on screen.
 - Online lookups are off by default. When on, they send public IP addresses (never private ones) to [RIPEstat](https://www.ripe.net/about-us/legal/ripe-ncc-privacy-statement/) and [PeeringDB](https://www.peeringdb.com/aup), and let the security checkup ask Cloudflare's encrypted DNS one question and Microsoft for one TLS handshake. They turn themselves off after the time you picked.
 - Windows itself counts the data each app uses. AdeeboMeter reads that count when you open the page and doesn't save or send it.
-- History deletes itself after 3 days by default.
+- History deletes itself after 30 days by default. The list of what happened stays a year. You can change both in Settings.
 - Everything it remembers stays on your PC and is removed with the app, except your encryption key list and backups in Documents\AdeeboMeter, so files sent to you still open after a reinstall.
 
 ## Code signing policy

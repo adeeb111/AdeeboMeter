@@ -616,7 +616,7 @@ namespace AdeeboMeter
                         lock (k) { Quote was; bool same = Quotes.TryGetValue(sym, out was) && was.Price.Equals(q.Price) && was.Pct.Equals(q.Pct) && was.Lo.Equals(q.Lo) && was.Hi.Equals(q.Hi); Quotes[sym] = q; if (!same) Ver++;   /* hunters17: an unchanged quote doesn't redraw the Markets page */ List<double> h; if (!Hist.TryGetValue(sym, out h)) Hist[sym] = h = new List<double>(); if (h.Count == 0 || h[h.Count - 1] != q.Price) h.Add(q.Price); if (h.Count > 40) h.RemoveAt(0); } got++;
                     }
                     // one honest note for the round, most important first (never the provider's own text: it can carry the key)
-                    string note = badKey ? "The quote service didn't accept the key. Check it in Settings › Markets."
+                    string note = badKey ? "The quote service didn't accept the key. Check it on the Markets page."
                         : limited ? "The price service says too many requests (its rate limit) - it tries again in " + EveryMin + " minutes."
                         : capped ? "Today's free calls are used up - the numbers are from earlier today."
                         : got == 0 && dead.Count > 0 ? "Couldn't reach the quote service just now - it tries again in " + EveryMin + " minutes." : "";

@@ -660,7 +660,7 @@ namespace AdeeboMeter
             new[] { "learn", "Learn", "learn", "windows" } };
         // Simple mode shows only these sections; pages of the others still open when something links to them (a Fix a problem
         // answer that needs a Toolbox tool, say) - only their tab is hidden
-        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "lab", "gamer", "stream", "trade", "sports", "ai", "learn" };   /* 28 Nov: the groups, the Toolbox and the view pages */
+        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "lab", "gamer", "stream", "trade", "sports", "ai", "learn", "myapps", "sec", "time" };   /* 28 Nov: the groups, the Toolbox and the view pages */
         void ApplyMode()
         {
             if (tabs == null || navStrip == null) return;

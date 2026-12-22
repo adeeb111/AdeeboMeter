@@ -358,7 +358,7 @@ namespace AdeeboMeter
                         using (d)
                         {
                             int hs = Convert.ToInt32(d["HealthStatus"] ?? 5, CultureInfo.InvariantCulture), mt = Convert.ToInt32(d["MediaType"] ?? 0, CultureInfo.InvariantCulture);
-                            rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Math.Round(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture) / 1e9).ToString("#,0", CultureInfo.CurrentCulture) + " GB · Windows says: " + HwSpecs.HealthWord(hs), hs == 1 || hs == 2 ? "Back up now - Windows sees the disk failing." : "", "w"));
+                            rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Math.Round(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture) / 1073741824.0).ToString("#,0", CultureInfo.CurrentCulture) + " GB · Windows says: " + HwSpecs.HealthWord(hs), hs == 1 || hs == 2 ? "Back up now - Windows sees the disk failing." : "", "w"));
                         }
             }
             catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   /* PC-066 */
@@ -372,7 +372,7 @@ namespace AdeeboMeter
             foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady && !Storage.CloudDrive(x)))
             {
                 double free = d.AvailableFreeSpace, size = d.TotalSize; if (size <= 0) continue; string trend = SpaceTrend(d.Name);
-                bool win = string.Equals(d.Name.TrimEnd('\\'), sys.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); int lv = SpaceLevel(free / size);
+                bool win = string.Equals(d.Name.TrimEnd('\\'), sys.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); int lv = Limits.Drive(free, size);
                 /* review: only the Windows drive slows Windows down - another drive's space is information */
                 if (!win && OtherFull(d)) { rows.Add(R(1, "Space on " + d.Name.TrimEnd('\\'), (free / 1073741824).ToString("0.00", CultureInfo.CurrentCulture) + " GB free of " + Gb(size) + trend, "Almost no room: saving to this drive may fail.", "w")); continue; }
                 rows.Add(R(win ? lv : 3, "Space on " + d.Name.TrimEnd('\\'), Gb(free) + " free of " + Gb(size) + trend, win && lv > 0 ? "Windows slows down and can't update when the system disk is nearly full. 'Where did my space go?' shows the usual suspects." : !win && lv > 0 ? "Not the Windows drive - only matters for what you save there." : "", "w"));
@@ -385,8 +385,6 @@ namespace AdeeboMeter
             try { return d.DriveType == DriveType.Fixed && d.IsReady && !string.Equals(d.Name.TrimEnd('\\'), (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && Situation.RoomGone(d.AvailableFreeSpace / 1073741824.0, d.TotalSize / 1073741824.0) && !Monitor.MakersOwn(d.VolumeLabel) && !Storage.CloudDrive(d); }
             catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
         }
-        // free space on the Windows drive judged: under 10% a problem, under 20% worth a look - Disk, Tidy and PC Care's bar agree
-        internal static int SpaceLevel(double fracFree) { return double.IsNaN(fracFree) ? 3 : fracFree < 0.1 ? 2 : fracFree < 0.2 ? 1 : 0; }
         // one line a day per drive in space.txt (30 days)
         public static void SpaceTick()
         {

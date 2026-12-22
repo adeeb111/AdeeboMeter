@@ -1126,10 +1126,10 @@ namespace AdeeboMeter
                 // 24 Nov (widget mockup): the same four readings as Home, in the same order - this PC, the router, the internet,
                 // your traffic - a dot in each one's level, the number on the right
                 {
-                    bool memHot = !double.IsNaN(s.Mem) && s.Mem >= 85 && (double.IsNaN(s.Cpu) || s.Mem - 85 >= s.Cpu - 85);
                     int pcLv = s.Path.Length > 0 ? s.Path[0] : 3, gwLv = s.Path.Length > 1 ? s.Path[1] : 3, netLv = s.Path.Length > 4 ? s.Path[4] : 3;
+                    bool pcA, pcB, pcC; string pcNow = FullView.PcReading(pcLv, s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc), s, out pcA, out pcB, out pcC);   /* 22 Dec: the number Home shows, never a CPU figure beside a full drive's dot */
                     var rows = new[] {
-                        Tuple.Create("cpu", L.T("This PC"), memHot ? Fmt(s.Mem, "0", "% ") + L.T("memory") : double.IsNaN(s.Cpu) ? "-" : Fmt(s.Cpu, "0", "% ") + Kit.Sent("CPU"), pcLv),   /* test4 pictures: "-CPU" while checking */
+                        Tuple.Create("cpu", L.T("This PC"), double.IsNaN(s.Cpu) && double.IsNaN(s.Mem) ? "-" : pcNow, pcLv),   /* test4 pictures: "-CPU" while checking */
                         Tuple.Create("path", L.T("Router"), Fmt(s.GwMs, "0", " ms"), gwLv),
                         Tuple.Create("inet", L.T("Internet"), Fmt(s.Ping, "0", " ms"), netLv),
                         Tuple.Create("net", L.T("Traffic"), "↓ " + Rate(s.Down, true) + "  ↑ " + Rate(s.Up, true), 3) };

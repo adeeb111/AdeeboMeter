@@ -394,8 +394,8 @@ namespace AdeeboMeter
             string why = evs.Where(e => e.Kind == "wifi" && e.Text.StartsWith("Why:", StringComparison.Ordinal)).Select(e => e.Text.Substring(4).Trim()).LastOrDefault() ?? "";
 
             // then and now are two things: one drop that ended is worth a look; red is a line that keeps dropping, or one that is down now
-            var ns = m.Sit; bool downNow = ns != null && ns.NoWayOut; int dl = drops.Count > 1 || downNow ? 2 : 1; string nowOk = ns != null && !downNow && !ns.NoNet && !ns.NetFault ? " It answers now." : "";
-            r.Obs("w", drops.Count == 0 ? 0 : dl, "Drops in the last 24 h", drops.Count == 0 ? "none recorded" : drops.Count + " (last at " + drops[drops.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")");
+            var ns = m.Sit; bool downNow = ns != null && ns.NoWayOut; int each = wd.Count + own.Count, dl = each > 1 || downNow ? 2 : 1;   /* 22 Dec: the row counts what the conclusion counts */ string nowOk = ns != null && !downNow && !ns.NoNet && !ns.NetFault ? " It answers now." : "";
+            r.Obs("w", drops.Count == 0 ? 0 : dl, "Drops in the last 24 h", drops.Count == 0 ? "none recorded" : each + " (last at " + drops[drops.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")");
             r.Obs("w", roams > 10 ? 1 : 0, "Hops between access points", roams.ToString(CultureInfo.CurrentCulture));
             r.Obs("w", weak > 3 ? 1 : 0, "Times the signal fell sharply", weak.ToString(CultureInfo.CurrentCulture));
             if (wd.Count > 0) r.Obs("i", weakBefore > wd.Count / 2 ? 1 : 0, "Wi-Fi drops right after the signal fell", weakBefore + " of " + wd.Count);

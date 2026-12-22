@@ -104,7 +104,7 @@ namespace AdeeboMeter
             try
             {
                 var sys = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
-                if (sys.IsReady) { double free = sys.AvailableFreeSpace * 100.0 / Math.Max(1, sys.TotalSize); r.Obs("w", PcHealth.SpaceLevel(free / 100), "1. This PC: system drive " + sys.Name.TrimEnd('\\'), F(free, "% free") + " (" + (sys.AvailableFreeSpace / 1073741824.0).ToString(sys.AvailableFreeSpace < 10L << 30 ? "0.0" : "0", CultureInfo.CurrentCulture) + " GB)");
+                if (sys.IsReady) { double free = sys.AvailableFreeSpace * 100.0 / Math.Max(1, sys.TotalSize); r.Obs("w", Limits.Drive(sys.AvailableFreeSpace, sys.TotalSize), "1. This PC: system drive " + sys.Name.TrimEnd('\\'), F(free, "% free") + " (" + (sys.AvailableFreeSpace / 1073741824.0).ToString(sys.AvailableFreeSpace < 10L << 30 ? "0.0" : "0", CultureInfo.CurrentCulture) + " GB)");
                     foreach (var od in Others()) r.Obs("w", 1, "1. This PC: drive " + od.Key, od.Value + " - saving there may fail");
                     if (free < 10) diskTip = "Your system drive is almost full - Windows slows down and updates fail. Free some space (Toolbox > What's using my disk)."; }
             }

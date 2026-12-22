@@ -33,9 +33,10 @@ namespace AdeeboMeter
                         var per = Enumerable.Range(0, 24).Select(i => new List<double>()).ToArray(); int used = 0, drops = 0;
                         try
                         {
+                            drops = Outages.Last(null, 7).Count;   /* 22 Dec: the Outages page's own count */
                             for (int d = 1; d <= 7; d++)
                             {
-                                var day = History.Load(DateTime.Today.AddDays(-d)); drops += day.E.Count(e => e.Kind == "inet" && e.Text.StartsWith("Internet back", StringComparison.Ordinal)); if (day.M.Count < 60) continue; used++;
+                                var day = History.Load(DateTime.Today.AddDays(-d)); if (day.M.Count < 60) continue; used++;
                                 foreach (var row in day.M) { double net = row[6]; if (!double.IsNaN(net) && net > 0 && net < 5000) per[Math.Min(23, (int)(row[0] / 3600))].Add(net); }
                             }
                         }

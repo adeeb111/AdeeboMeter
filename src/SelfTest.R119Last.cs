@@ -167,6 +167,18 @@ namespace AdeeboMeter
                 /* 22 Dec: days whose list is missing are "not known", here too */ foreach (bool one in new[] { false, true }) { s = string.Join("\n", FullView.ReplayList(new Dictionary<string, object> { { "incidents", one ? new List<object> { i } : new List<object>() }, { "not_known", "what happened isn't known for 3 days" } })); if (s.IndexOf("isn't known for 3 days", StringComparison.Ordinal) < 0 || s.IndexOf("No problems", StringComparison.Ordinal) >= 0) throw new Exception(s); }
                 if (FullView.ReplayList(null).Count != 1 || FullView.ReplayOne(null, false).Count != 1) throw new Exception("nothing recorded isn't said in one line");
             });
+            T("One rule in every place: a full drive's name and number, and one dropout counted once", () =>
+            {
+                var bad = new List<string>(); var sit = new Situation.Result(); sit.Found.Add(new Situation.Finding { K = Situation.Kind.Space, P = Situation.Part.Pc, Lv = 2, Ms = 0.6 });
+                var s = new Snap { Level = 2, Cpu = 30, Mem = 50, Disk = 5, DiskWin = 5, Sit = sit }; s.Path = new[] { 2, 0, 0, 0, 0 }; double v; string kind = FullView.ProblemKind(s, out v);
+                if (kind != "pc.space") bad.Add("a full drive is hidden as " + kind);
+                bool a, b, c; string now = FullView.PcReading(2, sit.Worst(Situation.Part.Pc), s, out a, out b, out c); if (now.IndexOf("GB", StringComparison.Ordinal) < 0) bad.Add("a full drive shows " + now);
+                now = FullView.PcReading(0, null, s, out a, out b, out c); if (now.IndexOf("30", StringComparison.Ordinal) < 0) bad.Add("a calm PC shows " + now);
+                var t = DateTime.Now.AddHours(-5); Func<double, string, Ledger.E> e = (m, k) => new Ledger.E { T = t.AddMinutes(m), Kind = k, Lv = 2 };
+                int n = Away.Build(t, t.AddHours(4), new List<Mins.M1>(), new List<Ledger.E> { e(10, "wifi"), e(10.5, "gw"), e(11, "inet"), e(90, "inet") }).Drops; if (n != 2) bad.Add("two dropouts counted as " + n);
+                if (Limits.Drive(80e9, 1000e9) != FullView.LowLevel(1000000000000, 80000000000)) bad.Add("My storage judges a drive its own way");
+                if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
+            });
             T("Drives: the page says when they are checked, as it is set", () =>
             {
                 string off = FullView.StorageWhen(false), week = FullView.StorageWhen(true);

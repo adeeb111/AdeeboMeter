@@ -11,6 +11,8 @@ What this version doesn't do well yet, or what wasn't tested, and what you can d
 - **Name lookups on Home:** the number is an average, so it can lag about a minute behind a sudden slowdown.
 - **Memory with a screen reader:** in normal use the window peaked at 65-79 MB in our tests, and 67-71 MB five minutes after closing it (our goal there is 64). When a screen reader or another program reads its pages, it went up to 125 MB, over our own 99 MB limit. Close the window when you are done with it.
 - **Packet loss on networks that block ping:** the internet check uses a connection there, which resends what is lost by itself. In one test with 30% loss AdeeboMeter still said nothing was wrong.
+- **Opening about 50 Toolbox tools in a row:** memory reached 120 MB in one test, over the 99 MB limit. The test read the window all the time, as a screen reader does, so it isn't known how much is the tools alone. Accepted for 1.1.9.
+- **The long test can fail on drawing objects:** opening all 254 tools a second time left 0 to 8 more than the first time (the test allows 5). Windows allows 10,000.
 - **During a PC diagnosis on a very busy PC:** the window can stand still for a moment.
 - **200% scaling on a small screen:** at 1600 pixels wide, the View button covers part of the Language button. Use 175% or a wider screen.
 - **Recording switched off:** the AI page and its answers still show those minutes until you close AdeeboMeter; they are never saved.

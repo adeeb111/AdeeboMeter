@@ -658,7 +658,7 @@ namespace AdeeboMeter
                 var s = m.Latest; var sb = new StringBuilder(Summary(m, 4000));
                 sb.Append("\nWhere to look\n");
                 for (int i = 0; i < 5 && i < s.PathLabel.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2) sb.Append("- ").Append(s.PathLabel[i]).Append(": ").Append(NoAddr(GameSession.Redact((s.PathMain[i] ?? "") + " " + (s.PathSub[i] ?? ""), "").Trim())).Append('\n');
-                sb.Append("\nOpen this file in AdeeboMeter (Toolbox > Decrypt) with the code you were given, then run Fix a problem on your own PC to compare.\n");
+                sb.Append("\nOpen this file in AdeeboMeter (Toolbox > Decrypt) with the code you were given, then run What's wrong? on your own PC to compare.\n");
                 File.WriteAllText(txt, sb.ToString(), new UTF8Encoding(false));
                 foreach (var row in FileCrypt.Encrypt(txt, "code", "", run))
                 {

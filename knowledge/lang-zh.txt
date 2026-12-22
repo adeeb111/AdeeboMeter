@@ -2548,7 +2548,7 @@ Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 o
 Light as a feather	轻巧运行
 Around 70 small checks a minute on Balanced (about 8 on Penny) in the background. The heavy tools only run while this window is open, and always stop by themselves.	均衡模式下后台每分钟约 70 次轻量检查，Penny 约 8 次。重型工具仅在此窗口打开时运行，并会自行停止。
 Leaves no trace	干净退出
-Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (a few days, on this PC only) is on unless you switch it off - and one click deletes it.	设置和小日志保存在 exe 旁边，安装版则保存在 AppData。退出时删除抓包，绝不记录窗口标题或流量内容。默认开启仅本机保存的数天历史，随时可关闭或一键删除。
+Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (30 days unless you change it, on this PC only) is on unless you switch it off - and one click deletes it.	设置和小日志保存在 exe 旁边，安装版则保存在 AppData。退出时删除抓包，绝不记录窗口标题或流量内容。默认开启仅本机保存的 30 天历史（可更改），随时可关闭或一键删除。
 Every conversation your PC is having right now - which app, with whom, on which port, in what state. New ones flash in, closed ones fade out. Hover a state to learn what it means; press Sniff on a row to record just that conversation for Wireshark.	查看电脑当前的每条通信：哪个应用、与谁、哪个端口、什么状态。新连接闪现，关闭的逐渐淡出。悬停状态可看解释；点击某行的 Sniff 只抓取该连接，供 Wireshark 分析。
 Your Wi-Fi / cable	你的 Wi-Fi / 网线
 Health check	健康检查
@@ -5098,7 +5098,7 @@ Saved; opening in Wireshark. Deleted on exit - click Keep this capture to save a
 Scores and headlines	比分与新闻
 See the packet journey	查看数据包旅程
 Session started - press Mark lag whenever it feels wrong.	已开始对局记录，感觉卡顿时点击“标记卡顿”。
-The engineer card needs Pro mode (General > Mode) - until then it shows the everyday card.	工程师卡片需要专业模式（常规 > 模式），未开启时显示日常卡片。
+The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	工程师卡片需要“工程师”或“全部内容”视图，在此之前显示日常卡片。
 The file doesn't describe itself.	文件未提供自描述信息。
 The internet check is off in Settings, so outages can't be noticed.	设置中已关闭互联网检查，无法检测断网。
 The networks this PC hears, by channel - yours and the loud neighbours	按信道查看本机检测到的网络，包括你的和信号较强的邻居网络
@@ -5575,7 +5575,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	正在查找今日比赛……
 No price for this symbol - check it in Settings › Widget	此代码没有价格，请在设置 › 小组件中检查
 Start time not given yet	开始时间尚未公布
-The quote service didn't accept your key - Settings › Markets	行情服务未接受你的密钥，请检查设置 › 市场
+The quote service didn't accept your key - check it on the Markets page	行情服务未接受你的密钥，请在市场页面检查
 Today's free calls are used up - prices are from earlier	今日免费请求已用完，显示的是此前价格
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	已添加游戏打开时的小组件位置，可避开小地图。游戏中拖动会更改此位置，选择当前角落会保留边距。
 forecast from	预报来自
@@ -5636,8 +5636,8 @@ Done. Turn them on to see the four cards on Home again.	已完成。打开后可
 From	来自
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	指数和期货需要 Financial Modeling Prep 密钥——Finnhub 和 Twelve Data 只提供公司股价。
 More in Learn ›	在“学习”中了解更多 ›
-Needs a free price key (Settings › Markets)	需要免费的报价密钥（设置 › 市场）
-Prices with your own price key, at its pace (Settings › Markets), in market hours only - 	使用你自己的报价密钥，按其频率（设置 › 市场），仅在交易时段 - 
+Needs a free price key (Markets page)	需要免费的报价密钥（市场页面）
+Prices with your own price key, at its pace (Markets page), in market hours only - 	使用你自己的报价密钥，按其频率（市场页面），仅在交易时段 - 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	显示在主页：四张简短卡片，介绍 AdeeboMeter 的功能和使用方法。
 That's the most you can follow - unfollow one to add another.	已达关注上限——取消关注一个才能添加新的。
 Ticker as typed:	按输入的代码：
@@ -7176,7 +7176,7 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	没有已安装的应用与这些名称匹配。删除前请先查看里面的内容。
 Not a leftover	不是残留
 Off: drives are checked only when you press Scan now in My storage.	关闭：只有在“我的存储”中按“立即扫描”时才检查磁盘。
-On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	开启：电脑空闲且接通电源时每周慢速检查一次——约占 2-3% CPU，您使用电脑或玩游戏时暂停。从不打开您的文件，也不下载云端文件。在“我的存储”和“我的应用”中显示。
+On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	开启：每周慢速检查一次，大多在电脑空闲时进行，使用电池或玩游戏时从不进行。如果超过一周，会在您工作时轻缓地补上。从不打开您的文件，也不下载云端文件。在“我的存储”和“我的应用”中显示。
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	仅在线文件从不打开或下载。“保留在此电脑上”占用真实空间；云应用可以释放它。
 Open {0}	打开 {0}
 Press Scan now to see what fills this drive.	按“立即扫描”查看是什么占满了这个磁盘。
@@ -7197,8 +7197,8 @@ full · {0}	满 · {0}
 in the cloud, not checked	在云端，未检查
 kept on this PC	保留在此电脑上
 largest	最大
-next check in about {0} days, while the PC is idle	约 {0} 天后在电脑空闲时进行下次检查
-next check in about a day, while the PC is idle	约 1 天后在电脑空闲时进行下次检查
+next check in about {0} days	约 {0} 天后进行下次检查
+next check in about a day	约 1 天后进行下次检查
 next check the next time the PC is idle	下次电脑空闲时进行下次检查
 probably	可能
 showing the check from {0} until it's done	完成前显示 {0} 的检查
@@ -7214,7 +7214,7 @@ yesterday	昨天
 {0} of {1}	{0} / {1}
 {0} only in the cloud	{0} 仅在云端
 {0} {1}% full	{0} 已满 {1}%
-Checked once a week while the PC is idle. Nothing is deleted for you.	每周在电脑空闲时检查一次。不会替您删除任何东西。
+Checked once a week, slowly in the background. Nothing is deleted for you.	每周在后台缓慢检查一次。不会替您删除任何东西。
 Check my drives every week	每周检查我的磁盘
 line numbers on the right	右侧的行号
 matches with line numbers · passwords and keys masked (the file isn't changed)	带行号的匹配 · 隐藏密码和密钥（文件不会被修改）
@@ -7781,7 +7781,7 @@ no dips in {0} market days	{0} 个交易日没有波动
 Pending reboot	待重启
 Power	电源
 Wi-Fi neighbourhood	周边 Wi-Fi
-Below 20% free; plan a clean-up.	可用空间不足 20%；计划清理一下。
+Below 10% free; plan a clean-up.	可用空间不足 10%；计划清理一下。
 Browsers go direct.	浏览器直接连接。
 Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	浏览器经由这里连接。如果某网站通过了 AdeeboMeter 的检查却在浏览器中失败，代理就是嫌疑对象。
 Consider a restart: it clears leaked memory and finishes updates.	考虑重启：它能释放泄漏的内存并完成更新。
@@ -9173,3 +9173,8 @@ Paused to keep the app's memory low - the next check goes on from where it stopp
 Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	蓝色：已统计（{0}）- 多于已用空间，因为有些文件有多个名称，每个名称都计入
 Nothing is wrong, but the processor is {0}% busy.	没有问题，但处理器占用率为 {0}%。
 busy, but keeping up	繁忙，但还能应付
+full drive warnings	磁盘已满警告
+slow disk warnings	磁盘缓慢警告
+driver warnings	驱动程序警告
+processor speed warnings	处理器速度警告
+graphics card warnings	显卡警告

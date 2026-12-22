@@ -46,8 +46,8 @@ namespace AdeeboMeter
             // disk space
             try
             {
-                var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)); double free = d.AvailableFreeSpace * 100.0 / d.TotalSize; int slv = PcHealth.SpaceLevel(free / 100);   /* review: the same lines as Disk */
-                rows.Add(Rf(slv, "Space on " + d.Name.TrimEnd('\\'), Mb(d.AvailableFreeSpace) + " free (" + free.ToString("0", CultureInfo.CurrentCulture) + "%)", slv > 0 ? "Under 20% free slows Windows and blocks updates. Storage settings shows what's big; Toolbox › Where did my space go? lists the folders." : "", "ms-settings:storagesense"));
+                var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)); double free = d.AvailableFreeSpace * 100.0 / d.TotalSize; int slv = Limits.Drive(d.AvailableFreeSpace, d.TotalSize);   /* review: the same lines as Disk */
+                rows.Add(Rf(slv, "Space on " + d.Name.TrimEnd('\\'), Mb(d.AvailableFreeSpace) + " free (" + free.ToString("0", CultureInfo.CurrentCulture) + "%)", slv > 0 ? "Under 10% free can slow Windows and block updates. Storage settings shows what's big; Toolbox › Where did my space go? lists the folders." : "", "ms-settings:storagesense"));
             }
             catch (IOException) { } catch (ArgumentException) { }
             // startup programs

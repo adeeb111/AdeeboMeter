@@ -64,7 +64,19 @@ namespace AdeeboMeter
             return kb.Success ? kb.Value + (kind != "" ? " (" + kind + ")" : "") : Draw.Trunc(t, 80);
         }
         // one day from History: typical ping to the internet and to the router, and the outages that started that day
-        public static DayStat Day(DateTime d)
+        // 22 Dec: the outages are the Outages page's own list (yours, sleep and a quiet router left out), read apart from the kept day so "That was me" counts at once
+        public static DayStat Day(DateTime d) { var s = Kept(d); s.Drops = DropsOn(d.Date); return s; }
+        static readonly object outK = new object(); static List<Outages.O> outs; static DateTime outsAt; static int outsDays;
+        static int DropsOn(DateTime d)
+        {
+            int n = Math.Max(35, (int)(DateTime.Today - d).TotalDays + 1);
+            lock (outK)
+            {
+                if (outs == null || outsDays < n || Math.Abs((DateTime.UtcNow - outsAt).TotalSeconds) > 60) { outs = Outages.Last(null, n); outsDays = n; outsAt = DateTime.UtcNow; }
+                return outs.Count(o => o.From.Date == d);
+            }
+        }
+        static DayStat Kept(DateTime d)
         {
             lock (k) { DayStat c; if (d < DateTime.Today && dayCache.TryGetValue(d, out c)) return c; }
             var s = new DayStat { D = d };
@@ -75,7 +87,6 @@ namespace AdeeboMeter
                 s.Minutes = day.M.Count; if (net.Count >= 30) s.Ping = Journey.Median(net); if (gw.Count >= 30) s.Gw = Journey.Median(gw);
                 var cpu = day.M.Where(r => r.Length > 2 && !double.IsNaN(r[2])).Select(r => r[2]).ToList(); if (cpu.Count >= 30) s.Cpu = Journey.Median(cpu);
                 var dm = day.Pc.Where(r => r.Length > 0 && !double.IsNaN(r[0])).Select(r => r[0]).ToList(); if (dm.Count >= 30) s.DiskMs = Journey.Median(dm);
-                s.Drops = Outages.Pair(day.E.Where(e => e.Kind == "inet").OrderBy(e => e.T).ToList(), d.AddDays(1), false).Count;
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("update break day: " + e.Message); }
             lock (k) { if (d < DateTime.Today && s.Minutes > 0) dayCache[d] = s; }

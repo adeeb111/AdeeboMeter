@@ -417,7 +417,7 @@ namespace AdeeboMeter
                 if (!mixedBad.Known || mixedBad.Lv != 2 || mixedBad.From != "endurance") throw new InvalidOperationException("a couldn't-check answer must not hide another tool's problem");
                 var stale = SectionSay.PcTiles(id => id == "disk" ? uOnly : id == "endurance" ? new ToolMemory.Res { Id = "endurance", At = DateTime.Now.AddDays(-3), Rows = new List<string[]> { new[] { "1", "Verdict", "slow reads", "", "w" } } } : null).First(t => t.Id == "storage");
                 if (stale.Known || !stale.Failed) throw new InvalidOperationException("a failed re-check must not bring back a days-old answer");
-                if (PcHealth.SpaceLevel(0.05) != 2 || PcHealth.SpaceLevel(0.15) != 1 || PcHealth.SpaceLevel(0.5) != 0 || PcHealth.SpaceLevel(double.NaN) != 3) throw new InvalidOperationException("space level");
+                if (Limits.Drive(40e9, 1000e9) != 2 || Limits.Drive(90e9, 1000e9) != 1 || Limits.Drive(150e9, 1000e9) != 0 || Limits.Drive(4e9, 60e9) != 2 || Limits.Drive(4e9, 16e9) != 0 || Limits.Drive(double.NaN, 1e9) != 3) throw new InvalidOperationException("space level");
                 if (UpdateBreak.NothingLevel(2) != 0 || UpdateBreak.NothingLevel(3) != 0 || UpdateBreak.NothingLevel(4) != 3 || UpdateBreak.NothingLevel(-1) != 3) throw new InvalidOperationException("updates nothing installed");
                 if (!PcMore.IsUnc(@"\\srv\apps\x.exe") || PcMore.IsUnc(@"C:\x.exe") || PcMore.IsUnc(null)) throw new InvalidOperationException("unc");
             });

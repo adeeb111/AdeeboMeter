@@ -94,7 +94,7 @@ namespace AdeeboMeter
                 {
                     if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize <= 0 || Storage.CloudDrive(d)) continue;   /* 21 Dec: Google Drive's G: only repeats another drive's space */
                     string name = "Disk " + d.Name.TrimEnd('\\'); double pct = 100.0 * (d.TotalSize - d.AvailableFreeSpace) / d.TotalSize;
-                    rows.Add(new[] { pct >= 95 ? "2" : pct >= 90 ? "1" : "0", name, pct.ToString("0", CultureInfo.InvariantCulture) + "% full (" + Storage.Size(d.AvailableFreeSpace) + " free)" });
+                    rows.Add(new[] { Limits.Drive(d.AvailableFreeSpace, d.TotalSize).ToString(CultureInfo.InvariantCulture), name, pct.ToString("0", CultureInfo.InvariantCulture) + "% full (" + Storage.Size(d.AvailableFreeSpace) + " free)" });
                     keep.RemoveAll(r => r[0] == today && r[1] == name); keep.Add(new[] { today, name, d.AvailableFreeSpace.ToString(CultureInfo.InvariantCulture) });
                     int days = DaysLeft(keep.Where(r => r[1] == name).ToList(), d.AvailableFreeSpace);
                     if (days >= 0 && days < 7) { if (!keep.Any(r => r[0] == "said" && r[1] == name && r[2] == today)) { Ledger.Major("disk", 2, "disk", name + " will be full in about " + days + (days == 1 ? " day" : " days") + " at the rate of the last week", "storage"); keep.Add(new[] { "said", name, today }); } }

@@ -2560,7 +2560,7 @@ Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 o
 Light as a feather	Très léger
 Around 70 small checks a minute on Balanced (about 8 on Penny) in the background. The heavy tools only run while this window is open, and always stop by themselves.	Environ 70 petits tests par minute en Balanced et 8 en Penny. Les outils lourds fonctionnent dans cette fenêtre et s’arrêtent automatiquement.
 Leaves no trace	Nettoyage à la fermeture
-Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (a few days, on this PC only) is on unless you switch it off - and one click deletes it.	Paramètres et petit journal près de l’EXE ou dans AppData si installé. Captures supprimées à la fermeture; ni titres de fenêtre ni contenu du trafic conservés. Historique local activé au départ et supprimable en un clic.
+Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (30 days unless you change it, on this PC only) is on unless you switch it off - and one click deletes it.	Paramètres et petit journal près de l’EXE ou dans AppData si installé. Captures supprimées à la fermeture; ni titres de fenêtre ni contenu du trafic conservés. Historique local (30 jours, sauf si vous changez) activé au départ et supprimable en un clic.
 Every conversation your PC is having right now - which app, with whom, on which port, in what state. New ones flash in, closed ones fade out. Hover a state to learn what it means; press Sniff on a row to record just that conversation for Wireshark.	Toutes les connexions du PC : application, destinataire, port et état. Nouvelles mises en évidence, fermées estompées. Survolez l’état ou utilisez Sniff pour Wireshark.
 Your Wi-Fi / cable	Votre Wi-Fi ou câble
 Health check	Bilan du PC
@@ -3828,7 +3828,7 @@ Scores and headlines	Résultats et manchettes
 See the packet journey	Voir le parcours du paquet
 Session started - press Mark lag whenever it feels wrong.	Session commencée - appuyez sur Marquer le lag dès que ça cloche.
 Stop live capture	Arrêter la capture en direct
-The engineer card needs Pro mode (General > Mode) - until then it shows the everyday card.	La carte ingénieur nécessite le mode Pro (Général > Mode) - d’ici là, elle affiche la carte de tous les jours.
+The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	La carte ingénieur nécessite la vue Ingénieur ou Tout - d’ici là, elle affiche la carte de tous les jours.
 The file doesn't describe itself.	Le fichier ne se décrit pas lui-même.
 The internet check is off in Settings, so outages can't be noticed.	La vérification Internet est désactivée dans les Paramètres, donc les pannes ne peuvent pas être repérées.
 The networks this PC hears, by channel - yours and the loud neighbours	Les réseaux que ce PC capte, par canal - le vôtre et les voisins bruyants
@@ -5597,7 +5597,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	Recherche des matchs du jour...
 No price for this symbol - check it in Settings › Widget	Pas de prix pour ce symbole - vérifiez-le dans Paramètres › Widget
 Start time not given yet	Heure de début pas encore donnée
-The quote service didn't accept your key - Settings › Markets	Le service de cotations n'a pas accepté votre clé - Paramètres › Marchés
+The quote service didn't accept your key - check it on the Markets page	Le service de cotations n'a pas accepté votre clé - vérifiez-la sur la page Marchés
 Today's free calls are used up - prices are from earlier	Les appels gratuits du jour sont épuisés - prix d'il y a un moment
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	Où se place le widget quand un jeu ajouté est ouvert - loin de votre minicarte, par exemple. Le déplacer pendant que vous jouez change celui-ci. Choisir le coin où il est garde la distance.
 forecast from	prévision de
@@ -5655,8 +5655,8 @@ Done. Turn them on to see the four cards on Home again.	Terminé. Activez-les po
 From	Depuis
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	Les indices et les contrats à terme demandent une clé Financial Modeling Prep - Finnhub et Twelve Data ne donnent que le cours des entreprises.
 More in Learn ›	Plus dans Apprendre ›
-Needs a free price key (Settings › Markets)	Demande une clé de prix gratuite (Paramètres › Marchés)
-Prices with your own price key, at its pace (Settings › Markets), in market hours only - 	Les cours avec votre propre clé, à son rythme (Paramètres › Marchés), seulement pendant les heures de marché - 
+Needs a free price key (Markets page)	Demande une clé de prix gratuite (page Marchés)
+Prices with your own price key, at its pace (Markets page), in market hours only - 	Les cours avec votre propre clé, à son rythme (page Marchés), seulement pendant les heures de marché - 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	Sur l'accueil : quatre courtes cartes sur ce que fait AdeeboMeter et comment s'y retrouver.
 That's the most you can follow - unfollow one to add another.	C'est le maximum à suivre - arrêtez d'en suivre une pour en ajouter une autre.
 Ticker as typed:	Symbole tel que saisi :
@@ -7196,7 +7196,7 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	Aucune appli installée ne porte ces noms. Regardez dedans avant de supprimer.
 Not a leftover	Pas un reste
 Off: drives are checked only when you press Scan now in My storage.	Désactivé : les disques ne sont vérifiés que si vous appuyez sur Analyser maintenant dans Mon stockage.
-On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	Activé : un passage lent par semaine quand le PC est inactif et branché - environ 2-3 % du processeur, en pause quand vous utilisez le PC ou jouez. N'ouvre jamais vos fichiers et ne télécharge jamais les fichiers du cloud. Mon stockage et Mes applis l'affichent.
+On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	Activé : un passage lent par semaine, surtout quand le PC est inactif, jamais sur batterie ni pendant un jeu. Si une semaine passe, il se rattrape doucement pendant que vous travaillez. N'ouvre jamais vos fichiers et ne télécharge jamais les fichiers du cloud. Mon stockage et Mes applis l'affichent.
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	Les fichiers uniquement en ligne ne sont jamais ouverts ni téléchargés. « Gardé sur ce PC » prend de la vraie place ; l'appli cloud peut la libérer.
 Open {0}	Ouvrir {0}
 Press Scan now to see what fills this drive.	Appuyez sur Analyser maintenant pour voir ce qui remplit ce disque.
@@ -7217,8 +7217,8 @@ full · {0}	plein · {0}
 in the cloud, not checked	dans le cloud, non vérifié
 kept on this PC	gardé sur ce PC
 largest	le plus gros
-next check in about {0} days, while the PC is idle	prochaine vérification dans environ {0} jours, quand le PC est inactif
-next check in about a day, while the PC is idle	prochaine vérification dans environ un jour, quand le PC est inactif
+next check in about {0} days	prochaine vérification dans environ {0} jours
+next check in about a day	prochaine vérification dans environ un jour
 next check the next time the PC is idle	prochaine vérification dès que le PC est inactif
 probably	probablement
 showing the check from {0} until it's done	la vérification du {0} reste affichée jusqu'à la fin
@@ -7234,7 +7234,7 @@ yesterday	hier
 {0} of {1}	{0} sur {1}
 {0} only in the cloud	{0} uniquement dans le cloud
 {0} {1}% full	{0} plein à {1} %
-Checked once a week while the PC is idle. Nothing is deleted for you.	Vérifié une fois par semaine quand le PC est inactif. Rien n'est supprimé à votre place.
+Checked once a week, slowly in the background. Nothing is deleted for you.	Vérifié une fois par semaine, lentement en arrière-plan. Rien n'est supprimé à votre place.
 Check my drives every week	Vérifier mes disques chaque semaine
 line numbers on the right	numéros de ligne à droite
 matches with line numbers · passwords and keys masked (the file isn't changed)	les correspondances avec numéros de ligne · mots de passe et clés masqués (le fichier n'est pas modifié)
@@ -7801,7 +7801,7 @@ no dips in {0} market days	aucune baisse en {0} jours de marché
 Pending reboot	Redémarrage en attente
 Power	Alimentation
 Wi-Fi neighbourhood	Voisinage Wi-Fi
-Below 20% free; plan a clean-up.	Moins de 20 % libres ; prévoyez un nettoyage.
+Below 10% free; plan a clean-up.	Moins de 10 % libres ; prévoyez un nettoyage.
 Browsers go direct.	Les navigateurs passent en direct.
 Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	Les navigateurs passent par là. Si un site réussit la vérification d'AdeeboMeter mais échoue dans le navigateur, le proxy est le suspect.
 Consider a restart: it clears leaked memory and finishes updates.	Pensez à redémarrer : cela libère la mémoire perdue et termine les mises à jour.
@@ -9193,3 +9193,8 @@ Paused to keep the app's memory low - the next check goes on from where it stopp
 Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	Bleu : compté ({0}) - plus que l'espace utilisé, car certains fichiers ont plusieurs noms et sont comptés sous chacun
 Nothing is wrong, but the processor is {0}% busy.	Rien ne va mal, mais le processeur est occupé à {0} %.
 busy, but keeping up	occupé, mais il suit
+full drive warnings	alertes de disque plein
+slow disk warnings	alertes de disque lent
+driver warnings	alertes de pilotes
+processor speed warnings	alertes de vitesse du processeur
+graphics card warnings	alertes de carte graphique

@@ -372,7 +372,7 @@ namespace AdeeboMeter
             var s = new Sum { From = from, To = to, Minutes = (int)Math.Round((to - from).TotalMinutes), Watched = mins.Count };
             foreach (var h in mins) { if (!double.IsNaN(h.MbDown)) s.DownMb += h.MbDown; if (!double.IsNaN(h.MbUp)) s.UpMb += h.MbUp; }
             s.Updates = ev.Count(e => e.Kind == "update"); s.Startup = ev.Count(e => e.Kind == "startup"); s.NewApps = ev.Count(e => e.Kind == "app");
-            s.Drops = ev.Count(e => (e.Kind == "inet" || e.Kind == "wifi" || e.Kind == "gw") && e.Lv == 2); s.Security = ev.Count(e => e.Kind == "security" && (e.Lv == 1 || e.Lv == 2));
+            { var at = DateTime.MinValue; foreach (var e in ev.Where(e => (e.Kind == "inet" || e.Kind == "wifi" || e.Kind == "gw") && e.Lv == 2).OrderBy(e => e.T)) { if (at == DateTime.MinValue || (e.T - at).TotalMinutes > 2) s.Drops++; at = e.T; } }   /* 22 Dec: the Wi-Fi, the router and the internet each write a line for one dropout */ s.Security = ev.Count(e => e.Kind == "security" && (e.Lv == 1 || e.Lv == 2));
             return s;
         }
         internal static void SetForTest(Sum s) { last = s; dismissed = DateTime.MinValue; seeded = true; Ver++; }

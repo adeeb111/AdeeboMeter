@@ -3787,7 +3787,7 @@
  "Teams relay → Your PC: 20 ms of their audio (UDP)": "خادم ترحيل Teams → جهازك: 20 ms من صوتهم (UDP)",
  "Adapters, VPN, DNS server, MTU — changes become events": "المعدات، VPN، خادم DNS ، MTU — التغييرات تصبح أحداث",
  "802.1X, domain controllers, Group Policy, certificates, PFX, CSR and hashes, firewall rules, failed services.": "802.1X، ووحدات التحكم بالنطاق، وGroup Policy، والشهادات، وPFX، وCSR والبصمات (hash)، وقواعد جدار الحماية، والخدمات الفاشلة.",
- "History stays on this PC · 3 days by default (1–90)": "تاريخ البقاء على هذا الكمبيوتر · 3 أيام افتراضي (1 – 90)",
+ "History stays on this PC · 30 days by default, up to 6 months": "السجل يبقى على هذا الحاسوب · 30 يومًا افتراضيًا، وحتى 6 أشهر",
  "a 6-hop trace toward 1.1.1.1, one reverse-DNS lookup": "تتبّع من 6 قفزات نحو 1.1.1.1، واستعلام DNS عكسي واحد",
  "A 100.64.x.x hop means your provider adds a second NAT - some games and calls struggle.": "ظهور قفزة 100.64.x.x يعني أن مزوّدك يضيف NAT ثانيًا - وهذا يُتعب بعض الألعاب والمكالمات.",
  "The modern web: connection and encryption in one quick handshake, over UDP 443.": "الويب الحديث: الاتصال والتشفير في مصافحة واحدة سريعة، عبر UDP 443.",

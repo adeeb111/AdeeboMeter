@@ -108,7 +108,7 @@ Two background threads:
 **Sampler — every second**
 - Reads CPU (`GetSystemTimes`), memory (`GlobalMemoryStatusEx`), disk (performance counters), network bytes (adapter statistics), and TCP/IP health (retransmits, resets, failed connections, ICMP unreachable, UDP drops).
 - Every 10 seconds it **judges**: it looks at everything and writes the verdict (OK / Busy / Act) and one sentence.
-- Once a minute it writes one small line to today's history file (history is on by default, kept 3 days).
+- Once a minute it writes one small line to today's history file (history is on by default, kept 30 days).
 
 **Probe — every 2 to 10 seconds** (the pace comes from Settings; the open view and Teams calls get the fast pace)
 - **Router ping** — is the local link healthy?
@@ -204,7 +204,7 @@ One click: uptime, pending reboot, disk space, adapter errors, Wi-Fi neighbourho
 
 ### 5.17 What changed (`Timeline`, `History`)
 - The diary of the last 2 hours: roams, drops, DNS changes, VPN flaps, app bursts, verdict changes.
-- **History** (on by default, kept 3 days; 1–90 in Settings): one line a minute (worst level, averages and peaks) plus every event, one file per day in your profile; finished days are compressed (~15 KB a day) and the oldest are deleted every night. *What changed* shows day buttons and **the day at a glance** — the verdict as a coloured band, router delay and Wi-Fi signal as lines.
+- **History** (on by default, kept 30 days; 1 day to 6 months in Settings): one line a minute (worst level, averages and peaks) plus every event, one file per day in your profile; finished days are compressed (~15 KB a day) and the oldest are deleted every night. *What changed* shows day buttons and **the day at a glance** — the verdict as a coloured band, router delay and Wi-Fi signal as lines.
 - **The week:** 7 × 24 squares, each the worst moment of that hour; click one to replay that hour.
 - Also here: data usage per network (with an optional monthly cap), what's normal on this network, latency under load, after-call summaries, suggestions and new devices.
 
@@ -369,7 +369,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 | `AdeeboMeter-selftest.txt`, `-deeptest.txt`, `-perf.txt` | next to the exe | only when you run `--selftest`, `--deeptest` or `--perf` |
 | `captures\` | `%LOCALAPPDATA%\AdeeboMeter` | live-capture ring and sniffs — deleted when capture stops, at the next start and at logoff (*Keep this capture* copies the newest where you choose) |
 | `mibs\`, `mib-index.txt` | `%LOCALAPPDATA%\AdeeboMeter` | MIB files you put there yourself, and the small index of their names (rebuilt only when the folder changes) |
-| `history\` | `%LOCALAPPDATA%\AdeeboMeter` | one line a minute, kept 3 days by default (Settings 1–90), or cleared with one click |
+| `history\` | `%LOCALAPPDATA%\AdeeboMeter` | one line a minute, kept 30 days by default (1 day to 6 months in Settings), or cleared with one click |
 | `usage.txt`, `baselines.txt`, `seen-apps.txt`, `devices.txt`, `space.txt` | `%LOCALAPPDATA%\AdeeboMeter` | daily data use, what's normal per network, programs and devices already seen, free disk space once a day |
 | `AdeeboMeter-crash.txt` | next to the exe | only after a crash; nothing is sent until you press *Send* in the report box (you see every line first) |
 | `fx.txt`, `bcpi.txt` | `%LOCALAPPDATA%\AdeeboMeter` | the last Bank of Canada rates and commodity index, so Trading opens without asking again |

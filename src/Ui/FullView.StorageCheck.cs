@@ -58,7 +58,7 @@ namespace AdeeboMeter
         internal static RectangleF Mir(RectangleF r, RectangleF box, bool rtl) { return rtl ? new RectangleF(box.X + box.Right - r.Right, r.Y, r.Width, r.Height) : r; }
         // 19 Dec PC review: the used and free in the header are the check's - said with its day when it wasn't today (the chips are now)
         // 22 Dec: as DriveCheck walks (Due): off, or once a week
-        internal static string StorageWhen(bool on) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : L.N("Checked once a week while the PC is idle. Nothing is deleted for you."); }
+        internal static string StorageWhen(bool on) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : L.N("Checked once a week, slowly in the background. Nothing is deleted for you."); }
         internal static string CheckDay(DateTime at, DateTime now) { return at.Date == now.Date ? "" : " · " + string.Format(L.T("at the check on {0}"), PcKnows.Day(at, DateTime.Now)); }
         // 19 Dec PC review (Arabic): My storage is laid out left to right as before, then every piece is put at the same place
         // counted from the right of the page's column (SM); text reads right to left (SFmt), a Latin name or size stays one
@@ -119,7 +119,7 @@ namespace AdeeboMeter
                         head = KeptText(s.At, false, now);   /* 21 Dec: "Read 3 h ago", the words every kept page uses; over a day and a half, amber */
                         old = (now - s.At).TotalDays > DriveCheck.WeekDays + 1 || s.At > now.AddMinutes(5);
                         double nextDays = (DriveCheck.NextCheckAfter(s.At) - now).TotalDays;
-                        tail = !Cfg.DriveWeekly ? L.T("weekly check is off (Settings)") : nextDays <= 0.5 ? L.T("next check the next time the PC is idle") : nextDays < 1.5 ? L.T("next check in about a day, while the PC is idle") : string.Format(L.T("next check in about {0} days, while the PC is idle"), Math.Max(1, (int)Math.Round(nextDays)).ToString(CultureInfo.CurrentCulture));
+                        tail = !Cfg.DriveWeekly ? L.T("weekly check is off (Settings)") : nextDays <= 0.5 ? L.T("next check the next time the PC is idle") : nextDays < 1.5 ? L.T("next check in about a day") : string.Format(L.T("next check in about {0} days"), Math.Max(1, (int)Math.Round(nextDays)).ToString(CultureInfo.CurrentCulture));
                     }
                     if (storageNote != "") tail = storageNote;
                 }
@@ -150,13 +150,11 @@ namespace AdeeboMeter
             }
         }
 
-        // ---------- 21 Dec: a drive nearly full, said first - amber under 10% free, red under 5% or 5 GB (today's free space when
+        // ---------- 21 Dec: a drive nearly full, said first - the rule every page uses (Limits.Drive; today's free space when
         // the chips have it, else the walk's)
         internal static int LowLevel(long total, long free)
         {
-            if (total <= 0 || free < 0) return -1;
-            if (free < total / 20 || free < (5L << 30)) return 2;
-            return free < total / 10 ? 1 : -1;
+            int lv = Limits.Drive(free, total); return lv == 1 || lv == 2 ? lv : -1;
         }
         float PaintStorageLow(Graphics g, float x, float y, float w, Storage.Scan s)
         {

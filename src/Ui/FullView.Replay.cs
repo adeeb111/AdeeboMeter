@@ -282,8 +282,8 @@ namespace AdeeboMeter
                 Func<double, string> ms = v => double.IsNaN(v) ? "not measured" : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
                 double pd0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][0] : double.NaN, pf0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][1] : double.NaN;
                 int pcLv = (cpu > 90 || mem > 92 || pd0 > 50 || Limits.Short(mem, double.NaN, pf0)) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15) ? 1 : /* 22 Dec: pages read back only count with a memory that is nearly full */ double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : 0;   /* 17 Dec: fine only when CPU and memory were both measured */
-                int lanLv = double.IsNaN(gw) ? 3 : gw > 50 ? 2 : gw > 15 ? 1 : (wifi >= 0 && wifi < 35) ? 1 : 0;
-                int netLv = double.IsNaN(net) ? 3 : (net > 150 || loss > 5) ? 2 : (net > 80 || loss > 1) ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 17 Dec: loss not measured isn't fine */
+                int lanLv = double.IsNaN(gw) ? 3 : gw > Situation.RouterRed ? 2 : gw > Situation.RouterAmber ? 1 : (wifi >= 0 && wifi < 35) ? 1 : 0;
+                int netLv = double.IsNaN(net) ? 3 : (net > Situation.NetRed || loss > 5) ? 2 : (net > Situation.NetAmber || loss > 1) ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 17 Dec: loss not measured isn't fine */
                 double whyPct; var why = ReplayWhy(replayIdx < data.Why.Count ? data.Why[replayIdx] : "", out whyPct); int lvSay = ReplayDots(lvAll, why, ref pcLv, ref lanLv, ref netLv);
                 var snapAt = new Snap { Level = lvAll };
                 snapAt.Path = new[] { pcLv, lanLv, netLv, 3, netLv };

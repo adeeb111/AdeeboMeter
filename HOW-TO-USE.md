@@ -95,7 +95,7 @@ AdeeboMeter, its promises and the ways to help.
 |---|---|
 | **View** | switches the whole app to fit what you're doing (see 5) |
 | **🌐 Language** | English, Français (Canada), Español, العربية, বাংলা, 中文 - see 17 |
-| **Search** (Ctrl+K or /) | jumps to any page, tool, setting, program or term - it forgives typos. Ask a question in English ("why is my internet slow?") and it answers from the live numbers |
+| **Search** (Ctrl+K or /) | jumps to any page, tool, setting, program or term - it forgives typos. Type a question ("why is my internet slow?") and it finds the check for it; with Ask on, Ask answers it from the live numbers |
 | **☀ / ☾** | light or dark (Settings has four more themes) |
 | **The face** | the buddy sheet: mood, voice, fun lines, words of comfort |
 | **⚙** | Settings |

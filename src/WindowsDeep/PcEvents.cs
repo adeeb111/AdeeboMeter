@@ -95,7 +95,7 @@ namespace AdeeboMeter
             return n == "" ? "a program" : n;
         }
 
-        // a drive filling up: under 10% free is worth a look, under 5% (or 2 GB) a problem; written when that changes, and once
+        // a drive filling up: under 10% free is worth a look, under 5% (or 5 GB) a problem (Limits.Drive); written when that changes, and once
         // a day while it stays
         static void Drives()
         {
@@ -107,7 +107,7 @@ namespace AdeeboMeter
                     if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize < (2L << 30)) continue;
                     if (Storage.CloudDrive(d)) continue;   /* 21 Dec PC test: Google Drive's G: reports the C: drive's space - "Drive G: is getting full" was C: said twice */
                     double pct = 100.0 * d.AvailableFreeSpace / d.TotalSize;
-                    int lv = pct < 5 || d.AvailableFreeSpace < (2L << 30) ? 2 : pct < 10 ? 1 : 0;
+                    int lv = Limits.Drive(d.AvailableFreeSpace, d.TotalSize);
                     string name = d.Name.TrimEnd('\\'); int was;
                     lock (diskLv) { if (!diskLv.TryGetValue(name, out was)) was = 0; diskLv[name] = lv; }
                     if (lv == 0 || lv == was) continue;

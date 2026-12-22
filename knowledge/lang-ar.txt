@@ -2549,7 +2549,7 @@ Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 o
 Light as a feather	خفيف كالريشة
 Around 70 small checks a minute on Balanced (about 8 on Penny) in the background. The heavy tools only run while this window is open, and always stop by themselves.	نحو 70 فحصًا صغيرًا في الدقيقة في الخلفية على «متوازن» (ونحو 8 على Penny). الأدوات الثقيلة لا تعمل إلا أثناء فتح هذه النافذة، وتتوقف دائمًا من تلقاء نفسها.
 Leaves no trace	لا يترك أثرًا
-Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (a few days, on this PC only) is on unless you switch it off - and one click deletes it.	الإعدادات وسجل صغير يُحفظان بجوار ملف exe (النسخة المثبّتة تحفظهما في مجلد AppData). تُحذف الالتقاطات عند الخروج. لا تُسجَّل أبدًا عناوين النوافذ ولا محتوى البيانات المنقولة. السجل (بضعة أيام، على هذا الحاسوب فقط) مفعّل ما لم توقفه - ونقرة واحدة تحذفه.
+Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (30 days unless you change it, on this PC only) is on unless you switch it off - and one click deletes it.	الإعدادات وسجل صغير يُحفظان بجوار ملف exe (النسخة المثبّتة تحفظهما في مجلد AppData). تُحذف الالتقاطات عند الخروج. لا تُسجَّل أبدًا عناوين النوافذ ولا محتوى البيانات المنقولة. السجل (30 يومًا ما لم تغيّرها، على هذا الحاسوب فقط) مفعّل ما لم توقفه - ونقرة واحدة تحذفه.
 Every conversation your PC is having right now - which app, with whom, on which port, in what state. New ones flash in, closed ones fade out. Hover a state to learn what it means; press Sniff on a row to record just that conversation for Wireshark.	كل محادثة يجريها حاسوبك الآن - أي تطبيق، ومع من، وعلى أي منفذ، وفي أي حالة. الجديدة تومض عند ظهورها، والمغلقة تتلاشى. مرّر المؤشر فوق حالة لتعرف معناها، واضغط «التقاط» على صف لتسجيل تلك المحادثة وحدها لـ Wireshark.
 Your Wi-Fi / cable	اتصال Wi-Fi أو الكابل
 Health check	فحص الجهاز
@@ -5108,7 +5108,7 @@ Saved; opening in Wireshark. Deleted on exit - click Keep this capture to save a
 Scores and headlines	النتائج والعناوين
 See the packet journey	شاهد رحلة الحزمة
 Session started - press Mark lag whenever it feels wrong.	بدأت الجلسة - اضغط «تعليم التأخير» متى شعرت بخلل.
-The engineer card needs Pro mode (General > Mode) - until then it shows the everyday card.	بطاقة المهندس تحتاج وضع Pro (عام > الوضع) - وحتى ذلك الحين تُعرض البطاقة اليومية.
+The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	بطاقة المهندس تحتاج عرض «للمختصين» أو «كل شيء» - وحتى ذلك الحين تُعرض البطاقة اليومية.
 The file doesn't describe itself.	الملف لا يصف نفسه.
 The internet check is off in Settings, so outages can't be noticed.	فحص الإنترنت متوقف في الإعدادات، لذا لا يمكن ملاحظة الانقطاعات.
 The networks this PC hears, by channel - yours and the loud neighbours	الشبكات التي يلتقطها هذا الحاسوب، حسب القناة - شبكتك والجيران المزعجون
@@ -5585,7 +5585,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	جارٍ البحث عن مباريات اليوم...
 No price for this symbol - check it in Settings › Widget	لا سعر لهذا الرمز - تحقق منه في الإعدادات › الأداة
 Start time not given yet	وقت البداية لم يُعلن بعد
-The quote service didn't accept your key - Settings › Markets	خدمة الأسعار لم تقبل مفتاحك - الإعدادات › الأسواق
+The quote service didn't accept your key - check it on the Markets page	خدمة الأسعار لم تقبل مفتاحك - تحقّق منه في صفحة الأسواق
 Today's free calls are used up - prices are from earlier	نفدت المكالمات المجانية لليوم - الأسعار من وقت سابق
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	مكان الأداة أثناء فتح لعبة أضفتها - بعيدًا عن الخريطة المصغرة مثلًا. سحبها أثناء اللعب ينقل هذا المكان. اختيار الزاوية التي هي فيها يحفظ المسافة.
 forecast from	توقعات من
@@ -5643,8 +5643,8 @@ Done. Turn them on to see the four cards on Home again.	تم. شغّلها لت�
 From	من
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	تحتاج المؤشرات والعقود الآجلة إلى مفتاح Financial Modeling Prep - يقدّم Finnhub وTwelve Data أسعار الشركات فقط.
 More in Learn ›	المزيد في تعلّم ›
-Needs a free price key (Settings › Markets)	يحتاج إلى مفتاح أسعار مجاني (الإعدادات › الأسواق)
-Prices with your own price key, at its pace (Settings › Markets), in market hours only - 	الأسعار بمفتاحك الخاص وبوتيرته (الإعدادات › الأسواق)، في ساعات التداول فقط - 
+Needs a free price key (Markets page)	يحتاج إلى مفتاح أسعار مجاني (صفحة الأسواق)
+Prices with your own price key, at its pace (Markets page), in market hours only - 	الأسعار بمفتاحك الخاص وبوتيرته (صفحة الأسواق)، في ساعات التداول فقط - 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	تظهر في الرئيسية: أربع بطاقات قصيرة عمّا يفعله AdeeboMeter وكيف تتنقّل فيه.
 That's the most you can follow - unfollow one to add another.	هذا أقصى ما يمكنك متابعته - ألغِ متابعة واحدة لتضيف أخرى.
 Ticker as typed:	الرمز كما كتبته:
@@ -7184,7 +7184,7 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	لا يطابق أي تطبيق مثبّت هذه الأسماء. انظر داخلها قبل الحذف.
 Not a leftover	ليس بقايا
 Off: drives are checked only when you press Scan now in My storage.	متوقف: لا تُفحص الأقراص إلا عند الضغط على افحص الآن في مساحة التخزين.
-On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	مفعّل: مرور بطيء واحد أسبوعيًا عندما يكون الحاسوب خاملًا وموصولًا بالكهرباء - نحو 2-3% من المعالج، ويتوقف مؤقتًا عند استخدامك الحاسوب أو اللعب. لا يفتح ملفاتك أبدًا ولا ينزّل ملفات السحابة. تعرضه مساحة التخزين وتطبيقاتي.
+On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	مفعّل: مرور بطيء واحد أسبوعيًا، غالبًا عندما يكون الحاسوب خاملًا، ولا يعمل أبدًا على البطارية أو أثناء اللعب. إذا مضى أسبوع فإنه يلحق بهدوء أثناء عملك. لا يفتح ملفاتك أبدًا ولا ينزّل ملفات السحابة. تعرضه مساحة التخزين وتطبيقاتي.
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	لا تُفتح الملفات المتاحة عبر الإنترنت فقط ولا تُنزَّل أبدًا. «المحفوظ على هذا الحاسوب» يشغل مساحة حقيقية، ويمكن لتطبيق السحابة تحريرها.
 Open {0}	فتح {0}
 Press Scan now to see what fills this drive.	اضغط افحص الآن لترى ما يملأ هذا القرص.
@@ -7205,8 +7205,8 @@ full · {0}	ممتلئ · {0}
 in the cloud, not checked	في السحابة، غير مفحوص
 kept on this PC	محفوظ على هذا الحاسوب
 largest	الأكبر
-next check in about {0} days, while the PC is idle	الفحص التالي بعد نحو {0} أيام، عندما يكون الحاسوب خاملًا
-next check in about a day, while the PC is idle	الفحص التالي بعد نحو يوم، عندما يكون الحاسوب خاملًا
+next check in about {0} days	الفحص التالي بعد نحو {0} أيام
+next check in about a day	الفحص التالي بعد نحو يوم
 next check the next time the PC is idle	الفحص التالي في المرة القادمة التي يكون فيها الحاسوب خاملًا
 probably	على الأرجح
 showing the check from {0} until it's done	يُعرض فحص {0} حتى ينتهي
@@ -7222,7 +7222,7 @@ yesterday	أمس
 {0} of {1}	{0} من {1}
 {0} only in the cloud	{0} في السحابة فقط
 {0} {1}% full	{0} ممتلئ بنسبة {1}%
-Checked once a week while the PC is idle. Nothing is deleted for you.	يُفحص مرة أسبوعيًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
+Checked once a week, slowly in the background. Nothing is deleted for you.	يُفحص مرة أسبوعيًا ببطء في الخلفية. لا يُحذف شيء نيابة عنك.
 Check my drives every week	فحص أقراصي كل أسبوع
 line numbers on the right	أرقام الأسطر على اليمين
 matches with line numbers · passwords and keys masked (the file isn't changed)	التطابقات مع أرقام الأسطر · كلمات المرور والمفاتيح مخفية (لا يتغير الملف)
@@ -7789,7 +7789,7 @@ no dips in {0} market days	لا انخفاضات خلال {0} أيام تداو�
 Pending reboot	إعادة تشغيل معلّقة
 Power	الطاقة
 Wi-Fi neighbourhood	شبكات الواي فاي المجاورة
-Below 20% free; plan a clean-up.	أقل من 20% فارغ؛ خطّط لتنظيف.
+Below 10% free; plan a clean-up.	أقل من 10% فارغ؛ خطّط لتنظيف.
 Browsers go direct.	تتصل المتصفحات مباشرة.
 Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	تمر المتصفحات عبر هذا. إن نجح موقع في فحص AdeeboMeter وفشل في المتصفح، فالوكيل هو المشتبه به.
 Consider a restart: it clears leaked memory and finishes updates.	فكّر في إعادة التشغيل: فهي تحرر الذاكرة المتسربة وتُكمل التحديثات.
@@ -9181,3 +9181,8 @@ Paused to keep the app's memory low - the next check goes on from where it stopp
 Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	الأزرق: المحسوب ({0}) - أكثر من المستخدم، لأن لبعض الملفات عدة أسماء وتُحسب تحت كل منها
 Nothing is wrong, but the processor is {0}% busy.	لا توجد مشكلة، لكن المعالج مشغول بنسبة {0}%.
 busy, but keeping up	مشغول، لكنه يواكب العمل
+full drive warnings	تحذيرات امتلاء القرص
+slow disk warnings	تحذيرات بطء القرص
+driver warnings	تحذيرات برامج التشغيل
+processor speed warnings	تحذيرات سرعة المعالج
+graphics card warnings	تحذيرات بطاقة الرسوميات

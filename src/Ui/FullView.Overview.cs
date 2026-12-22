@@ -239,7 +239,7 @@ namespace AdeeboMeter
                             if (Storage.CloudDrive(d)) continue;
                             long tot = d.TotalSize, free = d.TotalFreeSpace; if (tot <= 0) continue;
                             double used = (tot - free) / (double)tot; var fill = DriveCheck.FillsUp(DriveCheck.HistoryOf(d.Name));
-                            if (used < 0.85 && (fill == null || fill.Weeks > 13)) continue;
+                            if (used <= 1 - Limits.DriveAmber && (fill == null || fill.Weeks > 13)) continue;
                             string fc = fill != null ? HomeDiskForecast(fill.Weeks) : "";
                             t = string.Format(L.T("{0} {1}% full"), d.Name.TrimEnd('\\'), ((int)Math.Round(used * 100)).ToString(CultureInfo.CurrentCulture)) + (fc != "" ? " · " + fc : "");
                             f = (float)used; break;
@@ -281,7 +281,7 @@ namespace AdeeboMeter
         void OvLap(string part) { if (ovLaps == null) return; ovLaps.Append(part).Append(' ').Append(ovLap.ElapsedMilliseconds).Append(" · "); ovLap.Restart(); }
         // This PC's level is judged on the last 10 seconds, its big number is the last one: when the two disagree ("46 %" beside
         // "busy", "78 %" beside "plenty of room" - QA-006) the average is named beside it. "" = they agree, or there's no reading
-        internal static int CpuLv(double v) { return double.IsNaN(v) ? -1 : v > 88 ? 2 : v > 60 ? 1 : 0; }   /* Monitor.Judge's lines */
+        internal static int CpuLv(double v) { return double.IsNaN(v) ? -1 : v > 88 ? 2 : v > 80 ? 1 : 0; }   /* Situation.Pc's lines */
         internal static string CpuWindow(double now, double avg10)
         {
             if (CpuLv(now) < 0 || CpuLv(avg10) < 0 || CpuLv(now) == CpuLv(avg10)) return "";
@@ -310,6 +310,14 @@ namespace AdeeboMeter
             if (double.IsNaN(mem)) return false; if (lv == 1 || lv == 2) return f != null && f.K == Situation.Kind.Memory;
             return mem >= 85 && (double.IsNaN(cpu) || mem >= cpu);
         }
+        // the PC's one number, for Home's tile and the corner widget alike: the reading the judge named, else the busier of memory and processor
+        internal static string PcReading(int lvPc, Situation.Finding pf, Snap s0, out bool memHot, out bool held, out bool diskHot)
+        {
+            bool bad = (lvPc == 1 || lvPc == 2) && pf != null; memHot = PcTileMemory(lvPc, pf, s0.Mem, s0.Cpu);
+            held = bad && pf.K == Situation.Kind.Held && !double.IsNaN(pf.Pct); diskHot = bad && pf.K == Situation.Kind.Disk && !double.IsNaN(s0.Disk);
+            double dWin = double.IsNaN(s0.DiskWin) ? s0.Disk : s0.DiskWin; bool roomLow = bad && pf.K == Situation.Kind.Space;
+            return roomLow ? L.F("{0} free", pf.Ms.ToString("0.0", CultureInfo.CurrentCulture) + " GB") : held ? Draw.Fmt(pf.Pct, "0", "% ") + L.T("speed") : diskHot ? (dWin < 50 && pf.Ms >= Limits.DiskMsRed ? Draw.Fmt(pf.Ms, "0", " ms ") + L.T("disk wait") : Draw.Fmt(dWin < 50 && pf.Pct > dWin ? pf.Pct : dWin, "0", "% ") + L.T("disk"))   /* 22 Dec: a red "6 % disk" - it was the wait that was long, not the share */ : memHot ? Draw.Fmt(s0.Mem, "0", "% ") + L.T("memory") : Draw.Fmt(s0.Cpu, "0", "% ") + Kit.Sent("CPU");
+        }
         internal static bool NothingAnswers(Situation.Result sit) { return sit != null && sit.Top != null && Situation.IsDead(sit.Top.K); }
         // Home's live part: the four tiles and the connection line (drawn by the page, and alone by its live spot)
         void PaintOvNow(Graphics g, float ix, float ty, float iw, int cols, float tw, float th, float ny)
@@ -325,9 +333,7 @@ namespace AdeeboMeter
                 var s0 = snap; int lvPc = s0.Path.Length > 0 && s0.Path[0] >= 0 && s0.Path[0] <= 2 ? s0.Path[0] : 3;
                 // 22 Dec: the number under the dot is the one the judge named (What's wrong? names the same) - 77% memory was red while the processor was held back
                 var st = M.Sit; var pf = st == null ? null : st.Worst(Situation.Part.Pc); double c10 = M.Cpu.Avg(10);
-                bool memHot = PcTileMemory(lvPc, pf, s0.Mem, s0.Cpu), held = (lvPc == 1 || lvPc == 2) && pf != null && pf.K == Situation.Kind.Held && !double.IsNaN(pf.Pct), diskHot = (lvPc == 1 || lvPc == 2) && pf != null && pf.K == Situation.Kind.Disk && !double.IsNaN(s0.Disk);
-                double dWin = double.IsNaN(s0.DiskWin) ? s0.Disk : s0.DiskWin; bool roomLow = (lvPc == 1 || lvPc == 2) && pf != null && pf.K == Situation.Kind.Space;
-                string pcMain = roomLow ? L.F("{0} free", pf.Ms.ToString("0.0", CultureInfo.CurrentCulture) + " GB") : held ? Draw.Fmt(pf.Pct, "0", "% ") + L.T("speed") : diskHot ? (dWin < 50 && pf.Ms >= Limits.DiskMsRed ? Draw.Fmt(pf.Ms, "0", " ms ") + L.T("disk wait") : Draw.Fmt(dWin < 50 && pf.Pct > dWin ? pf.Pct : dWin, "0", "% ") + L.T("disk"))   /* 22 Dec: a red "6 % disk" - it was the wait that was long, not the share */ : memHot ? Draw.Fmt(s0.Mem, "0", "% ") + L.T("memory") : Draw.Fmt(s0.Cpu, "0", "% ") + Kit.Sent("CPU");
+                bool memHot, held, diskHot; string pcMain = PcReading(lvPc, pf, s0, out memHot, out held, out diskHot);
                 string pcSub = memHot ? Kit.Sent("CPU") + " " + Draw.Fmt(s0.Cpu, "0", "%") + " · " + L.T("disk") + " " + Draw.Fmt(s0.Disk, "0", "%")
                                       : L.T("memory") + " " + Draw.Fmt(s0.Mem, "0", "%") + " · " + L.T("disk") + " " + Draw.Fmt(s0.Disk, "0", "%");
                 if (lvPc >= 1 && lvPc <= 2 && pcHidden) pcSub = L.T("hidden while it stays like this");
@@ -338,7 +344,7 @@ namespace AdeeboMeter
                 if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; } if (M.OfflineNow || M.NoWayNow) { gw = net = dns = double.NaN; } if (NothingAnswers(M.Sit)) net = double.NaN;   /* 22 Dec (outside test): "nothing online answers" above a green 16 ms - the last good answers' middle */
                 bool dnsBad; lock (M.L) dnsBad = !netOff && M.DnsFailedLast;
                 bool gwQuiet = !gwOff && double.IsNaN(gw) && M.Sit != null && M.Sit.RouterQuiet;   /* 22 Dec (outside test): a router that never answers ping is not measured, not red */
-                int lvGw = gwOff || gwQuiet || M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = dnsBad ? 2 : double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
+                int lvGw = gwOff || gwQuiet || M.GwPing.Values(6).Length == 0 ? 3 : LvGw(gw), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvNet(net), lvDns = dnsBad ? 2 : double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
                 if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, s0.Cpu >= 70 ? "busy, but keeping up" : "plenty of room to spare", "busy - things may feel slow", !memHot && (s0.Busiest == null || !s0.Busiest.CanClose) ? "very busy right now" : "very busy - close something heavy");   /* 21 Dec (Ines): never "close something" when it is Windows' own work, or nobody stands out */
                 if (held && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = L.T(HwLive.HeldWhyNow()) + (Cfg.Details ? " · " + pcSub : "");
                 string cw10 = memHot || held || diskHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;

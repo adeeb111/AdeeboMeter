@@ -2579,7 +2579,7 @@
  "RTP loss, jitter (RFC 3550), MOS score (ITU-T E-model) — audio stays encrypted": "Pérdida RTP, jitter (RFC 3550) y nota MOS (modelo E de ITU-T). El audio sigue cifrado",
  "Rogue DHCP:": "DHCP no autorizado:",
  "two servers answering on one network": "dos servidores responden en una red",
- "History stays on this PC · 3 days by default (1–90)": "Historial solo en este PC · 3 días por defecto (1–90)",
+ "History stays on this PC · 30 days by default, up to 6 months": "Historial solo en este PC · 30 días por defecto, hasta 6 meses",
  "Replay:": "Reproducir:",
  "drag to any minute — the dots, the numbers, what changed around then": "arrastra a cualquier minuto: puntos, cifras y cambios cercanos",
  "The week:": "La semana:",

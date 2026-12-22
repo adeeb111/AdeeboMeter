@@ -318,7 +318,7 @@ namespace AdeeboMeter
             if (net)
             {
                 var o = OutagesIn(w); bool drop = Regex.IsMatch(t, @"\b(?:down|drop\w*|outages?|offline|disconnect\w*|cut\w*|out|stopp?ed|dead)\b", Ic);
-                foreach (var x in o.Take(5)) r.Say("The internet stopped answering " + (w.To - w.From > TimeSpan.FromHours(25) ? "on " + DayName(x.From) + " " : "") + "from " + Clk(x.From) + " to " + (x.Ongoing ? "now" : Clk(x.To) + (x.EndUnseen ? " or earlier" : "")) + " (" + Dur(x.Len.TotalMinutes) + ")."); if (o.Count > 5) r.Say("(and " + (o.Count - 5) + " more)");
+                foreach (var x in o.Take(5)) r.Say("The internet stopped answering " + (w.To - w.From > TimeSpan.FromHours(25) ? "on " + DayName(x.From) + " " : "") + "from " + Clk(x.From) + Ends(x) + Took(x) + "."); if (o.Count > 5) r.Say("(and " + (o.Count - 5) + " more)");
                 if (o.Count == 0 && (drop || about == "") && Ledger.NotKnown(w.From, w.To) == "") r.Say((Regex.IsMatch(t, @"^why\b", Ic) ? "I don't see that in the record: no outage " : "No outage recorded ") + On(w) + (cov < 90 ? ", in the part that was recorded." : "."));
             }
             if (net) { var ping = Measures.First(x => x[0] == "internet"); var hrs = l.Where(x => !double.IsNaN(x.V[6])).GroupBy(x => x.T.Date.AddHours(x.T.Hour)).Where(g => g.Count() >= 10).Select(g => new { T = g.Key, Mid = Mid(g.Select(x => x.V[6])), Gw = Mid(g.Select(x => x.V[5])) }).ToList(); double us = Usual(6, w);
@@ -384,7 +384,7 @@ namespace AdeeboMeter
             double cpu = l.Where(a => !a.NoCpu).Sum(a => a.Cpu), mem = l.Sum(a => (double)a.Mem) / 1048576.0; int n = l.Sum(a => Math.Max(1, a.Count));
             r.Say(nm + " right now: " + (l.All(a => a.NoCpu) ? "processor not read" : Pc(cpu) + " of the processor") + ", " + Mb(mem) + " of memory" + (n > 1 ? ", " + N(n) + " processes" : "") + "."); if (!trouble || s == null) return r;
             var p = Culprit.Of(s); bool other = p.Named && p.App != null && p.App.Name.IndexOf(app, StringComparison.OrdinalIgnoreCase) < 0; r.Say("Around it: the processor is at " + Pc(s.Cpu) + " in all" + (other && s.Cpu >= 60 ? ", most of it " + p.Name + " (" + Pc(p.App.Cpu) + ")" : "") + ", memory " + Pc(s.Mem) + " full" + (s.Offline ? ", and this PC has no network." : double.IsNaN(s.Ping) ? "; the internet isn't measured yet." : ", ping " + N(Math.Round(s.Ping)) + " ms, lost packets " + (double.IsNaN(s.LossPct) ? "not measured yet" : Pc(s.LossPct)) + "."));
-            r.Say("That is what can be measured from outside " + nm + "; what happens inside it or at its servers can't."); r.Offer = Chip("Run What's wrong? (up to 30 s)", "whats_wrong"); r.Chips.Insert(0, r.Offer); return r;
+            r.Say("That is what can be measured from outside " + nm + "; what happens inside it or at its servers can't."); r.Offer = Chip("Run What's wrong? (up to a minute)", "whats_wrong"); r.Chips.Insert(0, r.Offer); return r;
         }
 
         // ---------------------------------------------------------------- what can't be measured here

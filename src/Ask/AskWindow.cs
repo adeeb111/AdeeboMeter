@@ -496,8 +496,8 @@ namespace AdeeboMeter
         {
             switch (call)
             {
-                case "whats_wrong": return "Run What's wrong? - up to 30 s, it sends test packets to your router and the internet.";
-                case "where_is_the_break": return "Run Where's the break? - up to 30 s, it sends test packets step by step.";
+                case "whats_wrong": return "Run What's wrong? - up to a minute, it sends test packets to your router and the internet.";
+                case "where_is_the_break": return "Run Where's the break? - up to a minute, it sends test packets step by step.";
                 case "check_destination": return "Check " + Brief(S(a, "target")) + " end to end - it connects to that server.";
                 case "run_check": { string to = Inputs(a); return "Run the " + Brief(S(a, "id")) + " check" + (to != "" ? " on " + to : "") + (S(a, "id") == "speedtest" ? " - it fills the line for about 20 s and can use several hundred MB of data." : FullView.McpHeavy(S(a, "id")) ? " - it takes a minute or more and uses the line or the PC meanwhile." : " - it may send test packets."); }
                 case "flush_dns": return "Empty Windows' name cache (flush DNS).";
@@ -505,9 +505,9 @@ namespace AdeeboMeter
                 case "unpin_destination": return "Stop watching " + Brief(S(a, "target")) + ".";
                 case "persona": return "Talk as " + Lines.PersonaName(S(a, "id")) + " from now on.";
                 case "flow_run": return "Run the flow " + Brief(S(a, "flow")) + " now - only its checks that change nothing.";
-                case "pc_report": return "Check this PC - up to 30 s. It reads its parts and settings and changes nothing.";
+                case "pc_report": return "Check this PC - up to a minute. It reads its parts and settings and changes nothing.";
                 case "mark_timeline": return "Put this on AdeeboMeter's timeline: \"" + Brief(S(a, "text")) + "\".";
-                case "diagnose": return "Find out why - it looks at the network and this PC together, up to a minute. It changes nothing.";
+                case "diagnose": return "Find out why - it looks at the network and this PC together, up to 2 minutes. It changes nothing.";
                 case "note_incident": return "Write this note into What's happened: " + Every(a) + ".";
                 case "flow_propose": return "Save the flow " + Brief(S(a, "name")) + ", switched off - it runs only after you turn it on.";
                 case "mood": return "Change the mood to " + Lines.MoodName(S(a, "id")) + ".";
@@ -526,7 +526,7 @@ namespace AdeeboMeter
         static string Brief(string s) { s = Program.Plain(s ?? ""); return s.Length <= 90 ? s : s.Substring(0, 43) + " ... " + s.Substring(s.Length - 43); }
         static string PageWords(string pg)
         {
-            if (pg == "settings:ai") return "Settings › AI assistants";
+            if (pg == "settings:ai") return "Settings › General › AI assistants";
             if (pg == "settings") return "Settings";
             if (pg.StartsWith("settings:", StringComparison.Ordinal)) return "Settings › " + pg.Substring(9);
             var p = FullView.PageNames().FirstOrDefault(x => x.Key == pg); return p.Value != null ? p.Value[0] : pg;
@@ -647,7 +647,7 @@ namespace AdeeboMeter
             try { next = AskTopics.NextOffer(g.Intent, q, out nextLine); } catch (Exception e) { if (e is OutOfMemoryException) throw; nextLine = null; }
             if (nextLine != null) lines.Add(nextLine);
             var res = new Dictionary<string, object> { { "sure", true }, { "intent", g.Intent }, { "level", (double)r.Lv }, { "lead", voice ?? "" }, { "lines", lines },
-                { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to 30 s)" : "Run What's wrong? (up to 30 s)" } } } };
+                { "offer", new Dictionary<string, object> { { "call", call }, { "label", call == "pc_report" ? "Check this PC (up to a minute)" : "Run What's wrong? (up to a minute)" } } } };
             if (next != null) res["next"] = next;
             return res;
         }

@@ -2549,7 +2549,7 @@ Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 o
 Light as a feather	খুবই হালকা
 Around 70 small checks a minute on Balanced (about 8 on Penny) in the background. The heavy tools only run while this window is open, and always stop by themselves.	ভারসাম্যপূর্ণ মোডে ব্যাকগ্রাউন্ডে মিনিটে প্রায় 70টি ছোট চেক (Penny মোডে প্রায় 8টি)। ভারী টুল শুধু এই উইন্ডো খোলা থাকলে চলে, নিজে থেকেই থামে।
 Leaves no trace	চিহ্ন ফেলে রাখে না
-Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (a few days, on this PC only) is on unless you switch it off - and one click deletes it.	সেটিংস ও ছোট লগ exe-এর পাশে থাকে (ইনস্টল করা কপিতে AppData ফোল্ডারে)। বন্ধ হলে ক্যাপচার মুছে যায়। উইন্ডোর নাম বা ট্রাফিকের ভেতরের তথ্য লগ করে না। বন্ধ না করলে কয়েক দিনের ইতিহাস শুধু এই পিসিতে রাখে, এক ক্লিকেই মুছতে পারেন।
+Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (30 days unless you change it, on this PC only) is on unless you switch it off - and one click deletes it.	সেটিংস ও ছোট লগ exe-এর পাশে থাকে (ইনস্টল করা কপিতে AppData ফোল্ডারে)। বন্ধ হলে ক্যাপচার মুছে যায়। উইন্ডোর নাম বা ট্রাফিকের ভেতরের তথ্য লগ করে না। বন্ধ না করলে 30 দিনের ইতিহাস (আপনি না বদলালে) শুধু এই পিসিতে রাখে, এক ক্লিকেই মুছতে পারেন।
 Every conversation your PC is having right now - which app, with whom, on which port, in what state. New ones flash in, closed ones fade out. Hover a state to learn what it means; press Sniff on a row to record just that conversation for Wireshark.	পিসির চলমান সব যোগাযোগ: কোন অ্যাপ, কার সঙ্গে, কোন পোর্টে, কী অবস্থায়। নতুন সংযোগ ভেসে ওঠে, বন্ধগুলো মিলিয়ে যায়। অবস্থার মানে জানতে মাউস রাখুন। কোনো লাইনে Sniff চাপলে শুধু সেই যোগাযোগ Wireshark-এর জন্য রেকর্ড হয়।
 Your Wi-Fi / cable	আপনার Wi-Fi / কেবল
 Health check	স্বাস্থ্য পরীক্ষা
@@ -5108,7 +5108,7 @@ Saved; opening in Wireshark. Deleted on exit - click Keep this capture to save a
 Scores and headlines	স্কোর ও শিরোনাম
 See the packet journey	প্যাকেটের যাত্রা দেখুন
 Session started - press Mark lag whenever it feels wrong.	সেশন শুরু হয়েছে - গোলমাল মনে হলেই ল্যাগ চিহ্নিত করুন চাপুন।
-The engineer card needs Pro mode (General > Mode) - until then it shows the everyday card.	ইঞ্জিনিয়ার কার্ডের জন্য Pro মোড লাগবে (সাধারণ > মোড) - ততক্ষণ দৈনন্দিন কার্ড দেখাবে।
+The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	ইঞ্জিনিয়ার কার্ডের জন্য ইঞ্জিনিয়ার বা সবকিছু ভিউ লাগবে - ততক্ষণ দৈনন্দিন কার্ড দেখাবে।
 The file doesn't describe itself.	ফাইলটি নিজের পরিচয় দেয় না।
 The internet check is off in Settings, so outages can't be noticed.	সেটিংসে ইন্টারনেট পরীক্ষা বন্ধ, তাই বিভ্রাট ধরা পড়বে না।
 The networks this PC hears, by channel - yours and the loud neighbours	এই পিসি যেসব নেটওয়ার্ক শুনতে পায়, চ্যানেল অনুযায়ী - আপনারটি আর হইচই করা প্রতিবেশীরা
@@ -5585,7 +5585,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	আজকের খেলা খোঁজা হচ্ছে...
 No price for this symbol - check it in Settings › Widget	এই সিম্বলের দাম নেই - সেটিংস › উইজেট-এ দেখে নিন
 Start time not given yet	শুরুর সময় এখনও জানানো হয়নি
-The quote service didn't accept your key - Settings › Markets	কোট সার্ভিস আপনার কি নেয়নি - সেটিংস › মার্কেট
+The quote service didn't accept your key - check it on the Markets page	কোট সার্ভিস আপনার কি নেয়নি - বাজার পাতায় দেখে নিন
 Today's free calls are used up - prices are from earlier	আজকের ফ্রি কল শেষ - দাম আগের
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	আপনার যোগ করা গেম খোলা থাকলে উইজেট কোথায় থাকবে - যেমন মিনিম্যাপ থেকে দূরে। খেলার সময় টেনে সরালে এটাই বদলায়। যে কোণে আছে সেটা বাছলে দূরত্ব থাকে।
 forecast from	পূর্বাভাস
@@ -5643,8 +5643,8 @@ Done. Turn them on to see the four cards on Home again.	শেষ। হোম�
 From	উৎস:
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	সূচক ও ফিউচারের জন্য Financial Modeling Prep কী লাগে - Finnhub ও Twelve Data শুধু কোম্পানির দাম দেয়।
 More in Learn ›	শিখুন-এ আরও ›
-Needs a free price key (Settings › Markets)	একটি ফ্রি দামের কী লাগবে (সেটিংস › বাজার)
-Prices with your own price key, at its pace (Settings › Markets), in market hours only - 	আপনার নিজের কী দিয়ে দাম, তার গতিতে (সেটিংস › বাজার), শুধু বাজার খোলার সময় - 
+Needs a free price key (Markets page)	একটি ফ্রি দামের কী লাগবে (বাজার পাতা)
+Prices with your own price key, at its pace (Markets page), in market hours only - 	আপনার নিজের কী দিয়ে দাম, তার গতিতে (বাজার পাতা), শুধু বাজার খোলার সময় - 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	হোমে দেখাচ্ছে: AdeeboMeter কী করে আর কীভাবে ঘুরে দেখবেন - চারটি ছোট কার্ড।
 That's the most you can follow - unfollow one to add another.	এর বেশি অনুসরণ করা যায় না - আরেকটি যোগ করতে একটি বাদ দিন।
 Ticker as typed:	যেমন লিখেছেন সেই টিকার:
@@ -7184,7 +7184,7 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	কোনো ইনস্টল করা অ্যাপের সঙ্গে এই নাম মেলে না। মোছার আগে ভেতরে দেখে নিন।
 Not a leftover	অবশিষ্ট নয়
 Off: drives are checked only when you press Scan now in My storage.	বন্ধ: শুধু আমার স্টোরেজে এখনই স্ক্যান চাপলে ড্রাইভ পরীক্ষা হয়।
-On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	চালু: পিসি অলস ও চার্জে থাকলে সপ্তাহে একবার ধীরে পরীক্ষা - প্রায় ২-৩% সিপিইউ, আপনি পিসি ব্যবহার করলে বা খেললে থেমে থাকে। কখনো আপনার ফাইল খোলে না বা ক্লাউড ফাইল ডাউনলোড করে না। আমার স্টোরেজ ও আমার অ্যাপে দেখা যায়।
+On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	চালু: সপ্তাহে একবার ধীরে পরীক্ষা, বেশিরভাগ সময় পিসি অলস থাকলে; ব্যাটারিতে বা খেলার সময় কখনো নয়। এক সপ্তাহ পার হলে আপনার কাজের ফাঁকে আলতোভাবে সেরে নেয়। কখনো আপনার ফাইল খোলে না বা ক্লাউড ফাইল ডাউনলোড করে না। আমার স্টোরেজ ও আমার অ্যাপে দেখা যায়।
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	শুধু-অনলাইন ফাইল কখনো খোলা বা ডাউনলোড হয় না। "এই পিসিতে রাখা" আসল জায়গা নেয়; ক্লাউড অ্যাপ তা খালি করতে পারে।
 Open {0}	{0} খুলুন
 Press Scan now to see what fills this drive.	এই ড্রাইভ কী দিয়ে ভরা দেখতে এখনই স্ক্যান চাপুন।
@@ -7205,8 +7205,8 @@ full · {0}	পূর্ণ · {0}
 in the cloud, not checked	ক্লাউডে, পরীক্ষা হয়নি
 kept on this PC	এই পিসিতে রাখা
 largest	সবচেয়ে বড়
-next check in about {0} days, while the PC is idle	পরের পরীক্ষা প্রায় {0} দিনে, পিসি অলস থাকলে
-next check in about a day, while the PC is idle	পরের পরীক্ষা প্রায় এক দিনে, পিসি অলস থাকলে
+next check in about {0} days	পরের পরীক্ষা প্রায় {0} দিনে
+next check in about a day	পরের পরীক্ষা প্রায় এক দিনে
 next check the next time the PC is idle	পরের পরীক্ষা পিসি পরের বার অলস হলে
 probably	সম্ভবত
 showing the check from {0} until it's done	শেষ না হওয়া পর্যন্ত {0}-এর পরীক্ষা দেখানো হচ্ছে
@@ -7222,7 +7222,7 @@ yesterday	গতকাল
 {0} of {1}	{1}-এর মধ্যে {0}
 {0} only in the cloud	শুধু ক্লাউডে {0}
 {0} {1}% full	{0} {1}% পূর্ণ
-Checked once a week while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে সপ্তাহে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
+Checked once a week, slowly in the background. Nothing is deleted for you.	সপ্তাহে একবার ধীরে ধীরে পটভূমিতে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Check my drives every week	প্রতি সপ্তাহে আমার ড্রাইভ পরীক্ষা
 line numbers on the right	ডানে লাইন নম্বর
 matches with line numbers · passwords and keys masked (the file isn't changed)	লাইন নম্বরসহ মিল · পাসওয়ার্ড ও কী লুকানো (ফাইল বদলায় না)
@@ -7789,7 +7789,7 @@ no dips in {0} market days	{0} বাজার দিনে কোনো পত�
 Pending reboot	অপেক্ষমাণ রিস্টার্ট
 Power	পাওয়ার
 Wi-Fi neighbourhood	আশেপাশের ওয়াই-ফাই
-Below 20% free; plan a clean-up.	20%-এর কম খালি; পরিষ্কারের পরিকল্পনা করুন।
+Below 10% free; plan a clean-up.	10%-এর কম খালি; পরিষ্কারের পরিকল্পনা করুন।
 Browsers go direct.	ব্রাউজার সরাসরি যায়।
 Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	ব্রাউজারগুলো এর মধ্য দিয়ে যায়। কোনো সাইট AdeeboMeter-এর পরীক্ষায় পাস করে কিন্তু ব্রাউজারে ব্যর্থ হলে প্রক্সিই সন্দেহভাজন।
 Consider a restart: it clears leaked memory and finishes updates.	রিস্টার্টের কথা ভাবুন: এটি লিক হওয়া মেমরি মুক্ত করে ও আপডেট শেষ করে।
@@ -9181,3 +9181,8 @@ Paused to keep the app's memory low - the next check goes on from where it stopp
 Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	নীল: গোনা হয়েছে ({0}) - ব্যবহৃতের চেয়ে বেশি, কারণ কিছু ফাইলের একাধিক নাম আছে ও প্রতিটিতে গোনা হয়
 Nothing is wrong, but the processor is {0}% busy.	কোনো সমস্যা নেই, তবে প্রসেসর {0}% ব্যস্ত।
 busy, but keeping up	ব্যস্ত, তবে সামলে নিচ্ছে
+full drive warnings	ড্রাইভ ভরে যাওয়ার সতর্কবার্তা
+slow disk warnings	ধীর ডিস্কের সতর্কবার্তা
+driver warnings	ড্রাইভারের সতর্কবার্তা
+processor speed warnings	প্রসেসরের গতির সতর্কবার্তা
+graphics card warnings	গ্রাফিক্স কার্ডের সতর্কবার্তা

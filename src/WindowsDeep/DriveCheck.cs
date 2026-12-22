@@ -82,7 +82,7 @@ namespace AdeeboMeter
         {
             if (!Cfg.DriveWeekly || Running != "" || SoftRun.Running || looking || SelfTest.Running || Clock.Mono < nextLook) return;
             nextLook = Clock.Mono.AddMinutes(1);
-            bool quiet = Quiet(300), late = !quiet && Cfg.SoftHour != -2 && SoftRun.HourCame(DateTime.Now, Cfg.SoftHour) && SettledIn(10) && Gentle() && SoftRun.CaughtUp(); if (!quiet && !late) return;
+            bool quiet = Quiet(300), late = !quiet && SettledIn(10) && Gentle() && (Cfg.SoftHour == -2 || SoftRun.HourCame(DateTime.Now, Cfg.SoftHour) && SoftRun.CaughtUp());   /* 22 Dec: with the page checks off too */ if (!quiet && !late) return;
             if (quiet && !QuietMay(DateTime.Now, Cfg.SoftHour, SoftRun.CaughtUp(), IdleSeconds())) return;
             looking = true;
             ThreadPool.QueueUserWorkItem(delegate

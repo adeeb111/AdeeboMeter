@@ -643,7 +643,7 @@ namespace AdeeboMeter
                 case "preset": PresetSaved = true; Preset = v == "penny" || v == "gamer" || v == "custom" ? v : "balanced";   /* "engineer" (merged): Balanced */ break;
                 case "gw": GwSec = Pick(v, 2, 2, 5, 10, 30, 0); break;
                 case "net": NetSec = Pick(v, 15, 15, 30, 60, 300, 0); break;
-                case "wifi": WifiSec = Pick(v, 10, 10, 30, 120, 0); break;
+                case "wifi": WifiSec = Pick(v, 30, 10, 30, 120, 0); break;
                 case "apps": AppsSec = Pick(v, 5, 5, 10, 30, 0); break;
                 case "call": Call = v == "1"; break;
                 case "ipnames": IpNames = v == "1"; break;

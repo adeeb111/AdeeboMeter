@@ -78,6 +78,10 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>精彩时刻与固定时间点</b> (<code>moments.txt</code>, <code>time-pins.txt</code>）：小助手已展示的小事件，以及你在历史记录固定的分钟。</li>
   <li><b>等待发送的报告</b> （ <code>outbox</code> 文件夹）：离线时点击发送、且已去除隐私的报告，最多 3 份。下次 AdeeboMeter 联网启动时发送，7 天后仍未发送则删除。</li>
   <li><b>网络实验室</b> (<code>lab.html</code>, <code>edge-profile</code>）：你打开的实验页面，包含网络设备列表和本机名称，以及所用的私有 Edge 配置，均保留在本机。</li>
+  <li><b>磁盘检查</b>（<code>storage-C</code>，每个磁盘一个文件）：文件夹和最大文件的名称与大小，用于在“我的存储”中显示空间占用。不会打开任何文件。新的检查会替换旧的。</li>
+  <li><b>发生了什么</b>（<code>ledger</code> 文件夹，仅在历史记录开启时）：问题及其开始和结束时间、本机的变化，以及运行过的程序、时长和占用。问题和变化保留一年，程序保留 6 个月；可在设置中更改。</li>
+  <li><b>我的安全</b>（<code>secwatch.txt</code>、<code>camuse.txt</code>）：根据 Windows 的记录，哪些程序在何时使用过摄像头或麦克风，以及安全设置的变化。绝不保存图像或声音。</li>
+  <li><b>AI 代理和流程</b>：AI 程序何时工作、在本机占用多少，以及你的流程做了什么。绝不保存你或代理写的内容。</li>
   <li><b>抓包文件</b> 和 <b>和已保存的结果</b>，但仅限你选择制作或保存的内容。</li>
 </ul>
 <p>你在工具中输入的密码和机密（例如 SNMP 团体名、RADIUS 密钥或证书密码）仅用于当次操作，从不保存、记录或复制。</p>
@@ -115,6 +119,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>播放流检查：</b> 点击“测试播放流”时，向所提供链接的服务器获取播放列表和最多 30 秒视频。</li>
   <li><b>证书撤销状态</b> （设置中默认关闭）：运行证书链或 HTTPS 检查时，向签发机构的 CRL 或 OCSP 地址查询一次。</li>
   <li><b>在线查询</b> （默认关闭，并在你选择的时间后自行关闭）：路径上的公网 IP 地址会发送给 RIPEstat（<code>stat.ripe.net</code>）和 PeeringDB，经由 HTTPS；安全检查此时还会向 Cloudflare 的加密 DNS（<code>cloudflare-dns.com</code>）查询一次，并与以下地址进行一次 TLS 握手： <code>www.microsoft.com</code>。VPN 泄漏测试（工具箱，点击时运行）会询问 Cloudflare 的 STUN 服务器（<code>stun.cloudflare.com</code>，UDP 3478）看到的是哪个地址，一次经由正常路由，一次直接经由你的 Wi-Fi 或网线。加密 DNS（DoH / DoT）工具在运行时询问你选择的服务器。</li>
+  <li><b>全球威胁快照</b>（默认关闭）：按下刷新时，向 <code>adeebometer-live.orkoadeeb.workers.dev</code> 请求一次公开数据。不会发送任何关于你或电脑的信息。</li>
   <li><b>我的互联网地图</b>（网络实验室）：开启在线查询时，你的路由追踪中的公共地址会发送到 RIPEstat 和 PeeringDB，与上文相同。<b>国家列表</b>（默认关闭）：每月最多一次，获取五大互联网注册机构的公开列表（<code>ftp.arin.net</code>、<code>ftp.ripe.net</code>、<code>ftp.apnic.net</code>、<code>ftp.lacnic.net</code>、<code>ftp.afrinic.net</code>），以便地图显示你的应用在与哪些国家通信——地址在你的电脑上查找，从不发送。</li>
   <li><b>新版本检查</b>（默认关闭，Store 版本中没有）：每周一次，向 <code>api.github.com</code> 请求一次最新版本号。不会发送任何关于你电脑的信息。</li>
   <li><b>安全列表</b>（默认关闭）：每周或每天获取 CISA 公开的真实攻击中被利用的漏洞列表，来源为 <code>www.cisa.gov</code> ，以便<i>这台电脑安全吗？</i>在你的电脑上比对你的应用。不会发送任何关于你电脑的信息。</li>

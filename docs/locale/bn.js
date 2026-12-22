@@ -1434,7 +1434,7 @@
  "RTP loss, jitter (RFC 3550), MOS score (ITU-T E-model) — audio stays encrypted": "RTP প্যাকেট লস, জিটার (RFC 3550) ও MOS স্কোর (ITU-T E-model)। অডিও এনক্রিপ্ট করাই থাকে।",
  "Rogue DHCP:": "অননুমোদিত DHCP:",
  "two servers answering on one network": "এক নেটওয়ার্কে দুটি সার্ভার উত্তর দিচ্ছে",
- "History stays on this PC · 3 days by default (1–90)": "ইতিহাস এই পিসিতেই থাকে · সাধারণত 3 দিন (1–90)",
+ "History stays on this PC · 30 days by default, up to 6 months": "ইতিহাস এই পিসিতেই থাকে · সাধারণত 30 দিন, সর্বোচ্চ 6 মাস",
  "Replay:": "আবার দেখুন:",
  "drag to any minute — the dots, the numbers, what changed around then": "যেকোনো মিনিটে টেনে নিন। তখনকার বিন্দু, সংখ্যা আর পরিবর্তন দেখুন।",
  "The week:": "পুরো সপ্তাহ:",

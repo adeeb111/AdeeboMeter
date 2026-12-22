@@ -158,7 +158,7 @@ namespace AdeeboMeter
         public static List<string[]> WhyRows()
         {
             var r = new List<string[]>(); Func<int, string, string, string, string[]> R = (lv, n, v, a) => new[] { lv.ToString(CultureInfo.InvariantCulture), n, v, a, "m" };
-            if (!Cfg.AiLook) { r.Add(new[] { "3", "Ollama", "Look at Ollama is off (Settings › AI & Agents) - the models can't be read", "", "u" }); }
+            if (!Cfg.AiLook) { r.Add(new[] { "3", "Ollama", "Look at Ollama is off (Settings › History & data) - the models can't be read", "", "u" }); }
             var ps = Cfg.AiLook ? Ps(30) : new List<Tuple<string, double, double>>(); double oc = OnCpu();
             if (Cfg.AiLook && ps.Count == 0) r.Add(R(3, "Loaded models", "none right now - run the model, then check again", ""));
             foreach (var m in ps.Take(4)) { double cpu = m.Item2 > 0 ? Math.Max(0, 100 * (1 - m.Item3 / m.Item2)) : double.NaN; r.Add(double.IsNaN(cpu) ? R(3, m.Item1, "Ollama didn't say how big it is, so where it runs isn't known", "") : R(cpu >= 20 ? 1 : 0, m.Item1, GpuNow.Gb(m.Item2 / 1048576) + " · " + Math.Round(cpu).ToString(CultureInfo.InvariantCulture) + "% on the processor", cpu >= 20 ? "Part of the model didn't fit the graphics card - that part runs many times slower. Close what holds the card, or use a smaller model." : "")); }

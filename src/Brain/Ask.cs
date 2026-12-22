@@ -346,7 +346,7 @@ namespace AdeeboMeter
             else r.Facts.AddRange(new[] { router, dns, Bad(loss.Lv) ? loss : inet });
             if (r.Title.Contains("memory") && !r.Facts.Contains(mem)) r.Facts.Add(mem);
             r.Acts.Add(new[] { "What's wrong?", CaseOf(id) });
-            if (r.Lv >= 1 && r.Title.StartsWith("Names", StringComparison.Ordinal)) r.Acts.Add(new[] { "DNS speed test", "tool:dnsrace" });   /* 19 Dec (T10-1): the DNS race - "dns" is no tool */
+            if (r.Lv >= 1 && r.Title.StartsWith("Names", StringComparison.Ordinal)) r.Acts.Add(new[] { "DNS race", "tool:dnsrace" });   /* 19 Dec (T10-1): the DNS race - "dns" is no tool */
             else if (r.Lv >= 1 && top != null && top.P == Situation.Part.Link) r.Acts.Add(new[] { "Check the Wi-Fi link", "link" });
             else if (id == "game") r.Acts.Add(new[] { "Open the Gamer Zone", "gamer" });
             else if (cpu.Lv == 2 || mem.Lv == 2) r.Acts.Add(new[] { "See what's using the PC", "procs" });
@@ -360,7 +360,7 @@ namespace AdeeboMeter
                 string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); if (win == "") return null; string drive = System.IO.Path.GetPathRoot(win) ?? ""; if (drive == "") return null;
                 var di = new System.IO.DriveInfo(drive); long tot = di.TotalSize, free = di.TotalFreeSpace; if (tot <= 0) return null;
                 double used = 100.0 * (tot - free) / tot;
-                return new Fact { Name = drive.TrimEnd('\\') + " free", Icon = "disk", Value = Storage.Size(free), Lv = used >= 95 || free < 5L << 30 ? 2 : used >= 85 ? 1 : 0, Frac = (float)Math.Max(0.02, used / 100) };
+                return new Fact { Name = drive.TrimEnd('\\') + " free", Icon = "disk", Value = Storage.Size(free), Lv = Limits.Drive(free, tot), Frac = (float)Math.Max(0.02, used / 100) };
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
         }
@@ -372,7 +372,7 @@ namespace AdeeboMeter
             try { var di = new System.IO.DriveInfo(drive); tot = di.TotalSize; free = di.TotalFreeSpace; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var scan = Storage.Kept(drive); var h = DriveCheck.HistoryOf(drive); var fill = DriveCheck.FillsUp(h); var grew = DriveCheck.Grew(h, 1);
             double usedPct = tot > 0 ? 100.0 * (tot - free) / tot : double.NaN;
-            var f1 = new Fact { Name = drive.TrimEnd('\\') + " used", Icon = "disk", Value = double.IsNaN(usedPct) ? "not measured" : usedPct.ToString("0", CultureInfo.InvariantCulture) + "%", Lv = double.IsNaN(usedPct) ? 3 : usedPct >= 95 ? 2 : usedPct >= 85 ? 1 : 0, Frac = double.IsNaN(usedPct) ? 0 : (float)Math.Max(0.02, usedPct / 100) };
+            var f1 = new Fact { Name = drive.TrimEnd('\\') + " used", Icon = "disk", Value = double.IsNaN(usedPct) ? "not measured" : usedPct.ToString("0", CultureInfo.InvariantCulture) + "%", Lv = Limits.Drive(free, tot), Frac = double.IsNaN(usedPct) ? 0 : (float)Math.Max(0.02, usedPct / 100) };
             r.Facts.Add(f1);
             if (fill != null) r.Facts.Add(new Fact { Name = "Grows", Icon = "time", Value = "+" + Storage.Size(fill.PerWeek) + " a week", Lv = fill.Weeks < 13 ? 1 : 0, Frac = (float)Math.Max(0.02, Math.Min(1, 13 / Math.Max(1, fill.Weeks))) });
             if (grew.Count > 0) r.Facts.Add(new Fact { Name = "Grew most", Icon = "disk", Value = Nm(grew[0].Path) + " " + (grew[0].Delta >= 0 ? "+" : "-") + Storage.Size(Math.Abs(grew[0].Delta)), Lv = 3 });
