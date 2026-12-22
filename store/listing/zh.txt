@@ -4,7 +4,7 @@ TITLE: AdeeboMeter
 SHORT DESCRIPTION: 查明网络或电脑变慢的原因。检查 Windows 电脑、Wi-Fi、路由器和 DNS。免费，无广告，无需管理员权限。
 
 DESCRIPTION:
-找出网络或电脑变慢的原因。
+别再猜了。弄清网络或电脑为什么慢。
 
 查明网络或电脑变慢的原因。检查 Windows 电脑、Wi-Fi、路由器和 DNS。免费，无广告，无需管理员权限。
 

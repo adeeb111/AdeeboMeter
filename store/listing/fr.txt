@@ -4,7 +4,7 @@ TITLE: AdeeboMeter
 SHORT DESCRIPTION: Trouvez pourquoi votre Internet ou votre PC ralentit. Vérifiez le Wi-Fi, le routeur et le DNS. Gratuit, sans publicité ni droits d’administrateur.
 
 DESCRIPTION:
-Découvrez pourquoi votre Internet ou votre PC est lent.
+Arrêtez de deviner. Sachez pourquoi Internet ou votre PC est lent.
 
 Trouvez pourquoi votre Internet ou votre PC ralentit. Vérifiez le Wi-Fi, le routeur et le DNS. Gratuit, sans publicité ni droits d’administrateur.
 

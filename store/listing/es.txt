@@ -4,7 +4,7 @@ TITLE: AdeeboMeter
 SHORT DESCRIPTION: Descubre por qué tu Internet o tu PC va lento. Comprueba Wi-Fi, router y DNS con AdeeboMeter para Windows. Gratis, sin anuncios ni permisos de administrador.
 
 DESCRIPTION:
-Descubre por qué tu internet o tu PC va lento.
+Deja de adivinar. Descubre por qué tu internet o tu PC va lento.
 
 Descubre por qué tu Internet o tu PC va lento. Comprueba Wi-Fi, router y DNS con AdeeboMeter para Windows. Gratis, sin anuncios ni permisos de administrador.
 
