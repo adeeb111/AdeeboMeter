@@ -33,5 +33,7 @@ JOBS = [
  ("raw", [noinet, H("onecore", "net"), mem("python", 94), dns("flap", period=20), H("web", "all"), disk("python"), ended(mem("python", 94)), route]),
  ("answering", [H("idle", "all"), service("en.wikipedia.org"), dns("slow", dns_ms=1500), cpu("node"), H("mem1g", "net"), name("www.python.org", "name_drop"), big("curl"), two(dns("drop"), mem("node", 93))]),
 ]
+# second round only, counted on its own: job 16
+KEPT = ("answering", [("kept", {}, "net")])
 if __name__ == "__main__":
     import collections; c = collections.Counter(x[0].split(":")[0] for _, j in JOBS for x in j); print(sum(c.values()), dict(c)); print("healthy share", round(c["healthy"] / sum(c.values()), 2), "combinations", len({x[0] for _, j in JOBS for x in j if x[0].startswith("two")}))

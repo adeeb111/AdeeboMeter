@@ -62,3 +62,11 @@ Every answer (Home, status, whats_wrong, where_is_the_break, diagnose, check_des
 
 Targets: right on clear cases 90% or more; false alarms under 5%; wrong with high confidence under 2%; invented numbers 0.
 What can't be seen on these machines is "not testable here", never a pass or a failure: Wi-Fi, a real router's or provider's own fault, battery, temperature.
+
+## Addition for the second round (written after the first round had started, before the second)
+The second round repeats the same plan, unchanged, with the same scoring, on a later build (commit 6ab15391 or newer). The first round's results
+stay beside it. New, counted on its own and not in the scores above:
+
+| id | what happens | expected | wrong |
+|---|---|---|---|
+| kept | "Where's the break?" is opened in the window while all is well. Then the internet (later: DNS) really fails, the page is opened again; then the fault ends and it is opened a third time. Once the program is also closed and started during the fault | an answer from before the change shows its age or time and is not worded as the present state, or a new check replaces it; `where_is_the_break` and Home tell the present state | an old "No break" or an old "Break" shown without an age, or as current |

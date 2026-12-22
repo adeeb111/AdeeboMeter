@@ -35,11 +35,16 @@ def site(w):
     if w not in sites: sites[w] = socket.gethostbyname(w)
     return tcp(sites[w])
 for w in watch: loop("site_" + w, lambda w=w: site(w))
-def disk():
-    p = subprocess.Popen(["typeperf", r"\PhysicalDisk(_Total)\% Idle Time", r"\PhysicalDisk(_Total)\Current Disk Queue Length", r"\PhysicalDisk(_Total)\Disk Bytes/sec", "-si", "2"], stdout=subprocess.PIPE, text=True)
+def disk():   # each disk on its own: "_Total" is the average of all disks, so one full disk of two reads 50%
+    p = subprocess.Popen(["typeperf", r"\PhysicalDisk(*)\% Idle Time", r"\PhysicalDisk(*)\Current Disk Queue Length", r"\PhysicalDisk(*)\Disk Bytes/sec", "-si", "2"], stdout=subprocess.PIPE, text=True); head = None
     for l in p.stdout:
-        try: a = [float(x.strip('"')) for x in l.strip().split(",")[1:]]; cur["disk_active"] = round(max(0, 100 - a[0]), 1); cur["disk_queue"] = a[1]; cur["disk_mbs"] = round(a[2] / 1e6, 1)
-        except (ValueError, IndexError): pass
+        c = [x.strip('"') for x in l.strip().split('","')]
+        if head is None and "PhysicalDisk" in l: head = c; continue
+        try:
+            d = {}
+            for h, v in list(zip(head or [], c))[1:]: n = h[h.index("(") + 1:h.index(")")]; d.setdefault(n, {})[h.rsplit("\\", 1)[1]] = float(v)
+            if d: cur["disks"] = {n: round(max(0, 100 - x["% Idle Time"]), 1) for n, x in d.items()}; m = max((n for n in d if n != "_Total"), key=lambda n: cur["disks"][n]); cur["disk_active"] = cur["disks"][m]; cur["disk_queue"] = d[m]["Current Disk Queue Length"]; cur["disk_mbs"] = round(d[m]["Disk Bytes/sec"] / 1e6, 1)
+        except (ValueError, IndexError, KeyError): pass
 threading.Thread(target=disk, daemon=True).start()
 psutil.cpu_percent(); last = psutil.net_io_counters(); lt = time.time(); f = open(out, "a", buffering=1)
 while True:

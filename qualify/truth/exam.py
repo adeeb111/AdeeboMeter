@@ -5,7 +5,7 @@ import psutil
 from PIL import ImageGrab
 import plan
 kind, num, part = sys.argv[1], int(sys.argv[2]), sys.argv[3]
-if kind == "facts":   # what is fixed on GitHub's image, read with Windows' own commands: is a remark about it true?
+if kind == "facts" or num == 16 and part == "safe":   # what is fixed on GitHub's image, read with Windows' own commands: is a remark about it true?
     if part == "safe":
         os.makedirs(r"C:\exam\out", exist_ok=True)
         asks = {"defender": "Get-MpComputerStatus | select AMRunningMode,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated | fl", "defender service": "Get-Service WinDefend | select Status | fl", "security center": "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct 2>&1 | Out-String", "devices": "Get-PnpDevice -PresentOnly | ? Status -ne OK | select FriendlyName,Class,Problem,InstanceId | fl", "uac": "gp HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System | select EnableLUA,ConsentPromptBehaviorAdmin,PromptOnSecureDesktop | fl",
@@ -17,9 +17,9 @@ if kind == "facts":   # what is fixed on GitHub's image, read with Windows' own 
             for _ in range(2048): (k.WriteFile if write else k.ReadFile)(h, b, 1 << 20, ctypes.byref(n), None)
             k.CloseHandle(h); return round(2147 / (time.perf_counter() - t))
         o["write MB/s, one at a time"] = speed(True); o["read MB/s, one at a time"] = speed(False); json.dump(o, open(r"C:\exam\out\facts.json", "w"), indent=1); print(json.dumps(o, indent=1))
-    sys.exit()
+    if kind == "facts": sys.exit()
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = r"C:\exam\app\AdeeboMeter.exe"; OUT = r"C:\exam\out"; os.makedirs(OUT, exist_ok=True)
-env, cases = (plan.PILOT if kind == "pilot" else plan.JOBS)[num]; RISKY = ("route", "adapter"); PY = sys.executable; STATE = OUT + r"\state.json"
+env, cases = plan.KEPT if num == 16 else (plan.PILOT if kind == "pilot" else plan.JOBS)[num]; RISKY = ("route", "adapter"); PY = sys.executable; STATE = OUT + r"\state.json"
 state = json.load(open(STATE)) if os.path.exists(STATE) else {"measured": [], "cases": []}
 def save(): json.dump(state, open(STATE, "w")); json.dump(state["cases"], open(OUT + r"\cases.json", "w"), indent=1)
 def ps(cmd, wait=60):
@@ -121,7 +121,36 @@ def home(rec, tag):
     except Exception as e: f = "no picture: %s" % e
     rec["answers"].append({"q": "home", "tag": tag, "t0": round(t, 1), "t1": round(time.time(), 1), "file": f})
 
+KEYS = r"""
+Add-Type -AssemblyName System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+[System.Windows.Forms.SendKeys]::SendWait('^k'); Start-Sleep -Milliseconds 1200
+[System.Windows.Forms.SendKeys]::SendWait('Where''s the break'); Start-Sleep -Milliseconds 1500
+[System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+"""
+NAMES = r"""
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$r=[System.Windows.Automation.AutomationElement]::RootElement
+$c=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, (Get-Process AdeeboMeter | sort StartTime | select -First 1).Id)
+$r.FindAll('Children',$c) | %{ $_.FindAll('Descendants',[System.Windows.Automation.Condition]::TrueCondition) } | %{ $_.Current.Name } | ? { $_ } | select -Unique
+"""
+def page(rec, tag):   # the way a person gets there: the search (Ctrl+K), the page's name, Enter
+    subprocess.Popen([APP]); time.sleep(4); t = time.time(); ps(KEYS); home(rec, tag + "-at-once"); time.sleep(4); home(rec, tag + "-5s"); time.sleep(35); home(rec, tag + "-40s")
+    rec["answers"].append({"q": "page", "tag": tag, "t0": round(t, 1), "t1": round(time.time(), 1), "text": ps(NAMES)})
+def kept(i):
+    """An old answer of "Where's the break?" next to a new fact. Our sampler says what was true at each picture."""
+    rec = {"id": "k%02d-%d" % (num, i), "job": num, "env": env, "condition": "kept", "details": {}, "family": "", "answers": [], "steps": [], "t_start": round(time.time(), 1)}
+    def step(what): log(what); rec["steps"].append([round(time.time(), 1), what])
+    try:
+        step("all well"); page(rec, "1-well"); ask(rec, "where_is_the_break")
+        for n, shape in ((2, {"block": "beyond"}), (4, {"dns": "drop"})):
+            step("fault on " + json.dumps(shape)); f = fault("noinet", {"shape": shape}); time.sleep(75); subprocess.Popen([APP]); time.sleep(3); home(rec, "%d-fault-home" % n); page(rec, "%d-fault" % n); ask(rec, "status"); ask(rec, "where_is_the_break")
+            if n == 2:
+                step("closed and started again during the fault"); [p.kill() for p in psutil.process_iter(["name"]) if p.info["name"] == "AdeeboMeter.exe"]; time.sleep(3); subprocess.Popen([APP]); time.sleep(25); page(rec, "2-fault-restarted"); ask(rec, "status")
+            step("fault off"); f(); end_all(); time.sleep(100); page(rec, "%d-over" % (n + 1)); ask(rec, "status"); ask(rec, "where_is_the_break"); time.sleep(150)
+    finally: end_all(); rec["t_end"] = round(time.time(), 1); state["cases"].append(rec); save()
+
 def one(i, case):
+    if case[0] == "kept": return kept(i)
     c, d, fam = case; d = json.loads(json.dumps(d)); parts = d.get("parts") or [[c, d, fam]]; was = c.startswith("ended"); rec = {"id": "%s%02d-%d" % (kind[0], num, i), "job": num, "env": env, "condition": c, "details": d, "family": fam, "answers": []}
     settle = 60 if not was else 250
     while True:   # the program's own limit: 6 measuring runs in 10 minutes
