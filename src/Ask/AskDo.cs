@@ -199,6 +199,8 @@ namespace AdeeboMeter
         static string Mb(double mb) { return double.IsNaN(mb) ? "not measured" : mb >= 1024 ? (mb / 1024).ToString("0.0", CultureInfo.InvariantCulture) + " GB" : N(Math.Round(mb)) + " MB"; }
         static string Low(string s) { return string.IsNullOrEmpty(s) ? "" : char.ToLowerInvariant(s[0]) + s.Substring(1); }
         static string Cut(string s, int n) { return Draw.Trunc(s ?? "", n); }
+        // whole sentences while they fit ("... downloads. Pick the …" was cut in the middle of the next one)
+        internal static string CutAtEnd(string s, int n) { s = s ?? ""; if (s.Length <= n) return s; int at = s.LastIndexOf(". ", n - 1, StringComparison.Ordinal); return at >= 50 ? s.Substring(0, at + 1) : Cut(s, n); }
         static string Times(double n) { return n == 1 ? "once" : N(n) + " times"; }
 
         [ThreadStatic] static string chat;   /* this chat's answers so far, for "you said ..." */
@@ -463,7 +465,7 @@ namespace AdeeboMeter
             r.Offer = Chip("Run " + title.TrimEnd('?', ' ') + on, "run_check", args); r.Chips.Add(r.Offer);
             r.Go = Regex.IsMatch(t, @"^(?:ok |yes |now |just |then |can you |could you |i want (?:to |you to )?)*(?:run|do|test|check|ping|trace|traceroute|tracert|mtr|dig|measure|start|scan|look up|make|speed test|redo)\b", Ic);
             bool heavy = def.ContainsKey("heavy") && def["heavy"] is bool && (bool)def["heavy"];
-            r.Say(on == "" && title.EndsWith("?", StringComparison.Ordinal) ? title + " " + Cut(what, 220) : title.TrimEnd('?') + on + ". " + Cut(what, 220)).Say((heavy ? "It takes a minute or more and uses the line or the PC while it runs. " : "") + "It starts when you press Run."); if (id == "speedtest" && !Request(t)) { string ls = LastSpeed(); if (ls != "") r.Text.Insert(0, ls); } return r;
+            r.Say(on == "" && title.EndsWith("?", StringComparison.Ordinal) ? title + " " + CutAtEnd(what, 220) : title.TrimEnd('?') + on + ". " + CutAtEnd(what, 220)).Say((heavy ? "It takes a minute or more and uses the line or the PC while it runs. " : "") + "It starts when you press Run."); if (id == "speedtest" && !Request(t)) { string ls = LastSpeed(); if (ls != "") r.Text.Insert(0, ls); } return r;
         }
         static R Do(string call, string t, R r, Monitor M, string named)
         {

@@ -231,6 +231,7 @@ namespace AdeeboMeter
     // the View button: the view's colours (both for a combination), its icon, "VIEW" over its name, and a chevron
     sealed class ViewButton : Control
     {
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
         string name = "", a1 = "home", a2 = "home", icon = "home"; bool hot, sel, down;
         public bool Selected { get { return sel; } set { if (sel != value) { sel = value; Invalidate(); } } }
         public ViewButton()

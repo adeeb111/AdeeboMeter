@@ -381,6 +381,7 @@ namespace AdeeboMeter
     // the link button in the top line: off (just the icon) · Waiting (blue) · Allow? (amber) · iPhone · 24 min (green)
     sealed class LinkPill : Control
     {
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
         string state = "", label = ""; bool hot;
         public LinkPill()
         {

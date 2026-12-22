@@ -9029,3 +9029,4 @@ Installed, but it didn't start: {0}.	Installé, mais il n'a pas démarré : {0}.
 Your earlier version is running again, with your settings.	Votre version précédente fonctionne de nouveau, avec vos réglages.
 it closed again at once	il s'est refermé aussitôt
 This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	Cette commande cesse de marcher quand le Store met AdeeboMeter à jour : copiez alors de nouveau la configuration, ou activez d'abord l'alias d'exécution d'AdeeboMeter dans les Paramètres de Windows.
+disk wait	attente du disque

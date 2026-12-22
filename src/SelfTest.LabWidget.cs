@@ -367,12 +367,12 @@ namespace AdeeboMeter
                     if (Mcp.ReadBounded(rd, 1000000, out over) != null) throw new InvalidOperationException("no end");
                 }
                 int lv = Cfg.McpLevel; var gate = new System.Threading.ManualResetEventSlim(false); var cr0 = Mcp.CheckRun; var ca0 = Mcp.CheckAllowed; Mcp.CheckAllowed = null;
-                Mcp.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { gate.Wait(20000); done(id, new List<string[]>()); });
+                var began = new System.Threading.ManualResetEventSlim(false); Mcp.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { began.Set(); gate.Wait(20000); done(id, new List<string[]>()); });
                 try
                 {
                     Cfg.McpLevel = 2; Tuple<bool, string> res = null;
                     var th = new System.Threading.Thread(() => { res = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "ping" } }, M); }); th.Start();
-                    System.Threading.Thread.Sleep(300); Cfg.McpLevel = 0;
+                    if (!began.Wait(30000)) throw new InvalidOperationException("(the stand-in check never began)"); Cfg.McpLevel = 0;
                     if (!th.Join(5000)) throw new InvalidOperationException("the check kept running after assistants were turned off");
                     if (res == null || res.Item1 || res.Item2.IndexOf("turned off", StringComparison.Ordinal) < 0) throw new InvalidOperationException("answer: " + (res == null ? "none" : res.Item2));
                 }

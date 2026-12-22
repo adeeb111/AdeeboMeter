@@ -9017,3 +9017,4 @@ Installed, but it didn't start: {0}.	ইনস্টল হয়েছে, ক�
 Your earlier version is running again, with your settings.	আপনার আগের সংস্করণটি আবার চলছে, আপনার সেটিংস সহ।
 it closed again at once	সঙ্গে সঙ্গে বন্ধ হয়ে গেছে
 This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	Store AdeeboMeter আপডেট করলে এই কমান্ড আর কাজ করে না: তখন সেটআপ আবার কপি করুন, অথবা আগে Windows-এর সেটিংসে AdeeboMeter-এর অ্যাপ এক্সিকিউশন অ্যালিয়াস চালু করুন।
+disk wait	ডিস্কের অপেক্ষা
