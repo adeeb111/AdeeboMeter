@@ -40,3 +40,5 @@ HELD += [None] * 4 + [
  ("raw", [S("bigload", {"rate": 20, "queue": 400}, prog="powershell"), S("oneaddr", {"addr": ["1.1.1.1"]}, settle=150)]),
  ("answering", [_one, ended(_out, 100, 150, "net"), H("backup", "all")]),
 ]
+# 60 on the final version's own file: the outage that has ended, once more.
+HELD += [None] * 5 + [("answering", [ended(_out, 100, 150, "net")])]
