@@ -27,7 +27,30 @@ jobs:
           sparse-checkout: |
             qualify
             docs/agent-tools.json
-      - name: The program customers get (from the newest green build of dev-1.1.9)
+      # a fix that isn't on dev-1.1.9 yet: the commit named in build-from.txt is built here, only to be tested (nothing is kept or released)
+      - id: own
+        shell: pwsh
+        run: |
+          $c = if (Test-Path qualify/agent/build-from.txt) { "$(Get-Content qualify/agent/build-from.txt -TotalCount 1)".Trim() } else { "" }
+          if ($c -and $c -notmatch '^[0-9a-f]{40}$') { throw "build-from.txt must hold a full commit id" }
+          "commit=$c" >> $env:GITHUB_OUTPUT
+      - if: steps.own.outputs.commit != ''
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+          ref: ${{ steps.own.outputs.commit }}
+          path: fix
+      - if: steps.own.outputs.commit != ''
+        name: Build the commit named in build-from.txt
+        shell: pwsh
+        env:
+          OWN_COMMIT: ${{ steps.own.outputs.commit }}
+        run: |
+          Set-Location fix; cmd /c "build_exe.cmd notest < nul"; if (-not (Test-Path AdeeboMeter.exe)) { throw "no AdeeboMeter.exe" }
+          New-Item -ItemType Directory C:\amq\dl -Force | Out-Null; Copy-Item AdeeboMeter.exe C:\amq\dl; Get-FileHash C:\amq\dl\AdeeboMeter.exe
+          "AM_COMMIT=$env:OWN_COMMIT (built by the examiner)" >> $env:GITHUB_ENV
+      - if: steps.own.outputs.commit == ''
+        name: The program customers get (from the newest green build of dev-1.1.9)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
