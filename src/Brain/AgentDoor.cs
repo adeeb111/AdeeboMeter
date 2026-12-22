@@ -298,11 +298,12 @@ namespace AdeeboMeter
             return min > 0 ? sum / min : n > 0 ? plain / n : 0;
         }
         internal static double Count(string s) { double v; return double.TryParse((s ?? "").TrimEnd('+'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }   /* gaps4: "400+" (a family too big to count whole) read as 0 */
-        internal static string Ready(double cpu, double gpuUsedMb, double gpuTotalMb, out string detail)
+        internal static string Ready(double cpu, double memPct, double gpuUsedMb, double gpuTotalMb, out string detail)
         {
             detail = ""; string busy = AppTrack.Busy();
             if (busy != "") { detail = busy; return "user"; }
             if (!double.IsNaN(gpuUsedMb) && !double.IsNaN(gpuTotalMb) && gpuTotalMb > 0 && gpuUsedMb / gpuTotalMb >= 0.92) return "gpu";
+            if (!double.IsNaN(memPct) && memPct >= AgentLook.MemFull) return "memory";   /* 22 Dec: "Free for heavy work" stood above "memory is nearly full" */
             if (!double.IsNaN(cpu) && cpu > 75) return "cpu";
             var open = Ledger.OpenNow(); if (open != null && open.Major) { detail = open.Title; return "incident"; }
             return "";

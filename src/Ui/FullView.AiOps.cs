@@ -44,7 +44,7 @@ namespace AdeeboMeter
             if (aiTab == "cost") return AiCols(x, y, w, 0.5f, F(new Q[] { (a, b, c) => AiToday(g, a, b, c), (a, b, c) => AiMonth(g, a, b, c) }), F(new Q[] { (a, b, c) => AiPlansCard(g, a, b, c) }));
             if (aiTab == "run") return AiCols(x, y, w, 0.5f, F(new Q[] { (a, b, c) => AiFits(g, a, b, c), (a, b, c) => AiReady(g, nw, a, b, c), (a, b, c) => AiSpeeds(g, a, b, c) }), F(new Q[] { (a, b, c) => AiGpu(g, nw, a, b, c), (a, b, c) => AiDisk(g, a, b, c) }));
             y = AiTiles(g, nw, x, y, w) + 14 * S;
-            return AiCols(x, y, w, 0.55f, F(new Q[] { (a, b, c) => AiLook(g, nw, a, b, c), (a, b, c) => AiUsage(g, nw, a, b, c) }), F(new Q[] { (a, b, c) => AiTime(g, AiSpan.Today, false, a, b, c), (a, b, c) => AiHappened(g, AiHist().Week, a, b, c) }));
+            return AiCols(x, y, w, 0.55f, F(new Q[] { (a, b, c) => AiLook(g, nw, a, b, c), (a, b, c) => AiUsage(g, nw, a, b, c) }), F(new Q[] { (a, b, c) => AiTime(g, AiSpan.Today, false, a, b, c) }));
         }
         // the four answers at the top, each opening its tab
         float AiTiles(Graphics g, Agents.Now nw, float x, float y, float w)
@@ -54,7 +54,7 @@ namespace AdeeboMeter
             var tl = new[] {
                 new[] { "agents", "ai", L.T("Agents running"), !Cfg.AgentWatch ? L.T("off") : !read ? wait : n.ToString(CultureInfo.CurrentCulture), !Cfg.AgentWatch ? L.T("Watch AI agents is off.") : !read ? "" : n == 0 ? L.T("No agent running now.") : string.Format(L.T("{0} working, {1} idle"), n - idle, idle) },
                 new[] { "cost", "calc", L.T("Cost today"), pl.Count == 0 && double.IsNaN(power) ? L.T("not set") : AiCost.Money(plans + (double.IsNaN(power) ? 0 : power)), L.T("plans") + " " + (pl.Count == 0 ? L.T("not set") : AiCost.Money(plans)) + " · " + L.T("power") + " ≈ " + (double.IsNaN(power) ? wh.ToString("0", CultureInfo.CurrentCulture) + " Wh" : AiCost.Money(power)) },
-                new[] { "agents", "cpu", L.T("What they use"), !read ? wait : double.IsNaN(nw.AgentsCpu) ? L.T("not known") : Math.Round(nw.AgentsCpu).ToString(CultureInfo.CurrentCulture) + "% CPU", n == 0 ? "-" : string.Format(L.T("{0} of memory"), Keep.Mb((long)(nw.AgentsMemMb * 1048576))) },
+                new[] { "agents", "cpu", L.T("What they use"), !read ? wait : double.IsNaN(nw.AgentsCpu) ? L.T("not known") : Math.Round(nw.AgentsCpu).ToString(CultureInfo.CurrentCulture) + "% CPU", n == 0 ? "-" : string.Format(L.T("{0} of memory"), AiMem(nw.AgentsMemMb)) },
                 new[] { "run", "speed", L.T("Room for more"), lv == 0 ? L.T("Yes") : lv == 3 ? L.T("not known") : L.T("Not now"), room } };
             int cols = w >= 860 * S ? 4 : 2; float tw = (w - (cols - 1) * 12 * S) / cols, th = 92 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
@@ -73,7 +73,7 @@ namespace AdeeboMeter
         // "1.2 GB" + Measured; one that isn't known says why, never 0
         static string AiSay(AiVal v, Func<double, string> say) { return v == null ? L.T("Not read yet") : !v.Known ? (v.Why == "" ? L.T("Not known") : L.T(v.Why)) : (v.From == AiBasis.Estimated ? "≈ " : "") + say(v.V); }
         static string AiMin(double m) { return AiDur(TimeSpan.FromMinutes(m)); }
-        static string AiMem(double mb) { return Keep.Mb((long)(mb * 1048576)); }
+        static string AiMem(double mb) { return mb >= 1024 ? (mb / 1024).ToString("0.0", CultureInfo.CurrentCulture) + " GB" : Keep.Mb((long)(mb * 1048576)); }
         static string AiPct(double p) { return p.ToString(p < 10 ? "0.#" : "0", CultureInfo.CurrentCulture) + "%"; }
         RectangleF AiButton(Graphics g, string text, float right, float y, Action a, string name)
         {
@@ -111,7 +111,7 @@ namespace AdeeboMeter
         float AiPassport(Graphics g, Agents.A a, Days.D d, string plan, float x, float y, float w, bool draw)
         {
             var p = AgentWork.Of(a.Key); var t = new List<string[]>();
-            Action<string, AiVal, Func<double, string>> add = (name, v, say) => t.Add(new[] { L.T(name), AiSay(v, say), v == null ? "" : L.T(v.Label) });
+            Action<string, AiVal, Func<double, string>> add = (name, v, say) => t.Add(new[] { L.T(name), AiSay(v, say), v == null || !v.Known ? "" : L.T(v.Label) });
             if (p != null)
             {
                 add("Working this session", p.ActiveMin, AiMin); add("Idle this session", p.IdleMin, AiMin); if (p.IdleSince != DateTime.MinValue) add("Idle for", p.IdleForMin, AiMin);
@@ -195,7 +195,7 @@ namespace AdeeboMeter
                 AiPlot(g, L.T("Memory"), any ? v : null, q => ram > 0 ? 100 * q.MemMb / ram : double.NaN, q => q.PcMemPct, ix, iy, iw, ph); iy += ph + 6 * S;
                 if (any)
                 {
-                    string fmt = span == AiSpan.Days7 ? "ddd HH:mm" : "HH:mm", a0 = v.From.ToString(fmt, CultureInfo.CurrentCulture), b0 = v.To.ToString(fmt, CultureInfo.CurrentCulture);
+                    string fmt = span == AiSpan.Days7 ? "ddd HH:mm" : "HH:mm", a0 = AiFrom(v).ToString(fmt, CultureInfo.CurrentCulture), b0 = v.To.ToString(fmt, CultureInfo.CurrentCulture);
                     Txt(g, a0, Draw.fTiny, muted, ix, iy); Txt(g, b0, Draw.fTiny, muted, ix + iw - g.MeasureString(b0, Draw.fTiny).Width, iy);
                 }
                 iy += 18 * S; float lx = ix;
@@ -204,6 +204,8 @@ namespace AdeeboMeter
             }
             return c.Bottom;
         }
+        // the graph starts where the readings do, not at an empty midnight
+        static DateTime AiFrom(AgentTimeline.View v) { var p = v.Points.Count > 0 ? v.Points[0].T : v.From; return p > v.From && p < v.To ? p : v.From; }
         // 0-100%: the PC as a thin line, the agents filled under it; a gap in the readings stays a gap
         void AiPlot(Graphics g, string name, AgentTimeline.View v, Func<AgentTimeline.Point, double> agents, Func<AgentTimeline.Point, double> pc, float x, float y, float w, float h)
         {
@@ -211,7 +213,7 @@ namespace AdeeboMeter
             {
                 Txt(g, name, Draw.fTiny, muted, x, y - 2 * S); float top = y + 14 * S, bot = y + h; string full = "100%"; Txt(g, full, Draw.fTiny, muted, x + w - g.MeasureString(full, Draw.fTiny).Width, y - 2 * S);
                 g.DrawLine(ln, x, top, x + w, top); g.DrawLine(ln, x, bot, x + w, bot); if (v == null) return;
-                double sec = (v.To - v.From).TotalSeconds; Func<DateTime, float> X = t => x + (float)(w * Math.Max(0, Math.Min(1, (t - v.From).TotalSeconds / sec))); Func<double, float> Y = p => bot - (float)((bot - top) * Math.Max(0, Math.Min(100, p)) / 100);
+                var t0 = AiFrom(v); double sec = Math.Max(1, (v.To - t0).TotalSeconds); Func<DateTime, float> X = t => x + (float)(w * Math.Max(0, Math.Min(1, (t - t0).TotalSeconds / sec))); Func<double, float> Y = p => bot - (float)((bot - top) * Math.Max(0, Math.Min(100, p)) / 100);
                 var sm = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 foreach (bool ag in new[] { true, false })
                 {
@@ -219,7 +221,7 @@ namespace AdeeboMeter
                     {
                         if (run.Count == 1) run.Add(new PointF(run[0].X + 1.5f * S, run[0].Y));
                         if (run.Count > 1 && ag) { var poly = new List<PointF>(run); poly.Add(new PointF(run[run.Count - 1].X, bot)); poly.Add(new PointF(run[0].X, bot)); using (var fb = new SolidBrush(Color.FromArgb(70, AiBar))) g.FillPolygon(fb, poly.ToArray()); }
-                        if (run.Count > 1) using (var pn = new Pen(ag ? AiBar : Theme.Muted, (ag ? 1.8f : 1.2f) * S)) g.DrawLines(pn, run.ToArray());
+                        if (run.Count > 1) using (var pn = new Pen(ag ? AiBar : Theme.Muted, (ag ? 1.8f : 1.2f) * S) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round }) g.DrawLines(pn, run.ToArray());
                         run.Clear();
                     };
                     foreach (var q in v.Points) { double val = ag ? agents(q) : pc(q); if (q.Gap || double.IsNaN(val)) flush(); if (!double.IsNaN(val)) run.Add(new PointF(X(q.T), Y(val))); }
@@ -229,10 +231,23 @@ namespace AdeeboMeter
                 foreach (var e in v.Events.Where(e => e.Kind == "started" || e.Kind == "closed" || e.Kind == "crashed" || e.Kind == "memory").Take(60)) using (var pn = new Pen(e.Level > 0 ? Theme.LvText(e.Level) : AiBar2, 1.5f * S)) { float ex = X(e.T); g.DrawLine(pn, ex, bot - 6 * S, ex, bot + 3 * S); }
             }
         }
+        // programs an agent starts are routine: one line a minute with their names, and their ends left out - so a crash or full memory stands out
+        static List<AgentTimeline.Event> AiEventRows(List<AgentTimeline.Event> all)
+        {
+            var l = new List<AgentTimeline.Event>();
+            foreach (var e in all.Where(z => z.Kind != "tool_ended"))
+            {
+                var p = l.Count > 0 ? l[l.Count - 1] : null;
+                if (p != null && e.Kind == "tool_started" && p.Kind == e.Kind && p.Instance == e.Instance && p.Agent == e.Agent && p.T.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) == e.T.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture))
+                { if (!p.Program.Split(new[] { ", " }, StringSplitOptions.None).Contains(e.Program)) p.Program += ", " + e.Program; continue; }
+                l.Add(new AgentTimeline.Event { T = e.T, Kind = e.Kind, Agent = e.Agent, Instance = e.Instance, Program = e.Program, ProgramKind = e.ProgramKind, Value = e.Value, Level = e.Level });
+            }
+            return l;
+        }
         float AiEvents(Graphics g, float x, float y, float w)
         {
-            var v = AgentTimeline.Read(aiSpan); var l = v.Events.Take(14).ToList();
-            var c = AiCard(g, x, y, w, 44 * S + Math.Max(1, l.Count) * 23 * S + (v.Events.Count > l.Count ? 20 * S : 0)); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
+            var v = AgentTimeline.Read(aiSpan); var l = AiEventRows(v.Events); int more = Math.Max(0, l.Count - 14); l = l.Take(14).ToList();
+            var c = AiCard(g, x, y, w, 44 * S + Math.Max(1, l.Count) * 23 * S + (more > 0 ? 20 * S : 0)); float ix = c.X + 14 * S, iw = c.Width - 28 * S, iy = c.Y + 12 * S;
             AiLabel(g, "report", L.T("Events in this time"), ix, iy); iy += 28 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
             {
@@ -243,7 +258,7 @@ namespace AdeeboMeter
                     string what = L.T(AgentTimeline.EventWord(e.Kind)) + (e.Program != "" ? ": " + e.Program : "") + (double.IsNaN(e.Value) ? "" : " · " + e.Value.ToString("0", CultureInfo.CurrentCulture) + (e.Kind == "memory" ? "%" : ""));
                     Txt(g, when, Draw.fSmall, muted, ix, iy + 2 * S); using (var eb = new SolidBrush(e.Level > 0 ? Theme.LvText(e.Level) : Theme.Ink)) Txt(g, (who == "" ? "" : who + " · ") + what, Draw.fBody, eb, new RectangleF(ix + 72 * S, iy, iw - 72 * S, 20 * S), nowrap); iy += 23 * S;
                 }
-                if (v.Events.Count > l.Count) Txt(g, string.Format(L.T("and {0} more"), v.Events.Count - l.Count), Draw.fSmall, muted, ix, iy);
+                if (more > 0) Txt(g, string.Format(L.T("and {0} more"), more), Draw.fSmall, muted, ix, iy);
             }
             return c.Bottom;
         }
@@ -261,7 +276,7 @@ namespace AdeeboMeter
                     g.DrawLine(ln, ix, iy, ix + iw, iy); string word = L.T(AgentPlan.VerdictWord(a.Verdict)); int lv = a.Verdict == "fits" ? 0 : a.Verdict == "tight" ? 1 : a.Verdict == "not_now" ? 2 : 3; float vw = g.MeasureString(word, Draw.fBodyB).Width;
                     Txt(g, L.T(a.Title) + (a.Agent != "" ? " · " + a.Agent : a.SizeGb > 0 ? " · " + a.SizeGb.ToString("0.#", CultureInfo.CurrentCulture) + " GB" : ""), Draw.fBodyB, ink, new RectangleF(ix, iy + 6 * S, iw - vw - 14 * S, 20 * S), nowrap);
                     using (var vb = new SolidBrush(Theme.LvText(lv))) Txt(g, word, Draw.fBodyB, vb, ix + iw - vw, iy + 6 * S);
-                    string why = string.Join(" · ", a.Facts.Take(3).Select(f => L.T(f.Label) + ": " + f.Value)); if (why == "") why = L.T(a.Why);
+                    string why = ""; foreach (var f in a.Facts) { string one = (why == "" ? "" : why + " · ") + L.T(f.Label) + ": " + (f.Value == "" ? "-" : f.Value); if (why != "" && g.MeasureString(one, Draw.fSmall).Width > iw) break; why = one; } if (why == "") why = L.T(a.Why);   /* whole facts only: none cut in the middle */
                     Txt(g, why, Draw.fSmall, muted, new RectangleF(ix, iy + 26 * S, iw, 18 * S), nowrap); iy += rowH;
                 }
             }
@@ -275,6 +290,7 @@ namespace AdeeboMeter
             try
             {
                 if (AiTabOf("now") != "over" || AiTabOf("hist") != "act" || AiTabOf("run") != "run" || AiTabOf("nowhere") != "" || AiTabOf(null) != "") bad.Add("links to a tab");
+                string wd; int vl; if (AgentDoor.Ready(10, 95, double.NaN, double.NaN, out wd) == "" || AiVerdict(new Agents.Now { CpuAll = 10, MemPct = 95, RamMb = 16384 }, out vl) == L.T("Free for heavy work")) bad.Add("free for heavy work with the memory full");
                 string no = AiSay(AiVal.No("Not read yet"), AiMem), none = AiSay(null, AiMem), nan = AiSay(AiVal.Measured(double.NaN), AiMem), est = AiSay(AiVal.Estimated(5), AiPct);
                 if (no != L.T("Not read yet") || none != L.T("Not read yet") || nan != L.T("Not known") || !est.StartsWith("≈", StringComparison.Ordinal)) bad.Add("values: " + no + " / " + none + " / " + nan + " / " + est);
                 SelfTest.AgentDemo.Load(); foreach (var a in Agents.Current.List) aiOpenRows.Add(a.Key);
