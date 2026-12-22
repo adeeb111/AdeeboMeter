@@ -32,18 +32,52 @@ def kill_at(name):
     ms = round((time.time() - t) * 1000); p.kill()
     if name == 'new-just-started': [z.kill() for z in installed()]
     p.wait(10); time.sleep(1); note(name + ': killed after ms', ms); after('killed-' + name, a); again('killed-' + name, a)
+def hold(f):
+    import win32file
+    return win32file.CreateFile(str(f), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None)
 def locked():
-    q, a = ready(); import win32file
-    h = win32file.CreateFile(str(settings_file('1.1.8')), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None)
+    """another program holds the settings before Install is pressed: the setup must say so and leave 1.1.8 alone"""
+    q, a = ready(); h = hold(settings_file('1.1.8')); seen = []
     try:
-        p, w = start_setup(NEW); shot('locked-offer'); time.sleep(.6); press_main(w); time.sleep(15); shot('locked-result'); s = state(); note('locked: with the lock still on', s)
-        check('locked settings file: the earlier version is running again, by itself', '1.1.8 running', s['running'], any('1.1.8' in z for z in s['running']))
+        p, w = start_setup(NEW); shot('locked-offer'); time.sleep(.6); press_main(w); t = time.time()
+        while time.time() - t < 15: seen.append(q.is_running()); time.sleep(.05)
+        shot('locked-result'); s = state(); note('locked: with the lock still on', s)
+        check('locked settings file: 1.1.8 is never stopped', 'the same process all the time', f'{seen.count(False)} of {len(seen)} looks without it', all(seen))
         check('locked settings file: Windows still points at 1.1.8', '1.1.8', (s['entry'], s['start menu']), s['entry'] == '1.1.8' and '1.1.8' in s['start menu'])
+        b = snap_held(h, '1.1.8', a); check('locked settings file: history untouched while it is held', 'all kept', b or 'all kept', not b)
     finally: h.Close()
     p.kill(); after('locked-settings', a); again('locked-settings', a)
+def snap_held(h, v, a):
+    """history and files only: the settings file can't be read while it is held"""
+    n = {'settings': a['settings'], 'history': {f.name.split('.')[0]: lines(f) for f in (DATA / 'history').glob('20*')}, 'files': {n: phones() if n == 'phones.txt' else lines(DATA / n) for n in KEEP}, 'mtr': True}; return compare(a, n)
+def late(secs, name):
+    """the lock is taken at the moment 1.1.8 has quit, and held for a while"""
+    q, a = ready(); p, w = start_setup(NEW); time.sleep(.6); press_main(w); h, t = None, time.time()
+    while time.time() - t < 20 and not h:
+        if not q.is_running():
+            try: h = hold(settings_file('1.1.8'))
+            except Exception: pass
+    note(name + ': lock taken', (bool(h), round((time.time() - t) * 1000), state()))
+    if not h: check(name, 'the lock could be taken after 1.1.8 quit', 'no', SKIP); p.kill(); return
+    t = time.time(); first = None
+    while time.time() - t < secs:
+        if first is None and installed(): first = (round(time.time() - t, 1), installed()[0].info['exe'][-23:])
+        time.sleep(.1)
+    shot(name + '-while-held'); s = state(); note(name + ': while held', s); b = snap_held(h, '1.1.8', a); h.Close(); note(name + ': something started while held', first)
+    check(name + ': no 1.1.8 started while its settings are held', 'none', first, not first or '1.1.8' not in first[1]); check(name + ': history untouched while held', 'all kept', b or 'all kept', not b)
+    time.sleep(12); shot(name + '-released'); note(name + ': 12 s after release', state()); p.kill(); after(name, a); again(name, a)
+def lateshort(): late(8, 'late-lock-8s')
+def latelong(): late(40, 'late-lock-40s')
+LONG = {**MINE, 'histdays': '90', 'keepprog': '12', 'flowkeep': '365'}   # what the person chose; the defaults are shorter
+def extra():
+    """old made-up files of the other kinds the program keeps for a time, named as it names them itself"""
+    t = dt.datetime.now(); m = (t - dt.timedelta(days=270)).strftime('%Y-%m'); r = (t - dt.timedelta(days=200)).strftime('%Y-%m-%d_101010')
+    for n in (f'ledger/apps-{m}.csv', f'ledger/sessions-{m}.csv', f'ledger/events-{m}.csv', f'flow-output/made-up-flow/{r}/result.txt'):
+        f = DATA / n; f.parent.mkdir(parents=True, exist_ok=True); f.write_text('made-up line\r\n', newline='')
+def extras(): return sorted(str(f.relative_to(DATA)) for d in ('ledger', 'flow-output') for f in (DATA / d).rglob('*') if f.is_file() and 'made-up' in f.read_text(errors='replace'))
 def control(v, lock=True):
     """no setup at all: the program is started for 70 s, with or without another program holding its settings file; then once more"""
-    n = f'{v} started for 70 s, settings file ' + ('held by another program' if lock else 'free'); wipe(); q = install(OLD if v == '1.1.8' else NEW, 'control-' + v, v); time.sleep(2); killall(); seed(v, days=45); a = snapshot(v); h = None
+    n = f'{v} started for 70 s, settings file ' + ('held by another program' if lock else 'free'); wipe(); q = install(OLD if v == '1.1.8' else NEW, 'control-' + v, v); time.sleep(2); killall(); seed(v, days=45, mine=LONG); extra(); a = snapshot(v); xs = extras(); h = None
     if lock:
         import win32file
         h = win32file.CreateFile(str(settings_file(v)), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None)
@@ -51,7 +85,7 @@ def control(v, lock=True):
         os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); w = q and until(lambda: widget(q.pid), 30); time.sleep(5); shot(f'control-{v}-{lock}'); check(n + ': the widget appears', 'yes', (w and w['rect'], q and q.is_running(), [(x['title'], x['rect']) for x in windows(q.pid)] if q else None), w); time.sleep(65); shot(f'control-{v}-{lock}-later')
     finally:
         if h: h.Close()
-    b = snapshot(v); l = compare(a, b); check(n + ': nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l); logs(f'control-{lock}'); killall(); os.startfile(LNK); time.sleep(12); l = compare(a, snapshot(v)); check(n + ', then started again: nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l)
+    b = snapshot(v); l = compare(a, b); check(n + ': nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l); x = [f for f in xs if f not in extras()]; check(n + ': records and recordings kept', len(xs), x[:6] or 'all kept', not x); logs(f'control-{lock}'); killall(); os.startfile(LNK); time.sleep(12); l = compare(a, snapshot(v)); check(n + ', then started again: nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l)
 def control8(): control('1.1.8')
 def control9(): control('1.1.9')
 def control8free(): control('1.1.8', False)

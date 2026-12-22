@@ -8,7 +8,7 @@ def change():
         i = min((z for z in items(h, ('Button',)) if z[1] == cat), key=lambda z: z[2][0]); click(i[2][0] + 40, i[2][1] + 18); time.sleep(1.5); dump(h, 'settings-' + cat); shot('settings-' + cat, 'jpg'); rows = {}
         for z in items(h, ('Button', 'CheckBox', 'RadioButton')):
             if z[2][0] > 700 and 260 < z[2][1] < 960 and z[2][3] - z[2][1] < 60: rows.setdefault(z[2][1] // 12, []).append(z)
-        rows = [v for _, v in sorted(rows.items()) if len(v) > 1]; note('choices in ' + cat, [[z[1] for z in v] for v in rows][:12])
+        rows = [v for _, v in sorted(rows.items()) if len(v) > 1 and not any(z[1] in ('English', 'Everything', 'Streamer + Trader') for z in v)]; note('choices in ' + cat, [[z[1] for z in v] for v in rows][:12])
         for v in rows[1:4]: z = v[-1]; click((z[2][0] + z[2][2]) / 2, (z[2][1] + z[2][3]) / 2); time.sleep(1); h = full(q.pid)['h']
         shot('settings-' + cat + '-changed', 'jpg')
     now = read(settings_file('1.1.9')); d = {k: (was.get(k), v) for k, v in now.items() if was.get(k) != v}; note('changed through Settings', d); check('choices clicked in Settings are saved', 'at least 5 settings change', d, len(d) >= 5)

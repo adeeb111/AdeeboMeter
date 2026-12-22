@@ -1,4 +1,10 @@
 [
+ {"part": "fresh", "run": "fresh.py"},
+ {"part": "locked", "run": "faults.py locked lateshort latelong"},
  {"part": "held-1.1.9", "run": "faults.py control9free control9"},
- {"part": "held-1.1.8", "run": "faults.py control8free control8"}
+ {"part": "ask", "run": "ask.py"},
+ {"part": "settings", "run": "settings.py change"},
+ {"part": "upgrade-assistants", "run": "upgrade.py assistants"},
+ {"part": "upgrade-plain", "run": "upgrade.py plain"},
+ {"part": "tour-light", "run": "tour.py light"}
 ]
