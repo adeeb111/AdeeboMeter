@@ -17,7 +17,7 @@ def fresh():
     if not r:   # the same again on an account whose Run key exists
         killall(); subprocess.run(['reg', 'add', 'HKCU\\' + RUN, '/f'], capture_output=True); os.startfile(LNK); r = until(lambda: hkcu(RUN).get('AdeeboMeter'), 20); check('starts with Windows, on an account whose Run key exists', e, r, r and str(e).lower() in r.lower()); q = until(lambda: next(iter(installed()), None), 20); time.sleep(20)
     hk = reg(winreg.HKEY_LOCAL_MACHINE, UN); check('nothing for all users', 'no HKLM entry, nothing in Program Files', hk, not hk and not list(Path(os.environ['ProgramFiles']).glob('Adeebo*')))
-    cost(q, 'widget only, just started'); time.sleep(30); cost(q, 'widget only, 30 s later'); shot('fresh-4-widget')
+    cost(q, 'widget only, just started'); time.sleep(30); cost(q, 'widget only, 30 s later'); shot('fresh-4-widget'); drawn(widget(q.pid), 'fresh')
     t = time.time(); f = hotkey_open(q.pid); check('Ctrl+Alt+A opens the full window', 'a window within 15 s', f and f['rect'], f, t); time.sleep(4); shot('fresh-5-full')
     if f: dump(f['h'], 'first-full'); note('names in the window', [i[:2] for i in items(f['h'])][:120]); cost(q, 'full window, first time')
     try:

@@ -48,7 +48,7 @@ def until(f, secs=20, step=.2):
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def shot(name, ext='png'):
     p = OUT / (re.sub(r'[^A-Za-z0-9._-]+', '-', name) + '.' + ext)
-    try: im = ImageGrab.grab(); im.save(p, **({'quality': 80} if ext == 'jpg' else {'optimize': True})); return im
+    try: im = ImageGrab.grab(include_layered_windows=True); im.save(p, **({'quality': 80} if ext == 'jpg' else {'optimize': True})); return im
     except Exception as e: note('no screenshot ' + name, repr(e))
 
 def screen(w=1920, h=1080):
@@ -121,6 +121,11 @@ def widget(pid):
     sw, sh = u32.GetSystemMetrics(0), u32.GetSystemMetrics(1)
     w = [x for x in windows(pid) if x['layered'] and 60 < x['w'] < 600 and 15 < x['hgt'] < 400 and x['rect'][0] > sw / 2 and x['rect'][1] > sh / 2 and x['rect'][2] <= sw + 20 and x['rect'][3] <= sh + 20]
     return w[0] if w else None
+def drawn(w, label):
+    """is the widget really to be seen? a picture with the see-through windows against one without them"""
+    from PIL import ImageChops
+    b = tuple(w['rect']); time.sleep(4); x = ImageGrab.grab(b, include_layered_windows=True).convert('RGB'); y = ImageGrab.grab(b).convert('RGB'); x.resize((x.width * 4, x.height * 4)).save(OUT / (label + '-widget-x4.png')); d = ImageChops.difference(x, y).convert('L').point(lambda v: 255 if v > 12 else 0); p = round(100 * sum(1 for v in d.getdata() if v) / (d.width * d.height), 1)
+    check(label + ': the widget is drawn on the screen', 'over 3 % of its place differs from the desktop behind it', f'{p} %', p > 3)
 def cost(p, label):
     try:
         with p.oneshot(): v = {'private_mb': round(p.memory_info().private / 1048576, 1), 'working_set_mb': round(p.memory_info().rss / 1048576, 1), 'handles': p.num_handles(), 'threads': p.num_threads(), 'cpu_s': round(sum(p.cpu_times()[:2]), 1), 'up_s': round(time.time() - p.create_time())}

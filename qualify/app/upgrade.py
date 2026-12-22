@@ -21,7 +21,7 @@ def upgrade():
     if f: win32gui.PostMessage(f['h'], win32con.WM_CLOSE, 0, 0)
     time.sleep(2); a = snapshot(); note('1.1.8 dropped of the made-up settings', {k: (v, a['settings'].get(k)) for k, v in MINE.items() if a['settings'].get(k) != v}); note('1.1.8 pins', a['settings']['pin']); note('history days before', {k: len(v) for k, v in a['history'].items()}); cost(q, '1.1.8 before the update')
     check('1.1.8 is running when the update starts', 'yes', q.is_running(), q.is_running()); ex = Exists(); t = time.time(); n = install(NEW, 'new', '1.1.9'); check('1.1.9 installs over the running 1.1.8', 'running from the 1.1.9 folder', n and n.info['exe'][-28:], n, t)
-    x = until(lambda: widget(n.pid), 20); check('the widget is back after the update', 'a small window bottom right', x and x['rect'], x); check('one copy runs', 1, len(installed()), len(installed()) == 1)
+    x = until(lambda: widget(n.pid), 20); check('the widget is back after the update', 'a small window bottom right', x and x['rect'], x); x and drawn(x, 'after the update'); check('one copy runs', 1, len(installed()), len(installed()) == 1)
     e = BASE / '1.1.9/AdeeboMeter.exe'; u = hkcu(UN); check('Start menu and Settings > Apps name 1.1.9', '1.1.9', (target() == str(e), u.get('DisplayVersion')), target() == str(e) and u.get('DisplayVersion') == '1.1.9')
     check('still not starting with Windows (it was off)', 'no Run entry', hkcu(RUN).get('AdeeboMeter'), not hkcu(RUN).get('AdeeboMeter'))
     time.sleep(20); b = snapshot('1.1.9'); b['mtr'] = True; l = compare(a, b); check('settings, history, pins, phone and other data after the update', 'nothing lost or changed', l or 'all kept', not l)
