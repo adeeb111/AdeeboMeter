@@ -321,7 +321,7 @@ namespace AdeeboMeter
             if (Program.Portable && Program.WriteDir != Program.Dir && !File.Exists(settingsPath)) try { string on = Path.Combine(Program.Dir, "AdeeboMeter.settings"); if (File.Exists(on)) { File.Copy(on, settingsPath); File.SetAttributes(settingsPath, FileAttributes.Normal); } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("settings from the stick: " + e.Message); }
             bool keepBak; int state; string text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak;
             for (int tries = 0; tries < 3 && state == SafeFile.Locked; tries++) { System.Threading.Thread.Sleep(250); text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak; }   /* 19 Dec (T56-1): a scanner's lock is usually gone in a moment - 19 Dec PC review: 0.75 s at most before the window, not 2 s; SaveSettings looks again later */
-            settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */
+            Cfg.Unread = settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */
             if (state == SafeFile.Locked) Program.Log("settings unreadable (another program holds the file) - " + (text != null ? "reading the backup copy" : "running on defaults this time, without saving over your settings"));
             bool first = text == null && !settingsHeld; int keys = 0;   /* keys: lines other than the installer's own "autostart" */
             if (text != null)   /* 20 Dec: held with no backup is not a first start, and there is nothing to read - it crashed here */
@@ -510,7 +510,7 @@ namespace AdeeboMeter
             if (Program.Packaged) return;   /* a Store copy starts through its package's startup entry (StoreStartup), never the Run key */
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))   /* 22 Dec: a new Windows account may not have it yet - "Start with Windows" was on and did nothing */
                 {
                     if (k == null) return;
                     if (k.GetValue(OldName) != null) k.DeleteValue(OldName);   /* the app used to be called AdeboMeter - don't start the old copy */

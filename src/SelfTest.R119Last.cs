@@ -210,6 +210,17 @@ namespace AdeeboMeter
                 File.WriteAllText(s8, ""); File.WriteAllText(s8 + ".bak", LastSet("backup")); File.Delete(s9);   /* the one in use is empty: its backup */
                 SetupFiles.Update(r, "1.1.9", Path.Combine(r, "download.bin"), v8, null, null, true, x => { }, null); if (!File.ReadAllText(s9).Contains("follow=backup")) throw new Exception("the backup wasn't used");
             }));
+            T("Update: settings another program holds are said before anything is stopped, and no history goes by a default", () => LastUpd(r =>
+            {
+                string v8 = Path.Combine(r, "1.1.8"), s8 = Path.Combine(v8, SetupFiles.Settings); bool threw = false; File.WriteAllText(s8, LastSet("first"));
+                using (new FileStream(s8, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    try { SetupFiles.Newest(r, null); } catch (IOException) { threw = true; }
+                    if (!threw) throw new Exception("held settings read as none"); if (SetupFiles.Free(s8, 300)) throw new Exception("held settings are called free");
+                }
+                if (!SetupFiles.Free(s8, 300)) throw new Exception("free settings are called held");
+                bool was = Cfg.Unread; var clock = ClockGuard.ForTest; try { ClockGuard.ForTest = true; Cfg.Unread = true; if (ClockGuard.MayDelete || ClockGuard.Cut(DateTime.Today) != DateTime.MinValue) throw new Exception("history goes by a default"); Cfg.Unread = false; if (!ClockGuard.MayDelete) throw new Exception("nothing goes any more"); } finally { Cfg.Unread = was; ClockGuard.ForTest = clock; }
+            }));
             T("Update: a program file that vanishes is never pointed at, and the reason is said", () => LastUpd(r =>
             {
                 bool pointed = false; Exception got = null;
