@@ -61,6 +61,13 @@ static class P
         // what each static field reaches (they overlap); the open window is not walked through, it is taken apart below
         var forms = new HashSet<ulong>(heap.EnumerateObjects().Where(o => o.IsValid && (o.Type.Name == "AdeeboMeter.FullView" || o.Type.Name == "AdeeboMeter.AppCtx" || o.Type.Name == "AdeeboMeter.Monitor")).Select(o => o.Address));
         Console.WriteLine("-- windows and samplers alive: " + string.Join(", ", forms.Select(f => heap.GetObject(f).Type.Name + (heap.GetObject(f).Type.GetFieldByName("disposed") != null ? "" : ""))));
+        foreach (var w in heap.EnumerateObjects().Where(o => o.IsValid && o.Type.Name == "AdeeboMeter.FullView").ToList())
+        {
+            Console.WriteLine("-- what holds window " + w.Address.ToString("x"));
+            using var stop = new System.Threading.CancellationTokenSource(20000);
+            try { foreach (var (root, path) in new GCRoot(heap, new[] { w.Address }).EnumerateRootPaths(stop.Token).Take(6)) { var l = new List<string>(); for (var p = path; p != null && l.Count < 14; p = p.Next) l.Add(heap.GetObject(p.Object).Type?.Name ?? "?"); Console.WriteLine("   " + root.RootKind + ": " + string.Join(" > ", l)); } }
+            catch (OperationCanceledException) { Console.WriteLine("   (stopped looking)"); }
+        }
         var roots = new List<(double sz, string n)>();
         foreach (var mod in rt.EnumerateModules().Where(z => (z.Name ?? "").Contains("AdeeboMeter")))
             foreach (var (mt, tok) in mod.EnumerateTypeDefToMethodTableMap())

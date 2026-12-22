@@ -45,7 +45,17 @@ jobs:
           python -m pip install --disable-pip-version-check --quiet psutil==7.1.3 pillow==12.3.0 pywinauto==0.6.9 pywin32
           dotnet build qualify/memory/heap -c Release -o heapbin --nologo -v q
           if (-not (Test-Path heapbin/heap.dll)) { throw "the memory reader wasn't built" }
+      - name: Which reader leaves memory behind
+        if: matrix.mode == 'probe'
+        shell: cmd
+        working-directory: src-under-test
+        run: |
+          copy ..\qualify\memory\probe.cs src\zz_probe.cs
+          (findstr /v /c:"/target:winexe" obj\build.rsp & echo /nologo /target:exe /platform:anycpu /optimize+ /out:probe.exe /main:AdeeboMeter.MemProbe) > obj\probe.rsp
+          %WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe @obj\probe.rsp || exit /b 1
+          probe.exe
       - name: Measure
+        if: matrix.mode != 'probe'
         env: { PYTHONUTF8: "1" }
         run: python qualify/memory/mem.py ${{ matrix.mode }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
