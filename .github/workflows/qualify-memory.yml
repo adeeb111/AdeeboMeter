@@ -1,0 +1,53 @@
+# Private bytes of the built program, page by page and after the window closes, before and after a change (qualify/memory).
+# It builds the two commits named in qualify/memory/runs.json with the repository's own build and changes nothing.
+name: qualify-memory
+on:
+  push:
+    branches: ["qualify-run-memory"]
+permissions:
+  contents: read
+concurrency:
+  group: qualify-memory
+  cancel-in-progress: true
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { list: "${{ steps.p.outputs.list }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with: { persist-credentials: false, sparse-checkout: qualify/memory }
+      - id: p
+        run: echo "list=$(jq -c . qualify/memory/runs.json)" >> "$GITHUB_OUTPUT"
+  measure:
+    needs: runs
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.runs.outputs.list) }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with: { persist-credentials: false, ref: "${{ matrix.ref || github.sha }}", path: src-under-test }
+      - name: Build the program
+        shell: cmd
+        working-directory: src-under-test
+        run: call build_exe.cmd notest < nul
+      - name: Tools
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory new | Out-Null; Copy-Item src-under-test/AdeeboMeter.exe new/
+          "TESTED_COMMIT=$(git -C src-under-test rev-parse HEAD)" >> $env:GITHUB_ENV
+          python -m pip install --disable-pip-version-check --quiet psutil==7.1.3 pillow==12.3.0 pywinauto==0.6.9 pywin32
+          dotnet build qualify/memory/heap -c Release -o heapbin --nologo -v q
+          if (-not (Test-Path heapbin/heap.dll)) { throw "the memory reader wasn't built" }
+      - name: Measure
+        env: { PYTHONUTF8: "1" }
+        run: python qualify/memory/mem.py ${{ matrix.mode }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        if: always()
+        with: { name: "memory-${{ matrix.name }}", path: out/*, if-no-files-found: ignore }
