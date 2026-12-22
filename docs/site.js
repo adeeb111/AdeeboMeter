@@ -38,7 +38,7 @@
       '<div class="sb-links">' + main.map(function (x) { return a(x[0], x[1], 'sb-main'); }).join('') +
       '<details class="sb-more"><summary' + (moreHere ? ' aria-current="true"' : '') + '><span>' + esc(T.more) + '</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="sb-pop">' +
       a(more[0][0], more[0][1]) + main.map(function (x) { return a(x[0], x[1], 'sb-narrow'); }).join('') + more.slice(1).map(function (x) { return a(x[0], x[1]); }).join('') + '</div></details>' +
-      '<a class="sb-heart" href="' + pre + '/#donate" title="' + esc(T.donate) + '" aria-label="' + esc(T.donate) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></svg></a>' +
+      '<a class="sb-heart" href="' + pre + '/feedback.html#donate" title="' + esc(T.donate) + '" aria-label="' + esc(T.donate) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></svg></a>' +
       '<button class="sb-theme" type="button" aria-label="' + esc(T.theme) + '" title="' + esc(T.theme) + '"><svg class="sb-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="sb-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>' +
       '<a class="sb-dl" data-download href="' + RELEASES + '">' + esc(T.download) + '</a></div>';
     // day / night, the same switch as the home page's: the choice is kept (am-theme) and every page reads it
@@ -50,6 +50,17 @@
     document.addEventListener('click', function (e) { var d = bar.querySelector('details[open]'); if (d && !d.contains(e.target)) d.removeAttribute('open'); });
     document.addEventListener('keydown', function (e) { var d = bar.querySelector('details[open]'); if (e.key === 'Escape' && d) { d.removeAttribute('open'); d.querySelector('summary').focus(); } });
   }
+
+  // ---- the last line of every page: the slogan, Download, and the page for AI agents (22 Dec). Not on the home page (it has its own),
+  // the legal page, the download page, the full-window playgrounds, or inside the phone app
+  var SAY = {"en": "Your PC. Your network. Human-readable. Agent-ready.", "fr": "Votre PC. Votre réseau. Clair pour vous. Prêt pour les agents.", "es": "Tu PC. Tu red. Claro para ti. Listo para agentes.", "ar": "حاسوبك. شبكتك. واضح لك. جاهز للوكلاء.", "bn": "আপনার পিসি। আপনার নেটওয়ার্ক। মানুষের পাঠযোগ্য। এজেন্টের জন্য প্রস্তুত।", "zh": "您的电脑，您的网络。人能读懂，智能体可用。"}, CON = {"en": "Connect your assistant", "fr": "Connectez votre assistant", "es": "Conecta tu asistente", "ar": "وصّل مساعدك", "bn": "আপনার সহকারীকে যুক্ত করুন", "zh": "连接您的助手"};
+  function lastLine() {
+    if (self !== top || !bar || path === pre + '/' || /\/(privacy|get|lab|shell|app|remote|r|404)(\.html)?$/.test(path) || document.querySelector('.sb-close')) return;
+    var d = document.createElement('section'); d.className = 'sb-close';
+    d.innerHTML = '<p>' + esc(SAY[lang]) + '</p><div><a class="sb-dl" data-download href="' + RELEASES + '">' + esc(T.download) + '</a>' + (path === '/agents.html' ? '' : '<a class="sb-ai" href="/agents.html">' + esc(CON[lang]) + '</a>') + '</div>';
+    var f = document.querySelector('body > footer, body > main > footer, body > .wrap > footer'); if (f) f.parentNode.insertBefore(d, f); else document.body.appendChild(d);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lastLine); else lastLine();
 
   // ---- the download window
   var ver = '1.1.9', zip = 'https://github.com/adeeb111/AdeeboMeter/releases/download/v1.1.9/AdeeboMeter-1.1.9-win64.zip';   /* 24 Nov: always a direct file, even before GitHub answers (it used to fall back to the release page); the newest release replaces it when it answers */

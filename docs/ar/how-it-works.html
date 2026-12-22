@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-language-route="/how-it-works.html" data-language-variants="en bn fr es ar zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كيف يعمل AdeeboMeter</title>
+<meta name="description" content="كل جزء من AdeeboMeter بكلمات بسيطة: ماذا يراقب، وكيف يجد السبب، وماذا يحفظ على حاسوبك، وكيف تُوقَّع الإصدارات.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://adeebometer.com/ar/how-it-works.html">
+<meta name="author" content="Adeeb Khan">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AdeeboMeter">
+<meta property="og:url" content="https://adeebometer.com/ar/how-it-works.html"><meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="كيف يعمل AdeeboMeter">
+<meta property="og:description" content="كل جزء من AdeeboMeter بكلمات بسيطة: ماذا يراقب، وكيف يجد السبب، وماذا يحفظ على حاسوبك، وكيف تُوقَّع الإصدارات.">
+<meta property="og:image" content="https://adeebometer.com/img/screenshot.png">
+<meta property="og:image:alt" content="AdeeboMeter on a Windows desktop">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* Local fonts and styles. External services, including website analytics, are listed in privacy.html. */
+:root{
+  --blue:#1155E0; --blue-d:#1A5FCC; --blue-s:#E8F0FE; --green:#2DA44E; --green-s:#E6F4EA; --amber:#BF8700; --amber-s:#FFF4D6;
+  --red:#CF222E; --red-s:#FDE7E9; --purple:#8250DF; --purple-s:#F1EAFE;
+  --ink:#1B2330; --sub:#4A5568; --muted:#6B7685; --line:#E3E8EF; --card:#FFFFFF; --page:#FBFCFE; --soft:#F6F8FB;
+  --nav:rgba(251,252,254,.82); --glass:rgba(255,255,255,.92); --wall1:#D6E4FF; --wall2:#DFF3E6; --wall3:#E9F0FA; --wall4:#F5F8FC; --tbar:rgba(255,255,255,.74);
+}
+
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --blue:#2F6FDB; --blue-d:#3B7BE6; --blue-s:#14233D; --green:#3FB950; --green-s:#12271A; --amber:#D29922; --amber-s:#2E2410;
+  --red:#F85149; --red-s:#341819; --purple:#A371F7; --purple-s:#241B3A;
+  --ink:#E6EDF3; --sub:#B4BFCB; --muted:#8B97A5; --line:#26303B; --card:#121820; --page:#0A0E13; --soft:#171E27;
+  --nav:rgba(10,14,19,.78); --glass:rgba(23,30,39,.92); --wall1:#13213A; --wall2:#11261B; --wall3:#0E141C; --wall4:#0B1016; --tbar:rgba(20,26,34,.78);}}
+:root[data-theme="dark"]{
+  --blue:#2F6FDB; --blue-d:#3B7BE6; --blue-s:#14233D; --green:#3FB950; --green-s:#12271A; --amber:#D29922; --amber-s:#2E2410;
+  --red:#F85149; --red-s:#341819; --purple:#A371F7; --purple-s:#241B3A;
+  --ink:#E6EDF3; --sub:#B4BFCB; --muted:#8B97A5; --line:#26303B; --card:#121820; --page:#0A0E13; --soft:#171E27;
+  --nav:rgba(10,14,19,.78); --glass:rgba(23,30,39,.92); --wall1:#13213A; --wall2:#11261B; --wall3:#0E141C; --wall4:#0B1016; --tbar:rgba(20,26,34,.78);}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--page);scroll-behavior:smooth}
+body{background:var(--page);color:var(--ink);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+
+/* nav */
+.top{position:sticky;top:0;z-index:20;background:var(--nav);-webkit-backdrop-filter:saturate(1.8) blur(14px);backdrop-filter:saturate(1.8) blur(14px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;font-size:17px}
+.brand svg{width:26px;height:26px}
+.brand img{display:block;flex:none;width:24px;height:12px;border-radius:2px}
+.links{display:flex;align-items:center;gap:22px;font-size:14px}
+.links a{text-decoration:none;color:var(--sub);transition:opacity .2s ease,color .2s ease}.links a:not(.pill):hover{opacity:.5}.brand{transition:opacity .2s ease}.brand:hover{opacity:.7}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--blue);color:#fff!important;text-decoration:none;font-weight:600;border-radius:99px;padding:7px 16px;font-size:14px}
+.pill:hover{background:var(--blue-d)}
+.links a.donate-top{color:#D1245B;font-weight:600;white-space:nowrap}
+:root[data-theme="dark"] .links a.donate-top{color:#F06292}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .links a.donate-top{color:#F06292}}
+footer a{text-decoration:underline}
+.stage:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+@media (max-width:480px){.brand{font-size:15px;gap:6px}.brand svg{width:22px;height:22px}.pill{padding:6px 10px;font-size:13px}.links{gap:6px}.links a.donate-top{margin-left:0}.theme{transform:scale(.85);margin:0 -4px}.top .wrap{padding-left:12px;padding-right:12px}}
+p a,li a{overflow-wrap:anywhere}
+.brand,.pill{white-space:nowrap}
+@media (max-width:400px){.seg{display:flex;flex-wrap:wrap;max-width:100%}.seg button{padding:8px 10px;font-size:14px}}
+.donate{padding:8px 0 36px}.donate-box{max-width:620px;margin:0 auto;text-align:center;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.donate-box p{margin:0 0 12px;font-size:15px}.donate-box small{display:block;margin-top:10px;color:var(--muted);font-size:12.5px}
+.amts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.amts a{display:inline-block;min-width:56px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;text-decoration:none;color:inherit;font-weight:600;font-size:14px;transition:border-color .2s ease,background .2s ease}
+.amts a:hover{border-color:#D1245B;background:rgba(209,36,91,.08)}.amts a.other{font-weight:500}
+
+/* day / night */
+.theme{width:52px;height:28px;border-radius:99px;border:1px solid var(--line);background:var(--soft);position:relative;cursor:pointer;padding:0;flex:0 0 auto;transition:background .25s}
+.theme .knob{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.25);display:grid;place-items:center;transition:transform .25s ease}
+.theme svg{width:14px;height:14px}.theme .moon{display:none}
+:root[data-theme="dark"] .theme .knob{transform:translateX(24px)}:root[data-theme="dark"] .theme .sun{display:none}:root[data-theme="dark"] .theme .moon{display:block}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .theme .knob{transform:translateX(24px)}:root:not([data-theme="light"]) .theme .sun{display:none}:root:not([data-theme="light"]) .theme .moon{display:block}}
+.theme:hover{opacity:.8}
+/* update banner (from "Check for updates" in the app) */
+.upd{max-width:560px;margin:0 auto 24px;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px}
+.upd.ok{background:var(--green-s);color:var(--green)}.upd.new{background:var(--blue-s);color:var(--blue)}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:17px;border-radius:14px;padding:15px 26px;transition:transform .15s ease,background .15s ease}
+.cta .store{display:inline-flex;align-items:center}.cta .store img{display:block;height:52px;width:auto}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(31,111,235,.28)}.btn.primary:hover{background:var(--blue-d)}
+.btn.ghost{color:var(--blue);background:var(--blue-s)}.btn.ghost:hover{filter:brightness(.96)}
+.btn svg{width:20px;height:20px}
+.meta{margin-top:16px;font-size:13.5px;color:var(--muted)}
+.ev{position:absolute;left:3cqw;top:2.6cqw;width:69cqw;height:44.5cqw;background:#0E1319;border-radius:1cqw;overflow:hidden;box-shadow:0 2cqw 5cqw rgba(14,19,25,.35);font-size:.82cqw;color:#E6EDF3;border:1px solid #222B35}
+.ev .tb{height:2.2em;display:flex;align-items:center;gap:.6em;padding:0 1em;background:#161D26;color:#C2CCD6;font-size:.95em}
+.ev .tb svg{width:1.3em;height:1.3em}
+.ev .hd{display:flex;align-items:center;gap:1.2em;padding:1.2em 1.6em;background:#161D26;border-bottom:1px solid #222B35}
+.ev .hd svg{width:3.4em;height:3.4em}
+.ev .nm b{display:block;font-size:2.1em;letter-spacing:-.02em}.ev .nm span{color:#9AA7B4;font-size:1.05em}
+.ev .ok{background:#12301C;color:#7EE2A8;font-weight:700;font-size:.9em;padding:.25em .6em;border-radius:.4em}
+.ev .say{font-weight:600;font-size:1.35em;flex:1}
+.ev .ps{padding:1em 1.6em 1.2em;background:#161D26}
+.ev .ps .t{font-size:.85em;font-weight:700;letter-spacing:.06em;color:#9AA7B4}
+.ev .line{display:flex;justify-content:space-between;position:relative;margin-top:.8em}
+.ev .line::before{content:"";position:absolute;left:8%;right:8%;top:.85em;height:2px;background:#2E3A46}
+.ev .st{width:20%;text-align:center;position:relative}
+.ev .st i{display:block;width:1.7em;height:1.7em;border-radius:50%;background:#2DA44E;margin:0 auto .4em;box-shadow:0 0 0 .35em rgba(45,164,78,.25)}
+.ev .st b{display:block;font-size:1.15em}.ev .st span{display:block;color:#C2CCD6;font-size:1em;margin-top:.15em}.ev .st small{display:block;color:#9AA7B4;font-size:.85em;margin-top:.1em}
+.ev .tabs{display:flex;gap:1.6em;padding:.9em 1.4em 0;border-bottom:1px solid #222B35;font-size:1.1em;color:#C2CCD6;white-space:nowrap}
+.ev .tabs span{padding-bottom:.7em}.ev .tabs .on{color:#58A6FF;border-bottom:2px solid #58A6FF}
+.ev .tabs em{font-style:normal;background:#222B35;border-radius:1em;padding:.05em .55em;font-size:.8em;margin-left:.3em}
+.ev .chips{display:flex;gap:.5em;padding:.8em 1.2em;align-items:center}
+.ev .chips .f{flex:0 0 auto;white-space:nowrap;border:1px solid #2E3A46;border-radius:.6em;padding:.5em .8em;color:#6E7C8A}
+.ev .chips span{border:1px solid #2E3A46;border-radius:1em;padding:.35em .9em;color:#C2CCD6}.ev .chips .on{border-color:#1155E0;color:#9CC2FF;background:#13284A}
+.ev table{width:100%;border-collapse:collapse;font-size:1em}
+.ev th{font-size:.8em;color:#9AA7B4;text-align:left;font-weight:700;padding:.4em 1.2em;letter-spacing:.04em}
+.ev td{padding:.55em 1.2em;border-top:1px solid #1E2731;white-space:nowrap}
+.ev td .a{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:.4em;color:#fff;font-weight:700;margin-right:.6em;vertical-align:middle;font-size:.85em}
+.ev td small{display:block;color:#9AA7B4;font-size:.82em;margin-left:2.6em}
+.ev td code{font-family:"Cascadia Mono",Consolas,monospace;color:#C2CCD6}
+.ev .es{font-family:"Cascadia Mono",Consolas,monospace;font-size:.85em;color:#7EE2A8;background:#12301C;padding:.15em .45em;border-radius:.3em}
+.ev .sn{background:#1155E0;color:#fff;border-radius:.4em;padding:.3em .9em;font-size:.9em}
+.ev .cd{background:#161D26;border-radius:.8em;padding:1em 1.2em}
+.ev .cd .t{font-size:.8em;font-weight:700;color:#9AA7B4;letter-spacing:.05em;margin-bottom:.6em}
+.ev .kv{display:flex;align-items:center;gap:.6em;margin:.45em 0;font-size:1em}
+.ev .kv span{flex:1;color:#C2CCD6}.ev .kv code{font-family:"Cascadia Mono",Consolas,monospace;width:5.4em;text-align:right;white-space:nowrap}
+.ev .kv svg{width:6em;height:1.4em}
+.ev .bar{flex:1.4;height:.45em;background:#2A3542;border-radius:1em;overflow:hidden}.ev .bar i{display:block;height:100%;background:#2DA44E;border-radius:1em}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:4.4cqw;background:var(--tbar);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:center;align-items:center;gap:1cqw}
+.taskbar i{width:2.3cqw;height:2.3cqw;border-radius:.5cqw;background:var(--line);display:block}.taskbar i.me{background:none}
+.taskbar i.me svg{width:100%;height:100%;display:block}
+.chip{position:absolute;right:.9cqw;bottom:.75cqw;height:2.9cqw;display:flex;align-items:center;gap:.6cqw;padding:0 1.1cqw 0 .5cqw;border-radius:2cqw;background:rgba(170,182,198,.55);color:#fff;font-size:1.15cqw;font-weight:500;animation:chip 9s ease-in-out infinite}
+.chip svg{width:2cqw;height:2cqw}.chip i{width:.8cqw;height:.8cqw;border-radius:50%;background:#7EE2A8;display:block}
+@keyframes fold{0%,45%{opacity:1;transform:none}55%,92%{opacity:0;transform:scale(.25) translate(4cqw,10cqw)}100%{opacity:1;transform:none}}
+@keyframes chip{0%,48%{opacity:.25}56%,90%{opacity:1;box-shadow:0 0 0 .4cqw rgba(31,111,235,.25)}100%{opacity:.25}}
+@keyframes c1{0%,45%{opacity:1}52%,92%{opacity:0}100%{opacity:1}}
+@keyframes c2{0%,48%{opacity:0}56%,90%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.dwidget,.chip,.scene .callout .c1,.scene .callout .c2{animation:none}}
+
+/* promise */
+.promise{text-align:center;padding:110px 0 30px}
+.watch{text-align:center;padding:90px 0 10px}
+.watch h2{font-size:clamp(30px,4.4vw,52px);letter-spacing:-.03em;margin:0 0 12px}
+.watch .sub{color:var(--sub);max-width:640px;margin:0 auto 34px;font-size:17px}
+.watch .vids{display:grid;grid-template-columns:1fr 1fr;gap:28px;text-align:left}
+.watch figure{margin:0}
+.watch video{width:100%;aspect-ratio:16/9;display:block;border-radius:14px;background:#0C1424;box-shadow:0 18px 44px rgba(16,24,40,.22)}
+.watch figcaption{margin-top:12px;font-size:15px;line-height:1.45;color:var(--sub)}
+.watch figcaption b{color:var(--ink)}
+@media (max-width:820px){ .watch .vids{grid-template-columns:1fr} }
+.promise h2{font-size:clamp(32px,5vw,58px);letter-spacing:-.03em;line-height:1.05}
+.promise p{font-size:clamp(17px,2vw,21px);color:var(--sub);margin-top:16px}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:60px 0 20px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 28px;box-shadow:0 1px 2px rgba(27,35,48,.04)}
+.tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:18px}
+.tile .ic svg{width:22px;height:22px}
+.tile h3{font-size:22px;letter-spacing:-.015em;margin-bottom:8px}
+.tile p{color:var(--sub);line-height:1.5;font-size:15.5px}
+
+/* section heads */
+.sh{text-align:center;padding:110px 0 34px}
+.sh .k{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
+.sh h2{font-size:clamp(32px,4.6vw,54px);letter-spacing:-.03em;line-height:1.05;margin:12px 0 14px}
+.sh p{font-size:18px;color:var(--sub);max-width:640px;margin:0 auto;line-height:1.5}
+.sh .cta{margin-top:24px}
+.sh .btn{font-size:15px;padding:11px 20px;border-radius:12px}
+
+/* slides carousel */
+.deckbox{position:relative;max-width:min(1160px,calc((100vh - 140px)*16/9 + 48px));margin:0 auto;padding:0 24px}
+.stage{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:22px;outline:none}
+.stage::-webkit-scrollbar{display:none}
+.frame{flex:0 0 100%;scroll-snap-align:center;display:flex;justify-content:center;align-items:flex-start;padding:2px}
+.stage{align-items:flex-start;transition:height .25s ease}
+.frame .slide{width:100%}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--glass);box-shadow:0 6px 18px rgba(27,35,48,.12);cursor:pointer;display:grid;place-items:center;z-index:3;color:var(--ink)}
+.arrow:hover{background:var(--card)}.arrow:disabled{opacity:.3;cursor:default}
+.arrow svg{width:20px;height:20px}
+.arrow.prev{left:0}.arrow.next{right:0}
+.deckbar{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:20px;color:var(--muted);font-size:14px}
+.progress{width:min(360px,50vw);height:4px;border-radius:9px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--blue);border-radius:9px;transition:width .25s ease}
+.counter{font-variant-numeric:tabular-nums;min-width:56px;text-align:center}
+.iconbtn{background:none;border:none;color:var(--sub);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;padding:6px 8px;border-radius:8px}
+.iconbtn:hover{background:var(--soft);color:var(--ink)}.iconbtn svg{width:16px;height:16px}
+.stage:fullscreen{background:#0B0F14;align-items:center;border-radius:0}
+.stage:fullscreen .frame{align-items:center;height:100vh}
+.stage:fullscreen .frame .slide{width:min(100%,calc(100vh*16/9));border-radius:0}
+
+/* suggestion box */
+.box{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:0 1px 2px rgba(27,35,48,.04),0 18px 50px rgba(27,35,48,.07)}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:22px}
+.seg button{border:none;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--sub);padding:9px 18px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(27,35,48,.12)}
+.fld{display:block;margin-bottom:16px}
+.fld span{display:block;font-size:13px;font-weight:600;color:var(--sub);margin-bottom:6px}
+.fld input,.fld textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;transition:border-color .15s,box-shadow .15s}
+.fld textarea{min-height:140px;resize:vertical;line-height:1.5}
+.fld input:focus,.fld textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(31,111,235,.14);background:var(--card)}
+.only-problem{display:none}.box[data-kind="problem"] .only-problem{display:block}
+.send{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:8px}
+.send .btn{border:none;cursor:pointer;font-family:inherit}
+.send .btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.fine{font-size:13.5px;color:var(--muted);line-height:1.5;max-width:420px}
+.community{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin-top:22px;font-size:15px}
+.community a{color:var(--blue);text-decoration:none;font-weight:600}.community a:hover{text-decoration:underline}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px}
+.step b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-size:15px;margin-bottom:16px}
+.step h3{font-size:20px;margin-bottom:6px;letter-spacing:-.01em}.step p{color:var(--sub);line-height:1.5;font-size:15.5px}
+.note{margin:22px auto 0;max-width:760px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.55}
+.final{text-align:center;padding:110px 0 90px}
+.final h2{font-size:clamp(34px,5vw,60px);letter-spacing:-.03em}
+.final p{color:var(--sub);font-size:19px;margin-top:12px}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:13.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{text-decoration:none;color:var(--sub)}footer a:hover{color:var(--ink)}
+
+/* the slides themselves */
+.slide code,.slide .mono{font-family:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace}
+.slide{--blue:#1155E0; --blue-d:#1A5FCC; --blue-s:#E8F0FE; --green:#2DA44E; --green-s:#E6F4EA; --amber:#BF8700; --amber-s:#FFF4D6;  --red:#CF222E; --red-s:#FDE7E9; --purple:#8250DF; --purple-s:#F1EAFE;  --ink:#1B2330; --sub:#4A5568; --muted:#6B7685; --line:#E3E8EF; --card:#FFFFFF; --page:#FBFCFE; --soft:#F6F8FB;color:var(--ink);position:relative;background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(27,35,48,.06),0 8px 28px rgba(27,35,48,.08);
+  aspect-ratio:16/9;container-type:inline-size;overflow:hidden}
+.slide .in{position:absolute;inset:0;padding:4.2cqw 5cqw 3.6cqw;font-size:1.32cqw;display:flex;flex-direction:column}
+.slide .kicker{font-size:.9em;font-weight:600;color:var(--blue)}
+.slide h1,.slide .h1{font-size:4.2em;line-height:1.02;letter-spacing:-.025em;font-weight:700}
+.slide h2{font-size:2.45em;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:.25em 0 .2em}
+.slide h3{font-size:1.12em;font-weight:700;margin-bottom:.3em}
+.slide p,.slide li{line-height:1.45;color:var(--sub)}
+.slide .lead{font-size:1.25em;color:var(--sub);max-width:46em}
+.slide .foot{position:absolute;left:5cqw;right:5cqw;bottom:1.9cqw;display:flex;justify-content:space-between;font-size:.72em;color:var(--muted)}
+.slide .foot b{color:var(--ink);font-weight:600}
+.slide .body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.slide .grid{display:grid;gap:1.1em}
+.slide .g2{grid-template-columns:1fr 1fr}
+.slide .g3{grid-template-columns:repeat(3,1fr)}
+.slide .g4{grid-template-columns:repeat(4,1fr)}
+.slide .g5{grid-template-columns:repeat(5,1fr)}
+.slide .card{background:var(--soft);border:1px solid var(--line);border-radius:1em;padding:1em 1.1em}
+.slide .card p{font-size:.95em}
+.slide .card.b{background:var(--blue-s);border-color:#CFE0FC}
+.slide .card.g{background:var(--green-s);border-color:#CDE9D5}
+.slide .card.a{background:var(--amber-s);border-color:#F3E2AE}
+.slide .card.r{background:var(--red-s);border-color:#F6CDD1}
+.slide .card.p{background:var(--purple-s);border-color:#E2D5FB}
+.slide .num{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:.85em;margin-bottom:.5em}
+.slide .ic{width:2.4em;height:2.4em;border-radius:.7em;display:grid;place-items:center;margin-bottom:.6em;color:#fff;font-weight:700}
+.slide .tag{display:inline-block;padding:.15em .6em;border-radius:99em;font-size:.78em;font-weight:600}
+.slide .t-b{background:var(--blue-s);color:var(--blue)}
+.slide .t-g{background:var(--green-s);color:#1A7F37}
+.slide .t-a{background:var(--amber-s);color:#7D5A00}
+.slide .t-r{background:var(--red-s);color:var(--red)}
+.slide .t-p{background:var(--purple-s);color:var(--purple)}
+.slide table{width:100%;border-collapse:separate;border-spacing:0;font-size:.95em}
+.slide th{text-align:left;font-size:.78em;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:.5em .8em;border-bottom:1px solid var(--line)}
+.slide td{padding:.62em .8em;border-bottom:1px solid var(--line);color:var(--sub);vertical-align:top}
+.slide td:first-child{color:var(--ink);font-weight:600}
+.slide .big{font-size:3.2em;font-weight:700;letter-spacing:-.03em;line-height:1}
+.slide ul.clean{list-style:none}
+.slide ul.clean li{padding-left:1.2em;position:relative;margin:.28em 0}
+.slide ul.clean li::before{content:"";position:absolute;left:0;top:.6em;width:.5em;height:.5em;border-radius:50%;background:var(--blue)}
+.slide .quote{font-size:1.5em;font-weight:600;color:var(--ink);line-height:1.3}
+.slide .widget{background:#151B26;color:#E8EDF5;border-radius:1em;padding:1em 1.15em;box-shadow:0 10px 30px rgba(0,0,0,.25);width:19em}
+.slide .widget .v{font-weight:600;font-size:1.02em;margin:.35em 0 .7em;color:#fff}
+.slide .widget .row{display:flex;justify-content:space-between;font-size:.8em;color:#9AA7BA;margin:.32em 0}
+.slide .widget .bar{height:.32em;background:#2A3344;border-radius:1em;margin-top:.2em;overflow:hidden}
+.slide .widget .bar i{display:block;height:100%;border-radius:1em}
+.slide .dots{display:flex;align-items:center;gap:.35em}
+.slide .dot{width:.75em;height:.75em;border-radius:50%}
+.slide .path{display:flex;align-items:center;justify-content:space-between;position:relative;margin:1.4em 0 .6em}
+.slide .path::before{content:"";position:absolute;left:4%;right:4%;top:2.1em;height:.3em;background:var(--line);border-radius:1em}
+.slide .stop{position:relative;text-align:center;width:18%}
+.slide .stop .c{width:4.2em;height:4.2em;border-radius:50%;margin:0 auto .6em;display:grid;place-items:center;font-weight:700;color:#fff;font-size:.95em;border:.35em solid #fff;box-shadow:0 0 0 1px var(--line)}
+.slide .stop b{display:block;color:var(--ink)}
+.slide .stop span{font-size:.85em;color:var(--muted)}
+.slide svg text{font-family:inherit}
+.slide.hero{background:linear-gradient(135deg,#F3F7FF 0%,#FFFFFF 55%,#F2FAF4 100%)}
+.slide.end{background:linear-gradient(135deg,#1155E0 0%,#1B4FB8 100%);color:#fff}
+.slide.end p,.slide.end .lead{color:#DCE7FF}
+.slide.end .kicker{color:#BFD4FF}
+
+@media (max-width:860px){
+  .links a:not(.pill):not(.donate-top){display:none}
+  .links a.donate-top .t{display:none}
+  .links a.donate-top{margin-left:8px;font-size:18px}
+  .tiles,.steps{grid-template-columns:1fr}
+  .arrow{display:none}
+  .deckbox{padding:0 16px}
+  .slide{aspect-ratio:auto}
+  .slide .in{position:relative;inset:auto;padding:22px 18px 46px;font-size:14px}
+  .slide h1,.slide .h1{font-size:2.5em}.slide h2{font-size:1.65em}
+  .slide .g2,.slide .g3,.slide .g4,.slide .g5{grid-template-columns:1fr}
+  .slide .foot{left:18px;right:18px;bottom:14px}
+  .slide .path{flex-wrap:wrap;gap:12px}.slide .path::before{display:none}.slide .stop{width:30%}
+  .slide .hide-m{display:none}
+  .slide .widget{width:100%}
+  .slide table{font-size:.85em}
+  .slide .body{flex-direction:column!important}
+}
+@media (max-width:520px){ .wrap{padding:0 16px} }
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{background:#fff}
+  body>*:not(main),main>*:not(#theory){display:none!important}
+  #theory>*:not(.deckbox):not(.tfold),#theory .tfold>*:not(.deckbox){display:none!important}   /* the slides now sit in the Theory fold */
+  .deckbox{padding:0;max-width:none}
+  .deckbox>*:not(.stage){display:none!important}
+  .stage{display:block;overflow:visible;border-radius:0}
+  .frame{display:block;padding:0}
+  .frame .slide{width:1280px;height:720px;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* v3 flat home (approved Nov 2026): flat surfaces, 1-px lines, blue actions, soft section tints on icon chips only */
+:root{--c-learn:#C2621F;--c-games:#A8459C;--c-live:#1F7DB8;--c-files:#6B4FD0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--blue:#2F7BF6;--blue-d:#4A8CFF;--blue-s:#1E3E78;--green:#22C47A;--green-s:#123D2E;--amber:#F2B23C;--amber-s:#3D3014;--red:#F26464;--line:#22355A;--card:#121F38;--page:#0B1426;--soft:#182844;--sub:#93A6C6;--muted:#647A9E;--nav:rgba(11,20,38,.92);--c-learn:#F2A66A;--c-games:#D98ACF;--c-live:#62B8EE;--c-files:#A48CEB}}
+:root[data-theme="dark"]{--blue:#2F7BF6;--blue-d:#4A8CFF;--blue-s:#1E3E78;--green:#22C47A;--green-s:#123D2E;--amber:#F2B23C;--amber-s:#3D3014;--red:#F26464;--line:#22355A;--card:#121F38;--page:#0B1426;--soft:#182844;--sub:#93A6C6;--muted:#647A9E;--nav:rgba(11,20,38,.92);--c-learn:#F2A66A;--c-games:#D98ACF;--c-live:#62B8EE;--c-files:#A48CEB}
+.v3{padding:52px 0;border-bottom:1px solid var(--line)}
+.v3 svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.v3 h1{font-size:60px;line-height:1.03;letter-spacing:-.03em;margin:0 0 18px;font-weight:800;color:var(--ink)}
+.v3 h2{font-size:36px;letter-spacing:-.02em;margin:0 0 6px;line-height:1.1;text-align:left}.v3sub{color:var(--sub);margin:0 0 26px;font-size:18px}.v3note{color:var(--sub);margin:16px 0 0;font-size:15px}
+.v3ctas{display:flex;gap:12px;flex-wrap:wrap}
+.v3btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:16px;border-radius:12px;padding:13px 20px;background:var(--blue);color:#fff!important;text-decoration:none;white-space:nowrap;border:0}
+.v3btn:hover{background:var(--blue-d)}.v3btn.line{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)!important}.v3btn.line:hover{box-shadow:inset 0 0 0 1.5px var(--blue)}.v3btn.sm{padding:10px 16px;font-size:15px}
+.v3card{background:var(--card);border:1px solid var(--line);border-radius:18px;color:var(--ink);text-decoration:none}.v3eg .lab,.v3act .lab{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--muted);padding:10px 14px 8px}
+.v3four{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.v3tile{display:flex;flex-direction:column;gap:10px;padding:20px;position:relative}.v3tile:hover{border-color:var(--blue)}
+.v3tile .v3top{display:flex;align-items:center;gap:12px}.v3tile b{font-size:20px}.v3tile .d{color:var(--sub);font-size:15px;padding-right:26px}.v3tile .go{position:absolute;right:18px;bottom:18px;color:var(--sub)}
+.v3chip{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--k) 14%,transparent);color:var(--k);flex:none}
+.v3two{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center}
+.v3act{padding:6px 18px 10px}.v3act .lab{padding:10px 0 4px}.v3act .r{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.v3act .r:nth-child(2){border-top:0}.v3act .r b{flex:1;font-weight:600}.v3act .r>span:last-child{color:var(--sub)}
+.v3act .d{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}.v3act .d.ok{background:var(--green)}.v3act .d.warn{background:var(--amber);color:#1a1100}
+@media (max-width:900px){.v3grid,.v3two{grid-template-columns:1fr;gap:26px}.v3 h1{font-size:38px}.v3ctas .v3btn{width:100%}
+ .v3four{grid-template-columns:1fr 1fr}.v3 h2{font-size:27px}.v3{padding:36px 0}.v3tile{padding:16px}.v3tile b{font-size:17px}.v3tile .d{font-size:13px}}
+/* v4 hero (1.1.6): the navy look of the phone app, the motto, the full path and "show anyone" */
+.v4hero{position:relative;overflow:hidden;background:var(--page)}
+.v4hero svg.i{stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.v4hero svg.i use[href="#v3-win"]{fill:currentColor;stroke:none}
+.v4hero:before{content:"";position:absolute;inset:-40% -10% auto;height:130%;pointer-events:none;background:radial-gradient(620px 400px at 74% 32%,color-mix(in srgb,var(--blue) 30%,transparent),transparent 70%),radial-gradient(520px 320px at 12% 8%,color-mix(in srgb,var(--green) 12%,transparent),transparent 70%)}
+.v4grid{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:64px 0 76px}
+.v4grid>div{min-width:0}
+.v4hero h1{font-size:clamp(40px,5.2vw,62px);line-height:1.04;letter-spacing:-.035em;margin:22px 0 18px;font-weight:850;color:var(--ink)}
+.v4lead{font-size:19px;line-height:1.55;color:var(--sub);max-width:540px;margin:0 0 30px}
+.v4ctas{display:flex;gap:12px;flex-wrap:wrap}
+.v4btn{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 22px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;background:var(--blue);color:#fff;border:1px solid transparent;box-shadow:0 12px 30px -12px color-mix(in srgb,var(--blue) 90%,transparent);transition:transform .15s ease,background .2s ease}
+.v4btn:hover{background:var(--blue-d);transform:translateY(-1px)}.v4btn .i{width:18px;height:18px}
+.v4btn.line{background:transparent;color:var(--ink);border-color:var(--line);box-shadow:none}.v4btn.line:hover{background:var(--soft)}
+.v4btn.sm{height:36px;padding:0 14px;border-radius:10px;font-size:13.5px;box-shadow:none}
+.v4trust{display:flex;gap:8px 18px;flex-wrap:wrap;list-style:none;padding:0;margin:26px 0 0;font-size:14px;color:var(--sub)}
+.v4trust li:before{content:"";display:inline-block;width:6px;height:6px;border-radius:99px;background:var(--green);margin-right:8px;vertical-align:2px}
+.v4stage{position:relative;height:520px}
+.v4card{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px -34px rgba(0,0,0,.55)}
+.v4sig{left:28px;top:440px;display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:16px;z-index:3;font-size:13px}
+.v4sig .i{width:22px;height:22px;color:var(--green);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v4sig b{display:block;font-size:13.5px;color:var(--ink)}.v4sig small{color:var(--sub)}
+.brand b{color:var(--blue-d)}
+@media (max-width:900px){.v4grid{grid-template-columns:1fr;gap:28px;padding:36px 0 44px}.v4stage{height:auto}.v4card{position:relative;left:auto;top:auto;width:auto}.v4sig{margin-top:12px;left:auto;top:auto}.v4ctas .v4btn{flex:1 1 220px;justify-content:center}.v4lead{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.v4btn{transition:none}}
+/* 1.1.6: What's new + languages */
+.v5new{padding:60px 0 20px}
+.v5tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--green);background:var(--green-s);border-radius:8px;padding:5px 10px}
+.v5head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.v5head h2{font-size:42px;line-height:1.08;letter-spacing:-.03em;margin:16px 0 10px;font-weight:850;color:var(--ink);text-align:left}
+.v5head p{margin:0;color:var(--sub);font-size:18px;line-height:1.5;max-width:620px}
+.v5head a{font-weight:600;font-size:15px}
+.v5grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.v5t{--k:var(--blue);display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;color:var(--ink);text-decoration:none;transition:transform .15s,border-color .15s}
+a.v5t:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--k) 55%,var(--line))}
+.v5t .k{color:color-mix(in srgb,var(--k) 80%,var(--ink));font-weight:800;font-size:13px;letter-spacing:.06em}
+.v5t h3{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.v5t p{margin:0;color:var(--sub);font-size:15px;line-height:1.5}
+.v5shot{margin:auto 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.v5shot img{display:block;width:100%;height:auto}
+.v5t .ft{margin-top:auto}
+.v5t small{font-size:12.5px;color:var(--muted)}
+.v5big{grid-column:span 2;flex-direction:row;flex-wrap:wrap;gap:28px;padding:26px}
+.v5big>div{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.v5big h3{font-size:28px}.v5big p{font-size:15.5px;line-height:1.55}
+.v5more{color:var(--blue-d);font-weight:700;font-size:14.5px}
+.v5box{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:16px;gap:10px!important;font-size:13.5px}
+.v5row{display:flex;align-items:center;gap:10px}.v5row b{flex:1}.v5row .m{color:var(--muted)}
+.v5g{font-weight:800;border-radius:6px;padding:2px 8px;background:var(--green-s);color:var(--green)}.v5g.c{background:var(--amber-s);color:var(--amber)}
+.v5bars{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:4px}.v5bars i{flex:1;background:var(--blue);border-radius:2px}.v5bars i.s{background:var(--amber)}
+.v5warn{color:var(--amber);font-size:12.5px;font-weight:600}
+.v5words{display:flex;gap:8px;flex-wrap:wrap}.v5words span{background:var(--blue-s);color:var(--blue-d);font-weight:800;font-size:13px;border-radius:8px;padding:6px 10px}
+.v5heat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}.v5heat i{height:12px;border-radius:2px;background:var(--green-s)}.v5heat i.a{background:color-mix(in srgb,var(--amber) 45%,var(--card))}.v5heat i.b{background:var(--amber)}.v5heat i.r{background:var(--red)}
+.v5meter{display:flex;flex-direction:column;gap:8px;font-size:12.5px}.v5meter div{display:flex;align-items:center;gap:10px}.v5meter span{width:62px;color:var(--sub)}.v5meter em{flex:1;height:8px;background:var(--line);border-radius:9px;overflow:hidden}.v5meter em b{display:block;height:8px;border-radius:9px;background:var(--green)}.v5meter em b.o{background:var(--amber)}.v5meter u{width:34px;text-align:right;text-decoration:none}
+.v5lab{width:100%;height:60px}
+.v5lang{padding:28px 0 56px;border-bottom:1px solid var(--line)}
+.v5lcard{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:32px;display:flex;gap:32px;flex-wrap:wrap;align-items:center}
+.v5lcard>div:first-child{flex:1 1 300px;min-width:0}
+.v5lcard h2{font-size:34px;line-height:1.1;letter-spacing:-.025em;margin:12px 0 10px;font-weight:850;color:var(--ink);text-align:left}
+.v5lcard p{margin:0 0 14px;color:var(--sub);font-size:16px;line-height:1.55}.v5lcard p.n{color:var(--muted);font-size:13.5px;margin:0}
+.v5ltiles{flex:1.4 1 460px;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.v5l{border-radius:16px;padding:14px 11px;min-height:148px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-decoration:none;background:linear-gradient(140deg,var(--a),var(--b));transition:transform .15s}
+a.v5l:hover{transform:translateY(-2px);color:#fff}
+.v5l b{font-size:17px;line-height:1.25}.v5l b[lang=bn]{font-family:"Nirmala UI","Noto Sans Bengali",sans-serif}.v5l b[lang=ar]{font-family:"Segoe UI","Noto Sans Arabic",sans-serif}
+.v5l span{font-size:13px;font-weight:700}.v5l small{display:block;font-size:12px;opacity:.95;margin-top:2px}
+@media (max-width:900px){.v5grid{grid-template-columns:1fr}.v5big{grid-column:auto}.v5head h2{font-size:31px}.v5head p{font-size:16px}.v5new{padding:40px 0 12px}
+ .v5lcard{padding:22px}.v5lcard h2{font-size:28px}.v5ltiles{display:flex;overflow-x:auto;padding-bottom:6px}.v5l{flex:0 0 132px;min-height:130px}}
+@media (prefers-reduced-motion:reduce){.v5t,.v5l{transition:none}}
+.navmore{position:relative}.navmore summary{list-style:none;cursor:pointer;color:var(--sub);font-size:14px;user-select:none}.navmore summary::-webkit-details-marker{display:none}.navmore summary::after{content:" \25BE";font-size:11px}
+.navmore[open] summary{color:var(--ink)}.navmore>div{position:absolute;right:0;top:calc(100% + 12px);min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;z-index:50;box-shadow:0 14px 34px -16px rgba(0,0,0,.55)}
+.navmore>div a{padding:8px 12px;border-radius:8px;color:var(--ink)!important;white-space:nowrap}.navmore>div a:hover{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.links a.donate-top{font-size:18px;line-height:1}
+@media (max-width:860px){.navmore{display:none}}
+</style>
+<script>try{var t=localStorage.getItem('am-theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<!-- Turnstile loads only when someone starts the feedback form (see below) - never on the page with the donation buttons until then -->
+<link rel="stylesheet" href="/locale.css">
+<script src="/locale-load.js"></script>
+<script src="/locale.js"></script>
+<script src="/locale-surfaces.js"></script>
+<link rel="preload" href="/fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/sitebar.css">
+<!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/how-it-works.html">
+<link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/how-it-works.html">
+<link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/how-it-works.html">
+<link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/how-it-works.html">
+<link rel="alternate" hreflang="es" href="https://adeebometer.com/es/how-it-works.html">
+<link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/how-it-works.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/how-it-works.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/how-it-works.html">
+<style id="language-row-layout">@media(min-width:901px){.v5lcard{flex-wrap:nowrap;gap:24px}.v5lcard>div:first-child{flex:0 1 30%}.v5ltiles{flex:1 1 0;min-width:0;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.v5l{min-width:0;padding:14px 10px}.v5l>b{font-size:clamp(18px,1.65vw,26px);white-space:nowrap}.v5l span{font-size:14px}}@media(min-width:901px) and (max-width:1199px){.v5lcard{flex-wrap:wrap}.v5lcard>div:first-child{flex:1 1 100%}.v5ltiles{flex:1 1 100%}}</style><style>.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tfoldsec summary{display:none}.pgh{padding-top:44px;padding-bottom:18px}.pgh h1{font-size:clamp(34px,4.6vw,52px);line-height:1.05;margin:0}</style>
+<link rel="stylesheet" href="/home-foot.css">
+</head>
+<body>
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewbox="0 0 64 64">
+    <rect x="4" y="4" width="56" height="56" rx="14" fill="#1155E0"></rect><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M16.04 32.48A16 16 0 0 1 21.29 21.71" stroke="#5EF2B0"></path><path d="M26.01 18.77A16 16 0 0 1 37.99 18.77" stroke="#FCD34D"></path><path d="M42.71 21.71A16 16 0 0 1 47.96 32.48" stroke="#FF7A6B"></path></g><line x1="32" y1="33.6" x2="40.52" y2="21.87" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></line><circle cx="32" cy="33.6" r="2.6" fill="#fff"></circle><line x1="18.8" y1="42.6" x2="45.2" y2="42.6" stroke="#fff" stroke-width="0.9"></line><g fill="#A8F5D4"><circle cx="18.8" cy="42.6" r="2.3"></circle><circle cx="32" cy="42.6" r="2.3"></circle><circle cx="45.2" cy="42.6" r="2.3"></circle></g>
+  </symbol></svg>
+<main>
+<div class="wrap pgh"><h1>لا شيء مخفي. هكذا يعمل.</h1></div>
+<section id="theory" class="tfoldsec"><details class="tfold" open><summary><span class="wrap"><span data-i18n="Prefer reading?">تفضّل القراءة؟</span> <u>Every part, in plain words</u> <span class="tsub" data-i18n="26 slides, also as a PDF.">26 شريحة، ومتاحة أيضًا بصيغة PDF.</span></span></summary><div class="wrap tpdf"><a class="btn ghost" href="/AdeeboMeter-Theory-of-Everything.pdf" download><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>تنزيل PDF</a></div>
+  <div class="deckbox">
+    <button class="arrow prev" aria-label="الشريحة السابقة" data-i18n-label="Previous slide"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <div class="stage" tabindex="0" aria-roledescription="carousel" aria-label="شرائح «نظرية كل شيء»">
+<div class="frame"><section class="slide hero"><div class="in">
+  <div class="kicker">The Theory of Everything</div>
+  <div class="body" style="flex-direction:row;align-items:center;gap:4em">
+    <div style="flex:1">
+      <h2 class="h1">AdeeboMeter</h2>
+      <p class="quote" style="margin:.6em 0 .5em;color:var(--blue)"><span data-i18n="Is it me or the network?">هل المشكلة مني أم من الشبكة؟</span></p>
+      <p class="lead">مساعد صغير وهادئ على Windows. بنظرة واحدة تعرف إن كانت المشكلة في جهازك أو Wi-Fi أو مزوّد الخدمة أو DNS أو الإنترنت، وما الذي يمكنك فعله.</p>
+      <p style="margin-top:1.4em;font-weight:600;color:var(--ink)">No account. No tracking. Accepts no connections from the network.<br><span style="font-weight:400;color:var(--sub)">كل حزمة يرسلها مدرجة — ويمكنك إيقاف كل واحدة منها.</span></p>
+    </div>
+    <div class="hide-m">
+      <div class="widget" style="font-size:1.25em">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:.75em;color:#9AA7BA;letter-spacing:.1em">ADEEBOMETER</span>
+          <span class="dots"><i class="dot" style="background:#2DA44E"></i><i class="dot" style="background:#2DA44E"></i><i class="dot" style="background:#E3A008"></i><i class="dot" style="background:#4B5563"></i><i class="dot" style="background:#4B5563"></i></span></div>
+        <div class="v">مزوّد الخدمة بطيء الآن، والمشكلة ليست منك.</div>
+        <div class="row"><span>CPU</span><span>7%</span></div><div class="bar"><i style="width:7%;background:#2DA44E"></i></div>
+        <div class="row"><span>الذاكرة</span><span>58%</span></div><div class="bar"><i style="width:58%;background:#1155E0"></i></div>
+        <div class="row"><span><span data-i18n="Router">الراوتر</span></span><span>3 ms</span></div><div class="bar"><i style="width:10%;background:#2DA44E"></i></div>
+        <div class="row"><span><span data-i18n="Internet">الإنترنت</span></span><span>184 ms</span></div><div class="bar"><i style="width:72%;background:#E3A008"></i></div>
+      </div>
+      <p style="font-size:.8em;color:var(--muted);margin-top:.8em;text-align:center">أداة الزاوية: باهتة، ولا تأخذ أي نقرة</p>
+    </div>
+  </div>
+  <div class="foot"><span>من إعداد <b>Adeeb Khan</b></span><span>01</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">الفكرة باختصار</div>
+  <h2><span data-i18n="Stop guessing. Get one sentence.">دع التخمين. اعرف السبب بجملة واحدة.</span></h2>
+  <div class="body">
+    <div class="grid g4" style="align-items:stretch">
+      <div class="card"><h3>مدير المهام</h3><p>هل هناك ما يستهلك المعالج؟</p></div>
+      <div class="card"><h3>موجّه الأوامر</h3><p><code>ipconfig</code>, <code>netsh wlan</code>… ماذا تعني هذه الأرقام؟</p></div>
+      <div class="card"><h3>ping · tracert</h3><p>بعض القفزات لا تستجيب. هل هذا سيئ؟</p></div>
+      <div class="card r"><h3>خمّن</h3><p>«لا بد أنه Wi-Fi». أعد تشغيل الراوتر. وتمنَّ خيرًا.</p></div>
+    </div>
+    <div style="text-align:center;margin:1.6em 0;font-size:2em;color:var(--muted)">↓</div>
+    <div class="card b" style="text-align:center;padding:1.4em">
+      <p class="quote">«هبطت إشارة Wi-Fi إلى 38% عندما بدأت المكالمات تتقطّع. اقترب من نقطة الوصول.»</p>
+      <p style="margin-top:.6em">يقوم AdeeboMeter بكل هذا من أجلك، بهدوء، كل ثانية — ووضع الإصلاح مباشرة بعد العثور.</p>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>01</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">يظهر في مكانين</div>
+  <h2><span data-i18n="A glance, or the whole story.">نظرة واحدة أو القصة بأكملها</span></h2>
+  <div class="body">
+    <div class="grid g2" style="gap:2em">
+      <div class="card" style="padding:1.6em">
+        <span class="tag t-g">يعمل دائمًا · خفيف جدًا</span>
+        <h3 style="font-size:1.5em;margin:.5em 0" data-i18n="The corner widget">أداة الزاوية</h3>
+        <ul class="clean"><li>شفاف بنسبة 30% (حتى 100%)، صغير أو أكبر؛ يزداد وضوحًا عند مرور المؤشر</li><li>النقرات تمر من خلاله، وما تحته يبقى قابلًا للاستخدام</li><li>ينطوي إلى شارة صغيرة عندما تغطي نافذةٌ الزاوية</li><li>المعالج والذاكرة والقرص والشبكة والحكم في جملة واحدة</li></ul>
+      </div>
+      <div class="card b" style="padding:1.6em">
+        <span class="tag t-b">عند الطلب · أيقونة علبة النظام أو Ctrl+Alt+A</span>
+        <h3 style="font-size:1.5em;margin:.5em 0" data-i18n="The engineer view">عرض المختصين</h3>
+        <ul class="clean"><li><b>نظرة عامة</b> · <b>مراقبة</b> · <b>تحقيق</b></li><li><b>ما يحدث في الشبكة</b> · <b>السجل</b> · <b>تعلّم</b></li><li>مرّر المؤشر فوق أي <b>?</b> المؤشر لشرح بلغة بسيطة</li><li>Esc، الحد الأدنى أو X = العودة إلى الزاوية — الذاكرة التي أعادت</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>02</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">التصميم</div>
+  <h2><span data-i18n="Five promises the whole design follows">خمسة وعود يلتزم بها التصميم كله</span></h2>
+  <div class="body">
+    <div class="grid g5">
+      <div class="card g"><div class="ic" style="background:var(--green)">¢</div><h3>تطبيق خفيف على الموارد</h3><p>بضع عشرات من المهام الصغيرة في الدقيقة. وكل ما هو ثقيل يعمل فقط بينما تنظر إليه، ثم يتوقف من تلقاء نفسه.</p></div>
+      <div class="card b"><div class="ic" style="background:var(--blue)">◎</div><h3 data-i18n="No incoming connections">لا اتصالات واردة</h3><p>لا خادم ولا حساب ولا فحص للتحديثات. ويتحقق عند كل تشغيل من أنه لا يفتح أي منفذ استماع.</p></div>
+      <div class="card a"><div class="ic" style="background:var(--amber)">✓</div><h3 data-i18n="No admin rights">لا يحتاج إلى صلاحيات مسؤول</h3><p>فقط ما يعرضه Windows للمستخدم العادي. وإذا رفض Windows، فلن يظهر ذلك الجزء ببساطة.</p></div>
+      <div class="card p"><div class="ic" style="background:var(--purple)">{}</div><h3>شفرة مصدرية واضحة</h3><p>C# بسيط، يبنيه المترجم الموجود أصلًا داخل Windows. لا شيء للتثبيت، ولا شيء مخفي.</p></div>
+      <div class="card"><div class="ic" style="background:var(--ink)">☺</div><h3>رفيق</h3><p>لكل رسالة نسخة ودّية ونسخة مباشرة. ويأتي الحل دائمًا بعد النكتة مباشرة.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>03</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">الصورة الكاملة</div>
+  <h2><span data-i18n="One heart, two faces.">قلب واحد، ووجهان.</span></h2>
+  <div class="body">
+    <svg viewbox="0 0 1100 420" style="width:100%;height:auto" role="img" aria-label="Windows feeds the Monitor, which produces a snapshot every second for the widget and the engineer view">
+      <defs><marker id="ar" markerwidth="10" markerheight="10" refx="8" refy="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8A96A8"></path></marker></defs>
+      <rect x="150" y="10" width="800" height="86" rx="18" fill="#F6F8FB" stroke="#E3E8EF"></rect>
+      <text x="550" y="44" text-anchor="middle" font-size="20" font-weight="700" fill="#1B2330">Windows</text>
+      <text x="550" y="72" text-anchor="middle" font-size="15" fill="#4A5568">CPU · الذاكرة · عدّادات القرص · محوّلات الشبكة · جداول TCP/UDP · واجهة Wi-Fi API · سجل الأحداث · DNS · ping · ARP</text>
+      <line x1="550" y1="98" x2="550" y2="146" stroke="#8A96A8" stroke-width="2.5" marker-end="url(#ar)"></line>
+      <text x="565" y="128" font-size="14" fill="#6B7685">للقراءة فقط</text>
+      <rect x="310" y="150" width="480" height="110" rx="18" fill="#E8F0FE" stroke="#CFE0FC"></rect>
+      <text x="550" y="182" text-anchor="middle" font-size="20" font-weight="700" fill="#1155E0">المراقب — المكوّن الوحيد الذي يعمل باستمرار</text>
+      <rect x="335" y="198" width="205" height="46" rx="10" fill="#fff" stroke="#CFE0FC"></rect><text x="437" y="226" text-anchor="middle" font-size="15" fill="#1B2330">أخذ عيّنة · كل 1 s</text>
+      <rect x="560" y="198" width="205" height="46" rx="10" fill="#fff" stroke="#CFE0FC"></rect><text x="662" y="226" text-anchor="middle" font-size="15" fill="#1B2330">فحص · كل 2–10 s</text>
+      <line x1="470" y1="262" x2="250" y2="320" stroke="#8A96A8" stroke-width="2.5" marker-end="url(#ar)"></line>
+      <line x1="630" y1="262" x2="850" y2="320" stroke="#8A96A8" stroke-width="2.5" marker-end="url(#ar)"></line>
+      <text x="550" y="300" text-anchor="middle" font-size="14" fill="#6B7685">لقطة "Snap" جديدة كل ثانية</text>
+      <rect x="60" y="324" width="380" height="84" rx="18" fill="#E6F4EA" stroke="#CDE9D5"></rect>
+      <text x="250" y="358" text-anchor="middle" font-size="18" font-weight="700" fill="#1A7F37">أداة الزاوية</text>
+      <text x="250" y="384" text-anchor="middle" font-size="14" fill="#4A5568">يعرض اللقطة كصورة شفافة، تمرّ النقرات من خلالها</text>
+      <rect x="660" y="324" width="380" height="84" rx="18" fill="#F1EAFE" stroke="#E2D5FB"></rect>
+      <text x="850" y="358" text-anchor="middle" font-size="18" font-weight="700" fill="#8250DF">عرض المختصين</text>
+      <text x="850" y="384" text-anchor="middle" font-size="14" fill="#4A5568">يُنشأ عند فتحه ويُغلق عند مغادرته</text>
+    </svg>
+    <p style="text-align:center;margin-top:.8em">لا تقرأ الشاشة إلا لقطات مكتملة - فلا يمكن للرسم أن يبطئ المراقب أبدًا.</p>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>04</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">دورة حياة AdeeboMeter</div>
+  <h2><span data-i18n="From start to exit, nothing left behind.">من التشغيل إلى الخروج، دون ترك أي أثر.</span></h2>
+  <div class="body">
+    <div class="grid g5">
+      <div class="card"><span class="num">1</span><h3 data-i18n="Start">ابدأ</h3><p>نسخة واحدة فقط. يحمّل الإعدادات. ويرفض العمل إذا كان يستمع على أي منفذ.</p></div>
+      <div class="card"><span class="num">2</span><h3 data-i18n="Run">تشغيل</h3><p>يبدأ خيطا المراقبة. وتظهر أيقونة شريط المهام وويدجت الزاوية.</p></div>
+      <div class="card"><span class="num">3</span><h3>فتح</h3><p>انقر على أيقونة علبة النظام أو Ctrl+Alt+A. تتسارع المراقبة ما دمت تنظر.</p></div>
+      <div class="card"><span class="num">4</span><h3 data-i18n="Back">رجوع</h3><p>Esc أو التصغير أو X أو <i>العودة إلى الزاوية</i>. تُغلق النافذة وتعيد ذاكرتها.</p></div>
+      <div class="card"><span class="num">5</span><h3>خروج</h3><p>علبة النظام → خروج. تُغلق أدوات المساعدة مع التطبيق (كائن مهمة في Windows)، وتُحذف الالتقاطات المؤقتة.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>05</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">المكوّن الأساسي · المراقبة</div>
+  <h2><span data-i18n="Two threads do all the watching.">خيطا معالجة (threads) يقومان بكل المراقبة.</span></h2>
+  <div class="body">
+    <div class="grid g2" style="gap:1.6em">
+      <div class="card b" style="padding:1.4em">
+        <h3 style="font-size:1.35em">عينة — كل ثانية</h3>
+        <ul class="clean"><li>المعالج والذاكرة والقرص وبايتات الشبكة</li><li>صحة TCP/IP: إعادات الإرسال وإعادات الضبط والاتصالات الفاشلة وحزم UDP المُسقَطة</li><li>كل 10 ثوانٍ <b>يحكم</b>: جيد / مشغول / تصرّف، وجملة واحدة</li><li>اختياري: سطر واحد في ملف سجل لمدة 7 أيام</li></ul>
+      </div>
+      <div class="card g" style="padding:1.4em">
+        <h3 style="font-size:1.35em">استقصاء — كل ثانية 2 إلى 10</h3>
+        <ul class="clean"><li>زمن استجابة الموجّه · فحص الإنترنت وDNS (دون الذاكرة المؤقتة)</li><li>المعدات، VPN، خادم DNS ، MTU — التغييرات تصبح أحداث</li><li>مراقبة انتحال البوابة: يجب ألا يتغير عنوان MAC للموجّه</li><li>إشارة Wi-Fi، التجولات، الانقطاع — وسبب انقطاع Windows</li><li>التطبيقات والاتصالات · تُحدَّث مكالمات Teams بالوتيرة السريعة</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>06</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">كيف يصل إلى الحكم</div>
+  <h2><span data-i18n="The first dot that isn&#x27;t green is where trouble starts.">أول نقطة ليست خضراء هي مكان بدء المشكلة.</span></h2>
+  <div class="body">
+    <div class="path">
+      <div class="stop"><div class="c" style="background:var(--green)">الحاسوب</div><b>جهازك</b><span>المعالج والذاكرة والقرص</span></div>
+      <div class="stop"><div class="c" style="background:var(--green)">LAN</div><b>Wi-Fi / LAN</b><span>زمن Ping للراوتر والإشارة</span></div>
+      <div class="stop"><div class="c" style="background:var(--amber)">ISP</div><b>ISP / VPN</b><span>أول قفزة عامة</span></div>
+      <div class="stop"><div class="c" style="background:#C4CCD8">DNS</div><b>DNS</b><span>استعلام حقيقي</span></div>
+      <div class="stop"><div class="c" style="background:#C4CCD8">NET</div><b><span data-i18n="Internet">الإنترنت</span></b><span>1.1.1.1 / 8.8.8.8</span></div>
+    </div>
+    <div class="grid g2" style="margin-top:1.4em">
+      <div class="card a"><h3>كل ما بعدها متضرر، لا سبب</h3><p>إذا كان مزوّد الخدمة بطيئًا، فسيبدو DNS والإنترنت بطيئين أيضًا. يحدّد AdeeboMeter أول جزء متعطّل، لا آخر جزء تأثّر به.</p></div>
+      <div class="card"><h3>تتطابق مؤشرات السبب <i>عندما</i> وقعت الأحداث</h3><p>«بدأت إعادة إرسال TCP (12/s) عندما هبطت إشارة Wi-Fi إلى 40%.» انقر على نقطة لتنتقل إلى الصفحة التي تشرحها.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>07</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">عرض المهندس · جولة</div>
+  <h2><span data-i18n="Eight places. Everything you&#x27;d dig out of a dozen tools.">ثمانية أماكن. كل ما كنت ستبحث عنه في اثنتي عشرة أداة.</span></h2>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card b"><h3>نظرة عامة</h3><p>الحكم، والراوتر والإنترنت وDNS وحركة البيانات الآن، وما يحتاج إلى انتباه، واليوم.</p></div>
+      <div class="card"><h3>مراقبة</h3><p>الاتصالات (<b>Sniff</b> إلى Wireshark)، وWi-Fi أو الكابل لديك، وما الذي يعمل، والالتقاط المباشر.</p></div>
+      <div class="card"><h3>تحقيق</h3><p>«ما المشكلة؟» يجد الطبقة المعطّلة؛ أو اختر المشكلة. افحص وجهة، أو أجرِ فحص الصحة.</p></div>
+      <div class="card r"><h3 data-i18n="Security">الأمان</h3><p>فحص واحد: فحص دفاعي 47 لهذا الكمبيوتر، شبكتك ومواقعك. يقرأ فقط، أنت تصحيح.</p></div>
+      <div class="card"><h3 data-i18n="Network story">ما يحدث في الشبكة</h3><p>تتبّع تطبيقًا من جهازك إلى الخادم، مربعًا بعد مربع، وقِس زمن كل خطوة.</p></div>
+      <div class="card"><h3 data-i18n="History">السجل</h3><p>أعد عرض أي دقيقة، والأسبوع كخريطة حرارية، واستهلاك البيانات، والمكالمات، والأجهزة الجديدة.</p></div>
+      <div class="card"><h3 data-i18n="Learn">تعلّم</h3><p>موضوعات 102، خطين و صورة لكل — من "الطبقات" إلى svchost.</p></div>
+      <div class="card b"><h3 data-i18n="Toolbox">صندوق الأدوات</h3><p>254 أداة في ستة أقسام — شبكة، الأجهزة، مختبر حركة المرور، المهندس، Hardware nerds، Windows — حسب السؤال أو كقائمة واحدة، كل منها مع مثال للنظر إليه أولا. اكتب لإيجاد واحد</p></div>
+      <div class="card g" style="display:none"><h3>مرّر مؤشر ?</h3><p>300+ terms and 72 programs explained. Ctrl+K jumps to anything.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>08</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">تحقيق</div>
+  <h2><span data-i18n="Start from the problem, not the protocol.">ابدأ من المشكلة وليس البروتوكول</span></h2>
+  <div class="body">
+    <div class="grid g2" style="gap:1.6em">
+      <div class="card b" style="padding:1.4em">
+        <h3 style="font-size:1.35em;margin:0 0 .5em">ما المشكلة؟ - أو ستة أسئلة يطرحها الناس</h3>
+        <ul class="clean"><li><b>ما المشكلة؟</b> - طبقة بعد طبقة، ويتوقف عند أول طبقة معطّلة</li><li>الإنترنت بطيء</li><li>موقع أو تطبيق لا يفتح</li><li>المكالمات تتجمد أو يبدو الصوت آليًا</li><li>الاتصال ينقطع باستمرار</li><li>يعمل في المنزل، لا عبر VPN ولا في العمل</li><li>حاسوبي بطيء</li></ul>
+        <p style="margin-top:.8em">كل منها يشغّل الفحوصات الموجودة أصلًا في AdeeboMeter ويجيب بالأجزاء الأربعة نفسها: <b>النتيجة · ما لاحظته · ما لم يثبت · الاختبار التالي</b>. عندما يصبح الشريط العلوي كهرمانيًا أو أحمر، <b>التحقيق ›</b> بجانبه يفتح المناسب.</p>
+      </div>
+      <div class="card g" style="padding:1.4em">
+        <h3 style="font-size:1.35em;margin:0 0 .5em">كل معلومة تذكر مصدرها</h3>
+        <ul class="clean"><li><span class="tag t-g">قيس</span> قاسه AdeeboMeter بنفسه</li><li><span class="tag t-b">كما يذكره Windows</span> قال Windows ذلك</li><li><span class="tag">يظهر في الحزم</span> Wireshark فكّ ترميزها</li><li><span class="tag">استنتاج</span> استنتاج من الآخرين</li><li><span class="tag">غير متوفر</span> لا يسمح لنا هذا الجهاز برؤيته</li></ul>
+        <p style="margin-top:.8em"><b>التفاصيل</b> (أعلى اليمين) يضيف القيم الخام والثانية التي قُرئت فيها كل قيمة.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>09</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">الأمان</div>
+  <h2><span data-i18n="One checkup. 47 checks. You decide what to fix.">فحص واحد -مراقبة 47 أنت تقرر ما يجب إصلاحه</span></h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card b"><h3>هذا الكمبيوتر (27)</h3><p>مكافحة الفيروسات، والجدار الناري، وBitLocker وSecure Boot وUAC، والتحديثات ودعم إصدار Windows، وSMBv1 وRDP وNLA، والمنافذ المفتوحة، والشهادات الجذرية المضافة، وملف hosts والوكيل، وبرامج بدء التشغيل غير الموقّعة، والمهام المجدولة الخطرة، وCredential Guard وسلامة الذاكرة وقفل الشاشة وشبكات Wi-Fi المفتوحة.</p></div>
+      <div class="card"><h3>شبكتك (11)</h3><p>أمان Wi-Fi، وخوادم DNS التي تغيّر الإجابات، وفك تشفير https أثناء مروره، وعلامات انتحال ARP، ووجود خادم DHCP إضافي، وUPnP في الراوتر، وصفحة الإدارة عبر http، وTelnet / FTP، وتسرّب DNS عند استخدام VPN، والأجهزة الجديدة.</p></div>
+      <div class="card"><h3>مواقعك (4)</h3><p>انتهاء الشهادة، وTLS القديم الذي ما زال مقبولًا، ورؤوس الأمان، وSPF / DKIM / DMARC.</p></div>
+      <div class="card r"><h3>بطاقة نتائج، المشكلات أولًا</h3><p>خطر · يستحق النظر · جيد · معلومة. انقر على فحص لتشغيله مجددًا؛ وانسخ البطاقة كلها لإرفاقها بتذكرة دعم.</p></div>
+      <div class="card"><h3>كل إصلاح بقرارك</h3><p>«افتح الإعداد» ينقلك إلى شاشة Windows أو صفحة الراوتر. لا يغيّر AdeeboMeter شيئًا.</p></div>
+      <div class="card g"><h3>دفاعي فقط</h3><p>يقرأ الإعدادات دون صلاحيات مسؤول. لا يجرّب كلمة مرور أبدًا، ولا يبحث عنك في قاعدة بيانات اختراقات، ولا يفحص أبعد من الراوتر لديك.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>10</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">صندوق الأدوات</div>
+  <h2><span data-i18n="254 tools. Type what you need.">254 أداة. اكتب ما تحتاجه.</span></h2>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card b"><h3>المسار والتوجيه</h3><p>MTU لكل قفزة، وMTR، وطريق العودة، وأي مسار، وبوابتك (VRRP / HSRP)، وبروتوكولات التوجيه على مقطع شبكتك، وIPv6.</p></div>
+      <div class="card"><h3>هل يمكن الوصول إليه؟</h3><p>فحص منفذ أو منافذ متعدّدة، وكل عناوين IP المرتبطة باسم، ومنشئ طلبات HTTP، وSTUN وRDP وLDAP / AD، والبريد مع STARTTLS، وRADIUS وTACACS+.</p></div>
+      <div class="card b"><h3>Traffic Lab</h3><p>إنشاء بيانات اختبار: حجم ICMP وDF وTTL، ومحتوى حزم UDP وTCP، وARP وخيارات DHCP، وتنبيه اختباري، وNetFlow وiperf3. بمعدلات محدودة وإلى هدف واحد.</p></div>
+      <div class="card"><h3>الأسماء والوقت</h3><p>dig (HTTPS، DNSSEC، TLSA، عبر DoH) والتفويض من الجذر، وDNS المشفّر، وملف hosts، وNTP.</p></div>
+      <div class="card"><h3>أجهزة الشبكة</h3><p>SNMP v2c / v3، وأسماء الأجهزة والمجلدات المشتركة، وأوامر ssh / scp جاهزة للنسخ، وفحص ping لمجموعة عناوين.</p></div>
+      <div class="card"><h3>Windows</h3><p>802.1X، ووحدات التحكم بالنطاق، وGroup Policy، والشهادات، وPFX، وCSR والبصمات (hash)، وقواعد جدار الحماية، والخدمات الفاشلة.</p></div>
+      <div class="card"><h3>الكمبيوتر (في «الصحة»)</h3><p>الذاكرة والقرص والحرارة والنوافذ المتجمدة والتسريب والأعطال والبطارية - و«الترتيب السريع» الذي يبيّن أين؛ وأنت تنفّذ.</p></div>
+      <div class="card g"><h3>دائمًا عميل فقط</h3><p>يعمل فقط عندما تضغط «تشغيل». لا يستمع أبدًا، ولا يسجّل الدخول أبدًا، ولا يرسل أبدًا حزمة توجيه.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>11</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">SNMP</div>
+  <h2><span data-i18n="Ask a switch or router - in plain words.">اسأل سويتشًا أو راوترًا - بكلمات بسيطة.</span></h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card b"><h3>عروض تجيب عن الأسئلة</h3><p>لقطة · الواجهات التي فيها مشكلات أولًا وما تغيّر منذ آخر تشغيل · حركة البيانات · CPU · LLDP · المستشعرات · البحث عن MAC · شبكات VLAN · PoE · LAG · الطابعة · UPS.</p></div>
+      <div class="card"><h3>نفّذ walk لأي شيء</h3><p>أي اسم OID أو MIB، حتى 2,000 قيمة، بوتيرة هادئة - يُعاد بناؤها في جداول مرتبطة بالفهرس، والأعمدة المفيدة أولًا.</p></div>
+      <div class="card"><h3>ملفات MIB الخاصة بك</h3><p>ضع ملفات .mib من الشركة المصنّعة في مجلد. قارئ صارم يفهرس الأسماء والجداول والأوصاف مرة واحدة؛ ولا يُشغَّل أي شيء داخل MIB أبدًا.</p></div>
+      <div class="card"><h3>ابحث، ثم نفّذ walk</h3><p>النوع <i>درجة الحرارة</i>, <i>الوحدة الضوئية</i> أو <i>المروحة</i> - الكائنات المطابقة مع وصفها، ونقرة واحدة تنفّذ walk لذلك الجدول.</p></div>
+      <div class="card"><h3>الإصداران v2c وv3</h3><p>دون مصادقة، أو بمصادقة MD5 / SHA-1 / SHA-256، مع تشفير AES-128. تُختبر مفاتيح MD5 وSHA-1 باستخدام بيانات الاختبار المرجعية في RFC 3414، وSHA-256 بحساب مستقل. تُخفى المفاتيح وتُحتفظ بها للجلسة فقط.</p></div>
+      <div class="card g"><h3>للقراءة فقط، دائمًا</h3><p>GET وGETBULK فقط. لا يغيّر قيمة أبدًا ولا يستمع إلى رسائل trap أبدًا. والعمود الذي تعذّرت قراءته يعرض n/a - وليس 0 أبدًا.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>12</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">قصة الشبكة · تعلّم</div>
+  <h2><span data-i18n="Follow one app from your PC to the server.">تتبّع تطبيقًا واحدًا من جهازك إلى الخادم.</span></h2>
+  <div class="body">
+    <div class="card" style="padding:1.2em 1.4em;font-size:1.05em;text-align:center;letter-spacing:.01em"><b>Teams</b> → Windows <span style="color:var(--muted)">(socket)</span> ← Wi-Fi ← الراوتر ← المزوّد ← الإنترنت ← <b>Microsoft</b></div>
+    <div class="grid g3" style="margin-top:1.2em">
+      <div class="card"><h3>جاهز عند فتحه</h3><p>يُختار لك التطبيق الأكثر نشاطًا؛ لا شيء تكتبه. انقر على مربع لمعرفة ما يحدث فيه.</p></div>
+      <div class="card"><h3>أين يذهب الوقت</h3><p>الاسم · الاتصال · القفل · أول بايت، في شريط واحد. وحزم حقيقية مع Wireshark.</p></div>
+      <div class="card"><h3>تعلّم في لمحة</h3><p>سطران وصورة وسطر واحد «إذا حدثت مشكلة». ومن يريد الكتاب المدرسي يقرؤه في مكان آخر.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>13</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">شبكة Wi-Fi لديك · الكابل لديك</div>
+  <h2><span data-i18n="What your radio and your cable are really doing.">ما الذي تفعله إشارتك اللاسلكية وكابلك فعلًا.</span></h2>
+  <div class="body" style="flex-direction:row;gap:2em;align-items:center">
+    <div style="flex:1.1">
+      <div class="grid g2">
+        <div class="card b"><h3>الإشارة اللاسلكية</h3><p>نقطة الوصول بالتحديد، 2.4 / 5 / 6 GHz، والقناة، <b>العرض</b> (20 – 320 MHz) ، توليد Wi-Fi، إشارة في % و dBm، <b>المساعدة في التجوال</b> (802.11k/v/r) — قراءة من إشارات نقطة الوصول الخاصة.</p></div>
+        <div class="card a"><h3>من غيرك على القناة اللاسلكية</h3><p>كم نقطة وصول تشارك قناتك أو تتداخل معها، ومدى ازدحام القناة اللاسلكية.</p></div>
+        <div class="card"><h3>سجل Windows</h3><p>كل انقطاع Wi-Fi خلال 24 h مع السبب الذي سجّله Windows، ومشكلات DHCP.</p></div>
+        <div class="card g"><h3 data-i18n="Cable">كابل</h3><p>السرعة المتفق عليها (100 Mb/s = علامة على كابل تالف) و <b>ابحث عن منفذ السويتش</b>: السويتش والمنفذ وVLAN من LLDP/CDP. لا يُرسل شيء.</p></div>
+      </div>
+    </div>
+    <div class="hide-m card" style="flex:.9;background:#fff">
+      <div style="font-size:.75em;font-weight:700;letter-spacing:.1em;color:var(--muted)">من غيرك على القناة اللاسلكية · 5 GHZ</div>
+      <svg viewbox="0 0 420 200" style="width:100%;height:auto;margin-top:.6em" aria-label="Channel map example">
+        <line x1="10" y1="170" x2="410" y2="170" stroke="#E3E8EF" stroke-width="2"></line>
+        <g font-size="13" text-anchor="middle" fill="#4A5568">
+          <rect x="30" y="80" width="36" height="90" rx="6" fill="#C4CCD8"></rect><text x="48" y="190">36</text><text x="48" y="72">3</text>
+          <rect x="95" y="40" width="36" height="130" rx="6" fill="#1155E0"></rect><text x="113" y="190" fill="#1155E0" font-weight="700">44</text><text x="113" y="32">2</text>
+          <rect x="160" y="70" width="36" height="100" rx="6" fill="#BF8700"></rect><text x="178" y="190">48</text><text x="178" y="62">4</text>
+          <rect x="225" y="120" width="36" height="50" rx="6" fill="#C4CCD8"></rect><text x="243" y="190">100</text><text x="243" y="112">1</text>
+          <rect x="290" y="100" width="36" height="70" rx="6" fill="#C4CCD8"></rect><text x="308" y="190">149</text><text x="308" y="92">2</text>
+          <rect x="355" y="130" width="36" height="40" rx="6" fill="#C4CCD8"></rect><text x="373" y="190">157</text><text x="373" y="122">1</text>
+        </g>
+      </svg>
+      <p style="font-size:.8em;margin-top:.4em"><span class="tag t-b">قناتك</span> <span class="tag t-a">تتداخل مع قناتك</span> <span class="tag" style="background:#EEF1F5;color:#4A5568">أخرى</span> — شريط = أقوى إشارة، رقم = نقاط الوصول</p>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>14</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">ما الذي يعمل الآن؟</div>
+  <h2><span data-i18n="Every program, with a story — not just a name.">كل برنامج، مع قصة — ليس فقط اسم.</span></h2>
+  <div class="body">
+    <div class="grid g2" style="gap:2em;align-items:center">
+      <div>
+        <p class="lead" style="margin-bottom:1em">انقر أي برنامج لتحصل على خمس إجابات:</p>
+        <ul class="clean" style="font-size:1.1em"><li><b>ما الذي يفعله</b></li><li><b>كيف يعمل</b></li><li><b>لماذا تحتاجه</b></li><li><b>ماذا يحدث بدونه</b></li><li><b>هل يمكنني إغلاقه؟</b></li></ul>
+        <p style="margin-top:1em">تُؤخذ معلومات البرامج غير الموجودة في الدليل من ملفاتها: الوصف والناشر والمجلد. AdeeboMeter <b>يشرح فقط؛ ولا يغلق شيئًا أبدًا.</b></p>
+      </div>
+      <div class="grid" style="gap:.7em">
+        <div class="card g" style="display:flex;justify-content:space-between;align-items:center"><span><b style="color:var(--ink)">Spotify</b> · التطبيق الخاص بك</span><span class="tag t-g">يمكن إغلاقه بأمان</span></div>
+        <div class="card a" style="display:flex;justify-content:space-between;align-items:center"><span><b style="color:var(--ink)">OneDrive</b> · يزامن ملفاتك</span><span class="tag t-a">اتركه</span></div>
+        <div class="card r" style="display:flex;justify-content:space-between;align-items:center"><span><b style="color:var(--ink)">svchost</b> · خدمات Windows</span><span class="tag t-r">يحتاجه Windows</span></div>
+        <div class="card p" style="display:flex;justify-content:space-between;align-items:center"><span><b style="color:var(--ink)">عميل VPN</b> · أداة الشركة</span><span class="tag t-p">يديره قسم تقنية المعلومات</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>15</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">افحص وجهة اتصال</div>
+  <h2><span data-i18n="Eight steps, from the name to the last hop.">ثماني خطوات، من الاسم إلى آخر قفزة.</span></h2>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card"><span class="num">1</span><h3>DNS</h3><p>استعلامات حقيقية دون الذاكرة المؤقتة. ورأي ثانٍ من 1.1.1.1 يكشف الحجب.</p></div>
+      <div class="card"><span class="num">2</span><h3>المسار</h3><p>أي جهاز تعديل Windows يستخدم — وجدت دون إرسال أي شيء.</p></div>
+      <div class="card"><span class="num">3</span><h3>اختبار Ping</h3><p>أربعة طلبات echo: زمن الاستجابة والفقد.</p></div>
+      <div class="card"><span class="num">4</span><h3>TCP</h3><p>المصافحة الثلاثية (three-way handshake) إلى منفذك، مع قياس الزمن.</p></div>
+      <div class="card"><span class="num">5</span><h3>TLS</h3><p>1.2 / 1.3 فقط، ويتحقق Windows منها. غير موثوق؟ لا يُرسل شيء.</p></div>
+      <div class="card"><span class="num">6</span><h3>HTTP</h3><p>طلب HEAD واحد: سطر الحالة والوقت حتى أول بايت.</p></div>
+      <div class="card"><span class="num">7</span><h3>MTU المسار</h3><p>طلبات ping مع خيار «Don't fragment» تجد أكبر حزمة تمر.</p></div>
+      <div class="card"><span class="num">8</span><h3>المسار</h3><p>تتبّع على طريقة MTR: 3 جولات لكل قفزة، وكل القفزات معًا.</p></div>
+    </div>
+    <p style="margin-top:1em;text-align:center">إذا فشل فحص، <b>فحص صفحة تسجيل الدخول</b> يكشف صفحات تسجيل الدخول في الفنادق والمطارات. ثبّت حتى 5 وجهات و <b>تشغيل الكل</b>.</p>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>16</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">قصة المسار</div>
+  <h2><span data-i18n="Who carries your traffic — and what&#x27;s in the way.">من ينقل بياناتك - وما الذي في الطريق.</span></h2>
+  <div class="body">
+    <svg viewbox="0 0 1100 120" style="width:100%;height:auto" aria-label="Example path: your PC, your network, Rogers, NTT, Wikipedia">
+      <g font-size="16" text-anchor="middle">
+        <rect x="0" y="30" width="170" height="60" rx="14" fill="#E6F4EA"></rect><text x="85" y="66" fill="#1A7F37" font-weight="700">جهازك</text>
+        <rect x="230" y="30" width="170" height="60" rx="14" fill="#E6F4EA"></rect><text x="315" y="58" fill="#1A7F37" font-weight="700">شبكتك</text><text x="315" y="78" fill="#4A5568" font-size="13">192.168.x · NAT</text>
+        <rect x="460" y="30" width="170" height="60" rx="14" fill="#E8F0FE"></rect><text x="545" y="58" fill="#1155E0" font-weight="700">Rogers</text><text x="545" y="78" fill="#4A5568" font-size="13">تورونتو؟</text>
+        <rect x="690" y="30" width="170" height="60" rx="14" fill="#F1EAFE"></rect><text x="775" y="66" fill="#8250DF" font-weight="700">NTT</text>
+        <rect x="920" y="30" width="170" height="60" rx="14" fill="#FFF4D6"></rect><text x="1005" y="66" fill="#7D5A00" font-weight="700">Wikipedia</text>
+        <g stroke="#8A96A8" stroke-width="2.5"><line x1="172" y1="60" x2="228" y2="60"></line><line x1="402" y1="60" x2="458" y2="60"></line><line x1="632" y1="60" x2="688" y2="60"></line><line x1="862" y1="60" x2="918" y2="60"></line></g>
+        <text x="660" y="18" fill="#6B7685" font-size="13">تتبادل الشبكات البيانات هنا (يحدّد BGP المسار)</text>
+      </g>
+    </svg>
+    <div class="grid g4" style="margin-top:1em">
+      <div class="card"><h3>NAT</h3><p>كشفت عناوين القفزات وجود NAT مزدوج وNAT لدى مزوّد الخدمة (100.64.x.x).</p></div>
+      <div class="card"><h3>الأنفاق</h3><p>من حجم الحزمة: 1492 = PPPoE؛ وأصغر = VPN أو LTE أو قمر صناعي.</p></div>
+      <div class="card"><h3>جدران الحماية</h3><p>رفض أسرع من المسافة إلى الخادم = شيء ما في الطريق رفض. Ping يعمل والمنفذ صامت = تُسقط الحزم.</p></div>
+      <div class="card"><h3>والمزيد</h3><p>قفزات متوازنة الحمولة، إعادة توجيهات، حيث قفزات التأخير، قفزات نفق مخفية، طريق العودة — ، وبالتحديد على الانترنت، الشبكة التي تملك كل قفزة.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>17</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">التقاط مباشر · السجل</div>
+  <h2><span data-i18n="Deep when you ask. Silent when you don&#x27;t.">معمّق عندما تسأل. صامت عندما لا تسأل.</span></h2>
+  <div class="body">
+    <div class="grid g2" style="gap:1.6em">
+      <div class="card b" style="padding:1.4em">
+        <span class="tag t-b">فقط بعد الضغط على Start · يتوقف بعد 15 دقيقة</span>
+        <h3 style="font-size:1.35em;margin:.5em 0">التقاط مباشر (محرك Wireshark)</h3>
+        <ul class="clean"><li>مما تتكوّن حركة بياناتك؛ وأهم المحادثات بأسماء مأخوذة من الحركة نفسها</li><li>تحذيرات خبير Wireshark؛ والبايتات لكل تطبيق</li><li><b>جودة المكالمات:</b> فقدان RTP ، jitter (RFC 3550) ، درجة MOS (ITU-T E-model) — الصوت يبقى مشفرة</li><li><b>خادم DHCP غير مصرّح به:</b> خادمان يجيبان على شبكة واحدة</li></ul>
+      </div>
+      <div class="card g" style="padding:1.4em">
+        <span class="tag t-g">تاريخ البقاء على هذا الكمبيوتر · 3 أيام افتراضي (1 – 90)</span>
+        <h3 style="font-size:1.35em;margin:.5em 0" data-i18n="History">السجل</h3>
+        <ul class="clean"><li><b>إعادة العرض:</b> سحب إلى أي دقيقة — النقاط، والأرقام، ما تغير حول ذلك</li><li><b>الأسبوع:</b> 7 × 24 مربعًا؛ انقر على واحد لإعادة عرض تلك الساعة</li><li>استهلاك البيانات لكل شبكة، و«أبطأ من المعتاد»، وملخصات ما بعد المكالمة، والأجهزة الجديدة</li><li>سطر واحد في الدقيقة، وتُضغط الأيام الأقدم، ويُحذف الأقدم كل ليلة</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>18</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker"><span data-i18n="Privacy">الخصوصية</span></div>
+  <h2><span data-i18n="What leaves your PC — and what never does.">ما الذي يغادر جهازك - وما الذي لا يغادره أبدًا.</span></h2>
+  <div class="body">
+    <table>
+      <tr><th>ماذا</th><th>متى</th><th>الوجهة</th></tr>
+      <tr><td>اختبار Ping للراوتر</td><td>كل 2 – 10 s (الإعدادات)</td><td>الراوتر لديك</td></tr>
+      <tr><td>فحص الإنترنت وDNS</td><td>كل 15 – 60s، أو غير</td><td>1.1.1.1 / 8.8.8.8 وخادم DNS لديك</td></tr>
+      <tr><td>اسم المزود</td><td>مرة واحدة لكل شبكة</td><td>تتبّع من 6 قفزات نحو 1.1.1.1، واستعلام DNS عكسي واحد</td></tr>
+      <tr><td>فحوصات تشغّلها بنفسك</td><td>عند الضغط على «فحص» أو «التحقيق» أو «قياس كل خطوة»</td><td>حيث سألت، بالإضافة إلى سؤال DNS واحد إلى 1.1.1.1</td></tr>
+      <tr><td>اختبار سرعة DNS · مراقبة الوجهات المثبّتة</td><td>عندما تضغط عليه · اختياري، كل 30 s</td><td>1.1.1.1، 8.8.8.8، 9.9.9.9 · الوجهة التي ثبّتها</td></tr>
+      <tr><td>فحص صفحة تسجيل الدخول</td><td>فقط إذا فشل فحص (يمكن إيقافه)</td><td>msftconnecttest.com — الصفحة التي يستخدمها Windows نفسها</td></tr>
+      <tr><td>صندوق الأدوات</td><td>فقط عند الضغط على «تشغيل»</td><td>العنوان الذي كتبته، أو الذي تذكره الأداة على الشاشة</td></tr>
+      <tr><td>الاستعلامات عبر الإنترنت</td><td>الاختيار، 5 min – 3 h، ثم إيقاف من تلقاء نفسها</td><td>عناوين IP العامة فقط ← RIPEstat وPeeringDB</td></tr>
+      <tr><td>تفاصيل Wi-Fi · التقاط مباشر</td><td>—</td><td>لا يغادر شيء؛ يُسأل Windows محليًا</td></tr>
+    </table>
+    <div class="card r" style="margin-top:1.2em;text-align:center"><b style="color:var(--red)">أبداً:</b> account · telemetry · an updater · ads · crash reports sent · listening ports</div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>19</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">الأمان</div>
+  <h2><span data-i18n="Hardened by design, proven by checks.">محصّن بالتصميم، ومثبت بالفحوصات.</span></h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><h3>لا يستخدم سطر الأوامر أبدًا</h3><p>أدوات Windows بمسار System32 الكامل، ومعاملات ثابتة، ومهلة زمنية، داخل job object ينتهي بانتهاء التطبيق.</p></div>
+      <div class="card"><h3>تُفحص كل المدخلات</h3><p>تُفحص الوجهات بدقة قبل تشغيل أي شيء. ومسارات الالتقاط محصورة داخل مجلد AdeeboMeter نفسه.</p></div>
+      <div class="card"><h3>TLS كما يجب</h3><p>TLS 1.2 / 1.3 فقط؛ يتحقق Windows من الشهادات؛ ولا يُرسل شيء عبر اتصال غير موثوق.</p></div>
+      <div class="card"><h3>ملفات DLL من System32 فقط</h3><p>في كل العملية — لا يتم تحميل DLL المزروع بجوار exe في Downloads.</p></div>
+      <div class="card"><h3>لا شيء يمكن اختطافه</h3><p>لا برنامج تحديث، ولا مسلسِلات ثنائية، ولا محلّل XML، ولا أسرار في الشفرة. تُخفى أسرار RADIUS وسلاسل community في SNMP وكلمات مرور v3 ولا تُحفظ أبدًا.</p></div>
+      <div class="card b"><h3>بناء يمكن إثباته</h3><p>يبنيه GitHub من هذه الشفرة، مع تثبيت إجراءات البناء على إصدارات محدّدة بدقة. تملك خطوة البناء صلاحية القراءة فقط؛ وتوقّع خطوة إصدار منفصلة إثبات مصدر البناء. تتوفّر بصمة SHA-256 لكل ملف، مع 0 ملاحظات من المحلّل.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>20</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">يبقى خفيفًا</div>
+  <h2><span data-i18n="A penny in the background.">استهلاك ضئيل للموارد في الخلفية.</span></h2>
+  <div class="body">
+    <div class="grid g4" style="text-align:center">
+      <div class="card g"><div class="big" style="color:var(--green)">~0.5%</div><p style="margin-top:.5em">من نواة معالج واحدة مع الويدجت فقط</p></div>
+      <div class="card b"><div class="big" style="color:var(--blue)">2–3%</div><p style="margin-top:.5em">مع رؤية المهندس مفتوحة — صفر في اللحظة التي تغادر</p></div>
+      <div class="card"><div class="big">99 MB</div><p style="margin-top:.5em">ميزانية الذاكرة، تظهر مباشرة في التذييل</p></div>
+      <div class="card a"><div class="big" style="color:var(--amber)">8·67·~100</div><p style="margin-top:.5em">فحوصات في الدقيقة: Penny · Balanced · Gamer (مع طلبات ping إلى خوادم ألعابه)</p></div>
+    </div>
+    <div class="grid g3" style="margin-top:1.2em">
+      <div class="card"><h3>الذاكرة تبقى ثابتة</h3><p>مخازن دائرية بحجم ثابت؛ وقوائم محدودة (300 حدث، و3,000 محادثة، و7 أيام).</p></div>
+      <div class="card"><h3>يعيد الرسم عند التغيير فقط</h3><p>تتحقّق الأداة من موضع الماوس بمعدل 20×/s قرب الزاوية، و4×/s في بقية الحالات، و2×/s عند إخفائها.</p></div>
+      <div class="card"><h3>لا تسريب</h3><p>Windows، متوقّعات، خرائط بيت ومُساعدات أدوات تم إطلاقها على قريبا — والاختبار الذاتي يثبت ذلك.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>21</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">إثبات، لا وعود</div>
+  <h2><code style="font-size:.8em">AdeeboMeter.exe --selftest</code></h2>
+  <div class="body" style="flex-direction:row;gap:2em;align-items:center">
+    <div style="flex:1">
+      <p class="lead">240 checks on your own PC, written to <code>AdeeboMeter-selftest.txt</code>:</p>
+      <ul class="clean" style="margin-top:.8em"><li>العدادات وجداول المقابس وقراءة DNS تعمل</li><li><b>لا يفتح أي منفذ للاستماع</b></li><li>تُرفض الوجهات غير الصالحة</li><li>يُفتح عرض المهندس في أقل من ثانيتين (2)</li><li><b>لا تسريب للمقابض (handles)</b> على مدى 30 دورة فتح/إغلاق</li><li>لكل تسمية شرح</li><li>تعطي أدوات التحليل نتائج صحيحة لعيّنات معروفة: Wi-Fi وLLDP/CDP وسجل الأحداث وRTP وسجلات DNS وSNMP ومفاتيح v3 وملفات MIB</li><li>الذاكرة تبقى داخل ميزانية 99 MB</li><li><code>--deeptest</code>: مدخلات عدائية في كل أداة، وتكرار لاكتشاف التسريب، والواجهة تحت الضغط</li></ul>
+    </div>
+    <div class="hide-m" style="flex:.9;background:#151B26;border-radius:1em;padding:1.2em 1.4em;font-size:.82em;line-height:1.7;color:#C9D3E1">
+      <div class="mono" style="color:#8A96A8">اختبار ذاتي AdeeboMeter 1.1.8</div>
+      <div class="mono"><span style="color:#3FB950">ناجح</span>  لا يستمع أبدًا</div>
+      <div class="mono"><span style="color:#3FB950">ناجح</span>  جداول المقابس</div>
+      <div class="mono"><span style="color:#3FB950">ناجح</span>  التحقق من صحة الوجهة</div>
+      <div class="mono"><span style="color:#3FB950">ناجح</span>  يُفتح عرض المهندس خلال أقل من 1 s</div>
+      <div class="mono"><span style="color:#3FB950">ناجح</span>  30 مرة فتح/إغلاق، دون تسريب</div>
+      <div class="mono"><span style="color:#3FB950">ناجح</span>  عناصر معلومات Wi-Fi</div>
+      <div class="mono"><span style="color:#3FB950">ناجح</span>  محلل LLDP / CDP</div>
+      <div class="mono"><span style="color:#3FB950">ناجح</span>  جودة مكالمات RTP</div>
+      <div class="mono" style="color:#8A96A8">…</div>
+      <div class="mono" style="color:#3FB950;font-weight:700">نجحت كلها</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>22</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">حدوده بصراحة</div>
+  <h2><span data-i18n="What Windows doesn&#x27;t let us do without admin or the cloud.">ما لا يسمح لنا Windows بفعله دون صلاحيات مسؤول أو سحابة.</span></h2>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card"><h3>أرقام AS / بيانات BGP</h3><p>تحتاج إلى خدمة على الإنترنت - فقط عبر الاستعلامات الاختيارية المحددة المدة. وإلا فأسماء الراوترات تكشف القصة.</p></div>
+      <div class="card"><h3>traceroute عبر TCP / UDP</h3><p>يحتاج إلى مصادر خام (إدارة) — تتبع استخدام ICMP.</p></div>
+      <div class="card"><h3>زمن RTT لكل اتصال</h3><p>يحتاج الإداري لتشغيل — حركة المرور لكل تطبيق يأتي من التقاط الحي بدلاً من ذلك.</p></div>
+      <div class="card"><h3>ذاكرة DNS المؤقتة</h3><p>إدارة فقط على بعض Windows بناء — ثم الأسماء تأتي من القبض على الهواء الحي.</p></div>
+      <div class="card"><h3>اختبارات السرعة</h3><p>فقط إلى خادم تقوم بتشغيله (iperf3، bufferbloat، TWAMP-light) — AdeeboMeter لا يستمع أبدا.</p></div>
+      <div class="card"><h3>داخل نفق أو شبكة مزوّدك</h3><p>يمكن استنتاجه فقط، ولا يُرى أبدًا.</p></div>
+      <div class="card"><h3>علامة DSCP</h3><p>عادة ما يزيل Windows علامة يطلبها البرنامج ما لم تسمح بها سياسة QoS — فقط التقاط يثبت ذلك.</p></div>
+      <div class="card"><h3>شاشات بمقاييس عرض مختلفة</h3><p>عند نقل النافذة بين شاشتين بتكبير 100% و200%، يعيد Windows تحجيمها مع انخفاض طفيف في الحدة.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>23</span></div>
+</div></section></div>
+<div class="frame"><section class="slide"><div class="in">
+  <div class="kicker">احصل عليه</div>
+  <h2><span data-i18n="One file. It installs itself.">ملف واحد يثبّت نفسه.</span></h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card b"><span class="num">1</span><h3 data-i18n="Download">تنزيل</h3><p>ملف zip من هذا الموقع. افتحه.</p></div>
+      <div class="card g"><span class="num">2</span><h3>انقر AdeeboMeter.exe مرتين</h3><p>اختر <b>التثبيت</b>. يُثبَّت لك وحدك — إدخال قائمة البدء، إدخال في الإعدادات › التطبيقات، لا حقوق الإدارة.</p></div>
+      <div class="card"><span class="num">3</span><h3>انظر إلى الزاوية</h3><p>إنه يعمل بالفعل، أسفل اليمين. أيقونة علبة النظام أو Ctrl+Alt+A للقصة الكاملة.</p></div>
+    </div>
+    <div class="grid g3" style="margin-top:1.2em">
+      <div class="card"><h3>تحديث</h3><p>شغّل ملف exe الجديد، واختر <b>تحديث</b>. تنتقل إعداداتك معك، ويتنحّى الإصدار القديم.</p></div>
+      <div class="card"><h3 data-i18n="Remove">إزالة</h3><p>الإعدادات › التطبيقات، أو قائمة علبة النظام. يُحذف كل شيء: المجلد والإعدادات والسجل.</p></div>
+      <div class="card"><h3>أو لا تثبّته</h3><p><i>شغّله من هنا فقط</i> يبقيه محمولًا. موقَّع رقميًا؛ في حين أن الشهادة جديدة، قد تقول SmartScreen <i>More info → Run anyway</i>.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>AdeeboMeter</b> · نظرية كل شيء</span><span>24</span></div>
+</div></section></div>
+<div class="frame"><section class="slide end"><div class="in">
+  <div class="kicker">AdeeboMeter</div>
+  <div class="body">
+    <h2 class="h1" style="color:#fff"><span data-i18n="Is it me or the network?">هل المشكلة مني أم من الشبكة؟</span></h2>
+    <p class="lead" style="margin-top:.8em;font-size:1.5em">الآن عرفت السبب - في نظرة واحدة.</p>
+    <p style="margin-top:2em;font-size:1.15em">No account. No tracking. Accepts no connections from the network.<br>كل حزمة يرسلها مدرجة — ويمكنك إيقاف كل واحدة منها.</p>
+    <p style="margin-top:2em" class="mono">adeebometer.com</p>
+  </div>
+  <div class="foot" style="color:#BFD4FF"><span>من إعداد <b style="color:#fff">Adeeb Khan</b></span><span>24</span></div>
+</div></section></div>
+    </div>
+    <button class="arrow next" aria-label="الشريحة التالية" data-i18n-label="Next slide"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <div class="deckbar">
+      <span class="counter">1 / 26</span>
+      <div class="progress"><i></i></div>
+      <button class="iconbtn full"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>ملء الشاشة</button>
+    </div>
+  </div>
+</details></section>
+
+<section id="policy">
+  <div class="sh wrap">
+    <div class="k" data-i18n="Policies">السياسات</div>
+    <h2 data-i18n="Code signing and privacy.">توقيع التطبيق والخصوصية.</h2>
+  </div>
+  <div class="wrap"><ul class="plist"><li><b data-i18n="Signed.">موقَّع.</b> <span data-i18n="Every release is code-signed and built by GitHub from the public source.">كل إصدار موقَّع رقميًا ويبنيه GitHub من الشيفرة المصدرية العامة.</span></li><li><b data-i18n="Private.">خاص.</b> <span data-i18n="No account, no telemetry, no updater. It only sends what you ask it to.">لا حساب ولا قياس عن بُعد ولا تحديث تلقائي. لا يرسل إلا ما تطلبه منه.</span></li><li><b data-i18n="Online lookups are off">عمليات البحث عبر الإنترنت متوقفة</b> <span data-i18n="until you turn them on, and they switch themselves off.">حتى تشغّلها، ثم تتوقف من تلقاء نفسها.</span></li></ul><details class="pfull"><summary data-i18n="Read the full policy">اقرأ السياسة كاملة</summary><div class="steps">
+    <div class="step"><b>✓</b><h3 data-i18n="Code signing policy">سياسة توقيع التطبيق</h3><p><span data-i18n="From 1.1.5, releases are code-signed by">منذ 1.1.5، الإصدارات موقّعة رقميًا (توقيع الشيفرة) من قِبل</span> <i>مطوّر برمجيات مفتوحة المصدر MdAhasanul Adeeb Khan</i> <span data-i18n="with a Certum open-source certificate, timestamped so signatures outlive it. Every release file is built by this project&#x27;s GitHub Actions workflow from the public source — never on a personal PC — with every action pinned to an exact commit; the author then signs that exe and nothing else, and the release lists the fingerprint of the exe exactly as GitHub built it (covered by build provenance) beside the signed one. Each release is approved by hand. Team roles (committer, reviewer, approver):">بشهادة مفتوحة المصدر من Certum، مع ختم زمني يُبقي التوقيعات قابلة للتحقّق بعد انتهاء صلاحية الشهادة. تُبنى ملفات كل إصدار من الشفرة العامة عبر GitHub Actions لهذا المشروع، لا على جهاز شخصي، مع تثبيت كل إجراء على إصدار محدّد بدقة. يوقّع المطوّر ملف exe الناتج فقط، ويعرض الإصدار بصمة الملف كما بناه GitHub، المثبتة بسجل مصدر البناء، بجوار النسخة الموقّعة. يُعتمد كل إصدار يدويًا. أدوار الفريق (إضافة التغييرات، المراجعة، الاعتماد):</span> <a href="https://github.com/adeeb111">adeeb111</a><span data-i18n=", with multi-factor authentication.">، مع المصادقة متعددة العوامل.</span></p></div>
+    <div class="step"><b>✓</b><h3 data-i18n="Privacy policy">سياسة الخصوصية</h3><p><span data-i18n="AdeeboMeter will not transfer any information to other networked systems unless you ask it to. It never listens, has no telemetry, no account and no updater. Checks and tools contact only what you typed or what they name on screen;">لن ينقل AdeeboMeter أي معلومات إلى أنظمة أخرى على الشبكة ما لم تطلب ذلك. لا يستمع أبدًا، ولا يتتبّع الاستخدام، ولا حساب فيه ولا برنامج تحديث. وتتصل الفحوصات والأدوات فقط بما كتبته أو بما تذكره على الشاشة؛</span> <i>حول التطبيق</i> <span data-i18n="lists every packet your settings send.">يذكر كل حزمة ترسلها إعداداتك.</span></p></div>
+    <div class="step"><b>✓</b><h3 data-i18n="Online lookups">الاستعلامات عبر الإنترنت</h3><p><span data-i18n="Off by default. Switched on for 5 minutes to 3 hours, they send public IP addresses only — never private addresses or names you typed — to">إيقاف افتراضي يتم تشغيلها لمدة دقائق 5 إلى ساعات 3 ، فإنها ترسل عناوين IP عامة فقط — أبدا عناوين خاصة أو الأسماء التي قمت بتطبيقها — إلى</span> <a href="https://www.ripe.net/about-us/legal/ripe-ncc-privacy-statement/">RIPEstat</a> <span data-i18n="and">و</span> <a href="https://www.peeringdb.com/aup">PeeringDB</a><span data-i18n=", then turn themselves off. Everything else stays on your PC; uninstalling removes it.">، ثم تتوقف من تلقاء نفسها. كل شيء آخر يبقى على جهازك؛ وإلغاء التثبيت يحذفه.</span></p></div>
+  </div></details></div>
+</section>
+
+</main>
+<footer class="hf" data-i18n-direction><div class="wrap">
+ <a href="/ar/how-it-works.html"><span data-i18n="How it works">كيف يعمل</span></a><a href="/agents.html"><span data-i18n="For AI agents">لوكلاء الذكاء الاصطناعي</span></a><a href="/ar/streaming.html"><span data-i18n="Streaming">البث</span></a><a href="/ar/trading.html"><span data-i18n="Trading">التداول</span></a><a href="/ar/gaming.html"><span data-i18n="Gaming">الألعاب</span></a><a href="/ar/hall-of-fame.html"><span data-i18n="Hall of Fame">قاعة المشاهير</span></a><a href="/ar/feedback.html"><span data-i18n="Send feedback">أرسل ملاحظاتك</span></a><a href="/ar/feedback.html#donate"><span data-i18n="Donate">تبرّع</span></a><a href="/ar/privacy.html"><span data-i18n="Privacy">الخصوصية</span></a><a href="/ar/how-it-works.html#policy"><span data-i18n="Code signing policy">سياسة توقيع التطبيق</span></a>
+ <span class="own"><span data-i18n="Created by Adeeb Khan">من إنشاء Adeeb Khan</span> · <a href="https://github.com/adeeb111/AdeeboMeter/blob/main/LICENSE"><span data-i18n="GNU GPL v3 License">رخصة GNU GPL v3</span></a></span>
+</div></footer>
+<script src="/parts.js"></script>
+</body>
+</html>

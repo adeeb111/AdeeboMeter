@@ -1,4 +1,4 @@
-# Connect an AI agent to AdeeboMeter
+# Your AI is guessing. Connect it to your PC.
 
 AdeeboMeter measures a Windows PC and its network and keeps the history on that PC. An AI agent running there can ask for it, and check every diagnosis with Windows’ own commands.
 
