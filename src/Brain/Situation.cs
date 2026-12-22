@@ -83,6 +83,8 @@ namespace AdeeboMeter
             // the second address: Lost counts its pings; Up: how often it was reached at all (a connection resends what is lost by itself, so it
             // proves the address is there, never that nothing is lost); NoPing: it never answered a ping, so it says nothing about loss
             public int OtherUp = -1; public bool OtherNoPing;
+            // Old: asked before the internet's own last answer, so it says nothing about the silence since; Gone: its newest try failed too
+            public bool OtherOld, OtherGone;
             // the last lookups: failed, failed or slow, good ones since the last bad one, failures in a row; NamesFirst: they failed after the internet's last answer
             public int NamesOf, NamesFails, NamesBad, NamesCalm, NamesFailRun, Page; public bool NamesFirst, NamesLately; public DateTime OutFrom, OutTo;
             // names; SignIn: 0 not known, 1 a sign-in page answers, 2 the web test passes
@@ -217,7 +219,7 @@ namespace AdeeboMeter
             bool gwDead = !r.NoRouter && !r.RouterQuiet && x.GwMiss >= DeadAfter, gwUp = !r.NoRouter && !r.RouterQuiet && !gwDead;
             // names failing and the internet's newest check unanswered are two witnesses of the same thing: the line, not DNS
             bool wasDns = Was(x, Kind.NamesDown) != null, twice = x.NamesFailed && !r.NoNet && !x.Proxied && x.NetEver;
-            bool netDead = !r.NoNet && x.NetMiss >= Math.Min(twice ? 2 : DeadAfter, x.NetSent), oneAddress = netDead && Cleared(1, 1, x.OtherSent - Up(x), x.OtherSent);
+            bool netDead = !r.NoNet && x.NetMiss >= Math.Min(twice ? 2 : DeadAfter, x.NetSent), oneAddress = netDead && !x.OtherOld && !x.OtherGone && Cleared(1, 1, x.OtherSent - Up(x), x.OtherSent);
             if (x.SignIn == 1) { Add(r, Kind.SignIn, Part.Web, 2, Sure.Confirmed); if (!gwDead) Link(x, r, gwUp, false); return; }
             if (netDead && !oneAddress && x.NetMiss < DeadAfter && !twice) { r.NoNet = true; netDead = false; }   /* one or two tries, all unanswered: not measured yet */
             if (oneAddress) { netDead = false; Say(Add(r, Kind.OneAddress, Part.Line, 0, Sure.Confirmed), x.NetMiss, x.NetSent, x.OtherMs); }
@@ -241,7 +243,7 @@ namespace AdeeboMeter
         static void Dead(In x, Result r, bool gwDead, bool gwUp)
         {
             bool weak = x.Wifi && x.Signal >= 0 && x.Signal < 30; Finding f;
-            bool backed = x.NamesFailed || x.OtherSent > 0;   /* a second thing failed too (the other address answering was handled before) */
+            bool backed = x.NamesFailed || x.OtherSent > 0 && !x.OtherOld;   /* a second thing failed too (the other address answering was handled before) */
             if (x.Proxied && !gwDead) { Add(r, Kind.Proxy, Part.Web, 0, Sure.Confirmed); r.NoNet = true; r.NoNames = true; if (gwUp) Link(x, r, true, false); return; }   /* the web goes through the proxy: a direct address can't answer, and neither can outside names */
             if (gwDead && x.HomeRouter) f = Add(r, Kind.Near, Part.Link, 2, Sure.Likely);
             else if (!gwUp || x.SameSpan && x.GwDropNow) { f = Add(r, Kind.Cut, Part.Line, backed || gwDead ? 2 : 1, Sure.CantTell); f.Or = new[] { Part.Link, Part.Line }; }   /* a router that never answers, the provider's own box, or no router check: the place can't be told */

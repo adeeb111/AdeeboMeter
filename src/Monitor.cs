@@ -1274,7 +1274,7 @@ namespace AdeeboMeter
             else if (sit.Has(Situation.Kind.Space)) Set(0, SituationNow.Room(sit.Get(Situation.Kind.Space)));
             else if (memCalm) Set(0, AdeeboMeter.L.F("Memory use is high ({0}%), as usual on this PC, and it isn't causing trouble now. Closing {1} would free the most.", mem.ToString("0", CultureInfo.CurrentCulture), two(topShut)));   /* 19 Dec (T1-7): the reading now, not minutes the state doesn't really count */
             else if (sit.NoPc && PcRecord.Mine(this).Count >= 3) { Set(0, AdeeboMeter.L.T("Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.")); waiting = true; }
-            else if (netEver && x.NetSent >= 10 && x.NetLostLately >= 2) { Set(0, SituationNow.Thin(new Situation.Finding { Lost = Math.Min(10, x.NetLostLately), Sent = 10 })); waiting = true; }   /* 22 Dec (outside test): "All quiet" beside its own 20% loss - too few for a verdict, but said */
+            else if (netEver && x.NetSent >= 5 && x.NetLostLately >= 2) { Set(0, SituationNow.Thin(new Situation.Finding { Lost = Math.Min(10, x.NetLostLately), Sent = Math.Min(10, x.NetSent) })); waiting = true; }   /* 22 Dec (outside test): "All quiet" beside its own 20% loss - too few for a verdict, but said */
             else if (cpu >= 70) Set(0, AdeeboMeter.L.F("Nothing is wrong, but the processor is {0}% busy.", cpu.ToString("0", CultureInfo.CurrentCulture)));   /* 22 Dec (outside test): "go get coffee" at 76% */
             else Set(0, Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet."));
             // the Investigate check that fits the headline's cause: a red PC first, then a lost or weak link (drops) vs a slow gateway (slow), then DNS, then a call in progress
