@@ -530,7 +530,7 @@ namespace AdeeboMeter
         // a real cable or Wi-Fi adapter with a link (Windows' "network available" counts the virtual ones, which are always up)
         // 22 Dec: inside a virtual machine the only adapter is a "virtual" one, and with an external Hyper-V switch it carries the PC's own
         // line: a router behind it says it's the way out (WSL's, Docker's and host-only switches have none)
-        static bool HasRouter(NetworkInterface n) { return n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Any(g => g.Address != null && !g.Address.Equals(System.Net.IPAddress.Any) && !g.Address.Equals(System.Net.IPAddress.IPv6Any)); }
+        static bool HasRouter(NetworkInterface n) { return n.NetworkInterfaceType != NetworkInterfaceType.Loopback && (n.GetIPProperties().DhcpServerAddresses.Count > 0 || n.GetIPProperties().GatewayAddresses.Any(g => g.Address != null && !g.Address.Equals(System.Net.IPAddress.Any) && !g.Address.Equals(System.Net.IPAddress.IPv6Any))); }   /* or a network handed it its address: then only the way out is missing */
         public static bool RealNicUp()
         {
             try
@@ -581,7 +581,7 @@ namespace AdeeboMeter
                     if (n.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                     if (IsVpn(n)) { if (vpn == null) vpn = n; vpnIds.Add(n.Id); try { vpnIx.Add(n.GetIPProperties().GetIPv4Properties().Index); } catch { } continue; }   /* (tunnel adapters too - they are often the VPN) */
                     if (n.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
-                    if (!IsVirtualNic(n)) phys = true;   /* with or without a router: Wi-Fi off and cable out leave none */
+                    if (!IsVirtualNic(n) || HasRouter(n)) phys = true;   /* with or without a router: Wi-Fi off and cable out leave none */
                     string g = "";
                     foreach (var ga in n.GetIPProperties().GatewayAddresses)
                         if (ga.Address.AddressFamily == AddressFamily.InterNetwork && !ga.Address.Equals(IPAddress.Any)) { g = ga.Address.ToString(); break; }
@@ -730,6 +730,8 @@ namespace AdeeboMeter
             if (namesOut == 0) return; var v = Dns.Values(12); int n = v.Length; while (n > 0 && namesOut > 0 && double.IsNaN(v[n - 1])) { n--; namesOut--; }
             namesOut = 0; Dns.Clear(); for (int i = 0; i < n; i++) Dns.Add(v[i]);
         }
+        /* what a name lookup takes now. The last one failed: no number - never the last good one beside "DNS isn't answering" (22 Dec, outside test) */
+        internal double NamesMs(int last) { lock (L) return DnsFailedLast ? double.NaN : Dns.Avg(last); }
         void NamesMiss() { lock (L) if (namesOpen) { namesOpen = false; NamesBadAt = namesPrev; namesOut++; namesLineAt = Clock.Mono; } }
         void NamesOurs() { lock (L) { if (namesOut > 0) NamesBadAt = namesLineAt; namesOut = 0; namesOpen = false; } }   /* only the measuring address was quiet: the lookups failed by themselves */
         void NamesBack(bool wasOut)
@@ -1204,7 +1206,7 @@ namespace AdeeboMeter
             bool joining = offline && InJoinGrace && pAdapter == null;   /* D1-A1: just started, never been online yet - give Windows a moment */
             if (joining) offline = false;
             if (offline && !offlineNow) Events.Add(1, "net", "No network on this PC (Wi-Fi off, cable out or airplane mode)");   /* 1.1.8: Outages.CauseOf - a gap you made isn't an outage */
-            offlineNow = offline;
+            offlineNow = offline; noWayNow = offline && physUp && apipaNow == "";   /* 22 Dec: a link, but no router to go out through - never called "no cable" */
             int dnsN = Dns.Values(3).Count(v => !double.IsNaN(v));
             int never; bool icmpEver, proxied = NetProxied; lock (L) { never = NetNeverN; icmpEver = NetIcmpEver; }
             // a new network where only TCP 443 has answered (no ping reply, no name lookup yet): a sign-in page can accept TCP
@@ -1286,7 +1288,7 @@ namespace AdeeboMeter
             if (h != "" && h != hint) Once("hint|" + h.Substring(0, Math.Min(30, h.Length)), 600, 1, "hint", h);
             hint = h;
         }
-        volatile Situation.Result situation; internal Situation.Result Sit { get { return situation; } } internal bool OfflineNow { get { return offlineNow; } } internal bool UnconfirmedNow { get { return tcpOnlyNow; } } internal bool MemHigh { get { return memHigh; } } internal bool MemCalmed { get { return memCalmed; } } bool memCalmed;
+        volatile Situation.Result situation; internal Situation.Result Sit { get { return situation; } } internal bool OfflineNow { get { return offlineNow; } } volatile bool noWayNow; internal bool NoWayNow { get { return noWayNow; } } internal bool UnconfirmedNow { get { return tcpOnlyNow; } } internal bool MemHigh { get { return memHigh; } } internal bool MemCalmed { get { return memCalmed; } } bool memCalmed;
         // Home's sentence for the first finding: what it is, how sure, and the first step that fits it
         string HeadFor(Situation.Finding f, Situation.In x, Situation.Result sit, string apipaNow, string linkName, double mem, double cpu, Culprit.Pick busiest, string hogs, string hogsT)
         {
@@ -1295,7 +1297,7 @@ namespace AdeeboMeter
             switch (f.K)
             {
                 case Situation.Kind.NoAddress: return Voice.Red(apipaNow + " is connected, but the router never gave it an address (it has a 169.254 one) - restart the router, or unplug and replug.", AdeeboMeter.L.F(others ? "{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, tell whoever runs this network." : "{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, restart the router.", apipaNow));
-                case Situation.Kind.Offline: return Voice.Red("You're not connected to any network, boss - Wi-Fi is off, the cable is out, or airplane mode is on.", "Not connected to any network (no Wi-Fi, no cable, or airplane mode).");
+                case Situation.Kind.Offline: if (noWayNow) return AdeeboMeter.L.T("This PC is connected, but Windows has found no router to go out through, so nothing online loads. Disconnect and connect again."); return Voice.Red("You're not connected to any network, boss - Wi-Fi is off, the cable is out, or airplane mode is on.", "Not connected to any network (no Wi-Fi, no cable, or airplane mode).");
                 case Situation.Kind.Near: return AdeeboMeter.L.F(others ? "Your router isn't answering, and neither is anything past it. Check the {0}, then tell whoever runs this network." : "Your router isn't answering, and neither is anything past it. Check the {0}, then restart the router.", linkName);
                 case Situation.Kind.Cut: return AdeeboMeter.L.T("Nothing online answers. It could be your router, the modem or your provider - this PC can't tell which.");
                 case Situation.Kind.Down: return Voice.Red("The internet isn't answering at all - your router is fine, so it's the line or your provider.", "The internet isn't answering, but your router is. It's likely the modem, the line or your provider.");

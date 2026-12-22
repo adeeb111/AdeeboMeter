@@ -210,6 +210,11 @@ namespace AdeeboMeter
                 File.WriteAllText(s8, ""); File.WriteAllText(s8 + ".bak", LastSet("backup")); File.Delete(s9);   /* the one in use is empty: its backup */
                 SetupFiles.Update(r, "1.1.9", Path.Combine(r, "download.bin"), v8, null, null, true, x => { }, null); if (!File.ReadAllText(s9).Contains("follow=backup")) throw new Exception("the backup wasn't used");
             }));
+            T("r119 last: one lucky page in an outage is no working internet", () =>
+            {
+                int n = 0; if (Investigate.WebHolds(() => { n++; return n == 1 ? "" : "no answer"; }, 1)) throw new Exception("one page counted as working"); if (n != 2) throw new Exception("asked " + n + " times");
+                if (!Investigate.WebHolds(() => "", 1)) throw new Exception("a web that holds isn't believed");
+            });
             T("Update: settings another program holds are said before anything is stopped, and no history goes by a default", () => LastUpd(r =>
             {
                 string v8 = Path.Combine(r, "1.1.8"), s8 = Path.Combine(v8, SetupFiles.Settings); bool threw = false; File.WriteAllText(s8, LastSet("first"));

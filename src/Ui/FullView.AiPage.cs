@@ -35,20 +35,12 @@ namespace AdeeboMeter
         {
             AiApps.Tick(); Agents.PageOpen = tab == "ai" && Visible;
             long v = System.Threading.Interlocked.Read(ref AiApps.Ver);
-            if (v != aiNavVer) { aiNavVer = v; AiOnBar(); if (navStrip != null) BuildNavBar(); }
+            if (v != aiNavVer) { aiNavVer = v; if (navStrip != null) BuildNavBar(); }
             if (tab != "ai" || aiCanvas == null) return;
             if (Agents.PageOpen) Agents.Tick(M);
             long av = System.Threading.Interlocked.Read(ref Agents.Ver) * 31 + (AgentLab.Testing ? 1 : 0);
             if (av != aiVer) { aiVer = av; aiCanvas.Invalidate(); }
         }
-        static void AiOnBar()
-        {
-            if (Cfg.AiBar) return;   /* 21 Dec (Adeeb): on the bar once for everyone, not only with an AI app */
-            Cfg.AiBar = true; var l = Cfg.NavClean(Cfg.Nav).Split(',').Where(z => z != "").ToList();
-            if (!l.Contains("ai") && l.Count < Cfg.NavMax) { int at = l.IndexOf("time"); if (at < 0) l.Add("ai"); else l.Insert(at, "ai"); Cfg.Nav = Cfg.NavClean(string.Join(",", l)); }
-            Cfg.Save();
-        }
-
         void PaintAi(Graphics g)
         {
             g.TranslateTransform(aiCanvas.AutoScrollPosition.X, aiCanvas.AutoScrollPosition.Y);

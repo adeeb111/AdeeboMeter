@@ -97,7 +97,7 @@ namespace AdeeboMeter
         {
             if (careBusy) return; careBusy = true; careNow = ""; careHung = false; careTemp = null;   /* review r3: the old temp count isn't shown while the new one is counted */
             var tools = Tools2(); var jobs = CareRun.Select(c => tools.FirstOrDefault(t => t.Id == c)).Where(t => t != null).ToList();
-            lock (careRes) { careRes.Clear(); careMsg.Clear(); careBar.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
+            lock (careRes) { careRes.Clear(); careMsg.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
             new Thread(() =>
             {
                 try
@@ -204,9 +204,9 @@ namespace AdeeboMeter
         ToolMemory.Res CareKept(Dictionary<string, List<string[]>> res, string id)
         {
             /* 1.1.9: the soft run may have answered since this page's own run - the newer answer is shown */
-            var later = careBusy ? null : ToolMemory.Latest(id, 7 * 1440); if (later != null && later.At > careAt) return later;
+            var later = careBusy ? null : ToolMemory.Latest(id, ToolMemory.View); if (later != null && later.At > careAt) return later;
             List<string[]> rows; if (res.TryGetValue(id, out rows) && rows != null && rows.Count > 0) return new ToolMemory.Res { Id = id, At = careBusy || careAt == DateTime.MinValue ? DateTime.Now : careAt, Rows = rows };   /* review r2: an answer from the run going now is now, not the last run's time */
-            return ToolMemory.Latest(id, 7 * 1440);
+            return ToolMemory.Latest(id, ToolMemory.View);
         }
         // a tile's state word, its line, and the level its colour follows (-1: no judgement, muted). The colour follows the state,
         // never the words (2 Dec, Bengali: "Checking..." showed in red - the colour of the old answer's problem)
@@ -222,7 +222,7 @@ namespace AdeeboMeter
         internal static void CareTileSays(SectionSay.Tile t, int runState, out string state, out string line, out int lv)
         {
             lv = -1;
-            if (runState == 1) { state = L.T("Checking..."); line = ""; return; }
+            if (runState == 1) { state = L.T("Checking..."); line = !t.Known ? "" : t.Lv == 1 || t.Lv == 2 || t.Info ? SectionSay.Brief(t.Line) : L.T("Nothing to do"); return; }   /* 22 Dec: the older answer stays while its check runs too */
             if (runState == 2) { state = L.T("Waiting..."); line = !t.Known ? L.T("Not checked yet") : t.Lv == 1 || t.Lv == 2 || t.Info ? SectionSay.Brief(t.Line) : L.T("Nothing to do"); return; }   /* 1.1.9: the older answer stays until the new one is in */   /* never "Couldn't check" before its turn */
             if (!t.Known) { state = L.T("Unknown"); line = t.Failed ? L.T("Couldn't check") : L.T("Not checked yet"); return; }
             if (t.Info) { state = L.T("Checked"); line = SectionSay.Brief(t.Line); return; }

@@ -126,7 +126,7 @@ namespace AdeeboMeter
         void HwFactsLoad(bool fresh)
         {
             if (hwFactsBusy) return;
-            var peek = ToolMemory.Latest(PageKeep.Prefix + "hw", 7 * 1440);
+            var peek = ToolMemory.Latest(PageKeep.Prefix + "hw", ToolMemory.View);
             if (!fresh && hwSpecs != null && HwLive.FactsNow != null && (peek == null || peek.At <= hwAt) && PageKeep.Plan(hwAt, false, Cfg.SoftHour == -2, DateTime.Now) == 0) return;
             hwFactsBusy = true; DateTime shownAt = hwAt; if (fresh) { hwReading = true; PageKeep.Asked("hw"); }
             Task.Factory.StartNew(() =>

@@ -46,10 +46,10 @@ namespace AdeeboMeter
         }
         static string NavIcon(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[1] : "star"; }
         static string NavAccent(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[2] : "mine"; }
-        internal static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.Off(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }   /* 21 Dec: AI & Agents only on a PC with an AI app */
+        internal static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.Off(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }
         internal static List<string> NavMore()
         {
-            var bar = NavBar(); var l = Cfg.NavIds.Where(z => !bar.Contains(z) && !Cfg.Off(z)).ToList();   /* 21 Dec (Adeeb): AI & Agents shows all the time, agents or not */
+            var bar = NavBar(); var l = Cfg.NavIds.Where(z => !bar.Contains(z) && !Cfg.Off(z)).ToList();
             foreach (var t in MyTabs()) if (!bar.Contains(t.Id)) l.Add(t.Id);
             return l;
         }

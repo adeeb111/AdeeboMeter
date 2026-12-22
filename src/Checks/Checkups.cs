@@ -31,6 +31,11 @@ namespace AdeeboMeter
         internal static int RuleOf(string id) { int n; return rules.TryGetValue(id ?? "", out n) ? n : 1; }
         internal static List<string> ReadForTest(string file) { var was = testFile; testFile = file; try { var m = new Dictionary<string, Res>(StringComparer.Ordinal); Read(m); return m.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(); } finally { testFile = was; } }
         [ThreadStatic] static string testFile;
+        // 22 Dec (Adeeb: "it should be saving that view until another run is completed"): what a page shows stays, with its time, until a
+        // newer answer replaces it. Verdicts (Home, Ask, a checkup) still use 7 days at most
+        public const double View = 3650.0 * 1440;
+        static bool Shown(string id) { return id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal) || id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal) || Sections.Contains(id); }
+        static bool Failed(List<string[]> rows) { return rows.Count > 0 && rows.All(r => r.Length > 4 && r[1] == "Couldn't check" && r[4] == "u"); }
         static void Read(Dictionary<string, Res> mem)
         {
             try
@@ -45,7 +50,7 @@ namespace AdeeboMeter
                         object idO, key, at, rows; if (!o.TryGetValue("id", out idO) || !o.TryGetValue("at", out at) || !o.TryGetValue("rows", out rows)) continue; o.TryGetValue("key", out key);
                         string id = idO as string; if (string.IsNullOrEmpty(id)) continue;
                         object rl; if ((o.TryGetValue("rule", out rl) && rl is double ? (int)(double)rl : 1) < RuleOf(id)) continue;   /* 22 Dec: made by a rule that was wrong - read again, not shown */
-                        DateTime t; if (!DateTime.TryParseExact(Convert.ToString(at, CultureInfo.InvariantCulture), "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || Clock.Age(t).TotalDays > 7) continue;   /* 19 Dec: dated ahead is as old as can be */
+                        DateTime t; if (!DateTime.TryParseExact(Convert.ToString(at, CultureInfo.InvariantCulture), "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || Clock.Age(t).TotalDays > (Shown(id) ? View / 1440 : 7)) continue;   /* 19 Dec: dated ahead is as old as can be */
                         var rs = (rows as List<object> ?? new List<object>()).OfType<List<object>>().Select(r => r.Select(x => Convert.ToString(x, CultureInfo.InvariantCulture) ?? "").ToArray()).ToList();
                         mem[id] = new Res { Id = id, Key = Convert.ToString(key, CultureInfo.InvariantCulture) ?? "", At = t, Rows = rs };
                     }
@@ -80,7 +85,8 @@ namespace AdeeboMeter
             if (page && rows.Sum(r => r.Sum(x => (x ?? "").Length)) > 600000) { Program.Log("tool memory: " + id + " too big to keep"); return; }   /* the file is read only up to 3 MB */
             lock (k)
             {
-                Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => page ? x ?? "" : Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
+                Load(); Res was; if (Failed(rows) && mem.TryGetValue(id, out was) && !Failed(was.Rows)) return;   /* a check that got no answer never takes the last good one off the page */
+                mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => page ? x ?? "" : Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
                 dirty = true; System.Threading.Interlocked.Increment(ref Version);
             }
             SaveSoon();   /* review: never writes under k (a page reading an answer waited on the disk) */

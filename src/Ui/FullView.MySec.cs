@@ -284,7 +284,7 @@ namespace AdeeboMeter
                 float py = pc.Y + 44 * S;
                 foreach (var t in new[] { new[] { "pcsecure", "Is this PC secure?" }, new[] { "unwanted", "Unwanted programs" }, new[] { "browserext", "Browser extensions" } })
                 {
-                    var kept = ToolMemory.Latest(t[0], 7 * 1440); int lv = kept == null ? 3 : ToolMemory.Level(kept);
+                    var kept = ToolMemory.Latest(t[0], ToolMemory.View); int lv = kept == null ? 3 : ToolMemory.Level(kept);
                     Draw.LvDot(g, lv, pc.X + 16 * S, py + 5 * S, 8 * S, 8 * S);
                     Txt(g, L.T(t[1]), Draw.fSmall, ink, new RectangleF(pc.X + 32 * S, py, pc.Width * 0.36f, 18 * S), nowrap);
                     string line = kept == null ? L.T("not run yet - click to run it") : ToolMemory.Line(kept) != "" ? ToolMemory.Line(kept) : L.T("Nothing to do");

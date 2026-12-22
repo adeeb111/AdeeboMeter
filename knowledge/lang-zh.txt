@@ -7904,7 +7904,7 @@ Moved the router? Walk again and compare.	移动了路由器？再走一遍并�
 New walk	新的走动
 No app on record	没有应用记录
 Off: My PC and Security are checked when you open them.	关：打开“我的电脑”和“安全”时才检查。
-On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	开：在您打开之前安静地检查“我的电脑”“我的网络”和“安全”。只读取本机，玩游戏或用电池时会等待。
+On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	开启：在你打开“我的电脑”“我的网络”“我的应用”“我的安全”和“我的存储”之前，会先安静地检查好。它只读取这台电脑，并发送少量小 ping 来看网络是否正常；玩游戏或使用电池时会等待。
 Only your own router is asked. Kept on this PC.	只询问您自己的路由器。保存在本机。
 Reading the battery's own meter...	正在读取电池自身的读数...
 Reading this PC's parts...	正在读取本机部件...
@@ -9010,3 +9010,7 @@ Your earlier version is running again, with your settings.	您之前的版本已
 it closed again at once	它立即又关闭了
 This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	应用商店更新 AdeeboMeter 后，此命令将失效：届时请重新复制设置，或先在 Windows 设置中打开 AdeeboMeter 的应用执行别名。
 disk wait	磁盘等待
+This PC is connected, but Windows has found no router to go out through, so nothing online loads. Disconnect and connect again.	这台电脑已连接，但 Windows 没有找到可以上网的路由器，所以在线内容都打不开。请断开后重新连接。
+Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	你的 AI 智能体和本地模型：占用多少、花费多少，以及这台电脑是否还有余力。角落显示速度 + 状态。
+Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	关闭：在此视图中隐藏。智能体的活动仍会保留，由“监视 AI 智能体”设置控制。
+Show AI & Agents	显示 AI 与智能体

@@ -2213,7 +2213,7 @@ namespace AdeeboMeter
                     Cfg.SetOff("trade", false); Views.Remember();   /* the gamer wants to learn trading: Trading on, in the Gamer view */
                     if (!Cfg.Nav.StartsWith("home,check,pc,myapps,sec,gamer", StringComparison.Ordinal)) throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after Home and the four groups, 21 Dec): " + Cfg.Nav);
                     foreach (var b in Views.BuiltIn) foreach (var sec in Cfg.Hideable) if (!Views.Default(b[0]).Hidden.Contains(sec) && Views.Default(b[0]).Nav.IndexOf(sec, StringComparison.Ordinal) < 0 && b[0] != "engineer") throw new InvalidOperationException(b[0] + " shows " + sec + " but not in its bar");
-                    Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "") throw new InvalidOperationException("engineer view");
+                    Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "ai") throw new InvalidOperationException("engineer view");
                     Views.Switch("gamer"); if (Cfg.Off("trade")) throw new InvalidOperationException("the Gamer view forgot Trading was turned on");
                     Views.Reset("gamer"); if (!Cfg.Off("trade")) throw new InvalidOperationException("reset the Gamer view");
                     Views.Switch("everyday"); if (Cfg.Preset != "penny" || !Cfg.Off("gamer") || Cfg.Mode != "simple") throw new InvalidOperationException("everyday view");

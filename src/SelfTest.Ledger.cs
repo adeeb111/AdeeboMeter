@@ -442,6 +442,18 @@ namespace AdeeboMeter
                 if (FullView.SecOfForTest("storage") != "pc") bad.Add("My storage left My PC");
                 var ev = Views.Default("everything"); if (ev == null || !ev.Nav.Contains("myapps") || !ev.Nav.Contains("sec") || !ev.Nav.Contains("ai")) bad.Add("Everything misses My Apps, My Security or AI");
                 if (ev != null && Cfg.NavClean(ev.Nav).Split(',').Length != ev.Nav.Split(',').Length) bad.Add("Everything's bar was cut: " + Cfg.NavClean(ev.Nav));
+                foreach (var v in Views.BuiltIn.Select(z => z[0])) { var st = Views.Default(v); bool own = v == "everything" || v == "ai"; if (st.Hidden.Contains("ai") == own || st.Nav.Split(',').Contains("ai") != own) bad.Add(v + (own ? " misses" : " shows") + " AI & Agents"); }
+                {   /* settings from before 22 Dec: the page goes from every kept view but Everything */
+                    string l0 = Views.Line(), h0 = Cfg.HiddenSecs, n0 = Cfg.Nav, v0 = Cfg.View;
+                    try
+                    {
+                        Views.Load("gamer~Gamer~simple/stream+trade+sports/gamer/gamer/0/1/2/15/10/5/10/5/home+gamer+ai+time|my-1~Mine~pro//balanced/auto/0/1/2/15/30/5/30/3/home+ai|everything~Everything~pro//balanced/auto/0/1/2/15/30/5/30/3/home+time+learn");
+                        Cfg.View = "gamer"; Cfg.HiddenSecs = "stream,trade,sports"; Cfg.Nav = "home,gamer,ai,time"; Views.MigrateAi(); string ml = Views.Line();
+                        if (!Cfg.Off("ai") || FullView.NavBar().Contains("ai") || FullView.NavMore().Contains("ai")) bad.Add("AI & Agents still shows in the Gamer view");
+                        if (!ml.Contains("/stream+trade+sports+ai/") || !ml.Contains("my-1~Mine~pro/ai/") || !ml.Contains("everything~Everything~pro//") || !ml.Contains("home+ai+time+learn")) bad.Add("kept views: " + ml);
+                    }
+                    finally { Views.Load(l0); Cfg.HiddenSecs = h0; Cfg.Nav = n0; Cfg.View = v0; }
+                }
                 foreach (var v in new[] { "everyday", "gamer", "engineer" }) { var st = Views.Default(v); if (st == null || !st.Nav.Contains("myapps") || !st.Nav.Contains("sec")) bad.Add(v + " misses My Apps or My Security"); }
                 var app = new Storage.App { Name = "Microsoft Teams", Publisher = "Microsoft Corporation", Version = "25.11.3", Install = "" };
                 var exes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ms-teams.exe" };
