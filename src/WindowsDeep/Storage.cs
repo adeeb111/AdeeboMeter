@@ -493,14 +493,14 @@ namespace AdeeboMeter
         static void Measure(Walker w, bool last)
         {
             var p = w.P; long held = Held(w); if (held > p.PeakHeld) p.PeakHeld = held;
-            long app = 0; try { using (var me = System.Diagnostics.Process.GetCurrentProcess()) app = me.PrivateMemorySize64; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            long app = Math.Max(0, Native.PrivateBytes());   /* 22 Dec (memory): Process.PrivateMemorySize64 read every process and thread of the PC, garbage each time */
             if (app > p.PeakApp) p.PeakApp = app;
             if (last) return;
             if (held > p.MemLean && !w.Lean) { w.Lean = true; Program.Log("storage: lean at " + (held >> 20) + " MB held"); }
             if (held > p.MemStop) { p.TooBig = true; p.Stop = true; Program.Log("storage: stopped at " + (held >> 20) + " MB held (app " + (app >> 20) + " MB)"); return; }
             if (app > p.AppMax)
             {
-                GC.Collect(); try { using (var me = System.Diagnostics.Process.GetCurrentProcess()) app = me.PrivateMemorySize64; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                GC.Collect(); app = Math.Max(0, Native.PrivateBytes());
                 if (app > p.AppMax) { p.LowMem = true; p.Stop = true; Program.Log("storage: paused - the app is at " + (app >> 20) + " MB (the walk holds " + (held >> 20) + " MB); it goes on later"); }
             }
         }

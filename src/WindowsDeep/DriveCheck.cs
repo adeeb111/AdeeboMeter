@@ -234,7 +234,7 @@ namespace AdeeboMeter
                     lock (gate) if (Prog == p) { Running = ""; Prog = null; }   /* hunt 19 H2-8: a walk let go of (stuck) never clears a newer one */
                     var f = Finished; if (f != null && !p.LetGo) try { f(drive, s); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check done: " + e.Message); }
                 }
-            }, 16 << 20) { IsBackground = true, Name = "drive check", Priority = ThreadPriority.Lowest }.Start();   /* a big stack: the walk goes one call a folder level */
+            }, 2 << 20) { IsBackground = true, Name = "drive check", Priority = ThreadPriority.Lowest }.Start();   /* the walk goes one call a folder level, at most 400 (Storage.MaxDepth). 22 Dec (memory): .NET takes the whole stack at once - 16 MB of it was most of what My storage added */
             return true;
         }
         // one line in What's happened: the check, and how much the drive changed since the one before
