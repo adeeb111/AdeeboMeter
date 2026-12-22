@@ -332,7 +332,12 @@ namespace AdeeboMeter
         }
         // the program that moved the most disk data in the last minute ("" when nothing moved 5 MB)
         internal static long IoLastMinute(string name) { lock (ioMin) { if (ioMin.Count == 0) return 0; long b; return ioMin[ioMin.Count - 1].TryGetValue(name, out b) ? b : 0; } }
-        internal static string TopIo() { lock (ioMin) { if (ioMin.Count == 0) return ""; var d = ioMin[ioMin.Count - 1]; var top = d.OrderByDescending(x => x.Value).FirstOrDefault(); return top.Value > 5L << 20 ? top.Key : ""; } }
+        internal static string TopIo() { lock (ioMin) { if (ioMin.Count == 0) return ""; var d = ioMin[ioMin.Count - 1]; return Mover(d, 5L << 20); } }
+        // who moved the most: only when it is a fair part of the whole, else nobody is named
+        internal static string Mover(Dictionary<string, long> d, long atLeast) { var top = d.OrderByDescending(x => x.Value).FirstOrDefault(); return top.Key != null && top.Value > atLeast && top.Value >= d.Values.Sum() * 0.3 ? top.Key : ""; }
+        // the bytes each program has moved so far, and who moved the most between two looks
+        internal static Dictionary<string, long> IoNow() { var all = ProcSnap.Take(); if (all == null) return null; var cur = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); foreach (var q in all) { if (q.Pid == 0 || q.Name == "") continue; long o; cur.TryGetValue(q.Name, out o); cur[q.Name] = o + q.ReadBytes + q.WriteBytes; } return cur; }
+        internal static string MoverSince(Dictionary<string, long> was, Dictionary<string, long> now) { if (was == null || now == null) return ""; var d = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); foreach (var kv in now) { long o; if (was.TryGetValue(kv.Key, out o) && kv.Value > o) d[kv.Key] = kv.Value - o; } return Mover(d, 3L << 20); }
         public static List<string[]> Disk(Monitor m)
         {
             var rows = new List<string[]>();
@@ -364,9 +369,16 @@ namespace AdeeboMeter
                 double free = d.AvailableFreeSpace, size = d.TotalSize; if (size <= 0) continue; string trend = SpaceTrend(d.Name);
                 bool win = string.Equals(d.Name.TrimEnd('\\'), sys.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); int lv = SpaceLevel(free / size);
                 /* review: only the Windows drive slows Windows down - another drive's space is information */
+                if (!win && OtherFull(d)) { rows.Add(R(1, "Space on " + d.Name.TrimEnd('\\'), (free / 1073741824).ToString("0.00", CultureInfo.CurrentCulture) + " GB free of " + Gb(size) + trend, "Almost no room: saving to this drive may fail.", "w")); continue; }
                 rows.Add(R(win ? lv : 3, "Space on " + d.Name.TrimEnd('\\'), Gb(free) + " free of " + Gb(size) + trend, win && lv > 0 ? "Windows slows down and can't update when the system disk is nearly full. 'Where did my space go?' shows the usual suspects." : !win && lv > 0 ? "Not the Windows drive - only matters for what you save there." : "", "w"));
             }
             return rows;
+        }
+        // another drive with next to nothing left (a maker's recovery partition is full by design)
+        internal static bool OtherFull(DriveInfo d)
+        {
+            try { return d.DriveType == DriveType.Fixed && d.IsReady && !string.Equals(d.Name.TrimEnd('\\'), (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && Situation.RoomGone(d.AvailableFreeSpace / 1073741824.0, d.TotalSize / 1073741824.0) && !Monitor.MakersOwn(d.VolumeLabel) && !Storage.CloudDrive(d); }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
         }
         // free space on the Windows drive judged: under 10% a problem, under 20% worth a look - Disk, Tidy and PC Care's bar agree
         internal static int SpaceLevel(double fracFree) { return double.IsNaN(fracFree) ? 3 : fracFree < 0.1 ? 2 : fracFree < 0.2 ? 1 : 0; }

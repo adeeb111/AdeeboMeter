@@ -45,6 +45,29 @@ namespace AdeeboMeter
         public double TotalGB, UsedGB, CommitLimitGB, CommitUsedGB;
         public double DiskReadMBs = double.NaN, DiskWriteMBs = double.NaN;
         public string CFree = "";
+        // Disk is the disk Windows runs from (the verdicts use it: a backup to another drive slows nothing); this is the busiest one, which is what's shown
+        internal double DiskTop = double.NaN; internal volatile string DiskTopName = "";
+        // the room on the drives: the Windows one, and the fullest other one. A maker's own recovery partition is full by design
+        internal sealed class Drives { public string Win = "", Other = ""; public double WinFree = double.NaN, WinSize = double.NaN, OtherFree = double.NaN, OtherSize = double.NaN; }
+        internal volatile Drives Room;
+        internal static bool MakersOwn(string label) { string l = (label ?? "").ToLowerInvariant(); return l.Contains("recovery") || l.Contains("restore") || l.Contains("reserved") || l == "tools" || l == "image"; }
+        internal void LookDrives()
+        {
+            try
+            {
+                var d = new Drives(); string sys = (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\');
+                foreach (var v in DriveInfo.GetDrives())
+                    try
+                    {
+                        if (v.DriveType != DriveType.Fixed || !v.IsReady) continue; string n = v.Name.TrimEnd('\\'); double free = v.AvailableFreeSpace / 1073741824.0, size = v.TotalSize / 1073741824.0;
+                        if (string.Equals(n, sys, StringComparison.OrdinalIgnoreCase)) { d.Win = n; d.WinFree = free; d.WinSize = size; continue; }
+                        if (!Situation.RoomGone(free, size) || d.OtherFree <= free || MakersOwn(v.VolumeLabel) || Storage.CloudDrive(v)) continue; d.Other = n; d.OtherFree = free; d.OtherSize = size;
+                    }
+                    catch (IOException) { } catch (UnauthorizedAccessException) { }   /* one unreadable drive never hides the rest */
+                Room = d;
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
         public NetworkInterface Primary;
         public string Adapter = "", AdapterKind = "LAN" /* until LinkRead */, LinkSpeed = "", Gateway = "", DnsServer = "", IfaceId = "", Gateway6 = "";   /* Gateway6: an IPv6-only network's router (no IPv4 gateway at all) */
         public bool VpnUp; public string VpnName = "", VpnSet = ""; public int VpnMtu, PrimaryMtu; public bool PhysUp = true;   /* VpnSet: every VPN adapter that's up (an always-on one like Tailscale hid a work VPN connecting); PhysUp: a real cable or Wi-Fi adapter is up */
@@ -221,7 +244,7 @@ namespace AdeeboMeter
             try
             {
                 var pq = pdh; double pIdleV, pRd, pWr;
-                if (pq != null) { if (pq.Read(out pIdleV, out pRd, out pWr)) { Disk.Add(Clamp(100 - pIdleV)); DiskReadMBs = pRd / 1048576.0; DiskWriteMBs = pWr / 1048576.0; } else Disk.Add(double.NaN); }
+                if (pq != null) { if (pq.Read(out pIdleV, out pRd, out pWr)) { double all = Clamp(100 - pIdleV); Disk.Add(double.IsNaN(pq.Win) ? all : pq.Win); DiskTopName = pq.TopName; DiskTop = double.IsNaN(pq.Top) ? all : Math.Max(pq.Top, 0); DiskReadMBs = pRd / 1048576.0; DiskWriteMBs = pWr / 1048576.0; } else Disk.Add(double.NaN); }
                 else if (pcIdle != null) { Disk.Add(Clamp(100 - pcIdle.NextValue())); DiskReadMBs = pcRead.NextValue() / 1048576.0; DiskWriteMBs = pcWrite.NextValue() / 1048576.0; }
                 else Disk.Add(double.NaN);
             }
@@ -435,7 +458,7 @@ namespace AdeeboMeter
         internal bool LooksWrong()
         {
             if (NetProxied) return false; double[] v; bool vpn; lock (L) { v = NetPing.Values(10); vpn = VpnUp; } if (v.Length < 2) return false;
-            if (v.Count(double.IsNaN) >= 3 || double.IsNaN(v[v.Length - 1]) && double.IsNaN(v[v.Length - 2])) return true;
+            if (v.Count(double.IsNaN) >= 2 || double.IsNaN(v[v.Length - 1]) && double.IsNaN(v[v.Length - 2])) return true;
             double ug, un, ms = Ring.Middle(v.Skip(Math.Max(0, v.Length - 5)).ToArray()); Baseline.Usual(Brain.NetKey, out ug, out un);
             return Situation.SlowLv(ms, un, vpn ? Situation.NetAmberVpn : Situation.NetAmber, vpn ? Situation.NetRedVpn : Situation.NetRed, vpn ? Situation.NetAmberVpn : Situation.NetAmber) > 0;
         }
@@ -461,11 +484,12 @@ namespace AdeeboMeter
             int g0 = netGen; bool ever; lock (L) ever = NetEverReplied; signAt = Clock.Mono;
             new Thread(() => { try { bool page = BreakCheck.IsSignIn(BreakCheck.SignInPage(), ever); if (g0 == netGen) SignInSeen = page ? 1 : 0; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sign-in look: " + e.Message); } finally { System.Threading.Interlocked.Exchange(ref signBusy, 0); } }) { IsBackground = true, Name = "signin", Priority = ThreadPriority.BelowNormal }.Start();
         }
+        // 22 Dec (truth test): when two of the last ten went unanswered it asks up to 24 times (12 s at most) - a line that loses one in five needs that many to prove it
         // a check someone started: up to 9 questions at once, only when the address looks wrong and the background hasn't asked enough
         internal void LookAgain()
         {
             if (Cfg.NetSec == 0 || Policy.NoInternetCheck || !LooksWrong()) return;
-            for (int i = 0; i < 9; i++) { double[] o; double[] v; lock (L) { o = (Clock.Mono - otherAt).TotalSeconds <= 60 ? Other.Values(30) : new double[0]; v = NetPing.Values(30); } bool dead = v.Length > 1 && double.IsNaN(v[v.Length - 1]) && double.IsNaN(v[v.Length - 2]); if (o.Length >= (dead ? 2 : v.Count(double.IsNaN) >= 3 ? 9 : 3)) return; SecondLook(true); }
+            var t0 = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 24 && t0.Elapsed.TotalSeconds < 12; i++) { double[] o; double[] v; lock (L) { o = (Clock.Mono - otherAt).TotalSeconds <= 60 ? Other.Values(30) : new double[0]; v = NetPing.Values(30); } bool dead = v.Length > 1 && double.IsNaN(v[v.Length - 1]) && double.IsNaN(v[v.Length - 2]); if (o.Length >= (dead ? 2 : v.Skip(Math.Max(0, v.Length - 10)).Count(double.IsNaN) >= 2 ? 24 : v.Count(double.IsNaN) >= 3 ? 9 : 3)) return; SecondLook(true); }
         }
         // a new network (or a VPN on or off, or a wake-up): nothing measured on the last one is judged on this one
         internal void NewNetwork()
@@ -1237,7 +1261,7 @@ namespace AdeeboMeter
             else if (call && jit > 30) Set(1, string.Format(Voice.P("Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.", "Your call may stutter: the line is unsteady (the delay varies by {0}). If it does, turn video off."), Draw.Fmt(jit, "0", " ms")));
             else if (sit.Has(Situation.Kind.Unconfirmed)) { Set(0, AdeeboMeter.L.T("Connected, but the internet isn't confirmed yet. Open your browser: a sign-in page may be waiting.")); waiting = true; }
             else if (sit.Has(Situation.Kind.Proxy)) { Set(0, AdeeboMeter.L.T("Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.")); waiting = true; }
-            else if (call && sit.Lv == 0) Set(0, Voice.P("Call looks smooth. Go impress them.", "No trouble seen on your side of this call."));   /* hunt 19 T15-1: a slow leg or a busy PC is said, even in a call */
+            else if (call && sit.Lv == 0 && !sit.Has(Situation.Kind.Thin)) Set(0, Voice.P("Call looks smooth. Go impress them.", "No trouble seen on your side of this call."));   /* hunt 19 T15-1: a slow leg or a busy PC is said, even in a call */
             else if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} is only half connected: the router gave it no IPv4 address, so some sites and apps may fail. Reconnect; if that doesn't help, restart the router.", apipaNow));
             // review 1.1.6 D1 #1: nothing past this PC measured yet (or every check is off) - say so, never a green "all quiet" from no data
             else if (sit.Few) { Set(0, AdeeboMeter.L.T("Checking your connection...")); waiting = true; }   /* the first seconds on a network: too early for "all quiet" */
@@ -1245,6 +1269,8 @@ namespace AdeeboMeter
             // hunt 19 T15-1: the internet leg not measured (its check off or stale) - never "All quiet" over it
             else if (sit.NoNet) { Set(0, Cfg.NetSec == 0 ? AdeeboMeter.L.T("Your router answers - the internet check is off in Settings, so the internet isn't judged.") : AdeeboMeter.L.T("Your router answers - the internet hasn't been checked lately.")); waiting = true; }
             else if (sit.Doubt && f == null) { Set(0, SituationNow.DoubtText(sit)); waiting = true; }
+            else if (sit.Has(Situation.Kind.Thin)) { Set(0, SituationNow.Thin(sit.Get(Situation.Kind.Thin))); waiting = true; }   /* never "All quiet" beside its own loss */
+            else if (sit.Has(Situation.Kind.Space)) Set(0, SituationNow.Room(sit.Get(Situation.Kind.Space)));
             else if (memCalm) Set(0, AdeeboMeter.L.F("Memory use is high ({0}%), as usual on this PC, and it isn't causing trouble now. Closing {1} would free the most.", mem.ToString("0", CultureInfo.CurrentCulture), two(topShut)));   /* 19 Dec (T1-7): the reading now, not minutes the state doesn't really count */
             else if (sit.NoPc && PcRecord.Mine(this).Count >= 3) { Set(0, AdeeboMeter.L.T("Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.")); waiting = true; }
             else Set(0, Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet."));
@@ -1313,6 +1339,8 @@ namespace AdeeboMeter
                 case Situation.Kind.Loss: return AdeeboMeter.L.F("The internet is losing replies: {0} of the last {1}.", f.Lost, f.Sent) + where;
                 case Situation.Kind.Slow: return AdeeboMeter.L.F("The internet is slow to answer ({0}).", ms) + where;
                 case Situation.Kind.Upload: return AdeeboMeter.L.T("This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.");
+                case Situation.Kind.Download: return SituationNow.Download(f);
+                case Situation.Kind.Space: return SituationNow.Room(f);
                 case Situation.Kind.NamesDown: return Voice.Red("The internet's there but DNS lost the phone book - sites won't open by name.", "Websites may not open: the service that finds their addresses (DNS) isn't answering.");
                 case Situation.Kind.NamesSlow: if (f.Sent > 0) return SituationNow.Names(f); return Voice.Red("DNS is taking the scenic route (" + ms + ") - pages will be slow to start.", string.Format(AdeeboMeter.L.T("Websites are slow to start: finding their addresses (DNS) takes {0} ms."), n(f.Ms)));
                 case Situation.Kind.Memory: return f.Lv < 2 ? AdeeboMeter.L.F("Memory is nearly full ({0}%) but Windows is coping - {1} use the most.", n(mem), hogsT) : Voice.Red("Your PC is cooked, boss - memory is full (" + n(mem) + "%), so Windows keeps swapping programs to the disk. " + hogs + " are the hungry ones.", AdeeboMeter.L.F("This PC is short of memory ({0}% used), which slows everything down. {1} use the most - close what you don't need.", n(mem), hogsT));
@@ -1385,7 +1413,7 @@ namespace AdeeboMeter
             s.Chip = level == 2 ? Voice.ByLevel(2, "Needs you", "Problem") /* hunters13 display L-3: a real problem is named plainly */ : level == 1 ? AdeeboMeter.L.T("Busy") : s.Waiting ? AdeeboMeter.L.T("Checking") : Voice.P("All quiet", "OK");
             if (level == 0 && !s.Waiting) { string eve = Trading.EveningLine() ?? Views.ChipLine(); if (eve != null) s.Chip = eve; }   /* 17 Dec: never over "Checking" */
             var rm = Remote.Now; if (rm != null && rm.Active) s.Chip = AdeeboMeter.L.T("Phone linked") + " · " + s.Chip;   /* hunters12 display ML-2: words, not an emoji the font can't draw */   /* the widget shows a phone is connected, the whole time   // opt-in: the day's close, 17:30-19:00 - a problem always wins */
-            s.Cpu = Cpu.Last; s.Mem = Mem.Last; s.Disk = Disk.Last; s.Down = Down.Last; s.Up = Up.Last;
+            s.Cpu = Cpu.Last; s.Mem = Mem.Last; s.DiskWin = Disk.Last; s.Disk = double.IsNaN(DiskTop) || DiskTop < s.DiskWin ? s.DiskWin : DiskTop; s.DiskName = DiskTopName; s.Down = Down.Last; s.Up = Up.Last;
             s.DownHist = Down.Values(60); s.UpHist = Up.Values(60);
             s.MemText = UsedGB.ToString("0.0", CultureInfo.CurrentCulture) + " / " + TotalGB.ToString("0", CultureInfo.CurrentCulture) + " GB";
             s.DiskText = Draw.Fmt(s.Disk, "0", "% active");
@@ -1635,24 +1663,58 @@ namespace AdeeboMeter
             }
             return true;
         }
+        // every instance of a wildcard counter, from the last Read (an item is 24 bytes: the name's address, the state at 8, the value at 16)
+        [DllImport("pdh.dll", EntryPoint = "PdhGetFormattedCounterArrayW", CharSet = CharSet.Unicode)] static extern uint PdhGetFormattedCounterArray(IntPtr counter, uint format, ref uint size, ref uint count, IntPtr items);
+        public List<KeyValuePair<string, double>> Each(int i)
+        {
+            var l = new List<KeyValuePair<string, double>>(); if (q == IntPtr.Zero || i >= cs.Length || cs[i] == IntPtr.Zero) return l; uint size = 0, n = 0;
+            try
+            {
+                if (PdhGetFormattedCounterArray(cs[i], FmtDouble | NoCap100, ref size, ref n, IntPtr.Zero) != 0x800007D2 || size == 0 || size > 65536) return l;   /* PDH_MORE_DATA: how much room it wants */
+                IntPtr mem = Marshal.AllocHGlobal((int)size);
+                try
+                {
+                    if (PdhGetFormattedCounterArray(cs[i], FmtDouble | NoCap100, ref size, ref n, mem) != 0) return l;
+                    for (int k = 0; k < n; k++) { IntPtr it = new IntPtr(mem.ToInt64() + k * 24); int st = Marshal.ReadInt32(it, 8); if (st != 0 && st != 1) continue; l.Add(new KeyValuePair<string, double>(Marshal.PtrToStringUni(Marshal.ReadIntPtr(it)) ?? "", BitConverter.Int64BitsToDouble(Marshal.ReadInt64(it, 16)))); }
+                }
+                finally { Marshal.FreeHGlobal(mem); }
+            }
+            catch (EntryPointNotFoundException) { }
+            return l;
+        }
         public void Dispose() { if (q != IntPtr.Zero) { PdhCloseQuery(q); q = IntPtr.Zero; } }
     }
     // the sampler's disk numbers (Hunt4): idle %, read and write bytes a second - one PDH collect a second
     sealed class DiskPdh : IDisposable
     {
-        readonly Pdh p; readonly double[] v = new double[3];
+        readonly Pdh p; readonly double[] v = new double[4];
+        // 22 Dec (truth test): the average of all disks hides a full one (one of two flat out read 50%). Win: the disk Windows runs from, which is the one
+        // that makes everything wait; Top: the busiest, by its drive letters. NaN when only the average could be read
+        public double Win = double.NaN, Top = double.NaN; public string TopName = "";
         DiskPdh(Pdh p) { this.p = p; }
         public static DiskPdh Open()
         {
-            var p = Pdh.Open(new[] { @"\PhysicalDisk(_Total)\% Idle Time", @"\PhysicalDisk(_Total)\Disk Read Bytes/sec", @"\PhysicalDisk(_Total)\Disk Write Bytes/sec" });
+            var p = Pdh.Open(new[] { @"\PhysicalDisk(_Total)\% Idle Time", @"\PhysicalDisk(_Total)\Disk Read Bytes/sec", @"\PhysicalDisk(_Total)\Disk Write Bytes/sec", @"\PhysicalDisk(*)\% Idle Time" });
             return p == null ? null : new DiskPdh(p);
         }
         // false until two collects exist (a rate needs two) or when a read failed
         public bool Read(out double idle, out double read, out double write)
         {
-            bool ok = p.Read(v); idle = v[0]; read = v[1]; write = v[2];
+            bool ok = p.Read(v); Win = Top = double.NaN; TopName = ""; if (ok) Each(p.Each(3), SysLetter, this); idle = v[0]; read = v[1]; write = v[2];
             return ok && !double.IsNaN(idle) && !double.IsNaN(read) && !double.IsNaN(write);
         }
-        public void Dispose() { p.Dispose(); }
+        static readonly string SysLetter = (System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\').ToUpperInvariant();
+        // the instances are "0 C: D:", "1 E:" and "_Total"; the values are the idle share
+        internal static void Each(List<KeyValuePair<string, double>> all, string sys, DiskPdh into)
+        {
+            foreach (var kv in all)
+            {
+                if (kv.Key == "_Total" || double.IsNaN(kv.Value)) continue; double busy = Math.Max(0, Math.Min(100, 100 - kv.Value)); var w = kv.Key.ToUpperInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (w.Skip(1).Contains(sys)) into.Win = busy;
+                if (double.IsNaN(into.Top) || busy > into.Top) { into.Top = busy; into.TopName = w.Length > 1 ? string.Join(" ", w.Skip(1).ToArray()) : "disk " + kv.Key; }
+            }
+        }
+        internal static DiskPdh ForTest() { return new DiskPdh(null); }
+        public void Dispose() { if (p != null) p.Dispose(); }
     }
 }

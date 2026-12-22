@@ -27,7 +27,7 @@ namespace AdeeboMeter
         // 22 Dec: a fix to how something is read or judged must not be undone by an answer kept from before it ("virtualization
         // off" stayed on Hardware for a day). Raise an id's number when its answers change meaning: the older kept ones are left out
         // 2: Hardware's virtualization; who signed the start-up programs; memory per program (Clean-up); who keeps the PC busy
-        static readonly Dictionary<string, int> rules = new Dictionary<string, int>(StringComparer.Ordinal) { { "page:hw", 2 }, { "page:apps", 2 }, { "tidy", 2 }, { "pcwhy", 2 }, { "prematch", 2 }, { "golive", 2 }, { "marketopen", 2 } };
+        static readonly Dictionary<string, int> rules = new Dictionary<string, int>(StringComparer.Ordinal) { { "page:hw", 2 }, { "page:apps", 2 }, { "tidy", 2 }, { "pcwhy", 3 }, { "precall", 2 }, { "prematch", 2 }, { "golive", 2 }, { "marketopen", 2 } };
         internal static int RuleOf(string id) { int n; return rules.TryGetValue(id ?? "", out n) ? n : 1; }
         internal static List<string> ReadForTest(string file) { var was = testFile; testFile = file; try { var m = new Dictionary<string, Res>(StringComparer.Ordinal); Read(m); return m.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(); } finally { testFile = was; } }
         [ThreadStatic] static string testFile;
@@ -243,7 +243,7 @@ namespace AdeeboMeter
 
         // ---------- the verdict
         public sealed class Area { public string Name = ""; public int Lv = 3; public string Line = ""; }
-        public sealed class Fact { public int Lv; public string Area = "", Name = "", Val = "", Adv = "", Src = "", SrcId = "", Act = ""; public DateTime At; public bool Kept; }
+        public sealed class Fact { public int Lv; public string Area = "", Name = "", Val = "", Adv = "", Src = "", SrcId = "", Act = ""; public DateTime At; public bool Kept, Out, Tip;   /* Out: nothing online works, which leads every answer; Tip: a guided check's end that names no fault of this moment */ }
         public sealed class Verdict
         {
             public readonly List<string> NotRun = new List<string>();   /* the steps the time limit left out, by their check id */
@@ -251,6 +251,7 @@ namespace AdeeboMeter
             public List<Area> Areas = new List<Area>(); public List<Fact> Why = new List<Fact>(); public List<KeyValuePair<string, string>> Do = new List<KeyValuePair<string, string>>(); public List<string> RuledOut = new List<string>();
             public List<Fact> All = new List<Fact>();
             /* 21 Dec (diagnosis): one shape for every answer - Dx.Shape fills it */
+            public string HeadArea = "";   /* the area the sentence is about: only findings there support it */
             public string Confidence = "", Basis = "", Verify = ""; public DateTime Started = DateTime.MinValue; public bool Led, LedTested;   /* LedTested: the leading rule rests on a test run in this checkup, not on kept facts */
             public List<string> Affected = new List<string>(), Against = new List<string>(), Missing = new List<string>();
         }
@@ -297,7 +298,7 @@ namespace AdeeboMeter
             int ep0 = m == null ? 0 : m.Epoch; bool mixed = false;   /* T5-8: sleep or a new network during the run */
             /* the kind of link comes from the link: no "Wi-Fi" finding on a PC that hangs on a cable */
             if (m != null) { string kind; lock (m.L) kind = m.AdapterKind; if (kind == "LAN" && d.Steps.Any(s => s.Area == "Wi-Fi")) { var w = new Def { Id = d.Id, Title = d.Title, Icon = d.Icon, Blurb = d.Blurb, Seconds = d.Seconds, Ask = d.Ask }; foreach (var s in d.Steps) w.Steps.Add(s.Area != "Wi-Fi" ? s : new Step { Area = "Connection", Kind = s.Kind, Id = s.Id, Inputs = s.Inputs, Ttl = s.Ttl }); d = w; } }
-            foreach (var s in d.Steps)
+            bool webHeld = false; foreach (var s in d.Steps)
             {
                 if (stop != null && stop()) { v.Stopped = true; break; }
                 var ins = s.Inputs.Select(i => i.Replace("{in}", input ?? "")).ToArray(); string key = string.Join("|", ins).TrimEnd('|');
@@ -325,11 +326,12 @@ namespace AdeeboMeter
                     else if (left() < 5) { v.NotRun.Add("whatswrong " + s.Id); v.Stopped = true; continue; }
                     else if (!Investigate.Run(s.Id, m, g, (int)left())) { v.NotRun.Add("whatswrong " + s.Id); v.Stopped = true; g.Lv = -1; }
                     foreach (var o in g.ObservedCopy()) v.All.Add(new Fact { Lv = int.Parse(o[1], CultureInfo.InvariantCulture), Area = s.Area, Name = o[2], Val = o[3], Src = g.Title, SrcId = "flow:" + s.Id, At = DateTime.Now });
-                    if (g.Lv >= 0 && g.Finding != "") v.All.Add(new Fact { Lv = g.Lv, Area = s.Area, Name = "Verdict", Val = g.Finding, Src = g.Title, SrcId = "flow:" + s.Id, At = DateTime.Now, Act = g.GoTab });
+                    webHeld |= g.WebHeld; if (g.Lv >= 0 && g.Finding != "") v.All.Add(new Fact { Lv = g.Lv, Area = s.Area, Name = "Verdict", Val = g.Finding, Tip = g.Tip, Adv = g.GoLabel, Src = g.Title, SrcId = "flow:" + s.Id, At = DateTime.Now, Act = g.GoTab });
                 }
             }
             if (stop != null && stop()) v.Stopped = true;   /* stopped during its last step */
             if (m != null && m.Epoch != ep0) mixed = true;
+            if (m != null && !v.Stopped && !webHeld && !mixed) try { Outage(v, d, Situation.Judge(SituationNow.Of(m)));   /* no new questions: the steps asked them */ } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup outage: " + e.Message); }
             Judge(v, d, Decide.Facts(m));
             if (mixed) v.Also = L.T("The network changed during this checkup (sleep or another network) - run it again for one clean answer.") + (v.Also != "" ? " " + v.Also : "");
             /* 19 Dec (T62-1): a stopped checkup says so - "nothing wrong" from the steps that ran is not a finished all-clear,
@@ -344,6 +346,15 @@ namespace AdeeboMeter
             ToolMemory.Save(); if (!v.Stopped) LastVerdict = v; return v;
         }
 
+        // 22 Dec (truth test): a dead line leads the answer of every checkup that looks at the network, whatever its steps caught - one that began
+        // a moment before the line went, or saw one late reply, said "17% free". Read once more at the end, by the judgement Home uses
+        internal static void Outage(Verdict v, Def d, Situation.Result sit)
+        {
+            var f = sit == null ? null : sit.Top; if (f == null || f.Lv != 2 || !Situation.IsDead(f.K)) return;
+            var step = d.Steps.FirstOrDefault(s => s.Kind == "flow" && s.Id != "pc"); if (step == null) return;
+            var own = v.All.FirstOrDefault(x => x.Name == "Verdict" && x.Lv == 2 && x.Area == step.Area && x.SrcId == "flow:" + step.Id); if (own != null && (step.Id == "whats" || step.Id == "slow")) { own.Out = true; return; }   /* these two name the dead part themselves */
+            v.All.Add(new Fact { Lv = 2, Area = step.Area, Name = "No internet", Val = SituationNow.OutEn(f), SrcId = "now", Src = "Home", At = DateTime.Now, Out = true, Act = "guide:whats", Adv = "Run What's wrong?" });
+        }
         // the facts the rules can name: <tool id>:1 / :2 when that tool found something worth a look / a problem, <area>:2 ...
         public static Dictionary<string, string> ToolFacts(Verdict v)
         {
@@ -351,10 +362,11 @@ namespace AdeeboMeter
             foreach (var x in v.All.Where(z => z.Lv == 1 || z.Lv == 2))
             {
                 string id = x.SrcId.StartsWith("flow:", StringComparison.Ordinal) ? x.SrcId.Substring(5) : x.SrcId, area = x.Area.ToLowerInvariant().Replace(' ', '_'); if (area == "connection") area = "wi-fi";   /* the same step on a cable: the rules know it by one name */
+                string said = x.Name == "Verdict" && x.Val != "" ? x.Val : x.Name + (x.Val != "" ? ": " + x.Val : "");   /* "Fix this first: Verdict: ..." */
                 Decide.RowFact(f, id, x.Lv, x.Name, x.Val);
-                if (!f.ContainsKey(id + ":1")) f[id + ":1"] = x.Name + (x.Val != "" ? ": " + x.Val : "");
-                if (x.Lv == 2 && !f.ContainsKey(id + ":2")) f[id + ":2"] = x.Name + (x.Val != "" ? ": " + x.Val : "");
-                if (!f.ContainsKey("area." + area + ":" + x.Lv)) f["area." + area + ":" + x.Lv] = x.Name + (x.Val != "" ? ": " + x.Val : "");
+                if (!f.ContainsKey(id + ":1")) f[id + ":1"] = said;
+                if (x.Lv == 2 && !f.ContainsKey(id + ":2")) f[id + ":2"] = said;
+                if (!f.ContainsKey("area." + area + ":" + x.Lv)) f["area." + area + ":" + x.Lv] = said;
             }
             return f;
         }
@@ -372,20 +384,24 @@ namespace AdeeboMeter
             var cant = v.All.Any(x => x.Lv == 1 || x.Lv == 2) ? null : v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (cant != null && cant.Lv != 3) cant = null;
             if (cant != null) foreach (var a in v.Areas.Where(a => a.Name == cant.Area)) { a.Lv = 3; a.Line = cant.Val; }
             v.Lv = v.Areas.Where(a => a.Lv <= 2).Select(a => a.Lv).DefaultIfEmpty(3).Max();
-            var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(x => x.Lv).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();
+            bool state = Rank.AsksState(d.Id); Func<Fact, int> rank = x => x.Out ? 9 : Rank.Of(x.Lv, x.Tip || Rank.Standing(x.SrcId, x.Name, x.Val), state);   /* 22 Dec: what is wrong now comes before what is always so (Rank) */
+            var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(rank).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();
             var whyAll = bad.GroupBy(x => x.Name + "|" + x.Val).Select(g => g.First()).ToList(); v.Why = whyAll.Take(8).ToList(); v.WhyMore = Math.Max(0, whyAll.Count - 8);
             // the rules: the shared facts and every tool's own, for this checkup
             var facts = new Dictionary<string, string>(known, StringComparer.Ordinal); foreach (var id in v.All.Select(x => x.SrcId ?? "").Distinct()) foreach (var old in facts.Keys.Where(z => z.StartsWith(id + "[", StringComparison.Ordinal)).ToList()) facts.Remove(old);   /* the rows just read, never an older row beside them */ foreach (var kv in ToolFacts(v)) facts[kv.Key] = kv.Value;
             var rules = Decide.Rules().Where(r => Decide.Matches(r, d.Id, facts)).OrderByDescending(r => r.Lv == 3 ? -1 : r.Lv).ToList();
-            var lead = rules.FirstOrDefault(r => r.Lead && r.Lv >= Math.Min(2, Math.Max(0, v.Lv == 3 ? 0 : v.Lv)));
-            var worst = v.Why.FirstOrDefault(x => x.Name != "Verdict") ?? v.Why.FirstOrDefault();
+            var worst = v.Why.FirstOrDefault(x => x.Out) ?? v.Why.FirstOrDefault(x => x.Name != "Verdict"); if (worst == null || v.Why.Count > 0 && rank(v.Why[0]) > rank(worst)) worst = v.Why.FirstOrDefault();
             /* 22 Dec: the first guided check already weighed its own rows - at the same level its finding is said, not one of its rows */
-            var said = v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (said != null && worst != null && said.Val != "" && said.Lv <= 2 && said.Lv >= worst.Lv) worst = said;
+            var said = v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (said != null && worst != null && said.Val != "" && said.Lv <= 2 && said.Lv > 0 && !worst.Out && rank(said) >= rank(worst)) worst = said;
+            int top0 = worst == null ? 0 : rank(worst); bool alsoOnly = !state && top0 == 1 && v.Areas.Any(a => a.Lv == 0);   /* only things that are always so, and none of them bad: nothing is wrong, and they are named */
+            if (!state && worst != null) v.Lv = alsoOnly ? 0 : top0 >= 3 || top0 == 2 && d.Id == "all" ? worst.Lv : 1;
+            var lead = rules.FirstOrDefault(r => r.Lead && r.Lv >= Math.Min(2, Math.Max(0, v.Lv == 3 ? 0 : v.Lv)) && (state || top0 < 3 || !Rank.HistoryRules.Contains(r.Id)) && (top0 != 9 || r.When.Contains("out_now")));
+            v.HeadArea = lead == null && worst != null ? worst.Area : "";
             v.Led = lead != null;
             if (lead != null) { var fresh = new Verdict(); fresh.All.AddRange(v.All.Where(x => !x.Kept)); var ff = ToolFacts(fresh); v.LedTested = lead.When.Any(w => { string got; return !w.StartsWith("!", StringComparison.Ordinal) && Decide.Find(ff, w, out got); }); }
             foreach (var a in v.Areas.Where(a => a.Lv == 3)) if (!v.Missing.Contains(a.Name)) v.Missing.Add(a.Name);
             if (lead != null) { v.Sentence = Decide.Fill(lead.Finding, facts); v.Lv = Math.Max(lead.Lv, v.Lv == 3 ? 0 : v.Lv); }
-            else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + (worst.Name == "Verdict" ? worst.Val : worst.Val != "" ? worst.Name.TrimEnd(':') : worst.Name) + (worst.Name != "Verdict" && worst.Val != "" ? ": " + worst.Val : "");
+            else if (worst != null) v.Sentence = (alsoOnly ? string.Format(L.T("Nothing wrong found in {0} areas."), v.Areas.Count(a => a.Lv == 0)) + " " + L.T("Worth knowing") + ": " : v.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + (worst.Name == "Verdict" ? worst.Val : worst.Val != "" ? worst.Name.TrimEnd(':') : worst.Name) + (worst.Name != "Verdict" && worst.Val != "" ? ": " + worst.Val : "");
             else v.Sentence = v.Areas.Any(a => a.Lv == 0) ? string.Format(L.T("Nothing wrong found in {0} areas."), v.Areas.Count(a => a.Lv == 0)) : L.T("Nothing could be checked.");
             if (cant != null && lead == null && worst == null) { v.Lv = 3; v.Sentence = L.T("Can't tell yet") + ": " + cant.Val; }
             var second = v.Areas.Where(a => (a.Lv == 1 || a.Lv == 2) && (worst == null || a.Name != worst.Area)).OrderByDescending(a => a.Lv).FirstOrDefault();

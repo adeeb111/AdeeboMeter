@@ -577,7 +577,7 @@ namespace AdeeboMeter
             }
             if (tool == "check_destination")
             {
-                string hn = HomeBlocked(Arg(args, "target")); if (hn != null) return Tuple.Create(false, hn);
+                string hn = HomeBlocked(Arg(args, "target")); if (hn == Unresolved) return Tuple.Create(true, NoSuchName(Arg(args, "target"))); if (hn != null) return Tuple.Create(false, hn);
                 string h0, e0 = ""; int p0; bool t0; string tg0 = Arg(args, "target").Trim();   /* 20 Dec: a target it can't check is said before it costs one of the 6 */
                 if (tg0 == "" || !DestCheck.Parse(tg0, out h0, out p0, out t0, out e0)) return Tuple.Create(false, "Not a destination AdeeboMeter can check: " + (tg0 == "" ? "give a host name or address" : e0));
             }
@@ -913,11 +913,22 @@ namespace AdeeboMeter
             return s.Trim();
         }
         internal static Func<string, IPAddress[]> Resolve = h => { try { var t = Dns.GetHostAddressesAsync(h); return t.Wait(2000) ? t.Result : new IPAddress[0]; } catch (Exception e) { if (e is OutOfMemoryException) throw; return new IPAddress[0]; } };
+        internal const string Unresolved = "Not allowed: the name didn't resolve, so it couldn't be confirmed to be outside the home network. Check the spelling, or the user can run it from AdeeboMeter, or allow it in Settings > General > Home network for assistants.";
+        // 22 Dec (truth test): a name that isn't found is the answer to "why won't this site open", not a reason to refuse. Nothing is connected to:
+        // there is no address. One well-known name is looked up beside it, to tell this name's fault from DNS failing for all of them
+        internal static string NoSuchName(string target)
+        {
+            string h, e; int p; bool t; if (!DestCheck.Parse((target ?? "").Trim(), out h, out p, out t, out e)) h = HostPart(target); var other = Resolve("www.microsoft.com"); bool rest = other != null && other.Length > 0;
+            var r = new DestResult { Input = target ?? "", Target = h, Level = 2, Done = true }; r.Lv[0] = 2; r.Val[0] = "no address found for " + h + (rest ? ", while another name (www.microsoft.com) is found" : ", and another name (www.microsoft.com) isn't found either");
+            r.Verdict = rest ? "The name " + h + " can't be found, while other names can. It's misspelled, no longer exists, or the DNS of whoever runs it is failing - not your connection." : "Names can't be found on this PC right now (DNS), " + h + " among them. Websites won't open until DNS answers; the name itself may be fine.";
+            r.Findings = new List<string[]> { new[] { rest ? "Check the spelling, then try it on another network or phone: if it isn't found there either, it's the site's side." : "Run diagnose or where_is_the_break: this is about the connection, not this one site.", "2" }, new[] { "Route, ping, TCP, TLS and HTTP weren't tried: without an address there is nothing to connect to.", "3" } };
+            return r.Text();
+        }
         internal static string HomeBlocked(string target, bool loose = false)
         {
             if (Cfg.McpHome || string.IsNullOrEmpty(target)) return null;
             const string no = HomeNo;
-            const string unsure = "Not allowed: the name didn't resolve, so it couldn't be confirmed to be outside the home network. Check the spelling, or the user can run it from AdeeboMeter, or allow it in Settings > General > Home network for assistants.";
+            const string unsure = Unresolved;
             string h, e; int p; bool t;
             if (!DestCheck.Parse(target, out h, out p, out t, out e))
             {
@@ -1055,6 +1066,14 @@ namespace AdeeboMeter
             why = answer == "closed" ? "AdeeboMeter's window is closed - open it to approve, or choose pop-ups in Settings" : answer == "yes" ? "allowed" : "said no or didn't answer in 60 s";
             return answer == "yes";
         }
+        // drives with almost no room, by letter (none: an empty list)
+        internal static List<object> LowDrives(Monitor m)
+        {
+            var l = new List<object>(); var d = m.Room; if (d == null) return l;
+            if (Situation.RoomLv(d.WinFree, d.WinSize) > 0) l.Add(d.Win + " " + d.WinFree.ToString("0.00", CultureInfo.InvariantCulture) + " GB free of " + d.WinSize.ToString("0", CultureInfo.InvariantCulture) + " GB");
+            if (d.Other != "") l.Add(d.Other + " " + d.OtherFree.ToString("0.00", CultureInfo.InvariantCulture) + " GB free of " + d.OtherSize.ToString("0", CultureInfo.InvariantCulture) + " GB");
+            return l;
+        }
         static Dictionary<string, object> Status(Monitor m)
         {
             var s = m.Latest; string[] words = { "fine", "worth a look", "problem", "not measured" }; int lv0 = s.Waiting && s.Level == 0 ? 3 : s.Level;   /* 22 Dec: "still checking" is not fine */
@@ -1071,7 +1090,8 @@ namespace AdeeboMeter
                 { "path", path },
                 { "network", new Dictionary<string, object> { { "kind", kind }, { "adapter", adapter }, { "wifi_name", ssid }, { "wifi_signal_pct", sig >= 0 ? (object)(double)sig : null }, { "gateway", gw }, { "dns_server", dns }, { "vpn", vpn } } },
                 { "measured", new Dictionary<string, object> { { "router_ms", n(s.GwMs) }, { "internet_ms", n(s.Ping) }, { "jitter_ms", n(s.Jitter) }, { "loss_pct", n(s.LossPct) }, { "dns_ms", n(s.DnsMs) }, { "download_mbps", n(s.Down) }, { "upload_mbps", n(s.Up) } } },
-                { "pc", new Dictionary<string, object> { { "cpu_pct", n(s.Cpu) }, { "memory_pct", n(s.Mem) }, { "disk_busy_pct", n(s.Disk) } } },
+                { "pc", new Dictionary<string, object> { { "cpu_pct", n(s.Cpu) }, { "memory_pct", n(s.Mem) }, { "disk_busy_pct", n(s.Disk) }, { "disk_busiest", s.DiskName } } },
+                { "drives_nearly_full", LowDrives(m) },
                 { "hint", s.Hint ?? "" } };
         }
     }

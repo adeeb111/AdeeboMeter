@@ -9181,3 +9181,12 @@ Free on the system drive	Libre sur le disque système
 The system drive is almost full	Le disque système est presque plein
 This PC is on battery	Ce PC est sur batterie
 The processor, memory and drive have room	Le processeur, la mémoire et le disque ont de la marge
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	Un téléchargement sur ce PC remplit la ligne : Internet met {0} ms à répondre, contre {1} ms au calme. Les appels et les jeux s'en ressentent jusqu'à la fin.
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	Le disque de Windows ({0}) n'a plus que {1} Go libres. Des programmes risquent de ne plus pouvoir enregistrer et les mises à jour ne s'installeront pas. Libérez de l'espace.
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	Rien ne cloche pour l'instant, mais le lecteur {0} n'a plus que {1} Go libres : y enregistrer peut échouer.
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	{0} des {1} dernières vérifications d'Internet sont restées sans réponse. C'est trop peu pour parler de panne, alors la surveillance continue.
+A download on this PC is also filling the line.	Un téléchargement sur ce PC remplit aussi la ligne.
+The Windows drive is also almost full.	Le disque de Windows est aussi presque plein.
+a download on this PC was filling the line	un téléchargement sur ce PC remplissait la ligne
+pause the download, or let it finish	mettez le téléchargement en pause, ou laissez-le finir
+Worth knowing	À savoir

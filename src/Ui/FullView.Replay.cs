@@ -131,7 +131,7 @@ namespace AdeeboMeter
                 Func<int, int> up = v => v == 3 ? lvAll : Math.Max(v, lvAll);
                 switch (why)
                 {
-                    case Situation.Kind.Cpu: case Situation.Kind.Memory: case Situation.Kind.Disk: case Situation.Kind.Driver: case Situation.Kind.Held: case Situation.Kind.Graphics: case Situation.Kind.PcBusy: pc = up(pc); break;
+                    case Situation.Kind.Cpu: case Situation.Kind.Memory: case Situation.Kind.Disk: case Situation.Kind.Driver: case Situation.Kind.Held: case Situation.Kind.Graphics: case Situation.Kind.PcBusy: case Situation.Kind.Space: pc = up(pc); break;
                     case Situation.Kind.Offline: case Situation.Kind.NoAddress: case Situation.Kind.Near: case Situation.Kind.WifiWeak: case Situation.Kind.WifiLow: case Situation.Kind.LinkSlow: case Situation.Kind.LinkLoss: case Situation.Kind.LinkSwing: case Situation.Kind.RouterPing: lan = up(lan); break;
                     case Situation.Kind.NamesDown: case Situation.Kind.NamesSlow: break;   /* no dot of its own here: the sentence says it */
                     default: net = up(net); break;

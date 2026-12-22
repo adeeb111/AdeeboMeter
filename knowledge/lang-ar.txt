@@ -9169,3 +9169,12 @@ Free on the system drive	المساحة الحرة على قرص النظام
 The system drive is almost full	قرص النظام شبه ممتلئ
 This PC is on battery	هذا الحاسوب يعمل على البطارية
 The processor, memory and drive have room	المعالج والذاكرة والقرص فيها متسع
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	تنزيل على هذا الكمبيوتر يملأ الخط: يستغرق الإنترنت {0} مللي ثانية للرد، و{1} مللي ثانية عندما يكون الخط هادئًا. تتأثر المكالمات والألعاب حتى ينتهي.
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	لم يبقَ على قرص Windows ({0}) سوى {1} غيغابايت. قد تفشل البرامج في الحفظ ولن تُثبَّت التحديثات. أفرغ بعض المساحة.
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	لا مشكلة الآن، لكن لم يبقَ على محرك الأقراص {0} سوى {1} غيغابايت، فقد يفشل الحفظ عليه.
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	{0} من آخر {1} فحوص للإنترنت لم تتلقَّ ردًا. هذا قليل جدًا لاعتباره عطلًا، لذلك تستمر المراقبة.
+A download on this PC is also filling the line.	تنزيل على هذا الكمبيوتر يملأ الخط أيضًا.
+The Windows drive is also almost full.	قرص Windows ممتلئ تقريبًا أيضًا.
+a download on this PC was filling the line	كان تنزيل على هذا الكمبيوتر يملأ الخط
+pause the download, or let it finish	أوقف التنزيل مؤقتًا أو دعه ينتهي
+Worth knowing	جدير بالمعرفة

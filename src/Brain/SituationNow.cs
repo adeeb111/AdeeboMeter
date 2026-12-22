@@ -28,6 +28,8 @@ namespace AdeeboMeter
             if (m.OutEnd != DateTime.MinValue && (Clock.Mono - m.OutEnd).TotalSeconds < LatelySec) { x.OutFrom = m.OutFrom; x.OutTo = m.OutTo; }
             x.NamesFailed = dnsFail; var n5 = names.Skip(Math.Max(0, names.Length - 5)).ToArray(); x.NamesMs = Monitor.DnsMedian(n5); x.NamesN = n5.Count(v => !double.IsNaN(v)); Lookups(x, names); x.NamesFirst = dnsFail && sentLate; x.NamesLately = !dnsFail && m.NamesBadAt != DateTime.MinValue && (Clock.Mono - m.NamesBadAt).TotalSeconds < LatelySec && (x.OutTo == default(DateTime) || m.NamesBadAt >= m.OutEnd || m.NamesBadAt < m.OutStart.AddSeconds(-60)); x.Page = m.PageAt != DateTime.MinValue && (Clock.Mono - m.PageAt).TotalSeconds < 2 * LatelySec ? m.PageState : 0; x.SignIn = m.SignInSeen; x.Unconfirmed = m.UnconfirmedNow;
             int nb; x.RouterAdds = Bloat.Extra(out nb); double up = m.Up.Avg(10); x.UpMbps = double.IsNaN(up) ? 0 : up;
+            double dn = m.Down.Avg(10); x.DownMbps = double.IsNaN(dn) ? 0 : dn; if (x.DownMbps > 5) { x.QuietMs = PcRecord.QuietNet(m); var sp = SpeedTest.Last; if (sp != null && !double.IsNaN(sp.Down) && Clock.Age(sp.T).TotalDays < 7) x.LineMbps = sp.Down; }
+            var rm = m.Room; if (rm != null) { x.WinDrive = rm.Win; x.WinFreeGb = rm.WinFree; x.WinSizeGb = rm.WinSize; x.OtherDrive = rm.Other; x.OtherFreeGb = rm.OtherFree; x.OtherSizeGb = rm.OtherSize; }
             double com = m.Commit.Avg(10); x.Cpu = m.Cpu.Avg(10); x.Mem = m.Mem.Avg(10); x.Disk = m.Disk.Avg(10); bool high = m.MemHigh; int lv = Monitor.MemLevel(x.Mem, com, x.Disk, ref high);
             x.MemLv = lv == 2 ? 2 : lv == 1 && high && !m.MemCalmed ? 1 : 0;   /* memory well used isn't short of it */
             var pts = PcRecord.Mine(m); if (pts.Count >= 3) PcRecord.Into(x, pts);
@@ -83,7 +85,7 @@ namespace AdeeboMeter
         static int Miss(double[] v) { int n = 0; for (int i = v.Length - 1; i >= 0 && double.IsNaN(v[i]); i--) n++; return n; }
         static double Middle(double[] v, int n) { return Ring.Middle(v.Skip(Math.Max(0, v.Length - n)).ToArray()); }
         // for a check someone started: a second look at another address first, when this one looks wrong and nobody asked it lately
-        internal static Situation.Result Fresh(Monitor m) { m.LookAgain(); return Situation.Judge(Of(m)); }
+        internal static Situation.Result Fresh(Monitor m) { m.LookAgain(); var x = Of(m); x.WinFreeGb = x.OtherFreeGb = double.NaN;   /* these checks read the drives themselves; a full drive is no reason the internet is slow */ return Situation.Judge(x); }
 
         // the short line about another fault (translated; the checks use the English)
         internal static string AlsoEn(Situation.Finding f)
@@ -105,6 +107,8 @@ namespace AdeeboMeter
                 case Situation.Kind.Loss: return "The internet is also losing replies.";
                 case Situation.Kind.Slow: return "The internet is also slow to answer.";
                 case Situation.Kind.Upload: return "This PC's own upload is also filling the line.";
+                case Situation.Kind.Download: return "A download on this PC is also filling the line.";
+                case Situation.Kind.Space: return "The Windows drive is also almost full.";
                 case Situation.Kind.NamesDown: return "Website addresses also can't be found (DNS).";
                 case Situation.Kind.NamesSlow: return f.Sent > 0 ? "Finding website addresses (DNS) also works on and off." : "Finding website addresses (DNS) is also slow.";
                 case Situation.Kind.SignIn: return "This network also wants you to sign in first.";
@@ -126,12 +130,17 @@ namespace AdeeboMeter
                 case Situation.Kind.LinkSlow: return L.F("Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.", link, ms);
                 case Situation.Kind.WifiWeak: return string.Format(L.T("Wi-Fi signal is weak ({0}%). Move closer to the router or use a cable."), f.Pct.ToString("0", System.Globalization.CultureInfo.CurrentCulture));
                 case Situation.Kind.Upload: return L.T("This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.");
+                case Situation.Kind.Download: return Download(f);
                 case Situation.Kind.NamesSlow: return Names(f);
                 case Situation.Kind.NamesDown: return L.T("Websites may not open: the service that finds their addresses (DNS) isn't answering.");
                 case Situation.Kind.SignIn: return L.T("This network wants you to sign in first. Open your browser and its sign-in page should appear.");
                 default: return "";
             }
         }
+        internal static string Download(Situation.Finding f) { return L.F("A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.", f.Ms.ToString("0", System.Globalization.CultureInfo.CurrentCulture), f.Pct.ToString("0", System.Globalization.CultureInfo.CurrentCulture)); }
+        // two decimals under 1 GB: "0 GB free" says nothing
+        internal static string Room(Situation.Finding f) { string gb = f.Ms.ToString(f.Ms < 1 ? "0.00" : "0.0", System.Globalization.CultureInfo.CurrentCulture); return f.Lv > 0 ? L.F("The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.", f.Who, gb) : L.F("Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.", f.Who, gb); }
+        internal static string Thin(Situation.Finding f) { return L.F("{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.", f.Lost, f.Sent); }
         // "move closer" is Wi-Fi advice: on a cable it's the cable
         internal static string LinkLost(Situation.Finding f, bool wifi, string link) { return L.F(wifi ? "Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Move closer or check the cable." : "Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Check the cable, or try another port on the router.", f.Lost, f.Sent, link); }
         internal static string LinkJumps(bool wifi, string link, string ms) { return L.F(wifi ? "Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable." : "Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Check the cable, or try another port on the router.", link, ms); }
@@ -146,8 +155,24 @@ namespace AdeeboMeter
         internal static string DoubtEn(Situation.Result sit)
         {
             if (sit.NamesLately) return "Website lookups (DNS) failed a few minutes ago. They work again now, but it can't tell yet whether that's over.";
+            var thin = sit.Get(Situation.Kind.Thin); if (!sit.Out && thin != null) return Lost(thin) + " internet checks got no answer. That's too few to call it a fault, and too many to call it fine.";
             if (!sit.Out) return ""; string a = sit.OutFrom.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), b = sit.OutTo.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
             return "The internet was out " + (a == b ? "for a moment at " + b : "from " + a + " to " + b) + ". It works again now, but it can't tell yet whether that's over.";
+        }
+        // nothing online works, for the checks (English, like every row)
+        internal static string OutEn(Situation.Finding f)
+        {
+            switch (f.K)
+            {
+                case Situation.Kind.Offline: return "This PC isn't connected to any network.";
+                case Situation.Kind.NoAddress: return "This PC is connected, but the router gave it no address.";
+                case Situation.Kind.Near: return "Your router isn't answering, and neither is anything past it.";
+                case Situation.Kind.Down: return "The internet isn't answering, but your router is. It's likely the modem, the line or your provider.";
+                case Situation.Kind.DownVpn: return "Nothing past your router answers while the VPN is on. It could be the VPN, the line or your provider.";
+                case Situation.Kind.Blocked: return "Your router answers, but nothing online connects. It could be a firewall or security program, the modem or your provider.";
+                case Situation.Kind.SignIn: return "This network wants you to sign in first.";
+                default: return "Nothing online answers. It could be the router, the modem or your provider - this PC can't tell which.";
+            }
         }
         internal static string Names(Situation.Finding f) { return f.Sent > 0 ? L.F("Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.", f.Lost, f.Sent) : L.F("Websites are slow to start: finding their addresses (DNS) takes {0} ms.", f.Ms.ToString("0", System.Globalization.CultureInfo.CurrentCulture)); }
         internal static string Also(Situation.Finding f) { string e = AlsoEn(f); return e == "" ? "" : " " + L.T(e); }
