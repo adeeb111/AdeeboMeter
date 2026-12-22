@@ -2,7 +2,7 @@
 # What the bytes are made of comes from qualify/memory/heap at a few points.
 from ui import *
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'wide'
-HEAP = ['dotnet', str(Path('heapbin/heap.dll').absolute())]; rows = []
+HEAP = ['dotnet', str(Path('heapbin/heap.dll').absolute())]; rows = []; VER = '1.1.8' if os.environ.get('REF') == 'v1.1.8' else '1.1.9'
 def pb(p): return round(p.memory_info().private / 1048576, 1)
 def take(p, label):
     try: v = pb(p); rows.append((label, v)); note('MB', f'{v:6}  {label}')
@@ -50,7 +50,7 @@ def step(q, label, was):
         print(f'   {d / 1048576:6.2f} MB at {b:x} (from {ab:x}) prot {pr:x} type {ty:x}, zero {raw.count(0) * 100 // max(1, n)} %  first {raw[:24].hex()}\n        texts {t[:: max(1, len(t) // 10)][:10]}\n        wide {w[:: max(1, len(w) // 10)][:10]}')
     return now
 def checks():
-    q = install(NEW, 'mem', '1.1.9'); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
+    q = install(NEW, 'mem', VER); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
     press(h, '^View', ('SplitButton', 'Button')); time.sleep(1); choose(q.pid, h, '^Everything'); time.sleep(3); press(h, '^Got it$'); time.sleep(5); s = snap(q)
     for rnd in ('first', 'again'):
         for name in ('Toolbox', 'My checks', 'Terminal', 'Toolbox', 'My checks'):
@@ -58,16 +58,44 @@ def checks():
             if not i: note('no button', name); continue
             hit(i); time.sleep(.5); s = step(q, f'{rnd} {name} 0.5 s', s); time.sleep(3); s = step(q, f'{rnd} {name} 4 s', s); subs(h); s = step(q, f'{rnd} {name} read by UI Automation', s); shot(f'{rnd}-{name}', 'jpg')
         if rnd == 'first': shut(q, 'first', 1); h = hotkey_open(q.pid)['h']; time.sleep(4); s = step(q, 'opened again', s)
+def uia_in(q): return any('uiautomationcore' in m.path.lower() for m in q.memory_maps())
+def place(q): h = full(q.pid)['h']; win32gui.ShowWindow(h, win32con.SW_RESTORE); time.sleep(1); win32gui.MoveWindow(h, 20, 10, 1600, 960, True); time.sleep(2); win32gui.SetForegroundWindow(h); return h
+def real():
+    '''the places are learnt from one start of the program with UI Automation; the start that is measured only gets mouse clicks and one hotkey'''
+    q = install(NEW, 'mem', VER); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
+    try: press(h, '^View', ('SplitButton', 'Button')); time.sleep(1); choose(q.pid, h, '^Everything'); time.sleep(3); press(h, '^Got it$')
+    except Exception as e: print('no View menu:', repr(e))
+    h = place(q); way = []
+    for n in [i[1] for i in nav(h)][:-1]:
+        i = next((z for z in nav(h) if z[1] == n), None)
+        if not i: continue
+        hit(i); time.sleep(1.5); way.append((n, i))
+        for m in [z[1] for z in subs(h)][1:]:
+            j = next((z for z in subs(h) if z[1] == m), None)
+            if j: hit(j); time.sleep(1); way.append((f'{n} - {m}', j))
+    note('places learnt', [w[0] for w in way]); hit(way[0][1]); time.sleep(6); exe = q.info['exe']; killall(); time.sleep(2)
+    q = psutil.Popen([exe], cwd=os.path.dirname(exe)); time.sleep(8); q = psutil.Process(q.pid) if q.poll() is None else installed()[0]; take(q, 'widget alone')
+    hotkey_open(q.pid); time.sleep(3); h = place(q); time.sleep(4); take(q, 'start'); note('UI Automation loaded in the program at the start', uia_in(q))
+    def walk(rnd):
+        for n, i in way: hit(i); time.sleep(2.5); take(q, f'{rnd} {n}'); shot(f'{rnd}-{n}', 'jpg')
+    for rnd in ('first', 'second', 'third'): walk(rnd)
+    note('UI Automation loaded in the program after the tours', uia_in(q)); shut(q, 'first', 5); f = hotkey_open(q.pid); time.sleep(3); check('the window opens again', 'yes', f and f['rect'], f)
+    place(q); take(q, 'opened again'); walk('reopened'); shut(q, 'second', 2); look(q, 'second closed'); result()
+def result():
+    for r in ('first', 'second', 'third', 'reopened'): v = [x for n, x in rows if n.startswith(r + ' ') and 'closed' not in n]; note('peak ' + r, max(v) if v else None)
+    top = max(v for _, v in rows); end = [v for n, v in rows if n.startswith('first closed')]; (OUT / 'memory.csv').write_text('\n'.join(f'{n},{v}' for n, v in rows), encoding='utf-8')
+    check('never over 99 MB', '< 99 MB private', top, top < 99); note('closed 5 minutes', end[-1])
 def go():
-    q = install(NEW, 'mem', '1.1.9'); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
+    q = install(NEW, 'mem', VER); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
     press(h, '^View', ('SplitButton', 'Button')); time.sleep(1); choose(q.pid, h, '^Everything'); time.sleep(3); press(h, '^Got it$'); note('view now', read_setting('view'))
     if MODE == 'narrow': win32gui.ShowWindow(h, win32con.SW_RESTORE); time.sleep(1); win32gui.MoveWindow(h, 60, 20, 500, 900, True); time.sleep(3); h = full(q.pid)['h']
     time.sleep(5); take(q, 'start'); look(q, 'start'); tour(q, h, 'first', ('My storage', 'GPU', 'Hardware')); look(q, 'first tour done'); tour(q, h, 'second'); look(q, 'second tour done', False)
     shut(q, 'first', 5); look(q, 'closed 5 min')
     f = hotkey_open(q.pid); time.sleep(5); take(q, 'opened again'); shot('opened-again'); check('the window opens again', 'yes', f and f['rect'], f)
+    if MODE == 'uiaoff': w = widget(q.pid); note('UI Automation still reads the widget, the window', (len(items(w['h'])) if w else 'no widget', len(items(f['h'])))); tray(); time.sleep(1); shot('tray-after'); f = hotkey_open(q.pid); win32gui.SetForegroundWindow(f['h'])
     if f: tour(q, f['h'], 'third'); shut(q, 'second', 2); look(q, 'second closed')
     top = max(v for _, v in rows); note('peak', top); end = [v for n, v in rows if n.startswith('first closed')]; (OUT / 'memory.csv').write_text('\n'.join(f'{n},{v}' for n, v in rows), encoding='utf-8')
     check('never over 99 MB', '< 99 MB private', top, top < 99); check('closed for 5 minutes', 'at most 64 MB private', end[-1], end[-1] <= 64)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as s: s.write('|MB private|at|\n|-|-|\n' + ''.join(f'|{v}|{n}|\n' for n, v in rows))
-about(); wipe(); part(checks if MODE == 'checks' else go); finish()
+about(); wipe(); part(checks if MODE == 'checks' else real if MODE == 'real' else go); finish()

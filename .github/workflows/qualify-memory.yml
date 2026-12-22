@@ -32,6 +32,9 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         with: { persist-credentials: false, ref: "${{ matrix.ref || github.sha }}", path: src-under-test }
+      - name: The test switch
+        if: matrix.mode == 'uiaoff'
+        run: python qualify/memory/uiaoff.py src-under-test
       - name: Build the program
         shell: cmd
         working-directory: src-under-test
@@ -66,7 +69,7 @@ jobs:
           exit $p.ExitCode
       - name: Measure
         if: matrix.mode != 'probe' && matrix.mode != 'selftest'
-        env: { PYTHONUTF8: "1" }
+        env: { PYTHONUTF8: "1", REF: "${{ matrix.ref }}" }
         run: python qualify/memory/mem.py ${{ matrix.mode }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         if: always()
