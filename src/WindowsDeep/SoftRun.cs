@@ -83,7 +83,7 @@ namespace AdeeboMeter
             return ids.Select(id => new { id, t = at(id) }).Where(x => x.t == null || x.t.Value < line || x.t.Value > now.AddMinutes(5)).OrderBy(x => x.t ?? DateTime.MinValue).Select(x => x.id).ToList();
         }
         // the checks whose answer is a day old or missing: caught up on while the PC is in use (DriveCheck.Gentle)
-        internal static List<string> Late(IEnumerable<string> ids, Func<string, DateTime?> at, DateTime now) { return ids.Where(id => DriveCheck.Late(at(id), now)).OrderBy(id => at(id) ?? DateTime.MinValue).ToList(); }
+        internal static List<string> Late(IEnumerable<string> ids, Func<string, DateTime?> at, DateTime now) { return ids.Where(id => DriveCheck.Late(at(id), now, 1)).OrderBy(id => at(id) ?? DateTime.MinValue).ToList(); }
         // 22 Dec: with an hour picked, nothing runs in the background before it - catching up neither
         internal static bool HourCame(DateTime now, int hour) { return hour < 0 || now.Hour >= hour; }
         // the drives' catch-up goes after this one: nothing late is left, or today's minutes are used

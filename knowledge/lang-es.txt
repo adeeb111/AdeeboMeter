@@ -7913,7 +7913,7 @@ Moved the router? Walk again and compare.	¿Moviste el router? Recorre de nuevo 
 New walk	Nuevo recorrido
 No app on record	Ninguna app registrada
 Off: pages show their last answers, with their age, until you press Check again.	Desactivado: las páginas muestran sus últimas respuestas, con su antigüedad, hasta que pulses Comprobar de nuevo.
-On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	Activado: Mi PC, Mi internet, Mis apps, Mi seguridad y Mi almacenamiento se revisan discretamente antes de que los abras. Lee este PC, envía unos pocos pings para ver si internet funciona, y espera mientras juegas o usas la batería.
+On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	Activado: Mi PC, Mi internet, Mis apps y Mi seguridad se revisan discretamente antes de que los abras. Lee este PC, envía unos pocos pings para ver si internet funciona, y espera mientras juegas o usas la batería.
 Only your own router is asked. Kept on this PC.	Solo se pregunta a tu propio router. Se guarda en este PC.
 Reading the battery's own meter...	Leyendo el medidor de la batería...
 Reading this PC's parts...	Leyendo los componentes de este PC...
@@ -8762,7 +8762,6 @@ running now	abierta ahora
 used {0} h in 30 days	usada {0} h en 30 días
 last used {0}	usada por última vez {0}
 {0} on disk	{0} en el disco
-Checked once a day, slowly in the background. Nothing is deleted for you.	Se revisa una vez al día, despacio y en segundo plano. No se borra nada por ti.
 Only {0} free on {1} - updates can fail when a drive is this full	Solo {0} libres en {1}: las actualizaciones pueden fallar con una unidad tan llena
 A plan for all agents is split by each agent's time today.	Un plan para todos los agentes se reparte según el tiempo de cada agente hoy.
 A plan for all agents stays shared until an agent has time today.	Un plan para todos los agentes queda compartido hasta que un agente tenga tiempo hoy.
@@ -9002,7 +9001,6 @@ not in use	sin usar
 Asking Windows about this PC	Preguntando a Windows sobre este PC
 {0} of {1} checks to fix	{0} de {1} comprobaciones por arreglar
 Checked when you press Check again. Nothing is deleted for you.	Se revisa cuando pulsas Comprobar de nuevo. No se borra nada por ti.
-Once a day while Get the pages ready once a day is on.	Una vez al día mientras "Preparar las páginas una vez al día" esté activado.
 Turn on Ask (pilot)	Activar Ask (piloto)
 It answers in words, on this PC. Nothing is sent.	Responde con palabras, en este PC. No se envía nada.
 The internet was out for a moment at {0}. It works again now.	Internet se cortó un momento a las {0}. Ahora vuelve a funcionar.

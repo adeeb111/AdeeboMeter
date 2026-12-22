@@ -13,7 +13,7 @@ namespace AdeeboMeter
 {
     static class SoftPages
     {
-        public const string Drives = "drives";   /* My storage: the soft run's own walk of each drive (DriveCheck.DailyDue) */
+        public const string Drives = "drives";   /* My storage: each drive's free space, noted once a day (the walk is weekly: DriveCheck) */
         // the page · its soft-run jobs ("sec:" = every check of this PC) · what it does outside the soft run, and why
         internal static readonly string[][] Rows = {
             new[] { "overview", "", "live numbers and kept answers; the speed test is heavy traffic: only when pressed" },

@@ -34,7 +34,7 @@ namespace AdeeboMeter
             {
                 Prep(e.Graphics); var sp = storageCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(storageCanvas);
                 float x = 24 * S, y = 18 * S, w = storageCanvas.ClientSize.Width - 48 * S;
-                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", StorageWhen(Cfg.DriveWeekly, Cfg.SoftHour), "home") + 10 * S;   /* 21 Dec: the daily soft run walks it (DriveCheck.DailyDue) */
+                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", StorageWhen(Cfg.DriveWeekly), "home") + 10 * S;
                 y = PaintStorage(e.Graphics, x, y, w, sp); Need(storageCanvas, y + 16 * S);
             };
             Wire(storageCanvas); storagePage.Controls.Add(storageCanvas);
@@ -43,10 +43,10 @@ namespace AdeeboMeter
         }
 
         // ---------- opening and leaving the page
-        // 1.1.9 (21 Dec, Adeeb: "my storage should also go in a soft run"): the page opens at once on the kept walk - walked by the
-        // daily soft run while the PC was idle (DriveCheck.DailyDue) - and says when it was read; Check again walks in front of you.
-        // Nothing kept: the first look starts (as before). Kept over a day and a half: shown, with its time in amber (22 Dec: not
-        // walked again on opening - the daily soft run does that, or Check again)
+        // 1.1.9 (21 Dec, Adeeb: "my storage should also go in a soft run"): the page opens at once on the kept walk - walked once a
+        // week while the PC was idle (22 Dec, Adeeb: not daily) - and says when it was read; Check again walks in front of you.
+        // Nothing kept: the first look starts (as before). Kept over eight days: shown, with its time in amber (22 Dec: not
+        // walked again on opening - the weekly check does that, or Check again)
         bool storageLooking;   /* the kept walk is being read in: the page says Reading..., never "Not checked yet" */
         void StorageShown()
         {

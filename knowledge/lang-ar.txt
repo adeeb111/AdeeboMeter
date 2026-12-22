@@ -7913,7 +7913,7 @@ Moved the router? Walk again and compare.	نقلت الراوتر؟ أعد ال�
 New walk	جولة جديدة
 No app on record	لا يوجد تطبيق مسجل
 Off: pages show their last answers, with their age, until you press Check again.	إيقاف: تعرض الصفحات آخر إجاباتها مع عمرها إلى أن تضغط على «افحص مجددًا».
-On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	تشغيل: تُفحص صفحات حاسوبي والإنترنت لديّ وتطبيقاتي وأماني والتخزين بهدوء قبل أن تفتحها. يقرأ الفحص هذا الحاسوب ويرسل بضع إشارات ping صغيرة ليرى هل يعمل الإنترنت، وينتظر أثناء اللعب أو العمل على البطارية.
+On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	تشغيل: تُفحص صفحات حاسوبي والإنترنت لديّ وتطبيقاتي وأماني بهدوء قبل أن تفتحها. يقرأ الفحص هذا الحاسوب ويرسل بضع إشارات ping صغيرة ليرى هل يعمل الإنترنت، وينتظر أثناء اللعب أو العمل على البطارية.
 Only your own router is asked. Kept on this PC.	يُسأل الراوتر الخاص بك فقط. يُحفظ على هذا الكمبيوتر.
 Reading the battery's own meter...	قراءة عدّاد البطارية...
 Reading this PC's parts...	قراءة مكونات هذا الكمبيوتر...
@@ -8762,7 +8762,6 @@ running now	يعمل الآن
 used {0} h in 30 days	استُخدم {0} ساعة في 30 يومًا
 last used {0}	آخر استخدام {0}
 {0} on disk	{0} على القرص
-Checked once a day, slowly in the background. Nothing is deleted for you.	يُفحص مرة يوميًا ببطء في الخلفية. لا يُحذف شيء نيابة عنك.
 Only {0} free on {1} - updates can fail when a drive is this full	المساحة الحرة {0} فقط على {1} - قد تفشل التحديثات عندما يمتلئ القرص إلى هذا الحد
 A plan for all agents is split by each agent's time today.	تُقسَّم الخطة المخصّصة لكل الوكلاء حسب وقت كل وكيل اليوم.
 A plan for all agents stays shared until an agent has time today.	تبقى الخطة المخصّصة لكل الوكلاء مشتركة حتى يعمل أحد الوكلاء اليوم.
@@ -9002,7 +9001,6 @@ not in use	غير مستخدم
 Asking Windows about this PC	سؤال Windows عن هذا الحاسوب
 {0} of {1} checks to fix	{0} من {1} فحصًا للإصلاح
 Checked when you press Check again. Nothing is deleted for you.	يُفحص عندما تضغط "افحص مجددًا". لا يُحذف شيء نيابة عنك.
-Once a day while Get the pages ready once a day is on.	مرة يوميًا ما دام "جهّز الصفحات مرة يوميًا" مفعّلًا.
 Turn on Ask (pilot)	تشغيل Ask (تجريبي)
 It answers in words, on this PC. Nothing is sent.	يجيب بالكلمات على هذا الكمبيوتر. لا يُرسل أي شيء.
 The internet was out for a moment at {0}. It works again now.	انقطع الإنترنت للحظة عند {0}. وهو يعمل الآن من جديد.

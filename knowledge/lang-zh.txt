@@ -7905,7 +7905,7 @@ Moved the router? Walk again and compare.	移动了路由器？再走一遍并�
 New walk	新的走动
 No app on record	没有应用记录
 Off: pages show their last answers, with their age, until you press Check again.	关：页面显示上次的结果及其时间，直到您按“重新检查”。
-On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	开启：在你打开“我的电脑”“我的网络”“我的应用”“我的安全”和“我的存储”之前，会先安静地检查好。它只读取这台电脑，并发送少量小 ping 来看网络是否正常；玩游戏或使用电池时会等待。
+On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	开启：在你打开“我的电脑”“我的网络”“我的应用”和“我的安全”之前，会先安静地检查好。它只读取这台电脑，并发送少量小 ping 来看网络是否正常；玩游戏或使用电池时会等待。
 Only your own router is asked. Kept on this PC.	只询问您自己的路由器。保存在本机。
 Reading the battery's own meter...	正在读取电池自身的读数...
 Reading this PC's parts...	正在读取本机部件...
@@ -8754,7 +8754,6 @@ running now	正在运行
 used {0} h in 30 days	30 天内用了 {0} 小时
 last used {0}	上次使用 {0}
 {0} on disk	占用磁盘 {0}
-Checked once a day, slowly in the background. Nothing is deleted for you.	每天在后台缓慢检查一次。不会替您删除任何东西。
 Only {0} free on {1} - updates can fail when a drive is this full	{1} 仅剩 {0} 可用 - 磁盘这么满时更新可能失败
 A plan for all agents is split by each agent's time today.	面向所有代理的套餐按今天各代理的使用时间分摊。
 A plan for all agents stays shared until an agent has time today.	面向所有代理的套餐在今天有代理运行之前保持共享。
@@ -8994,7 +8993,6 @@ not in use	未使用
 Asking Windows about this PC	正在向 Windows 查询这台电脑的信息
 {0} of {1} checks to fix	{1} 项检查中有 {0} 项需修复
 Checked when you press Check again. Nothing is deleted for you.	点“重新检查”时才检查。不会替您删除任何东西。
-Once a day while Get the pages ready once a day is on.	开启“每天准备一次页面”时，每天一次。
 Turn on Ask (pilot)	开启 Ask（试用版）
 It answers in words, on this PC. Nothing is sent.	在这台电脑上用文字回答，不发送任何内容。
 The internet was out for a moment at {0}. It works again now.	互联网在 {0} 断了一会儿。现在又正常了。

@@ -120,12 +120,11 @@ namespace AdeeboMeter
                 if (FullView.CheckDay(DateTime.Now.AddDays(-6), DateTime.Now) == "") bad.Add("a 6-day-old check's used and free don't say when");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
-            T("kept pages: My storage opens on the kept walk without walking, says when, Check again walks again; the daily soft run walks it", () =>
+            T("kept pages: My storage opens on the kept walk without walking, says when, Check again walks again; walked once a week", () =>
             {
                 var bad = new List<string>(); var now = new DateTime(2026, 12, 21, 18, 0, 0);
-                if (!DriveCheck.DailyDue(now.AddHours(-22), now, -1) || DriveCheck.DailyDue(now.AddHours(-3), now, -1)) bad.Add("daily while away");
-                if (DriveCheck.DailyDue(now.AddHours(-22), now, -2)) bad.Add("the soft run off still walks daily");
-                if (!DriveCheck.DailyDue(now.AddHours(-10), now, 13) || DriveCheck.DailyDue(now.AddHours(-10), now.Date.AddHours(9), 13)) bad.Add("by the soft run's hour");
+                if (DriveCheck.Late(now.AddDays(-2), now, DriveCheck.WeekDays) || !DriveCheck.Late(now.AddDays(-7.1), now, DriveCheck.WeekDays) || !DriveCheck.Late(null, now, DriveCheck.WeekDays) || !DriveCheck.Late(now.AddDays(-2), now, 1)) bad.Add("a PC in use is walked more, or less, than once a week");
+                if (DriveCheck.NextCheckAfter(now) != now.AddDays(7)) bad.Add("the next check isn't a week later");
                 if (FullView.LowLevel(500L << 30, 30L << 30) != 1 || FullView.LowLevel(500L << 30, 20L << 30) != 2 || FullView.LowLevel(500L << 30, 200L << 30) != -1 || FullView.LowLevel(0, 0) != -1) bad.Add("low free space");
                 var root = new Storage.Node { Name = "zq9kept\\", Path = "zq9kept\\", Bytes = 1L << 30 }; root.Kids.Add(new Storage.Node { Name = "Users", Path = "zq9kept\\Users", Bytes = 1L << 30 });
                 var kept = new Storage.Scan { Drive = "zq9kept\\", At = DateTime.Now.AddHours(-2), Total = 100L << 30, Free = 4L << 30, Counted = 1L << 30, Root = root };
