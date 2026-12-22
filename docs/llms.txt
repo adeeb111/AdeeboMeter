@@ -2,7 +2,7 @@
 
 > Your PC. Your network. Human-readable. Agent-ready. Free, local-first network monitor and troubleshooter for Windows 10 and 11. It measures a PC and its network, keeps the history on that PC, and an AI agent running there can ask it.
 
-Publisher-provided reference links. Released version: 1.1.8. Reviewed: 2026-12-06.
+Publisher-provided reference links. Released version: 1.1.8. Reviewed: 2026-12-21.
 
 ## For AI agents
 
@@ -12,6 +12,7 @@ Access is off until the person turns it on in Settings > General > AI assistants
 
 ## Reference
 
+- [See which Windows apps connect to the internet](https://adeebometer.com/blog/which-apps-connect-to-internet-windows.html)
 - [Product facts](https://adeebometer.com/product-facts.html)
 - [Privacy](https://adeebometer.com/privacy.html)
 - [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8)
