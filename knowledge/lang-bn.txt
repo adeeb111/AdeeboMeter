@@ -9022,3 +9022,11 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	আপনার AI এজেন্ট ও লোকাল মডেল: তারা কী ব্যবহার করে, কত খরচ হয়, আর এই PC-তে আরও জায়গা আছে কি না। কোণে গতি + অবস্থা।
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	বন্ধ: এই ভিউতে লুকানো। এজেন্টরা যা করেছে তা এখনও রাখা হয় - AI এজেন্ট নজরদারির সেটিং সেটি বদলায়।
 Show AI & Agents	AI ও এজেন্ট দেখান
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	এই পিসির একটি ডাউনলোড লাইন ভরে ফেলছে: ইন্টারনেট সাড়া দিতে {0} ms নিচ্ছে, শান্ত থাকলে {1} ms। শেষ না হওয়া পর্যন্ত কল আর গেমে এর প্রভাব পড়বে।
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	Windows ড্রাইভে ({0}) মাত্র {1} GB খালি আছে। প্রোগ্রাম সেভ করতে ব্যর্থ হতে পারে, আপডেটও ইনস্টল হবে না। কিছু জায়গা খালি করুন।
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	এখন কোনো সমস্যা নেই, তবে {0} ড্রাইভে মাত্র {1} GB খালি আছে, তাই সেখানে সেভ করা ব্যর্থ হতে পারে।
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	শেষ {1}টি ইন্টারনেট চেকের {0}টিতে সাড়া মেলেনি। ত্রুটি বলার জন্য এটা খুব কম, তাই নজর রাখা চলছে।
+A download on this PC is also filling the line.	এই পিসির একটি ডাউনলোডও লাইন ভরে ফেলছে।
+The Windows drive is also almost full.	Windows ড্রাইভও প্রায় ভরে গেছে।
+a download on this PC was filling the line	এই পিসির একটি ডাউনলোড লাইন ভরে ফেলছিল
+pause the download, or let it finish	ডাউনলোড থামিয়ে রাখুন, বা শেষ হতে দিন

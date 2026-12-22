@@ -84,6 +84,7 @@ namespace AdeeboMeter
                 // disk users, leaks and free space all fell on the counters' tick and were skipped every time
                 if (tick % (10 * k) == 3) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
                 if (tick % (60 * k) == 31) Bg("pc.disk-users", PcHealth.IoTick);
+                if (tick % (60 * k) == 16) Bg("pc.drive-room", m.LookDrives);
                 if (tick % (30 * k) == 7) Bg("pc.router-mac", delegate { RoutingTools.GwTick(m); });
                 if (tick % (300 * k) == 152) Bg("pc.leaks", PcHealth.LeakTick);
                 if (tick % 21600 == 24) Bg("pc.space", PcHealth.SpaceTick);

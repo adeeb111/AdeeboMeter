@@ -122,7 +122,7 @@ namespace AdeeboMeter
                         t.Samples = net; t.Counted = net + " internet and " + gw + " router checks"; t.Age = nAge; t.At = DateTime.Now.AddSeconds(-nAge);
                         var ms = Get(d, "measured") as Dictionary<string, object>; if (ms != null) t.Missing.AddRange(ms.Where(x => x.Value == null).Select(x => x.Key)); var pc = Get(d, "pc") as Dictionary<string, object>; if (pc != null) t.Missing.AddRange(pc.Where(x => x.Value == null).Select(x => x.Key));
                         bool warm = Get(d, "still_warming_up") is bool && (bool)Get(d, "still_warming_up"); double lv = Num(d, "level");
-                        t.Conf = Cap(warm || lv == 3 ? "low" : lv > 0 || t.Missing.Count > 0 ? "medium" : "high", Math.Min(net, gw), nAge); t.Why = warm ? "still warming up" : t.Counted;
+                        double lost = Num(ms ?? new Dictionary<string, object>(), "loss_pct"); t.Conf = Cap(warm || lv == 3 ? "low" : lv > 0 || lost > 0 || t.Missing.Count > 0 ? "medium" : "high", Math.Min(net, gw), nAge); t.Why = lost > 0 && !warm ? t.Counted + "; " + lost.ToString("0", CultureInfo.InvariantCulture) + "% of the last internet checks got no answer" : warm ? "still warming up" : t.Counted;
                         t.Limits.Add("loss is over the last 10 checks, so it moves in steps of 10 points"); t.Limits.Add("a level says where to look, not the cause"); t.Check = Commands("net", m); break;
                     }
                 case "diagnose":

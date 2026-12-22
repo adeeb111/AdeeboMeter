@@ -1026,6 +1026,14 @@ namespace AdeeboMeter
             why = answer == "closed" ? "AdeeboMeter's window is closed - open it to approve, or choose pop-ups in Settings" : answer == "yes" ? "allowed" : "said no or didn't answer in 60 s";
             return answer == "yes";
         }
+        // drives with almost no room, by letter (none: an empty list)
+        internal static List<object> LowDrives(Monitor m)
+        {
+            var l = new List<object>(); var d = m.Room; if (d == null) return l;
+            if (Situation.RoomLv(d.WinFree, d.WinSize) > 0) l.Add(d.Win + " " + d.WinFree.ToString("0.00", CultureInfo.InvariantCulture) + " GB free of " + d.WinSize.ToString("0", CultureInfo.InvariantCulture) + " GB");
+            if (d.Other != "") l.Add(d.Other + " " + d.OtherFree.ToString("0.00", CultureInfo.InvariantCulture) + " GB free of " + d.OtherSize.ToString("0", CultureInfo.InvariantCulture) + " GB");
+            return l;
+        }
         static Dictionary<string, object> Status(Monitor m)
         {
             var s = m.Latest; string[] words = { "fine", "worth a look", "problem", "not measured" }; int lv0 = s.Waiting && s.Level == 0 ? 3 : s.Level;   /* 22 Dec: "still checking" is not fine */
@@ -1042,7 +1050,8 @@ namespace AdeeboMeter
                 { "path", path },
                 { "network", new Dictionary<string, object> { { "kind", kind }, { "adapter", adapter }, { "wifi_name", ssid }, { "wifi_signal_pct", sig >= 0 ? (object)(double)sig : null }, { "gateway", gw }, { "dns_server", dns }, { "vpn", vpn } } },
                 { "measured", new Dictionary<string, object> { { "router_ms", n(s.GwMs) }, { "internet_ms", n(s.Ping) }, { "jitter_ms", n(s.Jitter) }, { "loss_pct", n(s.LossPct) }, { "dns_ms", n(s.DnsMs) }, { "download_mbps", n(s.Down) }, { "upload_mbps", n(s.Up) } } },
-                { "pc", new Dictionary<string, object> { { "cpu_pct", n(s.Cpu) }, { "memory_pct", n(s.Mem) }, { "disk_busy_pct", n(s.Disk) } } },
+                { "pc", new Dictionary<string, object> { { "cpu_pct", n(s.Cpu) }, { "memory_pct", n(s.Mem) }, { "disk_busy_pct", n(s.Disk) }, { "disk_busiest", s.DiskName } } },
+                { "drives_nearly_full", LowDrives(m) },
                 { "hint", s.Hint ?? "" } };
         }
     }

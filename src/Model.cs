@@ -157,13 +157,13 @@ namespace AdeeboMeter
         public int Shown { get { return Waiting && Level == 0 ? Levels.Unknown : Level; } }
         public int[] Path = { 3, 3, 3, 3, 3 };
         public string[] PathLabel = { "PC", "LAN", "ISP", "DNS", "Internet" }, PathMain = new string[5], PathSub = new string[5];
-        public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN, Down = double.NaN, Up = double.NaN, Ping = double.NaN, Jitter = double.NaN, LossPct = double.NaN, DnsMs = double.NaN;
+        public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN, DiskWin = double.NaN, Down = double.NaN, Up = double.NaN, Ping = double.NaN, Jitter = double.NaN, LossPct = double.NaN, DnsMs = double.NaN;
         public double[] DownHist = Array.Empty<double>(), UpHist = Array.Empty<double>(), NetHist = Array.Empty<double>();   /* NetHist: the internet check, last 60 */
         public double GwMs = double.NaN;
         // hunt 19 H1-8: the middle of the last five samples (and loss over the last 30) - Ask judges these, so one spike is not "the slow part"
         public double GwSteady = double.NaN, PingSteady = double.NaN, DnsSteady = double.NaN, CpuSteady = double.NaN, LossSteady = double.NaN;
         public bool Call; public double TodayDown, TodayUp;   /* bytes since midnight (while AdeeboMeter ran) */
-        public string MemText = "", DiskText = "";
+        public string MemText = "", DiskText = "", DiskName = "";   /* Disk: the busiest one, DiskName its letters; DiskWin: the one Windows runs from (what the verdicts judge) */
         public Dictionary<string, Detail> Details = new Dictionary<string, Detail>();
         public List<string[]> Health = new List<string[]>();
         public List<double[]> HealthHist = new List<double[]>();

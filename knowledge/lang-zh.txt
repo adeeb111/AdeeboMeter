@@ -9014,3 +9014,11 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	你的 AI 智能体和本地模型：占用多少、花费多少，以及这台电脑是否还有余力。角落显示速度 + 状态。
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	关闭：在此视图中隐藏。智能体的活动仍会保留，由“监视 AI 智能体”设置控制。
 Show AI & Agents	显示 AI 与智能体
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	这台电脑上的下载占满了线路：互联网需要 {0} 毫秒才响应，空闲时是 {1} 毫秒。下载完成前，通话和游戏都会受影响。
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	Windows 所在的驱动器（{0}）只剩 {1} GB 可用空间。程序可能无法保存，更新也装不上。请腾出一些空间。
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	现在一切正常，但驱动器 {0} 只剩 {1} GB 可用空间，往里面保存可能会失败。
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	最近 {1} 次互联网检查中有 {0} 次没有响应。次数太少，还不能算故障，所以会继续观察。
+A download on this PC is also filling the line.	这台电脑上的下载也占满了线路。
+The Windows drive is also almost full.	Windows 所在的驱动器也快满了。
+a download on this PC was filling the line	这台电脑上的下载占满了线路
+pause the download, or let it finish	暂停下载，或等它完成

@@ -9034,3 +9034,11 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	Vos agents IA et modèles locaux : ce qu'ils utilisent, ce qu'ils coûtent, et si ce PC a de la place pour d'autres. Vitesse + état dans le coin.
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	Désactivé : masqué dans cette vue. Ce que les agents ont fait est toujours conservé - le réglage « Surveiller les agents IA » s'en charge.
 Show AI & Agents	Afficher IA et agents
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	Un téléchargement sur ce PC remplit la ligne : Internet met {0} ms à répondre, contre {1} ms au calme. Les appels et les jeux s'en ressentent jusqu'à la fin.
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	Le disque de Windows ({0}) n'a plus que {1} Go libres. Des programmes risquent de ne plus pouvoir enregistrer et les mises à jour ne s'installeront pas. Libérez de l'espace.
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	Rien ne cloche pour l'instant, mais le lecteur {0} n'a plus que {1} Go libres : y enregistrer peut échouer.
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	{0} des {1} dernières vérifications d'Internet sont restées sans réponse. C'est trop peu pour parler de panne, alors la surveillance continue.
+A download on this PC is also filling the line.	Un téléchargement sur ce PC remplit aussi la ligne.
+The Windows drive is also almost full.	Le disque de Windows est aussi presque plein.
+a download on this PC was filling the line	un téléchargement sur ce PC remplissait la ligne
+pause the download, or let it finish	mettez le téléchargement en pause, ou laissez-le finir
