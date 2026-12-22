@@ -70,39 +70,69 @@ namespace AdeeboMeter
             return carePage;
         }
         // 1.1.9 (Adeeb, 19 Dec): the soft run got the answers ready, so the page opens with them and Check again runs the checks in
-        // front of you. Only with the soft run off, or an answer missing or over a day and a half old, does opening the page run them
-        const double CareReadyHours = 36;
-        static DateTime CareOldest() { DateTime o = DateTime.MaxValue; foreach (var id in CareRun) { var r = ToolMemory.Latest(id, 7 * 1440); if (r == null) return DateTime.MinValue; if (r.At < o) o = r.At; } return o; }
+        // front of you. 22 Dec: an old answer is shown with its age and stays until then - opening the page runs only the checks
+        // that never had an answer, behind the ones that do
+        static DateTime CareOldest() { DateTime o = DateTime.MaxValue; foreach (var id in CareRun) { var r = ToolMemory.Latest(id, ToolMemory.View); if (r == null) return DateTime.MinValue; if (r.At < o) o = r.At; } return o; }
         static volatile bool careLight;
         void CareShown()
         {
             if (careBusy) return; if (!ToolMemory.Ready) { ToolMemory.Warm(); return; }   /* KeptTick calls again once they're read in */
-            bool ready = Cfg.SoftHour != -2 && Clock.Age(CareOldest()).TotalHours <= CareReadyHours;
-            if (ready) { CareLight(); return; }
-            if (careAt == DateTime.MinValue || (DateTime.Now - careAt).TotalMinutes >= 10) CareCheck();
+            CareLight(); if (CareOldest() != DateTime.MinValue) return;
+            if (careAt == DateTime.MinValue || (DateTime.Now - careAt).TotalMinutes >= 10) CareCheck(true);
         }
+        static CareFix.TempScan careTempKept; static DateTime careTempKeptAt; static volatile bool careCounting;   /* the last count of old temp files, as a line - cleaning up always counts again first */
+        static void CareTempKeep(CareFix.TempScan ts) { if (ts != null && !ts.Refused && !SelfTest.Running) PageKeep.Keep("temp", new PageKeep.Temp { Files = ts.Files, Bytes = ts.Bytes, Partial = ts.Partial }); }
         // the live parts of a page shown from kept answers: the two bars and the temp files' count
         void CareLight()
         {
-            if (careLight || careTemp != null) return; careLight = true;
+            if (careLight) return; careLight = true;
             new Thread(() =>
             {
-                try { foreach (var id in new[] { "disk", "pressure" }) { double v = CareBarNow(id); if (!double.IsNaN(v)) lock (careRes) careBar[id] = v; } var ts = CareFix.ScanTemp(TimeSpan.FromMinutes(30)); if (careTemp == null) careTemp = ts;   /* 19 Dec perf: opening the page shows a count up to 30 minutes old - the walk is seconds of processor on a big temp folder; Check again and clean-up count fresh */ lock (careRes) careChanged.Add("*"); }
+                try
+                {
+                    foreach (var id in new[] { "disk", "pressure" }) { double v = CareBarNow(id); if (!double.IsNaN(v)) lock (careRes) careBar[id] = v; }
+                    /* 22 Dec: the walk over a big temp folder takes seconds - its last count is shown with its age; only with none kept is it counted now */
+                    if (careTemp == null)
+                    {
+                        var r = ToolMemory.Latest(PageKeep.Prefix + "temp", ToolMemory.View); var kt = PageKeep.Unrow<PageKeep.Temp>(r);
+                        if (kt != null) { careTempKeptAt = r.At; careTempKept = new CareFix.TempScan { Files = kt.Files, Bytes = kt.Bytes, Partial = kt.Partial }; }
+                        else if (!PageKeep.Testing) { var ts = CareFix.ScanTemp(TimeSpan.FromMinutes(30)); if (careTemp == null) { careTemp = ts; CareTempKeep(ts); } }
+                    }
+                    lock (careRes) careChanged.Add("*");
+                }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }
                 finally { careLight = false; }
             }) { IsBackground = true, Name = "pc care look", Priority = ThreadPriority.BelowNormal }.Start();
         }
-        // every card's tool, one after another, at a low priority - the window keeps answering
-        void CareCheck()
+        // Clean up pressed on a kept count: counted again first (seconds), then the question with the new number
+        void CareCount()
         {
-            if (careBusy) return; careBusy = true; careNow = ""; careHung = false; careTemp = null;   /* review r3: the old temp count isn't shown while the new one is counted */
-            var tools = Tools2(); var jobs = CareRun.Select(c => tools.FirstOrDefault(t => t.Id == c)).Where(t => t != null).ToList();
+            if (careCounting) return; careCounting = true; lock (careRes) careChanged.Add("*");
+            new Thread(() =>
+            {
+                bool ok = false;
+                try { var ts = CareFix.ScanTemp(TimeSpan.Zero); careTemp = ts; CareTempKeep(ts); ok = true; }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }
+                finally { careCounting = false; lock (careRes) careChanged.Add("*"); }
+                if (ok) try { BeginInvoke((Action)delegate { if (!IsDisposed && tab == "care") CareFixRun("temp"); }); } catch (InvalidOperationException) { }
+            }) { IsBackground = true, Name = "pc care count", Priority = ThreadPriority.BelowNormal }.Start();
+        }
+        // every card's tool, one after another, at a low priority - the window keeps answering
+        void CareCheck() { CareCheck(false); }
+        volatile string[] careSkip = new string[0];   /* the checks this run leaves alone: they have an answer, so no tile waits for them */
+        // missing: only the checks with no answer yet (the page opened before the soft run got to them); the rest stays as it is
+        void CareCheck(bool missing)
+        {
+            if (careBusy) return; if (PageKeep.Testing) { PageKeep.Asked("care"); return; }
+            careBusy = true; careNow = ""; careHung = false; if (!missing) careTemp = careTempKept = null;   /* review r3: the old temp count isn't shown while the new one is counted */
+            var tools = Tools2(); var jobs = CareRun.Where(c => !missing || ToolMemory.Latest(c, ToolMemory.View) == null).Select(c => tools.FirstOrDefault(t => t.Id == c)).Where(t => t != null).ToList();
+            careSkip = CareRun.Except(jobs.Select(t => t.Id)).ToArray();
             lock (careRes) { careRes.Clear(); careMsg.Clear(); careChanged.Clear(); careChanged.Add("*"); }   /* hunters17: Check again starts clean - no answer from an earlier fix stays on a card */
             new Thread(() =>
             {
                 try
                 {
-                    var cst = Cost.Start(); var ts = CareFix.ScanTemp(TimeSpan.Zero); Cost.Stop("care.temp-scan", cst);   /* Check again counts fresh; Quick tidy, next in this run, reuses it */ careTemp = ts; lock (careRes) careChanged.Add("fix:temp");
+                    if (!missing) { var cst = Cost.Start(); var ts = CareFix.ScanTemp(TimeSpan.Zero); Cost.Stop("care.temp-scan", cst);   /* Check again counts fresh; Quick tidy, next in this run, reuses it */ careTemp = ts; CareTempKeep(ts); lock (careRes) careChanged.Add("fix:temp"); }
                     foreach (var t in jobs)
                     {
                         careNow = t.Id; lock (careRes) careChanged.Add(CareAreaOf(t.Id));
@@ -176,7 +206,7 @@ namespace AdeeboMeter
             string ask = null; CareFix.TempScan asked = null;   /* the count the question showed - what the clean-up may delete */
             if (id == "temp")
             {
-                var ts = careTemp; asked = ts; if (ts == null && careBusy) return;   /* still counting: the button says so and does nothing yet (QA 29 Nov CORE-M7) */
+                var ts = careTemp; asked = ts; if (ts == null && (careBusy || careCounting)) return; if (ts == null && careTempKept != null) { CareCount(); return; }   /* still counting: the button says so and does nothing yet (QA 29 Nov CORE-M7) */
                 if (ts == null || ts.Files == 0) { SecFix("folder:Temp files"); return; }
                 /* Hunt5: exactly the files counted - even when the count stopped early, the clean-up deletes only those (CareFix.CleanTemp) */
                 ask = string.Format(L.T("Delete {0} files ({1}) from your temp folder that haven't been touched for a week?"), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes)) + "\n\n" + L.T("Files in use or marked read-only are left alone. Apps make these again if they need them.");
@@ -194,7 +224,7 @@ namespace AdeeboMeter
                 string msg; int lv = 0;
                 try { msg = id == "temp" ? CareFix.CleanTemp(asked) : id == "dns" ? CareFix.FlushDns() : id == "explorer" ? CareFix.RestartExplorer() : id == "store" ? CareFix.ResetStore() : ""; }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care fix " + id + ": " + e.Message); msg = L.T("That didn't work") + ": " + Draw.Trunc(e.Message, 80); lv = 2; }
-                try { if (id == "temp") careTemp = CareFix.ScanTemp(TimeSpan.Zero); }
+                try { if (id == "temp") { careTemp = CareFix.ScanTemp(TimeSpan.Zero); CareTempKeep(careTemp); } }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care rescan: " + e.Message); }
                 finally { lock (careRes) { careMsg[id] = new KeyValuePair<int, string>(lv, msg); careChanged.Add("*"); } careFixing = ""; }   /* review r3: the buttons always come back */
             }) { IsBackground = true, Name = "pc care fix" }.Start();
@@ -260,7 +290,7 @@ namespace AdeeboMeter
                 Dictionary<string, List<string[]>> res; lock (careRes) res = new Dictionary<string, List<string[]>>(careRes);
                 var tiles = CareTiles(res);
                 var cnt = SectionSay.Count(tiles);
-                bool busy = careBusy; string now = careNow; var answered = new HashSet<string>(res.Keys, StringComparer.Ordinal);   /* read once: the count, the bar and the tiles agree within one paint */
+                bool busy = careBusy; string now = careNow; var answered = new HashSet<string>(res.Keys.Concat(careSkip), StringComparer.Ordinal);   /* read once: the count, the bar and the tiles agree within one paint */
                 string sum = busy ? string.Format(L.T("Checking this PC... {0} of {1}"), CareStep(answered, busy, now), tiles.Count) : SectionSay.RingVerdict(tiles);
                 DateTime oldest = busy ? DateTime.MinValue : CareOldest(); if (!busy && oldest > DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + Checkups.Ago(oldest);   /* 1.1.9: the oldest answer's age, wherever it came from */
                 else if (!busy && careAt != DateTime.MinValue) sum += "  ·  " + L.T("checked") + " " + careAt.ToString(Draw.Loc(careAt.Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture);   /* 19 Dec (T4-12): yesterday's check says its day */
@@ -366,8 +396,9 @@ namespace AdeeboMeter
                 // ---- quick fixes
                 g.DrawString(L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;
                 g.DrawString(L.T("Safe, no admin rights, and the ones that change something ask first."), Draw.fSmall, muted, x, y); y += 26 * S;
-                var ts = careTemp;
+                var ts = careTemp; bool tKept = ts == null && careTempKept != null && !careCounting; if (tKept) ts = careTempKept;
                 string tempLine = ts == null ? L.T("Counting...") : ts.Refused ? L.T("Your temp folder setting looks wrong - nothing to clean.") : ts.Files == 0 ? L.T("Nothing older than a week - nothing to clean.") : string.Format(L.T(ts.Partial ? "At least {0} files · {1} untouched for a week in your temp folder - the count stopped early." : "{0} files · {1} untouched for a week in your temp folder."), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes));   /* Partial: QA 29 Nov CORE-L5 */
+                if (tKept) tempLine += "  ·  " + KeptText(careTempKeptAt, false, DateTime.Now);
                 string su = ""; List<string[]> tidy; if (res.TryGetValue("tidy", out tidy)) { var o = tidy.FirstOrDefault(z => z.Length > 2 && z[1] == "Programs that start with Windows"); if (o != null) su = o[2]; }
                 var fixes = new[] {
                     new[] { "temp", "Clean old temp files", tempLine, ts != null && ts.Files == 0 ? "Open the folder" : "Clean up" },
@@ -396,7 +427,7 @@ namespace AdeeboMeter
         {
             foreach (var it in items)
             {
-                string id = it[0], btn = L.T(it[3]); bool counting = !admin && id == "temp" && careTemp == null && careBusy, busy = !admin && careFixing == id || counting;
+                string id = it[0], btn = L.T(it[3]); bool counting = !admin && id == "temp" && careTemp == null && (careBusy && careTempKept == null || careCounting), busy = !admin && careFixing == id || counting;
                 var m = new KeyValuePair<int, string>(3, ""); bool has = false; if (!admin) lock (careRes) has = careMsg.TryGetValue(id, out m);
                 bool copied = admin && careCopied == id && (DateTime.Now - careCopiedAt).TotalSeconds < 4;
                 if (counting) btn = L.T("Counting..."); else if (busy) btn = L.T("Working..."); else if (copied) btn = L.T("Copied");

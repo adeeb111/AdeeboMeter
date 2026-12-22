@@ -7,7 +7,8 @@
 // What it sees: Windows' TCP table (IPv4 and IPv6, no admin) - the remote address, port and owning app of each connection, at
 // the moment of each sample. Short connections between samples can be missed; UDP/QUIC remote ends aren't in the table.
 // Countries come from the registries' lists (RirCountry, read on this PC - addresses never leave it): where an address is
-// REGISTERED, not where the server stands. Nothing is looked up online and nothing is written to disk.
+// REGISTERED, not where the server stands. Nothing is looked up online. Kept for the next opening (22 Dec): the
+// counts per country and app only (PageKeep, "page:mynet") - never an address.
 // Bounded: 5,000 connections kept in detail; past that only the per-country and per-app counts grow, and the view says so.
 using System;
 using System.Collections.Generic;
@@ -34,7 +35,7 @@ namespace AdeeboMeter
             public int Gen, Secs, Samples, Unique, Active, Truncated, Unplaced, NoList; public State State; public string Error = "";
             public int Secure, Web, OtherPort, V4, V6;   /* the kept connections by remote port (443 / 80 / the rest) and by address family */
             public List<Addr> Top = new List<Addr>();   /* the busiest remote addresses, up to 8 */
-            public DateTime Started, Ended; public double Elapsed;
+            public DateTime Started, Ended; public double Elapsed; public DateTime Old = DateTime.MinValue;   /* set: the lists are an earlier look's, from this time - this one has nothing yet */
             public List<Place> Places = new List<Place>(); public List<AppRow> Apps = new List<AppRow>();
             public List<string[]> UnplacedRows = new List<string[]>();   /* ip, app, why */
             public bool Running { get { return State == State.Observing; } }
@@ -58,13 +59,22 @@ namespace AdeeboMeter
             {
                 if (g != gen) return;   /* a newer Start came in while waiting */
                 stop = false;
-                view = new View { Gen = g, Secs = secs, State = State.Observing, Started = DateTime.Now };
+                view = Carry(view, g, secs);
                 worker = new Thread(() => Run(m, g, secs)) { IsBackground = true, Name = "my internet", Priority = ThreadPriority.BelowNormal };
                 worker.Start();
             }
             Version++;
         }
         public static void Stop() { lock (k) stop = true; }
+        // 22 Dec: a new watch keeps the last one's lists on the page, with their time, until its own first sample is in
+        internal static View Carry(View was, int g, int secs)
+        {
+            var v = was.Places.Count > 0 || was.Apps.Count > 0 ? was.Copy() : new View();
+            if (v.Apps.Count > 0 || v.Places.Count > 0) v.Old = was.Old != DateTime.MinValue ? was.Old : was.Ended != DateTime.MinValue ? was.Ended : was.Started;
+            v.Gen = g; v.Secs = secs; v.State = State.Observing; v.Started = DateTime.Now; v.Ended = DateTime.MinValue; v.Elapsed = 0; v.Samples = 0; v.Error = ""; return v;
+        }
+        // the last kept look, when nothing was watched yet
+        internal static void UseKept(View v) { lock (k) { if (view.State != State.Idle) return; v.Gen = gen; v.Old = v.Ended; view = v; } Version++; }
         // forget the session (the page's Clear, and quitting)
         public static void Clear() { lock (k) { stop = true; gen++; view = new View { Gen = gen, State = State.Idle }; } Version++; }   /* the worker gives the country lists back itself (RirCountry.Use / Release) */
 
@@ -183,6 +193,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (g != gen) return;   /* an older session's late sample */
+                if (samples == 0 && view.Old != DateTime.MinValue) { var o = view.Copy(); o.State = v.State; o.Error = err; o.Elapsed = elapsed; v = o; }   /* no sample yet: the earlier lists stay */
                 v.Started = view.Started; v.Ended = done ? DateTime.Now : DateTime.MinValue; view = v;
             }
             Version++;

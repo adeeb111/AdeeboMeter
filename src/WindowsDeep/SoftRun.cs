@@ -5,6 +5,8 @@
 //     time - a page opens with them at once, and a run cut short loses nothing. The oldest answer is refreshed first
 //   - when: once a day, while the PC has been idle 5 minutes (or after an hour you pick), on mains power, no game or full-screen
 //     app, PC not busy - the weekly drive check's own rules (DriveCheck.Quiet). The two never run together
+//   - 22 Dec (Adeeb: "whatever takes longer should have been inside soft run, I mean more than 2 seconds"): every page's check that
+//     can take over 2 seconds is a job here, or says why not in SoftPages (the self-test holds it)
 //     22 Dec: an answer a day old, or none, is caught up on while the PC is in use, one check every few seconds (Late, below)
 //   - how light: one check at a time, on a thread in Windows' background mode, each with its own time limit; 5 minutes a day at
 //     most (2 and 10 in Settings). Coming back to the PC stops it
@@ -47,9 +49,21 @@ namespace AdeeboMeter
                 l.Add(J(PageKeep.Prefix + "wifi", 45, (m, r) => PageRows(PageKeep.ReadWifi(m))));
                 l.Add(J(PageKeep.Prefix + "break", 45, (m, r) => PageRows(PageKeep.ReadBreak(m, () => r.Stop))));
                 l.Add(J(PageKeep.Prefix + "apps", 120, (m, r) => PageRows(PageKeep.ReadApps(null))));
+                // 22 Dec: the rest of the pages whose check can take over 2 seconds (PageKeepMore.cs; which page shows which: SoftPages.cs)
+                l.Add(J(PageKeep.Prefix + "health", 60, (m, r) => PageRows(PageKeep.ReadHealth(m))));
+                l.Add(J(PageKeep.Prefix + "temp", 45, (m, r) => PageRows(PageKeep.ReadTemp())));
+                l.Add(J(PageKeep.Prefix + "secpic", 60, (m, r) => PageRows(PageKeep.ReadSecPic())));
+                l.Add(J(PageKeep.Prefix + "flaws", 45, (m, r) => PageRows(PageKeep.ReadFlaws())));
+                l.Add(J(PageKeep.Prefix + "bytes", 60, (m, r) => Recorded() ? PageRows(PageKeep.ReadBytes()) : null));
+                l.Add(J(PageKeep.Prefix + "secday", 45, (m, r) => Recorded() ? PageRows(PageKeep.Trim(PageKeep.ReadSecDay(m))) : null));
+                l.Add(J(PageKeep.Prefix + "doctor", 90, (m, r) => Recorded() ? PageRows(PageKeep.ReadDoctor()) : null));
+                l.Add(J(PageKeep.Prefix + "compare", 60, (m, r) => Recorded() ? PageRows(PageKeep.ReadCompare()) : null));
+                l.Add(J(PageKeep.Prefix + "appuse", 90, (m, r) => Recorded() ? PageRows(PageKeep.ReadUse(() => r.Stop)) : null));
+                l.Add(J(PageKeep.Prefix + "passport", 90, (m, r) => Recorded() ? PageRows(PageKeep.ReadPasses(m, () => r.Stop)) : null));
                 return jobs = l;
             }
         }
+        internal static bool Recorded() { return Cfg.History && !Cfg.Paused; }   /* recording off or paused: nothing made of History is kept */
         static List<string[]> PageRows(object o) { return o == null ? null : PageKeep.Rows(o); }   /* nothing read: "couldn't check", and the page reads by itself */
         public static volatile bool Running; public static volatile string Now = "";
         static Monitor mon; static DateTime nextLook = DateTime.MinValue, usedDay = DateTime.MinValue; static double usedSec;
@@ -67,6 +81,8 @@ namespace AdeeboMeter
         }
         // the checks whose answer is a day old or missing: caught up on while the PC is in use (DriveCheck.Gentle)
         internal static List<string> Late(IEnumerable<string> ids, Func<string, DateTime?> at, DateTime now) { return ids.Where(id => DriveCheck.Late(at(id), now)).OrderBy(id => at(id) ?? DateTime.MinValue).ToList(); }
+        // 22 Dec: with an hour picked, nothing runs in the background before it - catching up neither
+        internal static bool HourCame(DateTime now, int hour) { return hour < 0 || now.Hour >= hour; }
         // the drives' catch-up goes after this one: nothing late is left, or today's minutes are used
         internal static bool CaughtUp()
         {
@@ -81,6 +97,7 @@ namespace AdeeboMeter
             nextLook = Clock.Mono.AddMinutes(1);
             PcKnows.ChargeWatch();   /* one power read a minute - a charger that can't keep up shows only while you work */
             if (Cfg.SoftHour == -2 || Running || DriveCheck.Busy || FullView.CareBusy || !ToolMemory.Ready) return;
+            if (!HourCame(DateTime.Now, Cfg.SoftHour)) return;
             bool away = Cfg.SoftHour < 0, late = false, settled = DriveCheck.SettledIn(ToolMemory.Latest("startup", 7 * 1440) == null ? 2 : 10);   /* a new install: the pages are ready within minutes */
             if (!DriveCheck.Quiet(away ? 300 : 0)) { if (!settled || !DriveCheck.Gentle()) return; late = true; away = false; }
             if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }
@@ -92,10 +109,11 @@ namespace AdeeboMeter
                 int done = 0;
                 try { done = Go(due, away, late); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soft run: " + e.Message); }   /* a thread's escaped error would close the app */
-                finally { Now = ""; Running = false; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today"); }
+                finally { Now = ""; Running = false; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
             }) { IsBackground = true, Name = "soft run", Priority = ThreadPriority.Lowest }.Start();
         }
         static DateTime drivesOn = DateTime.MinValue;
+        static readonly List<string> took = new List<string>();   /* 22 Dec: each check's own time, in the log - what a page would have waited */
         static int Go(List<string> due, bool away, bool late)
         {
             int done = 0;
@@ -104,10 +122,12 @@ namespace AdeeboMeter
             {
                 double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !(late ? DriveCheck.Gentle() : DriveCheck.Quiet(away ? 60 : 0))) break;
                 var job = Jobs.First(j => j.Id == id); lock (stuck) if (stuck.Contains(id)) continue;
-                Now = id; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
-                usedSec += (Clock.Mono - t0).TotalSeconds;
+                Now = id; int since = ToolMemory.Epoch; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
+                double sec = (Clock.Mono - t0).TotalSeconds; usedSec += sec; took.Add(id + " " + sec.ToString("0.0", CultureInfo.InvariantCulture));
                 if (!finished) { bool slow; lock (slowToday) slow = slowToday.Contains(id); if (slow) continue; if (rows == null) break; if (KeptAt(id) != null) continue; }   /* you came back: asked again next time. Out of time: a good answer from before is never written over */
-                ToolMemory.Put(id, null, rows); done++;
+                if (!Recorded() && PageKeep.FromHistory.Any(z => PageKeep.Prefix + z == id)) continue;   /* recording turned off or paused while it was read */
+                var had = KeptAt(id); ToolMemory.Put(id, null, rows, since); done++;
+                if (since == ToolMemory.Epoch && KeptAt(id) == had) lock (slowToday) slowToday.Add(id);   /* 22 Dec: "couldn't check" never replaces a good answer - and isn't asked again each minute, only tomorrow */
                 if (finished && !id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) try { Daily.Note(id, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily: " + e.Message); }   /* 20 Dec: the dated summary, a year */
                 Thread.Sleep(late ? 5000 : 400);
             }

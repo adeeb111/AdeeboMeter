@@ -16,11 +16,14 @@ namespace AdeeboMeter
     //   activity       - what the user is doing, in broad words only: playing, in a call, market hours, away (idle), on battery
     //   snapshot       - measure now and keep it (an id), then verify - the same measures again: better, worse, same or can't tell
     //   ai_lab         - the local models and whether they fit now, the speed tests run, the AI folders and files kept twice
+    //   agent_passport - one agent in full: active and idle time, the programs it started by kind, the findings worth a look
+    //   agent_timeline - points and events over 5 minutes to 7 days; agent_orphans - what a closed agent left running
+    //   workload_plan  - what fits now: a session, a model, a call, a build (AgentPlan)
     //   readiness      - (Memory2) gets mode=compact|standard|evidence and a cursor: pass it back for what changed since then
     // Rules, not a model: every answer says what it rests on. Nothing here changes anything on the PC.
     static class AgentDoor
     {
-        public static readonly string[] Tools = { "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab" };
+        public static readonly string[] Tools = { "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "agent_passport", "agent_timeline", "agent_orphans", "workload_plan" };
         static object R(double v, int d) { return double.IsNaN(v) ? (object)"" : Math.Round(v, d); }
         public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, Monitor m)
         {
@@ -64,21 +67,63 @@ namespace AdeeboMeter
                 case "can_i_start": return CanIStart(Memory.Word(a, "work"), Memory.Num(a, "size_gb", double.NaN), Memory.Num(a, "workers", double.NaN), m);
                 case "activity": return Tuple.Create(true, Json.Write(Activity(m)));
                 case "ai_lab": return Tuple.Create(true, Json.Write(Lab()));
+                case "agent_passport":
+                    {
+                        string who = Memory.Word(a, "agent"); var ps = AgentWork.Passports().Where(p => who == "" || p.Name.IndexOf(who, StringComparison.OrdinalIgnoreCase) >= 0).ToList(); if (ps.Count == 0 && who != "" && AgentWork.Passports().Count > 0) return Tuple.Create(false, "No running agent named \"" + who + "\". Running: " + string.Join(", ", AgentWork.Passports().Select(p => p.Name)) + ".");
+                        var look = AgentLook.Now().Where(f => who == "" || f.Agent.IndexOf(who, StringComparison.OrdinalIgnoreCase) >= 0 || f.Instance.IndexOf(who, StringComparison.OrdinalIgnoreCase) >= 0 || f.Agent == "").Select(f => (object)new Dictionary<string, object> { { "finding", f.Title }, { "level", (double)f.Level }, { "agent", f.Instance != "" ? f.Instance : f.Agent }, { "evidence", Facts(f.Evidence) }, { "not_known", f.NotKnown }, { "next_step", f.Next } }).ToList();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "read_at", When(AgentWork.ReadAt) }, { "watching", Cfg.AgentWatch }, { "agents", ps.Take(12).Select(p => (object)Pass(p)).ToList() }, { "worth_a_look", look }, { "cant_be_known", AgentWork.CantKnow.Cast<object>().ToList() },
+                            { "note", ps.Count == 0 ? "No AI agent was running at the last reading." : "active: it used the processor, the graphics card or the disk; idle: none of them - not that it is stuck or waiting. today counts every instance of that agent. A program's kind is read from its name." } }));
+                    }
+                case "agent_timeline":
+                    {
+                        string sp = Memory.Word(a, "span"); if (sp == "") sp = "1h"; int si = Array.IndexOf(Spans, sp); if (si < 0) return Tuple.Create(false, "span is one of: " + string.Join(", ", Spans) + ".");
+                        var v = AgentTimeline.Load((AiSpan)si, DateTime.Now, 60); Func<DateTime, string> S = x => x.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "span", sp }, { "from", S(v.From) }, { "to", S(v.To) }, { "minutes_read", v.MinutesRead.V },
+                            { "points", v.Points.Select(p => (object)new Dictionary<string, object> { { "t", S(p.T) }, { "agents", (double)p.Agents }, { "cpu_pct", Nul(p.Cpu, 1) }, { "memory_mb", Nul(p.MemMb, 0) }, { "gpu_memory_mb", Nul(p.GpuMb, 0) }, { "pc_cpu_pct", Nul(p.PcCpu, 0) }, { "pc_memory_pct", Nul(p.PcMemPct, 0) }, { "gap_before", p.Gap } }).ToList() },
+                            { "events", v.Events.Take(100).Select(x => (object)new Dictionary<string, object> { { "t", S(x.T) }, { "what", AgentTimeline.EventWord(x.Kind) }, { "agent", x.Instance }, { "programs", x.Program }, { "kind", x.ProgramKind == "" ? "" : AgentWork.KindWord(x.ProgramKind) }, { "value", Nul(x.Value, 0) } }).ToList() }, { "events_total", (double)v.Events.Count },
+                            { "note", string.Join(". ", v.Notes) + "." } }));
+                    }
+                case "agent_orphans":
+                    {
+                        var l = AgentWork.LeftBehind();
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "read_at", When(AgentWork.ReadAt) }, { "watching", Cfg.AgentWatch }, { "count", (double)l.Count }, { "programs", l.Take(60).Select(x => (object)new Dictionary<string, object> { { "program", x.Program }, { "kind", AgentWork.KindWord(x.Kind) }, { "pid", (double)x.Pid }, { "memory_mb", Nul(x.MemMb.V, 0) }, { "started_by", x.Instance }, { "agent_closed", When(x.Closed) }, { "started", x.Started == DateTime.MinValue ? null : (object)When(x.Started) } }).ToList() },
+                            { "note", "Only agents that closed while AdeeboMeter was running. Whether the person still wants one of these (a server the agent started for them) isn't known: ask before ending any." } }));
+                    }
+                case "workload_plan":
+                    {
+                        AgentPlan.Ready(); double gb = Memory.Num(a, "size_gb", double.NaN); var l = double.IsNaN(gb) ? AgentPlan.Now() : new List<AgentPlan.Answer> { AgentPlan.Model(gb) };
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "read_at", When(AgentWork.ReadAt) }, { "answers", l.Select(x => (object)new Dictionary<string, object> { { "work", x.Title + (x.Agent != "" ? ": " + x.Agent : "") }, { "answer", x.Verdict }, { "why", x.Why }, { "size_gb", Nul(x.SizeGb, 1) }, { "numbers", Facts(x.Facts) }, { "limits", x.Caveat } }).ToList() },
+                            { "note", "Rules on the numbers now, each alone: two that fit may not fit together. unknown means a number is missing, not a yes." } }));
+                    }
                 case "snapshot":
                     {
                         var s = Measure(m); string id;
-                        lock (snaps) { id = "s" + (++snapN).ToString(CultureInfo.InvariantCulture); snaps[id] = s; foreach (var old in snaps.Where(x => (DateTime.Now - x.Value.At).TotalHours > 24).Select(x => x.Key).ToList()) snaps.Remove(old); while (snaps.Count > 20) snaps.Remove(snaps.OrderBy(x => x.Value.At).First().Key); }
+                        lock (snaps) { id = NewId(); snaps[id] = s; Expire(DateTime.Now); while (snaps.Count > 20) snaps.Remove(snaps.OrderBy(x => x.Value.At).First().Key); }
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "id", id }, { "taken", s.At.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "measures", s.V.ToDictionary(x => x.Key, x => R(x.Value, 1)) }, { "note", "Do your work, then ask verify with this id (kept 24 hours, the last 20)." } }));
                     }
                 case "verify":
                     {
-                        string id = Memory.Word(a, "id"); Snap0 before; lock (snaps) snaps.TryGetValue(id, out before);
-                        if (before == null) return Tuple.Create(false, "No snapshot " + id + " (kept 24 hours, the last 20). Take one with snapshot first.");
+                        string id = Memory.Word(a, "id"); Snap0 before; lock (snaps) { Expire(DateTime.Now); snaps.TryGetValue(id, out before); }
+                        if (before == null) return Tuple.Create(false, "No snapshot " + id + " (kept 24 hours, the last 20, and gone when AdeeboMeter restarts). Take one with snapshot first.");
                         string goal = Memory.Word(a, "goal"), odd = goal.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(g => !before.V.ContainsKey(g)); if (odd != null) return Tuple.Create(false, "No measure \"" + odd + "\" in that snapshot - goal is one or more of: " + string.Join(", ", before.V.Keys) + ".");   /* 22 Dec: it said inconclusive, as if it had measured */
                         var after = Measure(m); return Tuple.Create(true, Json.Write(Verify(before.V, after.V, before.At, after.At, Memory.Word(a, "goal"))));
                     }
             }
             return Tuple.Create(false, "Unknown: " + tool);
+        }
+
+        // ---------- the engine's values for an assistant: the number, where it comes from, and why when there is none
+        internal static readonly string[] Spans = { "5m", "30m", "1h", "today", "7d" };   /* in AiSpan's order */
+        static object Nul(double v, int d) { return double.IsNaN(v) ? null : (object)Math.Round(v, d); }
+        static string When(DateTime t) { return t == DateTime.MinValue ? "not yet" : t.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture); }
+        static Dictionary<string, object> Val(AiVal v, int d) { var r = new Dictionary<string, object> { { "value", Nul(v.V, d) }, { "from", v.Label } }; if (v.Why != "") r["why"] = v.Why; return r; }
+        static List<object> Facts(List<AiFact> l) { return l.Select(f => (object)(f.Label + ": " + (f.Value == "" ? "not read" : f.Value) + (f.From == AiBasis.Measured ? "" : " (" + AiVal.Word(f.From).ToLowerInvariant() + ")"))).ToList(); }
+        static Dictionary<string, object> Pass(AgentWork.Passport p)
+        {
+            return new Dictionary<string, object> { { "instance", p.Name }, { "status", p.Status }, { "started", p.Started == DateTime.MinValue ? null : (object)When(p.Started) }, { "watched_since", When(p.Since) }, { "idle_since", p.IdleSince == DateTime.MinValue ? null : (object)When(p.IdleSince) },
+                { "active_min", Val(p.ActiveMin, 1) }, { "idle_min", Val(p.IdleMin, 1) }, { "active_today_min", Val(p.ActiveTodayMin, 1) }, { "idle_today_min", Val(p.IdleTodayMin, 1) }, { "cpu_pct", Val(p.Cpu, 1) }, { "memory_mb", Val(p.MemMb, 0) }, { "memory_highest_mb", Val(p.MemPeakMb, 0) }, { "gpu_memory_mb", Val(p.GpuMb, 0) }, { "energy_wh", Val(p.EnergyWh, 1) }, { "tokens_in_today", Val(p.TokensInToday, 0) }, { "tokens_out_today", Val(p.TokensOutToday, 0) },
+                { "processes", (double)p.Procs }, { "by_kind", p.Groups.Select(g => (object)new Dictionary<string, object> { { "kind", AgentWork.KindWord(g.Kind) }, { "processes", (double)g.Procs }, { "cpu_pct", Nul(g.Cpu.V, 1) }, { "memory_mb", Nul(g.MemMb.V, 0) }, { "programs", string.Join(", ", g.Programs) } }).ToList() },
+                { "tree", p.Tree.Take(40).Select(c => (object)new Dictionary<string, object> { { "pid", (double)c.Pid }, { "parent", c.ParentKey == "" ? null : (object)double.Parse(c.ParentKey.Split(':')[0], CultureInfo.InvariantCulture) }, { "program", c.Program }, { "memory_mb", Nul(c.MemMb.V, 0) } }).ToList() } };
         }
 
         // ---------- what the user is doing, broad words only (nothing about windows, files or keys - just whether input is idle)
@@ -129,12 +174,13 @@ namespace AdeeboMeter
                 case "local_model":
                     {
                         // an estimate: the file plus ~15% and half a GB for a short context; a long context needs more
-                        double need = double.IsNaN(sizeGb) ? double.NaN : sizeGb * 1.15 + 0.5;
+                        double need = double.IsNaN(sizeGb) ? double.NaN : sizeGb * 1.15 + 0.5; string fit = AgentLab.FitOf(need, x.VramFree, x.RamFree);
                         if (double.IsNaN(need)) Need("the model's size (give size_gb)");
                         else if (double.IsNaN(x.VramFree) && double.IsNaN(x.RamFree)) Need("free graphics card and system memory");
-                        else if (!double.IsNaN(x.VramFree) && need <= x.VramFree * 0.85) why.Add("fits the graphics card: about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB needed, " + x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB free (an estimate - long contexts need more)");
-                        else if (!double.IsNaN(x.VramFree) && need <= x.VramFree) Say("reduce", "only just fits the graphics card (about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " of " + x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB) - a long context may spill onto the CPU", 0);
-                        else if (need <= (double.IsNaN(x.VramFree) ? 0 : x.VramFree) + (double.IsNaN(x.RamFree) ? 0 : x.RamFree - 2)) Say("reduce", "runs only partly on the graphics card (slower): about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB needed, the card has " + (double.IsNaN(x.VramFree) ? "an unknown amount" : x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB") + " free - a smaller or more compressed model would fit", 0);
+                        else if (fit == "unknown") Need("free system memory");
+                        else if (fit == "gpu") why.Add("fits the graphics card: about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB needed, " + x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB free (an estimate - long contexts need more)");
+                        else if (fit == "tight") Say("reduce", "only just fits the graphics card (about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " of " + x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB) - a long context may spill onto the CPU", 0);
+                        else if (fit == "partly") Say("reduce", "runs only partly on the graphics card (slower): about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB needed, the card has " + (double.IsNaN(x.VramFree) ? "an unknown amount" : x.VramFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB") + " free - a smaller or more compressed model would fit", 0);
                         else Say("no", "needs about " + need.ToString("0.0", CultureInfo.InvariantCulture) + " GB - more than the card's and the memory's free space together", 300);
                         if (userBusy) Say("wait", "the user is " + busyWords + " - loading a model takes the graphics card from them", 300);
                         break;
@@ -185,6 +231,12 @@ namespace AdeeboMeter
         // ---------- before and after
         sealed class Snap0 { public DateTime At; public Dictionary<string, double> V = new Dictionary<string, double>(); }
         static readonly Dictionary<string, Snap0> snaps = new Dictionary<string, Snap0>(); static int snapN;
+        // 22 Dec: "s1" came back after every restart, so one agent could verify its work against another's measurement: the id carries
+        // this run's own part. And a snapshot over a day old (or dated ahead) is gone when it is asked for, not only when a new one is taken
+        static readonly string runPart = Guid.NewGuid().ToString("N").Substring(0, 8);
+        static string NewId() { return "s" + (++snapN).ToString(CultureInfo.InvariantCulture) + "-" + runPart; }
+        static void Expire(DateTime now) { foreach (var old in snaps.Where(x => (now - x.Value.At).TotalHours >= 24 || x.Value.At > now.AddMinutes(5)).Select(x => x.Key).ToList()) snaps.Remove(old); }
+        internal static bool AgeForTest(string id, double hours) { lock (snaps) { Snap0 s; if (!snaps.TryGetValue(id, out s)) return false; s.At = s.At.AddHours(-hours); return true; } }
         // the same measures each time; lower is better for all but the free ones
         static readonly HashSet<string> Higher = new HashSet<string> { "memory_free_gb", "disk_free_gb", "gpu_memory_free_gb" };
         static Snap0 Measure(Monitor m)
@@ -253,11 +305,12 @@ namespace AdeeboMeter
             return min > 0 ? sum / min : n > 0 ? plain / n : 0;
         }
         internal static double Count(string s) { double v; return double.TryParse((s ?? "").TrimEnd('+'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }   /* gaps4: "400+" (a family too big to count whole) read as 0 */
-        internal static string Ready(double cpu, double gpuUsedMb, double gpuTotalMb, out string detail)
+        internal static string Ready(double cpu, double memPct, double gpuUsedMb, double gpuTotalMb, out string detail)
         {
             detail = ""; string busy = AppTrack.Busy();
             if (busy != "") { detail = busy; return "user"; }
             if (!double.IsNaN(gpuUsedMb) && !double.IsNaN(gpuTotalMb) && gpuTotalMb > 0 && gpuUsedMb / gpuTotalMb >= 0.92) return "gpu";
+            if (!double.IsNaN(memPct) && memPct >= AgentLook.MemFull) return "memory";   /* 22 Dec: "Free for heavy work" stood above "memory is nearly full" */
             if (!double.IsNaN(cpu) && cpu > 75) return "cpu";
             var open = Ledger.OpenNow(); if (open != null && open.Major) { detail = open.Title; return "incident"; }
             return "";

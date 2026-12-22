@@ -84,6 +84,7 @@ namespace AdeeboMeter
                 // disk users, leaks and free space all fell on the counters' tick and were skipped every time
                 if (tick % (10 * k) == 3) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
                 if (tick % (60 * k) == 31) Bg("pc.disk-users", PcHealth.IoTick);
+                if (tick % (60 * k) == 16) Bg("pc.drive-room", m.LookDrives);
                 if (tick % (30 * k) == 7) Bg("pc.router-mac", delegate { RoutingTools.GwTick(m); });
                 if (tick % (300 * k) == 152) Bg("pc.leaks", PcHealth.LeakTick);
                 if (tick % 21600 == 24) Bg("pc.space", PcHealth.SpaceTick);
@@ -150,11 +151,16 @@ namespace AdeeboMeter
         public static string PathOf(string name) { return Path.Combine(Program.DataDir, name); }
         public static void Delete(string name) { lock (unread) unread.Remove(name); try { var p = PathOf(name); if (File.Exists(p)) File.Delete(p); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("forget " + name + ": " + e.Message); } }
         // hunt 19 H10-5: "Delete all saved history" - what Brain learned from it goes too (usage, normal, apps and devices seen)
-        public static void ForgetAll()
+        // returns how many files couldn't go: one held open by another program never stops the rest, and is said (22 Dec)
+        public static int ForgetAll()
         {
             Usage.Forget(); Baseline.Forget(); Watch.Forget(); SecWatch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
-            foreach (var f in new[] { "walk.txt", "watched-devices.txt", "charger.txt" }) Delete(f);
-            try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */
+            var gone = new List<string> { "usage.txt", "baselines.txt", "seen-apps.txt", "devices.txt", "device-nets.txt", "inventory.txt", "daily-last.txt", "daily-disk.txt", "incident-notes.txt" };   /* deleted above or by the page's button: looked at again below */
+            foreach (var f in new[] { "walk.txt", "watched-devices.txt", "charger.txt", "ai-speed.txt", "ai-tokens-pos.txt", "ai-tokens-ids.txt", "space.txt" }) { Delete(f); gone.Add(f); }   /* the AI speed tests, and where the token counts had got to, are history too */
+            int left = gone.Count(f => File.Exists(PathOf(f)));
+            try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) try { File.Delete(f); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; left++; Program.Log("forget " + Path.GetFileName(f) + ": " + e.Message); } }
+            catch (IOException e) { left++; Program.Log("forget: " + e.Message); } catch (UnauthorizedAccessException e) { left++; Program.Log("forget: " + e.Message); }
+            return left;   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */
         }
         // the lines of the last `max` bytes of a file (the first, cut one dropped) - a runaway or damaged file is never read whole
         static IEnumerable<string> Tail(string f, long max)

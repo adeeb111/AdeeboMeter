@@ -18,7 +18,7 @@ namespace AdeeboMeter
         {
             { "compare.metric", "router,internet,loss,cpu,memory,down,up" }, { "compare.a", "today,yesterday,week,month,year" }, { "compare.b", "today,yesterday,week,month,year" },
             { "events_since.severity", "all,major,minor" }, { "incidents.state", "open,closed,all" }, { "sessions.kind", "game,call,ai" }, { "readiness.mode", "compact,standard,evidence" },
-            { "can_i_start.work", "coding_agent,local_model,build,tests,download,heavy" }, { "hardware_now.part", "cpu,mem,disk,board,screens,errors" }
+            { "can_i_start.work", "coding_agent,local_model,build,tests,download,heavy" }, { "hardware_now.part", "cpu,mem,disk,board,screens,errors" }, { "agent_timeline.span", "5m,30m,1h,today,7d" }
         };
         // lowest and highest of a number, by question.input or input alone
         internal static readonly Dictionary<string, double[]> Ranges = new Dictionary<string, double[]>
@@ -101,8 +101,10 @@ namespace AdeeboMeter
         internal static string Finish(string tool, Dictionary<string, object> a, List<string> moved, string text)
         {
             if (string.IsNullOrEmpty(text) || text[0] != '{') return text; text = Unmeasured(text); string list; bool cut = Paged.TryGetValue(tool, out list) && a != null && (a.ContainsKey("limit") || a.ContainsKey("skip")) || tool == "list_checks" && a != null && a.Count > 0;
-            if (!cut && (moved == null || moved.Count == 0)) return text;
-            var d = Json.ParseWhole(text) as Dictionary<string, object>; if (d == null) return text; object lo;
+            // 22 Dec: every field the tool list names is in the answer: null when there was nothing to say
+            string fields; var gone = Memory.Outputs.TryGetValue(tool, out fields) ? fields.Split(',').Where(f => text.IndexOf("\"" + f + "\":", StringComparison.Ordinal) < 0).ToList() : new List<string>();
+            if (!cut && gone.Count == 0 && (moved == null || moved.Count == 0)) return text;
+            var d = Json.ParseWhole(text) as Dictionary<string, object>; if (d == null) return text; object lo; foreach (var f in gone) d[f] = null;
             if (cut && d.TryGetValue(list, out lo) && lo is List<object>)
             {
                 var l = (List<object>)lo; if (tool == "list_checks") l = Checks(l, a); int all = l.Count, skip = (int)Memory.Num(a, "skip", 0), limit = (int)Memory.Num(a, "limit", all == 0 ? 1 : all);

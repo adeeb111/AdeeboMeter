@@ -27,7 +27,7 @@ namespace AdeeboMeter
             outPage.Controls.Add(outCanvas);
             return outPage;
         }
-        void OutagesHidden() { if (outMapBmp != null) { outMapBmp.Dispose(); outMapBmp = null; outMapKey = ""; } outConns = null; }   /* potato PCs: the map's bitmap (~1 MB) and the 30-day comparison go when the page does */
+        void OutagesHidden() { if (outMapBmp != null) { outMapBmp.Dispose(); outMapBmp = null; outMapKey = ""; } }   /* potato PCs: the map's bitmap (~1 MB) goes when the page does; the comparison (a few rows) stays - it takes 30 days of History to make */
         void OutagesShown()
         {
             if (outTab == "compare") OutCompare(false);
@@ -51,16 +51,18 @@ namespace AdeeboMeter
                 try { BeginInvoke((Action)(() => { outMsg = r; outMapKey = ""; outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
             }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
         }
+        DateTime outConnsAt = DateTime.MinValue;   /* when the comparison shown was made */
         DateTime outConnsFailed = DateTime.MinValue;   /* T132-3: the History read failed - said so, and tried again later */
         void OutCompare(bool again)
         {
             if (outConns != null && outConns.Count == 0 && outConnsFailed != DateTime.MinValue && Clock.Age(outConnsFailed).TotalMinutes >= 2) again = true;
-            if (outConnsBusy || outConns != null && !again) return; outConnsBusy = true;
+            if (outConnsBusy) return; if (outConns == null && !PageKeep.Testing && !ToolMemory.Ready) { ToolMemory.Warm(); return; }
+            KeptShow("outages"); if (outConns != null && !again) return; PageKeep.Asked("compare"); if (PageKeep.Testing) return; outConnsBusy = true; int since = ToolMemory.Epoch;   /* 22 Dec: made by the soft run (PageKeep, "page:compare"); here when nothing was kept, or on Check again */
             new System.Threading.Thread(() =>
             {
-                List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); outConnsFailed = DateTime.MinValue; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = new List<WorldOutages.Conn>(); outConnsFailed = DateTime.Now; }
+                List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); outConnsFailed = DateTime.MinValue; KeepOwn("compare", new PageKeep.Compared { List = l }, 0, since); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = null; outConnsFailed = DateTime.Now; }
                 finally { outConnsBusy = false; }
-                try { BeginInvoke((Action)(() => { outConns = l; outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)(() => { if (since != ToolMemory.Epoch) { if (tab == "outages") OutCompare(true); return; } if (l != null) { outConns = l; outConnsAt = DateTime.Now; } else if (outConns == null) outConns = new List<WorldOutages.Conn>(); outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
             }) { IsBackground = true, Name = "compare", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
         }
 
@@ -288,6 +290,7 @@ namespace AdeeboMeter
             if (l == null) { g.DrawString(L.T("Reading History..."), Draw.fBody, muted, x, y); return y + 30 * S; }
             if (!Cfg.History) { g.DrawString(L.T("History is off in Settings, so there's nothing to compare."), Draw.fBody, muted, x, y); return y + 30 * S; }
             if (l.Count == 0) { g.DrawString(L.T(outConnsFailed != DateTime.MinValue ? "Couldn't read History just now - tried again in a couple of minutes." : "Not enough History yet - each connection needs at least half an hour."), Draw.fBody, muted, x, y); return y + 30 * S; }   /* 19 Dec (T132-3) */
+            y = KeptLine(g, outCanvas, x, y, w, outConnsAt, outConnsBusy, delegate { OutCompare(true); });
             int cols = w > 1000 * S ? 4 : w > 720 * S ? 3 : w > 460 * S ? 2 : 1; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 228 * S;
             double maxD = Math.Max(1, l.Where(c => !double.IsNaN(c.DelayMs)).Select(c => c.DelayMs).DefaultIfEmpty(1).Max()), maxL = Math.Max(1, l.Where(c => !double.IsNaN(c.Loss)).Select(c => c.Loss).DefaultIfEmpty(1).Max()), maxT = Math.Max(1, l.Where(c => !double.IsNaN(c.TopMbps)).Select(c => c.TopMbps).DefaultIfEmpty(1).Max()), maxO = Math.Max(1, l.Max(c => c.Dropouts));
             for (int i = 0; i < l.Count; i++)

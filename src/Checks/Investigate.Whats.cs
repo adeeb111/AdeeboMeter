@@ -27,6 +27,12 @@ namespace AdeeboMeter
         // 22 Dec (outside test): one lucky page in an outage made this check say "No fault found". With every direct test failing, the web
         // must come through twice more, a moment apart, before it counts as working
         internal static bool WebHolds(Func<string> again, int pauseMs) { for (int i = 0; i < 2; i++) { System.Threading.Thread.Sleep(pauseMs); if (again() != "") return false; } return true; }
+        // the other drives with almost no room left
+        static List<KeyValuePair<string, string>> Others()
+        {
+            var l = new List<KeyValuePair<string, string>>(); try { foreach (var d in System.IO.DriveInfo.GetDrives()) if (PcHealth.OtherFull(d)) l.Add(new KeyValuePair<string, string>(d.Name.TrimEnd('\\'), (d.AvailableFreeSpace / 1073741824.0).ToString("0.00", CultureInfo.CurrentCulture) + " GB free of " + (d.TotalSize / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB")); }
+            catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } return l;
+        }
         static string PageAgain() { string p, e; PortalTest(out p, out e); return p != "" ? p : e; }
         static void PortalTest(out string portal, out string portalErr)
         {
@@ -98,7 +104,8 @@ namespace AdeeboMeter
             try
             {
                 var sys = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
-                if (sys.IsReady) { double free = sys.AvailableFreeSpace * 100.0 / Math.Max(1, sys.TotalSize); r.Obs("w", PcHealth.SpaceLevel(free / 100), "1. This PC: system drive " + sys.Name.TrimEnd('\\'), F(free, "% free") + " (" + (sys.AvailableFreeSpace / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB)");
+                if (sys.IsReady) { double free = sys.AvailableFreeSpace * 100.0 / Math.Max(1, sys.TotalSize); r.Obs("w", PcHealth.SpaceLevel(free / 100), "1. This PC: system drive " + sys.Name.TrimEnd('\\'), F(free, "% free") + " (" + (sys.AvailableFreeSpace / 1073741824.0).ToString(sys.AvailableFreeSpace < 10L << 30 ? "0.0" : "0", CultureInfo.CurrentCulture) + " GB)");
+                    foreach (var od in Others()) r.Obs("w", 1, "1. This PC: drive " + od.Key, od.Value + " - saving there may fail");
                     if (free < 10) diskTip = "Your system drive is almost full - Windows slows down and updates fail. Free some space (Toolbox > What's using my disk)."; }
             }
             catch (System.IO.IOException) { r.Obs("u", 3, "1. This PC: system drive", "not measured yet"); } catch (UnauthorizedAccessException) { r.Obs("u", 3, "1. This PC: system drive", "not measured yet"); } catch (ArgumentException) { }
@@ -138,8 +145,8 @@ namespace AdeeboMeter
             if (double.IsNaN(net)) net = PingNow(t1, 3);
             if (double.IsNaN(net) && v6only) net = PingNow(t6, 3);
             double netTcp = double.NaN; if (double.IsNaN(net)) { netTcp = TcpReach(t1, 443, 2000); if (double.IsNaN(netTcp)) netTcp = TcpReach(IPAddress.Parse("8.8.8.8"), 443, 2000); if (double.IsNaN(netTcp) && v6only) netTcp = TcpReach(t6, 443, 2000); }
-            r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : Math.Max(sit.Found.Where(f => f.K == Situation.Kind.Loss || f.K == Situation.Kind.LinkLoss || f.K == Situation.Kind.Slow || f.K == Situation.Kind.Flaky || f.K == Situation.Kind.Upload).Select(f => f.Lv).DefaultIfEmpty(0).Max(), double.IsNaN(m.NetPing.Last) && Situation.SlowLv(net, sit.UsualNet, vpn ? Situation.NetAmberVpn : Situation.NetAmber, vpn ? Situation.NetRedVpn : Situation.NetRed, vpn ? Situation.NetAmberVpn : Situation.NetAmber) == 2 ? 1 : 0), "4. The internet",   /* 22 Dec: Home's judgement of the last checks - one lost reply or one slow answer isn't it */
-                !double.IsNaN(net) ? F(net, " ms") + (sit.Has(Situation.Kind.Flaky) ? " now, but it comes and goes: " + SituationNow.Lost(sit.Get(Situation.Kind.Flaky)) + " checks were slow or got no answer" : LostNote(m)) + (sit.Has(Situation.Kind.Upload) ? " while this PC uploads - its own upload fills the line" : vpn && sit.Has(Situation.Kind.Slow) ? " through the VPN - try once with it off" : "") + (Cfg.NetSec == 0 ? " (your internet check is off - tested once now)" : "") : !double.IsNaN(netTcp) ? "ping is blocked here, but a TCP connection works (" + F(netTcp, " ms") + ")" : "no answer to ping or TCP 443");
+            r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : Math.Max(sit.Found.Where(f => f.K == Situation.Kind.Loss || f.K == Situation.Kind.LinkLoss || f.K == Situation.Kind.Slow || f.K == Situation.Kind.Flaky || f.K == Situation.Kind.Upload || f.K == Situation.Kind.Download).Select(f => f.Lv).DefaultIfEmpty(0).Max(), double.IsNaN(m.NetPing.Last) && Situation.SlowLv(net, sit.UsualNet, vpn ? Situation.NetAmberVpn : Situation.NetAmber, vpn ? Situation.NetRedVpn : Situation.NetRed, vpn ? Situation.NetAmberVpn : Situation.NetAmber) == 2 ? 1 : 0), "4. The internet",   /* 22 Dec: Home's judgement of the last checks - one lost reply or one slow answer isn't it */
+                !double.IsNaN(net) ? F(net, " ms") + (sit.Has(Situation.Kind.Flaky) ? " now, but it comes and goes: " + SituationNow.Lost(sit.Get(Situation.Kind.Flaky)) + " checks were slow or got no answer" : LostNote(m)) + (sit.Has(Situation.Kind.Download) ? " while this PC downloads - " + F(sit.Get(Situation.Kind.Download).Pct, " ms") + " when little is moving, so its own download fills the line" : sit.Has(Situation.Kind.Upload) ? " while this PC uploads - its own upload fills the line" : vpn && sit.Has(Situation.Kind.Slow) ? " through the VPN - try once with it off" : "") + (Cfg.NetSec == 0 ? " (your internet check is off - tested once now)" : "") : !double.IsNaN(netTcp) ? "ping is blocked here, but a TCP connection works (" + F(netTcp, " ms") + ")" : "no answer to ping or TCP 443");
             if (normal != "") r.Obs("i", 3, "Normal for this network", normal);
             if (double.IsNaN(net) && double.IsNaN(netTcp))
             {
@@ -158,7 +165,11 @@ namespace AdeeboMeter
                     /* the web holds: is the direct way really blocked, or was the line only away for a moment? */
                     double back = PingNow(t1, 2); if (double.IsNaN(back)) back = TcpReach(t1, 443, 2000);
                     if (!double.IsNaN(back) && !m.NetProxied) { r.Obs("m", 0, "6. The way in", "Windows' connectivity test passes, and direct tests answer again"); r.Conclude(1, "The internet didn't answer when this check began, and it is back now."); r.Next.Add("If it happens again, run I keep disconnecting: it watches for this."); r.GoTab = "guide:drops"; r.GoLabel = "Run I keep disconnecting"; around(); return; }
-                    r.Relevel("4. The internet", 3); if (gwSilent) r.Relevel("3. Your router", 3); r.Obs("m", 0, "6. The way in", "Windows' connectivity test passes");
+                    r.WebHeld = true; r.Obs("m", 0, "6. The way in", "Windows' connectivity test passes");
+                    /* 22 Dec (truth test): the same tests answered on this network until now - that isn't a network that has always blocked them */
+                    bool before; lock (m.L) before = m.NetEverReplied; if (before && !m.NetProxied && sit.NoWayOut)
+                    { r.Conclude(2, "The internet stopped answering here: ping and secure connections get no answer, though they did before. A plain web page still opens, so something in between lets only that through - the modem, your provider, the VPN or a firewall."); r.Next.Add("Restart the modem and the router once. If a VPN or a security program just changed, turn it off for a moment."); r.GoTab = "guide:drops"; r.GoLabel = "Run I keep disconnecting"; around(); return; }
+                    r.Relevel("4. The internet", 3); if (gwSilent) r.Relevel("3. Your router", 3);
                     string how = m.NetProxied ? "Web pages go through this network's proxy and that works; direct tests are blocked, which is normal there." : "Web pages work here; only direct tests are blocked, by a proxy or a firewall.";
                     if (busyPc != "") { r.Conclude(pcF == null ? 1 : pcF.Lv, "Your internet works. This PC is very busy (" + busyPc + "), and that makes everything slow, web pages too."); r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return; }
                     r.Conclude(0, "No fault found right now. " + how + " If something still fails, it's one site or app, or it needs a direct connection."); r.Next.Add("If one site or app fails: run A website or app won't open with its address."); r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open"; r.NotEst.Add("How quick the internet is - it can't be timed directly here."); around(); return;
@@ -241,10 +252,12 @@ namespace AdeeboMeter
                 r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow";
                 r.NotEst.Add("Problems that come and go - this is a check of right now."); around(); return;
             }
+            /* 22 Dec: a drive that is only fairly full, or another drive, never leads: its row says it, and so does "no problem found" */
+            var know = weak.Where(o => o[1] == "1" && Rank.Standing("", o[2], o[3])).ToList(); weak = weak.Except(know).ToList();
             if (weak.Count > 0)
             {
-                weak = weak.OrderByDescending(o => o[1]).ToList();   /* 19 Dec (T36-2): a red row (a nearly full drive) leads, at its own level */
-                var w = weak[0]; r.Conclude(w[1] == "2" ? 2 : 1, "The way out works, but " + w[2].Substring(3).ToLowerInvariant() + (w[1] == "2" ? " needs attention: " : " is weak: ") + w[3] + ". That's where to look if things feel slow or unreliable." + (weak.Count > 1 && weak[1][2][0] != w[2][0] ? " Also worth a look: " + weak[1][2].Substring(3).ToLowerInvariant() + " (" + weak[1][3] + ")." : ""));
+                weak = weak.OrderByDescending(o => Rank.Of(o[1] == "2" ? 2 : 1, Rank.Standing("", o[2], o[3]), false)).ToList();   /* 19 Dec (T36-2): a red row (a nearly full drive) leads, at its own level */
+                var w = weak[0]; r.Conclude(w[1] == "2" ? 2 : 1, "The way out works, but " + w[2].Substring(3).ToLowerInvariant() + (w[1] == "2" ? " needs attention: " : w[2].StartsWith("1. ", StringComparison.Ordinal) ? " is worth a look: " : " is weak: ") + w[3] + ". That's where to look if things feel slow or unreliable." + (weak.Count > 1 && weak[1][2][0] != w[2][0] ? " Also worth a look: " + weak[1][2].Substring(3).ToLowerInvariant() + " (" + weak[1][3] + ")." : ""));
                 bool own = w[2].StartsWith("1. ", StringComparison.Ordinal);   /* the PC's own part never leads to the internet check */
                 if (own) { if (!(diskTip != "" && w[2].Contains("system drive"))) r.Next.Add("Run \"My PC is slow\" for what's behind it."); } else r.Next.Add("Run The internet is slow - it digs into exactly this.");
                 r.GoTab = own ? "guide:pc" : "guide:slow"; r.GoLabel = own ? "Run My PC is slow" : "Run The internet is slow";
@@ -259,7 +272,7 @@ namespace AdeeboMeter
             }
             if (DoubtSaid(r, sit)) { around(); return; }
             // all fine: say what was checked, hand to the guided checks for a named symptom
-            r.Conclude(0, "No problem found right now: your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet" + (portalOff ? " and website addresses (DNS)" : ", website addresses (DNS) and sign-in") + " all work. If something still fails, it's one site or app, or it comes and goes.");
+            r.Conclude(0, "No problem found right now: your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet" + (portalOff ? " and website addresses (DNS)" : ", website addresses (DNS) and sign-in") + " all work. If something still fails, it's one site or app, or it comes and goes." + (know.Count > 0 ? " Worth knowing: " + string.Join("; ", know.Select(o => o[2].Substring(o[2].IndexOf(": ", StringComparison.Ordinal) + 2) + ", " + o[3]).ToArray()) + "." : ""));
             r.Next.Add("If one site or app fails: run A website or app won't open with its address.");
             r.Next.Add("If it comes and goes: leave AdeeboMeter running - History shows what happened when it breaks.");
             r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open";

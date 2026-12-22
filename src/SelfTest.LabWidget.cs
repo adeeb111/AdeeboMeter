@@ -111,7 +111,7 @@ namespace AdeeboMeter
             });
             T("decide: every rule in knowledge/decide.txt reads and names known facts; a provider outage leads the finding", () =>
             {
-                var known = new HashSet<string> { "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky", "link_dead", "gpu_mem_full", "gpu_holder", "gpu_hot", "gpu_maxed", "gpu_reset_recent", "driver_time", "fw_limit", "ram_slow", "mem_grower", "hw_errors", "uploader", "ai_on_cpu", "ai_slower", "single_channel", "screen_slow", "wifi_after_driver", "vpn_after_wifi", "net_fault" };
+                var known = new HashSet<string> { "uploading_now", "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky", "link_dead", "gpu_mem_full", "gpu_holder", "gpu_hot", "gpu_maxed", "gpu_reset_recent", "driver_time", "fw_limit", "ram_slow", "mem_grower", "hw_errors", "uploader", "ai_on_cpu", "ai_slower", "single_channel", "screen_slow", "wifi_after_driver", "vpn_after_wifi", "net_fault" };
                 var raw = Knowledge.RawText("decide").Split('\n').Where(l => l.Trim() != "" && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
                 if (raw.Count < 15 || Decide.Rules().Count != raw.Count) throw new InvalidOperationException("rules read: " + Decide.Rules().Count + " of " + raw.Count);
                 var toolIds = Checkups.All().SelectMany(d => d.Steps).Select(s => s.Id).Concat(ToolMemory.Sections).Distinct().ToList();   /* 2 Dec: a kept answer is a fact too */ var areas = Checkups.All().SelectMany(d => d.Steps).Select(s => "area." + s.Area.ToLowerInvariant().Replace(' ', '_')).Distinct().ToList();
@@ -366,6 +366,16 @@ namespace AdeeboMeter
                     if (over || b != "{\"ok\":1}") throw new InvalidOperationException("the next message: " + b);
                     if (Mcp.ReadBounded(rd, 1000000, out over) != null) throw new InvalidOperationException("no end");
                 }
+                if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+                {
+                    string pn = "am-selftest-" + Guid.NewGuid().ToString("N");
+                    using (var sv = new System.IO.Pipes.NamedPipeServerStream(pn, System.IO.Pipes.PipeDirection.InOut, 1, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous))
+                    {
+                        var cl = new System.IO.Pipes.NamedPipeClientStream(".", pn, System.IO.Pipes.PipeDirection.InOut); var ar = sv.BeginWaitForConnection(null, null); cl.Connect(3000); sv.EndWaitForConnection(ar);
+                        if (!Native.PipeAlive(sv.SafePipeHandle.DangerousGetHandle())) throw new InvalidOperationException("someone is there and it says nobody");
+                        cl.Dispose(); if (Native.PipeAlive(sv.SafePipeHandle.DangerousGetHandle())) throw new InvalidOperationException("the other end closed and it wasn't noticed");
+                    }
+                }
                 int lv = Cfg.McpLevel; var gate = new System.Threading.ManualResetEventSlim(false); var cr0 = Mcp.CheckRun; var ca0 = Mcp.CheckAllowed; Mcp.CheckAllowed = null;
                 var began = new System.Threading.ManualResetEventSlim(false); Mcp.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { began.Set(); gate.Wait(20000); done(id, new List<string[]>()); });
                 try
@@ -375,6 +385,12 @@ namespace AdeeboMeter
                     if (!began.Wait(30000)) throw new InvalidOperationException("(the stand-in check never began)"); Cfg.McpLevel = 0;
                     if (!th.Join(5000)) throw new InvalidOperationException("the check kept running after assistants were turned off");
                     if (res == null || res.Item1 || res.Item2.IndexOf("turned off", StringComparison.Ordinal) < 0) throw new InvalidOperationException("answer: " + (res == null ? "none" : res.Item2));
+                    // 22 Dec: the assistant was killed in the middle of a check - the next one waited over a minute for its turn
+                    began.Reset(); Cfg.McpLevel = 2; res = null; bool here = true;
+                    var th2 = new System.Threading.Thread(() => { res = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "ping" } }, M, () => System.Threading.Volatile.Read(ref here)); }); th2.Start();
+                    if (!began.Wait(30000)) throw new InvalidOperationException("(the second stand-in check never began)"); System.Threading.Volatile.Write(ref here, false);
+                    if (!th2.Join(8000)) throw new InvalidOperationException("a check went on for an assistant that is gone");
+                    if (res == null || res.Item1 || res.Item2.IndexOf("hung up", StringComparison.Ordinal) < 0) throw new InvalidOperationException("answer for one that is gone: " + (res == null ? "none" : res.Item2));
                 }
                 finally { Cfg.McpLevel = lv; gate.Set(); Mcp.CheckRun = cr0; Mcp.CheckAllowed = ca0; }
             });

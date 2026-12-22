@@ -23,11 +23,13 @@ Every release lists the SHA256 of each file, built by GitHub Actions from the pu
 Get-FileHash .\AdeeboMeter.exe
 ```
 
-Each file also carries GitHub build provenance — proof it was built by this repository's workflow, not uploaded by hand:
+The file is also code-signed; the status must be `Valid` and the signer Open Source Developer MdAhasanul Adeeb Khan:
 
 ```powershell
-gh attestation verify .\AdeeboMeter.exe -R adeeb111/AdeeboMeter
+Get-AuthenticodeSignature .\AdeeboMeter.exe | Format-List Status, SignerCertificate
 ```
+
+GitHub build provenance (`gh attestation verify`) covers the file as GitHub built it, before signing, so it doesn't match the signed download.
 
 Download AdeeboMeter only from [GitHub Releases](https://github.com/adeeb111/AdeeboMeter/releases) or the
 [website](https://adeebometer.com/) — fake copies of network tools are spread through search ads.

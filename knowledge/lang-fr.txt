@@ -7095,7 +7095,7 @@ Show fewer	Afficher moins
 Sizes are what the files hold. Links and junctions aren't followed.	Les tailles sont ce que contiennent les fichiers. Les liens et jonctions ne sont pas suivis.
 Stopped - nothing was kept. Scan again when you like.	Arrêté - rien n'a été gardé. Relancez l'analyse quand vous voulez.
 Temp files	Fichiers temporaires
-The first look takes a few minutes. You can use the rest of the app meanwhile.	Le premier examen prend quelques minutes. Vous pouvez utiliser le reste de l'appli en attendant.
+The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	Le premier contrôle peut prendre 20 minutes ou plus sur un disque plein. Vous pouvez utiliser le reste de l'app pendant ce temps.
 The scan stopped - try again	L'analyse s'est arrêtée - réessayez
 Uninstall in Windows	Désinstaller dans Windows
 Where space can come back	Où récupérer de l'espace
@@ -7222,7 +7222,7 @@ next check the next time the PC is idle	prochaine vérification dès que le PC e
 probably	probablement
 showing the check from {0} until it's done	la vérification du {0} reste affichée jusqu'à la fin
 slowly, so the PC stays quick	lentement, pour que le PC reste rapide
-the first check takes a few minutes	la première vérification prend quelques minutes
+the first check can take 20 minutes or more	le premier contrôle peut prendre 20 minutes ou plus
 virtual disk	disque virtuel
 weekly check is off (Settings)	vérification hebdomadaire désactivée (Paramètres)
 yesterday	hier
@@ -7923,7 +7923,7 @@ Move the router to the middle of the home, or put a mesh point halfway to these 
 Moved the router? Walk again and compare.	Routeur déplacé ? Refaites le parcours et comparez.
 New walk	Nouveau parcours
 No app on record	Aucune appli enregistrée
-Off: My PC and Security are checked when you open them.	Désactivé : Mon PC et Sécurité sont vérifiés quand vous les ouvrez.
+Off: pages show their last answers, with their age, until you press Check again.	Désactivé : les pages montrent leurs dernières réponses, avec leur âge, jusqu'à ce que vous appuyiez sur Vérifier à nouveau.
 On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	Activé : Mon PC, Mon Internet, Mes applications, Ma sécurité et Mon stockage sont vérifiés discrètement avant que vous les ouvriez. La vérification lit ce PC, envoie quelques petits pings pour voir si Internet fonctionne, et attend pendant que vous jouez ou êtes sur batterie.
 Only your own router is asked. Kept on this PC.	Seul votre routeur est interrogé. Conservé sur ce PC.
 Reading the battery's own meter...	Lecture de la jauge de la batterie...
@@ -8111,7 +8111,6 @@ My plans	Mes abonnements
 No agent running now.	Aucun agent en cours.
 No agent sessions kept yet.	Aucune session d'agent enregistrée.
 No local model found.	Aucun modèle local trouvé.
-None yet - Test speed is on the Now tab.	Aucun pour l'instant - Tester la vitesse est dans l'onglet Maintenant.
 Nothing worth knowing this week.	Rien à signaler cette semaine.
 On the CPU	Sur le CPU
 One more agent or worker	Un agent ou un worker de plus
@@ -8732,7 +8731,7 @@ nothing - idle, saving power	rien - au repos, économie d'énergie
 Comfortable	Confortable
 Fits, little room left	Ça tient, peu de marge
 Part on the processor	En partie sur le processeur
-Won't fit	Ne tient pas
+Won't fit the card	Ne tient pas sur la carte
 no graphics card memory to judge	pas de mémoire graphique pour juger
 Graphics memory full	Mémoire graphique pleine
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	Quand la mémoire de la carte graphique est presque pleine : qui l'occupe, et la mémoire du PC.
@@ -8774,7 +8773,7 @@ running now	en cours
 used {0} h in 30 days	utilisée {0} h en 30 jours
 last used {0}	utilisée {0}
 {0} on disk	{0} sur le disque
-Checked once a day while the PC is idle. Nothing is deleted for you.	Vérifié une fois par jour quand le PC est inactif. Rien n'est supprimé à votre place.
+Checked once a day, slowly in the background. Nothing is deleted for you.	Vérifié une fois par jour, lentement en arrière-plan. Rien n'est supprimé à votre place.
 Only {0} free on {1} - updates can fail when a drive is this full	Seulement {0} libres sur {1} - les mises à jour peuvent échouer quand un disque est aussi plein
 A plan for all agents is split by each agent's time today.	Un forfait pour tous les agents est réparti selon le temps de chaque agent aujourd'hui.
 A plan for all agents stays shared until an agent has time today.	Un forfait pour tous les agents reste partagé tant qu'aucun agent n'a de temps aujourd'hui.
@@ -9034,3 +9033,162 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	Vos agents IA et modèles locaux : ce qu'ils utilisent, ce qu'ils coûtent, et si ce PC a de la place pour d'autres. Vitesse + état dans le coin.
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	Désactivé : masqué dans cette vue. Ce que les agents ont fait est toujours conservé - le réglage « Surveiller les agents IA » s'en charge.
 Show AI & Agents	Afficher IA et agents
+1 hour	1 heure
+30 min	30 min
+Activity	Activité
+Agents and this PC over time	Les agents et ce PC au fil du temps
+Agents running	Agents en marche
+Can I run more?	Puis-je en lancer plus ?
+Can't be known	Impossible à savoir
+Cost	Coût
+Cost today	Coût aujourd'hui
+Events in this time	Événements de cette période
+Highest memory	Mémoire maximale
+Idle for	Inactif depuis
+Idle this session	Inactif cette session
+Look into it	Examiner
+None yet - press Test speed.	Aucun pour l'instant - appuyez sur Tester la vitesse.
+Not known	Inconnu
+Not read yet	Pas encore lu
+Nothing kept for this time yet.	Rien d'enregistré pour cette période.
+Nothing stands out.	Rien à signaler.
+Room for more	Place pour d'autres
+Still running after the agent closed	Toujours en marche après la fermeture de l'agent
+Tokens in today	Jetons reçus aujourd'hui
+Tokens out today	Jetons produits aujourd'hui
+What fits right now	Ce qui passe maintenant
+What it runs	Ce qu'il fait tourner
+What started what	Qui a lancé quoi
+What they use	Ce qu'ils utilisent
+Working this session	Actif cette session
+closed {0} ago	fermé il y a {0}
+{0} of memory	{0} de mémoire
+{0} working, {1} idle	{0} actifs, {1} inactifs
+Measured	Mesuré
+Reported	Rapporté
+Estimated	Estimé
+The agent itself	L'agent lui-même
+Compiler or build	Compilateur ou build
+Test runner	Lanceur de tests
+MCP server	Serveur MCP
+Other programs	Autres programmes
+What it was asked, and what it answered	Ce qu'on lui a demandé et ce qu'il a répondu
+Which files it read or sent	Quels fichiers il a lus ou envoyés
+Whether it is thinking or waiting for you	S'il réfléchit ou s'il vous attend
+What one task cost	Ce qu'une tâche a coûté
+Needs a second reading	Une deuxième lecture est nécessaire
+Windows didn't let it be read	Windows n'a pas permis de le lire
+Part of today isn't split into active and idle	Une partie de la journée n'est pas répartie entre actif et inactif
+This agent keeps no token record that can be read	Cet agent ne garde aucun relevé de jetons lisible
+Count tokens is off	Le comptage des jetons est désactivé
+No tokens counted yet today	Aucun jeton compté aujourd'hui pour l'instant
+Nothing counted yet today	Rien de compté aujourd'hui pour l'instant
+Some of its programs couldn't be read	Certains de ses programmes n'ont pas pu être lus
+The graphics card couldn't be read	La carte graphique n'a pas pu être lue
+Read only while a page shows it	Lu seulement quand une page l'affiche
+Not enough read yet	Pas encore assez de lectures
+Started	Démarré
+Was already running	Était déjà en cours
+Crashed	A planté
+Started a program	A lancé un programme
+Its program ended	Son programme s'est terminé
+Memory almost full	Mémoire presque pleine
+Left programs running	A laissé des programmes en cours
+Part of the record couldn't be read just now	Une partie du relevé n'a pas pu être lue à l'instant
+Only the newest 500 events are shown	Seuls les 500 événements les plus récents sont affichés
+History is off: only what was seen since AdeeboMeter started	L'historique est désactivé : seulement ce qui a été vu depuis le démarrage d'AdeeboMeter
+This month's record is full: only events are added	Le relevé de ce mois est plein : seuls les événements sont ajoutés
+No agent was seen running in this time	Aucun agent vu en cours pendant cette période
+Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed	Conservé seulement quand un agent tourne et qu'AdeeboMeter est ouvert ; un programme de moins d'une minute peut être manqué
+An agent keeps crashing	Un agent plante sans cesse
+Crashes in the last hour	Plantages dans la dernière heure
+Last crash	Dernier plantage
+Why it crashed: Windows records the program, not the reason in the agent	Pourquoi il a planté : Windows note le programme, pas la raison dans l'agent
+Update or reinstall the agent, and look at Windows' crash record before starting it again	Mettez à jour ou réinstallez l'agent, et consultez le relevé de plantage de Windows avant de le relancer
+Memory is nearly full while agents work	La mémoire est presque pleine pendant que des agents travaillent
+Memory in use	Mémoire utilisée
+Held by agents	Occupée par les agents
+The biggest	Le plus gros
+Whether the agents are what filled it: other programs use memory too	Si ce sont les agents qui l'ont remplie : d'autres programmes utilisent aussi la mémoire
+Close an agent that is idle, or wait before starting another	Fermez un agent inactif, ou attendez avant d'en lancer un autre
+Several heavy agents at once	Plusieurs agents lourds en même temps
+How much faster each would be alone	À quel point chacun irait plus vite seul
+Let one finish before the next heavy job	Laissez-en un finir avant la prochaine tâche lourde
+Processor in use	Processeur utilisé
+A closed agent left programs running	Un agent fermé a laissé des programmes en cours
+Still running	Toujours en cours
+Closed for	Fermé depuis
+Whether you still want them, such as a server it started for you	Si vous en avez encore besoin, comme un serveur qu'il a lancé pour vous
+If you don't need them, end them in Task Manager	Si vous n'en avez pas besoin, arrêtez-les dans le Gestionnaire des tâches
+Memory they hold	Mémoire qu'ils occupent
+An idle agent holds a lot of memory	Un agent inactif occupe beaucoup de mémoire
+Memory it holds	Mémoire qu'il occupe
+Whether it is waiting for your answer: idle only means no processor, graphics card or disk work	S'il attend votre réponse : inactif veut seulement dire sans travail du processeur, de la carte graphique ou du disque
+Close it if you are done with it; most agents can pick a conversation up again	Fermez-le si vous avez fini ; la plupart des agents peuvent reprendre une conversation
+An agent's memory keeps growing	La mémoire d'un agent ne cesse d'augmenter
+Memory then	Mémoire au début
+Memory now	Mémoire maintenant
+Watched for	Observé pendant
+Whether it is a leak or just a long job	Si c'est une fuite ou simplement une longue tâche
+Restart it when its job is done: that gives the memory back	Redémarrez-le quand sa tâche est finie : cela libère la mémoire
+Fits	Ça passe
+Tight	Juste
+Not known yet	Pas encore connu
+Model	Modèle
+Not read yet: that happens once a minute	Pas encore lu : cela se fait une fois par minute
+Watch AI agents is off, so nothing is read	« Surveiller les agents IA » est désactivé, donc rien n'est lu
+Free memory	Mémoire libre
+Another session	Une autre session
+From its own past sessions: a bigger job can need more	D'après ses propres sessions passées : une tâche plus grosse peut en demander plus
+Past sessions	Sessions passées
+Memory at its highest, usually	Mémoire au plus haut, d'habitude
+Memory at its highest, the most	Mémoire au plus haut, le maximum
+Processor at its highest, usually	Processeur au plus haut, d'habitude
+This PC is offline, and this agent needs its service	Ce PC est hors ligne, et cet agent a besoin de son service
+The processor is already busy	Le processeur est déjà occupé
+Too little memory is free	Trop peu de mémoire libre
+A number it needs couldn't be read	Une valeur nécessaire n'a pas pu être lue
+Its past sessions are still being read	Ses sessions passées sont encore en cours de lecture
+Not enough sessions yet	Pas encore assez de sessions
+Its usual memory doesn't fit in what is free	Sa mémoire habituelle ne tient pas dans ce qui est libre
+It fits, with little memory left over	Ça passe, avec peu de mémoire restante
+It fits, but the processor is already fairly busy	Ça passe, mais le processeur est déjà assez occupé
+Its biggest past session fits, with room left	Sa plus grosse session passée tient, avec de la marge
+A local model	Un modèle local
+An estimate from its size: a long conversation needs more	Une estimation d'après sa taille : une longue conversation demande plus
+Give the model's size	Indiquez la taille du modèle
+Needs about	Demande environ
+Free graphics memory	Mémoire graphique libre
+This graphics card shares the PC's memory	Cette carte graphique partage la mémoire du PC
+It fits on the graphics card	Il tient sur la carte graphique
+It only just fits on the graphics card	Il tient tout juste sur la carte graphique
+Other programs hold the graphics card's memory now	D'autres programmes occupent la mémoire de la carte graphique en ce moment
+It needs more memory than is free	Il demande plus de mémoire qu'il n'y en a de libre
+Part of it would run on the processor, which is much slower	Une partie tournerait sur le processeur, bien plus lent
+It would run on the processor, which is much slower	Il tournerait sur le processeur, bien plus lent
+You are playing or in a call	Vous jouez ou êtes en appel
+A video call	Un appel vidéo
+General limits for a call, not measured on yours	Limites générales pour un appel, non mesurées sur les vôtres
+Internet checks lost	Tests Internet perdus
+This PC is offline	Ce PC est hors ligne
+The internet is losing too many checks	La connexion Internet perd trop de tests
+It works, but the PC is already fairly busy	Ça marche, mais le PC est déjà assez occupé
+The internet is losing some checks	La connexion Internet perd quelques tests
+The processor, memory and internet have room	Le processeur, la mémoire et Internet ont de la marge
+A big build	Un gros build
+General limits for a big build, not measured on yours	Limites générales pour un gros build, non mesurées sur les vôtres
+Free on the system drive	Libre sur le disque système
+The system drive is almost full	Le disque système est presque plein
+This PC is on battery	Ce PC est sur batterie
+The processor, memory and drive have room	Le processeur, la mémoire et le disque ont de la marge
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	Un téléchargement sur ce PC remplit la ligne : Internet met {0} ms à répondre, contre {1} ms au calme. Les appels et les jeux s'en ressentent jusqu'à la fin.
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	Le disque de Windows ({0}) n'a plus que {1} Go libres. Des programmes risquent de ne plus pouvoir enregistrer et les mises à jour ne s'installeront pas. Libérez de l'espace.
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	Rien ne cloche pour l'instant, mais le lecteur {0} n'a plus que {1} Go libres : y enregistrer peut échouer.
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	{0} des {1} dernières vérifications d'Internet sont restées sans réponse. C'est trop peu pour parler de panne, alors la surveillance continue.
+A download on this PC is also filling the line.	Un téléchargement sur ce PC remplit aussi la ligne.
+The Windows drive is also almost full.	Le disque de Windows est aussi presque plein.
+a download on this PC was filling the line	un téléchargement sur ce PC remplissait la ligne
+pause the download, or let it finish	mettez le téléchargement en pause, ou laissez-le finir
+Worth knowing	À savoir
+Paused to keep the app's memory low - the next check goes on from where it stopped.	En pause pour limiter la mémoire de l'app - le prochain contrôle reprendra là où il s'est arrêté.
+Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	Bleu : compté ({0}) - plus que l'espace utilisé, car certains fichiers ont plusieurs noms et sont comptés sous chacun

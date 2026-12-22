@@ -176,14 +176,14 @@ namespace AdeeboMeter
                 // the keep settings: the choices Settings offers are the ones the settings file accepts
                 if (!Keep.RecordMonths.Contains(Cfg.KeepRecords) || !Keep.ProgramMonths.Contains(Cfg.KeepPrograms) || !Keep.CapMbs.Contains(Cfg.HistCapMb)) bad.Add("keep defaults outside their choices");
                 if (Keep.Sizes().All < 0) bad.Add("sizes");
-                // AI & Agents: nowhere on a PC without an AI app, on the bar or under More with one
-                var wasFound = AiApps.TestFound;
+                // AI & Agents: where the view shows it, with or without an AI app
+                var wasFound = AiApps.TestFound; string wasHid = Cfg.HiddenSecs; Cfg.HiddenSecs = "";   /* as in Everything */
                 try
                 {
                     AiApps.TestFound = new string[0]; if (!FullView.NavBar().Contains("ai") && !FullView.NavMore().Contains("ai")) bad.Add("AI & Agents must show without an AI app too (21 Dec)");
                     AiApps.TestFound = new[] { "Ollama" }; if (!FullView.NavBar().Contains("ai") && !FullView.NavMore().Contains("ai")) bad.Add("AI & Agents missing with Ollama found");
                 }
-                finally { AiApps.TestFound = wasFound; }
+                finally { AiApps.TestFound = wasFound; Cfg.HiddenSecs = wasHid; }
                 if (AiApps.Pretty("ollama_llama_server") != "Ollama" || AiApps.Pretty("lms") != "LM Studio") bad.Add("AI app names");
                 foreach (var tool in Memory2.Tools) { var r = Memory.Answer(tool, new Dictionary<string, object> { { "app", "chrome" } }); if (!r.Item1 || !r.Item2.StartsWith("{", StringComparison.Ordinal)) bad.Add(tool + ": " + r.Item2); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
@@ -316,7 +316,7 @@ namespace AdeeboMeter
                     var sp0 = AiCost.Split(back, new Dictionary<string, double>(), p => p.Month, out sh);
                     if (Math.Abs(sp0["Claude Code"] - 100) > 1e-9 || Math.Abs(sp0["Claude app"] - 100) > 1e-9 || Math.Abs(sp0["Codex"] - 35.5) > 1e-9 || sh != 20) bad.Add("no time: " + string.Join(", ", sp0.Select(kv => kv.Key + "=" + kv.Value)) + " shared " + sh);
                     // the page's editor
-                    using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) { var d = v.AiPlansCheck(); if (d != "") bad.Add("editor: " + d); }
+                    using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) { var d = v.AiPlansCheck(); if (d != "") bad.Add("editor: " + d); d = v.AiTabsCheck(); if (d != "") bad.Add("the five tabs: " + d); string pics = Environment.GetEnvironmentVariable("ADEEBOMETER_AIPICS"); if (!string.IsNullOrEmpty(pics)) v.AiTabsPictures(pics); }
                     if (Cfg.AiPlans != set) bad.Add("the editor's check left the plans changed");
                     // ai_cost for assistants: the plan list and each agent's share
                     var ac = Memory.Answer("ai_cost", new Dictionary<string, object> { { "days", 3.0 } });
@@ -531,7 +531,7 @@ namespace AdeeboMeter
                     v = GpuNow.Blame(s, "Game-Win64", out lv); if (lv != 1 || v.IndexOf("ollama", StringComparison.Ordinal) < 0) bad.Add("blame names the other program: " + v);
                     s.DedUsedMb = 6000; s.TempC = 90; v = GpuNow.Verdict(s, out lv); if (lv != 1 || v.IndexOf("heat", StringComparison.Ordinal) < 0) bad.Add("verdict hot: " + v);
                     s.TempC = 60; v = GpuNow.Verdict(s, out lv); if (lv != 0) bad.Add("verdict fine: " + v);
-                    if (GpuNow.Fits(5.2, s, out lv) != "Comfortable" || GpuNow.Fits(20.1, s, out lv) != "Fits, little room left" || GpuNow.Fits(42, s, out lv) != "Part on the processor" || GpuNow.Fits(68, s, out lv) != "Won't fit" || lv != 2) bad.Add("model fits");
+                    if (GpuNow.Fits(5.2, s, out lv) != "Comfortable" || GpuNow.Fits(20.1, s, out lv) != "Fits, little room left" || GpuNow.Fits(42, s, out lv) != "Part on the processor" || GpuNow.Fits(68, s, out lv) != "Won't fit the card" || lv != 2) bad.Add("model fits");
                     var rows = GpuNow.Rows(s); if (rows[0][1] != "Verdict" || !rows.Any(r => r[1] == "Held back by" && r[2] == "its power limit") || !rows.Any(r => r[1].Trim() == "ollama")) bad.Add("gpu rows");
                     var d = GpuNow.ToDict(s); if (!(d["programs"] is List<object>) || !d.ContainsKey("temperature_c") || !d.ContainsKey("engines_pct")) bad.Add("gpu answer");
                     var none = GpuNow.Verdict(new GpuNow.Snap(), out lv); if (lv != 3) bad.Add("no card: " + none);

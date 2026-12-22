@@ -7083,7 +7083,7 @@ Show fewer	عرض أقل
 Sizes are what the files hold. Links and junctions aren't followed.	الأحجام هي ما تحتويه الملفات. لا يتم تتبع الروابط ونقاط الوصل.
 Stopped - nothing was kept. Scan again when you like.	توقف - لم يُحفظ شيء. افحص مجددًا متى شئت.
 Temp files	الملفات المؤقتة
-The first look takes a few minutes. You can use the rest of the app meanwhile.	الفحص الأول يستغرق بضع دقائق. يمكنك استخدام بقية التطبيق في الأثناء.
+The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	قد يستغرق الفحص الأول 20 دقيقة أو أكثر على قرص ممتلئ. يمكنك استخدام بقية التطبيق في هذه الأثناء.
 The scan stopped - try again	توقف الفحص - حاول مجددًا
 Uninstall in Windows	إلغاء التثبيت في Windows
 Where space can come back	أين يمكن استعادة المساحة
@@ -7210,7 +7210,7 @@ next check the next time the PC is idle	الفحص التالي في المرة 
 probably	على الأرجح
 showing the check from {0} until it's done	يُعرض فحص {0} حتى ينتهي
 slowly, so the PC stays quick	ببطء، ليبقى الحاسوب سريعًا
-the first check takes a few minutes	يستغرق الفحص الأول بضع دقائق
+the first check can take 20 minutes or more	قد يستغرق الفحص الأول 20 دقيقة أو أكثر
 virtual disk	قرص افتراضي
 weekly check is off (Settings)	الفحص الأسبوعي متوقف (الإعدادات)
 yesterday	أمس
@@ -7911,7 +7911,7 @@ Move the router to the middle of the home, or put a mesh point halfway to these 
 Moved the router? Walk again and compare.	نقلت الراوتر؟ أعد الجولة وقارن.
 New walk	جولة جديدة
 No app on record	لا يوجد تطبيق مسجل
-Off: My PC and Security are checked when you open them.	إيقاف: يُفحص جهازي والأمان عند فتحهما.
+Off: pages show their last answers, with their age, until you press Check again.	إيقاف: تعرض الصفحات آخر إجاباتها مع عمرها إلى أن تضغط على «افحص مجددًا».
 On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	تشغيل: تُفحص صفحات حاسوبي والإنترنت لديّ وتطبيقاتي وأماني والتخزين بهدوء قبل أن تفتحها. يقرأ الفحص هذا الحاسوب ويرسل بضع إشارات ping صغيرة ليرى هل يعمل الإنترنت، وينتظر أثناء اللعب أو العمل على البطارية.
 Only your own router is asked. Kept on this PC.	يُسأل الراوتر الخاص بك فقط. يُحفظ على هذا الكمبيوتر.
 Reading the battery's own meter...	قراءة عدّاد البطارية...
@@ -8099,7 +8099,6 @@ My plans	اشتراكاتي
 No agent running now.	لا يعمل أي وكيل الآن.
 No agent sessions kept yet.	لا توجد جلسات وكلاء محفوظة بعد.
 No local model found.	لم يُعثر على نموذج محلي.
-None yet - Test speed is on the Now tab.	لا شيء بعد - «اختبار السرعة» في تبويب «الآن».
 Nothing worth knowing this week.	لا شيء يستحق الذكر هذا الأسبوع.
 On the CPU	على المعالج
 One more agent or worker	وكيل أو عامل إضافي
@@ -8720,7 +8719,7 @@ nothing - idle, saving power	لا شيء - خاملة، توفّر الطاقة
 Comfortable	مريح
 Fits, little room left	يتسع، مع مساحة قليلة
 Part on the processor	جزء على المعالج
-Won't fit	لا يتسع
+Won't fit the card	لا يتسع في البطاقة
 no graphics card memory to judge	لا توجد ذاكرة رسوميات للحكم
 Graphics memory full	ذاكرة الرسوميات ممتلئة
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	عندما تكاد تمتلئ ذاكرة بطاقة الرسوميات: من يشغلها، وذاكرة الحاسوب.
@@ -8762,7 +8761,7 @@ running now	يعمل الآن
 used {0} h in 30 days	استُخدم {0} ساعة في 30 يومًا
 last used {0}	آخر استخدام {0}
 {0} on disk	{0} على القرص
-Checked once a day while the PC is idle. Nothing is deleted for you.	يُفحص مرة يوميًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
+Checked once a day, slowly in the background. Nothing is deleted for you.	يُفحص مرة يوميًا ببطء في الخلفية. لا يُحذف شيء نيابة عنك.
 Only {0} free on {1} - updates can fail when a drive is this full	المساحة الحرة {0} فقط على {1} - قد تفشل التحديثات عندما يمتلئ القرص إلى هذا الحد
 A plan for all agents is split by each agent's time today.	تُقسَّم الخطة المخصّصة لكل الوكلاء حسب وقت كل وكيل اليوم.
 A plan for all agents stays shared until an agent has time today.	تبقى الخطة المخصّصة لكل الوكلاء مشتركة حتى يعمل أحد الوكلاء اليوم.
@@ -9022,3 +9021,162 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	وكلاء الذكاء الاصطناعي والنماذج المحلية لديك: ماذا تستهلك، وكم تكلّف، وهل يتسع هذا الحاسوب للمزيد. السرعة + الحالة في الزاوية.
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	إيقاف: مخفي في هذا العرض. ما فعله الوكلاء ما زال يُحفظ، ويتحكم في ذلك إعداد مراقبة وكلاء الذكاء الاصطناعي.
 Show AI & Agents	إظهار الذكاء الاصطناعي والوكلاء
+1 hour	ساعة (1)
+30 min	30 دقيقة
+Activity	النشاط
+Agents and this PC over time	الوكلاء وهذا الجهاز مع مرور الوقت
+Agents running	وكلاء قيد التشغيل
+Can I run more?	هل يمكنني تشغيل المزيد؟
+Can't be known	لا يمكن معرفته
+Cost	التكلفة
+Cost today	تكلفة اليوم
+Events in this time	أحداث هذه الفترة
+Highest memory	أعلى ذاكرة
+Idle for	خامل منذ
+Idle this session	خامل في هذه الجلسة
+Look into it	افحصها
+None yet - press Test speed.	لا يوجد بعد - اضغط اختبار السرعة.
+Not known	غير معروف
+Not read yet	لم يُقرأ بعد
+Nothing kept for this time yet.	لا شيء محفوظ لهذه الفترة بعد.
+Nothing stands out.	لا شيء لافت.
+Room for more	متسع للمزيد
+Still running after the agent closed	ما زالت تعمل بعد إغلاق الوكيل
+Tokens in today	الرموز الداخلة اليوم
+Tokens out today	الرموز الخارجة اليوم
+What fits right now	ما يتسع الآن
+What it runs	ما الذي يشغّله
+What started what	ما الذي شغّل ماذا
+What they use	ما يستخدمونه
+Working this session	يعمل في هذه الجلسة
+closed {0} ago	أُغلق منذ {0}
+{0} of memory	{0} من الذاكرة
+{0} working, {1} idle	{0} يعمل، {1} خامل
+Measured	مُقاس
+Reported	مُبلَّغ عنه
+Estimated	تقديري
+The agent itself	الوكيل نفسه
+Compiler or build	مترجم أو بناء
+Test runner	مشغّل الاختبارات
+MCP server	خادم MCP
+Other programs	برامج أخرى
+What it was asked, and what it answered	ما طُلب منه وما أجاب به
+Which files it read or sent	الملفات التي قرأها أو أرسلها
+Whether it is thinking or waiting for you	هل يفكّر أم ينتظرك
+What one task cost	تكلفة المهمة الواحدة
+Needs a second reading	يحتاج إلى قراءة ثانية
+Windows didn't let it be read	لم يسمح Windows بقراءته
+Part of today isn't split into active and idle	جزء من اليوم غير مقسّم إلى نشط وخامل
+This agent keeps no token record that can be read	لا يحتفظ هذا الوكيل بسجل رموز يمكن قراءته
+Count tokens is off	عدّ الرموز متوقف
+No tokens counted yet today	لم تُحسب أي رموز اليوم بعد
+Nothing counted yet today	لم يُحسب شيء اليوم بعد
+Some of its programs couldn't be read	تعذّرت قراءة بعض برامجه
+The graphics card couldn't be read	تعذّرت قراءة بطاقة الرسومات
+Read only while a page shows it	يُقرأ فقط أثناء عرضه في صفحة
+Not enough read yet	لا توجد قراءات كافية بعد
+Started	بدأ
+Was already running	كان يعمل بالفعل
+Crashed	تعطّل
+Started a program	شغّل برنامجًا
+Its program ended	انتهى برنامجه
+Memory almost full	الذاكرة شبه ممتلئة
+Left programs running	ترك برامج قيد التشغيل
+Part of the record couldn't be read just now	تعذّرت قراءة جزء من السجل الآن
+Only the newest 500 events are shown	تظهر أحدث 500 حدث فقط
+History is off: only what was seen since AdeeboMeter started	السجل متوقف: فقط ما شوهد منذ بدء AdeeboMeter
+This month's record is full: only events are added	سجل هذا الشهر ممتلئ: تُضاف الأحداث فقط
+No agent was seen running in this time	لم يُرَ أي وكيل يعمل في هذا الوقت
+Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed	يُحفظ فقط أثناء عمل وكيل و AdeeboMeter مفتوح؛ وقد يفوت برنامج أقصر من دقيقة
+An agent keeps crashing	وكيل يتعطّل باستمرار
+Crashes in the last hour	الأعطال في الساعة الأخيرة
+Last crash	آخر عطل
+Why it crashed: Windows records the program, not the reason in the agent	سبب العطل: يسجّل Windows البرنامج، لا السبب داخل الوكيل
+Update or reinstall the agent, and look at Windows' crash record before starting it again	حدّث الوكيل أو أعد تثبيته، وراجع سجل الأعطال في Windows قبل تشغيله مجددًا
+Memory is nearly full while agents work	الذاكرة شبه ممتلئة أثناء عمل الوكلاء
+Memory in use	الذاكرة المستخدمة
+Held by agents	تشغلها الوكلاء
+The biggest	الأكبر
+Whether the agents are what filled it: other programs use memory too	هل الوكلاء هم من ملأها: برامج أخرى تستخدم الذاكرة أيضًا
+Close an agent that is idle, or wait before starting another	أغلق وكيلًا خاملًا، أو انتظر قبل تشغيل آخر
+Several heavy agents at once	عدة وكلاء ثقيلين في وقت واحد
+How much faster each would be alone	كم سيكون كلٌّ منها أسرع بمفرده
+Let one finish before the next heavy job	دع أحدها ينتهي قبل المهمة الثقيلة التالية
+Processor in use	المعالج المستخدم
+A closed agent left programs running	وكيل مغلق ترك برامج قيد التشغيل
+Still running	ما زالت تعمل
+Closed for	مغلق منذ
+Whether you still want them, such as a server it started for you	هل ما زلت تريدها، مثل خادم شغّله لك
+If you don't need them, end them in Task Manager	إن لم تكن بحاجة إليها، فأنهِها من إدارة المهام
+Memory they hold	الذاكرة التي تشغلها
+An idle agent holds a lot of memory	وكيل خامل يشغل ذاكرة كبيرة
+Memory it holds	الذاكرة التي يشغلها
+Whether it is waiting for your answer: idle only means no processor, graphics card or disk work	هل ينتظر ردّك: الخمول يعني فقط عدم عمل المعالج أو بطاقة الرسومات أو القرص
+Close it if you are done with it; most agents can pick a conversation up again	أغلقه إن انتهيت منه؛ معظم الوكلاء يمكنهم استئناف المحادثة
+An agent's memory keeps growing	ذاكرة أحد الوكلاء تستمر في الازدياد
+Memory then	الذاكرة حينها
+Memory now	الذاكرة الآن
+Watched for	مدة المراقبة
+Whether it is a leak or just a long job	هل هو تسريب أم مجرد مهمة طويلة
+Restart it when its job is done: that gives the memory back	أعد تشغيله عند انتهاء مهمته: فذلك يحرّر الذاكرة
+Fits	يتسع
+Tight	بالكاد
+Not known yet	غير معروف بعد
+Model	النموذج
+Not read yet: that happens once a minute	لم يُقرأ بعد: يحدث ذلك مرة كل دقيقة
+Watch AI agents is off, so nothing is read	مراقبة وكلاء الذكاء الاصطناعي متوقفة، لذا لا يُقرأ شيء
+Free memory	الذاكرة الحرة
+Another session	جلسة أخرى
+From its own past sessions: a bigger job can need more	استنادًا إلى جلساته السابقة: قد تحتاج مهمة أكبر إلى المزيد
+Past sessions	الجلسات السابقة
+Memory at its highest, usually	أعلى ذاكرة عادةً
+Memory at its highest, the most	أعلى ذاكرة على الإطلاق
+Processor at its highest, usually	أعلى استخدام للمعالج عادةً
+This PC is offline, and this agent needs its service	هذا الحاسوب غير متصل، وهذا الوكيل يحتاج إلى خدمته
+The processor is already busy	المعالج مشغول بالفعل
+Too little memory is free	الذاكرة الحرة قليلة جدًا
+A number it needs couldn't be read	تعذّرت قراءة رقم مطلوب
+Its past sessions are still being read	ما زالت جلساته السابقة قيد القراءة
+Not enough sessions yet	لا توجد جلسات كافية بعد
+Its usual memory doesn't fit in what is free	ذاكرته المعتادة لا تتسع في المساحة الحرة
+It fits, with little memory left over	يتسع، مع بقاء ذاكرة قليلة
+It fits, but the processor is already fairly busy	يتسع، لكن المعالج مشغول إلى حد ما
+Its biggest past session fits, with room left	أكبر جلسة سابقة له تتسع، مع مساحة متبقية
+A local model	نموذج محلي
+An estimate from its size: a long conversation needs more	تقدير من حجمه: المحادثة الطويلة تحتاج إلى المزيد
+Give the model's size	أدخل حجم النموذج
+Needs about	يحتاج إلى نحو
+Free graphics memory	ذاكرة الرسومات الحرة
+This graphics card shares the PC's memory	بطاقة الرسومات هذه تشارك ذاكرة الحاسوب
+It fits on the graphics card	يتسع في بطاقة الرسومات
+It only just fits on the graphics card	بالكاد يتسع في بطاقة الرسومات
+Other programs hold the graphics card's memory now	برامج أخرى تشغل ذاكرة بطاقة الرسومات الآن
+It needs more memory than is free	يحتاج إلى ذاكرة أكثر من المتاح
+Part of it would run on the processor, which is much slower	سيعمل جزء منه على المعالج، وهو أبطأ بكثير
+It would run on the processor, which is much slower	سيعمل على المعالج، وهو أبطأ بكثير
+You are playing or in a call	أنت تلعب أو في مكالمة
+A video call	مكالمة فيديو
+General limits for a call, not measured on yours	حدود عامة للمكالمات، غير مُقاسة على مكالماتك
+Internet checks lost	فحوص الإنترنت المفقودة
+This PC is offline	هذا الحاسوب غير متصل
+The internet is losing too many checks	يفقد الإنترنت فحوصًا كثيرة جدًا
+It works, but the PC is already fairly busy	يعمل، لكن الحاسوب مشغول إلى حد ما
+The internet is losing some checks	يفقد الإنترنت بعض الفحوص
+The processor, memory and internet have room	المعالج والذاكرة والإنترنت فيها متسع
+A big build	عملية بناء كبيرة
+General limits for a big build, not measured on yours	حدود عامة لعملية بناء كبيرة، غير مُقاسة على عملياتك
+Free on the system drive	المساحة الحرة على قرص النظام
+The system drive is almost full	قرص النظام شبه ممتلئ
+This PC is on battery	هذا الحاسوب يعمل على البطارية
+The processor, memory and drive have room	المعالج والذاكرة والقرص فيها متسع
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	تنزيل على هذا الكمبيوتر يملأ الخط: يستغرق الإنترنت {0} مللي ثانية للرد، و{1} مللي ثانية عندما يكون الخط هادئًا. تتأثر المكالمات والألعاب حتى ينتهي.
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	لم يبقَ على قرص Windows ({0}) سوى {1} غيغابايت. قد تفشل البرامج في الحفظ ولن تُثبَّت التحديثات. أفرغ بعض المساحة.
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	لا مشكلة الآن، لكن لم يبقَ على محرك الأقراص {0} سوى {1} غيغابايت، فقد يفشل الحفظ عليه.
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	{0} من آخر {1} فحوص للإنترنت لم تتلقَّ ردًا. هذا قليل جدًا لاعتباره عطلًا، لذلك تستمر المراقبة.
+A download on this PC is also filling the line.	تنزيل على هذا الكمبيوتر يملأ الخط أيضًا.
+The Windows drive is also almost full.	قرص Windows ممتلئ تقريبًا أيضًا.
+a download on this PC was filling the line	كان تنزيل على هذا الكمبيوتر يملأ الخط
+pause the download, or let it finish	أوقف التنزيل مؤقتًا أو دعه ينتهي
+Worth knowing	جدير بالمعرفة
+Paused to keep the app's memory low - the next check goes on from where it stopped.	توقف مؤقتًا لإبقاء ذاكرة التطبيق منخفضة - سيتابع الفحص التالي من حيث توقف.
+Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	الأزرق: المحسوب ({0}) - أكثر من المستخدم، لأن لبعض الملفات عدة أسماء وتُحسب تحت كل منها

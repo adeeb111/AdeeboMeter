@@ -48,8 +48,8 @@ namespace AdeeboMeter
         {
             if (secviewPage == null) return;
             secviewPage.Visible = tab == "secview"; privacyPage.Visible = tab == "privacy"; worldPage.Visible = tab == "world";
-            if (tab == "secview") { MsLocks(); MsReadSoon(true); }
-            if (tab == "privacy") MsReadSoon(true);
+            if (tab == "secview") { MsLocks(); KeptShow("secview"); MsReadSoon(true); }
+            if (tab == "privacy") { KeptShow("privacy"); MsReadSoon(true); }
             if (tab == "world") { if (thrCc == "") thrCc = WorldOutages.MyCountry(); WorldFlawsSoon(); }
             else if (thrBmp != null) { thrBmp.Dispose(); thrBmp = null; thrKey = ""; }   /* potato PCs: the map's bitmap goes with the page */
         }
@@ -59,28 +59,28 @@ namespace AdeeboMeter
             if (tab == "secview" || tab == "privacy") { if (SecWatch.Ver != msVer || Clock.Since(msRead).TotalSeconds >= 30) MsReadSoon(false); if (Away.Ver != msAwayVer) { msAwayVer = Away.Ver; secviewCanvas.Invalidate(); } }
         }
         // the checkup's ring from its kept answers, when the Checkup page hasn't drawn it yet this run
-        void MsLocks()
+        void MsLocks() { if (!secBusy) SecFromKept(); }
+        DateTime msAt = DateTime.MinValue;   /* when the day shown was read */
+        bool MsOld { get { return msAt != DateTime.MinValue && Clock.Age(msAt).TotalMinutes >= 2; } }
+        // a kept day onto Overview and Privacy: nothing in it is "in use now", and a change over a day old is no longer in "24 hours"
+        void SecDayUse(PageKeep.SecDay d, DateTime at)
         {
-            if (secVis != null) return;
-            SecUseRead(); if (!ToolMemory.Ready) { ToolMemory.Warm(); return; }
-            SecLoad(); bool have; lock (secRes) have = secRes.Count > 0;
-            if (have) secVis = SecLocksOnly(SecRowsOf);
+            PageKeep.Closed(d, at); d.Changes.RemoveAll(e => (DateTime.Now - e.T).TotalHours > 24);
+            msChanges = d.Changes; msSess = d.Sess; msLoc = d.Loc; msOnline = d.Online; msListen = d.Listen; msAt = at; msVer = Math.Max(0, msVer);
         }
         void MsReadSoon(bool now)
         {
             if (msBusy) return; if (!now && Clock.Since(msRead).TotalSeconds < 5) return;
-            msBusy = true; msRead = DateTime.UtcNow; int ver = SecWatch.Ver;
+            msBusy = true; msRead = DateTime.UtcNow; int since = ToolMemory.Epoch, ver = SecWatch.Ver;
             Task.Factory.StartNew(() =>
             {
                 try
                 {
-                    var ch = SecWatch.Changes(DateTime.Now.AddHours(-24)); var ss = SecWatch.Sessions(DateTime.Today.AddDays(-7));
-                    var loc = PcKnows.Uses("location");
-                    int online = -1, listen = -1;
-                    try { online = M.Connections(false).Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp) && !string.IsNullOrEmpty(c.Proc)).Select(c => c.Proc).Distinct(StringComparer.OrdinalIgnoreCase).Count(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-                    try { Dictionary<int, string> names; lock (M.L) names = M.PidNames; listen = Tables.Tcp(true, names, true).Where(c => c.State == "LISTEN").Select(c => SecWatch.ListenKey(c.Proc, c.Local, c.LocalPort)).Where(z => z != null).Distinct().Count(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                    var sd = PageKeep.ReadSecDay(M);
                     var mark = BeforeAfter.Mark; Dictionary<string, object> ba = null; try { ba = BeforeAfter.Compare(mark, DateTime.Now, Mins.Read); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("before-after: " + e.Message); }
-                    msChanges = ch; msSess = ss; msLoc = loc; msOnline = online; msListen = listen; msVer = ver; msMark = mark; msBA = ba;
+                    if (since != ToolMemory.Epoch) return;   /* the history it read was deleted meanwhile; the page asks again */
+                    msChanges = sd.Changes; msSess = sd.Sess; msLoc = sd.Loc; msOnline = sd.Online; msListen = sd.Listen; msVer = ver; msMark = mark; msBA = ba; msAt = DateTime.Now;
+                    KeepOwn("secday", PageKeep.Trim(sd), 30, since);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my security: " + e.Message); }
                 finally { msBusy = false; }
@@ -193,7 +193,7 @@ namespace AdeeboMeter
                 float lx = box.X + 18 * S, lw = box.Right - 18 * S - lx, ly = box.Y + 16 * S;
                 string lt = L.T("Windows' locks"); Txt(g, lt, Draw.fBodyB, sub, lx, ly);
                 if (d != null) { string nn = d.Locks.Count(v => v == 0) + "/" + d.Locks.Length + " " + L.T("locks fine"); Txt(g, nn, Draw.fSmall, muted, lx + g.MeasureString(lt, Draw.fBodyB).Width + 10 * S, ly); }
-                string at = secBusy ? L.T("Reading...") : d == null ? L.T("Not checked yet") : string.Format(L.T("checked {0}"), MsWhen(d.At));
+                string at = secBusy ? L.T("Reading...") : d == null ? L.T("Not checked yet") : string.Format(L.T("checked {0}"), MsWhen(SecOldest() != DateTime.MinValue ? SecOldest() : d.At));
                 /* 1.1.9 (21 Dec, Adeeb: "Check again is still good but it needs to be visible"): Security's own Check again, as a button beside the time */
                 string rf = L.T("Check again"); float rfw = secBusy ? 0 : g.MeasureString(rf, Draw.fBody).Width + 28 * S;
                 if (!secBusy) { var rb = AgainBtn(g, rf, box.Right - 18 * S - rfw, ly - 6 * S); Act(secviewCanvas, rb, delegate { SecRun(null, true); secviewCanvas.Invalidate(); }, rf); }
@@ -228,7 +228,7 @@ namespace AdeeboMeter
                 MsLabel(g, "clock", L.T("What changed in 24 hours"), cl.X + 16 * S, cl.Y + 14 * S);
                 float ry = cl.Y + 44 * S;
                 if (!Cfg.SecWatch) MsLink(g, secviewCanvas, L.T("Watch my security is off - turn it on") + " ›", cl.X + 16 * S, ry + 8 * S, delegate { OpenSettingsAt("History & data"); });
-                else if (shown == 0) Txt(g, msVer < 0 ? L.T("Reading...") : FirstDay(SecWatch.FirstSeen("base|start"), DateTime.Now) ? L.T("It started watching less than a day ago. Changes from now on show here.") : L.T("Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone."), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
+                else if (shown == 0) Txt(g, msVer < 0 || MsOld && msBusy ? L.T("Reading...") : FirstDay(SecWatch.FirstSeen("base|start"), DateTime.Now) ? L.T("It started watching less than a day ago. Changes from now on show here.") : L.T("Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone."), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
                 foreach (var e in ch.Take(shown))
                 {
                     var rr2 = new RectangleF(cl.X + 10 * S, ry, cl.Width - 20 * S, rowH - 4 * S);
@@ -255,6 +255,7 @@ namespace AdeeboMeter
                 if (ch.Count > shown) Txt(g, string.Format(L.T("{0} more"), ch.Count - shown), Draw.fSmall, muted, cl.X + 16 * S, cl.Bottom - 24 * S);
                 else if (acked.Count > 0) MsLink(g, secviewCanvas, string.Format(L.T("{0} marked expected - show them again"), acked.Count), cl.X + 16 * S, cl.Bottom - 24 * S, delegate { SecWatch.UnackAll(); MsReadSoon(true); });
                 MsLink(g, secviewCanvas, L.T("All in History") + " ›", cl.Right - 16 * S - g.MeasureString(L.T("All in History") + " ›", Draw.fSmall).Width, cl.Bottom - 24 * S, delegate { MsGo("changes"); });
+                if (MsOld) { string kt = KeptText(msAt, msBusy, DateTime.Now); var ks = g.MeasureString(kt, Draw.fSmall); if (ks.Width < cl.Width * 0.5f) Txt(g, kt, Draw.fSmall, muted, cl.Right - 16 * S - ks.Width, cl.Y + 14 * S); }
                 float leftEnd = cl.Bottom;
 
                 float qy = wide ? y : cl.Bottom + 14 * S;
@@ -331,7 +332,7 @@ namespace AdeeboMeter
             g.TranslateTransform(privacyCanvas.AutoScrollPosition.X, privacyCanvas.AutoScrollPosition.Y);
             float x = 22 * S, y = 16 * S, w = privacyCanvas.ClientSize.Width - 44 * S; Begin(privacyCanvas);
             var now = DateTime.Now; bool live = msSess.Any(s => s.Open);
-            y = MsHead(g, privacyCanvas, x, y, w, L.T("Privacy"), live ? L.T("In use now") : L.T("Not in use"), live ? 1 : 0);
+            y = MsHead(g, privacyCanvas, x, y, w, L.T("Privacy"), live ? L.T("In use now") : MsOld || msVer < 0 ? KeptText(msAt, true, now) : L.T("Not in use"), live ? 1 : MsOld || msVer < 0 ? 3 : 0);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
@@ -382,12 +383,17 @@ namespace AdeeboMeter
             }) { IsBackground = true, Name = "threats" }.Start();
         }
         // the flaws attacked this week, matched with the installed apps (a registry walk - off the window's thread, kept 10 minutes)
-        void WorldFlawsSoon()
+        // 22 Dec: read by the soft run (PageKeep, "page:flaws"); here only when nothing was kept, when the lists were just turned on, or
+        // on Check again
+        void FlawsUse(PageKeep.Flaws k, DateTime at) { thrFlaws = k.List; thrFlawList = k.On; thrFlawsAt = at; }
+        void WorldFlawsSoon() { WorldFlawsSoon(false); }
+        void WorldFlawsSoon(bool again)
         {
-            if (thrFlawsBusy || thrFlaws != null && Clock.Age(thrFlawsAt).TotalMinutes < 10) return; thrFlawsBusy = true;
+            if (thrFlawsBusy || PageKeep.Testing) return; if (thrFlaws == null && !ToolMemory.Ready) { ToolMemory.Warm(); return; }
+            KeptShow("world"); if (!again && thrFlaws != null && (thrFlawList || Clock.Age(thrFlawsAt).TotalMinutes < 10)) return; thrFlawsBusy = true;
             Task.Factory.StartNew(() =>
             {
-                try { DateTime at; var kev = PcSecure.Load(out at); thrFlawList = kev.Count > 0 && Clock.Age(at).TotalDays <= 42; thrFlaws = thrFlawList ? WorldThreats.Flaws(kev, PcSecure.Installed(), DateTime.Now, 7) : new List<WorldThreats.Flaw>(); thrFlawsAt = DateTime.Now; }
+                try { var k = PageKeep.ReadFlaws(); FlawsUse(k, DateTime.Now); KeepOwn("flaws", k, 0); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("world flaws: " + e.Message); }
                 finally { thrFlawsBusy = false; }
                 try { BeginInvoke((Action)(() => { if (tab == "world" && worldCanvas != null) worldCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
@@ -501,6 +507,12 @@ namespace AdeeboMeter
                 var fc = new RectangleF(x, y, w, 50 * S + Math.Max(1, fn) * 44 * S + 8 * S); Kit.Box(g, fc, 14 * S);
                 MsLabel(g, "firewall", L.T("Flaws attacked for real, new this week"), fc.X + 16 * S, fc.Y + 14 * S);
                 float fy = fc.Y + 46 * S;
+                if (thrFlaws != null && thrFlawList)
+                {
+                    string ka = KeptText(thrFlawsAt, thrFlawsBusy, DateTime.Now), kb = L.T("Check again"); float kw = g.MeasureString(kb, Draw.fSmall).Width, aw = g.MeasureString(ka, Draw.fSmall).Width;
+                    if (!thrFlawsBusy) MsLink(g, worldCanvas, kb, fc.Right - 16 * S - kw, fc.Y + 14 * S, delegate { WorldFlawsSoon(true); worldCanvas.Invalidate(); });
+                    if (aw + kw + g.MeasureString(L.T("Flaws attacked for real, new this week"), Draw.fBodyB).Width + 90 * S < fc.Width) Txt(g, ka, Draw.fSmall, muted, fc.Right - 28 * S - kw - aw, fc.Y + 14 * S);
+                }
                 if (thrFlaws == null) Txt(g, L.T("Checking..."), Draw.fSmall, muted, fc.X + 16 * S, fy + 4 * S);
                 else if (!thrFlawList) { if (!Policy.NoOnline) MsLink(g, worldCanvas, L.T("Turn on Security lists to check your apps") + " ›", fc.X + 16 * S, fy + 4 * S, delegate { OpenSettingsAt("Privacy & online lookups"); }); }
                 else if (fn == 0) Txt(g, L.T("None added this week"), Draw.fSmall, muted, fc.X + 16 * S, fy + 4 * S);

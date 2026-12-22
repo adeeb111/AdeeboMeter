@@ -11,7 +11,7 @@ namespace AdeeboMeter
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "capabilities", "what_happened", "diagnoses", "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline", "flow_list", "flow_results", "flow_run", "flow_propose", "gpu_now", "hardware_now" };
+        public static readonly string[] Tools = { "capabilities", "what_happened", "diagnoses", "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "agent_passport", "agent_timeline", "agent_orphans", "workload_plan", "correlate", "anomalies", "coverage", "mark_timeline", "flow_list", "flow_results", "flow_run", "flow_propose", "gpu_now", "hardware_now" };
 
         internal static double Num(Dictionary<string, object> a, string key, double def)
         {
@@ -93,6 +93,7 @@ namespace AdeeboMeter
             { "snapshot", "id,taken,measures" },
             { "verify", "verdict,judged_on,before_at,after_at,measures" },
             { "ai_lab", "looking_at_ollama,models,speed_tests,ai_folders,same_file_twice" },
+            { "agent_passport", "read_at,watching,agents,worth_a_look,cant_be_known,note" }, { "agent_timeline", "span,from,to,minutes_read,points,events,events_total,note" }, { "agent_orphans", "read_at,watching,count,programs,note" }, { "workload_plan", "read_at,answers,note" },
             { "correlate", "incident,title,start,measures,moved_most,probable,programs_busiest_then,sessions_then,agents_then,events_around" },
             { "anomalies", "anomalies,normal_from" },
             { "coverage", "asked_minutes,recorded_minutes,coverage_pct,gap_minutes,longest_gap_minutes,gaps,by_kind,conclusion" },

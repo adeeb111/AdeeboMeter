@@ -2,7 +2,7 @@
 # id | flows (whats slow site calls drops vpn pc full, or *) | when (facts: comma = and, ! = not) | level 0-3 | lead or - | finding | next
 # Facts: out_now out_today out_week_many world_stale provider_reported country_reported service_reported route_changed vpn_on
 #        on_wifi wifi_weak dns_failing gw_moved roams_many history_off evening_worse bufferbloat fixes_missing pc_risky
-#        gpu_mem_full gpu_holder gpu_hot gpu_maxed gpu_reset_recent driver_time fw_limit ram_slow mem_grower hw_errors uploader
+#        gpu_mem_full gpu_holder gpu_hot gpu_maxed gpu_reset_recent driver_time fw_limit ram_slow mem_grower hw_errors uploader uploading_now
 #        ai_on_cpu ai_slower wifi_after_driver vpn_after_wifi single_channel screen_slow (21 Dec: the PC's own evidence - src/Checks/Dx.cs)
 #        link_dead (no network, or the router stopped answering - a reported outage never leads then)
 #        provider_reported / country_reported: only an event that overlaps now or the outage this PC is in
@@ -83,7 +83,7 @@ ram-single | slow-pc,healthy,all | single_channel | 3 | - | Memory runs on one c
 screen-slow | game,healthy,all | screen_slow | 1 | - | {screen_slow} - a game can't show more frames than the screen is set to. | Settings › Display › Advanced display › Choose a refresh rate.
 mem-grower | slow-pc,pc,all | mem_grower | 1 | - | One program's memory kept growing for hours: {mem_grower}. | Restarting it gives the memory back.
 hw-errors | healthy,slow-pc,after-update,all | hw_errors | 1 | - | Windows recorded {hw_errors}. | My PC › Hardware lists them with times.
-uploader-load | slow-net,calls,game,before-call,slow | bufferbloat,uploader | 1 | lead | Your own upload is filling the line - likely {uploader}. Delay grows by about {bufferbloat} ms while it sends. | Pause {uploader}, then run this again to see if the delay clears.
+uploader-load | slow-net,calls,game,before-call,slow | bufferbloat,uploader,uploading_now | 1 | lead | Your own upload is filling the line - likely {uploader}. Delay grows by about {bufferbloat} ms while it sends. | Pause {uploader}, then run this again to see if the delay clears.
 ai-on-cpu | ai | ai_on_cpu | 1 | lead | {ai_on_cpu} of the model runs on the processor - that's why it's slow. | Close what holds the graphics card, or use a smaller model.
 ai-slower | ai | ai_slower,!ai_on_cpu | 1 | lead | The last speed test was slower than usual: {ai_slower}. | Run AI & Agents › Speed test again after a fix.
 ai-holder | ai | gpu_holder | 1 | - | {gpu_holder} also holds the graphics card - the model has less room. | Close it, then run the speed test again.

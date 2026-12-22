@@ -42,10 +42,20 @@ namespace AdeeboMeter
             {
                 if (appsList == null) try { AppsShown(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("passport apps: " + e.Message); }
                 PassResolve(); PassName();
-                if (passApp != null && (pass == null || !AppPassport.Same(pass.App, passApp) || Clock.Age(pass.At).TotalMinutes >= 5)) PassBuild();
+                PassOpen();
             }
             if (tab == "startup") startupCanvas.AccessibleName = L.T("Start-up");
             if (tab == "startup" && stItems == null) { if (appsList == null || myAppsLoading) AppsOpen(false); else StartupLoad(); StartupWait(); }   /* 1.1.9: kept with My apps' list (PageKeep); Check again reads it again */
+        }
+        // 22 Dec: an app's last passport at once, with its time (PageKeep, "page:passport": the ones opened last and the most used, made
+        // again by the soft run). It is put together here only for an app that has none, or on Check again - Windows' counts and
+        // the crash log can take many seconds
+        void PassOpen()
+        {
+            if (passApp == null || pass != null && AppPassport.Same(pass.App, passApp)) return;
+            if (!PageKeep.Testing && !ToolMemory.Ready) { ToolMemory.Warm(); return; }   /* KeptTick calls again */
+            KeptShow("passport"); if (PassFromKept()) { passportCanvas.Invalidate(); return; }
+            if (pass == null || !AppPassport.Same(pass.App, passApp)) PassBuild();
         }
         // an app asked for by name before the list was there
         void PassResolve()
@@ -67,7 +77,7 @@ namespace AdeeboMeter
         }
         void PassBuild()
         {
-            if (passBusy || passApp == null) return; passBusy = true; var a = passApp; PageKeep.Asked("passport");
+            if (passBusy || passApp == null) return; passBusy = true; int since = ToolMemory.Epoch; var a = passApp; PageKeep.Asked("passport");
             if (PageKeep.Testing) { passBusy = false; return; }   /* the self-test: nothing is really read */
             Task.Factory.StartNew(() =>
             {
@@ -78,9 +88,10 @@ namespace AdeeboMeter
                 {
                     BeginInvoke((Action)delegate
                     {
-                        passBusy = false; if (IsDisposed) return;
+                        passBusy = false; if (IsDisposed) return; if (since != ToolMemory.Epoch) { if (tab == "passport") PassOpen(); return; }   /* the history it read was deleted meanwhile */
                         if (AppPassport.Same(passApp, a)) { if (p != null) pass = p; passFailed = p == null; }
-                        else if (passApp != null && tab == "passport") PassBuild();
+                        else if (passApp != null && tab == "passport") PassOpen();
+                        if (p != null) { var ps = PageKeep.Add(passKept, p); passKept = ps.List; KeepOwn("passport", ps, 0, since); }
                         if (tab == "passport") passportCanvas.Invalidate();
                     });
                 }
@@ -345,37 +356,27 @@ namespace AdeeboMeter
         int appsInstalled = -1, appsWeek = -1, appsIdle = -1, appsLook = -1; long appsIdleBytes, appsDisk; DateTime appsSince = DateTime.Now;
         void AppsUseLoad(List<Storage.App> list)
         {
-            if (tab == "passport" && passApp == null && passWant != "") { PassResolve(); PassName(); if (passApp != null) PassBuild(); }   /* the list an app was waiting for */
+            if (tab == "passport" && passApp == null && passWant != "") { PassResolve(); PassName(); PassOpen(); }   /* the list an app was waiting for */
             if (appsUseBusy) { appsUseNext = list; return; }   /* QA-058: the newest list is looked at when this one is done */
-            var was = appsUse; if (was != null && Clock.Age(appsUseAt).TotalMinutes < 10 && list.All(a => was.ContainsKey(AppKey(a)))) return;   /* QA-057: an app just installed isn't in it yet */
-            appsUseBusy = true; appsUseNext = null;
+            if (!PageKeep.Testing) KeptUseRead();
+            /* 22 Dec: 98 days of sessions and Windows' counts take seconds - the soft run works it out ("page:appuse"); here only for an app
+               with no answer yet, or on Check again */
+            var was = appsUse; if (was != null && (!appsUseAgain || Clock.Age(appsUseAt).TotalMinutes < 1) && list.All(a => was.ContainsKey(AppKey(a)))) { AppsProbes(list); return; }   /* QA-057: an app just installed isn't in it yet */
+            appsUseBusy = true; appsUseNext = null; appsUseAgain = false; int epoch0 = ToolMemory.Epoch;
             Task.Factory.StartNew(() =>
             {
                 var d = new Dictionary<string, AppUse>(StringComparer.Ordinal); DateTime since = DateTime.Now; bool ok = false; var probes = new Dictionary<string, AppPassport.P>(StringComparer.Ordinal);
                 try
                 {
-                    var ses = AppTrack.Read(DateTime.Now.AddDays(-98), "", ""); var data = AppBytes.Fresh(8000);
-                    var ev = Ledger.Events(DateTime.Now.AddDays(-30)).Where(e => (e.Lv == 1 || e.Lv == 2) && (SecWatch.Kinds.Contains(e.Kind) || e.Kind == "usage")).ToList();
-                    var byProg = ses.Where(c => c.Length >= 16).GroupBy(c => c[2], StringComparer.OrdinalIgnoreCase).ToList();   /* a few hundred programs, matched once per app */
-                    since = AppPassport.WatchedSince(ses, DateTime.Now);   /* a week more than 90 days is read, so 90 days without a hole can be told */
-                    foreach (var a in list)
-                    {
-                        string main; var exes = AppPassport.ExesOf(a, out main); var probe = new AppPassport.P { App = a, Exes = exes }; probes[AppKey(a)] = probe;
-                        var rows = byProg.Where(gr => AppPassport.Mine(probe, gr.Key)).SelectMany(gr => gr).ToList();
-                        var p = AppPassport.Make(a, exes, main, rows, data, new List<SecWatch.Sess>(), null, ev);
-                        var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Gpu = p.GpuMax, Look = p.History.Count > 0, Hours = p.Hours };
-                        var worst = p.History.OrderByDescending(e => e.Lv).ThenByDescending(e => e.T).FirstOrDefault();
-                        if (worst != null) { u.Lv = worst.Lv == 2 ? 2 : 1; string t = worst.Text ?? ""; int dash = t.IndexOf(" - ", StringComparison.Ordinal); u.Why = dash > 0 ? t.Substring(0, dash) : t; }
-                        d[AppKey(a)] = u;
-                    }
-                    ok = true; lock (gpuProbe) { gpuProbe.Clear(); foreach (var kv in probes) gpuProbe[kv.Key] = kv.Value; }   /* QA-059: only the apps in the list now */
+                    d = AppsUseRead(list, probes, () => IsDisposed, out since); if (d == null) d = new Dictionary<string, AppUse>(StringComparer.Ordinal); else ok = true;
+                    if (ok) { AppsProbesUse(probes); KeepOwn("appuse", PageKeep.Of(d, since), 0, epoch0); }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps use: " + e.Message); }
                 try
                 {
                     BeginInvoke((Action)delegate
                     {
-                        appsUseBusy = false; if (IsDisposed) return; var next = appsUseNext; appsUseNext = null;
+                        appsUseBusy = false; if (IsDisposed) return; if (epoch0 != ToolMemory.Epoch) { AppsUseLoad(appsUseNext ?? list); return; }   /* the history it read was deleted meanwhile */ var next = appsUseNext; appsUseNext = null;
                         if (ok || appsUse == null) { appsUse = d; appsUseAt = DateTime.Now; appsInstalled = 0; appsSince = since; }   /* a failed read doesn't replace a good one */
                         if (tab == "apps") appsCanvas.Invalidate(); if (tab == "passport") passportCanvas.Invalidate();
                         if (next != null) AppsUseLoad(next);
@@ -383,6 +384,39 @@ namespace AdeeboMeter
                 }
                 catch (InvalidOperationException) { appsUseBusy = false; }
             }, TaskCreationOptions.LongRunning);
+        }
+        volatile bool appsUseAgain;
+        // each app's use from what is kept: its sessions, Windows' counts, its History lines. Off the window's thread; null: stopped
+        internal static Dictionary<string, AppUse> AppsUseRead(List<Storage.App> list, Dictionary<string, AppPassport.P> probes, Func<bool> stop, out DateTime since)
+        {
+            var d = new Dictionary<string, AppUse>(StringComparer.Ordinal);
+            var ses = AppTrack.Read(DateTime.Now.AddDays(-98), "", ""); var data = AppBytes.Fresh(8000);
+            var ev = Ledger.Events(DateTime.Now.AddDays(-30)).Where(e => (e.Lv == 1 || e.Lv == 2) && (SecWatch.Kinds.Contains(e.Kind) || e.Kind == "usage")).ToList();
+            var byProg = ses.Where(c => c.Length >= 16).GroupBy(c => c[2], StringComparer.OrdinalIgnoreCase).ToList();   /* a few hundred programs, matched once per app */
+            since = AppPassport.WatchedSince(ses, DateTime.Now);   /* a week more than 90 days is read, so 90 days without a hole can be told */
+            foreach (var a in list)
+            {
+                if (stop()) return null;
+                string main; var exes = AppPassport.ExesOf(a, out main); var probe = new AppPassport.P { App = a, Exes = exes }; probes[AppKey(a)] = probe;
+                var rows = byProg.Where(gr => AppPassport.Mine(probe, gr.Key)).SelectMany(gr => gr).ToList();
+                var p = AppPassport.Make(a, exes, main, rows, data, new List<SecWatch.Sess>(), null, ev);
+                var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Gpu = p.GpuMax, Look = p.History.Count > 0, Hours = p.Hours };
+                var worst = p.History.OrderByDescending(e => e.Lv).ThenByDescending(e => e.T).FirstOrDefault();
+                if (worst != null) { u.Lv = worst.Lv == 2 ? 2 : 1; string t = worst.Text ?? ""; int dash = t.IndexOf(" - ", StringComparison.Ordinal); u.Why = dash > 0 ? t.Substring(0, dash) : t; }
+                d[AppKey(a)] = u;
+            }
+            return d;
+        }
+        void AppsProbesUse(Dictionary<string, AppPassport.P> probes) { lock (gpuProbe) { gpuProbe.Clear(); foreach (var kv in probes) gpuProbe[kv.Key] = kv.Value; } }   /* QA-059: only the apps in the list now */
+        // a kept answer has no programs per app: found once for this list, behind the page (the graphics card's column needs them)
+        void AppsProbes(List<Storage.App> list)
+        {
+            if (PageKeep.Testing) return; lock (gpuProbe) if (list.All(a => gpuProbe.ContainsKey(AppKey(a)))) return;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { var probes = new Dictionary<string, AppPassport.P>(StringComparer.Ordinal); foreach (var a in list) { string main; probes[AppKey(a)] = new AppPassport.P { App = a, Exes = AppPassport.ExesOf(a, out main) }; } AppsProbesUse(probes); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps programs: " + e.Message); }
+            });
         }
         // 21 Dec PC test: a session is kept only once a program is busy (10% CPU or 300 MB), so Edge open and quiet all day was
         // "not seen running" while its row said "running" - an app running now is used now

@@ -72,7 +72,7 @@ namespace AdeeboMeter
 
         // ---------- answers from the kept record that can be more or less sure: how much is behind them. Never high - a kept average or
         // count has gaps - except coverage and two or more hours of measured minutes, as in compare
-        internal static readonly string[] Rated = { "sessions", "agent_history", "isp_passport", "coverage", "seen_before", "app_history", "app_compare", "storage_growth", "sites", "networks", "agents", "ai_cost", "readiness", "activity", "away_summary", "snapshot", "ai_lab" };
+        internal static readonly string[] Rated = { "sessions", "agent_history", "isp_passport", "coverage", "seen_before", "app_history", "app_compare", "storage_growth", "sites", "networks", "agents", "ai_cost", "readiness", "activity", "away_summary", "snapshot", "ai_lab", "agent_passport", "agent_timeline", "agent_orphans", "workload_plan" };
         // the rest list what was recorded or set, and judge nothing: said the same way on each
         internal const string NotRated = "not rated", NotRatedWhy = "this lists what was recorded or set; nothing is judged";
         static int Len(Dictionary<string, object> d, string k) { var l = Get(d, k) as List<object>; return l == null ? 0 : l.Count; }
@@ -99,6 +99,8 @@ namespace AdeeboMeter
                 case "ai_lab": n = Len(d, "models"); what = "local models"; t.Limits.Add("whether a model fits is worked out from its size, not tried"); break;
                 case "away_summary": { double w = Num(d, "minutes_watched"), a = Num(d, "minutes_away"); n = double.IsNaN(w) ? 0 : w; what = "watched minutes"; few = 5; if (a > 0) pct = 100 * n / a; break; }
                 case "agents": n = Str(d, "read_at") == "not yet" ? 0 : 1; what = "reading"; most = "low"; t.Limits.Add("one reading, up to a minute old: ask again to see if it holds"); break;
+                case "agent_passport": case "agent_orphans": case "workload_plan": { string at = Str(d, "read_at"); n = at == "" || at == "not yet" ? 0 : 1; what = "reading"; most = "low"; t.Limits.Add(tool == "workload_plan" ? "rules on the numbers now, not a forecast" : "one reading, up to a minute old: ask again to see if it holds"); break; }
+                case "agent_timeline": n = Num(d, "minutes_read"); what = "minutes read"; few = 5; t.Limits.Add("read about once a minute: a shorter program can be missed"); break;
                 case "readiness": case "activity": case "snapshot": n = d.Count > 0 ? 1 : 0; what = "reading of this moment"; most = "low"; t.Limits.Add("one moment: ask again before relying on it"); break;
             }
             if (double.IsNaN(n)) n = 0; t.Samples = (int)Math.Min(int.MaxValue, Math.Ceiling(n)); t.Counted = Math.Round(n, 1).ToString(CultureInfo.InvariantCulture) + " " + what; if (n <= 0) return t;
@@ -122,7 +124,7 @@ namespace AdeeboMeter
                         t.Samples = net; t.Counted = net + " internet and " + gw + " router checks"; t.Age = nAge; t.At = DateTime.Now.AddSeconds(-nAge);
                         var ms = Get(d, "measured") as Dictionary<string, object>; if (ms != null) t.Missing.AddRange(ms.Where(x => x.Value == null).Select(x => x.Key)); var pc = Get(d, "pc") as Dictionary<string, object>; if (pc != null) t.Missing.AddRange(pc.Where(x => x.Value == null).Select(x => x.Key));
                         bool warm = Get(d, "still_warming_up") is bool && (bool)Get(d, "still_warming_up"); double lv = Num(d, "level");
-                        t.Conf = Cap(warm || lv == 3 ? "low" : lv > 0 || t.Missing.Count > 0 ? "medium" : "high", Math.Min(net, gw), nAge); t.Why = warm ? "still warming up" : t.Counted;
+                        double lost = Num(ms ?? new Dictionary<string, object>(), "loss_pct"); t.Conf = Cap(warm || lv == 3 ? "low" : lv > 0 || lost > 0 || t.Missing.Count > 0 ? "medium" : "high", Math.Min(net, gw), nAge); t.Why = lost > 0 && !warm ? t.Counted + "; " + lost.ToString("0", CultureInfo.InvariantCulture) + "% of the last internet checks got no answer" : warm ? "still warming up" : t.Counted;
                         t.Limits.Add("loss is over the last 10 checks, so it moves in steps of 10 points"); t.Limits.Add("a level says where to look, not the cause"); t.Check = Commands("net", m); break;
                     }
                 case "diagnose":

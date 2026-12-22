@@ -125,7 +125,7 @@ namespace AdeeboMeter
         static string startKey = ""; static DateTime startAt;
         static readonly string[] LiveKinds = { "inet", "gw", "net", "wifi", "dns", "vpn", "verdict", "pc", "route", "base", "lan", "wake", "call", "stream", "storage" };   /* written as they happen; a line read from Windows (update, power, disk) can be days older than this log */
         const string ClearedFile = "ledger-cleared.txt";
-        static DateTime Cleared() { if (DirOverride != null) return DateTime.MinValue; var r = Store.Read(ClearedFile).FirstOrDefault(z => z.Length > 0); return r == null ? DateTime.MinValue : FromIso(r[0]); }
+        internal static DateTime Cleared() { if (DirOverride != null) return DateTime.MinValue; var r = Store.Read(ClearedFile).FirstOrDefault(z => z.Length > 0); return r == null ? DateTime.MinValue : FromIso(r[0]); }
         // when this log began: its first live line; now while there is none yet
         internal static DateTime Began()
         {
@@ -422,7 +422,7 @@ namespace AdeeboMeter
         // folder growth, the GPU minutes (GpuNow.HistFile) - and the flight recorder. Returns how many files couldn't go (QA 21 Dec BUG-12).
         public static int Clear()
         {
-            lock (k) { week = new List<E>(); open = null; closedRecent.Clear(); Pending = ""; }
+            lock (k) { week = new List<E>(); open = null; closedRecent.Clear(); Pending = ""; } Agents.Clear(); AgentTimeline.Clear();
             if (DirOverride == null) Store.Write(ClearedFile, new[] { new[] { Iso(DateTime.Now) } });   /* the old lines stay in the history folder, for the graphs: this list doesn't bring them back */
             lock (oldK) { startKey = ""; oldKey = ""; oldE = new List<E>(); oldI = new List<Inc>(); oldNotes = null; }
             History.DropWaiting(Dir); int left = History.DeleteAll(Dir) + History.DeleteAll(Path.Combine(Dir, ClockGuard.AsideDir)) + Recorder.Clear(); Version++;

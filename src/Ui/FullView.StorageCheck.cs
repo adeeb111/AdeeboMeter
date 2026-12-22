@@ -28,7 +28,7 @@ namespace AdeeboMeter
                 BeginInvoke((Action)(() =>
                 {
                     if (IsDisposed) return;
-                    if (s == null) storageNote = note == "stopped" || note == "lowmem" ? L.T("Stopped - the next check goes on from where it stopped.") : note == "toobig" ? L.T("Stopped: this drive needs more memory than the app may use. The last check stays.") : L.T("The check stopped - try again");
+                    if (s == null) storageNote = note == "lowmem" ? L.T("Paused to keep the app's memory low - the next check goes on from where it stopped.") : note == "stopped" ? L.T("Stopped - the next check goes on from where it stopped.") : note == "toobig" ? L.T("Stopped: this drive needs more memory than the app may use. The last check stays.") : L.T("The check stopped - try again");
                     else storageNote = "";
                     if (s != null && string.Equals(drive, storageDrive, StringComparison.OrdinalIgnoreCase)) { SetStorage(s, null); LoadStorageApps(s); }
                     if (s != null && drive == SystemDrive()) { appsScan = null; appsAt = DateTime.MinValue; }   /* 1.1.9: the sizes changed - My apps reads its list again when it opens */
@@ -58,7 +58,7 @@ namespace AdeeboMeter
         internal static RectangleF Mir(RectangleF r, RectangleF box, bool rtl) { return rtl ? new RectangleF(box.X + box.Right - r.Right, r.Y, r.Width, r.Height) : r; }
         // 19 Dec PC review: the used and free in the header are the check's - said with its day when it wasn't today (the chips are now)
         // 22 Dec: as DriveCheck walks (Due, DailyDue): off, once a week, or once a day with the daily check on (Get the pages ready once a day)
-        internal static string StorageWhen(bool on, int softHour) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : softHour == -2 ? L.N("Checked once a week while the PC is idle. Nothing is deleted for you.") : L.N("Checked once a day while the PC is idle. Nothing is deleted for you."); }
+        internal static string StorageWhen(bool on, int softHour) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : softHour == -2 ? L.N("Checked once a week while the PC is idle. Nothing is deleted for you.") : L.N("Checked once a day, slowly in the background. Nothing is deleted for you."); }
         internal static string CheckDay(DateTime at, DateTime now) { return at.Date == now.Date ? "" : " · " + string.Format(L.T("at the check on {0}"), PcKnows.Day(at, DateTime.Now)); }
         // 19 Dec PC review (Arabic): My storage is laid out left to right as before, then every piece is put at the same place
         // counted from the right of the page's column (SM); text reads right to left (SFmt), a Latin name or size stays one
@@ -112,7 +112,7 @@ namespace AdeeboMeter
                 else
                 {
                     var s = storageScan;
-                    if (s == null) { Kit.Icon(g, "disk", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Muted); head = L.T("Not checked yet"); tail = L.T("the first check takes a few minutes"); }
+                    if (s == null) { Kit.Icon(g, "disk", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Muted); head = L.T(storageLooking ? "Reading..." : "Not checked yet"); tail = storageLooking ? "" : L.T("the first check can take 20 minutes or more"); }
                     else
                     {
                         Kit.Icon(g, "check", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Green);

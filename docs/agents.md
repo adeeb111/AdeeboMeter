@@ -135,7 +135,7 @@ Windows answers "how busy is the processor now" just as well. These need a recor
 
 By the level it needs; each level includes the ones before it. An input with * is required. The full descriptions and input schemas are in [agent-tools.json](https://adeebometer.com/agent-tools.json). Both lists are made from the app's own.
 
-**Look 46 questions**
+**Look 50 questions**
 
 | Ask | When it helps | Inputs | Time |
 | --- | --- | --- | --- |
@@ -176,6 +176,10 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `can_i_start` | before a build, tests, a model or a big download | `work*` `size_gb` `workers` | instant |
 | `activity` | is the person gaming, in a call or away | none | instant |
 | `ai_lab` | which local models fit now | none | seconds |
+| `agent_passport` | one agent in full: work, idle, programs, findings | `agent` | instant |
+| `agent_timeline` | what the agents did over a time | `span` | seconds |
+| `agent_orphans` | what a closed agent left running | none | instant |
+| `workload_plan` | what fits now: a session, a model, a call, a build | `size_gb` | seconds |
 | `snapshot` | before your fix or work. Changes: keeps the measures in AdeeboMeter for 24 hours (the last 20) | none | instant |
 | `verify` | did the fix work: after, against the snapshot | `id*` `goal` | instant |
 | `correlate` | what moved during one incident | `id*` | seconds |
@@ -197,7 +201,7 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `flow_propose` | get proof the next time it happens. Changes: saves a new flow in /data/flows, off until the person turns it on | `name` `script` `when` `ready` | instant |
 | `mark_timeline` | write down what you just did. Changes: adds a note to AdeeboMeter's timeline (marked as from an assistant) | `text*` | instant |
 | `note_incident` | leave findings for the next agent. Changes: adds a note to an incident in AdeeboMeter's history (marked as from an assistant) | `id*` `text*` | instant |
-| `diagnose` | why is it slow now: games, PC, internet, calls, AI | `family*` | 15-120 s, 120 at most |
+| `diagnose` | why is it slow now: games, PC, internet, calls, AI | `family*` | 15-120 s, about 160 with the processor full |
 | `run_check` | one specific check (ping, MTR, DNS, TLS, Wi-Fi, disk) | `id*` `inputs` | seconds to 6 min |
 
 **Act 3 questions**

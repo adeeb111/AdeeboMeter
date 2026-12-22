@@ -4,7 +4,8 @@
 // the days AdeeboMeter was closed are in it too.
 //   - asked through Windows' own connection profile (Windows.Networking.Connectivity), by name at run time: the app builds
 //     with the compiler that ships in Windows, which has no Windows Runtime references. No admin
-//   - for the connection in use only. Read when the page opens, kept in memory, never written to disk, never sent
+//   - for the connection in use only. Read when the page opens, never sent. The last counts are kept for the page
+//     (PageKeep, "page:bytes") only while history is recorded, and Delete all saved history takes them
 //   - a PC that refuses (a policy, an old Windows) says so on the page, with the way to Windows' own list
 using System;
 using System.Collections;
@@ -32,10 +33,11 @@ namespace AdeeboMeter
         public static View Current { get { lock (k) return view; } }
         public static bool Busy { get { lock (k) return busy; } }
 
-        // the page opened: ask again when the answer is over 5 minutes old; the older one stays up meanwhile
-        public static void Refresh()
+        // ask again when the answer is over 5 minutes old; the older one stays up meanwhile
+        public static void Refresh() { Refresh(false); }
+        public static void Refresh(bool again)   /* again: Check again pressed - asked however new the answer is */
         {
-            lock (k) { if (busy || asked != DateTime.MinValue && (Clock.Mono - asked).TotalMinutes < 5) return; busy = true; asked = Clock.Mono; }
+            lock (k) { if (busy || !again && asked != DateTime.MinValue && (Clock.Mono - asked).TotalMinutes < 5) return; busy = true; asked = Clock.Mono; }
             Version++;
             Task.Factory.StartNew(() =>
             {

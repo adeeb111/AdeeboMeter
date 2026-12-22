@@ -30,25 +30,27 @@ namespace AdeeboMeter
             Wire(breakCanvas); breakPage.Controls.Add(breakCanvas);
             return breakPage;
         }
-        BreakResult breakRes; LayerResult layerRes; volatile bool breakBusy, breakStop; string breakSel = "";
+        BreakResult breakRes, breakOld; LayerResult layerRes, layerOld; /* the last finished walk, shown until the new one is whole */ volatile bool breakBusy, breakStop; string breakSel = "";
         static readonly string[] BreakNames = { "This PC", "Your router", "Your provider", "Name lookups", "Big sites", "Your apps' servers" };   /* translated where drawn (L.T) */
 
         // the page opens on the last walk (its own, or the daily soft run's) with its time
         bool breakAsked;
         void BreakShown()
         {
-            if (breakRes != null || breakBusy || breakAsked) return; breakAsked = true;
+            if (breakBusy || breakAsked) return;
+            if (breakRes != null) { var peek = ToolMemory.Latest(PageKeep.Prefix + "break", ToolMemory.View); if (peek == null || peek.At <= breakRes.At.AddMinutes(3)) return; }   /* 22 Dec: a window left open for days shows the soft run's newer walk (a walk is kept when it ends, up to 3 minutes after its own time) */
+            breakAsked = true;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 BreakResult r = null; LayerResult lr = null;
                 try { var k = PageKeep.Kept("break"); r = PageKeep.ToBreak(PageKeep.Unrow<PageKeep.Break>(k), out lr); if (r != null) r.At = k.At; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break kept: " + e.Message); }
-                try { BeginInvoke((Action)delegate { breakAsked = false; if (IsDisposed || r == null || breakRes != null || breakBusy) return; breakRes = r; layerRes = lr; breakCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)delegate { breakAsked = false; if (IsDisposed || r == null || breakRes != null && breakRes.At >= r.At || breakBusy) return; breakRes = r; layerRes = lr; breakCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             });
         }
         void StartBreak()
         {
             if (breakBusy) return;
-            var oldR = breakRes; var oldL = layerRes; var r = new BreakResult(); var lr = new LayerResult(); breakRes = r; layerRes = lr; breakSel = ""; breakBusy = true; breakStop = false; breakCanvas.Invalidate();
+            if (breakRes != null && breakRes.Done) { breakOld = breakRes; layerOld = layerRes; } var r = new BreakResult(); var lr = new LayerResult(); breakRes = r; layerRes = lr; breakSel = ""; breakBusy = true; breakStop = false; breakCanvas.Invalidate();
             var apps = MyNet.Current.Top.ToList(); var tools = Tools2();
             Action changed = delegate { try { BeginInvoke((Action)(() => { if (tab == "break") breakCanvas.Invalidate(); })); } catch (InvalidOperationException) { } };
             new Thread(() =>
@@ -62,23 +64,34 @@ namespace AdeeboMeter
                         id => { var t = tools.FirstOrDefault(z => z.Id == id); return t != null ? t.Title : id; }, changed, () => breakStop || IsDisposed);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break: " + e.Message); if (!r.Done) { r.Verdict = L.T("The check stopped - try again"); r.Level = 1; r.Done = true; } lr.Done = true; }
-                finally { if (breakStop && !r.Done && oldR != null && oldR.Done) { breakRes = oldR; layerRes = oldL; }   /* stopped: the last finished walk comes back */ breakBusy = false; __bz.End(); changed(); }
+                finally { BreakEnd(r, lr, breakStop); breakBusy = false; __bz.End(); changed(); }
                 if (r.Done && lr.Done && r.Verdict != "" && !breakStop && !IsDisposed) try { PageKeep.Keep("break", PageKeep.Of(r, lr)); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break keep: " + e.Message); }
             }) { IsBackground = true, Name = "break", Priority = ThreadPriority.BelowNormal }.Start();
         }
 
+        // stopped before it was whole: the last finished walk comes back
+        void BreakEnd(BreakResult r, LayerResult lr, bool stopped)
+        {
+            if (stopped && breakOld != null && breakRes == r) { breakRes = breakOld; layerRes = layerOld; }
+            breakOld = null; layerOld = null;
+        }
+
+        internal static bool BreakPast(int level, DateTime at, DateTime now) { return level > 0 && Math.Abs((now - at).TotalSeconds) >= 60; }
         float PaintOutBreak(Graphics g, float x, float y, float w)
         {
-            var r = breakRes; var lr = layerRes;
+            var r = breakRes; var lr = layerRes; var ro = breakOld; var lo = layerOld; bool prev = r != null && !r.Done && ro != null;   /* prev: the last verdict stays while the next one is worked out */
             // ---- the verdict (or what pressing does), the button on the right
-            string head = r == null ? L.T("Find where your connection breaks") : !r.Done ? L.T("Looking for the break...") : r.Verdict;
+            string head = r == null ? L.T("Find where your connection breaks") : prev ? ro.Verdict : !r.Done ? L.T("Looking for the break...") : r.Verdict;
             string sure = r != null && r.Done && r.Basis != "" ? (r.Sure ? L.T("Confirmed") : L.T("Likely")) + " · " + r.Basis + ". " : "";   /* IDEA-001: how sure, and on what */
             string body = r == null ? L.T("One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.") : !r.Done ? "" : r.Why;
             if (r != null && r.Done && lr != null && !lr.Done) body = (body + " " + L.T("Now checking layer by layer") + (lr.Status != "" ? ": " + lr.Status : "...")).Trim();
             if (r != null && r.Done && lr != null && lr.Done) body = (body + " " + LayerSummary(lr)).Trim();   /* the full check's own line, so the headline never hides a problem tile */
             if (sure != "") body = sure + body;
-            if (r != null && r.Done && !breakBusy && (DateTime.Now - r.At).TotalMinutes >= 2) body = KeptText(r.At, false, DateTime.Now) + ". " + body;   /* a kept walk says how old it is */
-            int lv = r == null ? 3 : !r.Done ? -2 : r.Level;
+            if (r != null && r.Done && !breakBusy) body = KeptText(r.At, false, DateTime.Now) + ". " + body;   /* a kept walk says how old it is */
+            if (prev) body = KeptText(ro.At, true, DateTime.Now) + " " + ro.Why;
+            int lv = r == null ? 3 : prev ? ro.Level : !r.Done ? -2 : r.Level;
+            /* 22 Dec: "your DNS server isn't answering" stood in red, with no time, under "It works again now" - a problem found a minute ago or more is said with its time, and not in the colour of one that is there now */
+            if (r != null && r.Done && !breakBusy && BreakPast(r.Level, r.At, DateTime.Now)) { head = r.At.ToString(Draw.Loc(r.At.Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + head; lv = 3; }
             float bw = 0; string bl = breakBusy ? L.T("Stop") : r == null ? L.T("Find the break") : L.T("Check again");
             bw = g.MeasureString(bl, Draw.fBody).Width + 28 * S;
             float tw = w - bw - 48 * S, bh = body == "" ? 0 : Draw.Measure(body, Draw.fSmall, (int)tw).Height, hh = Math.Max(26 * S, Draw.Measure(head, Draw.fHead, (int)tw).Height);   /* a long French or Arabic verdict wraps, never cut (review 5 Dec) */
@@ -108,7 +121,7 @@ namespace AdeeboMeter
                     var l = layers[i]; var tr = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); string id = l.Id; bool open = breakSel == id;
                     int shown = l.State == 2 && l.Lv >= 0 && l.Lv <= 2 ? l.Lv : -1;
                     string state = lr == null || l.State == 0 ? (lr == null ? "" : L.T("Waiting...")) : l.State == 1 ? L.T("Checking...") : l.State == 3 ? L.T("Skipped") : shown == 2 ? L.T("Problem") : shown == 1 ? L.T("Look") : shown == 0 ? L.T("Fine") : L.T("Checked");
-                    string line = lr == null ? L.T(LayerWhat(id)) : l.State == 2 || l.State == 3 ? l.Line : "";
+                    string line = lr == null ? L.T(LayerWhat(id)) : l.State == 2 || l.State == 3 ? l.Line : ""; if (line == "" && lo != null) { var ol = lo.Get(id); if (ol != null) line = ol.Line; }
                     Color ic = shown >= 0 ? Theme.Lv(shown) : l.State == 1 ? Theme.Blue : Theme.Muted;
                     Theme.Fill(g, tr, 14 * S, Theme.Card); if (open) Theme.Fill(g, tr, 14 * S, Color.FromArgb(Theme.Dark ? 22 : 14, ic));
                     Theme.Stroke(g, tr, 14 * S, open ? ic : (Theme.Dark ? Theme.Line : Theme.Line2), 1);
@@ -166,8 +179,8 @@ namespace AdeeboMeter
                         else using (var db = new SolidBrush(sl < 0 || sl == 3 ? Theme.Track : Theme.Lv(sl))) g.FillEllipse(db, dr);
                         Kit.Icon(g, BreakResult.Icons[i], new RectangleF(px + 22 * S, py + 12 * S, 20 * S, 20 * S), sl < 0 || sl == 3 ? Theme.Muted : Theme.Sub);
                         g.DrawString(L.T(BreakNames[i]), at ? Draw.fBodyB : Draw.fBody, ink, new RectangleF(px + 52 * S, py + 12 * S, pw * 0.4f, 22 * S), nf);
-                        string v = sl == -2 ? L.T("checking...") : r.Val[i];
-                        using (var vb2 = new SolidBrush(sl == 2 ? Theme.LvText(2) : Theme.Sub)) g.DrawString(v, Draw.fSmall, vb2, new RectangleF(px + 52 * S + pw * 0.4f, py + 13 * S, pw * 0.6f - 52 * S, 20 * S), rf);
+                        string v = sl == -2 ? L.T("checking...") : r.Val[i]; if (sl == -1 && ro != null && string.IsNullOrEmpty(v)) v = ro.Val[i];
+                        using (var vb2 = new SolidBrush(sl == 2 ? Theme.LvText(2) : sl < 0 ? Theme.Muted : Theme.Sub)) g.DrawString(v, Draw.fSmall, vb2, new RectangleF(px + 52 * S + pw * 0.4f, py + 13 * S, pw * 0.6f - 52 * S, 20 * S), rf);
                         py += 44 * S;
                     }
                 y = card.Bottom + 12 * S;

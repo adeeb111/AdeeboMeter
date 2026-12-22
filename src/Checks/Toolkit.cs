@@ -750,7 +750,19 @@ namespace AdeeboMeter
         public static List<string[]> Http(string url) { return Http(url, ""); }
         // sni: the name to ask the server for (TLS SNI and the Host header) when it differs from the address - e.g. testing one
         // server of a pool by its IP, or a site before its DNS is switched over
-        public static List<string[]> Http(string url, string sni)
+        // 22 Dec: Stop took up to 5 s (a name lookup, a connection or a handshake under way can't be cut short): the check runs beside
+        // this wait, Stop answers at once, and what was under way ends at its own limit without going on to the next step
+        public static List<string[]> Http(string url, string sni, Run run)
+        {
+            if (run == null) return Http(url, sni);
+            List<string[]> res = null; Exception err = null;
+            var th = new Thread(() => { try { res = HttpRun(url, sni, run); } catch (Exception e) { err = e; } }) { IsBackground = true, Name = "web check" }; th.Start();
+            while (!th.Join(100)) if (run.Stop) { if (th.Join(300)) break; return new List<string[]> { R(3, "Stopped", "before the site's answer was complete", "", "m") }; }
+            if (err != null) throw new InvalidOperationException(err.Message, err);
+            return res;
+        }
+        public static List<string[]> Http(string url, string sni) { return HttpRun(url, sni, new Run()); }
+        static List<string[]> HttpRun(string url, string sni, Run run)
         {
             var rows = new List<string[]>(); url = OneSlash(url ?? ""); sni = (sni ?? "").Trim(); if (!(url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))) url = "https://" + url;
             Uri u; if (!Uri.TryCreate(url, UriKind.Absolute, out u) || (u.Scheme != "https" && u.Scheme != "http")) { rows.Add(R(2, "Address", "not a web address", "", "u")); return rows; }
@@ -758,7 +770,7 @@ namespace AdeeboMeter
             if (sni != "") rows.Add(R(3, "Asking for", sni + " at " + u.Host, "The connection goes to " + u.Host + "; the name sent (TLS SNI and the Host header) is " + sni + ".", "u"));
             string first = u.Host;
             bool followed = false;
-            for (int hop = 0; hop < 8; hop++)
+            for (int hop = 0; hop < 8 && !run.Stop; hop++)
             {
                 followed = false;
                 try
@@ -802,7 +814,7 @@ namespace AdeeboMeter
             // a redirect's host gets the TLS rows only when every address it has is on the internet: the TLS check connects
             // straight to it, so a refused *.nip.io hop must not be reached that way either (any port the redirect names)
             bool moved = !u.Host.Equals(first, StringComparison.OrdinalIgnoreCase); if (moved) Resolve.GuardAdd(u.DnsSafeHost);   /* an assistant's check: the second lookup may not land at home either */
-            if (u.Scheme == "https" && (!moved || PublicOnly(u.DnsSafeHost))) rows.AddRange(Tls(u.Host, u.Port, u.Host == first && sni != "" ? sni : u.Host));
+            if (!run.Stop && u.Scheme == "https" && (!moved || PublicOnly(u.DnsSafeHost))) rows.AddRange(Tls(u.Host, u.Port, u.Host == first && sni != "" ? sni : u.Host));
             return rows;
         }
         internal const string Cut = "The answer broke off: the server or something on the way closed the connection early. A browser shows a half page or an error.";

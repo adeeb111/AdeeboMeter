@@ -105,7 +105,7 @@
  "),": "), IPv6 চলে কি না দেখতে",
  "AdeeboMeter 1.1.8": "AdeeboMeter 1.1.8",
  "AdeeboMeter 1.1.8 self-test": "AdeeboMeter 1.1.8 স্ব-পরীক্ষা",
- "Version 1.1.8": "সংস্করণ 1.1.8",
+ "Version 1.1.9": "সংস্করণ 1.1.9",
  "500 points": "500 পয়েন্ট",
  "Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.": "আমার ইন্টারনেট সেবাদাতার জন্য রিপোর্ট কয়েক মিনিট পথ মাপে আর এক সপ্তাহের ইতিহাসের পাশে রাখে। আপনার দিকে কী দেখা হয়েছে (পিসি, Wi-Fi, রাউটার) তা বলে, আর সাপোর্ট চ্যাটে পেস্ট করার বার্তা লেখে। প্রাইভেট ঠিকানা আর Wi-Fi-এর নাম বাদ থাকে।",
  "Open What's wrong? and pick the problem you have.": "What's wrong? খুলে আপনার সমস্যাটি বেছে নিন।",
