@@ -119,7 +119,7 @@ namespace AdeeboMeter
                         head = KeptText(s.At, false, now);   /* 21 Dec: "Read 3 h ago", the words every kept page uses; over a day and a half, amber */
                         old = (now - s.At).TotalHours > PageKeep.ReadyHours || s.At > now.AddMinutes(5);
                         double nextDays = (DriveCheck.NextCheckAfter(s.At) - now).TotalDays;
-                        tail = !Cfg.DriveWeekly ? L.T("weekly check is off (Settings)") : nextDays <= 0.5 ? L.T("next check the next time the PC is idle") : string.Format(L.T("next check in about {0} days, while the PC is idle"), Math.Max(1, (int)Math.Round(nextDays)).ToString(CultureInfo.CurrentCulture));
+                        tail = !Cfg.DriveWeekly ? L.T("weekly check is off (Settings)") : nextDays <= 0.5 ? L.T("next check the next time the PC is idle") : nextDays < 1.5 ? L.T("next check in about a day, while the PC is idle") : string.Format(L.T("next check in about {0} days, while the PC is idle"), Math.Max(1, (int)Math.Round(nextDays)).ToString(CultureInfo.CurrentCulture));
                     }
                     if (storageNote != "") tail = storageNote;
                 }

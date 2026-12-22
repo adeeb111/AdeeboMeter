@@ -7198,6 +7198,7 @@ in the cloud, not checked	在云端，未检查
 kept on this PC	保留在此电脑上
 largest	最大
 next check in about {0} days, while the PC is idle	约 {0} 天后在电脑空闲时进行下次检查
+next check in about a day, while the PC is idle	约 1 天后在电脑空闲时进行下次检查
 next check the next time the PC is idle	下次电脑空闲时进行下次检查
 probably	可能
 showing the check from {0} until it's done	完成前显示 {0} 的检查

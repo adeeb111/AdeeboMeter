@@ -97,6 +97,18 @@ namespace AdeeboMeter
                 foreach (Situation.Kind kd in new[] { Situation.Kind.Down, Situation.Kind.Slow }) { var sr = new Situation.Result(); sr.Found.Add(new Situation.Finding { K = kd, Lv = 2 }); if (FullView.NothingAnswers(sr) != (kd == Situation.Kind.Down)) bad.Add("tile: " + kd); }
                 end(bad);
             });
+            T("r119 keep: programs open before the deletion are not written after it", () => box(dir =>
+            {
+                var bad = new List<string>(); var app = new List<AppStat> { new AppStat { Name = "zzbefore", Cpu = 20, Mem = 400L << 20 } };
+                try
+                {
+                    AppTrack.ResetForTest(); AppHistory.ResetForTest(); AppHistory.Record(app, app, DateTime.Now); if (AppHistory.TrackedForTest != 1) bad.Add("nothing was tracked");
+                    Ledger.Clear(); if (AppHistory.TrackedForTest != 0) bad.Add("the running hour stays"); AppTrack.Flush(); if (all(dir).Contains("zzbefore")) bad.Add("written at the close: " + all(dir));
+                    AppHistory.Record(app, app, DateTime.Now); AppTrack.Flush(); if (!all(dir).Contains("zzbefore")) bad.Add("what comes after isn't kept");
+                    var ev = new Timeline(); ev.Add(1, "net", "zz test"); ev.Clear(); if (ev.Recent(9).Count != 0) bad.Add("recent events stay");
+                }
+                finally { AppTrack.ResetForTest(); AppHistory.ResetForTest(); } end(bad);
+            }));
             T("r119 keep: memory is tidied once a day with the window open too, never while someone is at the PC", () =>
             {
                 var bad = new List<string>(); if (!AppCtx.DailyTrim(25, false, 400) || !AppCtx.DailyTrim(25, true, 1900)) bad.Add("not after a day"); if (AppCtx.DailyTrim(25, true, 400) || AppCtx.DailyTrim(25, false, 10) || AppCtx.DailyTrim(5, false, 9000)) bad.Add("while the PC is in use, or too often");

@@ -7206,6 +7206,7 @@ in the cloud, not checked	en la nube, sin revisar
 kept on this PC	guardado en este PC
 largest	el mayor
 next check in about {0} days, while the PC is idle	próxima revisión en unos {0} días, con el PC inactivo
+next check in about a day, while the PC is idle	próxima revisión en un día aproximadamente, con el PC inactivo
 next check the next time the PC is idle	próxima revisión la próxima vez que el PC esté inactivo
 probably	probablemente
 showing the check from {0} until it's done	se muestra la revisión del {0} hasta que termine

@@ -315,6 +315,9 @@ namespace AdeeboMeter
             try { AppDomain.CurrentDomain.ProcessExit += delegate { Flush(); }; Microsoft.Win32.SystemEvents.SessionEnded += delegate { Flush(); }; }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history hook: " + e.Message); }
         }
+        // 22 Dec: "Delete all saved history" - the running hour goes too (it was written at the next close, programs of before with it)
+        static readonly object wk = new object();
+        internal static void Forget() { lock (k) { hour.Clear(); hourOf = DateTime.MinValue; } lock (wk) { } }
         internal static void ResetForTest() { lock (k) { hour.Clear(); hourOf = DateTime.MinValue; } }
         internal static int TrackedForTest { get { lock (k) return hour.Count; } }
         // the weight of a program in its hour: its CPU over the hour (CPU-minutes / 60) plus its memory in GB
@@ -336,9 +339,10 @@ namespace AdeeboMeter
                 double[] x; if (!seen.TryGetValue(a.Name, out x)) { seen[a.Name] = new[] { c, mb }; continue; }
                 if (double.IsNaN(x[0])) x[0] = c; else if (!double.IsNaN(c)) x[0] = Math.Max(x[0], c); x[1] = Math.Max(x[1], mb);
             }
+            int ep;
             lock (k)
             {
-                if (hourOf != h) { if (hourOf != DateTime.MinValue && hour.Count > 0) { flush = Lines(hourOf); flushOf = hourOf; } hour.Clear(); hourOf = h; }
+                ep = Days.Epoch; if (hourOf != h) { if (hourOf != DateTime.MinValue && hour.Count > 0) { flush = Lines(hourOf); flushOf = hourOf; } hour.Clear(); hourOf = h; }
                 foreach (var kv in seen)
                 {
                     double[] v;
@@ -355,18 +359,18 @@ namespace AdeeboMeter
                     hour[kv.Key] = v;
                 }
             }
-            if (flush != null) Write(flushOf, flush);   /* QA 21 Dec round 4 (BUG-56): the file of the hour the lines belong to, not of now */
+            if (flush != null) Write(flushOf, flush, ep);   /* QA 21 Dec round 4 (BUG-56): the file of the hour the lines belong to, not of now */
         }
         // the hour so far, written now (quit, session end); what follows in the same hour is merged with it when read
         public static void Flush()
         {
-            string s = null; DateTime of;
-            lock (k) { of = hourOf; if (hourOf != DateTime.MinValue && hour.Count > 0) s = Lines(hourOf); hour.Clear(); }
-            if (s != null) Write(of, s);
+            string s = null; DateTime of; int ep;
+            lock (k) { ep = Days.Epoch; of = hourOf; if (hourOf != DateTime.MinValue && hour.Count > 0) s = Lines(hourOf); hour.Clear(); }
+            if (s != null) Write(of, s, ep);
         }
-        static void Write(DateTime of, string lines)
+        static void Write(DateTime of, string lines, int ep)
         {
-            try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(of), lines); }
+            try { lock (wk) { if (ep != Days.Epoch) return; Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(of), lines); } }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }
         }
         // the 10 weightiest of the hour (caller holds k)

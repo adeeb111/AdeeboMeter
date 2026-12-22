@@ -7206,6 +7206,7 @@ in the cloud, not checked	في السحابة، غير مفحوص
 kept on this PC	محفوظ على هذا الحاسوب
 largest	الأكبر
 next check in about {0} days, while the PC is idle	الفحص التالي بعد نحو {0} أيام، عندما يكون الحاسوب خاملًا
+next check in about a day, while the PC is idle	الفحص التالي بعد نحو يوم، عندما يكون الحاسوب خاملًا
 next check the next time the PC is idle	الفحص التالي في المرة القادمة التي يكون فيها الحاسوب خاملًا
 probably	على الأرجح
 showing the check from {0} until it's done	يُعرض فحص {0} حتى ينتهي

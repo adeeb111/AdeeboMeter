@@ -7218,6 +7218,7 @@ in the cloud, not checked	dans le cloud, non vérifié
 kept on this PC	gardé sur ce PC
 largest	le plus gros
 next check in about {0} days, while the PC is idle	prochaine vérification dans environ {0} jours, quand le PC est inactif
+next check in about a day, while the PC is idle	prochaine vérification dans environ un jour, quand le PC est inactif
 next check the next time the PC is idle	prochaine vérification dès que le PC est inactif
 probably	probablement
 showing the check from {0} until it's done	la vérification du {0} reste affichée jusqu'à la fin

@@ -423,7 +423,7 @@ namespace AdeeboMeter
         public static int Clear()
         {
             lock (k) { week = new List<E>(); open = null; closedRecent.Clear(); Pending = ""; }
-            if (DirOverride == null) Store.Write(ClearedFile, new[] { new[] { Iso(DateTime.Now) } }); Agents.Clear(); AgentTimeline.Clear();   /* the time first: a token read that starts now already knows it */   /* the old lines stay in the history folder, for the graphs: this list doesn't bring them back */
+            if (DirOverride == null) Store.Write(ClearedFile, new[] { new[] { Iso(DateTime.Now) } }); Agents.Clear(); AppTrack.Forget(); AgentTimeline.Clear();   /* the time first: a token read that starts now already knows it */   /* the old lines stay in the history folder, for the graphs: this list doesn't bring them back */
             lock (oldK) { startKey = ""; oldKey = ""; oldE = new List<E>(); oldI = new List<Inc>(); oldNotes = null; }
             History.DropWaiting(Dir); int left = History.DeleteAll(Dir) + History.DeleteAll(Path.Combine(Dir, ClockGuard.AsideDir)) + Recorder.Clear(); Version++;
             return left;

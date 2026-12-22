@@ -24,7 +24,7 @@ namespace AdeeboMeter
     {
         sealed class S
         {
-            public string Name = "", Kind = "", Ver = "", Net = "", Models = ""; public DateTime Start, Last; public int Min, GrowMin, Pid;
+            public string Name = "", Kind = "", Ver = "", Net = "", Models = ""; public readonly int Epoch = Days.Epoch;   /* the history it belongs to: deleted since, it is never written */ public DateTime Start, Last; public int Min, GrowMin, Pid;
             public double CpuSum, CpuMax, MemStart = double.NaN, MemMax, MemEnd, GpuMax; public bool Noted;
             public double NetSum, NetMax, GwSum; public int NetN, GwN, Probes, Lost, Spikes, CpuHot, SigMin = 101, Roams; public string Bssid = "";
             public readonly Dictionary<string, int> Bg = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -220,10 +220,13 @@ namespace AdeeboMeter
         {
             string line = Line(s, end);
             if (Testing) { TestLines.Add(line); return; }
-            try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(s.Start), line + "\r\n"); } catch (IOException e) { Program.Log("sessions: " + e.Message); }
+            try { lock (wk) { if (s.Epoch != Days.Epoch) return; Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(s.Start), line + "\r\n"); } } catch (IOException e) { Program.Log("sessions: " + e.Message); }
         }
         // on quit: the open sessions end now (the next start begins new ones)
         public static void Flush() { List<S> l; lock (k) { l = open.Values.ToList(); if (call != null) l.Add(call); call = null; open.Clear(); quality = false; } var now = DateTime.Now; foreach (var s in l) if (s.Min >= 2 || s.Kind != "") Write(s, now); AppHistory.Flush(); }   /* QA 21 Dec round 4 (BUG-55): the busiest programs of the hour so far, written at quit */
+        // 22 Dec: "Delete all saved history" - the open sessions began before it: they go, and start again from now
+        static readonly object wk = new object();
+        internal static void Forget() { lock (k) { open.Clear(); call = null; quality = false; } lock (wk) { } AppHistory.Forget(); }
         internal static void ResetForTest() { lock (k) { open.Clear(); call = null; quality = false; } TestLines.Clear(); }
         public static List<string[]> Read(DateTime from, string app, string kind)
         {
