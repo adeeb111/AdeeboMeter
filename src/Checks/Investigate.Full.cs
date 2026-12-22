@@ -21,7 +21,7 @@ namespace AdeeboMeter
         static void Full(Monitor m, GuideRun r, Action changed)
         {
             r.Title = "Full checkup";
-            var found = new List<KeyValuePair<int, string>>();   /* level, finding - ranked at the end */
+            var found = new List<KeyValuePair<int, string>>(); var always = new HashSet<string>(StringComparer.Ordinal);   /* level, finding - ranked at the end; always: what is always so on this PC (Rank) */
             Action<string> step = s => { r.Status = s; changed(); };
 
             // 1. this PC: the health checks
@@ -30,7 +30,7 @@ namespace AdeeboMeter
             {
                 int lv; int.TryParse(h[0], NumberStyles.Integer, CultureInfo.CurrentCulture, out lv);
                 r.Obs("w", lv, "1. This PC: " + h[1], h[2]);
-                if (lv >= 1 && lv <= 2 && h.Length > 3 && h[3] != "") found.Add(new KeyValuePair<int, string>(lv, h[1] + ": " + h[2] + " - " + h[3]));
+                if (lv >= 1 && lv <= 2 && h.Length > 3 && h[3] != "") { string hs = h[1] + ": " + h[2] + " - " + h[3]; found.Add(new KeyValuePair<int, string>(lv, hs)); if (Rank.Standing("", h[1], h[2])) always.Add(hs); }
             }
             List<AppStat> top; lock (m.L) top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle" && !a.NoCpu).OrderByDescending(a => a.Cpu).Take(3).ToList();
             foreach (var a in top) r.Obs("w", a.Cpu > 60 ? 1 : 0, "1. This PC: busy app", Culprit.English(a.Name) + " - " + a.Cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor, " + (a.Mem / 1048576) + " MB");
@@ -38,7 +38,7 @@ namespace AdeeboMeter
             step(L.T("Looking at what slows this PC..."));
             var pc = new GuideRun(); Pc(m, pc, delegate { });
             foreach (var o in pc.ObservedCopy()) r.Obs(o[0], int.Parse(o[1], CultureInfo.InvariantCulture), "2. " + o[2], o[3]);
-            if (pc.Lv >= 1 && pc.Lv <= 2 && pc.Finding != "") found.Add(new KeyValuePair<int, string>(pc.Lv, pc.Finding));
+            if (pc.Lv >= 1 && pc.Lv <= 2 && pc.Finding != "") { found.Add(new KeyValuePair<int, string>(pc.Lv, pc.Finding)); if (pc.Tip) always.Add(pc.Finding); }
             // 3. the network, every layer
             step(L.T("Checking the network, layer by layer..."));
             var net = new GuideRun { Input = r.Input }; fullMode = true;
@@ -74,7 +74,7 @@ namespace AdeeboMeter
                 var nl = HwTools.NetLinkIssue(m, HwSpecs.Get()); if (nl != null) { r.Obs("w", int.Parse(nl[0], CultureInfo.InvariantCulture), "5. " + nl[1], nl[2]); found.Add(new KeyValuePair<int, string>(int.Parse(nl[0], CultureInfo.InvariantCulture), nl[1] + ": " + nl[2] + " - " + nl[3])); }
             }
             // the report: biggest problem first
-            var ranked = found.OrderByDescending(f => f.Key).Select(f => f.Value).Distinct().ToList();
+            bool out0 = net.LinkDead || Situation.Judge(SituationNow.Of(m)).NoWayOut && net.Lv == 2; var ranked = found.OrderByDescending(f => out0 && f.Value == net.Finding ? 9 : Rank.Of(f.Key, always.Contains(f.Value), false)).Select(f => f.Value).Distinct().ToList();
             int worst = found.Count == 0 ? 0 : found.Max(f => f.Key);
             // hunt 19 T39-1: information rows never outrank a problem; a part that couldn't be judged keeps "All clear" from being said
             var unjudged = new[] { pc, net }.Where(x => x.Lv == 3 && x.Finding != "").Select(x => x.Finding).ToList();

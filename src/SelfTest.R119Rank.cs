@@ -54,6 +54,68 @@ namespace AdeeboMeter
                 string head; var m = made(i => false); m.DiskTop = 100; m.DiskTopName = "E:"; int lv = m.JudgeForTest(out head); var s = m.BuildSnap(); if (lv != 0 || s.Disk != 100 || s.DiskName != "E:" || s.DiskWin != 5) bad.Add("a copy to another drive: " + lv + " " + s.Disk + " " + head); if (Ask.Answer("pc", s, X, X, 0).Lv == 2) bad.Add("Ask calls a copy to another drive flat out");
                 end(bad);
             });
+            /* rows: check | level | area | name | value; "V" as the name is a guided check's own end */
+            Func<string, string[], Checkups.Verdict> checkup = (fam, rows) =>
+            {
+                var d = Checkups.Find(fam); var v = new Checkups.Verdict { Id = d.Id, Title = d.Title };
+                foreach (var row in rows) { var z = row.Split('|'); v.All.Add(new Checkups.Fact { SrcId = z[0], Src = z[0], Lv = int.Parse(z[1].TrimEnd('t'), CultureInfo.InvariantCulture), Tip = z[1].EndsWith("t", StringComparison.Ordinal), Area = z[2], Name = z[3] == "V" ? "Verdict" : z[3], Val = z[4] }); } return v;
+            };
+            Func<string, string[], string> says = (fam, rows) => { var v = checkup(fam, rows); Checkups.Judge(v, Checkups.Find(fam), new Dictionary<string, string>()); return v.Lv + " " + v.Sentence; };
+            string sys = (System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), other = sys == "E:" ? "F:" : "E:";
+            T("r119 rank: what is wrong now leads; a fairly full drive, a slow part and last week's crash come after", () =>
+            {
+                var bad = new List<string>(); Action<string, string, string, string[]> want = (what, start, holds, rows) => { string s = says(what.Split(':')[0], rows); if (!s.StartsWith(start, StringComparison.Ordinal) || !s.Contains(holds) || holds == "" && s.Contains("ceiling")) bad.Add(what + " = " + s); };
+                want("slow-pc: three of four cores", "1 ", "processor", new[] { "flow:pc|1|Right now|Processor busy|79%", "flow:pc|1|Right now|Disk speed vs its ceiling|126 read / 86 write MB/s", "flow:pc|1|Right now|V|The processor is 79% busy", "drivers|2|Drivers|Devices with a problem|1" });
+                want("slow-pc: a full disk", "2 ", "disk is 100% busy", new[] { "flow:pc|2|Right now|V|The disk is 100% busy, 32 ms per request. Python is moving the most data.", "flow:pc|1|Right now|Disk speed vs its ceiling|126 read", "bsod|2|Crashes|Blue screens|3 in 30 days" });
+                want("slow-net: loss beside 17% free", "1 ", "losing replies", new[] { "flow:slow|1|Network|V|The internet is losing replies: 6 of the last 40.", "disk|1|This PC|Space on " + sys + "|40 GB free of 237 GB" });
+                want("no-net: 17% free and nothing else", "0 ", "Worth knowing", new[] { "flow:whats|1|Network|1. This PC: system drive " + sys + "|17% free (40 GB)", "flow:whats|0|Network|V|No problem found right now", "gateway|0|Router|Your router|2 ms" });
+                want("slow-pc: next to nothing left", "2 ", "0.5 GB", new[] { "disk|2|Disk|Space on " + sys + "|0.5 GB free of 237 GB", "drivers|1|Drivers|Old driver|2019", "flow:pc|0|Right now|V|Nothing on this PC looks slow" });
+                want("slow-pc: a full second drive", "0 ", "0.06 GB", new[] { "disk|1|Disk|Space on " + other + "|0.06 GB free of 931 GB", "flow:pc|0|Right now|V|Nothing on this PC looks slow" });
+                want("slow-pc: a healthy PC with an old disk", "0 ", "Nothing wrong found", new[] { "flow:pc|1t|Right now|V|Nothing is slow right this second, but: disk speed vs its ceiling - 126 read", "flow:pc|1|Right now|Disk speed vs its ceiling|126 read", "pressure|0|Memory|Committed memory|40%" });
+                want("healthy: here the state is the question", "2 ", "Devices with a problem", new[] { "drivers|2|Drivers|Devices with a problem|1", "disk|1|Disk|Latency now|16 ms" });
+                if (!Rank.Standing("", "Disk " + sys, "40 GB free of 237 GB") || Rank.Standing("", "Disk latency", "80 ms") || Rank.Standing("", "1. This PC: disk", "can't keep up") || !Rank.Standing("", "2. Memory channels", "single channel") || Rank.Standing("", "Memory read back from disk", "340")) bad.Add("what is standing");
+                var v = checkup("slow-pc", new[] { "flow:pc|2|Right now|V|The disk is 100% busy.", "pressure|1|Memory|Committed memory|85%", "startup|1|Startup|Verdict|9 programs", "bg|0|Background|Background jobs|none" }); Checkups.Judge(v, Checkups.Find("slow-pc"), new Dictionary<string, string>()); Dx.Shape(v, null); if (v.Basis.StartsWith("3 findings", StringComparison.Ordinal)) bad.Add("findings elsewhere support it: " + v.Basis);
+                end(bad);
+            });
+            T("r119 rank: a dead line leads every checkup that looks at the network, whatever its steps caught", () =>
+            {
+                var bad = new List<string>(); var down = Situation.Judge(World("net=X other=X dns=fail")); string[] late = { "flow:whats|1|Network|1. This PC: system drive " + sys + "|17% free (40 GB)", "flow:whats|0|Network|V|No fault found right now.", "gateway|0|Router|Your router|2 ms", "pressure|2|This PC|Memory in use|97%", "drivers|2|This PC|Devices with a problem|1" };
+                foreach (var fam in new[] { "no-net", "slow-net", "all", "calls" }) { var d = Checkups.Find(fam); var v = checkup(fam, late.Select(z => fam == "slow-net" || fam == "calls" ? z.Replace("flow:whats", "flow:" + d.Steps.First(q => q.Kind == "flow").Id).Replace("|Network|", "|" + d.Steps.First(q => q.Kind == "flow").Area + "|") : z).ToArray()); Checkups.Outage(v, d, down); Checkups.Judge(v, d, new Dictionary<string, string>()); if (v.Lv != 2 || !v.Sentence.Contains("The internet isn't answering")) bad.Add(fam + ": " + v.Lv + " " + v.Sentence); if (v.Do.Count == 0 || v.Do[0].Value != "guide:whats") bad.Add(fam + ": the first step isn't about it"); }
+                var ok = checkup("no-net", late); Checkups.Outage(ok, Checkups.Find("no-net"), Situation.Judge(World(""))); if (ok.All.Any(x => x.Out)) bad.Add("a line that answers is called dead"); Checkups.Outage(ok, Checkups.Find("no-net"), Situation.Judge(World("net=X"))); if (ok.All.Any(x => x.Out)) bad.Add("dead before a second thing failed");
+                var pc = checkup("slow-pc", new[] { "flow:pc|1|Right now|V|x" }); Checkups.Outage(pc, Checkups.Find("slow-pc"), down); if (pc.All.Any(x => x.Out)) bad.Add("my PC is slow answers about the line");
+                var g = new GuideRun(); if (!Investigate.DoubtSaid(g, judge(x => { x.NetLost = 2; x.NetLostLately = 2; })) || g.Lv != 3 || g.Finding.Contains("DNS")) bad.Add("two of ten unanswered ends as fine: " + g.Finding);
+                end(bad);
+            });
+            T("r119 rank: the program to close is the biggest one, never AdeeboMeter beside a bigger one, never Windows", () =>
+            {
+                var bad = new List<string>(); Func<string, List<AppStat>> apps = w => w.Split(' ').Select(z => new AppStat { Name = z.Split('=')[0], Count = 1, Mem = (long)(double.Parse(z.Split('=')[1], CultureInfo.InvariantCulture) * 1048576) }).ToList();
+                Action<string, string, double> want = (w, k, used) => { string got = string.Join(",", HwTools.ToClose(apps(w), used).Select(a => a.Name)); if (got != k) bad.Add(w + ": " + got + ", should be " + k); };
+                want("AdeeboMeter=80 python=12800 svchost=900", "python", 15000); want("node=9000 AdeeboMeter=90 zzztool=2000", "node,zzztool", 14000); want("svchost=3000 System=200 AdeeboMeter=70", "", 6000); want("AdeeboMeter=900 zzztool=300", "AdeeboMeter,zzztool", 2000); want("zzztool=60 AdeeboMeter=50", "", 7000);
+                Func<string, Dictionary<string, long>> io = w => w.Split(' ').ToDictionary(z => z.Split('=')[0], z => long.Parse(z.Split('=')[1], CultureInfo.InvariantCulture) << 20);
+                if (PcHealth.MoverSince(io("python=100 chrome=50"), io("python=400 chrome=52")) != "python") bad.Add("who writes now"); if (PcHealth.MoverSince(io("a=0 b=0 c=0 d=0 e=0"), io("a=10 b=9 c=9 d=9 e=9")) != "") bad.Add("a crowd has one culprit"); if (PcHealth.MoverSince(null, io("a=1")) != "" || PcHealth.MoverSince(io("a=1"), io("a=2")) != "") bad.Add("nothing moved, someone named");
+                if (!HwTools.BusyNow(79, 2) || !HwTools.BusyNow(10, 100) || HwTools.BusyNow(20, 5)) bad.Add("when the quick disk test says something");
+                end(bad);
+            });
+            T("r119 rank: a network that answers no ping isn't losing packets; real loss still is", () =>
+            {
+                var bad = new List<string>(); Func<int, int, List<double>> pings = (lost, ms) => Enumerable.Range(0, 20).Select(i => i < lost ? X : ms + i % 2).ToList(); Func<int, int, bool, double, string[]> v = (gw, net, reached, up) => Tools.CallRows("192.168.1.1", "1.1.1.1", pings(gw, 2), pings(net, 18), up, reached, "").First();
+                Action<string, string[], string> want = (what, row, lv) => { if (row[0] != lv) bad.Add(what + ": " + row[0] + " " + row[2] + " " + row[3]); };
+                want("ping blocked, TCP through", v(20, 20, true, 0.1), "3"); if ((v(20, 20, true, 0.1)[3] + v(20, 20, true, 0.1)[2]).Contains("get lost")) bad.Add("blocked ping called loss"); want("ping blocked, a router that answers", v(0, 20, true, 0.1), "3");
+                want("one stray", v(0, 1, false, 0.1), "0"); want("one stray at the router", v(1, 0, false, 0.1), "0"); want("two", v(0, 2, false, 0.1), "1"); want("20% lost", v(0, 4, false, 0.1), "2"); want("nothing answers", v(0, 20, false, 0.1), "2"); want("a clean line", v(0, 0, false, 0.1), "0"); want("a backup going up", v(0, 0, false, 9), "1");
+                end(bad);
+            });
+            T("r119 rank: an unresolved name is an answer, home addresses stay refused", () =>
+            {
+                var bad = new List<string>(); var was = Mcp.Resolve; bool dns = true; int asked = 0; bool home = Cfg.McpHome; Cfg.McpHome = false;
+                try
+                {
+                    Mcp.Resolve = h => { asked++; return h == "www.microsoft.com" && dns ? new[] { System.Net.IPAddress.Parse("23.1.2.3") } : h == "nas.example.com" ? new[] { System.Net.IPAddress.Parse("192.168.1.9") } : new System.Net.IPAddress[0]; };
+                    string one = Mcp.NoSuchName("https://shop.no-such-name.example/cart"); if (!one.Contains("shop.no-such-name.example can't be found, while other names can") || asked != 1) bad.Add("one name: " + one); dns = false; if (!Mcp.NoSuchName("shop.no-such-name.example").Contains("Names can't be found on this PC")) bad.Add("every name failing is called this site's fault");
+                    foreach (var t in new[] { "192.168.1.1", "nas.example.com", "router", "printer.local", "localhost" }) { string b = Mcp.HomeBlocked(t); if (b == null || b == Mcp.Unresolved) bad.Add(t + " isn't refused: " + b); } if (Mcp.HomeBlocked("shop.no-such-name.example") != Mcp.Unresolved) bad.Add("pinning an unresolved name isn't refused");
+                }
+                finally { Mcp.Resolve = was; Cfg.McpHome = home; }
+                end(bad);
+            });
         }
     }
 }

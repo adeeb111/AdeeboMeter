@@ -9022,3 +9022,4 @@ A download on this PC is also filling the line.	这台电脑上的下载也占�
 The Windows drive is also almost full.	Windows 所在的驱动器也快满了。
 a download on this PC was filling the line	这台电脑上的下载占满了线路
 pause the download, or let it finish	暂停下载，或等它完成
+Worth knowing	值得了解

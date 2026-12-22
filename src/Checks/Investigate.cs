@@ -28,6 +28,7 @@ namespace AdeeboMeter
         // a row judged again once more is known (bug-hunt ML-94: a quiet router turns out fine when the internet works through it)
         public void Relevel(string whatStarts, int lv) { lock (Observed) foreach (var o in Observed) if (o[2].StartsWith(whatStarts, StringComparison.Ordinal)) o[1] = lv.ToString(CultureInfo.InvariantCulture); }
         public bool InDoubt;   /* works now, but lookups or the whole line failed minutes ago */
+        public bool WebHeld, Tip;   /* WebHeld: web pages opened while the direct tests didn't answer; Tip: its end is worth knowing, not a fault of this moment */
         public bool NetFault;   /* the flow found a fault on the network */
         public void Conclude(int lv, string finding) { Lv = lv; Finding = finding; }
     }
@@ -308,6 +309,7 @@ namespace AdeeboMeter
             else if (r.ObservedCopy().Any(o => o[1] == "1" || o[1] == "2"))   /* T32-1 */
             { var amber = r.ObservedCopy().Where(o => o[1] == "1" || o[1] == "2").OrderByDescending(o => o[1]).Select(o => o[2] + ": " + o[3]).Take(3).ToList(); r.Conclude(r.ObservedCopy().Any(o => o[1] == "2") ? 2 : 1, "Usable for calls, with risks: " + string.Join("; ", amber) + "."); }
             else if (phoneMic) { r.Conclude(1, "The network looks fine for calls. If the sound is thin or muffled, it's the headset: Bluetooth drops to phone quality while its microphone is on. " + PcKnows.HeadsetHelp); }
+            else if (preV != null && preV[0] == "3") { r.Conclude(0, "Nothing found that would hurt a call, but lost packets couldn't be measured: this network answers no ping, though connections go through."); r.GoTab = "live"; r.GoLabel = "Open Live capture"; }
             else { r.Conclude(0, "Your end looks fine for calls right now: low jitter, no loss" + (double.IsNaN(bloat) ? "." : ", and your router keeps up under load.") + " If calls still break up, it may be the other person's connection or the call service."); r.GoTab = "live"; r.GoLabel = "Open Live capture"; }
             if (phoneMic) r.Next.Add("Try one call with the laptop's own microphone and the headset only for listening.");
             r.Next.Add("During the next call, start Live capture - it measures the real call stream (jitter, loss, MOS).");
@@ -498,13 +500,14 @@ namespace AdeeboMeter
             var bg = PcHealth.Background(); foreach (var row in bg.Where(x => x[0] != "0" || x[1] != "Background jobs").Take(4)) r.Obs(row[4], int.Parse(row[0], CultureInfo.InvariantCulture), row[1], row[2]);
             var hung = m.Events.Recent(300).Where(e => e.Kind == "pc" && e.T > DateTime.Now.AddHours(-2)).ToList();
             r.Obs("w", hung.Count > 0 ? 1 : 0, "Frozen windows (2 h)", hung.Count == 0 ? "none" : string.Join("; ", hung.Take(3).Select(e => e.Text)));
+            /* 22 Dec (truth test): what is busy now is read before the quick disk test, so the test's own reading and writing isn't in it */
+            List<string[]> why = new List<string[]>(); try { why = HwTools.WhySlow(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("why slow: " + e.Message); unread.Add("memory, disk and drivers (Windows didn't answer)"); }
             r.Status = AdeeboMeter.L.T("Quick disk test and the hidden reasons (restarts, errors, memory lanes)..."); changed();
             var quick = new List<string[]>(); try { quick = Toolkit.Guarded(rr => HwTools.Quick(m, rr), new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(40) }, 70) ?? new List<string[]>(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quick hw: " + e.Message); }
             foreach (var q in quick) r.Obs(q[4], int.Parse(q[0], CultureInfo.InvariantCulture), q[1], q[2] + (q[3] != "" ? " - " + q[3] : ""));
             var cap = PcRecord.Judge(PcRecord.Last(120), DateTime.Now); bool pcHit2 = cap.Who == "pc" || cap.Who == "both", pcUnclear2 = !pcHit2 && (cap.PcBlind || cap.Who == "unknown");   /* T82-1 */
             if (cap.Pts.Count >= 3) r.Obs("m", pcHit2 ? cap.Lv : pcUnclear2 ? 3 : 0, "The last 2 minutes", pcHit2 ? cap.Cause : pcUnclear2 ? "not cleared - the PC's own counters weren't readable" : "quiet");
             string pat = PcRecord.Pattern(); if (pat != "") r.Obs("m", 3, "When it felt slow before", pat);
-            List<string[]> why = new List<string[]>(); try { why = HwTools.WhySlow(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("why slow: " + e.Message); unread.Add("memory, disk and drivers (Windows didn't answer)"); }
             if (quick.Count == 0) unread.Add("the quick disk test");
             foreach (var w in why.Where(x => x[1] != "Verdict" && x[0] != "-1")) r.Obs(w[4] == "" ? "i" : w[4], int.Parse(w[0], CultureInfo.InvariantCulture), w[1], w[2]);
             var whyV = why.FirstOrDefault(x => x[1] == "Verdict");
@@ -516,12 +519,14 @@ namespace AdeeboMeter
             else if (L("Committed memory") == 2) { r.Conclude(2, "Almost all memory is promised to programs (memory plus the page file)" + (L("Memory read back") >= 1 ? ", and Windows has started reading some back from the disk" : " - nothing is being swapped yet, so this isn't what slows it now") + ". The next big app may fail to open or crash. Close the heaviest app (What's running, sorted by memory), or let Windows grow the page file."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; }
             else if (L("Disk latency") == 2) { r.Conclude(2, "The disk is what's slow: each request takes far longer than normal. Toolbox › Disk shows what is using it and whether Windows sees it failing."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (cpu > 90) { r.Conclude(2, "The processor is maxed out (" + cpu.ToString("0", CultureInfo.CurrentCulture) + "%) - see which program in What's running."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; }
+            else if (whyV != null && whyV[0] == "1" && why.Any(x => x[1] == "1. Symptom")) { r.Conclude(1, whyV[2]); r.Next.Add("Toolbox > Hardware nerds > Why is this PC struggling? shows the same steps as a picture, with what each fix gives back."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; }
             else if (L("Processor speed") >= 1) { r.Conclude(1, "The processor is being held back (" + HwLive.HeldWhyNow() + ") - it runs well below its speed."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (L("Driver interrupts") >= 1) { r.Conclude(1, "A driver keeps the processor busy with interrupts - the classic cause of stutter and crackling audio. Update Wi-Fi, audio and graphics drivers."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (bg.Any(x => x[0] == "1")) { r.Conclude(1, "A background job is busy right now (" + bg.First(x => x[0] == "1")[1] + ") - it finishes on its own."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (hung.Count > 0) { r.Conclude(1, "The PC itself is fine, but a program keeps freezing (" + hung[0].Text + ")."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
-            else if (quick.Any(q => q[0] == "2")) { var q = quick.First(z => z[0] == "2"); r.Conclude(2, q[1] + ": " + q[2] + (q[3] != "" ? ". " + q[3] : "")); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
-            else if (quick.Any(q => q[0] == "1")) { var q = quick.First(z => z[0] == "1"); r.Conclude(1, "Nothing is slow right this second, but: " + q[1].ToLowerInvariant() + " - " + q[2] + (q[3] != "" ? ". " + q[3] : "")); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
+            else if (cpu > 75) { var hog = Culprit.Of(m); r.Conclude(1, "The processor is " + cpu.ToString("0", CultureInfo.CurrentCulture) + "% busy" + Culprit.Row(hog) + ". It keeps up for now, but other programs get less of it."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; }
+            else if (quick.Any(q => q[0] == "2")) { var q = quick.First(z => z[0] == "2"); r.Tip = Rank.Standing("", q[1], q[2]); r.Conclude(2, q[1] + ": " + q[2] + (q[3] != "" ? ". " + q[3] : "")); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
+            else if (quick.Any(q => q[0] == "1")) { var q = quick.First(z => z[0] == "1"); r.Tip = Rank.Standing("", q[1], q[2]); r.Conclude(1, "Nothing is slow right this second, but: " + q[1].ToLowerInvariant() + " - " + q[2] + (q[3] != "" ? ". " + q[3] : "")); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (unread.Count > 0) { r.Conclude(3, "Nothing looked slow in what could be checked - but " + string.Join(", ", unread) + " couldn't be. Run it again in a minute."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (r.ObservedCopy().Any(o => o[1] == "1" || o[1] == "2"))   /* 19 Dec (T32-1): an amber or red row above is never followed by "all fine" */
             { var amber = r.ObservedCopy().Where(o => o[1] == "1" || o[1] == "2").OrderByDescending(o => o[1]).Select(o => o[2] + ": " + o[3]).Take(3).ToList(); r.Conclude(r.ObservedCopy().Any(o => o[1] == "2") ? 2 : 1, "Nothing badly slow, but not everything is clean: " + string.Join("; ", amber) + "."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }

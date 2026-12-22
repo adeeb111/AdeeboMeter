@@ -159,6 +159,21 @@ namespace AdeeboMeter
             if (!sit.Out) return ""; string a = sit.OutFrom.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), b = sit.OutTo.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
             return "The internet was out " + (a == b ? "for a moment at " + b : "from " + a + " to " + b) + ". It works again now, but it can't tell yet whether that's over.";
         }
+        // nothing online works, for the checks (English, like every row)
+        internal static string OutEn(Situation.Finding f)
+        {
+            switch (f.K)
+            {
+                case Situation.Kind.Offline: return "This PC isn't connected to any network.";
+                case Situation.Kind.NoAddress: return "This PC is connected, but the router gave it no address.";
+                case Situation.Kind.Near: return "Your router isn't answering, and neither is anything past it.";
+                case Situation.Kind.Down: return "The internet isn't answering, but your router is. It's likely the modem, the line or your provider.";
+                case Situation.Kind.DownVpn: return "Nothing past your router answers while the VPN is on. It could be the VPN, the line or your provider.";
+                case Situation.Kind.Blocked: return "Your router answers, but nothing online connects. It could be a firewall or security program, the modem or your provider.";
+                case Situation.Kind.SignIn: return "This network wants you to sign in first.";
+                default: return "Nothing online answers. It could be the router, the modem or your provider - this PC can't tell which.";
+            }
+        }
         internal static string Names(Situation.Finding f) { return f.Sent > 0 ? L.F("Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.", f.Lost, f.Sent) : L.F("Websites are slow to start: finding their addresses (DNS) takes {0} ms.", f.Ms.ToString("0", System.Globalization.CultureInfo.CurrentCulture)); }
         internal static string Also(Situation.Finding f) { string e = AlsoEn(f); return e == "" ? "" : " " + L.T(e); }
         // the finding a "is it my PC / is it the network" answer needs beside the first one

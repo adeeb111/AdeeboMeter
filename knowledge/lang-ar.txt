@@ -9030,3 +9030,4 @@ A download on this PC is also filling the line.	تنزيل على هذا الك�
 The Windows drive is also almost full.	قرص Windows ممتلئ تقريبًا أيضًا.
 a download on this PC was filling the line	كان تنزيل على هذا الكمبيوتر يملأ الخط
 pause the download, or let it finish	أوقف التنزيل مؤقتًا أو دعه ينتهي
+Worth knowing	جدير بالمعرفة

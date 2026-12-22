@@ -9030,3 +9030,4 @@ A download on this PC is also filling the line.	এই পিসির একট
 The Windows drive is also almost full.	Windows ড্রাইভও প্রায় ভরে গেছে।
 a download on this PC was filling the line	এই পিসির একটি ডাউনলোড লাইন ভরে ফেলছিল
 pause the download, or let it finish	ডাউনলোড থামিয়ে রাখুন, বা শেষ হতে দিন
+Worth knowing	জেনে রাখা ভালো

@@ -9030,3 +9030,4 @@ A download on this PC is also filling the line.	Una descarga en este PC también
 The Windows drive is also almost full.	La unidad de Windows también está casi llena.
 a download on this PC was filling the line	una descarga en este PC llenaba la línea
 pause the download, or let it finish	pausa la descarga o deja que termine
+Worth knowing	Conviene saber
