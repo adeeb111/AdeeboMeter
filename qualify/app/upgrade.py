@@ -39,7 +39,7 @@ def upgrade():
     if q: part(storage_header, q)
     if WITH: time.sleep(200); left = tree(BASE / '1.1.8'); check('3 minutes after the next start the old program set aside is gone too', 'no old-*.exe', left, not [z for z in left if z.startswith('old-')])
 def storage_header(q):
-    h = hotkey_open(q.pid)['h']; win32gui.SetForegroundWindow(h); time.sleep(2); press(h, '^Got it$', secs=2); i = press(h, r'^My PC$', ('Button',)); time.sleep(2); j = press(h, r'^(My storage|Storage)$', ('Button',)); time.sleep(4); shot('up-4-my-storage'); dump(h, 'my-storage')
-    T = [z[1] for z in items(h) if re.search(r'once a (week|day)|while the PC is idle', z[1], re.I)]; note('My storage says', T); check('My storage says how often it looks', 'Checked once a week while the PC is idle', T or 'not in the texts Windows is given; see the picture', any('once a week' in x for x in T) if T else SKIP)
+    h = hotkey_open(q.pid)['h']; win32gui.SetForegroundWindow(h); time.sleep(2); press(h, '^Got it$', secs=2); i = press(h, r'^(My PC|Mon PC)$', ('Button',)); time.sleep(2); j = press(h, r'^(My storage|Storage|Mon stockage|Stockage)$', ('Button',)); time.sleep(4); shot('up-4-my-storage'); dump(h, 'my-storage')
+    T = [z[1] for z in items(h) if re.search(r'once a (week|day)|while the PC is idle|par (semaine|jour)', z[1], re.I)]; note('My storage says', T); check('My storage says how often it looks', 'Checked once a week while the PC is idle', T or 'not in the texts Windows is given; see the picture', any('once a week' in x or 'par semaine' in x for x in T) if T else SKIP)
     win32gui.PostMessage(h, win32con.WM_CLOSE, 0, 0); time.sleep(2)
 about(); wipe(); part(upgrade); finish()
