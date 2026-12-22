@@ -312,7 +312,8 @@ namespace AdeeboMeter
             }
             if (cpu > 88 && causes.Count > 0) red.Add(causes[causes.Count - 1].Item2); else if (perf < 60 && cpu > 40 && causes.Count > 0 && System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus != System.Windows.Forms.PowerLineStatus.Offline) red.Add(causes[causes.Count - 1].Item2);   /* on battery it's meant to run slower */
             // 3. the disk
-            if (busy > 80 || dms > 30)
+            bool waits = busy > 80 || dms > 30 && !(q < 0.5);   /* 22 Dec (outside test): 82 ms per request with nothing waiting and the disk 20% busy slows nobody down */
+            if (waits)
             {
                 string top = mover == "" ? "" : Culprit.English(mover); double waitQ = double.IsNaN(q) || double.IsNaN(dms) ? double.NaN : q * dms;
                 causes.Add(Tuple.Create(Math.Max(busy, Math.Min(100, dms)), "The disk is " + F(busy) + "% busy, " + F(dms) + " ms per request",
@@ -320,7 +321,7 @@ namespace AdeeboMeter
                     double.IsNaN(waitQ) ? "" : F(q) + " requests waiting × " + F(dms) + " ms each ≈ " + F(waitQ) + " ms before a new one even starts (Little's law: wait = queue × time per request)",
                     (top != "" ? Cap(top) + " is moving the most data. " : "") + (sd != null && sd.Media == "HDD" ? "Windows runs from a spinning disk, which can only do about 100 small reads a second - an SSD does thousands." : "")));
             }
-            if ((busy > 80 || dms > 30) && (past.DiskShare >= 0.5 || dms > Limits.DiskMsRed)) red.Add(causes[causes.Count - 1].Item2);
+            if (waits && (past.DiskShare >= 0.5 || dms > Limits.DiskMsRed)) red.Add(causes[causes.Count - 1].Item2);
             // 4. drivers
             if (dpc > Limits.DriverAmber) causes.Add(Tuple.Create(dpc * 4, "Drivers take " + F(dpc) + "% of the processor", "Drivers interrupt the processor to handle hardware (Wi-Fi, sound, USB). A misbehaving one interrupts so often that sound crackles and the mouse jumps.", "", "Usually the Wi-Fi, audio or graphics driver - update them from the PC maker's site.")); if (dpc > Limits.DriverRed) red.Add(causes[causes.Count - 1].Item2);
             if (causes.Count == 0)

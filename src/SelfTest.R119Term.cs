@@ -47,6 +47,34 @@ namespace AdeeboMeter
                 }
                 finally { if (File.Exists(far)) File.SetAttributes(far, FileAttributes.Normal); Directory.Delete(d, true); }
             });
+            T("r119 kept answers: a page never waits on a save, and the file reads back the same", () =>
+            {
+                string file = Path.Combine(Path.GetTempPath(), "am-kept-save.json"); var rnd = new Random(7); var ids = Enumerable.Range(0, 8).Select(i => PageKeep.Prefix + "savetest" + i).ToList(); var want = new Dictionary<string, string>();
+                try
+                {
+                    foreach (var id in ids) { var t = new StringBuilder(); while (t.Length < 300000) t.Append(rnd.Next()).Append(" \"\\\u00e9\n"); want[id] = t.ToString(); ToolMemory.Put(id, null, new List<string[]> { new[] { "3", "kept page", want[id], "", "i" } }); }
+                    Exception bad = null; var w = new System.Threading.Thread(() => { try { ToolMemory.SaveForTest(file); } catch (Exception e) { bad = e; } }); double worst = 0; int asked = 0; w.Start();
+                    do { var sw = System.Diagnostics.Stopwatch.StartNew(); var r = ToolMemory.Latest(ids[asked % ids.Count], ToolMemory.View); worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds); asked++; if (r == null) throw new InvalidOperationException("a kept page is gone during the save"); System.Threading.Thread.Sleep(1); } while (w.IsAlive);
+                    if (bad != null) throw bad; if (worst >= 50) throw new InvalidOperationException("a page waited " + worst.ToString("0") + " ms on a save");
+                    var got = ToolMemory.AllForTest(file); foreach (var id in ids) { ToolMemory.Res r; if (!got.TryGetValue(id, out r) || r.Rows.Count != 1 || r.Rows[0].Length != 5 || r.Rows[0][2] != want[id]) throw new InvalidOperationException(id + " reads back differently"); if (ToolMemory.Level(r) != 3) throw new InvalidOperationException(id + " judged"); }
+                    sb.AppendLine("      8 pages of 300 KB saved; the slowest of " + asked + " asks took " + worst.ToString("0.0") + " ms");
+                }
+                finally { ToolMemory.Forget(ids); try { File.Delete(file); } catch (IOException) { } }
+            });
+            T("r119 kept answers: a file too big to read back is never written; the biggest pages stay out, the small ones are kept", () =>
+            {
+                string file = Path.Combine(Path.GetTempPath(), "am-kept-big.json"); var ids = Enumerable.Range(0, 12).Select(i => PageKeep.Prefix + "bigtest" + i).ToList(); string small = PageKeep.Prefix + "bigtest-small";
+                try
+                {
+                    foreach (var id in ids) ToolMemory.Put(id, null, new List<string[]> { new[] { "3", "kept page", new string('\u4e2d', 330000 + ids.IndexOf(id)), "", "i" } });   /* 3 bytes each in the file: about 1 MB a page */
+                    ToolMemory.Put(small, null, new List<string[]> { new[] { "3", "kept page", "small", "", "i" } });
+                    ToolMemory.SaveForTest(file); long len = new FileInfo(file).Length; if (len > 6000000) throw new InvalidOperationException("the file is " + len + " bytes");
+                    var got = ToolMemory.AllForTest(file); ToolMemory.Res s; int big = ids.Count(got.ContainsKey);
+                    if (!got.TryGetValue(small, out s) || s.Rows[0][2] != "small") throw new InvalidOperationException("the small page was lost");
+                    if (big < 3 || big > 6) throw new InvalidOperationException(big + " of the big pages written"); if (ids.Any(id => ToolMemory.Latest(id, ToolMemory.View) == null)) throw new InvalidOperationException("a page left out of the file is gone from memory too");
+                }
+                finally { ToolMemory.Forget(ids.Concat(new[] { small })); try { File.Delete(file); } catch (IOException) { } }
+            });
             T("r119 storage: a drive that goes away during a walk isn't kept as a whole one; a locked folder is only a locked folder", () =>
             {
                 var roots = Storage.DataRootsFor; var links = Storage.LinkRootsFor; string root = Storage.Norm(Path.Combine(Path.GetTempPath(), "am-gone-fake")); var bad = new List<string>();

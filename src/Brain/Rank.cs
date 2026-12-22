@@ -18,6 +18,7 @@ namespace AdeeboMeter
         static readonly Regex Same = new Regex(@"^(Disk speed vs its ceiling|Memory channels|Memory size|Sudden power-offs|Last restart|Restart waiting|Uptime|Pending reboot|Cable link|Network link vs plan|Windows is on)", RegexOptions.CultureInvariant);
         static readonly Regex Room = new Regex(@"^(system drive|drive|Space on|Free space on|Disk) ?([A-Za-z]):?$", RegexOptions.CultureInvariant), Lead = new Regex(@"^\d+\. +(This PC: )?(\d+\. +)?", RegexOptions.CultureInvariant), GbFree = new Regex(@"([0-9]+(?:[.,][0-9]+)?) (GB|MB)", RegexOptions.CultureInvariant);
 
+        internal static bool Weak(string name) { return Lead.Replace(name ?? "", "").StartsWith("Disk speed vs its ceiling", StringComparison.Ordinal); }
         internal static bool Standing(string srcId, string name, string val)
         {
             if (Array.IndexOf(Tools, srcId ?? "") >= 0) return true;

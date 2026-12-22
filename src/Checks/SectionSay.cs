@@ -34,6 +34,7 @@ namespace AdeeboMeter
             ToolMemory.Res worst = null; int wl = -1;
             // review: an answer a day older than the area's newest one is left out - Check again clears an old problem
             var got = t.Tools.Select(id => get(id)).Where(r => r != null).ToList();
+            var room = Checkups.SpaceSeen(); if (room != null) got = got.Select(r => WithSpace(r, room)).ToList();   /* 22 Dec: free space as it is now - a red Storage stayed after the space was back */
             if (!t.Tools.Contains("disk") && get("disk") != null) got = got.Select(NoSpace).ToList();   /* R119: a nearly full drive is Storage's finding - Quick tidy (Start-up) and the hidden causes (Windows) list it too, and one fact made three problems */
             if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }   /* review: only "couldn't check" rows - Unknown, not Checked */
             /* review r2: the newest answer is found before the failed ones are dropped - a re-check that failed never brings back a days-old answer */
@@ -59,6 +60,11 @@ namespace AdeeboMeter
         }
         // an answer without the drive's free space: its own row, and the "hidden cause" verdict (made from the worst row, which is
         // then said by its own name). An answer that has no such row is given back as it is
+        internal static ToolMemory.Res WithSpace(ToolMemory.Res r, List<string[]> room)
+        {
+            if (r.Id != "disk") return r; var rows = r.Rows; Func<string[], bool> space = x => x.Length > 1 && x[1].StartsWith("Space on ", StringComparison.Ordinal); if (!rows.Any(space)) return r;
+            return new ToolMemory.Res { Id = r.Id, Key = r.Key, At = r.At, Rows = rows.Where(x => !space(x)).Concat(room).ToList() };
+        }
         internal static ToolMemory.Res NoSpace(ToolMemory.Res r)
         {
             Func<string[], bool> space = x => x.Length > 1 && (x[1].StartsWith("Space on ", StringComparison.Ordinal) || x[1].StartsWith("Free space on ", StringComparison.Ordinal));

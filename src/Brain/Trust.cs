@@ -123,8 +123,8 @@ namespace AdeeboMeter
                     {
                         t.Samples = net; t.Counted = net + " internet and " + gw + " router checks"; t.Age = nAge; t.At = DateTime.Now.AddSeconds(-nAge);
                         var ms = Get(d, "measured") as Dictionary<string, object>; if (ms != null) t.Missing.AddRange(ms.Where(x => x.Value == null).Select(x => x.Key)); var pc = Get(d, "pc") as Dictionary<string, object>; if (pc != null) t.Missing.AddRange(pc.Where(x => x.Value == null).Select(x => x.Key));
-                        bool warm = Get(d, "still_warming_up") is bool && (bool)Get(d, "still_warming_up"); double lv = Num(d, "level");
-                        double lost = Num(ms ?? new Dictionary<string, object>(), "loss_pct"); t.Conf = Cap(warm || lv == 3 ? "low" : lv > 0 || lost > 0 || t.Missing.Count > 0 ? "medium" : "high", Math.Min(net, gw), nAge); t.Why = lost > 0 && !warm ? t.Counted + "; " + lost.ToString("0", CultureInfo.InvariantCulture) + "% of the last internet checks got no answer" : warm ? "still warming up" : t.Counted;
+                        bool warm = Get(d, "still_warming_up") is bool && (bool)Get(d, "still_warming_up"); double lv = Num(d, "level"); bool hot = Num(pc ?? new Dictionary<string, object>(), "cpu_pct") >= 70;   /* 22 Dec: "all quiet" at 75% processor is not a sure answer */
+                        double lost = Num(ms ?? new Dictionary<string, object>(), "loss_pct"); t.Conf = Cap(warm || lv == 3 ? "low" : lv > 0 || lost > 0 || hot || t.Missing.Count > 0 ? "medium" : "high", Math.Min(net, gw), nAge); t.Why = lost > 0 && !warm ? t.Counted + "; " + lost.ToString("0", CultureInfo.InvariantCulture) + "% of the last internet checks got no answer" : warm ? "still warming up" : t.Counted;
                         t.Limits.Add("loss is over the last 10 checks, so it moves in steps of 10 points"); t.Limits.Add("a level says where to look, not the cause"); t.Check = Commands("net", m); break;
                     }
                 case "diagnose":
@@ -133,6 +133,7 @@ namespace AdeeboMeter
                         var ev = Rows(d, "evidence_for"); var miss = Get(d, "missing_evidence") as List<object>; if (miss != null) t.Missing.AddRange(miss.OfType<string>());
                         t.Samples = line ? net : cpu; t.Counted = t.Samples + (line ? " internet checks" : " CPU readings") + " behind " + ev.Count + " finding" + (ev.Count == 1 ? "" : "s"); bool kept = ev.Any(e => Get(e, "kept_answer") is bool && (bool)Get(e, "kept_answer"));
                         t.Conf = Cap(c == "confirmed" ? (kept ? "medium" : "high") : c == "likely" ? "medium" : c == "possible" ? "low" : "unknown", t.Samples, line ? nAge : 0); t.Why = Str(d, "confidence_why") + "; " + t.Counted;
+                        if (kept) foreach (var e in ev) { DateTime ea; if (Get(e, "kept_answer") is bool && (bool)Get(e, "kept_answer") && DateTime.TryParseExact(Str(e, "at"), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out ea) && (DateTime.Now - ea).TotalSeconds > t.Age) { t.At = ea; t.Age = (DateTime.Now - ea).TotalSeconds; } }   /* 22 Dec: as old as its oldest line, not 0 s */
                         if (kept) t.Limits.Add("some evidence is a kept answer - see each line's at"); t.Limits.Add("one run: run it again after a fix"); t.Check = Commands(line ? "net" : fam == "ai" ? "gpu" : "pc", m); break;
                     }
                 case "whats_wrong":

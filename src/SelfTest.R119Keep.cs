@@ -63,6 +63,65 @@ namespace AdeeboMeter
                 if (!ok(one)) bad.Add("a fresh one is refused"); if (ok(one.Split('-')[0]) || ok(one.Split('-')[0] + "-00000000")) bad.Add("an id from another run is taken");
                 AgentDoor.AgeForTest(one, 23); if (!ok(one)) bad.Add("23 hours old is refused"); AgentDoor.AgeForTest(one, 1.1); if (ok(one)) bad.Add("over 24 hours old is taken"); if (!ok(two)) bad.Add("the other one went with it"); end(bad);
             });
+            T("r119 keep: a token read that ends after the history was deleted writes nothing; a locked month is read again, not lost", () => box(dir =>
+            {
+                var bad = new List<string>(); var past = DateTime.Today.AddDays(-1); var pos = new Dictionary<string, string[]>(); var got = new List<Tuple<string, DateTime, double[]>> { Tuple.Create("Codex", past, new[] { 0, 0, 100.0, 20, 5 }), Tuple.Create("Codex", DateTime.Today, new[] { 0, 0, 7.0, 3, 1 }) };
+                string f = Path.Combine(dir, "aidays-" + past.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) + ".csv"), kp = File.Exists(Store.PathOf("ai-tokens-pos.txt")) ? File.ReadAllText(Store.PathOf("ai-tokens-pos.txt")) : null;
+                try
+                {
+                    int ep = Days.Epoch; Days.Clear(); if (AgentTokens.Finish(ep, got, pos, new AgentTokens.Ids()) || all(dir).Contains("Codex") || Days.Today("Codex") != null) bad.Add("written after the deletion: " + all(dir));
+                    File.WriteAllText(f, past.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + ",Codex,9,1,1,1,1,4,5\r\n"); ep = Days.Epoch;
+                    using (new FileStream(f, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) if (AgentTokens.Finish(ep, got, pos, new AgentTokens.Ids()) || Days.Today("Codex") != null) bad.Add("a locked month was passed over");
+                    if (!AgentTokens.Finish(ep, got, pos, new AgentTokens.Ids()) || !File.ReadAllText(f).Contains(",Codex,9,1,101,21,6,4,5")) bad.Add("not added once the file was free: " + File.ReadAllText(f)); var d = Days.Today("Codex"); if (d == null || d.TokIn != 7) bad.Add("today's part");
+                }
+                finally { if (kp != null) File.WriteAllText(Store.PathOf("ai-tokens-pos.txt"), kp); else Store.Delete("ai-tokens-pos.txt"); }
+                end(bad);
+            }));
+            T("r119 keep: with recording off no check made of history is due; a stopped watch says how long it really watched", () =>
+            {
+                var bad = new List<string>(); bool h = Cfg.History;
+                try { Cfg.History = true; int on = SoftRun.Ids().Count(); Cfg.History = false; var off = SoftRun.Ids().ToList(); if (off.Any(id => PageKeep.FromHistory.Any(z => PageKeep.Prefix + z == id)) || on - off.Count < 5) bad.Add("due with recording off: " + on + " and " + off.Count); if (SoftRun.Due(off, id => DateTime.Now, DateTime.Now, -1).Count + SoftRun.Late(off, id => DateTime.Now, DateTime.Now).Count != 0) bad.Add("never caught up"); }
+                finally { Cfg.History = h; }
+                var v = new MyNet.View { Secs = 120, Elapsed = 5.2, State = MyNet.State.Done, Ended = DateTime.Now }; if (v.Watched != 5.2) bad.Add("stopped after 5 seconds: " + v.Watched); v.Places.Add(new MyNet.Place { Cc = "CA" });
+                var c = MyNet.Carry(v, 9, MyNet.Live); if (c.Watched != 5.2) bad.Add("a live watch with nothing yet: " + c.Watched); end(bad);
+            });
+            T("r119 keep: Windows' data by app that was asked for before the deletion isn't kept after it", () =>
+            {
+                var bad = new List<string>(); var was = AppBytes.Current; try { AppBytes.TestSet(new AppBytes.View { State = AppBytes.State.Ready, At = DateTime.Now }); int e0 = ToolMemory.Epoch; PageKeep.ForgetHistory(); AppBytes.Forget(); if (ToolMemory.Epoch == e0) bad.Add("a question under way can't tell"); if (AppBytes.Current.State == AppBytes.State.Ready) bad.Add("still shown"); }
+                finally { AppBytes.TestSet(was); } end(bad);
+            });
+            T("r119 keep: free space in a kept drive check is read now; its own download is never the provider's fault; an outage has no green number", () =>
+            {
+                var bad = new List<string>(); var k = Checkups.NowSpace(new List<string[]> { new[] { "0", "Samsung 990", "SSD - healthy", "", "w" }, new[] { "2", "Space on Q:", "0.9 GB free of 150 GB", "", "w" } });
+                if (!k.Any(r => r[1] == "Samsung 990") || k.Any(r => r[1] == "Space on Q:") || k.Count(r => r[1].StartsWith("Space on ", StringComparison.Ordinal)) != PcHealth.SpaceRows().Count) bad.Add("kept space: " + string.Join("; ", k.Select(r => r[1] + " " + r[2])));
+                var full = new ToolMemory.Res { Id = "disk", At = DateTime.Now, Rows = new List<string[]> { new[] { "0", "Samsung 990", "SSD - healthy", "", "w" }, new[] { "2", "Space on Q:", "0.9 GB free of 150 GB", "", "w" } } };
+                if (ToolMemory.Level(full) != 2 || ToolMemory.Level(SectionSay.WithSpace(full, new List<string[]> { new[] { "0", "Space on Q:", "30 GB free of 150 GB", "", "w" } })) != 0) bad.Add("the Storage row stays red");
+                foreach (Situation.Kind kd in new[] { Situation.Kind.Down, Situation.Kind.Slow }) { var sr = new Situation.Result(); sr.Found.Add(new Situation.Finding { K = kd, Lv = 2 }); if (FullView.NothingAnswers(sr) != (kd == Situation.Kind.Down)) bad.Add("tile: " + kd); }
+                end(bad);
+            });
+            T("r119 keep: programs open before the deletion are not written after it", () => box(dir =>
+            {
+                var bad = new List<string>(); var app = new List<AppStat> { new AppStat { Name = "zzbefore", Cpu = 20, Mem = 400L << 20 } };
+                try
+                {
+                    AppTrack.ResetForTest(); AppHistory.ResetForTest(); AppHistory.Record(app, app, DateTime.Now); if (AppHistory.TrackedForTest != 1) bad.Add("nothing was tracked");
+                    Ledger.Clear(); if (AppHistory.TrackedForTest != 0) bad.Add("the running hour stays"); AppTrack.Flush(); if (all(dir).Contains("zzbefore")) bad.Add("written at the close: " + all(dir));
+                    AppHistory.Record(app, app, DateTime.Now); AppTrack.Flush(); if (!all(dir).Contains("zzbefore")) bad.Add("what comes after isn't kept");
+                    var ev = new Timeline(); ev.Add(1, "net", "zz test"); ev.Clear(); if (ev.Recent(9).Count != 0) bad.Add("recent events stay");
+                }
+                finally { AppTrack.ResetForTest(); AppHistory.ResetForTest(); } end(bad);
+            }));
+            T("r119 keep: the drive walk waits for the picked hour, and for the soft run's own checks", () =>
+            {
+                var bad = new List<string>(); var d = new DateTime(2026, 12, 22, 10, 55, 0);
+                if (DriveCheck.QuietMay(d, 11, true, 9999)) bad.Add("before the hour"); if (!DriveCheck.QuietMay(d.AddMinutes(6), 11, true, 300)) bad.Add("after the hour"); if (DriveCheck.QuietMay(d.AddMinutes(6), 11, false, 300)) bad.Add("before the soft run's checks");
+                if (!DriveCheck.QuietMay(d, -1, false, 1800)) bad.Add("left alone for half an hour"); if (!DriveCheck.QuietMay(d, -2, false, 300)) bad.Add("no soft run: the weekly check as before"); end(bad);
+            });
+            T("r119 keep: a new install stays new until nearly every check has its answer", () =>
+            {
+                var bad = new List<string>(); var ids = Enumerable.Range(0, 68).Select(i => "c" + i).ToList();
+                if (!SoftRun.NewHere(ids, id => int.Parse(id.Substring(1)) < 15 ? DateTime.Now : (DateTime?)null)) bad.Add("15 of 68 done isn't settled"); if (SoftRun.NewHere(ids, id => int.Parse(id.Substring(1)) < 64 ? DateTime.Now : (DateTime?)null)) bad.Add("4 left is"); end(bad);
+            });
             T("r119 keep: memory is tidied once a day with the window open too, never while someone is at the PC", () =>
             {
                 var bad = new List<string>(); if (!AppCtx.DailyTrim(25, false, 400) || !AppCtx.DailyTrim(25, true, 1900)) bad.Add("not after a day"); if (AppCtx.DailyTrim(25, true, 400) || AppCtx.DailyTrim(25, false, 10) || AppCtx.DailyTrim(5, false, 9000)) bad.Add("while the PC is in use, or too often");

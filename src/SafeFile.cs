@@ -12,15 +12,16 @@ namespace AdeeboMeter
     {
         public const int Cap = 1 << 20;   /* 1 MB: far more than any certificate, key or recipient file */
         public static void WriteText(string path, string text) { WriteBytes(path, new UTF8Encoding(false).GetBytes(text)); }
-        public static void WriteBytes(string path, byte[] data) { Write(path, data, true); }
+        public static void WriteBytes(string path, byte[] data) { Write(path, f => f.Write(data, 0, data.Length), true); }
+        public static void WriteParts(string path, Action<Stream> fill) { Write(path, fill, true); }   /* 22 Dec (memory): written piece by piece, never the whole file in memory */
         // like FileMode.CreateNew: an IOException if the name is already taken
-        public static void WriteNew(string path, byte[] data) { Write(path, data, false); }
-        static void Write(string path, byte[] data, bool replace)
+        public static void WriteNew(string path, byte[] data) { Write(path, f => f.Write(data, 0, data.Length), false); }
+        static void Write(string path, Action<Stream> fill, bool replace)
         {
             string dir = Path.GetDirectoryName(Path.GetFullPath(path)), tmp = Path.Combine(dir, "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".part");
             try
             {
-                using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write)) { f.Write(data, 0, data.Length); f.Flush(true); }
+                using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write)) { fill(f); f.Flush(true); }
                 if (replace && File.Exists(path)) File.Replace(tmp, path, null, true); else File.Move(tmp, path);
                 tmp = null;
             }

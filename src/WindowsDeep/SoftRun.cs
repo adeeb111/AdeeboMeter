@@ -63,6 +63,9 @@ namespace AdeeboMeter
                 return jobs = l;
             }
         }
+        // 22 Dec: with recording off or paused, the checks made of History have nothing to keep: they are not due - they stayed overdue for
+        // ever, were started every minute, and the drive check waited behind them
+        internal static IEnumerable<string> Ids() { bool rec = Recorded(); return Jobs.Select(j => j.Id).Where(id => rec || !PageKeep.FromHistory.Any(z => PageKeep.Prefix + z == id)); }
         internal static bool Recorded() { return Cfg.History && !Cfg.Paused; }   /* recording off or paused: nothing made of History is kept */
         static List<string[]> PageRows(object o) { return o == null ? null : PageKeep.Rows(o); }   /* nothing read: "couldn't check", and the page reads by itself */
         public static volatile bool Running; public static volatile string Now = "";
@@ -87,8 +90,11 @@ namespace AdeeboMeter
         internal static bool CaughtUp()
         {
             if (!ToolMemory.Ready || Running) return false; if (usedDay == DateTime.Today && usedSec >= Cfg.SoftMin * 60 - 5) return true;
-            var l = Late(Jobs.Select(j => j.Id), KeptAt, DateTime.Now); lock (slowToday) l.RemoveAll(slowToday.Contains); return l.Count == 0;
+            var l = Late(Ids(), KeptAt, DateTime.Now); lock (slowToday) l.RemoveAll(slowToday.Contains); return l.Count == 0;
         }
+        // 22 Dec: a new install until nearly every check has an answer. It was "until the first one has": after 15 of 68 the rest waited
+        // out the ten minutes of an older install, with the pages empty
+        internal static bool NewHere(IEnumerable<string> ids, Func<string, DateTime?> at) { return ids.Count(id => at(id) == null) > 5; }
         static DateTime? KeptAt(string id) { var r = ToolMemory.Latest(id, 7 * 1440); return r == null ? (DateTime?)null : r.At; }
 
         public static void Tick()
@@ -96,13 +102,14 @@ namespace AdeeboMeter
             if (SelfTest.Running || Clock.Mono < nextLook) return;
             nextLook = Clock.Mono.AddMinutes(1);
             PcKnows.ChargeWatch();   /* one power read a minute - a charger that can't keep up shows only while you work */
-            if (Cfg.SoftHour == -2 || Running || DriveCheck.Busy || FullView.CareBusy || !ToolMemory.Ready) return;
+            if (Cfg.SoftHour == -2 || Running || FullView.CareBusy || !ToolMemory.Ready) return;
+            bool fresh = NewHere(Ids(), KeptAt); if (DriveCheck.Busy && !fresh) return;   /* 22 Dec: on a new install the first walk took a quarter of an hour, and every other page stayed empty behind it */
             if (!HourCame(DateTime.Now, Cfg.SoftHour)) return;
-            bool away = Cfg.SoftHour < 0, late = false, settled = DriveCheck.SettledIn(ToolMemory.Latest("startup", 7 * 1440) == null ? 2 : 10);   /* a new install: the pages are ready within minutes */
+            bool away = Cfg.SoftHour < 0, late = false, settled = DriveCheck.SettledIn(fresh ? 2 : 10);   /* a new install: the pages are ready within minutes */
             if (!DriveCheck.Quiet(away ? 300 : 0)) { if (!settled || !DriveCheck.Gentle()) return; late = true; away = false; }
             if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }
             if (usedSec >= Cfg.SoftMin * 60) return;
-            var due = late ? Late(Jobs.Select(j => j.Id), KeptAt, DateTime.Now) : Due(Jobs.Select(j => j.Id), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
+            var due = late ? Late(Ids(), KeptAt, DateTime.Now) : Due(Ids(), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
             Running = true;
             new Thread(() =>
             {
@@ -120,6 +127,7 @@ namespace AdeeboMeter
             if (drivesOn != DateTime.Today) { drivesOn = DateTime.Today; try { Daily.Drives(); if (Cfg.History) { Parts.Daily(); HwEvents.Daily(); AgentLab.Daily(); } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily drives: " + e.Message); } }   /* and the parts: a battery, disk or memory swapped, wear, health */   /* the drives' line, once a day */
             foreach (var id in due)
             {
+                for (int i = 0; late && i < 30 && !DriveCheck.Gentle(); i++) Thread.Sleep(1000);   /* 22 Dec: a busy moment is waited out - it ended the whole run after 0 or 15 of 68 checks */
                 double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !(late ? DriveCheck.Gentle() : DriveCheck.Quiet(away ? 60 : 0))) break;
                 var job = Jobs.First(j => j.Id == id); lock (stuck) if (stuck.Contains(id)) continue;
                 Now = id; int since = ToolMemory.Epoch; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
@@ -129,7 +137,7 @@ namespace AdeeboMeter
                 var had = KeptAt(id); ToolMemory.Put(id, null, rows, since); done++;
                 if (since == ToolMemory.Epoch && KeptAt(id) == had) lock (slowToday) slowToday.Add(id);   /* 22 Dec: "couldn't check" never replaces a good answer - and isn't asked again each minute, only tomorrow */
                 if (finished && !id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) try { Daily.Note(id, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily: " + e.Message); }   /* 20 Dec: the dated summary, a year */
-                Thread.Sleep(late ? 5000 : 400);
+                Thread.Sleep(late ? 2000 : 400);
             }
             return done;
         }

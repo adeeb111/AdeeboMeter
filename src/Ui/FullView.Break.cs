@@ -185,8 +185,8 @@ namespace AdeeboMeter
                     }
                 y = card.Bottom + 12 * S;
             }
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent."), Draw.fSmall, mb, new RectangleF(x, y, Math.Min(w, 900 * S), 40 * S));
-            return y + 46 * S;
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Runs when you press it, and in the daily background check. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent."), Draw.fSmall, mb, new RectangleF(x, y, Math.Min(w, 900 * S), 56 * S));
+            return y + 62 * S;
         }
         // "Full check: 1 problem (Names) · 1 to look at (Addressing)" - or all fine, or how many were skipped
         internal static string LayerSummary(LayerResult lr)

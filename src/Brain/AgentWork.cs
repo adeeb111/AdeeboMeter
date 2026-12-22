@@ -108,7 +108,7 @@ namespace AdeeboMeter
                 W w; bool isNew = !open.TryGetValue(a.Key, out w); var root = reads.Count > 0 ? reads[0] : null; var born = root != null ? BornAt(root.P.Born) : DateTime.MinValue;
                 if (!isNew && (t - w.Last).TotalMinutes > Agents.GapMinutes) isNew = true;   /* asleep or not read: a new session, as in Agents.Track - no made-up minutes */
                 if (isNew) open[a.Key] = w = new W { Key = a.Key, Agent = a.Agent, Since = t, Last = t };
-                if (known.Add(a.Key)) { double age = born == DateTime.MinValue ? double.NaN : (t - born).TotalMinutes; AgentTimeline.Say(new AgentTimeline.Event { T = age >= 0 && age <= 3 ? born : t, Kind = age >= 0 && age <= 3 ? "started" : "running", Agent = a.Agent, Instance = a.Name }); }
+                if (known.Add(a.Key)) { if (!SoftRun.Recorded()) offStart.Add(a.Key); double age = born == DateTime.MinValue ? double.NaN : (t - born).TotalMinutes; AgentTimeline.Say(new AgentTimeline.Event { T = age >= 0 && age <= 3 ? born : t, Kind = age >= 0 && age <= 3 ? "started" : "running", Agent = a.Agent, Instance = a.Name }); }
                 double min = Math.Max(0, (t - w.Last).TotalMinutes); w.Last = t; w.Name = a.Name;   /* the clock going back takes nothing away */
                 if (w.IdleSince > t) w.IdleSince = t; if (w.Since > t) w.Since = t;
                 bool cpuKnown = reads.Any(r => !double.IsNaN(r.Cpu)), memKnown = reads.Any(r => !double.IsNaN(r.MemMb)); int noMem = reads.Count(r => double.IsNaN(r.MemMb)); bool idle = a.Status == "idle";
@@ -165,13 +165,15 @@ namespace AdeeboMeter
             }
         }
 
+        // 22 Dec: seen first while recording was off or paused: its end isn't written either ("closed" named a program that ran only then)
+        static readonly HashSet<string> offStart = new HashSet<string>(StringComparer.Ordinal);
         // an instance went away (Agents.Close): what it left. mine: its own processes (same id and start time) still running
         internal static void Closed(string key, string agent, string name, bool crashed, List<Agents.Proc> mine, DateTime t)
         {
             lock (k)
             {
                 open.Remove(key); known.Remove(key); fresh.Remove(key);
-                AgentTimeline.Say(new AgentTimeline.Event { T = t, Kind = crashed ? "crashed" : "closed", Agent = agent, Instance = name, Level = crashed ? 1 : 0 });
+                AgentTimeline.Say(new AgentTimeline.Event { T = t, Kind = crashed ? "crashed" : "closed", Agent = agent, Instance = name, Level = crashed ? 1 : 0, Off = offStart.Remove(key) });
                 int own = 0; try { using (var me = System.Diagnostics.Process.GetCurrentProcess()) own = me.Id; } catch (InvalidOperationException) { }
                 var l = left.ToList(); foreach (var p in mine) if (p.Pid != own && !l.Any(x => x.Key == p.Key)) l.Add(new Left { Agent = agent, Instance = name, AgentKey = key, Key = p.Key, Program = Bare(p.Name), Kind = KindOf(p), Pid = p.Pid, Closed = t, Started = BornAt(p.Born), MemMb = AiVal.No("Not read yet") });
                 left = l;

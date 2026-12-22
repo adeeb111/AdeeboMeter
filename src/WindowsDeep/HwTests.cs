@@ -126,6 +126,8 @@ namespace AdeeboMeter
             return r;
         }
 
+        // 22 Dec: the workers of both tests ran below normal priority. With other programs keeping every core busy they got no turn, a memory
+        // clean-up waits for every thread to reach a stopping place, and the whole app stood still for seconds. Normal priority: measured 0.2 s at most
         // memory: copy blocks between two buffers on several threads; each byte is read once and written once.
         // NaN with why when it was stopped or memory ran out - and then nothing is kept as the last result (PC-025/026)
         internal static double MemoryGBs(Toolkit.Run run, out string why)
@@ -143,7 +145,7 @@ namespace AdeeboMeter
                         while (!stop) { Buffer.BlockCopy(a, 0, b, 0, a.Length); Buffer.BlockCopy(b, 0, a, 0, a.Length); bytes[me] += 4L * a.Length; }
                     }
                     catch (OutOfMemoryException) { Interlocked.Exchange(ref failed, 1); go.Wait(); }   /* PC-026: a worker that can't get memory reports it, it doesn't end the app */
-                }) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
+                }) { IsBackground = true };
                 ts.Add(t); t.Start();
             }
             Thread.Sleep(50); var sw = Stopwatch.StartNew(); go.Set();
@@ -170,7 +172,7 @@ namespace AdeeboMeter
             if (halt()) { r.Stopped = true; return r; }
             // PC-027: every worker waits at the gate; the clock starts when the gate opens, so only timed work is counted
             var ts = new List<Thread>(); var go = new ManualResetEventSlim(false);
-            for (int i = 0; i < th; i++) { int me = i; var t = new Thread(() => { go.Wait(); while (!stop) counts[me] += Spin(100000); }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }; ts.Add(t); t.Start(); }
+            for (int i = 0; i < th; i++) { int me = i; var t = new Thread(() => { go.Wait(); while (!stop) counts[me] += Spin(100000); }) { IsBackground = true }; ts.Add(t); t.Start(); }
             Thread.Sleep(50); var perf = new List<double>(); var allowed = new List<double>(); var sw = Stopwatch.StartNew(); go.Set();
             PcHealth.Sample();
             while (sw.Elapsed.TotalSeconds < 3.2 && !halt()) { Thread.Sleep(400); double p; var smp = PcHealth.Sample(); if (smp.TryGetValue("perf", out p) && !double.IsNaN(p)) perf.Add(p); if (smp.TryGetValue("plimit", out p) && p > 0) allowed.Add(p); }
