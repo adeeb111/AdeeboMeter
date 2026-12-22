@@ -52,11 +52,11 @@ namespace AdeeboMeter
             float tx = x;
             foreach (var t in AiTabs)
             {
-                bool on = aiTab == t[0]; string label = L.T(t[1]); var ts = g.MeasureString(label, Draw.fBodyB);
+                bool on = aiTab == t[0]; string label = L.T(t[1]); var ts = g.MeasureString(label, Draw.fBody);
                 var r = new RectangleF(tx, y, ts.Width + 26 * S, 28 * S); Color c = on ? AiText : Theme.Muted;
                 if (r.Right > x + w && tx > x) { tx = x; y += 32 * S; r = new RectangleF(tx, y, r.Width, r.Height); }   /* a narrow window: the tabs go on a second line */
                 Ico(g, t[2], new RectangleF(r.X, r.Y + 4 * S, 16 * S, 16 * S), c);
-                using (var b = new SolidBrush(c)) Txt(g, label, on ? Draw.fBodyB : Draw.fBody, b, r.X + 22 * S, r.Y + 2 * S);
+                using (var b = new SolidBrush(c)) Txt(g, label, Draw.fBody, b, r.X + 22 * S, r.Y + 2 * S);
                 if (on) Theme.Fill(g, new RectangleF(r.X, r.Bottom - 2 * S, r.Width, 2.5f * S), 1 * S, AiText);
                 string id = t[0]; Act(aiCanvas, r, delegate { aiTab = id; aiCanvas.AutoScrollPosition = Point.Empty; aiCanvas.Invalidate(); }, label);
                 tx = r.Right + 18 * S;

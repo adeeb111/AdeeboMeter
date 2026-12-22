@@ -50,11 +50,11 @@ namespace AdeeboMeter
         float AiTiles(Graphics g, Agents.Now nw, float x, float y, float w)
         {
             var days = Days.Since(DateTime.Today); double wh = days.Sum(t => t.Item3.Wh), power = AiCost.PowerCost(wh); var pl = AiCost.Plans(); double plans = pl.Sum(p => p.Day);
-            int n = nw.List.Count, idle = nw.List.Count(a => a.Status == "idle"); int lv; string room = AiVerdict(nw, out lv);
+            int n = nw.List.Count, idle = nw.List.Count(a => a.Status == "idle"); int lv; string room = AiVerdict(nw, out lv); bool read = AgentWork.ReadAt != DateTime.MinValue; string wait = L.T("Reading...");
             var tl = new[] {
-                new[] { "agents", "ai", L.T("Agents running"), !Cfg.AgentWatch ? L.T("off") : n.ToString(CultureInfo.CurrentCulture), !Cfg.AgentWatch ? L.T("Watch AI agents is off.") : n == 0 ? L.T("No agent running now.") : string.Format(L.T("{0} working, {1} idle"), n - idle, idle) },
+                new[] { "agents", "ai", L.T("Agents running"), !Cfg.AgentWatch ? L.T("off") : !read ? wait : n.ToString(CultureInfo.CurrentCulture), !Cfg.AgentWatch ? L.T("Watch AI agents is off.") : !read ? "" : n == 0 ? L.T("No agent running now.") : string.Format(L.T("{0} working, {1} idle"), n - idle, idle) },
                 new[] { "cost", "calc", L.T("Cost today"), pl.Count == 0 && double.IsNaN(power) ? L.T("not set") : AiCost.Money(plans + (double.IsNaN(power) ? 0 : power)), L.T("plans") + " " + (pl.Count == 0 ? L.T("not set") : AiCost.Money(plans)) + " · " + L.T("power") + " ≈ " + (double.IsNaN(power) ? wh.ToString("0", CultureInfo.CurrentCulture) + " Wh" : AiCost.Money(power)) },
-                new[] { "agents", "cpu", L.T("What they use"), double.IsNaN(nw.AgentsCpu) ? L.T("not known") : Math.Round(nw.AgentsCpu).ToString(CultureInfo.CurrentCulture) + "% CPU", n == 0 ? "-" : string.Format(L.T("{0} of memory"), Keep.Mb((long)(nw.AgentsMemMb * 1048576))) },
+                new[] { "agents", "cpu", L.T("What they use"), !read ? wait : double.IsNaN(nw.AgentsCpu) ? L.T("not known") : Math.Round(nw.AgentsCpu).ToString(CultureInfo.CurrentCulture) + "% CPU", n == 0 ? "-" : string.Format(L.T("{0} of memory"), Keep.Mb((long)(nw.AgentsMemMb * 1048576))) },
                 new[] { "run", "speed", L.T("Room for more"), lv == 0 ? L.T("Yes") : lv == 3 ? L.T("not known") : L.T("Not now"), room } };
             int cols = w >= 860 * S ? 4 : 2; float tw = (w - (cols - 1) * 12 * S) / cols, th = 92 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
@@ -62,7 +62,7 @@ namespace AdeeboMeter
                 {
                     var c = AiCard(g, x + (i % cols) * (tw + 12 * S), y + (i / cols) * (th + 12 * S), tw, th); string go = tl[i][0];
                     AiLabel(g, tl[i][1], tl[i][2], c.X + 14 * S, c.Y + 12 * S);
-                    Txt(g, tl[i][3], Draw.fHead, ink, new RectangleF(c.X + 14 * S, c.Y + 32 * S, tw - 24 * S, 30 * S), nowrap);
+                    Txt(g, tl[i][3], Draw.fBig, ink, new RectangleF(c.X + 14 * S, c.Y + 32 * S, tw - 24 * S, 32 * S), nowrap);
                     Txt(g, tl[i][4], Draw.fSmall, muted, new RectangleF(c.X + 14 * S, c.Y + 66 * S, tw - 24 * S, 18 * S), nowrap);
                     Act(aiCanvas, c, delegate { AiGo(go); }, tl[i][2] + ": " + tl[i][3]);
                 }
