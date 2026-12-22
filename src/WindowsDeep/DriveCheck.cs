@@ -181,6 +181,11 @@ namespace AdeeboMeter
         public static DateTime NextCheck(string drive) { var at = LastCheck(drive); return at == null ? DateTime.Now : NextCheckAfter(at.Value); }
         public static DateTime NextCheckAfter(DateTime at) { return Cfg.SoftHour != -2 ? at.AddHours(SoftRun.FreshHours) : at.AddDays(WeekDays); }   /* 21 Dec: daily with the soft run on */
 
+        // the pace: how many times as long as it worked the walk sleeps. Scan now about 40% of one core; nobody at the PC a third; while
+        // you work a ninth - all at Windows' background priority. 22 Dec: it was 6 and 12, and 1.2 million files took an hour with nobody
+        // there and nearly two while you worked, so My storage had nothing to open on
+        internal static float DutyFor(bool manual, bool saving, double idleSec) { return manual ? (saving ? 3f : 1.5f) : idleSec >= 60 ? 2f : 8f; }
+
         // ---------- one walk. manual: Scan now. False when a walk already runs
         static readonly object gate = new object();
         public static bool Start(string drive, bool manual) { return Start(drive, manual, false); }
@@ -189,7 +194,7 @@ namespace AdeeboMeter
             lock (gate) { if (Running != "") return false; Running = drive; }
             Manual = manual; catchUp = late; Note = "";
             var p = new Storage.Progress(); Prog = p;
-            DateTime lastAsk = DateTime.MinValue; int lastAnswer = 0;
+            DateTime lastAsk = DateTime.MinValue, nextSay = DateTime.UtcNow.AddMinutes(10); int lastAnswer = 0;
             p.Hold = delegate
             {
                 if (p.Stop) return 0;
@@ -204,10 +209,11 @@ namespace AdeeboMeter
                     else if (Saving()) wait = 15000;       /* unplugged or Battery saver: the weekly check waits for the charger */
                     else if (PcBusy()) wait = 3000;
                 }
-                p.Duty = Manual ? (Saving() ? 3f : 1.5f) : catchUp && IdleSeconds() < 60 ? 12f : 6f;   /* sleep this many times as long as it worked: Scan now ~40% of one core, weekly ~15% */
+                p.Duty = DutyFor(Manual, Saving(), IdleSeconds());
+                if (DateTime.UtcNow >= nextSay) { nextSay = DateTime.UtcNow.AddMinutes(10); Program.Log("drive check: " + drive + " " + p.Files + " files so far" + (wait > 0 ? ", waiting: the PC is in use, busy or on battery" : "")); }
                 lastAnswer = wait; return wait;
             };
-            p.Duty = manual ? 1.5f : late ? 12f : 6f;
+            p.Duty = DutyFor(manual, false, late ? 0 : 60);
             new Thread(() =>
             {
                 bool bg = false;
