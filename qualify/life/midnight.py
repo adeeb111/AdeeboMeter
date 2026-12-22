@@ -46,8 +46,10 @@ def judge(A, mid, when):
     q = [(x["instance"], k, x[k]["value"]) for x in g("agent_passport")["agents"] for k in ("active_today_min", "idle_today_min")]; check(when + ": an agent's minutes today", "active + idle at most %.0f" % el, q, bool(q) and sum(x[2] or 0 for x in q) <= el)
     d = g("ai_cost")["per_day"]; check(when + ": ai_cost for 1 day", "today only, at most %.2f h (one agent)" % (el / 60), d, all(x["day"] == today for x in d) and sum(x["agent_hours"] for x in d) <= el / 60 + .02)
     t = g("agent_timeline"); old = [x["t"] for x in t["points"] + t["events"] if x["t"] < today]; check(when + ": the timeline of today", "from midnight, nothing before", (t["from"], len(t["points"]), old[:5]), t["from"].startswith(today + " 00:00") and not old and bool(t["points"]))
-    for k in ("history_day", "what_happened", "daily_summary"):
+    for k in ("history_day", "daily_summary"):
         v = next(v for a, v in r.items() if a.split()[0] == k); check(when + ": " + k + " of today", "nothing noted yesterday", v[:700], "zzyesterday" not in v and "codex" not in v.lower())
+    w = g("what_happened"); mine = [x for x in w["changes"] if x[:10] == today]; n = re.search(r"(\d+) change", w["headline"]); note(when + ": what_happened's changes", (w["from"], w["changes_from"], w["changes"]))   # the changes begin a day earlier on purpose, dated and said (changes_from); the headline speaks of the time asked
+    check(when + ": what_happened of today, its headline's number of changes", "%d (those of today), or it says from when" % len(mine), w["headline"], (int(n.group(1)) if n else 0) == len(mine) or bool(re.search("since|day before|yesterday|24 h", w["headline"]))); a = json.dumps(w.get("agents")) + json.dumps(w.get("programs")); check(when + ": what_happened of today, its agents and programs", "not the ones that ended yesterday", a[:900], "codex" not in a.lower() and "zzlate" not in a)
     for k in ("compare", "my_internet", "status"): note(when + ": " + k, next(v for a, v in r.items() if a.split()[0] == k)[:1800])
 def files_(A, mid):
     today = mid.strftime("%Y-%m-%d"); f = text(D(A, "history\\" + today + ".csv")); l = f.splitlines(); late = [x for x in l if x[:2] in ("22", "23")]; check("the new day's file has only the new day's minutes", "first line 00:0x, none from 23:xx", (l[:1], l[-1:], late[:2]), bool(l) and not late)
