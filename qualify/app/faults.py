@@ -75,17 +75,30 @@ def extra():
     for n in (f'ledger/apps-{m}.csv', f'ledger/sessions-{m}.csv', f'ledger/events-{m}.csv', f'flow-output/made-up-flow/{r}/result.txt'):
         f = DATA / n; f.parent.mkdir(parents=True, exist_ok=True); f.write_text('made-up line\r\n', newline='')
 def extras(): return sorted(str(f.relative_to(DATA)) for d in ('ledger', 'flow-output') for f in (DATA / d).rglob('*') if f.is_file() and 'made-up' in f.read_text(errors='replace'))
-def control(v, lock=True):
+def control(v, lock=True, bak='stale'):
     """no setup at all: the program is started for 70 s, with or without another program holding its settings file; then once more"""
-    n = f'{v} started for 70 s, settings file ' + ('held by another program' if lock else 'free'); wipe(); q = install(OLD if v == '1.1.8' else NEW, 'control-' + v, v); time.sleep(2); killall(); seed(v, days=45, mine=LONG); extra(); a = snapshot(v); xs = extras(); h = None
+    n = f'{v} started for 70 s, settings file ' + ('held by another program' if lock else 'free') + {'stale': ', its .bak older than the settings (made so by the examiner)', 'none': ', no .bak', 'own': ', .bak written by its own saves'}[bak]; wipe(); q = install(OLD if v == '1.1.8' else NEW, 'control-' + v, v); time.sleep(2); killall(); seed(v, days=45, mine=LONG); own_bak(v, bak); extra(); a = snapshot(v); xs = extras(); h = None
     if lock:
         import win32file
         h = win32file.CreateFile(str(settings_file(v)), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None)
     try:
-        os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); w = q and until(lambda: widget(q.pid), 30); time.sleep(5); shot(f'control-{v}-{lock}'); check(n + ': the widget appears', 'yes', (w and w['rect'], q and q.is_running(), [(x['title'], x['rect']) for x in windows(q.pid)] if q else None), w); time.sleep(65); shot(f'control-{v}-{lock}-later')
+        os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); w = q and until(lambda: widget(q.pid), 30); time.sleep(5); shot(f'control-{v}-{lock}-{bak}'); check(n + ': the widget appears', 'yes', (w and w['rect'], q and q.is_running(), [(x['title'], x['rect']) for x in windows(q.pid)] if q else None), w); time.sleep(65); shot(f'control-{v}-{lock}-later')
     finally:
         if h: h.Close()
-    b = snapshot(v); l = compare(a, b); check(n + ': nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l); x = [f for f in xs if f not in extras()]; check(n + ': records and recordings kept', len(xs), x[:6] or 'all kept', not x); logs(f'control-{lock}'); killall(); os.startfile(LNK); time.sleep(12); l = compare(a, snapshot(v)); check(n + ', then started again: nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l)
+    b = snapshot(v); l = compare(a, b); check(n + ': nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l); x = [f for f in xs if f not in extras()]; check(n + ': records and recordings kept', len(xs), x[:6] or 'all kept', not x); logs(f'control-{lock}-{bak}'); killall(); os.startfile(LNK); time.sleep(12); l = compare(a, snapshot(v)); check(n + ', then started again: nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l)
+def own_bak(v, how):
+    b = Path(str(settings_file(v)) + '.bak')
+    if how == 'none': b.unlink(missing_ok=True)
+    if how == 'own':   # a person presses the theme switch twice and exits: the program saves its settings itself, more than once
+        os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(6); h = hotkey_open(q.pid)['h']; time.sleep(3)
+        for _ in range(2):
+            i = until(lambda: find(full(q.pid)['h'], '^(Night theme|Thème nuit|Th.me de nuit|.*nuit)', ('CheckBox',)), 5) or next((z for z in items(full(q.pid)['h'], ('CheckBox',)) if z[2][1] < 80), None); i and click((i[2][0] + i[2][2]) / 2, (i[2][1] + i[2][3]) / 2); time.sleep(4)
+        shot(f'own-bak-{v}'); killall()
+    note(f'{v} {how}: histdays in the settings and in the .bak', (read(settings_file(v)).get('histdays'), read(b).get('histdays') if b.exists() else 'no .bak'))
+def control8none(): control('1.1.8', True, 'none')
+def control8own(): control('1.1.8', True, 'own')
+def control9none(): control('1.1.9', True, 'none')
+def control9own(): control('1.1.9', True, 'own')
 def control8(): control('1.1.8')
 def control9(): control('1.1.9')
 def control8free(): control('1.1.8', False)

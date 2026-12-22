@@ -13,9 +13,11 @@ def question(q, text, name, rx):
     ok = until(lambda: find(h, '^Run$', ('Button',)), 25); shot(name + '-offer'); note(name + ': words when it offers', words(h)[-40:]); check(name + ': it asks first, with Run and Not now', 'both buttons', (bool(ok), bool(find(h, '^Not now$'))), ok and find(h, '^Not now$'))
     if not ok: return
     quiet = traffic(); click((ok[2][0] + ok[2][2]) / 2, (ok[2][1] + ok[2][3]) / 2); time.sleep(1.5); busy, strips = [], []
-    for k in range(3): busy.append(traffic(1)); strips.append([i[1] for i in items(h, ('Text', 'Button')) if re.search(rx + r'|^Running$|^Stop$', i[1], re.I)])
+    for k in range(3): busy.append(traffic(1)); strips.append([i[1] for i in items(h, ('Text', 'Button')) if re.search(r' - \d+ s$|^Running$|^Stop$', i[1])])
     shot(name + '-running'); s = find(h, '^Stop$', ('Button',)); note(name + ': the strip while it runs', strips); flat = [z for x in strips for z in x]; secs = [int(m.group(1)) for z in flat for m in [re.search(r' - (\d+) s$', z)] if m]
     check(name + ': the strip says Running, what, and counts the seconds, with Stop', 'Running / ... - N s / Stop', flat, 'Running' in flat and 'Stop' in flat and len(set(secs)) > 1)
+    if name == 'speed':
+        t = time.time(); moving = until(lambda: traffic(1) > 1000, 40, .1); check('speed: the line is really used while it runs', '> 1000 kB/s within 40 s of pressing Run', (moving, round(time.time() - t, 1)), moving); shot('speed-running-later'); s = find(h, '^Stop$', ('Button',))
     if not s: note(name + ': words now', words(h)[-40:]); return
     before = words(h); t = time.time(); click((s[2][0] + s[2][2]) / 2, (s[2][1] + s[2][3]) / 2); gone = until(lambda: not find(h, '^Stop$', ('Button',)), 20, .1); took = round(time.time() - t, 1); time.sleep(1); after = traffic(); time.sleep(2); shot(name + '-stopped'); new = [w for w in words(h) if w not in before]
     check(name + ': Stop ends it within 5 seconds', '< 5 s', took, gone and took < 5); note(name + ': traffic kB/s before, running, after Stop', (quiet, busy, after)); check(name + ': the chat says it was stopped, or what was measured', 'a sentence', new, any(re.search(r'stop|measured', w, re.I) for w in new)); cost(q, name)
