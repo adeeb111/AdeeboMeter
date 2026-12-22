@@ -5,6 +5,19 @@ import psutil
 from PIL import ImageGrab
 import plan
 kind, num, part = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+if kind == "facts":   # what is fixed on GitHub's image, read with Windows' own commands: is a remark about it true?
+    if part == "safe":
+        os.makedirs(r"C:\exam\out", exist_ok=True)
+        asks = {"defender": "Get-MpComputerStatus | select AMRunningMode,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated | fl", "defender service": "Get-Service WinDefend | select Status | fl", "security center": "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct 2>&1 | Out-String", "devices": "Get-PnpDevice -PresentOnly | ? Status -ne OK | select FriendlyName,Class,Problem,InstanceId | fl", "uac": "gp HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System | select EnableLUA,ConsentPromptBehaviorAdmin,PromptOnSecureDesktop | fl",
+                "disks": "Get-PhysicalDisk | select FriendlyName,BusType,MediaType,Size | fl", "services": "Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Service Control Manager';Level=2} -MaxEvents 8 | select TimeCreated,Message | fl", "firewall": "Get-NetFirewallProfile | select Name,Enabled | fl", "restart": "Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired'", "hibernation and plan": "powercfg /getactivescheme"}
+        o = {k: subprocess.run(["powershell", "-NoProfile", "-Command", v], capture_output=True, text=True, timeout=90).stdout.strip() for k, v in asks.items()}
+        def speed(write):   # past Windows' cache, 1 MB at a time, 2 GB
+            k = ctypes.WinDLL("kernel32", use_last_error=True); k.CreateFileW.restype = ctypes.c_void_p; k.VirtualAlloc.restype = ctypes.c_void_p; n = ctypes.c_uint32()
+            h = ctypes.c_void_p(k.CreateFileW(r"C:\exam\speed.bin", 0xC0000000, 0, None, 4, 0xA0000000, None)); b = ctypes.c_void_p(k.VirtualAlloc(None, 1 << 20, 0x3000, 4)); ctypes.memmove(b, os.urandom(1 << 20), 1 << 20); t = time.perf_counter()
+            for _ in range(2048): (k.WriteFile if write else k.ReadFile)(h, b, 1 << 20, ctypes.byref(n), None)
+            k.CloseHandle(h); return round(2147 / (time.perf_counter() - t))
+        o["write MB/s, one at a time"] = speed(True); o["read MB/s, one at a time"] = speed(False); json.dump(o, open(r"C:\exam\out\facts.json", "w"), indent=1); print(json.dumps(o, indent=1))
+    sys.exit()
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = r"C:\exam\app\AdeeboMeter.exe"; OUT = r"C:\exam\out"; os.makedirs(OUT, exist_ok=True)
 env, cases = (plan.PILOT if kind == "pilot" else plan.JOBS)[num]; RISKY = ("route", "adapter"); PY = sys.executable; STATE = OUT + r"\state.json"
 state = json.load(open(STATE)) if os.path.exists(STATE) else {"measured": [], "cases": []}
