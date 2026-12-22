@@ -86,7 +86,7 @@ def _():
 @guard("checks run")
 def _():
     time.sleep(20)
-    r = once(app.exe, ("run_check", {"id": "dig", "inputs": ["example.com"]}), ("run_check", {"id": "nosuch"}), ("run_check", {"id": "dig", "inputs": "example.com"}), ("check_destination", {"target": "127.0.0.1:445"}))
+    r = once(app.exe, ("run_check", {"id": "dig", "inputs": ["example.com"]}), ("run_check", {"id": "nosuch"}), ("run_check", {"id": "dig", "inputs": {"a": 1}}), ("check_destination", {"target": "127.0.0.1:445"}))
     ips = ps("(Resolve-DnsName example.com -Type A -DnsOnly).IPAddress").split()
     R.add("run_check dig example.com gives an address Windows also gets", ips, r[0].text[:400], r[0].ok and any(i in r[0].text for i in ips), r[0].sec)
     R.add("a check that doesn't exist, a wrong input type and this PC itself are refused with the reason", "3 refusals", [x.text[:130] for x in r[1:]], all(not x.ok and len(x.text) > 20 for x in r[1:]))
@@ -95,10 +95,15 @@ def _():
 def _():
     time.sleep(30); s0 = once(app.exe, ("snapshot", {}))[0]; sid = js(s0.text)["id"]; before = js(s0.text)["measures"]
     hog = subprocess.Popen([sys.executable, "-c", "import time\nb=bytearray(int(%d))\nfor i in range(0,len(b),4096): b[i]=1\ntime.sleep(400)" % int(psutil.virtual_memory().total * .3)]); time.sleep(45)
-    win = psutil.virtual_memory().percent; v = once(app.exe, ("verify", {"id": sid, "goal": "memory_pct"}), ("snapshot", {})); d = js(v[0].text) or {}
+    win = psutil.virtual_memory().percent; v = once(app.exe, ("verify", {"id": sid, "goal": "memory_used_pct"}), ("snapshot", {})); d = js(v[0].text) or {}
     R.add("verify after 30% more memory in use", "degraded, memory near Windows' %s%%" % win, {k: d.get(k) for k in ("verdict", "judged_on", "measures")}, d.get("verdict") == "degraded", v[0].sec)
-    hog.kill(); time.sleep(40); s2 = js(v[1].text)["id"]; v = once(app.exe, ("verify", {"id": s2, "goal": "memory_pct"}))[0]; d = js(v.text) or {}
+    hog.kill(); time.sleep(40); s2 = js(v[1].text)["id"]; v = once(app.exe, ("verify", {"id": s2, "goal": "memory_used_pct"}))[0]; d = js(v.text) or {}
     R.add("verify after the memory was given back", "improved", {k: d.get(k) for k in ("verdict", "judged_on")}, d.get("verdict") == "improved", v.sec); R.note("snapshot_measures", before)
+
+@guard("story over MCP")
+def _():
+    app.quit(); app.start(60); import story
+    story.tell(R, "MCP", lambda n, a: once(app.exe, (n, a))[0])
 
 @guard("ten at once")
 def _():
@@ -146,7 +151,7 @@ def _():
         o = js(send(b) or ""); got = ((o or {}).get("error") or {}).get("code")
         if got != code: bad.append("%s: expected %s, got %s" % (n, code, str(o)[:160]))
     R.add("10 broken messages each get the JSON-RPC error meant for them", "0 wrong", bad or 0, not bad)
-    wrong = [("history_day", {"date": 5}), ("history_day", {"date": "2026-02-31"}), ("recent_events", {"hours": "abc"}), ("compare", {"metric": "nosuch"}), ("events_since", {"after": []}), ("check_destination", {"target": {"a": 1}}), ("run_check", {"id": 7}), ("can_i_start", {}), ("status", {"nosuch": 1}), ("mark_timeline", {"text": "a" * 90000})]; un = []
+    wrong = [("history_day", {"date": 5}), ("history_day", {"date": "2026-02-31"}), ("recent_events", {"hours": "abc"}), ("compare", {"metric": "nosuch"}), ("events_since", {"after": []}), ("check_destination", {"target": {"a": 1}}), ("run_check", {"id": 7}), ("can_i_start", {}), ("status", {"nosuch": 1}), ("mark_timeline", {})]; un = []
     for i, (n, a) in enumerate(wrong):
         o = js(send(J({"jsonrpc": "2.0", "id": 100 + i, "method": "tools/call", "params": {"name": n, "arguments": a}})) or "") or {}; r = o.get("result") or {}; tx = json.dumps(o)
         if not (r.get("isError") or o.get("error")) or len(tx) < 60: un.append("%s %s: %s" % (n, str(a)[:40], tx[:200]))

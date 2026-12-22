@@ -1,11 +1,12 @@
-# Outside examiner "agent": real MCP clients, measurements against Windows itself, performance and endurance.
+# Outside examiner "agent": measurements against Windows itself, performance and endurance. The MCP and
+# terminal part is its own workflow, "Agent Check" (qualify-agent-check.yml).
 # It downloads the AdeeboMeter.exe that the build workflow made and tests that file from outside. Nothing is built,
 # released or changed here; the token only reads. The suite is in qualify/agent/.
 name: qualify-agent
 on:
   push:
     branches: ["qualify-run-agent"]
-    paths: ["qualify/agent/**", ".github/workflows/qualify-agent.yml"]
+    paths: ["qualify/agent/jobs.txt", ".github/workflows/qualify-agent.yml"]
   workflow_dispatch:
 permissions:
   contents: read
