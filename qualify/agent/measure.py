@@ -3,7 +3,7 @@ import ctypes, socket, statistics as st, subprocess, sys, tempfile, threading, t
 from lib import *
 from pyclient import client, ask
 
-TOL = {"processor": "5 points (time busy, GetSystemTimes, both averaged over the same 45 s of steady load)", "memory": "2 points (GlobalMemoryStatusEx load)", "disk busy": "15 points (100 minus PhysicalDisk % Idle Time)",
+TOL = {"processor": "5 points (time busy, GetSystemTimes, both averaged over the same 45 s of steady load)", "memory": "2 points (GlobalMemoryStatusEx load)", "disk busy": "15 points (100 minus PhysicalDisk % Idle Time, the busiest disk)",
        "network": "10 % of the adapter's own byte counter over the same 45 s", "known download": "15 % of size / time", "storage": "0.5 GB", "uptime": "2 minutes", "latency": "5 ms or 30 %, whichever is more", "clock": "0.5 s", "listening ports": "every port Windows lists"}
 R = Results("measure"); R.note("tolerances_before_measuring", TOL); say(TOL)
 app = App(r"C:\amq\measure", ["mcp=2", "setupdone=1"]); app.start(60); app.close_window()
@@ -14,20 +14,28 @@ class Pdh:
 def adapter():
     n = psutil.net_io_counters(pernic=True); return max(n.items(), key=lambda x: x[1].bytes_recv if "loopback" not in x[0].lower() else -1)[0]
 NIC = adapter()
+class Busiest:
+    """since 86e2e997 the program shows the busiest disk, by name (disk_busiest): so Windows' busiest single disk is the comparison, not the average of all"""
+    def __init__(self):
+        names = [n for n in win32pdh.EnumObjectItems(None, None, "PhysicalDisk", win32pdh.PERF_DETAIL_WIZARD)[1] if n != "_Total"]; self.sum = {n: [] for n in names}; self.p = {n: Pdh(r"\PhysicalDisk(%s)\% Idle Time".replace("%s", n)) for n in names}
+    def read(self):
+        for n, p in self.p.items():
+            try: self.sum[n].append(100 - min(100, p.read()))
+            except Exception: pass
+    def mean(self): return {n: round(st.mean(v[1:]), 1) for n, v in self.sum.items() if len(v) > 1}
 async def window(s, sec=45):
     """asks status every 3.2 s and reads Windows over exactly that time"""
-    idle = Pdh(r"\PhysicalDisk(_Total)\% Idle Time"); c0 = psutil.cpu_times(); n0 = psutil.net_io_counters(pernic=True)[NIC]; t0 = time.time(); a, mem, disk = [], [], []
+    idle = Busiest(); c0 = psutil.cpu_times(); n0 = psutil.net_io_counters(pernic=True)[NIC]; t0 = time.time(); a, mem, disk = [], [], []
     while time.time() - t0 < sec:
         t = time.time(); x = js((await ask(s, "status")).text)
         if x and "pc" in x: a.append(x)
         mem.append(psutil.virtual_memory()); 
-        try: disk.append(100 - min(100, idle.read()))
-        except Exception: pass
+        idle.read()
         await asyncio.sleep(max(0, 3.2 - (time.time() - t)))
     c1 = psutil.cpu_times(); n1 = psutil.net_io_counters(pernic=True)[NIC]; dt = time.time() - t0; tot = sum(c1[:3]) - sum(c0[:3])
     def avg(f): v = [f(x) for x in a if f(x) is not None]; return st.mean(v) if v else float("nan")
     return {"answers": len(a), "app": {"cpu": avg(lambda x: x["pc"]["cpu_pct"]), "mem": avg(lambda x: x["pc"]["memory_pct"]), "disk": avg(lambda x: x["pc"]["disk_busy_pct"]), "down": avg(lambda x: x["measured"]["download_mbps"]), "up": avg(lambda x: x["measured"]["upload_mbps"]), "ms": avg(lambda x: x["measured"]["internet_ms"])},
-            "windows": {"cpu": 100 * (1 - (c1.idle - c0.idle) / tot), "mem": st.mean(m.percent for m in mem), "disk": st.mean(disk[1:]) if len(disk) > 1 else float("nan"), "down": (n1.bytes_recv - n0.bytes_recv) * 8 / dt / 1e6, "up": (n1.bytes_sent - n0.bytes_sent) * 8 / dt / 1e6}}
+            "windows": {"cpu": 100 * (1 - (c1.idle - c0.idle) / tot), "mem": st.mean(m.percent for m in mem), "disk": max(idle.mean().values()) if idle.mean() else float("nan"), "each_disk": idle.mean(), "down": (n1.bytes_recv - n0.bytes_recv) * 8 / dt / 1e6, "up": (n1.bytes_sent - n0.bytes_sent) * 8 / dt / 1e6}}
 def judge(name, key, w, tol):
     a, b = w["app"][key], w["windows"][key]; d = a - b; R.add(name, "within " + str(tol) + " of Windows' %.1f" % b, "program %.1f, Windows %.1f, difference %+.1f (%d answers)" % (a, b, d, w["answers"]), abs(d) <= tol if isinstance(tol, (int, float)) else abs(d) <= float(tol.split()[0]) / 100 * b)
 BURN = "import time,sys\nd=float(sys.argv[1])\nwhile 1:\n t=time.perf_counter()\n while time.perf_counter()-t<d*.05: pass\n time.sleep((1-d)*.05) if d<1 else None"
