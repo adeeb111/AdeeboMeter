@@ -8711,7 +8711,7 @@ nothing - idle, saving power	没有 - 空闲省电
 Comfortable	宽裕
 Fits, little room left	装得下，余量小
 Part on the processor	部分在处理器上
-Won't fit	装不下
+Won't fit the card	显卡装不下
 no graphics card memory to judge	没有显存可判断
 Graphics memory full	显存已满
 When the graphics card's memory is nearly full: who holds it, and the PC's memory.	显存快满时：谁占用了它，以及电脑内存。

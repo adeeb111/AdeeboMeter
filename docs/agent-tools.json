@@ -1668,7 +1668,7 @@
   },
   {
    "name": "diagnose",
-   "description": "For 'why is it slow / why did it lag / what's wrong with X': runs one diagnosis (a checkup: 15-120 s, 120 s at most: a cut answer has complete false, not_measured and to_get_the_rest) and answers in one shape: headline, level, confidence (confirmed / likely / possible / insufficient) and why, when it started, what's affected, the evidence for it (each with its source and whether it was a kept answer), what's less likely and why, what to do, what couldn't be measured, and whether the last fix worked. Input: family - game, pc (slow PC), net (slow internet), nonet (no internet), calls, update (since an update), healthy, ai (AI models and agents) or all. A website: run_check http instead.",
+   "description": "For 'why is it slow / why did it lag / what's wrong with X': runs one diagnosis (a checkup: 15-120 s, about 160 with the processor full: a cut answer has complete false, not_measured and to_get_the_rest) and answers in one shape: headline, level, confidence (confirmed / likely / possible / insufficient) and why, when it started, what's affected, the evidence for it (each with its source and whether it was a kept answer), what's less likely and why, what to do, what couldn't be measured, and whether the last fix worked. Input: family - game, pc (slow PC), net (slow internet), nonet (no internet), calls, update (since an update), healthy, ai (AI models and agents) or all. A website: run_check http instead.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1682,7 +1682,7 @@
     ]
    },
    "when": "why is it slow now: games, PC, internet, calls, AI",
-   "cost": "15-120 s, 120 at most",
+   "cost": "15-120 s, about 160 with the processor full",
    "fresh": "measures",
    "level": "Look and run checks",
    "changes": "nothing",

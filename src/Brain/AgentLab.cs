@@ -77,13 +77,21 @@ namespace AdeeboMeter
         }
         // a model needs about its file size plus 15% and half a GB (the context and the runtime): in the card's free memory it runs on
         // the GPU; with the free RAM too it runs, partly on the CPU (slower); otherwise not now
+        // the one rule for "does it fit now" (GB; NaN = not known): the model list, Can I start and What fits right now all ask it.
+        // gpu: on the card with room. tight: within 15% of the card's free memory. partly: with the free memory too (2 GB left for
+        // Windows) - it runs, slower. no: more than both. unknown: the number that would decide isn't known
+        internal static string FitOf(double needGb, double freeVramGb, double freeRamGb)
+        {
+            bool card = !double.IsNaN(freeVramGb), ram = !double.IsNaN(freeRamGb); if (double.IsNaN(needGb) || !card && !ram) return "unknown";
+            if (card && needGb <= freeVramGb * 0.85) return "gpu"; if (card && needGb <= freeVramGb) return "tight"; if (!ram) return "unknown";
+            return needGb <= (card ? Math.Max(0, freeVramGb) : 0) + Math.Max(0, freeRamGb - 2) ? "partly" : "no";
+        }
         internal static void Fit(List<Model> l, double freeVramMb, double freeRamMb, double gpuTotalMb)
         {
             foreach (var m in l)
             {
-                double need = m.Mb * 1.15 + 512;
-                m.Fit = !double.IsNaN(freeVramMb) && need <= freeVramMb * 0.85 ? "gpu" : !double.IsNaN(freeVramMb) && need <= freeVramMb ? "tight" : need <= (double.IsNaN(freeVramMb) ? 0 : freeVramMb) + Math.Max(0, freeRamMb - 2048) ? "partly" : "no";   /* tight: an estimate within 15% - a long context may spill onto the CPU */
-                if (double.IsNaN(gpuTotalMb) && m.Fit != "no") m.Fit = "partly";   /* no known graphics card: the CPU does the work */
+                m.Fit = FitOf((m.Mb * 1.15 + 512) / 1024, freeVramMb / 1024, freeRamMb / 1024);
+                if (double.IsNaN(gpuTotalMb) && m.Fit != "no" && m.Fit != "unknown") m.Fit = "partly";   /* no known graphics card: the CPU does the work */
             }
         }
 

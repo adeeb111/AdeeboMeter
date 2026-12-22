@@ -201,7 +201,7 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `flow_propose` | get proof the next time it happens. Changes: saves a new flow in /data/flows, off until the person turns it on | `name` `script` `when` `ready` | instant |
 | `mark_timeline` | write down what you just did. Changes: adds a note to AdeeboMeter's timeline (marked as from an assistant) | `text*` | instant |
 | `note_incident` | leave findings for the next agent. Changes: adds a note to an incident in AdeeboMeter's history (marked as from an assistant) | `id*` `text*` | instant |
-| `diagnose` | why is it slow now: games, PC, internet, calls, AI | `family*` | 15-120 s, 120 at most |
+| `diagnose` | why is it slow now: games, PC, internet, calls, AI | `family*` | 15-120 s, about 160 with the processor full |
 | `run_check` | one specific check (ping, MTR, DNS, TLS, Wi-Fi, disk) | `id*` `inputs` | seconds to 6 min |
 
 **Act 3 questions**

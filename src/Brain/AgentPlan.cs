@@ -87,6 +87,7 @@ namespace AdeeboMeter
         internal sealed class Env { public DateTime At = DateTime.MinValue; public double Cpu = double.NaN, RamFree = double.NaN, RamTotal = double.NaN, Disk = double.NaN, Loss = double.NaN; public bool Offline, Battery, GpuRead; public string Busy = ""; public GpuNow.Snap Card; }
         static volatile Env env = new Env();
         internal static void Clear() { env = new Env(); }
+        internal static void Forget() { lock (k) { past.Clear(); pastAt.Clear(); } System.Threading.Interlocked.Increment(ref Ver); }   /* the past sessions were deleted */
         internal static void ForTest(Env e, Peaks claude, Peaks codex) { env = e; lock (k) { past.Clear(); pastAt.Clear(); if (claude != null) past["Claude Code"] = claude; if (codex != null) past["Codex"] = codex; } System.Threading.Interlocked.Increment(ref Ver); }
         internal static void Keep(Agents.Now nw, Monitor m, int agents, DateTime t)
         {
@@ -110,7 +111,7 @@ namespace AdeeboMeter
             if (go) Task.Factory.StartNew(() => { try { Load(agent); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agent plan: " + e.Message); } });
             return p;
         }
-        static void Load(string agent) { var p = Of(Agents.Read(DateTime.Now.AddDays(-60), agent).Where(c => string.Equals(c[2], agent, StringComparison.OrdinalIgnoreCase))); lock (k) { past[agent] = p; pastAt[agent] = Clock.Mono; } System.Threading.Interlocked.Increment(ref Ver); }
+        static void Load(string agent) { int ep = Days.Epoch; var p = Of(Agents.Read(DateTime.Now.AddDays(-60), agent).Where(c => string.Equals(c[2], agent, StringComparison.OrdinalIgnoreCase))); if (ep != Days.Epoch) return; lock (k) { past[agent] = p; pastAt[agent] = Clock.Mono; } System.Threading.Interlocked.Increment(ref Ver); }
         // one instance can have several lines (the PC slept in between): together they are one session. Under 5 minutes says little
         internal static Peaks Of(IEnumerable<string[]> rows)
         {
@@ -159,11 +160,11 @@ namespace AdeeboMeter
             if (double.IsNaN(need) || need <= 0) { Say(a, "unknown", "Give the model's size"); return a; }
             a.Facts.Add(new AiFact("Needs about", G(need), AiBasis.Estimated)); double free = e.Card == null || e.Card.Integrated ? double.NaN : e.Card.FreeMb() / 1024; bool card = !double.IsNaN(free);
             a.Facts.Add(card ? new AiFact("Free graphics memory", G(free)) : e.Card != null && e.Card.Integrated ? new AiFact("This graphics card shares the PC's memory", e.Card.Name) : new AiFact("Free graphics memory", "", AiBasis.Unknown)); Now(a, e, false, true);
-            int lv; string whole = GpuNow.Fits(need, e.Card, out lv); bool ramKnown = !double.IsNaN(e.RamFree); double both = (card ? free : 0) + (ramKnown ? Math.Max(0, e.RamFree - 2) : 0);
-            if (card && need <= free * 0.85) Say(a, "fits", "It fits on the graphics card");
-            else if (card && need <= free) Say(a, "tight", "It only just fits on the graphics card");
-            else if (!card && !ramKnown || !ramKnown && need > free) Say(a, "unknown", "A number it needs couldn't be read");
-            else if (card && lv == 2 || need > both) Say(a, "not_now", card && lv < 1 ? "Other programs hold the graphics card's memory now" : "It needs more memory than is free");
+            string fit = AgentLab.FitOf(need, free, e.RamFree);   /* 22 Dec: the one rule - Can I start, this and the model list said three things about one model */
+            if (fit == "gpu") Say(a, "fits", "It fits on the graphics card");
+            else if (fit == "tight") Say(a, "tight", "It only just fits on the graphics card");
+            else if (fit == "unknown") Say(a, "unknown", "A number it needs couldn't be read");
+            else if (fit == "no") Say(a, "not_now", card && need <= e.Card.DedTotalMb / 1024 ? "Other programs hold the graphics card's memory now" : "It needs more memory than is free");
             else Say(a, "tight", card ? "Part of it would run on the processor, which is much slower" : "It would run on the processor, which is much slower");
             if (e.Busy != "") Say(a, "not_now", "You are playing or in a call"); return a;
         }

@@ -28,7 +28,7 @@ namespace AdeeboMeter
             { "where_is_the_break", new[] { "which hop fails first: PC, router, provider, names, sites", "10-30 s, 60 at most", "measures" } },
             { "check_destination", new[] { "one site or server fails and others work", "60 s at most", "measures" } },
             { "pc_report", new[] { "is this PC healthy", "10-60 s, 60 at most", "measures" } },
-            { "diagnose", new[] { "why is it slow now: games, PC, internet, calls, AI", "15-120 s, 120 at most", "measures" } },
+            { "diagnose", new[] { "why is it slow now: games, PC, internet, calls, AI", "15-120 s, about 160 with the processor full", "measures" } },
             { "diagnoses", new[] { "was this already diagnosed today", "instant", "kept" } },
             { "recent_events", new[] { "the last hours, newest first", "instant", "kept" } },
             { "events_since", new[] { "follow events without missing or repeating one", "instant", "kept" } },

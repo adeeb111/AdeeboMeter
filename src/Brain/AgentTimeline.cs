@@ -17,9 +17,9 @@ namespace AdeeboMeter
     {
         public sealed class Part { public string Name = ""; public double Cpu = double.NaN, MemMb = double.NaN, GpuMb = double.NaN; }
         // NaN = not read. Cpu and GpuPct are % of the whole PC. Gap: nothing was read between the point before and this one (don't join them)
-        public sealed class Point { public DateTime T; public int Agents; public double Cpu = double.NaN, MemMb = double.NaN, GpuMb = double.NaN, GpuPct = double.NaN, PcCpu = double.NaN, PcMemPct = double.NaN, PcGpuMb = double.NaN; public bool Gap; public List<Part> By = new List<Part>(); }
+        public sealed class Point { public DateTime T; public int Agents; public double Cpu = double.NaN, MemMb = double.NaN, GpuMb = double.NaN, GpuPct = double.NaN, PcCpu = double.NaN, PcMemPct = double.NaN, PcGpuMb = double.NaN; public bool Gap, Off;   /* Off: seen with recording off or paused - shown while the app is open, never written */ public List<Part> By = new List<Part>(); }
         // Kind: started, running (was already open), closed, crashed, tool_started, tool_ended, memory, left. Value: processes left / memory %; NaN = none
-        public sealed class Event { public DateTime T; public string Kind = "", Agent = "", Instance = "", Program = "", ProgramKind = ""; public double Value = double.NaN; public int Level; }
+        public sealed class Event { public DateTime T; public string Kind = "", Agent = "", Instance = "", Program = "", ProgramKind = ""; public double Value = double.NaN; public int Level; public bool Off; }
         public static string EventWord(string kind)
         {
             switch (kind) { case "started": return "Started"; case "running": return "Was already running"; case "closed": return "Closed"; case "crashed": return "Crashed"; case "tool_started": return "Started a program"; case "tool_ended": return "Its program ended"; case "memory": return "Memory almost full"; case "left": return "Left programs running"; default: return ""; }
@@ -39,7 +39,7 @@ namespace AdeeboMeter
             }
             if (go) Task.Factory.StartNew(() =>
             {
-                try { var n = Load(span, DateTime.Now, 300); lock (k) views[span] = n; System.Threading.Interlocked.Increment(ref Ver); }
+                try { int ep = clears; var n = Load(span, DateTime.Now, 300); lock (k) if (ep == clears) views[span] = n; System.Threading.Interlocked.Increment(ref Ver); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agent timeline: " + e.Message); }
                 finally { lock (k) loading.Remove(span); }
             });
@@ -59,15 +59,16 @@ namespace AdeeboMeter
         static DateTime wroteAt = DateTime.MinValue; static volatile bool full;
         internal static void Add(Point p, DateTime t)
         {
+            p.Off = !SoftRun.Recorded();
             lock (k)
             {
                 ring.Add(p); ring.RemoveAll(x => x.T < t.AddMinutes(-65) || x.T > t.AddMinutes(1)); if (ring.Count > 900) ring.RemoveRange(0, ring.Count - 900);   /* a clock set back: the points "ahead" are in the file already */
-                if (minute.Count > 0 && (t < minute[0].T || (t - minute[0].T).TotalSeconds >= 55)) Close();
+                if (minute.Count > 0 && (t < minute[0].T || (t - minute[0].T).TotalSeconds >= 55 || minute[0].Off != p.Off)) Close();
                 minute.Add(p);
             }
             if (Clock.Since(wroteAt).TotalMinutes >= 5) Flush(false);
         }
-        internal static void Say(Event e) { lock (k) { waitE.Add(e); if (waitE.Count > 1000) waitE.RemoveRange(0, waitE.Count - 1000); } }
+        internal static void Say(Event e) { e.Off = !SoftRun.Recorded(); lock (k) { waitE.Add(e); if (waitE.Count > 1000) waitE.RemoveRange(0, waitE.Count - 1000); } }
         // no agent runs: the last lines still get written
         internal static void Idle(DateTime t) { bool some; lock (k) some = minute.Count + waitP.Count + waitE.Count > 0; if (some && Clock.Since(wroteAt).TotalMinutes >= 5) Flush(true); }
         static void Close() { if (minute.Count == 0) return; waitP.Add(Mean(minute)); minute = new List<Point>(); if (waitP.Count > 1500) waitP.RemoveRange(0, waitP.Count - 1500); }   /* under k */
@@ -77,20 +78,21 @@ namespace AdeeboMeter
             wroteAt = DateTime.UtcNow; if (!Cfg.History || Testing && Ledger.DirOverride == null) return;
             lock (fk)
             {
-                List<Point> ps; List<Event> es; lock (k) { if (all) Close(); ps = waitP; es = waitE; waitP = new List<Point>(); waitE = new List<Event>(); }
+                List<Point> ps; List<Event> es; int ep; lock (k) { ep = clears; if (all) Close(); ps = waitP.Where(p => !p.Off).ToList(); es = waitE.Where(e => !e.Off).ToList(); waitP = waitP.Where(p => p.Off).ToList(); waitE = waitE.Where(e => e.Off).ToList(); }
                 if (ps.Count + es.Count == 0) return; bool ok = true;
                 try
                 {
                     Directory.CreateDirectory(Ledger.Dir);
                     foreach (var g in ps.Select(p => Tuple.Create(p.T, LineP(p), true)).Concat(es.Select(e => Tuple.Create(e.T, LineE(e), false))).GroupBy(x => FileOf(x.Item1)))
                     {
+                        if (ep != clears) return;   /* the history was deleted meanwhile */
                         long size = File.Exists(g.Key) ? new FileInfo(g.Key).Length : 0; full = size > PointCap;
                         var lines = g.Where(x => size <= (x.Item3 ? PointCap : EventCap)).OrderBy(x => x.Item1).Select(x => x.Item2).ToList(); if (lines.Count > 0) File.AppendAllText(g.Key, string.Join("\r\n", lines) + "\r\n");
                         /* a second month that fails keeps only its own lines */ ps = ps.Where(p => FileOf(p.T) != g.Key).ToList(); es = es.Where(e => FileOf(e.T) != g.Key).ToList();
                     }
                 }
                 catch (IOException e) { ok = false; Program.Log("agent timeline: " + e.Message); } catch (UnauthorizedAccessException e) { ok = false; Program.Log("agent timeline: " + e.Message); }
-                if (!ok) lock (k) { waitP.InsertRange(0, ps); waitE.InsertRange(0, es); }   /* in use: written next time */
+                if (!ok) lock (k) if (ep == clears) { waitP.InsertRange(0, ps); waitE.InsertRange(0, es); }   /* in use: written next time */
             }
         }
         internal static long PointCap = 12L << 20, EventCap = 14L << 20;
@@ -152,14 +154,15 @@ namespace AdeeboMeter
         }
         internal static Point Mean(List<Point> l)
         {
-            if (l.Count == 1) { var o = l[0]; return new Point { T = o.T, Agents = o.Agents, Cpu = o.Cpu, MemMb = o.MemMb, GpuMb = o.GpuMb, GpuPct = o.GpuPct, PcCpu = o.PcCpu, PcMemPct = o.PcMemPct, PcGpuMb = o.PcGpuMb, By = o.By }; }
+            if (l.Count == 1) { var o = l[0]; return new Point { T = o.T, Agents = o.Agents, Cpu = o.Cpu, MemMb = o.MemMb, GpuMb = o.GpuMb, GpuPct = o.GpuPct, PcCpu = o.PcCpu, PcMemPct = o.PcMemPct, PcGpuMb = o.PcGpuMb, By = o.By, Off = o.Off }; }
             Func<Func<Point, double>, double> avg = f => Avg(l.Select(f));
-            return new Point { T = l[l.Count - 1].T, Agents = l.Max(p => p.Agents), Cpu = avg(p => p.Cpu), MemMb = avg(p => p.MemMb), GpuMb = avg(p => p.GpuMb), GpuPct = avg(p => p.GpuPct), PcCpu = avg(p => p.PcCpu), PcMemPct = avg(p => p.PcMemPct), PcGpuMb = avg(p => p.PcGpuMb),
+            return new Point { T = l[l.Count - 1].T, Off = l.Any(p => p.Off), Agents = l.Max(p => p.Agents), Cpu = avg(p => p.Cpu), MemMb = avg(p => p.MemMb), GpuMb = avg(p => p.GpuMb), GpuPct = avg(p => p.GpuPct), PcCpu = avg(p => p.PcCpu), PcMemPct = avg(p => p.PcMemPct), PcGpuMb = avg(p => p.PcGpuMb),
                 By = l.SelectMany(p => p.By).GroupBy(b => b.Name).Take(12).Select(g => new Part { Name = g.Key, Cpu = Avg(g.Select(b => b.Cpu)), MemMb = Avg(g.Select(b => b.MemMb)), GpuMb = Avg(g.Select(b => b.GpuMb)) }).ToList() };
         }
         static double Avg(IEnumerable<double> l) { double s = 0; int n = 0; foreach (var v in l) if (!double.IsNaN(v)) { s += v; n++; } return n == 0 ? double.NaN : s / n; }
         // Clear history: what waits in memory goes too
-        internal static void Clear() { lock (k) { ring.Clear(); minute.Clear(); waitP.Clear(); waitE.Clear(); views.Clear(); asked.Clear(); full = false; } System.Threading.Interlocked.Increment(ref Ver); }
+        static volatile int clears;
+        internal static void Clear() { lock (k) { clears++; ring.Clear(); minute.Clear(); waitP.Clear(); waitE.Clear(); views.Clear(); asked.Clear(); full = false; } lock (fk) { }   /* a write under way ends before the files are deleted */ System.Threading.Interlocked.Increment(ref Ver); }
         internal static void ViewsForTest(DateTime t) { foreach (AiSpan s in Enum.GetValues(typeof(AiSpan))) { var v = Load(s, t, 300); lock (k) views[s] = v; } System.Threading.Interlocked.Increment(ref Ver); }
         internal static List<Event> WaitingForTest() { lock (k) return waitE.ToList(); }
     }

@@ -502,7 +502,7 @@ namespace AdeeboMeter
             if (need <= card * 0.6) { lv = 0; return "Comfortable"; }
             if (need <= card * 0.95) { lv = 0; return "Fits, little room left"; }
             if (need <= card * 2.2) { lv = 1; return "Part on the processor"; }
-            lv = 2; return "Won't fit";
+            lv = 2; return "Won't fit the card";   /* 22 Dec: the card alone - the free memory can still hold the rest (What fits right now) */
         }
         internal static readonly double[][] ModelSizes = { new[] { 8, 5.2 }, new[] { 14, 9.1 }, new[] { 32, 20.1 }, new[] { 70, 42.0 }, new[] { 120, 68.0 } };   /* {billions of parameters, GB at 4-bit with 8K context} */
 
