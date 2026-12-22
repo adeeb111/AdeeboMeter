@@ -114,7 +114,7 @@ namespace AdeeboMeter
                             lat.Add(one.Elapsed.TotalMilliseconds);
                         }
                         if (stop()) { r.Stopped = true; r.Error = "stopped"; return r; }
-                        if (lat.Count > 10) { lat.Sort(); r.LatMs = lat[lat.Count / 2]; r.Iops = 1000.0 / Math.Max(0.001, lat.Average()); }
+                        if (lat.Count > 10) { lat.Sort(); r.LatMs = Ring.Middle(lat.ToArray()); r.Iops = 1000.0 / Math.Max(0.001, lat.Average()); }
                     }
                 }
                 finally { VirtualFree(buf, UIntPtr.Zero, 0x8000); }
@@ -150,7 +150,7 @@ namespace AdeeboMeter
             while (sw.Elapsed.TotalSeconds < 1.5 && (run == null || !run.Stop) && failed == 0) Thread.Sleep(20);
             // bug-hunt L-288: the bytes and the clock are read at the same moment - copies still in flight after it don't count
             stop = true; double secs = sw.Elapsed.TotalSeconds; long counted = 0; for (int i = 0; i < th; i++) counted += Volatile.Read(ref bytes[i]);
-            foreach (var t in ts) t.Join(); go.Dispose();
+            bool joined = true; foreach (var t in ts) joined &= t.Join(5000); if (joined) go.Dispose();   /* 21 Dec: a timeout everywhere - a stuck worker is left to end, never waited on for ever */
             if (failed != 0) { why = "Windows didn't have enough free memory for the test - close some programs and try again"; GC.Collect(); return double.NaN; }
             if (run != null && run.Stop) { why = "stopped"; GC.Collect(); return double.NaN; }
             double gbs = counted / 1e9 / Math.Max(0.001, secs);
@@ -174,7 +174,7 @@ namespace AdeeboMeter
             Thread.Sleep(50); var perf = new List<double>(); var sw = Stopwatch.StartNew(); go.Set();
             PcHealth.Sample();
             while (sw.Elapsed.TotalSeconds < 3.2 && !halt()) { Thread.Sleep(400); double p; if (PcHealth.Sample().TryGetValue("perf", out p) && !double.IsNaN(p)) perf.Add(p); }
-            stop = true; double secs = sw.Elapsed.TotalSeconds; foreach (var t in ts) t.Join(); go.Dispose();
+            stop = true; double secs = sw.Elapsed.TotalSeconds; bool joined = true; foreach (var t in ts) joined &= t.Join(5000); if (joined) go.Dispose();   /* 21 Dec: a timeout everywhere - a stuck worker is left to end, never waited on for ever */
             if (halt()) { r.Stopped = true; return r; }   /* a part-run isn't a score and isn't kept */
             r.Score = counts.Sum() / 1e6 / secs;
             if (perf.Count > 0) { r.PerfFirst = perf.First(); r.PerfLast = perf.Last(); r.PerfAvg = perf.Average(); }

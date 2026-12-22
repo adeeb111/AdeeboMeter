@@ -360,7 +360,7 @@ namespace AdeeboMeter
         public static DateTime Mark { get { var r = Store.Read(File0, 4); long t; return r.Count > 0 && r[r.Count - 1].Length > 0 && long.TryParse(r[r.Count - 1][0], NumberStyles.Integer, CultureInfo.InvariantCulture, out t) && t > 0 && t < DateTime.MaxValue.Ticks ? new DateTime(t, DateTimeKind.Local) : DateTime.MinValue; } }
         public static void Save(string why) { Store.Write(File0, new[] { new[] { DateTime.Now.Ticks.ToString(CultureInfo.InvariantCulture), (why ?? "").Replace("\t", " ") } }); try { Ledger.Record(DateTime.Now, "mark", 0, "Before-and-after mark" + (string.IsNullOrEmpty(why) ? "" : ": " + why), "", true); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
         public static void Clear() { Store.Delete(File0); }
-        static double Med(IEnumerable<double> v) { var l = v.Where(x => !double.IsNaN(x) && x >= 0).OrderBy(x => x).ToList(); return l.Count == 0 ? double.NaN : l[l.Count / 2]; }
+        static double Med(IEnumerable<double> v) { return Ring.Middle(v.Where(x => !double.IsNaN(x) && x >= 0).ToArray()); }   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
         internal static Dictionary<string, double> Avg(List<Mins.M1> mins)
         {
             return new Dictionary<string, double> { { "internet_ms", Med(mins.Select(h => h.Net)) }, { "router_ms", Med(mins.Select(h => h.Gw)) }, { "internet_lost_pct", mins.Count == 0 ? double.NaN : mins.Where(h => !double.IsNaN(h.Loss)).Select(h => h.Loss).DefaultIfEmpty(double.NaN).Average() }, { "cpu_pct", Med(mins.Select(h => h.Cpu)) }, { "memory_used_pct", Med(mins.Select(h => h.Mem)) } };

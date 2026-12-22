@@ -106,16 +106,26 @@ namespace AdeeboMeter
             flowOutline.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFlowOutline(e.Graphics); }; Wire(flowOutline);
             var textPad = new Panel { Dock = DockStyle.Fill, BackColor = ShBg, Padding = new Padding(Sc(12)) }; textPad.Controls.Add(flowText);
             flowScriptArea.Controls.Add(textPad); flowScriptArea.Controls.Add(flowOutline);
-            string flowParsed = null; var ttimer = new Timer { Interval = 500 };
-            ttimer.Tick += delegate { ttimer.Stop(); if (flowCanvas.IsDisposed || flowText.IsDisposed) return; if (!flowSync && flowText.Text != flowParsed) { flowParsed = flowText.Text; FlowSnapshot(); Flows.Meta m; flow = FlowParse(Flows.Split(flowText.Text, out m)); flowMeta = m; flowSel = null; flowDirty = true; FlowAfterEdit(false); } };
+            flowTextTimer = new Timer { Interval = 500 }; var ttimer = flowTextTimer;
+            ttimer.Tick += delegate { ttimer.Stop(); FlowApplyTextNow(); };
             flowCanvas.Disposed += delegate { ttimer.Stop(); ttimer.Dispose(); };   /* perf hunt L1: goes with the page, not to the finalizer */
             flowText.TextChanged += delegate { if (flowSync) return; ttimer.Stop(); ttimer.Start(); };   /* typing in the script: the steps follow half a second later */
             flowPanel.Controls.Add(flowBuild); flowPanel.Controls.Add(flowScriptArea); flowPanel.Controls.Add(flowList); flowPanel.Controls.Add(flowRuns); flowPanel.Controls.Add(flowBar);
             FlowNew();
         }
+        Timer flowTextTimer; string flowParsed;
+        // 21 Dec QA (BUG-03/05): the script typed in the last half second - applied now, before anything reads the flow
+        // (Save, Run, switching to Steps), instead of after; the timer only saves work while typing
+        void FlowApplyText() { if (flowTextTimer != null && flowTextTimer.Enabled) FlowApplyTextNow(); }   /* only an edit still waiting */
+        void FlowApplyTextNow()
+        {
+            if (flowTextTimer != null) flowTextTimer.Stop();
+            if (flowText == null || flowCanvas == null || flowCanvas.IsDisposed || flowText.IsDisposed || flowSync || flowText.Text == flowParsed) return;
+            flowParsed = flowText.Text; FlowSnapshot(); Flows.Meta m; flow = FlowParse(Flows.Split(flowText.Text, out m)); flowMeta = m; flowSel = null; flowDirty = true; FlowAfterEdit(false);
+        }
         void FlowViewSet(string v)
         {
-            FlowEnsure(); FlowEndEdit(true); flowView = v;
+            FlowEnsure(); FlowApplyText(); FlowEndEdit(true); flowView = v;
             flowList.Visible = v == "list"; flowRuns.Visible = v == "out"; flowBuild.Visible = v == "build" && !flowScript; flowScriptArea.Visible = v == "build" && flowScript;
             if (v == "list") FlowInfosRead(true); if (v == "out") FlowKeptRead(true);
             if (v == "build") { FlowSyncText(); FlowOutStripShow(); if (flowScript) flowText.Focus(); else flowCanvas.Focus(); }
@@ -367,8 +377,9 @@ namespace AdeeboMeter
         {
             /* 21 Dec review: a new or renamed flow never replaces another one's file (two new flows were both "my-flow"), and a rename
                takes the old file away, or both ran on their schedule */
-            if (!string.Equals(Flows.SafeName(flowName), Flows.SafeName(flowFrom), StringComparison.OrdinalIgnoreCase) && File.Exists(Flows.FileOf(flowName)))
-            { string b0 = Flows.SafeName(flowName); int i = 2; while (File.Exists(Flows.FileOf(b0 + "-" + i))) i++; flowName = b0 + "-" + i; }
+            FlowApplyText();
+            if ((flowFrom == "" || !string.Equals(Flows.SafeName(flowName), Flows.SafeName(flowFrom), StringComparison.OrdinalIgnoreCase)) && File.Exists(Flows.FileOf(flowName)))
+                flowName = Flows.FreeName(flowName);   /* BUG-01: flowFrom "" (never saved) is a new flow - SafeName("") is "my-flow" too, which hid the clash */
             try { string f = Flows.Save(flowName, flowMeta, FlowScript(flow)); flowName = Path.GetFileNameWithoutExtension(f);
                   if (flowFrom != "" && !string.Equals(Flows.SafeName(flowFrom), flowName, StringComparison.OrdinalIgnoreCase)) try { File.Delete(Flows.FileOf(flowFrom)); } catch (IOException e) { Program.Log("flow rename: " + e.Message); }
                   flowFrom = flowName; flowDirty = false; flowInfosAt = DateTime.MinValue; flowBar.Invalidate(); return f; }
@@ -500,7 +511,7 @@ namespace AdeeboMeter
                     string last = run ? L.T("running now…") : f.S == null || f.S.Last == DateTime.MinValue ? L.T("not run yet") : MsWhen(f.S.Last) + " · " + L.T(f.S.Said);
                     Draw.LvDot(g, run ? 3 : lv < 0 ? 3 : Math.Min(2, lv), c3, ry + 20 * S, 8 * S, 8 * S);
                     using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(last, Draw.fSmall, run ? sub : lb, new RectangleF(c3 + 14 * S, ry + 16 * S, c4 - c3 - 26 * S, 18 * S), nw);
-                    string nx = f.Next != DateTime.MinValue ? MsWhen(f.Next) : f.T.Kind == "manual" ? "—" : string.Format(L.T("{0} of {1} runs today"), f.S == null || f.S.Day != DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ? 0 : f.S.Runs, f.M.Cap);
+                    string nx = f.Next != DateTime.MinValue ? MsWhen(f.Next) : f.T.Kind == "manual" || !f.M.On ? "—" : string.Format(L.T("{0} of {1} runs today"), f.S == null || f.S.Day != DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ? 0 : f.S.Runs, f.M.Cap);
                     g.DrawString(nx, Draw.fSmall, mut, new RectangleF(c4, ry + 16 * S, c5 - c4 - 10 * S, 18 * S), nw);
                     var sw = new RectangleF(c5, ry + 15 * S, 34 * S, 20 * S); Theme.Fill(g, sw, 10 * S, f.M.On ? Theme.Blue : Theme.Line);
                     using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, f.M.On ? sw.Right - 18 * S : sw.X + 2 * S, sw.Y + 2 * S, 16 * S, 16 * S);
@@ -548,7 +559,7 @@ namespace AdeeboMeter
             m.Items.Add(L.T("Run now"), null, delegate { string why = FlowStart(f.Name, L.T("pressed Run"), "", false, null); if (why != null) FlowFlash(why); flowList.Invalidate(); });
             m.Items.Add(L.T("Open"), null, delegate { FlowOpen(f.Name); });
             m.Items.Add(L.T("Its results"), null, delegate { flowKeptFilter = f.Name; FlowViewSet("out"); });
-            m.Items.Add(L.T("Duplicate"), null, delegate { Flows.Meta mm; string why; string body = Flows.Read(f.Name, out mm, out why); if (body == null) return; string n = f.Name + "-copy"; for (int i = 2; File.Exists(Flows.FileOf(n)); i++) n = f.Name + "-copy" + i.ToString(CultureInfo.InvariantCulture); mm.On = false; try { Flows.Save(n, mm, body); } catch (IOException e) { FlowFlash(e.Message); } FlowInfosRead(true); flowList.Invalidate(); });
+            m.Items.Add(L.T("Duplicate"), null, delegate { Flows.Meta mm; string why; string body = Flows.Read(f.Name, out mm, out why); if (body == null) return; string n = Flows.FreeName(f.Name + "-copy", "");   /* BUG-02: the old loop could test the same cut-off name forever */ mm.On = false; try { Flows.Save(n, mm, body); } catch (IOException e) { FlowFlash(e.Message); } FlowInfosRead(true); flowList.Invalidate(); });
             var del = new ToolStripMenuItem(L.T("Delete…")); del.DropDownItems.Add(L.T("Yes, delete this flow (its results stay)"), null, delegate { try { File.Delete(f.File); Flows.Ver++; } catch (IOException e) { FlowFlash(e.Message); } catch (UnauthorizedAccessException) { } FlowInfosRead(true); flowList.Invalidate(); }); m.Items.Add(del);
             m.Closed += delegate { try { BeginInvoke((Action)m.Dispose); } catch (InvalidOperationException) { m.Dispose(); } };
             m.Show(flowList, flowList.PointToClient(Cursor.Position));
@@ -1268,7 +1279,7 @@ namespace AdeeboMeter
                     float bx = fc.X + 14 * S, by = fc.Y + 68 * S; string folder = sel.Folder, flowN = sel.Flow;
                     if (File.Exists(Path.Combine(folder, "report.html"))) bx = FlowBtn(g, flowRuns, L.T("Open the report"), bx, by, false, delegate { Program.Explorer("\"" + Path.Combine(folder, "report.html") + "\""); });
                     if (File.Exists(Path.Combine(folder, "report.pdf"))) bx = FlowBtn(g, flowRuns, L.T("Open the PDF"), bx, by, false, delegate { Program.Explorer("\"" + Path.Combine(folder, "report.pdf") + "\""); });
-                    else bx = FlowBtn(g, flowRuns, L.T("Save as PDF"), bx, by, false, delegate { FlowFlash(FlowPdfFromFolder(folder) ? L.T("Saved report.pdf") : L.T("Windows' PDF printer isn't there - open the report and print it to PDF")); flowRuns.Invalidate(); });
+                    else bx = FlowBtn(g, flowRuns, L.T("Save as PDF"), bx, by, false, delegate { FlowFlash(L.T("Making the PDF...")); System.Threading.Tasks.Task.Factory.StartNew(() => { bool okp = FlowPdfFromFolder(folder); try { BeginInvoke((Action)delegate { FlowFlash(okp ? L.T("Saved report.pdf") : L.T("Windows' PDF printer isn't there - open the report and print it to PDF")); flowRuns.Invalidate(); }); } catch (InvalidOperationException) { } }, System.Threading.Tasks.TaskCreationOptions.LongRunning); flowRuns.Invalidate(); });
                     bx = FlowBtn(g, flowRuns, L.T("Open the folder"), bx, by, false, delegate { Program.Explorer("\"" + folder + "\""); });
                     if (File.Exists(Flows.FileOf(flowN))) FlowBtn(g, flowRuns, L.T("Run again"), bx, by, false, delegate { string why = FlowStart(flowN, L.T("pressed Run"), "", false, null); if (why != null) FlowFlash(why); else { FlowOpen(flowN); } });
                     ry = fc.Bottom + 16 * S;

@@ -31,7 +31,7 @@ namespace AdeeboMeter
                     }
                 case "app_passport":
                     {
-                        string name = Memory.Str(a, "app"); if (name == "") return Tuple.Create(false, "Give app: part of an installed app's name or its program, e.g. app=Teams.");
+                        string name = Memory.Word(a, "app"); if (name == "") return Tuple.Create(false, "Give app: part of an installed app's name or its program, e.g. app=Teams.");
                         var apps = AppPassport.Installed(); var found = AppPassport.Find(apps, name);
                         if (found == null) return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "found", false }, { "note", "No installed app called \"" + name + "\"." }, { "close", apps.Where(x => x.Name.IndexOf(name.Length > 3 ? name.Substring(0, 3) : name, StringComparison.OrdinalIgnoreCase) >= 0).Take(5).Select(x => (object)x.Name).ToList() } }));
                         return Tuple.Create(true, Json.Write(AppPassport.Json(AppPassport.Build(found, m))));
@@ -70,7 +70,7 @@ namespace AdeeboMeter
                     }
                 case "sessions":
                     {
-                        int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); string app = Memory.Str(a, "app"), kind = Memory.Str(a, "kind");
+                        int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); string app = Memory.Word(a, "app"), kind = Memory.Word(a, "kind");
                         if (kind != "" && kind != "game" && kind != "call" && kind != "ai") return Tuple.Create(false, "kind is game, call or ai.");
                         var l = AppTrack.Read(DateTime.Now.AddDays(-days), app, kind);
                         var per = l.GroupBy(c => c[App], StringComparer.OrdinalIgnoreCase).Select(g => Summary(g.Key, g.ToList())).OrderByDescending(d => (double)d["hours"]).Take(25).Cast<object>().ToList();
@@ -80,7 +80,7 @@ namespace AdeeboMeter
                     }
                 case "app_compare":
                     {
-                        string app = Memory.Str(a, "app"), other = Memory.Str(a, "other"); int days = (int)Math.Max(7, Math.Min(365, Memory.Num(a, "days", 90)));
+                        string app = Memory.Word(a, "app"), other = Memory.Word(a, "other"); int days = (int)Math.Max(7, Math.Min(365, Memory.Num(a, "days", 90)));
                         if (app == "") return Tuple.Create(false, "Give the app.");
                         var l = AppTrack.Read(DateTime.Now.AddDays(-days), app, "");
                         if (other != "")
@@ -96,7 +96,7 @@ namespace AdeeboMeter
                     }
                 case "storage_growth":
                     {
-                        string drive = Memory.Str(a, "drive"); if (drive == "") drive = "c"; int months = (int)Math.Max(1, Math.Min(12, Memory.Num(a, "months", 6)));
+                        string drive = Memory.Word(a, "drive"); if (drive == "") drive = "c"; int months = (int)Math.Max(1, Math.Min(12, Memory.Num(a, "months", 6)));
                         List<long[]> used; var g = FolderGrowth.Read(drive, DateTime.Today.AddMonths(-months), out used);
                         Func<long, object> Gb = b => Math.Round(b / 1073741824.0, 2);
                         Func<FolderGrowth.G, object> F = x => new Dictionary<string, object> { { "folder", x.Path }, { "gb_then", Gb(x.First) }, { "gb_now", Gb(x.Last) }, { "gb_grew", Gb(x.Delta) }, { "walks", (double)x.Points }, { "walks_it_grew", (double)x.Rises } };
@@ -112,11 +112,11 @@ namespace AdeeboMeter
                     }
                 case "sites":
                     {
-                        int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); var l = SiteHist.Read(DateTime.Now.AddDays(-days), Memory.Str(a, "site"));
+                        int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); var l = SiteHist.Read(DateTime.Now.AddDays(-days), Memory.Word(a, "site"));
                         var per = l.GroupBy(c => c[1], StringComparer.OrdinalIgnoreCase).Select(g =>
                         {
                             var ok = g.Where(c => c[2] == "1").ToList();
-                            Func<int, object> Mid = col => { var v = ok.Select(c => P(c[col])).Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); return v.Count == 0 ? (object)"" : Math.Round(v[v.Count / 2]); };
+                            Func<int, object> Mid = col => { var v = ok.Select(c => P(c[col])).Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); return v.Count == 0 ? (object)"" : Math.Round(Ring.Middle(v.ToArray())); };   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
                             return (object)new Dictionary<string, object> { { "site", g.Key }, { "checks", (double)g.Count() }, { "worked_pct", Math.Round(100.0 * ok.Count / g.Count(), 1) }, { "lookup_ms", Mid(3) }, { "connect_ms", Mid(4) }, { "tls_ms", Mid(5) },
                                 { "cert_days_left", g.Last()[6] }, { "failures", g.Where(c => c[2] != "1").Reverse().Take(20).Select(c => (object)(c[0].Replace('T', ' ') + " " + c[8] + (c[9] != "" ? " (on " + c[9] + ")" : ""))).ToList() } };
                         }).ToList();
@@ -141,8 +141,8 @@ namespace AdeeboMeter
                         d["verdict"] = say;
                         var act = AgentDoor.Activity(m); d["advice"] = act["advice"]; d["user"] = act["states"]; d["agents_running"] = (double)Agents.Current.List.Count;
                         d["evidence"] = new Dictionary<string, object> { { "agents", Agents.Current.List.Select(x => (object)(x.Name + " " + x.Status + " " + Math.Round(x.Cpu) + "% cpu " + Math.Round(x.MemMb) + " MB")).ToList() }, { "idle_minutes", act["idle_minutes"] }, { "models_fit", AgentLab.Models().Select(x => (object)(x.Name + ": " + x.Fit)).ToList() } };
-                        string mode = Memory.Str(a, "mode"); if (mode != "standard" && mode != "evidence") mode = "compact";
-                        return Tuple.Create(true, Json.Write(AgentDoor.Shape(d, mode, Memory.Str(a, "cursor"))));
+                        string mode = Memory.Word(a, "mode"); if (mode != "standard" && mode != "evidence") mode = "compact";
+                        return Tuple.Create(true, Json.Write(AgentDoor.Shape(d, mode, Memory.Word(a, "cursor"))));
                     }
             }
             return Tuple.Create(false, "Unknown: " + tool);

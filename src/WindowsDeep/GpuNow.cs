@@ -359,7 +359,7 @@ namespace AdeeboMeter
         {
             var v = vals.Where(z => !double.IsNaN(z)).OrderBy(z => z).ToList();
             if (v.Count == 0) return new[] { double.NaN, double.NaN, double.NaN };
-            return new[] { v[0], v[v.Count / 2], v[v.Count - 1] };
+            return new[] { v[0], AdeeboMeter.Ring.Middle(v.ToArray()), v[v.Count - 1] };   /* QA BUG-14: the true middle (mean of two for an even count) */
         }
 
         // ---------------------------------------------------------------- what it all means, in one line (the GPU page, Gamer, the Terminal, the assistants)

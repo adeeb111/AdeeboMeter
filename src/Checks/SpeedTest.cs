@@ -256,7 +256,7 @@ IPAddress[] found;
                 default: return "";
             }
         }
-        static double Median(List<double> l) { lock (l) { if (l.Count == 0) return double.NaN; var s = l.OrderBy(x => x).ToList(); return s[s.Count / 2]; } }
+        static double Median(List<double> l) { lock (l) return Ring.Middle(l.ToArray()); }   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
         // ping, or (servers that don't answer ping) a timed connection to port 443
         static double One(IPAddress ip) { var r = Icmp.Echo(ip, 32, 64, false, 1000, false); return r.Status == Icmp.Ok && r.Rtt >= 0 ? Math.Max(0.5, r.Rtt) : GamePing.TcpMs(ip, 443, 1000); }
         static double Ping(IPAddress ip, int n, Func<bool> stop)

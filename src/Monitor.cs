@@ -635,15 +635,27 @@ namespace AdeeboMeter
         int IfEvery { get { return Cfg.Preset == "penny" ? 60 : ViewOpen && ViewActive ? 10 : 30; } }   /* 19 Dec (H3-9): a covered window is paced like a closed one */   /* adapters, the ARP table and drives: 10 s with the window open, 30 s otherwise */
         void ProbeDns()
         {
-            int r0 = resumes; double ms; int rc = DnsTime("www.microsoft.com", out ms);
+            int r0 = resumes; double ms; int rc = DnsTimeBounded("www.microsoft.com", out ms); if (rc == -1) return;   /* -1: the last lookup is still out - no second one on top */
             // tool-run 22 Nov: "DNS is slow (22116417 ms)" - a lookup that spanned sleep is no measurement, answered or failed (R2-038);
             // a real slow answer stays (only one longer than 2 minutes - Windows gives up long before - is taken as a sleep too)
             if (resumes != r0 || ms > 120000) return;
             bool failed = rc != 0 && rc != 9003 && rc != 9501;
             // carry-over D1-A2: one failure is asked again (another name, 2 s later) before the headline turns red - a single lost
             // UDP packet isn't "DNS lost the phone book"
-            if (failed) { System.Threading.Thread.Sleep(2000); double ms2; int rc2 = DnsTime("www.cloudflare.com", out ms2); if (resumes != r0) return; if (!(rc2 != 0 && rc2 != 9003 && rc2 != 9501)) { failed = false; ms = ms2; } }
+            if (failed) { System.Threading.Thread.Sleep(2000); double ms2; int rc2 = DnsTimeBounded("www.cloudflare.com", out ms2); /* -1 (the first is still waiting after 7 s) is a failure too */ if (resumes != r0) return; if (!(rc2 != 0 && rc2 != 9003 && rc2 != 9501)) { failed = false; ms = ms2; } }
             lock (L) { DnsFailedLast = failed; Dns.Add(failed ? double.NaN : ms); }
+        }
+        // 21 Dec (a timeout everywhere): the lookup on its own thread, 5 s at most - DnsQuery waits for Windows' own retries (10-30 s)
+        // and held the router and internet pings behind it. 5 s without an answer is a failed lookup (1460 = timed out); a lookup
+        // still out when the next is due skips that one (-1)
+        static volatile int dnsOut;
+        static int DnsTimeBounded(string name, out double ms)
+        {
+            ms = double.NaN; if (System.Threading.Interlocked.CompareExchange(ref dnsOut, 1, 0) != 0) return -1;
+            double m = double.NaN; int rc = 0;
+            var t = System.Threading.Tasks.Task.Factory.StartNew(() => { try { rc = DnsTime(name, out m); } finally { System.Threading.Interlocked.Exchange(ref dnsOut, 0); } }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
+            if (!t.Wait(5000)) { ms = 5000; return 1460; }
+            ms = m; return rc;
         }
         // A real lookup that skips the local cache, so it measures the DNS server itself.
         public static int DnsTime(string name, out double ms)

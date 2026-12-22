@@ -875,7 +875,7 @@ namespace AdeeboMeter
                 int n = Math.Min(hops.Count, hopMs[hopMs.Count - 1].Length), cnt = hopMs.Count;
                 // each hop's own usual time (the median before the last two samples)
                 var med = new double[n];
-                for (int i = 0; i < n; i++) { int idx = i; var u = hopMs.Take(cnt - 2).Select(x => idx < x.Length ? x[idx] : double.NaN).Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); med[i] = u.Count >= 3 ? u[u.Count / 2] : double.NaN; }
+                for (int i = 0; i < n; i++) { int idx = i; var u = hopMs.Take(cnt - 2).Select(x => idx < x.Length ? x[idx] : double.NaN).Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); med[i] = u.Count >= 3 ? Ring.Middle(u.ToArray()) : double.NaN; }   /* QA 21 Dec (BUG-14): even count - mean of the two middles */
                 Func<int, int, bool> up = (sample, i) => { var v = hopMs[sample]; return i < v.Length && !double.IsNaN(v[i]) && !double.IsNaN(med[i]) && v[i] > med[i] * 2 && v[i] > med[i] + 25; };
                 Func<int, int, bool> stays = (sample, i) => { var v = hopMs[sample]; return i < v.Length && !double.IsNaN(v[i]) && !double.IsNaN(med[i]) && v[i] > med[i] + 15; };
                 for (int i = 0; i < n; i++)

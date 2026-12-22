@@ -433,6 +433,40 @@ namespace AdeeboMeter
                 if (!Mcp.Tools.Any(t => t[0] == "app_passport" && t[3] == "1")) bad.Add("app_passport tool");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("QA 21 Dec: flow names never clash or loop, a flow too big to read is never saved, MCP answers bad messages", () =>
+            {
+                var bad = new List<string>(); string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-qa-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    Flows.DirOverride = dir; Flows.Testing = true; System.IO.Directory.CreateDirectory(dir);
+                    // BUG-02: a 60-letter name, copied again and again - each copy a new file, and it always ends
+                    string longName = new string('a', 60); Flows.Save(longName, new Flows.Meta(), "echo 1\n");
+                    var names = new HashSet<string>(); var sw = System.Diagnostics.Stopwatch.StartNew();
+                    for (int i = 0; i < 12; i++) { string n = Flows.FreeName(longName + "-copy", ""); if (!names.Add(n) || n.Length > 60 || Flows.SafeName(n) != n) bad.Add("copy name " + n); Flows.Save(n, new Flows.Meta(), "echo 1\n"); }
+                    if (sw.Elapsed.TotalSeconds > 5) bad.Add("copies took " + sw.Elapsed.TotalSeconds + " s");
+                    // BUG-01: a new flow is "my-flow" - when one exists, the new one gets its own name
+                    Flows.Save("my-flow", new Flows.Meta(), "echo mine\n"); if (Flows.FreeName("") == "my-flow" || Flows.FreeName("my-flow") == "my-flow") bad.Add("a new flow took my-flow");
+                    // BUG-06: the 100th ready-made copy doesn't overwrite the 99th
+                    string id = Flows.Ready[0][0]; var made = new HashSet<string>(); for (int i = 0; i < 102; i++) { string n = Flows.UseReady(id); if (!made.Add(n)) { bad.Add("ready-made copy reused " + n); break; } }
+                    // BUG-07: over 512 KB is refused at Save
+                    try { Flows.Save("huge", new Flows.Meta(), new string('x', 600 * 1024)); bad.Add("a 600 KB flow was saved"); } catch (System.IO.IOException) { }
+                    if (System.IO.File.Exists(Flows.FileOf("huge"))) bad.Add("the huge flow left a file");
+                }
+                finally { Flows.DirOverride = null; Flows.Testing = false; try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { } }
+                // BUG-08/09/10: MCP
+                Func<string, Tuple<bool, string>> none = null; Func<string, Dictionary<string, object>, Tuple<bool, string>> fake = (t, a) => Tuple.Create(true, "{}");
+                Func<string, double> code = line => { var r = Mcp.Handle(line, fake); var d = r == null ? null : Json.ParseWhole(r) as Dictionary<string, object>; object e; return d != null && d.TryGetValue("error", out e) && e is Dictionary<string, object> ? (double)((Dictionary<string, object>)e)["code"] : 0; };
+                if (code("{\"id\":1,\"method\":\"ping\"}") != -32600) bad.Add("no jsonrpc accepted");
+                if (code("{\"jsonrpc\":\"1.0\",\"id\":1,\"method\":\"ping\"}") != -32600) bad.Add("jsonrpc 1.0 accepted");
+                if (code("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}") != 0) bad.Add("a good ping failed");
+                if (code("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"whats\",\"arguments\":[1]}}") != -32602) bad.Add("array arguments taken as none");
+                if (code("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":5}") != -32602) bad.Add("number params accepted");
+                if (code("[1,2]") != -32600) bad.Add("a batch got no Invalid request");
+                if (code("{nope") != -32700) bad.Add("broken JSON got no Parse error");
+                var big = Mcp.Handle("{\"jsonrpc\":\"2.0\",\"params\":{\"id\":5},\"id\":9007199254740993,\"method\":\"ping\"}", fake) ?? ""; if (big.IndexOf("\"id\":9007199254740993", StringComparison.Ordinal) < 0) bad.Add("a big id came back changed: " + big);   /* BUG-40 */
+                if (none != null) bad.Add("");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("GPU and Hardware 21 Dec: engines, held back, nvidia-smi line, verdicts, holding back, model fits, rows, answers, flow events", () =>
             {
                 var bad = new List<string>();

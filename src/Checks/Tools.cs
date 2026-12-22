@@ -160,7 +160,7 @@ namespace AdeeboMeter
                     if (!DnsAsk.Answered(ans)) fails++; else times.Add(sw.Elapsed.TotalMilliseconds);   /* "no such name" for these is a failure too */
                 }
                 times.Sort();
-                res.Add(Tuple.Create(s[1], times.Count > 0 ? times[times.Count / 2] : double.NaN, fails));
+                res.Add(Tuple.Create(s[1], times.Count > 0 ? Ring.Middle(times.ToArray()) : double.NaN, fails));
             }
             var r = new List<string[]>(); var best = res.Where(t => !double.IsNaN(t.Item2)).OrderBy(t => t.Item2).FirstOrDefault();
             var me = res.FirstOrDefault();

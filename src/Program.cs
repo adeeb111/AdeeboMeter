@@ -951,7 +951,7 @@ namespace AdeeboMeter
                     try { p.WaitForExit(3000); } catch (InvalidOperationException) { }   /* reaped, so its pipes close and the readers end */
                     t.Wait(1000); et.Wait(1000); return "";
                 }
-                p.WaitForExit();   /* the redirected streams reach their end */
+                p.WaitForExit(10000);   /* 21 Dec (a timeout everywhere): the int overload - the stream readers below have their own 10 s; the no-limit one waited for a child that kept the pipe open */
                 bool done = t.Wait(10000); et.Wait(1000);   /* L-72: a long output gets time to finish, not 1 s */
                 if (!done) { timedOut = true; Program.Log("helper " + Path.GetFileName(exe) + ": its output didn't finish within 10 s - treated as timed out"); }   /* hunters17 CORE-L8: "" was the same as "printed nothing" */
                 return done ? t.Result : "";

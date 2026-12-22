@@ -142,6 +142,50 @@ namespace AdeeboMeter
                 if (FullView.ShPlain("\u001B[31mred\u001B[0m \u001B]0;title\u0007x\u0007") != "red x") bad.Add("escapes: " + FullView.ShPlain("\u001B[31mred\u001B[0m \u001B]0;title\u0007x\u0007"));
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("QA 21 Dec round 4: finance calculators - fees, signs, bad text, huge values, position size, aligned lists, strict numbers, tons, whole-word futures", () =>
+            {
+                var bad = new List<string>();
+                Func<List<string[]>, string> all = rows => string.Join(" | ", rows.Select(r => r[1] + ": " + r[2]));
+                Func<List<string[]>, bool> refused = rows => rows.Count == 1 && rows[0][0] == "2";
+                Func<List<string[]>, string, string> val = (rows, name) => { var r = rows.FirstOrDefault(z => z[1] == name); return r == null ? "" : r[2]; };
+                /* BUG-82: ".5%" is 0.5%, the same answer as "0.5%" */
+                if (all(Calc.Pnl("100", "110", "100", ".5%")) != all(Calc.Pnl("100", "110", "100", "0.5%"))) bad.Add(".5% isn't 0.5%: " + all(Calc.Pnl("100", "110", "100", ".5%")));
+                /* BUG-83: two percentages add up (0.5% + 0.25% = 0.75%) - never the second ignored */
+                if (all(Calc.Pnl("100", "110", "100", "0.5% 0.25%")) != all(Calc.Pnl("100", "110", "100", "0.75%"))) bad.Add("two percentages: " + all(Calc.Pnl("100", "110", "100", "0.5% 0.25%")));
+                if (all(Calc.Pnl("100", "110", "100", "9.99, 0.5 % fx")) != all(Calc.Pnl("100", "110", "100", "9.99 + 0.5%"))) bad.Add("the form's fee text");
+                /* BUG-84: "- $5" is a negative fee - refused */
+                foreach (var f in new[] { "- $5", "-$5", "$-5", "-5", "0.5% -0.1%" }) if (!refused(Calc.Pnl("100", "110", "100", f))) bad.Add("negative fee taken: " + f);
+                /* BUG-85: fee text that doesn't read is refused, never zero fees */
+                foreach (var f in new[] { "abc", "five dollars", "1.2.3", "5 bananas", "9.99, 1, 2" }) if (!refused(Calc.Pnl("100", "110", "100", f))) bad.Add("junk fee taken: " + f);
+                if (!refused(Calc.Pnl("100", "110", "100", "60% 50%"))) bad.Add("percentages over 100% taken");
+                /* BUG-86: huge inputs or results - a refusal, never NaN/Infinity */
+                foreach (var rows in new[] { Calc.Pnl("1e300", "1e300", "1e300", ""), Calc.Pnl("999999999999", "999999999999", "999999999999", ""), Calc.FuturesCalc("Gold", "999999999999", "999999999999", "99"), Calc.AvgCost("1e11, 1e11", "1e11, 1e11"), Calc.TickRate("1e-300", "40", "2"), Calc.CompoundCalc("1e400", "0", "5", "10") })
+                { string s = all(rows); if (s.Contains("NaN") || s.Contains("Infinity") || s.Contains("∞") || !refused(rows)) bad.Add("huge: " + s); }
+                /* BUG-87: 1000 at 1% (10) with 0.10 a share at risk is 100 shares, not 99 */
+                if (!val(Calc.PosSize("1000", "1%", "1.10", "1.00"), "Shares").StartsWith("100 ", StringComparison.Ordinal)) bad.Add("position size: " + all(Calc.PosSize("1000", "1%", "1.10", "1.00")));
+                if (!val(Calc.PosSize("20000", "1%", "50", "47"), "Shares").StartsWith("66 ", StringComparison.Ordinal)) bad.Add("position size 20000/1%/50/47");
+                /* BUG-88: a bad entry in either list is named (never dropped), and the lists must be the same length */
+                var ac = Calc.AvgCost("50, abc, 40", "10, 10, 20"); if (!refused(ac) || ac[0][2].IndexOf("entry 2", StringComparison.Ordinal) < 0) bad.Add("bad price entry: " + all(ac));
+                ac = Calc.AvgCost("50, 45, 40", "10, x, 20"); if (!refused(ac) || ac[0][1] != "Shares" || ac[0][2].IndexOf("entry 2", StringComparison.Ordinal) < 0) bad.Add("bad share entry: " + all(ac));
+                if (!refused(Calc.AvgCost("50, 45, 40", "10, 20"))) bad.Add("lists of different lengths taken");
+                if (!val(Calc.AvgCost("50, 45, 40", "10, 10, 20"), "Average cost").StartsWith("$" + (43.75).ToString("N2", System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal)) bad.Add("avg cost: " + all(Calc.AvgCost("50, 45, 40", "10, 10, 20")));
+                if (!val(Calc.AvgCost("1,000; 2,000", "1; 1"), "Average cost").StartsWith("$" + (1500.0).ToString("N0", System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal)) bad.Add("thousands in a list: " + all(Calc.AvgCost("1,000; 2,000", "1; 1")));
+                /* BUG-89: strict numbers - "1.2.3" is refused, the usual ways of writing a number still read */
+                if (!refused(Calc.CompoundCalc("1.2.3", "0", "5", "10"))) bad.Add("1.2.3 read: " + all(Calc.CompoundCalc("1.2.3", "0", "5", "10")));
+                foreach (var c in new[] { new object[] { ".5", 0.5 }, new object[] { "1,5", 1.5 }, new object[] { "1,234.5", 1234.5 }, new object[] { "1.234,5", 1234.5 }, new object[] { "1 000,5", 1000.5 }, new object[] { "$12.40", 12.4 }, new object[] { "- $5", -5.0 }, new object[] { "1e3", 1000.0 }, new object[] { "75 a barrel", 75.0 }, new object[] { "2%", 2.0 } })
+                { double v = Calc.MNum((string)c[0]); if (Math.Abs(v - (double)c[1]) > 1e-9) bad.Add((string)c[0] + " read as " + v); }
+                foreach (var j in new[] { "1.2.3", "12abc", "50, 45", "--5", "1e400", "abc", "5 apples" }) if (!double.IsNaN(Calc.MNum(j))) bad.Add(j + " read as " + Calc.MNum(j));
+                /* BUG-90: long ton 2240 lb (1016.0469 kg), short ton 2000 lb, tonne 1000 kg */
+                if (val(Calc.ComConv("1", "long ton", ""), "kg") != (1016.0469).ToString("N0", System.Globalization.CultureInfo.CurrentCulture)) bad.Add("long ton: " + all(Calc.ComConv("1", "long ton", "")));
+                if (val(Calc.ComConv("1", "long ton", ""), "lb") != (2240.0).ToString("N0", System.Globalization.CultureInfo.CurrentCulture)) bad.Add("long ton in lb: " + val(Calc.ComConv("1", "long ton", ""), "lb"));
+                if (val(Calc.ComConv("1", "ton", ""), "lb") != (2000.0).ToString("N0", System.Globalization.CultureInfo.CurrentCulture)) bad.Add("short ton in lb: " + val(Calc.ComConv("1", "ton", ""), "lb"));
+                if (val(Calc.ComConv("1", "metric tons", ""), "kg") != (1000.0).ToString("N0", System.Globalization.CultureInfo.CurrentCulture)) bad.Add("metric ton");
+                /* BUG-91: whole words - "goldfish" isn't gold; the names and symbols still are */
+                if (!refused(Calc.FuturesCalc("goldfish", "2000", "1", ""))) bad.Add("goldfish read as a contract");
+                foreach (var c in new[] { "Gold", "gold", "GC", "natural gas", "crude", "WTI crude oil", "soybeans" }) if (refused(Calc.FuturesCalc(c, "50", "1", ""))) bad.Add("contract not found: " + c);
+                if (val(Calc.FuturesCalc("natural gas", "3", "1", ""), "One contract controls").IndexOf("MMBtu", StringComparison.Ordinal) < 0) bad.Add("natural gas isn't natural gas");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

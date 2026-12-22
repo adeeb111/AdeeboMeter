@@ -202,11 +202,11 @@ namespace AdeeboMeter
             try
             {
                 var q = new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName, "*[System[Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and (EventID=1) and TimeCreated[timediff(@SystemTime) <= 1209600000]]]") { ReverseDirection = true };
-                using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q)) for (int i = 0; i < 200; i++) using (var e = r.ReadEvent()) { if (e == null) break; var w = ParseWake(e.ToXml()); if (w != null) l.Add(w); }
+                using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q)) for (int i = 0; i < 200; i++) using (var e = r.ReadEvent(TimeSpan.FromSeconds(10))) { if (e == null) break; var w = ParseWake(e.ToXml()); if (w != null) l.Add(w); }
                 if (l.Count == 0)
                 {
                     var q2 = new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName, "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=507) and TimeCreated[timediff(@SystemTime) <= 1209600000]]]");
-                    using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q2)) using (var e = r.ReadEvent()) modern = e != null;
+                    using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q2)) using (var e = r.ReadEvent(TimeSpan.FromSeconds(10))) modern = e != null;
                 }
             }
             catch (Exception e) { if (!(e is System.Diagnostics.Eventing.Reader.EventLogException || e is UnauthorizedAccessException || e is PlatformNotSupportedException || e is NotImplementedException)) throw; return One(R(3, "Wake-ups", "Windows' log couldn't be read", "", "u")); }

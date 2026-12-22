@@ -357,6 +357,41 @@ namespace AdeeboMeter
                 var rows = SysTools.Ping6("::1", new Toolkit.Run { Stop = true });
                 if (rows.Count == 0 || !rows[0][2].StartsWith("0 of 0 answered", StringComparison.Ordinal)) throw new InvalidOperationException("a run stopped before any ping says: " + (rows.Count == 0 ? "nothing" : rows[0][2]));
             });
+            T("QA 21 Dec round 4: AWK - regex operands, side effects once, number output, truth, uninit, string types, arrays, split, POSIX classes, leftmost-longest, gsub, substr, printf flags, OFMT", () =>
+            {
+                var bad = new List<string>();
+                Func<string, string, string> run = (prog, input) => { var a = new ShellAwk(prog, " ", new List<KeyValuePair<string, string>>()); var o = new StringBuilder(); a.Out = x => o.Append(x); a.Cancelled = () => false; try { a.Run(new List<string> { input }); } catch (FormatException e) { return "ERR " + e.Message; } return o.ToString().TrimEnd('\n'); };
+                string[][] cases =
+                {
+                    new[] { "{print ($2 ~ /2/), ($1 ~ /2/)}", "10 2", "1 0" },   /* BUG-66 */
+                    new[] { "{print ($1 !~ /2/)}", "10 2", "1" },
+                    new[] { "{a = 1; b[a++]++; print a, b[1], (2 in b)}", "x", "2 1 0" },   /* BUG-67 */
+                    new[] { "{i = 1; $(i++) += 5; print i, $0}", "1 2", "2 6 2" },
+                    new[] { "BEGIN {i = 1; c[i++] -= 3; print i, c[1]}", "", "2 -3" },
+                    new[] { "BEGIN {print (1/3)*3, 0.1+0.2, 1/3, 7}", "", "1 0.3 0.333333 7" },   /* BUG-68 */
+                    new[] { "BEGIN {if (\"0\") print \"t\"; else print \"f\"}", "", "t" },   /* BUG-69 */
+                    new[] { "{if ($1) print \"t\"; else print \"f\"}", "0", "f" },
+                    new[] { "BEGIN {print (x == 0), (x == \"\")}", "", "1 1" },   /* BUG-70 */
+                    new[] { "BEGIN {x = \"10\"; y = x; print (y < 2)}", "", "1" },   /* BUG-71 */
+                    new[] { "{x = $1; y = x; print (y < 2)}", "10", "0" },
+                    new[] { "BEGIN {x = a[\"k\"]; print (\"k\" in a), (\"j\" in a)}", "", "1 0" },   /* BUG-72 */
+                    new[] { "BEGIN {n = split(\"abc\", a, \"\"); print n, a[1], a[2], a[3]}", "", "3 a b c" },   /* BUG-73 */
+                    new[] { "BEGIN {n = split(\"a,b;c\", a, /(,|;)/); print n, a[1], a[2], a[3]}", "", "3 a b c" },   /* BUG-74 */
+                    new[] { "{print ($0 ~ /^[[:alpha:]]+[[:digit:]][[:space:]][[:upper:]][[:lower:]][[:punct:]][[:xdigit:]][[:blank:]][[:alnum:]][[:graph:]][[:print:]]$/)}", "ab1 Xy!f 9~ ", "1" },   /* BUG-75 */
+                    new[] { "{gsub(/[^[:alnum:]]/, \"_\"); print}", "a-b c", "a_b_c" },
+                    new[] { "BEGIN {match(\"aa\", \"a|aa\"); print RSTART, RLENGTH}", "", "1 2" },   /* BUG-76 */
+                    new[] { "BEGIN {s = \"aaa\"; gsub(/a|aa/, \"<&>\", s); print s}", "", "<aa><a>" },
+                    new[] { "BEGIN {s = \"abc\"; gsub(/.*/, \"X\", s); t = \"abc\"; gsub(/x*/, \"-\", t); print s, t}", "", "X -a-b-c-" },   /* BUG-77 */
+                    new[] { "BEGIN {print substr(\"abcdef\", 1.7, 2), substr(\"abc\", 0, 2)}", "", "ab a" },   /* BUG-78 */
+                    new[] { "BEGIN {printf \"%#x %#X %#o\", 42, 42, 8}", "", "0x2a 0X2A 010" },   /* BUG-79 */
+                    new[] { "BEGIN {printf \"%.4d|%5.3d|%-5.3d|%.0d|%+.3d\", 42, 7, 7, 0, 5}", "", "0042|  007|007  ||+005" },   /* BUG-80 */
+                    new[] { "BEGIN {OFMT = \"%.2f\"; print 1.5; x = 1.5 \"\"; print x; print 3}", "", "1.50\n1.5\n3" },   /* BUG-81 */
+                    new[] { "BEGIN {CONVFMT = \"%.3f\"; y = 3.14159 \"\"; print y}", "", "3.142" },
+                    new[] { "BEGIN {for (i = 0; i < 3; i++) s += i; print s}", "", "3" },
+                };
+                foreach (var c in cases) { string r = run(c[0], c[1]); if (r != c[2]) bad.Add(c[0] + " => " + Draw.Trunc(r, 60) + " (want " + c[2] + ")"); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

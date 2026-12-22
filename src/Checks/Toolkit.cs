@@ -250,7 +250,7 @@ namespace AdeeboMeter
                 for (int i = 0; i < max && !stop() && !run.Stop; i++) { if (dst == null) break; var sw = Stopwatch.StartNew(); var r = Icmp.Echo(dst, 32, 128, false, 1000, false); double v = r.Status == Icmp.Ok ? Math.Max(r.Rtt, 0.5) : double.NaN; l.Add(v); run.Add(v); int w = 250 - (int)sw.ElapsedMilliseconds; if (w > 0) Thread.Sleep(w); }
                 return l;
             };
-            Func<List<double>, double> med = l => { var v = l.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); return v.Count == 0 ? double.NaN : v[v.Count / 2]; };
+            Func<List<double>, double> med = l => Ring.Middle(l.ToArray());   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
             run.Status = string.Format(L.T("Idle latency to {0}..."), dst);
             double idle = med(pings(20, () => false));
             // the server doesn't answer pings: pinging somewhere else could measure a different path (lab server, split-tunnel VPN) - say so instead

@@ -8753,3 +8753,5 @@ last used {0}	آخر استخدام {0}
 {0} on disk	{0} على القرص
 Checked once a day while the PC is idle. Nothing is deleted for you.	يُفحص مرة يوميًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
 Only {0} free on {1} - updates can fail when a drive is this full	المساحة الحرة {0} فقط على {1} - قد تفشل التحديثات عندما يمتلئ القرص إلى هذا الحد
+{0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	تعذّر حذف {0} من ملفات السجل لأن برنامجًا آخر يفتحها. أغلقه وانقر على حذف مرة أخرى.
+Making the PDF...	جارٍ إنشاء PDF...

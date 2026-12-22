@@ -113,7 +113,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("recorder cap: " + e.Message); }
         }
-        public static void Clear() { lock (k) cur = null; try { if (Directory.Exists(RecDir)) foreach (var f in Directory.GetFiles(RecDir)) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        public static int Clear() { lock (k) cur = null; return History.DeleteAll(RecDir); }   /* QA 21 Dec (BUG-12): every file tried; how many are left */
         // an incident's seconds, a page at a time (the header first); null when there is no file
         public static List<string> Read(long inc, int page, int per, out int total)
         {

@@ -14,7 +14,8 @@ namespace AdeeboMeter
     // (.csv.gz, ~15 KB a day) and only opened when you look at them. Every night anything older than your setting goes.
     static class History
     {
-        public static string Dir { get { return Path.Combine(Program.DataDir, "history"); } }   /* a portable copy keeps its own (data\history beside it); installed: %LOCALAPPDATA%\AdeeboMeter\history */
+        public static string Dir { get { return DirOverride ?? Path.Combine(Program.DataDir, "history"); } }
+        internal static string DirOverride;   /* the self-test: a folder of its own */   /* a portable copy keeps its own (data\history beside it); installed: %LOCALAPPDATA%\AdeeboMeter\history */
         static readonly object k = new object(); static DateTime lastPrune = DateTime.UtcNow;   /* review: start-up runs the first tidy (45 s later on a light PC) */ static readonly char[] CommaSep = { ',' };
         static string Name(DateTime d) { return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
         static string FileFor(DateTime d, string kind) { return Path.Combine(Dir, Name(d) + (kind == "ev" ? "-events" : "") + ".csv"); }
@@ -86,42 +87,20 @@ namespace AdeeboMeter
                     foreach (var f0 in Directory.GetFiles(Dir)) { string n0 = Path.GetFileName(f0); DateTime d0; if (n0.Length >= 10 && DateTime.TryParseExact(n0.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d0) && d0 <= DateTime.Today && d0 > newest) newest = d0; }
                     if (newest != DateTime.MinValue) { var keepFrom = newest.AddDays(-(Math.Max(1, Cfg.HistoryDays) - 1)); if (keepFrom < cut) cut = keepFrom; }
                     foreach (var f in Directory.GetFiles(Dir))
-                    try
                     {
-                        string n = Path.GetFileName(f); DateTime d;
-                        if (n.Length < 10 || !DateTime.TryParseExact(n.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
-                        if (d < cut) { File.Delete(f); continue; }
-                        if (n.EndsWith(".packing", StringComparison.OrdinalIgnoreCase))
+                        string n = Path.GetFileName(f), day = n.EndsWith(".packing", StringComparison.OrdinalIgnoreCase) ? f.Substring(0, f.Length - ".packing".Length) : f;
+                        try
                         {
-                            // R2-041: left by a tidy that stopped. In the .gz only if the .gz was written after it (a .gz older than the day's
-                            // lines means the merge never finished - the lines go back to the .csv, and are merged on this pass or the next)
-                            string csv = f.Substring(0, f.Length - ".packing".Length), gz0 = csv + ".gz";
-                            if (File.Exists(gz0) && File.GetLastWriteTimeUtc(gz0) > File.GetLastWriteTimeUtc(f)) File.Delete(f);
-                            else if (!File.Exists(csv)) File.Move(f, csv);
-                            continue;
+                            DateTime d;
+                            if (n.Length < 10 || !DateTime.TryParseExact(n.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                            if (!File.Exists(f)) continue;   /* its day was packed a moment ago, with its .packing */
+                            if (d < cut) { File.Delete(f); continue; }
+                            // QA 21 Dec (BUG-13): a .packing left by a pack that stopped is finished now, whatever the day; a finished day's .csv is packed
+                            if (day != f || (d < DateTime.Today && n.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))) Pack(day);
                         }
-                        if (d < DateTime.Today && n.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-                        {
-                            // a day already compressed can still get a late .csv (clock or time-zone change): add to it, never replace it
-                            // bug-hunt L-46: the .csv is renamed aside first, so if its delete fails the day isn't read twice
-                            string gz = f + ".gz", tmp = gz + ".tmp", packing = f + ".packing";
-                            File.Move(f, packing); bool merged = false;
-                            try
-                            {
-                                using (var dst = File.Create(tmp))
-                                using (var z = new GZipStream(dst, CompressionLevel.Optimal))
-                                {
-                                    if (File.Exists(gz)) using (var old = File.OpenRead(gz)) using (var oz = new GZipStream(old, CompressionMode.Decompress)) CopyCapped(oz, z, 64L << 20);   /* bug-hunt L-265: a day is a few MB - a bigger one isn't ours */
-                                    using (var src = File.OpenRead(packing)) src.CopyTo(z);
-                                }
-                                Program.ReplaceFile(tmp, gz); merged = true;
-                                File.Delete(packing);
-                            }
-                            finally { if (!merged && File.Exists(packing) && !File.Exists(f)) File.Move(packing, f); }   /* not merged: the day goes back as it was */
-                        }
+                        // one damaged day never stops the others: it's left as it is (its temp file removed), the rest go on
+                        catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("history tidy " + n + ": " + e.Message); try { File.Delete(day + ".gz.tmp"); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                     }
-                    // one damaged day never stops the others: it's left as it is (its temp file removed), the rest go on
-                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("history tidy " + Path.GetFileName(f) + ": " + e.Message); try { File.Delete(f + ".gz.tmp"); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                 }
                 catch (Exception e) { Program.Log("history tidy: " + e.Message); }
             }
@@ -166,7 +145,57 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("data tidy " + pattern + ": " + e.Message); }
             return gone;
         }
-        public static void Clear() { lock (k) { try { if (Directory.Exists(Dir)) foreach (var f in Directory.GetFiles(Dir)) File.Delete(f); } catch (Exception e) { Program.Log("history clear: " + e.Message); } } }
+        // Moves a day's plain lines (<day>.csv, and a <day>.csv.packing a stopped pack left) into <day>.csv.gz. Caller holds k.
+        // QA 21 Dec (BUG-13): one step counts - the .gz replaced in one go with the old day plus the new lines at its end. Cut off
+        // before it, nothing changed; after it, the leftovers are exactly the end of the .gz, which is how the next pass (or the
+        // next read) knows they're in, and only deletes them - never added twice, never left unread.
+        // a day already compressed can still get a late .csv (clock or time-zone change): added to it, never replacing it
+        internal static void Pack(string csv)
+        {
+            string gz = csv + ".gz", tmp = gz + ".tmp", packing = csv + ".packing";
+            if (File.Exists(csv) && !File.Exists(packing)) File.Move(csv, packing);   /* bug-hunt L-46: renamed aside first, so a failed delete never has the day read twice */
+            var parts = new List<string>(); if (File.Exists(packing)) parts.Add(packing); if (File.Exists(csv)) parts.Add(csv);
+            if (parts.Count == 0) return;
+            byte[] old = new byte[0];
+            if (File.Exists(gz)) using (var s = File.OpenRead(gz)) using (var oz = new GZipStream(s, CompressionMode.Decompress)) using (var ms = new MemoryStream()) { CopyCapped(oz, ms, 64L << 20); old = ms.ToArray(); }   /* bug-hunt L-265: a day is a few MB - a bigger one isn't ours */
+            var data = parts.Select(p => Ended(File.ReadAllBytes(p))).ToList();
+            int done = 0;   /* how many of the parts, in order, the .gz already ends with */
+            for (int j = data.Count; j >= 1 && done == 0; j--) if (EndsWith(old, data.Take(j).ToList())) done = j;
+            var rest = data.Skip(done).Where(b => b.Length > 0).ToList();
+            if (rest.Count > 0)
+            {
+                using (var dst = File.Create(tmp))
+                using (var z = new GZipStream(dst, CompressionLevel.Optimal)) { z.Write(old, 0, old.Length); foreach (var b in rest) z.Write(b, 0, b.Length); }
+                Program.ReplaceFile(tmp, gz);
+            }
+            foreach (var p in parts) File.Delete(p);
+        }
+        static byte[] Ended(byte[] b) { if (b.Length == 0 || b[b.Length - 1] == (byte)'\n') return b; var r = new byte[b.Length + 2]; Buffer.BlockCopy(b, 0, r, 0, b.Length); r[b.Length] = (byte)'\r'; r[b.Length + 1] = (byte)'\n'; return r; }   /* a line cut off by a power cut never joins the next one */
+        static bool EndsWith(byte[] all, List<byte[]> tail)
+        {
+            long n = tail.Sum(b => (long)b.Length); if (n == 0 || n > all.Length) return n == 0;
+            long at = all.Length - n;
+            foreach (var b in tail) for (int i = 0; i < b.Length; i++) if (all[at++] != b[i]) return false;
+            return true;
+        }
+        // a read that finds a .packing finishes that day's pack first (it's only there if one was cut off)
+        static void Recover(string csv)
+        {
+            lock (k) { try { if (File.Exists(csv + ".packing")) Pack(csv); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("history recover " + Path.GetFileName(csv) + ": " + e.Message); try { File.Delete(csv + ".gz.tmp"); } catch (IOException) { } catch (UnauthorizedAccessException) { } } }
+        }
+        // QA 21 Dec (BUG-12): every file is tried - one held open by another program never stops the rest. Returns how many are left.
+        public static int Clear() { lock (k) { waiting.Clear(); return DeleteAll(Dir); } }
+        internal static int DeleteAll(string dir)
+        {
+            string[] files;
+            try { if (!Directory.Exists(dir)) return 0; files = Directory.GetFiles(dir); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("clear " + dir + ": " + e.Message); return 1; }
+            int left = 0;
+            foreach (var f in files)
+                try { File.Delete(f); }
+                catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; left++; Program.Log("clear: " + Path.GetFileName(f) + " - " + e.Message); }
+            return left;
+        }
         public static long Bytes() { try { return Directory.Exists(Dir) ? Directory.GetFiles(Dir).Sum(f => new FileInfo(f).Length) : 0; } catch { return 0; } }
 
         public static List<DateTime> Days() { return Days(false); }
@@ -202,13 +231,15 @@ namespace AdeeboMeter
         static void EachLine(string file, int max, Action<string> each)
         {
             int n = 0;
+            if (File.Exists(file + ".packing")) Recover(file);
             if (File.Exists(file + ".gz"))
                 using (var s = File.OpenRead(file + ".gz")) using (var z = new GZipStream(s, CompressionMode.Decompress)) using (var r = new StreamReader(z))
                 {
                     // bug-hunt L-47: a damaged .gz gives what it can and the plain lines still load; L-45: each line is capped at 4 KB
                     try { string l; while (n < max && (l = CapLine(r)) != null) { each(l); n++; } } catch (InvalidDataException e) { Program.Log("history: damaged " + Path.GetFileName(file) + ".gz - " + e.Message); }
                 }
-            if (File.Exists(file)) using (var r = new StreamReader(file)) { string l; while (n < max && (l = CapLine(r)) != null) { each(l); n++; } }
+            foreach (var p in new[] { file + ".packing", file })   /* a .packing still there (its pack couldn't finish): its lines aren't in the .gz - read */
+                if (File.Exists(p)) using (var r = new StreamReader(p)) { string l; while (n < max && (l = CapLine(r)) != null) { each(l); n++; } }
         }
 
         // M rows: [0] seconds of day, then the 14 numeric columns (older 10-second files fill the first 7; the rest are NaN).
@@ -218,7 +249,7 @@ namespace AdeeboMeter
         internal static string EventsStamp(DateTime d)
         {
             string f = FileFor(d, "ev"), s = "";
-            foreach (var p in new[] { f, f + ".gz" }) { try { var i = new FileInfo(p); if (i.Exists) s += i.Length + ":" + i.LastWriteTimeUtc.Ticks + "|"; } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            foreach (var p in new[] { f, f + ".gz", f + ".packing" }) { try { var i = new FileInfo(p); if (i.Exists) s += i.Length + ":" + i.LastWriteTimeUtc.Ticks + "|"; } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             return s;
         }
         public static List<Timeline.Ev> EventsOf(DateTime d)

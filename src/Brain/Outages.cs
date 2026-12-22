@@ -178,7 +178,7 @@ namespace AdeeboMeter
                 string q = "*[System[(EventID=8003) and TimeCreated[@SystemTime>='" + a.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.000Z", CultureInfo.InvariantCulture) + "' and @SystemTime<='" + b.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.000Z", CultureInfo.InvariantCulture) + "']]]";
                 using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("Microsoft-Windows-WLAN-AutoConfig/Operational", System.Diagnostics.Eventing.Reader.PathType.LogName, q)))
                     for (int n = 0; n < 10; n++)
-                        using (var e = r.ReadEvent())
+                        using (var e = r.ReadEvent(TimeSpan.FromSeconds(10)))
                         {
                             if (e == null) break; string d = "";
                             try { d = e.FormatDescription() ?? ""; } catch (Exception fe) { if (fe is OutOfMemoryException) throw; }

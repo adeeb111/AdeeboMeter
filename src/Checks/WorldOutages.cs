@@ -191,7 +191,7 @@ namespace AdeeboMeter
             var o = by.Values.Where(c => c.Minutes >= 30).ToList();
             foreach (var c in o)
             {
-                if (c.D.Count > 0) { var s = c.D.OrderBy(v => v).ToList(); c.DelayMs = s[s.Count / 2]; }
+                if (c.D.Count > 0) c.DelayMs = Ring.Middle(c.D.ToArray());   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
                 if (!double.IsNaN(c.Loss)) c.Loss /= Math.Max(1, c.LossN);
                 c.Label = Usage.LabelOf(c.Key); c.D = null;
             }

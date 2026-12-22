@@ -223,7 +223,7 @@ namespace AdeeboMeter
             try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(s.Start), line + "\r\n"); } catch (IOException e) { Program.Log("sessions: " + e.Message); }
         }
         // on quit: the open sessions end now (the next start begins new ones)
-        public static void Flush() { List<S> l; lock (k) { l = open.Values.ToList(); if (call != null) l.Add(call); call = null; open.Clear(); quality = false; } var now = DateTime.Now; foreach (var s in l) if (s.Min >= 2 || s.Kind != "") Write(s, now); }
+        public static void Flush() { List<S> l; lock (k) { l = open.Values.ToList(); if (call != null) l.Add(call); call = null; open.Clear(); quality = false; } var now = DateTime.Now; foreach (var s in l) if (s.Min >= 2 || s.Kind != "") Write(s, now); AppHistory.Flush(); }   /* QA 21 Dec round 4 (BUG-55): the busiest programs of the hour so far, written at quit */
         internal static void ResetForTest() { lock (k) { open.Clear(); call = null; quality = false; } TestLines.Clear(); }
         public static List<string[]> Read(DateTime from, string app, string kind)
         {

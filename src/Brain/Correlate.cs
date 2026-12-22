@@ -19,7 +19,7 @@ namespace AdeeboMeter
     {
         public static readonly string[] Tools = { "correlate", "anomalies", "coverage", "mark_timeline" };
         static object R(double v, int d) { return double.IsNaN(v) ? (object)"" : Math.Round(v, d); }
-        static double Mid(List<double> l) { var x = l.Where(v => !double.IsNaN(v)).OrderBy(v => v).ToList(); return x.Count == 0 ? double.NaN : x[x.Count / 2]; }
+        static double Mid(List<double> l) { return Ring.Middle(l.ToArray()); }   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
         public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, Monitor m, string by)
         {
             switch (tool)
@@ -72,8 +72,8 @@ namespace AdeeboMeter
                 double moved = Moved(Cols[i], b, d); measures.Add(Tuple.Create(i == 2 ? "internet_lost_pct" : Cols[i], b, d, moved));
             }
             // the programs busiest in those hours, and sessions running then
-            var apps = AppHistory.Read(inc.Start.Date, "").Where(c => { DateTime t; return DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= inc.Start.AddHours(-1) && t <= inc.Last; })
-                .GroupBy(c => c[1]).Select(g => new { App = g.Key, Cpu = g.Max(c => P(c[2])), Mem = g.Max(c => P(c[3])) }).OrderByDescending(x => x.Cpu).Take(6).Select(x => (object)(x.App + " " + x.Cpu.ToString("0", CultureInfo.InvariantCulture) + "% cpu, " + x.Mem.ToString("0", CultureInfo.InvariantCulture) + " MB")).ToList();
+            var apps = AppsAround(inc.Start, inc.Last)
+                .GroupBy(c => c[1]).Select(g => new { App = g.Key, Cpu = g.Select(c => AppHistory.Num(c[2])).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max(), Mem = g.Max(c => P(c[3])) }).OrderByDescending(x => x.Cpu).Take(6).Select(x => (object)(x.App + " " + x.Cpu.ToString("0", CultureInfo.InvariantCulture) + "% cpu, " + x.Mem.ToString("0", CultureInfo.InvariantCulture) + " MB")).ToList();
             Func<string, DateTime> T = v => { DateTime t; return v == "running" ? DateTime.Now : DateTime.TryParseExact(v, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t : DateTime.MinValue; };
             var sessions = AppTrack.Read(inc.Start.AddDays(-1), "", "").Where(c => T(c[0]) <= inc.Last && T(c[1]) >= inc.Start).Select(c => (object)(c[2] + (c[3] != "" ? " (" + c[3] + ")" : ""))).Distinct().Take(10).ToList();
             var agents = Agents.Read(inc.Start.AddDays(-1), "").Where(c => T(c[0]) <= inc.Last && T(c[1]) >= inc.Start).Select(c => (object)c[2]).Distinct().ToList();
@@ -85,6 +85,12 @@ namespace AdeeboMeter
                 { "moved_most", ranked.Take(3).Select(x => (object)x.Item1).ToList() }, { "probable", probable }, { "programs_busiest_then", apps }, { "sessions_then", sessions }, { "agents_then", agents }, { "events_around", events },
                 { "coverage", new Dictionary<string, object> { { "seconds_before", (double)before.Count }, { "seconds_during", (double)during.Count }, { "recording", rows == null ? "none - only incidents since 20 Dec have one" : "yes" } } },
                 { "note", "Things that moved together - a probable explanation, not proof of the cause." } };
+        }
+        // QA 21 Dec round 4 (BUG-60): the programs of the hour before the start to the end - by time, across midnight and months
+        internal static List<string[]> AppsAround(DateTime start, DateTime last)
+        {
+            var h = new DateTime(start.Year, start.Month, start.Day, start.Hour, 0, 0); var from = h.Ticks >= TimeSpan.TicksPerHour ? h.AddHours(-1) : h;
+            bool cut; return AppHistory.Read(from, last < from ? from : last, "", out cut);
         }
         static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
         // how much a measure moved, 0 when within its usual wobble

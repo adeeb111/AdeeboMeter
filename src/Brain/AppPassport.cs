@@ -76,7 +76,7 @@ namespace AdeeboMeter
             var mine = sessions.Where(c => c.Length >= 16 && Mine(p, c[2])).ToList();
             Func<string, double> D = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; };
             p.Sessions = mine.Count; p.Hours = mine.Select(c => D(c[5])).Where(v => !double.IsNaN(v) && v > 0).Sum() / 60.0;   /* one unreadable row no longer zeroes the hours */
-            var cpu = mine.Select(c => D(c[6])).Where(v => !double.IsNaN(v)).OrderBy(v => v).ToList(); if (cpu.Count > 0) p.CpuAvg = cpu[cpu.Count / 2];
+            var cpu = mine.Select(c => D(c[6])).Where(v => !double.IsNaN(v)).OrderBy(v => v).ToList(); if (cpu.Count > 0) p.CpuAvg = Ring.Middle(cpu.ToArray());   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
             var cmax = mine.Select(c => D(c[7])).Where(v => !double.IsNaN(v)).ToList(); if (cmax.Count > 0) p.CpuMax = cmax.Max();
             var gmax = mine.Where(c => c.Length > 20).Select(c => D(c[20])).Where(v => !double.IsNaN(v)).ToList(); if (gmax.Count > 0) p.GpuMax = gmax.Max();   /* 21 Dec: the most graphics memory (MB) held in one session - AppTrack's column is GpuNow's per-process dedicated memory, not busy % */
             var mmax = mine.Select(c => D(c[9])).Where(v => !double.IsNaN(v)).ToList(); if (mmax.Count > 0) p.MemMaxMb = mmax.Max();

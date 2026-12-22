@@ -36,7 +36,8 @@ namespace AdeeboMeter
             if (!major) l.Add(kind); Cfg.MajorOff = string.Join(",", l.Where(x => MajorKinds.Contains(x)).Distinct()); Cfg.Save();
         }
 
-        public static string Dir { get { return Path.Combine(Program.DataDir, "ledger"); } }
+        public static string Dir { get { return DirOverride ?? Path.Combine(Program.DataDir, "ledger"); } }
+        internal static string DirOverride;   /* the self-test: a folder of its own */
         static readonly object k = new object();
         static long nextId = -1; static List<E> week; static Inc open; static readonly List<Inc> closedRecent = new List<Inc>();
         static DateTime inetDownAt = DateTime.MinValue; static long inetDownId; static bool inetMajor;
@@ -242,7 +243,7 @@ namespace AdeeboMeter
                 var day = DateTime.Today.AddDays(-d); var hours = Hourly.Day(day); var ratios = new List<double>();
                 foreach (var h in hours) { double n; if (!double.IsNaN(h.Value) && norm.TryGetValue(Hourly.Slot(day.AddHours(h.Key)), out n) && n > 0) ratios.Add(h.Value / n); }
                 if (ratios.Count < 4) return;   /* a day with too little measured: not a week in a row */
-                ratios.Sort(); double mid = ratios[ratios.Count / 2]; if (mid >= 1.5) { slowDays++; worst = Math.Max(worst, mid); }
+                double mid = Ring.Middle(ratios.ToArray()); if (mid >= 1.5) { slowDays++; worst = Math.Max(worst, mid); }
             }
             string flag = Store.Read("ledger-state.txt").Where(r => r.Length > 1 && r[0] == "slow").Select(r => r[1]).FirstOrDefault() ?? "";
             if (slowDays == 7 && flag != "1") { Major("slow", 1, "slow", "The internet has been slower than your usual for 7 days in a row (about " + worst.ToString("0.0", CultureInfo.InvariantCulture) + "x on the same hours)", "guide:whats"); Store.Write("ledger-state.txt", new[] { new[] { "slow", "1" } }); }
@@ -254,18 +255,20 @@ namespace AdeeboMeter
         {
             var all = Events(DateTime.Now.AddMonths(-13)); newest = all.Count > 0 ? all[all.Count - 1].Id : 0;
             lock (k) if (nextId > 0) newest = Math.Max(newest, nextId - 1);
-            return all.Where(e => e.Id > after && (sev == "major" ? e.Sev == "M" : sev == "minor" ? e.Sev != "M" : true)).Take(Math.Max(1, Math.Min(100, limit))).ToList();
+            return all.Where(e => e.Id > after && (sev == "major" ? e.Sev == "M" : sev == "minor" ? e.Sev != "M" : true)).Take(Math.Max(1, Math.Min(101, limit))).ToList();   /* 101: events_since asks one more than its 100 to know if more wait */
         }
         public static List<E> Recent(int days) { lock (k) { Ensure(); if (days <= 7) return week.Where(e => (DateTime.Now - e.T).TotalDays <= days).ToList(); } return Events(DateTime.Now.AddDays(-days)); }
         internal static readonly string[] JoinKinds = { "diagnosis", "hardware" };
         internal static readonly string[] ChangeKinds = { "change", "update", "power", "fix", "startup", "security", "disk", "hardware", "mark" };   /* what Changes lists besides the network changes below */
         internal static readonly string[] NetChanges = { "net", "wifi", "vpn", "dns", "route" };
         public static List<E> Changes(DateTime from, DateTime to) { return Events(from).Where(e => e.T <= to && (ChangeKinds.Contains(e.Kind) || (NetChanges.Contains(e.Kind) && e.Lv != 2))).ToList(); }
-        public static void Clear()
+        // everything in the ledger folder: events, incidents, daily summaries, the hourly lines, ISP passport, apps by the hour,
+        // folder growth, the GPU minutes (GpuNow.HistFile) - and the flight recorder. Returns how many files couldn't go (QA 21 Dec BUG-12).
+        public static int Clear()
         {
             lock (k) { week = new List<E>(); open = null; closedRecent.Clear(); Pending = ""; }
-            try { foreach (var f in Directory.Exists(Dir) ? Directory.GetFiles(Dir) : new string[0]) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            Recorder.Clear(); Version++;
+            int left = History.DeleteAll(Dir) + Recorder.Clear(); Version++;
+            return left;
         }
         internal static void ResetForTest() { lock (k) { week = new List<E>(); nextId = 1; open = null; closedRecent.Clear(); inetDownAt = DateTime.MinValue; Pending = ""; } }
         internal static Inc OpenNow() { lock (k) return open == null ? null : open.Copy(); }
@@ -277,7 +280,7 @@ namespace AdeeboMeter
     static class Hourly
     {
         static string FileOf(int year) { return Path.Combine(Ledger.Dir, "hourly-" + year.ToString(CultureInfo.InvariantCulture) + ".csv"); }
-        static double Mid(List<double> l) { var v = l.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); return v.Count == 0 ? double.NaN : v[v.Count / 2]; }
+        static double Mid(List<double> l) { return Ring.Middle(l.ToArray()); }   /* QA 21 Dec (BUG-14): an even count gives the mean of the two middles */
         static string N(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
         public static int Slot(DateTime t) { return (int)t.DayOfWeek * 24 + t.Hour; }
         public static void Roll()
@@ -286,27 +289,42 @@ namespace AdeeboMeter
             if (st.Count > 0 && st[0].Length > 0) { DateTime d; if (DateTime.TryParseExact(st[0][0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) && d > last) last = d; }
             for (var day = last.AddDays(1); day < DateTime.Today; day = day.AddDays(1))
             {
-                var d = History.Load(day); if (d.M.Count == 0) { Store.Write("ledger-hourly.txt", new[] { new[] { day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) } }); continue; }
-                var sb = new StringBuilder();
-                for (int h = 0; h < 24; h++)
-                {
-                    var rows = d.M.Where(r => (int)(r[0] / 3600) == h).ToList(); if (rows.Count == 0) continue;
-                    Func<int, List<double>> col = c => rows.Select(r => r[c]).ToList();
-                    double worst = rows.Where(r => !double.IsNaN(r[1]) && r[1] <= 2).Select(r => r[1]).DefaultIfEmpty(double.NaN).Max();
-                    sb.Append(day.AddHours(h).ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture)).Append(',').Append(N(worst)).Append(',').Append(N(Mid(col(5)))).Append(',').Append(N(Mid(col(6))))
-                      .Append(',').Append(N(col(11).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Average())).Append(',').Append(N(Mid(col(2)))).Append(',').Append(N(Mid(col(3))))
-                      .Append(',').Append(N(col(13).Where(x => !double.IsNaN(x)).Sum())).Append(',').Append(N(col(14).Where(x => !double.IsNaN(x)).Sum())).Append("\r\n");
-                }
-                try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(day.Year), sb.ToString()); } catch (IOException e) { Program.Log("hourly: " + e.Message); return; }
+                var d = History.Load(day);
+                if (d.M.Count > 0) try { RollDay(day, d); } catch (IOException e) { Program.Log("hourly: " + e.Message); return; }
                 Store.Write("ledger-hourly.txt", new[] { new[] { day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) } });
             }
         }
+        // one day's 24 lines. QA 21 Dec (BUG-19): a roll-up cut off before its day was marked done runs again on the next start -
+        // lines of that day already in the file are replaced, never added a second time. Column 10 (new): the minutes measured.
+        internal static void RollDay(DateTime day, History.Day d)
+        {
+            var sb = new StringBuilder(); string prefix = day.ToString("yyyy-MM-ddT", CultureInfo.InvariantCulture);
+            for (int h = 0; h < 24; h++)
+            {
+                var rows = d.M.Where(r => (int)(r[0] / 3600) == h).ToList(); if (rows.Count == 0) continue;
+                Func<int, List<double>> col = c => rows.Select(r => r[c]).ToList();
+                double worst = rows.Where(r => !double.IsNaN(r[1]) && r[1] <= 2).Select(r => r[1]).DefaultIfEmpty(double.NaN).Max();
+                sb.Append(day.AddHours(h).ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture)).Append(',').Append(N(worst)).Append(',').Append(N(Mid(col(5)))).Append(',').Append(N(Mid(col(6))))
+                  .Append(',').Append(N(col(11).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Average())).Append(',').Append(N(Mid(col(2)))).Append(',').Append(N(Mid(col(3))))
+                  .Append(',').Append(N(col(13).Where(x => !double.IsNaN(x)).Sum())).Append(',').Append(N(col(14).Where(x => !double.IsNaN(x)).Sum()))
+                  .Append(',').Append(rows.Count.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
+            }
+            Directory.CreateDirectory(Ledger.Dir); string f = FileOf(day.Year);
+            if (File.Exists(f) && File.ReadLines(f).Any(s => s.StartsWith(prefix, StringComparison.Ordinal)))
+            {
+                var keep = File.ReadLines(f).Where(s => !s.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+                string tmp = f + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
+                File.WriteAllText(tmp, (keep.Count > 0 ? string.Join("\r\n", keep) + "\r\n" : "") + sb.ToString());
+                Program.ReplaceFile(tmp, f);   /* one step: the year's file as it was, or with this day once */
+            }
+            else File.AppendAllText(f, sb.ToString());
+        }
         public static void Prune() { try { foreach (var f in Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "hourly-????.csv") : new string[0]) { int y; if (int.TryParse(Path.GetFileName(f).Substring(7, 4), out y) && y < DateTime.Today.Year - 1) File.Delete(f); } } catch (IOException) { } catch (UnauthorizedAccessException) { } }
-        // rows: hour, worst level, router ms, internet ms, loss %, cpu %, memory %, MB down, MB up
-        public sealed class H { public DateTime T; public double Lv, Gw, Net, Loss, Cpu, Mem, Down, Up; }
+        // rows: hour, worst level, router ms, internet ms, loss %, cpu %, memory %, MB down, MB up, minutes measured (NaN in lines before 21 Dec)
+        public sealed class H { public DateTime T; public double Lv, Gw, Net, Loss, Cpu, Mem, Down, Up, Min; }
         public static List<H> Read(DateTime from, DateTime to)
         {
-            var r = new List<H>();
+            var r = new Dictionary<DateTime, H>();   /* QA 21 Dec (BUG-19): an hour written twice by an old cut-off roll-up counts once (the last line) */
             for (int y = from.Year; y <= to.Year; y++)
             {
                 var f = FileOf(y); if (!File.Exists(f)) continue;
@@ -317,18 +335,22 @@ namespace AdeeboMeter
                         var c = s.Split(','); if (c.Length < 9) continue; DateTime t;
                         if (!DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) || t < from || t >= to) continue;
                         Func<int, double> P = i => { double v; return double.TryParse(c[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; };
-                        r.Add(new H { T = t, Lv = P(1), Gw = P(2), Net = P(3), Loss = P(4), Cpu = P(5), Mem = P(6), Down = P(7), Up = P(8) });
+                        r[t] = new H { T = t, Lv = P(1), Gw = P(2), Net = P(3), Loss = P(4), Cpu = P(5), Mem = P(6), Down = P(7), Up = P(8), Min = c.Length > 9 ? P(9) : double.NaN };
                     }
                 }
                 catch (IOException e) { Program.Log("hourly read: " + e.Message); }
             }
-            return r;
+            return r.Values.OrderBy(h => h.T).ToList();
         }
         // the middle internet time per hour of the week (0-167) over [from, to)
-        public static Dictionary<int, double> Normal(DateTime from, DateTime to)
+        public static Dictionary<int, double> Normal(DateTime from, DateTime to) { return Normal(from, to, h => h.Net); }
+        // the same for any measure of the hourly line (QA 21 Dec BUG-18: compare's usual for CPU, memory, router, loss, data)
+        public static Dictionary<int, double> Normal(DateTime from, DateTime to, Func<H, double> of)
         {
-            return Read(from, to).Where(h => !double.IsNaN(h.Net)).GroupBy(h => Slot(h.T)).ToDictionary(g => g.Key, g => Mid(g.Select(h => h.Net).ToList()));
+            return Read(from, to).Where(h => !double.IsNaN(of(h))).GroupBy(h => Slot(h.T)).ToDictionary(g => g.Key, g => Mid(g.Select(of).ToList()));
         }
+        // the average Mb/s of an hour from its MB total: over the minutes measured (an hour line before 21 Dec: the whole hour)
+        public static double Rate(double mb, double minutes) { return double.IsNaN(mb) ? double.NaN : mb * 8 / ((double.IsNaN(minutes) || minutes <= 0 ? 60 : Math.Min(60, minutes)) * 60); }
         public static Dictionary<int, double> Day(DateTime day) { return Read(day, day.AddDays(1)).ToDictionary(h => h.T.Hour, h => h.Net); }
     }
 }

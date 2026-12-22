@@ -8753,3 +8753,5 @@ last used {0}	শেষ ব্যবহার {0}
 {0} on disk	ডিস্কে {0}
 Checked once a day while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে দিনে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Only {0} free on {1} - updates can fail when a drive is this full	{1}-এ মাত্র {0} খালি - ড্রাইভ এত ভরা থাকলে আপডেট ব্যর্থ হতে পারে
+{0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	{0}টি ইতিহাস ফাইল মুছে ফেলা যায়নি, কারণ অন্য একটি প্রোগ্রাম সেগুলো খুলে রেখেছে। সেটি বন্ধ করে আবার মুছুন-এ ক্লিক করুন।
+Making the PDF...	PDF তৈরি হচ্ছে...

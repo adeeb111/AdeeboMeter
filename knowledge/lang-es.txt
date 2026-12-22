@@ -8753,3 +8753,5 @@ last used {0}	usada por última vez {0}
 {0} on disk	{0} en el disco
 Checked once a day while the PC is idle. Nothing is deleted for you.	Se revisa una vez al día con el PC inactivo. No se borra nada por ti.
 Only {0} free on {1} - updates can fail when a drive is this full	Solo {0} libres en {1}: las actualizaciones pueden fallar con una unidad tan llena
+{0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	No se pudieron eliminar {0} archivos del historial porque otro programa los tiene abiertos. Ciérrelo y vuelva a hacer clic en Eliminar.
+Making the PDF...	Creando el PDF...

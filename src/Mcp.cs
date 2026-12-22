@@ -164,7 +164,7 @@ namespace AdeeboMeter
                 // (ReadLine kept the whole line in memory before its size was looked at)
                 while ((line = ReadBounded(input, 1000000, out over)) != null)
                 {
-                    if (over) { Program.Log("mcp: a message over 1 MB was skipped"); continue; }   /* a message this big is nobody's honest question */
+                    if (over) { Program.Log("mcp: a message over 1 MB was skipped"); output.WriteLine(Err(null, -32600, "Invalid request: a message over 1 MB")); continue; }   /* 21 Dec QA (BUG-10): skipped, but answered */
                     if (line.Trim() == "") continue;
                     string reply; try { reply = Handle(line, Ask); }
                     catch (Exception e) { if (e is OutOfMemoryException || e is IOException) throw; Program.Log("mcp: " + e.GetType().Name + " " + e.Message); reply = Err(null, -32603, "Internal error");   /* H1-46: one bad message never ends the session */ }
@@ -179,14 +179,19 @@ namespace AdeeboMeter
         // one JSON-RPC message in, the reply out (null for a notification). ask(tool, args) gets the answer from the running app.
         internal static string Handle(string line, Func<string, Dictionary<string, object>, Tuple<bool, string>> ask)
         {
-            var msg = Json.ParseWhole(line) as Dictionary<string, object>;
-            if (msg == null) return Err(null, -32700, "Parse error");
+            object parsed; try { parsed = Json.ParseWhole(line); } catch (Exception e) { if (e is OutOfMemoryException) throw; parsed = null; }
+            if (parsed == null) return Err(null, -32700, "Parse error");   /* 21 Dec QA (BUG-10): broken JSON always gets an answer */
+            var msg = parsed as Dictionary<string, object>;
+            if (msg == null) return Err(null, -32600, parsed is List<object> ? "Invalid request: batches aren't supported - send one message per line" : "Invalid request: a JSON-RPC message is an object");
             object id; bool hasId = msg.TryGetValue("id", out id) && id != null;
-            if (hasId && !(id is string || id is double)) return Err(null, -32600, "Invalid request: id must be a string or a number");   /* 19 Dec (H1-46): JSON-RPC ids are never echoed as objects */
+            if (hasId && !(id is string || id is double)) return Err(null, -32600, "Invalid request: id must be a string or a number");
+            if (id is double) { string raw = Json.TopLevelNumber(line, "id"); if (raw != null) id = new Json.RawNum(raw); }   /* BUG-40: the id echoed exactly as sent */
+            object jv; if (!msg.TryGetValue("jsonrpc", out jv) || !(jv is string) || (string)jv != "2.0") return Err(hasId ? id : null, -32600, "Invalid request: jsonrpc must be \"2.0\"");   /* BUG-08 */   /* 19 Dec (H1-46): JSON-RPC ids are never echoed as objects */
             object mo; string method = msg.TryGetValue("method", out mo) ? mo as string : null;
             if (method == null) return hasId ? Err(id, -32600, "Invalid request") : null;   /* a reply to us (we never ask) */
-            object po; var prm = msg.TryGetValue("params", out po) ? po as Dictionary<string, object> : null;
+            object po; bool hasPrm = msg.TryGetValue("params", out po) && po != null; var prm = hasPrm ? po as Dictionary<string, object> : null;
             if (!hasId) return null;   /* notifications/initialized, cancelled, ... - nothing to answer */
+            if (hasPrm && prm == null) return Err(id, -32602, "Invalid params: params must be an object");   /* BUG-09 */
             switch (method)
             {
                 case "initialize":
@@ -217,7 +222,8 @@ namespace AdeeboMeter
                     {
                         object no; string name = prm != null && prm.TryGetValue("name", out no) ? no as string : null;
                         if (name == null || !Tools.Any(t => t[0] == name)) return Err(id, -32602, "Unknown tool: " + (name ?? ""));
-                        object ao; var args = prm.TryGetValue("arguments", out ao) ? ao as Dictionary<string, object> : null;
+                        object ao; bool hasArgs = prm.TryGetValue("arguments", out ao) && ao != null; var args = hasArgs ? ao as Dictionary<string, object> : null;
+                        if (hasArgs && args == null) return Err(id, -32602, "Invalid params: arguments must be an object");   /* BUG-09: was quietly read as no arguments */
                         Tuple<bool, string> res;
                         try { res = ask(name, args ?? new Dictionary<string, object>()); }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; res = Tuple.Create(false, "AdeeboMeter couldn't answer: " + e.Message); }
@@ -391,7 +397,11 @@ namespace AdeeboMeter
                     try { int pid = Native.PipeClientPid(p.SafePipeHandle); res = Run(tool, args ?? new Dictionary<string, object>(), m, () => p.IsConnected, pid > 0 ? "pid " + pid : null); }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp " + tool + ": " + e.Message); res = Tuple.Create(false, "AdeeboMeter couldn't finish " + tool + ": " + e.Message); }
                 }
-                w.WriteLine(Json.Write(new Dictionary<string, object> { { "ok", res.Item1 }, { "text", res.Item2 } }));
+                // 21 Dec (a timeout everywhere): a big answer fills the pipe and the write waits for the helper to read - 10 s at most,
+                // then the pipe is closed (Dispose in finally), which frees the waiting write
+                string ans = Json.Write(new Dictionary<string, object> { { "ok", res.Item1 }, { "text", res.Item2 } });
+                var wr = System.Threading.Tasks.Task.Factory.StartNew(() => { try { w.WriteLine(ans); } catch (IOException) { } catch (ObjectDisposedException) { } catch (InvalidOperationException) { } });
+                if (!wr.Wait(10000)) { Program.Log("mcp answer: the helper didn't read the answer in 10 s - closed"); return; }
                 // the helper reads the answer, then the pipe closes - 10 s at most (a helper that never reads held this thread for ever)
                 var dr = System.Threading.Tasks.Task.Factory.StartNew(() => { try { p.WaitForPipeDrain(); } catch (IOException) { } catch (NotSupportedException) { } catch (ObjectDisposedException) { } });
                 dr.Wait(10000);
@@ -486,7 +496,8 @@ namespace AdeeboMeter
             }
             // hunt 19 H1-11: instant answers (status, the list, history, what's been seen) never queue behind a 6-minute check
             if (Instant(tool)) return Do(tool, args, m);
-            lock (runLock)
+            if (!System.Threading.Monitor.TryEnter(runLock, TimeSpan.FromMinutes(7))) return Tuple.Create(false, "AdeeboMeter is still busy with an earlier check (over 7 minutes) - try again later.");   /* 21 Dec: a timeout everywhere - never a wait without end */
+            try
             {
                 if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up while this waited - not run.");
                 // hunt 19 H1-4: asked again just before it runs - a Yes clicked after AI assistants were turned off or down (or a request
@@ -494,6 +505,7 @@ namespace AdeeboMeter
                 if (Cfg.McpLevel < need) return Tuple.Create(false, "Not allowed any more: AI assistants were turned off or down in AdeeboMeter's Settings while this waited.");
                 return Do(tool, args, m);
             }
+            finally { System.Threading.Monitor.Exit(runLock); }
         }
         internal static bool Instant(string tool) { return tool == "diagnoses" || tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet"; }
         internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "diagnose" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report"; }
@@ -608,13 +620,17 @@ namespace AdeeboMeter
                 case "diagnoses": return Dx.Kept(args);
                 case "whats_wrong":
                     {
-                        var r = new GuideRun(); Investigate.Run("whats", m, r, delegate { });
+                        var r = new GuideRun(); var done = new ManualResetEventSlim(false);
+                        var th = new Thread(() => { try { Investigate.Run("whats", m, r, delegate { }); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp whats: " + e.Message); } finally { done.Set(); } }) { IsBackground = true, Name = "mcp whats" };
+                        th.Start(); if (!done.Wait(150000)) return Tuple.Create(false, "What's wrong? didn't finish within 150 s - a check is stuck waiting on Windows; try again later.");   /* 21 Dec: a deadline */
                         int lv = Report.Verdict(r);
                         return Tuple.Create(true, Report.Json(m, r, lv));
                     }
                 case "where_is_the_break":
                     {
-                        var r = new BreakResult(); BreakCheck.Run(m, r, MyNet.Current.Top.ToList(), delegate { });
+                        var r = new BreakResult(); var top = MyNet.Current.Top.ToList(); var done = new ManualResetEventSlim(false);
+                        var th = new Thread(() => { try { BreakCheck.Run(m, r, top, delegate { }); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp break: " + e.Message); } finally { done.Set(); } }) { IsBackground = true, Name = "mcp break" };
+                        th.Start(); if (!done.Wait(150000)) return Tuple.Create(false, "Where's the break didn't finish within 150 s - a check is stuck waiting on Windows; try again later.");   /* 21 Dec: a deadline */
                         string[] names = { "This PC", "Your router", "Your provider", "Name lookups", "Big sites", "Your apps' servers" };
                         var steps = new List<object>();
                         for (int i = 0; i < 6; i++) steps.Add(new Dictionary<string, object> { { "step", names[i] }, { "level", (double)r.Lv[i] }, { "seen", r.Val[i] ?? "" } });
@@ -663,7 +679,7 @@ namespace AdeeboMeter
             if (!done.Wait(70000))
             {
                 if (Interlocked.CompareExchange(ref state, 2, 0) == 0) throw new InvalidOperationException("AdeeboMeter's window is busy - try again in a moment");
-                done.Wait();   /* it started just in time: its answer is the answer */
+                if (!done.Wait(120000)) throw new InvalidOperationException("AdeeboMeter's window didn't finish the request within 3 minutes");   /* 21 Dec (a timeout everywhere): it started just in time - its answer is the answer, but never a wait without end */
             }
             done.Dispose();
             if (ex != null) throw new InvalidOperationException(ex.Message, ex);

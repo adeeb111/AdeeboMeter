@@ -69,6 +69,92 @@ namespace AdeeboMeter
                     if (idle < 0 || idle > 1000 || rd < 0 || wr < 0) throw new InvalidOperationException("odd disk numbers: idle " + idle + " read " + rd + " write " + wr);
                 }
             });
+            T("QA 21 Dec round 4: app minutes counted once, missing CPU, 40-app cap, names with commas, month files, newest records, weighting, midnight correlation, sports keys, outage month split, 95th percentile", () =>
+            {
+                var bad = new List<string>(); var ci = System.Globalization.CultureInfo.InvariantCulture;
+                string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-qa4-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                Func<string, double, double, AppStat> A = (n, cpu, mb) => new AppStat { Name = n, Cpu = cpu, Mem = (long)(mb * 1048576) };
+                Func<List<string[]>, string, string[]> Row = (l, n) => l.FirstOrDefault(c => c[1] == n);
+                try
+                {
+                    string led = System.IO.Path.Combine(tmp, "a"); System.IO.Directory.CreateDirectory(led); Ledger.DirOverride = led; AppHistory.ResetForTest();
+                    var h0 = new DateTime(2026, 1, 31, 23, 0, 0);
+                    // BUG-51: in both lists the same minute = one minute; BUG-52: a CPU not read is missing
+                    AppHistory.Record(new List<AppStat> { A("both", 20, 500) }, new List<AppStat> { A("both", 20, 500) }, h0.AddMinutes(1));
+                    AppHistory.Record(new List<AppStat> { A("both", 30, 500), A("nocpu", double.NaN, 10) }, new List<AppStat> { A("both", 30, 500) }, h0.AddMinutes(2));
+                    AppHistory.Record(new List<AppStat> { A("a,b", 5, 10), A("a b", 6, 10), A("50%2C,x", 7, 10), A("both", double.NaN, 500) }, null, h0.AddMinutes(3));
+                    // BUG-56: the next minute is after a sleep into February - January's hour goes to January's file
+                    AppHistory.Record(new List<AppStat> { A("feb", 1, 1) }, null, new DateTime(2026, 2, 3, 9, 5, 0));
+                    if (!System.IO.File.Exists(System.IO.Path.Combine(led, "apps-2026-01.csv")) || System.IO.File.Exists(System.IO.Path.Combine(led, "apps-2026-02.csv"))) bad.Add("31 Jan 23:00 was not written to apps-2026-01.csv");
+                    bool cut; var l = AppHistory.Read(new DateTime(2026, 1, 1), DateTime.MaxValue, "", out cut);
+                    var both = Row(l, "both");
+                    if (both == null || both[4] != "3" || both[2] != "25" || both[5] != "2") bad.Add("both lists: " + (both == null ? "missing" : string.Join(",", both)) + " (want 3 minutes, cpu 25 over 2 measured)");
+                    var nc = Row(l, "nocpu"); if (nc == null || nc[2] != "") bad.Add("a CPU never read is empty, not 0: " + (nc == null ? "missing" : nc[2]));
+                    // BUG-54: commas and spaces stay apart, % survives
+                    if (Row(l, "a,b") == null || Row(l, "a b") == null || Row(l, "50%2C,x") == null) bad.Add("names with commas: " + string.Join(" | ", l.Select(c => c[1])));
+                    if (AppHistory.Unesc(AppHistory.Esc("x%,y\r\n%25")) != "x%,y\r\n%25") bad.Add("escape is not lossless");
+                    // BUG-55: the hour written at exit, the rest of it later - one row
+                    AppHistory.Flush(); AppHistory.Record(new List<AppStat> { A("feb", 3, 2) }, null, new DateTime(2026, 2, 3, 9, 6, 0)); AppHistory.Flush();
+                    var feb = Row(AppHistory.Read(new DateTime(2026, 2, 1), DateTime.MaxValue, "feb", out cut), "feb");
+                    if (feb == null || feb[4] != "2" || feb[2] != "2" || feb[3] != "2") bad.Add("partial hour merged: " + (feb == null ? "missing" : string.Join(",", feb)));
+                    // old 5-column lines still read
+                    System.IO.File.AppendAllText(System.IO.Path.Combine(led, "apps-2026-01.csv"), "2026-01-30T10,old app,12.5,300,4\r\n");
+                    var old = Row(AppHistory.Read(new DateTime(2026, 1, 30), DateTime.MaxValue, "old", out cut), "old app"); if (old == null || old[2] != "12.5" || old[5] != "4") bad.Add("old line: " + (old == null ? "missing" : string.Join(",", old)));
+                    // BUG-60: an incident at 00:10 on 1 Feb sees the programs of 23:00 the day (and month) before
+                    if (Row(Proof.AppsAround(new DateTime(2026, 2, 1, 0, 10, 0), new DateTime(2026, 2, 1, 0, 15, 0)), "both") == null) bad.Add("midnight correlation missed the hour before");
+                    // BUG-53: 40 kept - a 99% newcomer pushes out the least
+                    AppHistory.ResetForTest(); var h3 = new DateTime(2026, 3, 10, 14, 0, 0);
+                    for (int i = 0; i < 4; i++) AppHistory.Record(Enumerable.Range(0, 5).Select(j => A("p" + i + "c" + j, 1, 10)).ToList(), Enumerable.Range(0, 5).Select(j => A("p" + i + "m" + j, 0.5, 20)).ToList(), h3.AddMinutes(i));
+                    if (AppHistory.TrackedForTest != AppHistory.Cap) bad.Add("tracked " + AppHistory.TrackedForTest + ", want " + AppHistory.Cap);
+                    AppHistory.Record(new List<AppStat> { A("hot", 99, 50) }, null, h3.AddMinutes(5)); AppHistory.Record(new List<AppStat> { A("hot", 99, 50) }, null, h3.AddMinutes(6));
+                    if (AppHistory.TrackedForTest != AppHistory.Cap) bad.Add("the cap grew to " + AppHistory.TrackedForTest);
+                    AppHistory.Flush(); var mar = AppHistory.Read(new DateTime(2026, 3, 10), DateTime.MaxValue, "", out cut);
+                    var hot = Row(mar, "hot"); if (hot == null || hot[4] != "2") bad.Add("a 99% program after 40 others was lost: " + (hot == null ? "missing" : string.Join(",", hot)));
+                    // BUG-58: an hour of 60 minutes outweighs an hour of 1
+                    double avg = AppHistory.AvgCpu(new List<string[]> { new[] { "2026-03-01T01", "x", "10", "0", "1", "1" }, new[] { "2026-03-01T02", "x", "40", "0", "60", "60" } });
+                    if (Math.Abs(avg - 2410.0 / 61) > 0.01) bad.Add("weighted cpu " + avg + ", want 39.5");
+                    // BUG-57: capped - the newest kept, said truncated
+                    string led2 = System.IO.Path.Combine(tmp, "b"); System.IO.Directory.CreateDirectory(led2); Ledger.DirOverride = led2;
+                    var sb2 = new StringBuilder(); var y0 = new DateTime(2025, 1, 1);
+                    for (int i = 0; i < AppHistory.ReadCap + 30; i++) sb2.Append(y0.AddHours(i / 27).ToString("yyyy-MM-ddTHH", ci)).Append(",p").Append(i % 27).Append(",1,1,1,1\r\n");
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(led2, "apps-2025-01.csv"), sb2.ToString());
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(led2, "apps-2025-04.csv"), "2025-04-01T00,newest,1,1,1,1\r\n");
+                    var cap = AppHistory.Read(y0, new DateTime(2025, 12, 31), "", out cut);
+                    if (!cut || cap.Count != AppHistory.ReadCap || cap[cap.Count - 1][1] != "newest" || cap[0][0] == "2025-01-01T00") bad.Add("capped read: truncated=" + cut + " rows " + cap.Count + " last " + (cap.Count > 0 ? cap[cap.Count - 1][1] : "") + " first " + (cap.Count > 0 ? cap[0][0] : ""));
+                    // BUG-59: one program's newest 500 hours
+                    string led3 = System.IO.Path.Combine(tmp, "c"); System.IO.Directory.CreateDirectory(led3); Ledger.DirOverride = led3;
+                    var s0 = DateTime.Today.AddDays(-40);
+                    for (int i = 0; i < 600; i++) { var t = s0.AddHours(i); System.IO.File.AppendAllText(System.IO.Path.Combine(led3, "apps-" + t.ToString("yyyy-MM", ci) + ".csv"), t.ToString("yyyy-MM-ddTHH", ci) + ",busy,5,10,60,60\r\n"); }
+                    var ans = Memory.Answer("app_history", new Dictionary<string, object> { { "days", 365.0 }, { "app", "busy" } }, "test");
+                    string newest = s0.AddHours(599).ToString("yyyy-MM-dd HH", ci) + ":00", oldest = s0.ToString("yyyy-MM-dd HH", ci) + ":00";
+                    if (!ans.Item1 || !ans.Item2.Contains(newest) || ans.Item2.Contains(oldest) || !ans.Item2.Contains("hours_truncated")) bad.Add("app history hours: not the newest 500 (" + newest + ")");
+                    // a file named December 9999 is no overflow
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(led3, "apps-9999-12.csv"), "x\r\n");
+                    try { AppHistory.Prune(); AppHistory.Read(new DateTime(9999, 12, 1), DateTime.MaxValue, "", out cut); } catch (ArgumentOutOfRangeException) { bad.Add("December 9999 overflowed"); }
+                    // BUG-65: the month's slowest 5% over all its minutes, not the slowest day's
+                    var m1 = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd", ci);
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(led3, "passport-" + DateTime.Today.Year.ToString(ci) + ".csv"), m1 + ",net,100,3,20,20,0,0,Home,20:100\r\n" + m1 + ",net,10,3,20,500,0,0,Home,20:5;500:5\r\nx,bad line,,,,,,,\r\n");
+                    var pm = Passport.Months(1);
+                    if (pm.Count != 1 || !(pm[0]["internet_slow_5pct_ms"] is double) || (double)pm[0]["internet_slow_5pct_ms"] != 20) bad.Add("month 95th percentile: " + (pm.Count > 0 ? Convert.ToString(pm[0]["internet_slow_5pct_ms"], ci) : "none") + ", want 20");
+                    if (Passport.P95Hist(new[] { "10:18", "100:2" }) != NetProfile.P95(Enumerable.Repeat(10.0, 18).Concat(Enumerable.Repeat(100.0, 2)).ToList())) bad.Add("counted 95th percentile differs from the minutes' own");
+                    // BUG-61/62: sports - the exact kick-off, weeks counted back from today
+                    if (LineHours.SlotKey(new DateTime(2026, 12, 26, 19, 0, 0), 2) == LineHours.SlotKey(new DateTime(2026, 12, 26, 19, 45, 0), 2)) bad.Add("19:00 and 19:45 share a key");
+                    var ko = DateTime.Today.AddDays(23).AddHours(19); var sd = LineHours.SlotDays(ko, DateTime.Today, 6);
+                    if (sd.Count != 6 || sd.Any(d => d >= DateTime.Today || d.DayOfWeek != ko.DayOfWeek) || (DateTime.Today - sd[5]).TotalDays > 7) bad.Add("kick-off weeks: " + string.Join(" ", sd.Select(d => d.ToString("MM-dd", ci))));
+                    // BUG-63: an outage over midnight into March is split at the month
+                    var p = new OverTime.Period { From = new DateTime(2026, 2, 1), To = new DateTime(2026, 3, 31), Months = new Dictionary<DateTime, OverTime.Period>() };
+                    p.Months[new DateTime(2026, 2, 1)] = new OverTime.Period(); p.Months[new DateTime(2026, 3, 1)] = new OverTime.Period();
+                    OverTime.AddOutage(p, new DateTime(2026, 2, 28, 23, 30, 0), new DateTime(2026, 3, 1, 0, 30, 0), false, null);
+                    if (p.OutageCount != 1 || Math.Abs(p.OutageMin - 60) > 0.01 || Math.Abs(p.Months[new DateTime(2026, 2, 1)].OutageMin - 30) > 0.01 || Math.Abs(p.Months[new DateTime(2026, 3, 1)].OutageMin - 30) > 0.01) bad.Add("outage split: total " + p.OutageMin + ", Feb " + p.Months[new DateTime(2026, 2, 1)].OutageMin + ", Mar " + p.Months[new DateTime(2026, 3, 1)].OutageMin);
+                    var mar1 = new OverTime.Period { From = new DateTime(2026, 3, 1), To = new DateTime(2026, 3, 31) };
+                    OverTime.AddOutage(mar1, new DateTime(2026, 2, 28, 23, 30, 0), new DateTime(2026, 3, 1, 0, 30, 0), false, null);
+                    if (mar1.OutageCount != 1 || Math.Abs(mar1.OutageMin - 30) > 0.01) bad.Add("March's report: " + mar1.OutageMin + " min, want its 30");
+                    // BUG-64: equal is about the same
+                    if (OverTime.Compared(2.0, 2.0) != "about the same" || OverTime.Compared(1.0, 3.0) != "smoother" || OverTime.Compared(3.0, 1.0) != "rougher") bad.Add("month comparison words");
+                }
+                finally { Ledger.DirOverride = null; AppHistory.ResetForTest(); try { System.IO.Directory.Delete(tmp, true); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }
