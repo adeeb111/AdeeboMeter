@@ -5,8 +5,10 @@ def remove(yes=True):
     if not w: check('the uninstall window opens', 'a window', windows(p.pid), False); return
     press_main(w, (400 - 104 + 23) / 400 if yes else (400 - 52 + 16) / 400); time.sleep(8 if yes else 3); shot('leave-result' + ('' if yes else '-keep')); return p, w
 def leave():
-    q = install(NEW, 'leave', '1.1.9'); check('1.1.9 installs', 'running', q and 'yes', q); time.sleep(3); killall(); seed('1.1.9'); (HOME / 'Documents/AdeeboMeter').mkdir(parents=True, exist_ok=True); (HOME / 'Documents/AdeeboMeter/my-report.txt').write_text('mine')
+    subprocess.run(['reg', 'add', 'HKCU\\' + RUN, '/f'], capture_output=True)
+    q = install(NEW, 'leave', '1.1.9'); check('1.1.9 installs', 'running', q and 'yes', q); time.sleep(3); killall(); seed('1.1.9', mine={**MINE, 'autostart': '1'}); (HOME / 'Documents/AdeeboMeter').mkdir(parents=True, exist_ok=True); (HOME / 'Documents/AdeeboMeter/my-report.txt').write_text('mine')
     os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(20); a = snapshot('1.1.9'); check('Settings > Apps has a way to remove it', '--uninstall', entry(), '--uninstall' in (entry() or '')); note('before', tree(DATA))
+    check('before removing: it starts with Windows', 'a Run entry', hkcu(RUN).get('AdeeboMeter'), hkcu(RUN).get('AdeeboMeter'))
     remove(False); check('Keep it: nothing is removed', 'still installed and running', (bool(entry()), len(installed())), entry() and installed() and not compare(a, snapshot('1.1.9')))
     r = remove(); p, w = r; shot('leave-removed'); press_main(w, (400 - 86 + 23) / 400); until(lambda: not p.is_running(), 15); until(lambda: not BASE.exists(), 30)
     check('removed: program files', 'gone', tree(BASE), not BASE.exists()); check('removed: nothing runs', 0, [x.info['exe'] for x in procs()], not procs()); check('removed: Start menu, Settings > Apps, Run', 'gone', (LNK.exists(), hkcu(UN), hkcu(RUN).get('AdeeboMeter')), not LNK.exists() and not hkcu(UN) and not hkcu(RUN).get('AdeeboMeter'))

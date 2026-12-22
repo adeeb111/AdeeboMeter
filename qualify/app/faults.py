@@ -41,6 +41,15 @@ def locked():
         check('locked settings file: Windows still points at 1.1.8', '1.1.8', (s['entry'], s['start menu']), s['entry'] == '1.1.8' and '1.1.8' in s['start menu'])
     finally: h.Close()
     p.kill(); after('locked-settings', a); again('locked-settings', a)
+def control(v):
+    """no setup at all: the program itself is started while another program holds its settings file, then once more without"""
+    wipe(); q = install(OLD if v == '1.1.8' else NEW, 'control-' + v, v); time.sleep(2); killall(); seed(v, days=45); os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(8); a = snapshot(v); killall(); import win32file
+    h = win32file.CreateFile(str(settings_file(v)), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None)
+    try: os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(60); shot('control-' + v)
+    finally: h.Close()
+    killall(); os.startfile(LNK); time.sleep(12); l = compare(a, snapshot(v)); check(v + ' started for a minute while another program holds its settings file: nothing lost', 'all kept', l or 'all kept', not l)
+def control8(): control('1.1.8')
+def control9(): control('1.1.9')
 def deleted():
     q, a = ready(); p, w = start_setup(NEW); time.sleep(.6); f = BASE / '1.1.9/AdeeboMeter.exe'; press_main(w); t = time.time(); n = 0
     while time.time() - t < 20 and not n:
@@ -53,10 +62,10 @@ def disk():
     """the install folder on a small disk of its own, filled up"""
     wipe(); BASE.mkdir(parents=True); v = Path('small.vhd').absolute(); s = Path('disk.txt'); s.write_text(f'create vdisk file="{v}" maximum=64 type=fixed\nselect vdisk file="{v}"\nattach vdisk\ncreate partition primary\nformat fs=ntfs quick\nassign mount="{BASE}"\n')
     r = subprocess.run(['diskpart', '/s', str(s)], capture_output=True, text=True); note('diskpart', r.stdout[-700:]); free = shutil.disk_usage(BASE).free
-    if free > 200 << 20: check('full disk', 'a small disk at the install folder', r.stdout[-300:], None); return
+    if free > 200 << 20: check('full disk', 'a small disk at the install folder', r.stdout[-300:], SKIP); return
     subprocess.run(['icacls', str(BASE), '/grant', f"{os.environ['USERNAME']}:(OI)(CI)F"], capture_output=True)
     q = install(OLD, 'disk', '1.1.8')
-    if not q: check('full disk', '1.1.8 on the small disk', 'it did not install there', None); return
+    if not q: check('full disk', '1.1.8 on the small disk', 'it did not install there', SKIP); return
     time.sleep(2); killall(); seed(days=4); os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(8); a = snapshot()
     for left, name in ((3 << 20, 'disk-full-3MB-left'), (0, 'disk-full-0-left')):
         fill = BASE / 'filler.bin'; fill.unlink(missing_ok=True); n = shutil.disk_usage(BASE).free - left

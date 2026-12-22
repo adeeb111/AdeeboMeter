@@ -43,10 +43,17 @@ def lines(f):
     if not f.exists(): return None
     b = f.read_bytes(); b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b
     return [l for l in b.decode('utf-8-sig', 'replace').replace('\r', '').split('\n') if l]
+def phones():
+    """what a remembered phone is: its id, name, key and the day it was added. The file itself is locked anew by Windows at
+    every save, so its bytes always differ (measured: 1.1.9 also adds a last-used date)"""
+    r = []
+    for l in lines(DATA / 'phones.txt') or []:
+        f = l.split('\t'); k = win32crypt.CryptUnprotectData(base64.b64decode(f[2]), b'adeebometer remembered phone v1', None, None, 0)[1]; r.append(f'{f[0]} {f[1]} {hashlib.sha256(k).hexdigest()[:16]} {f[3][:19]}')
+    return r
 def snapshot(version='1.1.8'):
     h = {}
     for f in (DATA / 'history').glob('20*'): h[f.name.split('.')[0]] = lines(f)
-    return {'settings': read(settings_file(version)), 'history': h, 'files': {n: lines(DATA / n) for n in KEEP}, 'mtr': (BASE / version / 'mtr/example.csv').exists()}
+    return {'settings': read(settings_file(version)), 'history': h, 'files': {n: phones() if n == 'phones.txt' else lines(DATA / n) for n in KEEP}, 'mtr': (BASE / version / 'mtr/example.csv').exists()}
 def compare(a, b):
     """what a person would miss; b may hold more than a, never less"""
     lost = []

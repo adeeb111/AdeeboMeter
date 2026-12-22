@@ -15,11 +15,12 @@ UN, RUN = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\AdeeboMeter', r'
 OUT = Path('out').absolute(); OUT.mkdir(exist_ok=True)
 OLD, NEW = Path('old/AdeeboMeter.exe').absolute(), Path('new/AdeeboMeter.exe').absolute()
 u32 = ctypes.windll.user32
-results, facts, T0 = [], {}, time.time()
+results, facts, T0, SKIP = [], {}, time.time(), 'SKIP'
 
 def save(): (OUT / 'results.json').write_text(json.dumps({'facts': facts, 'checks': results}, indent=1, ensure_ascii=False), encoding='utf-8')
 def check(name, expected, got, ok, since=None):
-    r = 'not-tested' if ok is None else 'pass' if ok else 'fail'
+    # only the word SKIP means not tested: an empty answer is a failure
+    r = 'not-tested' if ok is SKIP else 'pass' if ok else 'fail'
     results.append({'name': name, 'expected': str(expected)[:1500], 'got': str(got)[:3000], 'result': r, 'seconds': round(time.time() - (since or time.time()), 1), 'at': round(time.time() - T0, 1)}); save()
     print(f'{r.upper():10} {name}   [{str(got)[:900]}]', flush=True); return bool(ok)
 def note(name, v): facts[name] = v; save(); print(f'  note     {name}: {str(v)[:1500]}', flush=True)
@@ -45,9 +46,9 @@ def until(f, secs=20, step=.2):
         if time.time() > end: return None
         time.sleep(step)
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
-def shot(name):
-    p = OUT / (re.sub(r'[^A-Za-z0-9._-]+', '-', name) + '.png')
-    try: im = ImageGrab.grab(); im.save(p, optimize=True); return im
+def shot(name, ext='png'):
+    p = OUT / (re.sub(r'[^A-Za-z0-9._-]+', '-', name) + '.' + ext)
+    try: im = ImageGrab.grab(); im.save(p, **({'quality': 80} if ext == 'jpg' else {'optimize': True})); return im
     except Exception as e: note('no screenshot ' + name, repr(e))
 
 def screen(w=1920, h=1080):
@@ -59,8 +60,13 @@ def screen(w=1920, h=1080):
     try: dpi = u32.GetDpiForSystem()
     except Exception: dpi = '?'
     note('screen', f'{u32.GetSystemMetrics(0)}x{u32.GetSystemMetrics(1)} dpi {dpi}')
+def clear():
+    """the machine's own console window lies over everything: minimised"""
+    def cb(h, _):
+        if win32gui.IsWindowVisible(h) and win32gui.GetClassName(h) in ('CASCADIA_HOSTING_WINDOW_CLASS', 'ConsoleWindowClass'): win32gui.ShowWindow(h, win32con.SW_MINIMIZE)
+    win32gui.EnumWindows(cb, None)
 def about():
-    u32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)); screen()
+    u32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)); clear(); screen()
     note('windows', platform.platform() + ' build ' + reg(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Windows NT\CurrentVersion').get('CurrentBuild', '?')); note('commit under test', os.environ.get('TESTED_COMMIT', '?')); note('sha256 new', sha(NEW)); note('size new', NEW.stat().st_size)
     if OLD.exists(): note('sha256 1.1.8', sha(OLD))
     note('elevated', bool(ctypes.windll.shell32.IsUserAnAdmin())); note('explorer running', any(p.info['name'] == 'explorer.exe' for p in psutil.process_iter(['name']))); shot('desktop-at-start')
@@ -91,7 +97,8 @@ def installed():
     r = []
     for p in procs():
         try:
-            if str(p.info['exe'] or '').lower().startswith(str(BASE).lower()) and '--mcp' not in p.cmdline(): r.append(p)
+            c = p.cmdline(); a = c[0] if c else ''   # the path it was started by: on a mounted disk Windows reports the image under another name
+            if a.lower().startswith(str(BASE).lower()) and '--mcp' not in c: p.info['exe'] = a; r.append(p)
         except psutil.Error: pass
     return r
 def killall():
@@ -184,3 +191,38 @@ def press(h, rx, types=None, secs=5, button='left'):
 def hotkey_open(pid, secs=15):
     if full(pid): return full(pid)
     send_keys('^%a'); return until(lambda: full(pid), secs, .05)
+def tray(name='AdeeboMeter', button='left'):
+    """the notification area icon, opened from the hidden icons when Windows put it there"""
+    def look():
+        for cls in ('Shell_TrayWnd', 'TopLevelWindowForOverflowXamlIsland'):
+            for b in Desktop(backend='uia').windows(class_name=cls):
+                for c in b.descendants(control_type='Button'):
+                    r = c.element_info.rectangle; n = c.element_info.name or ''
+                    if n.startswith(name) and 'running window' not in n and r.width() > 0: return r
+    r = look()
+    if not r:
+        for b in Desktop(backend='uia').windows(class_name='Shell_TrayWnd'):
+            for c in b.descendants(control_type='Button'):
+                if 'Hidden Icons' in (c.element_info.name or ''): q = c.element_info.rectangle; click((q.left + q.right) / 2, (q.top + q.bottom) / 2); time.sleep(1.5)
+        r = look()
+    if not r: return False
+    click((r.left + r.right) / 2, (r.top + r.bottom) / 2, button); time.sleep(1.2); return True
+def popups(pid, but=()): return [x for x in windows(pid) if x['h'] not in but and x['w'] > 60 and x['hgt'] > 60]
+def choose(pid, h, rx, name=None):
+    """a line of a menu the program has just opened (its own window, or a list inside the full window)"""
+    for x in popups(pid, (h,)) + [{'h': h}]:
+        i = find(x['h'], rx, ('MenuItem', 'Button', 'ListItem', 'RadioButton'))
+        if i: l, t, r, b = i[2]; click((l + r) / 2, (t + b) / 2); time.sleep(1); return i[1]
+    return None
+def skip_questions(h):
+    """the first-start questions and the welcome cards: 'Skip' as drawn at their right top"""
+    for n in range(6):
+        l, t, r, b = win32gui.GetWindowRect(h); im = ImageGrab.grab((l + 230, t + 210, r - 20, t + 260)); shot(f'questions-{n}', 'jpg')
+        i = find(h, r'^Skip'); click(*(((i[2][0] + i[2][2]) / 2, (i[2][1] + i[2][3]) / 2) if i else (r - 76, t + 250))); time.sleep(1.5)
+        s = read_setting('setupdone'), read_setting('welcome')
+        if s == ('1', '4'): break
+    note('after Skip: setupdone, welcome', s)
+def read_setting(k):
+    for f in sorted(BASE.glob('*/AdeeboMeter.settings'), reverse=True):
+        for l in f.read_text(encoding='utf-8-sig', errors='replace').splitlines():
+            if l.startswith(k + '='): return l.split('=', 1)[1]
