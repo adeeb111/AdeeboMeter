@@ -4,6 +4,7 @@
 #   router.py shape {json}    drops, delays or queues real packets until it is ended:
 #       delay  ms added to each round trip      loss  share of packets dropped (one draw per direction, ping: both draws at once)
 #       rate   Mbit/s arriving, with a queue of `queue` ms      block "beyond": nothing passes the gateway
+#       addr   addresses from and to which nothing passes
 #       dns    drop | servfail | slow | flap | name_nx | name_drop, with dns_ms, name, period     ip443  addresses whose port 443 is dropped
 # Connections of GitHub's own runner processes pass untouched, and so does the machine's own service address on port 80.
 import ctypes as C, heapq, json, os, random, struct, sys, threading, time
@@ -103,6 +104,7 @@ def shape():
             if out and pr == 6 and dns in ("servfail", "refused"): dropped += 1; continue
         if o.get("ip443") and out and pr == 6 and dp == 443 and ip4(far) in o["ip443"]: dropped += 1; continue
         if o.get("noping") and pr == 1: dropped += 1; continue
+        if ip4(far) in o.get("addr", ()): dropped += 1; continue
         if o.get("block") == "beyond" and far != gw and not (pr == 1 and out and p[8] == 1) and far[0] < 224: dropped += 1; continue
         if loss and far != gw and random.random() < (1 - (1 - loss) ** 0.5 if pr != 1 else loss): dropped += 1; continue
         if rate:

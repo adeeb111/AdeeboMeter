@@ -30,3 +30,13 @@ HELD += [None] * 7 + [
 _out = S("noinet", {"block": "beyond"}, "nonet", settle=30); _loss = S("loss", {"loss": 0.30})
 HELD += [("raw", [_out, _loss, _out]), ("raw", [S("bigload", {"rate": 20, "queue": 400}, prog="powershell"), _out])]
 HELD[33 - 20] = ("raw", [_loss, _out])
+# 50-54 on the commit after the candidate (compiled on the machine): the outage after packet loss, the outage on a fresh machine, one address blocked while the rest works,
+# the busy processor, the busy line alone, and an outage that has ended.
+_direct = S("noinet", {"block": "beyond"}, "nonet", settle=30, before={"loss": 0.30}); _one = S("oneaddr", {"addr": ["1.1.1.1"]}, settle=30)
+HELD += [None] * 4 + [
+ ("raw", [_loss, _out, C("python", 3)]),
+ ("answering", [_out, _direct, H("idle", "net")]),
+ ("raw", [_direct, _one, H("web", "all")]),
+ ("raw", [S("bigload", {"rate": 20, "queue": 400}, prog="powershell"), S("oneaddr", {"addr": ["1.1.1.1"]}, settle=150)]),
+ ("answering", [_one, ended(_out, 100, 150, "net"), H("backup", "all")]),
+]

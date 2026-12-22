@@ -43,7 +43,8 @@ def end_all():
 
 def fault(c, d):
     """Starts one real fault. Returns a function that ends what a killed process doesn't."""
-    if c in ("dns_all", "dns_slow", "dns_name", "dns_flap", "noinet", "slow", "loss", "bigload"):
+    if d.get("before"): start(PY, HERE + r"\router.py", "shape", json.dumps(d["before"]), GW, out=open(OUT + r"\router.log", "a")); time.sleep(60); end_all()   # another fault right before this one, no pause between
+    if c in ("dns_all", "dns_slow", "dns_name", "dns_flap", "noinet", "slow", "loss", "bigload", "oneaddr"):
         start(PY, HERE + r"\router.py", "shape", json.dumps(d["shape"]), GW, out=open(OUT + r"\router.log", "a"))
     if c == "healthy":
         u = d["use"]
