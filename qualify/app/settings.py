@@ -3,11 +3,16 @@ def one(): return until(lambda: next(iter(installed()), None), 20)
 def switches(h): return {i[1]: i[3].get_toggle_state() for i in items(h, ('CheckBox',)) if i[1]}
 def change():
     q = install(NEW, 'set', '1.1.9'); time.sleep(3); clear(); h = (full(q.pid) or hotkey_open(q.pid))['h']; win32gui.SetForegroundWindow(h); skip_questions(h)
-    press(h, '^Night theme'); time.sleep(3); h = full(q.pid)['h']; press(h, '^Settings$'); time.sleep(3); shot('settings-page'); dump(h, 'settings'); s = switches(h); note('switches in Settings', s); done = []
-    for n in [k for k in s if k != 'Night theme'][:4]:
-        i = find(h, '^' + re.escape(n) + '$', ('CheckBox',)); l, t, r, b = i[2]; click((l + r) / 2, (t + b) / 2); time.sleep(1.2); done.append(n)
-    shot('settings-changed'); s2 = switches(h); note('switches after clicking', s2); check('switches in Settings can be clicked', 'at least one changes', [k for k in done if s2.get(k) != s[k]], any(s2.get(k) != s[k] for k in done))
-    press(h, '^Language', ('SplitButton',)); time.sleep(1); choose(q.pid, h, 'Fran'); time.sleep(3); h = full(q.pid)['h']; time.sleep(1); a = read(settings_file('1.1.9')); check('language and theme are saved', 'fr, dark', (a.get('lang'), a.get('theme')), a.get('lang') == 'fr' and a.get('theme') == 'dark')
+    press(h, '^Night theme'); time.sleep(3); h = full(q.pid)['h']; press(h, '^Settings$'); time.sleep(3); shot('settings-page'); dump(h, 'settings'); press(h, '^Got it$'); was = read(settings_file('1.1.9'))
+    for cat in ('General', 'Widget', 'Alerts', 'History & data'):
+        i = min((z for z in items(h, ('Button',)) if z[1] == cat), key=lambda z: z[2][0]); click(i[2][0] + 40, i[2][1] + 18); time.sleep(1.5); dump(h, 'settings-' + cat); shot('settings-' + cat, 'jpg'); rows = {}
+        for z in items(h, ('Button', 'CheckBox', 'RadioButton')):
+            if z[2][0] > 700 and 260 < z[2][1] < 960 and z[2][3] - z[2][1] < 60: rows.setdefault(z[2][1] // 12, []).append(z)
+        rows = [v for _, v in sorted(rows.items()) if len(v) > 1]; note('choices in ' + cat, [[z[1] for z in v] for v in rows][:12])
+        for v in rows[1:4]: z = v[-1]; click((z[2][0] + z[2][2]) / 2, (z[2][1] + z[2][3]) / 2); time.sleep(1); h = full(q.pid)['h']
+        shot('settings-' + cat + '-changed', 'jpg')
+    now = read(settings_file('1.1.9')); d = {k: (was.get(k), v) for k, v in now.items() if was.get(k) != v}; note('changed through Settings', d); check('choices clicked in Settings are saved', 'at least 5 settings change', d, len(d) >= 5)
+    press(h, '^Language', ('SplitButton',)); time.sleep(1); shot('language-list'); click(996 + 163, 270); time.sleep(4); h = full(q.pid)['h']; time.sleep(1); a = read(settings_file('1.1.9')); check('language and theme are saved', 'fr, dark', (a.get('lang'), a.get('theme')), a.get('lang') == 'fr' and a.get('theme') == 'dark')
     win32gui.PostMessage(h, win32con.WM_CLOSE, 0, 0); time.sleep(2); check('full window closed: still running, widget there', 'yes', (q.is_running(), widget(q.pid)), q.is_running() and widget(q.pid)); f = DATA / 'history' / (time.strftime('%Y-%m-%d') + '.csv'); n = len(lines(f) or []); time.sleep(130); m = len(lines(f) or []); check('monitoring goes on with the window closed', '2 more minutes in the history file', (n, m), m >= n + 2); cost(q, 'widget only after use')
     for k in range(3): os.startfile(LNK); time.sleep(2.5)
     p = installed(); check('starting it again three times: one copy', 1, len(p), len(p) == 1 and p[0].pid == q.pid); check('starting it again opens the window', 'open', full(q.pid), full(q.pid)); shot('second-start')

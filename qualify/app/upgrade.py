@@ -1,4 +1,6 @@
 from data import *
+WITH = sys.argv[1] == 'assistants'   # AI assistants on: one set up under 1.1.8 knows the old path, so that name may stay
+MINE['mcp'] = '1' if WITH else '0'
 class Exists(threading.Thread):
     """200 times a second or so: is there a whole program, and does Windows' own entry point at one?"""
     def __init__(s): super().__init__(daemon=True); s.go, s.bad, s.n, s.log, s.last = True, [], 0, [], None; s.t = time.time(); s.start()
@@ -27,10 +29,12 @@ def upgrade():
     f = hotkey_open(n.pid); time.sleep(4); shot('up-3-new-full')
     if f: dump(f['h'], 'after-upgrade')
     old = BASE / '1.1.8/AdeeboMeter.exe'; up = time.time() - n.create_time(); time.sleep(max(0, 150 - up)); check('the old version is still there after 2 min 30 s', 'exists', old.exists(), old.exists())
-    gone = until(lambda: not old.exists(), 90, .5); at = round(time.time() - n.create_time()); note('old program file gone after, seconds', at if gone else 'still there'); time.sleep(5); left = tree(BASE / '1.1.8')
-    check('the old version is cleaned up about 3 minutes later (assistants are on in this data: its exe name may stay as a link)', 'only a link and its note, or nothing', left, not [z for z in left if not re.match(r'(AdeeboMeter\.exe|old-|passes-on|.*\.txt)', z)] and (BASE / '1.1.8/AdeeboMeter.settings').exists() is False)
+    gone = until(lambda: not old.exists() or old.stat().st_size != OLD.stat().st_size, 90, .5); at = round(time.time() - n.create_time()); note('old program file gone after, seconds', at if gone else 'still there'); time.sleep(5); left = tree(BASE / '1.1.8')
+    if WITH: check('about 3 minutes later the old version is gone; its exe name is a link to the new program', '1.1.9 under the old name, a note, at most the old exe set aside', left, old.exists() and sha(old) == sha(NEW) and not [z for z in left if not re.match(r'(AdeeboMeter\.exe|AdeeboMeter\.forward|old-\d+\.exe) ', z)])
+    else: check('about 3 minutes later the old version is gone', 'no 1.1.8 folder', left, not (BASE / '1.1.8').exists())
     if old.exists(): note('links of the old name', subprocess.run(['fsutil', 'hardlink', 'list', str(old)], capture_output=True, text=True).stdout)
     ex.go = False; note('program files over time', ex.log); check('a whole program exists at every moment and Windows points at one', '0 gaps', f'{len(ex.bad)} gaps in {ex.n} looks {ex.bad[:4]}', not ex.bad)
     c = snapshot('1.1.9'); l = compare(a, c); check('after the clean-up: still nothing lost', 'nothing lost', l or 'all kept', not l); note('files after', tree(BASE)); cost(n, '1.1.9 after the clean-up')
     killall(); os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(8); l = compare(a, snapshot('1.1.9')); check('after a restart: still nothing lost', 'nothing lost', l or 'all kept', bool(q) and not l)
+    if WITH: time.sleep(200); left = tree(BASE / '1.1.8'); check('3 minutes after the next start the old program set aside is gone too', 'no old-*.exe', left, not [z for z in left if z.startswith('old-')])
 about(); wipe(); part(upgrade); finish()

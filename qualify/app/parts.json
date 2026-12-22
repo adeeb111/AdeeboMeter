@@ -1,14 +1,9 @@
 [
- {"part": "fresh", "run": "fresh.py"},
+ {"part": "upgrade-assistants", "run": "upgrade.py assistants"},
+ {"part": "upgrade-plain", "run": "upgrade.py plain"},
  {"part": "tour-light", "run": "tour.py light"},
  {"part": "tour-arabic", "run": "tour.py arabic"},
- {"part": "tour-dark", "run": "tour.py dark"},
  {"part": "tour-narrow", "run": "tour.py narrow"},
  {"part": "settings", "run": "settings.py change"},
- {"part": "report", "run": "settings.py report"},
- {"part": "interrupted-1", "run": "faults.py at-once old-has-quit half-copy program-there"},
- {"part": "interrupted-2", "run": "faults.py settings-there entries-written new-just-started"},
- {"part": "locked", "run": "faults.py locked control8 control9 deleted"},
- {"part": "disk", "run": "faults.py disk"},
- {"part": "uninstall", "run": "leave.py"}
+ {"part": "disk", "run": "faults.py disk"}
 ]

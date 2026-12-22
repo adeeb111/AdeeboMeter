@@ -69,12 +69,12 @@ def disk():
     time.sleep(2); killall(); seed(days=4); os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(8); a = snapshot()
     for left, name in ((3 << 20, 'disk-full-3MB-left'), (0, 'disk-full-0-left')):
         fill = BASE / 'filler.bin'; fill.unlink(missing_ok=True); n = shutil.disk_usage(BASE).free - left
-        with open(fill, 'wb') as f:
-            try:
-                for _ in range(n >> 16): f.write(b'\0' * 65536)
-                f.flush()
-                while not left: f.write(b'\0' * 512); f.flush()
-            except OSError: pass
+        fd = os.open(fill, os.O_CREAT | os.O_WRONLY | os.O_BINARY)
+        try:
+            for _ in range(n >> 16): os.write(fd, b'\0' * 65536)
+            while not left: os.write(fd, b'\0' * 512)
+        except OSError: pass
+        finally: os.close(fd)
         note(name + ': free bytes', shutil.disk_usage(BASE).free); p, w = start_setup(NEW); time.sleep(.6); press_main(w); time.sleep(14); shot(name + '-result'); s = state(); note(name + ': 14 s later', s)
         check(name + ': the earlier version runs', '1.1.8 running', s['running'], any('1.1.8' in z for z in s['running'])); check(name + ': no half program', 'none, or whole', s['1.1.9 exe'], s['1.1.9 exe'] in (None, NEW.stat().st_size)); p.kill(); after(name, a)
     fill.unlink(); again('disk-full', a)
