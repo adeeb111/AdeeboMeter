@@ -4,7 +4,7 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>直播：市场、比分、天气和你的联系 | AdeeboMeter</title>
+<title>实时信息：市场、比分、天气和你的连接 | AdeeboMeter</title>
 <meta name="description" content="今日概览：加拿大银行汇率、油气商品指数、市场时段、NHL 比分、体育新闻、天气、浏览器连接实测，以及电脑版 AdeeboMeter 的额外能力。">
 <link rel="canonical" href="https://adeebometer.com/zh/live.html">
 <meta property="og:title" content="实时信息 | AdeeboMeter">
@@ -103,18 +103,18 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <div class="tabs ui-seg" role="tablist">
 <button role="tab" data-t="all" aria-selected="true">全部</button>
 <button role="tab" data-t="mkt" aria-selected="false">市场</button>
-<button role="tab" data-t="sport" aria-selected="false">分数</button>
+<button role="tab" data-t="sport" aria-selected="false">比分</button>
 <button role="tab" data-t="wx" aria-selected="false">天气</button>
-<button role="tab" data-t="net" aria-selected="false">网</button>
+<button role="tab" data-t="net" aria-selected="false">网络</button>
 </div>
 <div class="cards">
 
 <section class="card" data-k="net">
 <h2 data-ic="wifi">你的连接</h2>
-<p class="src">现在测量，从本页面到最近的Cloudflare服务器</p>
+<p class="src">现在实测：从本页面到最近的 Cloudflare 服务器</p>
 <div class="big" id="lat">…</div><p class="mut" id="latx" style="margin:2px 0 0"></p>
 <div class="row"><button class="btn" id="lagain">再次测试</button></div>
-<p class="app">这是一个 <b>网络请求</b> 来自浏览器，并非游戏 ping；浏览器无法直接 ping 游戏服务器或券商。 <b>该应用程序执行以下操作：</b> 游戏使用的服务器的真实 ping、券商的响应时间以及延迟的原因（Wi-Fi、运营商或服务器）。 <a href="/zh/gaming.html">游戏</a> · <a href="/zh/trading.html">交易</a></p>
+<p class="app">这是一个 <b>网页请求</b> 来自浏览器，并非游戏 ping；浏览器无法直接 ping 游戏服务器或券商。 <b>应用能做到：</b> 游戏使用的服务器的真实 ping、券商的响应时间以及延迟的原因（Wi-Fi、运营商或服务器）。 <a href="/zh/gaming.html">游戏</a> · <a href="/zh/trading.html">交易</a></p>
 </section>
 
 <section class="card wide" data-k="net" id="c-out" data-err="暂时不可用 - 请一分钟后再试。" data-none="目前没有全国范围的中断。" data-l="个国家|个网络|个服务">
@@ -126,14 +126,14 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 </section>
 
 <section class="card wide" data-k="mkt">
-<div class="pickrow"><label class="dd"><small>价格在</small><select id="base" aria-label="价格在"></select></label><label class="dd"><small>显示</small><select id="mshow" aria-label="哪些货币"><option value="mine">我的清单</option><option value="all">每种货币</option></select></label></div>
+<div class="pickrow"><label class="dd"><small>计价货币</small><select id="base" aria-label="计价货币"></select></label><label class="dd"><small>显示</small><select id="mshow" aria-label="哪些货币"><option value="mine">我的清单</option><option value="all">每种货币</option></select></label></div>
 <div class="sum" id="msum"><span class="mut">加载中…</span></div>
 </section>
 
 <section class="card" data-k="mkt">
-<h2 data-ic="chart">股票搬运工</h2>
-<div class="pickrow"><label class="dd"><small>交易所</small><select id="exch" aria-label="交易所"><option value="us">美国·纽约证券交易所和纳斯达克</option><option disabled>多伦多 (TSX) - 尚未</option><option disabled>伦敦 (LSE) - 尚未</option><option disabled>印度 (NSE) - 尚未</option><option disabled>达卡 (DSE) - 尚未</option></select></label></div>
-<div class="seg3" id="mvseg"><button class="on" data-mv="up">最好的</button><button data-mv="dn">最差</button><button data-mv="act">交易最多</button></div>
+<h2 data-ic="chart">股票异动</h2>
+<div class="pickrow"><label class="dd"><small>交易所</small><select id="exch" aria-label="交易所"><option value="us">美国·纽约证券交易所和纳斯达克</option><option disabled>多伦多 (TSX) - 暂未支持</option><option disabled>伦敦 (LSE) - 暂未支持</option><option disabled>印度 (NSE) - 暂未支持</option><option disabled>达卡 (DSE) - 暂未支持</option></select></label></div>
+<div class="seg3" id="mvseg"><button class="on" data-mv="up">最好的</button><button data-mv="dn">最差</button><button data-mv="act">成交最活跃</button></div>
 <p class="src" id="mvsrc">日终</p>
 <div id="mvevery"></div>
 <div id="mv" class="mut">加载中…</div>
@@ -154,47 +154,47 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 </section>
 
 <section class="card" data-k="mkt">
-<h2 data-ic="chart">其他商品</h2>
+<h2 data-ic="chart">其他大宗商品</h2>
 <p class="src" id="ixsrc">加拿大央行商品价格指数，每周</p>
 <div id="ix" class="mut">加载中…</div>
 </section>
 
 <section class="card" data-k="mkt">
 <h2 data-ic="clock">市场营业时间</h2>
-<p class="src">仅正常营业时间 - 不显示节假日和提早关门时间</p>
+<p class="src">仅常规交易时段，不显示节假日和提前收市</p>
 <div id="hours"></div>
 </section>
 
 <section class="card wide" data-k="sport">
-<div class="pickrow"><label class="dd"><small>联盟</small><select id="lg" aria-label="联盟"></select></label><label class="dd"><small>我的球队</small><select id="team" aria-label="我的球队"><option value="">无</option></select></label></div>
+<div class="pickrow"><label class="dd"><small>联赛</small><select id="lg" aria-label="联赛"></select></label><label class="dd"><small>我的球队</small><select id="team" aria-label="我的球队"><option value="">无</option></select></label></div>
 <div class="sum" id="ssum"><span class="mut">加载中…</span></div>
 </section>
 
-<section class="card" data-k="sport" id="c-live" hidden><h2 data-ic="live" id="liveh">现在住</h2><p class="src" id="lives"></p><div id="live"></div></section>
+<section class="card" data-k="sport" id="c-live" hidden><h2 data-ic="live" id="liveh">正在进行</h2><p class="src" id="lives"></p><div id="live"></div></section>
 <section class="card" data-k="sport" id="c-today"><h2 data-ic="trophy" id="todayh">今天</h2><p class="src" id="todays"></p><div id="today" class="mut">加载中…</div></section>
-<section class="card" data-k="sport" id="c-yest"><h2 data-ic="trophy">昨夜</h2><p class="src">最终成绩</p><div id="yest" class="mut">加载中…</div></section>
+<section class="card" data-k="sport" id="c-yest"><h2 data-ic="trophy">昨晚</h2><p class="src">最终比分</p><div id="yest" class="mut">加载中…</div></section>
 <section class="card" data-k="sport" id="c-table"><h2 data-ic="order">积分榜</h2><p class="src" id="tables"></p><div id="table" class="mut">加载中…</div></section>
 <section class="card" data-k="sport"><h2 data-ic="file">新闻</h2><p class="src" id="newss"></p><ul class="news" id="news"><li class="mut">加载中…</li></ul></section>
 
 <section class="card wide" data-k="mkt sport" id="keys">
-<h2 data-ic="lock">你自己的钥匙 <span class="mut" style="font-weight:400">（可选）</span></h2>
-<p class="src" style="white-space:normal">这些服务的免费密钥可解锁更多内容。只保留在这部手机上；每个请求都会通过我们的中继到达其自己的服务 - 从未存储或记录。</p>
+<h2 data-ic="lock">你自己的密钥 <span class="mut" style="font-weight:400">（可选）</span></h2>
+<p class="src" style="white-space:normal">这些服务的免费密钥可解锁更多内容。只保存在这部手机上；每个密钥仅在请求时经我们的中继发给对应服务，从不保存或记录。</p>
 <div id="keyrows"></div>
 </section>
 
 <section class="card wide" data-k="wx">
 <h2 data-ic="sun">天气 <span id="place" class="mut" style="font-weight:400"></span></h2>
-<p class="src">Open-Meteo 预测·你的位置仅用于此答案，从未存储</p>
+<p class="src">Open-Meteo 预报 · 你的位置仅用于本次查询，从不保存</p>
 <div id="wx" class="mut">加载中…</div>
 <div class="row"><input id="city" placeholder="另一个城市" aria-label="城市"><button class="btn" id="find">查找</button><button class="btn" id="here">使用我的位置</button></div>
 <div id="cities"></div>
-<p class="app"><b>为什么它在这里：</b> 暴风雨和高温会导致连接中断 - 当你的互联网掉线时值得一看。该应用程序在其桌面小部件上显示天气。</p>
+<p class="app"><b>为什么放在这里：</b> 暴风雨和高温会造成断网，网络中断时值得看一眼。应用会在桌面小组件上显示天气。</p>
 </section>
 
 </div>
-<a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">以 Windows 换取 AdeeboMeter - 免费</a>
+<a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">免费获取 Windows 版 AdeeboMeter</a>
 <div id="amv-pick-at" style="margin:18px 0 0"></div>
-<footer>数据：加拿大央行（一周利率和商品指数）， <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率由 Exchange Rate API 提供</a> （其他货币）、ESPN（比分、积分榜和联赛新闻，非官方信息源，可能变化）、BBC Sport（板球、网球和 F1 新闻）、Alpaca（共享的每日美股异动）、Alpha Vantage（使用你自己的美股异动密钥）、Open-Meteo（天气，CC BY 4.0）。自有密钥还支持 football-data.org、CricketData 和 GNews。通过轻量缓存获取，信息源看不到你的地址，不保存个人信息。</footer>
+<footer>数据：加拿大银行（一周汇率和大宗商品指数）， <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率由 Exchange Rate API 提供</a> （其他货币）、ESPN（比分、积分榜和联赛新闻，非官方信息源，可能变化）、BBC Sport（板球、网球和 F1 新闻）、Alpaca（共享的每日美股异动）、Alpha Vantage（使用你自己的美股异动密钥）、Open-Meteo（天气，CC BY 4.0）。自有密钥还支持 football-data.org、CricketData 和 GNews。通过轻量缓存获取，信息源看不到你的地址，不保存个人信息。</footer>
 </main>
 <script>
 (function(){

@@ -82,15 +82,15 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">成千上万个网络，相互告知自己能到达哪里。</p>
 <div class="card one"><p>互联网由约 80,000 个网络组成，它们称为自治系统，各有 AS 号。BGP 让它们相互通告：“这些地址可通过我到达。”</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的运营商</span><span>转接网络</span></div><ol aria-label="你的运营商和公交网络之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的公交网络运营商： </span>UPDATE：198.51.100.0/24 可经 AS64500 到达</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>交通网络 → 世界：更新 - 198.51.100.0/24 通过 AS64510 AS64500</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>内容网络 → 中转网络：198.51.100.7 的流量</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">传输网络到你的运营商： </span>按照学到的路径转发</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的运营商</span><span>转接网络</span></div><ol aria-label="你的运营商与转接网络之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的运营商 → 转接网络： </span>UPDATE：198.51.100.0/24 可经 AS64500 到达</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>转接网络 → 全世界：UPDATE - 198.51.100.0/24，经由 AS64510 AS64500</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>内容网络 → 转接网络：发往 198.51.100.7 的流量</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">转接网络 → 你的运营商： </span>按照学到的路径转发</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>错误通告，包括路由泄漏或劫持，可能几分钟内就让大量互联网流量走错路。同一运营商用户访问某网站都慢时，常与对等互联选择有关，而非你的线路。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>各运营商在边界路由器上运行 BGP。路由携带经过的 AS 号路径，通常优先选较短的 AS 路径，但业务策略可改变选择，例如优先便宜的邻居或付费客户。运营商内部用 iBGP 传播这些路由，常借助路由反射器。互联网交换点 IXP 的对等互联让两个网络免费直连；转接服务则是付费通过更大的网络访问其他网络。因此两个距离相近的网站可能速度不同，路径选择也受商业决策影响。AdeeboMeter 的“谁在传输我的流量（BGP）”可显示数据包跨越的网络。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="bgp"><p>BGP 决定什么？</p>
@@ -99,8 +99,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>电脑获取的 IP 地址</button>
 <button>单根网线的速率</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多提供者</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“运营商”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/igp.html" data-id="igp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>OSPF 与 IS-IS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/multicast.html" data-id="multicast"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>多播</b><small>运营商</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/return-path.html">← 返回路径</a><a href="/zh/learn/igp.html">OSPF 与 IS-IS →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

@@ -885,7 +885,7 @@
  "Search isn't available right now.": "Recherche indisponible actuellement.",
  "No games scheduled.": "Aucun match prévu.",
  "No games yesterday.": "Aucun match hier.",
- "No games today": "Aucun match aujourd’hui",
+ "No games today": "Pas de match aujourd'hui",
  "No matches today.": "Aucun match aujourd’hui.",
  "Try a city below.": "Essayez une ville ci-dessous.",
  "Storm - outages more likely": "Orage : risque de panne accru",

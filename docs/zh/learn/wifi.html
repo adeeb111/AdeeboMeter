@@ -82,14 +82,14 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">扫描、认证、关联，然后共享无线信道。</p>
 <div class="card one"><p>电脑与接入点之间的无线通信，频段、信道和信号决定连接质量。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>接入点</span></div><ol aria-label="你的 PC 和接入点之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的 PC 到接入点： </span>无线帧</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">你的 PC 的访问点： </span>收到了（ACK）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>接入点 → 路由器：在电缆上</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>接入点</span></div><ol aria-label="你的电脑与接入点之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电脑 → 接入点： </span>无线帧</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">接入点 → 你的电脑： </span>收到了（ACK）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>接入点 → 路由器：经由网线</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>信号弱：靠近路由器或改用网线。信道拥挤：使用 5 GHz。</p></div>
-<p>如果你不确定减速从哪里开始， <a href="/zh/wifi-or-isp.html">检查问题是否出在你的 Wi-Fi 还是你的互联网运营商</a>.</p>
+<p>如果你不确定变慢从哪里开始， <a href="/zh/wifi-or-isp.html">检查问题是否出在你的 Wi-Fi 还是你的互联网运营商</a>.</p>
 <p>若连接反复中断，比较 Wi-Fi 与以太网，并 <a href="/zh/isp-report.html">保存发给运营商的连接报告</a>.</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="wifi"><p>Wi-Fi 设备发送数据之前需要做什么？</p>
@@ -98,7 +98,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>与路由器建立 TCP 连接</button>
 <button>运行测速</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多协议内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>协议</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/mtu.html">← MTU</a><a href="/zh/learn/802.1x.html">802.1X →</a></div>

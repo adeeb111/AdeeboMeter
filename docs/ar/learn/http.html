@@ -5,10 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HTTP - طلب صفحة | تعلّم | AdeeboMeter</title>
-<meta name="description" content="طلب، وضع، إجابة.">
+<meta name="description" content="طلب، ثم حالة، ثم إجابة.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/http.html">
 <meta property="og:title" content="HTTP - طلب صفحة | تعلّم | AdeeboMeter">
-<meta property="og:description" content="طلب، وضع، إجابة.">
+<meta property="og:description" content="طلب، ثم حالة، ثم إجابة.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"HTTP - طلب صفحة","description":"طلب، وضع، إجابة.","url":"https://adeebometer.com/ar/learn/http.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"HTTP - طلب صفحة","description":"طلب، ثم حالة، ثم إجابة.","url":"https://adeebometer.com/ar/learn/http.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/http.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/http.html">
@@ -79,26 +79,26 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#protocol">كيف يتحدث الإنترنت</a>
 <h1>HTTP - طلب صفحة</h1>
-<p class="tag">طلب، وضع، إجابة.</p>
-<div class="card one"><p>كيف تسأل التطبيقات عن الأشياء: الحصول على هذه الصفحة، نشر هذا النموذج - الخادم يجيب مع رمز.</p></div>
+<p class="tag">طلب، ثم حالة، ثم إجابة.</p>
+<div class="card one"><p>هكذا تطلب التطبيقات الأشياء: GET لهذه الصفحة، POST لهذا النموذج - ويجيب الخادم برمز.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>جهازك</span><span>الخادم</span></div><ol aria-label="تبادل الرسائل بين جهازك والخادم، بالترتيب">
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى الخادم </span>GET /</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">الخادم إلى جهاز الكمبيوتر الخاص بك: </span>200 OK + الصفحة</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الخادم: </span>GET /</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">الخادم إلى جهازك: </span>200 OK + الصفحة</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
 <div class="card warn"><p>الرموز: 200 نجاح، و401/403 غير مسموح، و404 غير موجود، و5xx مشكلة في الخادم.</p></div>
 <h2>تحقق سريع</h2>
-<div class="quiz" data-id="http"><p>ماذا يعني الإجابة 404 من خادم الويب؟</p>
-<button data-ok>الصفحة التي طلبتها ليست هناك</button>
+<div class="quiz" data-id="http"><p>ماذا يعني رد 404 من خادم ويب؟</p>
+<button data-ok>الصفحة التي طلبتها غير موجودة</button>
 <button>الخادم مزدحم</button>
-<button>كلمة المرور الخاصة بك خاطئة</button>
+<button>كلمة مرورك خاطئة</button>
 <button>الاتصال مشفر</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
 <h2>المزيد في البروتوكولات</h2>
 <div class="ui-rows"><a class="ui-row" href="/ar/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/quic.html">← QUIC و HTTP/3</a><a href="/ar/learn/icmp.html">خطة التنقل والسير (ICMP) →</a></div>
+<div class="pn"><a href="/ar/learn/quic.html">← QUIC وHTTP/3</a><a href="/ar/learn/icmp.html">Ping وtraceroute (ICMP) →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

@@ -82,11 +82,11 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">网络直播：缓冲更少，更怕波动。</p>
 <div class="card one"><p>直播无法提前下载很远，因为下一分钟还没发生，所以只能保留几秒缓冲。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>播放器</span><span>频道服务器</span></div><ol aria-label="玩家和频道服务器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">玩家到频道服务器： </span>请给我接下来几秒</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到玩家的通道： </span>2 s 直播视频</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">玩家到频道服务器： </span>接下来的 2 s</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到玩家的通道： </span>（迟到了，画面冻结）</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>播放器</span><span>频道服务器</span></div><ol aria-label="播放器与频道服务器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">播放器 → 频道服务器： </span>请给我接下来几秒</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">频道服务器 → 播放器： </span>2 s 直播视频</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">播放器 → 频道服务器： </span>接下来的 2 s</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">频道服务器 → 播放器： </span>（迟到了，画面冻结）</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>直播卡顿也可能来自频道自己的服务器。路由器和运营商检查正常时，记录会注明“播放服务器”。</p></div>
@@ -97,8 +97,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>直播使用更慢的网线</button>
 <button>电影保存在路由器上</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多流媒体内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“流媒体”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/stream-how.html" data-id="stream-how"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="stream"></span><span class="t"><b>视频播放如何工作</b><small>流媒体</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/stream-adaptive.html" data-id="stream-adaptive"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="stream"></span><span class="t"><b>自适应画质</b><small>流媒体</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/stream-cdn.html" data-id="stream-cdn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="stream"></span><span class="t"><b>视频从哪里来</b><small>流媒体</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/stream-4k.html" data-id="stream-4k"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="stream"></span><span class="t"><b>4K 真正需要什么</b><small>流媒体</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/stream-4k.html">← 4K 真正需要什么</a><a href="/zh/learn/stream-fault.html">缓冲究竟是谁的问题？ →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

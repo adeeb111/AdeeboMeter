@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">包前面的短标签决定下一步发往哪里。</p>
 <div class="card one"><p>进入运营商网络时，数据包被加上标签。核心路由器沿预先建立的 LSP 路径交换标签，无需读取内部 IP 地址。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>客户路由器</span><span>运营商边缘 PE1</span></div><ol aria-label="客户路由器和运营商边缘 PE1 之间的消息，按顺序">
-<li class="msg"><p><span class="sr">客户路由器到运营商边缘 PE1： </span>发往 10.2.0.9 的 IP 包</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>客户路由器</span><span>运营商边缘 PE1</span></div><ol aria-label="客户路由器与运营商边缘路由器 PE1 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">客户路由器 → 运营商边缘路由器 PE1： </span>发往 10.2.0.9 的 IP 包</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>PE1→核心P1：标签300（路径）+标签17（客户VPN）+数据包</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>P1 → P2：标签 410 + 17 + 数据包（交换）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>P1 → P2：标签 410 + 17 + 数据包（已交换标签）</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>P2 → PE2：标签17 + 数据包（外层标签弹出）</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>PE2 → 客户站点 B：IP 数据包发送至 10.2.0.9</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>每个标签增加 4 字节。如果核心网 MTU 未相应提高，大包就会被丢弃，形成运营商内部的 MTU 黑洞。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>标签可由 LDP 分发，也越来越多地由 IGP 承载，即分段路由。数据包可带多层标签：外层指定穿过核心网的路径，内层标识客户或服务，因此同一共享网络能承载 VPN、以太网服务和流量工程。倒数第二台路由器通常弹出外层标签，让出口只处理服务标签。路由追踪可能通过 ICMP 扩展显示 MPLS 标签；若运营商将探测报文封装穿过核心网，也可能完全隐藏内部跳点。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="mpls"><p>MPLS 路由器转发数据包时查看什么？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>Wi-Fi 信号</button>
 <button>数据包载荷</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多提供者</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“运营商”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/bgp.html" data-id="bgp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>BGP</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/igp.html" data-id="igp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>OSPF 与 IS-IS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/multicast.html" data-id="multicast"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>多播</b><small>运营商</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/igp.html">← OSPF 与 IS-IS</a><a href="/zh/learn/l3vpn.html">L3VPN (VRF) →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

@@ -5,10 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>إبطال الشهادة — مثل إلغاء جواز سفر قبل انتهاء صلاحيته | تعلّم | AdeeboMeter</title>
-<meta name="description" content="قائمة من الشهادات التي لا يجب أن تُثبت بعد الآن.">
+<meta name="description" content="قائمة بالشهادات التي لم يعد يجوز الوثوق بها.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/revocation.html">
 <meta property="og:title" content="إبطال الشهادة — مثل إلغاء جواز سفر قبل انتهاء صلاحيته | تعلّم | AdeeboMeter">
-<meta property="og:description" content="قائمة من الشهادات التي لا يجب أن تُثبت بعد الآن.">
+<meta property="og:description" content="قائمة بالشهادات التي لم يعد يجوز الوثوق بها.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"إبطال الشهادة — مثل إلغاء جواز سفر قبل انتهاء صلاحيته","description":"قائمة من الشهادات التي لا يجب أن تُثبت بعد الآن.","url":"https://adeebometer.com/ar/learn/revocation.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"التشفير والمفاتيح","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"إبطال الشهادة — مثل إلغاء جواز سفر قبل انتهاء صلاحيته","description":"قائمة بالشهادات التي لم يعد يجوز الوثوق بها.","url":"https://adeebometer.com/ar/learn/revocation.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"التشفير والمفاتيح","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/revocation.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/revocation.html">
@@ -79,27 +79,27 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#crypto">التشفير والمفاتيح</a>
 <h1>إبطال الشهادة — مثل إلغاء جواز سفر قبل انتهاء صلاحيته</h1>
-<p class="tag">قائمة من الشهادات التي لا يجب أن تُثبت بعد الآن.</p>
-<div class="card one"><p>عندما تسرب مفتاح خاص، يسحب المصدر الشهادة قبل تاريخ انتهائها ويرسل رقمها التسلسلي (CRL) - أو يجيب "تم إلغاء" عند السؤال (OCSP).</p></div>
+<p class="tag">قائمة بالشهادات التي لم يعد يجوز الوثوق بها.</p>
+<div class="card one"><p>عندما يتسرّب مفتاح خاص، تسحب جهة الإصدار الشهادة قبل تاريخ انتهائها وتدرج رقمها التسلسلي (CRL) - أو تجيب «revoked» عند سؤالها (OCSP).</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>جهازك</span><span>جهة الإصدار</span></div><ol aria-label="تبادل الرسائل بين جهازك وجهة الإصدار، بالترتيب">
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى المصدر: </span>هل مازال سلسلة 3003 جيدة؟</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">المصدر إلى جهاز الكمبيوتر الخاص بك: </span>جيد (جواب موقّع)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى جهازك </span>ثق به الآن</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى جهة الإصدار: </span>هل ما زال الرقم التسلسلي 3003 صالحًا؟</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">جهة الإصدار إلى جهازك: </span>صالح (إجابة موقّعة)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى جهازك: </span>ثق به الآن</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>التحقق يعني أن تسأل المصدر عبر الإنترنت، لذلك يمكن أن يكون بطيء أو محظور - AdeeboMeter يسأل فقط إذا قمت بتشغيله في الإعدادات.</p></div>
+<div class="card warn"><p>التحقق يعني سؤال جهة الإصدار عبر الإنترنت، فقد يكون بطيئًا أو محظورًا - ولا يسأل AdeeboMeter إلا إذا فعّلت ذلك في الإعدادات.</p></div>
 <h2>تحقق سريع</h2>
-<div class="quiz" data-id="revocation"><p>ما هو قائمة الإلغاء (CRL) ؟</p>
-<button data-ok>أرقام تسلسل للشهادات التي تم سحبها مبكراً</button>
+<div class="quiz" data-id="revocation"><p>ماذا تحتوي قائمة الإلغاء (CRL)؟</p>
+<button data-ok>الأرقام التسلسلية لشهادات سُحبت مبكرًا</button>
 <button>عنوان كل موقع ويب</button>
 <button>كلمات المرور المنتهية</button>
 <button>أسرع خوادم</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في التشفير</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>حشيش</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>المفاتيح العامة والخاصة</b><small>التشفير</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/chain-of-trust.html">← سلسلة الثقة</a><a href="/ar/learn/clock.html">لماذا الساعة مهمة بالنسبة لـ HTTPS →</a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن التشفير</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>البصمة (hash)</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>المفاتيح العامة والخاصة</b><small>التشفير</small></span><span data-ic="chev"></span></a></div>
+<div class="pn"><a href="/ar/learn/chain-of-trust.html">← سلسلة الثقة</a><a href="/ar/learn/clock.html">لماذا الساعة مهمة لـ HTTPS →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

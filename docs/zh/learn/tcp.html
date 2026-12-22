@@ -82,12 +82,12 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">编号、确认，丢失后重传。</p>
 <div class="card one"><p>可靠的通信：数据分段编号，每段都确认，丢失的重新发送。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>服务器</span></div><ol aria-label="你的 PC 和服务器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的电脑到服务器： </span>SYN：开始通信吧</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到你的电脑： </span>SYN-ACK：好的</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">你的电脑到服务器： </span>ACK：连接建立</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">你的电脑到服务器： </span>数据</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到你的电脑： </span>ACK：收到了</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>服务器</span></div><ol aria-label="你的电脑与服务器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电脑 → 服务器： </span>SYN：开始通信吧</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 你的电脑： </span>SYN-ACK：好的</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">你的电脑 → 服务器： </span>ACK：连接建立</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">你的电脑 → 服务器： </span>数据</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 你的电脑： </span>ACK：收到了</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>重传很多意味着途中有丢包，常见于 Wi-Fi。</p></div>
@@ -98,7 +98,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>关闭连接</button>
 <button>再次查询 DNS</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多协议内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/udp.html" data-id="udp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>UDP</b><small>协议</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/arp.html">← ARP</a><a href="/zh/learn/udp.html">UDP →</a></div>

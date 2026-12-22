@@ -98,7 +98,7 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <body data-sec="live">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
-<header class="ui-head"><span class="ui-chip" style="--k:var(--c-live)" data-ic="live" data-sz="28"></span><div><h1>مباشر</h1><p>ملخص اليوم - الأسواق، النتائج، الطقس</p></div></header>
+<header class="ui-head"><span class="ui-chip" style="--k:var(--c-live)" data-ic="live" data-sz="28"></span><div><h1>مباشر</h1><p>ملخص اليوم - الأسواق والنتائج والطقس.</p></div></header>
 <div style="display:flex;gap:10px;align-items:center;margin:-4px 0 14px;min-height:44px"><span id="amv-face"></span><p id="amv-say" style="font-weight:600;margin:0" aria-live="polite"></p></div>
 <div class="tabs ui-seg" role="tablist">
 <button role="tab" data-t="all" aria-selected="true">الكل</button>
@@ -111,10 +111,10 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 
 <section class="card" data-k="net">
 <h2 data-ic="wifi">اتصالك</h2>
-<p class="src">مقياس الآن، من هذه الصفحة إلى أقرب خادم Cloudflare</p>
+<p class="src">يُقاس الآن، من هذه الصفحة إلى أقرب خادم Cloudflare</p>
 <div class="big" id="lat">…</div><p class="mut" id="latx" style="margin:2px 0 0"></p>
 <div class="row"><button class="btn" id="lagain">اختبار مرة أخرى</button></div>
-<p class="app">هذا هو <b>طلب على شبكة الإنترنت</b> من متصفحك، وليس جهاز تصفية لعبة - لا يمكن للمتنصف أن يستخدم خادمات اللعبة أو وسيطك. <b>ما يفعله التطبيق:</b> التسجيلات الحقيقية إلى الخوادم التي تستخدمها ألعابك، وقت الاستجابة وسيطك، والذي خطأ تأخير (Wi-Fi، مزود أو خادم). <a href="/ar/gaming.html">الألعاب</a> · <a href="/ar/trading.html">التداول</a></p>
+<p class="app">هذا <b>طلب ويب</b> من متصفحك، وليس ping للعبة - لا يستطيع المتصفح إجراء ping لخوادم الألعاب أو وسيطك. <b>ما يفعله التطبيق:</b> طلبات ping حقيقية إلى الخوادم التي تستخدمها ألعابك، وزمن استجابة وسيطك، ومن المسؤول عن التأخير (Wi-Fi أو المزوّد أو الخادم). <a href="/ar/gaming.html">الألعاب</a> · <a href="/ar/trading.html">التداول</a></p>
 </section>
 
 <section class="card wide" data-k="net" id="c-out" data-err="غير متاح الآن - حاول بعد دقيقة." data-none="لا يوجد انقطاع على مستوى دولة الآن." data-l="دول|شبكات|خدمات">
@@ -127,74 +127,74 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 
 <section class="card wide" data-k="mkt">
 <div class="pickrow"><label class="dd"><small>الأسعار في</small><select id="base" aria-label="الأسعار في"></select></label><label class="dd"><small>إظهار</small><select id="mshow" aria-label="أي عملات"><option value="mine">قائمتي</option><option value="all">كل عملة</option></select></label></div>
-<div class="sum" id="msum"><span class="mut">تحميل...</span></div>
+<div class="sum" id="msum"><span class="mut">جارٍ التحميل…</span></div>
 </section>
 
 <section class="card" data-k="mkt">
-<h2 data-ic="chart">محركات تحريك الأسهم</h2>
+<h2 data-ic="chart">الأسهم الأكثر تحركًا</h2>
 <div class="pickrow"><label class="dd"><small>البورصة</small><select id="exch" aria-label="البورصة"><option value="us">الولايات المتحدة · بورصة نيويورك وناسداك</option><option disabled>تورونتو (TSX) - ليس بعد</option><option disabled>لندن (LSE) - ليس بعد</option><option disabled>الهند (NSE) - ليس بعد</option><option disabled>دكا (DSE) - ليس بعد</option></select></label></div>
-<div class="seg3" id="mvseg"><button class="on" data-mv="up">الأفضل</button><button data-mv="dn">أسوأ</button><button data-mv="act">معظم التداول</button></div>
+<div class="seg3" id="mvseg"><button class="on" data-mv="up">الأفضل</button><button data-mv="dn">الأسوأ</button><button data-mv="act">الأكثر تداولًا</button></div>
 <p class="src" id="mvsrc">نهاية اليوم</p>
 <div id="mvevery"></div>
-<div id="mv" class="mut">تحميل...</div>
+<div id="mv" class="mut">جارٍ التحميل…</div>
 </section>
 
 <section class="card" data-k="mkt">
 <h2 data-ic="dollar">العملات</h2>
 <p class="src" id="fxsrc">Bank of Canada · ExchangeRate-API</p>
-<div id="fx" class="mut">تحميل...</div>
+<div id="fx" class="mut">جارٍ التحميل…</div>
 <div id="fxedit" hidden></div>
-<button class="btn" id="fxeditb" style="margin-top:10px">إصلاح قائمتي</button>
+<button class="btn" id="fxeditb" style="margin-top:10px">تعديل قائمتي</button>
 </section>
 
 <section class="card" data-k="mkt">
 <h2 data-ic="chart">النفط والغاز</h2>
-<p class="src" id="oilsrc">مؤشر الطاقة البنك الكندي (نفط والغاز والفحم) ، أسبوعي</p>
-<div id="oil" class="mut">تحميل...</div>
+<p class="src" id="oilsrc">مؤشر بنك كندا للطاقة (النفط والغاز والفحم)، أسبوعي</p>
+<div id="oil" class="mut">جارٍ التحميل…</div>
 </section>
 
 <section class="card" data-k="mkt">
 <h2 data-ic="chart">السلع الأخرى</h2>
-<p class="src" id="ixsrc">مؤشر أسعار البنوك الكندية للسلع، أسبوعي</p>
-<div id="ix" class="mut">تحميل...</div>
+<p class="src" id="ixsrc">مؤشر بنك كندا لأسعار السلع، أسبوعي</p>
+<div id="ix" class="mut">جارٍ التحميل…</div>
 </section>
 
 <section class="card" data-k="mkt">
 <h2 data-ic="clock">ساعات السوق</h2>
-<p class="src">ساعات منتظمة فقط - العطلات والإغلاق المبكر لا يظهر</p>
+<p class="src">ساعات التداول العادية فقط - لا تظهر العطل ولا الإغلاق المبكر</p>
 <div id="hours"></div>
 </section>
 
 <section class="card wide" data-k="sport">
-<div class="pickrow"><label class="dd"><small>رابطة</small><select id="lg" aria-label="رابطة"></select></label><label class="dd"><small>فريقي</small><select id="team" aria-label="فريقي"><option value="">لا شيء</option></select></label></div>
-<div class="sum" id="ssum"><span class="mut">تحميل...</span></div>
+<div class="pickrow"><label class="dd"><small>الدوري</small><select id="lg" aria-label="الدوري"></select></label><label class="dd"><small>فريقي</small><select id="team" aria-label="فريقي"><option value="">لا شيء</option></select></label></div>
+<div class="sum" id="ssum"><span class="mut">جارٍ التحميل…</span></div>
 </section>
 
-<section class="card" data-k="sport" id="c-live" hidden><h2 data-ic="live" id="liveh">تعيش الآن</h2><p class="src" id="lives"></p><div id="live"></div></section>
-<section class="card" data-k="sport" id="c-today"><h2 data-ic="trophy" id="todayh">اليوم</h2><p class="src" id="todays"></p><div id="today" class="mut">تحميل...</div></section>
-<section class="card" data-k="sport" id="c-yest"><h2 data-ic="trophy">ليلة أمس</h2><p class="src">النتائج النهائية</p><div id="yest" class="mut">تحميل...</div></section>
-<section class="card" data-k="sport" id="c-table"><h2 data-ic="order">الصفحة</h2><p class="src" id="tables"></p><div id="table" class="mut">تحميل...</div></section>
-<section class="card" data-k="sport"><h2 data-ic="file">العناوين الرئيسية</h2><p class="src" id="newss"></p><ul class="news" id="news"><li class="mut">تحميل...</li></ul></section>
+<section class="card" data-k="sport" id="c-live" hidden><h2 data-ic="live" id="liveh">مباشر الآن</h2><p class="src" id="lives"></p><div id="live"></div></section>
+<section class="card" data-k="sport" id="c-today"><h2 data-ic="trophy" id="todayh">اليوم</h2><p class="src" id="todays"></p><div id="today" class="mut">جارٍ التحميل…</div></section>
+<section class="card" data-k="sport" id="c-yest"><h2 data-ic="trophy">ليلة أمس</h2><p class="src">النتائج النهائية</p><div id="yest" class="mut">جارٍ التحميل…</div></section>
+<section class="card" data-k="sport" id="c-table"><h2 data-ic="order">جدول الترتيب</h2><p class="src" id="tables"></p><div id="table" class="mut">جارٍ التحميل…</div></section>
+<section class="card" data-k="sport"><h2 data-ic="file">العناوين</h2><p class="src" id="newss"></p><ul class="news" id="news"><li class="mut">جارٍ التحميل…</li></ul></section>
 
 <section class="card wide" data-k="mkt sport" id="keys">
 <h2 data-ic="lock">مفاتيحك الخاصة <span class="mut" style="font-weight:400">(اختياري)</span></h2>
-<p class="src" style="white-space:normal">المفاتيح المجانية من هذه الخدمات تفتح المزيد. فقط تم الاحتفاظ بهذه الهاتف، كل واحد يذهب، من خلال إرسالنا، إلى خدمة خاصة له لهذا الطلب الواحد - أبدا مخزن أو تسجيل.</p>
+<p class="src" style="white-space:normal">تتيح المفاتيح المجانية من هذه الخدمات المزيد. تُحفظ على هذا الهاتف فقط؛ ويذهب كل مفتاح، عبر خادمنا الوسيط، إلى خدمته لذلك الطلب وحده - ولا يُخزَّن أو يُسجَّل أبدًا.</p>
 <div id="keyrows"></div>
 </section>
 
 <section class="card wide" data-k="wx">
 <h2 data-ic="sun">الطقس <span id="place" class="mut" style="font-weight:400"></span></h2>
-<p class="src">توقعات المياه المفتوحة · يتم استخدام مكانك لهذا الإجابة فقط ، لا تخزين أبدا</p>
-<div id="wx" class="mut">تحميل...</div>
-<div class="row"><input id="city" placeholder="مدينة أخرى" aria-label="المدينة"><button class="btn" id="find">أجد</button><button class="btn" id="here">استخدم موقعي</button></div>
+<p class="src">توقعات Open-Meteo · يُستخدم مكانك لهذه الإجابة فقط، ولا يُخزَّن أبدًا</p>
+<div id="wx" class="mut">جارٍ التحميل…</div>
+<div class="row"><input id="city" placeholder="مدينة أخرى" aria-label="المدينة"><button class="btn" id="find">بحث</button><button class="btn" id="here">استخدم موقعي</button></div>
 <div id="cities"></div>
-<p class="app"><b>لماذا هو هنا:</b> العواصف والحرارة تقطع الاتصالات - يستحق النظر عندما تنخفض شبكة الإنترنت. تظهر التطبيق الطقس على جهاز الكمبيوتر المكتبي</p>
+<p class="app"><b>لماذا هو هنا:</b> تقطع العواصف والحرارة الاتصالات - يستحق الأمر نظرة عندما ينقطع الإنترنت. ويعرض التطبيق الطقس في ويدجت سطح المكتب.</p>
 </section>
 
 </div>
-<a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter مقابل Windows - مجانا</a>
+<a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows - مجاني</a>
 <div id="amv-pick-at" style="margin:18px 0 0"></div>
-<footer>البيانات: بنك كندا (أسبوع من أسعار الفائدة ومؤشر السلع) <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a> (العملات الأخرى)، ESPN (النتائج والترتيب والأخبار؛ مصدر غير رسمي قابل للتغيير)، BBC Sport (الكريكيت والتنس وF1)، Alpaca (تحركات الأسهم الأمريكية، نسخة يومية مشتركة)، Alpha Vantage (بمفتاحك)، وOpen-Meteo (الطقس، CC BY 4.0). بمفاتيحك: football-data.org وCricketData وGNews. يجري الجلب عبر ذاكرة مؤقتة فلا ترى المصادر عنوانك؛ لا يُحفظ شيء.</footer>
+<footer>البيانات: بنك كندا (أسعار صرف أسبوع ومؤشر السلع)، <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a> (العملات الأخرى)، ESPN (النتائج والترتيب والأخبار؛ مصدر غير رسمي قابل للتغيير)، BBC Sport (الكريكيت والتنس وF1)، Alpaca (تحركات الأسهم الأمريكية، نسخة يومية مشتركة)، Alpha Vantage (بمفتاحك)، وOpen-Meteo (الطقس، CC BY 4.0). بمفاتيحك: football-data.org وCricketData وGNews. يجري الجلب عبر ذاكرة مؤقتة فلا ترى المصادر عنوانك؛ لا يُحفظ شيء.</footer>
 </main>
 <script>
 (function(){

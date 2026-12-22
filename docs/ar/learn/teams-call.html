@@ -4,10 +4,10 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>كيف تتصل مكالمة الفريق | تعلّم | AdeeboMeter</title>
+<title>كيف تتصل مكالمة Teams | تعلّم | AdeeboMeter</title>
 <meta name="description" content="تسجيل الدخول، الإشارة، العثور على مسار، ثم الصوت والفيديو عبر UDP.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/teams-call.html">
-<meta property="og:title" content="كيف تتصل مكالمة الفريق | تعلّم | AdeeboMeter">
+<meta property="og:title" content="كيف تتصل مكالمة Teams | تعلّم | AdeeboMeter">
 <meta property="og:description" content="تسجيل الدخول، الإشارة، العثور على مسار، ثم الصوت والفيديو عبر UDP.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"كيف تتصل مكالمة الفريق","description":"تسجيل الدخول، الإشارة، العثور على مسار، ثم الصوت والفيديو عبر UDP.","url":"https://adeebometer.com/ar/learn/teams-call.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"التطبيقات على جهاز الكمبيوتر الخاص بك","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"كيف تتصل مكالمة Teams","description":"تسجيل الدخول، الإشارة، العثور على مسار، ثم الصوت والفيديو عبر UDP.","url":"https://adeebometer.com/ar/learn/teams-call.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"التطبيقات على جهاز الكمبيوتر الخاص بك","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/teams-call.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/teams-call.html">
@@ -78,31 +78,31 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#apps">التطبيقات على جهاز الكمبيوتر الخاص بك</a>
-<h1>كيف تتصل مكالمة الفريق</h1>
+<h1>كيف تتصل مكالمة Teams</h1>
 <p class="tag">تسجيل الدخول، الإشارة، العثور على مسار، ثم الصوت والفيديو عبر UDP.</p>
 <div class="card one"><p>يسجّل Teams الدخول وينبّه الطرف الآخر عبر HTTPS، ثم يرسل الصوت والفيديو عبر UDP.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>Teams</span><span>تسجيل الدخول (WAM)</span></div><ol aria-label="تبادل الرسائل بين Teams وتسجيل الدخول (WAM)، بالترتيب">
-<li class="msg"><p><span class="sr">فرق تسجيل الدخول (WAM): </span>رمز من فضلك</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">تسجيل الدخول (WAM) للفريق: </span>رمز</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">Teams إلى تسجيل الدخول (WAM): </span>رمز من فضلك</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">تسجيل الدخول (WAM) إلى Teams: </span>رمز</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg"><p>Teams → خدمة Teams: اتصل بـ Alex عبر HTTPS</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>خدمة الفريق → الفريق: أجاب أليكس + عناوين الإرسال</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>فرق → إعلانات الإعلام: STUN - أي طريق يعمل؟ (UDP 3478)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>فرق → إرسال الإعلام: صوت + فيديو (SRTP على UDP)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>خدمة Teams → Teams: أجاب Alex + عناوين خوادم الترحيل</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>Teams → خادم ترحيل الوسائط: STUN - أي مسار يعمل؟ (UDP 3478)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>Teams → خادم ترحيل الوسائط: صوت + فيديو (SRTP عبر UDP)</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>صوت الروبوت أو التجمد: UDP محظورة، VPN في الطريق، أو ضعف Wi-Fi.</p></div>
+<div class="card warn"><p>صوت آلي أو تجمّد: UDP محظور، أو VPN في الطريق، أو Wi-Fi ضعيف.</p></div>
 <h2>تحقق سريع</h2>
-<div class="quiz" data-id="teams-call"><p>كيف تفضل مكالمة فريق أن تحمل صوت و فيديو؟</p>
-<button data-ok>UDP، يسقط مرة أخرى إلى TCP إذا تم حظر UDP</button>
+<div class="quiz" data-id="teams-call"><p>كيف تفضّل مكالمة Teams نقل الصوت والفيديو؟</p>
+<button data-ok>UDP، مع الرجوع إلى TCP إذا كان UDP محظورًا</button>
 <button>البريد الإلكتروني</button>
 <button>منفذ TCP 25 فقط</button>
 <button>DNS</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في التطبيقات</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/outlook-flow.html" data-id="outlook-flow"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="apps"></span><span class="t"><b>كيف يحصل Outlook على البريد الخاص بك</b><small>التطبيقات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/onedrive.html" data-id="onedrive"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="apps"></span><span class="t"><b>OneDrive</b><small>التطبيقات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/wam.html" data-id="wam"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="apps"></span><span class="t"><b>وسيط تسجيل الدخول</b><small>التطبيقات</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/memory-pressure.html">← لماذا يبدو جهاز الكمبيوتر بطيء</a><a href="/ar/learn/outlook-flow.html">كيف يحصل Outlook على البريد الخاص بك →</a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن التطبيقات</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/outlook-flow.html" data-id="outlook-flow"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="apps"></span><span class="t"><b>كيف يحصل Outlook على بريدك</b><small>التطبيقات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/onedrive.html" data-id="onedrive"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="apps"></span><span class="t"><b>OneDrive</b><small>التطبيقات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/wam.html" data-id="wam"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="apps"></span><span class="t"><b>وسيط تسجيل الدخول (WAM)</b><small>التطبيقات</small></span><span data-ic="chev"></span></a></div>
+<div class="pn"><a href="/ar/learn/memory-pressure.html">← لماذا يبدو الحاسوب بطيئًا</a><a href="/ar/learn/outlook-flow.html">كيف يحصل Outlook على بريدك →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

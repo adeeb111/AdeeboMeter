@@ -1529,7 +1529,7 @@ No answer in	Sin respuesta en
 No app has an open TCP connection to the internet right now - type a site above.	Ninguna app tiene ahora una conexión TCP abierta a internet. Escribe un sitio arriba.
 No checks yet today.	Aún no hay pruebas hoy.
 No dips in the last 30 days.	Sin caídas en los últimos 30 días.
-No games today.	No hay juegos hoy.
+No games today.	No hay partidos hoy.
 No history yet - it builds up while AdeeboMeter runs (History on).	Aún no hay historial. Se acumula mientras AdeeboMeter está abierto con Historial activo.
 No internet - the card goes the next time AdeeboMeter starts online.	Sin internet: la tarjeta se enviará la próxima vez que AdeeboMeter inicie con conexión.
 No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	Ahora no hay internet: se envía la próxima vez que AdeeboMeter arranque con conexión, sin nombres, carpetas ni direcciones en la copia guardada.
@@ -6258,7 +6258,7 @@ the internet.	internet.
 the last few minutes (turn on History for a week)	los últimos minutos (activa el Historial durante una semana)
 the last {0} day	el último {0} día
 the last {0} days	los últimos {0} días
-the processor was held back to {0}% of its speed (heat, battery saver or the power plan)	el procesador estaba limitado al {0}% de su velocidad (calor, ahorro de batería o el plan de energía)
+the processor was held back to {0}% of its speed ({1})	el procesador estaba limitado al {0}% de su velocidad ({1})
 the processor was maxed out ({0}%)	el procesador estaba al máximo ({0}%)
 the site or app itself	el propio sitio o app
 things got clearly worse starting the day after - {0}	las cosas empeoraron claramente a partir del día después: {0}
@@ -8905,7 +8905,12 @@ The internet is slow to answer ({0}).	Internet tarda en responder ({0}).
 The internet isn't answering right now. Checking with a second address to be sure.	Internet no responde ahora mismo. Se comprueba con una segunda dirección para estar seguros.
 This PC's disk can't keep up, so programs wait for it. What's running shows what is using it.	El disco de este PC no da abasto y los programas lo esperan. «Qué se está ejecutando» muestra qué lo usa.
 This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.	La subida de este PC llena la línea y todo lo demás espera. Páusala o deja que termine.
-This PC's processor is held back to {0}% of its speed, by heat, the battery saver or the power plan.	El procesador de este PC está limitado al {0} % de su velocidad, por el calor, el ahorro de batería o el plan de energía.
+This PC's processor is held back to {0}% of its speed ({1}).	El procesador de este PC está limitado al {0} % de su velocidad ({1}).
+battery saver	ahorro de batería
+running on battery	funciona con batería
+a firmware limit: heat or power	límite del firmware: calor o energía
+the power plan	plan de energía
+heat or a power limit	calor o límite de energía
 This network wants you to sign in first. Open your browser and its sign-in page should appear.	Esta red pide que inicies sesión primero. Abre el navegador y debería aparecer su página de inicio de sesión.
 Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.	En esta red las páginas pasan por un proxy, así que internet no se puede comprobar directamente. No se ve ningún fallo.
 Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.	Tu conexión parece estar bien. No se pueden leer los datos de este PC, así que no se dice nada sobre él.
@@ -8957,3 +8962,6 @@ Your router answers normally, so it's past it: the line, your provider or beyond
 check the cable or the Wi-Fi, then tell whoever runs this network	revisa el cable o el Wi-Fi y luego avisa a quien gestiona esta red
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	Se cuentan: las listas Run, las carpetas de Inicio y las aplicaciones de Microsoft Store.
 Making the key from the code - slow on purpose, so nobody can guess it...	Creando la clave a partir del código: lento a propósito, para que nadie pueda adivinarla...
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	Las respuestas de tu router por {0} son irregulares: algunas tardan {1}. Las llamadas y los juegos lo notan primero. Acércate o revisa el cable.
+Your router's answers also jump about.	Las respuestas de tu router también son irregulares.
+your router's answers were jumping about (some took {0} ms)	las respuestas de tu router eran irregulares (algunas tardaron {0} ms)

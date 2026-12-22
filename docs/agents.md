@@ -249,7 +249,7 @@ Don't take a diagnosis on faith. Read its `trust` field in this order:
 3. `sensors_missing` and `limitations`: what it couldn't see.
 4. `verify_with`: up to three Windows commands. Run one and compare. They only read; ping and the name lookup send a few packets.
 
-Destination checks and the PC report are plain text, and end with the same information in words. Plain history lists carry only the source, version and time. `what_happened` also has `coverage`: an empty history with low coverage doesn't mean nothing happened. Fields are only added while `schema_version` starts with the same number.
+Destination checks and the PC report are plain text, and end with the same information in words. An answer from the kept record (sessions, monthly line quality, coverage) says how many minutes, sessions or days are behind it. A plain list of what was recorded has `confidence` **not rated**: nothing in it is judged. `what_happened` also has `coverage`: an empty history with low coverage doesn't mean nothing happened. Fields are only added while `schema_version` starts with the same number.
 
 ## What it will not do
 

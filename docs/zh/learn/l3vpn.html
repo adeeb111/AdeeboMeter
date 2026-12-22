@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">多个公司共用运营商网络，各有独立隔离的路由表。</p>
 <div class="card one"><p>企业通过运营商连接各办公室。运营商边缘为每位客户保留独立的虚拟路由转发表 VRF，因此重叠的私网地址不会混在一起。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>分支路由器</span><span>分支 PE</span></div><ol aria-label="分支路由器和 PE-Branch 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">分支路由器到 PE-Branch： </span>OSPF：我有 10.20.0.0/16</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>分支路由器</span><span>分支 PE</span></div><ol aria-label="分支路由器与 PE-分支之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">分支路由器 → PE-分支： </span>OSPF：我有 10.20.0.0/16</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>PE-Branch → 路由反射器：MP-BGP - RD 64500:7 10.20.0.0/16，标签 22，目标“Acme”</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>路由反射器→PE-总部：同路由</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>路由反射器 → PE-总部：同一条路由</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>PE-总公司 → 总公司路由器：10.20.0.0/16 通过我可达</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>总行→分行：流量，贴有VPN标签22</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>总部 → 分支：流量，带有 VPN 标签 22</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>RT 配置写错，分支就可能无法访问总部。地址重叠在独立 VRF 内没有问题，一旦将两个网络相连就可能冲突。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>各站点通过静态路由、OSPF 或 BGP 学到客户路由，再通过 MP-BGP 以 VPN-IPv4 路由传播到其他边缘。路由包含客户前缀、用于区分重叠地址的 RD，以及决定哪些 VRF 导入路由的 RT，从而构建中心辐射或共享服务 VPN。核心网使用 MPLS、分段路由或 SRv6 承载流量，并携带内层 VPN 标签。同一公司的互联网接入通常只是另一个 VRF。EVPN 将类似理念用于以太网第 2 层服务和数据中心网络。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="l3vpn"><p>两个公司在同一运营商中都使用 10.0.0.0/8，如何相互隔离？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>运营商修改它们的地址</button>
 <button>Wi-Fi 加密</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多提供者</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“运营商”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/bgp.html" data-id="bgp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>BGP</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/igp.html" data-id="igp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>OSPF 与 IS-IS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/multicast.html" data-id="multicast"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>多播</b><small>运营商</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/mpls.html">← MPLS</a><a href="/zh/learn/multicast.html">多播 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

@@ -82,10 +82,10 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">证明由谁签署，并确认内容未被修改。</p>
 <div class="card one"><p>签名者计算文档哈希，再用私钥签名。任何人都能用签名者的公钥验证。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>签名者</span><span>你</span></div><ol aria-label="签名者和你之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">签名者对签名者： </span>计算文档哈希，再用我的私钥签名</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">签字人给你： </span>文档 + 签名</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">你对你： </span>用公钥验证签名，哈希一致</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>签名者</span><span>你</span></div><ol aria-label="签名者与你之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">签名者 → 签名者： </span>计算文档哈希，再用我的私钥签名</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">签名者 → 你： </span>文档 + 签名</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">你 → 你： </span>用公钥验证签名，哈希一致</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>文档改动一比特，验证就会失败，这正是签名的作用。“签名无效”表示内容被修改，或签名者不符。</p></div>
@@ -96,8 +96,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>使用自己的密码</button>
 <button>使用文件名称</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多加密内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“加密”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>哈希</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>公钥与私钥</b><small>加密</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/public-key.html">← 公钥与私钥</a><a href="/zh/learn/certificate.html">一张证书 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

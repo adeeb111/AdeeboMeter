@@ -4,10 +4,10 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>services.exe - مدير مراقبة الخدمة | تعلّم | AdeeboMeter</title>
+<title>services.exe - مدير التحكم بالخدمات | تعلّم | AdeeboMeter</title>
 <meta name="description" content="يبدأ و يتوقف و يراقب كل خدمة Windows">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/services.html">
-<meta property="og:title" content="services.exe - مدير مراقبة الخدمة | تعلّم | AdeeboMeter">
+<meta property="og:title" content="services.exe - مدير التحكم بالخدمات | تعلّم | AdeeboMeter">
 <meta property="og:description" content="يبدأ و يتوقف و يراقب كل خدمة Windows">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"services.exe - مدير مراقبة الخدمة","description":"يبدأ و يتوقف و يراقب كل خدمة Windows","url":"https://adeebometer.com/ar/learn/services.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"جهاز الكمبيوتر الخاص بك Windows","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"services.exe - مدير التحكم بالخدمات","description":"يبدأ و يتوقف و يراقب كل خدمة Windows","url":"https://adeebometer.com/ar/learn/services.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"جهازك بنظام Windows","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/services.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/services.html">
@@ -77,28 +77,28 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </head>
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
-<main><a class="chip" href="/ar/learn/#windows">جهاز الكمبيوتر الخاص بك Windows</a>
-<h1>services.exe - مدير مراقبة الخدمة</h1>
+<main><a class="chip" href="/ar/learn/#windows">جهازك بنظام Windows</a>
+<h1>services.exe - مدير التحكم بالخدمات</h1>
 <p class="tag">يبدأ و يتوقف و يراقب كل خدمة Windows</p>
-<div class="card one"><p>مدير الخدمة: يبدأ ويقف ويعيد تشغيل كل خدمة Windows.</p></div>
+<div class="card one"><p>مدير الخدمات: يشغّل كل خدمات Windows ويوقفها ويعيد تشغيلها.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>wininit</span><span>services</span></div><ol aria-label="تبادل الرسائل بين wininit وservices، بالترتيب">
-<li class="msg"><p><span class="sr">الخدمات: </span>البدء</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>الخدمات → svchost: تشغيل هذه الخدمات</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>الخدمات → Spooler: لقد تحطمت - إعادة تشغيل</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">wininit إلى services: </span>بدء</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>services → svchost: شغّل هذه الخدمات</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>services → Spooler: لقد تعطّلت - أعد التشغيل</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>خدمة تستمر في إعادة تشغيل تظهر هنا كإعادة تشغيلة - تحقق من اسمها.</p></div>
+<div class="card warn"><p>الخدمة التي يتكرر تشغيلها تظهر هنا كعمليات بدء متكررة - تحقّق من اسمها.</p></div>
 <h2>تحقق سريع</h2>
 <div class="quiz" data-id="services"><p>ما الذي يديره services.exe؟</p>
-<button data-ok>بدء، وقف ومشاهدة خدمات Windows</button>
-<button>كلمات المرور الخاصة بك</button>
+<button data-ok>تشغيل خدمات Windows وإيقافها ومراقبتها</button>
+<button>كلمات مرورك</button>
 <button>سرعة اتصال الإنترنت</button>
 <button>إضاءة الشاشة</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في Windows</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>كيف يبدأ Windows، من الطاقة إلى سطح المكتب</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن Windows</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>كيف يبدأ Windows، من التشغيل إلى سطح المكتب</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/ar/learn/winlogon.html">← winlogon.exe</a><a href="/ar/learn/dwm.html">dwm.exe →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>

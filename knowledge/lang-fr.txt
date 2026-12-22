@@ -1538,7 +1538,7 @@ No answer in	Aucune réponse en
 No app has an open TCP connection to the internet right now - type a site above.	Aucune application n’a de connexion TCP Internet ouverte. Entrez un site.
 No checks yet today.	Aucune vérification aujourd’hui.
 No dips in the last 30 days.	Aucune baisse dans les 30 derniers jours.
-No games today.	Aucun match aujourd’hui.
+No games today.	Pas de match aujourd'hui.
 No history yet - it builds up while AdeeboMeter runs (History on).	L’historique se construit pendant l’exécution si activé.
 No internet - the card goes the next time AdeeboMeter starts online.	Hors ligne : la carte partira au prochain démarrage connecté.
 No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	Pas d'internet pour l'instant - il partira au prochain démarrage d'AdeeboMeter en ligne, sans les noms, dossiers et adresses dans la copie gardée.
@@ -2211,7 +2211,7 @@ status line + headers	ligne d’état et en-têtes
 stays as it is	reste identique
 stays here - Windows keeps it	reste ici, conservé par Windows
 steady	stable
-steps from an atomic clock	étapes depuis une horloge atomique
+steps from an atomic clock	niveaux depuis une horloge atomique
 still broadcast	encore diffusé
 still broadcast - other servers learn it's taken	encore diffusé; les autres serveurs apprennent l’attribution
 stop	arrêter
@@ -4194,7 +4194,7 @@ My widget	Mon widget
 Needs your Financial Modeling Prep key (Settings › Markets)	Nécessite votre clé Financial Modeling Prep (Paramètres › Marchés)
 Network fine	Réseau OK
 No forecast yet	Pas encore de prévisions
-No games today	Aucun match aujourd'hui
+No games today	Pas de match aujourd'hui
 No markets picked	Aucun marché choisi
 No teams followed yet	Aucune équipe suivie pour l'instant
 None of those look like a symbol. Try AAPL, SHOP.TO, ^GSPC or FX:USD.	Aucun de ces éléments ne ressemble à un symbole. Essayez AAPL, SHOP.TO, ^GSPC ou FX:USD.
@@ -5986,7 +5986,7 @@ Started - the Store opens by itself when it's done.	Lancé - le Store s'ouvre to
 This Windows has no Store reset (wsreset) - nothing done.	Ce Windows n'a pas de réinitialisation du Store (wsreset) - rien n'a été fait.
 Windows didn't start it.	Windows ne l'a pas lancé.
 Choose what starts with Windows	Choisir ce qui démarre avec Windows
-Windows' own switches - turn off what you don't need at once.	Les interrupteurs de Windows - désactivez ce dont vous n'avez pas besoin tout de suite.
+Windows' own switches - turn off what you don't need at once.	Les interrupteurs de Windows - désactivez aussitôt ce dont vous n'avez pas besoin.
 Needs admin - AdeeboMeter doesn't run these	Droits d'administrateur requis - AdeeboMeter ne les lance pas
 Copy the command, right-click the Start button, choose Terminal (Admin), paste it and press Enter.	Copiez la commande, faites un clic droit sur le bouton Démarrer, choisissez Terminal (admin), collez-la et appuyez sur Entrée.
 Repair Windows system files	Réparer les fichiers système de Windows
@@ -6270,7 +6270,7 @@ the internet.	Internet.
 the last few minutes (turn on History for a week)	les dernières minutes (activez l'historique pour une semaine)
 the last {0} day	le {0} dernier jour
 the last {0} days	les {0} derniers jours
-the processor was held back to {0}% of its speed (heat, battery saver or the power plan)	le processeur était bridé à {0} % de sa vitesse (chaleur, économiseur de batterie ou mode d'alimentation)
+the processor was held back to {0}% of its speed ({1})	le processeur était bridé à {0} % de sa vitesse ({1})
 the processor was maxed out ({0}%)	le processeur était au maximum ({0} %)
 the site or app itself	le site ou l'appli elle-même
 things got clearly worse starting the day after - {0}	ça s'est nettement dégradé à partir du lendemain - {0}
@@ -8917,7 +8917,12 @@ The internet is slow to answer ({0}).	Internet met du temps à répondre ({0}).
 The internet isn't answering right now. Checking with a second address to be sure.	Internet ne répond pas en ce moment. Vérification avec une deuxième adresse pour en être sûr.
 This PC's disk can't keep up, so programs wait for it. What's running shows what is using it.	Le disque de ce PC ne suit pas, alors les programmes l'attendent. « Ce qui tourne » montre ce qui l'utilise.
 This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.	L'envoi de ce PC remplit la ligne, alors tout le reste attend. Mettez-le en pause ou laissez-le finir.
-This PC's processor is held back to {0}% of its speed, by heat, the battery saver or the power plan.	Le processeur de ce PC est bridé à {0} % de sa vitesse, par la chaleur, l'économiseur de batterie ou le mode d'alimentation.
+This PC's processor is held back to {0}% of its speed ({1}).	Le processeur de ce PC est bridé à {0} % de sa vitesse ({1}).
+battery saver	économiseur de batterie
+running on battery	fonctionnement sur batterie
+a firmware limit: heat or power	limite du firmware : chaleur ou alimentation
+the power plan	mode d'alimentation
+heat or a power limit	chaleur ou limite d'alimentation
 This network wants you to sign in first. Open your browser and its sign-in page should appear.	Ce réseau veut que vous vous connectiez d'abord. Ouvrez votre navigateur : sa page de connexion devrait s'afficher.
 Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.	Les pages web passent par un proxy sur ce réseau, alors internet ne peut pas être vérifié directement. Aucun défaut vu.
 Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.	Votre connexion semble bonne. Les chiffres de ce PC sont illisibles, donc rien n'est dit sur le PC.
@@ -8969,3 +8974,6 @@ Your router answers normally, so it's past it: the line, your provider or beyond
 check the cable or the Wi-Fi, then tell whoever runs this network	vérifiez le câble ou le Wi-Fi, puis prévenez la personne qui gère ce réseau
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	Comptés : les listes Run, les dossiers Démarrage et les applis du Microsoft Store.
 Making the key from the code - slow on purpose, so nobody can guess it...	Création de la clé à partir du code - lente exprès, pour que personne ne puisse la deviner...
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	Les réponses de votre routeur par {0} sont irrégulières : certaines prennent {1}. Les appels et les jeux le sentent en premier. Rapprochez-vous ou vérifiez le câble.
+Your router's answers also jump about.	Les réponses de votre routeur sont aussi irrégulières.
+your router's answers were jumping about (some took {0} ms)	les réponses de votre routeur étaient irrégulières (certaines ont pris {0} ms)

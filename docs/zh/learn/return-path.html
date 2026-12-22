@@ -82,13 +82,13 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">你发出的包和返回的应答，常常走不同道路。</p>
 <div class="card one"><p>各网络自行决定流量出口，因此返回路由由远端决定。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>Rogers</span></div><ol aria-label="你的电脑和罗杰斯之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的罗杰斯电脑： </span>请求</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>罗杰斯 → NTT：请求</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>Rogers</span></div><ol aria-label="你的电脑与 Rogers 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电脑 → Rogers： </span>请求</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>Rogers → NTT：请求</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>NTT → 服务器：请求</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>服务器 → 令人信服：回复</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>令人信服→罗杰斯: 回复</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">罗杰斯到你的电脑： </span>应答</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>服务器 → Cogent：应答</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>Cogent → Rogers：应答</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">Rogers → 你的电脑： </span>应答</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>只在返程出现的丢包或延迟，看起来像远处有问题，但从本机发起的路由追踪可能看不到。</p></div>
@@ -99,7 +99,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>仅 Wi-Fi 如此</button>
 <button>仅 DNS 如此</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多协议内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>协议</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/mtu-path.html">← 路径 MTU</a><a href="/zh/learn/bgp.html">BGP →</a></div>

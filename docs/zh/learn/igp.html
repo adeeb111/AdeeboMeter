@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">每台路由器都掌握所属网络的完整地图，并计算最短路径。</p>
 <div class="card one"><p>在单个运营商内部，路由器运行 OSPF 或 IS-IS 等链路状态协议，使每台都拥有相同的路由器与链路地图，每条链路带有代价。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>路由器 A</span><span>路由器 B</span></div><ol aria-label="RouterA和RouterB之间的消息，按顺序">
-<li class="msg"><p><span class="sr">路由器A到路由器B： </span>Hello：我是 A，属于区域 0</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">路由器B到路由器A： </span>Hello：我看到你了</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">路由器A到路由器B： </span>这是我的完整链路状态数据库</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r all"><p><span class="sr">路由器 B 给每个人： </span>我到 C 的链路刚断了（新 LSA）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>每个路由器→自身：再次运行最短路径，更新路由</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>路由器 A</span><span>路由器 B</span></div><ol aria-label="路由器 A 与路由器 B 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">路由器 A → 路由器 B： </span>Hello：我是 A，属于区域 0</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">路由器 B → 路由器 A： </span>Hello：我看到你了</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">路由器 A → 路由器 B： </span>这是我的完整链路状态数据库</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r all"><p><span class="sr">路由器 B → 所有人： </span>我到 C 的链路刚断了（新 LSA）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>每台路由器 → 自己：重新计算最短路径，更新路由</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>两台路由器的定时器、区域或 MTU 不一致时，无法成为邻居，地图会缺一部分。链路反复上下线，会让全网不断重新计算，造成路由震荡。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>每台路由器泛洪通告自身链路状态，OSPF 使用 LSA，IS-IS 使用 LSP，再用 Dijkstra 算法在完整地图上计算最短路径。光纤中断时，两端通告变化，所有路由器重新计算。调优良好的网络可在一秒内完成，快速重路由备用路径通常更早就绪。BGP 决定出口，OSPF 或 IS-IS 找到通往出口的路。大型运营商常偏好 IS-IS，因为它直接运行于链路层，不依赖 IP，也适应大型单区域。OSPF 则围绕骨干区域 0 划分多个区域。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="igp"><p>OSPF 和 IS-IS 在运营商内部建立什么？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>Wi-Fi 密码</button>
 <button>其他网络的公网路由</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多提供者</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“运营商”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/bgp.html" data-id="bgp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>BGP</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/multicast.html" data-id="multicast"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>多播</b><small>运营商</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/bgp.html">← BGP</a><a href="/zh/learn/mpls.html">MPLS →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

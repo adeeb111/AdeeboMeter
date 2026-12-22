@@ -4,10 +4,10 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>الهاش: بصمة الملف | تعلّم | AdeeboMeter</title>
+<title>البصمة (hash) - بصمة الملف | تعلّم | AdeeboMeter</title>
 <meta name="description" content="غيّر بتًا واحدًا تحصل على بصمة مختلفة تمامًا.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/hash.html">
-<meta property="og:title" content="الهاش: بصمة الملف | تعلّم | AdeeboMeter">
+<meta property="og:title" content="البصمة (hash) - بصمة الملف | تعلّم | AdeeboMeter">
 <meta property="og:description" content="غيّر بتًا واحدًا تحصل على بصمة مختلفة تمامًا.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"الهاش: بصمة الملف","description":"غيّر بتًا واحدًا تحصل على بصمة مختلفة تمامًا.","url":"https://adeebometer.com/ar/learn/hash.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"التشفير والمفاتيح","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"البصمة (hash) - بصمة الملف","description":"غيّر بتًا واحدًا تحصل على بصمة مختلفة تمامًا.","url":"https://adeebometer.com/ar/learn/hash.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"التشفير والمفاتيح","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/hash.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/hash.html">
@@ -78,12 +78,12 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#crypto">التشفير والمفاتيح</a>
-<h1>الهاش: بصمة الملف</h1>
+<h1>البصمة (hash) - بصمة الملف</h1>
 <p class="tag">غيّر بتًا واحدًا تحصل على بصمة مختلفة تمامًا.</p>
-<div class="card one"><p>يضغط الهاش أي ملف في بصمة قصيرة (SHA-256: ‏64 رقمًا ست عشريًا). الملف نفسه يعطي دائمًا البصمة نفسها.</p></div>
+<div class="card one"><p>تختصر دالة hash أي ملف في بصمة قصيرة (SHA-256: ‏64 رقمًا ست عشريًا). الملف نفسه يعطي دائمًا البصمة نفسها.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>صفحة التنزيل</span><span>أنت</span></div><ol aria-label="تبادل الرسائل بين صفحة التنزيل وأنت، بالترتيب">
-<li class="msg"><p><span class="sr">تنزيل الصفحة إليك: </span>بصمة setup.exe هي 3f2a...9c1d</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">صفحة التنزيل إلى أنت: </span>بصمة setup.exe هي 3f2a...9c1d</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>أنت → جهاز الكمبيوتر الخاص بك: احسب بصمة الملف المستلَم — ‏3f2a...9c1d</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>جهاز الكمبيوتر الخاص بك: البصمة نفسها - إنه الملف الحقيقي</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
@@ -93,15 +93,15 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p>لا يمكن استعادة الملف من بصمته، ولا إنشاء ملفين مختلفين ببصمة واحدة عند استخدام SHA-256. أما MD5 وSHA-1 فلم يعودا آمنين لهذا الغرض؛ إذ يمكن إنشاء زوج من الملفات المتطابقة في البصمة، وإن لم يكن مطابقًا لبصمة ملف موجود مسبقًا. تعتمد الشهادات وWindows Update ومديرو الحزم على هذه الخاصية.</p>
 <h2>تحقق سريع</h2>
 <div class="quiz" data-id="hash"><p>غيّرت حرفًا واحدًا في ملف حجمه 2 GB. ماذا يحدث لبصمة SHA-256 الخاصة به؟</p>
-<button data-ok>إنه يتغير تماما</button>
-<button>يتغير حرف واحد أيضاً</button>
-<button>لا تزال نفسها</button>
-<button>يزداد قصيراً</button>
+<button data-ok>تتغيّر تمامًا</button>
+<button>تتغيّر بحرف واحد أيضًا</button>
+<button>تبقى كما هي</button>
+<button>تصبح أقصر</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في التشفير</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>المفاتيح العامة والخاصة</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/signature.html" data-id="signature"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>توقيع</b><small>التشفير</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/wam.html">← وسيط تسجيل الدخول</a><a href="/ar/learn/aes.html">AES →</a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن التشفير</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>المفاتيح العامة والخاصة</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/signature.html" data-id="signature"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>التوقيع</b><small>التشفير</small></span><span data-ic="chev"></span></a></div>
+<div class="pn"><a href="/ar/learn/wam.html">← وسيط تسجيل الدخول (WAM)</a><a href="/ar/learn/aes.html">AES →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

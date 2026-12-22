@@ -4,10 +4,10 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AES - مقفلات مفتاح واحد وفتحات مفتاح واحدة | تعلّم | AdeeboMeter</title>
+<title>AES - مفتاح واحد يقفل ويفتح | تعلّم | AdeeboMeter</title>
 <meta name="description" content="القفل السريع الذي يحمل كل بياناتك">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/aes.html">
-<meta property="og:title" content="AES - مقفلات مفتاح واحد وفتحات مفتاح واحدة | تعلّم | AdeeboMeter">
+<meta property="og:title" content="AES - مفتاح واحد يقفل ويفتح | تعلّم | AdeeboMeter">
 <meta property="og:description" content="القفل السريع الذي يحمل كل بياناتك">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"AES - مقفلات مفتاح واحد وفتحات مفتاح واحدة","description":"القفل السريع الذي يحمل كل بياناتك","url":"https://adeebometer.com/ar/learn/aes.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"التشفير والمفاتيح","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"AES - مفتاح واحد يقفل ويفتح","description":"القفل السريع الذي يحمل كل بياناتك","url":"https://adeebometer.com/ar/learn/aes.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"التشفير والمفاتيح","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/aes.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/aes.html">
@@ -78,30 +78,30 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#crypto">التشفير والمفاتيح</a>
-<h1>AES - مقفلات مفتاح واحد وفتحات مفتاح واحدة</h1>
+<h1>AES - مفتاح واحد يقفل ويفتح</h1>
 <p class="tag">القفل السريع الذي يحمل كل بياناتك</p>
-<div class="card one"><p>يستخدم AES مفتاحًا مشتركًا واحدًا: نفس المفاتيح القفل والفتح. إنه سريع بما فيه الكفاية لتشفير كل ما ترسلينه</p></div>
+<div class="card one"><p>يستخدم AES مفتاحًا مشتركًا واحدًا: المفتاح نفسه يقفل ويفتح. وهو سريع بما يكفي لتشفير كل ما ترسله.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>جهازك</span><span>الخادم</span></div><ol aria-label="تبادل الرسائل بين جهازك والخادم، بالترتيب">
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى الخادم </span>بيانات مغلقة بـ AES (المفتاح K)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">خادم إلى خادم: </span>إفتحها بنفس المفتاح K</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">الخادم إلى جهاز الكمبيوتر الخاص بك: </span>الإجابة مغلقة AES (المفتاح K)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الخادم: </span>بيانات مقفلة بـ AES (المفتاح K)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">الخادم إلى الخادم: </span>افتحها بالمفتاح نفسه K</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">الخادم إلى جهازك: </span>إجابة مقفلة بـ AES (المفتاح K)</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>الجزء الصعب ليس القفل - إنه يحصل على نفس المفتاح إلى كلا الجانبين دون أن يراه أحد. هذا ما يحلّه الاتفاق الرئيسي</p></div>
+<div class="card warn"><p>الجزء الصعب ليس القفل - بل إيصال المفتاح نفسه إلى الطرفين دون أن يراه أحد. وهذا ما يحلّه الاتفاق على المفتاح.</p></div>
 <h2>اذهب أعمق</h2>
-<p>AES-GCM أيضاً يختم البيانات، لذا يتم التقاط أي تغيير في الطريق. مفتاح 128-bit لديه بالفعل مزيد من الجمعيات أكثر من أي شخص يمكن أن يحاول؛ 256 -bit هو على المدى الطويل.</p>
+<p>يختم AES-GCM البيانات أيضًا، فيُكتشف أي تغيير في الطريق. مفتاح 128-bit له بالفعل تركيبات أكثر مما يستطيع أحد تجربته؛ و256-bit للمدى الطويل.</p>
 <h2>تحقق سريع</h2>
 <div class="quiz" data-id="aes"><p>في AES، ما الذي يفتح البيانات؟</p>
-<button data-ok>نفس المفتاح الذي أغلقه</button>
+<button data-ok>المفتاح نفسه الذي قفلها</button>
 <button>شهادة الخادم</button>
 <button>أي كلمة مرور طويلة</button>
 <button>عنوان الموقع</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في التشفير</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>حشيش</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>المفاتيح العامة والخاصة</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/signature.html" data-id="signature"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>توقيع</b><small>التشفير</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/hash.html">← حشيش</a><a href="/ar/learn/diffie-hellman.html">Diffie-Hellman →</a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن التشفير</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>البصمة (hash)</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>المفاتيح العامة والخاصة</b><small>التشفير</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/signature.html" data-id="signature"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>التوقيع</b><small>التشفير</small></span><span data-ic="chev"></span></a></div>
+<div class="pn"><a href="/ar/learn/hash.html">← البصمة (hash)</a><a href="/ar/learn/diffie-hellman.html">Diffie-Hellman →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

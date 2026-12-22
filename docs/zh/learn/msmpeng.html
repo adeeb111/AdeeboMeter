@@ -82,10 +82,10 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">打开文件时逐个检查。</p>
 <div class="card one"><p>MsMpEng.exe 是 Microsoft Defender 的反恶意软件服务进程，负责检查文件中的恶意软件；扫描时可能占用 CPU 和磁盘。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>程序</span><span>Windows</span></div><ol aria-label="程序和 Windows 之间的消息，按顺序">
-<li class="msg"><p><span class="sr">编程至 Windows： </span>打开此文件</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>程序</span><span>Windows</span></div><ol aria-label="程序与 Windows 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">程序 → Windows： </span>打开此文件</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>Windows → MsMpEng：先扫描</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>MsMpEng → Windows：干净 - 继续</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>MsMpEng → Windows：没有问题 - 继续</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>大量复制或构建时会繁忙。不要停止它，它是你的防病毒保护。</p></div>
@@ -97,8 +97,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>翻译文件</button>
 <p class="say" aria-live="polite"></p></div>
 <!--process-check:start--><section class="card" id="process-next-check" aria-labelledby="process-check-heading"><h2 id="process-check-heading">电脑变慢？先找出一个繁忙的进程。</h2><ol><li>找出 CPU 占用最高的进程。</li><li>同时比较它的磁盘活动。</li><li>电脑恢复正常时再检查一次，记录时间和当时进行的操作。</li></ol><p><a href="/zh/pc-monitoring.html">比较 Windows 的 CPU、内存和磁盘占用</a></p><p><a href="https://learn.microsoft.com/en-us/defender-endpoint/troubleshoot-performance-issues">Microsoft 的 Defender 性能指南</a></p></section><!--process-check:end-->
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多Windows</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“Windows”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>Windows 如何从开机走到桌面</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/searchhost.html">← SearchHost.exe / SearchIndexer</a><a href="/zh/learn/msedgewebview2.html">msedgewebview2.exe →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

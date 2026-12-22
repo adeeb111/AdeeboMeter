@@ -82,11 +82,11 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">两个陌生人即使被旁听，也能协商共同秘密。</p>
 <div class="card one"><p>双方先用公开颜色，各自加入秘密颜色并交换混合结果，再加入自己的秘密颜色，最后得到相同颜色。旁听者无法把混合颜料拆开。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你</span><span>服务器</span></div><ol aria-label="你和服务器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你到服务器： </span>公开黄色 + 我的秘密红色 = 橙色</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器给你： </span>公开黄色 + 我的秘密蓝色 = 绿色</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">你对你： </span>绿色 + 我的红色 = 棕色</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到服务器： </span>橙色 + 我的蓝色 = 同样的棕色</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你</span><span>服务器</span></div><ol aria-label="你与服务器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你 → 服务器： </span>公开黄色 + 我的秘密红色 = 橙色</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 你： </span>公开黄色 + 我的秘密蓝色 = 绿色</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">你 → 你： </span>绿色 + 我的红色 = 棕色</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 服务器： </span>橙色 + 我的蓝色 = 同样的棕色</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>它本身不能证明对方身份，这需要证书。ECDHE 为每次会话生成新秘密，提供前向保密。</p></div>
@@ -97,8 +97,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>一张证书</button>
 <button>网站 IP 地址</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多加密内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“加密”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>哈希</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>公钥与私钥</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/signature.html" data-id="signature"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>数字签名</b><small>加密</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/aes.html">← AES</a><a href="/zh/learn/public-key.html">公钥与私钥 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

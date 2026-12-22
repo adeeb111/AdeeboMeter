@@ -82,10 +82,10 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">不应再被信任的证书清单。</p>
 <div class="card one"><p>私钥泄漏时，签发机构会在到期前撤销证书，将序列号列入 CRL，或在 OCSP 查询中返回“已撤销”。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>签发机构</span></div><ol aria-label="你的 PC 和发行人之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的电脑到发行人： </span>序列号 3003 仍有效吗？</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">你的 PC 的发行者： </span>有效（带签名的应答）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">你的电脑到你的电脑： </span>目前可以信任</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>签发机构</span></div><ol aria-label="你的电脑与签发机构之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电脑 → 签发机构： </span>序列号 3003 仍有效吗？</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">签发机构 → 你的电脑： </span>有效（带签名的应答）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">你的电脑 → 你的电脑： </span>目前可以信任</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>检查需要通过互联网询问签发机构，因此可能慢或被阻止。AdeeboMeter 仅在设置中开启后查询。</p></div>
@@ -96,8 +96,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>过期密码</button>
 <button>最快的服务器</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多加密内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“加密”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>哈希</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>公钥与私钥</b><small>加密</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/chain-of-trust.html">← 信任链</a><a href="/zh/learn/clock.html">系统时间为何影响 HTTPS →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

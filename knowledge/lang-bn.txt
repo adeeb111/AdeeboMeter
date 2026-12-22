@@ -1121,7 +1121,7 @@ Just the facts (Plain, Details on, face only)	শুধু তথ্য (সো�
 MOOD	মেজাজ
 Words of comfort	সান্ত্বনার কথা
 Buddy face	বাডি মুখ
-Drawn	স্ক্রিন দেখানো হয়েছে।
+Drawn	আঁকা
 Emoji	ইমোজি
 Islam	ইসলাম
 Christianity	খ্রিষ্টধর্ম
@@ -1529,7 +1529,7 @@ No answer in	এত সময়েও উত্তর আসেনি:
 No app has an open TCP connection to the internet right now - type a site above.	এখন কোনো অ্যাপের ইন্টারনেটের সঙ্গে খোলা TCP সংযোগ নেই—ওপরে সাইট লিখুন।
 No checks yet today.	আজ এখনও কোনো পরীক্ষা চালানো হয়নি।
 No dips in the last 30 days.	গত 30 দিনে সংযোগের মান কমেনি।
-No games today.	আজ কোনো গেম খেলা হয়নি।
+No games today.	আজ কোনো ম্যাচ নেই।
 No history yet - it builds up while AdeeboMeter runs (History on).	এখনও কোনো ইতিহাস নেই। History চালু থাকলে AdeeboMeter চলার সময় তথ্য জমা হবে।
 No internet - the card goes the next time AdeeboMeter starts online.	ইন্টারনেট নেই—AdeeboMeter পরেরবার অনলাইনে চালু হলে কার্ড যাবে।
 No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	এখন ইন্টারনেট নেই - পরের বার AdeeboMeter অনলাইনে চালু হলে যাবে; রাখা কপি থেকে নাম, ফোল্ডার আর ঠিকানা বাদ দেওয়া হবে।
@@ -3096,7 +3096,7 @@ WebView2	WebView2
 draw the chat window	চ্যাট উইন্ডো দেখান।
 Teams service	Teams সেবা
 load it (HTTPS)	লোড করুন (HTTPS)
-drawn	স্ক্রিন দেখানো হয়েছে।
+drawn	আঁকা
 Memory Compression	মেমরি কম্প্রেশন
 Squeezes memory instead of writing it to disk.	মেমরির ডেটা ডিস্কে না লিখে কম্প্রেস করে।
 What does Memory Compression do?	Memory Compression কী করে?
@@ -5469,7 +5469,7 @@ My widget	আমার উইজেট
 Needs your Financial Modeling Prep key (Settings › Markets)	আপনার Financial Modeling Prep কি লাগবে (সেটিংস › মার্কেট)
 Network fine	নেটওয়ার্ক ঠিক আছে
 No forecast yet	এখনো পূর্বাভাস নেই
-No games today	আজ কোনো খেলা নেই
+No games today	আজ কোনো ম্যাচ নেই
 No markets picked	কোনো মার্কেট বাছা হয়নি
 No teams followed yet	এখনো কোনো দল অনুসরণ করছেন না
 None of those look like a symbol. Try AAPL, SHOP.TO, ^GSPC or FX:USD.	এগুলোর কোনোটাই সিম্বলের মতো নয়। AAPL, SHOP.TO, ^GSPC বা FX:USD চেষ্টা করুন।
@@ -6258,7 +6258,7 @@ the internet.	ইন্টারনেট।
 the last few minutes (turn on History for a week)	শেষ কয়েক মিনিট (এক সপ্তাহের জন্য ইতিহাস চালু করুন)
 the last {0} day	শেষ {0} দিন
 the last {0} days	শেষ {0} দিন
-the processor was held back to {0}% of its speed (heat, battery saver or the power plan)	প্রসেসরকে তার গতির {0}%-এ আটকে রাখা হয়েছিল (গরম, ব্যাটারি সেভার বা পাওয়ার প্ল্যানের কারণে)
+the processor was held back to {0}% of its speed ({1})	প্রসেসরকে তার গতির {0}%-এ আটকে রাখা হয়েছিল ({1})
 the processor was maxed out ({0}%)	প্রসেসর পুরোপুরি ব্যস্ত ছিল ({0}%)
 the site or app itself	সাইট বা অ্যাপ নিজেই
 things got clearly worse starting the day after - {0}	পরের দিন থেকে অবস্থা স্পষ্টতই খারাপ হয়েছে - {0}
@@ -8905,7 +8905,12 @@ The internet is slow to answer ({0}).	ইন্টারনেট উত্ত�
 The internet isn't answering right now. Checking with a second address to be sure.	ইন্টারনেট এখন উত্তর দিচ্ছে না। নিশ্চিত হতে আরেকটি ঠিকানায় দেখা হচ্ছে।
 This PC's disk can't keep up, so programs wait for it. What's running shows what is using it.	এই পিসির ডিস্ক সামলাতে পারছে না, তাই প্রোগ্রামগুলো অপেক্ষা করে। “কী চলছে” দেখায় কে ব্যবহার করছে।
 This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.	এই পিসির নিজের আপলোড লাইন ভরে ফেলছে, তাই বাকি সব অপেক্ষা করছে। থামিয়ে রাখুন, বা শেষ হতে দিন।
-This PC's processor is held back to {0}% of its speed, by heat, the battery saver or the power plan.	এই পিসির প্রসেসর নিজের গতির {0}%-এ আটকে আছে - তাপ, ব্যাটারি সেভার বা পাওয়ার প্ল্যানের কারণে।
+This PC's processor is held back to {0}% of its speed ({1}).	এই পিসির প্রসেসর নিজের গতির {0}%-এ আটকে আছে ({1})।
+battery saver	ব্যাটারি সেভার
+running on battery	ব্যাটারিতে চলছে
+a firmware limit: heat or power	ফার্মওয়্যারের সীমা: তাপ বা বিদ্যুৎ
+the power plan	পাওয়ার প্ল্যান
+heat or a power limit	তাপ বা বিদ্যুতের সীমা
 This network wants you to sign in first. Open your browser and its sign-in page should appear.	এই নেটওয়ার্ক আগে সাইন ইন চায়। ব্রাউজার খুলুন, সাইন ইন পেজ আসা উচিত।
 Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.	এই নেটওয়ার্কে ওয়েব পেজ প্রক্সি দিয়ে যায়, তাই ইন্টারনেট সরাসরি পরীক্ষা করা যায় না। কোনো ত্রুটি দেখা যায়নি।
 Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.	আপনার সংযোগ ঠিক দেখাচ্ছে। এই পিসির নিজের সংখ্যা পড়া যাচ্ছে না, তাই পিসি নিয়ে কিছু বলা হচ্ছে না।
@@ -8957,3 +8962,6 @@ Your router answers normally, so it's past it: the line, your provider or beyond
 check the cable or the Wi-Fi, then tell whoever runs this network	তার বা Wi-Fi দেখুন, তারপর যিনি এই নেটওয়ার্ক চালান তাঁকে জানান
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	গণনায় আছে: Run তালিকা, স্টার্টআপ ফোল্ডার ও Microsoft Store অ্যাপ।
 Making the key from the code - slow on purpose, so nobody can guess it...	কোড থেকে কী তৈরি হচ্ছে - ইচ্ছে করেই ধীর, যাতে কেউ অনুমান করতে না পারে...
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	{0} দিয়ে আপনার রাউটারের উত্তর ওঠানামা করছে: কিছুতে {1} লাগে। কল ও গেমে এটা আগে টের পাওয়া যায়। কাছে যান বা কেবল দেখে নিন।
+Your router's answers also jump about.	আপনার রাউটারের উত্তরও ওঠানামা করছে।
+your router's answers were jumping about (some took {0} ms)	আপনার রাউটারের উত্তর ওঠানামা করছিল (কিছুতে {0} ms লেগেছে)

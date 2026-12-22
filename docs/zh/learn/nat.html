@@ -82,11 +82,11 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">为什么电脑自身的地址不同于互联网看到的地址。</p>
 <div class="card one"><p>发往外网时，路由器将你的私网地址换成自己的公网地址。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑（192.168.1.37）</span><span>路由器</span></div><ol aria-label="你的 PC (192.168.1.37) 和路由器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的 PC (192.168.1.37) 到路由器： </span>发往 github.com</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑（192.168.1.37）</span><span>路由器</span></div><ol aria-label="你的电脑 (192.168.1.37) 与路由器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电脑 (192.168.1.37) → 路由器： </span>发往 github.com</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>路由器（公共 24.x.x.x）→ github.com：相同的请求，新地址</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>github.com → 路由器：回复</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>路由器→你的电脑：回复</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>github.com → 路由器：应答</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>路由器 → 你的电脑：应答</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>出现 100.64.x.x 这一跳，说明运营商又加了一层 NAT，部分游戏和通话可能受影响。</p></div>
@@ -97,7 +97,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>电脑隐瞒了它</button>
 <button>TLS 隐藏了它</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多协议内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>协议</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/ipv6.html">← IPv6 与电脑的地址获取</a><a href="/zh/learn/mtu.html">MTU →</a></div>

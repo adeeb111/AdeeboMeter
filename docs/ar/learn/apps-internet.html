@@ -5,10 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>كيف تستخدم التطبيقات الإنترنت | تعلّم | AdeeboMeter</title>
-<meta name="description" content="التطبيقات لا تلمس الشبكة - أنها تسأل Windows، من خلال المفاصل.">
+<meta name="description" content="لا تلمس التطبيقات الشبكة أبدًا - بل تطلب من Windows، عبر المقابس (sockets).">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/apps-internet.html">
 <meta property="og:title" content="كيف تستخدم التطبيقات الإنترنت | تعلّم | AdeeboMeter">
-<meta property="og:description" content="التطبيقات لا تلمس الشبكة - أنها تسأل Windows، من خلال المفاصل.">
+<meta property="og:description" content="لا تلمس التطبيقات الشبكة أبدًا - بل تطلب من Windows، عبر المقابس (sockets).">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"كيف تستخدم التطبيقات الإنترنت","description":"التطبيقات لا تلمس الشبكة - أنها تسأل Windows، من خلال المفاصل.","url":"https://adeebometer.com/ar/learn/apps-internet.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"الأساسيات","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"كيف تستخدم التطبيقات الإنترنت","description":"لا تلمس التطبيقات الشبكة أبدًا - بل تطلب من Windows، عبر المقابس (sockets).","url":"https://adeebometer.com/ar/learn/apps-internet.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"الأساسيات","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/apps-internet.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/apps-internet.html">
@@ -79,29 +79,29 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#basics">الأساسيات</a>
 <h1>كيف تستخدم التطبيقات الإنترنت</h1>
-<p class="tag">التطبيقات لا تلمس الشبكة - أنها تسأل Windows، من خلال المفاصل.</p>
-<div class="card one"><p>التطبيقات لا تلمس الشبكة - أنها تطلب Windows للاتصال (المصدر).</p></div>
+<p class="tag">لا تلمس التطبيقات الشبكة أبدًا - بل تطلب من Windows، عبر المقابس (sockets).</p>
+<div class="card one"><p>لا تلمس التطبيقات الشبكة أبدًا - بل تطلب من Windows اتصالًا (socket).</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>التطبيق</span><span>Windows</span></div><ol aria-label="تبادل الرسائل بين التطبيق وWindows، بالترتيب">
-<li class="msg"><p><span class="sr">التطبيق على Windows: </span>افتح اتصالًا إلى 52.112.0.5 على المنفذ 443</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Windows → خادم: SYN من منفذ 51834</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>خادم → Windows: SYN-ACK</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">Windows إلى App: </span>متصل — يمكنك الإرسال</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">التطبيق على Windows: </span>البيانات</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">Windows إلى App: </span>بيانات الرد</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">التطبيق إلى Windows: </span>افتح اتصالًا إلى 52.112.0.5 على المنفذ 443</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>Windows → الخادم: SYN من المنفذ 51834</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>الخادم → Windows: SYN-ACK</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">Windows إلى التطبيق: </span>متصل — يمكنك الإرسال</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">التطبيق إلى Windows: </span>البيانات</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">Windows إلى التطبيق: </span>بيانات الرد</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>كل اتصال ينتمي إلى برنامج واحد بالضبط - الاتصالات تظهر أي.</p></div>
+<div class="card warn"><p>كل اتصال يخص برنامجًا واحدًا بالضبط - وصفحة «الاتصالات» تعرض أيها.</p></div>
 <h2>تحقق سريع</h2>
 <div class="quiz" data-id="apps-internet"><p>كيف يرسل التطبيق البيانات على الشبكة؟</p>
-<button data-ok>إنه يطلب من Windows من خلال مدخل - لا يلمس الشبكة نفسها</button>
-<button>يتحدث إلى بطاقة الشبكة مباشرة</button>
-<button>إنه يرسل البريد الإلكتروني</button>
-<button>إنه يستخدم بلوتوث</button>
+<button data-ok>يطلب من Windows عبر مقبس (socket) - ولا يلمس الشبكة بنفسه أبدًا</button>
+<button>يخاطب بطاقة الشبكة مباشرةً</button>
+<button>يرسل بريدًا إلكترونيًا</button>
+<button>يستخدم Bluetooth</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
 <h2>المزيد في الأساسيات</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/osi.html" data-id="osi"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>الطبقات، بكلمات بسيطة</b><small>الأساسيات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/open-website.html" data-id="open-website"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>ما الذي يحدث عندما تفتح موقع ويب</b><small>الأساسيات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/ports.html" data-id="ports"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>المنافذ</b><small>الأساسيات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/speed-vs-delay.html" data-id="speed-vs-delay"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>السرعة ليست رقم واحد</b><small>الأساسيات</small></span><span data-ic="chev"></span></a></div>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/osi.html" data-id="osi"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>الطبقات، بكلمات بسيطة</b><small>الأساسيات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/open-website.html" data-id="open-website"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>ما الذي يحدث عندما تفتح موقع ويب</b><small>الأساسيات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/ports.html" data-id="ports"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>المنافذ</b><small>الأساسيات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/speed-vs-delay.html" data-id="speed-vs-delay"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>السرعة ليست رقمًا واحدًا</b><small>الأساسيات</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/ar/learn/open-website.html">← ما الذي يحدث عندما تفتح موقع ويب</a><a href="/ar/learn/ports.html">المنافذ →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>

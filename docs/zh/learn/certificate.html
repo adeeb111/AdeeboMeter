@@ -82,14 +82,14 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">姓名、照片（公钥）、有效日期和签发机构盖章。</p>
 <div class="card one"><p>证书将 www.example.com 这样的名称与公钥绑定，注明有效起止日期，并由签发机构签名担保。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>签发机构</span><span>服务器</span></div><ol aria-label="发行者和服务器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">发行者到服务器： </span>已确认你拥有 www.example.com，这是签名后的护照</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>服务器→你：我的护照</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你 → 你：正确的姓名、日期、来自我信任的发行人的印章</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>签发机构</span><span>服务器</span></div><ol aria-label="签发机构与服务器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">签发机构 → 服务器： </span>已确认你拥有 www.example.com，这是签名后的护照</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>服务器 → 你：这是我的护照</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你 → 自己核对：名称正确、在有效期内、由我信任的机构签章</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>名称不符、过期或签发机构不受电脑信任，都会让安全锁失效。工具箱 › HTTPS 检查可指出原因。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>证书适用的名称在 SAN 列表中。网站证书标记 CA: false，只有签发机构证书才标记 CA: true。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="certificate"><p>谁为证书担保？</p>
@@ -98,8 +98,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>你的网络运营商</button>
 <button>Windows Update</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多加密内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“加密”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>哈希</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>公钥与私钥</b><small>加密</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/signature.html">← 数字签名</a><a href="/zh/learn/chain-of-trust.html">信任链 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

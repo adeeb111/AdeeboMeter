@@ -82,18 +82,18 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">基站一侧是无线电，另一侧通过光纤接入核心网。</p>
 <div class="card one"><p>eNodeB 是 4G 基站，gNodeB 是 5G 基站。它们调度无线资源、测量信号、切换到更优小区，并通过 S1（4G）或 N2、N3（5G）连接核心网。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>手机</span><span>gNodeB</span></div><ol aria-label="电话和 gNodeB 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">电话至 gNodeB： </span>随机接入：我想通信</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">gNodeB 到电话： </span>已分配无线资源</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">电话至 gNodeB： </span>测量报告：邻区信号更强</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>gNodeB→邻居gNodeB：切换请求（Xn）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>邻居gNodeB → gNodeB：接受切换</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">gNodeB 到电话： </span>切换命令：转到邻区</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>电话 → 邻居 gNodeB：随机访问 - 我在这里</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>手机</span><span>gNodeB</span></div><ol aria-label="手机与 gNodeB 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">手机 → gNodeB： </span>随机接入：我想通信</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">gNodeB → 手机： </span>已分配无线资源</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">手机 → gNodeB： </span>测量报告：邻区信号更强</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>gNodeB → 相邻 gNodeB：切换请求 (Xn)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>相邻 gNodeB → gNodeB：接受切换</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">gNodeB → 手机： </span>切换命令：转到邻区</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>手机 → 相邻 gNodeB：随机接入 - 我来了</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>RSRP 良好但 SINR 差，提示干扰或小区繁忙，而非距离太远。小区边缘频繁切换会表现为短暂停顿和抖动。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>每个小区广播身份。手机测量并上报信号强度 RSRP 和质量 RSRQ、SINR，由基站决定切换，条件允许时通过 X2/Xn 直接联系邻站。5G gNodeB 常拆分为塔上的无线单元，以及后方的分布式与集中式单元，即 CU/DU 拆分和 O-RAN。早期非独立组网 NSA 在 4G eNodeB 上增加 5G 无线，仍用 4G 核心网；独立组网 SA 使用 5G 核心网。RedCap 是面向传感器和低速率路由器的轻量 5G。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="ran"><p>gNodeB 是什么？</p>
@@ -102,8 +102,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>5G 核心网数据库</button>
 <button>Wi-Fi 路由器</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多移动版</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“移动网络”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>用简单的话说明移动网络</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/epc.html" data-id="epc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>4G 核心网：MME、SGW、PGW、HSS</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>5G 核心网：AMF、SMF、UPF 等功能</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/attach.html" data-id="attach"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>手机如何入网：LTE 附着与 5G 注册</b><small>移动网络</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/mobile.html">← 用简单的话说明移动网络</a><a href="/zh/learn/epc.html">4G 核心网：MME、SGW、PGW、HSS →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

@@ -82,10 +82,10 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">系统外壳，你点击启动内容的主要界面。</p>
 <div class="card one"><p>桌面、任务栏和文件资源管理器。开始菜单是单独的程序。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>winlogon</span><span>explorer</span></div><ol aria-label="winlogon 和资源管理器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">winlogon到资源管理器： </span>启动桌面</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>资源管理器 → 你的应用程序：从“开始”启动它们</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你→资源管理器：打开一个文件夹</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>winlogon</span><span>explorer</span></div><ol aria-label="winlogon 与 explorer 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">winlogon → explorer： </span>启动桌面</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>explorer → 你的应用：从“开始”菜单启动</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你 → explorer：打开一个文件夹</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>任务栏卡住？在任务管理器中重启“Windows 资源管理器”。打开的文件夹窗口会关闭，程序和文件不受影响。</p></div>
@@ -96,8 +96,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>病毒扫描器</button>
 <button>Wi-Fi 驱动</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多Windows</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“Windows”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>Windows 如何从开机走到桌面</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/dwm.html">← dwm.exe</a><a href="/zh/learn/runtimebroker.html">RuntimeBroker.exe →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

@@ -79,25 +79,25 @@ footer{margin-top:26px;color:var(--sub);font-size:13px}
 
 <section class="card" data-fp="lock">
 <h2>加密文件</h2>
-<p class="hint">你会得到一个代码。分别发送文件和代码。</p>
+<p class="hint">你会得到一个解锁码。请将文件和解锁码分开发送。</p>
 <label class="pick ui-row"><input type="file" id="lf"><span class="ui-chip sm" style="--k:var(--c-files)" data-ic="file"></span><span class="t"><b id="lfn">选择一个文件</b><small id="lfs">手机上最多 100 MB</small></span><span data-ic="chev"></span></label>
-<div class="facts"><span data-ic="lock" data-sz="15">AES-256</span><span data-ic="check" data-sz="15">防篡改密封</span><span data-ic="clock" data-sz="15">600,000 轮</span><span data-ic="globe" data-sz="15">从未上传过</span></div>
+<div class="facts"><span data-ic="lock" data-sz="15">AES-256</span><span data-ic="check" data-sz="15">防篡改签封</span><span data-ic="clock" data-sz="15">600,000 轮计算</span><span data-ic="globe" data-sz="15">从不上传</span></div>
 <button class="btn" id="lb" disabled data-ic="lock" data-sz="18">锁定文件</button>
 <div id="lr" style="display:none">
 <div class="done"><div class="dh" data-ic="check" data-sz="18">文件已锁定</div>
-<div class="codebox"><span class="ki" data-ic="key" data-sz="26"></span><div class="code" id="lc"></div><button class="cpy" id="lcopy2" aria-label="复制代码" data-ic="copy" data-sz="20"></button></div></div>
-<div class="acts"><button class="act" id="lcopy" data-ic="copy"><span>复制代码</span></button><button class="act" id="lsave" data-ic="down"><span>保存.adeebo</span></button><button class="act" id="lshare" data-ic="share" hidden><span>共享文件</span></button><button class="act" id="lpc" data-ic="monitor" hidden><span>发送至电脑</span></button></div>
-<button class="lnk" id="lcodepc" hidden>同时将代码发送到我自己的电脑上</button>
+<div class="codebox"><span class="ki" data-ic="key" data-sz="26"></span><div class="code" id="lc"></div><button class="cpy" id="lcopy2" aria-label="复制解锁码" data-ic="copy" data-sz="20"></button></div></div>
+<div class="acts"><button class="act" id="lcopy" data-ic="copy"><span>复制解锁码</span></button><button class="act" id="lsave" data-ic="down"><span>保存.adeebo</span></button><button class="act" id="lshare" data-ic="share" hidden><span>共享文件</span></button><button class="act" id="lpc" data-ic="monitor" hidden><span>发送到电脑</span></button></div>
+<button class="lnk" id="lcodepc" hidden>同时将解锁码发送到我自己的电脑</button>
 <p class="hint" id="lsent" hidden></p>
-<div class="tip" data-ic="info" data-sz="20"><span>以不同的方式发送文件和代码 - 通过电子邮件发送文件，通过电话或短信发送代码。该代码不会保存在任何地方 - 在离开此页面之前将其写下来或发送。</span></div></div>
+<div class="tip" data-ic="info" data-sz="20"><span>请用不同方式发送文件和解锁码：文件用电子邮件，解锁码用电话或短信。解锁码不会保存在任何地方，离开此页面前请记下或发送。</span></div></div>
 <p class="say" id="ls" aria-live="polite"></p>
 </section>
 
 <section class="card" data-fp="open" hidden>
 <h2>打开锁定的文件</h2>
-<p class="hint">选择 .adeebo 文件，然后键入其代码。</p>
+<p class="hint">选择 .adeebo 文件，然后输入解锁码。</p>
 <label class="pick ui-row"><input type="file" id="of"><span class="ui-chip sm" style="--k:var(--c-files)" data-ic="file"></span><span class="t"><b id="ofn">选择锁定的文件</b><small>.adeebo</small></span><span data-ic="chev"></span></label>
-<input type="text" id="oc" placeholder="代码，例如ABCD-EFGH-..." autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代码">
+<input type="text" id="oc" placeholder="解锁码，例如 ABCD-EFGH-…" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代码">
 <button class="btn" id="ob" disabled data-ic="unlock" data-sz="18">打开</button>
 <p class="say" id="os" aria-live="polite"></p>
 </section>

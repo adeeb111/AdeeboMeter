@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">非独立组网借用 4G 核心网，独立组网则全程采用 5G。</p>
 <div class="card one"><p>NSA 在 4G 锚点小区基础上增加 5G 无线资源，手机经 4G 传信令，用 5G 提速，但核心仍是 4G。SA 则使用 5G 核心网和全套 5G 接入。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>手机</span><span>4G 锚点小区</span></div><ol aria-label="电话和 4G 锚点之间的消息，按顺序">
-<li class="msg"><p><span class="sr">拨打 4G 锚点手机： </span>附着，过程同 4G</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>4G 锚 → 5G 单元：为此手机添加 5G 支腿 (EN-DC)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>5G 电池 → 电话：额外容量</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>电话 → 4G 核心：所有信令都留在这里</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>4G 核心 → 互联网：你的数据</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>手机</span><span>4G 锚点小区</span></div><ol aria-label="手机与 4G 锚点小区之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">手机 → 4G 锚点小区： </span>附着，过程同 4G</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>4G 锚点 → 5G 小区：为此手机增加一条 5G 链路 (EN-DC)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>5G 小区 → 手机：额外容量</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>手机 → 4G 核心网：所有信令都留在这里</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>4G 核心网 → 互联网：你的数据</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>仅支持 SA 的设备遇到只有 NSA 的网络，或反过来，通常会回退到 4G，能用但更慢。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>NSA 的 option 3x 让早期 5G 无需新核心网就能提速。网络切片、更低延迟用户面、RedCap 设备和新会话机制等依赖 5G 核心网的功能，需要 SA。NSA 中若失去 4G 锚点，5G 链路也会断，因此可能出现 5G 图标闪动、数据停顿。路由器通常会显示模式，EN-DC 表示 NSA。NSA 延迟接近良好的 4G，SA 配合附近 UPF 时则可能更低。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="nsa"><p>5G 非独立组网 NSA 使用哪个核心网？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>不需要核心网</button>
 <button>Wi-Fi 路由器</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多移动版</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“移动网络”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>用简单的话说明移动网络</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB 与 gNodeB</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/epc.html" data-id="epc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>4G 核心网：MME、SGW、PGW、HSS</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>5G 核心网：AMF、SMF、UPF 等功能</b><small>移动网络</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/bearer.html">← APN、DNN、承载与 PDU 会话</a><a href="/zh/learn/boot-chain.html">Windows 如何从开机走到桌面 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

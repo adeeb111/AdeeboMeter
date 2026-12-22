@@ -82,13 +82,13 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">应用通过套接字请求 Windows，不直接操作网络。</p>
 <div class="card one"><p>应用不直接操作网络，而是向 Windows 请求连接，也就是套接字。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>应用</span><span>Windows</span></div><ol aria-label="App与Windows之间的消息，按顺序">
-<li class="msg"><p><span class="sr">应用到Windows： </span>打开到 52.112.0.5 端口 443 的套接字</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>应用</span><span>Windows</span></div><ol aria-label="应用与 Windows 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">应用 → Windows： </span>打开到 52.112.0.5 端口 443 的套接字</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>Windows → 服务器：来自端口 51834 的 SYN</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>服务器 → Windows：SYN-ACK</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">Windows 至应用程序： </span>连接已建立，可以发送</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">应用到Windows： </span>数据</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">Windows 至应用程序： </span>应答数据</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">Windows → 应用： </span>连接已建立，可以发送</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">应用 → Windows： </span>数据</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">Windows → 应用： </span>应答数据</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>每条连接都属于一个程序，“连接”页面可查看对应关系。</p></div>
@@ -99,7 +99,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>发送电子邮件</button>
 <button>使用蓝牙</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多基础内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/osi.html" data-id="osi"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>用简单的话解释网络分层</b><small>基础</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/open-website.html" data-id="open-website"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>打开网站时发生什么</b><small>基础</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/ports.html" data-id="ports"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>端口</b><small>基础</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/speed-vs-delay.html" data-id="speed-vs-delay"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>网速不只是一个数字</b><small>基础</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/open-website.html">← 打开网站时发生什么</a><a href="/zh/learn/ports.html">端口 →</a></div>

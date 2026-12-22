@@ -82,10 +82,10 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">检查密码，保存登录令牌。</p>
 <div class="card one"><p>安全卫士：验证密码或 PIN，保存登录令牌。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>winlogon</span><span>lsass</span></div><ol aria-label="winlogon 和 lsass 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">winlogon 到 lsass： </span>验证此 PIN</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">lsass 到 winlogon： </span>正确，这是你的令牌</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Outlook → lsass：让我登录到公司服务器</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>winlogon</span><span>lsass</span></div><ol aria-label="winlogon 与 lsass 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">winlogon → lsass： </span>验证此 PIN</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">lsass → winlogon： </span>正确，这是你的令牌</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>Outlook → lsass：帮我登录公司服务器</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>切勿结束它，Windows 会在一分钟内重启。办公环境中 CPU 高通常与登录请求有关。</p></div>
@@ -96,8 +96,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>播放声音</button>
 <button>为文件建立搜索索引</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多Windows</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“Windows”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>Windows 如何从开机走到桌面</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/wininit.html" data-id="wininit"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>wininit.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/svchost.html">← svchost.exe</a><a href="/zh/learn/csrss.html">csrss.exe →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

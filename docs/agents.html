@@ -231,7 +231,7 @@ details .scroll{margin:0 0 1em}
 <li><code>sensors_missing</code> and <code>limitations</code>: what it couldn't see.</li>
 <li><code>verify_with</code>: up to three Windows commands. Run one and compare. They only read; ping and the name lookup send a few packets.</li>
 </ol>
-<p>Destination checks and the PC report are plain text, and end with the same information in words. Plain history lists carry only the source, version and time. <code>what_happened</code> also has <code>coverage</code>: an empty history with low coverage doesn't mean nothing happened. Fields are only added while <code>schema_version</code> starts with the same number.</p>
+<p>Destination checks and the PC report are plain text, and end with the same information in words. An answer from the kept record (sessions, monthly line quality, coverage) says how many minutes, sessions or days are behind it. A plain list of what was recorded has <code>confidence</code> <strong>not rated</strong>: nothing in it is judged. <code>what_happened</code> also has <code>coverage</code>: an empty history with low coverage doesn't mean nothing happened. Fields are only added while <code>schema_version</code> starts with the same number.</p>
 
 <h2 id="limits">What it will not do</h2>
 <ul>

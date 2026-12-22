@@ -340,7 +340,7 @@ UDP sender	发送 UDP
 TCP sender (send, see the reply)	发送 TCP 并查看响应
 ARP who-has	ARP who-has
 DHCP options from the server	服务器提供的 DHCP 选项
-SNMP test trap (send only)	SNMP 测试陷阱（仅发送）
+SNMP test trap (send only)	SNMP 测试 trap（仅发送）
 NetFlow test record	NetFlow 测试记录
 HTTP request builder	HTTP 请求构建器
 STUN - my public address and port	STUN：我的公网地址和端口
@@ -856,7 +856,7 @@ IMAP over TLS	通过 TLS 连接 IMAP
 NTP (the clock)	NTP（时间同步）
 a DHCP server	DHCP 服务器
 SNMP queries	SNMP 查询
-SNMP traps	SNMP 陷阱
+SNMP traps	SNMP trap
 Windows file sharing (SMB)	Windows 文件共享（SMB）
 RADIUS sign-in	RADIUS 登录
 an iperf3 server	iperf3 服务器
@@ -1528,7 +1528,7 @@ No answer in	未收到应答，等待时间为
 No app has an open TCP connection to the internet right now - type a site above.	目前没有应用建立对外 TCP 连接，请在上方输入网站。
 No checks yet today.	今天尚未检查。
 No dips in the last 30 days.	最近 30 天没有降速。
-No games today.	今天没有游戏记录。
+No games today.	今天没有比赛。
 No history yet - it builds up while AdeeboMeter runs (History on).	尚无历史记录。开启历史后，AdeeboMeter 运行时会逐步积累。
 No internet - the card goes the next time AdeeboMeter starts online.	当前无法联网，AdeeboMeter 下次联网启动时会发送奖卡。
 No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	现在没有网络 - 下次 AdeeboMeter 联网启动时发送，保存的副本会去掉名称、文件夹和地址。
@@ -1636,7 +1636,7 @@ SHARE A DIAGNOSIS	分享诊断结果
 SINCE	开始于
 SNMP	SNMP
 SNMP - switches & routers	SNMP：交换机与路由器
-SNMP test trap	SNMP 测试陷阱
+SNMP test trap	SNMP 测试 trap
 Safe bitrate	稳妥码率
 Save a picture of this window	保存此窗口的图片
 Saved	已保存
@@ -6250,7 +6250,7 @@ the internet.	问题在互联网。
 the last few minutes (turn on History for a week)	最近几分钟（开启历史记录可保留一周）
 the last {0} day	最近 {0} 天
 the last {0} days	最近 {0} 天
-the processor was held back to {0}% of its speed (heat, battery saver or the power plan)	处理器被限制在 {0}% 的速度（过热、节电模式或电源计划）
+the processor was held back to {0}% of its speed ({1})	处理器被限制在 {0}% 的速度（{1}）
 the processor was maxed out ({0}%)	处理器已满载（{0}%）
 the site or app itself	网站或应用本身
 things got clearly worse starting the day after - {0}	从次日起明显变差：{0}
@@ -7846,8 +7846,8 @@ pings with rising hop limits to the address you type, then each public hop's add
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	在一次 DNS 查询后连接网站 IPv4 和 IPv6 地址的 443 端口 - 不发 ping
 Couldn't read the route table just now - it's read again when you come back.	现在无法读取路由表 - 你回来时会再读一次。
 Couldn't read History just now - tried again in a couple of minutes.	现在无法读取历史 - 几分钟后重试。
-Your broker refused	你的经纪商拒绝了连接
-The broker's server is there, but nothing answers on that port - check the port in the broker's address.	经纪商的服务器在线，但该端口没有响应 - 请检查经纪商地址中的端口。
+Your broker refused	你的券商拒绝了连接
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	券商的服务器在线，但该端口没有响应 - 请检查券商地址中的端口。
 TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP 正常，但安全握手中断 - 服务器使用旧版 TLS，或中间的代理或过滤器切断了它。
 TLS handshake failed: an old TLS version, or something in the path broke the handshake.	TLS 握手失败：旧版 TLS，或路径中的某些设备中断了握手。
 No way out from this PC was found	未找到从此电脑出去的路径
@@ -8022,7 +8022,7 @@ Major	重要
 Minor	次要
 Patterns	规律
 Nothing here in the last 7 days.	最近 7 天这里没有内容。
-Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	不会弹出任何东西。重要事件会在托盘图标上加一个小标记，并在主页显示一行，直到你打开历史。只有经纪商和开赛提醒会显示为 Windows 通知。
+Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	不会弹出任何东西。重要事件会在托盘图标上加一个小标记，并在主页显示一行，直到你打开历史。只有券商和开赛提醒会显示为 Windows 通知。
 Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	关闭：什么都不显示——没有标记、没有提示行、没有提醒。所有内容仍会记录在历史中。
 Open History	打开历史
 Internet down over 2 minutes	断网超过 2 分钟
@@ -8897,7 +8897,12 @@ The internet is slow to answer ({0}).	互联网回应很慢（{0}）。
 The internet isn't answering right now. Checking with a second address to be sure.	互联网现在没有回应。正在用第二个地址再确认。
 This PC's disk can't keep up, so programs wait for it. What's running shows what is using it.	这台电脑的磁盘跟不上，程序都在等它。“正在运行的程序”会显示是什么在使用它。
 This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.	这台电脑自己的上传占满了线路，其他都在等待。请暂停它，或等它完成。
-This PC's processor is held back to {0}% of its speed, by heat, the battery saver or the power plan.	这台电脑的处理器被限制在 {0}% 的速度，原因是发热、省电模式或电源计划。
+This PC's processor is held back to {0}% of its speed ({1}).	这台电脑的处理器被限制在 {0}% 的速度（{1}）。
+battery saver	省电模式
+running on battery	正在使用电池
+a firmware limit: heat or power	固件限制：发热或功耗
+the power plan	电源计划
+heat or a power limit	发热或功耗限制
 This network wants you to sign in first. Open your browser and its sign-in page should appear.	这个网络要求先登录。打开浏览器，登录页面应该会出现。
 Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.	这个网络的网页要经过代理，所以无法直接检查互联网。没有发现故障。
 Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.	你的连接看起来正常。这台电脑自身的数据读不到，所以不对电脑下结论。
@@ -8949,3 +8954,6 @@ Your router answers normally, so it's past it: the line, your provider or beyond
 check the cable or the Wi-Fi, then tell whoever runs this network	检查网线或 Wi-Fi，然后告诉负责此网络的人
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	计入：Run 列表、启动文件夹和 Microsoft Store 应用。
 Making the key from the code - slow on purpose, so nobody can guess it...	正在用密码生成密钥——故意放慢，让人无法猜出……
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	路由器通过 {0} 的应答忽快忽慢：有些要 {1}。通话和游戏最先受影响。请靠近一些，或检查网线。
+Your router's answers also jump about.	路由器的应答也忽快忽慢。
+your router's answers were jumping about (some took {0} ms)	路由器的应答忽快忽慢（有些用了 {0} ms）

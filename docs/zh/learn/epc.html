@@ -82,8 +82,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">MME 处理信令，网关承载数据。</p>
 <div class="card one"><p>MME 验证身份并跟踪所在区域。SGW 从基站承接数据；PGW 分配 IP 并按 APN 接入互联网。HSS 保存用户资料。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>eNodeB</span><span>MME</span></div><ol aria-label="eNodeB 和 MME 之间的消息，按顺序">
-<li class="msg"><p><span class="sr">eNodeB 到 MME： </span>初始 UE 消息（附着请求）</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>eNodeB</span><span>MME</span></div><ol aria-label="eNodeB 与 MME 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">eNodeB → MME： </span>初始 UE 消息（附着请求）</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>MME→HSS：该IMSI的认证信息</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>MME→SGW：创建会话</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>SGW → PGW：创建会话（APN 互联网）</p><div class="arrow" aria-hidden="true"></div></li>
@@ -91,7 +91,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>MME 故障可能使手机完全无法附着。PGW 或 APN 故障则表现为已附着但无数据，信号格仍正常。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>信令从 eNodeB 经 S1-MME 到 MME，使用 S1AP 承载 NAS。数据走 GTP-U 隧道：eNodeB 经 S1-U 到 SGW，再经 S5/S8 到 PGW，最后经 SGi 到互联网。每条隧道有 TEID，因此 S1-U 抓包会看到 GTP 封装。MME 通过 S6a Diameter 向 HSS 获取密钥和资料，PCRF 设定策略和承载 QoS。漫游时 PGW 可能仍在归属网络，数据先绕回本国，因此漫游可能更慢。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="epc"><p>4G 核心网中，哪个组件处理信令和移动性，而非你的数据？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>eNodeB</button>
 <button>DNS 服务器</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多移动版</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“移动网络”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>用简单的话说明移动网络</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB 与 gNodeB</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>5G 核心网：AMF、SMF、UPF 等功能</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/attach.html" data-id="attach"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>手机如何入网：LTE 附着与 5G 注册</b><small>移动网络</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/ran.html">← eNodeB 与 gNodeB</a><a href="/zh/learn/5gc.html">5G 核心网：AMF、SMF、UPF 等功能 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">只发送一次，仅在有观众的分支复制。</p>
 <div class="card one"><p>直播频道对应一个多播组地址。机顶盒加入组后，路由器仅向有观众的链路复制播放流。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>机顶盒</span><span>家用路由器</span></div><ol aria-label="机顶盒和家庭路由器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">机顶盒到家庭路由器： </span>IGMP 加入 239.1.1.5（频道 5）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>家用路由器→运营商路由器：加入239.1.1.5</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>运营商路由器 → 朝向电视头端：PIM 加入（S、G）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>电视头端→多个路由器：一个流，在每个分支复制</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>运营商路由器→机顶盒：通道5、8 Mbps</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>机顶盒</span><span>家用路由器</span></div><ol aria-label="机顶盒与家用路由器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">机顶盒 → 家用路由器： </span>IGMP 加入 239.1.1.5（频道 5）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>家用路由器 → 运营商路由器：加入组 239.1.1.5</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>运营商路由器 → 电视前端方向：PIM join (S,G)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>电视前端 → 多台路由器：一路流，在每个分支处复制</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>运营商路由器 → 机顶盒：频道 5，8 Mbps</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>家用交换机关闭 IGMP snooping，会把电视流泛洪到每个端口，可能拖垮 Wi-Fi。加组请求未到达分发树时，可能出现电视黑屏但上网正常。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>换台时，机顶盒发送 IGMP 加组消息，IPv6 使用 MLD。接入交换机或路由器记录成员关系，IGMP snooping 防止流量涌向未申请的端口。路由器用 PIM 建立通往源的分发树，常见为 PIM-SSM，即指定服务器的指定频道。一路 8 Mbps 频道即使有 50,000 户观看，核心仍只需 8 Mbps，而非 400 Gbps。换台速度取决于加组请求多快到达已有该流的路由器；快速换台服务器可先发短暂单播，等待多播就绪。普通 Netflix、YouTube 播放使用单播，每位观众单独获取一份。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="multicast"><p>IPTV 为什么使用多播？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>它让画面更清晰</button>
 <button>它可以不使用路由器</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多提供者</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“运营商”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/bgp.html" data-id="bgp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>BGP</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/igp.html" data-id="igp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>OSPF 与 IS-IS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>运营商</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/l3vpn.html">← L3VPN (VRF)</a><a href="/zh/learn/cdn.html">Netflix、HBO 与 YouTube →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

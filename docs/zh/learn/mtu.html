@@ -82,10 +82,10 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">1500 字节，减去隧道所需的额外空间。</p>
 <div class="card one"><p>链路能容纳的最大包大小，通常为 1500 字节，VPN 和 PPPoE 下会更小。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>路由器</span></div><ol aria-label="你的 PC 和路由器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的电脑到路由器： </span>1500 字节</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>路由器 → VPN 隧道：太大 - 需要 1400</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">你的电脑到路由器： </span>用更小的包重传</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>路由器</span></div><ol aria-label="你的电脑与路由器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电脑 → 路由器： </span>1500 字节</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>路由器 → VPN 隧道：太大 - 只能 1400</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">你的电脑 → 路由器： </span>用更小的包重传</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>VPN 中网页加载不完整或卡住，常常与 MTU 有关。</p></div>
@@ -96,7 +96,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>浏览器标签页太多</button>
 <button>密码太弱</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多协议内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>协议</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/nat.html">← NAT</a><a href="/zh/learn/wifi.html">Wi-Fi →</a></div>

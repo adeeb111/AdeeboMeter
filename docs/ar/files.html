@@ -74,36 +74,36 @@ footer{margin-top:26px;color:var(--sub);font-size:13px}
 <body data-sec="files">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
-<header class="ui-head"><span class="ui-chip" style="--k:var(--c-files)" data-ic="folder" data-sz="28"></span><div><h1>الملفات</h1><p>قفل وفتح الملفات على هذا الجهاز.</p></div></header>
-<div class="ui-seg" role="tablist"><button role="tab" data-fs="lock" aria-selected="true" data-ic="lock" data-sz="18">قفل ملف</button><button role="tab" data-fs="open" aria-selected="false" data-ic="unlock" data-sz="18">افتح ملف مغلق</button></div>
+<header class="ui-head"><span class="ui-chip" style="--k:var(--c-files)" data-ic="folder" data-sz="28"></span><div><h1>الملفات</h1><p>اقفل الملفات وافتحها على هذا الجهاز.</p></div></header>
+<div class="ui-seg" role="tablist"><button role="tab" data-fs="lock" aria-selected="true" data-ic="lock" data-sz="18">قفل ملف</button><button role="tab" data-fs="open" aria-selected="false" data-ic="unlock" data-sz="18">افتح ملفًا مقفلًا</button></div>
 
 <section class="card" data-fp="lock">
 <h2>قفل ملف</h2>
-<p class="hint">أنت تحصل على رمز. أرسل الملف والرمز بشكل منفصل.</p>
-<label class="pick ui-row"><input type="file" id="lf"><span class="ui-chip sm" style="--k:var(--c-files)" data-ic="file"></span><span class="t"><b id="lfn">اختر ملف</b><small id="lfs">حتى 100 MB على الهاتف</small></span><span data-ic="chev"></span></label>
-<div class="facts"><span data-ic="lock" data-sz="15">AES-256</span><span data-ic="check" data-sz="15">الخاتم</span><span data-ic="clock" data-sz="15">600,000 جولة</span><span data-ic="globe" data-sz="15">لم يتم رفعها</span></div>
-<button class="btn" id="lb" disabled data-ic="lock" data-sz="18">ملف القفل</button>
+<p class="hint">ستحصل على رمز. أرسل الملف والرمز كلًّا على حدة.</p>
+<label class="pick ui-row"><input type="file" id="lf"><span class="ui-chip sm" style="--k:var(--c-files)" data-ic="file"></span><span class="t"><b id="lfn">اختر ملفًا</b><small id="lfs">حتى 100 MB على الهاتف</small></span><span data-ic="chev"></span></label>
+<div class="facts"><span data-ic="lock" data-sz="15">AES-256</span><span data-ic="check" data-sz="15">ختم كشف التلاعب</span><span data-ic="clock" data-sz="15">600,000 دورة</span><span data-ic="globe" data-sz="15">لا يُرفع أبدًا</span></div>
+<button class="btn" id="lb" disabled data-ic="lock" data-sz="18">اقفل الملف</button>
 <div id="lr" style="display:none">
-<div class="done"><div class="dh" data-ic="check" data-sz="18">الملف مغلق</div>
+<div class="done"><div class="dh" data-ic="check" data-sz="18">قُفل الملف</div>
 <div class="codebox"><span class="ki" data-ic="key" data-sz="26"></span><div class="code" id="lc"></div><button class="cpy" id="lcopy2" aria-label="نسخ الرمز" data-ic="copy" data-sz="20"></button></div></div>
-<div class="acts"><button class="act" id="lcopy" data-ic="copy"><span>كود نسخ</span></button><button class="act" id="lsave" data-ic="down"><span>حفظ ملف .adeebo</span></button><button class="act" id="lshare" data-ic="share" hidden><span>مشاركة الملف</span></button><button class="act" id="lpc" data-ic="monitor" hidden><span>إرسال إلى جهاز الكمبيوتر</span></button></div>
-<button class="lnk" id="lcodepc" hidden>أيضا إرسال الرمز إلى جهازي الشخصي</button>
+<div class="acts"><button class="act" id="lcopy" data-ic="copy"><span>نسخ الرمز</span></button><button class="act" id="lsave" data-ic="down"><span>حفظ ملف .adeebo</span></button><button class="act" id="lshare" data-ic="share" hidden><span>مشاركة الملف</span></button><button class="act" id="lpc" data-ic="monitor" hidden><span>إرسال إلى جهاز الكمبيوتر</span></button></div>
+<button class="lnk" id="lcodepc" hidden>أرسل الرمز أيضًا إلى جهازي</button>
 <p class="hint" id="lsent" hidden></p>
-<div class="tip" data-ic="info" data-sz="20"><span>أرسل الملف والرمز بطرق مختلفة - الملف عن طريق البريد الإلكتروني، الرمز عن طريق الاتصال أو النص. الرمز لا يتم حفظه في أي مكان - اكتبيه أو ارسله قبل مغادرتك هذه الصفحة.</span></div></div>
+<div class="tip" data-ic="info" data-sz="20"><span>أرسل الملف والرمز بطريقتين مختلفتين - الملف بالبريد الإلكتروني، والرمز بمكالمة أو رسالة نصية. لا يُحفظ الرمز في أي مكان - اكتبه أو أرسله قبل مغادرة هذه الصفحة.</span></div></div>
 <p class="say" id="ls" aria-live="polite"></p>
 </section>
 
 <section class="card" data-fp="open" hidden>
-<h2>افتح ملف مغلق</h2>
+<h2>افتح ملفًا مقفلًا</h2>
 <p class="hint">اختر ملف .adeebo، ثم اكتب رمزه.</p>
-<label class="pick ui-row"><input type="file" id="of"><span class="ui-chip sm" style="--k:var(--c-files)" data-ic="file"></span><span class="t"><b id="ofn">حدد ملف مقفل</b><small>.adeebo</small></span><span data-ic="chev"></span></label>
-<input type="text" id="oc" placeholder="الرمز، على سبيل المثال (إب سي دي-إف جيه)..." autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="الرمز">
+<label class="pick ui-row"><input type="file" id="of"><span class="ui-chip sm" style="--k:var(--c-files)" data-ic="file"></span><span class="t"><b id="ofn">اختر ملفًا مقفلًا</b><small>.adeebo</small></span><span data-ic="chev"></span></label>
+<input type="text" id="oc" placeholder="الرمز، مثل ABCD-EFGH-…" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="الرمز">
 <button class="btn" id="ob" disabled data-ic="unlock" data-sz="18">فتح</button>
 <p class="say" id="os" aria-live="polite"></p>
 </section>
 
 <div id="amv-pick-at" style="margin:18px 0 0"></div>
-<footer>يظل على هذا الجهاز · AES-256 · يفتح على جهاز الكمبيوتر أيضا</footer>
+<footer>يبقى على هذا الجهاز · AES-256 · يفتح على الكمبيوتر أيضًا</footer>
 </main>
 <script>
 (function(){

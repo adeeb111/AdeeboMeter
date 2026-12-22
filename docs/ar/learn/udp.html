@@ -4,11 +4,11 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>UDP - سريع ورائح ونسيان | تعلّم | AdeeboMeter</title>
-<meta name="description" content="لا ضغط يد ولا إعادة الرسائل - السرعة أولاً">
+<title>UDP - سريع، يُرسَل ولا ينتظر ردًّا | تعلّم | AdeeboMeter</title>
+<meta name="description" content="لا مصافحة ولا إعادة إرسال - السرعة أولًا.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/udp.html">
-<meta property="og:title" content="UDP - سريع ورائح ونسيان | تعلّم | AdeeboMeter">
-<meta property="og:description" content="لا ضغط يد ولا إعادة الرسائل - السرعة أولاً">
+<meta property="og:title" content="UDP - سريع، يُرسَل ولا ينتظر ردًّا | تعلّم | AdeeboMeter">
+<meta property="og:description" content="لا مصافحة ولا إعادة إرسال - السرعة أولًا.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"UDP - سريع ورائح ونسيان","description":"لا ضغط يد ولا إعادة الرسائل - السرعة أولاً","url":"https://adeebometer.com/ar/learn/udp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"UDP - سريع، يُرسَل ولا ينتظر ردًّا","description":"لا مصافحة ولا إعادة إرسال - السرعة أولًا.","url":"https://adeebometer.com/ar/learn/udp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/udp.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/udp.html">
@@ -78,25 +78,25 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#protocol">كيف يتحدث الإنترنت</a>
-<h1>UDP - سريع ورائح ونسيان</h1>
-<p class="tag">لا ضغط يد ولا إعادة الرسائل - السرعة أولاً</p>
-<div class="card one"><p>إطلاق النار ونساه: لا تأكيدات، لا تعيد - بسرعة، للاتصالات، والألعاب و DNS.</p></div>
+<h1>UDP - سريع، يُرسَل ولا ينتظر ردًّا</h1>
+<p class="tag">لا مصافحة ولا إعادة إرسال - السرعة أولًا.</p>
+<div class="card one"><p>أرسِل ولا تنتظر: لا تأكيدات ولا إعادة إرسال - سريع، للمكالمات والألعاب وDNS.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>جهازك</span><span>الخادم</span></div><ol aria-label="تبادل الرسائل بين جهازك والخادم، بالترتيب">
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى الخادم </span>حزمة 1</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى الخادم </span>حزمة 2</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى الخادم </span>حزمة 3 (لا حاجة إلى إجابات)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الخادم: </span>حزمة 1</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الخادم: </span>حزمة 2</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الخادم: </span>حزمة 3 (لا حاجة إلى ردود)</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>غادر حزمة UDP المفقودة في مكالمة هي خطأ أو صوت روبوت.</p></div>
+<div class="card warn"><p>حزمة UDP الضائعة ضاعت فحسب - وفي المكالمة تظهر كتشويش أو صوت آلي.</p></div>
 <h2>تحقق سريع</h2>
-<div class="quiz" data-id="udp"><p>لماذا الألعاب والمكالمات تستخدم عادة UDP؟</p>
-<button data-ok>البيانات المتأخرة لا فائدة منها، لذا السرعة تتضرب إعادة الإرسال</button>
-<button>UDP مشفرة و TCP ليس</button>
-<button>لا يمكن فقدان حزمة UDP</button>
-<button>الجهاز التوجيهي يمنع TCP</button>
+<div class="quiz" data-id="udp"><p>لماذا تستخدم الألعاب والمكالمات UDP عادةً؟</p>
+<button data-ok>البيانات المتأخرة لا فائدة منها، لذلك السرعة أهم من إعادة الإرسال</button>
+<button>UDP مشفّر وTCP غير مشفّر</button>
+<button>لا يمكن أن تضيع حزم UDP</button>
+<button>الراوترات تحجب TCP</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
 <h2>المزيد في البروتوكولات</h2>
 <div class="ui-rows"><a class="ui-row" href="/ar/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/ar/learn/tcp.html">← TCP</a><a href="/ar/learn/tls.html">TLS →</a></div>

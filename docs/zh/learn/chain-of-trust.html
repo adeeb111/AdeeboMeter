@@ -82,11 +82,11 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">顶端是根证书，底端是你的网站证书。</p>
 <div class="card one"><p>电脑信任若干根证书。根证书签发中间证书，中间证书再签发网站证书，逐级验证直到可信根。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>根 CA</span><span>中间 CA</span></div><ol aria-label="根 CA 和中间 CA 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">根 CA 到中间 CA： </span>我为你担保（已签名）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>中 CA → 站点：我为你担保（签名）</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>根 CA</span><span>中间 CA</span></div><ol aria-label="根 CA 与中间 CA 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">根 CA → 中间 CA： </span>我为你担保（已签名）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>中间 CA → 网站：我为你担保（已签名）</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>站点 → 你的电脑：我的证书+中间的证书</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你的电脑 → 你的电脑：爬上梯子到达我信任的根</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你的电脑 → 自己核对：沿梯子向上，直到我信任的根证书</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>常见故障是服务器漏发中间证书。浏览器往往还能找到，应用和设备则未必。“工具箱 › 证书链检查”可显示信任梯子。</p></div>
@@ -97,8 +97,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>DNS 错误</button>
 <button>Wi-Fi 信号弱</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多加密内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“加密”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>哈希</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>公钥与私钥</b><small>加密</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/certificate.html">← 一张证书</a><a href="/zh/learn/revocation.html">撤销 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

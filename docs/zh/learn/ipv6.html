@@ -82,10 +82,10 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">同时拥有多个地址，其中部分每天变化。</p>
 <div class="card one"><p>更新、更大的地址系统，电脑通常同时拥有 IPv4 和 IPv6。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>路由器</span><span>自身</span></div><ol aria-label="路由器与其自身之间的消息，按顺序">
-<li class="msg all"><p><span class="sr">路由器到每个人： </span>这是网络前缀</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你的电脑 → 本身：从中创建自己的地址</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你的电脑 → 服务器：通过 IPv6 进行对话</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>路由器</span><span>自身</span></div><ol aria-label="路由器与自己之间的消息，按顺序排列">
+<li class="msg all"><p><span class="sr">路由器 → 所有人： </span>这是网络前缀</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你的电脑 → 自己：据此生成自己的地址</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你的电脑 → 服务器：通过 IPv6 通信</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>IPv6 故障可能让部分网站启动慢，因为电脑需要等待回退到 IPv4。</p></div>
@@ -96,7 +96,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>每个应用分配一个</button>
 <button>每个 Wi-Fi 信道分配一个</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多协议内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>协议</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/icmp.html">← Ping 与路由追踪（ICMP）</a><a href="/zh/learn/nat.html">NAT →</a></div>

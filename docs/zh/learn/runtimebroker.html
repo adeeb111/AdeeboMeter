@@ -82,9 +82,9 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">代表商店应用向 Windows 请求权限。</p>
 <div class="card one"><p>检查商店应用的摄像头、位置和文件权限。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>商店应用</span><span>RuntimeBroker</span></div><ol aria-label="Store 应用程序和 RuntimeBroker 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">将应用程序存储到 RuntimeBroker： </span>我可以使用摄像头吗？</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">RuntimeBroker 到 Store 应用程序： </span>可以，你已授权</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>商店应用</span><span>RuntimeBroker</span></div><ol aria-label="商店应用与 RuntimeBroker 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">商店应用 → RuntimeBroker： </span>我可以使用摄像头吗？</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">RuntimeBroker → 商店应用： </span>可以，你已授权</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>多个实例很正常；CPU 高通常是某个应用反复请求权限。</p></div>
@@ -95,8 +95,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>文件是否感染病毒</button>
 <button>你的登录密码</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多Windows</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“Windows”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>Windows 如何从开机走到桌面</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/explorer.html">← explorer.exe</a><a href="/zh/learn/searchhost.html">SearchHost.exe / SearchIndexer →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>
