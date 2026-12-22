@@ -57,7 +57,7 @@ def _():
                 except Exception as e: bad.append(n + ": " + str(e)[:100])
                 if n in DOC and t.inputSchema != DOC[n]["inputSchema"]: bad.append(n + ": differs from agent-tools.json")
             R.add("every input schema is valid JSON Schema and equals the published one", "0 wrong", bad[:5] or 0, not bad)
-            no, miss, slow, notrust, answers = [], [], [], [], {}
+            no, miss, slow, notrust, answers, sentence = [], [], [], [], {}, []
             for n in want:
                 args = ARGS.get(n, {}); 
                 if n == "verify": args = {"id": (js(answers.get("snapshot", "")) or {}).get("id", "s1")}
@@ -68,7 +68,7 @@ def _():
                 d = js(a.text)
                 if not a.ok: no.append(n + ": " + a.text[:140])
                 elif DOC[n]["answer_fields"]:
-                    if not isinstance(d, dict): miss.append(n + ": not JSON")
+                    if not isinstance(d, dict): (sentence if DOC[n]["answer_fields"] == ["text"] else miss).append(n + ": not JSON")
                     else:
                         m = [f for f in DOC[n]["answer_fields"] if f not in d]
                         if m: miss.append(n + ": " + ",".join(m))
@@ -79,6 +79,7 @@ def _():
             R.note("refused_or_empty", no)
             R.add("every question at level checks is answered (%d asked)" % len(answers), "an answer, or a clear reason why there is none yet", no or "all answered", all(len(x) > 25 and "protocol error" not in x and "couldn't finish" not in x for x in no))
             R.add("every answer has the fields the published schema names", "0 without", miss or 0, not miss)
+            R.add("a tool that answers with one sentence is published as such", "agent-tools.json doesn't list a field for it, or says the answer is a sentence", sentence or 0, not sentence or all("sentence" in json.dumps(DOC[x.split(":")[0]]) for x in sentence))   # own row: 'am capabilities' in the app says "one sentence", the public list says a field "text"
             R.add("every JSON answer says how far to trust it", "0 without trust", notrust or 0, not notrust)
             R.add("answers within the published time (instant <= 2 s, seconds <= 60 s, else 125 s)", "0 slower", slow or 0, not slow)
     asyncio.run(go())
