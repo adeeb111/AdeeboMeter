@@ -42,6 +42,26 @@ namespace AdeeboMeter
             busy = b / 1048576; free = f / 1048576; return d;
         }
         static void Pump(double secs) { var end = DateTime.UtcNow.AddSeconds(secs); while (DateTime.UtcNow < end) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(15); } }
+        // does a full collection wait for the processor test's low-priority workers when the PC is busy? the gaps a normal thread sees
+        static long Spin(int n) { uint x = 2463534242; for (int i = 0; i < n; i++) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; } return x == 0 ? n + 1 : n; }
+        static int Busy()
+        {
+            string me = System.Reflection.Assembly.GetExecutingAssembly().Location; int cores = Environment.ProcessorCount; Console.WriteLine("cores " + cores);
+            foreach (int others in new[] { 0, cores })
+                foreach (string kind in new[] { "none", "the app's test", "copy, below normal", "copy, normal" })
+                    for (int turn = 0; turn < 2; turn++)
+                    {
+                        var ps = new List<System.Diagnostics.Process>(); for (int i = 0; i < others; i++) ps.Add(System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(me, "burn") { UseShellExecute = false }));
+                        Thread.Sleep(500); bool stop = false; double gap = 0, gcMax = 0; int gcs = 0;
+                        var tick = new Thread(() => { var sw = System.Diagnostics.Stopwatch.StartNew(); while (!stop) { sw.Restart(); Thread.Sleep(15); gap = Math.Max(gap, sw.Elapsed.TotalMilliseconds); } }); tick.Start();
+                        var gc = new Thread(() => { while (!stop) { var sw = System.Diagnostics.Stopwatch.StartNew(); GC.Collect(); gcMax = Math.Max(gcMax, sw.Elapsed.TotalMilliseconds); gcs++; Thread.Sleep(150); } }); gc.Start();
+                        if (kind == "none") Thread.Sleep(5000); else if (kind == "the app's test") HwTests.Cpu(null);
+                        else { var ts = new List<Thread>(); long sum = 0; for (int i = 0; i < cores; i++) { var t = new Thread(() => { long c = 0; while (!stop) c += Spin(100000); Interlocked.Add(ref sum, c); }) { Priority = kind == "copy, normal" ? ThreadPriority.Normal : ThreadPriority.BelowNormal }; ts.Add(t); t.Start(); } Thread.Sleep(5000); stop = true; foreach (var t in ts) t.Join(); }
+                        stop = true; tick.Join(); gc.Join(); foreach (var p in ps) { try { p.Kill(); } catch (InvalidOperationException) { } p.Dispose(); }
+                        Console.WriteLine("busy: other programs " + others + ", workers " + kind.PadRight(20) + " longest gap " + gap.ToString("0") + " ms, longest collection " + gcMax.ToString("0") + " ms of " + gcs);
+                    }
+            return 0;
+        }
         static int Pages(bool uia)
         {
             // a screen reader's view of the window, asked all the time from another program, as the outside examiners do
@@ -68,6 +88,8 @@ namespace AdeeboMeter
         static int Main(string[] args)
         {
             if (args.Length == 2 && args[0] == "stack") return Deep(int.Parse(args[1]));
+            if (args.Length == 1 && args[0] == "burn") { var end = DateTime.UtcNow.AddSeconds(30); while (DateTime.UtcNow < end) Spin(100000); return 0; }
+            if (args.Length == 1 && args[0] == "busy") return Busy();
             if (args.Length == 1 && (args[0] == "pages" || args[0] == "uia")) return Pages(args[0] == "uia");
             Cfg.Mode = "pro"; Draw.Init(1f); var m = new Monitor(); m.RefreshInterfaces(); Console.WriteLine("start " + Mb().ToString("0.0"));
             One("nothing", () => { });
