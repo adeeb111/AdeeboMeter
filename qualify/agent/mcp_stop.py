@@ -3,21 +3,24 @@ refused quickly, and does a check after access is back on answer (an earlier tes
 import asyncio, sys, time
 from lib import *
 from pyclient import client, ask
+from concurrent.futures import ThreadPoolExecutor
+import comtypes
+UI = ThreadPoolExecutor(1, initializer=comtypes.CoInitialize)   # every touch of the window from one thread of its own
 
 R = Results("stop"); rows = []; DEADLINE = time.time() + 55 * 60
 ORDER = [("diagnose", {"family": "net"}), ("diagnose", {"family": "pc"}), ("run_check", {"id": "mtr", "inputs": ["example.com"]}), ("diagnose", {"family": "all"}), ("whats_wrong", {}), ("where_is_the_break", {})]
 LATER = ("run_check", {"id": "dig", "inputs": ["example.com"]})
 async def cycle(app, sp, i, call):
     loop = asyncio.get_running_loop(); row = {"cycle": i, "check": call[0] + " " + str(call[1])}
-    await loop.run_in_executor(None, sp.set, 2); await loop.run_in_executor(None, sp.ready, 0)
+    await loop.run_in_executor(UI, sp.set, 2); await loop.run_in_executor(UI, sp.ready, 0)
     async with client(app.exe) as s:
         task = asyncio.create_task(ask(s, *call)); await asyncio.sleep(3 + (i % 4) * 3); row["still_running_when_stopped"] = not task.done()
-        t = await loop.run_in_executor(None, sp.set, 0); row["took_effect_s"] = round(time.time() - t, 2)
+        t = await loop.run_in_executor(UI, sp.set, 0); row["took_effect_s"] = round(time.time() - t, 2)
         async with client(app.exe) as s2:
             q = time.time(); a = await ask(s2, "status"); row["next_request_s"] = round(time.time() - q, 2); row["next_request"] = a.text[:100]; row["next_refused"] = not a.ok
         try: a = await asyncio.wait_for(task, 200); row["check_ended_s"] = round(time.time() - t, 1); row["check_said"] = a.text[:140]; row["check_refused"] = not a.ok
         except asyncio.TimeoutError: row["check_ended_s"] = 999; row["check_said"] = "nothing in 200 s"; row["check_refused"] = False
-        await loop.run_in_executor(None, sp.set, 2)
+        await loop.run_in_executor(UI, sp.set, 2)
         q = time.time(); a = await ask(s, *LATER); row["later_check_s"] = round(time.time() - q, 1); row["later_ok"] = a.ok; row["later_said"] = a.text[:140]
     rows.append(row); say(row); R.note("cycles", rows)
 i = 0

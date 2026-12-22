@@ -45,7 +45,7 @@ $csv = Join-Path $Folder "readings.csv"; $evf = Join-Path $Folder "events.csv"
 "time,elapsed_s,private_mb,workingset_mb,cpu_pct_of_pc,handles,threads,gdi,user,pc_cpu_pct,pc_memory_pct,free_disk_gb,gap_s" | Set-Content -Encoding ASCII $csv
 "time,what" | Set-Content -Encoding ASCII $evf
 function Note($t) { $l = (Get-Date -Format "yyyy-MM-dd HH:mm:ss") + "," + $t; Add-Content -Encoding ASCII $evf $l; Write-Host $l }
-$cores = [Environment]::ProcessorCount; $os = Get-CimInstance Win32_OperatingSystem; $hash = (Get-FileHash $app -Algorithm SHA256).Hash.ToLower(); $ver = (Get-Item $app).VersionInfo.FileVersion
+$cores = [Environment]::ProcessorCount; $os = Get-CimInstance Win32_OperatingSystem; $sha = [Security.Cryptography.SHA256]::Create(); $fs = [IO.File]::OpenRead($app); $hash = ([BitConverter]::ToString($sha.ComputeHash($fs)) -replace "-", "").ToLower(); $fs.Dispose(); $ver = (Get-Item $app).VersionInfo.FileVersion
 $rows = New-Object Collections.Generic.List[object]; $crashes = 0; $starts = 0; $script:p = $null
 function Start-Copy { $script:p = Start-Process $app -WorkingDirectory $copy -PassThru; $null = $script:p.Handle; $script:starts++; Note "started, process $($script:p.Id)" }
 function Stop-Copy {

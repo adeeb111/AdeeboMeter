@@ -3,6 +3,7 @@ Nothing here calls the program's own tests. Clicks and reads go through Windows'
 import ctypes, hashlib, json, os, platform, re, subprocess, sys, time
 import ctypes.wintypes as wt
 import psutil
+os.environ.pop("PSModulePath", None)   # set by PowerShell 7 for itself: Windows PowerShell 5.1 started below it then misses its own commands
 
 EXE_SRC = os.environ.get("AM_EXE", r"C:\amq\dl\AdeeboMeter.exe")
 OUT = os.environ.get("AM_OUT", r"C:\amq\out")
