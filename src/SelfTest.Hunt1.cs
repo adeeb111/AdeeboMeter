@@ -82,8 +82,8 @@ namespace AdeeboMeter
                 foreach (var f in new[] { "index.html", "app.js", "adeeboask.js", "adeeboask.css", "mindbot.css", "questions.txt", "mindbot/index.js", "mindbot/package.json", ".unpacked" })
                     if (!System.IO.File.Exists(System.IO.Path.Combine(dir, f.Replace('/', System.IO.Path.DirectorySeparatorChar)))) throw new InvalidOperationException("unpacked page lacks " + f);
                 if (System.IO.Directory.GetFiles(dir, "*.d.ts", System.IO.SearchOption.AllDirectories).Length > 0) throw new InvalidOperationException("type files were packed");
-                var sw = System.Diagnostics.Stopwatch.StartNew(); string again = AskWindow.Unpack();
-                if (again != dir || sw.ElapsedMilliseconds > 500) throw new InvalidOperationException("a second open unpacked again (" + sw.ElapsedMilliseconds + " ms)");
+                string probe = System.IO.Path.Combine(dir, "index.html"); DateTime made = System.IO.File.GetLastWriteTimeUtc(probe), stamp = System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(dir, ".unpacked")), born = System.IO.File.GetCreationTimeUtc(probe); string again = AskWindow.Unpack();   /* the files themselves, not the time: a busy PC took 983 ms to look */
+                if (again != dir || made != System.IO.File.GetLastWriteTimeUtc(probe) || born != System.IO.File.GetCreationTimeUtc(probe) || stamp != System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(dir, ".unpacked"))) throw new InvalidOperationException("a second open unpacked again");
             });
             // Ask: "what is my ip" and the like, read from the live sampler; the public address is never looked up from the chat
             T("ask: my ip, router, dns, link and Wi-Fi read from the live numbers", () =>

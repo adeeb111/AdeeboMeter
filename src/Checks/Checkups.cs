@@ -68,7 +68,7 @@ namespace AdeeboMeter
             "battery", "wakeup", "laptop", "drivers", "usbtree", "pcie", "edid", "bluetooth", "winupdate", "svcfail", "changed", "hidden",
             "crash", "events", "bsod", "startup", "printer", "pcsecure", "unwanted", "tidy",
             "fullspeed", "charger", "woke", "headset", "browserext", "gateway", "ramcheck",   /* 1.1.9: what the soft run and the Home card read */
-            "clock", "ntp", "proxy", "dnscmp", "mtu", "vpnleak", "dupip", "usb", "feltslow", "ipv6score", "netsnap", "roams",
+            "clock", "ntp", "proxy", "dnscmp", "dnsrace", "mtu", "vpnleak", "dupip", "usb", "feltslow", "ipv6score", "netsnap", "roams",
             "prematch", "tonight", "besttime", "gpn", "tickrate", "srvchange", "board", "console", "lag",
             "golive", "obs", "afterstream", "bloat", "speedtest", "capfc", "datause", "netcap", "marketopen", "tradelat", "tradetape", "rushhour", "month" };
         public static void Put(string id, string[] inputs, List<string[]> rows)
