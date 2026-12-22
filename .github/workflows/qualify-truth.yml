@@ -79,6 +79,10 @@ jobs:
         shell: pwsh
         timeout-minutes: 14
         run: py -3.12 qualify/truth/exam.py $env:KIND $env:N risky
+      - name: Table (first pass)
+        if: always()
+        shell: pwsh
+        run: py -3.12 qualify/truth/judge.py C:\exam\out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         if: always()
         with:
