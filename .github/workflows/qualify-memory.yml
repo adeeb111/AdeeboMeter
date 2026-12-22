@@ -55,8 +55,17 @@ jobs:
           for %%k in (2048 1024 512) do (probe.exe stack %%k & call echo exit %%^errorlevel%%)
           probe.exe pages
           probe.exe uia
+      - name: Self-test
+        if: matrix.mode == 'selftest'
+        shell: pwsh
+        working-directory: src-under-test
+        run: |
+          $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
+          Get-Content AdeeboMeter-selftest.txt
+          New-Item -ItemType Directory -Force ../out | Out-Null; Copy-Item AdeeboMeter-selftest.txt ../out/
+          exit $p.ExitCode
       - name: Measure
-        if: matrix.mode != 'probe'
+        if: matrix.mode != 'probe' && matrix.mode != 'selftest'
         env: { PYTHONUTF8: "1" }
         run: python qualify/memory/mem.py ${{ matrix.mode }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2

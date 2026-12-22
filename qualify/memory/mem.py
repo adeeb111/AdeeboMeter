@@ -30,6 +30,34 @@ def shut(q, rnd, minutes):
     for s in [3, 10, 20, 30, 45, 60] + [60 + 20 * k for k in range(1, (minutes - 1) * 3 + 1)]:
         time.sleep(max(0, t + s - time.time())); take(q, f'{rnd} closed {s} s')
         if s == 30 and rnd == 'first': look(q, f'{rnd} closed 30 s')
+class MBI(ctypes.Structure): _fields_ = [('base', ctypes.c_void_p), ('abase', ctypes.c_void_p), ('aprot', wintypes.DWORD), ('part', wintypes.DWORD), ('size', ctypes.c_size_t), ('state', wintypes.DWORD), ('prot', wintypes.DWORD), ('type', wintypes.DWORD)]
+def regions(pid):
+    k = ctypes.WinDLL('kernel32'); k.OpenProcess.restype = ctypes.c_void_p; k.VirtualQueryEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
+    p = k.OpenProcess(0x410, 0, pid); a, out, m = 0, {}, MBI()
+    while a < 0x7fffffff0000 and k.VirtualQueryEx(p, a, ctypes.byref(m), ctypes.sizeof(m)):
+        if m.state == 0x1000 and m.type != 0x40000: out[m.base or 0] = (m.size, m.prot, m.type, m.abase)
+        a = (m.base or 0) + m.size
+    return p, out
+def snap(q): return pb(q), {m.path for m in q.memory_maps()}, regions(q.pid)[1]
+def step(q, label, was):
+    '''what one step added: files loaded, the biggest new blocks and the texts in them'''
+    k = ctypes.WinDLL('kernel32'); k.ReadProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p]
+    now = snap(q); note(label, f'{was[0]} -> {now[0]} MB'); print('   files: ', sorted(os.path.basename(x) for x in now[1] - was[1])); h = regions(q.pid)[0]
+    new = sorted(((s - was[2].get(b, (0,))[0], b, s, pr, ty, ab) for b, (s, pr, ty, ab) in now[2].items() if s > was[2].get(b, (0,))[0]), reverse=True); print('   new blocks: %d, %.1f MB' % (len(new), sum(x[0] for x in new) / 1048576))
+    for d, b, s, pr, ty, ab in new[:8]:
+        n = min(d, 2 << 20); buf = ctypes.create_string_buffer(n); k.ReadProcessMemory(h, b + s - d, buf, n, None); raw = buf.raw
+        t = [x.decode('ascii') for x in re.findall(rb'[ -~]{10,60}', raw)]; w = [x.decode('utf-16-le') for x in re.findall(rb'(?:[ -~]\x00){8,60}', raw)]
+        print(f'   {d / 1048576:6.2f} MB at {b:x} (from {ab:x}) prot {pr:x} type {ty:x}, zero {raw.count(0) * 100 // max(1, n)} %  first {raw[:24].hex()}\n        texts {t[:: max(1, len(t) // 10)][:10]}\n        wide {w[:: max(1, len(w) // 10)][:10]}')
+    return now
+def checks():
+    q = install(NEW, 'mem', '1.1.9'); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
+    press(h, '^View', ('SplitButton', 'Button')); time.sleep(1); choose(q.pid, h, '^Everything'); time.sleep(3); press(h, '^Got it$'); time.sleep(5); s = snap(q)
+    for rnd in ('first', 'again'):
+        for name in ('Toolbox', 'My checks', 'Terminal', 'Toolbox', 'My checks'):
+            i = next((z for z in (subs(h) if name == 'My checks' else nav(h)) if re.sub(r'[\s\d]+$', '', z[1]) == name), None)
+            if not i: note('no button', name); continue
+            hit(i); time.sleep(.5); s = step(q, f'{rnd} {name} 0.5 s', s); time.sleep(3); s = step(q, f'{rnd} {name} 4 s', s); subs(h); s = step(q, f'{rnd} {name} read by UI Automation', s); shot(f'{rnd}-{name}', 'jpg')
+        if rnd == 'first': shut(q, 'first', 1); h = hotkey_open(q.pid)['h']; time.sleep(4); s = step(q, 'opened again', s)
 def go():
     q = install(NEW, 'mem', '1.1.9'); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
     press(h, '^View', ('SplitButton', 'Button')); time.sleep(1); choose(q.pid, h, '^Everything'); time.sleep(3); press(h, '^Got it$'); note('view now', read_setting('view'))
@@ -42,4 +70,4 @@ def go():
     check('never over 99 MB', '< 99 MB private', top, top < 99); check('closed for 5 minutes', 'at most 64 MB private', end[-1], end[-1] <= 64)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as s: s.write('|MB private|at|\n|-|-|\n' + ''.join(f'|{v}|{n}|\n' for n, v in rows))
-about(); wipe(); part(go); finish()
+about(); wipe(); part(checks if MODE == 'checks' else go); finish()
