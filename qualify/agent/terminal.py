@@ -61,7 +61,7 @@ def bare(o):
 
 @guard("program not started yet")
 def _():
-    a = [in_shell(s, ["status", "--json"]) for s in SHELLS]; R.add("not running: exit code 3 and a clear message in every shell", "3, JSON that says it isn't running", [(s, x.code, T(x.out)[:110]) for s, x in zip(SHELLS, a)], all(x.code == 3 and isinstance(js(T(x.out)), dict) and "running" in T(x.out) for x in a), max(x.sec for x in a))
+    a = [in_shell(s, ["status", "--json"]) for s in SHELLS]; R.add("not running: exit code 3 and a clear message in every shell", "3, JSON that says it isn't running", [(s, x.code, T(x.out)[:110]) for s, x in zip(SHELLS, a)], all(x.code == 3 and isinstance(js(T(x.out)), dict) and "open AdeeboMeter" in T(x.out) for x in a), max(x.sec for x in a))
 app.start(45)
 @guard("access off")
 def _():

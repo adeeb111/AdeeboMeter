@@ -9,7 +9,7 @@ DOC = {t["name"]: t for t in json.load(open(os.path.join(HERE, "agent-tools.json
 app = App(r"C:\amq\mcp"); app.start(40); SP = SettingsPage(app)
 LV = {"Look": 1, "Look and run checks": 2, "Act": 3}
 SKIP = {"incident_file", "correlate", "note_incident"}   # need an incident of this PC: asked in the history part when there is one
-ARGS = {"check_destination": {"target": "example.com:443"}, "app_compare": {"app": "chrome"}, "app_passport": {"app": "edge"}, "flow_run": {"flow": "examiner"}, "flow_propose": {"name": "examiner", "script": "dig example.com", "when": "manual"},
+ARGS = {"compare": {"metric": "cpu", "a": "today", "b": "yesterday"}, "seen_before": {"kind": "inet"}, "check_destination": {"target": "example.com:443"}, "app_compare": {"app": "chrome"}, "app_passport": {"app": "edge"}, "flow_run": {"flow": "examiner"}, "flow_propose": {"name": "examiner", "script": "dig example.com", "when": "manual"},
         "can_i_start": {"work": "build"}, "mark_timeline": {"text": "examiner asked everything"}, "diagnose": {"family": "net"}, "run_check": {"id": "dig", "inputs": ["example.com"]}, "verify": {"id": "s1"}, "incident_file": {"id": 1}, "correlate": {"id": 1},
         "note_incident": {"id": 1, "text": "x"}, "pin_destination": {"target": "example.org:443"}, "unpin_destination": {"target": "example.org:443"}}
 def guard(name):
@@ -118,19 +118,24 @@ def _():
     R.add("10 assistants at once, 2 questions each", "all 20 answered (documented: 20 a minute each)", "%d of 20 answered, others: %s" % (n, sorted({a.text[:100] for r in res if isinstance(r[1], list) for a in r[1] if not a.ok} | {r[1] for r in res if isinstance(r[1], str)})), len(good) == 10 and n == 20, took)
     time.sleep(8); R.note("handles_after_10", app.reading()); R.add("their helpers are gone afterwards", 0, app.helpers(), not app.helpers())
 
+def next_check(app, cap=400):
+    """status, then a quick check; it may wait behind a check whose asker is gone: how long is measured, up to 400 s"""
+    box = []; th = threading.Thread(target=lambda: box.append(once(app.exe, ("status", {}), ("run_check", {"id": "dig", "inputs": ["example.com"]}))), daemon=True); t = time.time(); th.start(); th.join(cap)
+    from pyclient import Ans
+    return box[0] if box else [Ans(False, "?", 0), Ans(False, "no answer in %d s" % cap, time.time() - t)]
 @guard("client killed in the middle")
 def _():
-    app.quit(); app.start(60); h0 = app.reading(); rows = []   # started again: the limit of 6 measuring checks in 10 minutes begins anew
-    for i, call in enumerate([["diagnose", {"family": "net"}], ["run_check", {"id": "mtr", "inputs": ["example.com"]}], ["whats_wrong", {}]]):
+    app.quit(); app.start(60); once(app.exe, ("run_check", {"id": "ping", "inputs": ["1.1.1.1", "100", "100"]}), ("run_check", {"id": "mtr", "inputs": ["example.com"]}), ("whats_wrong", {}), ("run_check", {"id": "dig", "inputs": ["example.com"]})); time.sleep(20); h0 = app.reading(); rows = []   # started again: the limit of 6 measuring checks in 10 minutes begins anew
+    for i, call in enumerate([["run_check", {"id": "ping", "inputs": ["1.1.1.1", "600", "100"]}], ["run_check", {"id": "mtr", "inputs": ["example.com"]}], ["whats_wrong", {}]]):
         p = subprocess.Popen(["node", "client.mjs", app.exe, json.dumps([call])], cwd=HERE, stdout=subprocess.PIPE)
         for l in p.stdout:
             if b"asking" in l: break
         time.sleep(4); was = app.helpers(); p.kill(); t = time.time()
         while app.helpers() and time.time() - t < 420: time.sleep(.5)
-        gone = time.time() - t; q = time.time(); a = once(app.exe, ("status", {}), ("run_check", {"id": "dig", "inputs": ["example.com"]})); rows.append({"killed_during": call[0], "helper_was_there": len(was), "helper_gone_after_s": round(gone, 1), "status_after_s": round(a[0].sec, 1), "next_check_ok": a[1].ok, "next_check_s": round(a[1].sec, 1), "next_check": a[1].text[:120]}); say(rows[-1])
+        gone = time.time() - t; q = time.time(); a = next_check(app); rows.append({"killed_during": call[0], "helper_was_there": len(was), "helper_gone_after_s": round(gone, 1), "status_after_s": round(a[0].sec, 1), "next_check_ok": a[1].ok, "next_check_s": round(a[1].sec, 1), "next_check": a[1].text[:120]}); say(rows[-1])
     time.sleep(30); h1 = app.reading(); R.note("killed_clients", rows)
     R.add("assistant killed in the middle: its helper ends", "within 130 s (a diagnosis' own limit is 120)", rows, all(r["helper_was_there"] and r["helper_gone_after_s"] < 130 for r in rows))
-    R.add("the next check after a killed assistant works", "answered within 75 s, three times", [(r["next_check_ok"], r["next_check_s"]) for r in rows], all(r["next_check_ok"] and r["next_check_s"] < 75 for r in rows))
+    R.add("the next check after a killed assistant works", "answered within 75 s, three times", [(r["killed_during"], r["next_check_ok"], r["next_check_s"]) for r in rows], all(r["next_check_ok"] and r["next_check_s"] < 75 for r in rows))
     R.add("the program's handles after three killed assistants", "at most 60 more than before", {"before": h0["handles"], "after": h1["handles"], "threads": [h0["threads"], h1["threads"]]}, h1["handles"] - h0["handles"] <= 60)
 
 @guard("broken messages")
@@ -198,16 +203,20 @@ def _():
     def go(target, answer, wait=90):
         box = []; th = threading.Thread(target=lambda: box.append(once(app.exe, target)[0])); t = time.time(); th.start(); h = card(app); seen = time.time() - t
         if h: time.sleep(1.4); shot("card-" + answer)
-        if h and answer in ("Yes", "No"): pressed = card_press(h, answer)
-        else: pressed = None
+        pressed = None
+        if h and answer in ("Yes", "No"):
+            r = [e for e in find(h, answer)]; card_press(h, answer); th.join(4); pressed = "automation"
+            if th.is_alive(): pressed = "mouse"; r and click(r[0][2])
+            AUTO.append(pressed)
         th.join(wait); return box[0] if box else None, h is not None, time.time() - t, pressed
-    app.open_window(); time.sleep(2)
+    AUTO = []; app.open_window(); time.sleep(2)
     a, seen, sec, pr = go(("pin_destination", {"target": "example.org:443"}), "none"); pins = app.settings_all("pin"); R.add("approval card, nobody answers", "refused after 60 s, nothing watched", "%s; card %s; pins %s" % (a, seen, pins), bool(a) and seen and not a.ok and 58 <= sec <= 75 and not any("example.org" in p for p in pins), sec)
     b = once(app.exe, ("flush_dns", {}))[0]; R.add("after that No, nothing is asked for a minute", "refused at once, no card", b, not b.ok and b.sec < 5 and card(app, 1) is None)
-    time.sleep(63); a, seen, sec, pr = go(("pin_destination", {"target": "example.org:443"}), "No"); time.sleep(3); pins = app.settings_all("pin"); R.add("approval card, No", "refused, nothing watched", "%s; card %s pressed %s; pins %s" % (a, seen, pr, pins), bool(a) and seen and pr and not a.ok and not any("example.org" in p for p in pins), sec)
-    time.sleep(63); a, seen, sec, pr = go(("pin_destination", {"target": "example.org:443"}), "Yes"); time.sleep(5); pins = app.settings_all("pin"); R.add("approval card, Yes", "done: example.org is watched", "%s; card %s pressed %s; pins %s" % (a, seen, pr, pins), bool(a) and seen and pr and a.ok and any("example.org" in p for p in pins), sec)
+    time.sleep(63); a, seen, sec, pr = go(("pin_destination", {"target": "example.org:443"}), "No"); time.sleep(3); pins = app.settings_all("pin"); R.add("approval card, No", "refused, nothing watched", "%s; card %s pressed %s; pins %s" % (a, seen, pr, pins), bool(a) and seen and bool(pr) and sec < 25 and not a.ok and not any("example.org" in p for p in pins), sec)
+    time.sleep(63); a, seen, sec, pr = go(("pin_destination", {"target": "example.org:443"}), "Yes"); time.sleep(5); pins = app.settings_all("pin"); R.add("approval card, Yes", "done: example.org is watched", "%s; card %s pressed %s; pins %s" % (a, seen, pr, pins), bool(a) and seen and bool(pr) and sec < 25 and a.ok and any("example.org" in p for p in pins), sec)
     ps("Resolve-DnsName github.com | Out-Null"); c0 = cached(); a, seen, sec, pr = go(("flush_dns", {}), "Yes"); c1 = cached(); R.add("flush DNS after a Yes empties Windows' name cache", "github.com cached before, not after", "before %s, after %s, %s" % (c0, c1, a), None if not c0 else bool(a) and a.ok and not c1, sec)
-    app.close_window(); time.sleep(2); a = once(app.exe, ("unpin_destination", {"target": "example.org:443"}))[0]; R.add("window closed: an action is refused and says why", "refused, the window is closed", a, not a.ok and "window" in a.text and any("example.org" in p for p in app.settings_all("pin")), a.sec)
+    R.add("the card's buttons answer to Windows' UI Automation (screen readers)", "each press works within 4 s", AUTO, bool(AUTO) and all(x == "automation" for x in AUTO))
+    app.close_window(); time.sleep(62); a = once(app.exe, ("unpin_destination", {"target": "example.org:443"}))[0]; R.add("window closed: an action is refused and says why", "refused, the window is closed", a, not a.ok and "window" in a.text and any("example.org" in p for p in app.settings_all("pin")), a.sec)
 
 @guard("inspector")
 def _():
@@ -218,5 +227,5 @@ def _():
 def _():
     app.quit(); a = tool(app, "status"); b = tool(app, "capabilities"); d = js(b[1]) or {}
     R.add("program closed: exit code 3, capabilities still answers not_running", "3, 0, not_running", [a[0], a[1][:160], b[0], d.get("state")], a[0] == 3 and b[0] == 0 and d.get("state") == "not_running", a[2])
-    r = once(app.exe, ("status", {}))[0]; R.add("program closed: an assistant is told so", "refused, says it isn't running", r, not r.ok and "running" in r.text.lower())
+    r = once(app.exe, ("status", {}))[0]; R.add("program closed: an assistant is told so", "refused, says it isn't running", r, not r.ok and "open AdeeboMeter" in r.text)
 sys.exit(R.finish())

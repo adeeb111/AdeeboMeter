@@ -20,7 +20,7 @@ param(
 $ErrorActionPreference = "Stop"
 $inv = [Globalization.CultureInfo]::InvariantCulture
 if (-not (Test-Path -LiteralPath $Exe)) { Write-Host "Not found: $Exe" -ForegroundColor Red; exit 2 }
-if (Get-Process AdeeboMeter -ErrorAction SilentlyContinue) { Write-Host "AdeeboMeter is running. Quit it from its tray icon first, then start this again. Nothing was changed." -ForegroundColor Yellow; exit 3 }
+if (Get-Process AdeeboMeter -ErrorAction Ignore) { Write-Host "AdeeboMeter is running. Quit it from its tray icon first, then start this again. Nothing was changed." -ForegroundColor Yellow; exit 3 }
 Add-Type @"
 using System; using System.Text; using System.Runtime.InteropServices;
 public static class Q {
@@ -58,7 +58,7 @@ function Stop-Copy {
 $t0 = Get-Date; $end = $t0.AddHours($Hours); $why = "time is up"; $howStopped = ""
 Write-Host "Runs until $($end.ToString('yyyy-MM-dd HH:mm')). Results: $Folder" -ForegroundColor Cyan
 if ($KeepAwake) { [void][Q]::SetThreadExecutionState(2147483649) }
-$finished = $false
+$finished = $false; $Error.Clear()
 try {
     Start-Copy; Start-Sleep -Seconds 15; $script:p.Refresh(); $h = [Q]::Big($script:p.Id); if ($h -ne [IntPtr]::Zero) { [Q]::Close($h) }
     $lastCpu = $script:p.TotalProcessorTime; $last = Get-Date; $lastHour = 0; $pcCpu = New-Object Diagnostics.PerformanceCounter("Processor", "% Processor Time", "_Total"); [void]$pcCpu.NextValue()

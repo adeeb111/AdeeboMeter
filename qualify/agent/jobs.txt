@@ -1,1 +1,5 @@
+deeptest
 measure
+endure_ui
+endure_ask
+physical_test
