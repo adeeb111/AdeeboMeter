@@ -8761,7 +8761,7 @@ running now	এখন চলছে
 used {0} h in 30 days	৩০ দিনে {0} ঘণ্টা ব্যবহৃত
 last used {0}	শেষ ব্যবহার {0}
 {0} on disk	ডিস্কে {0}
-Checked once a day while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে দিনে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
+Checked once a day, slowly in the background. Nothing is deleted for you.	দিনে একবার ধীরে ধীরে পটভূমিতে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Only {0} free on {1} - updates can fail when a drive is this full	{1}-এ মাত্র {0} খালি - ড্রাইভ এত ভরা থাকলে আপডেট ব্যর্থ হতে পারে
 A plan for all agents is split by each agent's time today.	সব এজেন্টের প্ল্যান আজ প্রতিটি এজেন্টের সময় অনুযায়ী ভাগ হয়।
 A plan for all agents stays shared until an agent has time today.	সব এজেন্টের প্ল্যান ভাগ করা থাকে, যতক্ষণ না আজ কোনো এজেন্ট সময় পায়।

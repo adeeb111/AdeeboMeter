@@ -8761,7 +8761,7 @@ running now	abierta ahora
 used {0} h in 30 days	usada {0} h en 30 días
 last used {0}	usada por última vez {0}
 {0} on disk	{0} en el disco
-Checked once a day while the PC is idle. Nothing is deleted for you.	Se revisa una vez al día con el PC inactivo. No se borra nada por ti.
+Checked once a day, slowly in the background. Nothing is deleted for you.	Se revisa una vez al día, despacio y en segundo plano. No se borra nada por ti.
 Only {0} free on {1} - updates can fail when a drive is this full	Solo {0} libres en {1}: las actualizaciones pueden fallar con una unidad tan llena
 A plan for all agents is split by each agent's time today.	Un plan para todos los agentes se reparte según el tiempo de cada agente hoy.
 A plan for all agents stays shared until an agent has time today.	Un plan para todos los agentes queda compartido hasta que un agente tenga tiempo hoy.

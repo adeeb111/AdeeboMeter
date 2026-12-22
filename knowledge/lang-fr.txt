@@ -8773,7 +8773,7 @@ running now	en cours
 used {0} h in 30 days	utilisée {0} h en 30 jours
 last used {0}	utilisée {0}
 {0} on disk	{0} sur le disque
-Checked once a day while the PC is idle. Nothing is deleted for you.	Vérifié une fois par jour quand le PC est inactif. Rien n'est supprimé à votre place.
+Checked once a day, slowly in the background. Nothing is deleted for you.	Vérifié une fois par jour, lentement en arrière-plan. Rien n'est supprimé à votre place.
 Only {0} free on {1} - updates can fail when a drive is this full	Seulement {0} libres sur {1} - les mises à jour peuvent échouer quand un disque est aussi plein
 A plan for all agents is split by each agent's time today.	Un forfait pour tous les agents est réparti selon le temps de chaque agent aujourd'hui.
 A plan for all agents stays shared until an agent has time today.	Un forfait pour tous les agents reste partagé tant qu'aucun agent n'a de temps aujourd'hui.
