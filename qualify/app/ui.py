@@ -158,8 +158,16 @@ def start_setup(exe=None, wait=25):
     with open(str(f) + ':Zone.Identifier', 'w', newline='') as z: z.write('[ZoneTransfer]\r\nZoneId=3\r\n')
     p = psutil.Popen([str(f)], cwd=str(d)); w = until(lambda: next((x for x in windows(p.pid) if 300 < x['w'] < 1000 and x['hgt'] > 350), None), wait, .05)
     return p, w
+def blue_band(im):
+    """where the big blue button is in a picture of the setup window (its place moves with the text above it)"""
+    im = im.convert('RGB'); x = im.width // 5; best, n = (0, 0), 0
+    for y in range(int(im.height * .55), im.height):
+        r, g, b = im.getpixel((x, y)); n = n + 1 if b > 110 and b > r + 80 and b > g + 50 else 0
+        if n > best[0]: best = (n, y - n / 2)
+    return best[1] if best[0] >= 25 else None
 def press_main(w, at=406 / 540):
-    x0, y0, x1, y1 = w['rect']; click((x0 + x1) / 2, y0 + (y1 - y0) * at)
+    x0, y0, x1, y1 = w['rect']; y = blue_band(ImageGrab.grab((x0, y0, x1, y1), include_layered_windows=True)) if y1 - y0 > 500 else None
+    click((x0 + x1) / 2, y0 + (y if y else (y1 - y0) * at))
 def install(exe, label, version, secs=60):
     """through the setup window to the end; returns the running installed process"""
     t = time.time(); p, w = start_setup(exe)
