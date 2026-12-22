@@ -56,10 +56,18 @@ def pages():
     try: note('the clock now', time.ctime()); os.startfile(LNK); q = one(); time.sleep(6); look(q, 'a day later, before any run'); close(q); quietly(q, 'a day later', 900); look(q, 'a day later, after the run')
     finally: clock(t0 + time.monotonic() - m0); subprocess.run(['net', 'start', 'w32time'], capture_output=True); note('the clock put back', time.ctime())
     me.go = False
+def kept(): return [(x.name, x.stat().st_size, round(x.stat().st_mtime)) for x in DATA.glob('storage-*') if not x.name.endswith('.partial')]
+def open_storage(q, name):
+    hotkey_open(q.pid); time.sleep(2); h = full(q.pid)['h']; press(h, '^Got it$', None, 1); press(h, '^My PC$', ('Button',)); time.sleep(.5); press(h, '^My storage$', ('Button',)); time.sleep(.8); shot(name); dump(h, name); w = [i[1] for i in items(h) if i[1] and i[2][0] > 230 and i[2][1] > 210]; note(name + ': words on the page', w[:60]); return h, w
 def storage():
-    me = Person(); q = start(); hotkey_open(q.pid); time.sleep(3); h = full(q.pid)['h']; press(h, '^Got it$'); press(h, '^My PC$', ('Button',)); time.sleep(1); press(h, '^My storage$', ('Button',)); time.sleep(2); shot('storage-0-first'); dump(h, 'storage-first'); close(q); l = Load(q); t = time.time()
-    done = until(lambda: any(f.stat().st_size > 2000 for f in DATA.glob('storage-*')) and [x.name for x in DATA.glob('storage-*')], 25 * 60, 5); note('files of a kept drive walk', [(x.name, x.stat().st_size) for x in DATA.glob('storage-*')]); note('its log', runs()[-12:]); l.go = False; v = [x[1] for x in l.v]; note('processor %', l.v[::15]); up = round(time.time() - t)
-    check('My storage: the drives are walked by themselves while the PC is in use', 'within 25 minutes of the start', (done, f'{up} s'), done); check('My storage: the processor stays low meanwhile', 'average under 10 %', round(sum(v) / max(1, len(v)), 1), v and sum(v) / len(v) < 10); time.sleep(5)
-    hotkey_open(q.pid); time.sleep(2); h = full(q.pid)['h']; press(h, '^My PC$', ('Button',)); time.sleep(.5); press(h, '^My storage$', ('Button',)); time.sleep(.8); shot('storage-1-at-once'); dump(h, 'storage-ready'); ok = press(h, '^Scan (now|again)', ('Button',), 3); time.sleep(3); shot('storage-2-scanning'); dump(h, 'storage-scanning'); s = press(h, '^Stop', ('Button',), 3); time.sleep(3); shot('storage-3-stopped'); note('scan pressed, stop pressed', (ok, s))
-    close(q); killall(); os.startfile(LNK); q = one(); time.sleep(6); hotkey_open(q.pid); time.sleep(2); h = full(q.pid)['h']; press(h, '^My PC$', ('Button',)); time.sleep(.5); press(h, '^My storage$', ('Button',)); time.sleep(.8); shot('storage-4-after-restart'); me.go = False
-about(); part({'pages': pages, 'storage': storage}[sys.argv[1]]); finish()
+    """nobody opens the page: do the drives get walked by themselves while someone uses the PC?"""
+    me = Person(); q = start(); l = Load(q); t = time.time(); done = until(kept, 38 * 60, 5); up = round(time.time() - t); l.go = False; v = [x[1] for x in l.v]
+    note('files of a drive walk', [(x.name, x.stat().st_size) for x in DATA.glob('storage-*')]); note('its log', runs()[-12:]); note('processor %', l.v[::15]); shot('storage-end-of-wait')
+    check('My storage: the drives are walked by themselves while the PC is in use', 'a finished walk within 38 minutes of the start, the page never opened', (done, f'{up} s'), done); check('My storage: the processor stays low meanwhile', 'average under 10 %', round(sum(v) / max(1, len(v)), 1), v and sum(v) / len(v) < 10); open_storage(q, 'storage-1-at-once'); me.go = False
+def view():
+    """a finished walk stays on the page while a new one runs, after Stop and after a restart"""
+    me = Person(); q = start(); h, w = open_storage(q, 'view-0-first'); time.sleep(2); press(h, '^Scan now', ('Button',), 3); t = time.time(); done = until(kept, 30 * 60, 3); note('seconds of the first walk', (round(time.time() - t), done)); time.sleep(6); shot('view-1-done')
+    if not done: check('My storage: a walk asked for by hand ends', 'within 30 minutes', [(x.name, x.stat().st_size) for x in DATA.glob('storage-*')], False); return
+    h, w = open_storage(q, 'view-1-again'); ok = press(h, '^(Scan now|Scan again|Check again)', ('Button',), 5); time.sleep(2.5); a = shot('view-2-while-it-runs'); dump(h, 'view-2'); time.sleep(5); s = press(h, '^Stop', ('Button',), 3); time.sleep(3); shot('view-3-stopped'); dump(h, 'view-3'); note('scan again pressed, Stop pressed', (ok, s))
+    close(q); killall(); os.startfile(LNK); q = one(); time.sleep(6); open_storage(q, 'view-4-after-restart'); me.go = False
+about(); part({'pages': pages, 'storage': storage, 'view': view}[sys.argv[1]]); finish()
