@@ -70,3 +70,8 @@ stay beside it. New, counted on its own and not in the scores above:
 | id | what happens | expected | wrong |
 |---|---|---|---|
 | kept | "Where's the break?" is opened in the window while all is well. Then the internet (later: DNS) really fails, the page is opened again; then the fault ends and it is opened a third time. Once the program is also closed and started during the fault | an answer from before the change shows its age or time and is not worded as the present state, or a new check replaces it; `where_is_the_break` and Home tell the present state | an old "No break" or an old "Break" shown without an age, or as current |
+
+## Known fault of this rig (22 Dec 2026, run 51143828030)
+On "answering" machines, pings that the rig delays (`delay`, or the queue of `rate`) are partly reported as "TimedOut" by .NET's Ping class, although the answer
+arrived in about 312 ms: 25 of 60 with one stream, 9 to 27 of 60 with three, no AdeeboMeter running; 0 of 60 without delay, 0 to the router. Why is not known.
+So ping loss and "comes and goes" that the program shows in these cases count neither for nor against it: h03-3, h07-7, h13-7, h22-1. No verdict depended on them.
