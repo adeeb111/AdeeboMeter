@@ -36,5 +36,10 @@ def upgrade():
     ex.go = False; note('program files over time', ex.log); check('a whole program exists at every moment and Windows points at one', '0 gaps', f'{len(ex.bad)} gaps in {ex.n} looks {ex.bad[:4]}', not ex.bad)
     c = snapshot('1.1.9'); l = compare(a, c); check('after the clean-up: still nothing lost', 'nothing lost', l or 'all kept', not l); note('files after', tree(BASE)); cost(n, '1.1.9 after the clean-up')
     killall(); os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(8); l = compare(a, snapshot('1.1.9')); check('after a restart: still nothing lost', 'nothing lost', l or 'all kept', bool(q) and not l)
+    if q: part(storage_header, q)
     if WITH: time.sleep(200); left = tree(BASE / '1.1.8'); check('3 minutes after the next start the old program set aside is gone too', 'no old-*.exe', left, not [z for z in left if z.startswith('old-')])
+def storage_header(q):
+    h = hotkey_open(q.pid)['h']; win32gui.SetForegroundWindow(h); time.sleep(2); press(h, '^Got it$', secs=2); i = press(h, r'^My PC$', ('Button',)); time.sleep(2); j = press(h, r'^(My storage|Storage)$', ('Button',)); time.sleep(4); shot('up-4-my-storage'); dump(h, 'my-storage')
+    T = [z[1] for z in items(h) if re.search(r'once a (week|day)|while the PC is idle', z[1], re.I)]; note('My storage says', T); check('My storage says how often it looks', 'Checked once a week while the PC is idle', T or 'not in the texts Windows is given; see the picture', any('once a week' in x for x in T) if T else SKIP)
+    win32gui.PostMessage(h, win32con.WM_CLOSE, 0, 0); time.sleep(2)
 about(); wipe(); part(upgrade); finish()
