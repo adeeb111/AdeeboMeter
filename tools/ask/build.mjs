@@ -75,6 +75,9 @@ const SWAPS = {
   ],
   'src/sdk/ui-model.ts': [
     ["hint: 'Only what I know and your files', placeholder: 'Ask what I know or your files say'", "hint: 'Only what I know', placeholder: 'Ask what I know'"],
+    ["hint: 'Use an app on this PC, with your yes', placeholder: 'Say what to do, and in which app'", "hint: 'Run an AdeeboMeter check, with your yes', placeholder: 'Say which check to run'"],
+    ["hint: 'use an app, with your yes'", "hint: 'run a check, with your yes'"],
+    ['`I have nothing here that does that.${', '`I can\'t do that here. I can run AdeeboMeter\'s checks (say "run a speed test"), or tell me what\'s wrong.${'],
     ["hint: 'only what I know and your files'", "hint: 'only what I know'"],
   ],
   'site/chat-view.ts': [
@@ -117,7 +120,10 @@ function withoutAcademy(css) {
 
 /* 2. the page: this host and MindBot's screens in one file; MindBot itself stays the package above */
 const { build } = createRequire(join(mb, 'package.json'))('esbuild');
+const ahead = JSON.parse(execFileSync(process.execPath, [join(here, 'ahead.mjs'), ask], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+if (ahead.length < 50) throw new Error('tools/ask/ahead.mjs found only ' + ahead.length + ' files for a first question');
 await build({
+  define: { READ_AHEAD: JSON.stringify(ahead) },
   entryPoints: [join(here, 'main.ts')], bundle: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'none',
   outfile: join(ask, 'app.js'), alias: { 'mindbot-site': join(mb, 'site') }, external: ['./mindbot/index.js'], plugins: [asAsk], logLevel: 'warning',
   banner: { js: `/* Ask page, built by tools/ask/build.mjs from tools/ask/main.ts and MindBot ${commit.slice(0, 7)} site/ (MIT). Don't edit. */` },

@@ -107,6 +107,7 @@ export function makeHost(reg, bridge, onMeasured) {
 /* Ask reads no files and speaks as itself: MindBot's few lines that say otherwise, where a person meets them (21 Dec
    2026, found by asking). Whole phrases only, so what the person told Ask is never reworded. */
 const OWN_WORDS = [
+  [/^I can't do that from here\.$/, 'I can\'t do that from here. I can run AdeeboMeter\'s checks (say "run a speed test"), or tell me what\'s wrong.'],
   [/From MindBot's built-in/g, 'From built-in'],
   [/MindBot's built-in/g, 'built-in'],
   [/Common knowledge, written for MindBot;/g, 'Common knowledge;'],

@@ -70,6 +70,24 @@ function stepCall(s: Msg): [string, Msg] | null {
   return null;
 }
 
+/* ---------------------------------------------------------------- read ahead
+   A first question reads over a hundred of MindBot's small files, one leading to the next: most of its wait (measured
+   21 Dec 2026). They are read once the page is up, a few at a time, only while nobody is typing and nothing is being
+   answered. Read and compiled, not run: what a question needs of them still starts with the question. */
+declare const READ_AHEAD: string[];
+let busy = false, typed = 0;
+async function readAhead() {
+  const rest = READ_AHEAD.slice();
+  while (rest.length) {
+    await new Promise<void>(r => { requestIdleCallback(() => r(), { timeout: 2000 }); });
+    if (busy || performance.now() - typed < 600) { await new Promise(r => setTimeout(r, 300)); continue; }
+    await Promise.all(rest.splice(0, 6).map(path => new Promise<void>(r => {
+      const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = path; l.onload = l.onerror = () => { l.remove(); r(); };
+      document.head.append(l);
+    })));
+  }
+}
+
 /* ---------------------------------------------------------------- the window */
 let shell: Shell | undefined;
 let onTurn: ((t: Turn) => void) | null = null;
@@ -95,7 +113,7 @@ const ready = (async () => {
     chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(ab.bot as any), docs: async () => [],
     storageKey: 'adeeboask.chat', keep: 'local', empty: greet.outerHTML,
     mode: () => shell?.mode?.() ?? 'auto',   /* MindBot's mode picker (Auto, Chat, Do), as on its own page */
-    onBusy: hooks.onBusy,
+    onBusy: b => { busy = b; hooks.onBusy(b); },
     afterTurn: t => {
       hooks.afterTurn(t); tell({ t: 'turn' });
       /* "yes" to an offered check: its Run / Not now card at once (run() asks first for anything that sends or changes) */
@@ -138,7 +156,9 @@ const ready = (async () => {
     if (!askedTwice($('forget'), 'Forget everything?')) return;
     await ab.bot.forget(); view!.clear();
   });
+  q.addEventListener('input', () => { typed = performance.now(); });
   q.focus();
+  void readAhead();
   tell({ t: 'ready', ms: Math.round(performance.now()), checks: (registry.checks || []).length });
   /* the Toolbox checks come after the window is up: the first read of them costs the app about 0.3 s (AskWindow.Checks).
      makeHost reads registry.checks at each question, so filling it in here is enough. */
