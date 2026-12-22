@@ -12,6 +12,7 @@ namespace AdeeboMeter
         /* line | pieces that must be gone (split by |) | a piece that must stay */
         static readonly string[][] LastSecret =
         {
+            new[] { "pass: correct horse battery staple", "correct|staple", "pass" },
             new[] { "aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "wJalrXUtnFEMI", "aws_secret_access_key" },
             new[] { "aws_access_key_id = AKIA" + "IOSFODNN7EXAMPLE", "AKIA" + "IOSFODNN7EXAMPLE", "aws_access_key_id" },
             new[] { "key=AKIA" + "IOSFODNN7EXAMPLE", "AKIA" + "IOSFODNN7EXAMPLE", "key=" },
@@ -144,6 +145,7 @@ namespace AdeeboMeter
                 if (s.IndexOf('{') >= 0 || s.IndexOf("Internet down", StringComparison.Ordinal) < 0 || s.IndexOf("6 min", StringComparison.Ordinal) < 0) throw new Exception(s);
                 i["seconds_csv"] = "time,router_ms,internet_ms\n2026-12-20T10:00:00,2,20\n2026-12-20T10:00:01,3,400"; i["rows_total"] = 2.0; i["page"] = 0.0; i["pages"] = 1.0;
                 foreach (bool page in new[] { false, true }) { s = string.Join("\n", FullView.ReplayOne(i, page)); if (s.IndexOf('{') >= 0 || s.IndexOf("400", StringComparison.Ordinal) < 0) throw new Exception(s); }
+                /* 22 Dec: days whose list is missing are "not known", here too */ foreach (bool one in new[] { false, true }) { s = string.Join("\n", FullView.ReplayList(new Dictionary<string, object> { { "incidents", one ? new List<object> { i } : new List<object>() }, { "not_known", "what happened isn't known for 3 days" } })); if (s.IndexOf("isn't known for 3 days", StringComparison.Ordinal) < 0 || s.IndexOf("No problems", StringComparison.Ordinal) >= 0) throw new Exception(s); }
                 if (FullView.ReplayList(null).Count != 1 || FullView.ReplayOne(null, false).Count != 1) throw new Exception("nothing recorded isn't said in one line");
             });
             T("Drives: the page says when they are checked, as it is set", () =>

@@ -14,7 +14,7 @@ namespace AdeeboMeter
     // It can't know every secret: redact says so ("look it over").
     static class Masker
     {
-        const RegexOptions O = RegexOptions.CultureInvariant, I = O | RegexOptions.IgnoreCase;
+        const RegexOptions O = RegexOptions.CultureInvariant, I = O | RegexOptions.IgnoreCase, C = RegexOptions.Compiled;   /* C: the ones every line meets; made only when redact is first used */
         const string Hide = "****";
         static readonly Regex Pem = new Regex(@"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|\z)", O);
         static readonly Regex Known = new Regex(@"(?<![A-Za-z0-9_-])(?:" +
@@ -22,21 +22,21 @@ namespace AdeeboMeter
             @"(?:AKIA|ASIA|AROA|AIDA|AGPA|ANPA|ANVA|ABIA|ACCA)[A-Z0-9]{12,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gl(?:pat|dt|rt|cbt|ptt)-[A-Za-z0-9_-]{16,}|" +
             @"xox[abeoprs]-[A-Za-z0-9-]{8,}|xapp-[A-Za-z0-9-]{8,}|AIza[A-Za-z0-9_-]{20,}|ya29\.[A-Za-z0-9_-]{16,}|GOCSPX-[A-Za-z0-9_-]{16,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|" +
             @"npm_[A-Za-z0-9]{24,}|pypi-[A-Za-z0-9_-]{24,}|hf_[A-Za-z0-9]{20,}|gsk_[A-Za-z0-9]{20,}|xai-[A-Za-z0-9]{20,}|do[opr]_v1_[a-f0-9]{32,}|shp(?:at|ca|pa|ss)_[A-Za-z0-9]{16,}|" +
-            @"AGE-SECRET-KEY-1[A-Z0-9]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.?[A-Za-z0-9_-]*)", O);
+            @"AGE-SECRET-KEY-1[A-Z0-9]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.?[A-Za-z0-9_-]*)", O | C);
         // the word for password in the app's languages
         const string Words = @"mots? de passe|mdp|phrase secr[eè]te|contrase[nñ]as?|clave(?: secreta| de acceso| del wi-?fi)?|frase de contrase[nñ]a|كلم(?:ة|ات) (?:المرور|السر|مرور[^\s:=]*)|الرقم السري|পাসও(?:\u09DF|\u09AF\u09BC)ার্ড|পাসকোড|গোপন কোড|密码|密碼|口令|通行码";
         const string Latin = @"passwords?|passwds?|passphrases?|passcodes?|passwort|pwd|psk|secrets?|token|api[-_ ]?keys?|access[-_ ]?keys?|auth[-_ ]?keys?|private[-_ ]?key|secret[-_ ]?key|account[-_ ]?key|encryption[-_ ]?key|signing[-_ ]?key|pre-?shared[-_ ]?key|authentication-key|md5-key|hmac-key|key-string|enable-secret|network key|wi-?fi key|recovery (?:key|code)";
         // name : value / name=value; the name may be part of a longer one (aws_secret_access_key, DB_PASSWORD, "clientSecret")
-        static readonly Regex Named = new Regex(@"(?<n>(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]*?(?:" + Latin + @")(?:[-_]?(?:[0-9]{1,2}|hash|value|base64|old|new|prod|dev|test|live))?|(?<![A-Za-z0-9_])(?:pass|community|snmp-community)|" + Words + @")(?<q>[""']?)(?<d>(?:[ \t]*\([^()\r\n]{1,24}\))?[ \t]*(?:=>|:=|[:=：])[ \t]*)(?<v>""(?:[^""\\\r\n]|\\.)*""?|'(?:[^'\\\r\n]|\\.)*'?|[^\r\n]+)", I);
+        static readonly Regex Named = new Regex(@"(?<n>(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]*?(?:" + Latin + @")(?:[-_]?(?:[0-9]{1,2}|hash|value|base64|old|new|prod|dev|test|live))?|(?<![A-Za-z0-9_])(?:pass|community|snmp-community)|" + Words + @")(?<q>[""']?)(?<d>(?:[ \t]*\([^()\r\n]{1,24}\))?[ \t]*(?:=>|:=|[:=：])[ \t]*)(?<v>""(?:[^""\\\r\n]|\\.)*""?|'(?:[^'\\\r\n]|\\.)*'?|[^\r\n]+)", I | C);
         static readonly Regex Next = new Regex(@"[ \t]*[,;|&][ \t]*(?=[""']?[\w.-]+[""']?[ \t]*[:=])|[ \t]+(?=[\w.-]+[:=](?!=))|[ \t]*[,;]?[ \t]*[})\]][,;)}\]]*[ \t]*$|[ \t]+(?:#|//)[ \t]|[ \t]*[,;]?[ \t]*$|\|", O);
         static readonly Regex Plain = new Regex(@"^(?:|\*+|x{3,}|•+|\.{2,}|-+|yes|no|on|off|true|false|null|none|nil|undefined|required|optional|enabled|disabled|(?:is |was )?(?:not )?(?:set|required|needed|changed|found|shown|kept|saved|stored|empty|expired|valid|given|used)|empty|unknown|n/?a|missing|incorrect|wrong|invalid|protected|hidden|masked|redacted|failed|ok|fine|never|always|bearer|basic|str|string|bytes|bool|boolean|int|text|password|secret|token|" +
             @"<[^>]*>|\$\{?[A-Za-z_]\w*\}?|\$\(.*|%\w+%|\{\{?[^}]*\}\}?|\[[^\]]*\]|\([^)]*\)|(?:str|string|Optional\[.*|SecretStr)(?:[ ,)=].*)?|(?:getpass|input|prompt|read|process\.env|os\.environ|os\.getenv|env)\b.*|at least .*|minimum .*|[0-9]{1,3}(?:[ -].*)?|[0-9]+:[0-9]+)[.,;!?]?$", I);
         // name value, no sign between. Always: only settings are written so. Maybe: judged by what follows
         const string Kind = @"(?:(?:ascii-text|ascii|hexadecimal|hex|plain-text|clear|md5|sha\d*|encrypted|[0-9]{1,2})[ \t]+)?";
         const string Val = @"(?<v>""[^""\r\n]*""|'[^'\r\n]*'|[^\s""']\S*)";
-        static readonly Regex Always = new Regex(@"(?<p>(?<![\w-])(?:pre-?shared-key|psk|authentication-key|auth-key|md5-key|hmac-key|key-string|enable[- ]secret|snmp-community|snmp(?:-server)? community|(?:tacacs|radius)-server(?:[ \t]+host[ \t]+\S+)?(?:[ \t]+\S+)*?[ \t]+key|message-digest-key[ \t]+\d+[ \t]+md5)[ \t]+" + Kind + ")" + Val, I);
-        static readonly Regex Maybe = new Regex(@"(?<p>(?<w>(?<![\w-])(?:password|passwd|passphrase|passcode|pass|pwd|secret|token|community|private-key|api[-_]?key|access[-_]?key|secret[-_]?key)|" + Words + @")(?<t>[ \t]+(?:is[ \t]+|was[ \t]+|est[ \t]+|es[ \t]+)?" + Kind + "))" + Val, I);
-        static readonly Regex Hash = new Regex(@"(?<p>\b(?:hash2?|encrypted|cipher)[ \t]+)(?<v>""[^""\r\n]{6,}""|\S{12,})", I);
+        static readonly Regex Always = new Regex(@"(?<p>(?<![\w-])(?:pre-?shared-key|psk|authentication-key|auth-key|md5-key|hmac-key|key-string|enable[- ]secret|snmp-community|snmp(?:-server)? community|(?:tacacs|radius)-server(?:[ \t]+host[ \t]+\S+)?(?:[ \t]+\S+)*?[ \t]+key|message-digest-key[ \t]+\d+[ \t]+md5)[ \t]+" + Kind + ")" + Val, I | C);
+        static readonly Regex Maybe = new Regex(@"(?<p>(?<w>(?<![\w-])(?:password|passwd|passphrase|passcode|pass|pwd|secret|token|community|private-key|api[-_]?key|access[-_]?key|secret[-_]?key)|" + Words + @")(?<t>[ \t]+(?:is[ \t]+|was[ \t]+|est[ \t]+|es[ \t]+)?" + Kind + "))" + Val, I | C);
+        static readonly Regex Hash = new Regex(@"(?<p>\b(?:hash2?|encrypted|cipher)[ \t]+)(?<v>""[^""\r\n]{6,}""|\S{12,})", I | C);
         static readonly Regex LongKey = new Regex(@"(?<p>(?<![\w.-])key[ \t]*[:=][ \t]*[""']?)(?<v>(?=[A-Za-z+/_=-]*[0-9])(?=[0-9+/_=-]*[A-Za-z])[A-Za-z0-9+/_=-]{20,})", I);
         // a word that follows "password", "token" or "community" in a sentence
         static readonly HashSet<string> Prose = new HashSet<string>(("is are was were be been has have had can could will would must should may might do does did for from to of on in at by with without and or not no if when while then than that this these those it its the a an your my our his her their " +
@@ -53,6 +53,15 @@ namespace AdeeboMeter
             int n = 0; string s = text ?? "";
             s = Pem.Replace(s, m => { n++; return "-----PRIVATE KEY REDACTED-----"; });
             s = Known.Replace(s, m => { n++; return Hide; });
+            // the rest reads one line at a time, and only a line with a word that can name a secret (a 1.5 MB log took 25 s)
+            var sb = new System.Text.StringBuilder(s.Length + 64); int at = 0;
+            while (at < s.Length) { int e = s.IndexOf('\n', at); e = e < 0 ? s.Length : e + 1; string line = s.Substring(at, e - at); at = e; sb.Append(Hint.IsMatch(line) ? Line(line, ref n) : line); }
+            hits = n; return sb.ToString();
+        }
+        static readonly Regex Hint = new Regex(@"pass|pwd|psk|secret|token|key|code|phrase|community|mdp|clave|contrase|hash|encrypted|cipher|md5|[^\x00-\x7F]", I | C);
+        static string Line(string s, ref int hits)
+        {
+            int n = hits;
             s = Named.Replace(s, m =>
             {
                 string v = m.Groups["v"].Value, name = m.Groups["n"].Value.ToLowerInvariant(), keep = m.Groups["n"].Value + m.Groups["q"].Value + m.Groups["d"].Value;
@@ -61,7 +70,7 @@ namespace AdeeboMeter
                 var e = Next.Match(v); string val = e.Success ? v.Substring(0, e.Index) : v, rest = v.Substring(val.Length);
                 if (Plain.IsMatch(val.Trim()) || val.StartsWith(Hide, StringComparison.Ordinal)) return m.Value;
                 if (name.EndsWith("pwd", StringComparison.Ordinal) && Regex.IsMatch(val, @"^(?:/|~|[A-Za-z]:[\\/])")) return m.Value;   /* PWD=/home/me: the shell's folder */
-                if ((name == "pass" || name == "community" || name == "clave") && val.Trim().IndexOf(' ') >= 0) return m.Value;   /* "Community: ask the forum" */
+                if ((name == "pass" || name == "community" || name == "clave") && val.Trim().IndexOf(' ') >= 0 && !(name == "pass" && Phrase(val.Trim()))) return m.Value;   /* "Community: ask the forum" */
                 var au = Regex.Match(val, @"^(?:bearer|basic)[ \t]+", I); return One(ref n, keep + au.Value + Hide + rest);
             });
             s = Always.Replace(s, m => { string v = m.Groups["v"].Value; return v.StartsWith(Hide, StringComparison.Ordinal) || Word(v) ? m.Value : One(ref n, m.Groups["p"].Value + Hide); });
@@ -85,6 +94,8 @@ namespace AdeeboMeter
             s = LongKey.Replace(s, m => One(ref n, m.Groups["p"].Value + Hide));
             hits = n; return s;
         }
+        // "pass: correct horse battery staple": plain words only, none of them from a sentence
+        static bool Phrase(string v) { if (!Regex.IsMatch(v, @"^[a-z]+(?: [a-z]+){2,}$", O)) return false; foreach (var w in v.Split(' ')) if (Prose.Contains(w) || Article.IsMatch(w)) return false; return true; }
         static string One(ref int n, string t) { n++; return t; }
         static bool Word(string v) { return Prose.Contains(v.TrimEnd('.', ',', ';', ':', '!', '?', ')')); }
     }

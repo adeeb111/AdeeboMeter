@@ -749,9 +749,10 @@ namespace AdeeboMeter
         internal static List<string> ReplayList(Dictionary<string, object> d)
         {
             var r = new List<string>(); object o; var l = d != null && d.TryGetValue("incidents", out o) ? o as List<object> : null;
-            if (l == null || l.Count == 0) { r.Add("No problems recorded in the last 30 days."); return r; }
+            string nk = RpS(d, "not_known"); if (l == null || l.Count == 0) { r.Add(nk == "" ? "No problems recorded in the last 30 days." : "Not known: " + nk + "."); return r; }   /* 22 Dec: days with no list are never "no problems" */
             r.Add(l.Count == 1 ? "1 problem in the last 30 days:" : l.Count + " problems in the last 30 days, the newest first:");
             foreach (var i in l.OfType<Dictionary<string, object>>()) r.Add("  " + RpS(i, "id").PadLeft(4) + "  " + RpWhen(RpS(i, "start")).PadRight(17) + RpLong(i).PadRight(16) + (RpS(i, "major") == "True" ? "major  " : "minor  ") + RpS(i, "title"));
+            if (nk != "") r.Add("  And " + nk + ".");
             return r;
         }
         internal static List<string> ReplayOne(Dictionary<string, object> d, bool page)
