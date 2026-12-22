@@ -79,6 +79,24 @@ jobs:
           Copy-Item later\AdeeboMeter.exe C:\exam\app\ -Force
           "EXAM_COMMIT=0b3b7fbbc433513d17398b49a83441e5d5eefdd0" >> $env:GITHUB_ENV
           "EXAM_BUILD=compiled on this machine" >> $env:GITHUB_ENV
+      - name: The release candidate's own file, for the last regression cases only
+        if: matrix.n >= 40 && matrix.n < 50
+        shell: pwsh
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while ($true) {   # its build may still be running
+            $r = gh run view 51120350899 -R $env:GITHUB_REPOSITORY --json headSha,status,conclusion | ConvertFrom-Json
+            if ($r.status -eq 'completed') { break }
+            Start-Sleep 60
+          }
+          if ($r.headSha -ne 'ceea544583c6bc9fab544a292234257b13c36696' -or $r.conclusion -ne 'success') { throw 'the candidate has no green build' }
+          New-Item -ItemType Directory C:\exam\dl2 -Force | Out-Null
+          gh run download 51120350899 -R $env:GITHUB_REPOSITORY -n AdeeboMeter -D C:\exam\dl2
+          Copy-Item C:\exam\dl2\AdeeboMeter.exe C:\exam\app\ -Force
+          "EXAM_COMMIT=$($r.headSha)" >> $env:GITHUB_ENV
+          "EXAM_BUILD=51120350899" >> $env:GITHUB_ENV
       - name: Cases
         shell: pwsh
         timeout-minutes: 58

@@ -19,3 +19,10 @@ HELD += [None] * 6 + [
  ("answering", [spaceD, S("bigload", {"rate": 8, "queue": 500}, prog="python"), H("idle", "pc")]),
  ("raw", [S("noinet", {"block": "beyond"}, "nonet", settle=30), H("idle", "pc"), H("idle", "all")]),
 ]
+# 40-43: the regression check on the release candidate, no score either: what went wrong before, again, and seven healthy periods (h09-1 is one of them).
+HELD += [None] * 7 + [
+ ("answering", [spaceD, C("python", 3), H("onecore", "all"), H("idle", "pc")]),
+ ("raw", [("space", {"where": "C", "left": 0.9}, "pc"), H("bigdown", "all"), S("bigload", {"rate": 20, "queue": 400}, prog="powershell"), H("web", "net")]),
+ ("raw", [S("loss", {"loss": 0.30}), S("noinet", {"block": "beyond"}, "nonet", settle=30), H("idle", "pc"), H("idle", "all")]),
+ ("answering", [H("backup", "pc"), H("web", "all"), H("onecore", "net")]),
+]
