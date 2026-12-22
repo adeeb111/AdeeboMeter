@@ -42,6 +42,7 @@ namespace AdeeboMeter
                 Prep(e.Graphics); var sp = appsCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(appsCanvas);
                 float x = 24 * S, y = 18 * S, w = appsCanvas.ClientSize.Width - 48 * S;
                 y = Kit.Header(e.Graphics, x, y, w, "app", "My apps", "What each app takes on the disk, and what it's doing. Nothing is changed for you.", "home") + 10 * S;
+                y = KeptLine(e.Graphics, appsCanvas, x, y, w, appsAt, appsReading, delegate { AppsOpen(true); });   /* 1.1.9: read by the soft run - when, and Check again */
                 y = AppsSummary(e.Graphics, x, y, w);   /* 21 Dec (My Apps): installed, on disk, not seen running in 90 days, worth a look */
                 y = PaintApps(e.Graphics, x, y, w, sp); Need(appsCanvas, y + 16 * S);
             };
@@ -52,35 +53,54 @@ namespace AdeeboMeter
         [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr AppsCue(IntPtr h, int msg, IntPtr w, string l);
         static string SystemDrive() { return System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? ""; }
 
-        // ---------- opening the page: the app list and My storage's kept walk of Windows' drive, read off the window's thread
-        void AppsShown()
+        // ---------- opening the page (1.1.9, 21 Dec): the soft run's kept list (PageKeep, "page:apps") at once - the installed
+        // apps with their sizes from My storage's kept walks, what starts with Windows and who signed it. Read again only on
+        // Check again, or when nothing is kept or it is over a day and a half old (the kept one stays up, with its time, until then)
+        DateTime appsAt = DateTime.MinValue; volatile bool appsReading;   /* when the list shown was read; a new read going */
+        internal static string SystemDriveOf() { return SystemDrive(); }
+        void AppsShown() { AppsOpen(false); AppsSample(); }
+        internal void AppsOpen(bool refresh)
         {
             if (myAppsLoading) return;
-            myAppsLoading = true; string drive = SystemDrive(); var known = storageScan != null && storageScan.Drive == drive ? storageScan : null;
+            var peek = ToolMemory.Latest(PageKeep.Prefix + "apps", 7 * 1440);   /* the soft run may have read since */
+            if (!refresh && appsList != null && (peek == null || peek.At <= appsAt) && PageKeep.Plan(appsAt, false, Cfg.SoftHour == -2, DateTime.Now) == 0) return;
+            myAppsLoading = true; string drive = SystemDrive(); var known = storageScan != null && storageScan.Drive == drive ? storageScan : null; DateTime shownAt = appsAt;
+            if (refresh) { appsReading = true; PageKeep.Asked("apps"); }
             ThreadPool.QueueUserWorkItem(delegate
             {
-                List<Storage.App> filled = null; Storage.Scan s = null; var drives = new List<string>(); var hist = new Dictionary<string, DriveCheck.History>(StringComparer.OrdinalIgnoreCase);
                 try
                 {
-                    s = known ?? Storage.Kept(drive); var apps = Storage.InstalledApps();
-                    // 14 Dec: every local drive's check gives its install folders - an app on D: gets its real size too
-                    var all = s; if (s != null) { drives.Add(s.Drive); hist[s.Drive] = DriveCheck.HistoryOf(s.Drive); }
-                    foreach (var d in Storage.Drives())
+                    PageKeep.Apps k = null; int plan = 2;
+                    if (!refresh) { var r = PageKeep.Kept("apps"); k = PageKeep.Unrow<PageKeep.Apps>(r); if (k != null) { k.At = r.At; plan = PageKeep.Plan(r, false); } }
+                    if (plan != 0 && !refresh) { appsReading = true; PageKeep.Asked("apps"); }
+                    if (k != null && k.At > shownAt) AppsPost(k);
+                    if (refresh || plan != 0)
                     {
-                        if (string.Equals(d.Name, drive, StringComparison.OrdinalIgnoreCase) || Storage.CloudDrive(d)) continue;
-                        var o = Storage.Kept(d.Name); if (o == null) continue;
-                        if (all == null) all = new Storage.Scan { Drive = drive };
-                        else if (all == s) all = new Storage.Scan { Drive = s.Drive, At = s.At, Data = s.Data, Installs = new Dictionary<string, long>(s.Installs, StringComparer.OrdinalIgnoreCase) };
-                        foreach (var kv in o.Installs) all.Installs[kv.Key] = kv.Value;
-                        drives.Add(o.Drive); hist[o.Drive] = DriveCheck.HistoryOf(o.Drive);
+                        var f = PageKeep.Testing ? null : PageKeep.ReadApps(known);
+                        if (f != null) { PageKeep.Keep("apps", f); AppsPost(f); }
                     }
-                    filled = Storage.Fill(apps, all);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps: " + e.Message); }
-                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (filled != null) { appsList = filled; AppsUseLoad(filled); appsScan = s; appsDrives = drives; appsHist = hist; if (tab == "apps") AppsLoadIcons(filled); } if (tab == "apps") appsCanvas.Invalidate(); })); }
+                finally { appsReading = false; }
+                try { BeginInvoke((Action)(() => { myAppsLoading = false; if (tab == "apps") appsCanvas.Invalidate(); if (tab == "startup") startupCanvas.Invalidate(); })); }
                 catch (InvalidOperationException) { myAppsLoading = false; }
             });
-            AppsSample();
+        }
+        // a list read (kept or now) onto the pages - off the window's thread up to the hand-over
+        void AppsPost(PageKeep.Apps k)
+        {
+            var hist = new Dictionary<string, DriveCheck.History>(StringComparer.OrdinalIgnoreCase);
+            foreach (var d in k.Drives) try { hist[d] = DriveCheck.HistoryOf(d); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            var sig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); foreach (var x in k.Signers) if (x.Length > 1) sig[x[0]] = x[1];
+            try { BeginInvoke((Action)(() => AppsUse(k, hist, sig))); } catch (InvalidOperationException) { }
+        }
+        internal void AppsUse(PageKeep.Apps k, Dictionary<string, DriveCheck.History> hist, Dictionary<string, string> sig)
+        {
+            if (IsDisposed || k.List == null) return;
+            appsList = k.List; AppsUseLoad(k.List); appsAt = k.At; appsScan = k.ScanAt > DateTime.MinValue ? new Storage.Scan { Drive = k.ScanDrive, At = k.ScanAt } : null; appsDrives = k.Drives; appsHist = hist;
+            if (k.Start != null) { stItems = k.Start; stSigner = sig; stAt = k.At; }
+            if (tab == "apps") { AppsLoadIcons(k.List); appsCanvas.Invalidate(); }
+            if (tab == "startup") startupCanvas.Invalidate(); if (tab == "passport") passportCanvas.Invalidate();
         }
         void AppsHidden()
         {

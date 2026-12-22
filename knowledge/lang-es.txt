@@ -8743,3 +8743,13 @@ pending	pendiente
 "{0}" runs another script - it runs only when you press Run	"{0}" ejecuta otro script - solo corre cuando pulsas Ejecutar
 Most memory held in 30 days	Más memoria ocupada en 30 días
 most held	lo más ocupado
+Read {0}	Leído {0}
+Read {0} · reading again...	Leído {0} · leyendo de nuevo...
+may be out of date	puede estar desactualizado
+Pick an app below, or open one in All apps.	Elige una app abajo, o abre una en Todas las apps.
+running now	abierta ahora
+used {0} h in 30 days	usada {0} h en 30 días
+last used {0}	usada por última vez {0}
+{0} on disk	{0} en el disco
+Checked once a day while the PC is idle. Nothing is deleted for you.	Se revisa una vez al día con el PC inactivo. No se borra nada por ti.
+Only {0} free on {1} - updates can fail when a drive is this full	Solo {0} libres en {1}: las actualizaciones pueden fallar con una unidad tan llena

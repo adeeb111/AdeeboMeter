@@ -41,9 +41,14 @@ namespace AdeeboMeter
                     // My Internet: the parts that only read this PC
                     J("gateway", 30, (m, r) => RoutingTools.Gateway(m)), J("dupip", 30, (m, r) => OverTime.DuplicateIp(m)), J("roams", 30, (m, r) => Investigate.Roams(m)) };
                 foreach (var c in Security.All.Where(c => c.Group == "pc")) { var ck = c; l.Add(J(SecPrefix + ck.Id, 30, (m, r) => Security.RunOne(ck, m, null))); }
+                // 1.1.9 (21 Dec): the slow part of My apps, Hardware and Your Wi-Fi, kept whole for the page (PageKeep.cs)
+                l.Add(J(PageKeep.Prefix + "hw", 60, (m, r) => PageRows(PageKeep.ReadHw())));
+                l.Add(J(PageKeep.Prefix + "wifi", 45, (m, r) => PageRows(PageKeep.ReadWifi(m))));
+                l.Add(J(PageKeep.Prefix + "apps", 120, (m, r) => PageRows(PageKeep.ReadApps(null))));
                 return jobs = l;
             }
         }
+        static List<string[]> PageRows(object o) { return o == null ? null : PageKeep.Rows(o); }   /* nothing read: "couldn't check", and the page reads by itself */
         public static volatile bool Running; public static volatile string Now = "";
         static Monitor mon; static DateTime nextLook = DateTime.MinValue, usedDay = DateTime.MinValue; static double usedSec;
         static readonly HashSet<string> stuck = new HashSet<string>(StringComparer.Ordinal);
@@ -92,7 +97,7 @@ namespace AdeeboMeter
                 usedSec += (Clock.Mono - t0).TotalSeconds;
                 if (!finished) { bool slow; lock (slowToday) slow = slowToday.Contains(id); if (slow) continue; if (rows == null) break; if (KeptAt(id) != null) continue; }   /* you came back: asked again next time. Out of time: a good answer from before is never written over */
                 ToolMemory.Put(id, null, rows); done++;
-                if (finished) try { Daily.Note(id, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily: " + e.Message); }   /* 20 Dec: the dated summary, a year */
+                if (finished && !id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) try { Daily.Note(id, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily: " + e.Message); }   /* 20 Dec: the dated summary, a year */
                 Thread.Sleep(400);
             }
             return done;

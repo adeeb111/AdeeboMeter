@@ -495,7 +495,23 @@ namespace AdeeboMeter
         string bugPage = "overview"; DateTime bugCopied = DateTime.MinValue;   /* the page a bug report names: the last one before About */
         /* 19 Dec (T80-2): a page change or the palette closes every popup - none stays over a page it doesn't belong to */
         void HidePopups() { HideTopMenu(); HideBuddySheet(); HideLangSheet(); HidePageMenu(); if (viewSheet != null && viewSheet.Visible) HideViewSheet(); }
+        // 21 Dec (Adeeb: "anything that takes time to open do a soft run"): each page switch is timed from here to the end of the
+        // page's first paint; over 150 ms it is logged with the part spent in the switch itself (a read made on opening shows there)
+        string openTab = ""; System.Diagnostics.Stopwatch openSw; long openSync;
+        internal readonly Dictionary<string, long> OpenMs = new Dictionary<string, long>(StringComparer.Ordinal);   /* the button sweep's list */
+        void OpenPainted(DB c, long ms)
+        {
+            var sw = openSw; if (sw == null || c.IsDisposed) return; string pg; if (!PanelPage.TryGetValue(c.Name ?? "", out pg) || pg != openTab) return;
+            openSw = null; long all = sw.ElapsedMilliseconds; OpenMs[openTab] = all;
+            if (all > 150) Program.Log("page open: " + openTab + " " + all + " ms (read " + openSync + " ms)");
+        }
         void ShowTab()
+        {
+            DB.Painted = OpenPainted;   /* the window switching pages now is the one timed */
+            var osw = System.Diagnostics.Stopwatch.StartNew(); openSw = null;
+            try { ShowTab0(); } finally { openSync = osw.ElapsedMilliseconds; openTab = tab; openSw = osw; }
+        }
+        void ShowTab0()
         {
             HidePopups();
             if (linePages.Count > 0 && pathPanel != null) pathPanel.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
@@ -1567,7 +1583,7 @@ namespace AdeeboMeter
             { var __bz = Busy.Begin(L.T("Running the health check")); try { 
                 List<string[]> res = null;
                 try { res = HealthCheck.Run(M); } catch (Exception e) { Program.Log("health: " + e); }
-                try { if (!IsDisposed) BeginInvoke((Action)delegate { health = res ?? new List<string[]>(); healthAt = DateTime.Now; healthRunning = false; healthBtn.Enabled = true; healthBtn.Text = AdeeboMeter.L.T("Run again"); healthCanvas.Invalidate(); }); } catch { }
+                try { if (!IsDisposed) BeginInvoke((Action)delegate { health = res ?? new List<string[]>(); healthAt = DateTime.Now; healthRunning = false; healthBtn.Enabled = true; healthBtn.Text = AdeeboMeter.L.T("Check again"); healthCanvas.Invalidate(); }); } catch { }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 

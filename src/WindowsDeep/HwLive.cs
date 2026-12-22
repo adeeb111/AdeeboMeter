@@ -163,6 +163,8 @@ namespace AdeeboMeter
             lock (fk) { f = facts; if (f != null && !fresh && (DateTime.Now - f.At).TotalMinutes < 10) return f; f = ReadFacts(); facts = f; return f; }
         }
         public static Facts FactsNow { get { return Testing ? TestFacts : facts; } }
+        // 1.1.9: the soft run's kept facts for the Hardware page - never over a newer read (GetFacts reads again once they're 10 minutes old)
+        internal static void UseKept(Facts f) { if (f == null) return; lock (fk) { var c = facts; if (c == null || c.At < f.At) facts = f; } }
         [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool IsProcessorFeaturePresent(uint f);
         [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool GetFirmwareType(out int t);
         static Facts ReadFacts()

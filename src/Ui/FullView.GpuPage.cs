@@ -65,17 +65,37 @@ namespace AdeeboMeter
             if (gamer) { var l = HwLive.Last; sb.Append('|').Append(GN0(s.Busy)).Append('|').Append(GN0(s.TempC)).Append('|').Append(s.Held).Append('|').Append(l == null ? "" : GN0(l.Busy)); }
             return sb.ToString();
         }
+        // 1.1.9 (21 Dec): the slow facts - WMI's specs, the memory sticks, the screens, 30 days of hardware errors - from the soft
+        // run's kept read (PageKeep, "page:hw") at once; read again on Check again, or when nothing is kept or it is over a day and a
+        // half old. The live counters (busy, speed, heat, memory in use, disk and graphics card) stay live while the page is open
+        DateTime hwAt = DateTime.MinValue; volatile bool hwReading;
         void HwFactsLoad(bool fresh)
         {
-            var hsNow = hwSpecs; bool specsOld = hsNow == null || (DateTime.Now - hsNow.At).TotalMinutes >= 10;
-            if (hwFactsBusy || (!fresh && !specsOld && HwLive.FactsNow != null && (DateTime.Now - HwLive.FactsNow.At).TotalMinutes < 10)) return; hwFactsBusy = true;
+            if (hwFactsBusy) return;
+            var peek = ToolMemory.Latest(PageKeep.Prefix + "hw", 7 * 1440);
+            if (!fresh && hwSpecs != null && HwLive.FactsNow != null && (peek == null || peek.At <= hwAt) && PageKeep.Plan(hwAt, false, Cfg.SoftHour == -2, DateTime.Now) == 0) return;
+            hwFactsBusy = true; DateTime shownAt = hwAt; if (fresh) { hwReading = true; PageKeep.Asked("hw"); }
             Task.Factory.StartNew(() =>
             {
-                try { var sp = HwLive.Specs(); if (sp != null) hwSpecs = sp; HwLive.GetFacts(fresh); }   /* 21 Dec: the specs (WMI, can wait 30 s) here, not in paint */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw facts: " + e.Message); }
-                finally { hwFactsBusy = false; }
+                try
+                {
+                    PageKeep.Hw k = null; int plan = 2;
+                    if (!fresh) { var r = PageKeep.Kept("hw"); k = PageKeep.Unrow<PageKeep.Hw>(r); if (k != null && k.Specs != null && k.Facts != null) { k.At = r.At; plan = PageKeep.Plan(r, false); } else k = null; }
+                    if (plan != 0 && !fresh) { hwReading = true; PageKeep.Asked("hw"); }
+                    if (k != null && k.At > shownAt) HwPost(k);
+                    if (fresh || plan != 0)
+                    {
+                        var f = PageKeep.Testing ? null : PageKeep.ReadHw();   /* 21 Dec: the specs (WMI, can wait 30 s) here, not in paint */
+                        if (f != null) { PageKeep.Keep("hw", f); HwPost(f); }
+                    }
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw facts: " + e.Message); }
+                finally { hwFactsBusy = false; hwReading = false; }
                 try { BeginInvoke((Action)delegate { if (!IsDisposed && hwCanvas != null) hwCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
+        internal void HwUse(PageKeep.Hw k) { hwSpecs = k.Specs; HwLive.UseKept(k.Facts); hwAt = k.At; }
+        void HwPost(PageKeep.Hw k) { HwUse(k); try { BeginInvoke((Action)delegate { if (!IsDisposed && hwCanvas != null) hwCanvas.Invalidate(); }); } catch (InvalidOperationException) { } }
         void GpuHistLoad()
         {
             if (gpuRange == "now" || (gpuHistRange == gpuRange && (DateTime.Now - gpuHistAt).TotalSeconds < 60)) return;
@@ -321,6 +341,7 @@ namespace AdeeboMeter
                 g.DrawString(f == null && l == null ? L.T("Reading the hardware...") : h.Count == 0 ? L.T("Nothing is holding this PC back right now") : h.Count == 1 ? L.T("1 thing is holding this PC back") : string.Format(L.T("{0} things are holding this PC back"), h.Count), Draw.fHead, ink, new RectangleF(tx, sc.Y + 14 * S, tw, 26 * S), nowrap);
                 g.DrawString(why, Draw.fSmall, sub, new RectangleF(tx, sc.Y + 42 * S, tw, whyH));
                 y = sc.Bottom + 12 * S;
+                y = KeptLine(g, hwCanvas, x, y, w, hs == null ? DateTime.MinValue : hwAt, hwReading || (hs == null && hwFactsBusy), delegate { HwFactsLoad(true); });   /* 1.1.9: the specs and errors read by the soft run - when, and Check again */
 
                 bool wide = w >= 860 * S; float cw = wide ? (w - 12 * S) / 2 : w;
                 Func<RectangleF, string, string, string, float> Head = (r, icon, title, right) =>

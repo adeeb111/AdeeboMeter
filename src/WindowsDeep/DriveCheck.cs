@@ -83,6 +83,7 @@ namespace AdeeboMeter
         // the first local drive not checked for a week (or with a walk to finish), the system drive first
         static string Due()
         {
+            daily = null;
             foreach (var d in Storage.Drives())
             {
                 bool cloud = Storage.CloudDrive(d);
@@ -93,8 +94,25 @@ namespace AdeeboMeter
                 if (OldFormat(d.Name)) return d.Name;   /* kept before data folders had dates: leftovers need one more check */
                 var at = LastCheck(d.Name);
                 if (at == null || DateTime.Now - at.Value >= TimeSpan.FromDays(WeekDays) || at.Value > DateTime.Now.AddMinutes(5)) return d.Name;
+                if (daily == null) daily = DailyOn(); if (daily.Value && DailyDue(at, DateTime.Now, Cfg.SoftHour)) return d.Name;   /* 21 Dec: the daily soft run's walk */
             }
             return null;
+        }
+        // 1.1.9 (21 Dec, Adeeb: "my storage should also go in a soft run"): with the daily soft run on, each drive is walked once a
+        // day too - the same walk, pacing and quiet rules as the weekly one (never a second walk), by the soft run's hour - so My
+        // storage opens on today's. It waits until the soft run's own checks are done today (or the PC has been idle 30 minutes:
+        // they had their turn); the two never run together
+        internal static bool DailyDue(DateTime? last, DateTime now, int softHour)
+        {
+            if (softHour == -2) return false;
+            return SoftRun.Due(new[] { "walk" }, id => last, now, softHour).Count > 0;
+        }
+        static bool? daily;
+        static bool DailyOn()
+        {
+            if (Cfg.SoftHour == -2 || !ToolMemory.Ready) return false;
+            if (IdleSeconds() >= 1800) return true;
+            return SoftRun.Due(SoftRun.Jobs.Select(j => j.Id), id => { var r = ToolMemory.Latest(id, 7 * 1440); return r == null ? (DateTime?)null : r.At; }, DateTime.Now, Cfg.SoftHour).Count == 0;
         }
         static readonly HashSet<string> logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // 19 Dec PC review: a walk that stops on the memory limit or fails keeps nothing, so the drive stayed due and the weekly
@@ -108,7 +126,7 @@ namespace AdeeboMeter
             var until = new DateTime(t, DateTimeKind.Utc); return until > nowUtc && until - nowUtc <= TimeSpan.FromDays(WeekDays + 1);   /* a time far ahead (the clock was moved back) doesn't hold */
         }
         static string WaitFile(string drive) { return Storage.FileFor(drive, ".wait"); }
-        static bool Waiting(string drive)
+        internal static bool Waiting(string drive)
         {
             try { string p = WaitFile(drive); return File.Exists(p) && WaitHolds(File.ReadAllText(p), DateTime.UtcNow); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
@@ -140,7 +158,8 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             return null;
         }
-        public static DateTime NextCheck(string drive) { var at = LastCheck(drive); return at == null ? DateTime.Now : at.Value.AddDays(WeekDays); }
+        public static DateTime NextCheck(string drive) { var at = LastCheck(drive); return at == null ? DateTime.Now : NextCheckAfter(at.Value); }
+        public static DateTime NextCheckAfter(DateTime at) { return Cfg.SoftHour != -2 ? at.AddHours(SoftRun.FreshHours) : at.AddDays(WeekDays); }   /* 21 Dec: daily with the soft run on */
 
         // ---------- one walk. manual: Scan now. False when a walk already runs
         static readonly object gate = new object();

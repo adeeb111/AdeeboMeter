@@ -73,6 +73,14 @@ namespace AdeeboMeter
                 finally { L.Use(was); fv.Close(); fv.Dispose(); }
                 if (bad.Count > 0) throw new InvalidOperationException(bad.Count + " - " + string.Join("; ", bad.Take(40)));
             });
+            T("1.1.9: Passport - kept apps as tiles, the ones with a problem first, a click opens one; one row above an open passport", () =>
+            {
+                string bad; string was = L.Code;
+                var fv = new FullView(null, M); fv.WindowState = FormWindowState.Normal; fv.Opacity = 0; fv.ShowInTaskbar = false; fv.Show(); Application.DoEvents();
+                try { L.Use("en"); bad = fv.PassTilesCheck(); }
+                finally { L.Use(was); fv.Close(); fv.Dispose(); }
+                if (bad != "") throw new InvalidOperationException(bad);
+            });
             T("21 Dec: the new pages in Arabic - drawn mirrored, their click areas with them, text and icons kept readable", () =>
             {
                 var bad = new List<string>(); string was = L.Code;

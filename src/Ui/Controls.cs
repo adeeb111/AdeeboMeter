@@ -221,7 +221,9 @@ namespace AdeeboMeter
                 if (!slowAt.TryGetValue(n, out t) || (DateTime.UtcNow - t).TotalSeconds > 60) { slowAt[n] = DateTime.UtcNow; Program.Log("slow paint: " + n + " " + sw.ElapsedMilliseconds + " ms" + (seen.Contains(n) ? "" : " (first paint since start)")); }
             }
             seen.Add(pn);
+            var hook = Painted; if (hook != null) hook(this, sw.ElapsedMilliseconds);
         }
+        internal static Action<DB, long> Painted;   /* 21 Dec: FullView times a page from its switch to its first paint (page open: ...) */
     }
 
     // Rounded, owner-drawn button: Primary (blue), Chip (filter / toggle) or Tab. Keyboard: Tab to focus, Enter / Space to press.

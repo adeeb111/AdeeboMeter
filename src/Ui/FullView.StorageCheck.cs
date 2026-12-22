@@ -31,7 +31,7 @@ namespace AdeeboMeter
                     if (s == null) storageNote = note == "stopped" ? L.T("Stopped - the next check goes on from where it stopped.") : note == "toobig" ? L.T("Stopped: this drive needs more memory than the app may use. The last check stays.") : L.T("The check stopped - try again");
                     else storageNote = "";
                     if (s != null && string.Equals(drive, storageDrive, StringComparison.OrdinalIgnoreCase)) { SetStorage(s, null); LoadStorageApps(s); }
-                    if (s != null && drive == SystemDrive()) appsScan = null;
+                    if (s != null && drive == SystemDrive()) { appsScan = null; appsAt = DateTime.MinValue; }   /* 1.1.9: the sizes changed - My apps reads its list again when it opens */
                     if (tab == "storage" && storageCanvas != null) storageCanvas.Invalidate();
                 }));
             }
@@ -99,7 +99,7 @@ namespace AdeeboMeter
             using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
             {
                 float tx = card.X + 44 * S, cy = card.Y + card.Height / 2;
-                string head, tail;
+                string head, tail; bool old = false;
                 if (busy)
                 {
                     Kit.Icon(g, "search", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Blue);
@@ -114,19 +114,20 @@ namespace AdeeboMeter
                     else
                     {
                         Kit.Icon(g, "check", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Green);
-                        head = string.Format(L.T("Checked {0}"), Ago(s.At, now));
-                        double nextDays = (s.At.AddDays(DriveCheck.WeekDays) - now).TotalDays;
+                        head = KeptText(s.At, false, now);   /* 21 Dec: "Read 3 h ago", the words every kept page uses; over a day and a half, amber */
+                        old = (now - s.At).TotalHours > PageKeep.ReadyHours || s.At > now.AddMinutes(5);
+                        double nextDays = (DriveCheck.NextCheckAfter(s.At) - now).TotalDays;
                         tail = !Cfg.DriveWeekly ? L.T("weekly check is off (Settings)") : nextDays <= 0.5 ? L.T("next check the next time the PC is idle") : string.Format(L.T("next check in about {0} days, while the PC is idle"), Math.Max(1, (int)Math.Round(nextDays)).ToString(CultureInfo.CurrentCulture));
                     }
                     if (storageNote != "") tail = storageNote;
                 }
-                string bl = busy ? L.T("Stop") : L.T("Scan now");
+                string bl = busy ? L.T("Stop") : storageScan != null ? L.T("Check again") : L.T("Scan now");   /* 21 Dec (Adeeb): the kept weekly check opens the page; Check again, a blue box, like every page */
                 float bw = g.MeasureString(bl, Draw.fSmall).Width + 26 * S, right = card.Right - 14 * S;
                 float pctW = busy ? 46 * S : 0;
                 float textW = right - bw - pctW - 12 * S - tx;
                 float hw = Math.Min(textW, g.MeasureString(head, Draw.fBodyB).Width + 2 * S);   /* the words get all the room they ask for */
                 float ty = busy ? card.Y + 7 * S : cy - 10 * S;
-                g.DrawString(head, Draw.fBodyB, ink, Side(new RectangleF(tx, ty, hw, 22 * S)), nf);
+                using (var hb = new SolidBrush(old ? Theme.LvText(1) : Theme.Ink)) g.DrawString(head, Draw.fBodyB, hb, Side(new RectangleF(tx, ty, hw, 22 * S)), nf);
                 g.DrawString(" · " + tail, Draw.fSmall, mut, Side(new RectangleF(tx + hw - 7 * S, ty + 2 * S, Math.Max(10 * S, textW - hw + 7 * S), 20 * S)), nf);   /* MeasureString pads both ends: the dot sits right after the words (seen 14 Dec) */
                 if (busy)
                 {
@@ -136,14 +137,37 @@ namespace AdeeboMeter
                     if (f > 0) { float fw = Math.Max(3 * S, bar.Width * (float)f); Theme.Fill(g, new RectangleF(rtl ? bar.Right - fw : bar.X, bar.Y, fw, bar.Height), 2.5f * S, Theme.Blue); }
                     using (var rf = new StringFormat { Alignment = rtl ? StringAlignment.Near : StringAlignment.Far, LineAlignment = StringAlignment.Center }) g.DrawString(((int)(f * 100)).ToString(CultureInfo.CurrentCulture) + "%", Draw.fSmall, mut, Side(new RectangleF(right - bw - pctW - 8 * S, card.Y, pctW, card.Height)), rf);
                 }
-                if (full) StorageBtn(g, right, cy, bl,   /* StorageBtn mirrors it itself */ busy ? (Action)DriveCheck.Stop : StartStorage, false);
+                if (full) StorageBtn(g, right, cy, bl,   /* StorageBtn mirrors it itself */ busy ? (Action)DriveCheck.Stop : StartStorage, !busy);
+                if (full && !busy) keptShown[storageCanvas.Name] = StartStorage;   /* the one Check again of the page (FullView.Kept.cs's self-test looks for it) */
                 else
                 {
                     /* the spot repaint draws the button the same, without registering a click */
-                    var r = Side(new RectangleF(right - bw, cy - 13 * S, bw, 26 * S)); Theme.Fill(g, r, 13 * S, Theme.Card); Theme.Stroke(g, r, 13 * S, Theme.Line2, 1);
-                    using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (var b = new SolidBrush(Theme.BlueText)) g.DrawString(bl, Draw.fSmall, b, r, cf);
+                    var r = Side(new RectangleF(right - bw, cy - 13 * S, bw, 26 * S)); if (!busy) Theme.Fill(g, r, 13 * S, Theme.Blue); else { Theme.Fill(g, r, 13 * S, Theme.Card); Theme.Stroke(g, r, 13 * S, Theme.Line2, 1); }
+                    using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (var b = new SolidBrush(busy ? Theme.BlueText : Theme.OnBlue)) g.DrawString(bl, Draw.fSmall, b, r, cf);
                 }
             }
+        }
+
+        // ---------- 21 Dec: a drive nearly full, said first - amber under 10% free, red under 5% or 5 GB (today's free space when
+        // the chips have it, else the walk's)
+        internal static int LowLevel(long total, long free)
+        {
+            if (total <= 0 || free < 0) return -1;
+            if (free < total / 20 || free < (5L << 30)) return 2;
+            return free < total / 10 ? 1 : -1;
+        }
+        float PaintStorageLow(Graphics g, float x, float y, float w, Storage.Scan s)
+        {
+            long total = s.Total, free = s.Free; long[] r; if (storageRoom.TryGetValue(s.Drive, out r) && r[0] > 0) { total = r[0]; free = r[1]; }
+            int lv = LowLevel(total, free); if (lv < 0) return y;
+            var card = new RectangleF(x, y, w, 46 * S); Theme.Fill(g, card, 12 * S, Theme.LvSoft(lv));
+            Kit.Icon(g, "disk", SM(new RectangleF(x + 14 * S, y + 14 * S, 18 * S, 18 * S)), Theme.Lv(lv));
+            using (var b = new SolidBrush(Theme.LvText(lv))) using (var nf = SFmt(StringAlignment.Near))
+            {
+                nf.LineAlignment = StringAlignment.Center;
+                g.DrawString(L.F("Only {0} free on {1} - updates can fail when a drive is this full", Storage.Size(free), s.Drive.TrimEnd('\\')), Draw.fBodyB, b, SM(new RectangleF(x + 42 * S, y, w - 56 * S, card.Height)), nf);
+            }
+            return card.Bottom + 12 * S;
         }
 
         // ---------- the drives: a chip each, cloud drive letters dashed and never checked

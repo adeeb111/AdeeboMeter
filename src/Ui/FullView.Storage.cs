@@ -34,7 +34,7 @@ namespace AdeeboMeter
             {
                 Prep(e.Graphics); var sp = storageCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(storageCanvas);
                 float x = 24 * S, y = 18 * S, w = storageCanvas.ClientSize.Width - 48 * S;
-                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", "Checked once a week while the PC is idle. Nothing is deleted for you.", "home") + 10 * S;
+                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", Cfg.SoftHour == -2 ? "Checked once a week while the PC is idle. Nothing is deleted for you." : "Checked once a day while the PC is idle. Nothing is deleted for you.", "home") + 10 * S;   /* 21 Dec: the daily soft run walks it (DriveCheck.DailyDue) */
                 y = PaintStorage(e.Graphics, x, y, w, sp); Need(storageCanvas, y + 16 * S);
             };
             Wire(storageCanvas); storagePage.Controls.Add(storageCanvas);
@@ -43,28 +43,62 @@ namespace AdeeboMeter
         }
 
         // ---------- opening and leaving the page
+        // 1.1.9 (21 Dec, Adeeb: "my storage should also go in a soft run"): the page opens at once on the kept walk - walked by the
+        // daily soft run while the PC was idle (DriveCheck.DailyDue) - and says when it was read; Check again walks in front of you.
+        // Nothing kept: the first look starts (as before). Kept over a day and a half: shown, with its time in amber, and walked again
         void StorageShown()
         {
             if (storageDrive == "") storageDrive = System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? "";   /* Windows' drive, first in the list anyway - no drive is asked on the window's thread */
-            if (storageBusy) return;
             string drive = storageDrive;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 var kept = storageScan != null && storageScan.Drive == drive ? storageScan : Storage.Kept(drive);   /* read off the window's thread */
                 if (kept != null) Storage.Opened(drive);   /* 19 Dec PC review: looked at - the 90 days of TidyTmp start again */
-                try
-                {
-                    BeginInvoke((Action)(() =>
-                    {
-                        if (IsDisposed || drive != storageDrive) return;
-                        if (kept != null && kept != storageScan) { SetStorage(kept, storageApps); if (storageApps == null) LoadStorageApps(kept); }
-                        else if (kept != null) RefreshBin(kept);   /* hunt 19 H2-18: the Recycle Bin is asked again on every visit - it may have been emptied */
-                        if (tab == "storage" && !SelfTest.Running && kept == null && !storageBusy && !System.IO.File.Exists(Storage.PartialFor(drive))) StartStorage();   /* a drive never checked: the first look starts now; after that, weekly */
-                        if (tab == "storage") storageCanvas.Invalidate();
-                    }));
-                }
+                bool partial = System.IO.File.Exists(Storage.PartialFor(drive)), waiting = DriveCheck.Waiting(drive);
+                try { BeginInvoke((Action)(() => StorageApply(drive, kept, partial, waiting, tab == "storage"))); }
                 catch (InvalidOperationException) { }
             });
+        }
+        // what opening does: 0 show the kept walk only, 1 show it and walk again, 2 walk (nothing kept). partial: a walk stopped half
+        // way (the weekly check goes on with it); waiting: the last walk failed or ran out of memory (DriveCheck.Waiting)
+        internal static int StoragePlan(DateTime keptAt, DateTime now, bool partial, bool waiting)
+        {
+            if (keptAt == DateTime.MinValue) return partial ? 0 : 2;
+            var age = now - keptAt; bool old = age.TotalHours > PageKeep.ReadyHours || age < TimeSpan.FromMinutes(-5);
+            return old && !waiting ? 1 : 0;
+        }
+        internal void StorageApply(string drive, Storage.Scan kept, bool partial, bool waiting, bool onPage)
+        {
+            if (IsDisposed || drive != storageDrive) return;
+            if (kept != null && kept != storageScan) { SetStorage(kept, storageApps); if (storageApps == null && !PageKeep.Testing) LoadStorageApps(kept); }
+            else if (kept != null && !PageKeep.Testing) RefreshBin(kept);   /* hunt 19 H2-18: the Recycle Bin is asked again on every visit - it may have been emptied */
+            int plan = StoragePlan(kept == null ? DateTime.MinValue : kept.At, DateTime.Now, partial, waiting);
+            if (onPage && plan != 0 && (!SelfTest.Running || PageKeep.Testing) && !storageBusy) StartStorage();
+            if (tab == "storage") storageCanvas.Invalidate();
+        }
+        // the self-test (PageKeep.Testing on: nothing is walked): My storage opens on a kept walk without walking, says when it was
+        // read, draws Check again - and Check again starts a fresh walk. An old kept walk is walked again; nothing kept, walked
+        internal string StorageKeptCheck(Storage.Scan kept)
+        {
+            var bad = new List<string>(); Func<int> n = () => PageKeep.AskedCount("storage");
+            string was = storageDrive; storageDrive = kept.Drive; storageScan = null; storageApps = new List<Storage.App>();
+            try
+            {
+                int a0 = n(); StorageApply(kept.Drive, kept, false, false, true);
+                if (storageScan != kept) bad.Add("the kept walk wasn't shown");
+                if (n() != a0) bad.Add("opened on a fresh kept walk and still walked the drive");
+                storageCanvas.Size = new Size(1100, 900); keptShown.Remove(storageCanvas.Name);
+                try { using (var b = new Bitmap(1100, 900)) storageCanvas.DrawToBitmap(b, new Rectangle(0, 0, 1100, 900)); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; bad.Add("the page didn't paint - " + e.GetType().Name + " " + e.Message); }
+                if (KeptText(kept.At, false, DateTime.Now) == "") bad.Add("the read time isn't said");
+                Action rf; if (!keptShown.TryGetValue(storageCanvas.Name, out rf)) bad.Add("no Check again button");
+                else if (!storageBusy) { int b0 = n(); rf(); if (n() != b0 + 1) bad.Add("Check again didn't start a fresh walk"); }
+                var old = new Storage.Scan { Drive = kept.Drive, At = DateTime.Now.AddHours(-40), Root = kept.Root }; int o0 = n();
+                if (!storageBusy) { StorageApply(kept.Drive, old, false, false, true); if (n() != o0 + 1) bad.Add("a walk 40 h old wasn't walked again"); }
+                if (StoragePlan(DateTime.MinValue, DateTime.Now, false, false) != 2 || StoragePlan(DateTime.Now.AddHours(-3), DateTime.Now, false, false) != 0 || StoragePlan(DateTime.Now.AddHours(-40), DateTime.Now, true, false) != 1 || StoragePlan(DateTime.Now.AddHours(-40), DateTime.Now, false, true) != 0 || StoragePlan(DateTime.MinValue, DateTime.Now, true, false) != 0) bad.Add("the opening plan");
+            }
+            finally { storageDrive = was; storageScan = null; storageApps = null; storageTrail.Clear(); }
+            return string.Join("; ", bad);
         }
         void StorageHidden() { }   /* 14 Dec: a check goes on when you leave the page - it's slow and light, and Stop is on its line */
         void SetStorage(Storage.Scan s, List<Storage.App> apps)
@@ -93,6 +127,7 @@ namespace AdeeboMeter
         {
             if (storageBusy || storageDrive == "") return;
             storageNote = "";
+            if (PageKeep.Testing) { PageKeep.Asked("storage"); return; }   /* the self-test: counted, nothing walked */
             if (!DriveCheck.Start(storageDrive, true)) return;
             if (storageCanvas != null) storageCanvas.Invalidate();
         }
@@ -187,6 +222,10 @@ namespace AdeeboMeter
                     return card.Bottom + 12 * S;
                 }
 
+                // ---- 21 Dec (Adeeb: "the ready view leads with what changed and anything amber or red"): low free space, then what grew
+                y = PaintStorageLow(g, x, y, w, s);
+                y = PaintStorageGrew(g, x, y, w, s, ink, sub, mut, nf, rf);
+
                 // ---- used, free, and what it couldn't see
                 // 19 Dec PC review (Arabic): read from the right - the bars fill from the right, sizes stay one piece (L.F / L.Iso)
                 bool rtl = L.IsRtl;
@@ -217,9 +256,8 @@ namespace AdeeboMeter
                     y += 6 * S;
                 }
 
-                // ---- 14 Dec: from the checks - when it fills up, and what grew since the last one
+                // ---- 14 Dec: from the checks - when it fills up (what grew is on top, 21 Dec)
                 y = PaintStorageFill(g, x, y, w, s, ink, sub, mut);
-                y = PaintStorageGrew(g, x, y, w, s, ink, sub, mut, nf, rf);
 
                 // ---- the two maps: the treemap (where) and the donut (what kind)
                 bool side = w >= 760 * S; float mapW = side ? w * 0.62f : w, mapH = 280 * S;

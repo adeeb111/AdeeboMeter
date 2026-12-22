@@ -8743,3 +8743,13 @@ pending	অপেক্ষমাণ
 "{0}" runs another script - it runs only when you press Run	"{0}" আরেকটি স্ক্রিপ্ট চালায় - শুধু আপনি চালান চাপলে চলে
 Most memory held in 30 days	৩০ দিনে সবচেয়ে বেশি মেমরি ধরে রেখেছে
 most held	সবচেয়ে বেশি ধরে রাখা
+Read {0}	পড়া হয়েছে {0}
+Read {0} · reading again...	পড়া হয়েছে {0} · আবার পড়া হচ্ছে...
+may be out of date	পুরনো হতে পারে
+Pick an app below, or open one in All apps.	নিচ থেকে একটি অ্যাপ বেছে নিন, বা সব অ্যাপ থেকে একটি খুলুন।
+running now	এখন চলছে
+used {0} h in 30 days	৩০ দিনে {0} ঘণ্টা ব্যবহৃত
+last used {0}	শেষ ব্যবহার {0}
+{0} on disk	ডিস্কে {0}
+Checked once a day while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে দিনে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
+Only {0} free on {1} - updates can fail when a drive is this full	{1}-এ মাত্র {0} খালি - ড্রাইভ এত ভরা থাকলে আপডেট ব্যর্থ হতে পারে

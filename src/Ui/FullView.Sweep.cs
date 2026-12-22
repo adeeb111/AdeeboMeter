@@ -25,7 +25,7 @@ namespace AdeeboMeter
             foreach (var sec in Secs)
                 foreach (var page in sec.Skip(2))
                 {
-                    TestShow(page); Application.DoEvents(); pages++;
+                    OpenMs.Remove(page); TestShow(page); Application.DoEvents(); pages++;
                     foreach (var c in SweepCanvases(this))
                     {
                         try { c.Refresh(); } catch (Exception e) { if (e is OutOfMemoryException) throw; bad.Add(page + ": painting threw " + e.GetType().Name + " " + e.Message); continue; }
@@ -73,6 +73,7 @@ namespace AdeeboMeter
                 }
             }
             Program.Log("button sweep: " + pages + " pages, " + buttons + " buttons, " + pressed + " pressed, " + bad.Count + " problems");
+            Program.Log("slowest pages to open: " + string.Join(", ", OpenMs.OrderByDescending(kv => kv.Value).Take(15).Select(kv => kv.Key + " " + kv.Value + " ms")));   /* 21 Dec: from each switch to the page's first paint */
             return bad.Distinct().ToList();
         }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool EnumThreadWindows(int tid, EnumProc cb, IntPtr l);
