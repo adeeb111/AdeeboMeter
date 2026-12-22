@@ -65,19 +65,19 @@ jobs:
           py -3.12 -m pip install --quiet --disable-pip-version-check --require-hashes --only-binary=:all: -r qualify/truth/requirements.txt
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-        if: matrix.n >= 50 && matrix.n < 60
+        if: matrix.n >= 20 && matrix.n < 24
         with:
           persist-credentials: false
-          ref: a9258527c072a512f0ba239c0939a9c42450a81d
+          ref: 25f593a49b5ff79060ced11fe85b375e14cb18c6
           path: later
-      - name: The later build, for the regression cases only (compiled here, GitHub has no finished file of it)
-        if: matrix.n >= 50 && matrix.n < 60
+      - name: The later build, for a second pass of 20-23 (compiled here, GitHub has no finished file of it)
+        if: matrix.n >= 20 && matrix.n < 24
         shell: pwsh
         run: |
           cmd /c "later\build_exe.cmd notest"
           if ($LASTEXITCODE -ne 0) { throw 'the later build did not compile' }
           Copy-Item later\AdeeboMeter.exe C:\exam\app\ -Force
-          "EXAM_COMMIT=a9258527c072a512f0ba239c0939a9c42450a81d" >> $env:GITHUB_ENV
+          "EXAM_COMMIT=25f593a49b5ff79060ced11fe85b375e14cb18c6" >> $env:GITHUB_ENV
           "EXAM_BUILD=compiled on this machine" >> $env:GITHUB_ENV
       - name: The final version's own file, for the last regression cases only
         if: matrix.n >= 70 && matrix.n < 80
