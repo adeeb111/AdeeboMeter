@@ -125,7 +125,7 @@ namespace AdeeboMeter
         static string startKey = ""; static DateTime startAt;
         static readonly string[] LiveKinds = { "inet", "gw", "net", "wifi", "dns", "vpn", "verdict", "pc", "route", "base", "lan", "wake", "call", "stream", "storage" };   /* written as they happen; a line read from Windows (update, power, disk) can be days older than this log */
         const string ClearedFile = "ledger-cleared.txt";
-        internal static DateTime Cleared() { if (DirOverride != null) return DateTime.MinValue; var r = Store.Read(ClearedFile).FirstOrDefault(z => z.Length > 0); return r == null ? DateTime.MinValue : FromIso(r[0]); }
+        internal static DateTime Cleared() { if (DirOverride != null) return DateTime.MinValue; try { string f = Store.PathOf(ClearedFile); return File.Exists(f) ? FromIso(File.ReadAllText(f).Split('\t', '\r', '\n')[0]) : DateTime.MinValue; } catch (IOException) { return DateTime.MinValue; } catch (UnauthorizedAccessException) { return DateTime.MinValue; } }   /* 22 Dec: Store.Read drops a row of one column, so the deletion's time was never known */
         // when this log began: its first live line; now while there is none yet
         internal static DateTime Began()
         {
