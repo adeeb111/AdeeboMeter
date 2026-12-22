@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -178,43 +179,133 @@ namespace AdeeboMeter
         static string F(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
         public static List<string[]> Speeds() { return Store.Read("ai-speed.txt", 200); }
 
-        // ---------- the AI folders on disk, once a day with the soft run: size, and big files that are the same size in two places
+        // ---------- the AI folders on disk, once a day with the soft run: size, and big files kept in two places
         public static readonly string[][] Folders = {
             new[] { "Ollama models", @"%USERPROFILE%\.ollama\models" }, new[] { "LM Studio models", @"%USERPROFILE%\.lmstudio\models" }, new[] { "LM Studio models", @"%USERPROFILE%\.cache\lm-studio\models" },
             new[] { "Hugging Face cache", @"%USERPROFILE%\.cache\huggingface" }, new[] { "GPT4All models", @"%LOCALAPPDATA%\nomic.ai\GPT4All" }, new[] { "Jan models", @"%USERPROFILE%\jan\models" },
             new[] { "Claude Code", @"%USERPROFILE%\.claude" }, new[] { "Codex", @"%USERPROFILE%\.codex" }, new[] { "Claude app", @"%APPDATA%\Claude" }, new[] { "Gemini CLI", @"%USERPROFILE%\.gemini" } };
         public static void Daily()
         {
-            if (!Cfg.History) return;
-            var sizes = new Dictionary<string, long>(); var big = new List<Tuple<long, string>>(); var sw = Stopwatch.StartNew(); int files = 0;
+            if (!Cfg.History || Cfg.Paused) return;
+            var dirs = new List<string[]>();
             foreach (var f in Folders)
             {
                 string dir = Environment.ExpandEnvironmentVariables(f[1]);
                 if (f[0] == "Ollama models") { var env = Environment.GetEnvironmentVariable("OLLAMA_MODELS"); if (!string.IsNullOrEmpty(env)) dir = env; }
-                if (!Directory.Exists(dir)) continue; long total = 0;
+                dirs.Add(new[] { f[0], dir });
+            }
+            Measure(dirs, 300000, 20, 60, 1L << 30, () => Cfg.Paused || !Cfg.History);
+        }
+        internal sealed class Big { public long Bytes; public string Label, Path; }
+        // each folder has its own time and file budget. 22 Dec: a folder not read to its end (time, too many files, a folder inside
+        // it that can't be opened) was saved as if that was its whole size; now its last full size stays and "*part" says so
+        internal static void Measure(List<string[]> dirs, int maxFiles, double secsEach, double secsAll, long bigFrom, Func<bool> stop)
+        {
+            var full = new Dictionary<string, long>(); var part = new Dictionary<string, string>(); var big = new List<Big>(); var sw = Stopwatch.StartNew();
+            foreach (var f in dirs)
+            {
+                if (stop()) return;   /* paused, or history switched off: nothing is written */
+                if (!Directory.Exists(f[1])) continue;
+                long total = 0; string why = "no time left"; double secs = Math.Min(secsEach, secsAll - sw.Elapsed.TotalSeconds);
+                if (secs <= 0 || !Walk(f[1], maxFiles, secs, stop, f[0], big, bigFrom, out total, out why)) { part[f[0]] = why; continue; }
+                long o; full.TryGetValue(f[0], out o); full[f[0]] = o + total;
+            }
+            foreach (var n in part.Keys) full.Remove(n);   /* a name with two folders is whole only when both were */
+            if (full.Count == 0 && part.Count == 0) return;
+            var cmp = Stopwatch.StartNew(); bool all; var twice = Twice(big, () => stop() || cmp.Elapsed.TotalSeconds > 15, out all);
+            if (stop()) return;
+            foreach (var p in part) Program.Log("ai storage: " + p.Key + " wasn't read to its end (" + p.Value + ") - its last full size is kept");
+            string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            try
+            {
+                Directory.CreateDirectory(Ledger.Dir); var file = Path.Combine(Ledger.Dir, "aistore-" + day.Substring(0, 7) + ".csv");
+                File.WriteAllLines(file, Merge(File.Exists(file) ? File.ReadAllLines(file) : new string[0], day, full, part.Keys, twice, all && part.Count == 0));
+            }
+            catch (IOException e) { Program.Log("ai storage: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("ai storage: " + e.Message); }
+        }
+        // the month's lines with today's put in: a full size replaces today's earlier one, a partial one leaves it
+        internal static List<string> Merge(IEnumerable<string> was, string day, Dictionary<string, long> full, ICollection<string> part, List<string> twice, bool sure)
+        {
+            var r = was.Where(l => { if (!l.StartsWith(day + ",", StringComparison.Ordinal)) return l.Length > 0; var c = l.Split(','); return c.Length >= 3 && (part.Contains(c[1]) || c[1] == "*twice" && !sure); }).ToList();
+            foreach (var s in full) r.Add(day + "," + s.Key + "," + s.Value.ToString(CultureInfo.InvariantCulture));
+            foreach (var p in part) r.Add(day + ",*part," + p);
+            foreach (var d in twice) { string l = day + ",*twice," + d.Replace(',', ' '); if (!r.Contains(l)) r.Add(l); }
+            return r;
+        }
+        // every file under a folder; false = not all of it was read (why says it). Links and junctions inside it aren't followed
+        internal static bool Walk(string dir, int maxFiles, double secs, Func<bool> stop, string name, List<Big> big, long bigFrom, out long total, out string why)
+        {
+            total = 0; why = ""; int files = 0, shut = 0; var sw = Stopwatch.StartNew(); var todo = new Stack<DirectoryInfo>();
+            string root = dir; try { root = Path.GetFullPath(dir); } catch (ArgumentException) { } catch (NotSupportedException) { }
+            if (root.Length > 2 && root[1] == ':') root = @"\\?\" + root;   /* paths over 260 letters too (model caches have them) */
+            todo.Push(new DirectoryInfo(root)); bool first = true;
+            while (todo.Count > 0)
+            {
+                var d = todo.Pop();
                 try
                 {
-                    foreach (var p in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                    foreach (var e in d.EnumerateFileSystemInfos())
                     {
-                        if (++files > 300000 || sw.Elapsed.TotalSeconds > 30) break;   /* bounded: a huge cache can't hold the daily run up */
-                        try { long len = new FileInfo(p).Length; total += len; if (len >= (1L << 30) && big.Count < 500) big.Add(Tuple.Create(len, f[0] + ": " + Path.GetFileName(p))); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                        if (stop()) { why = "stopped"; return false; }
+                        if (sw.Elapsed.TotalSeconds > secs) { why = "it took over " + Math.Round(secs).ToString(CultureInfo.InvariantCulture) + " s"; return false; }
+                        var at = e.Attributes; if ((at & FileAttributes.ReparsePoint) != 0 && AdeeboMeter.Storage.IsLink(e.FullName)) continue;
+                        var sub = e as DirectoryInfo; if (sub != null) { todo.Push(sub); continue; }
+                        if (++files > maxFiles) { why = "over " + maxFiles.ToString(CultureInfo.InvariantCulture) + " files"; return false; }
+                        long len; try { len = ((FileInfo)e).Length; } catch (FileNotFoundException) { continue; }   /* gone since it was listed */
+                        total += len;
+                        if (len >= bigFrom && big.Count < 500 && ((int)at & (0x400000 | 0x40000 | 0x1000)) == 0) big.Add(new Big { Bytes = len, Label = name + ": " + e.Name, Path = e.FullName });   /* a file kept only in the cloud is never opened */
                     }
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; }
-                long o; sizes.TryGetValue(f[0], out o); sizes[f[0]] = o + total;
+                catch (DirectoryNotFoundException) { if (first) shut++; }   /* a folder inside it that went away meanwhile holds nothing */
+                catch (IOException) { shut++; } catch (UnauthorizedAccessException) { shut++; } catch (System.Security.SecurityException) { shut++; }
+                first = false;
             }
-            if (sizes.Count == 0) return;
-            string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); var sb = new StringBuilder();
-            foreach (var s in sizes) sb.Append(day).Append(',').Append(s.Key).Append(',').Append(s.Value.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
-            foreach (var d in Twice(big)) sb.Append(day).Append(",*twice,").Append(d.Replace(',', ' ')).Append("\r\n");
-            try { Directory.CreateDirectory(Ledger.Dir); var f = Path.Combine(Ledger.Dir, "aistore-" + DateTime.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"); var keep = File.Exists(f) ? File.ReadAllLines(f).Where(l => !l.StartsWith(day + ",", StringComparison.Ordinal)).ToList() : new List<string>(); File.WriteAllText(f, string.Join("\r\n", keep) + (keep.Count > 0 ? "\r\n" : "") + sb); }
-            catch (IOException e) { Program.Log("ai storage: " + e.Message); }
+            if (shut > 0) why = shut.ToString(CultureInfo.InvariantCulture) + " folder" + (shut == 1 ? "" : "s") + " in it couldn't be opened";
+            return shut == 0;
         }
-        // big files of exactly the same size in two places - very likely the same model kept twice
-        internal static List<string> Twice(List<Tuple<long, string>> big)
+        // big files kept twice. 22 Dec: the same size alone was called the same file; now 16 spots of each are read and must match,
+        // and one file under two names (a hard link) isn't two. all = every pair was looked at
+        internal static List<string> Twice(List<Big> big, Func<bool> stop, out bool all)
         {
-            return big.GroupBy(b => b.Item1).Where(g => g.Count() > 1).OrderByDescending(g => g.Key).Take(10)
-                .Select(g => (g.Key / 1073741824.0).ToString("0.#", CultureInfo.InvariantCulture) + " GB in " + string.Join(" and ", g.Select(x => x.Item2).Take(3))).ToList();
+            var r = new List<string>(); all = true;
+            foreach (var g in big.GroupBy(b => b.Bytes).Where(g => g.Count() > 1).OrderByDescending(g => g.Key))
+            {
+                var ids = new HashSet<string>(); var same = new Dictionary<string, List<string>>();
+                foreach (var b in g)
+                {
+                    if (stop()) { all = false; return r; }
+                    string id, print; if (!Spots(b.Path, b.Bytes, out id, out print)) { all = false; continue; }
+                    if (!ids.Add(id)) continue;
+                    List<string> l; if (!same.TryGetValue(print, out l)) same[print] = l = new List<string>(); l.Add(b.Label);
+                }
+                foreach (var l in same.Values.Where(x => x.Count > 1)) { r.Add((g.Key / 1073741824.0).ToString("0.#", CultureInfo.InvariantCulture) + " GB in " + string.Join(" and ", l.Take(3))); if (r.Count >= 10) return r; }
+            }
+            return r;
+        }
+        [StructLayout(LayoutKind.Sequential, Pack = 4)] struct FileId { public uint Attr; public long Created, Accessed, Written; public uint Serial, SizeHigh, SizeLow, Links, IndexHigh, IndexLow; }
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle h, out FileId info);
+        // which file it is on the drive, and a print of 16 spots of 64 KB (its start and end too); false = couldn't be read, or it changed
+        static bool Spots(string path, long size, out string id, out string print)
+        {
+            id = print = ""; const int Spot = 65536, N = 16;
+            try
+            {
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.RandomAccess))
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                {
+                    FileId i; if (fs.Length != size || !GetFileInformationByHandle(fs.SafeFileHandle, out i)) return false;
+                    id = i.Serial.ToString("x8", CultureInfo.InvariantCulture) + i.IndexHigh.ToString("x8", CultureInfo.InvariantCulture) + i.IndexLow.ToString("x8", CultureInfo.InvariantCulture);
+                    var buf = new byte[Spot]; bool whole = size <= (long)Spot * N; int spots = whole ? (int)((size + Spot - 1) / Spot) : N;
+                    for (int s = 0; s < spots; s++)
+                    {
+                        long at = whole ? (long)s * Spot : (size - Spot) * s / (N - 1); int want = (int)Math.Min(Spot, size - at), have = 0, n;
+                        fs.Seek(at, SeekOrigin.Begin); while (have < want && (n = fs.Read(buf, have, want - have)) > 0) have += n;
+                        if (have < want) return false; sha.TransformBlock(buf, 0, have, null, 0);
+                    }
+                    sha.TransformFinalBlock(buf, 0, 0); print = Convert.ToBase64String(sha.Hash); return true;
+                }
+            }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } catch (EntryPointNotFoundException) { return false; } catch (DllNotFoundException) { return false; }
         }
         // per folder: size on the first and last day kept in the time asked; and the "same file twice" lines of the last day
         public static List<Tuple<string, long, long>> Storage(DateTime from, out List<string> twice)
@@ -229,6 +320,7 @@ namespace AdeeboMeter
                             var c = line.Split(','); if (c.Length < 3) continue; DateTime d;
                             if (!DateTime.TryParseExact(c[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d < from) continue;
                             if (c[1] == "*twice") { if (c[0] != lastDay) twice.Clear(); twice.Add(c[2]); lastDay = c[0]; continue; }
+                            if (c[1] == "*part") continue;   /* a folder not read to its end that day: its size stays the last full one */
                             long v; if (!long.TryParse(c[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out v)) continue;
                             if (!first.ContainsKey(c[1])) first[c[1]] = v; lastV[c[1]] = v; if (string.CompareOrdinal(c[0], lastDay) > 0) { lastDay = c[0]; twice.Clear(); }
                         }
@@ -244,14 +336,45 @@ namespace AdeeboMeter
     static class AgentTokens
     {
         static DateTime next = DateTime.MinValue; static volatile bool busy;
-        static readonly Regex ClaudeUse = new Regex("\"usage\"\\s*:\\s*\\{([^{}]*)\\}", RegexOptions.Compiled), Num = new Regex("\"(input_tokens|output_tokens|cache_creation_input_tokens|cache_read_input_tokens|cached_input_tokens)\"\\s*:\\s*([0-9]+)", RegexOptions.Compiled);
-        static readonly Regex MsgId = new Regex("\"id\"\\s*:\\s*\"(msg_[A-Za-z0-9]+)\"", RegexOptions.Compiled), Stamp = new Regex("\"timestamp\"\\s*:\\s*\"([0-9T:\\-\\.Z+]+)\"", RegexOptions.Compiled), CodexTotal = new Regex("\"total_token_usage\"\\s*:\\s*\\{([^{}]*)\\}", RegexOptions.Compiled);
+        static readonly Regex Num = new Regex("\"(input_tokens|output_tokens|cached_input_tokens)\"\\s*:\\s*([0-9]+)", RegexOptions.Compiled);
+        static readonly Regex Stamp = new Regex("\"timestamp\"\\s*:\\s*\"([0-9T:\\-\\.Z+]+)\"", RegexOptions.Compiled), CodexTotal = new Regex("\"total_token_usage\"\\s*:\\s*\\{([^{}]*)\\}", RegexOptions.Compiled);
+        const string OnFile = "ai-tokens-on.txt", IdsFile = "ai-tokens-ids.txt", PosFile = "ai-tokens-pos.txt"; static int marked = -1;   /* 1: the mark is there, 0: it's gone, -1: not looked yet */
+        static bool On { get { return Cfg.AiTokens && Cfg.AgentWatch && Cfg.History && !Cfg.Paused; } }
         public static void Tick()
         {
-            if (!Cfg.AiTokens || !Cfg.AgentWatch || !Cfg.History || busy || Clock.Mono < next) return;
+            if (!On) { if (marked != 0) { Store.Delete(OnFile); marked = File.Exists(Store.PathOf(OnFile)) ? -1 : 0; } return; }
+            if (marked != 1) { if (!MarkOn(OnFile, DateTime.Now)) return; marked = 1; }
+            if (busy || Clock.Mono < next) return;
             next = Clock.Mono.AddMinutes(10); busy = true;
             Task.Factory.StartNew(() => { try { Read(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tokens: " + e.Message); } finally { busy = false; } });
         }
+        // 22 Dec: when counting was last switched on. A mark that is there stays (a restart isn't a switch); one dated ahead of now
+        // (the clock was wrong) is written again. False = it can't be read or written now: nothing is counted until it can
+        internal static bool MarkOn(string file, DateTime now)
+        {
+            DateTime at; if (!Mark(file, out at)) return false; if (at != DateTime.MinValue && at <= now.AddMinutes(5)) return true;
+            Store.Write(file, new[] { new[] { now.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fff'Z'", CultureInfo.InvariantCulture) } });
+            return Mark(file, out at) && at != DateTime.MinValue;
+        }
+        // a file that holds one time (Store.Read passes over a line of one column). MinValue: no file; false: it's there but can't be read
+        internal static bool Mark(string file, out DateTime at)
+        {
+            at = DateTime.MinValue; string f = Store.PathOf(file), l;
+            try { if (!File.Exists(f)) return true; using (var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var rd = new StreamReader(fs)) l = rd.ReadLine(); }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+            DateTime t; if (DateTime.TryParse((l ?? "").Split('\t')[0], CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out t)) at = t; return true;
+        }
+        // 22 Dec: nothing written before this is ever added: the last "Delete all saved history", the moment counting was last
+        // switched on, or the end of a pause - the latest of them. MaxValue: not known now, so nothing is read
+        internal static DateTime NotBefore
+        {
+            get
+            {
+                DateTime on, cleared; if (!Mark(OnFile, out on) || on == DateTime.MinValue || !Mark("ledger-cleared.txt", out cleared)) return DateTime.MaxValue;
+                return Latest(on, cleared, Ledger.Cleared(), Cfg.PausedUntil);   /* a pause still running never gets here (On) */
+            }
+        }
+        internal static DateTime Latest(params DateTime[] t) { return t.Max(); }
         // 21 Dec (the outside review): bounded. A 64 KB buffer, one record at a time; at most 16 MB per file and 64 MB in all per
         // run, and 15 seconds - the rest waits for the next run. A record over 1 MB is skipped (and counted), never re-read.
         // Recent files first; a file seen for the first time counts from its start only if it began in the last 2 days,
@@ -259,37 +382,50 @@ namespace AdeeboMeter
         internal const int LineCap = 1 << 20; internal static long FileCap = 16L << 20, RunCap = 64L << 20; public static volatile int Skipped;
         static void Read()
         {
-            var pos = Store.Read("ai-tokens-pos.txt", 6000).Where(r => r.Length >= 6).GroupBy(r => r[0], StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            int epoch = Days.Epoch; var from = NotBefore; DateTime none; if (from == DateTime.MaxValue || !Mark(IdsFile, out none) || !Mark(PosFile, out none)) return;   /* a file in use: the next run, or everything would be counted again */
+            var pos = Store.Read(PosFile, 6000).Where(r => r.Length >= 6).GroupBy(r => r[0], StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var ids = new Ids(Store.Read(IdsFile, Ids.Max));
+            ReadIn(Environment.ExpandEnvironmentVariables(@"%USERPROFILE%\.claude\projects"), Environment.ExpandEnvironmentVariables(@"%USERPROFILE%\.codex\sessions"), pos, ids, from,
+                () => Days.Epoch != epoch || !On, (agent, day, t) => Days.Add(agent, 0, 0, t[0], t[1], t[2], day));
+            if (ids.Changed) Store.Write(IdsFile, ids.Rows());
+            Store.Write(PosFile, pos.Values.Where(r => { DateTime d; return !DateTime.TryParseExact(r[2], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d >= DateTime.Today.AddDays(-7); }).OrderByDescending(r => r[2], StringComparer.Ordinal).Take(5000));
+            if (Days.Epoch == epoch) Days.Save();
+        }
+        static string[] Row(string file, long at, double pin, double pout, double pc) { return new[] { file, at.ToString(CultureInfo.InvariantCulture), DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), pin.ToString("0", CultureInfo.InvariantCulture), pout.ToString("0", CultureInfo.InvariantCulture), pc.ToString("0", CultureInfo.InvariantCulture) }; }
+        // the reading itself (the self-test gives it folders of its own). stop: the history was deleted or counting went off meanwhile -
+        // what was just read isn't added and the reading ends
+        internal static void ReadIn(string claudeDir, string codexDir, Dictionary<string, string[]> pos, Ids ids, DateTime notBefore, Func<bool> stop, Action<string, DateTime, double[]> add)
+        {
             var since = DateTime.Now.AddDays(-2); var sw = System.Diagnostics.Stopwatch.StartNew(); long run = 0;
-            foreach (var src in new[] { new[] { "Claude Code", @"%USERPROFILE%\.claude\projects" }, new[] { "Codex", @"%USERPROFILE%\.codex\sessions" } })
+            foreach (var src in new[] { new[] { "Claude Code", claudeDir }, new[] { "Codex", codexDir } })
             {
-                string dir = Environment.ExpandEnvironmentVariables(src[1]); if (!Directory.Exists(dir)) continue;
+                string dir = src[1]; if (!Directory.Exists(dir)) continue; bool claude = src[0] == "Claude Code";
                 var files = new List<FileInfo>();
                 try { foreach (var f in new DirectoryInfo(dir).EnumerateFiles("*.jsonl", SearchOption.AllDirectories)) { try { if (f.LastWriteTime >= since) files.Add(f); } catch (IOException) { } if (files.Count > 20000) break; } }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; }
                 foreach (var fi in files.OrderByDescending(f => f.LastWriteTime).Take(2000))
                 {
+                    if (stop()) return;
                     if (run >= RunCap || sw.Elapsed.TotalSeconds > 15) break;
                     string[] p; long from; double pin = 0, pout = 0, pc = 0;
                     if (pos.TryGetValue(fi.FullName, out p)) { long.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out from); double.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out pin); double.TryParse(p[4], NumberStyles.Float, CultureInfo.InvariantCulture, out pout); double.TryParse(p[5], NumberStyles.Float, CultureInfo.InvariantCulture, out pc); }
-                    else from = fi.CreationTime >= since ? 0 : fi.Length;
+                    else if (fi.CreationTime >= since) from = 0;
+                    else { from = fi.Length; if (!claude) pin = -1; }   /* -1: an old Codex session's totals so far aren't known; the first one read is where counting starts (22 Dec: all of it was added) */
                     if (from > fi.Length) from = 0;   /* the file was cut short or replaced */
-                    if (from == fi.Length) { pos[fi.FullName] = new[] { fi.FullName, from.ToString(CultureInfo.InvariantCulture), DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), pin.ToString("0", CultureInfo.InvariantCulture), pout.ToString("0", CultureInfo.InvariantCulture), pc.ToString("0", CultureInfo.InvariantCulture) }; continue; }
-                    var sums = new Dictionary<DateTime, double[]>(); var seen = new HashSet<string>(); bool claude = src[0] == "Claude Code";
-                    long end;
+                    if (from == fi.Length) { pos[fi.FullName] = Row(fi.FullName, from, pin, pout, pc); continue; }
+                    var sums = new Dictionary<DateTime, double[]>(); long end; bool whole = true;
                     try
                     {
                         using (var fs = new FileStream(fi.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                            end = Lines(fs, from, Math.Min(FileCap, RunCap - run), line => { if (claude) Claude1(line, sums, seen); else Codex1(line, sums, ref pin, ref pout, ref pc); });
+                            end = Lines(fs, from, Math.Min(FileCap, RunCap - run), line => { if (claude) Claude1(line, sums, ids, notBefore); else Codex1(line, sums, ref pin, ref pout, ref pc, notBefore); });
                     }
-                    catch (IOException) { continue; }
+                    catch (IOException) { end = from; whole = false; } catch (UnauthorizedAccessException) { end = from; whole = false; }
+                    if (stop()) return;
                     run += end - from;
-                    foreach (var s1 in sums) Days.Add(src[0], 0, 0, s1.Value[0], s1.Value[1], s1.Value[2], s1.Key);
-                    pos[fi.FullName] = new[] { fi.FullName, end.ToString(CultureInfo.InvariantCulture), DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), pin.ToString("0", CultureInfo.InvariantCulture), pout.ToString("0", CultureInfo.InvariantCulture), pc.ToString("0", CultureInfo.InvariantCulture) };
+                    if (whole || claude) foreach (var s1 in sums) add(src[0], s1.Key, s1.Value);   /* a Claude file that failed half way: its ids are remembered, so what was read is added now; Codex goes by its totals and is read again */
+                    if (whole) pos[fi.FullName] = Row(fi.FullName, end, pin, pout, pc);
                 }
             }
-            Store.Write("ai-tokens-pos.txt", pos.Values.Where(r => { DateTime d; return !DateTime.TryParseExact(r[2], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d >= DateTime.Today.AddDays(-7); }).OrderByDescending(r => r[2], StringComparer.Ordinal).Take(5000));
-            Days.Save();
         }
         // whole lines from a position, one at a time, through a 64 KB buffer; returns where the last whole line ended.
         // A line longer than LineCap is skipped to its end (counted in Skipped). At most `budget` bytes are read.
@@ -312,27 +448,112 @@ namespace AdeeboMeter
             if (over && done == from && read >= budget) return at;   /* gaps4: one record bigger than the whole budget - passed over, or it was read again every 10 minutes for ever */
             return done;
         }
-        static void Claude1(string l, Dictionary<DateTime, double[]> r, HashSet<string> seen)
+        // 22 Dec: which messages were counted, and how much of each - across files, runs and restarts. Claude Code writes one message
+        // several times while it streams and copies messages into other session files; each was counted again. Only a hash of the id
+        // and the numbers are kept, the newest 8,000, and only in memory while a read runs.
+        internal sealed class Ids
+        {
+            internal const int Max = 8000; sealed class R { public double In, Out, Cached; public long Seq; }
+            Dictionary<ulong, R> map = new Dictionary<ulong, R>(); long seq; internal bool Changed;
+            internal int Count { get { return map.Count; } }
+            internal Ids() { }
+            internal Ids(IEnumerable<string[]> rows)
+            {
+                foreach (var r in rows) { ulong h; if (r.Length >= 4 && ulong.TryParse(r[0], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out h)) map[h] = new R { In = Store.D(r[1]), Out = Store.D(r[2]), Cached = Store.D(r[3]), Seq = ++seq }; }
+            }
+            // FNV-1a, 64 bits: the same on every PC and in every version (string.GetHashCode isn't)
+            internal static ulong Hash(string id) { ulong h = 14695981039346656037UL; unchecked { foreach (char c in id) { h ^= c; h *= 1099511628211UL; } } return h; }
+            // the message's numbers in, what isn't counted yet out
+            internal void New(string id, ref double tin, ref double tout, ref double tc)
+            {
+                ulong h = Hash(id); R r; if (!map.TryGetValue(h, out r)) { if (map.Count >= Max * 2) Trim(); map[h] = r = new R(); Changed = true; }
+                r.Seq = ++seq; double a = Math.Max(0, tin - r.In), b = Math.Max(0, tout - r.Out), c = Math.Max(0, tc - r.Cached);
+                if (a > 0 || b > 0 || c > 0) { r.In += a; r.Out += b; r.Cached += c; Changed = true; }
+                tin = a; tout = b; tc = c;
+            }
+            void Trim() { map = map.OrderByDescending(x => x.Value.Seq).Take(Max).ToDictionary(x => x.Key, x => x.Value); }
+            internal List<string[]> Rows() { if (map.Count > Max) Trim(); return map.OrderBy(x => x.Value.Seq).Select(x => new[] { x.Key.ToString("x16", CultureInfo.InvariantCulture), x.Value.In.ToString("0", CultureInfo.InvariantCulture), x.Value.Out.ToString("0", CultureInfo.InvariantCulture), x.Value.Cached.ToString("0", CultureInfo.InvariantCulture) }).ToList(); }
+        }
+        // one record read once from left to right: message.id, the numbers directly inside message.usage and the record's own
+        // timestamp. Everything else (what was said, tool input, tool results) is passed over, so a "usage" in there isn't counted;
+        // objects and lists inside usage are passed over too (22 Dec: with them there, the message counted as nothing)
+        sealed class Rec
+        {
+            readonly string s; int i; public string Id = "", Time = ""; public bool Usage; public double In, Out, Cached;
+            public Rec(string line) { s = line; }
+            public bool Read() { Ws(); return i < s.Length && s[i] == '{' && Obj(0); }
+            void Ws() { while (i < s.Length && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n' || s[i] == '\uFEFF')) i++; }
+            // a string: from the character after its quote to the one before its last quote
+            bool Str(out int a, out int n) { a = ++i; n = 0; while (i < s.Length) { char c = s[i]; if (c == '\\') { i += 2; continue; } if (c == '"') { n = i - a; i++; return true; } i++; } return false; }
+            bool Is(int a, int n, string w) { return n == w.Length && string.CompareOrdinal(s, a, w, 0, n) == 0; }
+            bool Skip()
+            {
+                int a, n, deep = 0;
+                while (i < s.Length)
+                {
+                    char c = s[i];
+                    if (c == '"') { if (!Str(out a, out n)) return false; if (deep == 0) return true; continue; }
+                    if (c == '{' || c == '[') deep++;
+                    else if (c == '}' || c == ']') { if (deep == 0) return true; if (--deep == 0) { i++; return true; } }   /* at depth 0 it closes what this value is in: a number or a word ends here */
+                    else if (c == ',' && deep == 0) return true;
+                    i++;
+                }
+                return false;
+            }
+            // at: 0 the record, 1 message, 2 message.usage
+            bool Obj(int at)
+            {
+                i++; Ws(); if (i < s.Length && s[i] == '}') { i++; return true; }
+                while (i < s.Length)
+                {
+                    int k, kn, v, vn; if (s[i] != '"' || !Str(out k, out kn)) return false;
+                    Ws(); if (i >= s.Length || s[i] != ':') return false; i++; Ws(); if (i >= s.Length) return false; char c = s[i];
+                    if (at == 0 && c == '"' && Is(k, kn, "timestamp")) { if (!Str(out v, out vn)) return false; if (vn < 64) Time = s.Substring(v, vn); }
+                    else if (at == 0 && c == '{' && Is(k, kn, "message")) { if (!Obj(1)) return false; }
+                    else if (at == 1 && c == '"' && Is(k, kn, "id")) { if (!Str(out v, out vn)) return false; if (vn < 512) Id = s.Substring(v, vn); }
+                    else if (at == 1 && c == '{' && Is(k, kn, "usage")) { Usage = true; if (!Obj(2)) return false; }
+                    else if (at == 2 && c >= '0' && c <= '9')
+                    {
+                        v = i; if (!Skip()) return false; double d;
+                        if (i - v < 20 && double.TryParse(s.Substring(v, i - v).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d))
+                        {
+                            if (Is(k, kn, "input_tokens") || Is(k, kn, "cache_creation_input_tokens")) In += d;
+                            else if (Is(k, kn, "output_tokens")) Out += d;
+                            else if (Is(k, kn, "cache_read_input_tokens")) Cached += d;
+                        }
+                    }
+                    else if (!Skip()) return false;
+                    Ws(); if (i >= s.Length) return false; if (s[i] == '}') { i++; return true; }
+                    if (s[i] != ',') return false; i++; Ws();
+                }
+                return false;
+            }
+        }
+        static void Claude1(string l, Dictionary<DateTime, double[]> r, Ids ids, DateTime notBefore)
         {
             if (l.IndexOf("\"usage\"", StringComparison.Ordinal) < 0) return;
-            var u = ClaudeUse.Match(l); if (!u.Success) return;
-            var id = MsgId.Match(l); if (id.Success && !seen.Add(id.Groups[1].Value)) return;
-            double tin = 0, tout = 0, tc = 0;
-            foreach (Match m in Num.Matches(u.Groups[1].Value)) { double v = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); switch (m.Groups[1].Value) { case "input_tokens": case "cache_creation_input_tokens": tin += v; break; case "output_tokens": tout += v; break; case "cache_read_input_tokens": tc += v; break; } }
-            var day = DayOf(l); double[] a; if (!r.TryGetValue(day, out a)) r[day] = a = new double[3]; a[0] += tin; a[1] += tout; a[2] += tc;
+            var u = new Rec(l); if (!u.Read() || !u.Usage) return;
+            double tin = u.In, tout = u.Out, tc = u.Cached; if (u.Id != "") ids.New(u.Id, ref tin, ref tout, ref tc);
+            var at = Time(u.Time); if (at < notBefore || tin + tout + tc <= 0) return;   /* an old line's id is remembered above, so a later copy of it adds nothing */
+            double[] a; if (!r.TryGetValue(at.Date, out a)) r[at.Date] = a = new double[3]; a[0] += tin; a[1] += tout; a[2] += tc;
         }
-        static void Codex1(string l, Dictionary<DateTime, double[]> r, ref double prevIn, ref double prevOut, ref double prevC)
+        static void Codex1(string l, Dictionary<DateTime, double[]> r, ref double prevIn, ref double prevOut, ref double prevC, DateTime notBefore)
         {
             if (l.IndexOf("total_token_usage", StringComparison.Ordinal) < 0) return;
             var u = CodexTotal.Match(l); if (!u.Success) return; double tin = 0, tout = 0, tc = 0;
             foreach (Match m in Num.Matches(u.Groups[1].Value)) { double v = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); if (m.Groups[1].Value == "input_tokens") tin = v; else if (m.Groups[1].Value == "output_tokens") tout = v; else if (m.Groups[1].Value == "cached_input_tokens") tc = v; }
+            var s = Stamp.Match(l); var at = Time(s.Success ? s.Groups[1].Value : "");
+            if (prevIn < 0 || at < notBefore) { prevIn = tin; prevOut = tout; prevC = tc; return; }   /* the totals move on, nothing is added */
             if (tin < prevIn || tout < prevOut) { prevIn = prevOut = prevC = 0; }
-            var day = DayOf(l); double[] a; if (!r.TryGetValue(day, out a)) r[day] = a = new double[3];
+            double[] a; if (!r.TryGetValue(at.Date, out a)) r[at.Date] = a = new double[3];
             a[0] += Math.Max(0, (tin - tc) - (prevIn - prevC)); a[1] += tout - prevOut; a[2] += Math.Max(0, tc - prevC); prevIn = tin; prevOut = tout; prevC = tc;
         }
         // the self-test's way in: whole lists of lines
-        internal static Dictionary<DateTime, double[]> Claude(IEnumerable<string> lines) { var r = new Dictionary<DateTime, double[]>(); var seen = new HashSet<string>(); foreach (var l in lines) Claude1(l, r, seen); return r; }
-        internal static Dictionary<DateTime, double[]> Codex(IEnumerable<string> lines, ref double prevIn, ref double prevOut, ref double prevC) { var r = new Dictionary<DateTime, double[]>(); foreach (var l in lines) Codex1(l, r, ref prevIn, ref prevOut, ref prevC); return r; }
-        static DateTime DayOf(string line) { var s = Stamp.Match(line); DateTime t; return s.Success && DateTime.TryParse(s.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t) ? t.ToLocalTime().Date : DateTime.Today; }
+        internal static Dictionary<DateTime, double[]> Claude(IEnumerable<string> lines) { return Claude(lines, new Ids(), DateTime.MinValue); }
+        internal static Dictionary<DateTime, double[]> Claude(IEnumerable<string> lines, Ids ids, DateTime notBefore) { var r = new Dictionary<DateTime, double[]>(); foreach (var l in lines) Claude1(l, r, ids, notBefore); return r; }
+        internal static Dictionary<DateTime, double[]> Codex(IEnumerable<string> lines, ref double prevIn, ref double prevOut, ref double prevC) { return Codex(lines, ref prevIn, ref prevOut, ref prevC, DateTime.MinValue); }
+        internal static Dictionary<DateTime, double[]> Codex(IEnumerable<string> lines, ref double prevIn, ref double prevOut, ref double prevC, DateTime notBefore) { var r = new Dictionary<DateTime, double[]>(); foreach (var l in lines) Codex1(l, r, ref prevIn, ref prevOut, ref prevC, notBefore); return r; }
+        // a record's own time, here; one without a time counts as now
+        static DateTime Time(string stamp) { DateTime t; return DateTime.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t) ? t.ToLocalTime() : DateTime.Now; }
     }
 }
