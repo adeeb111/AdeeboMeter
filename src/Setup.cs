@@ -414,7 +414,7 @@ namespace AdeeboMeter
             st = remove ? St.AskRemove : St.Offer;
             Text = remove ? "Remove AdeeboMeter" : "AdeeboMeter";
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size((int)(460 * S), (int)((remove ? 400 : 540) * S));
+            ClientSize = new Size((int)(460 * S), (int)((remove ? 400 : 572) * S));
             BackColor = Theme.Card; ShowInTaskbar = true; KeyPreview = true;
             try { Icon = Theme.MakeIcon(32); } catch { }
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
@@ -513,14 +513,15 @@ namespace AdeeboMeter
                 for (int i = 0; i < 3; i++)
                 {
                     using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, L.IsRtl ? W - bx - 9 * S : bx, y + 5 * S, 9 * S, 9 * S);
-                    // 22 Dec: a line longer than the window ran out of its right edge ("...from the net"): it gets just small enough to fit
-                    string line = L.T(lines[i]); var side = L.IsRtl ? Dir(line) | TextFormatFlags.Right : 0; int lx = (int)(bx + 22 * S), room = (int)(W - 20 * S) - lx;
-                    int tx = L.IsRtl ? (int)W - lx - room : lx; int wide = TextRenderer.MeasureText(g, line, fBody, new Size(9999, 99), TextFormatFlags.NoPadding).Width;
-                    if (wide <= room) TextRenderer.DrawText(g, line, fBody, new Rectangle(tx, (int)y, room, (int)(26 * S)), Theme.Sub, side | TextFormatFlags.NoPadding);
-                    else using (var f = new Font(fBody.FontFamily, Math.Max(9 * S, fBody.Size * room / wide * 0.985f), fBody.Style, fBody.Unit)) TextRenderer.DrawText(g, line, f, new Rectangle(tx, (int)y, room, (int)(26 * S)), Theme.Sub, side | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
-                    y += 28 * S;
+                    // 22 Dec: a line longer than the window ran out of its right edge
+                    string line = L.T(lines[i]); int tall = (int)(28 * S); var side = L.IsRtl ? Dir(line) | TextFormatFlags.Right : 0; int lx = (int)(bx + 22 * S), room = (int)(W - 20 * S) - lx;
+                    int tx = L.IsRtl ? (int)W - lx - room : lx;
+                    // it goes on under itself: it ran out of the window, and shrinking it still cut its end
+                    var fl = side | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding; int high = TextRenderer.MeasureText(g, line, fBody, new Size(room - (int)(6 * S), 9999), fl).Height;
+                    TextRenderer.DrawText(g, line, fBody, new Rectangle(tx, (int)y, room, high + (int)(4 * S)), Theme.Sub, fl); tall = Math.Max(tall, high + (int)(8 * S));
+                    y += tall;
                 }
-                y += 14 * S;
+                y += 6 * S;
                 // Start with Windows - a switch
                 var sw = new RectangleF(L.IsRtl ? bx : W - 58 * S - 42 * S, y, 42 * S, 24 * S); Hot("auto", new RectangleF(bx, y - 4 * S, W - 2 * bx, 32 * S));
                 TextRenderer.DrawText(g, L.T("Start with Windows"), fBody, new Rectangle((int)bx, (int)(y + 2 * S), (int)(W - 2 * bx), (int)(26 * S)), Theme.Ink, (L.IsRtl ? Dir(L.T("Start with Windows")) | TextFormatFlags.Right : 0) | TextFormatFlags.NoPadding);

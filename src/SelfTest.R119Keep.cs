@@ -109,6 +109,17 @@ namespace AdeeboMeter
                 }
                 finally { AppTrack.ResetForTest(); AppHistory.ResetForTest(); } end(bad);
             }));
+            T("r119 keep: the drive walk waits for the picked hour, and for the soft run's own checks", () =>
+            {
+                var bad = new List<string>(); var d = new DateTime(2026, 12, 22, 10, 55, 0);
+                if (DriveCheck.QuietMay(d, 11, true, 9999)) bad.Add("before the hour"); if (!DriveCheck.QuietMay(d.AddMinutes(6), 11, true, 300)) bad.Add("after the hour"); if (DriveCheck.QuietMay(d.AddMinutes(6), 11, false, 300)) bad.Add("before the soft run's checks");
+                if (!DriveCheck.QuietMay(d, -1, false, 1800)) bad.Add("left alone for half an hour"); if (!DriveCheck.QuietMay(d, -2, false, 300)) bad.Add("no soft run: the weekly check as before"); end(bad);
+            });
+            T("r119 keep: a new install stays new until nearly every check has its answer", () =>
+            {
+                var bad = new List<string>(); var ids = Enumerable.Range(0, 68).Select(i => "c" + i).ToList();
+                if (!SoftRun.NewHere(ids, id => int.Parse(id.Substring(1)) < 15 ? DateTime.Now : (DateTime?)null)) bad.Add("15 of 68 done isn't settled"); if (SoftRun.NewHere(ids, id => int.Parse(id.Substring(1)) < 64 ? DateTime.Now : (DateTime?)null)) bad.Add("4 left is"); end(bad);
+            });
             T("r119 keep: memory is tidied once a day with the window open too, never while someone is at the PC", () =>
             {
                 var bad = new List<string>(); if (!AppCtx.DailyTrim(25, false, 400) || !AppCtx.DailyTrim(25, true, 1900)) bad.Add("not after a day"); if (AppCtx.DailyTrim(25, true, 400) || AppCtx.DailyTrim(25, false, 10) || AppCtx.DailyTrim(5, false, 9000)) bad.Add("while the PC is in use, or too often");

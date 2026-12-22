@@ -68,7 +68,7 @@ namespace AdeeboMeter
             }
             if (Clock.Since(wroteAt).TotalMinutes >= 5) Flush(false);
         }
-        internal static void Say(Event e) { e.Off = !SoftRun.Recorded(); lock (k) { waitE.Add(e); if (waitE.Count > 1000) waitE.RemoveRange(0, waitE.Count - 1000); } }
+        internal static void Say(Event e) { e.Off |= !SoftRun.Recorded(); lock (k) { waitE.Add(e); if (waitE.Count > 1000) waitE.RemoveRange(0, waitE.Count - 1000); } }
         // no agent runs: the last lines still get written
         internal static void Idle(DateTime t) { bool some; lock (k) some = minute.Count + waitP.Count + waitE.Count > 0; if (some && Clock.Since(wroteAt).TotalMinutes >= 5) Flush(true); }
         static void Close() { if (minute.Count == 0) return; waitP.Add(Mean(minute)); minute = new List<Point>(); if (waitP.Count > 1500) waitP.RemoveRange(0, waitP.Count - 1500); }   /* under k */

@@ -69,6 +69,9 @@ namespace AdeeboMeter
         internal static bool Late(DateTime? last, DateTime now) { return last == null || now - last.Value >= TimeSpan.FromHours(24) || last.Value > now.AddMinutes(5); }
         static DateTime upSince = DateTime.MinValue;
         internal static bool SettledIn(double min) { if (upSince == DateTime.MinValue) upSince = Clock.Mono; return (Clock.Mono - upSince).TotalMinutes >= min; }
+        // 22 Dec: a picked hour holds for a quiet PC too (a walk began at 10:55 for 11:00, and the soft run waited behind it); from then on the
+        // soft run's own checks go first, unless the PC has been left alone for half an hour
+        internal static bool QuietMay(DateTime now, int hour, bool caughtUp, double idle) { return hour == -2 || SoftRun.HourCame(now, hour) && (caughtUp || idle >= 1800); }
         static volatile bool catchUp;   /* the walk going now is such a catch-up */
         // this thread into (or out of) Windows' background mode; false where Windows can't
         public static bool Background(bool on) { try { return SetThreadPriority(GetCurrentThread(), on ? BackgroundBegin : BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; return false; } }
@@ -80,6 +83,7 @@ namespace AdeeboMeter
             if (!Cfg.DriveWeekly || Running != "" || SoftRun.Running || looking || SelfTest.Running || Clock.Mono < nextLook) return;
             nextLook = Clock.Mono.AddMinutes(1);
             bool quiet = Quiet(300), late = !quiet && Cfg.SoftHour != -2 && SoftRun.HourCame(DateTime.Now, Cfg.SoftHour) && SettledIn(10) && Gentle() && SoftRun.CaughtUp(); if (!quiet && !late) return;
+            if (quiet && !QuietMay(DateTime.Now, Cfg.SoftHour, SoftRun.CaughtUp(), IdleSeconds())) return;
             looking = true;
             ThreadPool.QueueUserWorkItem(delegate
             {

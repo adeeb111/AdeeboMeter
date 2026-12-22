@@ -11,6 +11,8 @@ What this version doesn't do well yet, or what wasn't tested, and what you can d
 - **Name lookups on Home:** the number is an average, so it can lag about a minute behind a sudden slowdown.
 - **Memory with a screen reader:** in normal use the window stays around 65-75 MB. When a screen reader or another program reads its pages, it went up to 107 MB, over our own 99 MB limit. Close the window when you are done with it.
 - **Settings during a PC diagnosis:** the Settings page can stop for about 2 seconds while a PC diagnosis runs.
+- **200% scaling on a small screen:** at 1600 pixels wide, the View button covers part of the Language button. Use 175% or a wider screen.
+- **Recording switched off:** the AI page and its answers still show those minutes until you close AdeeboMeter; they are never saved.
 - **The terminal from PowerShell:** `AdeeboMeter.exe ... > file` writes an empty file; use `| Out-String` instead. Errors come on the normal output, and `--help` opens the window.
 - **Kept answers:** a page can open with an answer from earlier today or yesterday. Look at its time, and press Check again for a live one.
 - **Connections:** very short connections can be missed, and where UDP and QUIC traffic goes isn't shown. For a full record, use a live capture with Wireshark.
