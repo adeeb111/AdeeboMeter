@@ -40,8 +40,9 @@ namespace AdeeboMeter
             r.Others = Whose.Others(m); r.VpnPart = m.VpnWay != 1; if (m.VpnWay == 0) vpn = false;   /* a split VPN carries company traffic only: a dead internet isn't its doing */
             // 1. this PC
             set(0, -2, "");
-            if (ad == "") { set(0, 2, "no network connection is up"); for (int i = 1; i < 6; i++) set(i, 3, "skipped"); Verdict(r, vpn); changed(); return; }
-            set(0, 0, kind + (vpn ? " · VPN on" : ""));
+            bool noWay = ad == "" && Monitor.RealNicUp();   /* 22 Dec: an adapter is up, only the way out is missing - that is the router step's to say, not "no adapter" */
+            if (ad == "" && !noWay) { set(0, 2, "no network connection is up"); for (int i = 1; i < 6; i++) set(i, 3, "skipped"); Verdict(r, vpn); changed(); return; }
+            set(0, 0, (noWay ? "connected" : kind) + (vpn ? " · VPN on" : ""));
             bool v6only; lock (m.L) v6only = m.Gateway == "" && m.Gateway6 != "";
 
             if (halted(1)) { Verdict(r, vpn); changed(); return; }

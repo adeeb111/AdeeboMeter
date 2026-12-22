@@ -127,7 +127,7 @@ namespace AdeeboMeter
                             DateTime d;
                             if (n.Length < 10 || !DateTime.TryParseExact(n.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
                             if (!File.Exists(f)) continue;   /* its day was packed a moment ago, with its .packing */
-                            if (good && d < cut) { File.Delete(f); continue; }
+                            if (good && !Cfg.Unread && d < cut) { File.Delete(f); continue; }
                             // QA 21 Dec (BUG-13): a .packing left by a pack that stopped is finished now, whatever the day; a finished day's .csv is packed
                             if (day != f || (d < DateTime.Today && n.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))) Pack(day);
                         }

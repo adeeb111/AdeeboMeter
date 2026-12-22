@@ -19,7 +19,7 @@ namespace AdeeboMeter
         {
             { "everyday", new[] { "home", "", "home" } }, { "gamer", new[] { "gamer", "", "game" } }, { "streamer", new[] { "stream", "", "app" } },
             { "trader", new[] { "trade", "", "traffic" } }, { "engineer", new[] { "toolbox", "", "settings" } }, { "everything", new[] { "learn", "", "layout" } },
-            { "play-watch", new[] { "gamer", "stream", "game" } }, { "play-trade", new[] { "gamer", "trade", "game" } }, { "watch-trade", new[] { "stream", "trade", "app" } }, { "sports", new[] { "sports", "", "star" } }   /* T94-2: the Sports view's own colour and icon (as its page) */
+            { "play-watch", new[] { "gamer", "stream", "game" } }, { "play-trade", new[] { "gamer", "trade", "game" } }, { "watch-trade", new[] { "stream", "trade", "app" } }, { "ai", new[] { "ai", "", "ai" } }, { "sports", new[] { "sports", "", "star" } }   /* T94-2: the Sports view's own colour and icon (as its page) */
         };
         static string[] LookOf(string id) { string[] l; return ViewLook.TryGetValue(id, out l) ? l : new[] { "mine", "", "mood" }; }
         void SyncViewBtn() { var l = LookOf(Cfg.View); viewBtn.Set(Cfg.View == "" ? L.T("My setup") : Views.NameOf(Cfg.View), l[0], l[1] == "" ? l[0] : l[1], l[2]); }
@@ -231,6 +231,7 @@ namespace AdeeboMeter
     // the View button: the view's colours (both for a combination), its icon, "VIEW" over its name, and a chevron
     sealed class ViewButton : Control
     {
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
         string name = "", a1 = "home", a2 = "home", icon = "home"; bool hot, sel, down;
         public bool Selected { get { return sel; } set { if (sel != value) { sel = value; Invalidate(); } } }
         public ViewButton()

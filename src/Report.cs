@@ -59,7 +59,7 @@ namespace AdeeboMeter
         // What's wrong? measured itself (its "5. Names" step), so the JSON never says null next to "names work"
         static double DnsMs(Monitor m, GuideRun r)
         {
-            double d = m.Dns.Avg(6); if (!double.IsNaN(d)) return d;
+            double d = m.NamesMs(6); if (!double.IsNaN(d)) return d;
             var o = r.ObservedCopy().FirstOrDefault(x => x.Length > 3 && x[2].StartsWith("5. Names", StringComparison.Ordinal));
             if (o == null) return double.NaN;
             var mm = System.Text.RegularExpressions.Regex.Match(o[3], @"^(\d+(?:[.,]\d+)?)\s*ms");

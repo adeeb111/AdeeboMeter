@@ -229,6 +229,7 @@ namespace AdeeboMeter
     // Rounded, owner-drawn button: Primary (blue), Chip (filter / toggle) or Tab. Keyboard: Tab to focus, Enter / Space to press.
     sealed class PillButton : Control
     {
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
         public bool Action;   /* a small button that does something, drawn with a button's corner - a round chip is a choice */
         public enum K { Primary, Chip, Tab, Quiet }   /* Quiet: the outlined button beside a blue one */
         public readonly K Kind; bool sel, hot, down;
@@ -462,6 +463,7 @@ namespace AdeeboMeter
     // The big "Search anything" pill at the end of the tab row (PLAN 11.11a): looks like a box, opens the search (Ctrl+K / "/").
     sealed class SearchPill : Control
     {
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
         bool hot, down;
         protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
@@ -499,6 +501,7 @@ namespace AdeeboMeter
     // optional gold dot (points just earned)
     sealed class IconButton : Control
     {
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
         readonly string icon; bool hot, sel, down; public bool Dot;
         protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
@@ -853,7 +856,7 @@ namespace AdeeboMeter
     // A labelled on/off slider ("Details  ( o)"): click, Space or Enter flips it; the knob slides in a few frames.
     sealed class SlideSwitch : Control
     {
-        protected override AccessibleObject CreateAccessibilityInstance() { return new SwitchAccess(this, () => on); }
+        protected override AccessibleObject CreateAccessibilityInstance() { return new SwitchAccess(this, () => on, () => OnClick(EventArgs.Empty)); }
         bool on; float knob; readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer { Interval = 15 };
         public bool On { get { return on; } set { if (on != value) { on = value; if (Motion.On) anim.Start(); else knob = on ? 1 : 0; Invalidate(); AccessibilityNotifyClients(AccessibleEvents.StateChange, -1); } } }
         public SlideSwitch(string label, bool start)
@@ -888,18 +891,28 @@ namespace AdeeboMeter
         }
     }
 
+    // 22 Dec: a control of our own drawing said it was a button, but a screen reader's (or any automation's) press did nothing:
+    // Windows' own buttons bring the press along, a plain Control doesn't
+    class PressAccess : Control.ControlAccessibleObject
+    {
+        readonly Action press; readonly Control c;
+        public PressAccess(Control c, Action press) : base(c) { this.c = c; this.press = press; }
+        public override string DefaultAction { get { return "Press"; } }
+        public override void DoDefaultAction() { if (c.IsHandleCreated && c.Enabled) c.BeginInvoke(press); }
+    }
+
     // an on/off switch as a screen reader should hear it: a check button that says whether it's checked
-    sealed class SwitchAccess : Control.ControlAccessibleObject
+    sealed class SwitchAccess : PressAccess
     {
         readonly Func<bool> on;
-        public SwitchAccess(Control c, Func<bool> on) : base(c) { this.on = on; }
+        public SwitchAccess(Control c, Func<bool> on, Action press) : base(c, press) { this.on = on; }
         public override AccessibleRole Role { get { return AccessibleRole.CheckButton; } }
         public override AccessibleStates State { get { var st = base.State | AccessibleStates.Focusable; if (on()) st |= AccessibleStates.Checked; return st; } }
         public override string DefaultAction { get { return on() ? "Switch off" : "Switch on"; } }
     }
     sealed class ThemeSwitch : Control
     {
-        protected override AccessibleObject CreateAccessibilityInstance() { return new SwitchAccess(this, () => Theme.Dark); }
+        protected override AccessibleObject CreateAccessibilityInstance() { return new SwitchAccess(this, () => Theme.Dark, () => OnClick(EventArgs.Empty)); }
         public ThemeSwitch()
         {
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);

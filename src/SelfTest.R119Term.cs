@@ -70,6 +70,22 @@ namespace AdeeboMeter
                 string[] bt = { OverTime.BtSays(true, true), OverTime.BtSays(false, true), OverTime.BtSays(null, true), OverTime.BtSays(null, false) }; if (bt.Distinct().Count() != 4 || bt[0] != "connected now" || bt[1] != "paired, not connected") bad.Add("Bluetooth: " + string.Join(" / ", bt));
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("r119 access: every button and switch of our own drawing can be pressed by a screen reader", () =>
+            {
+                using (var f = new System.Windows.Forms.Form())
+                {
+                    var h = f.Handle; var bad = new List<string>(); int seen = 0;
+                    var kinds = typeof(FullView).Assembly.GetTypes().Where(t => t.Namespace == "AdeeboMeter" && t.BaseType == typeof(System.Windows.Forms.Control) && t.GetMethod("OnKeyDown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly) != null).ToList();
+                    Func<Type, System.Windows.Forms.Control> make = t => { var c = t.GetConstructors().OrderBy(x => x.GetParameters().Length).First(); return (System.Windows.Forms.Control)c.Invoke(c.GetParameters().Select(x => x.HasDefaultValue ? x.DefaultValue : x.ParameterType == typeof(string) ? "x" : x.ParameterType.IsValueType ? Activator.CreateInstance(x.ParameterType) : null).ToArray()); };
+                    foreach (var t in kinds.Where(z => z.Name.EndsWith("Button", StringComparison.Ordinal) || z.Name.EndsWith("Pill", StringComparison.Ordinal) || z.Name == "SlideSwitch"))
+                    {
+                        System.Windows.Forms.Control c; try { c = make(t); } catch (System.Reflection.TargetInvocationException e) { bad.Add(t.Name + " can't be made: " + e.InnerException.Message); continue; }
+                        using (c) { int n = 0; c.Click += delegate { n++; }; f.Controls.Add(c); var ch = c.Handle; c.AccessibilityObject.DoDefaultAction(); System.Windows.Forms.Application.DoEvents(); if (n != 1 || string.IsNullOrEmpty(c.AccessibilityObject.DefaultAction)) bad.Add(t.Name + " pressed " + n); else seen++; f.Controls.Remove(c); }
+                    }
+                    using (var th = new ThemeSwitch()) if (string.IsNullOrEmpty(th.AccessibilityObject.DefaultAction) || !(th.AccessibilityObject is PressAccess)) bad.Add("ThemeSwitch");
+                    if (seen < 7) bad.Add("only " + seen + " kinds"); if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+                }
+            });
             T("r119 term: a message cut off halfway is an error, a long list can be continued, not measured is null", () =>
             {
                 var bad = new List<string>(); int asked = 0; Func<string, Dictionary<string, object>, Tuple<bool, string>> fake = (t, a) => { asked++; return Tuple.Create(true, "x"); };

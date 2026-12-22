@@ -38,7 +38,7 @@ namespace AdeeboMeter
         {
             string kind, link; int sig; lock (M.L) { kind = M.Adapter == "" ? "" : M.AdapterKind; sig = M.WifiSignal; link = M.LinkSpeed ?? ""; }   /* 19 Dec (T14-5): no adapter found is "not yet", never the default "Cable" */
             bool wifi = kind == "Wi-Fi", cell = kind == "Cellular" || kind == "Mobile";
-            double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), dns = M.Dns.Avg(6);
+            double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), dns = M.NamesMs(6);
             var stops = new[] {
                 new object[] { "pc", L.T("This PC"), 0 },
                 new object[] { wifi ? "wifi" : cell ? "tower" : "switch", wifi ? (sig >= 0 ? sig + "%" : "Wi-Fi") : cell ? "4G/5G" : string.IsNullOrEmpty(kind) ? L.T("not yet") : L.T("Cable"), string.IsNullOrEmpty(kind) ? Levels.Unknown : wifi && sig >= 0 && sig < 40 ? 1 : 0 },   /* 17 Dec: no adapter known isn't a green "Cable" */

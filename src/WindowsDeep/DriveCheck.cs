@@ -62,6 +62,14 @@ namespace AdeeboMeter
         // nobody at the PC for that long (0: not asked), on mains power, no game or full-screen app, nothing else busy - the one rule for
         // work that may wait (this check and the daily soft run)
         public static bool Quiet(double idleSec) { return (idleSec <= 0 || IdleSeconds() >= idleSec) && !Saving() && !Presenting() && !PcBusy(); }
+        // 22 Dec (Adeeb: "it should have done a soft run"): on a PC in use all day the quiet never came, so PC Care and My storage had
+        // nothing, or an old answer. A result a day old, or none, is caught up on while you work: still background priority, still
+        // never on battery or in a game or full screen, only with the processor and disk well free, and not in the first 10 minutes
+        public static bool Gentle() { double c = cpuNow(), d = diskNow(); return !Saving() && !Presenting() && (double.IsNaN(c) || c <= 60) && (double.IsNaN(d) || d <= 60); }
+        internal static bool Late(DateTime? last, DateTime now) { return last == null || now - last.Value >= TimeSpan.FromHours(24) || last.Value > now.AddMinutes(5); }
+        static DateTime upSince = DateTime.MinValue;
+        internal static bool SettledIn(double min) { if (upSince == DateTime.MinValue) upSince = Clock.Mono; return (Clock.Mono - upSince).TotalMinutes >= min; }
+        static volatile bool catchUp;   /* the walk going now is such a catch-up */
         // this thread into (or out of) Windows' background mode; false where Windows can't
         public static bool Background(bool on) { try { return SetThreadPriority(GetCurrentThread(), on ? BackgroundBegin : BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; return false; } }
 
@@ -71,17 +79,17 @@ namespace AdeeboMeter
         {
             if (!Cfg.DriveWeekly || Running != "" || SoftRun.Running || looking || SelfTest.Running || Clock.Mono < nextLook) return;
             nextLook = Clock.Mono.AddMinutes(1);
-            if (!Quiet(300)) return;
+            bool quiet = Quiet(300), late = !quiet && Cfg.SoftHour != -2 && SettledIn(10) && Gentle() && SoftRun.CaughtUp(); if (!quiet && !late) return;
             looking = true;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                try { string d = Due(); if (d != null) Start(d, false); }
+                try { string d = Due(late); if (d != null) Start(d, false, late); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); }
                 finally { looking = false; }
             });
         }
         // the first local drive not checked for a week (or with a walk to finish), the system drive first
-        static string Due()
+        static string Due(bool lateOnly)
         {
             daily = null;
             foreach (var d in Storage.Drives())
@@ -90,6 +98,7 @@ namespace AdeeboMeter
                 lock (logged) if (logged.Add(d.Name)) { string fs = ""; try { fs = d.DriveFormat; } catch (Exception e) { if (e is OutOfMemoryException) throw; } Program.Log("drive check: " + d.Name + " \"" + Storage.DriveLabel(d) + "\" " + fs + (cloud ? " - cloud, never walked" : "")); }   /* once a run: what each drive looks like (to confirm the cloud rule) */
                 if (cloud) continue;
                 if (Waiting(d.Name)) continue;   /* 19 Dec PC review: its last walk failed or ran out of memory - not again every idle minute */
+                if (lateOnly) { if (Late(LastCheck(d.Name), DateTime.Now)) return d.Name; continue; }
                 if (File.Exists(Storage.PartialFor(d.Name))) return d.Name;
                 if (OldFormat(d.Name)) return d.Name;   /* kept before data folders had dates: leftovers need one more check */
                 var at = LastCheck(d.Name);
@@ -174,10 +183,11 @@ namespace AdeeboMeter
 
         // ---------- one walk. manual: Scan now. False when a walk already runs
         static readonly object gate = new object();
-        public static bool Start(string drive, bool manual)
+        public static bool Start(string drive, bool manual) { return Start(drive, manual, false); }
+        static bool Start(string drive, bool manual, bool late)
         {
             lock (gate) { if (Running != "") return false; Running = drive; }
-            Manual = manual; Note = "";
+            Manual = manual; catchUp = late; Note = "";
             var p = new Storage.Progress(); Prog = p;
             DateTime lastAsk = DateTime.MinValue; int lastAnswer = 0;
             p.Hold = delegate
@@ -189,14 +199,15 @@ namespace AdeeboMeter
                 if (Presenting()) wait = 5000;   /* a game or full-screen app: both wait */
                 else if (!Manual)
                 {
-                    if (IdleSeconds() < 60) wait = 3000;   /* someone is using the PC */
+                    if (catchUp) wait = Gentle() ? 0 : 5000;
+                    else if (IdleSeconds() < 60) wait = 3000;   /* someone is using the PC */
                     else if (Saving()) wait = 15000;       /* unplugged or Battery saver: the weekly check waits for the charger */
                     else if (PcBusy()) wait = 3000;
                 }
-                p.Duty = Manual ? (Saving() ? 3f : 1.5f) : 6f;   /* sleep this many times as long as it worked: Scan now ~40% of one core, weekly ~15% */
+                p.Duty = Manual ? (Saving() ? 3f : 1.5f) : catchUp && IdleSeconds() < 60 ? 12f : 6f;   /* sleep this many times as long as it worked: Scan now ~40% of one core, weekly ~15% */
                 lastAnswer = wait; return wait;
             };
-            p.Duty = manual ? 1.5f : 6f;
+            p.Duty = manual ? 1.5f : late ? 12f : 6f;
             new Thread(() =>
             {
                 bool bg = false;

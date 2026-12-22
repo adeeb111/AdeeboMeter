@@ -24,6 +24,7 @@ namespace AdeeboMeter
         // dc talks to the company's domain controllers; friend writes an encrypted file to Documents whose code nobody would see
         static readonly HashSet<string> ByHand = new HashSet<string> { "screentest", "keytest", "soundtest", /* release check 24 Nov: full-screen tests that wait for a person - the night run sat on the Screen test for an hour */ "dc", "friend", "ldapcheck", "shares", "mtu", "sweep", "wol", "iperf", "twamp", "snmp", "syslog", "radius", "tacacs", "ssh", "mail", "owners", "rlisten", "mtr", "bloat", "dscp", "discover", "ispreport", "speedtest", "udpmtu", "vpn", "gamecompare", "dhcpreplay", "rareplay", "eapreplay", "icmpexplain", "keys", "newkey", "csrmake", "selfsigned", "certmatch", "certlive", "recipients", "encrypt", "decrypt", "certcmp", "radiuslab", "smtppath", "samplelab" };
 
+        const int StopMs = 3000;   /* how long a tool may take to end after Stop */
         Probe RunOne(Tool t, string[] a, int limitMs)
         {
             if (a.Length < 4) { var a4 = new string[4]; for (int i = 0; i < 4; i++) a4[i] = i < a.Length && a[i] != null ? a[i] : ""; a = a4; }   /* the tools read up to four boxes */
@@ -42,18 +43,18 @@ namespace AdeeboMeter
                 var bad = res.FirstOrDefault(r => r == null || r.Length < 3 || r.Any(c => c == null));
                 if (bad != null) p.Status = "BAD ROW (null or short)";
                 else if (res.Count == 0) p.Status = "EMPTY (no rows at all)";
-                else if (p.Ms > limitMs) p.Status = "SLOW (stopped at the limit)";
+                else if (p.Ms > limitMs + StopMs) p.Status = "SLOW TO STOP (" + (p.Ms - limitMs) + " ms after Stop)"; else if (p.Ms > limitMs) p.Status = "SLOW (stopped at the limit)";
             }
             me.Refresh(); p.MemMb = (me.PrivateMemorySize64 - m0) / 1048576.0; p.Handles = me.HandleCount - h0; p.Gdi = Native.GetGuiResources(Native.GetCurrentProcess(), 0) - g0; p.Threads = me.Threads.Count - t0;
             if (res != null && task.IsCompleted) { tbRows = res; tbSel = t.Id; tbTitle = t.Title; tbAt = DateTime.Now; try { tbCanvas.Refresh(); } catch (Exception e) { p.Status = "PAINT THREW " + e.GetType().Name; } }   /* and the result must paint */
             return p;
         }
-        static string Line(string what, Probe p) { return (p.Status == "OK" ? "ok    " : "FAIL  ") + what.PadRight(44) + p.Ms.ToString(CultureInfo.InvariantCulture).PadLeft(6) + " ms  " + p.Rows.ToString(CultureInfo.InvariantCulture).PadLeft(3) + " rows  mem " + p.MemMb.ToString("+0.0;-0.0", CultureInfo.InvariantCulture).PadLeft(6) + " MB  handles " + p.Handles.ToString("+0;-0", CultureInfo.InvariantCulture).PadLeft(4) + "  gdi " + p.Gdi.ToString("+0;-0", CultureInfo.InvariantCulture).PadLeft(3) + (p.Status == "OK" ? "" : "   " + p.Status); }
+        static string Line(string what, Probe p) { return (p.Status == "OK" ? "ok    " : p.Status.StartsWith("STOPPED", StringComparison.Ordinal) ? "stop  " : "FAIL  ") + what.PadRight(44) + p.Ms.ToString(CultureInfo.InvariantCulture).PadLeft(6) + " ms  " + p.Rows.ToString(CultureInfo.InvariantCulture).PadLeft(3) + " rows  mem " + p.MemMb.ToString("+0.0;-0.0", CultureInfo.InvariantCulture).PadLeft(6) + " MB  handles " + p.Handles.ToString("+0;-0", CultureInfo.InvariantCulture).PadLeft(4) + "  gdi " + p.Gdi.ToString("+0;-0", CultureInfo.InvariantCulture).PadLeft(3) + (p.Status == "OK" ? "" : "   " + p.Status); }
 
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1861", Justification = "one-shot test data")]
         public string DeepTest(bool net, int capMinutes, Action<string> saveSoFar = null)
         {
-            var sb = new StringBuilder(); var all = Stopwatch.StartNew(); int fails = 0;
+            var sb = new StringBuilder(); var all = Stopwatch.StartNew(); int fails = 0, stopped = 0;
             bool skipped = false;
             // rc-check 23 Nov: the tool runs used the whole cap and the Toolbox checks after them ran on past it, so the run was
             // stopped from outside before it wrote anything. The tool runs now stop early enough to leave the UI checks their time,
@@ -63,7 +64,7 @@ namespace AdeeboMeter
             Func<bool> over = () => { if (all.Elapsed.TotalMinutes > capMinutes) skipped = true; return all.Elapsed.TotalMinutes > capMinutes; };
             Action<string> head = s => { if (saveSoFar != null) try { saveSoFar(sb.ToString()); } catch (Exception) { } sb.AppendLine(); sb.AppendLine("== " + s + "   (" + (int)all.Elapsed.TotalSeconds + " s)"); };
             int recN = 0;
-            Action<string, Probe> rec = (w, p) => { if (p.Status != "OK") fails++; sb.AppendLine(Line(w, p)); if (++recN % 10 == 0 && saveSoFar != null) try { saveSoFar(sb.ToString()); } catch (Exception) { } };   /* saved every 10 lines too: a stuck tool shows where it stuck */
+            Action<string, Probe> rec = (w, p) => { if (p.Status != "OK" && !p.Status.StartsWith("STOPPED", StringComparison.Ordinal)) fails++; sb.AppendLine(Line(w, p)); if (++recN % 10 == 0 && saveSoFar != null) try { saveSoFar(sb.ToString()); } catch (Exception) { } };   /* saved every 10 lines too: a stuck tool shows where it stuck */
             var me = Process.GetCurrentProcess(); me.Refresh(); long mStart = me.PrivateMemorySize64; int hStart = me.HandleCount, gStart = Native.GetGuiResources(Native.GetCurrentProcess(), 0), tStart = me.Threads.Count;
             tab = "toolbox"; ShowTab(); EnsureToolbox(); Application.DoEvents();
             string gw; lock (M.L) gw = M.Gateway; if (gw == "") gw = "127.0.0.1";
@@ -73,13 +74,13 @@ namespace AdeeboMeter
             foreach (var t in Tools2().Where(x => x.Do != null && x.Inputs.Length > 0 && !ByHand.Contains(x.Id)))
             {
                 if (late()) { sb.AppendLine("      (time cap reached - rest skipped)"); break; }
-                var worst = new Probe(); long total = 0; int tries = 0, slowN = 0; double mem = 0; int hd = 0, gd = 0; var seenKinds = new HashSet<string>();
+                var worst = new Probe(); long total = 0; int tries = 0, slowN = 0; long stopMax = 0; double mem = 0; int hd = 0, gd = 0; var seenKinds = new HashSet<string>();
                 for (int box = 0; box < t.Inputs.Length; box++)
                     foreach (var h in Hostile)
                     {
                         var a = new string[4]; for (int i = 0; i < 4; i++) a[i] = i == box ? h : i == 0 ? "127.0.0.1" : "";   /* other boxes: loopback, so nothing leaves the PC */
                         if (box == 0 && TargetTools.Contains(t.Id) && h.Length > 0 && h.Trim().Length == 0) continue;
-                        var p = RunOne(t, a, 3000); total += p.Ms; tries++; mem += p.MemMb; hd += p.Handles; gd += p.Gdi; if (p.Status == "SLOW (stopped at the limit)") slowN++;
+                        var p = RunOne(t, a, 3000); total += p.Ms; tries++; mem += p.MemMb; hd += p.Handles; gd += p.Gdi; if (p.Status == "SLOW (stopped at the limit)") { slowN++; stopMax = Math.Max(stopMax, p.Ms - 3000); }
                         if (p.Status != "OK" && p.Status != "SLOW (stopped at the limit)")
                         {   /* bug-hunt L-363: the first failure is the headline; every other kind of failure is listed after it */
                             string tag = "  [box " + (box + 1) + " = " + Draw.Trunc(h.Replace("\u0000", "\\0"), 30) + "]"; string kind = p.Status.Split(':')[0];
@@ -87,7 +88,10 @@ namespace AdeeboMeter
                             else if (seenKinds.Add(kind) && seenKinds.Count <= 4) worst.Status += "  ·  also " + Draw.Trunc(p.Status, 40) + tag;
                         }
                     }
-                if (worst.Status == "OK" && slowN > 0) worst.Status = "SLOW (stopped at the limit)" + (slowN < tries ? " on " + slowN + " of " + tries + " inputs" : "");   /* 19 Dec (T18-12): never "ok" when runs only ended because they were stopped */
+                /* 22 Dec (outside test): 3 s is this test's own limit, not a promise of the tool - where the network answers nothing (GitHub
+                   blocks ping) a ping of four waits longer. Ending when asked is the pass here, said on its own line and never as "ok"; a tool
+                   that takes over 3 s to end after Stop fails (it was 10 s). The real runs below still fail at their limit */
+                if (worst.Status == "OK" && slowN > 0) { stopped++; worst.Status = "STOPPED at 3 s on " + slowN + " of " + tries + " inputs, ended within " + stopMax + " ms"; }
                 worst.Ms = total; worst.Rows = tries; worst.MemMb = mem; worst.Handles = hd; worst.Gdi = gd; rec(t.Id + " × " + tries + " inputs", worst);
             }
 

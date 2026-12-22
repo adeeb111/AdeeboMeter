@@ -7912,7 +7912,7 @@ Moved the router? Walk again and compare.	نقلت الراوتر؟ أعد ال�
 New walk	جولة جديدة
 No app on record	لا يوجد تطبيق مسجل
 Off: My PC and Security are checked when you open them.	إيقاف: يُفحص جهازي والأمان عند فتحهما.
-On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	تشغيل: يُفحص جهازي والإنترنت والأمان بهدوء قبل أن تفتحها. يقرأ هذا الكمبيوتر فقط، وينتظر أثناء اللعب أو العمل على البطارية.
+On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	تشغيل: تُفحص صفحات حاسوبي والإنترنت لديّ وتطبيقاتي وأماني والتخزين بهدوء قبل أن تفتحها. يقرأ الفحص هذا الحاسوب ويرسل بضع إشارات ping صغيرة ليرى هل يعمل الإنترنت، وينتظر أثناء اللعب أو العمل على البطارية.
 Only your own router is asked. Kept on this PC.	يُسأل الراوتر الخاص بك فقط. يُحفظ على هذا الكمبيوتر.
 Reading the battery's own meter...	قراءة عدّاد البطارية...
 Reading this PC's parts...	قراءة مكونات هذا الكمبيوتر...
@@ -9017,3 +9017,8 @@ Installed, but it didn't start: {0}.	تم التثبيت، لكنه لم يبد�
 Your earlier version is running again, with your settings.	إصدارك السابق يعمل من جديد، بإعداداتك.
 it closed again at once	أُغلق على الفور
 This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	يتوقف هذا الأمر عن العمل عندما يحدّث المتجر AdeeboMeter: انسخ الإعداد مرة أخرى حينها، أو شغّل أولًا الاسم المستعار لتنفيذ AdeeboMeter في إعدادات Windows.
+disk wait	انتظار القرص
+This PC is connected, but Windows has found no router to go out through, so nothing online loads. Disconnect and connect again.	هذا الحاسوب متصل، لكن Windows لم يجد أي راوتر للخروج منه، لذلك لا يُحمَّل أي شيء على الإنترنت. اقطع الاتصال ثم اتصل من جديد.
+Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	وكلاء الذكاء الاصطناعي والنماذج المحلية لديك: ماذا تستهلك، وكم تكلّف، وهل يتسع هذا الحاسوب للمزيد. السرعة + الحالة في الزاوية.
+Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	إيقاف: مخفي في هذا العرض. ما فعله الوكلاء ما زال يُحفظ، ويتحكم في ذلك إعداد مراقبة وكلاء الذكاء الاصطناعي.
+Show AI & Agents	إظهار الذكاء الاصطناعي والوكلاء

@@ -615,7 +615,7 @@ namespace AdeeboMeter
             doctorPage.Visible = tab == "doctor"; if (tab == "doctor") DoctorShown();
             carePage.Visible = tab == "care"; if (tab == "care") CareShown();
             overviewPage.Visible = tab == "overview"; guidePage.Visible = tab == "guide"; if (enterGuide && guideCanvas != null) guideCanvas.AutoScrollPosition = Point.Empty; replayPage.Visible = tab == "replay"; if (tab == "toolbox") EnsureToolbox(); toolboxPage.Visible = tab == "toolbox"; securityPage.Visible = tab == "security"; if (tab == "security") SecShown(); MySecShow(); MyAppsShow(); FlowsShow(); GpuPagesShow(); outPage.Visible = tab == "outages"; if (tab == "outages") OutagesShown(); else OutagesHidden(); mynetPage.Visible = tab == "mynet"; if (tab == "mynet") MyNetShown(); else MyNetHidden(tab); breakPage.Visible = tab == "break"; storagePage.Visible = tab == "storage"; if (tab == "storage") StorageShown(); else StorageHidden(); appsPage.Visible = tab == "apps"; if (tab == "apps") AppsShown(); else AppsHidden(); gamerPage.Visible = tab == "gamer"; streamPage.Visible = tab == "stream"; sportsPage.Visible = tab == "sports"; aiPage.Visible = tab == "ai"; tradePage.Visible = tab == "trade"; outlookPage.Visible = tab == "outlook"; shellPage.Visible = tab == "shell"; labPage.Visible = tab == "lab"; if (tab == "lab") LabPageShown();
-            if (tab == "replay") ReplayOpen();
+            if (tab == "replay") ReplayOpen(); if (tab == "break") BreakShown();
             // 28 Nov (perf): a hidden page's live spots and their painters (each holding that paint's data) go - its next paint makes them again
             foreach (var c in liveSpots.Keys.Where(k => !k.Visible).ToList()) liveSpots.Remove(c);
             foreach (var c in spotPainters.Keys.Where(k => !k.Visible).ToList()) spotPainters.Remove(c);
@@ -652,12 +652,12 @@ namespace AdeeboMeter
             new[] { "stream", "Streaming", "stream" },
             new[] { "sports", "Sports", "sports" },
             new[] { "trade", "Markets", "trade" },
-            new[] { "ai", "AI & Agents", "ai" },   /* 21 Dec (Adeeb): always shown, even with no agent connected (it was only on a PC with an AI app) */
+            new[] { "ai", "AI & Agents", "ai" },   /* 22 Dec (Adeeb): in its own view and in Everything, agents or not */
             new[] { "time", "History", "changes", "replay" },   /* 13 Dec (Adeeb): What's happened first - everything of the last 7 days */
             new[] { "learn", "Learn", "learn", "windows" } };
         // Simple mode shows only these sections; pages of the others still open when something links to them (a Fix a problem
         // answer that needs a Toolbox tool, say) - only their tab is hidden
-        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "lab", "gamer", "stream", "trade", "sports", "learn" };   /* 28 Nov: the groups, the Toolbox and the view pages */
+        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "lab", "gamer", "stream", "trade", "sports", "ai", "learn" };   /* 28 Nov: the groups, the Toolbox and the view pages */
         void ApplyMode()
         {
             if (tabs == null || navStrip == null) return;

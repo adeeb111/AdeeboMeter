@@ -193,12 +193,16 @@ namespace AdeeboMeter
                     if (a.JobsNow != 0 || a.StopJobs().Count != 0) bad.Add("a second cancel stopped something again");
                     // the next one at once
                     quota(); var sw = System.Diagnostics.Stopwatch.StartNew(); var next = Mcp.RunForAsk("run_check", new Dictionary<string, object> { { "id", "quick" } }, M, new AskJob(-2.0, "run_check", one)); if (!next.Item1 || next.Item2.IndexOf("7 ms", StringComparison.Ordinal) < 0 || sw.ElapsedMilliseconds > 3000) bad.Add("the next check: " + sw.ElapsedMilliseconds + " ms, " + Draw.Trunc(next.Item2, 80));
+                    // the strip says what is running, and its Stop button stops it
+                    var f = start(); string st = f.ShowForTest(); if (!st.StartsWith("Running|The standin check - ", StringComparison.Ordinal) || !st.EndsWith("|Stop", StringComparison.Ordinal)) bad.Add("the strip says: " + st);
+                    f.PressStop(); if (last == null || !last.Stop || f.JobsNow != 0 || f.StripSays != "") bad.Add("the Stop button: " + f.StripSays);
                     // the window closes
                     var b = start(); b.Close(); if (last == null || !last.Stop) bad.Add("window closed: run.Stop is still false");
                     // Ask turned off; the check itself notices, no window needed
                     var c = start(); Cfg.AskOn = false; if (!until(() => last != null && last.Stop, 3000)) bad.Add("Ask off: run.Stop is still false"); Cfg.AskOn = true; until(() => c.JobsNow == 0, 4000);
                     // a check that won't stop: said, and the chat isn't held for it
                     deaf = true; var e = start(); sw.Restart(); say = AskJob.Say(e.StopJobs(), 300); if (sw.ElapsedMilliseconds > 2000 || say.IndexOf("can't be interrupted", StringComparison.Ordinal) < 0) bad.Add("a check that won't stop: " + say); deaf = false;
+                    if (AskDo.CutAtEnd("One sentence that is long enough to be kept whole here. Pick the one you want", 65) != "One sentence that is long enough to be kept whole here.") bad.Add("a text cut in the middle of a sentence");
                     if (other.Stop) bad.Add("another run was stopped too");
                     // a check without a job of Ask's (the Toolbox, an assistant) isn't touched by Ask stopping its own
                     var mine = new AskJob(-2.0, "run_check", one); var own = new Toolkit.Run(); mine.Add(own); mine.Stop(); if (!own.Stop || other.Stop) bad.Add("the job stopped the wrong run"); var late = new Toolkit.Run(); mine.Add(late); if (!late.Stop) bad.Add("a run that began after the stop goes on");

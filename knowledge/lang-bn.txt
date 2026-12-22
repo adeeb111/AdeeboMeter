@@ -7912,7 +7912,7 @@ Moved the router? Walk again and compare.	রাউটার সরিয়ে�
 New walk	নতুন হাঁটা
 No app on record	কোনো অ্যাপের রেকর্ড নেই
 Off: My PC and Security are checked when you open them.	বন্ধ: আমার পিসি ও নিরাপত্তা খোলার সময় পরীক্ষা হয়।
-On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	চালু: আমার পিসি, আমার ইন্টারনেট ও নিরাপত্তা খোলার আগেই চুপচাপ পরীক্ষা হয়। শুধু এই পিসি পড়ে, আর খেলা বা ব্যাটারিতে চলার সময় অপেক্ষা করে।
+On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	চালু: আমার PC, আমার ইন্টারনেট, আমার অ্যাপ, আমার নিরাপত্তা ও আমার স্টোরেজ আপনি খোলার আগেই নীরবে পরীক্ষা করা হয়। এটি এই PC পড়ে, ইন্টারনেট চলছে কি না দেখতে কয়েকটি ছোট ping পাঠায়, আর আপনি গেম খেললে বা ব্যাটারিতে থাকলে অপেক্ষা করে।
 Only your own router is asked. Kept on this PC.	শুধু আপনার নিজের রাউটারকে জিজ্ঞাসা করা হয়। এই পিসিতেই থাকে।
 Reading the battery's own meter...	ব্যাটারির নিজস্ব মিটার পড়া হচ্ছে...
 Reading this PC's parts...	এই পিসির যন্ত্রাংশ পড়া হচ্ছে...
@@ -9017,3 +9017,8 @@ Installed, but it didn't start: {0}.	ইনস্টল হয়েছে, ক�
 Your earlier version is running again, with your settings.	আপনার আগের সংস্করণটি আবার চলছে, আপনার সেটিংস সহ।
 it closed again at once	সঙ্গে সঙ্গে বন্ধ হয়ে গেছে
 This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	Store AdeeboMeter আপডেট করলে এই কমান্ড আর কাজ করে না: তখন সেটআপ আবার কপি করুন, অথবা আগে Windows-এর সেটিংসে AdeeboMeter-এর অ্যাপ এক্সিকিউশন অ্যালিয়াস চালু করুন।
+disk wait	ডিস্কের অপেক্ষা
+This PC is connected, but Windows has found no router to go out through, so nothing online loads. Disconnect and connect again.	এই PC সংযুক্ত, কিন্তু Windows বাইরে যাওয়ার কোনো রাউটার পায়নি, তাই অনলাইনে কিছুই লোড হয় না। সংযোগ বিচ্ছিন্ন করে আবার সংযোগ করুন।
+Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	আপনার AI এজেন্ট ও লোকাল মডেল: তারা কী ব্যবহার করে, কত খরচ হয়, আর এই PC-তে আরও জায়গা আছে কি না। কোণে গতি + অবস্থা।
+Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	বন্ধ: এই ভিউতে লুকানো। এজেন্টরা যা করেছে তা এখনও রাখা হয় - AI এজেন্ট নজরদারির সেটিং সেটি বদলায়।
+Show AI & Agents	AI ও এজেন্ট দেখান

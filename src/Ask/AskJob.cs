@@ -13,7 +13,7 @@ namespace AdeeboMeter
     sealed class AskJob
     {
         readonly bool wasOn = Cfg.AskOn; readonly List<Toolkit.Run> runs = new List<Toolkit.Run>(); volatile bool stopped; volatile List<string> got;
-        public readonly string Name; public readonly object Id; public readonly ManualResetEventSlim Ended = new ManualResetEventSlim(false);
+        public readonly DateTime At = DateTime.UtcNow; public readonly string Name; public readonly object Id; public readonly ManualResetEventSlim Ended = new ManualResetEventSlim(false);
         public AskJob(object id, string call, Dictionary<string, object> a) { Id = id; Name = NameOf(call, a); }
         public bool Stopped { get { return stopped; } }
         // true: stop now (Ask turned off while it ran counts too; the bench runs with Ask off from the start)
@@ -27,7 +27,7 @@ namespace AdeeboMeter
         static string NameOf(string call, Dictionary<string, object> a)
         {
             if (call == "whats_wrong") return "What's wrong?"; if (call == "where_is_the_break") return "Where's the break?"; if (call == "diagnose") return "the diagnosis"; if (call == "pc_report") return "the check of this PC";
-            if (call == "check_destination") return "the check of " + Draw.Trunc(Program.Plain(Str(a, "target")), 60); return "the " + Draw.Trunc(Program.Plain(Str(a, "id")), 40) + " check";
+            if (call == "check_destination") return "the check of " + Draw.Trunc(Program.Plain(Str(a, "target")), 60); if (Str(a, "id") == "speedtest") return "the speed test"; return "the " + Draw.Trunc(Program.Plain(Str(a, "id")), 40) + " check";
         }
         // what a stopped check had measured: figures only. Its verdict, score and advice are left out - they were for a whole check
         public void Keep(Tuple<bool, string> r) { got = r != null && r.Item1 ? Measured(r.Item2) : new List<string>(); }

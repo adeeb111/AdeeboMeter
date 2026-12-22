@@ -35,20 +35,12 @@ namespace AdeeboMeter
         {
             AiApps.Tick(); Agents.PageOpen = tab == "ai" && Visible;
             long v = System.Threading.Interlocked.Read(ref AiApps.Ver);
-            if (v != aiNavVer) { aiNavVer = v; AiOnBar(); if (navStrip != null) BuildNavBar(); }
+            if (v != aiNavVer) { aiNavVer = v; if (navStrip != null) BuildNavBar(); }
             if (tab != "ai" || aiCanvas == null) return;
             if (Agents.PageOpen) Agents.Tick(M);
             long av = System.Threading.Interlocked.Read(ref Agents.Ver) * 31 + (AgentLab.Testing ? 1 : 0);
             if (av != aiVer) { aiVer = av; aiCanvas.Invalidate(); }
         }
-        static void AiOnBar()
-        {
-            if (Cfg.AiBar) return;   /* 21 Dec (Adeeb): on the bar once for everyone, not only with an AI app */
-            Cfg.AiBar = true; var l = Cfg.NavClean(Cfg.Nav).Split(',').Where(z => z != "").ToList();
-            if (!l.Contains("ai") && l.Count < Cfg.NavMax) { int at = l.IndexOf("time"); if (at < 0) l.Add("ai"); else l.Insert(at, "ai"); Cfg.Nav = Cfg.NavClean(string.Join(",", l)); }
-            Cfg.Save();
-        }
-
         void PaintAi(Graphics g)
         {
             g.TranslateTransform(aiCanvas.AutoScrollPosition.X, aiCanvas.AutoScrollPosition.Y);
@@ -278,7 +270,7 @@ namespace AdeeboMeter
                     var fs = g.MeasureString(fit, Draw.fSmall); using (var fb = new SolidBrush(Theme.LvText(lv == 0 ? 3 : lv))) Txt(g, fit, Draw.fSmall, fb, ix + iw - fs.Width, iy + 2 * S);
                     iy += 24 * S;
                 }
-                bool worker = freeR >= 2048 && (double.IsNaN(nw.CpuAll) || nw.CpuAll <= 70);
+                string whyNot; bool worker = freeR >= 2048 && (double.IsNaN(nw.CpuAll) || nw.CpuAll <= 70) && AgentDoor.Ready(nw.CpuAll, nw.GpuUsedMb, nw.GpuTotalMb, out whyNot) == "";   /* 22 Dec: a green tick stood beside "keep agents light" - one rule with the line above */
                 AiMark(g, worker, new RectangleF(ix, iy + 2 * S, 14 * S, 14 * S), Theme.LvText(worker ? 0 : 1));
                 Txt(g, L.T("One more agent or worker"), Draw.fBody, ink, ix + 22 * S, iy); iy += 30 * S;
                 string bt = AgentLab.Testing ? L.T("Testing...") : L.T("Test speed"); var bs = g.MeasureString(bt, Draw.fBodyB);

@@ -33,10 +33,22 @@ namespace AdeeboMeter
         BreakResult breakRes; LayerResult layerRes; volatile bool breakBusy, breakStop; string breakSel = "";
         static readonly string[] BreakNames = { "This PC", "Your router", "Your provider", "Name lookups", "Big sites", "Your apps' servers" };   /* translated where drawn (L.T) */
 
+        // the page opens on the last walk (its own, or the daily soft run's) with its time
+        bool breakAsked;
+        void BreakShown()
+        {
+            if (breakRes != null || breakBusy || breakAsked) return; breakAsked = true;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                BreakResult r = null; LayerResult lr = null;
+                try { var k = PageKeep.Kept("break"); r = PageKeep.ToBreak(PageKeep.Unrow<PageKeep.Break>(k), out lr); if (r != null) r.At = k.At; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break kept: " + e.Message); }
+                try { BeginInvoke((Action)delegate { breakAsked = false; if (IsDisposed || r == null || breakRes != null || breakBusy) return; breakRes = r; layerRes = lr; breakCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+            });
+        }
         void StartBreak()
         {
             if (breakBusy) return;
-            var r = new BreakResult(); var lr = new LayerResult(); breakRes = r; layerRes = lr; breakSel = ""; breakBusy = true; breakStop = false; breakCanvas.Invalidate();
+            var oldR = breakRes; var oldL = layerRes; var r = new BreakResult(); var lr = new LayerResult(); breakRes = r; layerRes = lr; breakSel = ""; breakBusy = true; breakStop = false; breakCanvas.Invalidate();
             var apps = MyNet.Current.Top.ToList(); var tools = Tools2();
             Action changed = delegate { try { BeginInvoke((Action)(() => { if (tab == "break") breakCanvas.Invalidate(); })); } catch (InvalidOperationException) { } };
             new Thread(() =>
@@ -50,7 +62,8 @@ namespace AdeeboMeter
                         id => { var t = tools.FirstOrDefault(z => z.Id == id); return t != null ? t.Title : id; }, changed, () => breakStop || IsDisposed);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break: " + e.Message); if (!r.Done) { r.Verdict = L.T("The check stopped - try again"); r.Level = 1; r.Done = true; } lr.Done = true; }
-                finally { breakBusy = false; __bz.End(); changed(); }
+                finally { if (breakStop && !r.Done && oldR != null && oldR.Done) { breakRes = oldR; layerRes = oldL; }   /* stopped: the last finished walk comes back */ breakBusy = false; __bz.End(); changed(); }
+                if (r.Done && lr.Done && r.Verdict != "" && !breakStop && !IsDisposed) try { PageKeep.Keep("break", PageKeep.Of(r, lr)); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break keep: " + e.Message); }
             }) { IsBackground = true, Name = "break", Priority = ThreadPriority.BelowNormal }.Start();
         }
 
@@ -64,6 +77,7 @@ namespace AdeeboMeter
             if (r != null && r.Done && lr != null && !lr.Done) body = (body + " " + L.T("Now checking layer by layer") + (lr.Status != "" ? ": " + lr.Status : "...")).Trim();
             if (r != null && r.Done && lr != null && lr.Done) body = (body + " " + LayerSummary(lr)).Trim();   /* the full check's own line, so the headline never hides a problem tile */
             if (sure != "") body = sure + body;
+            if (r != null && r.Done && !breakBusy && (DateTime.Now - r.At).TotalMinutes >= 2) body = KeptText(r.At, false, DateTime.Now) + ". " + body;   /* a kept walk says how old it is */
             int lv = r == null ? 3 : !r.Done ? -2 : r.Level;
             float bw = 0; string bl = breakBusy ? L.T("Stop") : r == null ? L.T("Find the break") : L.T("Check again");
             bw = g.MeasureString(bl, Draw.fBody).Width + 28 * S;

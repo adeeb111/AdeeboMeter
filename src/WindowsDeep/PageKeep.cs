@@ -39,7 +39,7 @@ namespace AdeeboMeter
         internal static int AskedCount(string page) { lock (asked) { int n; return asked.TryGetValue(page, out n) ? n : 0; } }
 
         // the kept answer (off the window's thread: the first ask reads the file)
-        internal static ToolMemory.Res Kept(string page) { return ToolMemory.Get(Prefix + page, "", 7 * 1440); }
+        internal static ToolMemory.Res Kept(string page) { return ToolMemory.Get(Prefix + page, "", ToolMemory.View); }
         internal static void Keep(string page, object o) { Keep(page, o, null); }
         internal static void Keep(string page, object o, string skip) { if (o != null) ToolMemory.Put(Prefix + page, null, Rows(o, skip)); }   /* skip: a field left out (a reading's own copy of the kept part) */
         internal static List<string[]> Rows(object o) { return Rows(o, null); }
@@ -125,6 +125,41 @@ namespace AdeeboMeter
             { k.Signers.Add(new[] { full, System.IO.File.Exists(full) ? Signed.Name(full) : "?" }); }
         }
 
+        // ================================================================== Where's the break? (22 Dec, Adeeb: "My internet to My
+        // security should have done a soft run"): the last walk, the page's own or the daily one, with its time
+        internal sealed class Break
+        {
+            public DateTime At; public string Lang = "", Verdict = "", Why = "", Basis = ""; public int BreakAt = -1, Level = -1; public bool Sure, Proxied, Captive, Others, VpnPart;
+            public List<string[]> Steps = new List<string[]>(), Layers = new List<string[]>(), Facts = new List<string[]>();   /* { level, value }, { id, state, level, line }, { layer id, then the fact's own } */
+        }
+        internal static Break Of(BreakResult r, LayerResult lr)
+        {
+            var b = new Break { At = DateTime.Now, Lang = Cfg.Lang, Verdict = r.Verdict, Why = r.Why, Basis = r.Basis, BreakAt = r.BreakAt, Level = r.Level, Sure = r.Sure, Proxied = r.Proxied, Captive = r.Captive, Others = r.Others, VpnPart = r.VpnPart };
+            for (int i = 0; i < r.Lv.Length; i++) b.Steps.Add(new[] { r.Lv[i].ToString(CultureInfo.InvariantCulture), r.Val[i] });
+            if (lr != null && lr.Done) foreach (var l in lr.Layers) { b.Layers.Add(new[] { l.Id, l.State.ToString(CultureInfo.InvariantCulture), l.Lv.ToString(CultureInfo.InvariantCulture), l.Line }); foreach (var f in l.FactsCopy()) b.Facts.Add(new[] { l.Id }.Concat(f.Select(z => z ?? "")).ToArray()); }
+            return b;
+        }
+        internal static BreakResult ToBreak(Break b, out LayerResult lr)
+        {
+            lr = null; if (b == null || b.Verdict == "" || b.Lang != Cfg.Lang) return null;   /* its words are in the language it ran in */
+            var r = new BreakResult { At = b.At, BreakAt = b.BreakAt, Level = b.Level, Sure = b.Sure, Basis = b.Basis, Proxied = b.Proxied, Captive = b.Captive, Others = b.Others, VpnPart = b.VpnPart, Verdict = b.Verdict, Why = b.Why, Done = true };
+            int n; for (int i = 0; i < r.Lv.Length && i < b.Steps.Count; i++) if (b.Steps[i].Length > 1) { if (int.TryParse(b.Steps[i][0], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) r.Lv[i] = n; r.Val[i] = b.Steps[i][1]; }
+            if (b.Layers.Count == 0) return r;
+            lr = new LayerResult { Done = true };
+            foreach (var l in lr.Layers)
+            {
+                var k = b.Layers.FirstOrDefault(z => z.Length > 3 && z[0] == l.Id); if (k == null) continue;
+                if (int.TryParse(k[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) l.State = n; if (int.TryParse(k[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) l.Lv = n; l.Line = k[3];
+                foreach (var f in b.Facts.Where(z => z.Length > 1 && z[0] == l.Id)) l.Facts.Add(f.Skip(1).ToArray());
+            }
+            return r;
+        }
+        // the daily one: the first walk only (a few pings and one lookup), never while the internet check is off or an IT team allows no online checks
+        internal static Break ReadBreak(Monitor m, Func<bool> stop)
+        {
+            if (m == null || Cfg.NetSec == 0 || Policy.NoOnline) return null;
+            var r = new BreakResult(); BreakCheck.Run(m, r, MyNet.Current.Top.ToList(), delegate { }, stop); return r.Done && r.Verdict != "" && !stop() ? Of(r, null) : null;
+        }
         // ================================================================== Hardware
         internal sealed class Hw { public DateTime At; public HwSpecs.Specs Specs; public HwLive.Facts Facts; }
         internal static Hw ReadHw()

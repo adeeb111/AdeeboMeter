@@ -7924,7 +7924,7 @@ Moved the router? Walk again and compare.	Routeur déplacé ? Refaites le parcou
 New walk	Nouveau parcours
 No app on record	Aucune appli enregistrée
 Off: My PC and Security are checked when you open them.	Désactivé : Mon PC et Sécurité sont vérifiés quand vous les ouvrez.
-On: My PC, My Internet and Security are checked quietly before you open them. It only reads this PC, and waits while you play or run on battery.	Activé : Mon PC, Mon Internet et Sécurité sont vérifiés discrètement avant que vous les ouvriez. Lecture de ce PC seulement, en pause pendant le jeu ou sur batterie.
+On: My PC, My Internet, My Apps, My Security and My storage are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	Activé : Mon PC, Mon Internet, Mes applications, Ma sécurité et Mon stockage sont vérifiés discrètement avant que vous les ouvriez. La vérification lit ce PC, envoie quelques petits pings pour voir si Internet fonctionne, et attend pendant que vous jouez ou êtes sur batterie.
 Only your own router is asked. Kept on this PC.	Seul votre routeur est interrogé. Conservé sur ce PC.
 Reading the battery's own meter...	Lecture de la jauge de la batterie...
 Reading this PC's parts...	Lecture des composants de ce PC...
@@ -9029,3 +9029,8 @@ Installed, but it didn't start: {0}.	Installé, mais il n'a pas démarré : {0}.
 Your earlier version is running again, with your settings.	Votre version précédente fonctionne de nouveau, avec vos réglages.
 it closed again at once	il s'est refermé aussitôt
 This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	Cette commande cesse de marcher quand le Store met AdeeboMeter à jour : copiez alors de nouveau la configuration, ou activez d'abord l'alias d'exécution d'AdeeboMeter dans les Paramètres de Windows.
+disk wait	attente du disque
+This PC is connected, but Windows has found no router to go out through, so nothing online loads. Disconnect and connect again.	Ce PC est connecté, mais Windows n'a trouvé aucun routeur pour sortir, donc rien ne se charge en ligne. Déconnectez-vous puis reconnectez-vous.
+Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	Vos agents IA et modèles locaux : ce qu'ils utilisent, ce qu'ils coûtent, et si ce PC a de la place pour d'autres. Vitesse + état dans le coin.
+Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	Désactivé : masqué dans cette vue. Ce que les agents ont fait est toujours conservé - le réglage « Surveiller les agents IA » s'en charge.
+Show AI & Agents	Afficher IA et agents

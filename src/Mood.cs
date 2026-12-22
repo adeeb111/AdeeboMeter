@@ -62,7 +62,8 @@ namespace AdeeboMeter
             else
             {
                 kind = lv >= 2 ? "problem" : "state";
-                if (at == 0) { key = "pc.busy"; if (!double.IsNaN(s.Cpu)) v = s.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%"; }
+                if (at == 0 && !(s.Cpu >= 70) && !(s.Mem >= 80)) return "";   /* 22 Dec: "CPU at 3%. Close a big program" - the disk, the heat or a driver was the trouble, and the headline says which */
+                else if (at == 0) { key = "pc.busy"; if (s.Cpu >= 70) v = s.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%"; }
                 else if (at == 1) key = s.Offline || s.PathMain != null && s.PathMain.Length > 1 && (s.PathMain[1] ?? "").IndexOf("not connected", StringComparison.OrdinalIgnoreCase) >= 0 || s.Headline.IndexOf("not connected to any network", StringComparison.OrdinalIgnoreCase) >= 0 ? "net.none" : lv >= 2 ? "gw.down" : "wifi.drops";
                 else if (at == 3) { key = "dns.slow"; if (s.DnsMs > 0) v = s.DnsMs.ToString("0", CultureInfo.CurrentCulture) + " ms"; }
                 else key = at == 4 ? "inet.slow" : lv >= 2 ? "isp.down" : "inet.slow";   /* bug-hunt L-299: the far end (the site's side) is never the provider's fault in words */

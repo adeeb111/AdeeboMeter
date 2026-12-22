@@ -137,6 +137,7 @@ A view decides which sections show, the widget style and how much is watched.
 | **Streamer** | Netflix, YouTube, Twitch - every stream's dips and whose fault they were |
 | **Trader** | the line to your broker in market hours; currencies and commodities |
 | **Sports fan** | the teams you follow: live scores, what's next and the stream quality |
+| **AI & Agents** | your AI agents and local models: what they use, what they cost, and whether this PC has room for more |
 | **Engineer** | everything technical, all tools in front |
 | **Everything** | every section at once |
 | **Gamer + Streamer, Gamer + Trader, Streamer + Trader** | two at once |

@@ -37,6 +37,13 @@ namespace AdeeboMeter
             if (st != SafeFile.Good || !text.EndsWith("\n", StringComparison.Ordinal)) return 0;
             var l = text.Split('\n'); return l.Any(z => z.StartsWith("setupuses=", StringComparison.Ordinal)) ? 2 : l.Count(z => z.IndexOf('=') > 0) >= 10 ? 1 : 0;
         }
+        // an older version reads its settings once, at its start, and goes on without them when it can't: it waits until they can be read
+        internal static bool Free(string file, int ms)
+        {
+            var w = System.Diagnostics.Stopwatch.StartNew(); string t;
+            while (SafeFile.Judge(file, AppCtx.SettingLine, out t) == SafeFile.Locked) { if (w.ElapsedMilliseconds >= ms) return false; System.Threading.Thread.Sleep(250); }
+            return true;
+        }
         // a settings file, or its backup when it is damaged (a missing one is a reset: its backup isn't brought back)
         internal static Found Look(string file)
         {

@@ -39,7 +39,10 @@ namespace AdeeboMeter
             }
         }
         // the day before which things may go: none at all while the date can't be believed
-        public static DateTime Cut(DateTime d) { return Good ? d : DateTime.MinValue; }
+        public static DateTime Cut(DateTime d) { return MayDelete ? d : DateTime.MinValue; }
+        // 22 Dec (outside test): settings another program held at the start aren't known - "keep 365 days" would read as the default,
+        // and the months before it would go. Then nothing goes by age or by size until the next start reads them
+        public static bool MayDelete { get { return !Cfg.Unread && Good; } }
 
         internal static bool Judge(State s, DateTime now, out bool changed)
         {

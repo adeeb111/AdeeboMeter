@@ -217,6 +217,9 @@ namespace AdeeboMeter
             foreach (var p in Single.Others()) using (p) try { if (wasRunning == null) wasRunning = p.MainModule.FileName; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             Directory.CreateDirectory(Base); long need = new FileInfo(self).Length + (10 << 20);
             if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Base))).AvailableFreeSpace < need) { wasRunning = null; throw new IOException("disk full", unchecked((int)0x80070070)); }   /* before anything is stopped */
+            // 22 Dec (outside test): the settings were read after the old version was stopped. Held by another program then, the update
+            // gave up and started 1.1.8 again, which couldn't read them either: a first start, and history older than its 3 days gone
+            try { InstalledSettings(); } catch (IOException) { wasRunning = null; throw; }
             StopOthers();
             step("Copying AdeeboMeter...", 0.3f);
             // review 1.1.6 P1 #8: also the settings a "run from here" copy kept (they live in %LOCALAPPDATA%\AdeeboMeter)
@@ -241,6 +244,7 @@ namespace AdeeboMeter
             {
                 if (wasRunning == null || !File.Exists(wasRunning)) return false;
                 var o = Single.Others(); bool on = o.Count > 0; foreach (var p in o) p.Dispose();
+                if (!on && !SetupFiles.Free(Path.Combine(Path.GetDirectoryName(wasRunning), SetupFiles.Settings), 20000)) { Program.Log("earlier version not started: its settings are held by another program"); return false; }
                 if (!on) using (Process.Start(new ProcessStartInfo(wasRunning) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(wasRunning) })) { }
                 return true;
             }

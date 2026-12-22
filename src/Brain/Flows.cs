@@ -513,6 +513,7 @@ namespace AdeeboMeter
         static readonly object keepK = new object(), pruneK = new object(); static DateTime pruneAt = DateTime.MinValue; static long keptBytes = -1;   /* the last full look: when, and the size it left (-1 unknown) */
         public static int Prune(DateTime now)
         {
+            if (Cfg.Unread) return 0;   /* how long and how much to keep isn't known (ClockGuard.MayDelete) */
             if (!Directory.Exists(OutDir)) { lock (pruneK) { pruneAt = DateTime.Now; keptBytes = 0; } return 0; } int gone = 0; var cut = ClockGuard.Cut(now.AddDays(-Math.Max(1, Cfg.FlowKeepDays)));
             var runs = new List<Tuple<DateTime, string, long>>();
             foreach (var fd in Directory.GetDirectories(OutDir))

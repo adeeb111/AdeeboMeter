@@ -5,9 +5,10 @@
 //     time - a page opens with them at once, and a run cut short loses nothing. The oldest answer is refreshed first
 //   - when: once a day, while the PC has been idle 5 minutes (or after an hour you pick), on mains power, no game or full-screen
 //     app, PC not busy - the weekly drive check's own rules (DriveCheck.Quiet). The two never run together
+//     22 Dec: an answer a day old, or none, is caught up on while the PC is in use, one check every few seconds (Late, below)
 //   - how light: one check at a time, on a thread in Windows' background mode, each with its own time limit; 5 minutes a day at
 //     most (2 and 10 in Settings). Coming back to the PC stops it
-//   - never: a speed test, a ping or a lookup - every check here reads this PC only. Nothing runs when AdeeboMeter is closed
+//   - never: a speed test. Every check reads this PC only, but one (22 Dec): Where's the break? sends a few pings and a lookup. Nothing runs when AdeeboMeter is closed
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -44,6 +45,7 @@ namespace AdeeboMeter
                 // 1.1.9 (21 Dec): the slow part of My apps, Hardware and Your Wi-Fi, kept whole for the page (PageKeep.cs)
                 l.Add(J(PageKeep.Prefix + "hw", 60, (m, r) => PageRows(PageKeep.ReadHw())));
                 l.Add(J(PageKeep.Prefix + "wifi", 45, (m, r) => PageRows(PageKeep.ReadWifi(m))));
+                l.Add(J(PageKeep.Prefix + "break", 45, (m, r) => PageRows(PageKeep.ReadBreak(m, () => r.Stop))));
                 l.Add(J(PageKeep.Prefix + "apps", 120, (m, r) => PageRows(PageKeep.ReadApps(null))));
                 return jobs = l;
             }
@@ -63,6 +65,14 @@ namespace AdeeboMeter
             DateTime line = hour >= 0 ? now.Date.AddHours(hour) : now.AddHours(-FreshHours);
             return ids.Select(id => new { id, t = at(id) }).Where(x => x.t == null || x.t.Value < line || x.t.Value > now.AddMinutes(5)).OrderBy(x => x.t ?? DateTime.MinValue).Select(x => x.id).ToList();
         }
+        // the checks whose answer is a day old or missing: caught up on while the PC is in use (DriveCheck.Gentle)
+        internal static List<string> Late(IEnumerable<string> ids, Func<string, DateTime?> at, DateTime now) { return ids.Where(id => DriveCheck.Late(at(id), now)).OrderBy(id => at(id) ?? DateTime.MinValue).ToList(); }
+        // the drives' catch-up goes after this one: nothing late is left, or today's minutes are used
+        internal static bool CaughtUp()
+        {
+            if (!ToolMemory.Ready || Running) return false; if (usedDay == DateTime.Today && usedSec >= Cfg.SoftMin * 60 - 5) return true;
+            var l = Late(Jobs.Select(j => j.Id), KeptAt, DateTime.Now); lock (slowToday) l.RemoveAll(slowToday.Contains); return l.Count == 0;
+        }
         static DateTime? KeptAt(string id) { var r = ToolMemory.Latest(id, 7 * 1440); return r == null ? (DateTime?)null : r.At; }
 
         public static void Tick()
@@ -71,34 +81,35 @@ namespace AdeeboMeter
             nextLook = Clock.Mono.AddMinutes(1);
             PcKnows.ChargeWatch();   /* one power read a minute - a charger that can't keep up shows only while you work */
             if (Cfg.SoftHour == -2 || Running || DriveCheck.Busy || FullView.CareBusy || !ToolMemory.Ready) return;
-            bool away = Cfg.SoftHour < 0; if (!DriveCheck.Quiet(away ? 300 : 0)) return;
+            bool away = Cfg.SoftHour < 0, late = false, settled = DriveCheck.SettledIn(ToolMemory.Latest("startup", 7 * 1440) == null ? 2 : 10);   /* a new install: the pages are ready within minutes */
+            if (!DriveCheck.Quiet(away ? 300 : 0)) { if (!settled || !DriveCheck.Gentle()) return; late = true; away = false; }
             if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }
             if (usedSec >= Cfg.SoftMin * 60) return;
-            var due = Due(Jobs.Select(j => j.Id), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
+            var due = late ? Late(Jobs.Select(j => j.Id), KeptAt, DateTime.Now) : Due(Jobs.Select(j => j.Id), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
             Running = true;
             new Thread(() =>
             {
                 int done = 0;
-                try { done = Go(due, away); }
+                try { done = Go(due, away, late); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soft run: " + e.Message); }   /* a thread's escaped error would close the app */
-                finally { Now = ""; Running = false; Program.Log("soft run: " + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today"); }
+                finally { Now = ""; Running = false; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today"); }
             }) { IsBackground = true, Name = "soft run", Priority = ThreadPriority.Lowest }.Start();
         }
         static DateTime drivesOn = DateTime.MinValue;
-        static int Go(List<string> due, bool away)
+        static int Go(List<string> due, bool away, bool late)
         {
             int done = 0;
             if (drivesOn != DateTime.Today) { drivesOn = DateTime.Today; try { Daily.Drives(); if (Cfg.History) { Parts.Daily(); HwEvents.Daily(); AgentLab.Daily(); } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily drives: " + e.Message); } }   /* and the parts: a battery, disk or memory swapped, wear, health */   /* the drives' line, once a day */
             foreach (var id in due)
             {
-                double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !DriveCheck.Quiet(away ? 60 : 0)) break;
+                double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !(late ? DriveCheck.Gentle() : DriveCheck.Quiet(away ? 60 : 0))) break;
                 var job = Jobs.First(j => j.Id == id); lock (stuck) if (stuck.Contains(id)) continue;
                 Now = id; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
                 usedSec += (Clock.Mono - t0).TotalSeconds;
                 if (!finished) { bool slow; lock (slowToday) slow = slowToday.Contains(id); if (slow) continue; if (rows == null) break; if (KeptAt(id) != null) continue; }   /* you came back: asked again next time. Out of time: a good answer from before is never written over */
                 ToolMemory.Put(id, null, rows); done++;
                 if (finished && !id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) try { Daily.Note(id, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily: " + e.Message); }   /* 20 Dec: the dated summary, a year */
-                Thread.Sleep(400);
+                Thread.Sleep(late ? 5000 : 400);
             }
             return done;
         }
