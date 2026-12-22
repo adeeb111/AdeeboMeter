@@ -91,7 +91,7 @@ namespace AdeeboMeter
         internal static Compared ReadCompare() { return new Compared { List = WorldOutages.Compare(30) }; }
 
         // ================================================================== Passport: the last opened, then the most used
-        internal const int PassMax = 8;
+        internal const int PassMax = 24;   /* 22 Dec: was 8, and the page offers 30 apps to click */
         internal sealed class Passes { public List<AppPassport.P> List = new List<AppPassport.P>(); }
         internal static AppPassport.P PassOf(List<AppPassport.P> l, Storage.App a)
         {
@@ -118,8 +118,8 @@ namespace AdeeboMeter
             var k = Unrow<Apps>(Kept("apps")); var list = k != null && k.List.Count > 0 ? k.List : Storage.InstalledApps(); var had = Unrow<Passes>(Kept("passport"));
             Func<string, double> num = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; };
             var used = AppTrack.Read(DateTime.Now.AddDays(-30), "", "").Where(c => c.Length >= 16).GroupBy(c => c[2], StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Sum(c => num(c[5]))).Take(40).Select(g => g.Key).ToList();
-            var o = new Passes();
-            foreach (var a in PassPick(list, had == null ? null : had.List, used)) { if (stop()) return null; var p = AppPassport.Build(a, m); if (p.History.Count > 6) p.History = p.History.Take(6).ToList(); o.List.Add(p); }
+            var o = new Passes(); AppPassport.Src src = null;
+            foreach (var a in PassPick(list, had == null ? null : had.List, used)) { if (stop()) return null; if (src == null) src = AppPassport.Sources(m); var p = AppPassport.Build(a, src); if (p.History.Count > 6) p.History = p.History.Take(6).ToList(); o.List.Add(p); }
             return o.List.Count == 0 ? null : o;
         }
 

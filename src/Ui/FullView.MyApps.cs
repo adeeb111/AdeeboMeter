@@ -66,14 +66,14 @@ namespace AdeeboMeter
         // QA-013: what a screen reader calls the page - with the app it shows
         void PassName() { string n = L.T("Passport") + (passApp != null ? " - " + passApp.Name : ""); if (passportCanvas.AccessibleName != n) passportCanvas.AccessibleName = n; }
         // from All apps, Privacy, Start-up and any other page that names an app
-        internal void OpenPassport(Storage.App a) { passApp = a; pass = null; passFailed = false; passWant = passWantPath = ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty; }
+        internal void OpenPassport(Storage.App a) { passApp = a; pass = null; passFailed = false; passWant = passWantPath = ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty; passportCanvas.Invalidate();   /* 22 Dec: from one app to another the page stays, so it has to be told - the click showed nothing until the new one was read */ }
         internal void OpenPassportByName(string name) { OpenPassportAt(name, ""); }
         // path: the program's full path when the page knows it (Start-up) - two apps can both have an Update.exe (QA-069)
         internal void OpenPassportAt(string name, string path)
         {
             var f = appsList != null ? AppPassport.FindAt(appsList, name, path) : null;
             if (f != null) { OpenPassport(f); return; }
-            passApp = null; pass = null; passFailed = false; passWant = name ?? ""; passWantPath = path ?? ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty;
+            passApp = null; pass = null; passFailed = false; passWant = name ?? ""; passWantPath = path ?? ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty; passportCanvas.Invalidate();
         }
         void PassBuild()
         {

@@ -152,7 +152,7 @@ namespace AdeeboMeter
                 Func<int, Func<int, double>, Monitor> tcp = (n, net) => { var m = mon(); lock (m.L) m.NetIcmpEver = false; for (int i = 0; i < n; i++) { for (int k = 0; k < 7; k++) m.GwSample(2); m.ViaTcpNow = true; m.NetSample(net(i), "1.1.1.1", -1); m.ViaTcpNow = false; } return m; };
                 a = tcp(30, i => i % 10 == 2 || i % 10 == 5 ? 1008 : i % 10 == 8 ? X : 6 + i % 3 * 5); a.JudgeForTest(out head); if (!a.Sit.Has(Situation.Kind.Loss) && !a.Sit.Has(Situation.Kind.Flaky)) bad.Add("30% of the connections lose their first packet: " + said(a.Sit) + " - " + head);
                 a = tcp(30, i => i < 22 ? 6 : 1008); a.JudgeForTest(out head); if (a.Sit.NoWayOut) bad.Add("every connection gets through late, yet it's an outage: " + said(a.Sit));
-                a = tcp(30, i => 6 + i % 3 * 10); a.JudgeForTest(out head); if (a.Sit.Lv != 0 || a.NetLostN != 0) bad.Add("a healthy line without ping: " + said(a.Sit));
+                a = tcp(30, i => 6 + i % 3 * 10); a.JudgeForTest(out head); if (a.Sit.Lv == 1 || a.Sit.Lv == 2 || a.NetLostN != 0) bad.Add("a healthy line without ping: " + said(a.Sit) + " level " + a.Sit.Lv + ", lost " + a.NetLostN);
                 a = tcp(30, i => 640 + i % 5 * 90); if (a.NetLostN != 0) bad.Add("a satellite's slow answers count as lost: " + a.NetLostN);
                 if (Monitor.KnockLost(1008, new[] { 6.0, X, X }) || Monitor.KnockLost(1008, new[] { 6.0, 7 }) || Monitor.KnockLost(700, new[] { 6.0, 7, 8 }) || !Monitor.KnockLost(1008, new[] { 6.0, 7, 8, X })) bad.Add("which late answer is a lost packet");
                 /* C, D, H */

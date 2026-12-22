@@ -136,15 +136,26 @@ namespace AdeeboMeter
         internal static string SignerChange(Ledger.E e) { if (!string.Equals(e.Kind, "security", StringComparison.OrdinalIgnoreCase)) return ""; var m = SignerLine.Match(e.Text ?? ""); return m.Success ? m.Groups[1].Value.Trim() : ""; }
 
         // everything for one app, off the window's thread. sessions, data, cams and conns are passed in so the self-test can feed them
-        public static P Build(Storage.App a, Monitor m)
+        // 22 Dec (Adeeb's PC: a passport took up to 2.7 s, each one reading the whole month again): what every passport is made from, read
+        // once for a row of them
+        internal sealed class Src { public List<string[]> Sessions; public AppBytes.View Data; public List<SecWatch.Sess> Cams; public List<Conn> Conns; public List<Ledger.E> Events; public Dictionary<int, string> Names; public List<Startup.Item> Start; }
+        internal static Src Sources(Monitor m)
+        {
+            var s = new Src(); if (m != null) lock (m.L) s.Names = m.PidNames;
+            if (m != null) try { s.Conns = Tables.Tcp(true, s.Names, true); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            s.Sessions = AppTrack.Read(DateTime.Now.AddDays(-30), "", ""); s.Data = AppBytes.Fresh(8000); s.Cams = SecWatch.Sessions(DateTime.Now.AddDays(-7)); s.Events = Ledger.Events(DateTime.Now.AddDays(-30));
+            try { s.Start = Startup.List(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            return s;
+        }
+        public static P Build(Storage.App a, Monitor m) { return Build(a, Sources(m)); }
+        internal static P Build(Storage.App a, Src s)
         {
             string main; var exes = ExesOf(a, out main);
-            List<Conn> conns = null; if (m != null) try { Dictionary<int, string> names; lock (m.L) names = m.PidNames; conns = Tables.Tcp(true, names, true); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            var p = Make(a, exes, main, AppTrack.Read(DateTime.Now.AddDays(-30), "", ""), AppBytes.Fresh(8000), SecWatch.Sessions(DateTime.Now.AddDays(-7)), conns, Ledger.Events(DateTime.Now.AddDays(-30)));
+            var p = Make(a, exes, main, s.Sessions, s.Data, s.Cams, s.Conns, s.Events);
             p.Signer = main != "" ? Signed.Name(main) : ""; p.CamsKept = Cfg.SecWatch && Cfg.History;
             /* 21 Dec PC test: a session is kept only once a program is busy - Edge running quietly was "not seen running in 30 days" */
-            if (m != null) try { Dictionary<int, string> names; lock (m.L) names = m.PidNames; if (names != null && names.Values.Any(n => Mine(p, n))) p.LastUsed = DateTime.Now; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            try { p.Startup = Startup.List().Any(it => StartsIt(p, it)); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            if (s.Names != null && s.Names.Values.Any(n => Mine(p, n))) p.LastUsed = DateTime.Now;
+            if (s.Start != null) p.Startup = s.Start.Any(it => StartsIt(p, it));
             try { var cr = FullView.AppsReadCrashesShared(); if (cr != null && cr.Err == "") { string own = a.Install != "" && Storage.OwnFolder(a.Install) ? a.Install : ""; p.Crashes = FullView.AppsCountCrashes(cr, exes, own, main); int hung = FullView.AppsCountHangs(cr, exes, own, main); if (hung > 0) p.Look.Insert(0, hung == 1 ? "stopped responding once in 30 days" : string.Format(CultureInfo.InvariantCulture, "stopped responding {0} times in 30 days", hung)); } } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (p.Crashes > 0) p.Look.Insert(0, p.Crashes == 1 ? "crashed once in 30 days" : string.Format(CultureInfo.InvariantCulture, "crashed {0} times in 30 days", p.Crashes));
             if (main != "" && p.Signer == "") p.Look.Add("its program has no signature in the file");
