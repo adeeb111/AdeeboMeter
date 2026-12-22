@@ -9111,7 +9111,6 @@ If you don't need them, end them in Task Manager	দরকার না হল�
 Memory they hold	এগুলোর দখলে থাকা মেমরি
 An idle agent holds a lot of memory	নিষ্ক্রিয় একটি এজেন্ট অনেক মেমরি দখল করে আছে
 Memory it holds	এর দখলে থাকা মেমরি
-Idle for	নিষ্ক্রিয় আছে
 Whether it is waiting for your answer: idle only means no processor, graphics card or disk work	সে আপনার উত্তরের অপেক্ষায় কি না: নিষ্ক্রিয় মানে শুধু প্রসেসর, গ্রাফিক্স কার্ড বা ডিস্কের কাজ নেই
 Close it if you are done with it; most agents can pick a conversation up again	কাজ শেষ হলে বন্ধ করুন; বেশিরভাগ এজেন্ট আবার কথোপকথন চালিয়ে নিতে পারে
 An agent's memory keeps growing	একটি এজেন্টের মেমরি বেড়েই চলেছে

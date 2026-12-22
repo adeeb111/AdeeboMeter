@@ -277,7 +277,7 @@ namespace AdeeboMeter
                 if (AiTabOf("now") != "over" || AiTabOf("hist") != "act" || AiTabOf("run") != "run" || AiTabOf("nowhere") != "" || AiTabOf(null) != "") bad.Add("links to a tab");
                 string no = AiSay(AiVal.No("Not read yet"), AiMem), none = AiSay(null, AiMem), nan = AiSay(AiVal.Measured(double.NaN), AiMem), est = AiSay(AiVal.Estimated(5), AiPct);
                 if (no != L.T("Not read yet") || none != L.T("Not read yet") || nan != L.T("Not known") || !est.StartsWith("≈", StringComparison.Ordinal)) bad.Add("values: " + no + " / " + none + " / " + nan + " / " + est);
-                foreach (var a in Agents.Current.List) aiOpenRows.Add(a.Key);
+                SelfTest.AgentDemo.Load(); foreach (var a in Agents.Current.List) aiOpenRows.Add(a.Key);
                 aiCanvas.Dock = DockStyle.None;
                 foreach (int w in new[] { 1100, 520 }) foreach (var t in AiTabs)
                     using (var bmp = new Bitmap(w, 900)) using (var g = Graphics.FromImage(bmp))
@@ -286,7 +286,7 @@ namespace AdeeboMeter
                         if (aiCanvas.AutoScrollMinSize.Height <= 60) bad.Add(t[0] + " at " + w + ": nothing on it");
                     }
             }
-            finally { aiTab = was; aiOpenRows.Clear(); foreach (var k in open) aiOpenRows.Add(k); aiCanvas.Size = size; aiCanvas.Dock = dock; }
+            finally { SelfTest.AgentDemo.Clear(); aiTab = was; aiOpenRows.Clear(); foreach (var k in open) aiOpenRows.Add(k); aiCanvas.Size = size; aiCanvas.Dock = dock; }
             return string.Join("; ", bad);
         }
         // the five tabs as pictures, for a person to look at: only when a test run names a folder (ADEEBOMETER_AIPICS)
@@ -295,7 +295,7 @@ namespace AdeeboMeter
             System.IO.Directory.CreateDirectory(dir); if (aiCanvas == null) BuildAiPage(); string was = aiTab, lang = L.Code; bool dark = Theme.Dark; aiCanvas.Dock = DockStyle.None;
             try
             {
-                foreach (var a in Agents.Current.List.Take(1)) aiOpenRows.Add(a.Key);
+                SelfTest.AgentDemo.Load(); foreach (var a in Agents.Current.List.Take(1)) aiOpenRows.Add(a.Key);
                 foreach (var m in new[] { Tuple.Create("light", "en", false, 1100), Tuple.Create("dark", "en", true, 1100), Tuple.Create("arabic", "ar", false, 1100), Tuple.Create("french-narrow", "fr", false, 560) })
                 {
                     L.Use(m.Item2); Theme.Apply(m.Item3);
@@ -311,7 +311,7 @@ namespace AdeeboMeter
                     }
                 }
             }
-            finally { L.Use(lang); Theme.Apply(dark); aiTab = was; aiOpenRows.Clear(); aiCanvas.Dock = DockStyle.Fill; }
+            finally { SelfTest.AgentDemo.Clear(); L.Use(lang); Theme.Apply(dark); aiTab = was; aiOpenRows.Clear(); aiCanvas.Dock = DockStyle.Fill; }
         }
     }
 }

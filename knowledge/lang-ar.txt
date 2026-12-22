@@ -9111,7 +9111,6 @@ If you don't need them, end them in Task Manager	إن لم تكن بحاجة إ�
 Memory they hold	الذاكرة التي تشغلها
 An idle agent holds a lot of memory	وكيل خامل يشغل ذاكرة كبيرة
 Memory it holds	الذاكرة التي يشغلها
-Idle for	خامل منذ
 Whether it is waiting for your answer: idle only means no processor, graphics card or disk work	هل ينتظر ردّك: الخمول يعني فقط عدم عمل المعالج أو بطاقة الرسومات أو القرص
 Close it if you are done with it; most agents can pick a conversation up again	أغلقه إن انتهيت منه؛ معظم الوكلاء يمكنهم استئناف المحادثة
 An agent's memory keeps growing	ذاكرة أحد الوكلاء تستمر في الازدياد

@@ -9111,7 +9111,6 @@ If you don't need them, end them in Task Manager	Si no los necesita, finalícelo
 Memory they hold	Memoria que ocupan
 An idle agent holds a lot of memory	Un agente inactivo ocupa mucha memoria
 Memory it holds	Memoria que ocupa
-Idle for	Inactivo desde hace
 Whether it is waiting for your answer: idle only means no processor, graphics card or disk work	Si espera su respuesta: inactivo solo significa sin trabajo de procesador, tarjeta gráfica ni disco
 Close it if you are done with it; most agents can pick a conversation up again	Ciérrelo si ya terminó; la mayoría de los agentes pueden retomar una conversación
 An agent's memory keeps growing	La memoria de un agente no deja de crecer

@@ -9103,7 +9103,6 @@ If you don't need them, end them in Task Manager	如果不需要，请在任务�
 Memory they hold	它们占用的内存
 An idle agent holds a lot of memory	空闲的代理占用大量内存
 Memory it holds	它占用的内存
-Idle for	空闲时长
 Whether it is waiting for your answer: idle only means no processor, graphics card or disk work	它是否在等您答复：空闲仅表示没有处理器、显卡或磁盘活动
 Close it if you are done with it; most agents can pick a conversation up again	用完后请关闭；大多数代理可以恢复对话
 An agent's memory keeps growing	某个代理的内存持续增长
