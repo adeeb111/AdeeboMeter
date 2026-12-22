@@ -33,12 +33,12 @@ def judge(name, key, w, tol):
 BURN = "import time,sys\nd=float(sys.argv[1])\nwhile 1:\n t=time.perf_counter()\n while time.perf_counter()-t<d*.05: pass\n time.sleep((1-d)*.05) if d<1 else None"
 async def main():
     async with client(app.exe) as s:
-        w = await window(s); R.note("idle", w); judge("processor, idle", "cpu", w, 5); judge("memory, idle", "mem", w, 2); judge("disk busy, idle", "disk", w, 15)
+        w = await window(s); R.note("idle", w); R.note("answers_in_45_s", "15 expected"); judge("processor, idle", "cpu", w, 5); judge("memory, idle", "mem", w, 2); judge("disk busy, idle", "disk", w, 15)
         for load in (.3, 1.0):
-            p = [subprocess.Popen([sys.executable, "-c", BURN, str(load)]) for _ in range(os.cpu_count())]; await asyncio.sleep(40); w = await window(s); [x.kill() for x in p]; R.note("cpu_%d" % (load * 100), w); judge("processor, load of about %d %% made by us" % (load * 100), "cpu", w, 5)
+            p = [subprocess.Popen([sys.executable, "-c", BURN, str(load)]) for _ in range(os.cpu_count())]; await asyncio.sleep(40); w = await window(s); [x.kill() for x in p]; R.note("cpu_%d" % (load * 100), w); judge("processor, load of about %d %% made by us" % (load * 100), "cpu", w, 5); R.add("status stays instant at about %d %% load" % (load * 100), "15 answers in 45 s, asked every 3.2 s", w["answers"], w["answers"] >= 13)
         gb = int(psutil.virtual_memory().total * .4); p = subprocess.Popen([sys.executable, "-c", "import time\nb=bytearray(%d)\nfor i in range(0,len(b),4096): b[i]=1\ntime.sleep(600)" % gb]); await asyncio.sleep(40); w = await window(s); p.kill(); R.note("memory_40", w); judge("memory with %.1f GB taken by us" % (gb / 2**30), "mem", w, 2)
         f = os.path.join(tempfile.gettempdir(), "amq.bin"); p = subprocess.Popen([sys.executable, "-c", "import os,time,sys\nb=os.urandom(8<<20)\nwhile 1:\n f=open(sys.argv[1],'wb',0)\n for i in range(64): f.write(b); os.fsync(f.fileno()); time.sleep(.03)\n f.close()", f]); await asyncio.sleep(40); w = await window(s); p.kill(); R.note("disk_write", w); judge("disk busy while we write", "disk", w, 15)
-        size = 400_000_000; url = "https://speed.cloudflare.com/__down?bytes=%d" % (size // 4); t = time.time(); p = [subprocess.Popen(["curl", "-s", "-o", "NUL", "-w", "%{size_download} %{time_total}", "--limit-rate", "1250K", url], stdout=subprocess.PIPE) for _ in range(4)]; await asyncio.sleep(25); w = await window(s)
+        size = 400_000_000; url = "https://proof.ovh.net/files/1Gb.dat"; t = time.time(); p = [subprocess.Popen(["curl", "-s", "-o", "NUL", "-w", "%{size_download} %{time_total}", "--limit-rate", "1250K", "-r", "0-%d" % (size // 4 - 1), url], stdout=subprocess.PIPE) for _ in range(4)]; await asyncio.sleep(25); w = await window(s)
         got = [x.communicate(timeout=200)[0].decode().split() for x in p]; took = time.time() - t; bytes_ = sum(float(g[0]) for g in got if g); R.note("download", [w, got, took])
         if bytes_ < size * .99: R.add("download of known size", "400 MB", "only %d bytes came: %s" % (bytes_, got), None)
         else: judge("network while 400 MB come in at a set pace", "down", w, "10 %"); k = st.mean(float(g[0]) * 8 / float(g[1]) / 1e6 for g in got) * 4; R.add("network against the known size and time", "within 15 %% of %.1f Mbps" % k, "program %.1f" % w["app"]["down"], abs(w["app"]["down"] - k) <= .15 * k)
@@ -55,7 +55,7 @@ async def main():
             v = []
             for _ in range(n):
                 q = time.perf_counter()
-                try: socket.create_connection((host, port), 3).close(); v.append((time.perf_counter() - q) * 1000)
+                try: k = socket.socket(); k.connect((host, port)); v.append((time.perf_counter() - q) * 1000); k.close()   # blocking: with a time limit Python waits in 15 ms steps
                 except OSError: v.append(None)
                 time.sleep(1)
             return v

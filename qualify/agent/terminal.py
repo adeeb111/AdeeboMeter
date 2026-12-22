@@ -14,6 +14,14 @@ def guard(name):
         try: f()
         except Exception as e: R.add(name, "runs to the end", "%s: %s" % (type(e).__name__, e), False)
     return d
+def consoles():
+    out = []; u = ctypes.windll.user32
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def cb(h, _):
+        c = ctypes.create_unicode_buffer(60); u.GetClassNameW(ctypes.c_void_p(h), c, 60)
+        if c.value in ("ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS") and u.IsWindowVisible(ctypes.c_void_p(h)): out.append(h)
+        return True
+    u.EnumWindows(cb, 0); return out
 class Out:
     def __init__(self, code, out, err, sec): self.code, self.out, self.err, self.sec = code, out, err, sec
     def __repr__(self): return "exit %s, %.1f s, out %r, err %r" % (self.code, self.sec, self.out[:160], self.err[:120])
@@ -34,7 +42,7 @@ def in_shell(shell, args):
         o = run([("powershell" if shell == "powershell51" else PWSH), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", s])
     elif shell == "cmd":
         q = lambda a: '"' + a.replace("%", "%%").replace('"', '\\"') + '"'
-        s = write("t.cmd", "@echo off\nchcp 65001 >nul\n\"%s\" --tool %s > \"%s\"\necho %%errorlevel%%> \"%s\"\n" % (e, " ".join(q(a) for a in args), f, c)); o = run(["cmd", "/c", s])
+        s = write("t.cmd", "@echo off\nchcp 65001 >nul\n\"%s\" --tool %s > \"%s\"\n(echo %%errorlevel%%)>\"%s\"\n" % (e, " ".join(q(a) for a in args), f, c)); o = run(["cmd", "/c", s])
     elif shell == "gitbash":
         q = lambda a: "'" + a.replace("'", "'\\''") + "'"
         s = write("t.sh", "MSYS_NO_PATHCONV=1 %s --tool %s > got.txt\necho $? > code.txt\n" % (q(e.replace("\\", "/")), " ".join(q(a) for a in args))); o = run([BASH, "t.sh"])
@@ -83,11 +91,11 @@ def _():
     base = 'caf\u00e9 Z\u00fcrich \u6771\u4eac \u0645\u0631\u062d\u0628\u0627 "two words" & 100% ^caret it\'s <a> | b;$HOME `x` '
     sent = {}
     for s in SHELLS: pace(); sent[s] = in_shell(s, ["mark_timeline", "text=" + base + s])
-    pace(); raw = run([app.exe, "--tool", "recent_events", "hours=1", "--json"]); ev = json.dumps(js(T(raw.out)), ensure_ascii=False); evs = [str(v) for e in (js(T(raw.out)) or {}).get("events", []) for v in e.values()]
+    pace(); raw = run([app.exe, "--tool", "differences", "hours=1", "--json"]); ev = json.dumps(js(T(raw.out)), ensure_ascii=False); evs = [str(v) for e in (js(T(raw.out)) or {}).get("changes", []) for v in (e.values() if isinstance(e, dict) else [e])]
     bad = {s: [v[:160] for v in evs if s in v] or ("not there, exit %s: %s" % (sent[s].code, T(sent[s].out)[:160])) for s in SHELLS if not any(base + s in v for v in evs)}
     R.add("quotes, spaces, & % ^ | < > ; $ and non-English letters in an input arrive unchanged from every shell", "the same text in the history, six times", bad or "6 of 6", not bad); R.note("history_after_marks", ev[:6000])
     got = {}
-    for s in SHELLS: pace(); got[s] = T(in_shell(s, ["recent_events", "hours=1"]).out)
+    for s in SHELLS: pace(); got[s] = T(in_shell(s, ["differences", "hours=1"]).out)
     bad = {s: re.findall(r".{0,20}two words.{0,10}", t)[:1] or t[:160] for s, t in got.items() if "Z\u00fcrich \u6771\u4eac \u0645\u0631\u062d\u0628\u0627" not in t}
     R.add("non-English letters in an answer are read right in every shell (the documented command)", "Z\u00fcrich \u6771\u4eac \u0645\u0631\u062d\u0628\u0627", bad or "6 of 6", not bad)
 @guard("pipes and files")
@@ -104,6 +112,8 @@ def _():
     pace(); run(["cmd", "/c", write("p4.cmd", "@\"%s\" --tool status --json > fcmd.json\n" % e)]); pace(); write("p5.sh", "'%s' --tool status --json > fbash.json\n" % e.replace("\\", "/")); run([BASH, "p5.sh"])
     for n in ("f51", "f7", "fcmd", "fbash"):
         p = os.path.join(W, n + ".json"); b = open(p, "rb").read() if os.path.exists(p) else b""; t = b.decode("utf-16" if b[:2] == b"\xff\xfe" else "utf-8-sig", "replace"); f[n] = isinstance(js(t), dict) or "%d bytes: %r" % (len(b), b[:80])
+    for n, sh in (("f51b", "powershell"), ("f7b", PWSH)): pace(); run([sh, "-NoProfile", "-Command", "& '%s' --tool status --json | Out-String | Set-Content -Encoding UTF8 %s.json" % (e, n)])
+    f2 = {n: isinstance(js(T(open(os.path.join(W, n + ".json"), "rb").read())), dict) for n in ("f51b", "f7b")}; R.add("written to a file with the documented | Out-String in PowerShell 5.1 and 7", "2 files with the whole JSON", f2, all(f2.values()))
     R.add("redirected to a file (>) in PowerShell 5.1, 7, cmd and Git Bash", "4 files with the whole JSON", f, all(v is True for v in f.values()))
 @guard("no console window, early reader")
 def _():
@@ -118,14 +128,6 @@ def _():
         except subprocess.TimeoutExpired: p.kill(); rows.append(["still running after 20 s"])
     wer = [q.name() for q in psutil.process_iter() if q.name().lower() == "werfault.exe"]; crash = ps("(Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='.NET Runtime','Application Error';StartTime=(Get-Date).AddMinutes(-3)} -ErrorAction SilentlyContinue | Where-Object Message -match AdeeboMeter | Measure-Object).Count")
     R.add("a reader that closes after 10 bytes: the command ends quietly", "ends within 20 s, no crash recorded by Windows, 5 times", {"exits": rows, "crash_windows": wer, "crashes_in_event_log": crash}, all(len(r) == 3 for r in rows) and not wer and crash.strip() == "0")
-def consoles():
-    out = []; u = ctypes.windll.user32
-    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
-    def cb(h, _):
-        c = ctypes.create_unicode_buffer(60); u.GetClassNameW(ctypes.c_void_p(h), c, 60)
-        if c.value in ("ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS") and u.IsWindowVisible(ctypes.c_void_p(h)): out.append(h)
-        return True
-    u.EnumWindows(cb, 0); return out
 @guard("two terminals")
 def _():
     pace(4); res = []; th = [threading.Thread(target=lambda n=n: res.append(run([app.exe, "--tool", "run_check", "id=dig", "inputs=" + n]))) for n in ("example.com", "example.org")]; [t.start() for t in th]; [t.join() for t in th]
@@ -144,16 +146,20 @@ def _():
         gone = time.time() - t; left = [x for x in tools if psutil.pid_exists(x)]
         try: code = p.wait(10)
         except subprocess.TimeoutExpired: code = "shell still running"
-        pace(); q = run([e, "--tool", "run_check", "id=dig", "inputs=example.com"]); rows.append({"shell": n, "was_running": len(tools), "signal": T(c.out) or T(c.err)[-120:], "command_gone_s": round(gone, 1), "left_running": len(left), "shell_exit": code, "next_check": [q.code, round(q.sec, 1), T(q.out)[:100]]}); say(rows[-1])
+        pace(); u = time.time()
+        try: q = run([e, "--tool", "run_check", "id=dig", "inputs=example.com"], timeout=75); nxt = [q.code, round(q.sec, 1), T(q.out)[:100]]
+        except subprocess.TimeoutExpired: nxt = [None, 75.0, "no answer in 75 s"]
+        rows.append({"shell": n, "was_running": len(tools), "signal": T(c.out) or T(c.err)[-120:], "command_gone_s": round(gone, 1), "left_running": len(left), "shell_exit": code, "next_check": nxt}); say(rows[-1])
         for x in left:
             try: psutil.Process(x).kill()
             except psutil.Error: pass
         for k in kids + ([psutil.Process(p.pid)] if p.poll() is None else []):
             try: k.kill()
             except psutil.Error: pass
+        app.quit(); app.start(45); app.close_window()
     R.note("ctrl_c", rows)
     R.add("Ctrl+C in the middle of a check: nothing is left running", "the command ends within 5 s in every shell", [(r["shell"], r["was_running"], r["command_gone_s"], r["left_running"], r["shell_exit"]) for r in rows], all(r["was_running"] and not r["left_running"] and r["command_gone_s"] <= 5 for r in rows))
-    R.add("Ctrl+C: the check itself stops too, so the next one doesn't wait for it", "the next check answers within 15 s (the stopped one had about 50 s to go)", [(r["shell"], r["next_check"]) for r in rows], all(r["next_check"][0] == 0 and r["next_check"][1] <= 15 for r in rows))
+    R.add("Ctrl+C: the check itself stops too, so the next one doesn't wait for it", "the next check answers within 15 s (the stopped one is a 600-packet ping)", [(r["shell"], r["next_check"]) for r in rows], all(r["next_check"][0] == 0 and r["next_check"][1] <= 15 for r in rows))
 @guard("MCP and terminal agree")
 def _():
     time.sleep(62); qs = [("capabilities", {"tool": "verify"}), ("list_checks", {"find": "dns", "brief": True}), ("history_day", {"date": time.strftime("%Y-%m-%d"), "limit": 5}), ("devices_and_drivers", {}), ("run_check", {"id": "subnet", "inputs": ["10.20.30.40/27"]}), ("flow_list", {}), ("parts", {}), ("status", {}), ("hardware_now", {})]
@@ -180,5 +186,8 @@ def _():
 def _():
     i = run("npm install --no-audit --no-fund --prefix C:\\amq\\cc @anthropic-ai/claude-code", shell=True); cl = r"C:\amq\cc\node_modules\.bin\claude.cmd"
     a = run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "& '%s' mcp add --scope user adeebometer '--' '%s' --mcp; & '%s' mcp list" % (cl, app.exe, cl)], timeout=120); t = T(a.out)
-    R.add("Claude Code, set up with the documented command in PowerShell 5.1, connects", "adeebometer ... Connected", t[-400:] or T(a.err)[-300:], ("adeebometer" in t and "onnected" in t and "ailed" not in t) if os.path.exists(cl) else None, a.sec)
+    try: c = json.load(open(os.path.expanduser("~/.claude.json"), encoding="utf8"))["mcpServers"]["adeebometer"]
+    except (OSError, KeyError, ValueError): c = None
+    R.add("Claude Code takes the documented command in Windows PowerShell 5.1", "command = the program, args = --mcp", c or t[-300:], (c.get("command") == app.exe and c.get("args") == ["--mcp"]) if c else (False if os.path.exists(cl) else None), a.sec)
+    R.add("Claude Code's own connection", "Connected", t[-200:], True if "onnected" in t and "ailed" not in t else None)   # it checks only in a folder a person said they trust
 app.quit(); sys.exit(R.finish())

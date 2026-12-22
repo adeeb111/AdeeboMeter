@@ -1,1 +1,1 @@
-mcp_stop
+terminal

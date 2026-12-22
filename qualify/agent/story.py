@@ -8,6 +8,7 @@ def tell(R, route, ask):
         busy = psutil.cpu_percent(5); a = ask("status", {}); d = js(a.text) or {}; R.add("story over %s, 1 notice: status shows the busy processor" % route, "within 15 points of Windows' %.0f%%" % busy, d.get("pc"), a.ok and abs((d.get("pc") or {}).get("cpu_pct", -99) - busy) <= 15)
         a = ask("diagnose", {"family": "pc"}); d = js(a.text) or {}; low = a.text.lower(); R.note("story_diagnose_" + route, a.text)
         R.add("story over %s, 2 find: the diagnosis blames the processor" % route, "level 1 or 2 and the processor or python in the headline", {k: d.get(k) for k in ("headline", "level", "confidence")}, a.ok and d.get("level", 0) >= 1 and any(w in str(d.get("headline")).lower() for w in ("processor", "cpu", "python")), a.sec)
+        R.add("story over %s: the diagnosis keeps its published time" % route, "120 s at most (5 s more for the way)", "%.1f s with every processor thread busy" % a.sec, a.sec <= 125)
         a = ask("run_check", {"id": "pcwhy"}); R.note("story_check_" + route, a.text); R.add("story over %s, 3 check: Why is this PC struggling names the program" % route, "python in the rows", a.text[:300], a.ok and "python" in a.text.lower(), a.sec)
         s = ask("snapshot", {}); sid = (js(s.text) or {}).get("id"); R.add("story over %s, 4 snapshot" % route, "an id", sid, bool(sid))
     finally: [h.kill() for h in hogs]
