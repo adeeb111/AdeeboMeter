@@ -52,11 +52,12 @@ def blind():
     c = facts['cost']; g = lambda w: max((v['private_mb'], k) for k, v in c.items() if k.startswith(w)); a, b = g('not read:'), g('read by'); note('pages whose side bar or tabs look different from the learnt ones', off)
     check('the measured tour reached the same pages', 'side bar and tabs as in the learnt tour', off or f'{len(names)} pages', names and len(off) <= 2); check('memory of a tour that nothing reads', '< 99 MB private', {'not read': a, 'read by UI Automation': b}, a[0] < 99)
     win32gui.PostMessage(h, win32con.WM_CLOSE, 0, 0)
+    if MODE == 'long': import longrun; return longrun.watch(q, 150)
     for k in range(1, 31): time.sleep(60); cost(q, f'not read: {k} min after closing')
     m = [c[f'not read: {k} min after closing']['private_mb'] for k in range(1, 31)]; note('private MB each minute after closing', m); check('memory after closing fills up and does not keep growing', 'the last 10 minutes on average less than 2 MB over the 10 before', (round(sum(m[10:20]) / 10, 1), round(sum(m[20:]) / 10, 1)), sum(m[20:]) / 10 - sum(m[10:20]) / 10 < 2)
     z = c['not read: 5 min after closing']; check('memory 5 minutes after closing, nothing reading', '< 99 MB private', z, z['private_mb'] < 99)
 def go():
-    if MODE == 'blind': return blind()
+    if MODE in ('blind', 'long'): return blind()
     q = install(NEW, 'tour', '1.1.9'); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
     press(h, '^View', ('SplitButton', 'Button')); time.sleep(1); shot(MODE + '-view-menu'); note('windows with the View menu open', [(x['title'], x['rect']) for x in windows(q.pid)])
     for x in popups(q.pid, (h,)): dump(x['h'], f'view-menu-{x["h"]}')
