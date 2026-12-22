@@ -14,6 +14,7 @@ ARGS = {"compare": {"metric": "cpu", "a": "today", "b": "yesterday"}, "seen_befo
         "note_incident": {"id": 1, "text": "x"}, "pin_destination": {"target": "example.org:443"}, "unpin_destination": {"target": "example.org:443"}}
 def guard(name):
     def d(f):
+        if os.environ.get("AMQ_SHORT") and name not in os.environ["AMQ_SHORT"].split("|"): return
         try: f()
         except Exception as e: R.add(name, "runs to the end", "%s: %s" % (type(e).__name__, e), False); shot("stopped-" + name.replace(" ", "-")[:40])
     return d
@@ -84,6 +85,7 @@ def _():
             R.add("answers within the published time (instant <= 2 s, seconds <= 60 s, else 125 s)", "0 slower", slow or 0, not slow)
     asyncio.run(go())
 
+if os.environ.get("AMQ_SHORT"): SP.set(2)   # the part that sets it, "every question", is left out there
 @guard("checks run")
 def _():
     time.sleep(20)
