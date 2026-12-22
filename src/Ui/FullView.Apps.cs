@@ -68,7 +68,7 @@ namespace AdeeboMeter
         internal void AppsOpen(bool refresh)
         {
             if (myAppsLoading) return;
-            var peek = ToolMemory.Latest(PageKeep.Prefix + "apps", 7 * 1440);   /* the soft run may have read since */
+            var peek = ToolMemory.Latest(PageKeep.Prefix + "apps", ToolMemory.View);   /* the soft run may have read since */
             if (!refresh && appsList != null && (peek == null || peek.At <= appsAt) && PageKeep.Plan(appsAt, false, Cfg.SoftHour == -2, DateTime.Now) == 0) return;
             myAppsLoading = true; string drive = SystemDrive(); var known = storageScan != null && storageScan.Drive == drive ? storageScan : null; DateTime shownAt = appsAt;
             if (refresh) { appsReading = true; PageKeep.Asked("apps"); sharedCrashOld = true; }

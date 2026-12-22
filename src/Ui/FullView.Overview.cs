@@ -68,7 +68,7 @@ namespace AdeeboMeter
             var s = snap; Func<double, string> r = v => double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture); double c10 = M.Cpu.Avg(10);
             int sig; lock (M.L) sig = M.WifiSignal;
             // what moves every second (the four numbers, the path) redraws only its own spots; anything else redraws the page
-            string lsp; lock (M.L) lsp = M.LinkSpeed; string fast = r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + r(M.Dns.Avg(6)) + "|" + Draw.Pair(M.Down.Last, M.Up.Last) + "|" + sig + "|" + lsp + "|" + r(s.Cpu / 10) + "|" + (CpuWindow(s.Cpu, c10) == "" ? "" : "~" + r(c10 / 10));   /* QA-006: the 10 s average shows when the two disagree */
+            string lsp; lock (M.L) lsp = M.LinkSpeed; string fast = r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + r(M.NamesMs(6)) + "|" + Draw.Pair(M.Down.Last, M.Up.Last) + "|" + sig + "|" + lsp + "|" + r(s.Cpu / 10) + "|" + (CpuWindow(s.Cpu, c10) == "" ? "" : "~" + r(c10 / 10));   /* QA-006: the 10 s average shows when the two disagree */
             string k = s.Headline + "|" + s.Level + "|" + weather + "|" + (DateTime.Now.Minute / 10) + "|" + M.Events.Recent(1).Select(e => e.T.Ticks).FirstOrDefault() + "|" + Cfg.Details + "|" + speedRun.Status + "|" + speedFinding + "|" + Cfg.SpeedServer + "|" + (SpeedTest.Last != null ? SpeedTest.Last.T.Ticks : 0);
             if (k != ovKey) { ovKey = k; ovFast = fast; overviewCanvas.Invalidate(); }
             else if (fast != ovFast) { ovFast = fast; if (!RedrawSpots(overviewCanvas, "ov.now")) overviewCanvas.Invalidate(); }
@@ -312,7 +312,7 @@ namespace AdeeboMeter
         // Home's live part: the four tiles and the connection line (drawn by the page, and alone by its live spot)
         void PaintOvNow(Graphics g, float ix, float ty, float iw, int cols, float tw, float th, float ny)
         {
-            double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.Dns.Avg(6);
+            double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.NamesMs(6);
             string kind, ssid, speed, gate; bool vpn; int sig;
             lock (M.L) { kind = M.AdapterKind; ssid = M.Ssid; speed = M.LinkSpeed; vpn = M.VpnUp; sig = M.WifiSignal; gate = M.Gateway != "" ? M.Gateway : M.Gateway6; }
             Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
@@ -324,7 +324,7 @@ namespace AdeeboMeter
                 // 22 Dec: the number under the dot is the one the judge named (What's wrong? names the same) - 77% memory was red while the processor was held back
                 var st = M.Sit; var pf = st == null ? null : st.Worst(Situation.Part.Pc); double c10 = M.Cpu.Avg(10);
                 bool memHot = PcTileMemory(lvPc, pf, s0.Mem, s0.Cpu), held = (lvPc == 1 || lvPc == 2) && pf != null && pf.K == Situation.Kind.Held && !double.IsNaN(pf.Pct), diskHot = (lvPc == 1 || lvPc == 2) && pf != null && pf.K == Situation.Kind.Disk && !double.IsNaN(s0.Disk);
-                string pcMain = held ? Draw.Fmt(pf.Pct, "0", "% ") + L.T("speed") : diskHot ? Draw.Fmt(s0.Disk, "0", "% ") + L.T("disk") : memHot ? Draw.Fmt(s0.Mem, "0", "% ") + L.T("memory") : Draw.Fmt(s0.Cpu, "0", "% ") + Kit.Sent("CPU");
+                string pcMain = held ? Draw.Fmt(pf.Pct, "0", "% ") + L.T("speed") : diskHot ? (s0.Disk < 50 && pf.Ms >= Limits.DiskMsRed ? Draw.Fmt(pf.Ms, "0", " ms ") + L.T("disk wait") : Draw.Fmt(s0.Disk < 50 && pf.Pct > s0.Disk ? pf.Pct : s0.Disk, "0", "% ") + L.T("disk"))   /* 22 Dec: a red "6 % disk" - it was the wait that was long, not the share */ : memHot ? Draw.Fmt(s0.Mem, "0", "% ") + L.T("memory") : Draw.Fmt(s0.Cpu, "0", "% ") + Kit.Sent("CPU");
                 string pcSub = memHot ? Kit.Sent("CPU") + " " + Draw.Fmt(s0.Cpu, "0", "%") + " · " + L.T("disk") + " " + Draw.Fmt(s0.Disk, "0", "%")
                                       : L.T("memory") + " " + Draw.Fmt(s0.Mem, "0", "%") + " · " + L.T("disk") + " " + Draw.Fmt(s0.Disk, "0", "%");
                 if (lvPc >= 1 && lvPc <= 2 && pcHidden) pcSub = L.T("hidden while it stays like this");
@@ -332,17 +332,19 @@ namespace AdeeboMeter
                 // in plain words, under the number; the engineer's numbers stay with Settings › Extra numbers for engineers
                 Func<int, string, string, string, string> plain = (lv, ok, warn, bad) => lv == 0 ? L.T(ok) : lv == 1 ? L.T(warn) : lv == 2 ? L.T(bad) : "";
                 bool gwOff = Cfg.GwSec == 0, netOff = Cfg.NetSec == 0; Func<bool, string> none = off => off ? L.T("off") : L.T("not yet");   /* 22 Dec (R119 Mika): a check that is off says so, and shows no older number */
-                if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; }
-                int lvGw = gwOff || M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
+                if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; } if (M.OfflineNow || M.NoWayNow) { gw = net = dns = double.NaN; }
+                bool dnsBad; lock (M.L) dnsBad = !netOff && M.DnsFailedLast;
+                bool gwQuiet = !gwOff && double.IsNaN(gw) && M.Sit != null && M.Sit.RouterQuiet;   /* 22 Dec (outside test): a router that never answers ping is not measured, not red */
+                int lvGw = gwOff || gwQuiet || M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = dnsBad ? 2 : double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
                 if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, "plenty of room to spare", "busy - things may feel slow", !memHot && (s0.Busiest == null || !s0.Busiest.CanClose) ? "very busy right now" : "very busy - close something heavy");   /* 21 Dec (Ines): never "close something" when it is Windows' own work, or nobody stands out */
                 if (held && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = L.T(HwLive.HeldWhyNow()) + (Cfg.Details ? " · " + pcSub : "");
                 string cw10 = memHot || held || diskHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;
                 var tiles = new[] {
                     new[] { "This PC", pcMain, pcSub, lvPc.ToString(CultureInfo.InvariantCulture), "path.PC" },
                     // hunters10 M-1 (R2-076): nothing measured yet (or the check is off) is grey "not yet" - red "no answer" only after pings came back empty
-                    new[] { "Your router", gwOff || M.GwPing.Values(6).Length == 0 ? none(gwOff) : ms(gw), plain(lvGw, "your router answers quickly", "your router is a little slow", "your router is slow or not answering"), lvGw.ToString(CultureInfo.InvariantCulture), "path.LAN" },
+                    new[] { "Your router", gwOff || M.GwPing.Values(6).Length == 0 ? none(gwOff) : gwQuiet ? L.T("not measured") : ms(gw), gwQuiet ? L.T("doesn't answer ping") : plain(lvGw, "your router answers quickly", "your router is a little slow", "your router is slow or not answering"), lvGw.ToString(CultureInfo.InvariantCulture), "path.LAN" },
                     new[] { "The internet", netOff || M.NetPing.Values(6).Length == 0 ? none(netOff) : ms(net), plain(lvNet, "the internet answers quickly", "a little slow to answer", "very slow or not answering"), lvNet.ToString(CultureInfo.InvariantCulture), "path.Internet" },
-                    new[] { "Name lookups", double.IsNaN(dns) ? none(netOff) : ms(dns), plain(lvDns, "website addresses are found quickly", "new sites are slow to start", "sites may not open"), double.IsNaN(dns) ? "3" : dns > 300 ? "1" : "0", "path.DNS" },
+                    new[] { "Name lookups", dnsBad ? L.T("no answer") : double.IsNaN(dns) ? none(netOff) : ms(dns), plain(lvDns, "website addresses are found quickly", "new sites are slow to start", "sites may not open"), lvDns.ToString(CultureInfo.InvariantCulture), "path.DNS" },
                     new[] { "Your traffic", Draw.Pair(down, up), L.T("what this PC uses right now"), "3", "ov.TRAFFIC" } };
                 var rects = PaintReadings(g, overviewCanvas, tiles, ix, ty, iw, cols, th);
                 if (rects.Length > 0) { var pr = rects[0]; ActNamed(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }, L.T("This PC")); }
@@ -446,7 +448,7 @@ namespace AdeeboMeter
                 }
                 // the verdict, and right under it the four numbers (Adeeb, 22 Nov: the path strip and a separate "Right now" row said the
                 // same thing twice - one card now: the headline, the weather sentence, the four live tiles, the connection line)
-                double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.Dns.Avg(6);
+                double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.NamesMs(6);
                 string kind, ssid, adapter, ip, gate, dnsSrv, speed, vpnName; bool vpn; int sig, mtu;
                 lock (M.L) { kind = M.AdapterKind; ssid = M.Ssid; adapter = M.Adapter; ip = M.LocalIp; gate = M.Gateway; dnsSrv = M.DnsServer; speed = M.LinkSpeed; vpn = M.VpnUp; vpnName = M.VpnName; sig = M.WifiSignal; mtu = M.PrimaryMtu; }
                 Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";

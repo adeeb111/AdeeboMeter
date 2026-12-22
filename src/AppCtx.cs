@@ -321,7 +321,7 @@ namespace AdeeboMeter
             if (Program.Portable && Program.WriteDir != Program.Dir && !File.Exists(settingsPath)) try { string on = Path.Combine(Program.Dir, "AdeeboMeter.settings"); if (File.Exists(on)) { File.Copy(on, settingsPath); File.SetAttributes(settingsPath, FileAttributes.Normal); } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("settings from the stick: " + e.Message); }
             bool keepBak; int state; string text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak;
             for (int tries = 0; tries < 3 && state == SafeFile.Locked; tries++) { System.Threading.Thread.Sleep(250); text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak; }   /* 19 Dec (T56-1): a scanner's lock is usually gone in a moment - 19 Dec PC review: 0.75 s at most before the window, not 2 s; SaveSettings looks again later */
-            settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */
+            Cfg.Unread = settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */
             if (state == SafeFile.Locked) Program.Log("settings unreadable (another program holds the file) - " + (text != null ? "reading the backup copy" : "running on defaults this time, without saving over your settings"));
             bool first = text == null && !settingsHeld; int keys = 0;   /* keys: lines other than the installer's own "autostart" */
             if (text != null)   /* 20 Dec: held with no backup is not a first start, and there is nothing to read - it crashed here */
@@ -363,6 +363,7 @@ namespace AdeeboMeter
             Func<string, string> appsNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("myapps") && l.Count < Cfg.NavMax) { int pi = l.IndexOf("pc"); l.Insert(pi >= 0 ? pi + 1 : l.Count, "myapps"); } return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavApps) { Cfg.Nav = appsNav(Cfg.Nav); Views.MigrateNav(appsNav); }
             Cfg.NavApps = true;
+            if (!Cfg.AiView) Views.MigrateAi(); Cfg.AiView = true;   /* a first start too: AI & Agents shows in its own view and in Everything */
             // review 1.1.6 P1 #1: a file that says setupdone=0 is a fresh install whose questions are still open - not an upgrade
             bool pendingSetup = !first && !Cfg.SetupDone && !settingsHeld;   /* 19 Dec PC review: held = set up already, as far as we know */
             if (Cfg.WelcomeStep < 0) Cfg.WelcomeStep = first || pendingSetup ? 0 : 4;   /* 28 Nov: the welcome cards are for new installs only */
@@ -510,7 +511,7 @@ namespace AdeeboMeter
             if (Program.Packaged) return;   /* a Store copy starts through its package's startup entry (StoreStartup), never the Run key */
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))   /* 22 Dec: a new Windows account may not have it yet - "Start with Windows" was on and did nothing */
                 {
                     if (k == null) return;
                     if (k.GetValue(OldName) != null) k.DeleteValue(OldName);   /* the app used to be called AdeboMeter - don't start the old copy */

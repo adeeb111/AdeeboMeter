@@ -73,7 +73,7 @@ namespace AdeeboMeter
                         {
                             string id = c.Item1.Id, t = L.T(c.Item1.Title); var r = c.Item2; Act(canvas, r, delegate { FixGo("tool:" + id); }, t); Hint(canvas, r, "tb." + id);
                             if (off) continue;
-                            Theme.Fill(g, r, 8 * S, Theme.Soft); var kept = ToolMemory.Latest(id, 7 * 1440); var dot = new RectangleF(r.X + 10 * S, r.Y + 10 * S, 8 * S, 8 * S);
+                            Theme.Fill(g, r, 8 * S, Theme.Soft); var kept = ToolMemory.Latest(id, ToolMemory.View); var dot = new RectangleF(r.X + 10 * S, r.Y + 10 * S, 8 * S, 8 * S);
                             if (kept != null) Draw.LvDot(g, ToolMemory.Level(kept), dot.X, dot.Y, dot.Width, dot.Height); else using (var ob = new Pen(Theme.Line, 1.4f * S)) g.DrawEllipse(ob, dot.X, dot.Y, dot.Width, dot.Height);
                             g.DrawString(t, Draw.fSmall, sub, new RectangleF(r.X + 23 * S, r.Y + (chipH - fh) / 2, r.Width - 25 * S, fh + 2), nf);
                         }

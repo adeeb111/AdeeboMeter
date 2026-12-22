@@ -24,13 +24,17 @@ namespace AdeeboMeter
         // TCP reachability: an answer of any kind (accepted or refused) proves the host is there - for when ping is blocked
         // Windows' own connectivity test page: a sign-in page or proxy answers it with something else.
         // portal = what came back instead ("" when the page is right); err = why it couldn't run ("" when it ran)
+        // 22 Dec (outside test): one lucky page in an outage made this check say "No fault found". With every direct test failing, the web
+        // must come through twice more, a moment apart, before it counts as working
+        internal static bool WebHolds(Func<string> again, int pauseMs) { for (int i = 0; i < 2; i++) { System.Threading.Thread.Sleep(pauseMs); if (again() != "") return false; } return true; }
+        static string PageAgain() { string p, e; PortalTest(out p, out e); return p != "" ? p : e; }
         static void PortalTest(out string portal, out string portalErr)
         {
             portal = ""; portalErr = "";
             if (!Cfg.Portal || Policy.NoOnline) { portalErr = "off"; return; }   /* review 1.1.6 P2 #10: the IT switch covers it too   // Settings › Sign-in page check is off: nothing is sent */
             try
             {
-                var q = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); q.Timeout = 5000; q.ReadWriteTimeout = 5000; q.AllowAutoRedirect = false;
+                var q = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); q.Timeout = 5000; q.ReadWriteTimeout = 5000; q.AllowAutoRedirect = false; q.KeepAlive = false; q.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);   /* 22 Dec: a connection of its own, never one kept from before the line went down */
                 using (var resp = (HttpWebResponse)q.GetResponse()) using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var cb = new char[200]; int got = Toolkit.ReadSome(rd, cb, 6000); var body = new string(cb, 0, got);   /* security recheck SECN-1: 200 characters at most - a hostile hotspot streaming forever can't fill memory */ if ((int)resp.StatusCode != 200 || !body.StartsWith("Microsoft Connect Test", StringComparison.Ordinal)) portal = (int)resp.StatusCode + " instead of Windows' test page"; }
             }
             catch (WebException e) { var resp = e.Response as HttpWebResponse; if (resp != null && (int)resp.StatusCode >= 500 && (int)resp.StatusCode != 511) { portalErr = "the test server answered error " + (int)resp.StatusCode; resp.Dispose(); return; }   /* 21 Dec (Tomas 10): a server in trouble, not a sign-in page */ portal = resp != null ? ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400 ? "redirected to " + Draw.Trunc(resp.Headers["Location"] ?? "", 60) : "error " + (int)resp.StatusCode) : e.Status == WebExceptionStatus.Timeout ? "no answer (a proxy may be required)" : ""; if (resp == null && e.Status != WebExceptionStatus.Timeout) portalErr = e.Status.ToString(); if (resp != null) resp.Dispose(); }
@@ -148,8 +152,12 @@ namespace AdeeboMeter
                     r.Next.Add("Open http://example.com in your browser to bring up the sign-in page."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
                 }
                 /* 22 Dec: Windows' own web test came through - the web works here, only direct tests are blocked (a work proxy, a strict firewall) */
+                if (spErr == "" && !WebHolds(PageAgain, 1500)) { spErr = "it answered once and then not"; r.Obs("m", 1, "6. The way in", "Windows' connectivity test passed once, then failed"); }
                 if (spErr == "")
                 {
+                    /* the web holds: is the direct way really blocked, or was the line only away for a moment? */
+                    double back = PingNow(t1, 2); if (double.IsNaN(back)) back = TcpReach(t1, 443, 2000);
+                    if (!double.IsNaN(back) && !m.NetProxied) { r.Obs("m", 0, "6. The way in", "Windows' connectivity test passes, and direct tests answer again"); r.Conclude(1, "The internet didn't answer when this check began, and it is back now."); r.Next.Add("If it happens again, run I keep disconnecting: it watches for this."); r.GoTab = "guide:drops"; r.GoLabel = "Run I keep disconnecting"; around(); return; }
                     r.Relevel("4. The internet", 3); if (gwSilent) r.Relevel("3. Your router", 3); r.Obs("m", 0, "6. The way in", "Windows' connectivity test passes");
                     string how = m.NetProxied ? "Web pages go through this network's proxy and that works; direct tests are blocked, which is normal there." : "Web pages work here; only direct tests are blocked, by a proxy or a firewall.";
                     if (busyPc != "") { r.Conclude(pcF == null ? 1 : pcF.Lv, "Your internet works. This PC is very busy (" + busyPc + "), and that makes everything slow, web pages too."); r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return; }

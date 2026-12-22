@@ -18,6 +18,7 @@ namespace AdeeboMeter
             new[] { "streamer", "Streamer", "Streaming quality and whose fault a dip was. Speed + status in the corner." },
             new[] { "trader", "Trader", "Your line to your broker and its delay, on the Trading page. Speed + status in the corner." },
             new[] { "sports", "Sports fan", "The teams you follow: live scores, what's next and the stream quality. The score in the corner." },   /* 28 Nov (Adeeb): Sports is its own view, not inside the others */
+            new[] { "ai", "AI & Agents", "Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner." },   /* 22 Dec (Adeeb): its own view, like Gamer and Trader */
             new[] { "engineer", "Engineer", "Tools first: extra numbers on, the PC-to-internet strip, the engineer's card in the corner." },
             new[] { "everything", "Everything", "Every page up front - gaming, streaming and trading too. The corner follows what you're doing." },
             new[] { "play-watch", "Gamer + Streamer", "Your games and your streams. The corner follows what you're doing." },
@@ -43,19 +44,20 @@ namespace AdeeboMeter
         // 28 Nov (Adeeb: "why do I see sports in game and other places"): Sports is hideable now - shown only in its own view and in Everything
         public static State Default(string id)
         {
-            State s; string hideAll = "stream,trade,gamer,sports";
+            State s; string hideAll = "stream,trade,gamer,sports,ai";   /* 22 Dec (Adeeb): AI & Agents is its own view too - shown only there and in Everything */
             switch (id)
             {
                 case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,toolbox,shell,lab,time,learn" }; Pace(s, "penny"); break;
-                case "gamer": s = new State { Hidden = "stream,trade,sports", Widget = "gamer", Nav = "home,check,pc,myapps,sec,gamer,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "streamer": s = new State { Hidden = "trade,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "trader": s = new State { Hidden = "stream,gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "sports": s = new State { Hidden = "stream,trade,gamer", Widget = "sports", Nav = "home,check,pc,myapps,sec,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "engineer": s = new State { Mode = "pro", Hidden = "", Widget = "engineer", Details = true, Nav = "home,toolbox,shell,lab,check,pc,myapps,sec,ai,time,learn" }; Pace(s, "balanced"); break;
+                case "gamer": s = new State { Hidden = "stream,trade,sports,ai", Widget = "gamer", Nav = "home,check,pc,myapps,sec,gamer,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "streamer": s = new State { Hidden = "trade,gamer,sports,ai", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "trader": s = new State { Hidden = "stream,gamer,sports,ai", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "sports": s = new State { Hidden = "stream,trade,gamer,ai", Widget = "sports", Nav = "home,check,pc,myapps,sec,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "ai": s = new State { Hidden = "stream,trade,gamer,sports", Widget = "speedstatus", Nav = "home,ai,check,pc,myapps,sec,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "engineer": s = new State { Mode = "pro", Hidden = "ai", Widget = "engineer", Details = true, Nav = "home,toolbox,shell,lab,check,pc,myapps,sec,time,learn" }; Pace(s, "balanced"); break;
                 case "everything": s = new State { Mode = "pro", Hidden = "", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,stream,trade,sports,toolbox,shell,lab,ai,time,learn" }; Pace(s, "balanced"); break;   /* 21 Dec (Adeeb): AI & Agents in Everything, always */
-                case "play-watch": s = new State { Hidden = "trade,sports", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,stream,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "play-trade": s = new State { Hidden = "stream,sports", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,trade,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "watch-trade": s = new State { Hidden = "gamer,sports", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "play-watch": s = new State { Hidden = "trade,sports,ai", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,stream,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "play-trade": s = new State { Hidden = "stream,sports,ai", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,trade,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
+                case "watch-trade": s = new State { Hidden = "gamer,sports,ai", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
                 default: return null;
             }
             return s;
@@ -105,6 +107,19 @@ namespace AdeeboMeter
         public static void MigrateNav(Func<string, string> fix)
         {
             lock (k) foreach (var id in kept.Keys.ToList()) { var s = State.Parse(kept[id][1]); if (s == null || s.Nav == "") continue; string n = fix(s.Nav); if (n != s.Nav) { s.Nav = n; kept[id] = new[] { kept[id][0], s.Line() }; } }
+        }
+        // 22 Dec (Adeeb: AI & Agents "is showing to every view"): once, every kept view but Everything and its own hides the page; in
+        // those two it is on the bar. Settings > Navigation shows it again in any view
+        public static void MigrateAi()
+        {
+            lock (k) foreach (var id in kept.Keys.ToList()) { var s = State.Parse(kept[id][1]); if (s == null) continue; AiIn(id, ref s.Hidden, ref s.Nav); kept[id] = new[] { kept[id][0], s.Line() }; }
+            string h = Cfg.HiddenSecs, n = Cfg.Nav; AiIn(Cfg.View, ref h, ref n); Cfg.HiddenSecs = h; Cfg.Nav = n;
+        }
+        static void AiIn(string id, ref string hidden, ref string nav)
+        {
+            bool shows = id == "everything" || id == "ai"; var h = hidden.Split(',').Where(z => z != "" && z != "ai").ToList(); if (!shows) h.Add("ai"); hidden = string.Join(",", h);
+            var l = nav.Split(',').Where(z => z != "").ToList(); if (l.Count == 0 || !shows || l.Contains("ai") || l.Count >= Cfg.NavMax) return;
+            int at = l.IndexOf("time"); l.Insert(at < 0 ? l.Count : at, "ai"); nav = string.Join(",", l);
         }
         static bool IdOk(string id) { return id.Length > 0 && id.Length <= 24 && id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'); }
         internal static string Clean(string n) { n = new string((n ?? "").Where(c => !char.IsControl(c) && c != '~' && c != '|' && c != '/').ToArray()).Trim(); return n.Length > 30 ? n.Substring(0, 30) : n; }

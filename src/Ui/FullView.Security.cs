@@ -50,7 +50,7 @@ namespace AdeeboMeter
             string key = string.Join("|", SecSites().Select(s => (s ?? "").Trim())).TrimEnd('|');
             lock (secRes) foreach (var c in Security.All)
             {
-                var r = ToolMemory.Latest(SoftRun.SecPrefix + c.Id, 7 * 1440); DateTime was; if (r == null || c.Group == "sites" && r.Key != key) continue;
+                var r = ToolMemory.Latest(SoftRun.SecPrefix + c.Id, ToolMemory.View); DateTime was; if (r == null || c.Group == "sites" && r.Key != key) continue;
                 if (secWhen.TryGetValue(c.Id, out was) && was >= r.At) continue; secRes[c.Id] = r.Rows; secWhen[c.Id] = r.At;
             }
         }

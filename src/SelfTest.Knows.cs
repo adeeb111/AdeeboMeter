@@ -72,6 +72,10 @@ namespace AdeeboMeter
                 var due = SoftRun.Due(at.Keys, id => at[id], now, -1); if (string.Join(",", due) != "new,old,ahead") bad.Add("away: " + string.Join(",", due));
                 if (SoftRun.Due(at.Keys, id => at[id], now, 18).Count != 0) bad.Add("ran before the hour");
                 if (!SoftRun.Due(at.Keys, id => at[id], now, 12).Contains("today") || SoftRun.Due(at.Keys, id => at[id], now, 7).Contains("today")) bad.Add("an answer from before today's hour isn't today's");
+                {   /* 22 Dec: a PC never idle still has a day-old answer refreshed, oldest first, and today's left alone */
+                    var lt = new Dictionary<string, DateTime?> { { "fresh", now.AddHours(-23) }, { "old", now.AddHours(-30) }, { "never", null } };
+                    if (string.Join(",", SoftRun.Late(lt.Keys, id => lt[id], now)) != "never,old") bad.Add("catch-up: " + string.Join(",", SoftRun.Late(lt.Keys, id => lt[id], now)));
+                }
                 if (SoftRun.Jobs.Select(j => j.Id).Distinct().Count() != SoftRun.Jobs.Count) bad.Add("a job twice");
                 string g = FullView.ToolGroupsCheck(); if (g != "") bad.Add("no such Toolbox group: " + g);
                 end(bad);
@@ -92,7 +96,7 @@ namespace AdeeboMeter
                 if (PageKeep.Plan(now.AddHours(-1), false, true, now) != 1) bad.Add("soft run off");
                 if (PageKeep.Plan(now.AddDays(2), false, false, now) != 1) bad.Add("dated ahead");
                 if (!FullView.KeptText(now.AddHours(-2), false, now).Contains(Checkups.Ago(now.AddHours(-2))) || !FullView.KeptText(now.AddDays(-3), false, now).Contains(L.T("may be out of date")) || FullView.KeptText(now.AddHours(-3), false, now).Contains(L.T("may be out of date"))) bad.Add("the time line: " + FullView.KeptText(now.AddHours(-2), false, now));
-                if (SoftRun.Jobs.Count(j => j.Id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) != 3) bad.Add("the soft run doesn't read the three pages");
+                if (SoftRun.Jobs.Count(j => j.Id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) != 4) bad.Add("the soft run doesn't read the four pages");
                 end(bad);
             });
             Func<PageKeep.Apps> keptApps = () =>

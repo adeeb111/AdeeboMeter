@@ -359,6 +359,7 @@ namespace AdeeboMeter
     // the top-bar button: a globe in a rainbow circle and the language's own name
     sealed class LangButton : Control
     {
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
         string code = "en", name = "English"; bool hot, sel, down;
         public bool Selected { get { return sel; } set { if (sel != value) { sel = value; Invalidate(); } } }
         public LangButton()

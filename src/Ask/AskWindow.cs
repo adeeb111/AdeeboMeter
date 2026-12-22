@@ -342,7 +342,7 @@ namespace AdeeboMeter
         // it), Esc or 60 s is Not now. The page can't reach it: it's AdeeboMeter's own controls, outside the view.
         sealed class Waiting { public object Id; public string Call; public Dictionary<string, object> Args; }
         readonly Queue<Waiting> waitingOk = new Queue<Waiting>(); Waiting showing; DateTime showingAt;
-        Panel strip; Label stripText; Button stripRun, stripNo; readonly System.Windows.Forms.Timer stripTick = new System.Windows.Forms.Timer { Interval = 200 };
+        Panel strip; Label stripHead, stripText; Button stripRun, stripNo; readonly System.Windows.Forms.Timer stripTick = new System.Windows.Forms.Timer { Interval = 200 };
         void AskFirst(object id, string call, Dictionary<string, object> cargs)
         {
             if (waitingOk.Count >= 5) { Reply(id, false, "Too many things are waiting for an answer already."); return; }
@@ -352,14 +352,40 @@ namespace AdeeboMeter
         }
         void NextApproval()
         {
-            if (waitingOk.Count == 0) { showing = null; stripTick.Stop(); if (strip != null) strip.Visible = false; if (view != null) { view.BottomInset = 0; view.Resize(); } return; }
+            if (waitingOk.Count == 0) { showing = null; if (ShowJob()) return; stripTick.Stop(); if (strip != null) strip.Visible = false; if (view != null) { view.BottomInset = 0; view.Resize(); } return; }
             showing = waitingOk.Dequeue(); showingAt = DateTime.UtcNow;
             if (strip == null) MakeStrip();
+            stripHead.Text = L.T("Ask wants to:"); stripRun.Visible = true; stripNo.Text = L.T("Not now"); jobShown = null;
             stripText.Text = What(showing.Call, showing.Args) + (waitingOk.Count > 0 ? "  (" + waitingOk.Count + " more after this)" : "");
             stripRun.Enabled = false; strip.Visible = true; strip.BringToFront();
             if (view != null) { view.BottomInset = strip.Height; view.Resize(); }
             stripNo.Focus(); stripTick.Start();
             Program.Log("ask: asking before " + showing.Call);
+        }
+        // 22 Dec (window test): a speed test ran 20 s and nothing said so, and only a typed "stop" ended it. While a check of this
+        // chat runs and nothing waits for Run, the same strip says what is running and for how long, with a Stop button
+        internal string StripSays { get { return strip == null || jobShown == null ? "" : stripHead.Text + "|" + stripText.Text + "|" + stripNo.Text; } }
+        internal void PressStop() { Bench = false; ShowJob(); if (StripSays != "") StopShown(); }
+        internal string ShowForTest() { Bench = false; ShowJob(); return StripSays; }
+        AskJob jobShown;
+        bool ShowJob()
+        {
+            var j = Bench || IsDisposed || showing != null ? null : jobs.LastOrDefault(); if (j == null) { jobShown = null; return false; }
+            if (strip == null) MakeStrip();
+            bool first = jobShown != j || !strip.Visible; jobShown = j;
+            string s = char.ToUpperInvariant(j.Name[0]) + j.Name.Substring(1) + " - " + ((int)(DateTime.UtcNow - j.At).TotalSeconds).ToString(CultureInfo.InvariantCulture) + " s"; if (stripText.Text != s) stripText.Text = s;
+            if (first)
+            {
+                stripHead.Text = L.T("Running"); stripRun.Visible = false; stripNo.Text = L.T("Stop"); strip.Visible = true; strip.BringToFront();
+                if (view != null) { view.BottomInset = strip.Height; view.Resize(); }
+            }
+            stripTick.Start(); return true;
+        }
+        void StopShown()
+        {
+            var j = jobShown; if (j == null || !jobs.Remove(j)) return;
+            j.Stop(); Program.Log("ask: stopped " + j.Name + " (button)");
+            Off(j.Id, () => new Dictionary<string, object> { { "done", AskJob.Say(new List<AskJob> { j }) } }); NextApproval();
         }
         void Answer(bool yes)
         {
@@ -375,7 +401,7 @@ namespace AdeeboMeter
             float sc = Native.ScaleOf(Handle, Draw.S); int pad = (int)(14 * sc);
             strip = new Panel { Dock = DockStyle.Bottom, Height = (int)(104 * sc), BackColor = Theme.Card, Visible = false };
             strip.Paint += (o, e) => { using (var p = new Pen(Theme.Line)) e.Graphics.DrawLine(p, 0, 0, strip.Width, 0); };
-            var head = new Label { Text = L.T("Ask wants to:"), Font = Draw.fBody, ForeColor = Theme.Muted, AutoSize = true, Location = new Point(pad, (int)(10 * sc)), BackColor = Color.Transparent };
+            var head = stripHead = new Label { Text = L.T("Ask wants to:"), Font = Draw.fBody, ForeColor = Theme.Muted, AutoSize = true, Location = new Point(pad, (int)(10 * sc)), BackColor = Color.Transparent };
             stripText = new Label { Font = Draw.fBody, ForeColor = Theme.Ink, AutoSize = false, Location = new Point(pad, (int)(32 * sc)), BackColor = Color.Transparent, AutoEllipsis = true };
             stripRun = new Button { Text = L.T("Run"), FlatStyle = FlatStyle.Flat, BackColor = Theme.Blue, ForeColor = Theme.OnBlue, Font = Draw.fBodyB, Size = new Size((int)(96 * sc), (int)(32 * sc)), UseVisualStyleBackColor = false };
             stripNo = new Button { Text = L.T("Not now"), FlatStyle = FlatStyle.Flat, BackColor = Theme.Soft, ForeColor = Theme.Ink, Font = Draw.fBody, Size = new Size((int)(96 * sc), (int)(32 * sc)), UseVisualStyleBackColor = false };
@@ -384,7 +410,7 @@ namespace AdeeboMeter
             stripRun.Font = Draw.fBody; stripRun.Cursor = stripNo.Cursor = Cursors.Hand;
             stripRun.Paint += (o, e) => Kit.PaintPill(stripRun, e.Graphics, true); stripNo.Paint += (o, e) => Kit.PaintPill(stripNo, e.Graphics, false);
             foreach (var b in new[] { stripRun, stripNo }) { var bb = b; bb.MouseEnter += delegate { bb.Invalidate(); }; bb.MouseLeave += delegate { bb.Invalidate(); }; bb.EnabledChanged += delegate { bb.Invalidate(); }; }
-            stripRun.Click += (o, e) => Answer(true); stripNo.Click += (o, e) => Answer(false);
+            stripRun.Click += (o, e) => Answer(true); stripNo.Click += (o, e) => { if (showing != null) Answer(false); else StopShown(); };
             strip.Controls.AddRange(new Control[] { head, stripText, stripRun, stripNo });
             Action lay = () =>
             {
@@ -396,6 +422,7 @@ namespace AdeeboMeter
             Controls.Add(strip); lay();
             stripTick.Tick += (o, e) =>
             {
+                if (showing == null) { NextApproval(); return; }   /* a check is running: its seconds, or the strip away once it ended */
                 double s2 = (DateTime.UtcNow - showingAt).TotalSeconds;
                 if (!stripRun.Enabled && s2 >= 1) stripRun.Enabled = true;
                 if (s2 >= 60) Answer(false);   /* nobody answered: no */
@@ -435,7 +462,7 @@ namespace AdeeboMeter
             if (AskJob.Can(call))
             {
                 if (!exitWired) { exitWired = true; Application.ApplicationExit += delegate { var w = Current; if (w != null) w.StopJobs(); }; }
-                var job = new AskJob(id, call, cargs); jobs.Add(job);
+                var job = new AskJob(id, call, cargs); jobs.Add(job); if (showing == null) stripTick.Start();   /* the strip shows it from the next tick */
                 Task.Factory.StartNew(() =>
                 {
                     object r; bool ok = true;
@@ -472,7 +499,7 @@ namespace AdeeboMeter
                 case "whats_wrong": return "Run What's wrong? - up to 30 s, it sends test packets to your router and the internet.";
                 case "where_is_the_break": return "Run Where's the break? - up to 30 s, it sends test packets step by step.";
                 case "check_destination": return "Check " + Brief(S(a, "target")) + " end to end - it connects to that server.";
-                case "run_check": { string to = Inputs(a); return "Run the " + Brief(S(a, "id")) + " check" + (to != "" ? " on " + to : "") + " - it may send test packets."; }
+                case "run_check": { string to = Inputs(a); return "Run the " + Brief(S(a, "id")) + " check" + (to != "" ? " on " + to : "") + (S(a, "id") == "speedtest" ? " - it fills the line for about 20 s and can use several hundred MB of data." : FullView.McpHeavy(S(a, "id")) ? " - it takes a minute or more and uses the line or the PC meanwhile." : " - it may send test packets."); }
                 case "flush_dns": return "Empty Windows' name cache (flush DNS).";
                 case "pin_destination": return "Watch " + Brief(S(a, "target")) + " in the background.";
                 case "unpin_destination": return "Stop watching " + Brief(S(a, "target")) + ".";
