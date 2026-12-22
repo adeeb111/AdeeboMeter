@@ -28,7 +28,34 @@ def tour(q, h, deep=True):
         if deep:
             l, t, r, b = win32gui.GetWindowRect(h); mouse.scroll(coords=((l + r) // 2, (t + b) // 2 + 60), wheel_dist=-12); time.sleep(1); shot(f'{MODE}-{n}-scrolled', 'jpg')
     fz.go = False; note('longest waits, ms', sorted(worst, reverse=True)[:8]); check(f'every page ({MODE})', 'none bad', bad or f'{len(worst)} pages', worst and not bad)
+def blind():
+    """the same tour with nothing reading the window: clicks at places learnt from another instance; only Windows' own process numbers and pictures"""
+    global click, bad
+    from PIL import ImageChops
+    q = install(NEW, 'tour', '1.1.9'); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h); press(h, '^View', ('SplitButton', 'Button')); time.sleep(1); check('View > Everything can be chosen', 'Everything', '', choose(q.pid, h, '^Everything')); time.sleep(3); press(h, '^Got it$'); time.sleep(2)
+    def again():
+        for x in (full(q.pid),) if full(q.pid) else (): win32gui.PostMessage(x['h'], win32con.WM_CLOSE, 0, 0)
+        time.sleep(3); killall(); time.sleep(2); os.startfile(LNK); p = until(lambda: next(iter(installed()), None), 20); time.sleep(8); return p
+    q = again(); h = hotkey_open(q.pid)['h']; time.sleep(5); press(h, '^Got it$'); steps, real, shots = [], click, {}
+    def click(x, y, button='left'): steps.append(('click', x, y)); real(x, y, button)
+    def look(q, h, fz, name): time.sleep(1.8); shots[name] = shot('learnt-' + name, 'jpg'); steps.append(('seen', name)); worst.append((0, name)); cost(q, 'read by UI Automation: ' + name)
+    wheel = mouse.scroll
+    def roll(coords, wheel_dist): steps.append(('wheel', coords, wheel_dist)); wheel(coords=coords, wheel_dist=wheel_dist)
+    keep = globals()['seen']; globals()['seen'] = look; mouse.scroll = roll; tour(q, h); globals()['seen'] = keep; mouse.scroll = wheel; click = real; note('steps learnt', len(steps))
+    q = again(); cost(q, 'not read: widget only'); hotkey_open(q.pid); h = full(q.pid)['h']; time.sleep(5); names = []; off = []
+    for s in steps:
+        if s[0] == 'click': real(s[1], s[2])
+        elif s[0] == 'wheel': wheel(coords=s[1], wheel_dist=s[2]); time.sleep(1)
+        else:
+            time.sleep(1.8); im = shot('blind-' + s[1], 'jpg'); cost(q, 'not read: ' + s[1]); names.append(s[1]); d = ImageChops.difference(im.crop((0, 40, 1880, 205)).convert('L'), shots[s[1]].crop((0, 40, 1880, 205)).convert('L')).point(lambda v: 255 if v > 60 else 0); b = ImageChops.difference(im.crop((0, 40, 214, 720)).convert('L'), shots[s[1]].crop((0, 40, 214, 720)).convert('L')).point(lambda v: 255 if v > 60 else 0); k = [round(100 * sum(1 for v in z.getdata() if v) / (z.width * z.height), 1) for z in (d, b)]
+            if k[1] > 2 or k[0] > 6: off.append((s[1], k))
+    c = facts['cost']; g = lambda w: max((v['private_mb'], k) for k, v in c.items() if k.startswith(w)); a, b = g('not read:'), g('read by'); note('pages whose side bar or tabs look different from the learnt ones', off)
+    check('the measured tour reached the same pages', 'side bar and tabs as in the learnt tour', off or f'{len(names)} pages', names and len(off) <= 2); check('memory of a tour that nothing reads', '< 99 MB private', {'not read': a, 'read by UI Automation': b}, a[0] < 99)
+    win32gui.PostMessage(h, win32con.WM_CLOSE, 0, 0)
+    for k in range(1, 9): time.sleep(60); cost(q, f'not read: {k} min after closing')
+    z = c['not read: 5 min after closing']; check('memory 5 minutes after closing, nothing reading', '< 99 MB private', z, z['private_mb'] < 99)
 def go():
+    if MODE == 'blind': return blind()
     q = install(NEW, 'tour', '1.1.9'); time.sleep(3); h = (full(q.pid) or hotkey_open(q.pid))['h']; clear(); win32gui.SetForegroundWindow(h); skip_questions(h)
     press(h, '^View', ('SplitButton', 'Button')); time.sleep(1); shot(MODE + '-view-menu'); note('windows with the View menu open', [(x['title'], x['rect']) for x in windows(q.pid)])
     for x in popups(q.pid, (h,)): dump(x['h'], f'view-menu-{x["h"]}')

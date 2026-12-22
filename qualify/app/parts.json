@@ -1,5 +1,7 @@
 [
  {"part": "quiet-pages", "run": "quiet.py pages"},
  {"part": "quiet-storage", "run": "quiet.py storage"},
- {"part": "storage-view", "run": "quiet.py view"}
+ {"part": "storage-view", "run": "quiet.py view"},
+ {"part": "tour-blind", "run": "tour.py blind"},
+ {"part": "words", "run": "words.py"}
 ]
