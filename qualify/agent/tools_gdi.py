@@ -19,6 +19,9 @@ def listed():
 rows = []; opened = {}; END = time.time() + 45 * 60; steps = []
 try:
     first = listed(); names = sorted(first)[::max(1, len(first) // 15)][:15]   # few tools, many passes: growth per pass shows itself; R.note("tools", names); shot("list"); r = app.reading(); rows.append({"pass": 0, "gdi": r["gdi"], "user": r["user"], "handles": r["handles"], "private_mb": r["private_mb"]})
+    # the comparison: this suite only looks (reads all names of the window) and opens nothing. What that alone costs isn't the tools' doing
+    for k in range(60): tree(h)
+    time.sleep(8); q = app.reading(); R.note("after_60_looks_without_opening", {"before": rows[0], "after": q}); say(q); base = q["private_mb"]
     for n in range(1, 41):
         if time.time() > END: break
         it = listed(); ok = 0
@@ -36,4 +39,5 @@ late = [r["gdi"] for r in rows if r["pass"] >= 2]; user = [r["user"] for r in ro
 R.add("opening %d tools again and again" % len(rows and R.notes.get("tools", [])), "from the 2nd pass on, GDI and USER objects end at most 5 higher (the deep test's own limit)", [(r["pass"], r.get("opened"), r["gdi"], r["user"]) for r in rows], None if len(late) < 4 else late[-1] - late[0] <= 5 and user[-1] - user[0] <= 5)
 m = max(r["private_mb"] for r in rows); R.add("private memory while tools are opened, hard limit", "at most 99 MB", "most %.1f MB" % m, m <= 99)
 R.add("no freeze meanwhile", "no 'window froze' in the program's log", freezes(app) or "none", not freezes(app))
+app.close_window(); time.sleep(120); R.note("two_minutes_after_closing", app.reading())
 app.quit(); sys.exit(R.finish())
