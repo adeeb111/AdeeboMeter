@@ -76,7 +76,7 @@ def install():
     source = page.read_text(encoding="utf-8")
     for route in ["blog/", "pc-monitoring.html"] + ["blog/" + slug + ".html" for slug, _ in POSTS]:
         url = SITE + route
-        date = "2026-12-06" if route in ("blog/", "pc-monitoring.html", "blog/which-apps-connect-to-internet-windows.html") else DATE
+        date = "2026-12-22" if route in ("blog/", "pc-monitoring.html", "blog/which-apps-connect-to-internet-windows.html") else DATE
         if '<loc>' + url + '</loc>' not in source:
             source = source.replace('</urlset>', '  <url><loc>' + url + '</loc><lastmod>' + date + '</lastmod></url>\n</urlset>')
         else:
