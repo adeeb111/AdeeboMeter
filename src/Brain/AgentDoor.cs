@@ -31,7 +31,7 @@ namespace AdeeboMeter
                         var nw = Agents.Current;
                         var list = nw.List.Select(x => (object)new Dictionary<string, object> { { "agent", x.Agent }, { "instance", x.Name }, { "status", x.Status }, { "family_truncated", x.Truncated }, { "local_model", x.Local }, { "since", x.Since.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "cpu_pct", R(x.Cpu, 1) }, { "memory_mb", R(x.MemMb, 0) }, { "gpu_memory_mb", R(x.GpuMb, 0) }, { "gpu_busy_pct", R(x.GpuPct, 0) },
                             { "processes", (double)x.Procs }, { "connections", (double)x.Conns }, { "to_the_internet", (double)x.External }, { "disk_writes_mb_last_read", R(x.WriteMb, 1) }, { "ai_service_handshake_ms", R(x.ApiMs, 0) }, { "ai_service_fails", (double)x.ApiFails }, { "model_on_cpu_pct", R(x.OnCpuPct, 0) }, { "models", x.Models.Replace('_', ' ') }, { "problems", x.Problems.Cast<object>().ToList() } }).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "read_at", nw.At == DateTime.MinValue ? "not yet" : nw.At.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "agents", list }, { "agents_cpu_pct", R(nw.AgentsCpu, 1) }, { "agents_memory_mb", R(nw.AgentsMemMb, 0) }, { "agents_gpu_memory_mb", R(nw.AgentsGpuMb, 0) },
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "read_at", nw.At == DateTime.MinValue ? "not yet" : nw.At.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "agents", list }, { "agents_cpu_pct", R(nw.AgentsCpu, 1) }, { "agents_memory_mb", R(nw.AgentsMemMb, 0) }, { "agents_gpu_memory_mb", R(nw.AgentsGpuMb, 0) },
                             { "power_watts_estimated", R(nw.Watts, 0) }, { "power_measured", nw.WattsMeasured }, { "gpu_temperature_c", R(nw.GpuTempC, 0) }, { "gpu_watts", R(nw.GpuWatts, 0) }, { "gpu_busy_pct_nvidia", R(nw.GpuBusyNv, 0) }, { "watching", Cfg.AgentWatch }, { "checking_ai_services", Cfg.AiProbe }, { "note", "An agent instance is a program and every process it started (Claude Code #1, #2... when several run), read every 60 s (5 s with its page open). status idle only means no CPU, GPU or disk work right now - not that it is stuck or waiting. ai_service_handshake_ms is AdeeboMeter's own probe, only with Check AI services on - reachable, not proof the API works." } }));
                     }
                 case "agent_history":
@@ -68,12 +68,13 @@ namespace AdeeboMeter
                     {
                         var s = Measure(m); string id;
                         lock (snaps) { id = "s" + (++snapN).ToString(CultureInfo.InvariantCulture); snaps[id] = s; foreach (var old in snaps.Where(x => (DateTime.Now - x.Value.At).TotalHours > 24).Select(x => x.Key).ToList()) snaps.Remove(old); while (snaps.Count > 20) snaps.Remove(snaps.OrderBy(x => x.Value.At).First().Key); }
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "id", id }, { "taken", s.At.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "measures", s.V.ToDictionary(x => x.Key, x => R(x.Value, 1)) }, { "note", "Do your work, then ask verify with this id (kept 24 hours, the last 20)." } }));
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "id", id }, { "taken", s.At.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "measures", s.V.ToDictionary(x => x.Key, x => R(x.Value, 1)) }, { "note", "Do your work, then ask verify with this id (kept 24 hours, the last 20)." } }));
                     }
                 case "verify":
                     {
                         string id = Memory.Word(a, "id"); Snap0 before; lock (snaps) snaps.TryGetValue(id, out before);
                         if (before == null) return Tuple.Create(false, "No snapshot " + id + " (kept 24 hours, the last 20). Take one with snapshot first.");
+                        string goal = Memory.Word(a, "goal"), odd = goal.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(g => !before.V.ContainsKey(g)); if (odd != null) return Tuple.Create(false, "No measure \"" + odd + "\" in that snapshot - goal is one or more of: " + string.Join(", ", before.V.Keys) + ".");   /* 22 Dec: it said inconclusive, as if it had measured */
                         var after = Measure(m); return Tuple.Create(true, Json.Write(Verify(before.V, after.V, before.At, after.At, Memory.Word(a, "goal"))));
                     }
             }
@@ -92,8 +93,8 @@ namespace AdeeboMeter
             if (market) states.Add("market_hours");
             if (battery) states.Add("on_battery");
             states.Add(idle >= 600 ? "away" : idle >= 60 ? "idle" : "active");
-            string advice = states.Contains("gaming") || states.Contains("in_a_call") ? "light_work_only" : states.Contains("market_hours") ? "keep_the_network_light" : states.Contains("on_battery") ? "postpone_heavy_work" : idle >= 600 ? "good_time_for_heavy_work" : "normal";
-            return new Dictionary<string, object> { { "states", states }, { "idle_minutes", Math.Round(idle / 60, 1) }, { "advice", advice }, { "note", "market_hours only when a broker is set in Markets. Idle is the time since the last mouse or key - which key is never read." } };
+            string advice = states.Contains("gaming") || states.Contains("in_a_call") ? "light_work_only" : states.Contains("market_hours") ? "keep_the_network_light" : states.Contains("on_battery") ? "postpone_heavy_work" : idle >= 600 && m != null && m.Cpu.Last <= 75 ? "good_time_for_heavy_work" : "normal";   /* 22 Dec: the go-ahead needs a processor that was read and has room (NaN is neither) */
+            return new Dictionary<string, object> { { "states", states }, { "idle_minutes", Math.Round(idle / 60, 1) }, { "advice", advice }, { "note", "advice is about the person; good_time_for_heavy_work also needs the processor read and under 75%. readiness and can_i_start look at the rest. market_hours only when a broker is set in Markets. Idle is the time since the last mouse or key - which key is never read." } };
         }
 
         // ---------- can I start X now? rules on today's numbers, with the numbers
@@ -141,7 +142,7 @@ namespace AdeeboMeter
                 case "build":
                 case "heavy":
                     if (userBusy) Say("wait", "the user is " + busyWords, 300);
-                    if (double.IsNaN(x.Cpu)) Need("CPU use"); else if (x.Cpu > 85) Say("wait", "the CPU is " + Math.Round(x.Cpu) + "% busy", 120); else if (x.Cpu > 60) Say("reduce", "the CPU is already " + Math.Round(x.Cpu) + "% busy - run builds one at a time", 120);
+                    if (double.IsNaN(x.Cpu)) Need("CPU use"); else if (x.Cpu > 85) Say("wait", "the CPU is " + Math.Round(x.Cpu) + "% busy", 120); else if (x.Cpu > 60) Say("reduce", "the processor is already " + Math.Round(x.Cpu) + "% busy - run builds one at a time", 120);
                     if (double.IsNaN(x.RamFree)) Need("free memory"); else if (x.RamFree < 3) Say("wait", "only " + x.RamFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB of memory free", 120);
                     if (x.States.Contains("on_battery")) Say("wait", "on battery", 600);
                     if (!double.IsNaN(x.Disk) && x.Disk < 5) Say("no", "only " + x.Disk.ToString("0.0", CultureInfo.InvariantCulture) + " GB free on the system drive", 600);
@@ -231,7 +232,7 @@ namespace AdeeboMeter
                 verdict = known.Count == 0 ? "inconclusive" : better > 0 && worse == 0 ? "improved" : worse > 0 && better == 0 ? "degraded" : better > 0 && worse > 0 ? "mixed" : "unchanged";
                 basis = "every measure (give goal=<measure> to judge only what the work was meant to change)";
             }
-            return new Dictionary<string, object> { { "verdict", verdict }, { "judged_on", basis }, { "before_at", at0.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "after_at", at1.ToString("HH:mm:ss", CultureInfo.InvariantCulture) }, { "measures", rows },
+            return new Dictionary<string, object> { { "verdict", verdict }, { "judged_on", basis }, { "before_at", at0.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "after_at", at1.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }, { "measures", rows },
                 { "note", "A change within a measure's tolerance counts as same. Other things may have changed meanwhile - see differences." } };
         }
 

@@ -65,10 +65,10 @@ namespace AdeeboMeter
             new[] { "capabilities", "What can be asked here, on one page: whether AdeeboMeter is running and access is on, the level the person chose, and every tool with when to use it, cost, freshness, inputs, whether it is allowed now and whether it changes anything; also what Windows alone answers as well. Answers even when the app is closed. Input: tool (optional: one tool in full, with its input schema and answer fields).", "cap", "1" },
             new[] { "what_happened", "A past time in one call: up to 3 incidents with their probable reading, what changed, the busiest programs, the AI agents that ran and what they used, and how much of that time was recorded. For 'what happened yesterday', 'why was it slow last night', 'which agent slowed the PC'. Inputs: when = yesterday (default), today, last_night, yyyy-mm-dd or yyyy-mm-dd HH:mm (the hours around it); hours (optional length).", "happ", "1" },
             new[] { "status", "Right now on this PC: the verdict, the path PC > router > provider > names > internet with a level each (0 fine, 1 worth a look, 2 problem, 3 not measured), router and internet delay, jitter, loss, DNS time, CPU, memory, disk, traffic. Instant, measures nothing new.", "", "1" },
-            new[] { "whats_wrong", "Runs AdeeboMeter's 'What's wrong?' check once (about 10-30 s): what fails first between this PC and the internet, with the evidence for each step and what to do next.", "", "2" },
-            new[] { "where_is_the_break", "Runs the 'Where's the break?' ladder (about 10-30 s): this PC, the router, the provider, name lookups, big public sites, this PC's busiest app servers. Says the first step that fails, and whether that is Confirmed by a direct test or only Likely.", "", "2" },
-            new[] { "check_destination", "Checks one site, app server or address end to end (up to about a minute): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389.", "target", "2" },
-            new[] { "pc_report", "A health report of this Windows PC (about 10-30 s): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice.", "", "1" },
+            new[] { "whats_wrong", "Runs AdeeboMeter's 'What's wrong?' check once (about 10-30 s, 60 s at most): what fails first between this PC and the internet, with the evidence for each step and what to do next.", "", "2" },
+            new[] { "where_is_the_break", "Runs the 'Where's the break?' ladder (about 10-30 s, 60 s at most): this PC, the router, the provider, name lookups, big public sites, this PC's busiest app servers. Says the first step that fails, and whether that is Confirmed by a direct test or only Likely.", "", "2" },
+            new[] { "check_destination", "Checks one site, app server or address end to end (60 s at most): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389.", "target", "2" },
+            new[] { "pc_report", "A health report of this Windows PC (about 10-60 s, 60 s at most: what a busy PC didn't give in that time is named): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice.", "", "1" },
             new[] { "recent_events", "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72).", "hours", "1" },
             new[] { "my_internet", "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet page (Internet traffic must have been opened or be watching).", "", "1" },
             new[] { "history_day", "AdeeboMeter's history for one day (its Time machine): what it noticed that day - drops, recoveries, network changes, warnings - and which days are kept. Input: date as yyyy-mm-dd (optional, default today).", "date", "1" },
@@ -76,7 +76,7 @@ namespace AdeeboMeter
             new[] { "incidents", "Problems grouped into incidents (events within 10 minutes of each other): start, last event, major or not, its events in the order they started, a fix tried and what followed. With id and seconds=true: the flight recorder's seconds for that incident (router and internet ms, lost probes, Wi-Fi signal and link rate, traffic, CPU, memory - 5 minutes before to 5 after), 120 rows a page. Input: state (open, closed, all), days (default 7, up to 365), id, seconds, page.", "incidents", "1" },
             new[] { "compare", "The middle value of one measurement over two periods, and this hour's usual for this PC. metric: router, internet, loss, cpu, memory, down, up. a and b: today, yesterday, week (last 7 days), month (last 30 days), year (hourly lines). Says when there isn't enough data.", "compare", "1" },
             new[] { "seen_before", "Has this happened before: how many times in the kept year, when last, and how its incidents ended. Input: kind (e.g. inet, wifi, gw, dns, pc) or id (an incident id).", "seen", "1" },
-            new[] { "differences", "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, gateway, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).", "changed", "1" },
+            new[] { "differences", "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, router, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).", "changed", "1" },
             new[] { "incident_file", "Where an incident's flight-recorder file is on this PC and how big it is (a compressed CSV, about 10 KB, 32 KB at most), for an assistant that can read files. Input: id.", "incfile", "1" },
             new[] { "daily_summary", "The daily check's dated lines (from the soft run, kept a year), newest first, e.g. '2026-12-20 23:02  Disk C: 90% full (42 GB free)'. Input: days (default 1, up to 365).", "daily", "1" },
             new[] { "networks", "Each network this PC used in the last 30 days and its place in the week (home: nights; office: weekday hours; public: now and then), with its own normal router and internet time for each hour of the day - its fingerprint. Compare a problem with this network's own normal, not another's.", "", "1" },
@@ -110,11 +110,11 @@ namespace AdeeboMeter
             new[] { "anomalies", "The few most unusual things right now compared with this hour's own normal (the same hour over the last 4 weeks): internet, router, loss, CPU, memory, the graphics card's memory, agent problems, low disk space. Input: top (default 5).", "anom", "1" },
             new[] { "coverage", "How much of a time AdeeboMeter actually recorded: minutes with a minute line, gaps, the longest gap, and what this PC can't measure - so a missing record isn't read as nothing happened. The history answers carry it too. Input: hours (default 24).", "cov", "1" },
             new[] { "mark_timeline", "Put a short note on the timeline (\"restarted the router\", \"started the regression tests\") - History shows it with the changes, with who made it. Input: text (up to 200 characters).", "markt", "2" },
-            new[] { "isp_passport", "Months of the line's quality, measured on this PC: per month and network, hours measured, router and internet time (middle and the slow 5%), loss, problem minutes. Kept a year. Input: months (default 3, up to 12).", "months", "1" },
+            new[] { "isp_passport", "Months of the line's quality, measured on this PC: per month and network, hours measured, router and internet time (middle and the slow 5%), loss, and problem minutes: only those with a measured fault past the router (pc_busy_minutes are this PC's own, not the provider's). Kept a year. Input: months (default 3, up to 12).", "months", "1" },
             new[] { "app_history", "The busiest programs each hour (average CPU while among the busiest, highest memory), kept a year. Input: app (part of a name, optional), days (default 1, up to 365).", "apps", "1" },
             new[] { "note_incident", "Leave a note on an incident for the next assistant (or the user) - what was checked, what was ruled out, what to try next. incidents returns the notes. Input: id, text (up to 1000 characters).", "note", "2" },
-            new[] { "list_checks", "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Each comes with what it does and returns, what it changes (none for nearly all) and whether it is heavy. Read this before run_check.", "", "1" },
-            new[] { "diagnose", "For 'why is it slow / why did it lag / what's wrong with X': runs one diagnosis (a checkup: 15-120 s) and answers in one shape: headline, level, confidence (confirmed / likely / possible / insufficient) and why, when it started, what's affected, the evidence for it (each with its source and whether it was a kept answer), what's less likely and why, what to do, what couldn't be measured, and whether the last fix worked. Input: family - game, pc (slow PC), net (slow internet), nonet (no internet), calls, update (since an update), healthy, ai (AI models and agents) or all. A website: run_check http instead.", "family", "2" },
+            new[] { "list_checks", "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Each comes with what it does and returns, what it changes (none for nearly all) and whether it is heavy. Read this before run_check. All of them are long: find=<word> and brief=true give a short list, id=<id> one in full.", "checks", "1" },
+            new[] { "diagnose", "For 'why is it slow / why did it lag / what's wrong with X': runs one diagnosis (a checkup: 15-120 s, 120 s at most: a cut answer has complete false, not_measured and to_get_the_rest) and answers in one shape: headline, level, confidence (confirmed / likely / possible / insufficient) and why, when it started, what's affected, the evidence for it (each with its source and whether it was a kept answer), what's less likely and why, what to do, what couldn't be measured, and whether the last fix worked. Input: family - game, pc (slow PC), net (slow internet), nonet (no internet), calls, update (since an update), healthy, ai (AI models and agents) or all. A website: run_check http instead.", "family", "2" },
             new[] { "diagnoses", "What was diagnosed lately, from History (nothing is measured): each finished checkup or investigation with its time, level, headline and confidence, and the newest checkup in full. Input: window_minutes (optional, default 60, at most 1440).", "window_minutes", "1" },
             new[] { "run_check", "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default). Heavy checks (speed test, MTR, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time. Find-out-why checks: pcwhy (why this PC is slow), aiwhy (why a local AI model is slow), hwmap, cpuheld, gpucheck, lag (game lag), teams (calls).", "check", "2" },
             new[] { "flush_dns", "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user may be asked to allow it.", "", "3" },
@@ -154,28 +154,39 @@ namespace AdeeboMeter
             Stream outS = null;
             try { if (!Console.IsOutputRedirected) AttachConsole(-1); outS = Console.OpenStandardOutput(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var w = new StreamWriter(outS ?? Stream.Null, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
-            if (a.Length == 0 || a[0] == "help" || a[0] == "--help")
+            // 22 Dec: --json anywhere: the answer is one JSON object whatever happens - an error and a plain-text answer too
+            bool js = a.Contains("--json"); a = a.Where(x => x != "--json").ToArray();
+            Func<bool, string, int> end = (ok, text) => { int code = AgentInput.Exit(ok, text); w.WriteLine(!js || ok && text != null && text.StartsWith("{", StringComparison.Ordinal) ? text ?? "" : Json.Write(new Dictionary<string, object> { { "ok", ok }, { "exit_code", (double)code }, { "state", AgentInput.ExitWord[code] }, { ok ? "text" : "error", text ?? "" } })); return code; };
+            if (a.Length > 1 && (a[0] == "help" || a[1] == "help" || a[1] == "--help" || a[1] == "-h")) a = new[] { "capabilities", "tool=" + (a[0] == "help" ? a[1] : a[0]).Replace('-', '_').ToLowerInvariant() };   /* one question in full */
+            if ((a.Length == 0 || a[0] == "help" || a[0] == "--help") && js) a = new[] { "capabilities" };
+            if (a.Length == 0 || a[0] == "help" || a[0] == "--help" || a[0] == "-h")
             {
                 w.WriteLine("AdeeboMeter.exe --tool <name> [name=value ...]   asks the running AdeeboMeter; the answer is JSON");
                 foreach (var t in Tools) w.WriteLine("  " + t[0] + (t[3] == "3" ? "   (changes something - asks first)" : ""));
                 w.WriteLine("example:  AdeeboMeter.exe --tool events_since after=0 severity=major");
+                w.WriteLine("one question in full:  AdeeboMeter.exe --tool help events_since   ·   --json: errors as JSON too");
+                w.WriteLine("exit code:  0 answered, 1 not allowed, 2 wrong question, 3 no answer now (closed, busy, a limit, a check that didn't finish)");
                 w.WriteLine("start with:  AdeeboMeter.exe --tool capabilities   (in PowerShell add  | Out-String  so it waits for the answer)");
                 return 0;
             }
             string tool = a[0].Replace('-', '_').ToLowerInvariant();
-            if (!Tools.Any(t => t[0] == tool)) { w.WriteLine("unknown tool: " + a[0] + " - AdeeboMeter.exe --tool help lists them"); return 2; }
+            if (!Tools.Any(t => t[0] == tool)) return end(false, "unknown tool: " + a[0] + NearTool(tool) + " - AdeeboMeter.exe --tool help lists them");
             var args = new Dictionary<string, object>();
             foreach (var kv in a.Skip(1))
             {
-                if (kv == "--json") continue;   /* every answer is JSON already */
-                int eq = kv.IndexOf('='); if (eq <= 0) { w.WriteLine("give name=value, not: " + kv); return 2; }
-                string n = kv.Substring(0, eq).Trim(), v = kv.Substring(eq + 1); double d;
-                if (n == "inputs") args[n] = v.Split('|').Cast<object>().ToList();
-                else args[n] = TypeOf(tool, n) == "number" && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : TypeOf(tool, n) == "boolean" && (v == "true" || v == "false") ? (object)(v == "true") : v;   /* 21 Dec: by the tool's own schema - app=2048 or text=42 became a number and was read as not given */
+                int eq = kv.IndexOf('='); if (eq <= 0) return end(false, "give name=value, not: " + kv + " - for example: " + AgentInput.Example(tool));
+                args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1);
             }
+            string wrong = AgentInput.Read(tool, args, new List<string>());   /* 22 Dec: read by the question's own schema (AgentInput) - said here, before the app is asked */
+            if (wrong != "") return end(false, wrong);
+            foreach (var kv in a.Skip(1)) { int eq = kv.IndexOf('='); string n = kv.Substring(0, eq).Trim(); if (args.ContainsKey(n) && args[n] is double) args[n] = double.Parse(kv.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture); }   /* as given: the app brings it into range and says so */
             var r = Ask(tool, args);
-            w.WriteLine(r.Item2 ?? "");
-            return r.Item1 ? 0 : 1;
+            return end(r.Item1, r.Item2);
+        }
+        internal static string NearTool(string name)
+        {
+            var parts = name.Split('_').Where(p => p.Length > 2).ToList(); var l = Tools.Select(t => t[0]).Where(t => t.StartsWith(name.Substring(0, Math.Min(3, name.Length)), StringComparison.Ordinal) || parts.Any(p => t.Contains(p))).Take(4).ToList();
+            return l.Count > 0 ? " (did you mean " + string.Join(", ", l) + "?)" : "";
         }
         public static int Serve()
         {
@@ -204,7 +215,7 @@ namespace AdeeboMeter
         // one JSON-RPC message in, the reply out (null for a notification). ask(tool, args) gets the answer from the running app.
         internal static string Handle(string line, Func<string, Dictionary<string, object>, Tuple<bool, string>> ask)
         {
-            object parsed; try { parsed = Json.ParseWhole(line); } catch (Exception e) { if (e is OutOfMemoryException) throw; parsed = null; }
+            object parsed; try { parsed = Json.Closed(line) ? Json.ParseWhole(line) : null;   /* 22 Dec: a message cut off halfway was read as if it were whole */ } catch (Exception e) { if (e is OutOfMemoryException) throw; parsed = null; }
             if (parsed == null) return Err(null, -32700, "Parse error");   /* 21 Dec QA (BUG-10): broken JSON always gets an answer */
             var msg = parsed as Dictionary<string, object>;
             if (msg == null) return Err(null, -32600, parsed is List<object> ? "Invalid request: batches aren't supported - send one message per line" : "Invalid request: a JSON-RPC message is an object");
@@ -246,7 +257,7 @@ namespace AdeeboMeter
                 case "tools/call":
                     {
                         object no; string name = prm != null && prm.TryGetValue("name", out no) ? no as string : null;
-                        if (name == null || !Tools.Any(t => t[0] == name)) return Err(id, -32602, "Unknown tool: " + (name ?? ""));
+                        if (name == null || !Tools.Any(t => t[0] == name)) return Err(id, -32602, "Unknown tool: " + (name ?? "") + (name != null ? NearTool(name) : ""));
                         object ao; bool hasArgs = prm.TryGetValue("arguments", out ao) && ao != null; var args = hasArgs ? ao as Dictionary<string, object> : null;
                         if (hasArgs && args == null) return Err(id, -32602, "Invalid params: arguments must be an object");   /* BUG-09: was quietly read as no arguments */
                         Tuple<bool, string> res;
@@ -268,6 +279,7 @@ namespace AdeeboMeter
             if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
             if (t[2] == "check") { props["id"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A check id from list_checks, e.g. https, lag, mtr" } }; props["inputs"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } }, { "description", "The check's inputs in order" } }; req.Add("id"); }
             Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };
+            if (t[2] == "checks") { P("find", "string", "Only checks about this word, e.g. dns or wifi"); P("id", "string", "One check in full"); P("brief", "boolean", "true: id, title and input names only"); }
             if (t[2] == "family") { P("family", "string", "game, pc, net, nonet, calls, update, healthy, ai or all"); req.Add("family"); }
             if (t[2] == "window_minutes") P("window_minutes", "number", "How far back in minutes, default 60, at most 1440");
             if (t[2] == "cap") P("tool", "string", "One tool in full, e.g. incidents");
@@ -303,16 +315,14 @@ namespace AdeeboMeter
             if (t[2] == "apps") { P("app", "string", "Part of a program's name"); P("days", "number", "How many days, default 1"); }
             if (t[2] == "note") { P("id", "number", "An incident id"); P("text", "string", "The note"); req.Add("id"); req.Add("text"); }
             if (t[2] == "hours") props["hours"] = new Dictionary<string, object> { { "type", "number" }, { "description", "How far back, in hours (1-72)" } };
+            if (t[2] == "date" || t[2] == "hours" || t[2] == "changed" || t[2] == "sech" || t[2] == "sess" || t[2] == "incidents" || t[2] == "ahist" || t[2] == "apps" || t[2] == "checks") { P("limit", "number", "At most this many of the list (newest first where it is a history)"); P("skip", "number", "Leave out this many first: the answer's next_skip"); }
+            AgentInput.Rules(t[0], props);
             var schema = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) schema["required"] = req;
             return schema;
         }
         static string Ok(object id, object result) { return Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", id }, { "result", result } }); }
         static string Err(object id, int code, string m) { return Json.Write(new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", id }, { "error", new Dictionary<string, object> { { "code", (double)code }, { "message", m } } } }); }
 
-        static string TypeOf(string tool, string input)
-        {
-            var t = Tools.FirstOrDefault(x => x[0] == tool); object p; if (t == null || !((Dictionary<string, object>)Schema(t)["properties"]).TryGetValue(input, out p)) return ""; return (string)((Dictionary<string, object>)p)["type"];
-        }
         // capabilities always has an answer: when the app gives none, the helper says why (closed, assistants off, busy) and lists the tools
         static Tuple<bool, string> Ask(string tool, Dictionary<string, object> args)
         {
@@ -498,9 +508,12 @@ namespace AdeeboMeter
         // runs the ask; only one that succeeded is listed as "Last asked" (H1-41): refused, denied and failed asks are not
         internal static Tuple<bool, string> Run(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive = null, string caller = null)
         {
+            // 22 Dec: the inputs by the question's own schema; one it may not ask is told that first
+            var moved = new List<string>(); args = args == null ? new Dictionary<string, object>() : new Dictionary<string, object>(args); var q = Tools.FirstOrDefault(t => t[0] == tool);
+            if (q != null) { string wrong = Memory.BadText(args); if (wrong == "") wrong = AgentInput.Read(tool, args, moved); if (wrong != "" && !fromAsk && Cfg.McpLevel >= int.Parse(q[3], CultureInfo.InvariantCulture)) return Tuple.Create(false, wrong); }
             Tuple<bool, string> r; AdeeboMeter.Resolve.GuardStart(); try { r = RunAsked(tool, args, m, alive, caller); } finally { AdeeboMeter.Resolve.GuardEnd(); }
             if (r.Item1 && tool != "__allowed" && tool != "capabilities") Note(tool);
-            if (r.Item1 && !fromAsk && tool != "__allowed" && !Memory.Tools.Contains(tool)) return Tuple.Create(true, Trust.Add(tool, args, r.Item2, m));   /* Memory's own answers carry it already */
+            if (r.Item1 && !fromAsk && tool != "__allowed") return Tuple.Create(true, AgentInput.Finish(tool, args, moved, Memory.Tools.Contains(tool) ? r.Item2 : Trust.Add(tool, args, r.Item2, m)));   /* Memory's own answers carry trust already */
             return r;
         }
         static Tuple<bool, string> RunAsked(string tool, Dictionary<string, object> args, Monitor m, Func<bool> alive, string caller)
@@ -566,6 +579,16 @@ namespace AdeeboMeter
             }
             finally { System.Threading.Monitor.Exit(runLock); }
         }
+        // 22 Dec: a check without the input it can't do without ran, and "type a name" came back as if it were an answer
+        static string CheckNeeds(string id, string[] ins)
+        {
+            var f = CheckList; if (f == null || ins.Length > 0 && ins[0] != "") return ""; var l = f(); var c = l == null ? null : l.OfType<Dictionary<string, object>>().FirstOrDefault(d => d.ContainsKey("id") && (d["id"] as string) == id);
+            object io; var bx = c != null && c.TryGetValue("inputs", out io) && io is List<object> ? ((List<object>)io).OfType<Dictionary<string, object>>().ToList() : null; object nd; if (bx == null || bx.Count == 0 || !bx[0].TryGetValue("needed", out nd) || !(nd is bool) || !(bool)nd) return "";
+            var ex = Examples.Get(id); return "The check " + id + " needs inputs: " + string.Join(", ", bx.Select(b => (string)b["label"])) + "." + (ex != null && ex.In.Any(x => x != "") ? " For example: [" + string.Join(", ", ex.In.Select(x => "\"" + x + "\"")) + "]" : "");
+        }
+        // the questions that only look and aren't Memory's (status, the last events, this day, the checks): the Terminal's am asks them too
+        internal static readonly string[] Look = { "status", "recent_events", "my_internet", "history_day", "list_checks" };
+        internal static Tuple<bool, string> AskLook(string tool, Dictionary<string, object> args, Monitor m) { var r = Do(tool, args, m); return r.Item1 ? Tuple.Create(true, Trust.Add(tool, args, r.Item2, m)) : r; }
         internal static bool Instant(string tool) { return tool == "capabilities" || tool == "diagnoses" || tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet"; }
         internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "diagnose" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report"; }
         static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
@@ -614,7 +637,8 @@ namespace AdeeboMeter
                         if (inl != null) { var odd = inl.FirstOrDefault(x => x != null && !(x is string) && !(x is double)); if (odd != null) return Tuple.Create(false, "Each input is a string (or a number) - got " + (odd is bool ? "true/false" : odd is List<object> ? "a list" : "an object") + "."); if (inl.Count > 8 || inl.OfType<string>().Any(x => x.Length > 300)) return Tuple.Create(false, "At most 8 inputs of 300 characters each."); }
                         var ins = (inl ?? new List<object>()).Take(8).Select(x => x is string ? ((string)x).Trim() : x is double ? ((double)x).ToString(CultureInfo.InvariantCulture) : "").Select(x => x.Length > 300 ? x.Substring(0, 300) : x).ToArray();
                         var cr = CheckRun; if (cr == null) return Tuple.Create(false, "Checks aren't ready - try again in a moment.");
-                        var ca = CheckAllowed; if (ca != null && !ca(id)) return Tuple.Create(false, "'" + id + "' isn't offered to assistants (it needs a password, sends test packets of your own making, or changes something) - pick one from list_checks.");
+                        var ca = CheckAllowed; if (ca != null && !ca(id)) return Tuple.Create(false, Explain.Term("tb." + id) == null ? "There is no check \"" + id + "\" - list_checks find=<word> brief=true finds one, e.g. dig, mtr, https." : "'" + id + "' isn't offered to assistants (it needs a password, sends test packets of your own making, or changes something) - pick one from list_checks.");
+                        string needs = CheckNeeds(id, ins); if (needs != "") return Tuple.Create(false, needs);
                         if (FullView.McpHeavy(id))
                         {
                             lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count >= 3) return Tuple.Create(false, "Resource limit: 3 heavy checks (speed test, MTR, disk or memory tests) per 10 minutes - try again later or use a lighter check."); heavyAt.Add(DateTime.UtcNow); }
@@ -636,7 +660,7 @@ namespace AdeeboMeter
                         if (!fromAsk && Cfg.McpLevel < 2) return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the answer wasn't sent.");
                         var outRows = (rows ?? new List<string[]>()).Take(400).Select(rw => (object)new Dictionary<string, object> {
                             { "level", rw.Length > 0 ? rw[0] : "" }, { "name", rw.Length > 1 ? rw[1] : "" }, { "value", rw.Length > 2 ? rw[2] : "" }, { "advice", rw.Length > 3 ? rw[3] : "" }, { "evidence", rw.Length > 4 ? rw[4] : "" } }).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "rows", outRows } }));
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "check", id }, { "title", title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "measured", AgentInput.Measured(rows) }, { "rows", outRows } }));
                     }
                 case "flush_dns": { Ledger.FixBy = "an assistant"; try { return Tuple.Create(true, OnUi(() => CareFix.FlushDns())); } finally { Ledger.FixBy = null; } }   /* 20 Dec: tied to the open incident - what followed is said when it closes */
                 case "pin_destination":
@@ -681,20 +705,19 @@ namespace AdeeboMeter
                 case "diagnoses": return Memory.Answer(tool, args, "an assistant", m);
                 case "whats_wrong":
                     {
-                        var r = new GuideRun(); var done = new ManualResetEventSlim(false);
-                        var th = new Thread(() => { try { Investigate.Run("whats", m, r, delegate { }); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp whats: " + e.Message); } finally { done.Set(); } }) { IsBackground = true, Name = "mcp whats" };
-                        th.Start(); if (!done.Wait(150000)) return Tuple.Create(false, "What's wrong? didn't finish within 150 s - a check is stuck waiting on Windows; try again later.");   /* 21 Dec: a deadline */
-                        int lv = Report.Verdict(r);
-                        return Tuple.Create(true, Report.Json(m, r, lv));
+                        return Tuple.Create(true, Guided("whats", m, new GuideRun(), Within.Whats));
                     }
                 case "where_is_the_break":
                     {
-                        var r = new BreakResult(); var top = MyNet.Current.Top.ToList(); var done = new ManualResetEventSlim(false);
-                        var th = new Thread(() => { try { BreakCheck.Run(m, r, top, delegate { }); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mcp break: " + e.Message); } finally { done.Set(); } }) { IsBackground = true, Name = "mcp break" };
-                        th.Start(); if (!done.Wait(150000)) return Tuple.Create(false, "Where's the break didn't finish within 150 s - a check is stuck waiting on Windows; try again later.");   /* 21 Dec: a deadline */
+                        var r = new BreakResult(); var top = MyNet.Current.Top.ToList(); bool whole = Within.Run(Within.Break, "mcp break", (stop, step) => BreakCheck.Run(m, r, top, step, stop));
                         string[] names = { "This PC", "Your router", "Your provider", "Name lookups", "Big sites", "Your apps' servers" };
                         var steps = new List<object>();
-                        for (int i = 0; i < 6; i++) steps.Add(new Dictionary<string, object> { { "step", names[i] }, { "level", (double)r.Lv[i] }, { "seen", r.Val[i] ?? "" } });
+                        for (int i = 0; i < 6; i++) steps.Add(new Dictionary<string, object> { { "step", names[i] }, { "level", (double)(r.Lv[i] < 0 ? 3 : r.Lv[i]) }, { "seen", r.Lv[i] < 0 ? "not reached" : r.Val[i] ?? "" } });
+                        if (!whole)
+                        {
+                            var cut = new Dictionary<string, object> { { "verdict", "Stopped after " + Within.Break + " s, before the end - this PC is busy" }, { "level", 3.0 }, { "break_at", null }, { "confidence", null }, { "steps", steps }, { "levels", "0 fine, 1 note, 2 failed, 3 skipped" } };
+                            Within.Say(cut, Within.Break, Enumerable.Range(0, 6).Where(i => r.Lv[i] < 0 || r.Val[i] == "stopped").Select(i => names[i]), "Ask where_is_the_break again in a minute, or run_check ping for one step."); return Tuple.Create(true, Json.Write(cut));
+                        }
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
                             { "verdict", r.Verdict ?? "" }, { "level", (double)r.Level }, { "break_at", r.BreakAt >= 0 && r.BreakAt < 6 ? names[r.BreakAt] : "none" },
                             { "confidence", r.Sure ? "Confirmed" : "Likely" }, { "basis", r.Basis ?? "" }, { "proxied", r.Proxied }, { "sign_in_page", r.Captive },
@@ -705,12 +728,15 @@ namespace AdeeboMeter
                         object to; string target = args.TryGetValue("target", out to) ? (to as string ?? "").Trim() : "";
                         string h; int pt; bool tls; string err = "";
                         if (target == "" || !DestCheck.Parse(target, out h, out pt, out tls, out err)) return Tuple.Create(false, "Not a destination AdeeboMeter can check: " + (target == "" ? "give a host name or address" : err));
-                        var r = new DestResult(); DestCheck.Run(target, r, delegate { }, m);
-                        return Tuple.Create(true, r.Text());
+                        var r = new DestResult(); bool whole = Within.Run(Within.Dest, "mcp destination", (stop, step) => DestCheck.Run(target, r, step, m));
+                        if (whole) return Tuple.Create(true, r.Text());
+                        var undone = Enumerable.Range(0, DestResult.Steps.Length).Where(i => r.Lv[i] < 0).Select(i => DestResult.Steps[i]).ToList(); string said = r.Text(); int res = said.IndexOf("Result: ", StringComparison.Ordinal), rend = res < 0 ? -1 : said.IndexOf('\n', res);
+                        if (rend > 0) said = said.Substring(0, res) + "Result: not finished - stopped after " + Within.Dest + " s, this PC is busy" + said.Substring(rend);
+                        return Tuple.Create(true, said.TrimEnd() + "\n\nNot measured: " + (undone.Count > 0 ? string.Join(", ", undone) : "the reading of the results") + "\nTo get the rest: ask check_destination again in a minute, or run_check tcpping, https or mtr for one step.");
                     }
                 case "pc_report":
                     {
-                        var rows = AdeeboMeter.PcReport.Run(m, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(60) });
+                        var rows = AdeeboMeter.PcReport.Run(m, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(Within.Report - 3) });
                         var sb = new StringBuilder("AdeeboMeter " + Program.Version + " · PC report · " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "\n(level: 0 fine, 1 worth a look, 2 problem)\n");
                         foreach (var rw in rows)
                         {
@@ -720,6 +746,8 @@ namespace AdeeboMeter
                             if (rw.Length > 3 && rw[3] != "") sb.Append(" - ").Append(rw[3]);
                             sb.Append("\n");
                         }
+                        var unread = rows.Where(z => z.Length > 5 && z[0] == "3" && z[4] == "u").ToList(); var again = unread.Select(z => z[5]).Where(z => z.StartsWith("tool:", StringComparison.Ordinal)).Select(z => z.Substring(5)).Distinct().ToList();
+                        if (unread.Count > 0) sb.Append("\nNot measured: ").Append(string.Join(", ", unread.Select(z => z[1]))).Append("\nTo get the rest: ").Append(again.Count > 0 ? "run_check " + string.Join(", ", again) + ", one at a time, or " : "").Append("ask pc_report again when the PC is less busy.\n");
                         return Tuple.Create(true, sb.ToString());
                     }
             }
@@ -748,6 +776,13 @@ namespace AdeeboMeter
         }
         // Settings > AI assistants > Ask before acting: "window" (a card over AdeeboMeter's window, only while it's open),
         // "popup" (a card on top of everything, even with the window closed - the user's choice), "none" (full control, warned).
+        // a guided check for an assistant or --json: within its limit, and what is missing said when it was cut
+        internal static string Guided(string id, Monitor m, GuideRun r, int seconds)
+        {
+            bool whole = Investigate.Run(id, m, r, seconds); string s = Report.Json(m, r, Report.Verdict(r)); if (whole) return s;
+            var d = Json.ParseWhole(s) as Dictionary<string, object>; if (d == null) return s;
+            Within.Say(d, seconds, r.NotEst, "Ask again in a minute; for one part: run_check ping, dig or https, or where_is_the_break."); return Json.Write(d);
+        }
         // Asked cards answer No by themselves after 60 s, and No is the default button.
         public static Func<string, string, bool> AskHook;
         // the Toolbox checks, through the phone's gate in a never-shown view (AppCtx.WireMcp)
@@ -758,7 +793,7 @@ namespace AdeeboMeter
             if (cr == null || (ca != null && !ca(id))) return new List<string[]> { new[] { "3", "Not offered here", id, "", "u" } };
             List<string[]> rows = null; var done = new ManualResetEventSlim(false);
             cr(id, ins, run, (t, res) => { rows = res; done.Set(); });
-            if (!done.Wait(TimeSpan.FromSeconds(90))) { run.Stop = true; return new List<string[]> { new[] { "3", "Didn't finish in time", id, "", "u" } }; }
+            var end = DateTime.UtcNow.AddSeconds(90); while (!done.Wait(200)) if (run.Stop || DateTime.UtcNow > end) { run.Stop = true; if (done.Wait(1500)) break;   /* 22 Dec: a checkup out of time isn't held here for the rest of the 90 s */ return new List<string[]> { new[] { "3", "Didn't finish in time", id, "", "u" } }; }
             return rows ?? new List<string[]>();
         }
         public static Func<List<object>> CheckList; public static Func<string, bool> CheckAllowed; public static Action<string, string[], Toolkit.Run, Action<string, List<string[]>>> CheckRun;
@@ -918,6 +953,7 @@ namespace AdeeboMeter
             if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) return b[0] == 0 || b[0] >= 224;   /* this network, multicast, reserved, broadcast */
             return a.Equals(IPAddress.IPv6Any) || b[0] == 0xFF;   /* :: and multicast */
         }
+        internal static int AskMs = 60000;   /* the self-test waits less */
         static bool Approve(string what, out string why)
         {
             string mode = Cfg.McpAsk; why = "";
@@ -930,7 +966,7 @@ namespace AdeeboMeter
                 Form owner = null;
                 foreach (Form f in Application.OpenForms) if (f is FullView && f.Visible && !f.IsDisposed) { owner = f; break; }
                 if (mode == "window" && owner == null) return "closed";
-                var r = AskCard.ShowTimed(mode == "window" ? owner : null, L.F("An AI assistant asks to {0}.", what) + "\n\n" + L.T("Allow it only if you asked the assistant for this."), L.T("AI assistant"), 60000);
+                var r = AskCard.ShowTimed(mode == "window" ? owner : null, L.F("An AI assistant asks to {0}.", what) + "\n\n" + L.T("Allow it only if you asked the assistant for this."), L.T("AI assistant"), AskMs);
                 return r == DialogResult.Yes ? "yes" : "no";
             });
             if (answer == "no") refusedUntil = DateTime.UtcNow.AddSeconds(60);
@@ -939,7 +975,7 @@ namespace AdeeboMeter
         }
         static Dictionary<string, object> Status(Monitor m)
         {
-            var s = m.Latest; string[] words = { "fine", "worth a look", "problem", "not measured" };
+            var s = m.Latest; string[] words = { "fine", "worth a look", "problem", "not measured" }; int lv0 = s.Waiting && s.Level == 0 ? 3 : s.Level;   /* 22 Dec: "still checking" is not fine */
             string kind, adapter, gw, dns, ssid; bool vpn; int sig; lock (m.L) { kind = m.AdapterKind; adapter = m.Adapter; gw = m.Gateway; dns = m.DnsServer; vpn = m.VpnUp; ssid = m.Ssid; sig = m.WifiSignal; }
             var path = new Dictionary<string, object>();
             for (int i = 0; i < 5 && i < s.Path.Length; i++) path[new[] { "pc", "home_network", "provider", "names", "internet" }[i]] = new Dictionary<string, object> { { "level", (double)s.Path[i] }, { "says", (s.PathMain[i] ?? "") + (string.IsNullOrEmpty(s.PathSub[i]) ? "" : " - " + s.PathSub[i]) } };
@@ -949,7 +985,7 @@ namespace AdeeboMeter
             return new Dictionary<string, object> {
                 { "measured_seconds_ago", n(ago) }, { "readings_stale", double.IsNaN(ago) || ago > 30 },
                 { "app", "AdeeboMeter " + Program.Version }, { "time", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) },
-                { "verdict", s.Headline ?? "" }, { "level", (double)s.Level }, { "level_means", s.Level >= 0 && s.Level < 4 ? words[s.Level] : "" }, { "still_warming_up", s.Waiting }, { "offline", s.Offline },
+                { "verdict", s.Headline ?? "" }, { "level", (double)lv0 }, { "level_means", lv0 >= 0 && lv0 < 4 ? words[lv0] : "" }, { "still_warming_up", s.Waiting }, { "offline", s.Offline },
                 { "path", path },
                 { "network", new Dictionary<string, object> { { "kind", kind }, { "adapter", adapter }, { "wifi_name", ssid }, { "wifi_signal_pct", sig >= 0 ? (object)(double)sig : null }, { "gateway", gw }, { "dns_server", dns }, { "vpn", vpn } } },
                 { "measured", new Dictionary<string, object> { { "router_ms", n(s.GwMs) }, { "internet_ms", n(s.Ping) }, { "jitter_ms", n(s.Jitter) }, { "loss_pct", n(s.LossPct) }, { "dns_ms", n(s.DnsMs) }, { "download_mbps", n(s.Down) }, { "upload_mbps", n(s.Up) } } },

@@ -26,6 +26,10 @@ namespace AdeeboMeter
             public DateTime At; public double Busy = double.NaN, PerfPct = double.NaN, Resting = double.NaN, Dpc = double.NaN, Intr = double.NaN, Limit = double.NaN;
             public int Parked = -1; public double Queue = double.NaN, Switches = double.NaN, PagesIn = double.NaN, CommitMb = double.NaN, CommitLimitMb = double.NaN, CacheMb = double.NaN, AvailMb = double.NaN, TotalMb = double.NaN, CompressedMb = double.NaN;
             public double[] Threads = new double[0];
+            // 22 Dec: a busy PC can leave the whole processor group out of an answer. Good: the last reading that had it (null = this one has it); CpuLost: this one doesn't
+            public bool CpuLost; public Live Good;
+            public Live ForCpu(DateTime now) { return !CpuLost ? this : Good != null && now - Good.At < TimeSpan.FromMinutes(GoodMin) && now >= Good.At ? Good : null; }
+            internal const double GoodMin = 10;
             public readonly Dictionary<string, double[]> Disks = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);   /* "C:" -> {busy %, ms per read or write} */
             public int NominalMhz;   /* 21 Dec: the "Processor Frequency" counter - what % Processor Performance is measured against (WMI's MaxClockSpeed can differ) */
             public int BaseOf(int specMhz) { return NominalMhz > 0 ? NominalMhz : specMhz; }
@@ -79,14 +83,39 @@ namespace AdeeboMeter
             try { if (b == null) return double.NaN; var c = b[counter]; return c != null && c.Contains(inst) ? c[inst].RawValue : double.NaN; }
             catch (InvalidOperationException) { return double.NaN; } catch (ArgumentException) { return double.NaN; }
         }
+        // why there are no processor details, in words ("" when they are there)
+        public static string CpuNote(Live l, DateTime now, bool english = false)
+        {
+            if (l == null || !l.CpuLost) return ""; var g = l.ForCpu(now);
+            const string none = "Speed and driver time couldn't be read: this PC is very busy. Trying again.", old = "Busy is live. The rest is from {0} s ago: this PC is too busy to answer."; if (g == null) return english ? none : L.T("Speed and driver time couldn't be read: this PC is very busy. Trying again.");
+            string s = ((int)Math.Round((now - g.At).TotalSeconds)).ToString(CultureInfo.InvariantCulture); return english ? string.Format(CultureInfo.InvariantCulture, old, s) : L.F("Busy is live. The rest is from {0} s ago: this PC is too busy to answer.", s);
+        }
+        static Live good; static long tIdle, tKern, tUser; static DateTime lostReset = DateTime.MinValue; static bool lostSaid;
+        // the processor's busy share from the scheduler's own clock (never missing): since the last call
+        static double TimeBusy()
+        {
+            long i, k0, u; if (!Native.GetSystemTimes(out i, out k0, out u)) return double.NaN;
+            double tot = (k0 - tKern) + (u - tUser), di = i - tIdle; bool had = tKern != 0; tIdle = i; tKern = k0; tUser = u;
+            return had && tot > 0 ? Math.Max(0, Math.Min(100, (tot - di) * 100.0 / tot)) : double.NaN;
+        }
+        // the processor group wasn't in Windows' answer: busy from the clock, the rest from the last reading that had it
+        internal static void CpuMissing(Live l, Live lastGood, double timeBusy) { l.CpuLost = true; l.Good = lastGood; l.Busy = timeBusy; }
         static Live Read()
         {
-            if (Clock.Age(prevAt).TotalSeconds > 15 || pPrev == null) { pPrev = Cat("Processor Information"); sPrev = Cat("System"); mPrev = Cat("Memory"); dPrev = Cat("PhysicalDisk"); Thread.Sleep(800); }
+            if (Clock.Age(prevAt).TotalSeconds > 15 || pPrev == null) { pPrev = Cat("Processor Information"); sPrev = Cat("System"); mPrev = Cat("Memory"); dPrev = Cat("PhysicalDisk"); TimeBusy(); Thread.Sleep(800); }
             var p = Cat("Processor Information"); var sy = Cat("System"); var me = Cat("Memory"); var di = Cat("PhysicalDisk");
             var l = new Live { At = DateTime.Now };
             const string T = "_Total";
             l.Busy = Calc(pPrev, p, "% Processor Time", T); if (double.IsNaN(l.Busy)) l.Busy = Calc(pPrev, p, "% Processor Utility", T);   /* 21 Dec (Ines: "Busy 52%" beside "CPU 100%"): the share of the time it worked, as everywhere else in the app - Utility is that times the speed, which has its own row */
             if (!double.IsNaN(l.Busy)) l.Busy = Math.Min(100, l.Busy);
+            double tb = TimeBusy(); bool noCpu = double.IsNaN(l.Busy);
+            if (noCpu && pPrev != null && p == null || noCpu && Clock.AgeUtc(lostReset).TotalSeconds > 30)
+            {
+                /* .NET keeps its list of counter groups for the whole run: one missing when the list was made stays missing. Let go of the list, at most twice a minute, and it is made again */
+                if (!lostSaid) { lostSaid = true; Program.Log("hw live: no processor counters (" + (p == null ? "the group isn't there" : pPrev == null ? "no earlier sample" : p["% Processor Time"] == null ? "no processor time in it" : "no value") + ") - asking again"); }
+                if (Clock.AgeUtc(lostReset).TotalSeconds > 30) { lostReset = DateTime.UtcNow; try { PerformanceCounter.CloseSharedResources(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw live reset: " + e.Message); } }
+            }
+            if (!noCpu && lostSaid) { lostSaid = false; Program.Log("hw live: the processor counters are back"); }
             l.PerfPct = Calc(pPrev, p, "% Processor Performance", T);
             { double nf = Raw(p, "Processor Frequency", T); if (!double.IsNaN(nf) && nf > 0 && nf < 100000) l.NominalMhz = (int)nf; }
             double c1 = Calc(pPrev, p, "% C1 Time", T), c2 = Calc(pPrev, p, "% C2 Time", T), c3 = Calc(pPrev, p, "% C3 Time", T);
@@ -111,6 +140,7 @@ namespace AdeeboMeter
                 }
                 catch (InvalidOperationException) { }
             }
+            if (noCpu) CpuMissing(l, good, tb); else good = l;
             l.Queue = Raw(sy, "Processor Queue Length", ""); if (double.IsNaN(l.Queue)) l.Queue = Raw(sy, "Processor Queue Length", "systemdiagnosticsperfcounterlibsingleinstance");
             l.Switches = Calc(sPrev, sy, "Context Switches/sec", ""); if (double.IsNaN(l.Switches)) l.Switches = Calc(sPrev, sy, "Context Switches/sec", "systemdiagnosticsperfcounterlibsingleinstance");
             foreach (var inst in new[] { "", "systemdiagnosticsperfcounterlibsingleinstance" })
@@ -304,15 +334,17 @@ namespace AdeeboMeter
                 r.Add(R(3, "Processor", s.Cpu + " · " + s.Cores + " cores / " + s.Threads + " threads" + (BaseMhz(s, l) > 0 ? " · base " + (BaseMhz(s, l) / 1000.0).ToString("0.0#", CultureInfo.InvariantCulture) + " GHz" : "")));
                 if (l != null)
                 {
+                    var lq = l; string note = CpuNote(l, DateTime.Now, true); if (note != "") { r.Add(R(3, "Processor details", note)); l = l.ForCpu(DateTime.Now) ?? l; }
                     double ghz = l.GhzNow(s.BaseMhz);
                     r.Add(R(0, "Speed now", double.IsNaN(ghz) ? "not reported" : ghz.ToString("0.0#", CultureInfo.InvariantCulture) + " GHz (" + P(l.PerfPct) + " of base)"));
-                    r.Add(R(l.Busy >= 90 ? 1 : 0, "Busy", P(l.Busy) + (l.Threads.Length > 0 ? " · busiest thread " + P(l.Threads.Max()) : "")));
+                    r.Add(R(lq.Busy >= 90 ? 1 : 0, "Busy", P(lq.Busy) + (l.Threads.Length > 0 && note == "" ? " · busiest thread " + P(l.Threads.Max()) : "")));
                     r.Add(R(0, "Resting (C-states)", P(l.Resting) + " of the time"));
                     r.Add(R(l.DriverPct() >= Limits.DriverAmber ? 1 : 0, "Driver time (DPC)", double.IsNaN(l.Dpc) ? "?" : l.Dpc.ToString("0.#", CultureInfo.InvariantCulture) + "%" + (double.IsNaN(l.Intr) ? "" : " · interrupts " + l.Intr.ToString("0.#", CultureInfo.InvariantCulture) + "%")));
-                    r.Add(R(l.Queue > s.Threads * 2 ? 1 : 0, "Waiting to run", double.IsNaN(l.Queue) ? "?" : Math.Round(l.Queue) + " thread" + (Math.Round(l.Queue) == 1 ? "" : "s")));
-                    r.Add(R(0, "Switches", double.IsNaN(l.Switches) ? "?" : Math.Round(l.Switches).ToString("#,0", CultureInfo.InvariantCulture) + " /s"));
+                    r.Add(R(lq.Queue > s.Threads * 2 ? 1 : 0, "Waiting to run", double.IsNaN(lq.Queue) ? "?" : Math.Round(lq.Queue) + " thread" + (Math.Round(lq.Queue) == 1 ? "" : "s")));
+                    r.Add(R(0, "Switches", double.IsNaN(lq.Switches) ? "?" : Math.Round(lq.Switches).ToString("#,0", CultureInfo.InvariantCulture) + " /s"));
                     r.Add(R(l.Held() ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) || l.Limit <= 0 ? "not reported" : l.Limit >= 99.5 ? "not used" : P(100 - l.Limit) + " held back"));
                     if (l.Parked >= 0) r.Add(R(3, "Parked threads", l.Parked.ToString(CultureInfo.InvariantCulture)));
+                    l = lq;
                 }
                 if (f != null) r.Add(R(3, "Inside", string.Join(" · ", new[] { f.L2Kb > 0 ? "L2 " + MbK(f.L2Kb) : "", f.L3Kb > 0 ? "L3 " + MbK(f.L3Kb) : "", string.Join(" ", f.Features), f.Virt == 1 ? "virtualization on" : f.Virt == 0 ? "virtualization off" : "", f.Family }.Where(z => z != ""))));
             }

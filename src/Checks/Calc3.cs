@@ -231,9 +231,10 @@ namespace AdeeboMeter
             var rows = new List<string[]> { R(0, "Average cost", Mp(tot / sh) + " a share", k + (k == 1 ? " buy, " : " buys, ") + Qty(sh) + (Qty(sh) == "1" ? " share, " : " shares, ") + M(tot) + " in all. " + Edu, "i"), R(3, "Lowest and highest", Mp(p.Take(k).Min()) + " - " + Mp(p.Take(k).Max()), "", "i") }; ReadAs(rows, notes); return rows;
         }
         // ---------- compound growth with monthly additions
+        /* the rate is what the money really grows in a year: 8% on 10,000 is 10,800 after one year. Each month gets the twelfth root of that */
         public static double[] Compound(double start, double monthly, double ratePct, int years)
         {
-            var v = new double[years + 1]; double bal = start, r = ratePct / 100 / 12; v[0] = bal;
+            var v = new double[years + 1]; double bal = start, r = Math.Pow(1 + ratePct / 100, 1 / 12.0) - 1; v[0] = bal;
             for (int y = 1; y <= years; y++) { for (int m = 0; m < 12; m++) bal = bal * (1 + r) + monthly; v[y] = bal; }
             return v;
         }
@@ -248,8 +249,10 @@ namespace AdeeboMeter
             if (s < 0 || m < 0) return Need("Start and monthly", "can't be negative - e.g. 1000 and 200");   /* bug-hunt L-135 */
             var v = Compound(s, m, r, (int)y); double put = s + m * 12 * (int)y, end = v[v.Length - 1];
             if (double.IsInfinity(end) || double.IsNaN(end) || end > 1e15) return Need("Rate", "at " + r.ToString("0.##", CultureInfo.CurrentCulture) + "% a year the result is too big to show - try a realistic rate (stocks have averaged under 10%)");   /* bug-hunt L-136 */
-            return new List<string[]> { R(0, "After " + (int)y + (y == 1 ? " year" : " years"), M(end), "You put in " + M(put) + "; growth " + M(end - put) + ". A steady " + r.ToString("0.##", CultureInfo.CurrentCulture) + "% a year is an assumption - real returns go up and down. " + Edu, "i"),
+            var rows = new List<string[]> { R(0, "After " + (int)y + (y == 1 ? " year" : " years"), M(end), "You put in " + M(put) + "; growth " + M(end - put) + ". A steady " + r.ToString("0.##", CultureInfo.CurrentCulture) + "% a year is an assumption - real returns go up and down. " + Edu, "i"),
                 R(3, "Doubles about every", r > 0 ? (72 / r).ToString("0.#", CultureInfo.CurrentCulture) + ((72 / r).ToString("0.#", CultureInfo.InvariantCulture) == "1" ? " year" : " years") + " (rule of 72)" : "-", "", "i") };
+            if (r > 0 && r <= 100) rows.Add(R(3, "Quoted as compounded monthly?", "a bank's " + r.ToString("0.##", CultureInfo.CurrentCulture) + "% compounded monthly really grows " + ((Math.Pow(1 + r / 1200, 12) - 1) * 100).ToString("0.##", CultureInfo.CurrentCulture) + "% a year - type that number for such an account", "", "i"));
+            return rows;
         }
         // ---------- a fall and the rise it takes to get back
         public static List<string[]> PctBack(string pctText)
@@ -312,9 +315,32 @@ namespace AdeeboMeter
             return rows;
         }
         // ---------- futures contracts (CME specifications - check your exchange's)
-        public static readonly string[][] Futures = {   /* name, size, unit, tick */
-            new[] { "WTI crude oil", "1000", "barrel", "0.01" }, new[] { "Natural gas", "10000", "MMBtu", "0.001" }, new[] { "Gold", "100", "troy oz", "0.10" }, new[] { "Silver", "5000", "troy oz", "0.005" },
-            new[] { "Copper", "25000", "lb", "0.0005" }, new[] { "Corn", "5000", "bushel", "0.0025" }, new[] { "Wheat", "5000", "bushel", "0.0025" }, new[] { "Soybeans", "5000", "bushel", "0.0025" } };
+        public static readonly string[][] Futures = {   /* name, size, unit, tick in dollars, what quote pages show ($ or cents), a price as shown there */
+            new[] { "WTI crude oil", "1000", "barrel", "0.01", "$", "75" }, new[] { "Natural gas", "10000", "MMBtu", "0.001", "$", "3.125" }, new[] { "Gold", "100", "troy oz", "0.10", "$", "2000" }, new[] { "Silver", "5000", "troy oz", "0.005", "$", "30" },
+            new[] { "Copper", "25000", "lb", "0.0005", "$", "4.25" }, new[] { "Corn", "5000", "bushel", "0.0025", "cents", "450" }, new[] { "Wheat", "5000", "bushel", "0.0025", "cents", "550" }, new[] { "Soybeans", "5000", "bushel", "0.0025", "cents", "1050" } };
+        /* a price as people copy it from a quote page: grains are quoted in cents a bushel ("450", and "450'2" is 450 and 2 eighths), the rest in dollars.
+           "4.50" for corn can only be dollars (no bushel costs 5 cents), "$450" can't be right, and 30 to 50 could be either, so those two are asked about.
+           The answer always says how the price was read. Leaves dollars in `price`; returns the refusal, or null */
+        static List<string[]> FuturesPrice(string[] c, string t, out double price, out string said, out string bare)
+        {
+            price = double.NaN; said = ""; bare = t ?? ""; bool grain = c != null && c[4] == "cents"; double eighths = 0; bool cents = false;
+            if (grain)
+            {
+                var e = Regex.Match(bare, @"^([^'’]*[0-9])(?:\s*['’]\s*|-)([0-9])(?![0-9.,])(.*)$");
+                if (e.Success) { if (e.Groups[2].Value[0] > '7') return Need("Price", "\"" + MClip(bare) + "\" - the digit after the mark is eighths of a cent, 0 to 7: 450'2 is 450 and 2/8 cents"); eighths = (e.Groups[2].Value[0] - '0') / 8.0; bare = e.Groups[1].Value + e.Groups[3].Value; cents = true; }
+            }
+            string cut = Regex.Replace(Regex.Replace(bare, @"^\s*¢\s*", "¢"), @"([0-9])\s*(?:¢|(?:cents?|c)\b)", "$1", RegexOptions.IgnoreCase).Replace("¢", ""); if (cut != Regex.Replace(bare, @"^\s*¢\s*", "¢")) { cents = true; bare = cut; }
+            var bad = MUnread("Price", bare); if (bad != null) return bad;
+            double v = MNum(bare); if (double.IsNaN(v) || c == null) return null;
+            string cur, per; MKey(bare, out cur, out per);
+            if (v <= 0) { price = v; return null; }
+            if (cents && cur != "") return Need("Price", "\"" + MClip(t) + "\" says both dollars and cents - type " + c[5] + (grain ? " for cents, or $" + (double.Parse(c[5], CultureInfo.InvariantCulture) / 100).ToString("0.00", CultureInfo.InvariantCulture) : ""));
+            if (grain && cur != "" && v >= 50) return Need("Price", "\"" + MClip(t) + "\" is more than any bushel costs - quote pages show " + c[0].ToLowerInvariant() + " in cents: type " + MClip(Regex.Replace(bare, @"[^0-9.,]", "")) + " for cents, or the price in dollars");
+            if (grain && cur == "" && !cents && v >= 30 && v < 50) return Need("Price", "\"" + MClip(t) + "\" could be cents or dollars a bushel - type " + MClip(bare.Trim()) + " cents or $" + MClip(bare.Trim()));
+            bool inCents = cents || grain && cur == "" && v >= 50; if (inCents) { v += eighths; price = v / 100; } else price = v;
+            Func<double, string> usd = x => "$" + x.ToString(x >= 1000 ? "#,##0.00##" : "0.00####", CultureInfo.CurrentCulture);
+            said = (inCents ? v.ToString("#,##0.####", CultureInfo.CurrentCulture) + " cents = " : "") + usd(price) + " a " + c[2]; return null;
+        }
         static string[] FuturesAlias(string t)
         {
             // BUG-91: the full names and the everyday names/symbols, each a whole word ("goldfish" isn't gold), the longest first
@@ -334,21 +360,23 @@ namespace AdeeboMeter
         {
             // bug-hunt ML-101: the everyday names and symbols too - "crude", "oil", "WTI", "CL", "gas", "NG", "GC"...
             string ct = (contractText ?? "").Trim();
-            var bad = MUnread("Price", priceText, "Contracts", countText, "Move", moveText); if (bad != null) return bad;
-            var c = FuturesAlias(ct); double price = MNum(priceText), n = MNum(countText), mv = MNum(moveText);   /* BUG-91: whole words only - "goldfish" isn't gold */
+            var c = FuturesAlias(ct); double price; string said, bare;   /* BUG-91: whole words only - "goldfish" isn't gold */
+            var bad = FuturesPrice(c, priceText, out price, out said, out bare) ?? MUnread("Contracts", countText, "Move", moveText); if (bad != null) return bad;
+            double n = MNum(countText), mv = MNum(moveText); priceText = bare;
             if (c == null && ct != "") return Need("Contract", "\"" + MClip(ct) + "\" isn't one I know - full-size " + string.Join(", ", Futures.Select(z => z[0])));
-            if (c == null || double.IsNaN(price)) return Need("Contract and price", "e.g. WTI crude oil at 75 a barrel");
+            if (c == null || double.IsNaN(price)) return Need("Contract and price", "e.g. WTI crude oil at 75 a barrel, or corn at 450 cents a bushel");
             string pcur, pper; MKey(priceText, out pcur, out pper); double pb; var pu = UnitOf(pper, out pb, "wheat");
-            if (pper != "" && pper != "unit" && (pu == null || pu[0] != c[2])) return Need("Price", c[0] + " is priced per " + c[2] + " - type that price, e.g. 75");
-            bad = MOnly("Price", priceText, KMoney + "(?: /.*)?", "e.g. 75", "Contracts", countText, "(?: contracts?)?", "e.g. 1", "Move", moveText, "%?(?: /.*)?", "a percent, e.g. 2%"); if (bad != null) return bad;
-            if (price <= 0) return Need("Price", "above 0 - e.g. 75 a barrel");   /* bug-hunt L-138 */
+            if (pper != "" && pper != "unit" && (pu == null || pu[0] != c[2])) return Need("Price", c[0] + " is priced per " + c[2] + " - type that price, e.g. " + c[5]);
+            bad = MOnly("Price", priceText, KMoney + "(?: /.*)?", "e.g. " + c[5], "Contracts", countText, "(?: contracts?)?", "e.g. 1", "Move", moveText, "%?(?: /.*)?", "a percent, e.g. 2%"); if (bad != null) return bad;
+            if (price <= 0) return Need("Price", "above 0 - e.g. " + c[5] + (c[4] == "cents" ? " cents a " : " a ") + c[2]);   /* bug-hunt L-138 */
             if (string.IsNullOrWhiteSpace(countText)) n = 1; else if (double.IsNaN(n) || n < 1 || !Whole(n)) return Need("Contracts", "a whole number, 1 or more");   /* FRESH-037/083 */
             double size = double.Parse(c[1], CultureInfo.InvariantCulture), tick = double.Parse(c[3], CultureInfo.InvariantCulture);
             if (!MFine(size * price * n, size * price * n * (double.IsNaN(mv) ? 0 : mv) / 100)) return Need("Price and contracts", "too big to work out");   /* BUG-86 */
             var rows = new List<string[]> {
                 R(0, "One contract controls", size.ToString("N0", CultureInfo.CurrentCulture) + " " + c[2] + "s = " + M(size * price) + (n > 1 ? "  ·  " + n + " contracts: " + M(size * price * n) : ""), "You put up only a margin (often 5-15%), so gains and losses run on the whole value. " + Edu, "i"),
-                R(3, "Smallest move (one tick)", (tick < 0.01 ? "$" + tick.ToString("0.####", CultureInfo.CurrentCulture) : M(tick)) + " a " + c[2] + " = " + M(tick * size * n), "", "i"),
-                R(3, "A $1 move in price", M(size * n), "", "i") };
+                R(3, "Price read as", said, c[4] == "cents" ? "Quote pages show " + c[0].ToLowerInvariant() + " in US cents a bushel; 450'2 means 450 and 2/8 cents." : "Quote pages show " + (c[0].StartsWith("WTI", StringComparison.Ordinal) ? c[0] : c[0].ToLowerInvariant()) + " in US dollars a " + c[2] + ".", "i"),
+                R(3, "Smallest move (one tick)", c[4] == "cents" ? "1/4 cent a " + c[2] + " = " + M(tick * size * n) : (tick < 0.01 ? "$" + tick.ToString("0.####", CultureInfo.CurrentCulture) : M(tick)) + " a " + c[2] + " = " + M(tick * size * n), "", "i"),
+                c[4] == "cents" ? R(3, "A 1 cent move in price", M(size * n / 100), "", "i") : R(3, "A $1 move in price", M(size * n), "", "i") };
             if (!double.IsNaN(mv)) rows.Insert(1, R(1, "A " + Pc(mv) + " move", M(size * price * n * mv / 100), "", "i"));
             return rows;
         }

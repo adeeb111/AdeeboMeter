@@ -20,7 +20,7 @@ namespace AdeeboMeter
         public static readonly string[] Icons = { "windows", "home", "route", "search", "world", "app" };
         public readonly int[] Lv = { -1, -1, -1, -1, -1, -1 };   /* -1 waiting, -2 running, 0 fine, 1 note, 2 failed, 3 skipped */
         public readonly string[] Val = { "", "", "", "", "", "" };
-        public volatile int BreakAt = -1, Level = -1; public volatile bool Done, Proxied, Captive;
+        public volatile int BreakAt = -1, Level = -1; public volatile bool Done, Proxied, Captive, Others;   /* Others: a company's network - its people restart the router, not you (Whose) */
         public volatile bool Sure; public volatile string Basis = "";   /* IDEA-001: Confirmed (a direct test proved it) or Likely, and what the verdict rests on */   /* Proxied: direct ways out blocked, the web works through the system proxy; Captive: a sign-in page answers instead of the internet */ public volatile string Verdict = "", Why = ""; public DateTime At = DateTime.Now;
     }
 
@@ -37,6 +37,7 @@ namespace AdeeboMeter
             Action<int, int, string> set = (i, lv, v) => { r.Lv[i] = lv; r.Val[i] = v; changed(); };
             Func<int, bool> halted = from => { if (stop == null || !stop()) return false; for (int j = from; j < 6; j++) { r.Lv[j] = 3; r.Val[j] = "stopped"; } changed(); return true; };
 
+            r.Others = Whose.Others(m);
             // 1. this PC
             set(0, -2, "");
             if (ad == "") { set(0, 2, "no network connection is up"); for (int i = 1; i < 6; i++) set(i, 3, "skipped"); Verdict(r, vpn); changed(); return; }
@@ -112,6 +113,7 @@ namespace AdeeboMeter
         }
 
         // read all six steps into one answer: where it breaks, and why that's the place
+        static string NoNames(BreakResult r) { return L.T(r.Others ? "The internet works, but website addresses can't be found because the DNS server isn't answering. Tell whoever runs this network." : "The internet works, but website addresses can't be found because your DNS server isn't answering. Restart the router, or try another DNS server."); }
         public static void Verdict(BreakResult r, bool vpn)
         {
             int[] l = r.Lv;
@@ -122,17 +124,17 @@ namespace AdeeboMeter
             else if (r.Proxied) Say(r, -1, 0, L.T("No break - this network goes out through a proxy"), L.T("Direct connections are blocked here; the web works through the proxy, as on many company networks."));
             else if (l[4] == 0 || l[4] == 1)
             {
-                if (l[3] == 2) Say(r, 3, 2, L.T("Break at: name lookups"), L.T("The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering."));
-                else if (l[5] == 2) Say(r, 5, 1, L.T("Your connection works - those servers don't answer"), L.T("The way out is fine; the trouble is at the other end."));
+                if (l[3] == 2) Say(r, 3, 2, L.T("Break at: name lookups"), NoNames(r));
+                else if (l[5] == 2) Say(r, 5, 1, L.T("Your connection works - those servers don't answer"), L.T("Your way out works. The other end has a problem, or something blocks it."));
                 else Say(r, -1, l[4] == 1 || l[3] == 1 ? 1 : 0, L.T("No break - the way out works"), l[1] == 1 || l[2] == 1 ? L.T("Some routers on the way don't answer ping - that's normal.") : "");
             }
-            else if ((l[5] == 0 || l[5] == 1) && l[3] == 2) Say(r, 3, 2, L.T("Break at: name lookups"), L.T("The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering."));   /* hunt 19 T1-3: apps getting out by address says nothing about names */
+            else if ((l[5] == 0 || l[5] == 1) && l[3] == 2) Say(r, 3, 2, L.T("Break at: name lookups"), NoNames(r));   /* hunt 19 T1-3: apps getting out by address says nothing about names */
             else if (l[5] == 0 || l[5] == 1) Say(r, -1, 1, L.T("No break - your apps get out"), L.T("The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break."));
-            else if (l[1] == 2) Say(r, 1, 2, L.T("Break at: your router"), L.T("This PC has no router to send traffic to."));
-            else if (l[1] == 1 && l[2] != 0) Say(r, 1, 2, L.T("Break at: your router or the line behind it"), L.T("Neither your router nor anything past it answers."));
+            else if (l[1] == 2) Say(r, 1, 2, L.T("Break at: your router"), L.T("This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again."));
+            else if (l[1] == 1 && l[2] != 0) Say(r, 1, 2, L.T("Break at: your router or the line behind it"), L.T(r.Others ? "Neither your router nor anything past it answers. Check the Wi-Fi or cable, then tell whoever runs this network." : "Neither your router nor anything past it answers. Check the Wi-Fi or cable, then restart the router."));
             else if (l[2] != 0 && vpn) Say(r, 2, 2, L.T("Break inside the VPN"), L.T("Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team."));
-            else if ((l[2] != 0 && l[3] == 0) || l[2] == 3) Say(r, 2, 2, L.T("Break past your router"), L.T("Names still resolve, but direct connections don't get out - a firewall here, or your provider."));
-            else if (l[2] != 0) Say(r, 2, 2, L.T("Break at: your provider"), L.T("Your router answers; nothing past it does. Check the modem's lights, then call your provider."));
+            else if ((l[2] != 0 && l[3] == 0) || l[2] == 3) Say(r, 2, 2, L.T("Break past your router"), L.T("Website addresses are found, but connections don't get out. A firewall on this network may block them, or it's your provider."));
+            else if (l[2] != 0) Say(r, 2, 2, L.T("Break past your router: the modem, the line or your provider"), L.T(r.Others ? "Your router answers, but nothing past it does. Tell whoever runs this network." : "Your router answers, but nothing past it does. Restart the modem and check its lights. If that doesn't help, call your provider."));
             else Say(r, 4, 2, L.T("Break past your provider"), L.T("Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here."));
             Confidence(r, vpn);
             NoAllClearOverAProblem(r);
@@ -150,7 +152,7 @@ namespace AdeeboMeter
             if (at == -1) { r.Sure = l[4] == 0 || l[5] == 0; r.Basis = l[4] == 0 ? L.T("public servers connect directly") : l[5] == 0 ? L.T("your apps' servers connect") : L.T("based on direct connections to public servers - a firewall can block them too"); return; }
             if (at == 3) { r.Sure = l[4] == 0 || l[4] == 1 || l[5] == 0 || l[5] == 1; r.Basis = L.T("your DNS server was asked directly and didn't answer, while servers connect by address"); return; }
             if (at == 5) { r.Sure = true; r.Basis = L.T("the public servers connect; these didn't"); return; }
-            if (at == 1 && l[1] == 2) { r.Sure = true; r.Basis = L.T("Windows has no default gateway"); return; }
+            if (at == 1 && l[1] == 2) { r.Sure = true; r.Basis = L.T("Windows hasn't found a router"); return; }
             r.Sure = false;
             r.Basis = at == 1 ? L.T("based on ping - some routers ignore it") : vpn && at == 2 ? L.T("based on ping through the tunnel") : at == 2 && l[2] == 1 ? L.T("based on ping past your router - some networks block it") : L.T("based on direct connections to public servers - a firewall can block them too");
         }
@@ -223,7 +225,7 @@ namespace AdeeboMeter
         // the way out worked: only a redirect or a form is a sign-in page; it didn't: any page is
         internal static bool IsSignIn(int kind, bool wayOutWorks) { return wayOutWorks ? kind == SignRedirect || kind == SignForm : kind != SignNone; }
         // Windows' own connectivity test page: anything but its known text (or a redirect) is a sign-in page in the way
-        static int SignInPage()
+        internal static int SignInPage()
         {
             try
             {

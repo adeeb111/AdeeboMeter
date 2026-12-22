@@ -69,7 +69,7 @@ namespace AdeeboMeter
                 if (spd != null && !double.IsNaN(spd.Down) && Clock.Age(spd.T).TotalHours < 24 && !double.IsNaN(wr))
                 {
                     bool cap = wr * 8 < spd.Down; r.Obs("m", cap ? 2 : 0, "5. Disk vs internet", HwSpecs.Fmt(wr) + " MB/s disk write = " + HwSpecs.Fmt(wr * 8) + " Mbps · internet " + HwSpecs.Fmt(spd.Down) + " Mbps");
-                    if (cap) found.Add(new KeyValuePair<int, string>(2, "Your disk writes slower than your internet delivers (" + HwSpecs.Fmt(wr * 8) + " vs " + HwSpecs.Fmt(spd.Down) + " Mbps) - big downloads are limited by the disk, not your ISP."));
+                    if (cap) found.Add(new KeyValuePair<int, string>(2, "Your disk writes slower than your internet delivers (" + HwSpecs.Fmt(wr * 8) + " vs " + HwSpecs.Fmt(spd.Down) + " Mbps) - big downloads are limited by the disk, not your provider."));
                 }
                 var nl = HwTools.NetLinkIssue(m, HwSpecs.Get()); if (nl != null) { r.Obs("w", int.Parse(nl[0], CultureInfo.InvariantCulture), "5. " + nl[1], nl[2]); found.Add(new KeyValuePair<int, string>(int.Parse(nl[0], CultureInfo.InvariantCulture), nl[1] + ": " + nl[2] + " - " + nl[3])); }
             }
@@ -79,7 +79,7 @@ namespace AdeeboMeter
             // hunt 19 T39-1: information rows never outrank a problem; a part that couldn't be judged keeps "All clear" from being said
             var unjudged = new[] { pc, net }.Where(x => x.Lv == 3 && x.Finding != "").Select(x => x.Finding).ToList();
             if (ranked.Count == 0 && unjudged.Count > 0) r.Conclude(3, unjudged[0]); else
-            r.Conclude(worst, ranked.Count == 0 ? "All clear: this PC, its disks, the link, your router, the internet and names all look healthy."
+            r.Conclude(worst, ranked.Count == 0 ? "No problem found: this PC, its disks, the link, your router, the internet and website addresses (DNS) all look healthy."
                 : ranked[0] + (ranked.Count > 1 ? "  Also: " + ranked[1] + (ranked.Count > 2 ? "  (+" + (ranked.Count - 2) + " more below)" : "") : ""));
             foreach (var n in pc.Next.Concat(net.Next).Distinct()) r.Next.Add(n);
             if (pc.GoTab != "" && pc.Lv >= net.Lv) { r.GoTab = pc.GoTab; r.GoLabel = pc.GoLabel; } else if (net.GoTab != "") { r.GoTab = net.GoTab; r.GoLabel = net.GoLabel; }

@@ -96,7 +96,14 @@ details .scroll{margin:0 0 1em}
 &amp; $am --tool capabilities | Out-String
 &amp; $am --tool diagnose family=net | Out-String
 &amp; $am --tool what_happened when="2026-12-20 21:30" | Out-String</code></pre>
-<p>Keep <code>| Out-String</code>. AdeeboMeter is a window program, and PowerShell doesn't wait for one unless its output is read. The exit code is 0 for an answer, 1 for a refusal and 2 for a wrong question.</p>
+<p>Keep <code>| Out-String</code>. AdeeboMeter is a window program, and PowerShell doesn't wait for one unless its output is read. The exit code is 0 for an answer, 1 when it isn't allowed, 2 for a wrong question and 3 when there is no answer now: closed, busy, a limit, or a check that didn't finish. A problem AdeeboMeter found is still an answer: read its <code>level</code>.</p>
+<ul>
+<li><code>--json</code> anywhere makes errors and plain-text answers JSON as well.</li>
+<li><code>--tool help incidents</code> explains one question, with its inputs.</li>
+<li>A wrong input is refused with the right ones and an example. A number outside its range is brought in, and <code>adjusted</code> in the answer says so.</li>
+<li><code>null</code> means not measured, never 0. A time without an offset is the PC's local time.</li>
+<li>Long lists take <code>limit</code> and <code>skip</code>: go on with <code>next_skip</code> until it is <code>null</code>. For the checks, ask <code>list_checks find=dns brief=true</code>, then <code>id=dig</code> for one in full.</li>
+</ul>
 
 <h2 id="capabilities">See what you may ask</h2>
 <p><code>capabilities</code> answers even when the app is closed. Its <code>state</code> says which case it is:</p>
@@ -126,23 +133,23 @@ details .scroll{margin:0 0 1em}
 <tr><td><code>what_happened</code></td><td>yesterday, last night, or around a time: incidents, changes, busiest programs and agents in one call</td><td><code>when</code> <code>hours</code></td><td>seconds</td></tr>
 <tr><td><code>status</code></td><td>is something wrong this minute</td><td>none</td><td>instant</td></tr>
 <tr><td><code>pc_report</code></td><td>is this PC healthy</td><td>none</td><td>10-30 s</td></tr>
-<tr><td><code>recent_events</code></td><td>the last hours, newest first</td><td><code>hours</code></td><td>instant</td></tr>
+<tr><td><code>recent_events</code></td><td>the last hours, newest first</td><td><code>hours</code> <code>limit</code> <code>skip</code></td><td>instant</td></tr>
 <tr><td><code>my_internet</code></td><td>who this PC talks to now</td><td>none</td><td>instant</td></tr>
-<tr><td><code>history_day</code></td><td>one day's raw list</td><td><code>date</code></td><td>instant</td></tr>
+<tr><td><code>history_day</code></td><td>one day's raw list</td><td><code>date</code> <code>limit</code> <code>skip</code></td><td>instant</td></tr>
 <tr><td><code>events_since</code></td><td>follow events without missing or repeating one</td><td><code>after</code> <code>severity</code> <code>limit</code></td><td>instant</td></tr>
-<tr><td><code>incidents</code></td><td>problems grouped; one in full with its seconds</td><td><code>state</code> <code>days</code> <code>id</code> <code>seconds</code> <code>page</code></td><td>instant</td></tr>
+<tr><td><code>incidents</code></td><td>problems grouped; one in full with its seconds</td><td><code>state</code> <code>days</code> <code>id</code> <code>seconds</code> <code>page</code> <code>limit</code> <code>skip</code></td><td>instant</td></tr>
 <tr><td><code>compare</code></td><td>is this slower than yesterday, last week or usual</td><td><code>metric</code> <code>a</code> <code>b</code></td><td>seconds</td></tr>
 <tr><td><code>seen_before</code></td><td>is this recurring, and what fixed it before</td><td><code>kind</code> <code>id</code></td><td>seconds</td></tr>
-<tr><td><code>differences</code></td><td>what changed before it broke</td><td><code>before</code> <code>hours</code></td><td>seconds</td></tr>
+<tr><td><code>differences</code></td><td>what changed before it broke</td><td><code>before</code> <code>hours</code> <code>limit</code> <code>skip</code></td><td>seconds</td></tr>
 <tr><td><code>incident_file</code></td><td>read an incident's recording yourself</td><td><code>id*</code></td><td>instant</td></tr>
 <tr><td><code>daily_summary</code></td><td>the daily check's lines</td><td><code>days</code></td><td>instant</td></tr>
 <tr><td><code>networks</code></td><td>what is normal on this network, by hour</td><td>none</td><td>seconds</td></tr>
 <tr><td><code>parts</code></td><td>is the battery, disk or memory wearing out or replaced</td><td>none</td><td>instant</td></tr>
-<tr><td><code>sessions</code></td><td>how a game, a call or a program ran</td><td><code>app</code> <code>kind</code> <code>days</code></td><td>seconds</td></tr>
+<tr><td><code>sessions</code></td><td>how a game, a call or a program ran</td><td><code>app</code> <code>kind</code> <code>days</code> <code>limit</code> <code>skip</code></td><td>seconds</td></tr>
 <tr><td><code>app_compare</code></td><td>worse since its update? a program before and after</td><td><code>app*</code> <code>other</code> <code>days</code></td><td>seconds</td></tr>
 <tr><td><code>storage_growth</code></td><td>what fills the disk over months</td><td><code>drive</code> <code>months</code></td><td>seconds</td></tr>
 <tr><td><code>sites</code></td><td>a pinned site's record</td><td><code>site</code> <code>days</code></td><td>seconds</td></tr>
-<tr><td><code>security_events</code></td><td>what changed that matters for security</td><td><code>hours</code></td><td>seconds</td></tr>
+<tr><td><code>security_events</code></td><td>what changed that matters for security</td><td><code>hours</code> <code>limit</code> <code>skip</code></td><td>seconds</td></tr>
 <tr><td><code>app_passport</code></td><td>everything kept about one installed app</td><td><code>app*</code></td><td>seconds</td></tr>
 <tr><td><code>gpu_now</code></td><td>who holds the graphics card, is it held back</td><td>none</td><td>seconds</td></tr>
 <tr><td><code>hardware_now</code></td><td>what limits this hardware</td><td><code>part</code></td><td>seconds</td></tr>
@@ -154,7 +161,7 @@ details .scroll{margin:0 0 1em}
 <tr><td><code>devices_and_drivers</code></td><td>what is plugged in, with driver versions</td><td>none</td><td>instant</td></tr>
 <tr><td><code>readiness</code></td><td>poll cheaply while you wait (cursor)</td><td><code>mode</code> <code>cursor</code></td><td>instant</td></tr>
 <tr><td><code>agents</code></td><td>AI agents running now and what each uses</td><td>none</td><td>instant</td></tr>
-<tr><td><code>agent_history</code></td><td>which agent slowed the PC, crashed or left processes</td><td><code>agent</code> <code>days</code></td><td>seconds</td></tr>
+<tr><td><code>agent_history</code></td><td>which agent slowed the PC, crashed or left processes</td><td><code>agent</code> <code>days</code> <code>limit</code> <code>skip</code></td><td>seconds</td></tr>
 <tr><td><code>ai_cost</code></td><td>agent hours, energy, tokens, plans per day</td><td><code>days</code></td><td>seconds</td></tr>
 <tr><td><code>can_i_start</code></td><td>before a build, tests, a model or a big download</td><td><code>work*</code> <code>size_gb</code> <code>workers</code></td><td>instant</td></tr>
 <tr><td><code>activity</code></td><td>is the person gaming, in a call or away</td><td>none</td><td>instant</td></tr>
@@ -165,8 +172,8 @@ details .scroll{margin:0 0 1em}
 <tr><td><code>anomalies</code></td><td>what is unusual now for this hour</td><td><code>top</code></td><td>seconds</td></tr>
 <tr><td><code>coverage</code></td><td>was the app recording then</td><td><code>hours</code></td><td>seconds</td></tr>
 <tr><td><code>isp_passport</code></td><td>is it a recurring provider problem: months of line quality</td><td><code>months</code></td><td>seconds</td></tr>
-<tr><td><code>app_history</code></td><td>which programs kept the PC busy, by hour</td><td><code>app</code> <code>days</code></td><td>seconds</td></tr>
-<tr><td><code>list_checks</code></td><td>ids and inputs for run_check</td><td>none</td><td>instant</td></tr>
+<tr><td><code>app_history</code></td><td>which programs kept the PC busy, by hour</td><td><code>app</code> <code>days</code> <code>limit</code> <code>skip</code></td><td>seconds</td></tr>
+<tr><td><code>list_checks</code></td><td>ids and inputs for run_check</td><td><code>find</code> <code>id</code> <code>brief</code> <code>limit</code> <code>skip</code></td><td>instant</td></tr>
 <tr><td><code>diagnoses</code></td><td>was this already diagnosed today</td><td><code>window_minutes</code></td><td>instant</td></tr>
 </tbody></table></div></details>
 <details><summary>Look and run checks <span>9 questions</span></summary>

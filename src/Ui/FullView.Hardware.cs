@@ -176,6 +176,7 @@ namespace AdeeboMeter
         {
             double ceil = HN(RV("Ceiling"), @"([\d,.]+)\s*MB/s"), rd = HN(RV("Read"), @"([\d,.]+)\s*MB/s"), wr = HN(RV("Write"), @"([\d,.]+)\s*MB/s"), lat = HN(RV("One small read"), @"([\d.]+)\s*ms");
             var series = Regex.Matches(RV("Write speed each"), @"\d+").Cast<Match>().Select(m => double.Parse(m.Value, CultureInfo.InvariantCulture)).ToList();
+            if (double.IsNaN(rd) && double.IsNaN(wr) && st == "YOUR RESULT") return y;   /* nothing was read or written: no bars */
             if (double.IsNaN(ceil)) ceil = 3500;
             var r = VisCard(g, x, y, w, 400 * S, "THIS DISK AGAINST ITS OWN CEILING", st);
             float bx = r.X + 110 * S, bw = r.Width - 260 * S, by = r.Y + 46 * S;
@@ -288,6 +289,7 @@ namespace AdeeboMeter
         float CpuPic(Graphics g, float x, float y, float w, string st)
         {
             string cpu = RV("Processor"); double cores = HN(cpu, @"(\d+)\s*cores"), threads = HN(cpu, @"(\d+)\s*threads"), rated = HN(cpu, @"rated\s*([\d.]+)\s*GHz"), perf = HN(RV("Speed under full load"), @"([\d.]+)%"), ghz = HN(RV("Speed under full load"), @"≈\s*([\d.]+)\s*GHz");
+            if (double.IsNaN(cores) && st == "YOUR RESULT") return y;
             if (double.IsNaN(cores)) { cores = 8; threads = 16; } if (double.IsNaN(threads)) threads = cores;
             var r = VisCard(g, x, y, w, 290 * S, "THE PROCESSOR: " + cores + " CORES (WORKERS), " + threads + " THREADS, AND ITS REAL SPEED", st);
             int nt = (int)Math.Min(64, threads), htCores = (int)Math.Max(0, Math.Min(cores, threads - cores)), cols = (int)Math.Min(16, cores); float cs = Math.Min(30 * S, (r.Width * 0.5f) / cols - 6 * S);

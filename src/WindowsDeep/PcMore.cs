@@ -31,12 +31,13 @@ namespace AdeeboMeter
             rows.Add(R(lv, "Verdict", StartupVerdict(on.Count, boot, gone.Count), lv > 0 ? "Turn off what you don't need right away: Task Manager › Startup apps. Nothing here is changed for you." : "", "w"));
             rows.Add(R(3, "Start-up took", !double.IsNaN(boot) ? Secs(boot) + (!double.IsNaN(main) && main > 0 ? " · " + Secs(main) + " before the desktop" : "") : "not readable without admin on this PC",
                        double.IsNaN(boot) ? "Windows keeps start-up timing in a log only admins can read here." : "", "w"));
-            if (last > DateTime.MinValue) rows.Add(R(3, "Last start", last.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + Math.Max(0, (int)(DateTime.Now - last).TotalDays) + " days ago", "", "w"));
+            if (last > DateTime.MinValue) rows.Add(R(3, "Last start", last.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + DaysText(last, DateTime.Now), "", "w"));
+            rows.Add(R(3, "What is counted", on.Count(i => i.Bucket != "Store") + " from the Run lists and Startup folders · " + on.Count(i => i.Bucket == "Store") + " from Microsoft Store apps", AdeeboMeter.Startup.Counts, "i"));
             rows.Add(R(-1, "STARTS WITH WINDOWS (" + on.Count + ")", "", "", ""));
             foreach (var i in on.OrderBy(x => x.User ? 0 : 1).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Take(40))
             {
                 bool miss = gone.Contains(i);
-                rows.Add(R(miss ? 1 : 3, i.Name, miss ? "points at a file that's gone" : Publisher(PathOf(i)), miss ? "Left behind by an app that was removed - safe to turn off." : i.Where, "w"));
+                rows.Add(R(miss ? 1 : 3, i.Name, miss ? "points at a file that's gone" : i.Bucket == "Store" ? "Microsoft Store app" : Publisher(PathOf(i)), miss ? "Left behind by an app that was removed - safe to turn off." : i.Where, "w"));
             }
             var off = items.Where(i => i.Off).ToList();
             if (off.Count > 0) rows.Add(R(3, "Switched off", off.Count + ": " + string.Join(", ", off.Select(x => x.Name).Take(8)) + (off.Count > 8 ? "…" : ""), "", "w"));
@@ -46,7 +47,7 @@ namespace AdeeboMeter
         // a full path (rundll32 x.dll, a shortcut in the Start-up folder) - those are never called missing
         internal static string PathOf(AdeeboMeter.Startup.Item i)
         {
-            if (i == null || i.Bucket == "StartupFolder") return "";
+            if (i == null || i.Bucket == "StartupFolder" || i.Bucket == "Store") return "";
             string cmd = (i.Command ?? "").Trim(); try { cmd = Environment.ExpandEnvironmentVariables(cmd); } catch (ArgumentException) { }
             string exe;
             if (cmd.StartsWith("\"", StringComparison.Ordinal)) { int e = cmd.IndexOf('"', 1); exe = e > 1 ? cmd.Substring(1, e - 1) : ""; }
@@ -79,6 +80,10 @@ namespace AdeeboMeter
         static double Ms(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
         static string Secs(double s) { return s >= 90 ? (int)(s / 60) + " min " + (int)(s % 60) + " s" : Math.Round(s) + " s"; }
         // 1 = worth a look: many apps, a slow start (over 90 s), or an entry left behind. A slow start is never "a problem" alone.
+        // 22 Dec (numbers): "today", "yesterday" and "N days ago" are days of the calendar - counted in 24-hour spans, last night's
+        // update was "today" and one from 20 Dec still "yesterday" on 22 Dec
+        internal static int DaysAgo(DateTime at, DateTime now) { return Math.Max(0, (int)Math.Round((now.Date - at.Date).TotalDays)); }
+        internal static string DaysText(DateTime at, DateTime now) { int d = DaysAgo(at, now); return d == 0 ? "today" : d == 1 ? "yesterday" : d.ToString(CultureInfo.CurrentCulture) + " days ago"; }
         internal static int StartupLevel(int on, double bootSec, int gone) { return on > 15 || (!double.IsNaN(bootSec) && bootSec > 90) || gone > 0 ? 1 : 0; }
         internal static string StartupVerdict(int on, double bootSec, int gone)
         {

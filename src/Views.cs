@@ -18,7 +18,7 @@ namespace AdeeboMeter
             new[] { "streamer", "Streamer", "Streaming quality and whose fault a dip was. Speed + status in the corner." },
             new[] { "trader", "Trader", "Your line to your broker and its delay, on the Trading page. Speed + status in the corner." },
             new[] { "sports", "Sports fan", "The teams you follow: live scores, what's next and the stream quality. The score in the corner." },   /* 28 Nov (Adeeb): Sports is its own view, not inside the others */
-            new[] { "engineer", "Engineer", "Tools first: Details on, the PC-to-internet strip, the engineer's card in the corner." },
+            new[] { "engineer", "Engineer", "Tools first: extra numbers on, the PC-to-internet strip, the engineer's card in the corner." },
             new[] { "everything", "Everything", "Every page up front - gaming, streaming and trading too. The corner follows what you're doing." },
             new[] { "play-watch", "Gamer + Streamer", "Your games and your streams. The corner follows what you're doing." },
             new[] { "play-trade", "Gamer + Trader", "Your games and your broker - or learning to trade. The corner follows what you're doing." },

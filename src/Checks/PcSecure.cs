@@ -92,10 +92,10 @@ namespace AdeeboMeter
         public static DateTime PatchTuesday(int y, int m) { var d = new DateTime(y, m, 1); while (d.DayOfWeek != DayOfWeek.Tuesday) d = d.AddDays(1); return d.AddDays(7); }
         public static DateTime LatestPatchTuesday(DateTime today) { var p = PatchTuesday(today.Year, today.Month); if (p > today.Date) { var b = today.AddMonths(-1); p = PatchTuesday(b.Year, b.Month); } return p; }
         static bool IsWindowsKev(Kev k) { return k.Vendor.Equals("Microsoft", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(k.Product, @"^(Windows|Win32k|Microsoft Windows|Internet Explorer|MSHTML|Common Log File System|Kernel|SmartScreen|Mark of the Web)", RegexOptions.IgnoreCase); }
-        public static string[] PatchRow(DateTime today, DateTime lastInstalled, List<Kev> kev, bool haveList)
+        public static string[] PatchRow(DateTime today, DateTime lastInstalled, List<Kev> kev, bool haveList, bool late = false)
         {
             var pt = LatestPatchTuesday(today); string month = pt.ToString("MMMM", CultureInfo.InvariantCulture);
-            if (lastInstalled == DateTime.MinValue) return R(3, "Windows security fixes", "Windows didn't say when it last installed an update", "Settings › Windows Update shows it.", "i", "fix:ms-settings:windowsupdate");
+            if (lastInstalled == DateTime.MinValue) return R(3, "Windows security fixes", Security.NoAnswer(late, "Windows didn't say when it last installed an update"), "Settings › Windows Update shows it.", "i", "fix:ms-settings:windowsupdate");
             if (lastInstalled.Date >= pt) return R(0, "Windows security fixes", "has " + month + "'s update (out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + ")", "", "i", "fix:ms-settings:windowsupdate");
             if ((today.Date - pt).TotalDays <= 7) return R(3, "Windows security fixes", month + "'s update came out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + " - Windows usually installs it within a week", "", "i", "fix:ms-settings:windowsupdate");
             // which months are missing: every Patch Tuesday after the last install
@@ -200,7 +200,7 @@ namespace AdeeboMeter
             DateTime at; var kev = Load(out at); bool have = kev.Count > 0 && Clock.Age(at).TotalDays <= 45;   /* hunt 19 T4-1: a list over six weeks old vouches for nothing this year */
             if (run != null) run.Status = L.T("Checking this month's Windows fixes...");
             rows.Add(R(-1, "WINDOWS FIXES", "", "", "", ""));
-            rows.Add(PatchRow(DateTime.Now, Security.LastHotfix(), kev, have));
+            bool late; var fix = Security.LastHotfix(out late); rows.Add(PatchRow(DateTime.Now, fix, kev, have, late));
             if (run != null && !run.Stop) { run.Status = L.T("Comparing your apps with CISA's list..."); rows.Add(R(-1, "APPS", "", "", "", "")); rows.AddRange(AppRows(Installed(), kev, DateTime.Now, have)); }
             rows.Add(R(3, "CISA's list", kev.Count > 0 ? kev.Count + " flaws, fetched " + at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + (have ? "" : " - too old to compare") : Applies ? "on its way - it comes with the next hourly look" : "off - nothing is downloaded", "", "i", "settings"));
             return Verdict(rows, run != null && run.Stop);

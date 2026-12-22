@@ -41,7 +41,7 @@ Check a destination	افحص وجهة اتصال
 Check for updates  >	تحقق من التحديثات >
 Checks you start	فحوصات تشغّلها بنفسك
 Companion	المساعد
-Computer feels slow	الكمبيوتر يبدو بطيئاً
+My PC feels slow	جهازي يبدو بطيئًا
 Connections	الاتصالات
 Corner widget size	حجم ويدجت الزاوية
 Dark	Dark
@@ -131,7 +131,7 @@ Refresh  ↻	التجديد  ⁇
 Remove	إزالة
 Rename	إعادة تسمية
 Replay	إعادة العرض
-Report for my ISP...	تقرير ل ISP الخاص بي...
+Report for my provider...	تقرير لمزوّد الإنترنت...
 Reset to defaults	إعادة تعيينها إلى الإعدادات الافتراضية
 Router ping	اختبار Ping للراوتر
 Run	تشغيل
@@ -208,8 +208,8 @@ what changed since then?	ما الذي تغير منذ ذلك الحين؟
 works, then doesn't, then works	يعمل، ثم لا، ثم يعمل
 Test my speed	اختبر سرعتي
 Stop	إيقاف
-Just tell me what's wrong. The dots, What's wrong?, a speed test, history and the Gamer Zone.	فقط أخبرني ما الخطب النقاط، ما الخطب؟ اختبار السرعة، التاريخ ومناطق اللعب.
-All the engineer tools too: Monitor, Security, Toolbox, Network story and Learn.	جميع أدوات الهندسة أيضاً: مراقبة، أمن، صندوق الأدوات، قصة الشبكة والتعلم.
+The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.	صفحات كل يوم: الرئيسية والإنترنت الخاص بي وجهازي وصندوق الأدوات وتعلّم.
+Every page: also History, My Apps, My Security and AI & Agents.	كل الصفحات: أيضًا السجل وتطبيقاتي وأمني والذكاء والوكلاء.
 Network	الشبكة
 Devices	الأجهزة
 Traffic Lab	مختبر حركة المرور
@@ -218,7 +218,7 @@ DNS is not kept in history (the grey dot). Every number is AdeeboMeter's own one
 HOP	(هوب)
 HOP   ROUTER                                     BIGGEST PACKET THAT GETS THERE  ·  CLICK A HOP TO MEASURE IT	أمل روتر أكبر حزمة التي تصل هناك · انقر على توقيف لقياسها
 Needs a newer Wireshark (3.0 or later).	يحتاج إلى Wireshark أحدث (3.0 أو لاحقاً).
-Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. Settings > Online lookups has the timer.	يرسل فقط عناوين IP عامة إلى RIPEstat و PeeringDB، ثم يطفئ نفسه. الإعدادات > البحث على الإنترنت لديه التوقيت.
+Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups.	يرسل عناوين IP العامة فقط إلى RIPEstat وPeeringDB ثم يتوقف تلقائيًا. المؤقت في الإعدادات › الخصوصية والاستعلامات عبر الإنترنت.
 THAT MINUTE  ·  COMPARED WITH THE DAY'S MIDDLE VALUE	تلك الدقيقة · مقارنة مع متوسط قيمة اليوم
 THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)	اليوم في المظهر · الفرق = الإشارة ، الأزرق = تأخير الجهاز (MS) ، الخضراء = إشارة ويفاي (%)
 TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC	أهم المحادثات · أسماء من TLS اسم الخادم / DNS في المرور
@@ -269,7 +269,7 @@ done	تمت
 to	إلى
 Pages	الصفحة
 Nothing matches - try another word.	لا شيء يطابق - حاول كلمة أخرى.
-Earning is off (Settings › Points) - your points are kept.	الأرباح غير موجودة (الوضعات › النقاط) - تم الاحتفاظ بنقاطك.
+Earning is off (Settings › General). Your points are kept.	كسب النقاط متوقف (الإعدادات › عام). نقاطك محفوظة.
 Community and support	المجتمع والدعم
 Ask a question or share an idea	أسأل سؤال أو شارك فكرة
 Report a bug	أبلغ عن حشرة
@@ -369,7 +369,7 @@ Certificate chain compare	مقارنة سلسلة الشهادات
 RADIUS client lab (test account)	مختبر العملاء RADIUS (حساب الاختبار)
 SMTP delivery path (MX, STARTTLS)	مسار تسليم SMTP (MX، STARTTLS)
 Sample captures - good and broken	التقاط العينات - جيدة ومكسورة
-Report for my ISP	تقرير لمزوّد الإنترنت
+Report for my provider	تقرير لمزوّد الإنترنت
 Quick tidy (you do it, I show where)	بسرعة تنظيف (أنت تفعل ذلك، وأنا أريك أين)
 My keys	مفاتيحي
 New key	مفتاح جديد
@@ -1624,7 +1624,7 @@ Remember it	تذكّره
 Remember this phone?	أتتذكر هذا الهاتف؟
 Remote Desktop, please	المكتب عن بعد، من فضلك
 Remove 	إزالة 
-Report for my ISP ›	تقرير لـ " ISP "
+Report for my provider ›	تقرير لمزوّد الإنترنت ›
 Request: yes please,	الطلب: نعم من فضلك
 Router Advertisement	إعلانات الراوتر
 Router Solicitation: any routers here?	طلبات الراوتر: أي راوتر هنا؟
@@ -1711,7 +1711,7 @@ The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 se
 The app's own connection:	اتصال التطبيق نفسه:
 The biggest share is	الجزء الأكبر هو
 The busy number is the one games feel when someone else is downloading.	الرقم المزدحم هو واحد الألعاب تشعر عندما شخص آخر تنزيل.
-The cause was this PC, not the internet.	السبب كان هذا الكمبيوتر، وليس الإنترنت.
+The worst thing logged in this hour, on this PC:	أسوأ ما سُجّل في هذه الساعة على هذا الجهاز:
 The chart fills while the market is open.	الرسم البياني يملأ بينما السوق مفتوحة
 The clipboard has no text.	لا يوجد رسالة على اللوحة
 The code	الرمز
@@ -2496,16 +2496,15 @@ Off: the widget never changes by itself.	خارج: الوسائط لا تتغي�
 One line a minute per server, on this PC only, with the rest of the history	خط واحد في الدقيقة لكل خادم، على هذا الكمبيوتر فقط، مع بقية التاريخ
  - history is off in History & data, so nothing is kept.	 - التاريخ غير موجود في التاريخ والبيانات، لذلك لا يتم حفظ أي شيء.
 A Windows notification only when there's something to do (Wi-Fi keeps dropping, internet gone, slower than usual, a suspicious new program...). Silent while you present.	إخطار Windows فقط عندما يكون هناك شيء للقيام به (Wi-Fi يستمر في الانخفاض، انقطاع الإنترنت، أبطأ من المعتاد، برنامج جديد مشبوه...). صمت بينما تقدم
-Off: AdeeboMeter never pops up; everything still lands in What changed.	لا يظهر AdeeboMeter أبداً كل شيء لا يزال يقع في ما تغير
 No alerts between 22:00 and 07:00.	لا توجد تحذيرات بين 22:00 و 07:00.
 Alerts any time of day.	تحذيرات في أي وقت من اليوم.
 Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)	يُذكر البرامج التي تتحدث إلى الإنترنت لأول مرة، من مجلدات غريبة أو في الليل، وتحمل كبيرة - ويُقترح ما يجب النظر إليه. لا يمنع أي شيء (ساعات 24 الأولى: تعلم ما هو طبيعي)
 Warns at 80% of 	تحذيرات في 80% 
  GB (hotspots, metered plans). Counted on this PC from Windows' own counters.	 GB (المواقع الساخنة، الخطط المتعددة). اعتمدت على هذا الكمبيوتر من العدادات الخاصة Windows.
-Off - usage is still counted in What changed.	لا يزال الإستخدام غير المستخدم يتم احتسابه في ما تغير.
+Off. Usage is still counted in What's happened.	متوقف. لا يزال الاستخدام يُحسب في «ما الذي حدث».
 One small line a minute plus every change, on this PC only (	خط صغير واحد في الدقيقة زائد كل تغيير، على هذا الكمبيوتر فقط (
  now; about 15 KB a day once compressed). Powers past days, the week heatmap and 'slower than usual', and Neighbour wars (the Wi-Fi networks Windows lists, once an hour, 7 days).	 الآن، حوالي 15 KB يومياً مرة واحدة مضغوطة). قوى الأيام الماضية، خريطة الحرارة الأسبوعية وأبطأ من المعتاد، وحروب الجيران (شبكات Wi-Fi Windows يردق، مرة واحدة في الساعة، أيام 7).
-Off: nothing is written to disk (the Neighbour wars log is deleted too) - What changed only remembers the last 2 hours, in memory.	لا يوجد شيء مكتوب على القرص (مسجل حروب الجيران تم حذفها أيضا) - ما تغير يتذكر فقط آخر ساعات 2، في الذاكرة.
+Off: nothing is written to disk, and the Neighbour wars log is deleted. What's happened only keeps the last 2 hours, in memory.	متوقف: لا يُكتب شيء على القرص، ويُحذف سجل حرب الجيران. يحتفظ «ما الذي حدث» بآخر ساعتين فقط في الذاكرة.
  Your IT team keeps it to 	 فريق تكنولوجيا المعلومات الخاص بك يحافظ عليه 
  days at most.	 أيام على الأكثر
 history tidy: 	تنظيف السجل: 
@@ -2725,7 +2724,7 @@ Finds the IP address for that name	يجد عنوان IP لهذا الاسم
 Encrypts the page	تشفير الصفحة
 Picks the fastest Wi-Fi channel	يختار أسرع قناة Wi-Fi
 Gives your PC its own address	يعطي جهاز الكمبيوتر عنوانه الخاص
-Turns a name like github.com into the number computers use.	يحول اسم مثل github.com إلى رقم يستخدمه الكمبيوترات
+Turns a name like github.com into the number PCs and phones use.	يحول اسم مثل github.com إلى رقم يستخدمه الكمبيوترات
 Slow DNS makes every new site slow; broken DNS looks like 'no internet'.	DNS البطيء يجعل كل موقع جديد بطيئًا؛ DNS المكسورة تبدو مثل 'لا إنترنت'.
 Where is github.com?	أين موقع Github.com؟
 140.82.112.3 (good for 60 s)	140.82.112.3 (من الجيد لـ 60)
@@ -2884,7 +2883,7 @@ Asks DNS for permission	يسأل DNS للحصول على إذن
 Opens a TCP connection to the router	يفتح اتصال TCP إلى الراوتر
 Runs a speed test	يقوم بإجراء اختبار السرعة
 Radio between your PC and the access point - band, channel and signal decide how good it is.	الراديو بين جهاز الكمبيوتر الخاص بك ونقطة الوصول - الفرقة، القناة والإشارة تحدد مدى جودة ذلك.
-Weak signal or a crowded channel: move closer, or use 5 GHz.	إشارة ضعيفة أو قناة مزدحمة: اقترب، أو استخدم 5 GHz.
+Weak signal: move closer or use a cable. Crowded channel: use 5 GHz.	إشارة ضعيفة: اقترب أو استخدم كابلًا. قناة مزدحمة: استخدم 5 GHz.
 Access point	نقطة الوصول
 radio frame	الإطار الراديوي
 got it (ACK)	حصلت عليه (ACK)
@@ -2973,7 +2972,7 @@ Windows stops - it's essential to the session	توقف Windows - إنه أمر �
 Only the sound stops	فقط الصوت يتوقف
 Nothing, it's optional	لا شيء، إنه اختياري
 The taskbar restarts	ستبدأ شريط المهام من جديد
-Draws console windows and helps start and shut down every program.	يرسم نوافذ الكونسول ويساعد على بدء وإيقاف كل برنامج
+Helps start and shut down every program in your session.	يساعد على بدء كل برنامج في جلستك وإيقافه.
 Can't be ended; if it dies, Windows stops. Two copies is normal.	لا يمكن إنهائها، إذا ماتت، توقف Windows. نسختان من النسخة هي طبيعية
 csrss	csrss
 start for the session	بداية الجلسة
@@ -3037,8 +3036,8 @@ The shell: desktop, taskbar, Start and folders	القبو: سطح المكتب،
 Internet Explorer	Internet Explorer
 A virus scanner	مسح فيروس
 The Wi-Fi driver	سائق Wi-Fi
-Your desktop, taskbar, Start menu and File Explorer - all one process.	سطح المكتب، شريط المهام، قائمة البدء ومفتش الملفات - كل ذلك عملية واحدة.
-Taskbar frozen? Restart 'Windows Explorer' in Task Manager - nothing is lost.	-هل تم تجميد شريط المهمات؟ إعادة تشغيل "Windows Explorer" في مدير المهام - لا شيء ضائع.
+Your desktop, taskbar and File Explorer. The Start menu is a program of its own.	سطح المكتب وشريط المهام ومستكشف الملفات. قائمة ابدأ برنامج مستقل.
+Taskbar frozen? Restart 'Windows Explorer' in Task Manager - open folder windows close, your programs and files stay.	تجمّد شريط المهام؟ أعد تشغيل "Windows Explorer" من مدير المهام - تُغلق نوافذ المجلدات المفتوحة، وتبقى برامجك وملفاتك.
 start the desktop	تشغيل سطح المكتب
 Your apps	تطبيقاتك
 start them from Start	شغّلها من قائمة ابدأ
@@ -3230,7 +3229,7 @@ The flat - which app gets the packet	الشقة - أي تطبيق يحصل عل�
 The street	الشارع
 The country	البلد
 The postman	البريد
-The address finds the computer; the port finds the program on it.	العنوان يجد الكمبيوتر، البوابة يجد البرنامج عليه.
+The address finds the PC; the port finds the program on it.	العنوان يجد الكمبيوتر، البوابة يجد البرنامج عليه.
 'Door refused' means a firewall or a stopped service on that port.	"البوابة التي تم رفضها" تعني جدار حرب أو خدمة توقف في تلك البوابة.
 Your PC (port 51834)	جهازك (المنفذ 51834)
 Server (port 443)	الخادم (المنفذ 443)
@@ -3259,7 +3258,7 @@ It can download ahead and wait; a conversation can't	يمكن تحميلها ف�
 It uses better cables	إنه يستخدم كابلات أفضل
 It doesn't use the internet	لا تستخدم الإنترنت
 Calls use no buffer at all	المكالمات لا تستخدم مسدس على الإطلاق
-Video downloads ahead and buffers; calls play every packet the moment it arrives.	تنزيل الفيديو في الأمام والمسدسات؛ المكالمات تشغيل كل حزمة في اللحظة التي تصل.
+Video downloads ahead and buffers; calls keep only a tiny buffer, so a late packet is a gap.	يُنزَّل الفيديو مسبقًا ويُخزَّن؛ أما المكالمات فتحتفظ بمخزن صغير جدًا، فالحزمة المتأخرة تصبح فجوة في الصوت.
 YouTube fine but Teams breaking up is normal on a jittery network.	يوتيوب بخير لكن تفكيك فريقين أمر طبيعي في شبكة عصبية
 Video server	خادم الفيديو
 10 s of video ahead (TCP)	10 من الفيديو في الأمام (TCP)
@@ -3324,8 +3323,8 @@ Cogent	Cogent
 Run a trace.	شغّل تتبّع المسار.
 Why a PC feels slow	لماذا يبدو جهاز الكمبيوتر بطيء
 It's rarely the processor - it's memory and the disk.	نادراً ما يكون المعالج هو الذاكرة والقرص
-What usually makes a PC feel slow?	ما الذي يجعلها عادةً تبدو بطيئة؟
-Running out of memory, so it waits on the disk	ينفذ من الذاكرة، لذلك ينتظر على القرص
+Why is a PC slow when its memory is full?	لماذا يبطؤ الحاسوب عندما تمتلئ ذاكرته؟
+It has to read parked parts of programs back from the disk	يضطر إلى إعادة قراءة أجزاء من البرامج من القرص
 A slow processor clock	ساعة معالجة بطيئة
 A small screen	شاشة صغيرة
 Too many desktop icons	الكثير من رموز المكتب
@@ -4163,7 +4162,7 @@ Headlines · BBC Sport	العناوين · BBC Sport
 Healthy	سليم
 High	مرتفع
 History is off	السجل متوقف
-History is off, so there's no replay of this minute (Settings › General › History).	السجل متوقف، لذا لا توجد إعادة لهذه الدقيقة (الإعدادات › عام › السجل).
+History is off, so this minute can't be replayed. Turn it on in Settings › History & data.	السجل متوقف، لذلك لا يمكن إعادة عرض هذه الدقيقة. شغّله من الإعدادات › السجل والبيانات.
 History off	السجل متوقف
 Hockey · the NHL's public feed	الهوكي · الموجز العام لدوري NHL
 Holidays are known for New York and Toronto; other exchanges' holidays aren't checked.	عطلات نيويورك وتورنتو معروفة؛ أما عطلات البورصات الأخرى فلا تُفحص.
@@ -4575,7 +4574,7 @@ I can't name it	لا أستطيع تسميته
 pages take ages	الصفحات تستغرق وقتًا طويلًا
 ping spikes, rubber-banding	قفزات في زمن الاستجابة وارتداد في الحركة
 Running out of space	المساحة توشك على النفاد
-the disk is full, Windows nags	القرص ممتلئ، وWindows يواصل التنبيه
+the drive is full or Windows warns about it	القرص ممتلئ أو يحذّرك Windows
 the VPN may be the slow part	قد تكون VPN هي الجزء البطيء
 how much of the delay is the VPN tunnel, and whether everything goes through it	كم من التأخير سببه نفق VPN، وهل يمر كل شيء عبره
 it works at home but not on VPN or at work	يعمل في المنزل لكن ليس عبر VPN أو في العمل
@@ -4588,15 +4587,15 @@ calls are choppy	المكالمات متقطعة
 jitter, loss, your upload and the VPN	التذبذب، وفقدان الحزم، والرفع لديك، وVPN
 the connection keeps dropping	الاتصال ينقطع مرارًا
 today's drops, roams and what the signal was doing	انقطاعات اليوم، والتنقلات، وما كانت الإشارة تفعله
-the computer itself is slow	الحاسوب نفسه بطيء
+the PC itself is slow	الجهاز نفسه بطيء
 processor, memory, disk, heat and frozen apps	المعالج، والذاكرة، والقرص، والحرارة، والتطبيقات المتجمدة
 you're running out of storage	مساحة التخزين لديك توشك على النفاد
 temp files, the Recycle Bin and what takes the space	الملفات المؤقتة، وسلة المحذوفات، وما يشغل المساحة
 a website or app won't open	موقع أو تطبيق لا يفتح
-the name, the route, the door, the lock and the answer	الاسم، والمسار، والباب، والقفل، والإجابة
+each step on the way to the site	كل خطوة في الطريق إلى الموقع
 the internet is slow	الإنترنت بطيء
 where the delay starts: your PC, Wi-Fi, router, provider or DNS	أين يبدأ التأخير: حاسوبك، أم شبكة Wi-Fi، أم الراوتر، أم المزود، أم DNS
-names aren't turning into addresses (DNS)	الأسماء لا تتحول إلى عناوين (DNS)
+website addresses can't be found (DNS)	تعذّر العثور على عناوين المواقع (DNS)
 the DNS servers, how fast they answer and whether a site's name resolves	خوادم DNS، ومدى سرعة ردها، وهل يُحلّ اسم الموقع
 every layer, from this PC to the internet	كل طبقة، من هذا الحاسوب إلى الإنترنت
 something changed	تغيّر شيء ما
@@ -4913,7 +4912,6 @@ Hide while it stays like this	إخفاء ما دام الوضع هكذا
 Never show	عدم الإظهار أبدًا
 Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.	فقط بعد تذكّر هاتف: غرفة انتظار على مُرحِّل AdeeboMeter ليجد الهاتف هذا الحاسوب (مختومة - لا يستطيع المُرحِّل قراءتها)، ومرة كل ساعة طلب واحد للوقت من المُرحِّل، ليختار الطرفان الغرفة نفسها.
 See what's running	عرض ما يعمل الآن
-Send to my ISP	أرسل إلى مزوّد الإنترنت
 Step {0} of 4	الخطوة {0} من 4
 The network is fine.	الشبكة بخير.
 a waiting room for your phone, and a clock check once an hour	غرفة انتظار لهاتفك، وفحص للوقت مرة كل ساعة
@@ -4932,7 +4930,7 @@ UDP port	منفذ UDP
 VPN and provider warnings	تحذيرات VPN ومزوّد الخدمة
 internet warnings	تحذيرات الإنترنت
 router and Wi-Fi warnings	تحذيرات الموجّه والواي فاي
-{0} hidden. Everything else looks fine.	{0} مخفية. كل ما عدا ذلك سليم.
+{0} hidden. No other problem seen.	{0}: مخفي. لا تظهر مشكلة أخرى.
 Next problem	المشكلة التالية
 Previous problem	المشكلة السابقة
 Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.	الموجّه والإنترنت والأسماء يقيسها AdeeboMeter؛ وحركة البيانات كما يُبلغ عنها Windows.
@@ -5017,7 +5015,7 @@ dashed = 100 ms, the "wait" line	المخطط = 100 ms، خط "انتظار"
 functions with local and return; arrays: ${a[1]} "${a[@]}" ${#a[@]}	دوال مع local و return؛ مصفوفات: ${a[1]} "${a[@]}" ${#a[@]}
 Wi-Fi says "No internet"	"Wi-Fi" يقول "لا يوجد إنترنت"
 says "too big"	يقول "كبير جداً"
-Came up empty. Say what is wrong in a few words, like "my internet is slow".	لا نتائج. قل ما المشكلة في كلمات قليلة، مثل "my internet is slow".
+Nothing found. Say what is wrong in a few words, like "my internet is slow".	لا نتائج. قل ما المشكلة في كلمات قليلة، مثل "my internet is slow".
 Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press "Show my path" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.	مسارك الخاص: في رحلة الحزمة أو الألعاب أو التداول أو البث أو لوحة الخدمات، اضغط «اعرض مساري» — المحطات التي قاسها AdeeboMeter مرسومة بالأبيض، ومعدات المزود التي لا يراها بالرمادي المتقطع.
 FOLLOW	اتبعوا
 Find it	إعثر عليه
@@ -5045,7 +5043,7 @@ Everything AdeeboMeter observed	كل ما لاحظه AdeeboMeter
 The whole session · download (green) · stream server delay (purple) · dips shaded	الجلسة كاملة · التنزيل (أخضر) · تأخير خادم البث (بنفسجي) · الانخفاضات مظللة
 tool	أداة
 No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	لا حساب، لا قياسات عن بُعد، لا تحديثات تلقائية، لا إعلانات، لا تقارير أعطال. لا ينتظر اتصالات أبدًا، ويتحقق من ذلك بنفسه أثناء عمله.
-No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	لا حساب. لا جمع بيانات عن بُعد. لا يستمع أبدًا. كل حزمة يرسلها مذكورة أدناه - ويمكنك إيقاف كل واحدة منها.
+No account. No tracking. Accepts no connections from the network. Everything it sends is listed below, and you can switch each one off.	بلا حساب. بلا تتبّع. لا يقبل أي اتصال من الشبكة. كل ما يرسله مذكور أدناه، ويمكنك إيقاف كل بند.
 Open as script	افتح كسكربت
 Open in Network Lab	افتح في مختبر الشبكة
 Monitor, diagnose, automate, visualize, learn.	راقب، شخّص، أتمت، اعرض، تعلّم.
@@ -5062,7 +5060,7 @@ Coloured dots: green = safe to close, amber = leave it (OK to restart), red = Wi
 Copy match report (internal addresses removed)	نسخ تقرير المباراة (دون العناوين الداخلية)
 Couldn't tell which server the match uses.	تعذّر معرفة الخادم الذي تستخدمه المباراة.
 Currencies, commodities and Canada's rates	العملات والسلع وأسعار الفائدة في كندا
-Pages are slow to start - DNS takes {0} ms.	الصفحات بطيئة في البدء - يستغرق DNS ‏{0} مللي ثانية.
+Websites are slow to start: finding their addresses (DNS) takes {0} ms.	المواقع تتأخر في البدء: العثور على عناوينها (DNS) يستغرق {0} مللي ثانية.
 Data that minute	بيانات تلك الدقيقة
 Each Group in Detail	كل مجموعة بالتفصيل
 Energy and the Loonie	الطاقة والدولار الكندي
@@ -5084,7 +5082,7 @@ Listing this program's connections	جارٍ سرد اتصالات هذا الب�
 Looking up where programs live	جارٍ البحث عن أماكن البرامج
 Marked - the 30 seconds around it are in the match summary.	تم التعليم - الثواني الـ 30 المحيطة موجودة في ملخص المباراة.
 Measured here, the usual setup there - where each one's way out goes	قيس هنا، والإعداد المعتاد هناك - إلى أين يخرج كل منها
-This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.	هذا الحاسوب تنقصه الذاكرة ({0}%) - ينقل Windows البرامج إلى القرص باستمرار، وهذا سبب البطء. ‏{1} تستخدم أكثر.
+This PC is short of memory ({0}% used), which slows everything down. {1} use the most - close what you don't need.	ذاكرة هذا الجهاز لا تكفي ({0}% مستخدمة)، وهذا يبطئ كل شيء. الأكثر استخدامًا: {1}. أغلق ما لا تحتاج إليه.
 Memory read back from disk	ذاكرة أُعيدت قراءتها من القرص
 Needs Wireshark (tshark) and Npcap - not found on this PC.	يحتاج Wireshark (tshark) وNpcap - غير موجودين على هذا الحاسوب.
 Needs Wireshark and Npcap on this PC.	يحتاج Wireshark وNpcap على هذا الحاسوب.
@@ -5116,20 +5114,20 @@ The file doesn't describe itself.	الملف لا يصف نفسه.
 The internet check is off in Settings, so outages can't be noticed.	فحص الإنترنت متوقف في الإعدادات، لذا لا يمكن ملاحظة الانقطاعات.
 The networks this PC hears, by channel - yours and the loud neighbours	الشبكات التي يلتقطها هذا الحاسوب، حسب القناة - شبكتك والجيران المزعجون
 The route your last trace or MTR took, hop by hop	المسار الذي سلكه آخر traceroute أو MTR، قفزة بقفزة
-Your {0} is slow to answer ({1}). The PC is not the cause.	‏{0}: استجابة بطيئة ({1}). الحاسوب ليس السبب.
+Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.	الراوتر بطيء في الرد: {1} عبر {0}. إذا استمر ذلك فأعد تشغيله.
 Top by memory	الأعلى استهلاكًا للذاكرة
 Want to look back at yesterday? Turn on 7-day history in Settings  >	تريد النظر إلى الأمس؟ فعّل سجل 7 أيام في الإعدادات  >
 What goes through the tunnel and what goes straight out	ما يمر عبر النفق وما يخرج مباشرة
 Where it lives	أين يقيم
 Wi-Fi around you	شبكات Wi-Fi من حولك
 Wi-Fi link rate	معدل ارتباط Wi-Fi
-Wi-Fi signal is weak ({0}%). Move closer to the access point or use a cable.	إشارة Wi-Fi ضعيفة ({0}%). اقترب من نقطة الوصول أو استخدم كابلًا.
+Wi-Fi signal is weak ({0}%). Move closer to the router or use a cable.	إشارة Wi-Fi ضعيفة ({0}%). اقترب من الراوتر أو استخدم كابلًا.
 You marked lag here	علّمت تأخيرًا هنا
 Your Line at Kick-off Time	خطك وقت انطلاق المباراة
 Your phone vs this PC	هاتفك مقابل هذا الحاسوب
 local network	الشبكة المحلية
 {0} MB (live capture on)	{0} MB (الالتقاط المباشر مُفعَّل)
-{0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect.	{0} متصل لكنه لم يحصل على عنوان من الموجّه (169.254.x.x - لم يستجب DHCP). أعد تشغيل الموجّه أو أعد الاتصال.
+{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, restart the router.	{0} متصل، لكن الراوتر لم يعطه عنوانًا، لذلك لن يُحمَّل شيء. أعد الاتصال، وإن لم ينفع فأعد تشغيل الراوتر.
 Every network connection just dropped.	انقطعت كل اتصالات الشبكة للتو.
 All network connections dropped.	انقطعت كل اتصالات الشبكة.
 Lost the network - you're offline, boss.	فُقدت الشبكة - أنت غير متصل يا زعيم.
@@ -5145,17 +5143,17 @@ Starting - waiting for Windows to join the network.	جارٍ البدء - بان
 You're not connected to any network, boss - Wi-Fi is off, the cable is out, or airplane mode is on.	لست متصلًا بأي شبكة يا زعيم - الـ Wi-Fi مطفأ أو الكابل مفصول أو وضع الطيران مُفعَّل.
 Not connected to any network (no Wi-Fi, no cable, or airplane mode).	غير متصل بأي شبكة (لا Wi-Fi ولا كابل، أو وضع الطيران).
 Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.	المكالمة بدأت تتأرجح (التذبذب {0}). إن تجمدت الوجوه فأطفئ الفيديو - سيصمد الصوت.
-Calls may stutter - jitter is {0}. Turn video off if it does.	قد تتقطع المكالمات - التذبذب {0}. أوقف الفيديو إن حدث ذلك.
+Your call may stutter: the line is unsteady (the delay varies by {0}). If it does, turn video off.	قد تتقطع مكالمتك: الخط غير مستقر (التأخير يتغير بمقدار {0}). إذا حدث ذلك فأوقف الفيديو.
 The internet isn't answering at all - your router is fine, so it's the line or your provider.	الإنترنت لا يجيب إطلاقًا - موجّهك بخير، فالمشكلة في الخط أو لدى مزوّدك.
-The internet isn't answering (your router does) - the line or the provider.	الإنترنت لا يجيب (موجّهك يجيب) - الخط أو المزوّد.
+The internet isn't answering, but your router is. It's likely the modem, the line or your provider.	الإنترنت لا يرد لكن الراوتر يرد. الأرجح أن السبب المودم أو الخط أو مزوّد الإنترنت.
 The internet's there but DNS lost the phone book - sites won't open by name.	الإنترنت موجود لكن DNS أضاع دليل الهاتف - لن تُفتح المواقع بأسمائها.
-Sites won't open by name - DNS isn't answering.	لا تفتح المواقع بأسمائها - خادم DNS لا يستجيب.
+Websites may not open: the service that finds their addresses (DNS) isn't answering.	قد لا تفتح المواقع: الخدمة التي تجد عناوينها (DNS) لا ترد.
 Call looks smooth. Go impress them.	المكالمة سلسة. اذهب وأبهرهم.
-Call quality is good.	جودة المكالمة جيدة.
+No trouble seen on your side of this call.	لا توجد مشكلة ظاهرة من جهتك في هذه المكالمة.
 Busy, but holding. Maybe don't open another big app just yet.	مشغول لكنه صامد. ربما لا تفتح تطبيقًا كبيرًا آخر الآن.
-Busy but fine. Avoid opening big apps for now.	مشغول لكنه بخير. تجنّب فتح تطبيقات كبيرة الآن.
+This PC is busy but keeping up. Wait before you open another big app.	هذا الجهاز مشغول لكنه يعمل. انتظر قبل فتح تطبيق كبير آخر.
 Network's a bit sleepy; your PC is fine.	الشبكة ناعسة قليلًا؛ حاسوبك بخير.
-Network a bit slow; your PC is fine.	الشبكة بطيئة قليلًا؛ حاسوبك بخير.
+The network is a little slow or losing replies. Your PC looks fine.	الشبكة بطيئة قليلًا أو تفقد بعض الردود. يبدو جهازك سليمًا.
 All quiet. Nothing to fix - go get coffee.	كل شيء هادئ. لا شيء لإصلاحه - اذهب لتناول القهوة.
 All quiet.	كل شيء هادئ.
 Back to normal.	عاد كل شيء إلى طبيعته.
@@ -5167,10 +5165,10 @@ No network connection at all, boss. Plug in a cable or pick a Wi-Fi network.	ل�
 Not connected.	غير متصل.
 You're on 2.4 GHz, but your network also offers a faster band. Moving a bit closer usually lets Windows switch.	أنت على 2.4 GHz، لكن شبكتك توفّر أيضًا نطاقًا أسرع. الاقتراب قليلًا يتيح لـ Windows التبديل عادةً.
 Your network also has 5/6 GHz; 2.4 GHz is slower and more crowded.	شبكتك فيها أيضًا 5/6 GHz؛ ونطاق 2.4 GHz أبطأ وأكثر ازدحامًا.
-Windows gave itself a 169.254 address - nobody handed you a real one. The router's DHCP isn't answering.	أعطى Windows نفسه عنوان 169.254 - لم يعطك أحد عنوانًا حقيقيًا. DHCP في الموجّه لا يستجيب.
-No DHCP address (169.254.x.x).	لا يوجد عنوان DHCP (169.254.x.x).
-You're connected to the network, but there's no router (gateway) to reach anything beyond it. Usually DHCP failed, or the network is local-only.	أنت متصل بالشبكة، لكن لا يوجد موجّه (بوابة) للوصول إلى ما وراءها. غالبًا فشل DHCP، أو الشبكة محلية فقط.
-Connected, but no default gateway.	متصل، لكن دون بوابة افتراضية.
+The router gave this PC no address, so Windows made one up (169.254). Reconnect; if that doesn't help, restart the router.	لم يعطِ الراوتر هذا الكمبيوتر عنوانًا، فاختار Windows عنوانًا من عنده (169.254). أعد الاتصال؛ وإن لم ينفع ذلك فأعد تشغيل الراوتر.
+No address from the router (169.254.x.x).	لا عنوان من الراوتر (169.254.x.x).
+You're connected to the network, but it gave this PC no router, so nothing beyond it can be reached. Reconnect; some networks are local only.	أنت متصل بالشبكة، لكنها لم تعطِ هذا الكمبيوتر أي راوتر، فلا يمكن الوصول إلى ما بعدها. أعد الاتصال؛ بعض الشبكات محلية فقط.
+Connected, but no router found.	متصل، لكن لم يُعثر على راوتر.
 Your Wi-Fi is in great shape - strong signal, clean air, quick router.	شبكة Wi-Fi لديك في أفضل حال - إشارة قوية وهواء نظيف وموجّه سريع.
 Wi-Fi link looks healthy.	ارتباط Wi-Fi يبدو سليمًا.
 Cable, full speed, no errors. The steadiest link there is.	كابل، سرعة كاملة، لا أخطاء. أثبت ارتباط ممكن.
@@ -5292,7 +5290,7 @@ No connections match.	لا اتصالات مطابقة.
 What's wrong? (I can't name it)	ما المشكلة؟ (لا أستطيع تسميتها)
 Goes layer by layer - this PC, the link, your router, the internet, names, the way in - and stops at the first one that's broken. Only what's stale is re-tested: a few pings (1.1.1.1 if needed), one DNS question and Windows' own connectivity test page - only when you press it.	يمر طبقة طبقة - هذا الحاسوب، الارتباط، موجّهك، الإنترنت، الأسماء، طريق الدخول - ويتوقف عند أول طبقة معطلة. لا يُعاد اختبار إلا ما هو قديم: بضعة pings (‏1.1.1.1 عند الحاجة)، وسؤال DNS واحد، وصفحة اختبار الاتصال الخاصة بـ Windows - فقط حين تضغط.
 Finds where the delay starts: your PC, your Wi-Fi, your router, your provider or DNS.	يجد أين يبدأ التأخير: حاسوبك أو Wi-Fi أو موجّهك أو مزوّدك أو DNS.
-Walks the name, the route, the door (TCP), the lock (TLS) and the answer (HTTP) to find the first step that fails.	يمر على الاسم والمسار والباب (TCP) والقفل (TLS) والإجابة (HTTP) ليجد أول خطوة تفشل.
+Checks each step on the way to the site - its address, the connection, the security and the answer - and finds the first one that fails.	يفحص كل خطوة في الطريق إلى الموقع: عنوانه والاتصال والأمان والرد، ويجد أول خطوة تفشل.
 Calls freeze or sound robotic	المكالمات تتجمد أو يبدو الصوت آليًا
 Checks jitter, loss, your upload, your router under load, Wi-Fi and the VPN - what calls care about.	يفحص التذبذب والفقد والرفع وموجّهك تحت الحمل وWi-Fi والـ VPN - ما يهم المكالمات.
 I keep disconnecting	ينقطع اتصالي باستمرار
@@ -5413,8 +5411,8 @@ exact	دقيق
 Not measured yet.	لم يُقَس بعد.
 up to 1 GB to the speed server you picked	حتى 1 GB إلى خادم السرعة الذي اخترته
 Same network twice	الشبكة نفسها مرتين
-The internet past your router / VPN is slow. Your PC and {0} are fine.	الإنترنت بعد الموجّه / VPN بطيء. حاسوبك و {0} بخير.
-The internet past your router is slow. Your PC and {0} are fine.	الإنترنت بعد الموجّه بطيء. حاسوبك و {0} بخير.
+The internet past your router and VPN is slow or losing replies. Your PC and {0} don't look like the cause.	الإنترنت بعد الراوتر وشبكة VPN بطيء أو يفقد بعض الردود. لا يبدو أن جهازك أو {0} هو السبب.
+The internet past your router is slow or losing replies. Your PC and {0} don't look like the cause.	الإنترنت بعد الراوتر بطيء أو يفقد بعض الردود. لا يبدو أن جهازك أو {0} هو السبب.
 start game monitoring on its own when a game opens	بدء مراقبة اللعبة تلقائيًا عند فتحها
 Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب صغير إلى صفحة الاختبار نفسها التي يستخدمها Windows، لاكتشاف صفحات تسجيل الدخول في الفنادق والمطارات.
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب واحد إلى صفحة الاختبار نفسها التي يستخدمها Windows ‏(msftconnecttest.com).
@@ -5666,22 +5664,23 @@ Lab	المختبر
 plenty of room to spare	لديه متّسع كبير
 busy - things may feel slow	مشغول - قد تشعر بالبطء
 very busy - close something heavy	مشغول جدًا - أغلق شيئًا ثقيلًا
-your home network is fine	شبكة منزلك بخير
-a little slow at home	بطيء قليلًا في المنزل
-home network trouble	مشكلة في شبكة المنزل
+your router answers quickly	الراوتر يرد بسرعة
+your router is a little slow	الراوتر بطيء قليلًا
+your router is slow or not answering	الراوتر بطيء أو لا يرد
 the internet answers quickly	الإنترنت يستجيب بسرعة
 slower than usual	أبطأ من المعتاد
-trouble reaching it	صعوبة في الوصول إليه
-sites open without waiting	المواقع تفتح بلا انتظار
+a little slow to answer	يتأخر قليلًا في الرد
+very slow or not answering	بطيء جدًا أو لا يرد
+website addresses are found quickly	عناوين المواقع تُكتشف بسرعة
 new sites are slow to start	المواقع الجديدة بطيئة في البدء
 sites may not open	قد لا تفتح المواقع
 What AdeeboMeter does	ما يفعله AdeeboMeter
 Changing things	تغيير الإعدادات
 When something's wrong	عندما يحدث خطأ
 Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	خمس نقاط تتبّع اتصالك من هذا الجهاز إلى الإنترنت: هذا الجهاز، والواي فاي، والراوتر، ومزوّد الخدمة، والإنترنت. الأخضر سليم، والكهرماني يستحق نظرة، والأحمر هو مكان المشكلة. أبقِ الفأرة على أداة الزاوية لتراها.
-Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool; the Terminal and the Lab have their own entries. Can't find something? Press Ctrl+K and type it.	الرئيسية تخبرك بما يحدث. فحص يختبر موقعًا واحدًا. جهازي هو هذا الكمبيوتر: العتاد والتطبيقات والاتصالات والواي فاي. السجل يعيد أي دقيقة. صندوق الأدوات فيه كل الأدوات، وللطرفية والمختبر مدخلان خاصان بهما. لا تجد شيئًا؟ اضغط Ctrl+K واكتبه.
+Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it.	الرئيسية تعرض ما يحدث الآن. الإنترنت الخاص بي يجد أين ينقطع الاتصال. جهازي يشمل عتاد هذا الجهاز وWi-Fi. صندوق الأدوات فيه كل الأدوات. لا تجد شيئًا؟ اضغط Ctrl+K واكتبه.
 Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	الإعدادات في أسفل الجانب الأيسر: اللغة والمظهر والرفيق وأداة الزاوية وساعات الهدوء. الأداة لا تأخذ نقراتك أبدًا - لتحريكها أبقِ الفأرة عليها حتى يظهر الإطار المنقّط ثم اسحبها.
-A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider.	النقطة الحمراء تخبرك أين. افتح ما المشكلة؟ لتعرف الخطوة التالية بكلمات بسيطة. إذا عادت المشكلة، يجمع تقرير لمزوّد الخدمة الدليل ورسالة يمكنك لصقها لمزوّدك.
+A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste.	النقطة الحمراء تُظهر المكان. افتح «ما المشكلة؟» لمعرفة الخطوة التالية. وإذا تكررت المشكلة، يجمع «تقرير لمزوّد الإنترنت» القياسات ويكتب رسالة يمكنك لصقها.
 # 28 Nov 2026: Network Doctor
 ...and {0} more	...و{0} أخرى
 A suspect, not proof: undo it if you can (roll back the driver, uninstall the update) and see if it gets better.	مشتبه به، لا دليل: تراجع عنه إن استطعت (أعد التعريف السابق، أزل التحديث) وانظر إن تحسّن الوضع.
@@ -5702,7 +5701,7 @@ Looking through two weeks of changes...	أراجع تغييرات أسبوعين
 Windows update	تحديث Windows
 Crash	تعطّل
 Doctor	الطبيب
-History is off, so there's nothing to line changes up against. Turn it on in Settings › General.	السجل متوقف، فلا شيء نقارن به التغييرات. شغّله من الإعدادات › عام.
+History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data.	السجل متوقف، لذلك لا يوجد ما تُقارن به التغييرات. شغّله من الإعدادات › السجل والبيانات.
 No change lines up with a worse network - nothing to suspect.	لا يتزامن أي تغيير مع تراجع الشبكة - لا شيء مشتبه به.
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	ساء الوضع، لكن لم يسبقه تغيير مباشرة - يبدو أنها الخط أو المزوّد، لا هذا الجهاز.
 # 28 Nov 2026: Flow
@@ -5810,15 +5809,15 @@ does the internet answer?	هل يجيب الإنترنت؟
 one line - where it breaks, in plain words	سطر واحد - أين ينقطع، بكلمات بسيطة
 Rest the mouse on the corner widget for a moment - its card opens with the five dots.	أبقِ الفأرة على أداة الزاوية لحظة - تنفتح بطاقتها بالنقاط الخمس.
 The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	تبقى أداة الزاوية باهتة حتى تضع الفأرة عليها، وتترك نقراتك تمر إلى النافذة التي تحتها، وتنطوي إلى شارة صغيرة عندما تغطي نافذة زاويتها. انقر أيقونة شريط المهام (بجانب الساعة) لفتح النافذة الكاملة أو تغيير أي شيء. لا شيء عنك أو عن شبكتك يغادر هذا الحاسوب إلا إذا أرسلته بنفسك.
-Home for the answer, Check for a site, My PC for this computer, the Toolbox for everything else.	الرئيسية للإجابة، والفحص لموقع، وحاسوبي لهذا الجهاز، وصندوق الأدوات لكل ما عدا ذلك.
+Home for the answer, My Internet for the connection, My PC for this PC, the Toolbox for everything else.	الرئيسية للإجابة، والإنترنت الخاص بي للاتصال، وجهازي لهذا الجهاز، وصندوق الأدوات لكل ما عدا ذلك.
 Where do you look for this PC's hardware - memory, disks, battery?	أين تبحث عن عتاد هذا الحاسوب - الذاكرة والأقراص والبطارية؟
-My PC, then Hardware & health	حاسوبي، ثم العتاد والصحة
+My PC, then Hardware	جهازي، ثم العتاد
 The Toolbox's calculators	حاسبات صندوق الأدوات
 The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".	يجمع الجانب الأيسر الصفحات حسب ما تبحث عنه. لا تجد شيئًا؟ اضغط Ctrl+K واكتبه - «البطارية» أو «DNS» أو «من على شبكتي».
 The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.	صفحات طريقة العرض (اللاعب، البث، الأسواق، الرياضة) تظهر فقط عند تفعيلها - غيّر طريقة العرض من الرئيسية أو الإعدادات.
 what's happening now, and what's wrong	ما يحدث الآن، وما الخطأ
 one site, end to end	موقع واحد، من طرف إلى طرف
-hardware, apps, connections, Wi-Fi	العتاد والتطبيقات والاتصالات وWi-Fi
+hardware, what's running, Wi-Fi	العتاد وما يعمل الآن وWi-Fi
 replay any minute, what changed	إعادة أي دقيقة، وما الذي تغيّر
 every tool, by question	كل أداة، حسب السؤال
 Press Ctrl+K and type "hardware".	اضغط Ctrl+K واكتب «العتاد».
@@ -5835,9 +5834,9 @@ Tray icon	أيقونة شريط المهام
 dashed outline - drag it where you like	إطار منقّط - اسحبها حيث تشاء
 Open Settings and change the buddy - its next line is in the new voice.	افتح الإعدادات وغيّر الرفيق - سطره التالي بالصوت الجديد.
 A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	تختار طريقة العرض (اليومي، اللاعب، البث، التداول، استكشاف الأعطال) الصفحات الظاهرة وعدد مرات الفحص. وتُبعد ساعات الهدوء النوافذ المنبثقة أثناء نومك أو عملك. يستهلك التطبيق القليل جدًا من حاسوبك، ويمكن للإعدادات تقليله أكثر.
-From a red dot to a message your provider can't brush off.	من نقطة حمراء إلى رسالة لا يستطيع مزوّدك تجاهلها.
+From a red dot to a report you can send your provider.	من نقطة حمراء إلى تقرير يمكنك إرساله إلى مزوّد الإنترنت.
 Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them?	يقول مزوّدك إن المشكلة في Wi-Fi لديك. ماذا يقدّم لك AdeeboMeter لتريهم؟
-Report for my ISP - the path hop by hop, the bad hours and a message to paste	تقرير لمزوّدي - المسار قفزة بقفزة، والساعات السيئة، ورسالة للصق
+Report for my provider - the path step by step, the bad hours and a message to paste	تقرير لمزوّد الإنترنت - المسار خطوة بخطوة والساعات السيئة ورسالة للصق
 A screenshot of the widget	لقطة شاشة للأداة
 Nothing - call them again	لا شيء - اتصل بهم مجددًا
 A speed test only	اختبار سرعة فقط
@@ -5850,7 +5849,7 @@ build the proof	جمع الدليل
 Report	التقرير
 the path, the hours, the message	المسار والساعات والرسالة
 Open What's wrong? and pick the problem you have.	افتح «ما الخطأ؟» واختر مشكلتك.
-Report for my ISP measures the path for a few minutes, lines it up with a week of history, lists what's already ruled out (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	يقيس تقرير المزوّد المسار لبضع دقائق، ويقارنه بسجل أسبوع، ويسرد ما تم استبعاده (حاسوبك وWi-Fi وجهاز التوجيه)، ويكتب رسالة يمكنك لصقها في محادثة الدعم. تُستبعد العناوين الخاصة واسم شبكة Wi-Fi لديك.
+Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	يقيس تقرير لمزوّد الإنترنت المسار لبضع دقائق ويقارنه بسجل أسبوع. يذكر ما تم فحصه عندك (الجهاز وWi-Fi والراوتر) ويكتب رسالة يمكنك لصقها في محادثة الدعم. تُستبعد العناوين الخاصة واسم شبكة Wi-Fi لديك.
 You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own.	لديك الإصدار {0}. «تحقق الآن» يفتح الموقع الذي يقارنه بالأحدث - لا يتحقق AdeeboMeter بنفسه أبدًا.
 Check my PC	افحص حاسوبي
 Speed, disk, battery, stability - one report	السرعة والقرص والبطارية والاستقرار - تقرير واحد
@@ -5858,12 +5857,12 @@ Check my connection	افحص اتصالي
 Wi-Fi, router, provider, names - where it breaks	Wi-Fi وجهاز التوجيه والمزوّد والأسماء - أين ينقطع
 Check a website	افحص موقعًا
 One site or app, end to end	موقع أو تطبيق واحد، من طرف إلى طرف
-Proof your provider can't brush off	دليل لا يستطيع مزوّدك تجاهله
+Measurements you can send to your provider	قياسات يمكنك إرسالها إلى مزوّد الإنترنت
 Check my PC - one report, everything that matters	افحص حاسوبي - تقرير واحد بكل ما يهم
 Hi - my internet loses packets at {0} this week.	مرحبًا - يفقد الإنترنت لديّ حزمًا في {0} هذا الأسبوع.
 Hi - my internet keeps losing packets.	مرحبًا - يستمر الإنترنت لديّ في فقدان الحزم.
-It starts inside your network, not in my home.	تبدأ المشكلة داخل شبكتكم، لا في منزلي.
-My PC and router were checked and are fine.	تم فحص حاسوبي وجهاز التوجيه وهما سليمان.
+The trouble starts past my router, inside your network.	تبدأ المشكلة بعد الراوتر عندي، داخل شبكتكم.
+I checked my PC and router and found no problem there.	فحصت جهازي والراوتر ولم أجد فيهما أي مشكلة.
 Could you check my line? I have a full report if you need it.	هل يمكنكم فحص خطي؟ لديّ تقرير كامل إن احتجتم إليه.
 For their network team	لفريق الشبكة لديهم
 Type a name, an IP or a URL. It checks every step on the way and says in one sentence where it breaks. Pin the places you check often.	اكتب اسمًا أو عنوان IP أو رابطًا. يفحص كل خطوة على الطريق ويخبرك في جملة واحدة أين يتعطل. ثبّت الوجهات التي تفحصها كثيرًا.
@@ -6021,11 +6020,10 @@ memory was full	كانت الذاكرة ممتلئة
 CPU {0}%	المعالج {0}%
 {0}% lost	فُقد {0}%
 Your PC was the busy one at {0} ({1}).	كان حاسوبك هو المشغول عند {0} ({1}).
-Your PC was the busy one at {0} ({1}) - it wasn't the network.	كان حاسوبك هو المشغول عند {0} ({1}) - لم تكن الشبكة.
 The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%.	كانت المشكلة عند {0} قريبة منك - استغرق الراوتر {1} وكانت إشارة Wi-Fi {2}%.
 The trouble at {0} was close to you - the router took {1}.	كانت المشكلة عند {0} قريبة منك - استغرق الراوتر {1}.
 Your side was fine at {0} (router {1}); the internet was slow or dropping ({2}).	كان جانبك سليمًا عند {0} (الراوتر {1})؛ الإنترنت كان بطيئًا أو ينقطع ({2}).
-At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared.	عند {0} كان الإنترنت بطيئًا أو ينقطع ({1}) - لم يُقَس الراوتر حينها، فلا يمكن تبرئة جانبك.
+At {0} the internet was slow or dropping ({1}). The router wasn't measured then, so it could have been on your side too.	عند {0} كان الإنترنت بطيئًا أو متقطعًا ({1}). لم يكن الراوتر يُقاس حينها، لذلك ربما كان السبب من جهتك أيضًا.
 At {0} the internet was slow or dropping ({1}).	عند {0} كان الإنترنت بطيئًا أو ينقطع ({1}).
 No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	لا تسجيل عند {0} - لم يكن AdeeboMeter يعمل أو كان السجل متوقفًا. أقرب قراءة، {1}: {2}
 ({0} for the second time - the clocks went back) {1}	({0} للمرة الثانية - أُرجعت الساعة) {1}
@@ -6040,7 +6038,7 @@ Chinese (Simplified)	الصينية (المبسطة)
 ({0}% of what Windows promised programs)	({0}% مما وعد به Windows البرامج)
 A small change after {0} ({1}): {2}	تغيّر طفيف بعد {0} ({1}): {2}
 AdeeboMeter closed unexpectedly last time	أُغلق AdeeboMeter بشكل غير متوقع في المرة السابقة
-AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed.	يحتاج AdeeboMeter إلى بضعة أيام من السجل للمقارنة بين ما قبل التثبيت وما بعده - فعّله من الإعدادات › السجل. حتى ذلك الحين، هذه فقط قائمة بما تم تثبيته.
+AdeeboMeter needs a few days of History to compare before and after. Turn it on in Settings › History & data. Until then, this only lists what was installed.	يحتاج AdeeboMeter إلى بضعة أيام من السجل للمقارنة بين ما قبل وما بعد. شغّله من الإعدادات › السجل والبيانات. وحتى ذلك الحين تظهر هنا قائمة ما ثُبّت فقط.
 AdeeboMeter · measured on my PC, {0} · no data left my PC to make this	AdeeboMeter · قيس على هذا الكمبيوتر، {0} · لم تغادر أي بيانات هذا الكمبيوتر لإعداد هذا
 Asking Cloudflare for your public address (you said yes)...	جارٍ سؤال Cloudflare عن عنوانك العام (بموافقتك)...
 Asking for {0}'s mail servers (MX)...	جارٍ طلب خوادم البريد (MX) لـ {0}...
@@ -6186,7 +6184,7 @@ The call is coming from inside the house: your own Wi-Fi or router.	المتّه
 The other {0}% did some damage.	أما الـ{0}% الباقية فأحدثت بعض الضرر.
 Things got worse starting the day after {0} ({1}): {2}	ساءت الأمور بدءًا من اليوم التالي لـ {0} ({1}): {2}
 This PC and the internet	هذا الكمبيوتر والإنترنت
-This PC's own counters weren't readable, so I can't clear the PC.	تعذّرت قراءة عدّادات هذا الكمبيوتر، لذا لا يمكنني تبرئة الكمبيوتر.
+Windows didn't share this PC's own numbers, so I can't say whether the PC was fine.	لم يوفّر Windows أرقام هذا الجهاز، لذلك لا يمكنني القول إن كان سليمًا.
 Timing 10 connections to {0}...	جارٍ توقيت 10 اتصالات إلى {0}...
 Timing hop {0} of {1}...	جارٍ توقيت القفزة {0} من {1}...
 Timing the tunnel (to {0})...	جارٍ توقيت النفق (إلى {0})...
@@ -6221,7 +6219,7 @@ close the heaviest app (Hardware nerds > Why is this PC struggling? shows how mu
 couldn't read the Windows event log, so this can't tell what was installed	تعذّرت قراءة سجل أحداث Windows، لذا لا يمكن معرفة ما تم تثبيته
 driver	برنامج تشغيل
 driver: {0}	برنامج التشغيل: {0}
-if it keeps happening, the Report for my ISP shows it with numbers	إذا تكرر الأمر، فإن تقرير لمزوّد الإنترنت يُظهره بالأرقام
+if it keeps happening, Report for my provider puts the numbers together	إذا تكرر ذلك، فإن «تقرير لمزوّد الإنترنت» يجمع الأرقام
 keep a history of your connection	احتفظ بسجل لاتصالك
 keep history for {0} days	احتفظ بالسجل لمدة {0} يومًا
 last {0} day	آخر {0} يوم
@@ -6301,7 +6299,7 @@ The Gamer Zone and the games you add, watched. Their ping in the corner.	منط�
 Streaming quality and whose fault a dip was. Speed + status in the corner.	جودة البث ومن المسؤول عن أي هبوط. السرعة + الحالة في الزاوية.
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	خطك إلى وسيطك وتأخيره، في صفحة التداول. السرعة + الحالة في الزاوية.
 The teams you follow: live scores, what's next and the stream quality. The score in the corner.	الفرق التي تتابعها: النتائج المباشرة، والمباريات القادمة، وجودة البث. النتيجة في الزاوية.
-Tools first: Details on, the PC-to-internet strip, the engineer's card in the corner.	الأدوات أولًا: التفاصيل مفعّلة، وشريط الكمبيوتر إلى الإنترنت، وبطاقة المختصين في الزاوية.
+Tools first: extra numbers on, the PC-to-internet strip, the engineer's card in the corner.	الأدوات أولًا: أرقام إضافية، وشريط المسار من الجهاز إلى الإنترنت، وبطاقة المهندس في الزاوية.
 Every page up front - gaming, streaming and trading too. The corner follows what you're doing.	كل الصفحات في المقدمة - الألعاب والبث والتداول أيضًا. الزاوية تتبع ما تفعله.
 Your games and your streams. The corner follows what you're doing.	ألعابك وبثّك. الزاوية تتبع ما تفعله.
 Your games and your broker - or learning to trade. The corner follows what you're doing.	ألعابك ووسيطك - أو تعلّم التداول. الزاوية تتبع ما تفعله.
@@ -6568,7 +6566,7 @@ From History - the last 30 days, for each connection this PC used. Nothing new i
 History is off in Settings, so there's nothing to compare.	السجل متوقف في الإعدادات، فلا شيء للمقارنة.
 Not enough History yet - each connection needs at least half an hour.	لا يوجد سجل كافٍ بعد - يحتاج كل اتصال إلى نصف ساعة على الأقل.
 Nothing in the last 24 hours.	لا شيء في آخر 24 ساعة.
-Nothing reported - look at your Wi-Fi or router	لم يُبلَّغ عن شيء - افحص Wi-Fi أو الراوتر
+Nothing reported - it may be your line, router or Wi-Fi	لا بلاغات - قد يكون السبب خطك أو الراوتر أو Wi-Fi
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	لم يُرَ شيء هنا في آخر 24 ساعة. فعّل خريطة الانقطاعات لترى ما أُبلغ عنه.
 Off: My Internet › World outages shows only what this PC saw.	متوقف: الإنترنت الخاص بي › انقطاعات العالم يُظهر فقط ما رآه هذا الحاسوب.
 On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	مفعّل: الإنترنت الخاص بي › انقطاعات العالم يجلب انقطاعات العالم فقط عند الضغط على تحديث - من خدمة Live في adeebometer.com (بيانات IODA العامة وصفحات حالة الخدمات الكبرى). لا يُرسل شيء عن حاسوبك.
@@ -6580,7 +6578,7 @@ Press Refresh to get the world's outages - one request to adeebometer-live.orkoa
 Reading History...	جارٍ قراءة السجل...
 Refresh	تحديث
 Refreshing...	جارٍ التحديث...
-Reported at the same time - so it wasn't you	أُبلغ عنه في الوقت نفسه - إذن لم تكن المشكلة عندك
+Reported at the same time - probably not your side	أُبلغ عنه في الوقت نفسه - على الأرجح ليس من جهتك
 Reported only	مُبلَّغ عنه فقط
 Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	الانقطاعات المُبلَّغ عنها: IODA (جورجيا تك) وصفحات حالة الخدمات، عبر adeebometer-live.orkoadeeb.workers.dev. قد تنقطع شبكة عن بعض عملائها دون غيرهم.
 Seen here	شوهد هنا
@@ -6630,6 +6628,7 @@ Change it any time in Settings › Widget.	غيّره متى شئت من الإ�
 Use this widget	استخدم هذه الأداة
 What's wrong? here - the finding, what was seen, what's already known, the next step	ما المشكلة؟ هنا - النتيجة، وما شوهد، وما هو معروف، والخطوة التالية
 never fetched	لم تُجلب قط
+what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too	ما يعرفه AdeeboMeter ويتذكره، بصيغة JSON لنص برمجي أو مساعد - am what_happened و am status؛ وإضافة --json بعد أداة أو diagnose أو checkup تعطي JSON أيضًا
 what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	ما يعرفه AdeeboMeter مسبقًا (الانقطاعات والمسارات والسجل والعناية بالحاسوب) وأي القواعد يُطلقها
 On your widget now	على أداتك الآن
 Put this on your widget	ضع هذا على أداتك
@@ -6728,11 +6727,11 @@ nothing was installed in the last 14 days - couldn't tell if updates run	لم ي
 The Windows Update service is turned off or couldn't be read.	خدمة Windows Update متوقفة أو تعذّرت قراءتها.
 Reading the last 7 days...	جارٍ قراءة آخر 7 أيام...
 Your router isn't answering either.	جهاز التوجيه لا يستجيب أيضًا.
-Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause.	جهاز التوجيه لا يستجيب، ولا شيء بعده يستجيب - {0} أو جهاز التوجيه نفسه. الحاسوب ليس السبب.
-Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.	متصل، لكن الإنترنت لم يتأكد بعد - استجاب اتصال TCP فقط. قد تكون هناك صفحة تسجيل دخول بانتظارك.
-Problem - see Investigate	مشكلة - انظر تحقّق
+Your router isn't answering, and neither is anything past it. Check the {0}, then restart the router.	الراوتر لا يرد، ولا شيء بعده يرد. تحقق من {0} ثم أعد تشغيل الراوتر.
+Connected, but the internet isn't confirmed yet. Open your browser: a sign-in page may be waiting.	متصل، لكن الإنترنت غير مؤكد بعد. افتح المتصفح، فقد تكون هناك صفحة تسجيل دخول بانتظارك.
+Problem - see What's wrong?	مشكلة - افتح «ما المشكلة؟»
 {0} outage(s) today	{0} انقطاع اليوم
-{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.	لم يحصل {0} على عنوان IPv4 من الموجّه (169.254.x.x) - يعمل IPv6 فقط، لذا قد تفشل بعض المواقع والتطبيقات. أعد تشغيل الموجّه أو أعد الاتصال.
+{0} is only half connected: the router gave it no IPv4 address, so some sites and apps may fail. Reconnect; if that doesn't help, restart the router.	{0} متصل جزئيًا فقط: الراوتر لم يعطه عنوان IPv4، لذلك قد تفشل بعض المواقع والتطبيقات. أعد الاتصال، وإن لم ينفع فأعد تشغيل الراوتر.
 Fits now	يناسب الآن
 +{0} more problems	+{0} مشكلات أخرى
 problem	مشكلة
@@ -6899,7 +6898,7 @@ FROM INTERNET TRAFFIC	من حركة الإنترنت
 5 min	5 دقائق
 Break at: name lookups	الانقطاع عند: البحث عن الأسماء
 Break at: this PC	الانقطاع عند: هذا الحاسوب
-Break at: your provider	الانقطاع عند: مزوّد الخدمة
+Break past your router: the modem, the line or your provider	الانقطاع بعد الراوتر: المودم أو الخط أو مزوّد الإنترنت
 Break at: your router	الانقطاع عند: الراوتر
 Break at: your router or the line behind it	الانقطاع عند: الراوتر أو الخط خلفه
 Break past your provider	الانقطاع بعد مزوّد الخدمة
@@ -6908,7 +6907,7 @@ Find the break	ابحث عن الانقطاع
 Find where your connection breaks	اعرف أين ينقطع اتصالك
 Looking for the break	البحث عن الانقطاع
 Looking for the break...	البحث عن الانقطاع...
-Neither your router nor anything past it answers.	لا الراوتر ولا ما بعده يستجيب.
+Neither your router nor anything past it answers. Check the Wi-Fi or cable, then restart the router.	لا الراوتر يرد ولا أي شيء بعده. تحقق من Wi-Fi أو الكابل ثم أعد تشغيل الراوتر.
 No break - the way out works	لا انقطاع - طريق الخروج يعمل
 No country in the registry lists for this address	لا بلد لهذا العنوان في قوائم السجلات
 No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	لا يوجد اتصال شبكة نشط - الواي فاي مطفأ، أو الكابل مفصول، أو المحوّل معطّل.
@@ -6917,14 +6916,14 @@ See the way there on the map	شاهد الطريق على الخريطة
 Some routers on the way don't answer ping - that's normal.	بعض الراوترات في الطريق لا ترد على ping - هذا طبيعي.
 The check stopped - try again	توقف الفحص - حاول مرة أخرى
 The hops weren't traced, so only the two ends are shown.	لم تُتتبَّع القفزات، لذا يظهر الطرفان فقط.
-The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	الإنترنت يستجيب بالعنوان، لكن الأسماء لا تتحول إلى عناوين. خادم DNS لا يستجيب.
-The way out is fine; the trouble is at the other end.	طريق الخروج سليم؛ المشكلة في الطرف الآخر.
-This PC has no router to send traffic to.	لا يوجد راوتر يرسل إليه هذا الحاسوب حركة المرور.
+The internet works, but website addresses can't be found because your DNS server isn't answering. Restart the router, or try another DNS server.	الإنترنت يعمل، لكن تعذّر العثور على عناوين المواقع لأن خادم DNS لا يرد. أعد تشغيل الراوتر أو جرّب خادم DNS آخر.
+Your way out works. The other end has a problem, or something blocks it.	طريقك إلى الإنترنت يعمل. المشكلة عند الطرف الآخر، أو أن شيئًا يحجبه.
+This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again.	لم يجد هذا الجهاز راوترًا على هذه الشبكة. أعد الاتصال بشبكة Wi-Fi أو أعد توصيل الكابل.
 Uses the registries' country lists, read on this PC	يستخدم قوائم البلدان من السجلات، تُقرأ على هذا الحاسوب
 Your VPN is on - everything goes through it.	الـ VPN يعمل - كل شيء يمر عبره.
 Your connection works - those servers don't answer	اتصالك يعمل - تلك الخوادم لا تستجيب
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	أول راوتر لدى المزوّد يستجيب، لكن الإنترنت بعده لا - شبكتهم، أو جدار حماية هنا.
-Your router answers; nothing past it does. Check the modem's lights, then call your provider.	الراوتر يستجيب؛ لا شيء بعده. تحقّق من أضواء المودم، ثم اتصل بمزوّد الخدمة.
+Your router answers, but nothing past it does. Restart the modem and check its lights. If that doesn't help, call your provider.	الراوتر يرد لكن لا شيء بعده يرد. أعد تشغيل المودم وافحص أضواءه. إن لم ينفع ذلك فاتصل بمزوّد الإنترنت.
 no answer yet	لا رد بعد
 on the way	في الطريق
 {0} left	متبقٍّ {0}
@@ -6984,7 +6983,7 @@ Internet traffic	حركة الإنترنت
 World outages	انقطاعات العالم
 Break	الانقطاع
 One press finds where your connection breaks, then checks every layer from the link to the web.	ضغطة واحدة تجد أين ينقطع اتصالك، ثم تفحص كل طبقة من الرابط إلى الويب.
-Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	الذاكرة مرتفعة ({0}%) منذ فترة - هذا طبيعي لهذا الحاسوب ولا شيء يتباطأ. إغلاق {1} يحرر الأكثر.
+Memory use is high ({0}%), as usual on this PC, and it isn't causing trouble now. Closing {1} would free the most.	استخدام الذاكرة مرتفع ({0}%) كالمعتاد على هذا الجهاز، ولا يسبب مشكلة الآن. إغلاق {1} يحرر أكبر قدر.
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	الذاكرة شبه ممتلئة ({0}%) لكن Windows يتعامل معها - {1} يستخدم الأكثر.
 Couldn't get the country lists	تعذّر الحصول على قوائم البلدان
 Countries are off - say Yes there to see them	البلدان متوقفة - اختر نعم هناك لرؤيتها
@@ -6995,7 +6994,7 @@ Direct connections are blocked here; the web works through the proxy, as on many
 Break inside the VPN	انقطاع داخل الـ VPN
 Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team.	الراوتر يستجيب، لكن لا شيء بعده يمر عبر الـ VPN. أعد الاتصال بالـ VPN أو اسأل فريق تقنية المعلومات.
 Break past your router	انقطاع بعد الراوتر
-Names still resolve, but direct connections don't get out - a firewall here, or your provider.	لا تزال الأسماء تُحلّ، لكن الاتصالات المباشرة لا تخرج - جدار حماية هنا، أو مزوّد الخدمة.
+Website addresses are found, but connections don't get out. A firewall on this network may block them, or it's your provider.	عناوين المواقع تُكتشف، لكن الاتصالات لا تخرج. ربما يحجبها جدار حماية في هذه الشبكة، أو السبب مزوّد الإنترنت.
 No break - your apps get out	لا انقطاع - تطبيقاتك تخرج
 The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	الخوادم العامة الكبيرة محظورة من هنا، لكن خوادم تطبيقاتك تستجيب - جدار حماية على هذه الشبكة، وليس انقطاعًا.
 skipped - direct connections are blocked here; the proxy carries the web	تم التخطي - الاتصالات المباشرة محظورة هنا؛ البروكسي يحمل الويب
@@ -7007,7 +7006,7 @@ based on direct connections to public servers - a firewall can block them too	ب
 based on ping - some routers ignore it	بناءً على ping - بعض الراوترات تتجاهله
 based on ping past your router - some networks block it	بناءً على ping بعد الراوتر - بعض الشبكات تحظره
 based on ping through the tunnel	بناءً على ping عبر النفق
-Windows has no default gateway	لا توجد بوابة افتراضية في Windows
+Windows hasn't found a router	لم يجد Windows راوترًا
 Windows' test page came back as something else	صفحة اختبار Windows عادت بشيء مختلف
 no network adapter is connected	لا يوجد محوّل شبكة متصل
 nothing in the list from {0} - press Refresh	لا شيء في القائمة من {0} - اضغط تحديث
@@ -7156,7 +7155,6 @@ Scan again in My storage	افحص مجددًا في مساحة التخزين
 Scan in My storage	افحص في مساحة التخزين
 Sizes from My storage's scan of {0}, {1}.	الأحجام من فحص مساحة التخزين لـ {0}، {1}.
 Sort by	رتّب حسب
-installed {0}	ثُبّت في {0}
 no crashes in 30 days	لا تعطل في 30 يومًا
 running	قيد التشغيل
 running: {0} memory	قيد التشغيل: {0} من الذاكرة
@@ -7701,7 +7699,7 @@ Another checkup is already running - try again when it's done.	يوجد فحص �
 no readings yet	لا قراءات بعد
 Not measured - the stream's server never answered	غير مقيس - لم يُجب خادم البث أبدًا
 Not enough was measured this week to tell.	لم يُقَس ما يكفي هذا الأسبوع للحكم.
-Nothing you did hit a problem - though some of it wasn't measured.	لم يواجه أي شيء فعلته مشكلة - مع أن جزءًا منه لم يُقَس.
+No problem was seen, but some of it wasn't measured.	لم تظهر أي مشكلة، لكن بعضها لم يُقَس.
 Couldn't list the installed apps	تعذّر سرد التطبيقات المثبّتة
 No answer from your broker yet - nothing measured.	لا رد من وسيطك بعد - لم يُقَس شيء.
 Same certificate - not trusted	الشهادة نفسها - غير موثوقة
@@ -7724,7 +7722,7 @@ no rough minutes	لا دقائق سيئة
 {0} rough minute:	{0} دقيقة سيئة:
 {0} rough minutes:	{0} دقائق سيئة:
 Apart from the outages below, everything you did ran smooth.	باستثناء الانقطاعات أدناه، جرى كل ما فعلته بسلاسة.
-A smooth week - nothing you did hit a problem.	أسبوع سلس - لم يواجه أي شيء فعلته مشكلة.
+A smooth week: no problem was seen in anything watched.	أسبوع سلس: لم تظهر أي مشكلة فيما جرت مراقبته.
 Most of this week's trouble: {0} ({1} of {2})	معظم مشكلات هذا الأسبوع: {0} ({1} من {2})
 This week's trouble, biggest share: {0} ({1} of {2})	مشكلات هذا الأسبوع، الحصة الأكبر: {0} ({1} من {2})
 {0} h	{0} س
@@ -7817,7 +7815,7 @@ It stops, leaves your Start menu and stops starting with Windows. Its settings a
 AdeeboMeter is removed.	تمت إزالة AdeeboMeter.
 Thanks for giving it a try.	شكرًا لتجربته.
 Lives quietly in the corner of your screen.	يعيش بهدوء في زاوية شاشتك.
-No account. No telemetry. Never listens.	بلا حساب. بلا قياس عن بُعد. لا يتنصّت أبدًا.
+No account. No tracking. Accepts no connections from the network.	بلا حساب. بلا تتبّع. لا يقبل أي اتصال من الشبكة.
 Installs just for you — no administrator rights.	يُثبَّت لك وحدك — بلا صلاحيات المسؤول.
 Open AdeeboMeter {0}	افتح AdeeboMeter {0}
 Update to {0}	التحديث إلى {0}
@@ -8511,7 +8509,7 @@ If it finds anything worth a look	إذا وجدت ما يستحق النظر
 Each of these targets	كل هدف من هذه الأهداف
 Run another flow	شغّل تدفقًا آخر
 Morning health	فحص الصباح
-Weekly ISP report	تقرير مزوّد الخدمة الأسبوعي
+Weekly provider report	تقرير أسبوعي لمزوّد الإنترنت
 Game ready	جاهز للعب
 Call ready	جاهز للمكالمة
 Storage guard	حارس التخزين
@@ -8797,9 +8795,9 @@ History isn't being saved - {0} can't be written to. The last 4 hours are held i
 the internet wasn't measured in those minutes	لم يُقَس الإنترنت في تلك الدقائق
 not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app.	ليس هذا الكمبيوتر - {0}. لم يُقَس الإنترنت في تلك الدقائق، لذا قد يكون السبب الإنترنت أو الموقع / التطبيق.
 wait a minute and check again - the internet is measured by then	انتظر دقيقة ثم افحص مرة أخرى - سيكون الإنترنت قد قيس حينها
-you want proof for your provider	تريد دليلاً تقدمه لمزود الخدمة
+you want numbers to show your provider	تريد أرقامًا تعرضها على مزوّد الإنترنت
 the path to the internet for 2 minutes, then a report you can send	المسار إلى الإنترنت لمدة دقيقتين، ثم تقرير يمكنك إرساله
-you want to know if it's you, the box or your provider	تريد أن تعرف هل السبب أنت أم جهاز التوجيه أم مزود الخدمة
+you want to know if it's this PC, the router or your provider	تريد أن تعرف هل السبب هذا الكمبيوتر أم الراوتر أم مزوّد الإنترنت
 This PC is busy - the processor is at {0}%. Working out which program uses it...	هذا الكمبيوتر مشغول - المعالج عند {0}%. جارٍ معرفة البرنامج الذي يستخدمه...
 This PC is busy - the processor is at {0}%. No single program stands out.	هذا الكمبيوتر مشغول - المعالج عند {0}%. لا يوجد برنامج واحد يبرز عن غيره.
 This PC is busy - the processor is at {0}%. The biggest part is {1}.	هذا الكمبيوتر مشغول - المعالج عند {0}%. الجزء الأكبر هو {1}.
@@ -8815,3 +8813,144 @@ no drops seen since {0}	لم يُرصد أي انقطاع منذ {0}
 Nothing slows this PC right now, but it had errors in the last 30 days	لا شيء يبطئ هذا الكمبيوتر الآن، لكن حدثت فيه أخطاء خلال آخر 30 يومًا
 Parts list and errors	قائمة القطع والأخطاء
 It started watching less than a day ago. Changes from now on show here.	بدأت المراقبة منذ أقل من يوم. ستظهر التغييرات هنا من الآن فصاعدًا.
+Speed and driver time couldn't be read: this PC is very busy. Trying again.	تعذرت قراءة السرعة ووقت برامج التشغيل: هذا الكمبيوتر مشغول جدًا. تجري المحاولة مجددًا.
+Busy is live. The rest is from {0} s ago: this PC is too busy to answer.	قيمة «مشغول» مباشرة. أما الباقي فمن قبل {0} ث: هذا الكمبيوتر مشغول جدًا عن الرد.
+{0} entries for the same program	{0} إدخالات للبرنامج نفسه
+Your router isn't answering, and neither is anything past it. Check the {0}, then tell whoever runs this network.	الراوتر لا يرد، ولا شيء بعده يرد. تحقق من {0} ثم أبلغ من يدير هذه الشبكة.
+Your router is slow to answer: {1} over the {0}. If it stays slow, tell whoever runs this network.	الراوتر بطيء في الرد: {1} عبر {0}. إذا استمر ذلك فأبلغ من يدير هذه الشبكة.
+{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, tell whoever runs this network.	{0} متصل، لكن الراوتر لم يعطه عنوانًا، لذلك لن يُحمَّل شيء. أعد الاتصال، وإن لم ينفع فأبلغ من يدير هذه الشبكة.
+The internet works, but website addresses can't be found because the DNS server isn't answering. Tell whoever runs this network.	الإنترنت يعمل، لكن تعذّر العثور على عناوين المواقع لأن خادم DNS لا يرد. أبلغ من يدير هذه الشبكة.
+Neither your router nor anything past it answers. Check the Wi-Fi or cable, then tell whoever runs this network.	لا الراوتر يرد ولا أي شيء بعده. تحقق من Wi-Fi أو الكابل ثم أبلغ من يدير هذه الشبكة.
+Your router answers, but nothing past it does. Tell whoever runs this network.	الراوتر يرد لكن لا شيء بعده يرد. أبلغ من يدير هذه الشبكة.
+put the numbers together	جمع الأرقام
+STOPPED EARLY - ONLY PART OF IT	توقّف قبل النهاية - جزء منه فقط
+YOUR FILE WAS NOT LOCKED	لم يُقفل ملفك
+THE FILE WAS NOT OPENED	لم يُفتح الملف
+not changed	لم يتغيّر
+Not locked	غير مقفل
+Not opened	لم يُفتح
+No locked file was made and nothing was sent. Fix what the result says, then press Run again - don't send the file until it says Encrypted.	لم يُنشأ أي ملف مقفل ولم يُرسل شيء. أصلح ما تقوله النتيجة ثم اضغط تشغيل مرة أخرى - لا ترسل الملف حتى تظهر كلمة Encrypted.
+Nothing was saved. Check the code or the key, and that the file arrived whole, then press Run again.	لم يُحفظ شيء. تحقّق من الرمز أو المفتاح ومن أن الملف وصل كاملًا، ثم اضغط تشغيل مرة أخرى.
+no answer came back	لم يعد أي ردّ
+A check that says off is off in Settings › Background checks.	الفحص الذي يظهر متوقفًا أوقفته في الإعدادات › فحوصات في الخلفية.
+Nothing to run yet - add a step first.	لا شيء لتشغيله بعد - أضف خطوة أولًا.
+Nothing starts it by itself	لا شيء يشغّله تلقائيًا
+someone may be watching this PC	ربما يراقب أحدهم هذا الحاسوب
+the camera, the microphone, remote access and what changed on this PC - on this PC only, and it can't prove that nobody is	الكاميرا والميكروفون والوصول عن بُعد وما تغيّر على هذا الحاسوب - على هذا الحاسوب فقط، ولا يمكن أن يثبت أن لا أحد يراقب
+Game lag or spikes	تأخّر أو قفزات في اللعبة
+Video keeps buffering	الفيديو يتوقف للتحميل باستمرار
+A site or app won't open	موقع أو تطبيق لا يفتح
+Trouble on VPN or the work network	مشكلة في VPN أو شبكة العمل
+Broker or trading app lags	تطبيق الوسيط أو التداول بطيء
+Check everything	افحص كل شيء
+USING ADEEBOMETER	استخدام ADEEBOMETER
+START HERE - HOW APPS USE THE INTERNET	ابدأ هنا - كيف تستخدم التطبيقات الإنترنت
+PROTOCOLS - HOW YOUR PACKETS TALK	البروتوكولات - كيف تتكلم حزمك
+WINDOWS - WHAT'S INSIDE	ويندوز - ماذا في داخله
+TEAMS AND OFFICE	TEAMS وتطبيقات المكتب
+STREAMING - HOW VIDEO REACHES YOU	البث - كيف يصلك الفيديو
+INVESTING BASICS - LEARNING, NEVER ADVICE	أساسيات الاستثمار - للتعلّم، لا للنصيحة
+Using AdeeboMeter	استخدام AdeeboMeter
+What it does, getting around, changing things, and what to do when something is wrong.	ما الذي يفعله، وكيف تتنقّل فيه، وكيف تغيّر الإعدادات، وماذا تفعل عند حدوث مشكلة.
+How video reaches you, why it buffers, and which part is slow - with three games.	كيف يصلك الفيديو، ولماذا يتوقف للتحميل، وأي جزء هو البطيء - مع ثلاث ألعاب.
+Money & investing	المال والاستثمار
+Bull and bear markets, orders and spreads, dividends, bonds, crypto, inflation, compound growth, budgets and scams - learning, never advice. Seven games.	الأسواق الصاعدة والهابطة، والأوامر والفروق، والأرباح، والسندات، والعملات المشفّرة، والتضخم، والنمو المركّب، والميزانيات والاحتيال - للتعلّم لا للنصيحة. سبع ألعاب.
+A calm year. Prices drift up.	سنة هادئة. الأسعار ترتفع ببطء.
+Good times - everyone at work is talking about shares.	أوقات جيدة - الجميع في العمل يتحدث عن الأسهم.
+Fear spreads: the market falls all year (a bear market). Your car needs a $2,000 repair.	ينتشر الخوف: السوق يهبط طوال السنة (سوق هابطة). سيارتك تحتاج إلى إصلاح بقيمة 2000 دولار.
+A quiet recovery starts - few notice it.	يبدأ تعافٍ هادئ - قليلون يلاحظونه.
+Recession: your company cuts jobs. You're out of work for four months and need $6,000 to live on.	ركود: شركتك تقلّص الوظائف. تبقى بلا عمل أربعة أشهر وتحتاج إلى 6000 دولار للمعيشة.
+Prices jump: groceries cost 8% more than last year (inflation).	قفزة في الأسعار: البقالة أغلى بنسبة 8% من السنة الماضية (تضخم).
+A sharp dip: -12% in a few weeks, then calm.	هبوط حاد: ‎-12% في أسابيع قليلة، ثم هدوء.
+Back to growth. The roof leaks: $3,000.	عودة إلى النمو. السقف يسرّب: 3000 دولار.
+A steady year.	سنة مستقرة.
+Another steady year.	سنة مستقرة أخرى.
+YOUR SITES	مواقعك
+If you add money along the way, the order of the swings matters: a big fall just before you sell hurts more than the same fall years earlier.	إذا كنت تضيف المال على مراحل، فترتيب التقلبات مهم: الهبوط الكبير قبل البيع مباشرةً يؤلم أكثر من الهبوط نفسه قبل سنوات.
+first seen here {0}, last updated {1}	شوهد هنا أول مرة في {0}، وآخر تحديث في {1}
+installed or updated {0}	ثُبّت أو حُدّث في {0}
+stopped responding once	توقف عن الاستجابة مرة واحدة
+stopped responding {0} times	توقف عن الاستجابة {0} مرات
+Microsoft Store app	تطبيق من Microsoft Store
+router check {0}	فحص الراوتر {0}
+internet check {0}	فحص الإنترنت {0}
+game server check {0}	فحص خوادم الألعاب {0}
+broker check {0}	فحص الوسيط {0}
+broker check {0} in market hours	فحص الوسيط {0} أثناء ساعات السوق
+No network connection	لا يوجد اتصال بالشبكة
+Connected by {0}	متصل عبر {0}
+Connected by {0}, router {1}	متصل عبر {0}، الراوتر {1}
+{0} on {1}	{0} على {1}
+{0} of {1} GB ({2}%)	{0} من {1} GB ({2}%)
+{0} down · {1} up	{0} تنزيل · {1} رفع
+What's normal here	المعتاد هنا
+DATA USAGE AND WHAT'S NORMAL  ·  COUNTED ON THIS PC, NEVER SENT	استهلاك البيانات والمعتاد  ·  يُحسب على هذا الكمبيوتر ولا يُرسل أبدًا
+history is off, so only the last 2 hours	السجل متوقف، لذا آخر ساعتين فقط
+Still learning what's normal here ({0} of 120 minutes).	ما زال يتعلم المعتاد هنا ({0} من 120 دقيقة).
+Normally {0} ms to your router on {1}.	عادةً {0} مللي ثانية إلى الراوتر على {1}.
+Normally {0} ms to the internet on {1}.	عادةً {0} مللي ثانية إلى الإنترنت على {1}.
+Normally {0} ms to your router and {1} ms to the internet on {2}.	عادةً {0} مللي ثانية إلى الراوتر و{1} مللي ثانية إلى الإنترنت على {2}.
+Not measured yet - it needs a few minutes of both busy and quiet traffic ({0} busy samples so far).	لم يُقَس بعد - يحتاج إلى بضع دقائق من حركة كثيفة وأخرى هادئة ({0} عينات كثيفة حتى الآن).
+Your router keeps up: your own downloads and uploads add only {0} ms. Calls won't stutter because of it.	الراوتر يواكب: تنزيلاتك ورفعك يضيفان {0} مللي ثانية فقط. لن تتقطع المكالمات بسبب ذلك.
+Your own traffic adds {0} ms at the router - noticeable in games and calls during big uploads.	حركة بياناتك تضيف {0} مللي ثانية عند الراوتر - يُلاحظ ذلك في الألعاب والمكالمات أثناء الرفع الكبير.
+Your router adds {0} ms when your PC is busy uploading or downloading, so calls can stutter during big ones. A router with "SQM" or "smart queue" usually helps.	يضيف الراوتر {0} مللي ثانية عندما ينشغل جهازك بالرفع أو التنزيل، فقد تتقطع المكالمات. الراوتر الذي يدعم "SQM" أو "smart queue" يساعد عادةً.
+A driver keeps this PC's processor busy ({0}%), which can cause stutter. Update the Wi-Fi, sound and graphics drivers.	أحد التعريفات يشغل معالج هذا الكمبيوتر ({0}%)، وقد يسبب ذلك تقطعًا. حدّث تعريفات Wi-Fi والصوت والرسوميات.
+Nothing online answers. It could be your router, the modem or your provider - this PC can't tell which.	لا شيء على الإنترنت يرد. قد يكون السبب الراوتر أو المودم أو مزوّد الإنترنت - لا يستطيع هذا الكمبيوتر تحديد أيّها.
+Nothing past your router answers while the VPN is on. Turn the VPN off for a moment: if the internet comes back, it was the VPN.	لا شيء بعد الراوتر يرد أثناء تشغيل VPN. أوقف VPN للحظة: إذا عاد الإنترنت فالسبب هو VPN.
+Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Move closer or check the cable.	تضيع ردود بين هذا الكمبيوتر والراوتر ({0} من آخر {1})، عبر {2}. اقترب أو تحقق من الكابل.
+The graphics card's memory is full ({0}%), so games, video and windows may stutter.	ذاكرة بطاقة الرسوميات ممتلئة ({0}%)، فقد تتقطع الألعاب والفيديو والنوافذ.
+The internet is losing replies: {0} of the last {1}.	الإنترنت يفقد ردودًا: {0} من آخر {1}.
+The internet is slow to answer ({0}).	الإنترنت بطيء في الرد ({0}).
+The internet isn't answering right now. Checking with a second address to be sure.	الإنترنت لا يرد الآن. جارٍ التحقق بعنوان ثانٍ للتأكد.
+This PC's disk can't keep up, so programs wait for it. What's running shows what is using it.	قرص هذا الكمبيوتر لا يواكب الحمل، فتنتظره البرامج. تعرض صفحة «ما الذي يعمل الآن؟» ما يستخدمه.
+This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.	الرفع من هذا الكمبيوتر يملأ الخط، فينتظر كل ما عداه. أوقفه مؤقتًا أو دعه ينتهي.
+This PC's processor is held back to {0}% of its speed, by heat, the battery saver or the power plan.	معالج هذا الكمبيوتر مقيّد عند {0}% من سرعته، بسبب الحرارة أو توفير البطارية أو خطة الطاقة.
+This network wants you to sign in first. Open your browser and its sign-in page should appear.	تطلب هذه الشبكة تسجيل الدخول أولًا. افتح المتصفح ويُفترض أن تظهر صفحة تسجيل الدخول.
+Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.	تمر صفحات الويب عبر وكيل (proxy) على هذه الشبكة، لذا لا يمكن فحص الإنترنت مباشرة. لم يظهر أي خلل.
+Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.	يبدو اتصالك سليمًا. تتعذر قراءة أرقام هذا الكمبيوتر، لذا لا يُقال شيء عنه.
+Your router answers, but nothing online connects. It could be a firewall or security program, the modem or your provider.	الراوتر يرد، لكن لا شيء يتصل بالإنترنت. قد يكون السبب جدار حماية أو برنامج أمان أو المودم أو مزوّد الإنترنت.
+Your router never answers checks and the internet check is off in Settings, so nothing is said about the connection.	الراوتر لا يرد على الفحوص أبدًا وفحص الإنترنت متوقف في الإعدادات، لذا لا يُقال شيء عن الاتصال.
+This PC is also short of memory.	ذاكرة هذا الكمبيوتر شحيحة أيضًا.
+This PC's disk also can't keep up.	قرص هذا الكمبيوتر لا يواكب الحمل أيضًا.
+A driver is also keeping this PC's processor busy.	أحد التعريفات يشغل معالج هذا الكمبيوتر أيضًا.
+This PC's processor is also held back.	معالج هذا الكمبيوتر مقيّد أيضًا.
+The graphics card's memory is also full.	ذاكرة بطاقة الرسوميات ممتلئة أيضًا.
+This PC is also very busy.	هذا الكمبيوتر مشغول جدًا أيضًا.
+The Wi-Fi signal is also weak.	إشارة Wi-Fi ضعيفة أيضًا.
+Your router is also slow to answer.	الراوتر بطيء في الرد أيضًا.
+Replies also go missing between this PC and your router.	تضيع ردود أيضًا بين هذا الكمبيوتر والراوتر.
+The internet is also losing replies.	الإنترنت يفقد ردودًا أيضًا.
+The internet is also slow to answer.	الإنترنت بطيء في الرد أيضًا.
+This PC's own upload is also filling the line.	الرفع من هذا الكمبيوتر يملأ الخط أيضًا.
+Website addresses also can't be found (DNS).	لا يمكن العثور على عناوين المواقع أيضًا (DNS).
+Finding website addresses (DNS) is also slow.	العثور على عناوين المواقع (DNS) بطيء أيضًا.
+This network also wants you to sign in first.	تطلب هذه الشبكة أيضًا تسجيل الدخول أولًا.
+The internet also isn't answering.	الإنترنت لا يرد أيضًا.
+this PC wasn't connected to any network	لم يكن هذا الكمبيوتر متصلًا بأي شبكة
+the router gave this PC no address	لم يعطِ الراوتر هذا الكمبيوتر عنوانًا
+your router wasn't answering, and neither was anything past it	لم يكن الراوتر يرد، ولا أي شيء بعده
+nothing online answered - the router, the modem or your provider	لم يرد شيء على الإنترنت - الراوتر أو المودم أو مزوّد الإنترنت
+nothing past your router answered while the VPN was on	لم يرد شيء بعد الراوتر أثناء تشغيل VPN
+nothing online connected - a firewall, the modem or your provider	لم يتصل شيء بالإنترنت - جدار حماية أو المودم أو مزوّد الإنترنت
+this network wants you to sign in first	تطلب هذه الشبكة تسجيل الدخول أولًا
+website addresses couldn't be found (DNS)	تعذر العثور على عناوين المواقع (DNS)
+finding website addresses (DNS) took {0} ms	استغرق العثور على عناوين المواقع (DNS) {0} مللي ثانية
+this PC's own upload was filling the line	كان الرفع من هذا الكمبيوتر يملأ الخط
+replies went missing between this PC and your router ({0} of the last {1})	ضاعت ردود بين هذا الكمبيوتر والراوتر ({0} من آخر {1})
+the internet lost {0} of the last {1} replies	فقد الإنترنت {0} من آخر {1} ردًا
+join a Wi-Fi network, or check the cable	اتصل بشبكة Wi-Fi أو تحقق من الكابل
+check the cable or the Wi-Fi, then restart the router	تحقق من الكابل أو Wi-Fi، ثم أعد تشغيل الراوتر
+turn the VPN off for a moment: if it works then, it was the VPN	أوقف VPN للحظة: إذا نجح الاتصال فالسبب هو VPN
+open your browser and sign in to this network	افتح المتصفح وسجّل الدخول إلى هذه الشبكة
+disconnect and reconnect; if that doesn't help, try another DNS server	اقطع الاتصال ثم أعده؛ وإن لم ينفع ذلك فجرّب خادم DNS آخر
+pause the upload, or let it finish	أوقف الرفع مؤقتًا أو دعه ينتهي
+My test couldn't tell whether my line loses packets, so there's nothing to report yet. I'll run it again when the trouble is back.	لم يستطع اختباري تحديد ما إذا كان خطي يفقد حزمًا، لذا لا شيء للإبلاغ عنه بعد. سأعيده عندما تعود المشكلة.
+My {0}-minute test found no packet loss on my line, so there's nothing to report yet. I'll run it again when the trouble is back.	لم يجد اختباري لمدة {0} دقيقة أي فقد للحزم على خطي، لذا لا شيء للإبلاغ عنه بعد. سأعيده عندما تعود المشكلة.
+Hi - my internet is losing packets: {0} of {1} got no reply in a {2}-minute test.	مرحبًا - الإنترنت لديّ يفقد حزمًا: {0} من {1} بلا رد في اختبار مدته {2} دقيقة.
+The loss starts on my side, at my Wi-Fi or router, so I'll fix that first.	يبدأ الفقد من جهتي، عند Wi-Fi أو الراوتر، لذا سأصلح ذلك أولًا.
+My test just now ran clean, so please look at those hours.	اختباري الآن كان سليمًا، لذا يرجى النظر في تلك الساعات.
+Can't tell yet	لا يمكن الجزم بعد
+Your router answers normally, so it's past it: the VPN, the line or your provider.	الراوتر يرد بشكل طبيعي، فالسبب بعده: VPN أو الخط أو مزوّد الإنترنت.
+Your router answers normally, so it's past it: the line, your provider or beyond.	الراوتر يرد بشكل طبيعي، فالسبب بعده: الخط أو مزوّد الإنترنت أو ما بعده.
+check the cable or the Wi-Fi, then tell whoever runs this network	تحقق من الكابل أو Wi-Fi، ثم أبلغ من يدير هذه الشبكة
+Counted: the Run lists, the Startup folders and Microsoft Store apps.	المحسوب: قوائم Run ومجلدات بدء التشغيل وتطبيقات Microsoft Store.

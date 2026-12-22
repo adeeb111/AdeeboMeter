@@ -55,7 +55,7 @@ namespace AdeeboMeter
         {
             var d = SecLocksOnly(rowsOf);
             DateTime at; var kev = PcSecure.Load(out at); bool have = kev.Count > 0;
-            d.LastFix = Security.LastHotfix(); d.Patch = PcSecure.PatchRow(DateTime.Now, d.LastFix, kev, have);
+            bool late; d.LastFix = Security.LastHotfix(out late); d.Patch = PcSecure.PatchRow(DateTime.Now, d.LastFix, kev, have, late);
             if (d.Patch[0] == "2" || d.Patch[0] == "1") d.Fix.Add(Tuple.Create("", d.Patch));
             try { d.Apps = PcSecure.AppRows(PcSecure.Installed(), kev, DateTime.Now, have); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security apps: " + e.Message); d.Apps = new List<string[]> { new[] { "3", "Apps with attacked flaws", "couldn't list the installed apps", "", "u" } }; }   /* 19 Dec (T14-3): a failed read is said, never "None found" */

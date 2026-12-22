@@ -40,8 +40,8 @@ namespace AdeeboMeter
         }
         static string[] Row(params string[] a) { return a; }
         // ---------- Settings
-        static readonly string[] SetS0 = { "balanced", "Balanced", AdeeboMeter.L.T("The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.") };
-        static readonly string[] SetSG = { "gamer", "Gamer", AdeeboMeter.L.T("Checks close together. In the background, your games' best regions every 10 s (5 servers); while you play, up to 16 servers every second.") };
+        static readonly string[] SetS0 = { "balanced", "Balanced", AdeeboMeter.L.N("The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.") };
+        static readonly string[] SetSG = { "gamer", "Gamer", AdeeboMeter.L.N("Checks close together. In the background, your games' best regions every 10 s (5 servers); while you play, up to 16 servers every second.") };
         static readonly string[] SetMode = { "Simple", "Pro" };
         /* review 1.1.6 U3 #5: the label can arrive translated - match the English key or its translation */
         static readonly string[] PolicyLabels = { "View", "Internet and DNS check", "BGP and who owns the network", "Switch them off by themselves after", "Day's numbers", "Game ping in the background", "Servers watched in the background", "Every second while a game is open", "Start when a game opens", "Live capture stops after" };
@@ -68,7 +68,7 @@ namespace AdeeboMeter
         static readonly string[] SetS8 = { "5 s", "10 s", "30 s", "Off" };
         static readonly int[] SetN9 = { 5, 10, 30, 0 };
         static readonly string[] SetS10 = { "On", "Off" };
-        static readonly string[] LeaveTools = { AdeeboMeter.L.T("Tools you press"), AdeeboMeter.L.T("Pre-call check: 20 pings to your router and 20 to 1.1.1.1. DNS speed test: 21 name lookups to each server it races (yours, the router, 1.1.1.1, 8.8.8.8, 9.9.9.9 - about 100 in all). Walk test: 20 pings to your router per room. Only when you press them."), "1" };
+        static readonly string[] LeaveTools = { AdeeboMeter.L.N("Tools you press"), AdeeboMeter.L.N("Pre-call check: 20 pings to your router and 20 to 1.1.1.1. DNS speed test: 21 name lookups to each server it races (yours, the router, 1.1.1.1, 8.8.8.8, 9.9.9.9 - about 100 in all). Walk test: 20 pings to your router per room. Only when you press them."), "1" };
         static readonly string[] HistDayNames = { "1 day", "3 days", "7 days", "14 days", "30 days", "60 days", "90 days", "6 months" };
         static readonly string[] CapNames = { "Off", "10 GB", "25 GB", "50 GB", "100 GB", "250 GB", "500 GB" };
         static readonly string[] SetS11 = { "5 min", "15 min", "30 min" };
@@ -101,7 +101,7 @@ namespace AdeeboMeter
             return null;
         }
         static readonly string[] SetSize = { "Small", "Bigger" }, SetWPos = { "Bottom right", "Bottom left", "Top right", "Top left", "Reset" };
-        static readonly string[] SetCorner = { "Quiet", "Quiet + moments", AdeeboMeter.L.T("Follows my view") };
+        static readonly string[] SetCorner = { "Quiet", "Quiet + moments", AdeeboMeter.L.N("Follows my view") };
         // Settings: one list of rows, each in a section and tagged with what it touches; a side menu picks the section,
         // the search box (settingsSearch) shows every match across sections.
         sealed class SetItem
@@ -112,17 +112,17 @@ namespace AdeeboMeter
         const string TagGame = "BACKGROUND · GAME SERVERS", TagPc = "ON THIS PC", TagLan = "BACKGROUND · YOUR NETWORK", TagNet = "BACKGROUND · INTERNET", TagOnline = "ONLINE LOOKUP", TagWin = "ONLY WHILE THIS WINDOW IS OPEN";
         string setSec = "";   /* "" = the question cards (Adeeb, 14 Nov): General first, then the widget, then the rest */
         RoundBox settingsSearch;
-        static string Every(int sec) { return sec <= 0 ? "off" : sec >= 60 && sec % 60 == 0 ? "every " + sec / 60 + " min" : sec >= 60 ? "every " + (sec / 60.0).ToString("0.#", CultureInfo.CurrentCulture) + " min" : "every " + sec + " s"; }   /* bug-hunt L-159: 90 s is 1.5 min */
+        static string Every(int sec) { return sec <= 0 ? AdeeboMeter.L.T("off") : sec >= 60 ? string.Format(AdeeboMeter.L.T("every {0} min"), (sec / 60.0).ToString("0.#", CultureInfo.CurrentCulture)) : string.Format(AdeeboMeter.L.T("every {0} s"), sec); }   /* bug-hunt L-159: 90 s is 1.5 min */
         internal static string SendingNow()
         {
             var l = new List<string>();
-            if (Cfg.GwSec > 0) l.Add("router ping " + Every(Cfg.GwSec));
-            if (Cfg.NetSec > 0) l.Add("internet check " + Every(Cfg.NetSec));
+            if (Cfg.GwSec > 0) l.Add(string.Format(AdeeboMeter.L.T("router check {0}"), Every(Cfg.GwSec)));
+            if (Cfg.NetSec > 0) l.Add(string.Format(AdeeboMeter.L.T("internet check {0}"), Every(Cfg.NetSec)));
             if (Cfg.PinWatch && Cfg.Pins.Count > 0) l.Add(AdeeboMeter.L.T("pinned destination every 30 s"));
             if (Cfg.SiteHist && Cfg.History && Cfg.Pins.Count > 0) l.Add(AdeeboMeter.L.T("pinned sites' connection every 10 min"));
             if (Cfg.AiProbe && Cfg.AgentWatch && Cfg.History) l.Add(AdeeboMeter.L.T("AI service connection every 5 min while an agent works"));
-            if (Games.MonitoredCount() > 0 && Cfg.GameBgSec > 0 && !Cfg.Off("gamer")) l.Add("game ping " + Every(Cfg.GameBgSec));   /* 19 Dec (T46-2): a hidden Gamer Zone sends nothing */
-            if (Cfg.TradeLive && Cfg.TradeHost != "" && !Cfg.Off("trade")) l.Add("broker check " + Every(Trading.Sec) + (Cfg.TradeCrypto ? "" : " in market hours"));
+            if (Games.MonitoredCount() > 0 && Cfg.GameBgSec > 0 && !Cfg.Off("gamer")) l.Add(string.Format(AdeeboMeter.L.T("game server check {0}"), Every(Cfg.GameBgSec)));   /* 19 Dec (T46-2): a hidden Gamer Zone sends nothing */
+            if (Cfg.TradeLive && Cfg.TradeHost != "" && !Cfg.Off("trade")) l.Add(string.Format(Cfg.TradeCrypto ? AdeeboMeter.L.T("broker check {0}") : AdeeboMeter.L.T("broker check {0} in market hours"), Every(Trading.Sec)));
             if (Weather.Active) l.Add(Cfg.WeatherAcc == "better" ? AdeeboMeter.L.T("weather every 6 h") : AdeeboMeter.L.T("weather about every 2 days"));
             { int ph = 0; try { if (Cfg.PhoneStandby) ph = RemotePhones.CountCached; } catch (Exception e) { if (e is OutOfMemoryException) throw; } if (ph > 0) l.Add(AdeeboMeter.L.T("a waiting room for your phone, and a clock check once an hour")); }   /* round 6 TA6-1 */
             // hunt 19 H10-3: the background fetches you turned on are named too - "sends nothing" was said with them on
@@ -270,9 +270,9 @@ namespace AdeeboMeter
             }
             add("Alerts", "Quiet hours", TagPc, () => Cfg.Quiet ? AdeeboMeter.L.T("No alerts between 22:00 and 07:00.") : AdeeboMeter.L.T("Alerts any time of day."), SetOnOff, () => Cfg.Quiet ? 0 : 1, i => { Cfg.Quiet = i == 0; Cfg.Save(); }, () => Cfg.Alerts, "night silent");
             add("Alerts", "Watch and suggest", TagPc, () => Cfg.Watch ? AdeeboMeter.L.T("Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)") : "Off.", SetOnOff, () => Cfg.Watch ? 0 : 1, i => { Cfg.Watch = i == 0; Cfg.Save(); }, null, "suspicious program upload");
-            add("Alerts", "Monthly data cap", TagPc, () => Cfg.CapGB > 0 ? AdeeboMeter.L.T("Warns at 80% of ") + Cfg.CapGB + AdeeboMeter.L.T(" GB (hotspots, metered plans). Counted on this PC from Windows' own counters.") : AdeeboMeter.L.T("Off - usage is still counted in What changed."), CapNames, () => Array.IndexOf(Cfg.CapChoices, Cfg.CapGB), i => { Cfg.CapGB = Cfg.CapChoices[i]; Cfg.Save(); }, null, "data usage limit gb metered");
+            add("Alerts", "Monthly data cap", TagPc, () => Cfg.CapGB > 0 ? AdeeboMeter.L.T("Warns at 80% of ") + Cfg.CapGB + AdeeboMeter.L.T(" GB (hotspots, metered plans). Counted on this PC from Windows' own counters.") : AdeeboMeter.L.T("Off. Usage is still counted in What's happened."), CapNames, () => Array.IndexOf(Cfg.CapChoices, Cfg.CapGB), i => { Cfg.CapGB = Cfg.CapChoices[i]; Cfg.Save(); }, null, "data usage limit gb metered");
             // History & data
-            add("History & data", "History", TagPc, () => Cfg.History ? AdeeboMeter.L.T("One small line a minute plus every change, on this PC only (") + Usage.Mb(HistBytesCached() / 1e6) + AdeeboMeter.L.T(" now; about 15 KB a day once compressed). Powers past days, the week heatmap and 'slower than usual', and Neighbour wars (the Wi-Fi networks Windows lists, once an hour, 7 days).") : AdeeboMeter.L.T("Off: nothing is written to disk (the Neighbour wars log is deleted too) - What changed only remembers the last 2 hours, in memory."), SetOnOff, () => Cfg.History ? 0 : 1, i => { Cfg.History = i == 0; Cfg.Save(); }, null, "time machine record disk");
+            add("History & data", "History", TagPc, () => Cfg.History ? AdeeboMeter.L.T("One small line a minute plus every change, on this PC only (") + Usage.Mb(HistBytesCached() / 1e6) + AdeeboMeter.L.T(" now; about 15 KB a day once compressed). Powers past days, the week heatmap and 'slower than usual', and Neighbour wars (the Wi-Fi networks Windows lists, once an hour, 7 days).") : AdeeboMeter.L.T("Off: nothing is written to disk, and the Neighbour wars log is deleted. What's happened only keeps the last 2 hours, in memory."), SetOnOff, () => Cfg.History ? 0 : 1, i => { Cfg.History = i == 0; Cfg.Save(); }, null, "time machine record disk");
             add("History & data", "Keep history for", TagPc, () => "Every night anything older goes (rolling). 6 months of minutes is still only a few MB (games you watch add a little more) - and before it rolls off, AdeeboMeter writes your six-month review (Toolbox > Six months on your network) to keep or share." + (Policy.MaxHistoryDays > 0 ? AdeeboMeter.L.T(" Your IT team keeps it to ") + Policy.MaxHistoryDays + AdeeboMeter.L.T(" days at most.") : ""), HistDayNames, () => Array.IndexOf(Cfg.HistDayChoices, Cfg.HistoryDays) >= 0 || Policy.MaxHistoryDays == 0 ? Array.FindLastIndex(Cfg.HistDayChoices, d => d <= Cfg.HistoryDays) : -1,   /* an IT limit that isn't one of the choices (5 days): none lit - the help says the real number */ i => { int d = Cfg.HistDayChoices[i]; Cfg.HistoryDays = Policy.MaxHistoryDays > 0 ? Math.Min(d, Policy.MaxHistoryDays) : d; Cfg.Save(); System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { History.Tidy(); } catch (Exception e) { Program.Log(AdeeboMeter.L.T("history tidy: ") + e.Message); } }); }, () => Cfg.History, "days retention");   /* off the window's thread: the six-month review can take seconds */
             // 21 Dec: how long each kind of record stays, and one size limit for all of it (the space block below shows what each takes)
             add("History & data", "Keep records for", TagPc, () => AdeeboMeter.L.T("Events, incidents and their recordings, the daily summary, the line's daily record."), SetKeepRec, () => Array.IndexOf(Keep.RecordMonths, Cfg.KeepRecords), i => { Cfg.KeepRecords = Keep.RecordMonths[i]; Cfg.Save(); keepUseAt = DateTime.MinValue; }, () => Cfg.History, "retention months year events incidents recordings keep");
@@ -442,7 +442,7 @@ namespace AdeeboMeter
             }
             var need = new Size(0, (int)(Math.Max(y, my) + 20 * S)); SetNeed(settingsCanvas, need);
         }
-        static readonly string[] SetPaperOpts = { "App", "Newspaper", "Newspaper, white", AdeeboMeter.L.T("Newspaper, app colours") };
+        static readonly string[] SetPaperOpts = { "App", "Newspaper", "Newspaper, white", AdeeboMeter.L.N("Newspaper, app colours") };
         static readonly string[] SetSecLists = { "Off", "Weekly", "Daily" };
         // AI assistants (Mcp.cs): Off / Look / Look and run checks / Act. Leaving Off copies the setup an assistant needs (the exe
         // and --mcp), in the form Claude Desktop's config uses
@@ -525,7 +525,7 @@ namespace AdeeboMeter
         static int FontIndex() { return Math.Max(0, Array.IndexOf(FontIds, Cfg.TextFont)); }
         static readonly string[] SetHat = { "None", "Cap", "Party hat", "Crown" };
         static readonly string[] WStyle = { "Speed only", "Speed + status", "Speed + apps", "Everyday", "Gamer", "Calls", "Engineer", "Auto", "Markets", "Sports", "Data use", "Weather", "My widget" }, WStyleIds = { "speed", "speedstatus", "speedapps", "everyday", "gamer", "calls", "engineer", "auto", "markets", "sports", "data", "weather", "mine" };
-        static readonly string[] WStyleHint = { AdeeboMeter.L.T("Just the speeds, like DU Meter."), "Speeds plus OK / Busy / Problem.", AdeeboMeter.L.T("Speeds plus the busiest apps."), AdeeboMeter.L.T("The verdict, five dots, CPU, memory, speed."), AdeeboMeter.L.T("Your game's ping, jitter, loss and grade."), AdeeboMeter.L.T("Jitter, loss and delay for calls."), "Router, internet, DNS, retransmits (Pro).", AdeeboMeter.L.T("Follows what you're doing."), AdeeboMeter.L.T("Up to four prices with a little graph."), AdeeboMeter.L.T("Your teams: live scores and what's next."), AdeeboMeter.L.T("Today, this month and your cap."), AdeeboMeter.L.T("Now, next and the hours ahead."), AdeeboMeter.L.T("Up to six readings you pick.") };
+        static readonly string[] WStyleHint = { AdeeboMeter.L.N("Just the speeds, like DU Meter."), "Speeds plus OK / Busy / Problem.", AdeeboMeter.L.N("Speeds plus the busiest apps."), AdeeboMeter.L.N("The verdict, five dots, CPU, memory, speed."), AdeeboMeter.L.N("Your game's ping, jitter, loss and grade."), AdeeboMeter.L.N("Jitter, loss and delay for calls."), "Router, internet, DNS, retransmits (Pro).", AdeeboMeter.L.N("Follows what you're doing."), AdeeboMeter.L.N("Up to four prices with a little graph."), AdeeboMeter.L.N("Your teams: live scores and what's next."), AdeeboMeter.L.N("Today, this month and your cap."), AdeeboMeter.L.N("Now, next and the hours ahead."), AdeeboMeter.L.N("Up to six readings you pick.") };
         static readonly string[] SetUnits = { "Bits (Mb/s)", "Bytes (MB/s)" }, SetDir = { "Both", "Download", "Upload" };
         static readonly string[] GzBg = { "10 s", "30 s", "60 s", "Off" }, GzSrv = { "1", "3", "5" }, GzDays = { "7 days", "14 days", "30 days" };
         static readonly int[] GzBgN = { 10, 30, 60, 0 }, GzSrvN = { 1, 3, 5 }, GzDaysN = { 7, 14, 30 };
@@ -617,40 +617,40 @@ namespace AdeeboMeter
             int m; string list; Sectors.Watch(out m, out list);
             return new[] { AdeeboMeter.L.T("Service board watch"), m > 0 ? string.Format(AdeeboMeter.L.T("A TCP handshake (no data) to each host on your board every {0} min while AdeeboMeter runs, even from the tray."), m) : "Off.", m > 0 ? "1" : "-1" };
         }
-        static readonly string[] LeaveIsp = { AdeeboMeter.L.T("Report for my ISP"), AdeeboMeter.L.T("Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison."), "1" };
-        static readonly string[] LeaveChecks = { AdeeboMeter.L.T("Checks you start"), AdeeboMeter.L.T("Check a destination sends only what you ask for, to where you ask, when you press Check - plus one DNS question for the same name to 1.1.1.1 (8.8.8.8 if that fails) - or, when an IT policy turns online lookups off, to your own DNS server, the second opinion that spots a filter. An IT policy with online_lookups = off sends it to your own DNS server instead."), "1" };
-        static readonly string[] LeaveLive = { "Live capture", AdeeboMeter.L.T("Listens to your own adapter only while you press Start. Nothing is sent; captures are deleted when AdeeboMeter exits."), "-1" };
-        static readonly string[] LeaveNever = { "Never", AdeeboMeter.L.T("No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs."), "0" };
+        static readonly string[] LeaveIsp = { AdeeboMeter.L.N("Report for my provider"), AdeeboMeter.L.N("Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison."), "1" };
+        static readonly string[] LeaveChecks = { AdeeboMeter.L.N("Checks you start"), AdeeboMeter.L.N("Check a destination sends only what you ask for, to where you ask, when you press Check - plus one DNS question for the same name to 1.1.1.1 (8.8.8.8 if that fails) - or, when an IT policy turns online lookups off, to your own DNS server, the second opinion that spots a filter. An IT policy with online_lookups = off sends it to your own DNS server instead."), "1" };
+        static readonly string[] LeaveLive = { "Live capture", AdeeboMeter.L.N("Listens to your own adapter only while you press Start. Nothing is sent; captures are deleted when AdeeboMeter exits."), "-1" };
+        static readonly string[] LeaveNever = { "Never", AdeeboMeter.L.N("No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs."), "0" };
         static readonly string[][] AboutNav = {
-                    new[] { AdeeboMeter.L.T("Open this view"), AdeeboMeter.L.T("Click the tray icon, or press Ctrl+Alt+A from anywhere.") },
-                    new[] { AdeeboMeter.L.T("Back to the corner"), AdeeboMeter.L.T("Esc, minimise, X or Back to corner all close this view and free its memory. The widget keeps watching.") },
-                    new[] { "Quit completely", AdeeboMeter.L.T("Right-click the tray icon and choose Exit. Nothing keeps running - not even a helper.") },
-                    new[] { "Learn anything", AdeeboMeter.L.T("Point at anything with a small ? beside it, then at the ? - a short explanation opens. The × closes it.") },
-                    new[] { "Tune it", AdeeboMeter.L.T("Settings decides how much AdeeboMeter watches in the background - from Penny to Gamer.") } };
+                    new[] { AdeeboMeter.L.N("Open this view"), AdeeboMeter.L.N("Click the tray icon, or press Ctrl+Alt+A from anywhere.") },
+                    new[] { AdeeboMeter.L.N("Back to the corner"), AdeeboMeter.L.N("Esc, minimise, X or Back to corner all close this view and free its memory. The widget keeps watching.") },
+                    new[] { "Quit completely", AdeeboMeter.L.N("Right-click the tray icon and choose Exit. Nothing keeps running - not even a helper.") },
+                    new[] { "Learn anything", AdeeboMeter.L.N("Point at anything with a small ? beside it, then at the ? - a short explanation opens. The × closes it.") },
+                    new[] { "Tune it", AdeeboMeter.L.N("Settings decides how much AdeeboMeter watches in the background - from Penny to Gamer.") } };
         static readonly string[][] AboutTrust = {
-                    new[] { "Readable source", AdeeboMeter.L.T("The whole app is plain source code you can read before you run it, built with the compiler that already ships inside Windows.") },
-                    new[] { AdeeboMeter.L.T("No admin rights"), AdeeboMeter.L.T("It shows only what Windows lets a normal user see. If something is locked, it isn't shown.") },
-                    new[] { AdeeboMeter.L.T("Secure by default"), AdeeboMeter.L.T("Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 or 1.3). One exception: when you ask the TLS inspector for a different name, it accepts a certificate for another name and says so on its page. Inputs are validated; no shell is ever used.") },
-                    new[] { "Light as a feather", AdeeboMeter.L.T("Around 70 small checks a minute on Balanced (about 8 on Penny) in the background. The heavy tools only run while this window is open, and always stop by themselves.") },
-                    new[] { AdeeboMeter.L.T("Leaves no trace"), AdeeboMeter.L.T("Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (a few days, on this PC only) is on unless you switch it off - and one click deletes it.") } };
+                    new[] { "Readable source", AdeeboMeter.L.N("The whole app is plain source code you can read before you run it, built with the compiler that already ships inside Windows.") },
+                    new[] { AdeeboMeter.L.N("No admin rights"), AdeeboMeter.L.N("It shows only what Windows lets a normal user see. If something is locked, it isn't shown.") },
+                    new[] { AdeeboMeter.L.N("Secure by default"), AdeeboMeter.L.N("Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 or 1.3). One exception: when you ask the TLS inspector for a different name, it accepts a certificate for another name and says so on its page. Inputs are validated; no shell is ever used.") },
+                    new[] { "Light as a feather", AdeeboMeter.L.N("Around 70 small checks a minute on Balanced (about 8 on Penny) in the background. The heavy tools only run while this window is open, and always stop by themselves.") },
+                    new[] { AdeeboMeter.L.N("Leaves no trace"), AdeeboMeter.L.N("Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (a few days, on this PC only) is on unless you switch it off - and one click deletes it.") } };
         static readonly string[][] AboutTabs =
         {
-            new[] { "Connections", AdeeboMeter.L.T("Every connection your PC has right now: which app, with whom, on which port. Press Sniff on a row to record just that one for Wireshark.") },
-            new[] { "Your Wi-Fi / cable", AdeeboMeter.L.T("Your Wi-Fi or cable: band, channel, signal, speed, security, who else shares the air, and how healthy the hop to your router is.") },
-            new[] { "What's running", AdeeboMeter.L.T("What each program on your PC does, and whether it's safe to close. It only explains; it never closes anything.") },
-            new[] { "Check a destination", AdeeboMeter.L.T("Type a name, an IP or a URL. It checks every step on the way and says in one sentence where it breaks. Pin the places you check often.") },
-            new[] { "Health check", AdeeboMeter.L.T("Checks the things that quietly cause trouble: restarts, updates, disk space, adapter errors, crowded Wi-Fi, proxy, VPN, DNS, memory and power.") },
-            new[] { "What's happened", AdeeboMeter.L.T("Everything on this PC and network in the last 7 days: notifications, drops, restarts, updates and drives filling up.") },
-            new[] { AdeeboMeter.L.T("How it travels"), AdeeboMeter.L.T("Your connection one layer at a time: the route, your router's address, MTU, the handshake step by step, and with Wireshark the real packets.") },
-            new[] { "Inside Windows", AdeeboMeter.L.T("Which program started which, what each svchost runs, what a program is doing now, and what starts with Windows.") },
-            new[] { "Learn (Ctrl+K)", AdeeboMeter.L.T("Press Ctrl+K anywhere to jump to a page, a program, a term or a protocol.") },
-            new[] { "Live capture", AdeeboMeter.L.T("Wireshark's engine (tshark), only if you have Wireshark installed and only while you press Start. It shows what your traffic is made of, who you talk to by name, and Wireshark's own warnings. It stops by itself.") }
+            new[] { "Connections", AdeeboMeter.L.N("Every connection your PC has right now: which app, with whom, on which port. Press Sniff on a row to record just that one for Wireshark.") },
+            new[] { "Your Wi-Fi / cable", AdeeboMeter.L.N("Your Wi-Fi or cable: band, channel, signal, speed, security, who else shares the air, and how healthy the hop to your router is.") },
+            new[] { "What's running", AdeeboMeter.L.N("What each program on your PC does, and whether it's safe to close. It only explains; it never closes anything.") },
+            new[] { "Check a destination", AdeeboMeter.L.N("Type a name, an IP or a URL. It checks every step on the way and says in one sentence where it breaks. Pin the places you check often.") },
+            new[] { "Health check", AdeeboMeter.L.N("Checks the things that quietly cause trouble: restarts, updates, disk space, adapter errors, crowded Wi-Fi, proxy, VPN, DNS, memory and power.") },
+            new[] { "What's happened", AdeeboMeter.L.N("Everything on this PC and network in the last 7 days: notifications, drops, restarts, updates and drives filling up.") },
+            new[] { AdeeboMeter.L.N("How it travels"), AdeeboMeter.L.N("Your connection one layer at a time: the route, your router's address, MTU, the handshake step by step, and with Wireshark the real packets.") },
+            new[] { "Inside Windows", AdeeboMeter.L.N("Which program started which, what each svchost runs, what a program is doing now, and what starts with Windows.") },
+            new[] { "Learn (Ctrl+K)", AdeeboMeter.L.N("Press Ctrl+K anywhere to jump to a page, a program, a term or a protocol.") },
+            new[] { "Live capture", AdeeboMeter.L.N("Wireshark's engine (tshark), only if you have Wireshark installed and only while you press Start. It shows what your traffic is made of, who you talk to by name, and Wireshark's own warnings. It stops by itself.") }
         };
         static readonly string[][] AboutLinks =
         {
-            new[] { AdeeboMeter.L.T("Ask a question or share an idea"), "straight to Adeeb - no account needed", "app:feedback" },
-            new[] { "Report a bug", AdeeboMeter.L.T("say what you did and what you expected - no account needed"), "app:bug" },
-            new[] { AdeeboMeter.L.T("Source code on GitHub"), "everything AdeeboMeter does can be read there", "https://github.com/adeeb111/AdeeboMeter" },
+            new[] { AdeeboMeter.L.N("Ask a question or share an idea"), "straight to Adeeb - no account needed", "app:feedback" },
+            new[] { "Report a bug", AdeeboMeter.L.N("say what you did and what you expected - no account needed"), "app:bug" },
+            new[] { AdeeboMeter.L.N("Source code on GitHub"), "everything AdeeboMeter does can be read there", "https://github.com/adeeb111/AdeeboMeter" },
         };
         static readonly string[][] Donate =
         {
@@ -689,7 +689,7 @@ namespace AdeeboMeter
                 }
                 y += 100 * S;
                 y = Para(g, AdeeboMeter.L.T("It watches your connection every second and tells you what's wrong and what to do."), x, y, w, sub, Draw.fBody);
-                y = Para(g, AdeeboMeter.L.T("No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off."), x, y, w, ink, Draw.fBodyB);
+                y = Para(g, AdeeboMeter.L.T("No account. No tracking. Accepts no connections from the network. Everything it sends is listed below, and you can switch each one off."), x, y, w, ink, Draw.fBodyB);
 
                 y = Sec(y); y = AboutHead(g, "1", AdeeboMeter.L.T("The corner widget"), x, y, w);
                 y = Para(g, AdeeboMeter.L.T("A faded card in the corner: is everything OK, plus CPU, memory, disk and network. Clicks pass through it. When a window covers it, it folds into a small chip; rest the mouse on it to open."), x, y, w, sub, Draw.fBody);

@@ -394,16 +394,18 @@ namespace AdeeboMeter
             lock (k) { var b = list.FirstOrDefault(x => x.Key == key); if (b == null || b.N < 120) return; gw = b.Gw; net = b.NN >= 120 ? b.Net : double.NaN; }
         }
         // "normally 4 ms to your router, 21 ms to the internet" for the current network, or "" while still learning
-        public static string Normal(string key)
+        internal static string Say(bool shown, string en, params object[] a) { return shown ? L.F(en, a) : string.Format(en, a); }   /* shown = on a page, in your language; checks and reports stay English */
+        public static string Normal(string key, bool shown = false)
         {
             Ensure();
             lock (k)
             {
                 var b = list.FirstOrDefault(x => x.Key == key);
-                if (b == null || b.N < 120) return b == null ? "" : "Still learning what's normal here (" + b.N + " of 120 minutes).";
+                if (b == null || b.N < 120) return b == null ? "" : Say(shown, L.N("Still learning what's normal here ({0} of 120 minutes)."), b.N);
                 double bn = b.NN >= 120 ? b.Net : double.NaN;
                 if (double.IsNaN(b.Gw) && double.IsNaN(bn)) return "";
-                return "Normally " + (double.IsNaN(b.Gw) ? "" : b.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms to your router" + (double.IsNaN(bn) ? "" : " and ")) + (double.IsNaN(bn) ? "" : bn.ToString("0", CultureInfo.CurrentCulture) + " ms to the internet") + " on " + b.Label + ".";
+                string gw = b.Gw.ToString("0", CultureInfo.CurrentCulture), inet = bn.ToString("0", CultureInfo.CurrentCulture);
+                return double.IsNaN(bn) ? Say(shown, L.N("Normally {0} ms to your router on {1}."), gw, b.Label) : double.IsNaN(b.Gw) ? Say(shown, L.N("Normally {0} ms to the internet on {1}."), inet, b.Label) : Say(shown, L.N("Normally {0} ms to your router and {1} ms to the internet on {2}."), gw, inet, b.Label);
             }
         }
     }
@@ -430,13 +432,13 @@ namespace AdeeboMeter
         {
             lock (k) { busyN = busy.Count; return busy.Count >= 8 && idle.Count >= 8 ? Median(busy) - Median(idle) : double.NaN; }
         }
-        public static string Story()
+        public static string Story(bool shown = false)
         {
             int nb; double x = Extra(out nb);
-            if (double.IsNaN(x)) return "Not measured yet - it needs a few minutes of both busy and quiet traffic (" + nb + " busy samples so far).";
-            if (x < 20) return "Your router keeps up: your own downloads and uploads add only " + x.ToString("0", CultureInfo.CurrentCulture) + " ms. Calls won't stutter because of it.";
-            if (x < 80) return "Your own traffic adds " + x.ToString("0", CultureInfo.CurrentCulture) + " ms at the router - noticeable in games and calls during big uploads.";
-            return "Your router adds " + x.ToString("0", CultureInfo.CurrentCulture) + " ms when your PC is busy uploading or downloading - that's why calls stutter during OneDrive syncs or big downloads. A router with \"SQM\" / \"smart queue\" fixes this.";
+            if (double.IsNaN(x)) return Baseline.Say(shown, L.N("Not measured yet - it needs a few minutes of both busy and quiet traffic ({0} busy samples so far)."), nb);
+            if (x < 20) return Baseline.Say(shown, L.N("Your router keeps up: your own downloads and uploads add only {0} ms. Calls won't stutter because of it."), x.ToString("0", CultureInfo.CurrentCulture));
+            if (x < 80) return Baseline.Say(shown, L.N("Your own traffic adds {0} ms at the router - noticeable in games and calls during big uploads."), x.ToString("0", CultureInfo.CurrentCulture));
+            return Baseline.Say(shown, L.N("Your router adds {0} ms when your PC is busy uploading or downloading, so calls can stutter during big ones. A router with \"SQM\" or \"smart queue\" usually helps."), x.ToString("0", CultureInfo.CurrentCulture));
         }
     }
 }

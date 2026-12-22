@@ -26,7 +26,7 @@ namespace AdeeboMeter
             new[] { "crypto", "Locks and keys", "Hashes, keys, signatures, certificates and the padlock - why HTTPS works, and why it breaks." },
             new[] { "windows", "Inside Windows", "What all those processes and services are for." },
             new[] { "apps", "Teams and office apps", "What a call or a sync really does on the network." },
-            new[] { "streaming", "Streaming", "How video reaches you, why it buffers, and whose fault it is - with three games." },
+            new[] { "streaming", "Streaming", "How video reaches you, why it buffers, and which part is slow - with three games." },
             new[] { "investing", "Money & investing", "Bull and bear markets, orders and spreads, dividends, bonds, crypto, inflation, compound growth, budgets and scams - learning, never advice. Seven games." },
             new[] { "labs", "Labs", "Play with how networks behave, with your own numbers." },
             new[] { "games", "Games", "An escape room, catch the thief, packet detective, quick-fire rounds." },

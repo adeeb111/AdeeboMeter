@@ -88,7 +88,7 @@ namespace AdeeboMeter
         // folder (Update.exe) is another app's. A Startup-folder entry is a shortcut: by its name
         internal static bool StartsIt(P p, Startup.Item it)
         {
-            if (it.Off) return false; if (it.Bucket == "StartupFolder") return Mine(p, it.Name);
+            if (it.Off) return false; if (it.Bucket == "StartupFolder" || it.Bucket == "Store") return Mine(p, it.Name);
             string path = AdeeboMeter.Startup.PathOf(it.Command ?? ""), own = p.App.Install != "" && Storage.OwnFolder(p.App.Install) ? p.App.Install.TrimEnd('\\') + "\\" : "";
             if (FullPath(path) && (own != "" || p.Main != "")) return (own != "" && path.StartsWith(own, StringComparison.OrdinalIgnoreCase)) || path.Equals(p.Main, StringComparison.OrdinalIgnoreCase);
             return it.Exe != "" && p.Exes.Contains(it.Exe);
@@ -145,8 +145,8 @@ namespace AdeeboMeter
             /* 21 Dec PC test: a session is kept only once a program is busy - Edge running quietly was "not seen running in 30 days" */
             if (m != null) try { Dictionary<int, string> names; lock (m.L) names = m.PidNames; if (names != null && names.Values.Any(n => Mine(p, n))) p.LastUsed = DateTime.Now; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try { p.Startup = Startup.List().Any(it => StartsIt(p, it)); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            try { var cr = FullView.AppsReadCrashesShared(); if (cr != null && cr.Err == "") p.Crashes = FullView.AppsCountCrashes(cr, exes, a.Install != "" && Storage.OwnFolder(a.Install) ? a.Install : "", main); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            if (p.Crashes > 0) p.Look.Insert(0, string.Format(CultureInfo.InvariantCulture, "crashed {0} times in 30 days", p.Crashes));
+            try { var cr = FullView.AppsReadCrashesShared(); if (cr != null && cr.Err == "") { string own = a.Install != "" && Storage.OwnFolder(a.Install) ? a.Install : ""; p.Crashes = FullView.AppsCountCrashes(cr, exes, own, main); int hung = FullView.AppsCountHangs(cr, exes, own, main); if (hung > 0) p.Look.Insert(0, hung == 1 ? "stopped responding once in 30 days" : string.Format(CultureInfo.InvariantCulture, "stopped responding {0} times in 30 days", hung)); } } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            if (p.Crashes > 0) p.Look.Insert(0, p.Crashes == 1 ? "crashed once in 30 days" : string.Format(CultureInfo.InvariantCulture, "crashed {0} times in 30 days", p.Crashes));
             if (main != "" && p.Signer == "") p.Look.Add("its program has no signature in the file");
             return p;
         }

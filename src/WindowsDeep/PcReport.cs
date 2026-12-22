@@ -19,6 +19,8 @@ namespace AdeeboMeter
         static string F(double v) { return HwSpecs.Fmt(v); }
         static int Lv(string[] r) { int l; return r != null && int.TryParse(r[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out l) ? l : 3; }
         static string[] Verdict(List<string[]> rows) { return rows == null ? null : rows.FirstOrDefault(x => x.Length > 1 && x[1] == "Verdict"); }
+        // 22 Dec: a part that isn't read in the time allowed is a part that couldn't be read - the rows before it stand
+        static string[] Safe(Toolkit.Run run, Func<Toolkit.Run, List<string[]>> f, string what) { return Safe(() => Within.Part(run, "my pc " + what, f), what); }
         static string[] Safe(Func<List<string[]>> f, string what)
         {
             try { return Verdict(f()); }
@@ -34,7 +36,7 @@ namespace AdeeboMeter
             { rows.Add(R(lv, name, val, adv, ev, act)); if (lv == 1 || lv == 2) issues.Add(Tuple.Create(lv, name.TrimEnd(':') + ": " + val, act)); };   /* "Free space on C:" read "Free space on C:: 5% free" */
             Action<string[], string, string> take = (v, title, act) => { if (v != null) add(Lv(v), title, v[2], v[3], v[4], act); else add(3, title, "couldn't be read here", "", "u", act); };
             HwSpecs.Specs s;
-            try { s = HwSpecs.Get(); }
+            try { s = Within.Part(run, "my pc parts", r => HwSpecs.Get()); }
             catch (TimeoutException e) { rows.Add(R(3, "This PC", e.Message, "", "u", "")); return rows; }
 
             // ---------- what it is
@@ -55,12 +57,12 @@ namespace AdeeboMeter
             // ---------- is it held back
             sec("SPEED - IS ANYTHING HOLDING IT BACK?");
             if (run != null) run.Status = L.T("Testing the processor (3 seconds)...");
-            take(Safe(() => HwTools.Cpu(run), "cpu"), "Processor", "tool:cpuheld");
+            take(Safe(run, r => HwTools.Cpu(r), "cpu"), "Processor", "tool:cpuheld");
             if (stop()) return Done(rows, issues, true);
             if (run != null) run.Status = L.T("Measuring memory...");
-            take(Safe(() => HwTools.Ram(run), "ram"), "Memory", "tool:ramcheck");
-            take(Safe(() => HwTools.Gpu(), "gpu"), "Graphics", "tool:gpucheck");
-            List<string[]> hidden = null; try { hidden = HwTools.Hidden(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc hidden: " + e.Message); add(3, "Power plan, start-up and free space", "couldn't be read", "", "u", "tool:hidden"); }   /* hunt 19 T4-3: a part that failed says so */
+            take(Safe(run, r => HwTools.Ram(r), "ram"), "Memory", "tool:ramcheck");
+            take(Safe(run, r => HwTools.Gpu(), "gpu"), "Graphics", "tool:gpucheck");
+            List<string[]> hidden = null; try { hidden = Within.Part(run, "my pc hidden", r => HwTools.Hidden(m)); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc hidden: " + e.Message); add(3, "Power plan, start-up and free space", "couldn't be read", "", "u", "tool:hidden"); }   /* hunt 19 T4-3: a part that failed says so */
             Func<string, string[]> hid = name => hidden == null ? null : hidden.FirstOrDefault(x => x[1].StartsWith(name, StringComparison.Ordinal));
             var pw = hid("Power"); if (pw != null) add(Lv(pw), "Power plan", pw[2], pw[3], pw[4], "tool:hidden");
             var st = hid("Start with Windows"); if (st != null) add(Lv(st), "Starts with Windows", st[2], st[3], st[4], "tool:tidy");
@@ -75,12 +77,12 @@ namespace AdeeboMeter
             var fs = hid("Free space"); if (fs != null) add(Lv(fs), fs[1], fs[2], fs[3], fs[4], "tool:space");
             try
             {
-                var en = PcInside.Endurance("");
+                var en = Within.Part(run, "my pc endurance", r => PcInside.Endurance(""));
                 var life = en.FirstOrDefault(x => x[1] == "Life used"); if (life != null && Lv(life) != 3) add(Lv(life), "SSD life used", life[2], life[3], life[4], "tool:endurance");
                 var pace = en.FirstOrDefault(x => x[1] == "At this pace"); if (pace != null) add(3, "SSD life left", pace[2], pace[3], pace[4], "tool:endurance");
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc endurance: " + e.Message); add(3, "Disk wear", "couldn't be read", "", "u", "tool:endurance"); }
-            List<Tuple<string, string, int>> errs = null; try { errs = HwTools.Errors(30); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc errors: " + e.Message); add(3, "Hardware and power-off errors (30 days)", "couldn't be read", "", "u", "tool:events"); }
+            List<Tuple<string, string, int>> errs = null; try { errs = Within.Part(run, "my pc errors", r => HwTools.Errors(30)); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc errors: " + e.Message); add(3, "Hardware and power-off errors (30 days)", "couldn't be read", "", "u", "tool:events"); }
             if (errs == null) add(3, "Disk errors (30 days)", "couldn't be read", "", "u", "tool:events");
             else
             {
@@ -95,7 +97,7 @@ namespace AdeeboMeter
             {
                 if (run != null) run.Status = L.T("Reading the battery report...");
                 sec("BATTERY");
-                try { foreach (var b in PcHealth.Battery().Where(x => x[1] != "Battery" || x[0] != "3").Take(6)) add(Lv(b), b[1], b[2], b[3], b[4], "tool:battery"); }
+                try { foreach (var b in Within.Part(run, "my pc battery", r => PcHealth.Battery()).Where(x => x[1] != "Battery" || x[0] != "3").Take(6)) add(Lv(b), b[1], b[2], b[3], b[4], "tool:battery"); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc battery: " + e.Message); add(3, "Battery", "couldn't be read", "", "u", "tool:battery"); }
             }
 
@@ -106,12 +108,12 @@ namespace AdeeboMeter
             var rp = hid("Restart waiting"); if (rp != null) add(Lv(rp), rp[1], rp[2], rp[3], rp[4], "tool:winupdate");
             try
             {
-                var cr = PcHealth.Crashes(); var bad = cr.Where(x => x[0] == "1" || x[0] == "2").ToList();
+                var cr = Within.Part(run, "my pc crashes", r => PcHealth.Crashes()); var bad = cr.Where(x => x[0] == "1" || x[0] == "2").ToList();
                 if (bad.Count == 0 && cr.Any(x => x.Length > 4 && x[4] == "u")) add(3, "Crashes and hangs (7 days)", "couldn't be read", "", "u", "tool:crash");   /* review: the Application log didn't answer - not "none" */
                 else add(bad.Count == 0 ? 0 : bad.Max(x => Lv(x)), "Crashes and hangs (7 days)", bad.Count == 0 ? "none" : string.Join(" · ", bad.Take(3).Select(x => x[1] + " " + x[2])), "", "w", "tool:crash");
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc crashes: " + e.Message); add(3, "Crashes and hangs (7 days)", "couldn't be read", "", "u", "tool:crash"); }
-            try { var sv = MoreTools.FailedServices().FirstOrDefault(); if (sv != null) add(Lv(sv), "Windows services (7 days)", sv[2], sv[3], sv[4], "tool:svcfail"); }
+            try { var sv = Within.Part(run, "my pc services", r => MoreTools.FailedServices()).FirstOrDefault(); if (sv != null) add(Lv(sv), "Windows services (7 days)", sv[2], sv[3], sv[4], "tool:svcfail"); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc services: " + e.Message); add(3, "Failed services", "couldn't be read", "", "u", "tool:svcfail"); }
             if (errs != null && errs.Where(e => e.Item1 == "whea" || e.Item1 == "power").All(e => e.Item3 < 0) && errs.Any(e => e.Item1 == "whea" || e.Item1 == "power")) add(3, "Hardware and power-off errors (30 days)", "couldn't be read", "", "u", "tool:events");
             else if (errs != null)
@@ -128,7 +130,7 @@ namespace AdeeboMeter
             sec("WHAT CHANGED LATELY");
             try
             {
-                Doctor.SnapToday(); var dr = Doctor.Analyse(14);
+                var dr = Within.Part(run, "my pc doctor", r => { Doctor.SnapToday(); return Doctor.Analyse(14); });
                 int nBoot = dr.Changes.Count(c => c.Kind == "restart"), nCrash = dr.Changes.Count(c => c.Kind == "crash"), nRest = dr.Changes.Count - nBoot - nCrash;   /* 19 Dec (T145-1): restarts and crashes counted apart from changes */
                 add(3, "Changes in 14 days", dr.Changes.Count == 0 ? "none recorded" : (dr.Capped ? "at least " : "") + nRest + " (updates, drivers, apps, settings, hardware)" + (nCrash > 0 ? " · " + nCrash + " crashes or power losses" : "") + (nBoot > 0 ? " · " + nBoot + " restarts" : ""), "", "w", "doctor");
                 if (dr.Suspect != null) add(1, "Suspect", dr.Suspect.What + " · " + dr.Suspect.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), dr.Why, "w", "doctor");
@@ -141,16 +143,16 @@ namespace AdeeboMeter
             sec("CONNECTIONS");
             var nl = HwTools.NetLinkIssue(m, s);
             add(nl == null ? 0 : Lv(nl), nl == null ? "Network link" : nl[1], nl == null ? (s.NicKind == "" ? "nothing holding your internet back here" : s.NicKind + (s.NicMbps > 0 ? " · " + F(s.NicMbps) + " Mbps" : "") + " - not what's holding your internet back") : nl[2], nl == null ? "" : nl[3], "w", "tool:netcap");
-            try { var u = PcInside.Usb().FirstOrDefault(); if (u != null && u[1] == "Power budget") add(Lv(u), "USB power", u[2], u[3], u[4], "tool:usbtree"); }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc usb: " + e.Message); }
-            try { foreach (var sc in PcInside.Edids().Where(x => x[0] == "0").OrderByDescending(x => x[3] != "" ? 1 : 0).Take(3)) add(   /* T97-1: a screen with advice is never the one cut */sc[3] != "" ? 1 : 0, "Screen: " + sc[1], sc[2], sc[3], sc[4], "tool:edid"); }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc screens: " + e.Message); }
+            try { var u = Within.Part(run, "my pc usb", r => PcInside.Usb()).FirstOrDefault(); if (u != null && u[1] == "Power budget") add(Lv(u), "USB power", u[2], u[3], u[4], "tool:usbtree"); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc usb: " + e.Message); add(3, "USB power", "couldn't be read", "", "u", "tool:usbtree"); }
+            try { foreach (var sc in Within.Part(run, "my pc screens", r => PcInside.Edids()).Where(x => x[0] == "0").OrderByDescending(x => x[3] != "" ? 1 : 0).Take(3)) add(   /* T97-1: a screen with advice is never the one cut */sc[3] != "" ? 1 : 0, "Screen: " + sc[1], sc[2], sc[3], sc[4], "tool:edid"); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc screens: " + e.Message); add(3, "Screens", "couldn't be read", "", "u", "tool:edid"); }
             if (stop()) return Done(rows, issues, true);
 
             // ---------- 1.1.8 plan S: the security check's answer in one row (its own tool has every line)
             if (run != null) run.Status = L.T("Reading this PC's security settings...");
             sec("SECURITY");
-            var ps = Safe(() => PcSecure.Run(m, null), "pcsecure");
+            var ps = Safe(run, r => PcSecure.Run(m, null), "pcsecure");
             if (ps != null) add(Lv(ps), "Is this PC secure?", ps[2], "", "i", "tool:pcsecure"); else add(3, "Is this PC secure?", "couldn't be read here", "", "u", "tool:pcsecure");
             return Done(rows, issues, false);
         }
@@ -162,7 +164,7 @@ namespace AdeeboMeter
             /* review: a part that couldn't be read ("u") means "good shape" can't be said */
             var unread = rows.Where(x => x.Length > 4 && x[0] == "3" && x[4] == "u").Select(x => x[1].ToLowerInvariant()).Distinct().ToList();
             string verdict = worst.Count == 0 && unread.Count > 0 ? "Nothing wrong found - but some parts couldn't be read: " + string.Join(", ", unread.Take(3)) + (unread.Count > 3 ? " +" + (unread.Count - 3) + " more" : "")
-                : worst.Count == 0 ? "Your PC is in good shape: nothing found holding it back, and Windows is stable."   /* hunt 19 T4-3: no claim about parts that weren't judged (a desktop has no battery) */
+                : worst.Count == 0 ? "No problem found: nothing is holding this PC back, and Windows looks stable."   /* hunt 19 T4-3: no claim about parts that weren't judged (a desktop has no battery) */
                 : worst[0].Item1 == 2 ? worst.Count + (worst.Count == 1 ? " thing needs" : " things need") + " attention - the most important: " + worst[0].Item2
                 : worst.Count + (worst.Count == 1 ? " small thing" : " small things") + " to look at - first: " + worst[0].Item2;
             if (worst.Count > 0 && unread.Count > 0) verdict += " · not read: " + string.Join(", ", unread.Take(3)) + (unread.Count > 3 ? " +" + (unread.Count - 3) + " more" : "");   /* T97-5: the unread parts are said with a finding too */

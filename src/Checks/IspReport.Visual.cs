@@ -94,7 +94,7 @@ namespace AdeeboMeter
 
             // ---------------------------------------------------------------- 3. when it happens
             sb.Append("<section><h2>When it happens</h2><p class=\"cap\">Loss by hour of day over the last 7 days, from " + X(v.Game != null ? v.Game.Name : ("the internet checks")) + ". An empty outline is an hour nothing was measured.</p>" + HourSvg(v.Heat));
-            string grid = WeekSvg(); if (grid != "") sb.Append("<h3>Each day, hour by hour</h3><p class=\"cap\">Rough minutes (loss or no answer) in each hour. A band at the same hours every day is a busy network, not a broken one; scattered marks point to a line or equipment fault. An empty outline is an hour nothing was measured.</p>" + grid);
+            string grid = WeekSvg(); if (grid != "") sb.Append("<h3>Each day, hour by hour</h3><p class=\"cap\">Rough minutes in each hour: the router answered, but the line past it lost replies or was slow. A band at the same hours every day is a busy network, not a broken one; scattered marks point to a line or equipment fault. An empty outline is an hour nothing was measured.</p>" + grid);
             sb.Append("</section>");
 
             // ---------------------------------------------------------------- 4. two routes
@@ -216,7 +216,7 @@ namespace AdeeboMeter
             sb.Append("<text x=\"0\" y=\"" + (H - 18) + "\" fill=\"" + Mut + "\">0%</text></svg>");
             return sb.ToString();
         }
-        // 7 days x 24 hours of rough minutes (loss >= 2% or no internet answer), from History's minutes
+        // 7 days x 24 hours of the line's rough minutes (Passport.LineBad: the router answered, the line didn't keep up), from History's minutes
         static string WeekSvg()
         {
             if (!Cfg.History) return "";
@@ -225,7 +225,7 @@ namespace AdeeboMeter
             {
                 History.Day day; try { day = History.Load(DateTime.Today.AddDays(-6 + d)); } catch (Exception e) { if (e is OutOfMemoryException) throw; continue; }
                 if (day == null) continue;
-                foreach (var row in day.M) { if (row.Length < 12) continue; int hr = Math.Max(0, Math.Min(23, (int)(row[0] / 3600))); if (double.IsNaN(row[11]) && double.IsNaN(row[6])) continue;   /* the internet check was off: nothing measured, not rough */ any = true; seen[d, hr] = true; if ((!double.IsNaN(row[11]) && row[11] >= 2) || double.IsNaN(row[6])) cells[d, hr]++; }
+                foreach (var row in day.M) { if (row.Length < 12) continue; int hr = Math.Max(0, Math.Min(23, (int)(row[0] / 3600))); if (double.IsNaN(row[11]) && double.IsNaN(row[6])) continue;   /* the internet check was off: nothing measured, not rough */ any = true; seen[d, hr] = true; if (Passport.LineBad(row)) cells[d, hr]++; }
             }
             if (!any) return "";
             int W = 860, cw = 30, ch = 22, x0 = 46, H = 7 * ch + 26; int mx = 1; foreach (var c in cells) mx = Math.Max(mx, c);

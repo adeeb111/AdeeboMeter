@@ -97,7 +97,13 @@ $am = (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstal
 & $am --tool what_happened when="2026-12-20 21:30" | Out-String
 ```
 
-Keep `| Out-String`. AdeeboMeter is a window program, and PowerShell doesn't wait for one unless its output is read. The exit code is 0 for an answer, 1 for a refusal and 2 for a wrong question.
+Keep `| Out-String`. AdeeboMeter is a window program, and PowerShell doesn't wait for one unless its output is read. The exit code is 0 for an answer, 1 when it isn't allowed, 2 for a wrong question and 3 when there is no answer now: closed, busy, a limit, or a check that didn't finish. A problem AdeeboMeter found is still an answer: read its `level`.
+
+- `--json` anywhere makes errors and plain-text answers JSON as well.
+- `--tool help incidents` explains one question, with its inputs.
+- A wrong input is refused with the right ones and an example. A number outside its range is brought in, and `adjusted` in the answer says so.
+- `null` means not measured, never 0. A time without an offset is the PC's local time.
+- Long lists take `limit` and `skip`: go on with `next_skip` until it is `null`. For the checks, ask `list_checks find=dns brief=true`, then `id=dig` for one in full.
 
 ## See what you may ask
 
@@ -137,23 +143,23 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `what_happened` | yesterday, last night, or around a time: incidents, changes, busiest programs and agents in one call | `when` `hours` | seconds |
 | `status` | is something wrong this minute | none | instant |
 | `pc_report` | is this PC healthy | none | 10-30 s |
-| `recent_events` | the last hours, newest first | `hours` | instant |
+| `recent_events` | the last hours, newest first | `hours` `limit` `skip` | instant |
 | `my_internet` | who this PC talks to now | none | instant |
-| `history_day` | one day's raw list | `date` | instant |
+| `history_day` | one day's raw list | `date` `limit` `skip` | instant |
 | `events_since` | follow events without missing or repeating one | `after` `severity` `limit` | instant |
-| `incidents` | problems grouped; one in full with its seconds | `state` `days` `id` `seconds` `page` | instant |
+| `incidents` | problems grouped; one in full with its seconds | `state` `days` `id` `seconds` `page` `limit` `skip` | instant |
 | `compare` | is this slower than yesterday, last week or usual | `metric` `a` `b` | seconds |
 | `seen_before` | is this recurring, and what fixed it before | `kind` `id` | seconds |
-| `differences` | what changed before it broke | `before` `hours` | seconds |
+| `differences` | what changed before it broke | `before` `hours` `limit` `skip` | seconds |
 | `incident_file` | read an incident's recording yourself | `id*` | instant |
 | `daily_summary` | the daily check's lines | `days` | instant |
 | `networks` | what is normal on this network, by hour | none | seconds |
 | `parts` | is the battery, disk or memory wearing out or replaced | none | instant |
-| `sessions` | how a game, a call or a program ran | `app` `kind` `days` | seconds |
+| `sessions` | how a game, a call or a program ran | `app` `kind` `days` `limit` `skip` | seconds |
 | `app_compare` | worse since its update? a program before and after | `app*` `other` `days` | seconds |
 | `storage_growth` | what fills the disk over months | `drive` `months` | seconds |
 | `sites` | a pinned site's record | `site` `days` | seconds |
-| `security_events` | what changed that matters for security | `hours` | seconds |
+| `security_events` | what changed that matters for security | `hours` `limit` `skip` | seconds |
 | `app_passport` | everything kept about one installed app | `app*` | seconds |
 | `gpu_now` | who holds the graphics card, is it held back | none | seconds |
 | `hardware_now` | what limits this hardware | `part` | seconds |
@@ -165,7 +171,7 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `devices_and_drivers` | what is plugged in, with driver versions | none | instant |
 | `readiness` | poll cheaply while you wait (cursor) | `mode` `cursor` | instant |
 | `agents` | AI agents running now and what each uses | none | instant |
-| `agent_history` | which agent slowed the PC, crashed or left processes | `agent` `days` | seconds |
+| `agent_history` | which agent slowed the PC, crashed or left processes | `agent` `days` `limit` `skip` | seconds |
 | `ai_cost` | agent hours, energy, tokens, plans per day | `days` | seconds |
 | `can_i_start` | before a build, tests, a model or a big download | `work*` `size_gb` `workers` | instant |
 | `activity` | is the person gaming, in a call or away | none | instant |
@@ -176,8 +182,8 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `anomalies` | what is unusual now for this hour | `top` | seconds |
 | `coverage` | was the app recording then | `hours` | seconds |
 | `isp_passport` | is it a recurring provider problem: months of line quality | `months` | seconds |
-| `app_history` | which programs kept the PC busy, by hour | `app` `days` | seconds |
-| `list_checks` | ids and inputs for run_check | none | instant |
+| `app_history` | which programs kept the PC busy, by hour | `app` `days` `limit` `skip` | seconds |
+| `list_checks` | ids and inputs for run_check | `find` `id` `brief` `limit` `skip` | instant |
 | `diagnoses` | was this already diagnosed today | `window_minutes` | instant |
 
 **Look and run checks 9 questions**

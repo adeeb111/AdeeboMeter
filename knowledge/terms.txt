@@ -33,7 +33,7 @@ friendly: DNS
 cat: term
 close: -1
 tag: The internet's phone book.
-what: Turns names like github.com into addresses computers can dial.
+what: Turns names like github.com into the addresses PCs use.
 how: Times a real lookup to the DNS server Windows is using, skipping the cache.
 why: If DNS is slow, every new website waits before it even starts loading.
 without: Slow or failing DNS feels like 'the internet is broken' even when the link is fine. On VPN, DNS goes through the tunnel.
@@ -155,7 +155,7 @@ close: -1
 tag: Who's keeping the processor busy.
 what: The apps using the most processor time right now, all their processes added up.
 how: Process CPU time compared between two reads.
-why: Finds the culprit when the fan spins up.
+why: Shows what is keeping the PC busy when the fan spins up.
 without: Antivirus and indexing spikes come and go; an app stuck high is the one to close.
 
 == step.DNS
@@ -486,7 +486,7 @@ tag: Your radio and its neighbours.
 what: Signal, channel and how many other access points share your channel.
 how: Read from Windows (netsh) - no scanning by AdeeboMeter.
 why: Crowded channels and weak signal are the top cause of slow Wi-Fi.
-without: Signal under 50% or many neighbours on your channel: move closer, or use 5 GHz.
+without: Signal under 50%: move closer or use a cable. Many neighbours on your channel: use 5 GHz.
 
 == hc.Proxy
 friendly: Proxy
@@ -556,7 +556,7 @@ tag: The wired link.
 what: Your Ethernet adapter and the speed it agreed with the switch or dock.
 how: Read from the adapter itself.
 why: Cable is the steadiest link there is - if it's slow, the cable, port or dock is the suspect.
-without: Anything below 1 Gb/s on a modern network means a worn cable, an old port or a cheap dock.
+without: Below 1 Gb/s usually means a worn cable, or a port, dock or device at the other end that only does 100 Mb/s.
 
 == link.Network (SSID)
 friendly: SSID
@@ -874,7 +874,7 @@ cat: term
 close: -1
 tag: Switch between the light and dark look.
 what: Flips AdeeboMeter between day (light) and night (dark).
-how: Click it, or Tab to it and press Space. Settings > Theme can also follow Windows automatically.
+how: Click it, or Tab to it and press Space. Settings › General can make the theme follow Windows.
 why: Dark is easier on the eyes at night; light reads better in bright rooms.
 without: -
 
@@ -883,7 +883,7 @@ friendly: Channel width
 cat: term
 close: -1
 tag: How wide your lane is.
-what: How much radio spectrum your connection uses: 20, 40, 80 or 160 MHz.
+what: How much radio spectrum your connection uses: 20, 40, 80 or 160 MHz, and up to 320 MHz on Wi-Fi 7 (6 GHz band).
 how: Read from the access point's own announcements (beacon information elements) through Windows' Wi-Fi API.
 why: Wider lanes carry more data - double the width, roughly double the top speed.
 without: 20 MHz on 5 GHz is slow; wide channels are also more likely to bump into neighbours.
@@ -1155,7 +1155,7 @@ close: -1
 tag: What to change, if anything, to make your Wi-Fi better.
 what: Suggestions worked out from your Wi-Fi: a quieter channel for your router, a better band, an access point closer to you, Windows' Wi-Fi power saving.
 how: Compares the channels your neighbours use (signal-weighted), looks for your own network on 5 GHz, and reads Windows' power plan (read-only).
-why: Most slow Wi-Fi is fixed by one setting - the right channel or band - not a new router.
+why: One setting - the right channel or band - often fixes slow Wi-Fi without a new router.
 without: When location is off for desktop apps, Windows hides the neighbour scan; the advisor then says so and only checks power saving.
 
 == link.HEALTH
@@ -1586,7 +1586,7 @@ tag: This PC doesn't let AdeeboMeter see it.
 what: A value AdeeboMeter couldn't read - hidden by Windows (Wi-Fi details without location permission), admin-only, or not measured yet.
 how: Said plainly instead of guessed.
 why: A missing fact is better than a made-up one.
-without: The Hardware & health page has "What can AdeeboMeter see here?" - it lists what IT allows on this PC.
+without: The Health page (My PC) has "What can AdeeboMeter see here?" - it lists what IT allows on this PC.
 
 == guide.whats
 friendly: What's wrong?
@@ -1652,7 +1652,7 @@ without: dig asks one server at a time.
 friendly: Before / after snapshot
 cat: term
 close: -1
-tag: What changed when I switched?
+tag: Compare before and after a switch.
 what: Takes a snapshot of adapter, addresses, gateway, DNS, VPN, proxy, MTU and response times; run it again after one change (VPN on, dock, Wi-Fi to cable) and it lists exactly what changed.
 how: Read from Windows and what AdeeboMeter already measures; kept in memory until AdeeboMeter closes.
 why: "It breaks when I connect the VPN" - this shows what the VPN actually changed.
@@ -1676,7 +1676,7 @@ tag: Are my sites fine right now?
 what: Walks each site you pinned in Check a destination: name, HTTPS port and how long its certificate has left.
 how: One DNS question, one TCP connection and one TLS handshake per site.
 why: Your own short watchlist, checked in seconds.
-without: Pin sites in Investigate › Check a destination.
+without: Pin sites in My Internet › Check a destination.
 
 == tb.shares
 friendly: Shared folders (SMB)
@@ -1855,7 +1855,7 @@ close: -1
 tag: Is IPv6 broken here?
 what: Opens one connection over each to the same site and compares.
 how: Opens one connection over each to the same site and compares.
-why: Broken IPv6 makes every site wait a moment before falling back to IPv4.
+why: Broken IPv6 makes every site that has an IPv6 address wait a moment before falling back to IPv4.
 without: One connection each.
 
 == tb.proxy
@@ -2219,7 +2219,7 @@ why: "Is it my internet?" usually starts here. Testing to a city also answers "i
 without: Open a speed-test website in your browser.
 
 == tb.ispreport
-friendly: Report for my ISP
+friendly: Report for my provider
 cat: term
 close: -1
 tag: The evidence a provider's support desk asks for, ready to send.
@@ -2726,7 +2726,7 @@ tag: What Group Policy applied to you.
 what: Runs gpresult /r for your user: last applied, from which controller, applied and filtered-out policies, your groups.
 how: Runs gpresult /r for your user: last applied, from which controller, applied and filtered-out policies, your groups.
 why: Explains why a setting is forced, or why a policy didn't reach you.
-without: Read-only; the computer side needs admin.
+without: It only looks. Parts about the PC as a whole need admin rights.
 
 == tb.certs
 friendly: Expiring certificates
@@ -2805,7 +2805,7 @@ close: -1
 tag: Who announces IPv6 here?
 what: Lists the routers and prefixes Windows learned from router advertisements on each network.
 how: Lists the routers and prefixes Windows learned from router advertisements on each network.
-why: Two IPv6 routers on a home or office LAN is often a rogue device - traffic may go to it.
+why: Two IPv6 routers can be normal (a mesh, a second gateway) or a device that shouldn't be one - then traffic may go to it.
 without: Read from Windows' own state; nothing is sent.
 
 == tb.rlisten
@@ -3336,7 +3336,7 @@ tag: A polite, measured, devastating letter to your provider.
 what: Writes a letter from History: outages, how long they lasted, how smooth the line was, the slowest hour and recent speed tests. If your own Wi-Fi was slow too, the letter says so.
 how: Read from History on this PC. Nothing is sent - you copy it into an email or a support chat.
 why: Numbers get answers. Complaints get scripts.
-without: Needs at least an hour of History. For hop-by-hop proof, add Report for my ISP.
+without: Needs at least an hour of History. For the path step by step, add Report for my provider.
 
 == tb.fullspeed
 friendly: Is this PC running at full speed?
@@ -3664,7 +3664,7 @@ friendly: Compound growth
 cat: term
 close: -1
 tag: What a start amount and monthly additions grow to at a steady rate.
-what: Monthly compounding; real returns go up and down. Not advice. Pure arithmetic, nothing sent.
+what: Growth a year is what the money really grows in one year: 8% on 10,000 is 10,800. Real returns go up and down. Not advice. Pure arithmetic, nothing sent.
 how: Pure arithmetic, nothing sent.
 why: What a start amount and monthly additions grow to at a steady rate.
 without: Offline.
@@ -4156,7 +4156,7 @@ close: -1
 tag: Who runs a network number (AS), and who it connects to.
 what: Reads the public routing registries for one AS: its name, country, the address blocks it announces and its neighbours.
 how: A few public lookups, only when you press Run.
-why: Shows which company really carries a route - your ISP, a transit network or the site's own.
+why: Shows which company carries a route: your provider, a network in between or the site's own.
 without: Needs the internet.
 
 == tb.bsod
@@ -4246,7 +4246,7 @@ close: -1
 tag: Each PCIe device's link speed and width, against what it could do.
 what: Reads the negotiated link of every PCIe device (graphics card, NVMe drive, network card) and its maximum, with a bandwidth calculator.
 how: Reads what Windows reports - nothing is sent.
-why: A card running at x4 instead of x16, or Gen 1 instead of Gen 4, is a slot or setting problem you can fix.
+why: A card running at x4 instead of x16, or Gen 1 instead of Gen 4, while it's busy, can be a slot or setting problem you can fix. An idle card drops its link to save power - that's normal.
 without: Offline.
 
 == tb.pcsecure

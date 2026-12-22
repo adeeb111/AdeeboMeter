@@ -422,7 +422,7 @@ namespace AdeeboMeter
                 var t0 = new DateTime(2026, 12, 1, 14, 2, 0); Func<Outages.O> o = () => new Outages.O { From = t0, To = t0.AddMinutes(8) };
                 var noWlan = new List<DateTime>(); var noMine = new HashSet<string>();
                 if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(-1), Lv = 2, Kind = "gw", Text = "x" } }, noWlan, noMine) != "router") throw new InvalidOperationException("router silent at the start");
-                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(5), Lv = 1, Kind = "gw", Text = "Gateway latency jumped to 80 ms (normally 3 ms)" } }, noWlan, noMine) != "") throw new InvalidOperationException("a latency note isn't a silent router");
+                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(5), Lv = 1, Kind = "gw", Text = "Your router got slow: 80 ms (normally 3 ms)" } }, noWlan, noMine) != "") throw new InvalidOperationException("a latency note isn't a silent router");
                 if (new Outages.O { Cause = "router" }.Counts || Outages.CauseText("router") == "") throw new InvalidOperationException("router: listed, not counted");
                 if (!Outages.ByUser("The network is disconnected by the user.") || !Outages.ByUser("Le réseau a été déconnecté par l'utilisateur.") || Outages.ByUser("The driver reset the adapter.") || Outages.ByUser(null)) throw new InvalidOperationException("Wi-Fi off by the user");
                 if (!Outages.ByUser("\u7f51\u7edc\u88ab\u7528\u6237\u65ad\u5f00\u3002") || Outages.ByUser("\u7528\u6237\u672a\u54cd\u5e94") || Outages.ByUser("\u0644\u0645 \u064a\u0633\u062a\u062c\u0628 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645") || !Outages.ByUser("\u062a\u0645 \u0642\u0637\u0639 \u0627\u0644\u0634\u0628\u0643\u0629 \u0628\u0648\u0627\u0633\u0637\u0629 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645")) throw new InvalidOperationException("by the user, not just the word user (zh/ar)");
@@ -436,7 +436,7 @@ namespace AdeeboMeter
                 var g = new GuideRun(); g.LinkDead = true; g.Conclude(2, "Your router doesn't answer.");
                 Decide.Apply("whats", new Dictionary<string, string> { { "out_now", "01:12" }, { "provider_reported", "Example Cable · 01:05" } }, g);
                 if (g.Finding != "Your router doesn't answer." || !g.ObservedCopy().Any(x => x[3].Contains("start there"))) throw new InvalidOperationException("a dead router must lead, not the provider: " + g.Finding);
-                if (!Decide.IsGwMoved("The gateway 192.168.1.1 moved to another device (a → b)") || Decide.IsGwMoved("Gateway latency jumped to 80 ms (normally 3 ms)")) throw new InvalidOperationException("gw moved");
+                if (!Decide.IsGwMoved("The gateway 192.168.1.1 moved to another device (a → b)") || Decide.IsGwMoved("Your router got slow: 80 ms (normally 3 ms)")) throw new InvalidOperationException("gw moved");
                 var rows = new List<string[]> { new[] { "0", "Last 24 hours", "3 roams · 1 drop", "", "w" }, new[] { "6", "", "time      event", "", "" },
                     new[] { "6", "", "10:00:00  Wi-Fi roamed to another access point (ch 36, signal 70%, from aa:bb:cc:00:00:01 to aa:bb:cc:00:00:02) (and 4 more like it in the last minutes)", "", "" },
                     new[] { "6", "", "10:05:00  Le Wi-Fi a changé de point d'accès (ch 36, signal 70%, from aa:bb:cc:00:00:02 to aa:bb:cc:00:00:01)", "", "" },
@@ -540,7 +540,7 @@ namespace AdeeboMeter
                 var h2 = fresh("203.0.113.1"); gw(h2, 3, 3); net(h2, 3, 20, 7); gw(h2, 3, X); net(h2, 3, X, 7);
                 if (quiets(h2) != 1 || counted(h2) != 1 || h2.Events.Recent(300).Any(e => e.Kind == "gw" && e.Lv == 2)) bad.Add("a silent public first hop was blamed as your router");
                 gw(h2, 3, X); lv = h2.JudgeForTest(out head);
-                if (head == string.Format(L.T("Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause."), L.T("local network"))) bad.Add("headline: a provider's first hop blamed as your router");
+                if (head == string.Format(L.T("Your router isn't answering, and neither is anything past it. Check the {0}, then restart the router."), L.T("local network"))) bad.Add("headline: a provider's first hop blamed as your router");
                 var t0 = DateTime.Now;
                 if (!Alerts.RouterNoted(t0, t0.AddSeconds(1)) || Alerts.RouterNoted(t0, t0.AddMinutes(5)) || Alerts.RouterNoted(DateTime.MinValue, t0) || Alerts.RouterNoted(t0.AddSeconds(2), t0)) bad.Add("alert: the router note");
                 if (Alerts.InetDownText(true).IndexOf("router isn't answering", StringComparison.Ordinal) < 0 || Alerts.InetDownText(false).IndexOf("provider", StringComparison.Ordinal) < 0) bad.Add("alert: wording");
@@ -567,7 +567,7 @@ namespace AdeeboMeter
                 // 7. plain words first: the internet answers but names don't
                 var d = fresh("192.168.1.1"); gw(d, 3, 3); lock (d.L) d.NetIcmpEver = true; net(d, 3, 20, 7); lock (d.L) { d.DnsFailedLast = true; d.Dns.Add(X); }
                 lv = d.JudgeForTest(out head);
-                if (lv != 2 || head != L.T("Sites won't open by name - DNS isn't answering.")) bad.Add("DNS headline: " + lv + ": " + head);
+                if (lv != 2 || head != L.T("Websites may not open: the service that finds their addresses (DNS) isn't answering.")) bad.Add("DNS headline: " + lv + ": " + head);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("outages: the Live service's list reads, your provider and country match, the world outline loads", () =>

@@ -228,7 +228,7 @@ namespace AdeeboMeter
                 MsLabel(g, "clock", L.T("What changed in 24 hours"), cl.X + 16 * S, cl.Y + 14 * S);
                 float ry = cl.Y + 44 * S;
                 if (!Cfg.SecWatch) MsLink(g, secviewCanvas, L.T("Watch my security is off - turn it on") + " ›", cl.X + 16 * S, ry + 8 * S, delegate { OpenSettingsAt("History & data"); });
-                else if (shown == 0) Txt(g, msVer < 0 ? L.T("Reading...") : SecWatch.FirstSeen("base|start") > DateTime.Now.AddHours(-24) || SecWatch.FirstSeen("base|start") == DateTime.MinValue ? L.T("It started watching less than a day ago. Changes from now on show here.") : L.T("Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone."), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
+                else if (shown == 0) Txt(g, msVer < 0 ? L.T("Reading...") : FirstDay(SecWatch.FirstSeen("base|start"), DateTime.Now) ? L.T("It started watching less than a day ago. Changes from now on show here.") : L.T("Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone."), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
                 foreach (var e in ch.Take(shown))
                 {
                     var rr2 = new RectangleF(cl.X + 10 * S, ry, cl.Width - 20 * S, rowH - 4 * S);

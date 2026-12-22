@@ -21,6 +21,7 @@ Your PC. Your network. Human-readable. Agent-ready. Your apps, your security and
 - Six more PC checks (full speed, weak charger, what woke this PC, headset in calls, camera and microphone use, browser extensions) and one for slow AI on this PC. 254 tools in all.
 - Easy to read text: Atkinson Hyperlegible, a type made for tired or weak eyes, in Settings > Text.
 - For AI assistants: history, incidents, before and after, the graphics card, hardware, app passports and flows can be asked over MCP, from the Terminal (`am`) or with `AdeeboMeter.exe --tool`. Off until you turn it on.
+- An assistant can now ask `capabilities` (what AdeeboMeter can answer), `what_happened` (any past time) and `diagnose`. Answers say how far to trust them and what wasn't measured. One setup path keeps working after an update, and adeebometer.com/agents.html explains the setup.
 - My storage (My PC): what fills a drive, as a map you click into, and where space can come back - Downloads, the Recycle Bin, temp files, big files untouched for 6 months, and each app's install, cache and data. It deletes nothing and says what it can't see.
 - Weekly drive check: each local drive is walked once a week while the PC is idle and plugged in (one slow thread in Windows' background mode, paused while you use the PC, play, or the CPU or disk is busy), or at once with Scan now. A walk that stops goes on later from where it stopped. It never opens a file's contents, never goes inside a folder that's only in the cloud, and skips cloud drive letters. Settings > Background checks turns it off.
 - From the checks: when a drive fills up (a chart and a date), what grew since the last check, cloud folders (only in the cloud vs kept on this PC), probable leftovers of removed apps (unchanged for 60 days; Open folder or Not a leftover), the biggest folders, code folders and games and virtual disks. My apps reads every drive's check and marks apps that grew; Home shows a line when a drive is nearly full or filling within 3 months; Ctrl+K answers "what's eating my disk?"; What's happened gets a line per check.
@@ -49,6 +50,14 @@ Your PC. Your network. Human-readable. Agent-ready. Your apps, your security and
 - Calculators, on the PC and on the phone page: bits and bytes read the same way everywhere, one strict reader for numbers and prices, "1 day a year" and "1 TB per quarter" read by their period, several fees add up, and long tons, dBW, 16x16 and 80+80 MHz are understood or refused by name.
 - Website: the phone page's calculators match the PC, the Microsoft Store button shows in French, Spanish, Arabic and Bengali, and tables and long links no longer run off a phone's screen.
 - My storage: hard links counted once, sparse and compressed files at their size on disk, long paths.
+- "X uses the most" names a program only after a real reading, and only when it explains a fair share of the load. Windows' own parts are called by a plain name and never something to close.
+- An app's memory is the figure Task Manager shows, the same on every page; it used to be counted two to three times too high.
+- A wrong clock can't delete history or invent an outage any more: until the date is believable, nothing is deleted by age.
+- Hotel and café sign-in pages, a VPN that drops for a moment and a PC that slept are told apart from a real outage.
+- A portable copy on a stick that can't be written to no longer writes into the installed copy's data.
+- Numbers that can be read two ways ("5.000", "50,45") are asked about instead of guessed, on the PC and on the phone page.
+- The first opening of a page is ready sooner, the top bar fits in every language, and an update no longer finds the old copy still closing.
+- Phone page: Back returns to the screen before, typed numbers stay, and an old tab says which day its result is from.
 
 ## 1.1.8 (2026-12-06)
 

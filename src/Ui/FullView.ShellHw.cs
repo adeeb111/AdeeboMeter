@@ -58,7 +58,8 @@ namespace AdeeboMeter
         int HwInfo(List<string> a, ShCtx c)
         {
             if (a.Contains("--help") || a.Contains("-h")) { OL(c, "hwinfo [cpu|mem|disk|board|screens|errors] [-j] - what's inside this PC and what holds it back: the processor's speed now, resting, driver time, threads waiting; memory in use, compressed, paging and each stick's speed; disks; board, BIOS, Secure Boot; screens and their refresh; hardware errors in 30 days. Fans, core temperatures and CPU watts need admin - not read. Reads only."); return 0; }
-            string part = new[] { "cpu", "mem", "disk", "board", "screens", "errors" }.FirstOrDefault(a.Contains) ?? "";
+            string part = new[] { "cpu", "mem", "disk", "board", "screens", "errors" }.FirstOrDefault(a.Contains) ?? "", no = a.FirstOrDefault(z => z != part && z != "-j" && z != "--json");
+            if (no != null) { Err(c, "hwinfo: no part \"" + no + "\" - one of: cpu, mem, disk, board, screens, errors"); return 2; }
             var hs = HwLive.Specs();
             var f = HwLive.GetFacts(false); var l = HwLive.Get(3); var g = part == "" ? GpuNow.Get(5) : null;
             if (a.Contains("-j") || a.Contains("--json")) { OL(c, AdeeboMeter.Json.Write(HwLive.ToDict(part, hs, f, l, g))); ToolLevel(null, HwLive.Rows(part, hs, f, l, g), -1); return 0; }   /* 21 Dec: $LEVEL as without -j */

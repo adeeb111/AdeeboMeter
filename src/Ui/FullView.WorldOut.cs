@@ -259,7 +259,7 @@ namespace AdeeboMeter
             foreach (var o in here)
             {
                 bool rep = prov.Concat(ctry).Any(e => e.Start <= (o.Ongoing ? to : o.To) && e.End >= o.From);
-                evs.Add(Tuple.Create(rep ? 0 : 1, o.From, o.From.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (o.Ongoing ? " - " + L.T("no internet, now") : "-" + o.To.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + L.T("no internet")), rep ? L.T("Reported at the same time - so it wasn't you") : L.T("Nothing reported - look at your Wi-Fi or router")));
+                evs.Add(Tuple.Create(rep ? 0 : 1, o.From, o.From.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (o.Ongoing ? " - " + L.T("no internet, now") : "-" + o.To.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + L.T("no internet")), rep ? L.T("Reported at the same time - probably not your side") : L.T("Nothing reported - it may be your line, router or Wi-Fi")));
             }
             foreach (var e in prov.Concat(ctry).Where(e => !here.Any(o => e.Start <= (o.Ongoing ? to : o.To) && e.End >= o.From)))
                 evs.Add(Tuple.Create(2, e.Start, OutWhen(e.Start) + " - " + e.Name, L.T("This PC didn't notice")));

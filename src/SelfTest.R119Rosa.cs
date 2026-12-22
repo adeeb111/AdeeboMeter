@@ -30,10 +30,10 @@ namespace AdeeboMeter
                     var r = new GuideRun(); Investigate.Whats(x, r, delegate { });
                     if (!r.ObservedCopy().Any(o => o[2].StartsWith("4. The internet", StringComparison.Ordinal))) bad.Add("no internet row: " + r.Finding);
                     if (r.Finding == "" || r.Finding.StartsWith("This PC itself is overloaded", StringComparison.Ordinal)) bad.Add("only the PC: " + r.Finding);
-                    if (!r.Finding.Contains("this PC that is overloaded") && !r.Next.Any(n => n.Contains("also very busy"))) bad.Add("the busy PC isn't said: " + r.Finding);
+                    if (!r.Finding.Contains("This PC is very busy") && !r.Next.Any(n => n.Contains("also very busy"))) bad.Add("the busy PC isn't said: " + r.Finding);
                 }
                 Func<Monitor, GuideRun> slow = x => { var r = new GuideRun(); Investigate.Slow(x, r, double.NaN, busy); return r; };
-                var s = slow(mon(100, 40, 2, double.NaN)); if (!s.Finding.Contains("beyond the router") || !s.Next.Any(n => n.Contains("also very busy"))) bad.Add("slow, line dead, PC busy: " + s.Finding);
+                var s = slow(mon(100, 40, 2, double.NaN)); if (!s.Finding.Contains("past your router") || !s.Next.Any(n => n.Contains("also very busy"))) bad.Add("slow, line dead, PC busy: " + s.Finding);
                 s = slow(mon(100, 40, double.NaN, double.NaN)); if (!s.Finding.StartsWith("Your router isn't answering", StringComparison.Ordinal)) bad.Add("slow, router dead, PC busy: " + s.Finding);
                 s = slow(mon(100, 40, 2, 20)); if (!s.Finding.StartsWith("Your PC itself", StringComparison.Ordinal) || !s.Finding.Contains("answers in 20 ms")) bad.Add("slow, line fine, PC busy: " + s.Finding);
                 end(bad);

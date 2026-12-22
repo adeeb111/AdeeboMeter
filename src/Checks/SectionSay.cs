@@ -178,7 +178,7 @@ namespace AdeeboMeter
             else if (ts.Count(t => t.Known && !t.Info) * 2 >= ts.Count) { s.Lv = 0;   /* hunt 19 H5-3: half the areas or more judged fine, not one of eight */ s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
             else if (ts.Any(t => t.Known)) { s.Lv = 3; s.Text = L.T("This PC") + " · " + string.Format(L.T("{0} not checked"), ts.Count(t => !t.Known)); s.Go = "care"; }
             else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
-            if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), (int)upDays); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }
+            if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), PcMore.DaysAgo(DateTime.Now.AddDays(-upDays), DateTime.Now)); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }
             return s;
         }
 

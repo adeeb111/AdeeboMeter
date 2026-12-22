@@ -402,8 +402,9 @@ namespace AdeeboMeter
         {
             return Read(from, to).Where(h => !double.IsNaN(of(h))).GroupBy(h => Slot(h.T)).ToDictionary(g => g.Key, g => Mid(g.Select(of).ToList()));
         }
-        // the average Mb/s of an hour from its MB total: over the minutes measured (an hour line before 21 Dec: the whole hour)
-        public static double Rate(double mb, double minutes) { return double.IsNaN(mb) ? double.NaN : mb * 8 / ((double.IsNaN(minutes) || minutes <= 0 ? 60 : Math.Min(60, minutes)) * 60); }
+        // the average Mb/s of an hour from its MB total: over the minutes measured (an hour line before 21 Dec: the whole hour).
+        // 22 Dec (numbers): when the clocks go back one hour holds 120 minutes - capped at 60, its Mb/s came out double
+        public static double Rate(double mb, double minutes) { return double.IsNaN(mb) ? double.NaN : mb * 8 / ((double.IsNaN(minutes) || minutes <= 0 ? 60 : Math.Min(120, minutes)) * 60); }
         public static Dictionary<int, double> Day(DateTime day) { return Read(day, day.AddDays(1)).ToDictionary(h => h.T.Hour, h => h.Net); }
     }
 }

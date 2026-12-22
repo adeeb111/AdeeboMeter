@@ -459,7 +459,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
    <h1><span data-i18n="Find out why your internet or PC is slow.">Descubre por qué tu internet o tu PC va lento.</span></h1>
    <p class="v4slogan"><a href="/agents.html"><span data-i18n="Your PC. Your network. Human-readable. Agent-ready.">Tu PC. Tu red. Claro para ti. Listo para agentes de IA.</span></a></p>
    <div class="v4ctas"><a class="v4btn dl" href="https://github.com/adeeb111/AdeeboMeter/releases/latest"><svg class="i" viewbox="0 0 24 24"><use href="#v3-win"></use></svg><span data-i18n="Download for Windows">Descargar para Windows</span></a><a class="v4btn line" href="/es/app.html"><svg class="i" viewbox="0 0 24 24"><use href="#v3-phone"></use></svg><span data-i18n="Open the phone app ↗" class="arr-ext">Abrir la app móvil</span></a></div>
-   <ul class="v4trust"><li data-i18n="Free">Gratis</li><li data-i18n="No admin rights">Sin permisos de administrador</li><li data-i18n="Never listens">No escucha en puertos</li><li>Sin anuncios</li></ul>
+   <ul class="v4trust"><li data-i18n="Free">Gratis</li><li data-i18n="No admin rights">Sin permisos de administrador</li><li data-i18n="No incoming connections">Sin conexiones entrantes</li><li>Sin anuncios</li></ul>
    <p class="locale-preview" data-i18n-preview data-i18n="Some content is still in English." hidden>Parte del contenido sigue en inglés.</p>
   </div>
   <div class="v4stage">
@@ -468,9 +468,9 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
     <p class="say" data-i18n="Your PC is fine. Names aren&#x27;t answering.">Tu PC va bien. Los nombres no responden.</p>
     <p class="why" data-i18n="The router answered in 2 ms. The DNS request timed out.">El router respondió en 2 ms. La consulta DNS agotó el tiempo de espera.</p>
     <ol class="chain"><li class="ok"><b data-i18n="This PC">Este PC</b><span data-i18n="✓ fine">✓ bien</span></li><li class="ok"><b data-i18n="Router">Router</b><span>✓ 2 ms</span></li><li class="wa"><b>DNS</b><span data-i18n="! timed out">! tiempo agotado</span></li><li class="no"><b data-i18n="Internet">Internet</b><span data-i18n="not checked">sin comprobar</span></li></ol>
-    <div class="acts"><button type="button" data-sample="pic" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Save picture">Guardar imagen</span></button><button type="button" class="pri" data-sample="isp" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Send to my ISP">Enviar a mi proveedor</span></button></div>
+    <div class="acts"><button type="button" data-sample="pic" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Save picture">Guardar imagen</span></button><button type="button" class="pri" data-sample="isp" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Report for my provider">Informe para mi proveedor</span></button></div>
     <div class="sample" id="am-sample" role="dialog" aria-labelledby="am-sample-t" hidden>
-     <div class="stop"><p class="st" id="am-sample-t"><span data-k="pic"><span data-i18n="This is the picture it saves.">Esta es la imagen que guarda.</span></span><span data-k="isp" hidden><span data-i18n="This is what it sends to your ISP.">Esto es lo que envía a tu proveedor.</span></span></p><button type="button" class="sx" aria-label="Cerrar" data-i18n-label="Close"><svg viewbox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+     <div class="stop"><p class="st" id="am-sample-t"><span data-k="pic"><span data-i18n="This is the picture it saves.">Esta es la imagen que guarda.</span></span><span data-k="isp" hidden><span data-i18n="This is the report you can send to your provider.">Este es el informe que puedes enviar a tu proveedor.</span></span></p><button type="button" class="sx" aria-label="Cerrar" data-i18n-label="Close"><svg viewbox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
      <div class="sbody" data-k="pic">
       <div class="spic">
        <div class="sh1"><svg class="sl" viewbox="0 0 64 64" aria-hidden="true"><use href="#mark"></use></svg><b>AdeeboMeter</b></div>
@@ -558,7 +558,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
       <h2 class="h1">AdeeboMeter</h2>
       <p class="quote" style="margin:.6em 0 .5em;color:var(--blue)"><span data-i18n="Is it me or the network?">¿Es mi equipo o la red?</span></p>
       <p class="lead">Un compañero pequeño y discreto para Windows. De un vistazo sabes si falla tu PC, Wi-Fi, proveedor, DNS o internet y qué hacer.</p>
-      <p style="margin-top:1.4em;font-weight:600;color:var(--ink)">No account. No telemetry. Never listens.<br><span style="font-weight:400;color:var(--sub)">Cada paquete enviado está detallado y puedes desactivarlos por separado.</span></p>
+      <p style="margin-top:1.4em;font-weight:600;color:var(--ink)">No account. No tracking. Accepts no connections from the network.<br><span style="font-weight:400;color:var(--sub)">Cada paquete enviado está detallado y puedes desactivarlos por separado.</span></p>
     </div>
     <div class="hide-m">
       <div class="widget" style="font-size:1.25em">
@@ -618,7 +618,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body">
     <div class="grid g5">
       <div class="card g"><div class="ic" style="background:var(--green)">¢</div><h3>Una app de consumo mínimo</h3><p>Unas docenas de tareas pequeñas por minuto. Lo pesado solo se ejecuta mientras lo miras y se detiene solo.</p></div>
-      <div class="card b"><div class="ic" style="background:var(--blue)">◎</div><h3 data-i18n="Never listens">No escucha en puertos</h3><p>Sin servidor, cuenta ni búsqueda de actualizaciones. En cada inicio comprueba que no escucha en ningún puerto.</p></div>
+      <div class="card b"><div class="ic" style="background:var(--blue)">◎</div><h3 data-i18n="No incoming connections">Sin conexiones entrantes</h3><p>Sin servidor, cuenta ni búsqueda de actualizaciones. En cada inicio comprueba que no escucha en ningún puerto.</p></div>
       <div class="card a"><div class="ic" style="background:var(--amber)">✓</div><h3 data-i18n="No admin rights">Sin permisos de administrador</h3><p>Solo lo que Windows muestra a un usuario normal. Si Windows no lo permite, esa parte no aparece.</p></div>
       <div class="card p"><div class="ic" style="background:var(--purple)">{}</div><h3>Código fuente legible</h3><p>C# sencillo, compilado con lo incluido en Windows. Nada extra que instalar, nada oculto.</p></div>
       <div class="card"><div class="ic" style="background:var(--ink)">☺</div><h3>Un compañero</h3><p>Cada mensaje tiene versión amistosa y directa. La solución siempre sigue a la broma.</p></div>
@@ -807,7 +807,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body" style="flex-direction:row;gap:2em;align-items:center">
     <div style="flex:1.1">
       <div class="grid g2">
-        <div class="card b"><h3>Radio</h3><p>Punto de acceso exacto, 2.4 / 5 / 6 GHz, canal, <b>ancho</b> (20–160 MHz), generación Wi-Fi, señal en % y dBm, <b>ayuda al cambio de acceso</b> (802.11k/v/r), leída de los anuncios del punto de acceso.</p></div>
+        <div class="card b"><h3>Radio</h3><p>Punto de acceso exacto, 2.4 / 5 / 6 GHz, canal, <b>ancho</b> (20–320 MHz), generación Wi-Fi, señal en % y dBm, <b>ayuda al cambio de acceso</b> (802.11k/v/r), leída de los anuncios del punto de acceso.</p></div>
         <div class="card a"><h3>Quién más usa el aire</h3><p>Cuántos puntos de acceso comparten o solapan tu canal y cuánto se usa el aire.</p></div>
         <div class="card"><h3>El diario de Windows</h3><p>Cada corte de Wi-Fi en 24 h con el motivo de Windows y problemas DHCP.</p></div>
         <div class="card g"><h3 data-i18n="Cable">Cable</h3><p>Velocidad negociada (100 Mb/s puede indicar cable defectuoso) y <b>Encontrar mi puerto del switch</b>: switch, puerto y VLAN por LLDP/CDP. No envía nada.</p></div>
@@ -1028,7 +1028,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body">
     <h2 class="h1" style="color:#fff"><span data-i18n="Is it me or the network?">¿Es mi equipo o la red?</span></h2>
     <p class="lead" style="margin-top:.8em;font-size:1.5em">Ahora lo sabes, de un vistazo.</p>
-    <p style="margin-top:2em;font-size:1.15em">No account. No telemetry. Never listens.<br>Cada paquete enviado está detallado y puedes desactivarlos por separado.</p>
+    <p style="margin-top:2em;font-size:1.15em">No account. No tracking. Accepts no connections from the network.<br>Cada paquete enviado está detallado y puedes desactivarlos por separado.</p>
     <p style="margin-top:2em" class="mono">adeebometer.com</p>
   </div>
   <div class="foot" style="color:#BFD4FF"><span>Creado por <b style="color:#fff">Adeeb Khan</b></span><span>24</span></div>

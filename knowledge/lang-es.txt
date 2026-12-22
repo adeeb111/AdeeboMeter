@@ -41,7 +41,7 @@ Check a destination	Comprobar un destino
 Check for updates  >	Buscar actualizaciones  >
 Checks you start	Comprobaciones que inicias
 Companion	Compañero
-Computer feels slow	La computadora va lenta
+My PC feels slow	Mi PC va lento
 Connections	Conexiones
 Corner widget size	Tamaño del widget
 Dark	Dark
@@ -131,7 +131,7 @@ Refresh  ↻	Actualizar  ↻
 Remove	Quitar
 Rename	Cambiar nombre
 Replay	Reproducir
-Report for my ISP...	Informe para mi proveedor...
+Report for my provider...	Informe para mi proveedor...
 Reset to defaults	Restablecer valores
 Router ping	Ping al router
 Run	Ejecutar
@@ -208,8 +208,8 @@ what changed since then?	¿qué cambió desde entonces?
 works, then doesn't, then works	funciona, deja de funcionar y vuelve
 Test my speed	Medir mi velocidad
 Stop	Detener
-Just tell me what's wrong. The dots, What's wrong?, a speed test, history and the Gamer Zone.	Solo dime qué falla. Los puntos, ¿Qué falla?, prueba de velocidad, historial y zona de juegos.
-All the engineer tools too: Monitor, Security, Toolbox, Network story and Learn.	También todas las herramientas avanzadas: Monitor, Seguridad, Herramientas, Historia de la red y Aprende.
+The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.	Las páginas de cada día: Inicio, Mi Internet, Mi PC, Herramientas y Aprender.
+Every page: also History, My Apps, My Security and AI & Agents.	Todas las páginas: también Historial, Mis apps, Mi seguridad e IA y agentes.
 Network	Red
 Devices	Dispositivos
 Traffic Lab	Laboratorio de tráfico
@@ -218,7 +218,7 @@ DNS is not kept in history (the grey dot). Every number is AdeeboMeter's own one
 HOP	SALTO
 HOP   ROUTER                                     BIGGEST PACKET THAT GETS THERE  ·  CLICK A HOP TO MEASURE IT	SALTO   ROUTER                                     MAYOR PAQUETE QUE LLEGA · PULSA UN SALTO PARA MEDIR
 Needs a newer Wireshark (3.0 or later).	Necesita una versión más reciente de Wireshark (3.0 o posterior).
-Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. Settings > Online lookups has the timer.	Solo envía IP públicas a RIPEstat y PeeringDB y luego se desactiva. El temporizador está en Ajustes > Consultas en línea.
+Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups.	Solo envía direcciones IP públicas a RIPEstat y PeeringDB y luego se apaga. El temporizador está en Ajustes › Privacidad y consultas en línea.
 THAT MINUTE  ·  COMPARED WITH THE DAY'S MIDDLE VALUE	ESE MINUTO · COMPARADO CON LA MEDIANA DEL DÍA
 THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)	EL DÍA DE UN VISTAZO · FRANJA = RESULTADO, AZUL = RETRASO DEL ROUTER (MS), VERDE = SEÑAL WI-FI (%)
 TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC	PRINCIPALES COMUNICACIONES · NOMBRES DEL SERVIDOR TLS / DNS DEL TRÁFICO
@@ -269,7 +269,7 @@ done	Listo
 to	a
 Pages	Páginas
 Nothing matches - try another word.	No hay coincidencias. Prueba otra palabra.
-Earning is off (Settings › Points) - your points are kept.	Ganar puntos está desactivado (Ajustes › Puntos). Conservas tus puntos.
+Earning is off (Settings › General). Your points are kept.	Ganar puntos está desactivado (Ajustes › General). Tus puntos se conservan.
 Community and support	Comunidad y ayuda
 Ask a question or share an idea	Haz una pregunta o comparte una idea
 Report a bug	Informar de un fallo
@@ -369,7 +369,7 @@ Certificate chain compare	Comparar cadenas de certificados
 RADIUS client lab (test account)	Laboratorio cliente RADIUS (cuenta de prueba)
 SMTP delivery path (MX, STARTTLS)	Ruta de entrega SMTP (MX, STARTTLS)
 Sample captures - good and broken	Capturas de ejemplo: correctas y con fallos
-Report for my ISP	Informe para mi proveedor
+Report for my provider	Informe para mi proveedor
 Quick tidy (you do it, I show where)	Puesta a punto rápida (te muestro dónde)
 My keys	Mis claves
 New key	Nueva clave
@@ -1624,7 +1624,7 @@ Remember it	Recordarlo
 Remember this phone?	¿Recordar este teléfono?
 Remote Desktop, please	Remote Desktop, por favor
 Remove 	Quitar 
-Report for my ISP ›	Informe para mi proveedor ›
+Report for my provider ›	Informe para mi proveedor ›
 Request: yes please,	Request: sí, por favor,
 Router Advertisement	Anuncio de router
 Router Solicitation: any routers here?	Solicitud de router: ¿hay algún router aquí?
@@ -1711,7 +1711,7 @@ The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 se
 The app's own connection:	Conexión de la propia app:
 The biggest share is	La mayor parte es
 The busy number is the one games feel when someone else is downloading.	El valor con carga es el que sienten los juegos cuando alguien descarga.
-The cause was this PC, not the internet.	La causa era este PC, no internet.
+The worst thing logged in this hour, on this PC:	Lo peor registrado en esta hora, en este PC:
 The chart fills while the market is open.	El gráfico se completa mientras el mercado está abierto.
 The clipboard has no text.	El portapapeles no contiene texto.
 The code	El código
@@ -2496,16 +2496,15 @@ Off: the widget never changes by itself.	Desactivado: el widget nunca cambia sol
 One line a minute per server, on this PC only, with the rest of the history	Una línea por minuto y servidor, solo en este PC, con el resto del historial
  - history is off in History & data, so nothing is kept.	 — Historial está desactivado en Historial y datos, así que no se guarda nada.
 A Windows notification only when there's something to do (Wi-Fi keeps dropping, internet gone, slower than usual, a suspicious new program...). Silent while you present.	Avisos de Windows solo si hace falta actuar: cortes de Wi-Fi o internet, lentitud inusual, programa nuevo sospechoso... Silencioso durante presentaciones.
-Off: AdeeboMeter never pops up; everything still lands in What changed.	Desactivado: AdeeboMeter no muestra avisos emergentes. Todo sigue apareciendo en Qué cambió.
 No alerts between 22:00 and 07:00.	Sin avisos entre 22:00 y 07:00.
 Alerts any time of day.	Avisos a cualquier hora.
 Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)	Detecta programas que contactan internet por primera vez, desde carpetas extrañas o de noche, y subidas grandes. Sugiere qué revisar, sin bloquear nada. Primeras 24 horas: aprende lo normal.
 Warns at 80% of 	Avisa al llegar al 80% de 
  GB (hotspots, metered plans). Counted on this PC from Windows' own counters.	 GB (hotspots y planes limitados). Se cuenta en este PC con los contadores de Windows.
-Off - usage is still counted in What changed.	Desactivado: el uso sigue contándose en Qué cambió.
+Off. Usage is still counted in What's happened.	Desactivado. El uso se sigue contando en Lo que ha pasado.
 One small line a minute plus every change, on this PC only (	Una línea pequeña por minuto y cada cambio, solo en este PC (
  now; about 15 KB a day once compressed). Powers past days, the week heatmap and 'slower than usual', and Neighbour wars (the Wi-Fi networks Windows lists, once an hour, 7 days).	 ahora; unos 15 KB diarios comprimidos). Permite ver días anteriores, mapa semanal, lentitud inusual y disputa entre vecinos (Wi-Fi que lista Windows, cada hora, 7 días).
-Off: nothing is written to disk (the Neighbour wars log is deleted too) - What changed only remembers the last 2 hours, in memory.	Desactivado: no escribe en disco y borra el registro de vecinos. Qué cambió solo recuerda las últimas 2 horas en memoria.
+Off: nothing is written to disk, and the Neighbour wars log is deleted. What's happened only keeps the last 2 hours, in memory.	Desactivado: no se escribe nada en el disco y se borra el registro de la guerra de vecinos. Lo que ha pasado solo guarda las últimas 2 horas, en memoria.
  Your IT team keeps it to 	 Tu equipo de TI lo limita a 
  days at most.	 días como máximo.
 history tidy: 	limpieza del historial: 
@@ -2725,7 +2724,7 @@ Finds the IP address for that name	Encuentra la IP de ese nombre
 Encrypts the page	Cifra la página
 Picks the fastest Wi-Fi channel	Elige el canal Wi-Fi más rápido
 Gives your PC its own address	Da una dirección a tu PC
-Turns a name like github.com into the number computers use.	Convierte un nombre como github.com en el número que usan los equipos.
+Turns a name like github.com into the number PCs and phones use.	Convierte un nombre como github.com en el número que usan los equipos.
 Slow DNS makes every new site slow; broken DNS looks like 'no internet'.	DNS lento retrasa cada sitio nuevo. Si falla, parece que no hay internet.
 Where is github.com?	¿Dónde está github.com?
 140.82.112.3 (good for 60 s)	140.82.112.3 (válido 60 s)
@@ -2884,7 +2883,7 @@ Asks DNS for permission	Pide permiso a DNS
 Opens a TCP connection to the router	Abre una conexión TCP al router
 Runs a speed test	Ejecuta una prueba de velocidad
 Radio between your PC and the access point - band, channel and signal decide how good it is.	Radio entre el PC y el punto de acceso. Banda, canal y señal determinan su calidad.
-Weak signal or a crowded channel: move closer, or use 5 GHz.	Señal débil o canal saturado: acércate o usa 5 GHz.
+Weak signal: move closer or use a cable. Crowded channel: use 5 GHz.	Señal débil: acércate o usa un cable. Canal saturado: usa 5 GHz.
 Access point	Punto de acceso
 radio frame	trama de radio
 got it (ACK)	recibido (ACK)
@@ -2973,7 +2972,7 @@ Windows stops - it's essential to the session	Windows se detiene: es esencial pa
 Only the sound stops	Solo se detiene el sonido
 Nothing, it's optional	Nada, es opcional
 The taskbar restarts	Se reinicia la barra de tareas
-Draws console windows and helps start and shut down every program.	Dibuja ventanas de consola y ayuda a iniciar y cerrar programas.
+Helps start and shut down every program in your session.	Ayuda a iniciar y cerrar todos los programas de tu sesión.
 Can't be ended; if it dies, Windows stops. Two copies is normal.	No se puede finalizar: si falla, Windows se detiene. Dos copias es normal.
 csrss	csrss
 start for the session	iniciar para la sesión
@@ -3037,8 +3036,8 @@ The shell: desktop, taskbar, Start and folders	La interfaz: escritorio, barra de
 Internet Explorer	Internet Explorer
 A virus scanner	Un antivirus
 The Wi-Fi driver	El controlador Wi-Fi
-Your desktop, taskbar, Start menu and File Explorer - all one process.	Escritorio, barra de tareas, menú Inicio y Explorador de archivos: todo en un proceso.
-Taskbar frozen? Restart 'Windows Explorer' in Task Manager - nothing is lost.	¿Barra de tareas bloqueada? Reinicia el Explorador de Windows en el Administrador de tareas. No se pierde nada.
+Your desktop, taskbar and File Explorer. The Start menu is a program of its own.	Escritorio, barra de tareas y Explorador de archivos. El menú Inicio es un programa aparte.
+Taskbar frozen? Restart 'Windows Explorer' in Task Manager - open folder windows close, your programs and files stay.	¿Barra de tareas bloqueada? Reinicia el Explorador de Windows en el Administrador de tareas. Se cierran las ventanas de carpetas; tus programas y archivos siguen ahí.
 start the desktop	iniciar el escritorio
 Your apps	Tus apps
 start them from Start	iniciarlas desde Inicio
@@ -3230,7 +3229,7 @@ The flat - which app gets the packet	La vivienda: qué app recibe el paquete
 The street	La calle
 The country	El país
 The postman	El cartero
-The address finds the computer; the port finds the program on it.	La dirección encuentra el equipo y el puerto encuentra el programa.
+The address finds the PC; the port finds the program on it.	La dirección encuentra el equipo y el puerto encuentra el programa.
 'Door refused' means a firewall or a stopped service on that port.	Un puerto rechazado indica un firewall o un servicio detenido en ese puerto.
 Your PC (port 51834)	Tu PC (puerto 51834)
 Server (port 443)	Servidor (puerto 443)
@@ -3259,7 +3258,7 @@ It can download ahead and wait; a conversation can't	Puede descargar por adelant
 It uses better cables	Usa cables mejores
 It doesn't use the internet	No usa internet
 Calls use no buffer at all	Las llamadas no usan búfer
-Video downloads ahead and buffers; calls play every packet the moment it arrives.	El vídeo descarga por adelantado y almacena; las llamadas deben reproducir los paquetes enseguida.
+Video downloads ahead and buffers; calls keep only a tiny buffer, so a late packet is a gap.	El vídeo se descarga por adelantado; una llamada solo guarda un búfer mínimo, así que un paquete tarde es un hueco.
 YouTube fine but Teams breaking up is normal on a jittery network.	Es normal que YouTube vaya bien y Teams se corte en una red con mucho jitter.
 Video server	Servidor de vídeo
 10 s of video ahead (TCP)	10 s de vídeo por adelantado (TCP)
@@ -3324,8 +3323,8 @@ Cogent	Cogent
 Run a trace.	Ejecuta un trazado.
 Why a PC feels slow	Por qué va lento un PC
 It's rarely the processor - it's memory and the disk.	No suele ser el procesador, sino la memoria y el disco.
-What usually makes a PC feel slow?	¿Qué suele hacer que un PC vaya lento?
-Running out of memory, so it waits on the disk	Quedarse sin memoria y tener que esperar al disco
+Why is a PC slow when its memory is full?	¿Por qué va lento un PC cuando su memoria está llena?
+It has to read parked parts of programs back from the disk	Tiene que volver a leer del disco partes de los programas
 A slow processor clock	Un procesador con reloj lento
 A small screen	Una pantalla pequeña
 Too many desktop icons	Muchos iconos en el escritorio
@@ -4163,7 +4162,7 @@ Headlines · BBC Sport	Titulares · BBC Sport
 Healthy	Sano
 High	Alto
 History is off	El historial está apagado
-History is off, so there's no replay of this minute (Settings › General › History).	El historial está apagado, así que no se puede repetir este minuto (Ajustes › General › Historial).
+History is off, so this minute can't be replayed. Turn it on in Settings › History & data.	El historial está desactivado y este minuto no se puede reproducir. Actívalo en Ajustes › Historial y datos.
 History off	Historial apagado
 Hockey · the NHL's public feed	Hockey · el feed público de la NHL
 Holidays are known for New York and Toronto; other exchanges' holidays aren't checked.	Se conocen los feriados de Nueva York y Toronto; los de otras bolsas no se revisan.
@@ -4575,7 +4574,7 @@ I can't name it	No sé decir qué es
 pages take ages	las páginas tardan muchísimo
 ping spikes, rubber-banding	picos de ping, saltos hacia atrás
 Running out of space	Me quedo sin espacio
-the disk is full, Windows nags	el disco está lleno, Windows insiste
+the drive is full or Windows warns about it	el disco está lleno o Windows te avisa
 the VPN may be the slow part	la VPN puede ser la parte lenta
 how much of the delay is the VPN tunnel, and whether everything goes through it	cuánto del retraso es el túnel VPN, y si todo pasa por él
 it works at home but not on VPN or at work	funciona en casa pero no con VPN o en el trabajo
@@ -4588,15 +4587,15 @@ calls are choppy	las llamadas se entrecortan
 jitter, loss, your upload and the VPN	jitter, pérdida, tu subida y la VPN
 the connection keeps dropping	la conexión se cae una y otra vez
 today's drops, roams and what the signal was doing	las caídas de hoy, los roams y qué hacía la señal
-the computer itself is slow	el propio computador va lento
+the PC itself is slow	el propio PC va lento
 processor, memory, disk, heat and frozen apps	procesador, memoria, disco, calor y apps congeladas
 you're running out of storage	te estás quedando sin espacio
 temp files, the Recycle Bin and what takes the space	archivos temporales, la Papelera y qué ocupa el espacio
 a website or app won't open	una web o app no abre
-the name, the route, the door, the lock and the answer	el nombre, la ruta, la puerta, el candado y la respuesta
+each step on the way to the site	cada paso hasta el sitio
 the internet is slow	internet va lento
 where the delay starts: your PC, Wi-Fi, router, provider or DNS	dónde empieza el retraso: tu PC, el Wi-Fi, el router, el proveedor o el DNS
-names aren't turning into addresses (DNS)	los nombres no se convierten en direcciones (DNS)
+website addresses can't be found (DNS)	no se encuentran las direcciones web (DNS)
 the DNS servers, how fast they answer and whether a site's name resolves	los servidores DNS, qué tan rápido responden y si el nombre de un sitio se resuelve
 every layer, from this PC to the internet	cada capa, desde este PC hasta internet
 something changed	algo cambió
@@ -4913,7 +4912,6 @@ Hide while it stays like this	Ocultar mientras siga así
 Never show	No mostrar nunca
 Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.	Solo cuando hay un teléfono recordado: una sala de espera en el relé de AdeeboMeter para que el teléfono encuentre este PC (sellada: el relé no puede leerla), y una vez por hora una petición de la hora al relé, para que ambos lados elijan la misma sala.
 See what's running	Ver qué se está ejecutando
-Send to my ISP	Enviar a mi proveedor
 Step {0} of 4	Paso {0} de 4
 The network is fine.	La red está bien.
 a waiting room for your phone, and a clock check once an hour	una sala de espera para tu teléfono y una comprobación de la hora cada hora
@@ -4932,7 +4930,7 @@ UDP port	puerto UDP
 VPN and provider warnings	avisos de VPN y proveedor
 internet warnings	avisos de internet
 router and Wi-Fi warnings	avisos del router y Wi-Fi
-{0} hidden. Everything else looks fine.	{0} ocultos. Todo lo demás está bien.
+{0} hidden. No other problem seen.	{0}: oculto. No se ve ningún otro problema.
 Next problem	Siguiente problema
 Previous problem	Problema anterior
 Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.	Router, internet y nombres medidos por AdeeboMeter; el tráfico según Windows.
@@ -5017,7 +5015,7 @@ dashed = 100 ms, the "wait" line	discontinua = 100 ms, la línea de espera
 functions with local and return; arrays: ${a[1]} "${a[@]}" ${#a[@]}	funciones con local y return; arreglos: ${a[1]} "${a[@]}" ${#a[@]}
 Wi-Fi says "No internet"	Wi-Fi indica “Sin internet”
 says "too big"	indica “demasiado grande”
-Came up empty. Say what is wrong in a few words, like "my internet is slow".	Sin resultados. Di qué va mal en pocas palabras, como «mi internet va lento».
+Nothing found. Say what is wrong in a few words, like "my internet is slow".	Sin resultados. Di qué va mal en pocas palabras, como «mi internet va lento».
 Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press "Show my path" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.	Tu propio camino: en Viaje del paquete, Gamer, Trading, Streaming o el Panel de servicios, pulsa "Mostrar mi camino": las paradas que midió AdeeboMeter se dibujan en blanco y el equipo del proveedor que no puede ver, en gris y discontinuo.
 FOLLOW	SEGUIR
 Find it	Buscarlo
@@ -5045,7 +5043,7 @@ Everything AdeeboMeter observed	Todo lo que AdeeboMeter observó
 The whole session · download (green) · stream server delay (purple) · dips shaded	Toda la sesión · descarga (verde) · retardo del servidor del stream (morado) · caídas sombreadas
 tool	herramienta
 No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	Sin cuenta, telemetría, actualizaciones automáticas, anuncios ni informes de fallos. Nunca espera conexiones y lo comprueba mientras funciona.
-No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	Sin cuenta ni telemetría. No escucha conexiones entrantes. Cada paquete que envía se detalla abajo y puedes desactivarlos por separado.
+No account. No tracking. Accepts no connections from the network. Everything it sends is listed below, and you can switch each one off.	Sin cuenta. Sin seguimiento. No acepta conexiones de la red. Todo lo que envía está en la lista de abajo y puedes desactivar cada cosa.
 Open as script	Abrir como script
 Open in Network Lab	Abrir en el Laboratorio de red
 Monitor, diagnose, automate, visualize, learn.	Vigila, diagnostica, automatiza, visualiza, aprende.
@@ -5062,7 +5060,7 @@ Coloured dots: green = safe to close, amber = leave it (OK to restart), red = Wi
 Copy match report (internal addresses removed)	Copiar informe de la partida (sin direcciones internas)
 Couldn't tell which server the match uses.	No se pudo saber qué servidor usa la partida.
 Currencies, commodities and Canada's rates	Divisas, materias primas y tipos de Canadá
-Pages are slow to start - DNS takes {0} ms.	Las páginas tardan en empezar: el DNS tarda {0} ms.
+Websites are slow to start: finding their addresses (DNS) takes {0} ms.	Las webs tardan en empezar: buscar sus direcciones (DNS) lleva {0} ms.
 Data that minute	Datos de ese minuto
 Each Group in Detail	Cada grupo en detalle
 Energy and the Loonie	La energía y el dólar canadiense
@@ -5084,7 +5082,7 @@ Listing this program's connections	Listando las conexiones de este programa
 Looking up where programs live	Buscando dónde están los programas
 Marked - the 30 seconds around it are in the match summary.	Marcado: los 30 segundos alrededor están en el resumen de la partida.
 Measured here, the usual setup there - where each one's way out goes	Medido aquí, la configuración habitual allí: por dónde sale cada uno
-This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.	Este PC se queda sin memoria ({0} %): Windows sigue moviendo programas al disco, y eso es la lentitud. {1} son los que más usan.
+This PC is short of memory ({0}% used), which slows everything down. {1} use the most - close what you don't need.	A este PC le falta memoria ({0}% en uso) y eso lo ralentiza todo. {1} son los que más usan: cierra lo que no necesites.
 Memory read back from disk	Memoria leída de vuelta desde el disco
 Needs Wireshark (tshark) and Npcap - not found on this PC.	Necesita Wireshark (tshark) y Npcap: no se encontraron en este PC.
 Needs Wireshark and Npcap on this PC.	Necesita Wireshark y Npcap en este PC.
@@ -5116,20 +5114,20 @@ The file doesn't describe itself.	El archivo no se describe a sí mismo.
 The internet check is off in Settings, so outages can't be noticed.	La comprobación de internet está desactivada en Ajustes, así que no se pueden detectar cortes.
 The networks this PC hears, by channel - yours and the loud neighbours	Las redes que oye este PC, por canal: la tuya y los vecinos ruidosos
 The route your last trace or MTR took, hop by hop	La ruta que siguió tu último traceroute o MTR, salto a salto
-Your {0} is slow to answer ({1}). The PC is not the cause.	Tu {0} tarda en responder ({1}). El PC no es la causa.
+Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.	Tu router tarda en responder: {1} por {0}. Si sigue así, reinícialo.
 Top by memory	Los que más memoria usan
 Want to look back at yesterday? Turn on 7-day history in Settings  >	¿Quieres ver ayer? Activa el historial de 7 días en Ajustes  >
 What goes through the tunnel and what goes straight out	Qué pasa por el túnel y qué sale directamente
 Where it lives	Dónde está
 Wi-Fi around you	El Wi-Fi a tu alrededor
 Wi-Fi link rate	Velocidad del enlace Wi-Fi
-Wi-Fi signal is weak ({0}%). Move closer to the access point or use a cable.	La señal Wi-Fi es débil ({0} %). Acércate al punto de acceso o usa un cable.
+Wi-Fi signal is weak ({0}%). Move closer to the router or use a cable.	La señal Wi-Fi es débil ({0}%). Acércate al router o usa un cable.
 You marked lag here	Marcaste lag aquí
 Your Line at Kick-off Time	Tu línea a la hora del saque inicial
 Your phone vs this PC	Tu teléfono frente a este PC
 local network	red local
 {0} MB (live capture on)	{0} MB (captura en directo activada)
-{0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect.	{0} está conectado pero el router no le dio dirección (169.254.x.x: el DHCP no respondió). Reinicia el router o vuelve a conectar.
+{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, restart the router.	{0} está conectado, pero el router no le dio una dirección y no cargará nada. Vuelve a conectar; si no basta, reinicia el router.
 Every network connection just dropped.	Todas las conexiones de red acaban de caerse.
 All network connections dropped.	Se cayeron todas las conexiones de red.
 Lost the network - you're offline, boss.	Se perdió la red: estás sin conexión, jefe.
@@ -5145,17 +5143,17 @@ Starting - waiting for Windows to join the network.	Iniciando: esperando a que W
 You're not connected to any network, boss - Wi-Fi is off, the cable is out, or airplane mode is on.	No estás conectado a ninguna red, jefe: el Wi-Fi está apagado, el cable desconectado o el modo avión activado.
 Not connected to any network (no Wi-Fi, no cable, or airplane mode).	Sin conexión a ninguna red (sin Wi-Fi, sin cable o modo avión).
 Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.	La llamada se tambalea (jitter {0}). Si las caras se congelan, apaga el vídeo: el audio aguantará.
-Calls may stutter - jitter is {0}. Turn video off if it does.	Las llamadas pueden entrecortarse: la fluctuación es de {0}. Apaga el vídeo si pasa.
+Your call may stutter: the line is unsteady (the delay varies by {0}). If it does, turn video off.	Tu llamada puede entrecortarse: la línea es inestable (el retardo varía {0}). Si pasa, apaga el vídeo.
 The internet isn't answering at all - your router is fine, so it's the line or your provider.	Internet no responde en absoluto; tu router está bien, así que es la línea o tu proveedor.
-The internet isn't answering (your router does) - the line or the provider.	Internet no responde (tu router sí): la línea o el proveedor.
+The internet isn't answering, but your router is. It's likely the modem, the line or your provider.	Internet no responde, pero tu router sí. Lo más probable es el módem, la línea o tu proveedor.
 The internet's there but DNS lost the phone book - sites won't open by name.	Internet está ahí, pero el DNS perdió la guía telefónica: los sitios no abren por su nombre.
-Sites won't open by name - DNS isn't answering.	Los sitios no abren por su nombre: el DNS no responde.
+Websites may not open: the service that finds their addresses (DNS) isn't answering.	Puede que las webs no se abran: el servicio que busca sus direcciones (DNS) no responde.
 Call looks smooth. Go impress them.	La llamada va fluida. A impresionarlos.
-Call quality is good.	La calidad de la llamada es buena.
+No trouble seen on your side of this call.	No se ve ningún problema de tu lado en esta llamada.
 Busy, but holding. Maybe don't open another big app just yet.	Ocupado, pero aguanta. Mejor no abras otra app grande todavía.
-Busy but fine. Avoid opening big apps for now.	Ocupado pero bien. Evita abrir apps grandes por ahora.
+This PC is busy but keeping up. Wait before you open another big app.	Este PC está ocupado, pero aguanta. Espera antes de abrir otra app pesada.
 Network's a bit sleepy; your PC is fine.	La red está algo dormida; tu PC está bien.
-Network a bit slow; your PC is fine.	Red algo lenta; tu PC está bien.
+The network is a little slow or losing replies. Your PC looks fine.	La red va un poco lenta o pierde respuestas. Tu PC parece estar bien.
 All quiet. Nothing to fix - go get coffee.	Todo tranquilo. Nada que arreglar: ve a por un café.
 All quiet.	Todo tranquilo.
 Back to normal.	Todo vuelve a la normalidad.
@@ -5167,10 +5165,10 @@ No network connection at all, boss. Plug in a cable or pick a Wi-Fi network.	No 
 Not connected.	Sin conexión.
 You're on 2.4 GHz, but your network also offers a faster band. Moving a bit closer usually lets Windows switch.	Estás en 2.4 GHz, pero tu red también ofrece una banda más rápida. Acercarte un poco suele permitir que Windows cambie.
 Your network also has 5/6 GHz; 2.4 GHz is slower and more crowded.	Tu red también tiene 5/6 GHz; 2.4 GHz es más lenta y está más saturada.
-Windows gave itself a 169.254 address - nobody handed you a real one. The router's DHCP isn't answering.	Windows se asignó una dirección 169.254: nadie te dio una real. El DHCP del router no responde.
-No DHCP address (169.254.x.x).	Sin dirección DHCP (169.254.x.x).
-You're connected to the network, but there's no router (gateway) to reach anything beyond it. Usually DHCP failed, or the network is local-only.	Estás conectado a la red, pero no hay router (puerta de enlace) para llegar más allá. Normalmente falló el DHCP o la red es solo local.
-Connected, but no default gateway.	Conectado, pero sin puerta de enlace predeterminada.
+The router gave this PC no address, so Windows made one up (169.254). Reconnect; if that doesn't help, restart the router.	El router no dio dirección a este PC, así que Windows se inventó una (169.254). Vuelve a conectar; si no ayuda, reinicia el router.
+No address from the router (169.254.x.x).	Sin dirección del router (169.254.x.x).
+You're connected to the network, but it gave this PC no router, so nothing beyond it can be reached. Reconnect; some networks are local only.	Estás conectado a la red, pero no le indicó ningún router a este PC, así que no se llega a nada más allá. Vuelve a conectar; algunas redes son solo locales.
+Connected, but no router found.	Conectado, pero no se encontró ningún router.
 Your Wi-Fi is in great shape - strong signal, clean air, quick router.	Tu Wi-Fi está en plena forma: señal fuerte, aire limpio, router rápido.
 Wi-Fi link looks healthy.	El enlace Wi-Fi se ve sano.
 Cable, full speed, no errors. The steadiest link there is.	Cable, velocidad completa, sin errores. El enlace más estable que hay.
@@ -5292,7 +5290,7 @@ No connections match.	Ninguna conexión coincide.
 What's wrong? (I can't name it)	¿Qué falla? (no sé decir qué)
 Goes layer by layer - this PC, the link, your router, the internet, names, the way in - and stops at the first one that's broken. Only what's stale is re-tested: a few pings (1.1.1.1 if needed), one DNS question and Windows' own connectivity test page - only when you press it.	Va capa por capa (este PC, el enlace, tu router, internet, los nombres, la entrada) y se detiene en la primera que falla. Solo se vuelve a probar lo que está desactualizado: unos pings (1.1.1.1 si hace falta), una consulta DNS y la página de prueba de conectividad de Windows, solo cuando lo pulsas.
 Finds where the delay starts: your PC, your Wi-Fi, your router, your provider or DNS.	Encuentra dónde empieza el retraso: tu PC, tu Wi-Fi, tu router, tu proveedor o el DNS.
-Walks the name, the route, the door (TCP), the lock (TLS) and the answer (HTTP) to find the first step that fails.	Recorre el nombre, la ruta, la puerta (TCP), el candado (TLS) y la respuesta (HTTP) para hallar el primer paso que falla.
+Checks each step on the way to the site - its address, the connection, the security and the answer - and finds the first one that fails.	Revisa cada paso hasta el sitio (su dirección, la conexión, la seguridad y la respuesta) y encuentra el primero que falla.
 Calls freeze or sound robotic	Las llamadas se congelan o suenan robóticas
 Checks jitter, loss, your upload, your router under load, Wi-Fi and the VPN - what calls care about.	Revisa jitter, pérdida, tu subida, tu router bajo carga, el Wi-Fi y la VPN: lo que importa en las llamadas.
 I keep disconnecting	Me desconecto una y otra vez
@@ -5413,8 +5411,8 @@ exact	exacto
 Not measured yet.	Aún sin medir.
 up to 1 GB to the speed server you picked	hasta 1 GB al servidor de velocidad que elegiste
 Same network twice	La misma red dos veces
-The internet past your router / VPN is slow. Your PC and {0} are fine.	Internet más allá de tu router / VPN va lento. Tu PC y {0} están bien.
-The internet past your router is slow. Your PC and {0} are fine.	Internet más allá de tu router va lento. Tu PC y {0} están bien.
+The internet past your router and VPN is slow or losing replies. Your PC and {0} don't look like the cause.	Más allá de tu router y la VPN, internet va lento o pierde respuestas. Tu PC y tu {0} no parecen la causa.
+The internet past your router is slow or losing replies. Your PC and {0} don't look like the cause.	Más allá de tu router, internet va lento o pierde respuestas. Tu PC y tu {0} no parecen la causa.
 start game monitoring on its own when a game opens	empezar a vigilar un juego por su cuenta cuando se abre
 Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	Solo dentro de una comprobación que inicias (¿Qué pasa? y la revisión completa): una petición mínima a la misma página de prueba que usa Windows, para detectar páginas de inicio de sesión de hoteles y aeropuertos.
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	Solo dentro de una comprobación que inicias (¿Qué pasa? y la revisión completa): una petición a la misma página de prueba que usa el propio Windows (msftconnecttest.com).
@@ -5666,22 +5664,23 @@ Lab	Laboratorio
 plenty of room to spare	con margen de sobra
 busy - things may feel slow	ocupado: todo puede ir lento
 very busy - close something heavy	muy ocupado: cierra algo pesado
-your home network is fine	tu red de casa está bien
-a little slow at home	algo lento en casa
-home network trouble	problema en la red de casa
+your router answers quickly	tu router responde rápido
+your router is a little slow	tu router va un poco lento
+your router is slow or not answering	tu router va lento o no responde
 the internet answers quickly	internet responde rápido
 slower than usual	más lento de lo normal
-trouble reaching it	cuesta llegar
-sites open without waiting	los sitios se abren sin esperar
+a little slow to answer	tarda un poco en responder
+very slow or not answering	muy lento o sin respuesta
+website addresses are found quickly	las direcciones web se encuentran rápido
 new sites are slow to start	los sitios nuevos tardan en empezar
 sites may not open	puede que los sitios no abran
 What AdeeboMeter does	Qué hace AdeeboMeter
 Changing things	Cambiar cosas
 When something's wrong	Cuando algo falla
 Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	Cinco puntos siguen tu conexión desde este PC hasta internet: este PC, el Wi-Fi, tu router, tu proveedor e internet. Verde está bien, ámbar merece un vistazo y rojo es donde está el problema. Deja el ratón sobre el widget de la esquina para verlos.
-Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool; the Terminal and the Lab have their own entries. Can't find something? Press Ctrl+K and type it.	Inicio te dice qué pasa. Comprobar prueba un sitio. Mi PC es este ordenador: hardware, apps, conexiones, Wi-Fi. Historial reproduce cualquier minuto. La Caja de herramientas lo tiene todo; la Terminal y el Laboratorio tienen su propia entrada. ¿No encuentras algo? Pulsa Ctrl+K y escríbelo.
+Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it.	Inicio muestra lo que pasa ahora. Mi Internet busca dónde se corta la conexión. Mi PC trata del hardware y el Wi-Fi de este PC. Herramientas las tiene todas. ¿No encuentras algo? Pulsa Ctrl+K y escríbelo.
 Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	Ajustes está abajo a la izquierda: idioma, tema, el compañero, el widget de la esquina, horas tranquilas. El widget nunca recibe tus clics: para moverlo, deja el ratón encima hasta que aparezca el contorno de puntos y arrástralo.
-A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider.	Un punto rojo dice dónde. Abre ¿Qué pasa? para el siguiente paso en palabras sencillas. Si el problema vuelve, Informe para mi proveedor reúne las pruebas y un mensaje para pegar a tu proveedor.
+A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste.	Un punto rojo muestra dónde. Abre ¿Qué falla? para ver el siguiente paso. Si el problema vuelve, «Informe para mi proveedor» reúne las mediciones y escribe un mensaje para pegar.
 # 28 Nov 2026: Network Doctor
 ...and {0} more	...y {0} más
 A suspect, not proof: undo it if you can (roll back the driver, uninstall the update) and see if it gets better.	Un sospechoso, no una prueba: deshazlo si puedes (vuelve al controlador anterior, desinstala la actualización) y mira si mejora.
@@ -5702,7 +5701,7 @@ Looking through two weeks of changes...	Revisando dos semanas de cambios...
 Windows update	Actualización de Windows
 Crash	Fallo
 Doctor	Doctor
-History is off, so there's nothing to line changes up against. Turn it on in Settings › General.	El Historial está desactivado, así que no hay con qué comparar los cambios. Actívalo en Ajustes › General.
+History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data.	El historial está desactivado y no hay nada con qué comparar los cambios. Actívalo en Ajustes › Historial y datos.
 No change lines up with a worse network - nothing to suspect.	Ningún cambio coincide con una red peor - nada que sospechar.
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	Algo falló, pero no hubo cambios justo antes: parece la línea o el proveedor, no este PC.
 # 28 Nov 2026: Flow
@@ -5810,15 +5809,15 @@ does the internet answer?	¿responde internet?
 one line - where it breaks, in plain words	una línea: dónde falla, en palabras sencillas
 Rest the mouse on the corner widget for a moment - its card opens with the five dots.	Deja el ratón un momento sobre el widget de la esquina: se abre su tarjeta con los cinco puntos.
 The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	El widget de la esquina se queda atenuado hasta que dejas el ratón encima, deja pasar tus clics a la ventana de debajo y se pliega en una pequeña pastilla cuando una ventana tapa su esquina. Haz clic en el icono de la bandeja (junto al reloj) para abrir la ventana completa o cambiar algo. Nada sobre ti o tu red sale de este PC salvo que tú lo envíes.
-Home for the answer, Check for a site, My PC for this computer, the Toolbox for everything else.	Inicio para la respuesta, Revisar para un sitio, Mi PC para este ordenador, la Caja de herramientas para todo lo demás.
+Home for the answer, My Internet for the connection, My PC for this PC, the Toolbox for everything else.	Inicio para la respuesta, Mi Internet para la conexión, Mi PC para este PC, Herramientas para todo lo demás.
 Where do you look for this PC's hardware - memory, disks, battery?	¿Dónde miras el hardware de este PC: memoria, discos, batería?
-My PC, then Hardware & health	Mi PC y luego Hardware y salud
+My PC, then Hardware	Mi PC y luego Hardware
 The Toolbox's calculators	Las calculadoras de la Caja de herramientas
 The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".	El lado izquierdo agrupa las páginas según lo que buscas. ¿No encuentras algo? Pulsa Ctrl+K y escríbelo: «batería», «DNS», «quién está en mi red».
 The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.	Las páginas de tu vista (Gamer, Streaming, Mercados, Deportes) solo aparecen con esa vista activa: cámbiala en Inicio o en Ajustes.
 what's happening now, and what's wrong	lo que pasa ahora y lo que falla
 one site, end to end	un sitio, de punta a punta
-hardware, apps, connections, Wi-Fi	hardware, apps, conexiones, Wi-Fi
+hardware, what's running, Wi-Fi	hardware, lo que se ejecuta, Wi-Fi
 replay any minute, what changed	repetir cualquier minuto, qué cambió
 every tool, by question	cada herramienta, por pregunta
 Press Ctrl+K and type "hardware".	Pulsa Ctrl+K y escribe «hardware».
@@ -5835,9 +5834,9 @@ Tray icon	Icono de la bandeja
 dashed outline - drag it where you like	contorno discontinuo: arrástralo donde quieras
 Open Settings and change the buddy - its next line is in the new voice.	Abre Ajustes y cambia el compañero: su próxima frase sale con la nueva voz.
 A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	Una vista (Diario, Gamer, Streaming, Trading, Diagnóstico) elige qué páginas se muestran y cada cuánto comprueba la app. Las horas tranquilas evitan avisos mientras duermes o trabajas. La app usa muy poco tu PC; Ajustes puede reducirlo aún más.
-From a red dot to a message your provider can't brush off.	De un punto rojo a un mensaje que tu proveedor no podrá ignorar.
+From a red dot to a report you can send your provider.	De un punto rojo a un informe que puedes enviar a tu proveedor.
 Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them?	Tu proveedor dice que el problema es tu Wi-Fi. ¿Qué te da AdeeboMeter para demostrarlo?
-Report for my ISP - the path hop by hop, the bad hours and a message to paste	El informe para mi proveedor: la ruta salto a salto, las malas horas y un mensaje para pegar
+Report for my provider - the path step by step, the bad hours and a message to paste	Informe para mi proveedor: la ruta paso a paso, las malas horas y un mensaje para pegar
 A screenshot of the widget	Una captura del widget
 Nothing - call them again	Nada: vuelve a llamarlos
 A speed test only	Solo un test de velocidad
@@ -5850,7 +5849,7 @@ build the proof	reunir la prueba
 Report	Informe
 the path, the hours, the message	la ruta, las horas, el mensaje
 Open What's wrong? and pick the problem you have.	Abre ¿Qué pasa? y elige el problema que tienes.
-Report for my ISP measures the path for a few minutes, lines it up with a week of history, lists what's already ruled out (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	El informe para mi proveedor mide la ruta unos minutos, la compara con una semana de historial, enumera lo ya descartado (tu PC, el Wi-Fi, el router) y escribe un mensaje para pegar en el chat de soporte. Las direcciones privadas y el nombre de tu Wi-Fi quedan fuera.
+Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	Informe para mi proveedor mide la ruta unos minutos y la compara con una semana de historial. Dice qué se comprobó de tu lado (PC, Wi-Fi, router) y escribe un mensaje para pegar en el chat de soporte. Las direcciones privadas y el nombre de tu Wi-Fi quedan fuera.
 You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own.	Tienes la {0}. Comprobar ahora abre la web, que la compara con la más reciente; AdeeboMeter nunca comprueba por su cuenta.
 Check my PC	Revisar mi PC
 Speed, disk, battery, stability - one report	Velocidad, disco, batería, estabilidad: un solo informe
@@ -5858,12 +5857,12 @@ Check my connection	Revisar mi conexión
 Wi-Fi, router, provider, names - where it breaks	Wi-Fi, router, proveedor, nombres: dónde falla
 Check a website	Revisar un sitio web
 One site or app, end to end	Un sitio o app, de punta a punta
-Proof your provider can't brush off	Una prueba que tu proveedor no podrá ignorar
+Measurements you can send to your provider	Mediciones que puedes enviar a tu proveedor
 Check my PC - one report, everything that matters	Revisar mi PC: un solo informe con todo lo importante
 Hi - my internet loses packets at {0} this week.	Hola: mi internet pierde paquetes a las {0} esta semana.
 Hi - my internet keeps losing packets.	Hola: mi internet pierde paquetes una y otra vez.
-It starts inside your network, not in my home.	Empieza dentro de vuestra red, no en mi casa.
-My PC and router were checked and are fine.	Mi PC y mi router están revisados y funcionan bien.
+The trouble starts past my router, inside your network.	El problema empieza más allá de mi router, dentro de su red.
+I checked my PC and router and found no problem there.	Revisé mi PC y mi router y no encontré ningún problema.
 Could you check my line? I have a full report if you need it.	¿Podéis revisar mi línea? Tengo un informe completo si lo necesitáis.
 For their network team	Para su equipo de red
 Type a name, an IP or a URL. It checks every step on the way and says in one sentence where it breaks. Pin the places you check often.	Escribe un nombre, una IP o una URL. Revisa cada paso del camino y te dice en una frase dónde falla. Fija los sitios que revisas a menudo.
@@ -6021,11 +6020,10 @@ memory was full	la memoria estaba llena
 CPU {0}%	CPU {0} %
 {0}% lost	{0} % perdido
 Your PC was the busy one at {0} ({1}).	El que estaba ocupado a las {0} era tu PC ({1}).
-Your PC was the busy one at {0} ({1}) - it wasn't the network.	El que estaba ocupado a las {0} era tu PC ({1}): no era la red.
 The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%.	El problema a las {0} estaba cerca de ti: el router tardaba {1}, con el Wi-Fi al {2} %.
 The trouble at {0} was close to you - the router took {1}.	El problema a las {0} estaba cerca de ti: el router tardaba {1}.
 Your side was fine at {0} (router {1}); the internet was slow or dropping ({2}).	Tu lado iba bien a las {0} (router {1}); internet iba lento o se cortaba ({2}).
-At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared.	A las {0} internet iba lento o se cortaba ({1}): el router no se midió entonces, así que no se puede descartar tu lado.
+At {0} the internet was slow or dropping ({1}). The router wasn't measured then, so it could have been on your side too.	A las {0} internet iba lento o se cortaba ({1}). No se medía el router, así que también pudo ser de tu lado.
 At {0} the internet was slow or dropping ({1}).	A las {0} internet iba lento o se cortaba ({1}).
 No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	No hay grabación a las {0}: AdeeboMeter no estaba en marcha o el historial estaba apagado. La lectura más cercana, {1}: {2}
 ({0} for the second time - the clocks went back) {1}	({0} por segunda vez: se atrasó la hora) {1}
@@ -6040,7 +6038,7 @@ Chinese (Simplified)	Chino (simplificado)
 ({0}% of what Windows promised programs)	({0}% de lo que Windows prometió a los programas)
 A small change after {0} ({1}): {2}	Un pequeño cambio después de {0} ({1}): {2}
 AdeeboMeter closed unexpectedly last time	AdeeboMeter se cerró inesperadamente la última vez
-AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed.	AdeeboMeter necesita unos días de Historial para comparar el antes y el después: actívalo en Ajustes › Historial. Mientras tanto, aquí solo aparece lo que se instaló.
+AdeeboMeter needs a few days of History to compare before and after. Turn it on in Settings › History & data. Until then, this only lists what was installed.	AdeeboMeter necesita unos días de historial para comparar antes y después. Actívalo en Ajustes › Historial y datos. Hasta entonces, aquí solo está lo instalado.
 AdeeboMeter · measured on my PC, {0} · no data left my PC to make this	AdeeboMeter · medido en mi PC, {0} · ningún dato salió de mi PC para hacer esto
 Asking Cloudflare for your public address (you said yes)...	Preguntando a Cloudflare tu dirección pública (dijiste que sí)...
 Asking for {0}'s mail servers (MX)...	Pidiendo los servidores de correo (MX) de {0}...
@@ -6186,7 +6184,7 @@ The call is coming from inside the house: your own Wi-Fi or router.	La amenaza v
 The other {0}% did some damage.	El otro {0}% hizo de las suyas.
 Things got worse starting the day after {0} ({1}): {2}	Las cosas empeoraron a partir del día después de {0} ({1}): {2}
 This PC and the internet	Este PC e internet
-This PC's own counters weren't readable, so I can't clear the PC.	No se pudieron leer los contadores de este PC, así que no puedo descartar el PC.
+Windows didn't share this PC's own numbers, so I can't say whether the PC was fine.	Windows no dio los datos de este PC, así que no puedo decir si estaba bien.
 Timing 10 connections to {0}...	Cronometrando 10 conexiones a {0}...
 Timing hop {0} of {1}...	Cronometrando el salto {0} de {1}...
 Timing the tunnel (to {0})...	Cronometrando el túnel (hasta {0})...
@@ -6221,7 +6219,7 @@ close the heaviest app (Hardware nerds > Why is this PC struggling? shows how mu
 couldn't read the Windows event log, so this can't tell what was installed	no se pudo leer el registro de eventos de Windows, así que no se puede saber qué se instaló
 driver	controlador
 driver: {0}	controlador: {0}
-if it keeps happening, the Report for my ISP shows it with numbers	si sigue pasando, el Informe para mi proveedor lo muestra con números
+if it keeps happening, Report for my provider puts the numbers together	si se repite, «Informe para mi proveedor» reúne los números
 keep a history of your connection	guardar un historial de tu conexión
 keep history for {0} days	guardar historial durante {0} días
 last {0} day	último {0} día
@@ -6301,7 +6299,7 @@ The Gamer Zone and the games you add, watched. Their ping in the corner.	La zona
 Streaming quality and whose fault a dip was. Speed + status in the corner.	Calidad del streaming y de quién fue la culpa de cada caída. Velocidad + estado en la esquina.
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	Tu conexión con tu bróker y su retraso, en la página Mercados. Velocidad + estado en la esquina.
 The teams you follow: live scores, what's next and the stream quality. The score in the corner.	Los equipos que sigues: marcadores en vivo, lo que viene y la calidad de la transmisión. El marcador en la esquina.
-Tools first: Details on, the PC-to-internet strip, the engineer's card in the corner.	Herramientas primero: Detalles activado, la franja del PC a internet y la tarjeta de ingeniero en la esquina.
+Tools first: extra numbers on, the PC-to-internet strip, the engineer's card in the corner.	Primero las herramientas: números extra, la franja del PC a internet y la tarjeta de ingeniero en la esquina.
 Every page up front - gaming, streaming and trading too. The corner follows what you're doing.	Todas las páginas a la vista, también juegos, streaming y mercados. La esquina sigue lo que estás haciendo.
 Your games and your streams. The corner follows what you're doing.	Tus juegos y tus transmisiones. La esquina sigue lo que estás haciendo.
 Your games and your broker - or learning to trade. The corner follows what you're doing.	Tus juegos y tu bróker, o aprender a invertir. La esquina sigue lo que estás haciendo.
@@ -6568,7 +6566,7 @@ From History - the last 30 days, for each connection this PC used. Nothing new i
 History is off in Settings, so there's nothing to compare.	El historial está desactivado en Ajustes, así que no hay nada que comparar.
 Not enough History yet - each connection needs at least half an hour.	Aún no hay suficiente historial: cada conexión necesita al menos media hora.
 Nothing in the last 24 hours.	Nada en las últimas 24 horas.
-Nothing reported - look at your Wi-Fi or router	Nada reportado: revisa tu Wi-Fi o router
+Nothing reported - it may be your line, router or Wi-Fi	Nada reportado: puede ser tu línea, el router o el Wi-Fi
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	Nada visto aquí en las últimas 24 horas. Activa el mapa de caídas para ver lo reportado.
 Off: My Internet › World outages shows only what this PC saw.	Desactivado: Mi Internet › Cortes en el mundo muestra solo lo que vio este PC.
 On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	Activado: Mi Internet › Cortes en el mundo obtiene las caídas del mundo solo cuando pulsas Actualizar, desde el servicio Live de adeebometer.com (datos públicos de IODA y páginas de estado de los grandes servicios). No se envía nada sobre tu PC.
@@ -6580,7 +6578,7 @@ Press Refresh to get the world's outages - one request to adeebometer-live.orkoa
 Reading History...	Leyendo el historial...
 Refresh	Actualizar
 Refreshing...	Actualizando...
-Reported at the same time - so it wasn't you	Reportado a la misma hora: no eras tú
+Reported at the same time - probably not your side	Reportado a la misma hora: probablemente no era de tu lado
 Reported only	Solo reportado
 Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	Caídas reportadas: IODA (Georgia Tech) y las páginas de estado de los servicios, a través de adeebometer-live.orkoadeeb.workers.dev. Una red puede caer para algunos clientes y no para otros.
 Seen here	Visto aquí
@@ -6630,6 +6628,7 @@ Change it any time in Settings › Widget.	Cámbialo cuando quieras en Ajustes �
 Use this widget	Usar este widget
 What's wrong? here - the finding, what was seen, what's already known, the next step	¿Qué pasa? aquí: la conclusión, lo observado, lo que ya se sabe y el siguiente paso
 never fetched	nunca obtenida
+what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too	lo que AdeeboMeter sabe y recuerda, en JSON para un script o un asistente - am what_happened, am status; --json tras una herramienta, diagnose o checkup también da JSON
 what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	lo que AdeeboMeter ya sabe (caídas, rutas, historial, Cuidado del PC) y qué reglas activa
 On your widget now	En tu widget ahora
 Put this on your widget	Pon esto en tu widget
@@ -6728,11 +6727,11 @@ nothing was installed in the last 14 days - couldn't tell if updates run	no se i
 The Windows Update service is turned off or couldn't be read.	El servicio Windows Update está desactivado o no se pudo leer.
 Reading the last 7 days...	Leyendo los últimos 7 días...
 Your router isn't answering either.	Tu router tampoco responde.
-Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause.	Tu router no responde, y nada más allá tampoco - el {0} o el propio router. El PC no es la causa.
-Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.	Conectado, pero internet aún no está confirmado - solo respondió una conexión TCP. Puede que haya una página de inicio de sesión esperando.
-Problem - see Investigate	Problema - ver Investigar
+Your router isn't answering, and neither is anything past it. Check the {0}, then restart the router.	Tu router no responde y nada más allá tampoco. Revisa tu {0} y luego reinicia el router.
+Connected, but the internet isn't confirmed yet. Open your browser: a sign-in page may be waiting.	Conectado, pero internet aún no está confirmado. Abre el navegador: puede haber una página de inicio de sesión.
+Problem - see What's wrong?	Problema: mira ¿Qué falla?
 {0} outage(s) today	{0} caída(s) hoy
-{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.	{0} no recibió dirección IPv4 del router (169.254.x.x): solo funciona IPv6, así que algunos sitios y apps pueden fallar. Reinicia el router o vuelve a conectarte.
+{0} is only half connected: the router gave it no IPv4 address, so some sites and apps may fail. Reconnect; if that doesn't help, restart the router.	{0} está conectado a medias: el router no le dio dirección IPv4 y algunas webs y apps pueden fallar. Vuelve a conectar; si no basta, reinicia el router.
 Fits now	Encaja ahora
 +{0} more problems	+{0} problemas más
 problem	problema
@@ -6899,7 +6898,7 @@ FROM INTERNET TRAFFIC	DESDE TRÁFICO DE INTERNET
 5 min	5 min
 Break at: name lookups	Corte en: resolución de nombres
 Break at: this PC	Corte en: este PC
-Break at: your provider	Corte en: su proveedor
+Break past your router: the modem, the line or your provider	Corte más allá de tu router: el módem, la línea o tu proveedor
 Break at: your router	Corte en: su router
 Break at: your router or the line behind it	Corte en: su router o la línea detrás
 Break past your provider	Corte más allá de su proveedor
@@ -6908,7 +6907,7 @@ Find the break	Buscar el corte
 Find where your connection breaks	Encuentre dónde se corta su conexión
 Looking for the break	Buscando el corte
 Looking for the break...	Buscando el corte...
-Neither your router nor anything past it answers.	Ni su router ni nada más allá responde.
+Neither your router nor anything past it answers. Check the Wi-Fi or cable, then restart the router.	Ni tu router ni nada más allá responde. Revisa el Wi-Fi o el cable y luego reinicia el router.
 No break - the way out works	Sin corte - la salida funciona
 No country in the registry lists for this address	Ningún país en las listas de los registros para esta dirección
 No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	No hay ninguna conexión de red activa: Wi-Fi apagado, cable desconectado o adaptador desactivado.
@@ -6917,14 +6916,14 @@ See the way there on the map	Ver el camino en el mapa
 Some routers on the way don't answer ping - that's normal.	Algunos routers del camino no responden al ping; es normal.
 The check stopped - try again	La comprobación se detuvo; inténtelo de nuevo
 The hops weren't traced, so only the two ends are shown.	No se trazaron los saltos, así que solo se muestran los dos extremos.
-The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	Internet responde por dirección, pero los nombres no se convierten en direcciones. Su servidor DNS no responde.
-The way out is fine; the trouble is at the other end.	La salida está bien; el problema está en el otro extremo.
-This PC has no router to send traffic to.	Este PC no tiene un router al que enviar el tráfico.
+The internet works, but website addresses can't be found because your DNS server isn't answering. Restart the router, or try another DNS server.	Internet funciona, pero no se encuentran las direcciones web porque tu servidor DNS no responde. Reinicia el router o prueba otro servidor DNS.
+Your way out works. The other end has a problem, or something blocks it.	Tu salida funciona. El otro extremo tiene un problema o algo lo bloquea.
+This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again.	Este PC no encontró un router en esta red. Vuelve a conectarte al Wi-Fi o a enchufar el cable.
 Uses the registries' country lists, read on this PC	Usa las listas de países de los registros, leídas en este PC
 Your VPN is on - everything goes through it.	Su VPN está activa: todo pasa por ella.
 Your connection works - those servers don't answer	Su conexión funciona; esos servidores no responden
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	El primer router del proveedor responde, pero internet más allá no: su red o un cortafuegos aquí.
-Your router answers; nothing past it does. Check the modem's lights, then call your provider.	Su router responde; nada más allá. Revise las luces del módem y luego llame a su proveedor.
+Your router answers, but nothing past it does. Restart the modem and check its lights. If that doesn't help, call your provider.	Tu router responde, pero nada más allá. Reinicia el módem y mira sus luces. Si no basta, llama a tu proveedor.
 no answer yet	aún sin respuesta
 on the way	en el camino
 {0} left	quedan {0}
@@ -6984,7 +6983,7 @@ Internet traffic	Tráfico de Internet
 World outages	Cortes en el mundo
 Break	Corte
 One press finds where your connection breaks, then checks every layer from the link to the web.	Un clic encuentra dónde se corta su conexión y luego comprueba cada capa, del enlace a la web.
-Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	La memoria está alta ({0}%) desde hace un rato: es normal en este PC, nada se ralentiza. Cerrar {1} libera más.
+Memory use is high ({0}%), as usual on this PC, and it isn't causing trouble now. Closing {1} would free the most.	La memoria está muy usada ({0}%), como siempre en este PC, y ahora no da problemas. Cerrar {1} liberaría más que nada.
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	La memoria está casi llena ({0} %) pero Windows lo lleva bien: {1} usan más.
 Couldn't get the country lists	No se pudieron obtener las listas de países
 Countries are off - say Yes there to see them	Los países están desactivados: diga Sí allí para verlos
@@ -6995,7 +6994,7 @@ Direct connections are blocked here; the web works through the proxy, as on many
 Break inside the VPN	Corte dentro de la VPN
 Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team.	Su router responde, pero nada más allá pasa por la VPN. Vuelva a conectar la VPN o consulte a su equipo de TI.
 Break past your router	Corte más allá de su router
-Names still resolve, but direct connections don't get out - a firewall here, or your provider.	Los nombres aún se resuelven, pero las conexiones directas no salen: un cortafuegos aquí o su proveedor.
+Website addresses are found, but connections don't get out. A firewall on this network may block them, or it's your provider.	Se encuentran las direcciones web, pero las conexiones no salen. Quizá las bloquea un cortafuegos de esta red, o es tu proveedor.
 No break - your apps get out	Sin corte: sus apps salen
 The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	Los grandes servidores públicos están bloqueados desde aquí, pero los servidores de sus apps responden: un cortafuegos en esta red, no un corte.
 skipped - direct connections are blocked here; the proxy carries the web	omitido: las conexiones directas están bloqueadas aquí; el proxy lleva la web
@@ -7007,7 +7006,7 @@ based on direct connections to public servers - a firewall can block them too	se
 based on ping - some routers ignore it	según el ping; algunos routers lo ignoran
 based on ping past your router - some networks block it	según el ping más allá de su router; algunas redes lo bloquean
 based on ping through the tunnel	según el ping a través del túnel
-Windows has no default gateway	Windows no tiene puerta de enlace predeterminada
+Windows hasn't found a router	Windows no ha encontrado un router
 Windows' test page came back as something else	la página de prueba de Windows volvió distinta
 no network adapter is connected	ningún adaptador de red está conectado
 nothing in the list from {0} - press Refresh	nada en la lista de {0}: pulse Actualizar
@@ -7156,7 +7155,6 @@ Scan again in My storage	Analizar de nuevo en Mi almacenamiento
 Scan in My storage	Analizar en Mi almacenamiento
 Sizes from My storage's scan of {0}, {1}.	Tamaños del análisis de {0} en Mi almacenamiento, {1}.
 Sort by	Ordenar por
-installed {0}	instalada el {0}
 no crashes in 30 days	sin fallos en 30 días
 running	en ejecución
 running: {0} memory	en ejecución: {0} de memoria
@@ -7701,7 +7699,7 @@ Another checkup is already running - try again when it's done.	Ya hay otra revis
 no readings yet	aún sin lecturas
 Not measured - the stream's server never answered	Sin medir: el servidor de la transmisión nunca respondió
 Not enough was measured this week to tell.	Esta semana se midió muy poco para saberlo.
-Nothing you did hit a problem - though some of it wasn't measured.	Nada de lo que hiciste tuvo problemas, aunque una parte no se midió.
+No problem was seen, but some of it wasn't measured.	No se vio ningún problema, pero una parte no se midió.
 Couldn't list the installed apps	No se pudieron listar las aplicaciones instaladas
 No answer from your broker yet - nothing measured.	Tu bróker aún no responde: no se ha medido nada.
 Same certificate - not trusted	Mismo certificado: no es de confianza
@@ -7724,7 +7722,7 @@ no rough minutes	ningún minuto malo
 {0} rough minute:	{0} minuto malo:
 {0} rough minutes:	{0} minutos malos:
 Apart from the outages below, everything you did ran smooth.	Aparte de los cortes de abajo, todo lo que hiciste fue bien.
-A smooth week - nothing you did hit a problem.	Una semana tranquila: nada de lo que hiciste tuvo problemas.
+A smooth week: no problem was seen in anything watched.	Una semana tranquila: no se vio ningún problema en lo vigilado.
 Most of this week's trouble: {0} ({1} of {2})	La mayoría de los problemas de esta semana: {0} ({1} de {2})
 This week's trouble, biggest share: {0} ({1} of {2})	Problemas de esta semana, la mayor parte: {0} ({1} de {2})
 {0} h	{0} h
@@ -7817,7 +7815,7 @@ It stops, leaves your Start menu and stops starting with Windows. Its settings a
 AdeeboMeter is removed.	AdeeboMeter se ha quitado.
 Thanks for giving it a try.	Gracias por probarlo.
 Lives quietly in the corner of your screen.	Vive tranquilo en la esquina de tu pantalla.
-No account. No telemetry. Never listens.	Sin cuenta. Sin telemetría. Nunca escucha.
+No account. No tracking. Accepts no connections from the network.	Sin cuenta. Sin seguimiento. No acepta conexiones de la red.
 Installs just for you — no administrator rights.	Se instala solo para ti — sin derechos de administrador.
 Open AdeeboMeter {0}	Abrir AdeeboMeter {0}
 Update to {0}	Actualizar a {0}
@@ -8511,7 +8509,7 @@ If it finds anything worth a look	Si encuentra algo que mirar
 Each of these targets	Cada uno de estos destinos
 Run another flow	Ejecutar otro flujo
 Morning health	Salud matutina
-Weekly ISP report	Informe semanal del proveedor
+Weekly provider report	Informe semanal del proveedor
 Game ready	Listo para jugar
 Call ready	Listo para la llamada
 Storage guard	Guardián del almacenamiento
@@ -8797,9 +8795,9 @@ History isn't being saved - {0} can't be written to. The last 4 hours are held i
 the internet wasn't measured in those minutes	internet no se midió en esos minutos
 not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app.	no es este PC: {0}. Internet no se midió en esos minutos, así que puede ser internet o el sitio / la aplicación.
 wait a minute and check again - the internet is measured by then	espera un minuto y comprueba de nuevo: para entonces internet ya estará medido
-you want proof for your provider	quieres pruebas para tu proveedor
+you want numbers to show your provider	quieres datos para enseñar a tu proveedor
 the path to the internet for 2 minutes, then a report you can send	el camino a internet durante 2 minutos y luego un informe para enviar
-you want to know if it's you, the box or your provider	quieres saber si eres tú, el router o tu proveedor
+you want to know if it's this PC, the router or your provider	quieres saber si es este PC, el router o tu proveedor
 This PC is busy - the processor is at {0}%. Working out which program uses it...	Este PC está ocupado: el procesador está al {0} %. Buscando qué programa lo usa...
 This PC is busy - the processor is at {0}%. No single program stands out.	Este PC está ocupado: el procesador está al {0} %. Ningún programa destaca por sí solo.
 This PC is busy - the processor is at {0}%. The biggest part is {1}.	Este PC está ocupado: el procesador está al {0} %. La mayor parte es {1}.
@@ -8815,3 +8813,144 @@ no drops seen since {0}	sin cortes vistos desde las {0}
 Nothing slows this PC right now, but it had errors in the last 30 days	Nada frena este PC ahora, pero tuvo errores en los últimos 30 días
 Parts list and errors	Lista de componentes y errores
 It started watching less than a day ago. Changes from now on show here.	Empezó a vigilar hace menos de un día. Los cambios aparecerán aquí.
+Speed and driver time couldn't be read: this PC is very busy. Trying again.	No se pudieron leer la velocidad ni el tiempo de controladores: este PC está muy ocupado. Reintentando.
+Busy is live. The rest is from {0} s ago: this PC is too busy to answer.	«Ocupado» es en vivo. El resto es de hace {0} s: este PC está demasiado ocupado para responder.
+{0} entries for the same program	{0} entradas del mismo programa
+Your router isn't answering, and neither is anything past it. Check the {0}, then tell whoever runs this network.	Tu router no responde y nada más allá tampoco. Revisa tu {0} y luego avisa a quien gestiona esta red.
+Your router is slow to answer: {1} over the {0}. If it stays slow, tell whoever runs this network.	Tu router tarda en responder: {1} por {0}. Si sigue así, avisa a quien gestiona esta red.
+{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, tell whoever runs this network.	{0} está conectado, pero el router no le dio una dirección y no cargará nada. Vuelve a conectar; si no basta, avisa a quien gestiona esta red.
+The internet works, but website addresses can't be found because the DNS server isn't answering. Tell whoever runs this network.	Internet funciona, pero no se encuentran las direcciones web porque el servidor DNS no responde. Avisa a quien gestiona esta red.
+Neither your router nor anything past it answers. Check the Wi-Fi or cable, then tell whoever runs this network.	Ni tu router ni nada más allá responde. Revisa el Wi-Fi o el cable y luego avisa a quien gestiona esta red.
+Your router answers, but nothing past it does. Tell whoever runs this network.	Tu router responde, pero nada más allá. Avisa a quien gestiona esta red.
+put the numbers together	reunir los números
+STOPPED EARLY - ONLY PART OF IT	PARADO ANTES DEL FINAL - SOLO UNA PARTE
+YOUR FILE WAS NOT LOCKED	TU ARCHIVO NO SE BLOQUEÓ
+THE FILE WAS NOT OPENED	EL ARCHIVO NO SE ABRIÓ
+not changed	sin cambios
+Not locked	Sin bloquear
+Not opened	Sin abrir
+No locked file was made and nothing was sent. Fix what the result says, then press Run again - don't send the file until it says Encrypted.	No se creó ningún archivo bloqueado y no se envió nada. Corrige lo que dice el resultado y pulsa Ejecutar otra vez; no envíes el archivo hasta que diga Encrypted.
+Nothing was saved. Check the code or the key, and that the file arrived whole, then press Run again.	No se guardó nada. Comprueba el código o la clave, y que el archivo llegó completo; después pulsa Ejecutar otra vez.
+no answer came back	no volvió ninguna respuesta
+A check that says off is off in Settings › Background checks.	Una comprobación que dice desactivado está apagada en Ajustes › Pruebas en segundo plano.
+Nothing to run yet - add a step first.	Aún no hay nada que ejecutar: añade primero un paso.
+Nothing starts it by itself	Nada lo inicia por sí solo
+someone may be watching this PC	quizá alguien esté vigilando este PC
+the camera, the microphone, remote access and what changed on this PC - on this PC only, and it can't prove that nobody is	la cámara, el micrófono, el acceso remoto y lo que cambió en este PC; solo en este PC, y no puede demostrar que nadie lo haga
+Game lag or spikes	Lag o picos en el juego
+Video keeps buffering	El vídeo se para a cargar
+A site or app won't open	Un sitio o una app no se abre
+Trouble on VPN or the work network	Problemas con la VPN o la red del trabajo
+Broker or trading app lags	La app del bróker va lenta
+Check everything	Comprobar todo
+USING ADEEBOMETER	USAR ADEEBOMETER
+START HERE - HOW APPS USE THE INTERNET	EMPIEZA AQUÍ - CÓMO USAN INTERNET LAS APPS
+PROTOCOLS - HOW YOUR PACKETS TALK	PROTOCOLOS - CÓMO SE COMUNICAN TUS PAQUETES
+WINDOWS - WHAT'S INSIDE	WINDOWS - QUÉ HAY DENTRO
+TEAMS AND OFFICE	TEAMS Y OFICINA
+STREAMING - HOW VIDEO REACHES YOU	STREAMING - CÓMO TE LLEGA EL VÍDEO
+INVESTING BASICS - LEARNING, NEVER ADVICE	BASES DE LA INVERSIÓN - APRENDER, NUNCA ACONSEJAR
+Using AdeeboMeter	Usar AdeeboMeter
+What it does, getting around, changing things, and what to do when something is wrong.	Qué hace, cómo moverse, cambiar cosas y qué hacer cuando algo va mal.
+How video reaches you, why it buffers, and which part is slow - with three games.	Cómo te llega el vídeo, por qué se para a cargar y qué parte va lenta - con tres juegos.
+Money & investing	Dinero e inversión
+Bull and bear markets, orders and spreads, dividends, bonds, crypto, inflation, compound growth, budgets and scams - learning, never advice. Seven games.	Mercados alcistas y bajistas, órdenes y diferenciales, dividendos, bonos, cripto, inflación, interés compuesto, presupuestos y estafas: para aprender, nunca consejos. Siete juegos.
+A calm year. Prices drift up.	Un año tranquilo. Los precios suben poco a poco.
+Good times - everyone at work is talking about shares.	Buenos tiempos: en el trabajo todos hablan de acciones.
+Fear spreads: the market falls all year (a bear market). Your car needs a $2,000 repair.	Cunde el miedo: el mercado cae todo el año (mercado bajista). Tu coche necesita una reparación de 2.000 $.
+A quiet recovery starts - few notice it.	Empieza una recuperación discreta: pocos la notan.
+Recession: your company cuts jobs. You're out of work for four months and need $6,000 to live on.	Recesión: tu empresa recorta puestos. Estás cuatro meses sin trabajo y necesitas 6.000 $ para vivir.
+Prices jump: groceries cost 8% more than last year (inflation).	Los precios se disparan: la compra cuesta un 8 % más que el año pasado (inflación).
+A sharp dip: -12% in a few weeks, then calm.	Una caída brusca: -12 % en pocas semanas y luego calma.
+Back to growth. The roof leaks: $3,000.	Vuelve el crecimiento. Hay goteras en el tejado: 3.000 $.
+A steady year.	Un año estable.
+Another steady year.	Otro año estable.
+YOUR SITES	TUS SITIOS
+If you add money along the way, the order of the swings matters: a big fall just before you sell hurts more than the same fall years earlier.	Si vas añadiendo dinero, el orden de las oscilaciones importa: una gran caída justo antes de vender duele más que la misma caída años antes.
+first seen here {0}, last updated {1}	vista aquí por primera vez el {0}, última actualización el {1}
+installed or updated {0}	instalada o actualizada el {0}
+stopped responding once	dejó de responder una vez
+stopped responding {0} times	dejó de responder {0} veces
+Microsoft Store app	Aplicación de Microsoft Store
+router check {0}	comprobación del router {0}
+internet check {0}	comprobación de internet {0}
+game server check {0}	comprobación de servidores de juego {0}
+broker check {0}	comprobación del bróker {0}
+broker check {0} in market hours	comprobación del bróker {0} en horario de mercado
+No network connection	Sin conexión de red
+Connected by {0}	Conectado por {0}
+Connected by {0}, router {1}	Conectado por {0}, router {1}
+{0} on {1}	{0} en {1}
+{0} of {1} GB ({2}%)	{0} de {1} GB ({2} %)
+{0} down · {1} up	{0} de bajada · {1} de subida
+What's normal here	Lo normal aquí
+DATA USAGE AND WHAT'S NORMAL  ·  COUNTED ON THIS PC, NEVER SENT	Datos usados y lo normal  ·  se cuenta en este PC, nunca se envía
+history is off, so only the last 2 hours	el historial está desactivado, así que solo las últimas 2 horas
+Still learning what's normal here ({0} of 120 minutes).	Aún aprendiendo qué es normal aquí ({0} de 120 minutos).
+Normally {0} ms to your router on {1}.	Normalmente {0} ms hasta tu router en {1}.
+Normally {0} ms to the internet on {1}.	Normalmente {0} ms hasta internet en {1}.
+Normally {0} ms to your router and {1} ms to the internet on {2}.	Normalmente {0} ms hasta tu router y {1} ms hasta internet en {2}.
+Not measured yet - it needs a few minutes of both busy and quiet traffic ({0} busy samples so far).	Aún sin medir: hacen falta unos minutos de tráfico intenso y de tráfico tranquilo ({0} muestras intensas por ahora).
+Your router keeps up: your own downloads and uploads add only {0} ms. Calls won't stutter because of it.	Tu router aguanta: tus descargas y subidas solo añaden {0} ms. Las llamadas no se entrecortarán por eso.
+Your own traffic adds {0} ms at the router - noticeable in games and calls during big uploads.	Tu propio tráfico añade {0} ms en el router: se nota en juegos y llamadas durante subidas grandes.
+Your router adds {0} ms when your PC is busy uploading or downloading, so calls can stutter during big ones. A router with "SQM" or "smart queue" usually helps.	Tu router añade {0} ms cuando tu PC sube o descarga mucho, así que las llamadas pueden entrecortarse. Un router con «SQM» o «smart queue» suele ayudar.
+A driver keeps this PC's processor busy ({0}%), which can cause stutter. Update the Wi-Fi, sound and graphics drivers.	Un controlador mantiene ocupado el procesador de este PC ({0} %), lo que puede causar tirones. Actualiza los controladores de Wi-Fi, sonido y gráficos.
+Nothing online answers. It could be your router, the modem or your provider - this PC can't tell which.	Nada responde en internet. Puede ser tu router, el módem o tu proveedor: este PC no puede saber cuál.
+Nothing past your router answers while the VPN is on. Turn the VPN off for a moment: if the internet comes back, it was the VPN.	Nada responde más allá de tu router con la VPN activa. Desactiva la VPN un momento: si vuelve internet, era la VPN.
+Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Move closer or check the cable.	Se pierden respuestas entre este PC y tu router ({0} de las últimas {1}), por {2}. Acércate o revisa el cable.
+The graphics card's memory is full ({0}%), so games, video and windows may stutter.	La memoria de la tarjeta gráfica está llena ({0} %): juegos, vídeo y ventanas pueden ir a tirones.
+The internet is losing replies: {0} of the last {1}.	Internet pierde respuestas: {0} de las últimas {1}.
+The internet is slow to answer ({0}).	Internet tarda en responder ({0}).
+The internet isn't answering right now. Checking with a second address to be sure.	Internet no responde ahora mismo. Se comprueba con una segunda dirección para estar seguros.
+This PC's disk can't keep up, so programs wait for it. What's running shows what is using it.	El disco de este PC no da abasto y los programas lo esperan. «Qué se está ejecutando» muestra qué lo usa.
+This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.	La subida de este PC llena la línea y todo lo demás espera. Páusala o deja que termine.
+This PC's processor is held back to {0}% of its speed, by heat, the battery saver or the power plan.	El procesador de este PC está limitado al {0} % de su velocidad, por el calor, el ahorro de batería o el plan de energía.
+This network wants you to sign in first. Open your browser and its sign-in page should appear.	Esta red pide que inicies sesión primero. Abre el navegador y debería aparecer su página de inicio de sesión.
+Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.	En esta red las páginas pasan por un proxy, así que internet no se puede comprobar directamente. No se ve ningún fallo.
+Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.	Tu conexión parece estar bien. No se pueden leer los datos de este PC, así que no se dice nada sobre él.
+Your router answers, but nothing online connects. It could be a firewall or security program, the modem or your provider.	Tu router responde, pero nada se conecta a internet. Puede ser un cortafuegos o programa de seguridad, el módem o tu proveedor.
+Your router never answers checks and the internet check is off in Settings, so nothing is said about the connection.	Tu router nunca responde a las comprobaciones y la de internet está desactivada en Configuración, así que no se dice nada sobre la conexión.
+This PC is also short of memory.	A este PC también le falta memoria.
+This PC's disk also can't keep up.	El disco de este PC tampoco da abasto.
+A driver is also keeping this PC's processor busy.	Un controlador también mantiene ocupado el procesador de este PC.
+This PC's processor is also held back.	El procesador de este PC también está limitado.
+The graphics card's memory is also full.	La memoria de la tarjeta gráfica también está llena.
+This PC is also very busy.	Este PC también está muy ocupado.
+The Wi-Fi signal is also weak.	La señal Wi-Fi también es débil.
+Your router is also slow to answer.	Tu router también tarda en responder.
+Replies also go missing between this PC and your router.	También se pierden respuestas entre este PC y tu router.
+The internet is also losing replies.	Internet también pierde respuestas.
+The internet is also slow to answer.	Internet también tarda en responder.
+This PC's own upload is also filling the line.	La subida de este PC también llena la línea.
+Website addresses also can't be found (DNS).	Tampoco se encuentran las direcciones de los sitios (DNS).
+Finding website addresses (DNS) is also slow.	Buscar las direcciones de los sitios (DNS) también va lento.
+This network also wants you to sign in first.	Esta red también pide que inicies sesión primero.
+The internet also isn't answering.	Internet tampoco responde.
+this PC wasn't connected to any network	este PC no estaba conectado a ninguna red
+the router gave this PC no address	el router no dio dirección a este PC
+your router wasn't answering, and neither was anything past it	tu router no respondía, y nada más allá tampoco
+nothing online answered - the router, the modem or your provider	nada respondía en internet: el router, el módem o tu proveedor
+nothing past your router answered while the VPN was on	nada respondía más allá de tu router con la VPN activa
+nothing online connected - a firewall, the modem or your provider	nada se conectaba a internet: un cortafuegos, el módem o tu proveedor
+this network wants you to sign in first	esta red pide que inicies sesión primero
+website addresses couldn't be found (DNS)	no se encontraban las direcciones de los sitios (DNS)
+finding website addresses (DNS) took {0} ms	buscar las direcciones de los sitios (DNS) tardaba {0} ms
+this PC's own upload was filling the line	la subida de este PC llenaba la línea
+replies went missing between this PC and your router ({0} of the last {1})	se perdían respuestas entre este PC y tu router ({0} de las últimas {1})
+the internet lost {0} of the last {1} replies	internet perdió {0} de las últimas {1} respuestas
+join a Wi-Fi network, or check the cable	conéctate a una red Wi-Fi o revisa el cable
+check the cable or the Wi-Fi, then restart the router	revisa el cable o el Wi-Fi y luego reinicia el router
+turn the VPN off for a moment: if it works then, it was the VPN	desactiva la VPN un momento: si entonces funciona, era la VPN
+open your browser and sign in to this network	abre el navegador e inicia sesión en esta red
+disconnect and reconnect; if that doesn't help, try another DNS server	desconecta y vuelve a conectar; si no ayuda, prueba otro servidor DNS
+pause the upload, or let it finish	pausa la subida o deja que termine
+My test couldn't tell whether my line loses packets, so there's nothing to report yet. I'll run it again when the trouble is back.	Mi prueba no pudo saber si mi línea pierde paquetes, así que aún no hay nada que comunicar. La repetiré cuando vuelva el problema.
+My {0}-minute test found no packet loss on my line, so there's nothing to report yet. I'll run it again when the trouble is back.	Mi prueba de {0} minutos no encontró pérdida de paquetes en mi línea, así que aún no hay nada que comunicar. La repetiré cuando vuelva el problema.
+Hi - my internet is losing packets: {0} of {1} got no reply in a {2}-minute test.	Hola: mi internet pierde paquetes: {0} de {1} sin respuesta en una prueba de {2} minutos.
+The loss starts on my side, at my Wi-Fi or router, so I'll fix that first.	La pérdida empieza en mi lado, en mi Wi-Fi o router, así que primero arreglaré eso.
+My test just now ran clean, so please look at those hours.	Mi prueba de ahora mismo salió limpia, así que miren esas horas, por favor.
+Can't tell yet	Aún no se puede saber
+Your router answers normally, so it's past it: the VPN, the line or your provider.	Tu router responde con normalidad, así que está más allá: la VPN, la línea o tu proveedor.
+Your router answers normally, so it's past it: the line, your provider or beyond.	Tu router responde con normalidad, así que está más allá: la línea, tu proveedor o más lejos.
+check the cable or the Wi-Fi, then tell whoever runs this network	revisa el cable o el Wi-Fi y luego avisa a quien gestiona esta red
+Counted: the Run lists, the Startup folders and Microsoft Store apps.	Se cuentan: las listas Run, las carpetas de Inicio y las aplicaciones de Microsoft Store.

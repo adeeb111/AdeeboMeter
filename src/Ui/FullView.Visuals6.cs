@@ -34,7 +34,7 @@ namespace AdeeboMeter
                         // bug-hunt ML-222: the times are in the row names - "18:40", "Mon 9 Nov 18:40 (after)" (Picks.Timeline); "Installed / Windows Update / Driver Mon 9 Nov" (PcHealth.Changes)
                         if (tbSel == "timeline") foreach (var o in res.Where(o => o.Length > 2 && Regex.IsMatch(o[1], @"\d{1,2}:\d{2}(\s+\(after\))?$") && o[1] != "The break")) ev.Add(new[] { Regex.Replace(o[1], @"\s+\(after\)$", ""), o[2], Lv(o).ToString(CultureInfo.InvariantCulture) });
                         else if (tbSel == "winupdate") foreach (var o in res.Where(o => o[1].Contains(" · ")).Reverse()) ev.Add(new[] { P(o[1], 0), P(o[1], 1) + ": " + Regex.Replace(o[2], @"\s*-\s*(things|no change).*$", ""), Lv(o).ToString(CultureInfo.InvariantCulture), Regex.Match(o[2], @"ping\s*[0-9.]+\s*ms\s*→\s*[0-9.]+\s*ms").Value });
-                        else if (tbSel == "changed") foreach (var o in res.Where(o => o.Length > 2 && Regex.IsMatch(o[1], @"^(Installed|Windows Update|Driver) "))) { var km = Regex.Match(o[1], @"^(Installed|Windows Update|Driver) (.+)$"); ev.Add(new[] { km.Groups[2].Value, km.Groups[1].Value + ": " + Cut(o[2], 60), Lv(o).ToString(CultureInfo.InvariantCulture) }); }
+                        else if (tbSel == "changed") foreach (var o in res.Where(o => o.Length > 2 && Regex.IsMatch(o[1], @"^(Installed or updated|Updated|Windows Update|Driver) "))) { var km = Regex.Match(o[1], @"^(Installed or updated|Updated|Windows Update|Driver) (.+)$"); ev.Add(new[] { km.Groups[2].Value, km.Groups[1].Value + ": " + Cut(o[2], 60), Lv(o).ToString(CultureInfo.InvariantCulture) }); }
                         else foreach (var o in res.Where(o => o[1] != "Verdict")) ev.Add(new[] { Or(Regex.Match(o[2], @"\d{1,2}:\d{2}").Value, "·"), o[1] + ": " + Cut(o[2], 50), Lv(o).ToString(CultureInfo.InvariantCulture) });
                         string fs = RV("First suspect"); if (fs != "") foreach (var e in ev) if (fs.StartsWith(e[1], StringComparison.Ordinal) && e[2] != "2") e[2] = "1";
                         string sus = tbSel == "timeline" ? RV("First suspect") : tbSel == "usb" ? RV("Verdict") : tbSel == "winupdate" ? RV("Verdict") : "";
@@ -192,6 +192,7 @@ namespace AdeeboMeter
         // things in the order they happened, on one line: red = it broke, amber = the likeliest cause; a cursor walks it
         static float Timeline(Graphics g, float x, float y, float w, string st, string cap, List<string[]> ev, string foot)
         {
+            if (ev.Count == 0 && st == "YOUR RESULT") return y;   /* no dated events: no made-up ones */
             if (ev.Count == 0) { ev = new List<string[]> { new[] { "18:14", L.T("a change"), "1" }, new[] { "18:40", L.T("it broke"), "2" }, new[] { "18:47", L.T("back"), "0" } }; cap += "  ·  " + Kit.Sent("EXAMPLE - NO DATED EVENTS IN THIS RESULT"); }   /* bug-hunt L-358 */
             int moreE = ev.Count - 7; ev = ev.Take(7).ToList(); if (moreE > 0) cap += "  ·  +" + moreE + " " + L.T("more");   /* bug-hunt L-353 */
             var r = VisCard(g, x, y, w, 90 * S + ev.Count * 34 * S + 44 * S, cap, st);
@@ -215,6 +216,7 @@ namespace AdeeboMeter
         {
             PhoneB = Tuple.Create(cap, unit, bars.ToList()); PhoneKind = "b";
             bars = bars.Where(b => !double.IsNaN(b.Item2)).ToList(); int moreB = bars.Count - 10; bars = bars.Take(10).ToList(); if (moreB > 0) cap += "  ·  +" + moreB + " " + L.T("more");   /* bug-hunt L-353 */
+            if (bars.Count == 0 && st == "YOUR RESULT") return y;
             if (bars.Count == 0) bars = new List<Tuple<string, double, string, int>> { Tuple.Create(L.T("(run it to see)"), 0.0, "", -1) };
             var r = VisCard(g, x, y, w, 56 * S + bars.Count * 34 * S + 50 * S, cap, st);
             float nx = r.X + 18 * S, bx = r.X + 180 * S, bw = r.Width - 180 * S - 230 * S, by = r.Y + 46 * S; double max = Math.Max(bars.Max(b => b.Item2), double.IsNaN(mark) ? 0 : mark) * 1.08; if (max <= 0) max = 1;
@@ -262,7 +264,7 @@ namespace AdeeboMeter
             // bug-hunt ML-227: the cap is the one set in Settings (also in "of N GB" when it isn't reached); no cap set = no cap line
             string so = RV("This month so far"), pace = RV("At this pace"); double used = VNum(so, @"([0-9.]+)\s*GB"), days = VNum(so, @"in\s*(\d+)\s*days"), cap = VNum(pace, @"reach\s*([0-9.]+)\s*GB"), day = VNum(pace, @"on the\s*(\d+)");
             if (double.IsNaN(cap)) cap = VNum(pace + " " + RV("Cap"), @"of\s*([0-9.]+)\s*GB"); if (double.IsNaN(cap) && Cfg.CapGB > 0) cap = Cfg.CapGB;
-            bool ran0 = so != ""; if (double.IsNaN(used)) { used = 120; days = 10; cap = 400; day = double.NaN; } if (double.IsNaN(days) || days <= 0) days = DateTime.Now.Day; bool noCap = double.IsNaN(cap); if (noCap) cap = ran0 ? used / days * DateTime.DaysInMonth(DateTime.Now.Year, DateTime.Now.Month) : 400;
+            bool ran0 = so != ""; if (double.IsNaN(used) && st == "YOUR RESULT") return y; if (double.IsNaN(used)) { used = 120; days = 10; cap = 400; day = double.NaN; } if (double.IsNaN(days) || days <= 0) days = DateTime.Now.Day; bool noCap = double.IsNaN(cap); if (noCap) cap = ran0 ? used / days * DateTime.DaysInMonth(DateTime.Now.Year, DateTime.Now.Month) : 400;
             var r = VisCard(g, x, y, w, 250 * S, "WHERE THIS MONTH'S DATA IS HEADING", st);
             float gx = r.X + 60 * S, gy = r.Y + 50 * S, gw = r.Width - 100 * S, gh = 130 * S; int dim = DateTime.DaysInMonth(DateTime.Now.Year, DateTime.Now.Month); double top = Math.Max(cap, used / days * dim) * 1.1;
             Func<double, float> X = d => gx + gw * (float)(d / dim); Func<double, float> Y = v => gy + gh - gh * (float)(v / top);
@@ -288,6 +290,7 @@ namespace AdeeboMeter
                     {
                         // bug-hunt ML-226: each key is a heading row (level -1, which Res() leaves out) - read from all the rows
                         var k = VisRows().FirstOrDefault(o => o.Length > 2 && o[0] == "-1" && (o[2].Contains("RSA") || o[2].Contains("EC P-384")));
+                        if (k == null && st == "YOUR RESULT") return y;   /* no key on this PC: no key pair drawn */
                         name = k != null ? k[1] : (res.Count > 0 ? L.T("no key yet") : "MY KEY"); detail = k != null ? k[2] : RV("My keys"); break;
                     }
                 case "newkey": name = Or(VisIn()[0], "new key"); detail = Or(RV("Made"), ""); break;
@@ -397,6 +400,7 @@ namespace AdeeboMeter
                     }
                     break;
             }
+            if (rows.Count == 0 && st == "YOUR RESULT") return y;
             if (rows.Count == 0) rows.Add(new[] { L.T("(run it to compare)"), "", "", "-1" });
             int moreR = rows.Count - 7 + unseen; rows = rows.Take(7).ToList(); if (moreR > 0) cap += "  ·  +" + moreR + " " + L.T("more");   /* L-353 */
             var r = VisCard(g, x, y, w, 80 * S + rows.Count * 34 * S + 44 * S, cap, st);

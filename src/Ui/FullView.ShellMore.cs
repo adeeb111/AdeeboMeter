@@ -661,22 +661,29 @@ namespace AdeeboMeter
             if (a.Count == 0 || a[0] == "help" || a[0] == "-h" || a[0] == "--help")
             {
                 OL(c, "am <question> [name=value ...]   what AdeeboMeter remembers (kept a year), as JSON (--json is accepted and changes nothing)");
-                foreach (var t in Memory.Tools) OL(c, "  " + t);
+                foreach (var t in Mcp.Look.Concat(Memory.Tools)) { string[] u; OL(c, "  " + t.PadRight(21) + (AgentCard.Use.TryGetValue(t, out u) ? u[0] : "")); }
                 OL(c, "  catalog   every question with its inputs and what it needs, as JSON");
                 OL(c, "start with:  am capabilities   (what can be asked, and whether it may be)   ·   am what_happened   (a past time in one call)");
                 OL(c, "examples:  am events_since after=0 severity=major   am incidents days=30   am incidents id=4812 seconds=true");
                 OL(c, "           am compare metric=internet a=today b=week   am differences hours=48   am daily_summary days=7");
                 OL(c, "           am networks   am parts   am sessions kind=game   am app_compare app=chrome   am storage_growth   am sites   am readiness mode=evidence   am agents   am agent_history   am ai_cost   am can_i_start work=tests workers=16   am activity   am snapshot   am verify id=s1   am ai_lab   am correlate id=4812   am anomalies   am coverage hours=24   am mark_timeline text=\"restarted router\"   am isp_passport months=6   am app_history app=chrome days=7   am note_incident id=4812 text=\"router rebooted\"   am security_events hours=48   am privacy_log days=7   am world_snapshot   am away_summary   am app_passport app=teams");
+                OL(c, "one question in full:  man incidents   ·   a long list:  limit=20, then skip=<next_skip>   ·   $? is 0 answered, 1 not allowed, 2 wrong question, 3 no answer now");
                 return 0;
             }
             if (a[0] == "catalog") { OL(c, AdeeboMeter.Json.Write(Memory.Catalog())); return 0; }   /* every question with its inputs and needs, as JSON - for a planner */
             string tool = a[0].Replace('-', '_').ToLowerInvariant();
-            if (!Memory.Tools.Contains(tool)) { Err(c, "am: " + a[0] + ": not a question - am help lists them"); return 2; }
+            bool look = Mcp.Look.Contains(tool);
+            if (!look && !Memory.Tools.Contains(tool))
+            {
+                string here = tool == "whats_wrong" || tool == "where_is_the_break" ? "whatswrong --json" : tool == "diagnose" ? "diagnose <family> --json" : tool == "check_destination" ? "whatswrong site <site> --json" : tool == "run_check" ? "<check> <inputs> --json (tools lists them)" : tool == "pc_report" ? "checkup healthy --json" : tool == "flush_dns" || tool.EndsWith("pin_destination", StringComparison.Ordinal) ? "the window: it changes something" : "";
+                Err(c, "am: " + a[0] + (here != "" ? ": here that is " + here : ": not a question" + Mcp.NearTool(tool) + " - am help lists them")); return 2;
+            }
             var args = new Dictionary<string, object>();
-            foreach (var kv in a.Skip(1).Where(z => z != "--json")) { int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value"); return 2; } args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1); }
-            var r = Memory.Answer(tool, args, "you", M);
-            if (!r.Item1) { Err(c, "am: " + r.Item2); return 1; }
-            OL(c, r.Item2); return 0;
+            foreach (var kv in a.Skip(1).Where(z => z != "--json")) { int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value, for example: am " + AgentInput.Example(tool)); return 2; } args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1); }
+            var moved = new List<string>(); string wrong = Memory.BadText(args); if (wrong == "") wrong = AgentInput.Read(tool, args, moved); if (wrong != "") { Err(c, "am: " + wrong.Replace("For example: ", "For example: am ")); return 2; }   /* 22 Dec: the same reading of the inputs as an assistant's */
+            var r = look ? Mcp.AskLook(tool, args, M) : Memory.Answer(tool, args, "you", M);
+            if (!r.Item1) { Err(c, "am: " + r.Item2); return AgentInput.Exit(false, r.Item2); }
+            OL(c, AgentInput.Finish(tool, args, moved, r.Item2)); return 0;
         }
         // 21 Dec (the agent audit): the features that had no command. One implementation each - the page's own.
         // capture start|stop|summary: the Live capture page's capture (Wireshark's tshark, this PC's own traffic, stops by itself
@@ -722,7 +729,7 @@ namespace AdeeboMeter
         int ReplayCmd(List<string> a, ShCtx c)
         {
             long id; var args = new Dictionary<string, object>();
-            if (a.Count == 0) { args["days"] = "30"; var r0 = Memory.Answer("incidents", args, "you", M); if (!r0.Item1) { Err(c, "replay: " + r0.Item2); return 1; } OL(c, r0.Item2); OL(c, "replay <id> plays one (its seconds, as CSV in JSON); replay <id> page=1 for the next 120", ShDim); return 0; }
+            if (a.Count == 0) { args["days"] = "30"; var r0 = Memory.Answer("incidents", args, "you", M); if (!r0.Item1) { Err(c, "replay: " + r0.Item2); return 1; } OL(c, AgentInput.Unmeasured(r0.Item2)); if (c.Out.Screen) OL(c, "replay <id> plays one (its seconds, as CSV in JSON); replay <id> page=1 for the next 120", ShDim); return 0; }   /* 22 Dec: into a pipe or a file only the JSON */
             if (!long.TryParse(a[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out id) || id <= 0) { Err(c, "replay: give an incident's id (replay alone lists them)"); return 2; }
             args["id"] = id.ToString(System.Globalization.CultureInfo.InvariantCulture); args["seconds"] = "true";
             foreach (var kv in a.Skip(1).Where(z => z != "--json")) { int eq = kv.IndexOf('='); if (eq > 0 && kv.Substring(0, eq) == "page") args["page"] = kv.Substring(eq + 1); }
@@ -1077,7 +1084,7 @@ namespace AdeeboMeter
         {
             a = new List<string>(a); bool utc = a.Remove("-u") | a.Remove("--utc") | a.Remove("--universal"); string given = OptVal(a, "-d", OptVal(a, "--date", null));
             DateTimeOffset t = utc ? DateTimeOffset.UtcNow : DateTimeOffset.Now;
-            if (given != null) { DateTimeOffset g; long ep; if (given.StartsWith("@", StringComparison.Ordinal) && long.TryParse(given.Substring(1), out ep)) { if (ep < -62135596800L || ep > 253402300799L) { Err(c, "date: '" + given + "' is outside years 1-9999"); return 1; } t = DateTimeOffset.FromUnixTimeSeconds(ep); }   /* 20 Dec: it threw */ else if (given == "yesterday") t = t.AddDays(-1); else if (given == "tomorrow") t = t.AddDays(1); else if (DateTimeOffset.TryParse(given, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out g)) t = g; else { Err(c, "date: invalid date '" + given + "'"); return 1; } if (utc) t = t.ToUniversalTime(); else t = t.ToLocalTime(); }
+            if (given != null) { DateTimeOffset g; long ep; if (given.StartsWith("@", StringComparison.Ordinal) && long.TryParse(given.Substring(1), out ep)) { if (ep < -62135596800L || ep > 253402300799L) { Err(c, "date: '" + given + "' is outside years 1-9999"); return 1; } t = DateTimeOffset.FromUnixTimeSeconds(ep); }   /* 20 Dec: it threw */ else if (given == "yesterday") t = t.AddDays(-1); else if (given == "tomorrow") t = t.AddDays(1); else if (DateTimeOffset.TryParse(given, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out g) && AgentInput.RealDay(given, g.DateTime)) t = g; else { Err(c, "date: invalid date '" + given + "'"); return 1; } if (utc) t = t.ToUniversalTime(); else t = t.ToLocalTime(); }
             string fmt = a.FirstOrDefault(z => z.StartsWith("+", StringComparison.Ordinal));
             if (a.Contains("-R")) fmt = "+%a, %d %b %Y %H:%M:%S %z"; else if (a.Contains("-I") || a.Contains("--iso-8601")) fmt = "+%F";
             OL(c, fmt == null ? t.ToString("ddd MMM d HH:mm:ss ", CultureInfo.InvariantCulture) + (utc ? "UTC" : Zone(t)) + t.ToString(" yyyy", CultureInfo.InvariantCulture) : Strftime(fmt.Substring(1), t, utc));

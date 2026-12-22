@@ -130,6 +130,7 @@ namespace AdeeboMeter
             if (Proof.Tools.Contains(tool)) return Proof.Answer(tool, a, m, by);
             var plain = Answer0(tool, a, by); return plain.Item1 ? Tuple.Create(true, Proof.WithCoverage(tool, a, plain.Item2)) : plain;
         }
+        internal static readonly string[] Kinds = { "inet", "gw", "wifi", "dns", "net", "pc", "app", "security", "startup", "update", "verdict", "diagnosis", "base", "call", "flow", "lan", "power", "route", "storage", "stream", "vpn", "wake" };
         static Tuple<bool, string> Answer0(string tool, Dictionary<string, object> a, string by)
         {
             switch (tool)
@@ -171,6 +172,8 @@ namespace AdeeboMeter
                         if (idn > 0 && of == null) return Tuple.Create(false, "No incident with id " + (long)idn + " in the kept year.");
                         if (of != null) kind = of.Kinds.Split(',').FirstOrDefault() ?? "";
                         if (kind == "") return Tuple.Create(false, "Give kind (e.g. inet, wifi, gw, dns, pc) or an incident id.");
+                        // 22 Dec: a kind that doesn't exist (internet, slow) read as "0 times in the year" - never happened
+                        if (of == null && !Kinds.Contains(kind) && Parts.PartOf(kind) == "") { var had = year.Select(e => e.Kind).Where(k => k != "").Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList(); if (!had.Contains(kind)) return Tuple.Create(false, "No kind \"" + kind + "\" - kinds: " + string.Join(", ", Kinds.Union(had)) + ". inet is the internet, gw the router."); }
                         // a part swapped: only the new one's history counts (an old battery's trouble isn't the new one's)
                         string part = Parts.PartOf(kind); DateTime since = part != "" ? Parts.Since(part) : DateTime.MinValue;
                         var same = year.Where(e => e.Kind == kind && (e.Lv == 1 || e.Lv == 2) && (of == null || e.Inc != of.Id) && e.T >= since).ToList();
@@ -216,7 +219,7 @@ namespace AdeeboMeter
                 case "isp_passport":
                     {
                         int months = (int)Math.Max(1, Math.Min(12, Num(a, "months", 3))); var l = Passport.Months(months);
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "months", l.Cast<object>().ToList() }, { "note", l.Count == 0 ? "No passport lines yet - they are written the night after each day AdeeboMeter ran." : "Measured on this PC, every minute it ran; internet_ms is the middle value, internet_slow_5pct_ms the slowest 5% of all the month's minutes (internet_slow_5pct_from says when older lines only had each day's figure - then it is the slowest day's). A provider's own tests are not part of it." } }));
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "months", l.Cast<object>().ToList() }, { "note", l.Count == 0 ? "No passport lines yet - they are written the night after each day AdeeboMeter ran." : "Measured on this PC, every minute it ran; internet_ms is the middle value, internet_slow_5pct_ms the slowest 5% of all the month's minutes (internet_slow_5pct_from says when older lines only had each day's figure - then it is the slowest day's). problem_minutes count only minutes with a measured fault past the router (problem_minutes_are says how); days_counted_the_old_way are left out of that sum, and empty means not counted, not zero. pc_busy_minutes were this PC's own: don't show them to the provider. A provider's own tests are not part of it." } }));
                     }
                 case "app_history":
                     {
@@ -264,7 +267,7 @@ namespace AdeeboMeter
             // QA 21 Dec (BUG-18): the usual for every measure, not only the internet time
             var norm = Hourly.Normal(DateTime.Today.AddDays(-28), DateTime.Today, h => HourOf(mi, h)); double usual;
             if (!norm.TryGetValue(Hourly.Slot(now), out usual)) usual = double.NaN;
-            Func<Pv, object> v = t => double.IsNaN(t.Val) ? (object)"not enough data" : Math.Round(t.Val, 1);
+            Func<Pv, object> v = t => double.IsNaN(t.Val) ? (Mcp.FromAsk ? (object)"not enough data" : null) : Math.Round(t.Val, 1);   /* 22 Dec: null to an agent - a number is a number or nothing */
             string unit = mi <= 1 ? "ms" : mi == 2 ? "% lost" : mi <= 4 ? "%" : "Mb/s";
             string kb = pb == pa ? pb + "_again" : pb;
             var d = new Dictionary<string, object> { { "metric", metric }, { "unit", unit } };
@@ -275,8 +278,8 @@ namespace AdeeboMeter
                 if (x.Item2.Hours) { d[x.Item1 + "_hours"] = (double)x.Item2.Count; if (!double.IsNaN(x.Item2.Minutes)) d[x.Item1 + "_minutes"] = x.Item2.Minutes; }
                 else d[x.Item1 + "_minutes"] = (double)x.Item2.Count;
             }
-            d["usual_this_hour_of_the_week"] = double.IsNaN(usual) ? (object)"not enough data (needs a week)" : Math.Round(usual, 1);
-            d["note"] = "The middle value (median) of the minutes AdeeboMeter measured; minutes it wasn't running aren't counted. year: the middle of the hourly lines of the 365 whole days before today (down and up: each hour's average Mb/s from the data it moved). usual: the middle of this hour of the week over the 28 days before today.";
+            d["usual_this_hour_of_the_week"] = double.IsNaN(usual) ? (Mcp.FromAsk ? (object)"not enough data (needs a week)" : null) : Math.Round(usual, 1);
+            d["note"] = "The middle value (median) of the minutes AdeeboMeter measured; minutes it wasn't running aren't counted. year: the middle of the hourly lines of the 365 whole days before today (down and up: each hour's average Mb/s from the data it moved). usual: the middle of this hour of the week over the 28 days before today (needs a week). null: too few minutes were measured.";
             return Tuple.Create(true, Json.Write(d));
         }
         internal sealed class Pv { public double Val = double.NaN, Minutes = double.NaN; public int Count; public bool Hours; public string Window = ""; }

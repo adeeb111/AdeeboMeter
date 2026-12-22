@@ -52,7 +52,9 @@
      },
      "hours": {
       "type": "number",
-      "description": "Length in hours (2 around a time, else the day)"
+      "description": "Length in hours (2 around a time, else the day)",
+      "minimum": 0.5,
+      "maximum": 168
      }
     }
    },
@@ -163,7 +165,21 @@
     "properties": {
      "hours": {
       "type": "number",
-      "description": "How far back, in hours (1-72)"
+      "description": "How far back, in hours (1-72)",
+      "minimum": 1,
+      "maximum": 72
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
      }
     }
    },
@@ -197,6 +213,18 @@
      "date": {
       "type": "string",
       "description": "yyyy-mm-dd, e.g. 2026-12-05"
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
      }
     }
    },
@@ -215,15 +243,24 @@
     "properties": {
      "after": {
       "type": "number",
-      "description": "Event id to read after (0 = from the start)"
+      "description": "Event id to read after (0 = from the start)",
+      "minimum": 0,
+      "maximum": 1000000000000000
      },
      "severity": {
       "type": "string",
-      "description": "all, major or minor"
+      "description": "all, major or minor",
+      "enum": [
+       "all",
+       "major",
+       "minor"
+      ]
      },
      "limit": {
       "type": "number",
-      "description": "1-100, default 100"
+      "description": "1-100, default 100",
+      "minimum": 1,
+      "maximum": 100
      }
     }
    },
@@ -247,11 +284,18 @@
     "properties": {
      "state": {
       "type": "string",
-      "description": "open, closed or all"
+      "description": "open, closed or all",
+      "enum": [
+       "open",
+       "closed",
+       "all"
+      ]
      },
      "days": {
       "type": "number",
-      "description": "How far back, default 7"
+      "description": "How far back, default 7",
+      "minimum": 1,
+      "maximum": 365
      },
      "id": {
       "type": "number",
@@ -263,7 +307,21 @@
      },
      "page": {
       "type": "number",
-      "description": "Page of 120 rows, from 0"
+      "description": "Page of 120 rows, from 0",
+      "minimum": 0,
+      "maximum": 100000
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
      }
     }
    },
@@ -285,15 +343,38 @@
     "properties": {
      "metric": {
       "type": "string",
-      "description": "router, internet, loss, cpu, memory, down or up"
+      "description": "router, internet, loss, cpu, memory, down or up",
+      "enum": [
+       "router",
+       "internet",
+       "loss",
+       "cpu",
+       "memory",
+       "down",
+       "up"
+      ]
      },
      "a": {
       "type": "string",
-      "description": "today, yesterday, week, month or year"
+      "description": "today, yesterday, week, month or year",
+      "enum": [
+       "today",
+       "yesterday",
+       "week",
+       "month",
+       "year"
+      ]
      },
      "b": {
       "type": "string",
-      "description": "today, yesterday, week, month or year"
+      "description": "today, yesterday, week, month or year",
+      "enum": [
+       "today",
+       "yesterday",
+       "week",
+       "month",
+       "year"
+      ]
      }
     }
    },
@@ -343,7 +424,7 @@
   },
   {
    "name": "differences",
-   "description": "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, gateway, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).",
+   "description": "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, router, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -353,7 +434,21 @@
      },
      "hours": {
       "type": "number",
-      "description": "How far back, default 24"
+      "description": "How far back, default 24",
+      "minimum": 1,
+      "maximum": 720
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
      }
     }
    },
@@ -402,7 +497,9 @@
     "properties": {
      "days": {
       "type": "number",
-      "description": "How many days, default 1"
+      "description": "How many days, default 1",
+      "minimum": 1,
+      "maximum": 365
      }
     }
    },
@@ -461,11 +558,30 @@
      },
      "kind": {
       "type": "string",
-      "description": "game, call or ai"
+      "description": "game, call or ai",
+      "enum": [
+       "game",
+       "call",
+       "ai"
+      ]
      },
      "days": {
       "type": "number",
-      "description": "How many days, default 7"
+      "description": "How many days, default 7",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
      }
     }
    },
@@ -496,7 +612,9 @@
      },
      "days": {
       "type": "number",
-      "description": "How many days back, default 90"
+      "description": "How many days back, default 90",
+      "minimum": 7,
+      "maximum": 365
      }
     },
     "required": [
@@ -524,7 +642,9 @@
      },
      "months": {
       "type": "number",
-      "description": "How many months, default 6"
+      "description": "How many months, default 6",
+      "minimum": 1,
+      "maximum": 12
      }
     }
    },
@@ -554,7 +674,9 @@
      },
      "days": {
       "type": "number",
-      "description": "How many days, default 7"
+      "description": "How many days, default 7",
+      "minimum": 1,
+      "maximum": 365
      }
     }
    },
@@ -575,7 +697,21 @@
     "properties": {
      "hours": {
       "type": "number",
-      "description": "How many hours back, default 24 (up to 2160)"
+      "description": "How many hours back, default 24 (up to 2160)",
+      "minimum": 1,
+      "maximum": 2160
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
      }
     }
    },
@@ -662,7 +798,15 @@
     "properties": {
      "part": {
       "type": "string",
-      "description": "Only one part: cpu, mem, disk, board, screens or errors (optional)"
+      "description": "Only one part: cpu, mem, disk, board, screens or errors (optional)",
+      "enum": [
+       "cpu",
+       "mem",
+       "disk",
+       "board",
+       "screens",
+       "errors"
+      ]
      }
     }
    },
@@ -715,7 +859,9 @@
      },
      "runs": {
       "type": "number",
-      "description": "How many runs, default 10 (up to 100)"
+      "description": "How many runs, default 10 (up to 100)",
+      "minimum": 1,
+      "maximum": 100
      },
      "run": {
       "type": "string",
@@ -831,7 +977,9 @@
     "properties": {
      "days": {
       "type": "number",
-      "description": "How many days, default 7 (up to 90)"
+      "description": "How many days, default 7 (up to 90)",
+      "minimum": 1,
+      "maximum": 90
      }
     }
    },
@@ -899,7 +1047,12 @@
     "properties": {
      "mode": {
       "type": "string",
-      "description": "compact (default), standard or evidence"
+      "description": "compact (default), standard or evidence",
+      "enum": [
+       "compact",
+       "standard",
+       "evidence"
+      ]
      },
      "cursor": {
       "type": "string",
@@ -960,7 +1113,21 @@
      },
      "days": {
       "type": "number",
-      "description": "How many days, default 7"
+      "description": "How many days, default 7",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
      }
     }
    },
@@ -984,7 +1151,9 @@
     "properties": {
      "days": {
       "type": "number",
-      "description": "How many days, default 1"
+      "description": "How many days, default 1",
+      "minimum": 1,
+      "maximum": 365
      }
     }
    },
@@ -1015,15 +1184,27 @@
     "properties": {
      "work": {
       "type": "string",
-      "description": "coding_agent, local_model, build, tests, download or heavy"
+      "description": "coding_agent, local_model, build, tests, download or heavy",
+      "enum": [
+       "coding_agent",
+       "local_model",
+       "build",
+       "tests",
+       "download",
+       "heavy"
+      ]
      },
      "size_gb": {
       "type": "number",
-      "description": "The model's or download's size"
+      "description": "The model's or download's size",
+      "minimum": 0,
+      "maximum": 100000
      },
      "workers": {
       "type": "number",
-      "description": "How many test workers you want"
+      "description": "How many test workers you want",
+      "minimum": 1,
+      "maximum": 1024
      }
     },
     "required": [
@@ -1173,7 +1354,9 @@
     "properties": {
      "top": {
       "type": "number",
-      "description": "How many, default 5"
+      "description": "How many, default 5",
+      "minimum": 1,
+      "maximum": 10
      }
     }
    },
@@ -1195,7 +1378,9 @@
     "properties": {
      "hours": {
       "type": "number",
-      "description": "How many hours back, default 24"
+      "description": "How many hours back, default 24",
+      "minimum": 0.25,
+      "maximum": 8760
      }
     }
    },
@@ -1241,13 +1426,15 @@
   },
   {
    "name": "isp_passport",
-   "description": "Months of the line's quality, measured on this PC: per month and network, hours measured, router and internet time (middle and the slow 5%), loss, problem minutes. Kept a year. Input: months (default 3, up to 12).",
+   "description": "Months of the line's quality, measured on this PC: per month and network, hours measured, router and internet time (middle and the slow 5%), loss, and problem minutes: only those with a measured fault past the router (pc_busy_minutes are this PC's own, not the provider's). Kept a year. Input: months (default 3, up to 12).",
    "inputSchema": {
     "type": "object",
     "properties": {
      "months": {
       "type": "number",
-      "description": "How many months, default 3"
+      "description": "How many months, default 3",
+      "minimum": 1,
+      "maximum": 12
      }
     }
    },
@@ -1272,7 +1459,21 @@
      },
      "days": {
       "type": "number",
-      "description": "How many days, default 1"
+      "description": "How many days, default 1",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
      }
     }
    },
@@ -1318,10 +1519,35 @@
   },
   {
    "name": "list_checks",
-   "description": "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Each comes with what it does and returns, what it changes (none for nearly all) and whether it is heavy. Read this before run_check.",
+   "description": "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Each comes with what it does and returns, what it changes (none for nearly all) and whether it is heavy. Read this before run_check. All of them are long: find=<word> and brief=true give a short list, id=<id> one in full.",
    "inputSchema": {
     "type": "object",
-    "properties": {}
+    "properties": {
+     "find": {
+      "type": "string",
+      "description": "Only checks about this word, e.g. dns or wifi"
+     },
+     "id": {
+      "type": "string",
+      "description": "One check in full"
+     },
+     "brief": {
+      "type": "boolean",
+      "description": "true: id, title and input names only"
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
    },
    "when": "ids and inputs for run_check",
    "cost": "instant",
@@ -1360,7 +1586,9 @@
     "properties": {
      "window_minutes": {
       "type": "number",
-      "description": "How far back in minutes, default 60, at most 1440"
+      "description": "How far back in minutes, default 60, at most 1440",
+      "minimum": 1,
+      "maximum": 1440
      }
     }
    },

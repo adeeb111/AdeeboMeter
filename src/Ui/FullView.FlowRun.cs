@@ -108,6 +108,8 @@ namespace AdeeboMeter
             int n = 0; Action<List<FBlock>, int> walk = null;
             walk = (l, owner) => { foreach (var b in l) { if (b.Kind == "note") continue; ids[b] = ++n; int me = n; live.Kinds[me] = b.Kind; live.Steps[me] = new Flows.Step { N = me, Title = FlowTitle(b, blocks), Cmd = b.Box ? FlowScript(new List<FBlock> { b }).Split('\n')[0] : FlowLine(b), State = b.Off ? 4 : -1 }; if (owner > 0) { List<int> li; if (!live.Inside.TryGetValue(owner, out li)) live.Inside[owner] = li = new List<int>(); li.Add(me); } walk(b.Kids, me); if (b.Else != null) walk(b.Else, me); } };
             walk(blocks, 0);
+            /* 22 Dec (R119 Mika): a flow with no step (or every step off) checked nothing - it never reports "all fine" */
+            if (live.Steps.Values.All(z => z.State == 4)) { if (unattended) Flows.Ran(name, 1, "nothing to run"); return L.T("Nothing to run yet - add a step first."); }
             live.Rec = new Flows.Rec { Flow = name, Why = why ?? "", By = by ?? "", Start = DateTime.Now };
             if (!Flows.Begin(name)) return L.T("It's running already.");
             lock (flowLives) flowLives[name] = live; if (name == flowName) flowLive = live;

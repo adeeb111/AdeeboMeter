@@ -33,7 +33,7 @@ namespace AdeeboMeter
         public string Target = "", Verdict = "", Input = ""; public volatile string Note; public volatile List<string[]> Story, Findings; public volatile int Level = -1, Running = -1; public volatile bool Done; public DateTime At = DateTime.Now;
         public string[] Val = new string[8]; public int[] Lv = { -1, -1, -1, -1, -1, -1, -1, -1 };
         // for "How it travels": the handshake timings and what the TLS step saw
-        public double DnsMs = double.NaN, TcpMs = double.NaN, TlsMs = double.NaN, TtfbMs = double.NaN; public string Ip = "", TlsProto = "", TlsIssuer = "", Inspected = ""; public int Port;
+        public double DnsMs = double.NaN, TcpMs = double.NaN, TlsMs = double.NaN, TtfbMs = double.NaN; public string Ip = "", TlsProto = "", TlsIssuer = "", Inspected = "", CertWhy = ""; public int Port; public bool NoReply;   /* CertWhy: why Windows refused the certificate; NoReply: connected, but the request was never answered */
         public readonly List<KeyValuePair<string, List<string[]>>> Cards = new List<KeyValuePair<string, List<string[]>>>();
         // for "On the map" (5 Dec): where the destination and each answering hop are registered - read on this PC from the
         // registries' lists, only when they're on (Cfg.WorldCc); "" = no country (private, unknown or lists off)
@@ -291,7 +291,7 @@ namespace AdeeboMeter
             step(2, icmp ? (ok < sent ? 1 : 0) : 3, icmp ? (sum / ok).ToString("0", CultureInfo.CurrentCulture) + " ms · " + ((sent - ok) * 100 / sent) + "%" : "no reply");
 
             // 4. TCP connect
-            Socket sock = null; string tcpErr = ""; double tcpMs = 0, tcpFailMs = 0; Stopwatch tcpSw = null;
+            r.Port = port; Socket sock = null; string tcpErr = ""; double tcpMs = 0, tcpFailMs = 0; Stopwatch tcpSw = null;
             try
             {
                 sock = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
@@ -344,6 +344,7 @@ namespace AdeeboMeter
                 {
                     string proto = tlsUntrusted ? "-" : ProtoName(ssl.SslProtocol);
                     int days = cert != null ? (int)Math.Floor((cert.NotAfter - DateTime.Now).TotalDays) : 0;   /* expired an hour ago is -1, not 0 */
+                    if (tlsUntrusted) r.CertWhy = DateTime.Now > cert.NotAfter ? "the site's certificate " + CertChain.ExpiredAgo(cert.NotAfter, DateTime.Now) : DateTime.Now < cert.NotBefore ? "the site's certificate isn't valid yet - check this PC's clock" : (errs & SslPolicyErrors.RemoteCertificateNameMismatch) != 0 ? "the site's certificate is for another name (" + Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 40) + ")" : "Windows doesn't trust who signed the site's certificate (" + Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, true), 40) + ") - a private or self-signed one, or an inspection proxy";
                     r.TlsMs = sw.Elapsed.TotalMilliseconds; r.TlsProto = proto; r.TlsIssuer = cert != null ? cert.GetNameInfo(X509NameType.SimpleName, true) : "";
                     bool inspSure = false; if (cert != null && !tlsUntrusted) r.Inspected = Inspection.InspectedBy(cert, out inspSure);
                     step(4, tlsUntrusted ? 2 : days < 14 ? 1 : 0, tlsUntrusted ? "untrusted" : proto + " · " + sw.Elapsed.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture) + " ms");
@@ -403,12 +404,12 @@ namespace AdeeboMeter
                     if (mm.Success)
                     {
                         status = int.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture);
-                        step(5, status >= 500 ? 2 : status >= 400 ? 1 : 0, status + " · " + ttfb.ToString("0", CultureInfo.CurrentCulture) + " ms");
+                        step(5, status >= 500 ? 2 : status >= 400 || ttfb > 2000 ? 1 : 0, status + " · " + ttfb.ToString("0", CultureInfo.CurrentCulture) + " ms");
                         r.AddCard("HTTP", HttpRows(line, head, ttfb, tls));
                     }
                     else step(5, 3, "not HTTP");
                 }
-                catch { step(5, 1, "no answer"); }
+                catch { r.NoReply = true; step(5, 1, "no answer"); }
             }
             else if (webPort || !tls || stream == Stream.Null) step(5, 3, "skipped");
             r.AddCard("TCP", TcpInfo.Rows(tcpMs, tcpAt, TcpInfo.Read(sock), target.AddressFamily == AddressFamily.InterNetworkV6));   /* 5 Dec (Adeeb: "where is TCP - window size and the others"): after the exchange too, for retransmits */
@@ -486,7 +487,7 @@ namespace AdeeboMeter
             Who(r, m, addrs);
             if (tlsStalled && mtu > 0 && mtu < 1492) Finish(   /* 19 Dec (H4-11): 1492 is PPPoE's normal size - a stall there has another cause */r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));
-            else if (tlsUntrusted) Finish(r, 2, Voice.Red("Gets to the door but the bouncer won't let you in: Windows doesn't trust the certificate (often an inspection proxy).", "TLS works but the certificate is not trusted by Windows (often an inspection proxy)."));
+            else if (tlsUntrusted) Finish(r, 2, Voice.Red("Gets to the door but the bouncer won't let you in: " + r.CertWhy + ".", "The connection opens, but the secure lock fails: " + r.CertWhy + "."));
             else if (tlsFailed && tlsLegacy && tlsLegacySure) Finish(r, 2, Voice.Red("TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.", "TLS handshake failed: the server likely supports only TLS 1.0/1.1."));
             else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.", "TLS handshake failed: an old TLS version, or something in the path broke the handshake."));
             else if (tlsFailed) Finish(r, 2, Voice.Red("TCP is fine, TLS fails. The two sides can't agree on how to talk securely.", "TLS handshake failed."));

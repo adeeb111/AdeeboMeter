@@ -45,7 +45,7 @@ namespace AdeeboMeter
                 if (tb == "provider")
                 {
                     // the provider's share is the big one: the complaint letter, with every dated moment, is one click away
-                    string pt = L.T("Report for my ISP ›"); var ps = g.MeasureString(pt, Draw.fBodyB); var pr = new RectangleF(lx, cy + 7 * S, ps.Width, 22 * S);
+                    string pt = L.T("Report for my provider ›"); var ps = g.MeasureString(pt, Draw.fBodyB); var pr = new RectangleF(lx, cy + 7 * S, ps.Width, 22 * S);
                     using (var pb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(pt, Draw.fBodyB, pb, pr.X, pr.Y);
                     ActNamed(overviewCanvas, pr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); }, pt);
                     lx = pr.Right + 20 * S;

@@ -133,7 +133,7 @@ namespace AdeeboMeter
             var ch = Changes(14);
             if (!Cfg.History)
             {
-                rows.Add(R(3, "History is off", L.T("AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed."), "", "i"));
+                rows.Add(R(3, "History is off", L.T("AdeeboMeter needs a few days of History to compare before and after. Turn it on in Settings › History & data. Until then, this only lists what was installed."), "", "i"));
                 foreach (var c in ch.OrderByDescending(c => c.T).Take(20)) rows.Add(R(3, c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), c.What, "", "w"));
                 return rows;
             }

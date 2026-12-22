@@ -208,7 +208,7 @@ namespace AdeeboMeter
             using (var line = new Pen(Color.FromArgb(40, 48, 58))) g.DrawLine(line, 0, 30 * S, Width, 30 * S);
             var dots = new[] { Color.FromArgb(255, 95, 86), Color.FromArgb(255, 189, 46), Color.FromArgb(39, 201, 63) };
             for (int i = 0; i < 3; i++) using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, 14 * S + i * 18 * S, 10 * S, 11 * S, 11 * S);
-            using (var tb = new SolidBrush(Color.FromArgb(139, 148, 158))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(Title, Draw.fSmall, tb, new RectangleF(0, 0, Width, 30 * S), cf);
+            using (var tb = new SolidBrush(Color.FromArgb(139, 148, 158))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) if (TitleShown) /* a notice takes the title's place, never on top of it */ g.DrawString(Title, Draw.fSmall, tb, new RectangleF(0, 0, Width, 30 * S), cf);
             PaintBarButtons(g);
             }
             if (Editor != null) { Editor.Bg = Bg; Editor.Fg = Fg; Editor.Paint(g, mono, cw, chh, Pad, TopY, ClientSize, caretOn, Focused); return; }
@@ -295,6 +295,7 @@ namespace AdeeboMeter
         // ---------- two buttons in the window bar: Copy (the whole session, or the selection) and Save log (Adeeb, 1.1.6 test day)
         public Action CopyAll, SaveLog; string barFlash = ""; DateTime barFlashAt;
         readonly RectangleF[] barBtns = new RectangleF[2];
+        internal bool TitleShown { get { return barFlash == "" || (DateTime.UtcNow - barFlashAt).TotalSeconds >= 2.5; } }   /* the one rule for both: the title or the notice */
         public void Flash(string s) { barFlash = s ?? ""; barFlashAt = DateTime.UtcNow; Invalidate(new Rectangle(0, 0, Width, (int)(31 * Draw.S))); var t = new Timer { Interval = 2600 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed) Invalidate(new Rectangle(0, 0, Width, (int)(31 * Draw.S))); }; t.Start(); }
         void PaintBarButtons(Graphics g)
         {
@@ -306,7 +307,7 @@ namespace AdeeboMeter
                 using (var pn = new Pen(Color.FromArgb(55, 65, 78))) g.DrawRectangle(pn, r.X, r.Y, r.Width, r.Height);
                 using (var tb = new SolidBrush(Color.FromArgb(201, 209, 217))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(labels[i], Draw.fSmall, tb, r, cf);
             }
-            if (barFlash != "" && (DateTime.UtcNow - barFlashAt).TotalSeconds < 2.5)
+            if (!TitleShown)
                 using (var fb = new SolidBrush(Color.FromArgb(63, 185, 80))) using (var cf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
                     g.DrawString(barFlash, Draw.fSmall, fb, new RectangleF(70 * S, 0, Math.Max(1, x - 70 * S), 30 * S), cf);
         }

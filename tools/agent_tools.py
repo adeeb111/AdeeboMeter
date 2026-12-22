@@ -37,7 +37,7 @@ def catalog():
     rows = re.findall(r'new\[\] \{ "(\w+)", (%s|\w+), "(\w*)", "([123])" \}' % STR, b)
     need(len(rows) == len(re.findall(r'(?m)^\s*new\[\] \{', b)) > 20, 'Mcp.Tools')
 
-    b = block(mcp, 'Schema(string[] t)\n', 'var schema = ')
+    b = block(mcp, 'Schema(string[] t)\n', 'AgentInput.Rules(')
     props, required, seen = {}, {}, 0
     cond = re.compile(r'if \(t\[2\] == "(\w+)"((?: \|\| t\[2\] == "\w+")*)\) ')
     for line in b.split('\n'):
@@ -52,6 +52,20 @@ def catalog():
         for key in [m.group(1)] + re.findall(r'"(\w+)"', m.group(2)):
             props.setdefault(key, {}).update(found); required.setdefault(key, []).extend(re.findall(r'req\.Add\("(\w+)"\)', rest))
 
+    # AgentInput.cs: the choices and the range of an input, by question.input or input alone, as AgentInput.Rules writes them
+    inp = src('src/Brain/AgentInput.cs')
+    cb = block(inp, 'string> Choices = ', '\n        };'); choices = dict(re.findall(r'\{ "([\w.]+)", "([\w,]+)" \}', cb)); need(len(choices) == cb.count('{ "'), 'AgentInput.Choices')
+    rb = block(inp, 'double[]> Ranges = ', '\n        };'); ranges = {k: [float(a), float(b)] for k, a, b in re.findall(r'\{ "([\w.]+)", new\[\] \{ ([\d.]+), ([\d.e]+) \} \}', rb)}; need(len(ranges) == rb.count('{ "'), 'AgentInput.Ranges')
+    def rules(name, props):
+        out = {}
+        for k, d in props.items():
+            d = dict(d); c = choices.get(name + '.' + k)
+            if c: d['enum'] = c.split(',')
+            r = ranges.get(name + '.' + k) or ranges.get(k)
+            if d['type'] == 'number' and r: d['minimum'], d['maximum'] = [int(x) if x == int(x) else x for x in r]
+            out[k] = d
+        return out
+
     use = {n: [text(x) for x in (a, c, f)] for n, a, c, f in re.findall(r'\{ "(\w+)", new\[\] \{ (%s), (%s), (%s) \} \}' % (STR, STR, STR), block(card, 'string[]> Use = ', '\n        };'))}
     pairs = lambda b: {k: text(v) for k, v in re.findall(r'\{ "(\w+)", (%s) \}' % STR, b)}
     changes = pairs(block(mem, 'string> Changes = ', '\n        };')); outputs = pairs(block(mem, 'string> Outputs = ', '\n        };'))
@@ -60,7 +74,7 @@ def catalog():
     tools = []
     for name, what, key, level in rows:
         need(name in use, 'AgentCard.Use has no ' + name); level = int(level); need(level < 3 or name in acts, 'what ' + name + ' changes')
-        sch = {'type': 'object', 'properties': props.get(key, {})}
+        sch = {'type': 'object', 'properties': rules(name, props.get(key, {}))}
         if required.get(key): sch['required'] = required[key]
         tools.append({'name': name, 'description': text(what) if what[0] == '"' else consts[what], 'inputSchema': sch,
                       'when': use[name][0], 'cost': use[name][1], 'fresh': use[name][2], 'level': LEVELS[level],

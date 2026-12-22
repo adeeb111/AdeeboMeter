@@ -806,7 +806,7 @@ namespace AdeeboMeter
                 s.Address.Add(new[] { "Packet size (MTU)", p4 != null ? p4.Mtu + " bytes" : "-" });
                 string mac = string.Join(":", nic.GetPhysicalAddress().GetAddressBytes().Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
                 s.Address.Add(new[] { "Hardware address (MAC)", mac == "" ? "-" : mac });
-                if (v4 != null && v4.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal)) { lv = 2; notes.Insert(0, Voice.P("Windows gave itself a 169.254 address - nobody handed you a real one. The router's DHCP isn't answering.", "No DHCP address (169.254.x.x).")); }
+                if (v4 != null && v4.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal)) { lv = 2; notes.Insert(0, Voice.P("The router gave this PC no address, so Windows made one up (169.254). Reconnect; if that doesn't help, restart the router.", "No address from the router (169.254.x.x).")); }
             }
             catch (Exception e) { Program.Log("link addr: " + e.Message); }
 
@@ -820,7 +820,7 @@ namespace AdeeboMeter
                 long err = st.IncomingPacketsWithErrors + st.OutgoingPacketsWithErrors, disc = st.IncomingPacketsDiscarded + st.OutgoingPacketsDiscarded;
                 s.Traffic.Add(new[] { "Damaged packets (errors)", Count(err), err > 100 ? "1" : "0" });
                 s.Traffic.Add(new[] { "Dropped packets (discards)", Count(disc), disc > 1000 ? "1" : "0" });
-                if (err > 100) { lv = Math.Max(lv, 1); notes.Add(s.Wifi ? "The adapter has counted " + Count(err) + " damaged packets - radio interference or a driver issue." : "The adapter has counted " + Count(err) + " damaged packets - try another cable or dock port."); }
+                if (err > 100) { lv = Math.Max(lv, 1); notes.Add(s.Wifi ? "The adapter has counted " + Count(err) + " damaged packets. Interference or the driver can cause that." : "The adapter has counted " + Count(err) + " damaged packets - try another cable or dock port."); }
             }
             catch (Exception e) { Program.Log("link stats: " + e.Message); statsUnread = true; }
 
@@ -832,7 +832,7 @@ namespace AdeeboMeter
                 s.Radio.Add(new[] { "Driver", drv[0] + (drv[1] != "" ? " · " + drv[1] : "") + (age >= 0 ? " (" + (age < 1 ? "under a year old" : Years(age)) + ")" : ""), age >= 3 ? "1" : "0" });
                 // Review-1: advice, not a measured problem - the banner turns amber but the PC's level stays as measured
                 if (age >= 3) s.Advice = true;
-                if (age >= 3) notes.Add("Driver update suggested: " + Voice.P("Your " + (s.Wifi ? "Wi-Fi" : "network") + " driver is " + Years(age) + ". Old drivers are a top cause of random drops - worth an update from the laptop maker.", "Network driver is " + Years(age) + "."));
+                if (age >= 3) notes.Add("Driver update suggested: " + Voice.P("Your " + (s.Wifi ? "Wi-Fi" : "network") + " driver is " + Years(age) + ". An old driver can cause random drops. Look for an update on the PC maker's site.", "Network driver is " + Years(age) + "."));
             }
             // ---- Windows' own diary: drops and DHCP trouble in the last 24 h
             if (s.Wifi) { s.Drops = a0.Drops ?? new List<string[]>(); s.DropsErr = a0.DropsErr ?? ""; }
@@ -879,13 +879,13 @@ namespace AdeeboMeter
                 bool lossSure = LossJudged(pings.Length, good.Length);   /* 19 Dec PC review: one lost ping of 3 just after opening was "33% - in the room" */
                 s.Quality.Add(new[] { "Loss", loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (lossSure ? "" : " (still measuring)"), !lossSure ? "3" : loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
                 s.Quality.Add(new[] { "Based on", good.Length + " of the last " + pings.Length + " router pings" });
-                if (lossSure && loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The problem is in the room, not on the internet.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
+                if (lossSure && loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The trouble is between this PC and the router.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
                 else if (jitSure && jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
                 if (!jitSure || !lossSure) statsUnread = true;   /* not "great shape" from a handful of pings either */
             }
             else { s.Quality.Add(Row("Router answers in", "router ping is off (Settings)")); statsUnread = true; }
 
-            if (noGw) { lv = 2; notes.Insert(0, Voice.P("You're connected to the network, but there's no router (gateway) to reach anything beyond it. Usually DHCP failed, or the network is local-only.", "Connected, but no default gateway.")); }
+            if (noGw) { lv = 2; notes.Insert(0, Voice.P("You're connected to the network, but it gave this PC no router, so nothing beyond it can be reached. Reconnect; some networks are local only.", "Connected, but no router found.")); }
             s.Level = lv;
             /* 19 Dec (T15-11): "great shape" only when every row is clean and was read - an amber row or one not measured gets plainer words */
             bool amber = s.Quality.Concat(s.Traffic).Any(r => r.Length > 2 && (r[2] == "1" || r[2] == "2"));

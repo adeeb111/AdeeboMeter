@@ -459,7 +459,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
    <h1><span data-i18n="Find out why your internet or PC is slow.">আপনার ইন্টারনেট বা পিসি কেন ধীর, তা জানুন।</span></h1>
    <p class="v4slogan"><a href="/agents.html"><span data-i18n="Your PC. Your network. Human-readable. Agent-ready.">আপনার পিসি। আপনার নেটওয়ার্ক। আপনার জন্য সহজ। AI এজেন্টের জন্য তৈরি।</span></a></p>
    <div class="v4ctas"><a class="v4btn dl" href="https://github.com/adeeb111/AdeeboMeter/releases/latest"><svg class="i" viewbox="0 0 24 24"><use href="#v3-win"></use></svg><span data-i18n="Download for Windows">Windows-এর জন্য ডাউনলোড</span></a><a class="v4btn line" href="/bn/app.html"><svg class="i" viewbox="0 0 24 24"><use href="#v3-phone"></use></svg><span data-i18n="Open the phone app ↗" class="arr-ext">ফোন অ্যাপ খুলুন</span></a></div>
-   <ul class="v4trust"><li data-i18n="Free">বিনামূল্যে</li><li data-i18n="No admin rights">অ্যাডমিন অধিকার লাগে না</li><li data-i18n="Never listens">কোনো পোর্টে শোনে না</li><li>বিজ্ঞাপন নেই</li></ul>
+   <ul class="v4trust"><li data-i18n="Free">বিনামূল্যে</li><li data-i18n="No admin rights">অ্যাডমিন অধিকার লাগে না</li><li data-i18n="No incoming connections">কোনো আগত সংযোগ নেই</li><li>বিজ্ঞাপন নেই</li></ul>
    <p class="locale-preview" data-i18n-preview data-i18n="Some content is still in English." hidden>কিছু লেখা এখনও ইংরেজিতে।</p>
   </div>
   <div class="v4stage">
@@ -468,9 +468,9 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
     <p class="say" data-i18n="Your PC is fine. Names aren&#x27;t answering.">পিসি ঠিক আছে। DNS থেকে উত্তর আসছে না।</p>
     <p class="why" data-i18n="The router answered in 2 ms. The DNS request timed out.">রাউটার 2 ms-এ উত্তর দিয়েছে। DNS অনুরোধের সময়সীমা পেরিয়ে গেছে।</p>
     <ol class="chain"><li class="ok"><b data-i18n="This PC">এই পিসি</b><span data-i18n="✓ fine">✓ ঠিক আছে</span></li><li class="ok"><b data-i18n="Router">রাউটার</b><span>✓ 2 ms</span></li><li class="wa"><b>DNS</b><span data-i18n="! timed out">! সময় শেষ</span></li><li class="no"><b data-i18n="Internet">ইন্টারনেট</b><span data-i18n="not checked">পরীক্ষা হয়নি</span></li></ol>
-    <div class="acts"><button type="button" data-sample="pic" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Save picture">ছবি সেভ করুন</span></button><button type="button" class="pri" data-sample="isp" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Send to my ISP">সেবাদাতাকে পাঠান</span></button></div>
+    <div class="acts"><button type="button" data-sample="pic" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Save picture">ছবি সেভ করুন</span></button><button type="button" class="pri" data-sample="isp" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Report for my provider">আমার ইন্টারনেট সেবাদাতার জন্য রিপোর্ট</span></button></div>
     <div class="sample" id="am-sample" role="dialog" aria-labelledby="am-sample-t" hidden>
-     <div class="stop"><p class="st" id="am-sample-t"><span data-k="pic"><span data-i18n="This is the picture it saves.">এটাই সেই ছবি, যা এটি সেভ করে।</span></span><span data-k="isp" hidden><span data-i18n="This is what it sends to your ISP.">এটাই আপনার সেবাদাতাকে পাঠানো হয়।</span></span></p><button type="button" class="sx" aria-label="বন্ধ করুন" data-i18n-label="Close"><svg viewbox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+     <div class="stop"><p class="st" id="am-sample-t"><span data-k="pic"><span data-i18n="This is the picture it saves.">এটাই সেই ছবি, যা এটি সেভ করে।</span></span><span data-k="isp" hidden><span data-i18n="This is the report you can send to your provider.">এটি সেই রিপোর্ট, যা আপনি আপনার সেবাদাতাকে পাঠাতে পারেন।</span></span></p><button type="button" class="sx" aria-label="বন্ধ করুন" data-i18n-label="Close"><svg viewbox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
      <div class="sbody" data-k="pic">
       <div class="spic">
        <div class="sh1"><svg class="sl" viewbox="0 0 64 64" aria-hidden="true"><use href="#mark"></use></svg><b>AdeeboMeter</b></div>
@@ -558,7 +558,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
       <h2 class="h1">AdeeboMeter</h2>
       <p class="quote" style="margin:.6em 0 .5em;color:var(--blue)"><span data-i18n="Is it me or the network?">সমস্যা আমার ডিভাইসে, নাকি নেটওয়ার্কে?</span></p>
       <p class="lead">Windows-এর ছোট্ট, নীরব সঙ্গী। এক নজরে জানুন সমস্যা পিসিতে, Wi-Fi-তে, সেবাদাতার কাছে, DNS-এ নাকি ইন্টারনেটে। কী করবেন, তাও দেখুন।</p>
-      <p style="margin-top:1.4em;font-weight:600;color:var(--ink)">No account. No telemetry. Never listens.<br><span style="font-weight:400;color:var(--sub)">অ্যাপ যে প্যাকেট পাঠায়, সবই তালিকায় আছে। সংশ্লিষ্ট পরীক্ষা আলাদাভাবে বন্ধ করতে পারেন।</span></p>
+      <p style="margin-top:1.4em;font-weight:600;color:var(--ink)">No account. No tracking. Accepts no connections from the network.<br><span style="font-weight:400;color:var(--sub)">অ্যাপ যে প্যাকেট পাঠায়, সবই তালিকায় আছে। সংশ্লিষ্ট পরীক্ষা আলাদাভাবে বন্ধ করতে পারেন।</span></p>
     </div>
     <div class="hide-m">
       <div class="widget" style="font-size:1.25em">
@@ -618,7 +618,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body">
     <div class="grid g5">
       <div class="card g"><div class="ic" style="background:var(--green)">¢</div><h3>অল্প রিসোর্স লাগে</h3><p>প্রতি মিনিটে কয়েক ডজন ছোট কাজ। ভারী পরীক্ষা শুধু আপনি যখন দেখছেন, তখন চলে এবং নিজে থেকেই থামে।</p></div>
-      <div class="card b"><div class="ic" style="background:var(--blue)">◎</div><h3 data-i18n="Never listens">কোনো পোর্টে শোনে না</h3><p>সার্ভার, অ্যাকাউন্ট বা আপডেট চেক নেই। প্রতিবার চালুর সময় অ্যাপটি যাচাই করে যে কোনো পোর্টে সংযোগের অপেক্ষায় নেই।</p></div>
+      <div class="card b"><div class="ic" style="background:var(--blue)">◎</div><h3 data-i18n="No incoming connections">কোনো আগত সংযোগ নেই</h3><p>সার্ভার, অ্যাকাউন্ট বা আপডেট চেক নেই। প্রতিবার চালুর সময় অ্যাপটি যাচাই করে যে কোনো পোর্টে সংযোগের অপেক্ষায় নেই।</p></div>
       <div class="card a"><div class="ic" style="background:var(--amber)">✓</div><h3 data-i18n="No admin rights">অ্যাডমিন অধিকার লাগে না</h3><p>Windows সাধারণ ব্যবহারকারীকে যা দেখতে দেয়, অ্যাপটি শুধু সেটুকুই দেখায়।</p></div>
       <div class="card p"><div class="ic" style="background:var(--purple)">{}</div><h3>পড়া যায় এমন সোর্স কোড</h3><p>সাধারণ C# কোড। Windows-এ থাকা কম্পাইলার দিয়েই বিল্ড হয়। আলাদা কিছু ইনস্টল লাগে না। কোডে কী আছে, দেখা যায়।</p></div>
       <div class="card"><div class="ic" style="background:var(--ink)">☺</div><h3>একজন সঙ্গী</h3><p>প্রতিটি বার্তার একটি বন্ধুসুলভ আর একটি সরাসরি রূপ আছে। ঠাট্টার পরেই সমাধান দেখায়।</p></div>
@@ -807,7 +807,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body" style="flex-direction:row;gap:2em;align-items:center">
     <div style="flex:1.1">
       <div class="grid g2">
-        <div class="card b"><h3>বেতার সংযোগ</h3><p>কোন অ্যাক্সেস পয়েন্টে যুক্ত, 2.4 / 5 / 6 GHz ব্যান্ড, চ্যানেল, <b>প্রস্থ</b> (20–160 MHz), Wi-Fi প্রজন্ম, % ও dBm-এ সিগন্যাল, <b>রোমিং সহায়তা</b> (802.11k/v/r)। অ্যাক্সেস পয়েন্টের নিজের বিকন থেকে পড়া হয়।</p></div>
+        <div class="card b"><h3>বেতার সংযোগ</h3><p>কোন অ্যাক্সেস পয়েন্টে যুক্ত, 2.4 / 5 / 6 GHz ব্যান্ড, চ্যানেল, <b>প্রস্থ</b> (20–320 MHz), Wi-Fi প্রজন্ম, % ও dBm-এ সিগন্যাল, <b>রোমিং সহায়তা</b> (802.11k/v/r)। অ্যাক্সেস পয়েন্টের নিজের বিকন থেকে পড়া হয়।</p></div>
         <div class="card a"><h3>আশপাশে আর কারা Wi-Fi ব্যবহার করছে</h3><p>কতটি অ্যাক্সেস পয়েন্ট একই বা কাছাকাছি চ্যানেল ব্যবহার করছে, আর চ্যানেলটি কতটা ব্যস্ত।</p></div>
         <div class="card"><h3>Windows-এর ঘটনাপঞ্জি</h3><p>24 ঘণ্টায় যতবার Wi-Fi বিচ্ছিন্ন হয়েছে, Windows যে কারণ লিখেছে তা দেখুন। DHCP-এর সমস্যাও দেখা যায়।</p></div>
         <div class="card g"><h3 data-i18n="Cable">কেবল</h3><p>সংযোগে ঠিক হওয়া গতি (100 Mb/s হলে কেবলে সমস্যা থাকতে পারে) এবং <b>আমার সুইচ পোর্ট খুঁজুন</b>: LLDP/CDP থেকে সুইচ, পোর্ট ও VLAN। কিছু পাঠানো হয় না।</p></div>
@@ -1028,7 +1028,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body">
     <h2 class="h1" style="color:#fff"><span data-i18n="Is it me or the network?">সমস্যা আমার ডিভাইসে, নাকি নেটওয়ার্কে?</span></h2>
     <p class="lead" style="margin-top:.8em;font-size:1.5em">এক নজরেই সমস্যাটি বুঝতে পারবেন।</p>
-    <p style="margin-top:2em;font-size:1.15em">No account. No telemetry. Never listens.<br>অ্যাপ যে প্যাকেট পাঠায়, সবই তালিকায় আছে। সংশ্লিষ্ট পরীক্ষা আলাদাভাবে বন্ধ করতে পারেন।</p>
+    <p style="margin-top:2em;font-size:1.15em">No account. No tracking. Accepts no connections from the network.<br>অ্যাপ যে প্যাকেট পাঠায়, সবই তালিকায় আছে। সংশ্লিষ্ট পরীক্ষা আলাদাভাবে বন্ধ করতে পারেন।</p>
     <p style="margin-top:2em" class="mono">adeebometer.com</p>
   </div>
   <div class="foot" style="color:#BFD4FF"><span>তৈরি করেছেন <b style="color:#fff">Adeeb Khan</b></span><span>24</span></div>

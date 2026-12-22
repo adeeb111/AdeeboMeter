@@ -60,7 +60,7 @@ namespace AdeeboMeter
             else if (s.StartsWith("today", StringComparison.Ordinal)) s = s.Substring(5).Trim();
             var m = Regex.Match(s, @"^([0-9]{1,2})(?:[:h.]([0-9]{2}))?$"); TimeSpan ts;   /* "18:40", "18h40", or a bare hour "9" */
             if (m.Success) { int h = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), mi = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 0; if (h > 23 || mi > 59) return false; at = day.AddHours(h).AddMinutes(mi); if (at > DateTime.Now.AddMinutes(5) && day == DateTime.Today) at = at.AddDays(-1); return true; }
-            DateTime full; if (DateTime.TryParse(w, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out full) || DateTime.TryParse(w, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out full)) { at = full; return at <= DateTime.Now.AddMinutes(5); }
+            DateTime full; if (DateTime.TryParse(w, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out full) || DateTime.TryParse(w, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out full)) { if (!AgentInput.RealDay(w, full)) return false; at = full; return at <= DateTime.Now.AddMinutes(5); }
             // a time of day only ("18:40:30") - never "9" read as nine days, and never in the future
             if (TimeSpan.TryParse(s, CultureInfo.InvariantCulture, out ts) && ts.Days == 0 && ts >= TimeSpan.Zero) { at = day + ts; if (at > DateTime.Now.AddMinutes(5) && day == DateTime.Today) at = at.AddDays(-1); return at <= DateTime.Now.AddMinutes(5); }
             return false;
@@ -189,7 +189,7 @@ namespace AdeeboMeter
             return rows;
         }
         // Windows' own label for the network (NetworkList profiles: 0 Public, 1 Private, 2 Domain) - read only
-        static string ProfileCategory(string name)
+        internal static string ProfileCategory(string name)
         {
             try
             {

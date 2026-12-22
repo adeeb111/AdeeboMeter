@@ -381,7 +381,7 @@ namespace AdeeboMeter
             if ((flowFrom == "" || !string.Equals(Flows.SafeName(flowName), Flows.SafeName(flowFrom), StringComparison.OrdinalIgnoreCase)) && File.Exists(Flows.FileOf(flowName)))
                 flowName = Flows.FreeName(flowName);   /* BUG-01: flowFrom "" (never saved) is a new flow - SafeName("") is "my-flow" too, which hid the clash */
             try { string f = Flows.Save(flowName, flowMeta, FlowScript(flow)); flowName = Path.GetFileNameWithoutExtension(f);
-                  if (flowFrom != "" && !string.Equals(Flows.SafeName(flowFrom), flowName, StringComparison.OrdinalIgnoreCase)) try { File.Delete(Flows.FileOf(flowFrom)); } catch (IOException e) { Program.Log("flow rename: " + e.Message); }
+                  if (flowFrom != "" && !string.Equals(Flows.SafeName(flowFrom), flowName, StringComparison.OrdinalIgnoreCase)) try { File.Delete(Flows.FileOf(flowFrom)); Flows.ForgetState(Flows.SafeName(flowFrom)); } catch (IOException e) { Program.Log("flow rename: " + e.Message); }
                   flowFrom = flowName; flowDirty = false; flowInfosAt = DateTime.MinValue; flowBar.Invalidate(); return f; }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; FlowFlash(L.T("Couldn't save:") + " " + e.Message); return null; }
         }
@@ -561,7 +561,7 @@ namespace AdeeboMeter
             m.Items.Add(L.T("Open"), null, delegate { FlowOpen(f.Name); });
             m.Items.Add(L.T("Its results"), null, delegate { flowKeptFilter = f.Name; FlowViewSet("out"); });
             m.Items.Add(L.T("Duplicate"), null, delegate { Flows.Meta mm; string why; string body = Flows.Read(f.Name, out mm, out why); if (body == null) return; string n = Flows.FreeName(f.Name + "-copy", "");   /* BUG-02: the old loop could test the same cut-off name forever */ mm.On = false; try { Flows.Save(n, mm, body); } catch (IOException e) { FlowFlash(e.Message); } FlowInfosRead(true); flowList.Invalidate(); });
-            var del = new ToolStripMenuItem(L.T("Delete…")); del.DropDownItems.Add(L.T("Yes, delete this flow (its results stay)"), null, delegate { try { File.Delete(f.File); Flows.Ver++; } catch (IOException e) { FlowFlash(e.Message); } catch (UnauthorizedAccessException) { } FlowInfosRead(true); flowList.Invalidate(); }); m.Items.Add(del);
+            var del = new ToolStripMenuItem(L.T("Delete…")); del.DropDownItems.Add(L.T("Yes, delete this flow (its results stay)"), null, delegate { try { File.Delete(f.File); Flows.ForgetState(f.Name); } catch (IOException e) { FlowFlash(e.Message); } catch (UnauthorizedAccessException) { } FlowInfosRead(true); flowList.Invalidate(); }); m.Items.Add(del);
             m.Closed += delegate { try { BeginInvoke((Action)m.Dispose); } catch (InvalidOperationException) { m.Dispose(); } };
             m.Show(flowList, flowList.PointToClient(Cursor.Position));
         }
@@ -1110,7 +1110,7 @@ namespace AdeeboMeter
                 // on / off
                 var sw = new RectangleF(x, y, 38 * S, 22 * S); Theme.Fill(g, sw, 11 * S, flowMeta.On ? Theme.Blue : Theme.Line);
                 using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, flowMeta.On ? sw.Right - 20 * S : sw.X + 2 * S, sw.Y + 2 * S, 18 * S, 18 * S);
-                g.DrawString(flowMeta.On ? L.T("On - runs by itself") : L.T("Off - runs only when you press Run"), Draw.fSmall, ink, sw.Right + 10 * S, y + 3 * S);
+                g.DrawString(t.Kind == "manual" ? L.T("Nothing starts it by itself") : flowMeta.On ? L.T("On - runs by itself") : L.T("Off - runs only when you press Run"), Draw.fSmall, ink, sw.Right + 10 * S, y + 3 * S);
                 FA(flowSide, new RectangleF(x, y - 3 * S, w, 28 * S), delegate { FlowWillChange(); flowMeta.On = !flowMeta.On; if (flowMeta.On) flowMeta.By = ""; FlowChanged(); }, L.T("On"));
                 y += 38 * S;
                 if (flowMeta.By != "") { g.DrawString(string.Format(L.T("Proposed by {0}. Read the steps; turning it on makes it yours."), flowMeta.By), Draw.fSmall, sub, new RectangleF(x, y, w, 40 * S)); y += 44 * S; }

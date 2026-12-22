@@ -44,6 +44,7 @@ namespace AdeeboMeter
                 catch (AggregateException e) { var se = e.InnerException as SocketException; return se != null && se.SocketErrorCode == SocketError.ConnectionRefused ? sw.ElapsedMilliseconds : double.NaN; }
             }
         }
+        static string LostNote(Monitor m) { var v = m.Loss.Values(30); int n = v.Count(z => z > 0); return v.Length == 0 ? "" : " · " + n + " of the last " + v.Length + " lost"; }
         internal static string BusyPc(double cpu, double mem) { return cpu > 95 ? "processor " + F(cpu, "%") : mem > 95 ? "memory " + F(mem, "%") : ""; }
         internal static void Whats(Monitor m, GuideRun r, Action changed)
         {
@@ -61,9 +62,14 @@ namespace AdeeboMeter
             Action<string> step = t => { r.Status = t; changed(); };
 
             // the timeline around now: labelled as things that happened, never as causes
-            string busyPc = BusyPc(cpu, mem), diskTip = "";   /* Rosa 1: a busy PC and a full drive are said as well, after what's wrong with the connection - never instead of it */
+            // 22 Dec (the true cause): Home's judgement beside the live test - what comes and goes (loss, a slow line, the disk, a driver) is in it
+            var sit = SituationNow.Fresh(m); var pcF = sit.Worst(Situation.Part.Pc); string pcSays = pcF == null || pcF.K == Situation.Kind.Cpu || pcF.K == Situation.Kind.Memory ? "" : PcLine(pcF, sit);
+            string busyPc = BusyPc(cpu, mem), diskTip = ""; if (busyPc == "" && pcF != null && pcF.Lv == 2) busyPc = pcF.K == Situation.Kind.Cpu ? "processor " + F(cpu, "%") : pcF.K == Situation.Kind.Memory ? "memory " + F(mem, "%") : pcF.K == Situation.Kind.Disk ? "the disk can't keep up" : pcF.K == Situation.Kind.Driver ? "a driver takes " + F(pcF.Pct, "%") + " of the processor" : pcF.K == Situation.Kind.Held ? "the processor is held back to " + F(pcF.Pct, "%") + " of its speed" : "the graphics card's memory is full";
+            bool weakWifi = false;   /* Rosa 1: a busy PC and a full drive are said as well, after what's wrong with the connection - never instead of it */
             Action around = () =>
             {
+                if (r.Lv == 2 && weakWifi && !r.Finding.Contains("signal")) r.Finding += " The Wi-Fi signal is weak too (" + sig + "%).";
+                if (r.Lv == 2 && busyPc != "" && r.GoTab != "guide:pc" && !r.Finding.Contains("very busy")) r.Finding += " This PC is also struggling (" + busyPc + ").";
                 if (busyPc != "" && !fullMode && r.GoTab != "guide:pc") r.Next.Add("This PC is also very busy (" + busyPc + "), which slows everything down - run \"My PC is slow\" after this.");
                 if (diskTip != "") r.Next.Add(diskTip);
                 var evs = m.Events.Recent(40).Where(e => e.T > DateTime.Now.AddMinutes(-30) && (e.Lv == 1 || e.Lv == 2) &&   /* T42-4: information events aren't "what went wrong around then" */ (e.Text ?? "").IndexOf("AdeeboMeter", StringComparison.Ordinal) < 0).OrderByDescending(e => e.T).Take(4).ToList();
@@ -74,7 +80,8 @@ namespace AdeeboMeter
             step(L.T("Checking this PC..."));
             r.Obs(double.IsNaN(cpu) ? "u" : "w", double.IsNaN(cpu) ? 3 : cpu > 95 ? 2 : cpu > 80 ? 1 : 0, "1. This PC: processor", double.IsNaN(cpu) ? "not measured yet" : F(cpu, "% busy"));   /* hunt 19 T9-2 */
             if (double.IsNaN(mem)) r.Obs("u", 3, "1. This PC: memory", "not measured yet");
-            if (!double.IsNaN(mem)) r.Obs("w", mem > 95 ? 2 : mem > 88 ? 1 : 0, "1. This PC: memory", F(mem, "% in use"));
+            if (!double.IsNaN(mem)) r.Obs("w", mem > 95 || sit.Has(Situation.Kind.Memory) && sit.Get(Situation.Kind.Memory).Lv == 2 ? 2 : sit.Has(Situation.Kind.Memory) || mem > 90 && !m.MemCalmed ? 1 : 0, "1. This PC: memory", F(mem, "% in use"));
+            foreach (var pf in sit.Found.Where(z => z.P == Situation.Part.Pc && z.Lv > 0 && z.K != Situation.Kind.Cpu && z.K != Situation.Kind.Memory)) r.Obs("m", pf.Lv, pf.K == Situation.Kind.Disk ? "1. This PC: disk" : pf.K == Situation.Kind.Driver ? "1. This PC: drivers" : pf.K == Situation.Kind.Held ? "1. This PC: processor speed" : "1. This PC: graphics memory", PcLine(pf, sit));
             // 1.1.5: the busiest app and a nearly full system drive - before anything gets blamed on the network
             var busy = Culprit.Of(m);   /* 21 Dec: the headline's own pick, a part of Windows by its plain name */
             if (busy.Named) r.Obs("w", busy.App.Cpu > 60 ? 1 : 0, "1. This PC: busiest program", busy.Name + " - " + F(busy.App.Cpu, "% of the processor"));
@@ -93,10 +100,11 @@ namespace AdeeboMeter
             {
                 r.LinkDead = true;
                 r.Obs("w", 2, "2. The link", "no connected network adapter");
-                r.Conclude(2, "This PC isn't connected to any network - " + (wifi ? "Wi-Fi is disconnected." : "no Wi-Fi joined and no cable with a link.") + " Nothing beyond this point can work.");
-                r.Next.Add("Join a Wi-Fi network or check the cable - the light on the port should be on."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; around(); return;
+                r.Conclude(2, "This PC isn't connected to any network - " + (wifi ? "Wi-Fi is disconnected." : "no Wi-Fi joined and no cable with a link.") + " Nothing online works until it joins one.");
+                r.Next.Add("Join a Wi-Fi network, or check that the cable is firmly in at both ends."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; around(); return;
             }
-            r.Obs("w", wifi && sig >= 0 && sig < 30 ? 1 : 0, "2. The link", (string.IsNullOrEmpty(adapter) ? "connected" : adapter) + (wifi ? (sig >= 0 ? " · signal " + sig + "%" : " · signal hidden by Windows") : ""));
+            weakWifi = wifi && sig >= 0 && sig < 30;
+            r.Obs("w", weakWifi && sit.NetFault ? 1 : 0, "2. The link", (string.IsNullOrEmpty(adapter) ? "connected" : adapter) + (wifi ? (sig >= 0 ? " · signal " + sig + "%" : " · signal hidden by Windows") : ""));
             // 3. the router (re-test when stale or never answered)
             step(L.T("Asking your router..."));
             IPAddress g; if (!IPAddress.TryParse((gws ?? "").Trim(), out g)) g = null;
@@ -105,14 +113,14 @@ namespace AdeeboMeter
             if (double.IsNaN(gw) && g != null) foreach (var p in new[] { 53, 80, 443 }) { gwTcp = TcpReach(g, p, 800); if (!double.IsNaN(gwTcp)) break; }
             if (g == null) r.Obs("w", vpn ? 3 : 2, "3. Your router", vpn ? "no local router (the VPN carries everything)" : "no default gateway - Windows has no way out");
             bool gwSilent = g != null && double.IsNaN(gw) && double.IsNaN(gwTcp);   /* judged after the internet test: many routers just ignore ping and TCP */
-            if (g != null) r.Obs("m", gwSilent ? 1 : gw > 15 ? 1 : 0, "3. Your router (" + g + ")", !double.IsNaN(gw) ? F(gw, " ms") : !double.IsNaN(gwTcp) ? "doesn't answer ping, but answers on TCP in " + F(gwTcp, " ms") + " - it's there" : "no answer to ping or TCP");
+            if (g != null) r.Obs("m", gwSilent ? 1 : Situation.SlowLv(gw, double.NaN, Situation.RouterAmber, Situation.RouterRed, Situation.RouterAmber) > 0 && !(net < gw * 0.8) ? 1 : 0, "3. Your router (" + g + ")", !double.IsNaN(gw) ? F(gw, " ms") : !double.IsNaN(gwTcp) ? "doesn't answer ping, but answers on TCP in " + F(gwTcp, " ms") + " - it's there" : "no answer to ping or TCP");
             /* Rosa 1: right after the start the gateway may not be read yet - only a silent internet makes "no way out" true */
             if (g == null && !vpn)
             {
                 IPAddress t0 = IPAddress.Parse("1.1.1.1"); if (double.IsNaN(net)) net = PingNow(t0, 2);
                 if (!double.IsNaN(net) || !double.IsNaN(TcpReach(t0, 443, 2000))) r.Relevel("3. Your router", 3);
             }
-            if (g == null && !vpn && r.ObservedCopy().Any(o => o[1] == "2" && o[2].StartsWith("3. Your router", StringComparison.Ordinal))) { r.LinkDead = true; r.Conclude(2, "Windows has no default gateway on " + (string.IsNullOrEmpty(adapter) ? "this connection" : adapter) + " - it doesn't know where to send anything that isn't local. Usually DHCP didn't finish."); r.Next.Add("Disconnect and reconnect; if it stays, DHCP lease and IPv6 lifetimes shows what the network gave you."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; around(); return; }
+            if (g == null && !vpn && r.ObservedCopy().Any(o => o[1] == "2" && o[2].StartsWith("3. Your router", StringComparison.Ordinal))) { r.LinkDead = true; r.Conclude(2, "Windows hasn't found a router on " + (string.IsNullOrEmpty(adapter) ? "this connection" : adapter) + " - so nothing can reach the internet. Usually the router didn't hand out an address."); r.Next.Add("Disconnect and reconnect. If that doesn't help, restart the router."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; around(); return; }
             // 4. the internet (ping, or TCP 443 when ping is blocked)
             step(L.T("Testing the internet..."));
             IPAddress t1; if (!IPAddress.TryParse((target ?? "").Trim(), out t1)) t1 = IPAddress.Parse("1.1.1.1");
@@ -121,8 +129,8 @@ namespace AdeeboMeter
             if (double.IsNaN(net)) net = PingNow(t1, 3);
             if (double.IsNaN(net) && v6only) net = PingNow(t6, 3);
             double netTcp = double.NaN; if (double.IsNaN(net)) { netTcp = TcpReach(t1, 443, 2000); if (double.IsNaN(netTcp)) netTcp = TcpReach(IPAddress.Parse("8.8.8.8"), 443, 2000); if (double.IsNaN(netTcp) && v6only) netTcp = TcpReach(t6, 443, 2000); }
-            r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : net > 150 || (!double.IsNaN(loss) && loss > 1) ? 1 : 0, "4. The internet",   /* the same lines as The internet is slow: over 150 ms, or more than 1% lost (calls stutter from 2%) */
-                !double.IsNaN(net) ? F(net, " ms") + (!double.IsNaN(loss) ? " · " + loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost" : "") + (Cfg.NetSec == 0 ? " (your internet check is off - tested once now)" : "") : !double.IsNaN(netTcp) ? "ping is blocked here, but a TCP connection works (" + F(netTcp, " ms") + ")" : "no answer to ping or TCP 443");
+            r.Obs("m", double.IsNaN(net) && double.IsNaN(netTcp) ? 2 : sit.Has(Situation.Kind.Loss) || sit.Has(Situation.Kind.LinkLoss) || sit.Has(Situation.Kind.Slow) || sit.Has(Situation.Kind.Upload) || double.IsNaN(m.NetPing.Last) && net > (vpn ? Situation.NetRedVpn : Situation.NetRed) ? 1 : 0, "4. The internet",   /* 22 Dec: Home's judgement of the last checks - one lost reply or one slow answer isn't it */
+                !double.IsNaN(net) ? F(net, " ms") + LostNote(m) + (sit.Has(Situation.Kind.Upload) ? " while this PC uploads - its own upload fills the line" : vpn && sit.Has(Situation.Kind.Slow) ? " through the VPN - try once with it off" : "") + (Cfg.NetSec == 0 ? " (your internet check is off - tested once now)" : "") : !double.IsNaN(netTcp) ? "ping is blocked here, but a TCP connection works (" + F(netTcp, " ms") + ")" : "no answer to ping or TCP 443");
             if (normal != "") r.Obs("i", 3, "Normal for this network", normal);
             if (double.IsNaN(net) && double.IsNaN(netTcp))
             {
@@ -132,15 +140,26 @@ namespace AdeeboMeter
                 {
                     r.Obs("m", 1, "The way in", "Windows' connectivity test got " + sp);
                     r.Conclude(1, "Your router works, but the internet is blocked until you sign in (" + sp + ") - a hotel / airport / guest network sign-in page.");
-                    r.Next.Add("Open any http:// site in the browser to get the sign-in page."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
+                    r.Next.Add("Open http://example.com in your browser to bring up the sign-in page."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
                 }
+                /* 22 Dec: Windows' own web test came through - the web works here, only direct tests are blocked (a work proxy, a strict firewall) */
+                if (spErr == "")
+                {
+                    r.Relevel("4. The internet", 3); if (gwSilent) r.Relevel("3. Your router", 3); r.Obs("m", 0, "6. The way in", "Windows' connectivity test passes");
+                    string how = m.NetProxied ? "Web pages go through this network's proxy and that works; direct tests are blocked, which is normal there." : "Web pages work here; only direct tests are blocked, by a proxy or a firewall.";
+                    if (busyPc != "") { r.Conclude(1, "Your internet works. This PC is very busy (" + busyPc + "), and that makes everything slow, web pages too."); r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return; }
+                    r.Conclude(0, "No fault found right now. " + how + " If something still fails, it's one site or app, or it needs a direct connection."); r.Next.Add("If one site or app fails: run A website or app won't open with its address."); r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open"; r.NotEst.Add("How quick the internet is - it can't be timed directly here."); around(); return;
+                }
+                if (m.NetProxied) { r.Relevel("4. The internet", 3); r.Conclude(2, "Web pages go through a proxy on this network, and Windows' own web test didn't get through it (" + spErr + "). The proxy or the line behind it isn't working."); r.Next.Add("Tell whoever runs this network that the proxy doesn't answer."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return; }
             }
             if (gwSilent && double.IsNaN(net) && double.IsNaN(netTcp))
             {
                 // the router said nothing AND nothing beyond it answers: now it's fair to point at the link or the router
                 bool everAns; lock (m.L) everAns = m.GwEverReplied;
+                if (!everAns || !Monitor.HomeRouter(g.ToString()))   /* 22 Dec: a router that never answered a check, or the provider's own box: the place can't be told */
+                { r.Conclude(2, "Nothing online answers, and neither does the first box past this PC (" + g + "). It could be the router, the modem or your provider - this PC can't tell which."); r.Next.Add("Look at the lights on the router and the modem, then restart both."); r.Next.Add("If another device on this network is online, the trouble is this PC's own link."); r.GoTab = "guide:drops"; r.GoLabel = "Run I keep disconnecting"; around(); return; }
                 r.LinkDead = everAns && Monitor.HomeRouter(g.ToString());   /* review r2: a router that never answers (by design), or the provider's own box as the first hop, never hides a provider outage */
-                r.Conclude(2, "Your router (" + g + ") doesn't answer at all, and nothing beyond it does either - the problem is right next to you: the " + (wifi ? "Wi-Fi link" : "cable") + " or the router itself.");
+                r.Conclude(2, "Your router (" + g + ") doesn't answer, and nothing past it does either. The problem is most likely right next to you: the " + (wifi ? "Wi-Fi link" : "cable") + " or the router itself.");
                 r.Next.Add(wifi ? "Move closer, or turn Wi-Fi off and on." : "Check the cable and the router's lights."); r.Next.Add("Restart the router if nothing else on this network works either.");
                 r.GoTab = "guide:drops"; r.GoLabel = "Run I keep disconnecting"; around(); return;
             }
@@ -149,6 +168,7 @@ namespace AdeeboMeter
             if (double.IsNaN(net) && double.IsNaN(netTcp))
             {
                 r.Conclude(2, "Your router answers, but nothing beyond it does - the break is between your router and the internet: your provider, the modem, or " + (vpn ? "the VPN." : "a company firewall."));
+                if (vpn) r.Next.Add("Turn the VPN off for a moment: if the internet comes back, it was the VPN.");
                 r.Next.Add("Check the modem's lights; restart it if other devices are offline too."); r.Next.Add("If only this PC is affected, try another network to rule out a block on this one.");
                 r.GoTab = "guide:slow"; r.GoLabel = "Run The internet is slow"; around(); return;
             }
@@ -171,11 +191,13 @@ namespace AdeeboMeter
                 try { var t = System.Threading.Tasks.Task.Factory.StartNew(() => Dns.GetHostAddresses("www.microsoft.com")); if (t.Wait(4000) && t.Result.Length > 0) { dnsNow = sw.ElapsedMilliseconds; viaWindows = true; } }
                 catch (AggregateException) { }
             }
-            r.Obs("m", double.IsNaN(dnsNow) ? 2 : dnsNow > 500 ? 1 : 0, "5. Names (DNS)", !double.IsNaN(dnsNow) ? F(dnsNow, " ms") + (viaWindows ? " through Windows (encrypted DNS or the VPN's rules - " + dnsErr + ")" : " from " + ds) : dnsErr);
+            /* one slow answer isn't slow DNS: asked again, the quicker one counts */
+            if (dnsNow > 300 && ds != null) { var sw2 = System.Diagnostics.Stopwatch.StartNew(); var q2 = Toolkit.Query(ds, "www.cloudflare.com", 1, true); if (q2 != null && q2.Rcode == 0) dnsNow = Math.Min(dnsNow, sw2.ElapsedMilliseconds); }
+            r.Obs("m", double.IsNaN(dnsNow) ? 2 : dnsNow > 300 ? 1 : 0, "5. Names (DNS)", !double.IsNaN(dnsNow) ? F(dnsNow, " ms") + (viaWindows ? " through Windows (encrypted DNS or the VPN's rules - " + dnsErr + ")" : " from " + ds) : dnsErr);
             if (double.IsNaN(dnsNow))
             {
-                r.Conclude(2, "The internet answers, but names don't turn into addresses (" + dnsErr + ") - so every site and app fails, even though the connection is fine.");
-                r.Next.Add("Disconnect and reconnect to get DNS again; or set a public DNS (1.1.1.1) in Settings › Network."); r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open"; around(); return;
+                r.Conclude(2, "The internet works, but website addresses can't be found (DNS: " + dnsErr + "). Most sites and apps won't open until DNS answers.");
+                r.Next.Add("Disconnect and reconnect. If that doesn't help, set DNS to 1.1.1.1: Windows Settings › Network & internet › your connection › DNS server assignment."); r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open"; around(); return;
             }
             // 6. the way in: Windows' own connectivity test (a sign-in page answers it with something else)
             step(L.T("Checking for a sign-in page..."));
@@ -187,27 +209,29 @@ namespace AdeeboMeter
             if (portal != "")
             {
                 r.Conclude(1, "Everything up to the internet works, but web traffic is intercepted (" + portal + ") - a hotel / airport sign-in page, or a proxy that needs you to sign in.");
-                r.Next.Add("Open any http:// site in the browser to get the sign-in page."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
+                r.Next.Add("Open http://example.com in your browser to bring up the sign-in page."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
             }
             if (portalErr != "")   /* the web test itself couldn't connect while everything else works: not "all clear" */
             {
                 r.Conclude(1, "Your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet and names work - but Windows' own web test couldn't connect (" + portalErr + "). Web traffic may need a proxy here, or something blocks plain web requests.");
-                r.Next.Add("Open any http:// site in the browser: a sign-in page or a proxy prompt would show there."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
+                r.Next.Add("Open http://example.com in your browser: a sign-in page or a proxy prompt would show there."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; around(); return;
             }
             // nothing broken - but something slow or weak is still worth saying, never "all clear"
             var weak = r.ObservedCopy().Where(o => (o[1] == "1" || o[1] == "2") && o[2].Length > 2 && char.IsDigit(o[2][0]) && !(gwSilent && o[2].StartsWith("3. Your router", StringComparison.Ordinal))).ToList();   /* a router that only ignores ping, with the internet working, isn't "weak" */
             if (busyPc != "" && !fullMode)
             {
                 var net1 = weak.Where(o => !o[2].StartsWith("1. ", StringComparison.Ordinal)).OrderByDescending(o => o[1]).Select(o => o[2].Substring(3).ToLowerInvariant() + " (" + o[3] + ")").FirstOrDefault();
-                r.Conclude(1, "Your internet works - it's this PC that is overloaded (" + busyPc + "), and that makes everything slow, web pages too." + (net1 != null ? " Also worth a look: " + net1 + "." : ""));
+                r.Conclude(1, "Your internet works. This PC is very busy (" + busyPc + "), and that makes everything slow, web pages too." + (net1 != null ? " Also worth a look: " + net1 + "." : ""));
                 r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow";
                 r.NotEst.Add("Problems that come and go - this is a check of right now."); around(); return;
             }
             if (weak.Count > 0)
             {
                 weak = weak.OrderByDescending(o => o[1]).ToList();   /* 19 Dec (T36-2): a red row (a nearly full drive) leads, at its own level */
-                var w = weak[0]; r.Conclude(w[1] == "2" ? 2 : 1, "Nothing is broken, but " + w[2].Substring(3).ToLowerInvariant() + (w[1] == "2" ? " needs attention: " : " is weak: ") + w[3] + ". That's where to look if things feel slow or unreliable.");
-                r.Next.Add("Run The internet is slow - it digs into exactly this."); r.GoTab = "guide:slow"; r.GoLabel = "Run The internet is slow";
+                var w = weak[0]; r.Conclude(w[1] == "2" ? 2 : 1, "Nothing is broken, but " + w[2].Substring(3).ToLowerInvariant() + (w[1] == "2" ? " needs attention: " : " is weak: ") + w[3] + ". That's where to look if things feel slow or unreliable." + (weak.Count > 1 && weak[1][2][0] != w[2][0] ? " Also worth a look: " + weak[1][2].Substring(3).ToLowerInvariant() + " (" + weak[1][3] + ")." : ""));
+                bool own = w[2].StartsWith("1. ", StringComparison.Ordinal);   /* the PC's own part never leads to the internet check */
+                if (own) { if (!(diskTip != "" && w[2].Contains("system drive"))) r.Next.Add("Run \"My PC is slow\" for what's behind it."); } else r.Next.Add("Run The internet is slow - it digs into exactly this.");
+                r.GoTab = own ? "guide:pc" : "guide:slow"; r.GoLabel = own ? "Run My PC is slow" : "Run The internet is slow";
                 r.NotEst.Add("Problems that come and go - this is a check of right now."); around(); return;
             }
             // hunt 19 T9-2: a part that wasn't measured is said, never vouched for
@@ -218,7 +242,7 @@ namespace AdeeboMeter
                 r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return;
             }
             // all fine: say what was checked, hand to the guided checks for a named symptom
-            r.Conclude(0, "Nothing is wrong right now - your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet" + (portalOff ? " and names" : ", names and the way in") + " all work. If something still fails, it's one site or app, or it comes and goes.");
+            r.Conclude(0, "No problem found right now: your PC, the " + (wifi ? "Wi-Fi" : "link") + ", your router, the internet" + (portalOff ? " and website addresses (DNS)" : ", website addresses (DNS) and sign-in") + " all work. If something still fails, it's one site or app, or it comes and goes.");
             r.Next.Add("If one site or app fails: run A website or app won't open with its address.");
             r.Next.Add("If it comes and goes: leave AdeeboMeter running - History shows what happened when it breaks.");
             r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open";

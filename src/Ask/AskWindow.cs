@@ -258,15 +258,23 @@ namespace AdeeboMeter
             {
                 case "registry": Off(id, () => Registry()); return;
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
-                case "environment": Off(id, () => Machine()); return;
+                case "environment": Off(id, () => Machine(M)); return;
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"), S(args, "kind"), S(args, "sure") == "1")); return;
-                case "askapp": { string q1 = S(args, "text"); Off(id, () => (object)AskTopics.Answer(q1) ?? new Dictionary<string, object>()); return; }   /* a question about the app: flows, its pages, connecting an assistant (AskTopics) */
+                case "askapp": { string q1 = S(args, "text"), c1 = S(args, "ctx"); Off(id, () => (object)AskApp(q1, c1)); return; }   /* what AdeeboMeter can do, in plain words (AskDo): its readings, checks, pages and settings */
+                case "notnow": { bool any = showing != null; while (showing != null) Answer(false); Reply(id, true, new Dictionary<string, object> { { "waiting", any }, { "running", going > 0 } }); return; }   /* "no, wait": the page can say Not now for the person, never Run */
             case "netfacts": Reply(id, true, NetFactsNow(S(args, "text"))); return;   /* "what is my ip": the live address, router, DNS, link */   /* MindBot's measure hook: a problem, read with the live numbers */
                 case "line": { string l = Lines.Line(S(args, "key"), S(args, "v") == "" ? null : S(args, "v")); Reply(id, l != "", l); return; }
                 case "run": Run(id, args); return;
                 case "hang": Program.Log("ask: MindBot held the page " + S(args, "ms") + " ms (" + Draw.Trunc(S(args, "doing"), 120) + ")"); Reply(id, true, ""); return;
             }
             Reply(id, false, "Unknown call: " + name);
+        }
+        volatile string lastDone = "";   /* what was last run or changed here, for "undo it" */
+        volatile int going;   /* calls the person let run that haven't answered yet */
+        internal Dictionary<string, object> AskApp(string text, string ctx)
+        {
+            var l = checksKept; if (l == null) l = Checks() as List<object>;
+            return AskDo.Answer(text, ctx, M, l, lastDone) ?? new Dictionary<string, object>();
         }
         static string S(Dictionary<string, object> m, string k) { object v; return m != null && m.TryGetValue(k, out v) && v is string ? (string)v : ""; }
 
@@ -386,7 +394,7 @@ namespace AdeeboMeter
                 string v = S(cargs, "id"); bool ok = call == "persona" ? Lines.PersonaKnown(v) : Array.IndexOf(Lines.Moods, v) >= 0;
                 if (!ok) { Reply(id, false, "Not a " + call + ": " + v); return; }
                 if (call == "persona") Lines.Persona = v; else Lines.Mood = v;
-                Cfg.Save();
+                Cfg.Save(); lastDone = call;
                 Reply(id, true, new Dictionary<string, object> { { "done", (call == "persona" ? "Now talking as " + Lines.PersonaName(v) : "Mood: " + Lines.MoodName(v)) + "." }, { "line", Lines.Line("app.open", null) } });
                 return;
             }
@@ -403,11 +411,12 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Reply(id, true, new Dictionary<string, object> { { "done", "Couldn't copy it - here it is: " + setup } }); }
                 return;
             }
-            if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); Off(id, () => new Dictionary<string, object> { { "done", AskTopics.SetUpReady(rid) } }); return; }
-            var m = M;
+            if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); lastDone = call; Off(id, () => new Dictionary<string, object> { { "done", AskTopics.SetUpReady(rid) } }); return; }
+            var m = M; going++;
             Off(id, () =>
             {
-                var r = Mcp.RunForAsk(call, cargs, m);
+                Tuple<bool, string> r; try { r = Mcp.RunForAsk(call, cargs, m); } finally { try { if (!IsDisposed) BeginInvoke((Action)(() => { if (going > 0) going--; })); } catch (InvalidOperationException) { } }
+                if (r.Item1) lastDone = (call + " " + S(cargs, "target")).Trim();
                 /* the agents' answer ("ask flow_results in a minute") said the person's way */
                 if (call == "flow_run" && r.Item1) return new Dictionary<string, object> { { "done", "Started " + S(cargs, "flow") + ". It takes seconds to a few minutes; ask \"what did my flows find\", or see " + AskTopics.FlowsPage + " › Outputs." } };
                 return new Dictionary<string, object> { { "ok", r.Item1 }, { "text", r.Item2 } };
@@ -428,6 +437,8 @@ namespace AdeeboMeter
                 case "unpin_destination": return "Stop watching " + Brief(S(a, "target")) + ".";
                 case "persona": return "Talk as " + Lines.PersonaName(S(a, "id")) + " from now on.";
                 case "flow_run": return "Run the flow " + Brief(S(a, "flow")) + " now - only its checks that change nothing.";
+                case "pc_report": return "Check this PC - up to 30 s. It reads its parts and settings and changes nothing.";
+                case "mark_timeline": return "Put this on AdeeboMeter's timeline: \"" + Brief(S(a, "text")) + "\".";
                 case "mood": return "Change the mood to " + Lines.MoodName(S(a, "id")) + ".";
             }
             if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); var rr = Flows.Ready.FirstOrDefault(z => z[0] == rid); return "Set up the " + Flows.ReadyTitle(rid) + " flow and turn it on - it runs by itself " + (rr != null ? (Flows.Trig.Parse(rr[1]) ?? new Flows.Trig()).Say().ToLowerInvariant() : "") + " and keeps what it finds."; }
@@ -445,6 +456,7 @@ namespace AdeeboMeter
         {
             if (pg == "settings:ai") return "Settings › AI assistants";
             if (pg == "settings") return "Settings";
+            if (pg.StartsWith("settings:", StringComparison.Ordinal)) return "Settings › " + pg.Substring(9);
             var p = FullView.PageNames().FirstOrDefault(x => x.Key == pg); return p.Value != null ? p.Value[0] : pg;
         }
 
@@ -498,12 +510,13 @@ namespace AdeeboMeter
         // ---------- the machine, for MindBot's host.environment (its Machine shape)
         [StructLayout(LayoutKind.Sequential)] struct MEMSTAT { public uint Len, Load; public ulong Total, Avail, PageTotal, PageAvail, VirtTotal, VirtAvail, ExtAvail; }
         [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMSTAT s);
-        static object Machine()
+        static object Machine(Monitor M)
         {
             var ms = new MEMSTAT { Len = (uint)Marshal.SizeOf(typeof(MEMSTAT)) }; GlobalMemoryStatusEx(ref ms);
             var procs = new List<object>();
-            foreach (var p in Process.GetProcesses().Select(p => { long ws = 0; try { ws = p.WorkingSet64; } catch (Exception e) { if (e is OutOfMemoryException) throw; } return new { p, ws }; }).OrderByDescending(x => x.ws).Take(8))
-            { procs.Add(new Dictionary<string, object> { { "name", p.p.ProcessName }, { "pid", (double)p.p.Id }, { "mem", (double)p.ws } }); }
+            /* the same programs and the same private memory as Home, What's running and My PC show (22 Dec: this ranked by working set) */
+            List<AppStat> apps; lock (M.L) apps = M.Apps.OrderByDescending(x => x.Mem).Take(8).ToList();
+            foreach (var p in apps) procs.Add(new Dictionary<string, object> { { "name", Culprit.English(p.Name) }, { "pid", (double)p.Pid }, { "mem", (double)p.Mem } });
             var disks = new List<object>();
             foreach (var d in DriveInfo.GetDrives()) { try { if (d.DriveType == DriveType.Fixed && d.IsReady) disks.Add(new Dictionary<string, object> { { "path", d.Name }, { "total", (double)d.TotalSize }, { "free", (double)d.AvailableFreeSpace } }); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             return new Dictionary<string, object> {
@@ -517,7 +530,8 @@ namespace AdeeboMeter
         internal static string VoiceKey(string intent, AdeeboMeter.Ask.Reply r, int drops, bool offline)
         {
             if (offline) return "net.none";
-            if (r.Lv == 0) return "all.good";
+            if (intent == "drops" && drops == 0) return null;   /* "Nothing's wrong. Promise." to someone who just said it keeps dropping */
+            if (r.Lv == 0) return r.Facts.Any(f => f.Lv == 3) ? null : "all.good";   /* "Everything's perfect" stood over "not measured" */
             /* 21 Dec PC bench: "PC's maxed out, bro" stood over CPU 49% and memory 70% - a PC question with a disk finding is not a
                busy PC. The busy line only when the answer's own CPU or memory figure is amber or red */
             if (r.Sub.StartsWith("The network is fine; the processor", StringComparison.Ordinal)) return "pc.busy";
@@ -532,7 +546,7 @@ namespace AdeeboMeter
             var g = !string.IsNullOrEmpty(kind) ? AdeeboMeter.Ask.Given(kind, sure) : AdeeboMeter.Ask.Understand(q);
             if (!g.Sure || AdeeboMeter.Ask.IsTopic(g.Intent)) return new Dictionary<string, object> { { "sure", false }, { "intent", g.Intent }, { "score", g.Score } };
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
-            int drops = M.Events.Recent(400).Count(e => e.Kind == "inet" && e.Lv == 2 && e.T.Date == DateTime.Today);
+            int drops = AskDo.Drops(M, false);   /* the outage log, as the Outages list and Ctrl+K count it */
             var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops);
             var lines = new List<object>();
             /* the voice line says what the answer found, never more: "the provider dawdles" only when the delay starts past the
@@ -572,7 +586,7 @@ namespace AdeeboMeter
             var l = new List<string>(); string t = " " + (q ?? "").ToLowerInvariant() + " ";
             Func<string, bool> has = p => System.Text.RegularExpressions.Regex.IsMatch(t, p);
             bool wifi = kind == "Wi-Fi", pub = has(@"\b(public|external|outside|wan|internet)\s+(ip|address)\b|\bip\b.{0,20}\b(the internet|outside|public)\b|\bwhat ?is ?my ?ip\b.{0,5}\b(online|from outside)\b");
-            if (pub) l.Add("Your public address isn't looked up from the chat: that asks an outside server. My ISP report shows it, and you can leave it out when you share the report.");
+            if (pub) l.Add("Your public address isn't looked up from the chat: that asks an outside server. Report for my provider can show it, and you can leave it out when you share the report.");
             if (has(@"\b(router|gateway|modem)('?s)?\s+(ip|address)\b|\bdefault gateway\b|\bip of (my|the) router\b"))
                 l.Add(gw != "" ? "Your router (default gateway): " + gw + ". Type it in a browser to open its settings page; the login is usually on a sticker on the router." : "No router (gateway) is set on this connection right now.");
             if (!pub && has(@"\b(my|this pc'?s?|the pc'?s?|computer'?s?|local|private|lan|internal)\s+(ip|address|ip address)\b|\bwhat(?:'s| is)? ?my ip\b|\bmy ip\b"))
@@ -583,7 +597,7 @@ namespace AdeeboMeter
                 l.Add(wifi && rate > 0 ? "Wi-Fi link rate: " + rate + " Mb/s (the radio's rate to the router, not your internet speed)." : link != "" ? (wifi ? "Wi-Fi" : "Link") + " speed: " + link + " (to the router, not your internet speed)." : "The link speed isn't known right now.");
             if (has(@"\b(wi-?fi|wifi|wireless)\s+(signal|strength)\b|\bsignal strength\b|\bhow (strong|good) is my (wi-?fi|wifi|signal)\b"))
                 l.Add(!wifi ? "This PC is on " + (kind != "" ? kind : "a cable") + ", not Wi-Fi." : sig < 0 ? "Windows hides the Wi-Fi signal while location is off." : "Wi-Fi signal: " + sig + "%" + (sig < 40 ? " - weak; closer to the router, or 5 GHz, will help." : sig < 60 ? " - fair." : " - good."));
-            if (has(@"\b(which|what)\s+(wi-?fi|wifi|network)\s+(am i|is this|is my pc|is this pc)\b|\b(wi-?fi|wifi|network)\s+name\b|\bssid\b"))
+            if (has(@"\bname of (the|my|this) (wi-?fi|wifi|network)\b|\b(which|what)\s+(wi-?fi|wifi|network)\s+(am i|is this|is my pc|is this pc)\b|\b(wi-?fi|wifi|network)\s+name\b|\bssid\b"))
                 l.Add(wifi ? (ssid != "" ? "Connected to Wi-Fi \"" + ssid + "\"." : "Windows hides the Wi-Fi name while location is off.") : "This PC is on " + (kind != "" ? kind : "a cable") + (adapter != "" ? " (" + adapter + ")" : "") + ", not Wi-Fi.");
             return l;
         }

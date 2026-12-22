@@ -148,7 +148,7 @@ namespace AdeeboMeter
                 T("samplelab", "ENG", "Sample captures - good and broken", "Which sample - empty for the list", (a, r) => Replay.Lab(a[0])),
                 T("tradetape", "SPEED", "Trading session tape", "Which session - today, yesterday or a date (empty = the latest)", (a, r) => Sectors.SessionRows("trade", a[0])),
                 T("marketopen", "SPEED", "Market-open check (GO / HOLD)", "Broker - empty = the one on the Trading page", (a, r) => Sectors.MarketOpen(M, a[0], r)),
-                T("ispreport", "SPEED", "Report for my ISP", "Website, game or host / IP - optional: empty = your internet|How long - 1, 2 or 5 minutes|Include my public IP? type yes (it asks Cloudflare once) - no by default", (a, r) => IspReport.Run(M, a[0], a[1], a[2], r)),
+                T("ispreport", "SPEED", "Report for my provider", "Website, game or host / IP - optional: empty = your internet|How long - 1, 2 or 5 minutes|Include my public IP? type yes (it asks Cloudflare once) - no by default", (a, r) => IspReport.Run(M, a[0], a[1], a[2], r)),
                 T("tidy", "THE PC", "Quick tidy (you do it, I show where)", null, (a, r) => MoreTools.Tidy(M, r)),
                 T("unwanted", "THE PC", "Adware and unwanted programs - the usual signs", null, (a, r) => Unwanted.Check(M, r)),   /* PC Care, 29 Nov */
                 T("keys", "KEYS", "My keys", null, (a, r) => CertKeys.MyKeys()),
@@ -649,7 +649,7 @@ namespace AdeeboMeter
             return sb.ToString();
         }
         readonly Dictionary<string, PrevRun> tbPrev = new Dictionary<string, PrevRun>(), tbLast = new Dictionary<string, PrevRun>();   /* the run before, per tool - this session only, never saved */
-        static List<string[]> OnlineOff() { var r = new List<string[]>(); r.Add(Row5("3", "Online lookups", "off - this needs them (Settings > Online lookups, or the link below)", "", "u")); return r; }
+        static List<string[]> OnlineOff() { var r = new List<string[]>(); r.Add(Row5("3", "Online lookups", "off, and this tool needs them. Turn them on in Settings › Privacy & online lookups, or with the link below", "", "u")); return r; }
         static string[] Row5(params string[] a) { return a; }
         static List<string[]> Bad(string msg) { return new List<string[]> { new[] { "2", "Input", msg, "", "u" } }; }
         static string Host(string s) { s = (s ?? "").Trim(); Uri u; if (s.StartsWith("http", StringComparison.OrdinalIgnoreCase) && s.Contains("://") && Uri.TryCreate(s, UriKind.Absolute, out u)) return u.Host; int c = s.IndexOf('/'); return c > 0 ? s.Substring(0, c) : s; }
@@ -1297,7 +1297,7 @@ namespace AdeeboMeter
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lk, Draw.fBodyB, lb, x, y);
                     ActNamed(tbCanvas, new RectangleF(x, y, ls.Width, ls.Height), delegate { Online.Start(); tbCanvas.Invalidate(); header.Invalidate(); }, lk);
                     y += 30 * S;
-                    g.DrawString(L.T("Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. Settings > Online lookups has the timer."), Draw.fSmall, muted, new RectangleF(x, y, w, 34 * S)); y += 36 * S;
+                    g.DrawString(L.T("Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups."), Draw.fSmall, muted, new RectangleF(x, y, w, 34 * S)); y += 36 * S;
                 }
                 y = PaintToolVisual(g, x, y, w); y = PaintPictureBar(g, x, y - 4 * S, w);   /* the picture: how it works before a run, the result after (FullView.Visuals.cs) */
                 if (tbSel == "mtu" && !isEx) y = PaintMtu(g, x, y, w);
@@ -1357,8 +1357,8 @@ namespace AdeeboMeter
                         if (y > clip.Bottom || y + rh < clip.Top) { if (o.Length > 5 && o[5] != "") { var act0 = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act0); }, o[1] + ": " + o[2]); } y += rh; continue; }
                         // the level is the dot and the value's colour - no tinted band behind the row
                         Draw.LvDot(g, lv == 4 ? 3 : lv, x, y + 9 * S, 10 * S, 10 * S);
-                        g.DrawString(o[1], Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
-                        using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(o[2], Draw.fBody, vb, new RectangleF(x + nameW, y + 5 * S, tw, vh + 4));
+                        g.DrawString(Draw.Plain(o[1]), Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
+                        using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(Draw.Plain(o[2]), Draw.fBody, vb, new RectangleF(x + nameW, y + 5 * S, tw, vh + 4));
                         if (adv != "") g.DrawString(adv, Draw.fSmall, sub, new RectangleF(x + nameW, y + 7 * S + vh, tw, ah));
                         if (ev != "") { float px = x + w - pillW + 4 * S; Evidence.Pill(g, ev, px, y + 6 * S, tbAt); Hint(tbCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(ev)); }
                         if (o.Length > 5 && o[5] != "") { var act = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act); }, o[1] + ": " + o[2]); }

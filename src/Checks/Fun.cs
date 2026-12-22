@@ -64,7 +64,7 @@ namespace AdeeboMeter
             DateTime day; string w = (which ?? "").Trim().ToLowerInvariant();
             if (w == "today") day = DateTime.Today;
             else if (w == "yesterday") day = DateTime.Today.AddDays(-1);
-            else if (w != "" && DateTime.TryParse(w, c, DateTimeStyles.None, out day)) day = day.Date;
+            else if (w != "" && DateTime.TryParse(w, c, DateTimeStyles.None, out day) && AgentInput.RealDay(w, day)) day = day.Date;
             else if (w != "") return new List<string[]> { R(1, "Which day?", "type today, yesterday or a date like 2026-11-03", "", "i") };
             else if (Cfg.History) { run.Status = L.T("Finding the worst day of the week..."); var p = OverTime.Sum(m, DateTime.Today.AddDays(-6), DateTime.Today, run, false); day = double.IsNaN(p.WorstScore) ? DateTime.Today : p.WorstDay.Date; }
             else day = DateTime.Today;
@@ -287,7 +287,7 @@ namespace AdeeboMeter
             };
             if (home) rows.Add(R(1, "Honest bit", "your own Wi-Fi was slow too - the letter says so", "A provider who sees you've checked your side first takes the rest seriously.", "m"));
             if (file != null) rows.Add(R(3, "Saved", Path.GetFileName(file), "", "m", "show:" + file));
-            rows.Add(R(3, "Want proof too?", "Toolbox › Report for my ISP", "Traces the route and shows the hop where the loss starts - attach it to the letter.", "i", "tool:ispreport"));
+            rows.Add(R(3, "Want proof too?", "Toolbox › Report for my provider", "Traces the route and shows the hop where the loss starts - attach it to the letter.", "i", "tool:ispreport"));
             return rows;
         }
     }

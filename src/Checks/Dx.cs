@@ -101,7 +101,7 @@ namespace AdeeboMeter
         public static void Shape(Checkups.Verdict v, Monitor m)
         {
             int bad = v.All.Count(x => x.Lv == 1 || x.Lv == 2), fine = v.Areas.Count(a => a.Lv == 0), unknown = v.Areas.Count(a => a.Lv == 3);
-            if (v.Areas.Count > 0 && fine == 0 && bad == 0) { v.Confidence = "insufficient"; v.Basis = "nothing that matters could be read" + (v.Missing.Count > 0 ? " (" + string.Join(", ", v.Missing.Take(3)) + ")" : ""); }
+            if (v.Areas.Count > 0 && bad == 0 && (fine == 0 || v.Lv == 3)) { v.Confidence = "insufficient"; v.Basis = "nothing that matters could be read" + (v.Missing.Count > 0 ? " (" + string.Join(", ", v.Missing.Take(3)) + ")" : ""); }
             else if (v.Lv == 0) { v.Confidence = unknown == 0 ? "likely" : "possible"; v.Basis = fine + " area" + (fine == 1 ? "" : "s") + " measured fine" + (unknown > 0 ? ", " + unknown + " not measured" : ""); }
             else if (v.Led && v.LedTested && fine >= 1) { v.Confidence = "confirmed"; v.Basis = "a rule matched what a test in this checkup measured, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
             else if ((v.Led || bad >= 2) && fine >= 1) { v.Confidence = "likely"; v.Basis = bad + " finding" + (bad == 1 ? "" : "s") + " point the same way, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
@@ -110,6 +110,12 @@ namespace AdeeboMeter
             try { var inc = Ledger.OpenNow(); if (inc != null && v.Lv >= 1) v.Started = inc.Start; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try { foreach (var o in AppTrack.OpenNow().Where(o => o[1] == "game" || o[1] == "call" || o[1] == "ai").Take(4)) v.Affected.Add(o[0]); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             v.Verify = v.Lv == 1 || v.Lv == 2 ? (v.Since.Contains(L.T("fixed")) ? "improved" : v.Since != "" ? "unchanged" : "pending") : v.Since.Contains(L.T("fixed")) ? "improved" : "none";
+        }
+        // cut by its time limit: what wasn't read, and how to get it (what was read is kept a while and isn't measured twice)
+        internal static Dictionary<string, object> ToDict(Checkups.Verdict v, int seconds)
+        {
+            var d = ToDict(v); if (v.NotRun.Count == 0) return d;
+            Within.Say(d, seconds, v.NotRun, "Ask the same again: what was read just now is kept for a while and most of it isn't measured twice. Or run one with run_check (in the Terminal: its name)."); return d;
         }
         public static Dictionary<string, object> ToDict(Checkups.Verdict v)
         {
@@ -150,8 +156,8 @@ namespace AdeeboMeter
             string id = CheckupOf(family); if (id == "") return Tuple.Create(false, "No family \"" + family + "\" - one of: " + string.Join(", ", Families.Select(f => f[0])));
             var d = Checkups.Find(id); if (d == null) return Tuple.Create(false, "No checkup " + id);
             if (d.Ask != "" && d.Id == "site") return Tuple.Create(false, "site needs a website - use run_check http, or the Terminal: checkup site example.com");
-            var v = Checkups.Run(d, m, "", tool, t => t, null, null);
-            return Tuple.Create(!v.Stopped || v.Sentence != "", Json.Write(ToDict(v)));
+            var v = Checkups.Run(d, m, "", tool, t => t, null, null, Within.Diagnose);
+            return Tuple.Create(!v.Stopped || v.Sentence != "", Json.Write(ToDict(v, Within.Diagnose)));
         }
         // the families agents and the Terminal ask for, and the checkup each runs
         internal static readonly string[][] Families = {

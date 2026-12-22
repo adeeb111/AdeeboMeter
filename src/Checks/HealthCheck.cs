@@ -53,7 +53,7 @@ namespace AdeeboMeter
             else foreach (var d in drives)   /* 17 Dec (T3-3): one unreadable drive used to end the loop - and hide every drive after it */
             try
             {
-                if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
+                if (d.DriveType != DriveType.Fixed || !d.IsReady || Storage.CloudDrive(d)) continue;   /* 22 Dec: Google Drive's G: shows this disk's space again, not a disk */
                 {
                     double free = d.AvailableFreeSpace * 100.0 / Math.Max(1, d.TotalSize);
                     bool sysDrive = string.Equals(d.Name.TrimEnd('\\'), (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);   /* review r2: only the Windows drive is judged (as the Disk tool does) - a full data or backup drive is information */

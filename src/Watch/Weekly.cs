@@ -102,7 +102,7 @@ namespace AdeeboMeter
             int total = r.Blame.Values.Sum(); var top = r.Blame.OrderByDescending(kv => kv.Value).First();
             if (r.Parts.Count == 0) r.Head = "";
             else if (r.Parts.All(p => p.Lv == 3)) r.Head = L.T("Not enough was measured this week to tell.");
-            else if (total == 0) r.Head = L.T(r.Parts.Any(p => p.Lv == 3) ? "Nothing you did hit a problem - though some of it wasn't measured." : r.Parts.Any(p => p.Id == "net") ? "Apart from the outages below, everything you did ran smooth." : "A smooth week - nothing you did hit a problem.");
+            else if (total == 0) r.Head = L.T(r.Parts.Any(p => p.Lv == 3) ? "No problem was seen, but some of it wasn't measured." : r.Parts.Any(p => p.Id == "net") ? "Apart from the outages below, everything you did ran smooth." : "A smooth week: no problem was seen in anything watched.");
             else r.Head = string.Format(L.T(top.Value * 2 > total ? "Most of this week's trouble: {0} ({1} of {2})" : "This week's trouble, biggest share: {0} ({1} of {2})"), BlameWord(top.Key, "the services' own servers"), top.Value, total);
             return r;
         }

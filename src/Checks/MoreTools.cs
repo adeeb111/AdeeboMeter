@@ -52,7 +52,7 @@ namespace AdeeboMeter
             catch (IOException) { } catch (ArgumentException) { }
             // startup programs
             int su = HwSpecs.StartupApps().Count;   /* the tool run, 22 Nov: the same count as the Security checkup and Hardware (switched-off ones left out) */
-            rows.Add(Rf(su > 15 ? 1 : 3, "Programs that start with Windows", su + " start by themselves", su > 15 ? "Each one slows start-up a little. Turn off the ones you don't need at once (Startup apps shows their impact)." : "", "ms-settings:startupapps"));
+            rows.Add(Rf(su > 15 ? 1 : 3, "Programs that start with Windows", su + " start by themselves (Store apps too)", su > 15 ? "Each one slows start-up a little. Turn off the ones you don't need at once (Startup apps shows their impact)." : "", "ms-settings:startupapps"));
             // frozen or memory-hungry programs
             run.Status = L.T("Looking at running programs...");
             var frozen = new List<string>(); string hog = ""; long hogB = 0; int me; using (var cp = Process.GetCurrentProcess()) me = cp.Id;
@@ -76,7 +76,7 @@ namespace AdeeboMeter
                         if (k != null) foreach (var n in k.GetSubKeyNames().Take(20000)   /* 19 Dec (T105-1): the date filter comes after - room for a big uninstall list */) using (var e = k.OpenSubKey(n)) { if (e == null) continue; DateTime dt; string dn = Convert.ToString(e.GetValue("DisplayName"), CultureInfo.InvariantCulture); if (!string.IsNullOrEmpty(dn) && DateTime.TryParseExact(Convert.ToString(e.GetValue("InstallDate"), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt) && dt > DateTime.Now.AddDays(-7) && dt <= DateTime.Today.AddDays(1)) recent.Add(dn); }
                 }
                 catch (Exception rex) { if (!(rex is System.Security.SecurityException || rex is IOException || rex is UnauthorizedAccessException)) throw; }   /* one unreadable key must not stop the rest */
-            rows.Add(Rf(3, "Installed in the last 7 days", recent.Count == 0 ? "nothing" : string.Join(", ", recent.Distinct().Take(6)), recent.Count > 0 ? "If problems started this week, a new program is a good suspect - uninstall it in Installed apps (some need admin)." : "", "ms-settings:appsfeatures"));
+            rows.Add(Rf(3, "Installed or updated in the last 7 days", recent.Count == 0 ? "nothing" : string.Join(", ", recent.Distinct().Take(6)), recent.Count > 0 ? "If problems started this week, a new program is a good suspect - uninstall it in Installed apps (some need admin)." : "", "ms-settings:appsfeatures"));
             rows.Add(R(3, "Names stuck after a network change", "type  ipconfig /flushdns  in a Command Prompt", "Works without admin; Windows forgets cached names and asks again. AdeeboMeter doesn't run it for you.", "w"));
             return rows;
         }
@@ -220,7 +220,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string[] pins; lock (Cfg.Pins) pins = Cfg.Pins.ToArray();   /* this runs on a worker; the UI thread changes the list under the same lock */
             var hosts = pins.Select(Security.HostOf).Where(x => x != null).Distinct().Take(15).ToList();
-            if (hosts.Count == 0) { rows.Add(R(3, "My sites", "no sites yet", "Pin the sites and services you care about in Investigate › Check a destination - they appear here, and the Security checkup checks their certificates.", "u")); return rows; }
+            if (hosts.Count == 0) { rows.Add(R(3, "My sites", "no sites yet", "Pin the sites you care about in My Internet › Check a destination. They appear here, and the Security checkup checks their certificates.", "u")); return rows; }
             foreach (var h in hosts)
             {
                 if (run.Stop) break; run.Status = h + "...";

@@ -157,7 +157,7 @@ function quiz(){if(!G.deck)G.deck=shuf(L.filter(function(t){return t.check&&t.ch
   opts(p[0],esc(t.title.split(" - ")[0]),p[1],p.slice(2))}
 
 // --- put it in order: the lessons' message ladders
-function order(){if(!G.deck)G.deck=shuf(L.filter(function(t){var s=(t.ladder||"").split(" | ");return s.length>=3&&s.length<=6}));
+function order(){if(!G.deck)G.deck=shuf(L.filter(function(t){var s=(t.ladder||"").split(" | ");return t.order==="yes"&&s.length>=3&&s.length<=6}));
   if(!G.deck.length)return noDeck();
   var t=G.deck[G.n%G.deck.length],steps=t.ladder.split(" | "),want=0,miss=0;G.until=now()+60000;$("tb").style.width="100%";
   $("stage").innerHTML="<p class='q'>"+esc(t.title.split(" - ")[0])+"</p><p class='sub'>Tap the messages in the order they happen.</p><ol class='picked' id='pk'></ol><div class='opts' id='os'></div><p class='say' aria-live='polite'></p>";

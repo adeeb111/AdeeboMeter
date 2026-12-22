@@ -45,7 +45,7 @@ namespace AdeeboMeter
         // before "the internet went quiet"), never from one lost ping or a provider's box going quiet
         static DateTime routerSilentAt = DateTime.MinValue;
         internal static bool RouterNoted(DateTime gwNoteAt, DateTime inetAt) { double s = (inetAt - gwNoteAt).TotalSeconds; return s >= 0 && s <= 5; }
-        internal static string InetDownText(bool routerSilent) { return routerSilent ? "Your router isn't answering either. Check the Wi-Fi or cable first, then the router." : "Your router still answers, so it's your provider or the line, not your PC."; }
+        internal static string InetDownText(bool routerSilent) { return routerSilent ? "Your router isn't answering either. Check the Wi-Fi or cable first, then the router." : "No trouble seen at your router, so it's more likely the line or your provider. Check the modem's lights."; }
         public static bool OnEvent(Timeline.Ev e)   /* true when it raised a notification (the history then has that line already) */
         {
             bool said = false;
@@ -53,7 +53,7 @@ namespace AdeeboMeter
             {
                 lock (drops) { drops.Add(e.T); drops.RemoveAll(t => (e.T - t).TotalMinutes > 10); if (drops.Count >= 3) said = Raise("drops", "wifi", 1, "Wi-Fi dropped " + drops.Count + " times in 10 minutes", "Move closer to the router, or switch to 5 GHz if your router offers it.", "link", "", 30); }
             }
-            else if (e.Kind == "net" && e.Lv == 2 && (e.Text.IndexOf("hardware address", StringComparison.OrdinalIgnoreCase) >= 0 || e.Text.IndexOf("ARP spoofing", StringComparison.OrdinalIgnoreCase) >= 0)) /* both voices: the serious text is worded differently */ said = Raise("arp", "net", 2, "Your router's hardware address changed", "Something else is answering as your router on the same network. That can be spoofing. Use your VPN until you know why.", "security", "", 60);
+            else if (e.Kind == "net" && e.Lv == 2 && (e.Text.IndexOf("hardware address", StringComparison.OrdinalIgnoreCase) >= 0 || e.Text.IndexOf("ARP spoofing", StringComparison.OrdinalIgnoreCase) >= 0)) /* both voices: the serious text is worded differently */ said = Raise("arp", "net", 2, "Your router's hardware address keeps changing", "Two devices may be answering as your router. A backup router does this, and so does someone posing as it. On a network you don't trust, disconnect or use a VPN.", "security", "", 60);
             else if (e.Kind == "gw" && e.Lv == 2) routerSilentAt = e.T;   /* Monitor's "your router isn't answering either": a home router, 3 misses in a row */
             else if (e.Kind == "inet" && e.Lv == 2) { said = Raise("inet", "net", 2, "The internet went quiet", InetDownText(RouterNoted(routerSilentAt, e.T)), "", "", 20); inetDownSaid |= said; }
             else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; said = Raise("inetback", "net", 0, e.Text, "Every outage of the last 7 days is listed on this page.", "", "", 1); } }   /* round 6: "back" only follows a "went quiet" that was shown */
@@ -113,7 +113,7 @@ namespace AdeeboMeter
             else if (upBusy > 20) { lv = 1; string who = Dx.Uploader(mon); s = "Something was uploading for " + upBusy.ToString("0", CultureInfo.CurrentCulture) + "% of the call (more than 3 Mb/s) - " + (who != "" ? "likely " + who + "," : "OneDrive or a backup") + " competing with your call."; }
             else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - " + LossWhere(lost, rows.Count(r => double.IsNaN(r.Net) && double.IsNaN(r.Gw)), worst != null); }
             else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
-            else if (cpuHot > 20) { lv = 1; s = "This PC's processor was flat out for " + cpuHot.ToString("0", CultureInfo.CurrentCulture) + "% of the call - audio and video stutter from that, not the network."; }
+            else if (cpuHot > 20) { lv = 1; s = "This PC's processor was flat out for " + cpuHot.ToString("0", CultureInfo.CurrentCulture) + "% of the call. That alone can make sound and video stutter."; }
             else if (drv >= Limits.DriverAmber) { lv = 1; s = "A driver kept this PC busy during the call (" + drv.ToString("0.#", CultureInfo.CurrentCulture) + "% on interrupts) - that crackles and stutters even on a clean network."; }
             else if (!checking) { lv = 3; s = "Your " + mins + "-minute call at " + when + Unmeasured(worst != null); }
             else s = "Your " + mins + "-minute call at " + when + " had a clean network " + (mins > 240 ? "for its last 4 hours." : "the whole way.");
@@ -151,6 +151,13 @@ namespace AdeeboMeter
             var rows = new List<string[]> { new[] { "#learn", learnStart.ToString("o", CultureInfo.InvariantCulture) } };
             rows.AddRange(seen.Select(kv => new[] { kv.Key, kv.Value.ToString("o", CultureInfo.InvariantCulture), night.Contains(kv.Key) ? "n" : "" }));
             if (Cfg.History) Store.Write("seen-apps.txt", rows);   /* 19 Dec (T8-7): History off writes nothing to disk */
+        }
+        // when a program in this folder was first seen online here (local time; MinValue: never seen). Windows' own "install date" is
+        // written again at every update, so an earlier sight means updated, not installed
+        internal static DateTime FirstSeen(string dir, string exe)
+        {
+            string d = (dir ?? "").Trim().TrimEnd('\\'), f = (exe ?? "").Trim(); if (d.Length < 4 && f.Length < 4) return DateTime.MinValue;
+            lock (k) { Load(); var hit = seen.Where(x => (d.Length >= 4 && x.Key.StartsWith(d + "\\", StringComparison.OrdinalIgnoreCase)) || (f.Length >= 4 && x.Key.Equals(f, StringComparison.OrdinalIgnoreCase))).Select(x => x.Value).DefaultIfEmpty(DateTime.MinValue).Min(); return hit == DateTime.MinValue ? hit : hit.ToLocalTime(); }
         }
         static bool Learning { get { return Clock.Since(learnStart).TotalHours < 24; } }
         // title: what happened, said whole ("setup.exe went online from your Downloads folder"); text: what it means for you;

@@ -79,7 +79,7 @@ namespace AdeeboMeter
         void HwRedraw(HwLive.Live l)
         {
             var gs = GpuNow.Last; var h = HwLive.Holding(hwSpecs, HwLive.FactsNow, l, gs); int hl; string head = HwLive.Headline(h, out hl), why = string.Join("|", h.Select(z => z.Text));
-            string sig = string.Join("|", hl, head, why, l.Threads.Length, gs == null ? -1 : gs.Rebar, hwReading, hwFactsBusy, hwCopied.Ticks, Clock.Age(hwCopied).TotalSeconds < 3, DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture));   /* the minute: "up since" and how old the kept facts are */
+            string sig = string.Join("|", hl, head, why, l.Threads.Length, l.CpuLost, gs == null ? -1 : gs.Rebar, hwReading, hwFactsBusy, hwCopied.Ticks, Clock.Age(hwCopied).TotalSeconds < 3, DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture));   /* the minute: "up since" and how old the kept facts are */
             bool same = sig == hwSig; hwSig = sig; if (!same || !RedrawSpots(hwCanvas, "cpu", "ram", "disks")) hwCanvas.Invalidate();
         }
         // QA-011/012: what the page shows, in words, as the canvas's description - a screen reader reads it when asked; no event is
@@ -442,24 +442,26 @@ namespace AdeeboMeter
                 // ---- processor
                 var pc = new RectangleF(x, y, cw, 0); float py;
                 {
-                    int thr = l != null ? l.Threads.Length : 0;
-                    pc.Height = 44 * S + 7 * 28 * S + (thr > 0 ? 56 * S : 0) + 40 * S; Kit.Box(g, pc, 14 * S);
+                    /* 22 Dec: never a silent row of dashes - the last good reading with its age, or why there is none */
+                    var lc = l == null ? null : l.ForCpu(DateTime.Now) ?? l; string cnote = l == null ? L.T("Reading...") : HwLive.CpuNote(l, DateTime.Now); int thr = lc != null ? lc.Threads.Length : 0;
+                    pc.Height = 44 * S + 7 * 28 * S + (thr > 0 ? 56 * S : 0) + (cnote != "" ? 34 * S : 0) + 40 * S; Kit.Box(g, pc, 14 * S);
                     py = Head(pc, "chip", L.T("Processor"), hs == null ? "" : hs.Cpu + " · " + hs.Cores + " " + L.T("cores") + " · " + hs.Threads + " " + L.T("threads"));
-                    double ghz = l == null ? double.NaN : l.GhzNow(hs == null ? 0 : hs.BaseMhz);   /* 21 Dec: against the counter's own nominal speed */
-                    py = Row(pc, py, L.T("Speed now"), l == null ? double.NaN : l.PerfPct / 120, double.IsNaN(ghz) ? "—" : ghz.ToString("0.0#", CultureInfo.CurrentCulture) + " GHz · " + P(l.PerfPct) + " " + L.T("of base"), 0);
+                    double ghz = l == null ? double.NaN : lc.GhzNow(hs == null ? 0 : hs.BaseMhz);   /* 21 Dec: against the counter's own nominal speed */
+                    py = Row(pc, py, L.T("Speed now"), l == null ? double.NaN : lc.PerfPct / 120, double.IsNaN(ghz) ? "—" : ghz.ToString("0.0#", CultureInfo.CurrentCulture) + " GHz · " + P(lc.PerfPct) + " " + L.T("of base"), 0);
                     py = Row(pc, py, L.T("Busy"), l == null ? double.NaN : l.Busy / 100, l == null ? "—" : P(l.Busy), l != null && l.Busy >= 90 ? 1 : 0);
-                    py = Row(pc, py, L.T("Resting (C-states)"), l == null ? double.NaN : l.Resting / 100, l == null ? "—" : string.Format(L.T("{0} of the time"), P(l.Resting)), 0);
-                    py = Row(pc, py, L.T("Driver time (DPC)"), l == null ? double.NaN : l.DriverPct() / 20, l == null || double.IsNaN(l.Dpc) ? "—" : l.DriverPct().ToString("0.#", CultureInfo.CurrentCulture) + "%" + (l.DriverPct() < Limits.DriverAmber ? " · " + L.T("fine") : ""), l != null && l.DriverPct() >= Limits.DriverAmber ? 1 : 0);
+                    py = Row(pc, py, L.T("Resting (C-states)"), l == null ? double.NaN : lc.Resting / 100, l == null || double.IsNaN(lc.Resting) ? "—" : string.Format(L.T("{0} of the time"), P(lc.Resting)), 0);
+                    py = Row(pc, py, L.T("Driver time (DPC)"), l == null ? double.NaN : lc.DriverPct() / 20, l == null || double.IsNaN(lc.Dpc) ? "—" : lc.DriverPct().ToString("0.#", CultureInfo.CurrentCulture) + "%" + (lc.DriverPct() < Limits.DriverAmber ? " · " + L.T("fine") : ""), l != null && lc.DriverPct() >= Limits.DriverAmber ? 1 : 0);
                     py = Row(pc, py, L.T("Waiting to run"), l == null || hs == null ? double.NaN : l.Queue / Math.Max(1, hs.Threads), l == null || double.IsNaN(l.Queue) ? "—" : Math.Round(l.Queue) == 1 ? L.T("1 thread") : string.Format(L.T("{0} threads"), GN0(l.Queue)), l != null && hs != null && l.Queue > hs.Threads * 2 ? 1 : 0);
                     py = Row(pc, py, L.T("Switches"), l == null ? double.NaN : l.Switches / 150000, l == null ? "—" : GN0(l.Switches) + " /s", 0);
-                    py = Row(pc, py, L.T("Heat / power limit"), l == null || double.IsNaN(l.Limit) || l.Limit <= 0 ? double.NaN : Math.Max(0, 100 - l.Limit) / 100, l == null || double.IsNaN(l.Limit) || l.Limit <= 0 ? L.T("not reported") : l.Limit >= 99.5 ? L.T("not used") : string.Format(L.T("{0} held back"), P(100 - l.Limit)), l != null && l.Held() ? 1 : 0);   /* % Performance Limit: what the firmware allows (100 = no limit, 0 = not reported) */
+                    py = Row(pc, py, L.T("Heat / power limit"), l == null || double.IsNaN(lc.Limit) || lc.Limit <= 0 ? double.NaN : Math.Max(0, 100 - lc.Limit) / 100, l == null || lc.CpuLost ? "—" : double.IsNaN(lc.Limit) || lc.Limit <= 0 ? L.T("not reported") : lc.Limit >= 99.5 ? L.T("not used") : string.Format(L.T("{0} held back"), P(100 - lc.Limit)), l != null && lc.Held() ? 1 : 0);   /* % Performance Limit: what the firmware allows (100 = no limit, 0 = not reported) */
                     if (thr > 0)
                     {
                         float bw = (pc.Width - 32 * S) / thr, bh = 30 * S, by = py + 4 * S;
-                        for (int i = 0; i < thr; i++) { float hh = Math.Max(2 * S, bh * (float)Math.Min(1, l.Threads[i] / 100)); Theme.Fill(g, new RectangleF(pc.X + 16 * S + i * bw, by + bh - hh, Math.Max(2 * S, bw - 3 * S), hh), 2 * S, Theme.Blue); }
-                        g.DrawString(L.T("each thread") + (l.Parked >= 0 ? " · " + string.Format(L.T("parked: {0}"), l.Parked) : ""), Draw.fTiny, muted, pc.X + 16 * S, by + bh + 4 * S); py = by + bh + 22 * S;
+                        for (int i = 0; i < thr; i++) { float hh = Math.Max(2 * S, bh * (float)Math.Min(1, lc.Threads[i] / 100)); Theme.Fill(g, new RectangleF(pc.X + 16 * S + i * bw, by + bh - hh, Math.Max(2 * S, bw - 3 * S), hh), 2 * S, Theme.Blue); }
+                        g.DrawString(L.T("each thread") + (lc.Parked >= 0 ? " · " + string.Format(L.T("parked: {0}"), lc.Parked) : ""), Draw.fTiny, muted, pc.X + 16 * S, by + bh + 4 * S); py = by + bh + 22 * S;
                     }
-                    string inside = f == null ? L.T("Reading...") : string.Join(" · ", new[] { l != null && l.NominalMhz > 0 /* one figure: WMI's and the counter's differ (2.3 then 1.8 GHz) */ ? L.T("base") + " " + (HwLive.BaseMhz(hs, l) / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "", f.L2Kb > 0 ? "L2 " + (f.L2Kb >= 1024 ? (f.L2Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : f.L2Kb + " KB") : "", f.L3Kb > 0 ? "L3 " + (f.L3Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : "", string.Join(" ", f.Features), f.Virt == 1 ? L.T("virtualization on") : f.Virt == 0 ? L.T("virtualization off") : "", f.Family }.Where(z => z != ""));
+                    if (cnote != "") { g.DrawString(cnote, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S)); py += 34 * S; }
+                    string inside = f == null ? L.T("Reading...") : string.Join(" · ", new[] { lc != null && lc.NominalMhz > 0 /* one figure: WMI's and the counter's differ (2.3 then 1.8 GHz) */ ? L.T("base") + " " + (HwLive.BaseMhz(hs, lc) / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "", f.L2Kb > 0 ? "L2 " + (f.L2Kb >= 1024 ? (f.L2Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : f.L2Kb + " KB") : "", f.L3Kb > 0 ? "L3 " + (f.L3Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : "", string.Join(" ", f.Features), f.Virt == 1 ? L.T("virtualization on") : f.Virt == 0 ? L.T("virtualization off") : "", f.Family }.Where(z => z != ""));
                     g.DrawString(inside, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S));
                 }
                 // ---- memory

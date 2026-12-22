@@ -15,13 +15,13 @@ namespace AdeeboMeter
     {
         Panel labPage; DB labCanvas; List<string[]> labSaved; volatile bool labSavedBusy; DateTime labSavedAt = DateTime.MinValue; int labRetry;
         static readonly string[][] LabViewTiles = {
-            new[] { "lan", "See my LAN", L.T("Every device on your network, grouped - with how fast each answers"), "users" },
-            new[] { "path", "My path", L.T("The route your last trace or MTR took, hop by hop"), "route" },
-            new[] { "world", L.T("My internet"), L.T("Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map"), "internet" },   /* Adeeb, 1 Dec: the third view */
-            new[] { "wifi", L.T("Wi-Fi around you"), L.T("The networks this PC hears, by channel - yours and the loud neighbours"), "wifi" },
-            new[] { "phone", L.T("Your phone vs this PC"), L.T("Measured here, the usual setup there - where each one's way out goes"), "phone" },
-            new[] { "vpn", "VPN split", L.T("What goes through the tunnel and what goes straight out"), "lock" },
-            new[] { "walk", L.T("Walk my home"), L.T("Which rooms have bad Wi-Fi, and why - carry the laptop from room to room"), "house" } };   /* 1.1.9: opens inside this page (FullView.HomeWalk.cs) */
+            new[] { "lan", "See my LAN", L.N("Every device on your network, grouped - with how fast each answers"), "users" },
+            new[] { "path", "My path", L.N("The route your last trace or MTR took, hop by hop"), "route" },
+            new[] { "world", L.N("My internet"), L.N("Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map"), "internet" },   /* Adeeb, 1 Dec: the third view */
+            new[] { "wifi", L.N("Wi-Fi around you"), L.N("The networks this PC hears, by channel - yours and the loud neighbours"), "wifi" },
+            new[] { "phone", L.N("Your phone vs this PC"), L.N("Measured here, the usual setup there - where each one's way out goes"), "phone" },
+            new[] { "vpn", "VPN split", L.N("What goes through the tunnel and what goes straight out"), "lock" },
+            new[] { "walk", L.N("Walk my home"), L.N("Which rooms have bad Wi-Fi, and why - carry the laptop from room to room"), "house" } };   /* 1.1.9: opens inside this page (FullView.HomeWalk.cs) */
         static readonly string[][] LabExamples = { new[] { "gamer", "Gamer" }, new[] { "cell", "On 4G / 5G" }, new[] { "trader", "Trader" }, new[] { "streamer", "Streamer" }, new[] { "iptv", "IPTV viewer" }, new[] { "server", "Server owner" } };
 
         Panel BuildLabPage()

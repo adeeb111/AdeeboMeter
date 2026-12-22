@@ -465,6 +465,10 @@ namespace AdeeboMeter
         // "?" (no file there) counts as gone only for a full path on this PC - "rundll32 x.dll" and a share off the VPN aren't
         // "MicrosoftEdgeAutoLaunch_5EFC0ECB77A7585FE9DCDD0B2E946A2B" is shown without its code
         internal static string StartupShown(string name) { return System.Text.RegularExpressions.Regex.Replace(name ?? "", "_[0-9A-Fa-f]{16,}$", ""); }
+        // watching began under a day ago (or not yet): "nothing changed in 24 hours" isn't known
+        internal static bool FirstDay(DateTime since, DateTime now) { return since == DateTime.MinValue || since > now.AddHours(-24); }
+        // entries shown as one line: the same program and list, a name that differs only in its code, and the same state
+        internal static string StartupGroup(Startup.Item it, bool isNew) { string s = StartupShown(it.Name); return s == (it.Name ?? "") ? it.Key : (it.User ? "U" : "M") + "|" + it.Bucket + "|" + s + "|" + StartupFull(it).ToUpperInvariant() + "|" + it.Off + "|" + isNew; }
         internal static int StartupDot(Startup.Item it, bool isNew, ref string signer)
         {
             if (signer == "?") { string p = PcMore.PathOf(it); if (p == "" || PcMore.IsUnc(p)) signer = null; }
@@ -480,6 +484,9 @@ namespace AdeeboMeter
         // 0 not known, 1 there when watching started, 2 new in the last 30 days, 3 came later than that (QA-067: that was said to be there from the start)
         internal static int StartupAge(DateTime seen, DateTime watchFrom, DateTime now)
         { return seen == DateTime.MinValue || watchFrom == DateTime.MinValue ? 0 : seen <= watchFrom.AddMinutes(1) ? 1 : (now - seen).TotalDays <= 30 ? 2 : 3; }
+        // a Store app's task is watched from its own first look on: one that was there then is neither new nor there "since the start"
+        internal static int StartupAgeOf(Startup.Item it, DateTime seen, DateTime watchFrom, DateTime storeFrom, DateTime now)
+        { if (it.Bucket != "Store") return StartupAge(seen, watchFrom, now); int a = StartupAge(seen, storeFrom, now); return a == 1 && storeFrom > watchFrom.AddDays(1) ? 0 : a; }
         // the program's full path: a bare name ("SecurityHealthSystray.exe") is Windows' own, in System32
         internal static string StartupFullOf(Startup.Item it) { return StartupFull(it); }
         static string StartupFull(Startup.Item it)
@@ -494,8 +501,10 @@ namespace AdeeboMeter
             float x = 22 * S, y = 16 * S, w = startupCanvas.ClientSize.Width - 44 * S; Begin(startupCanvas);
             var items = stItems; var watchFrom = SecWatch.FirstSeen("base|start");
             int on = items == null ? 0 : items.Count(z => !z.Off), fresh = 0; var now = DateTime.Now;
-            var rows = items == null ? null : items.Select(z => { var t = StartupSeen(z, items, SecWatch.FirstSeen); return new { it = z, seen = t, age = StartupAge(t, watchFrom, now) }; }).OrderBy(z => z.it.Off).ThenByDescending(z => z.seen).ToList();
+            var rows = items == null ? null : items.Select(z => { var t = StartupSeen(z, items, SecWatch.FirstSeen); return new { it = z, seen = t, age = StartupAgeOf(z, t, watchFrom, SecWatch.FirstSeen("base|startstore"), now) }; }).OrderBy(z => z.it.Off).ThenByDescending(z => z.seen).ToList();
             if (rows != null) fresh = rows.Count(z => z.age == 2);
+            /* 22 Dec: ten entries of one program that differ only in a code are one line that says ten; every count is still of entries */
+            var many = rows == null ? null : rows.GroupBy(z => StartupGroup(z.it, z.age == 2)).ToDictionary(z => z.Key, z => z.Count()); if (rows != null) rows = rows.GroupBy(z => StartupGroup(z.it, z.age == 2)).Select(z => z.First()).ToList();
             var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, Theme.BlueSoft); Gly(g, "clock", new RectangleF(tile.X + 8 * S, tile.Y + 8 * S, 18 * S, 18 * S), Theme.BlueText);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -506,7 +515,7 @@ namespace AdeeboMeter
                 Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
                 y += 50 * S;
                 y = KeptLine(g, startupCanvas, x, y, w, items == null ? DateTime.MinValue : stAt, stBusy || (items == null && myAppsLoading), delegate { StartupLoad(); });   /* 1.1.9: read by the soft run with My apps - when, and Check again */
-                var card = new RectangleF(x, y, w, 46 * S + Math.Max(1, items == null ? 1 : items.Count) * 46 * S + 36 * S); Kit.Box(g, card, 14 * S);
+                var card = new RectangleF(x, y, w, 46 * S + Math.Max(1, rows == null ? 1 : rows.Count) * 46 * S + 36 * S); Kit.Box(g, card, 14 * S);
                 MsLabel(g, "pc", L.T("What starts with Windows"), card.X + 16 * S, card.Y + 14 * S);
                 MsLink(g, startupCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 13 * S, delegate { SecFix("ms-settings:startupapps"); });
                 float ry = card.Y + 44 * S;
@@ -519,7 +528,7 @@ namespace AdeeboMeter
                     int lv = StartupDot(it, isNew, ref signer);
                     Draw.LvDot(g, lv, card.X + 16 * S, ry + 17 * S, 8 * S, 8 * S);
                     using (var nb = new SolidBrush(it.Off ? Theme.Muted : Theme.Ink)) Txt(g, StartupShown(it.Name), Draw.fBodyB, nb, new RectangleF(card.X + 32 * S, ry + 5 * S, card.Width * 0.4f, 20 * S), nowrap);
-                    string sub2 = string.Join(" · ", new[] { System.IO.Path.GetFileName(it.Exe ?? ""), signer == null ? "" : signer == "?" ? L.T("file not found") : signer == "" ? L.T("no signature in its file") : signer }.Where(z => z != ""));
+                    string sub2 = string.Join(" · ", new[] { it.Bucket == "Store" ? L.T("Microsoft Store app") : "", System.IO.Path.GetFileName(it.Exe ?? ""), signer == null ? "" : signer == "?" ? L.T("file not found") : signer == "" ? L.T("no signature in its file") : signer, many[StartupGroup(it, isNew)] > 1 ? L.F("{0} entries for the same program", many[StartupGroup(it, isNew)]) : "" }.Where(z => z != ""));
                     Txt(g, sub2, Draw.fSmall, muted, new RectangleF(card.X + 32 * S, ry + 25 * S, card.Width * 0.5f, 18 * S), nowrap);
                     string right = it.Off ? L.T("turned off") : isNew ? string.Format(L.T("new since {0}"), MsWhen(seen)) : row.age == 1 ? L.T("there since AdeeboMeter started watching") : row.age == 3 ? L.T("First seen") + " " + MsWhen(seen) : "";
                     var rs = g.MeasureString(right, Draw.fSmall); using (var rb = new SolidBrush(isNew && !it.Off ? Theme.LvText(1) : Theme.Muted)) Txt(g, right, Draw.fSmall, rb, card.Right - 16 * S - rs.Width, ry + 14 * S);
@@ -528,7 +537,7 @@ namespace AdeeboMeter
                     Act(startupCanvas, new RectangleF(card.X + 10 * S, ry + 2 * S, card.Width - 20 * S, 42 * S), delegate { OpenPassportAt(want, full); }, L.T("Passport") + " - " + (it.Name != "" ? it.Name : leaf));
                     ry += 46 * S;
                 }
-                Txt(g, watchFrom == DateTime.MinValue ? L.T("\"New since\" starts once Watch my security has looked once.") : string.Format(L.T("Watching since {0}. A click opens the app's passport."), MsWhen(watchFrom)), Draw.fSmall, muted, new RectangleF(card.X + 16 * S, card.Bottom - 28 * S, card.Width - 32 * S, 18 * S), nowrap);
+                Txt(g, (watchFrom == DateTime.MinValue ? L.T("\"New since\" starts once Watch my security has looked once.") : string.Format(L.T("Watching since {0}. A click opens the app's passport."), MsWhen(watchFrom))) + "  " + L.T("Counted: the Run lists, the Startup folders and Microsoft Store apps."), Draw.fSmall, muted, new RectangleF(card.X + 16 * S, card.Bottom - 28 * S, card.Width - 32 * S, 18 * S), nowrap);
                 y = card.Bottom + 24 * S;
             }
             Need(startupCanvas, y);

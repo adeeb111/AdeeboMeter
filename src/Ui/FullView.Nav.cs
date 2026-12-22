@@ -340,8 +340,8 @@ namespace AdeeboMeter
             string lan = snap.PathLabel.Length > 1 ? snap.PathLabel[1] : "Wi-Fi";
             var items = new[] {
                 lvPc == 0 && (lvCare == 1 || lvCare == 2) ? new object[] { "cpu", "PC", 1, "worth a look", "care" } : new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },   /* review r2: CPU and memory fine, but PC Care's kept answers found a problem - never "fine" beside it */
-                new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : snap.LinkWait ? "checking..." : "?"), "link" },
-                new object[] { "dest", "Internet", lvNet, lvNet == 0 ? "fine" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };   /* 2 Dec: "fine", not "OK" - "OK" is the button's word in the tables (Aceptar, موافق, 确定) */
+                new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 3 && Cfg.GwSec == 0 ? "off" : lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : snap.LinkWait ? "checking..." : "?"), "link" },
+                new object[] { "dest", "Internet", lvNet, lvNet == 3 && Cfg.NetSec == 0 ? "off" : lvNet == 0 ? "fine" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };   /* 2 Dec: "fine", not "OK" - "OK" is the button's word in the tables (Aceptar, موافق, 确定) */
             foreach (var it in items)
             {
                 int lv = (int)it[2]; string t = L.T((string)it[1]) + "  ·  " + L.T((string)it[3]); var ts = g.MeasureString(t, Draw.fBtn);

@@ -20,7 +20,7 @@ namespace AdeeboMeter
                 if (FullView.HomeHead(quiet, 0, 0, true) == quiet) bad.Add("a nearly full drive kept all quiet");
                 if (FullView.HomeHead(quiet, 0, 0, false) != quiet) bad.Add("a quiet PC lost all quiet");
                 if (FullView.HomeHead(quiet, 0, 3, false) != quiet) bad.Add("a PC never checked isn't a problem");
-                if (FullView.HomeHead("Network a bit slow; your PC is fine.", 1, 2, true) != "Network a bit slow; your PC is fine.") bad.Add("a network problem's headline replaced");
+                if (FullView.HomeHead("The network is a little slow or losing replies. Your PC looks fine.", 1, 2, true) != "The network is a little slow or losing replies. Your PC looks fine.") bad.Add("a network problem's headline replaced");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("pc19: Home's disk line forecasts no further than My storage (five years)", () =>

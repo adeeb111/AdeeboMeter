@@ -96,7 +96,8 @@ namespace AdeeboMeter
                     }
                 case "storage_growth":
                     {
-                        string drive = Memory.Word(a, "drive"); if (drive == "") drive = "c"; int months = (int)Math.Max(1, Math.Min(12, Memory.Num(a, "months", 6)));
+                        string drive = Memory.Word(a, "drive").TrimEnd('\\', '/', ':'); if (drive == "") drive = "c"; if (drive.Length != 1 || drive[0] < 'a' || drive[0] > 'z') return Tuple.Create(false, "drive is one letter, e.g. drive=C.");
+                        bool there = true; try { there = System.IO.Directory.Exists(drive + ":\\"); } catch (Exception e) { if (e is OutOfMemoryException) throw; } int months = (int)Math.Max(1, Math.Min(12, Memory.Num(a, "months", 6)));
                         List<long[]> used; var g = FolderGrowth.Read(drive, DateTime.Today.AddMonths(-months), out used);
                         Func<long, object> Gb = b => Math.Round(b / 1073741824.0, 2);
                         Func<FolderGrowth.G, object> F = x => new Dictionary<string, object> { { "folder", x.Path }, { "gb_then", Gb(x.First) }, { "gb_now", Gb(x.Last) }, { "gb_grew", Gb(x.Delta) }, { "walks", (double)x.Points }, { "walks_it_grew", (double)x.Rises } };
@@ -107,7 +108,7 @@ namespace AdeeboMeter
                         d["grew_most"] = grew.OrderByDescending(x => x.Delta).Take(15).Select(F).ToList();
                         d["grew_steadily"] = g.Where(x => x.Points >= 4 && x.Rises >= (x.Points - 1) * 0.7 && x.Delta >= (100L << 20)).OrderByDescending(x => x.Delta).Take(10).Select(F).ToList();
                         d["cache_came_back"] = g.Where(x => x.Regrew).OrderByDescending(x => x.Last).Take(10).Select(F).ToList();
-                        d["note"] = used.Count < 2 ? "Fewer than two drive checks kept in that time - the weekly drive check (My storage) adds one a week." : "From the weekly drive check's 300 biggest folders. A folder can drop off the list when smaller ones grow past it.";
+                        d["note"] = !there ? "This PC has no drive " + drive.ToUpperInvariant() + ": now." : used.Count < 2 ? "Fewer than two drive checks kept in that time - the weekly drive check (My storage) adds one a week." : "From the weekly drive check's 300 biggest folders. A folder can drop off the list when smaller ones grow past it.";
                         return Tuple.Create(true, Json.Write(d));
                     }
                 case "sites":
@@ -139,7 +140,7 @@ namespace AdeeboMeter
                         string detail, why = AgentDoor.Ready(m != null ? m.Cpu.Last : double.NaN, gpu[0], gpu[1], out detail);   /* the same rule as the AI page's pill */
                         string say = why == "user" ? "The user is " + detail + " - wait, or keep it light." : why == "gpu" ? "The graphics card's memory is almost full - a local model now would spill onto the CPU." : why == "cpu" ? "The CPU is busy - a heavy job now would slow the user down." : why == "incident" ? "Something is wrong right now (" + detail + ") - a heavy job may be blamed for it, or make it worse." : m == null || double.IsNaN(m.Cpu.Last) ? "Nothing known in the way, but the CPU hasn't been read yet." : "Looks free.";
                         d["verdict"] = say;
-                        var act = AgentDoor.Activity(m); d["advice"] = act["advice"]; d["user"] = act["states"]; d["agents_running"] = (double)Agents.Current.List.Count;
+                        var act = AgentDoor.Activity(m); d["advice"] = why == "" || (string)act["advice"] != "good_time_for_heavy_work" && (string)act["advice"] != "normal" ? act["advice"] : "postpone_heavy_work";   /* 22 Dec: "the CPU is busy" came with good_time_for_heavy_work (nobody at the PC) */ if ((m == null || double.IsNaN(m.Cpu.Last)) && (string)d["advice"] == "good_time_for_heavy_work") d["advice"] = "normal";   /* no go-ahead on a processor nobody read */ d["user"] = act["states"]; d["agents_running"] = (double)Agents.Current.List.Count;
                         d["evidence"] = new Dictionary<string, object> { { "agents", Agents.Current.List.Select(x => (object)(x.Name + " " + x.Status + " " + Math.Round(x.Cpu) + "% cpu " + Math.Round(x.MemMb) + " MB")).ToList() }, { "idle_minutes", act["idle_minutes"] }, { "models_fit", AgentLab.Models().Select(x => (object)(x.Name + ": " + x.Fit)).ToList() } };
                         string mode = Memory.Word(a, "mode"); if (mode != "standard" && mode != "evidence") mode = "compact";
                         return Tuple.Create(true, Json.Write(AgentDoor.Shape(d, mode, Memory.Word(a, "cursor"))));

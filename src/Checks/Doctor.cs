@@ -211,7 +211,7 @@ namespace AdeeboMeter
             r.Suspect = worst == null ? null : r.Changes.First(c => c.F == worst);            int dataDays = r.Days.Count(d => !double.IsNaN(d.Ping)); r.DataDays = dataDays;
             const string fewDays = "Not enough history yet: {0} of the 4 days it needs. The Doctor compares a few days before and after a change.";
             if (Cfg.History && dataDays < 4) r.WhyT = fewDays;
-            r.Why = !Cfg.History ? "History is off, so there's nothing to line changes up against. Turn it on in Settings › General."
+            r.Why = !Cfg.History ? "History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data."
                   : dataDays < 4 ? fewDays.Replace("{0}", dataDays.ToString(CultureInfo.InvariantCulture))
                   : r.Suspect == null ? (r.Days.Skip(Math.Max(0, r.Days.Count - 3)).Any(d => d.Drops > 0) ? "Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC." : "No change lines up with a worse network - nothing to suspect.")
                   : "";

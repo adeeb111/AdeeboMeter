@@ -23,7 +23,7 @@ namespace AdeeboMeter
         // the link under an event: "See 14:05 in History", or why it can't
         float TimeLink(Graphics g, Control c, DateTime t, string from, float x, float y)
         {
-            string s = Cfg.History ? L.T("See") + " " + t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + L.T("in History") + "  ›" : L.T("History is off, so there's no replay of this minute (Settings › General › History).");
+            string s = Cfg.History ? L.T("See") + " " + t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + L.T("in History") + "  ›" : L.T("History is off, so this minute can't be replayed. Turn it on in Settings › History & data.");
             var sz = g.MeasureString(s, Draw.fSmall);
             using (var b = new SolidBrush(Cfg.History ? Theme.Blue : Theme.Sub)) g.DrawString(s, Draw.fSmall, b, x, y);
             if (Cfg.History) Act(c, new RectangleF(x, y - 2 * S, sz.Width, sz.Height + 4 * S), delegate { OpenTimeAt(t, from); });

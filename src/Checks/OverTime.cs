@@ -297,7 +297,7 @@ namespace AdeeboMeter
             if (secs.Count == 0 && failed > 0) { rows.Add(R(2, "After waking", failed + " wake-up" + (failed == 1 ? "" : "s") + " - the router never answered within 2 minutes", "The Wi-Fi didn't come back by itself: the adapter's power saving, or a driver that doesn't resume well. Device Manager > the Wi-Fi adapter > Power Management.", "m")); return rows; }
             if (secs.Count == 0) { rows.Add(R(3, "No wake-ups yet", "the next time the PC wakes from sleep, AdeeboMeter times how long until the router and DNS answer", Cfg.History ? "" : "Turn on History to keep the times for a month.", "u")); return rows; }
             var c = CultureInfo.CurrentCulture; double avg = secs.Average(s => s.Item2), worst = secs.Max(s => s.Item2);
-            rows.Add(R(avg <= 10 ? 0 : avg <= 30 ? 1 : 2, "Back online after waking", N1(avg) + " s on average · slowest " + N1(worst) + " s · " + secs.Count + (secs.Count == 1 ? " wake-up" : " wake-ups"), avg <= 10 ? "Quick." : "Slow wake-ups are usually the Wi-Fi adapter's power saving or a long DHCP renew. Device Manager > the Wi-Fi adapter > Power Management, or a cable, often fixes it.", "m"));
+            rows.Add(R(avg <= 10 ? 0 : avg <= 30 ? 1 : 2, "Back online after waking", N1(avg) + " s on average · slowest " + N1(worst) + " s · " + secs.Count + (secs.Count == 1 ? " wake-up" : " wake-ups"), avg <= 10 ? "Quick." : "Slow wake-ups often come from the Wi-Fi adapter's power saving. Device Manager › the Wi-Fi adapter › Power Management shows it; a cable avoids it.", "m"));
             double dns = Avg(secs.Select(s => s.Item3)); if (!double.IsNaN(dns)) rows.Add(R(3, "DNS answered", N1(dns) + " s after waking, on average", "", "m"));
             int noDns = secs.Count(s => double.IsNaN(s.Item3)); if (noDns > 0) rows.Add(R(1, "DNS never answered", noDns + " time" + (noDns == 1 ? "" : "s") + " the router came back but DNS didn't within 2 minutes", "", "m"));
             if (failed > 0) rows.Add(R(2, "Never came back", failed + " wake-up" + (failed == 1 ? "" : "s") + " - the router didn't answer within 2 minutes", "Not in the average above.", "m"));
@@ -315,7 +315,7 @@ namespace AdeeboMeter
             double days = Math.Max(0.5, (DateTime.Now - new DateTime(t.Year, t.Month, 1)).TotalDays);
             double gb = Usage.Month(null) / 1000, perDay = gb / days, atEnd = gb + perDay * Math.Max(0, dim - days);
             rows.Add(R(3, "This month so far", N1(gb) + " GB down + up in " + days.ToString("0.#", CultureInfo.InvariantCulture) + " days · " + N1(perDay) + " GB a day", "Counted on this PC from Windows' own counters - other devices on the plan aren't included.", "w"));
-            if (Cfg.CapGB <= 0) { rows.Add(R(3, "At this pace", N1(atEnd) + " GB by the end of the month", "Set your plan's cap in Settings > Alerts to get a date.", "i")); return rows; }
+            if (Cfg.CapGB <= 0) { rows.Add(R(3, "At this pace", N1(atEnd) + " GB by the end of the month", "Set your plan's cap in Settings › Alerts to get a date.", "i")); return rows; }
             if (gb >= Cfg.CapGB) { rows.Add(R(2, "Cap", "already over: " + N1(gb) + " of " + Cfg.CapGB + " GB", "", "w")); return rows; }
             if (t.Day < 3) { rows.Add(R(3, "At this pace", "too early to tell - a forecast needs about three days of this month", "", "i")); return rows; }
             double daysLeft = perDay > 0 ? (Cfg.CapGB - gb) / perDay : double.PositiveInfinity;
@@ -440,8 +440,8 @@ namespace AdeeboMeter
         // putting a setting back needs admin for DNS and hosts - so the way back is told, never done silently
         static string Undo(string k, string was)
         {
-            if (k.EndsWith("DNS servers", StringComparison.Ordinal)) return "To put it back: Settings > Network > the adapter > DNS server assignment" + (string.IsNullOrEmpty(was) ? "" : " - " + was) + ". A VPN or a security app may have set it - check them first.";
-            if (k.StartsWith("proxy", StringComparison.Ordinal)) return "To put it back: Settings > Network > Proxy. An unexpected proxy is a classic adware trick.";
+            if (k.EndsWith("DNS servers", StringComparison.Ordinal)) return "To put it back: Windows Settings › Network & internet › your connection › DNS server assignment" + (string.IsNullOrEmpty(was) ? "" : " - " + was) + ". A VPN or a security app may have set it - check them first.";
+            if (k.StartsWith("proxy", StringComparison.Ordinal)) return "To put it back: Windows Settings › Network & internet › Proxy. If you didn't set one, adware may have.";
             if (k.StartsWith("hosts", StringComparison.Ordinal)) return "Open " + Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts") + " in Notepad as administrator and look at the lines without a #.";
             return "";
         }
@@ -454,7 +454,7 @@ namespace AdeeboMeter
             var ups = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n) && Props(n) != null).ToList();   /* a VPN's IPv6 isn't the home network's */
             var v6 = ups.SelectMany(n => P(n).UnicastAddresses).Where(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6 && !a.Address.IsIPv6LinkLocal && !a.Address.IsIPv6SiteLocal && (a.Address.GetAddressBytes()[0] & 0xE0) == 0x20).ToList();
             bool addr = v6.Count > 0; if (addr) score++;
-            rows.Add(R(addr ? 0 : 2, "A public IPv6 address", addr ? v6.Count + " - e.g. " + Mask(v6[0].Address) : "none - this network doesn't hand out IPv6", addr ? "" : "Your router or provider has IPv6 off. Many providers offer it - look for IPv6 / DHCPv6-PD in the router's settings.", "w"));
+            rows.Add(R(addr ? 0 : 2, "A public IPv6 address", addr ? v6.Count + " - e.g. " + Mask(v6[0].Address) : "none - this network doesn't hand out IPv6", addr ? "" : "This network has no IPv6. That's fine for most sites. If your provider offers it, look for IPv6 in the router's settings.", "w"));
             bool temp = v6.Any(a => { try { return a.SuffixOrigin == SuffixOrigin.Random; } catch (PlatformNotSupportedException) { return false; } });
             if (addr) rows.Add(R(temp ? 0 : 1, "Privacy addresses", temp ? "on - outgoing connections use a changing address" : "off - one fixed address for everything", temp ? "" : "Windows normally turns these on. A fixed address makes this PC easier to follow across sites.", "w"));
             if (addr && temp) score++;
@@ -610,7 +610,7 @@ namespace AdeeboMeter
             else
             {
                 var last = hits[0];
-                rows.Add(R(Clock.Age(last.Item1).TotalHours < 24 ? 2 : 1, "Address conflicts", (hits.Count >= 50 ? "50+" : hits.Count.ToString(CultureInfo.CurrentCulture)) + " in 30 days - the last " + last.Item1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "Another device used the same address. Usually a device with a fixed address inside the router's DHCP range: give it an address outside the range, or a reservation in the router.", "w"));
+                rows.Add(R(Clock.Age(last.Item1).TotalHours < 24 ? 2 : 1, "Address conflicts", (hits.Count >= 50 ? "50+" : hits.Count.ToString(CultureInfo.CurrentCulture)) + " in 30 days - the last " + last.Item1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "Another device used the same address. Usually one device has an address typed in by hand. Set that device back to automatic, or reserve its address in the router.", "w"));
                 foreach (var h in hits.Take(10)) { var mm = Regex.Match(h.Item2, @"([0-9a-fA-F]{2}[-:]){5}[0-9a-fA-F]{2}"); rows.Add(R(3, h.Item1.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), (mm.Success ? "the other device: " + mm.Value + (Toolkit.Vendor(mm.Value) != "" ? " (" + Toolkit.Vendor(mm.Value) + ")" : "") : Draw.Trunc(h.Item2, 140)), "", "w")); }
             }
             rows.Add(R(3, "Your address now", mine == "" ? "-" : mine, "Windows watches this for you all the time; AdeeboMeter reads what it saw.", "w"));

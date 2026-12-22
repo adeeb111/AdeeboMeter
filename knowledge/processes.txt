@@ -72,10 +72,10 @@ without: Windows would never finish starting.
 friendly: Client / Server Runtime
 cat: Windows core
 close: 2
-tag: Old but vital plumbing for windows and consoles.
-what: Handles parts of window management, console windows and shutdown - one copy per session.
+tag: Old but vital plumbing every session needs.
+what: Keeps track of the programs in your session and handles shutdown - one copy per session. Console windows moved to conhost in Windows 7.
 how: The kernel hands it the jobs that have to run outside the kernel but still be trusted.
-why: Apps couldn't open console windows and Windows couldn't shut down cleanly.
+why: Programs couldn't start, and Windows couldn't shut down cleanly.
 without: Windows marks it critical - killing it blue-screens the PC.
 
 == wininit
@@ -84,7 +84,7 @@ cat: Windows core
 close: 2
 tag: Starts the background world, once, at boot.
 what: Launches services, lsass and the rest of the system's background side.
-how: It runs once at boot, starts its children, then waits quietly in case one needs restarting.
+how: It runs once at boot, starts its children, then waits quietly. If services or lsass ever ends, Windows restarts.
 why: It's the parent of everything that runs in the background.
 without: Critical - stopping it crashes Windows.
 
@@ -432,10 +432,10 @@ without: The icon disappears; the protection itself keeps running.
 friendly: System Guard
 cat: Security
 close: 3
-tag: Checks that Windows started untampered.
-what: Measures that the system booted cleanly.
-how: Uses the CPU's security features to check the boot chain.
-why: Lets company systems trust that your laptop is clean.
+tag: An old check of how Windows started - no longer used.
+what: Was made to measure that the system booted cleanly. Microsoft has turned it off in Windows updates since January 2025.
+how: It used the CPU's security features to check the boot chain.
+why: Nothing depends on it now; newer Windows leaves it off or out.
 without: Protected.
 
 == CcmExec

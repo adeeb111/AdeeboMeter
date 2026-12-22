@@ -28,11 +28,16 @@ namespace AdeeboMeter
             return f == "major" ? every.Where(n => n.Sev == "M").ToList() : f == "minor" ? every.Where(n => n.Sev != "M").ToList() : f == "patterns" ? NotePatterns(every) : f == "changes" ? every.Where(n => NoteChangeKinds.Contains(n.Kind) && n.Lv != 2).ToList() : every;
         }
 
+        // the time's column fits the widest one as it's written here ("12:29 AM" needs more than "00:29")
+        internal static float NoteTimeW(Graphics g, IEnumerable<Notes.N> list)
+        {
+            return Math.Max(58 * S, list.Select(n => g.MeasureString(n.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fMonoS).Width).DefaultIfEmpty(0).Max() + 6 * S);
+        }
         float PaintNotes(Graphics g, float x, float y, float w)
         {
             var all7 = Notes.Recent(); var every = NoteFilter(all7, noteFilter); var list = every.Take(noteShow).ToList();
             float fy = 50 * S;   /* the filter pills' row under the title */
-            float pad = 18 * S, timeW = 58 * S, dotW = 24 * S, btnW = 92 * S;
+            float pad = 18 * S, timeW = NoteTimeW(g, list), dotW = 24 * S, btnW = 92 * S;
             float tx = x + pad + timeW + dotW, tw = Math.Max(120 * S, w - (tx - x) - pad - btnW - 12 * S);
             // the layout first (heights), then the card, then the rows
             var hs = new List<float>(); var heads = new List<bool>(); DateTime? day = null;

@@ -87,38 +87,39 @@ namespace AdeeboMeter
         void GoGuide(string id) { tab = "guide"; ShowTab(); if (id != null) StartGuide(id, false); }
         // the symptoms people notice: { where it goes, what they see, a few words more }
         static readonly string[][] Symptoms = {
-            new[] { "guide:whats", L.T("I have no internet"), "nothing opens - works even when you can't google it" },
-            new[] { "case:slow", L.T("My internet is slow"), "pages take ages" },
-            new[] { "case:drops", L.T("Internet stops and starts"), "works, then doesn't, then works" },
-            new[] { "case:buffer", L.T("Videos keep buffering"), "YouTube, Netflix stop and spin" },
-            new[] { "link", L.T("Can't find my Wi-Fi"), "the network isn't in the list" },
-            new[] { "case:site", L.T("Only one website is broken"), "everything else works" },
-            new[] { "case:calls", L.T("Calls are choppy"), L.T("Teams, Zoom, WhatsApp cut out") },
-            new[] { "case:game", L.T("My game lags"), "ping spikes, rubber-banding" },
-            new[] { "case:pc", L.T("Computer feels slow"), "everything takes a long time" },
-            new[] { "tool:tidy", L.T("Running out of space"), "the disk is full, Windows nags" },
-            new[] { "guide:pc", L.T("Fan is loud or it's hot"), "something is working hard" },
-            new[] { "changes", L.T("It was fine yesterday"), "what changed since then?" } };
+            new[] { "guide:whats", L.N("I have no internet"), "nothing opens - works even when you can't google it" },
+            new[] { "case:slow", L.N("My internet is slow"), "pages take ages" },
+            new[] { "case:drops", L.N("Internet stops and starts"), "works, then doesn't, then works" },
+            new[] { "case:buffer", L.N("Videos keep buffering"), "YouTube, Netflix stop and spin" },
+            new[] { "link", L.N("Can't find my Wi-Fi"), "the network isn't in the list" },
+            new[] { "case:site", L.N("Only one website is broken"), "everything else works" },
+            new[] { "case:calls", L.N("Calls are choppy"), L.N("Teams, Zoom, WhatsApp cut out") },
+            new[] { "case:game", L.N("My game lags"), "ping spikes, rubber-banding" },
+            new[] { "case:pc", L.N("My PC feels slow"), "everything takes a long time" },
+            new[] { "tool:tidy", L.N("Running out of space"), "the drive is full or Windows warns about it" },
+            new[] { "guide:pc", L.N("Fan is loud or it's hot"), "something is working hard" },
+            new[] { "changes", L.N("It was fine yesterday"), "what changed since then?" } };
         // words people type -> { where to go, "sounds like ...", what I'll check }. Offline: common words, not sentences.
         // Whole words only ("work" never matches "working"); a word of 6+ letters also matches what starts with it
         // ("disconnect" -> "disconnecting"). What's wrong (a symptom) beats where it happens ("at work", "work laptop"): the
         // symptom rules come first, the place rule (VPN / work) and the catch-all "nothing works" after them.
         static readonly string[][] FixWords = {
             // Rosa 4: the plain questions - what to tell the provider, who to call, whose fault it is
-            new[] { "tell the phone company|tell my provider|tell my isp|proof for|complain|complaint|prove it", "tool:ispreport", "you want proof for your provider", "the path to the internet for 2 minutes, then a report you can send" },
-            new[] { "who do i call|who should i call|who to call|who do i phone|who do i ring|should i call|call someone|call somebody|do i need a technician|phone company|cable company|telephone company|my provider|the provider|my isp|is it me |is it us |my fault |whose fault|who is to blame|who's to blame|did i break|my box |the box |little box |blinking|red light|lights on|internet is broken|internet broken|internet is gone|no signal at all", "guide:whats", "you want to know if it's you, the box or your provider", "every layer, from this PC to the internet" },
+            new[] { "tell the phone company|tell my provider|tell my isp|proof for|complain|complaint|prove it", "tool:ispreport", "you want numbers to show your provider", "the path to the internet for 2 minutes, then a report you can send" },
+            new[] { "who do i call|who should i call|who to call|who do i phone|who do i ring|should i call|call someone|call somebody|do i need a technician|phone company|cable company|telephone company|my provider|the provider|my isp|is it me |is it us |my fault |whose fault|who is to blame|who's to blame|did i break|my box |the box |little box |blinking|red light|lights on|internet is broken|internet broken|internet is gone|no signal at all", "guide:whats", "you want to know if it's this PC, the router or your provider", "every layer, from this PC to the internet" },
+            new[] { "spying|spies on me|spied|spy on me|spyware|stalkerware|keylogger|watching me|watch me|tracking me|being tracked|being watched|hacked|hacker|read my messages|reading my messages", "secview", "someone may be watching this PC", "the camera, the microphone, remote access and what changed on this PC - on this PC only, and it can't prove that nobody is" },
             new[] { "vpn slow|slow vpn|vpn is slow|vpn lag|vpn lags|tunnel", "tool:vpn", "the VPN may be the slow part", "how much of the delay is the VPN tunnel, and whether everything goes through it" },
             new[] { "vpn|globalprotect|anyconnect|zscaler|netskope|forticlient", "guide:vpn", "it works at home but not on VPN or at work", "overlapping networks, proxy, the VPN and the port" },
             new[] { "lag|lagging|laggy|game|games|gaming|fortnite|valorant|steam|xbox|playstation", "gamer", "your game is lagging", "the game's servers, your Wi-Fi and your provider - in the Gamer Zone" },
             new[] { "buffer|buffering|youtube|netflix|stream|streaming|video|twitch|disney|prime", "guide:slow", "videos keep buffering", "your speed, your Wi-Fi and whether something else is using the internet" },
             new[] { "call|calls|zoom|teams|meet|whatsapp|skype|robot|robotic|choppy|voice|echo", "guide:calls", "calls are choppy", "jitter, loss, your upload and the VPN" },
             new[] { "disconnect|drop|drops|dropping|doing it again|comes and goes|goes out|going out|went out again|keeps going|cuts out|on and off|stops and starts|unstable", "guide:drops", "the connection keeps dropping", "today's drops, roams and what the signal was doing" },
-            new[] { "slow pc|computer slow|laptop slow|pc is slow|computer is slow|laptop is slow|freeze|freezes|frozen|hang|hangs|hot|fan|noisy|crash|crashes|not responding|nothing happens", "guide:pc", "the computer itself is slow", "processor, memory, disk, heat and frozen apps" },
+            new[] { "slow pc|computer slow|laptop slow|pc is slow|computer is slow|laptop is slow|freeze|freezes|frozen|hang|hangs|hot|fan|noisy|crash|crashes|not responding|nothing happens", "guide:pc", "the PC itself is slow", "processor, memory, disk, heat and frozen apps" },
             new[] { "storage|disk full|space|full|gigabytes", "tool:tidy", "you're running out of storage", "temp files, the Recycle Bin and what takes the space" },
-            new[] { "website|websites|site|sites|page|pages|link|url|won't open|wont open|can't open|cant open|can't get to|cant get to|email|outlook|mail|error", "guide:site", "a website or app won't open", "the name, the route, the door, the lock and the answer" },
+            new[] { "website|websites|site|sites|page|pages|link|url|won't open|wont open|can't open|cant open|can't get to|cant get to|email|outlook|mail|error", "guide:site", "a website or app won't open", "each step on the way to the site" },
             new[] { "slow|slowly|loading|takes ages|speed|high ping|ping is high|latency", "guide:slow", "the internet is slow", "where the delay starts: your PC, Wi-Fi, router, provider or DNS" },
             // bug-hunt ML-85: the words people type about the link itself
-            new[] { "dns|nameserver|name server|resolve|resolving", "guide:site", "names aren't turning into addresses (DNS)", "the DNS servers, how fast they answer and whether a site's name resolves" },
+            new[] { "dns|nameserver|name server|resolve|resolving", "guide:site", "website addresses can't be found (DNS)", "the DNS servers, how fast they answer and whether a site's name resolves" },
             new[] { "work laptop|office network|company network|at work|at the office", "guide:vpn", "it works at home but not on VPN or at work", "overlapping networks, proxy, the VPN and the port" },
             new[] { "no internet|offline|nothing works|nothing opens|nothing loads|not connected|can't connect|cannot connect|won't connect|doesn't work|does not work|not working|isn't working|stopped working|hotspot|printer", "guide:whats", "there's no internet", "every layer, from this PC to the internet" },
             new[] { "yesterday|suddenly|since|changed|update", "changes", "something changed", "what changed on this PC and network since then" },
@@ -131,8 +132,11 @@ namespace AdeeboMeter
             var sb = new System.Text.StringBuilder(" ");
             foreach (char c in (text ?? "").ToLowerInvariant().Replace("\u2019", "'")) sb.Append(char.IsLetterOrDigit(c) || c == '\'' ? c : ' ');
             string t = System.Text.RegularExpressions.Regex.Replace(sb.Append(' ').ToString(), " {2,}", " ");
+            /* 22 Dec (R119 Mika): "DROP TABLE users; never gonna give you up" isn't a connection that drops - in a longer line the bare word needs a line, a Wi-Fi or a call beside it */
+            bool drops = !System.Text.RegularExpressions.Regex.IsMatch(t, " drop (table|database|schema|index|column|shipping|down) ") && (t.Trim().Split(' ').Length <= 3 || System.Text.RegularExpressions.Regex.IsMatch(t, " (internet|net|network|wifi|wi|wireless|connection|connected|signal|line|it|keeps|keep|always|call|calls|game|games|online|vpn|router|modem|pc|laptop|phone|stream|tv) "));
             foreach (var r in FixWords)
                 foreach (var wd in r[0].Split('|'))
+                    if (!drops && r[1] == "guide:drops" && wd.IndexOf(' ') < 0) continue; else
                     if (t.Contains(" " + wd + " ") || (wd.Length >= 6 && t.Contains(" " + wd))) return r;
             return null;
         }
@@ -141,7 +145,7 @@ namespace AdeeboMeter
             new[] { "run:mypc", "pc", "Check my PC", "Speed, disk, battery, stability - one report" },
             new[] { "checkup", "wifi", "Check my connection", "Wi-Fi, router, provider, names - where it breaks" },   /* 28 Nov: the full checkup - the card that did it is gone from Home */
             new[] { "dest", "internet", "Check a website", "One site or app, end to end" },
-            new[] { "run:ispreport", "mail", "Report for my ISP", "Proof your provider can't brush off" } };
+            new[] { "run:ispreport", "mail", "Report for my provider", "Measurements you can send to your provider" } };
         float PaintQuickChecks(Graphics g, float x, float y, float w)
         {
             int cols = w > 900 * S ? 4 : 2; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, chh = 78 * S;   /* 28 Nov: room for a second line - "one re..." at 125 %, every card cut in French */
@@ -317,21 +321,23 @@ namespace AdeeboMeter
                 // 28 Nov (a user review: "hard to understand for non-networking audiences"): each reading says what it means for you,
                 // in plain words, under the number; the engineer's numbers stay with Settings › Extra numbers for engineers
                 Func<int, string, string, string, string> plain = (lv, ok, warn, bad) => lv == 0 ? L.T(ok) : lv == 1 ? L.T(warn) : lv == 2 ? L.T(bad) : "";
-                int lvGw = M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
+                bool gwOff = Cfg.GwSec == 0, netOff = Cfg.NetSec == 0; Func<bool, string> none = off => off ? L.T("off") : L.T("not yet");   /* 22 Dec (R119 Mika): a check that is off says so, and shows no older number */
+                if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; }
+                int lvGw = gwOff || M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
                 if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, "plenty of room to spare", "busy - things may feel slow", !memHot && (s0.Busiest == null || !s0.Busiest.CanClose) ? "very busy right now" : "very busy - close something heavy");   /* 21 Dec (Ines): never "close something" when it is Windows' own work, or nobody stands out */
                 string cw10 = memHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;
                 var tiles = new[] {
                     new[] { "This PC", pcMain, pcSub, lvPc.ToString(CultureInfo.InvariantCulture), "path.PC" },
                     // hunters10 M-1 (R2-076): nothing measured yet (or the check is off) is grey "not yet" - red "no answer" only after pings came back empty
-                    new[] { "Your router", M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw), plain(lvGw, "your home network is fine", "a little slow at home", "home network trouble"), LvMs(M.GwPing, gw, 15, 50).ToString(CultureInfo.InvariantCulture), "path.LAN" },
-                    new[] { "The internet", M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net), plain(lvNet, "the internet answers quickly", "slower than usual", "trouble reaching it"), LvMs(M.NetPing, net, 80, 150).ToString(CultureInfo.InvariantCulture), "path.Internet" },
-                    new[] { "Name lookups", double.IsNaN(dns) ? L.T("not yet") : ms(dns), plain(lvDns, "sites open without waiting", "new sites are slow to start", "sites may not open"), double.IsNaN(dns) ? "3" : dns > 300 ? "1" : "0", "path.DNS" },
+                    new[] { "Your router", gwOff || M.GwPing.Values(6).Length == 0 ? none(gwOff) : ms(gw), plain(lvGw, "your router answers quickly", "your router is a little slow", "your router is slow or not answering"), lvGw.ToString(CultureInfo.InvariantCulture), "path.LAN" },
+                    new[] { "The internet", netOff || M.NetPing.Values(6).Length == 0 ? none(netOff) : ms(net), plain(lvNet, "the internet answers quickly", "a little slow to answer", "very slow or not answering"), lvNet.ToString(CultureInfo.InvariantCulture), "path.Internet" },
+                    new[] { "Name lookups", double.IsNaN(dns) ? none(netOff) : ms(dns), plain(lvDns, "website addresses are found quickly", "new sites are slow to start", "sites may not open"), double.IsNaN(dns) ? "3" : dns > 300 ? "1" : "0", "path.DNS" },
                     new[] { "Your traffic", Draw.Pair(down, up), L.T("what this PC uses right now"), "3", "ov.TRAFFIC" } };
                 var rects = PaintReadings(g, overviewCanvas, tiles, ix, ty, iw, cols, th);
                 if (rects.Length > 0) { var pr = rects[0]; ActNamed(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }, L.T("This PC")); }
                 string netLine = (kind == "Wi-Fi" ? L.T("On Wi-Fi") + (ssid != "" ? " \"" + ssid + "\"" : " " + L.T("(name hidden - location is off)")) + (sig >= 0 ? " · " + L.T("signal") + " " + sig + "%" : "") : L.T("On") + " " + kind) + (speed != "" ? " · " + L.T("link") + " " + speed : "") + (vpn ? " · " + L.T("VPN on") : "");
                 if (gate == "" && !vpn) netLine = L.T("Not connected.").TrimEnd('.', '。');   /* 3 Dec (Wi-Fi off): it said "On Wi-Fi (name hidden...)" with no Wi-Fi at all */
-                netLine += ". " + L.T("Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.");
+                netLine += ". " + (gwOff || netOff ? L.T("A check that says off is off in Settings › Background checks.") : L.T("Router, internet and names measured by AdeeboMeter; traffic as Windows reports it."));
                 bool nrtl = L.RunsRtl(netLine);   /* 28 Nov: Arabic read left to right had "1.2" and "Gb/s" split apart - right to left, still starting at the card's edge */
                 using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Alignment = nrtl ? StringAlignment.Far : StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(netLine, Draw.fSmall, muted, new RectangleF(ix, ny + 4 * S, iw, 22 * S), nf);
             }
@@ -441,7 +447,7 @@ namespace AdeeboMeter
                     // with Hide says what it hid and carries a Show again button; the reading still shows it in colour.
                     bool hid = ProblemHidden(s); bool problem = (s.Level == 1 || s.Level == 2) && !hid;
                     double hv; string hk = hid ? ProblemKind(s, out hv) : null, kn = hid ? KindName(hk) : "";
-                    string head = !hid ? HomeHead(s.Headline, s.Level, pcSay.Lv, homeDisk != "") : string.Format(L.T("{0} hidden. Everything else looks fine."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
+                    string head = !hid ? HomeHead(s.Headline, s.Level, pcSay.Lv, homeDisk != "") : string.Format(L.T("{0} hidden. No other problem seen."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
                     float aw = problem || hid ? PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, true) : 0;
                     float hw0 = Math.Max(120 * S, iw - aw - (aw > 0 ? 16 * S : 0));
                     float hh = Draw.Measure(head, Draw.fBig, (int)hw0).Height;
@@ -479,8 +485,8 @@ namespace AdeeboMeter
                 {
                     g.DrawString(Kit.Sent("HOW WOULD YOU LIKE ADEEBOMETER?"), Draw.fTiny, muted, x, y); y += 22 * S;
                     var opts = new[] {
-                        new[] { "simple", "Simple", L.T("Just tell me what's wrong. The dots, What's wrong?, a speed test, history and the Gamer Zone.") },
-                        new[] { "pro", "Pro", L.T("All the engineer tools too: Monitor, Security, Toolbox, Network story and Learn.") } };
+                        new[] { "simple", "Simple", L.T("The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.") },
+                        new[] { "pro", "Pro", L.T("Every page: also History, My Apps, My Security and AI & Agents.") } };
                     float ow = (w - 12 * S) / 2, oh = 84 * S;
                     for (int i = 0; i < 2; i++)
                     {
@@ -495,7 +501,7 @@ namespace AdeeboMeter
                 }
 
                 y = PaintSpeedCard(g, x, y, w); OvLap("speed");   /* the speed test: a gauge, the last result and the server (FullView.Speed.cs) */
-                string normal = Baseline.Normal(Brain.NetKey);
+                string normal = Baseline.Normal(Brain.NetKey, true);
                 if (normal != "") { g.DrawString(normal, Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += Draw.Measure(normal, Draw.fSmall, (int)w).Height + 8 * S; }
                 if (Cfg.Details)
                 {

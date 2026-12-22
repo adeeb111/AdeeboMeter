@@ -92,7 +92,7 @@ namespace AdeeboMeter
                 new CalcSpec { Id = "pctback", F = new[] { Txt(0, "A price falls or rises by", "-30%", 110, "-10%", "-20%", "-50%", "+50%", "+100%") } },
                 new CalcSpec { Id = "tradelat", F = new[] { Num(0, "Your ping to the broker", "40", "ms"), Num(1, "Share price", "150").Bare("$"), Num(2, "How much it moves in a day", "2").Bare("%") } },
                 new CalcSpec { Id = "comunits", F = new[] { Num(0, "Amount", "1"), Pick(1, "Unit", "barrel", "barrel", "US gallon", "litre", "troy oz", "gram", "kg", "lb", "tonne", "bushel", "MMBtu", "GJ", "therm"), Pick(2, "Crop (bushels)", "wheat", "wheat", "corn", "soybeans") } },
-                new CalcSpec { Id = "futures", F = new[] { Pick(0, "Contract", "WTI crude oil", Calc.Futures.Select(z => z[0]).ToArray()), Num(1, "Price", "75").Bare("$ a unit"), Steps(2, "Contracts", 1, 50, 1), Num(3, "Price move (optional)", "2").Bare("%") } },
+                new CalcSpec { Id = "futures", F = new[] { Pick(0, "Contract", "WTI crude oil", Calc.Futures.Select(z => z[0]).ToArray()), Num(1, "Price", "75").Bare("$ - grains in cents"), Steps(2, "Contracts", 1, 50, 1), Num(3, "Price move (optional)", "2").Bare("%") } },
                 new CalcSpec { Id = "perunit", F = new[] { Num(0, "Price in US$", "75"), Pick(1, "Per", "barrel", "barrel", "US gallon", "troy oz", "lb", "tonne", "MMBtu"), Pick(2, "Show per", "litre", "litre", "US gallon", "gram", "kg", "kWh", "GJ"), Pick(3, "In", "CAD", "CAD", "USD") } },
                 new CalcSpec { Id = "tickrate", F = new[] { Pick(0, "Server tick rate (Hz)", "64", "20", "30", "60", "64", "128"), Num(1, "Your ping", "40", "ms"), Num(2, "Smoothing (optional)", "2").Bare("ticks") } },
             };

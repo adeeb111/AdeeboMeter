@@ -45,7 +45,7 @@ namespace AdeeboMeter
         /* 19 Dec (T119-2): one pass over the text - a value put in (a feed's name with braces in it) is never read again as a {key} */
         public static string Fill(string text, Dictionary<string, string> facts)
         {
-            return System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\{([^{}\s]+)\}", m => { string v; return facts.TryGetValue(m.Groups[1].Value, out v) ? v : m.Value; });
+            return System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\{([^{}\s]+)\}", m => { string v; if (!facts.TryGetValue(m.Groups[1].Value, out v)) return m.Value; int e = m.Index + m.Length; return v != null && v.EndsWith(".", StringComparison.Ordinal) && !v.EndsWith("..", StringComparison.Ordinal) && e < text.Length && text[e] == '.' ? v.Substring(0, v.Length - 1) : v; });   /* 22 Dec: a fact that ends its own sentence gave ".." */
         }
 
         // ---------- the facts: what's already known, read from what the app keeps (a few files and the live monitor)
@@ -82,8 +82,9 @@ namespace AdeeboMeter
                 if ((snap != null && snap.Offline) || (m.RouterSilentNow() && m.NetQuiet)) f["link_dead"] = "1";   /* review r3: the sampler's own rule - 3 router misses in a row on a home router, and the internet quiet - never one lost ping */   /* review r2: only a home router - the provider's box going quiet is the provider */
                 if (vpn) f["vpn_on"] = vname != "" ? vname : "VPN";
                 if (wifi) f["on_wifi"] = "1";
-                if (wifi && sig >= 0 && sig < 50) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
-                if (dnsBad) f["dns_failing"] = "1";
+                var now = m.Sit;   /* 22 Dec: a weak signal with quick, complete answers is no finding; DNS failing on a dead line is a result of it */
+                if (wifi && sig >= 0 && sig < 50 && (now == null || now.NetFault || now.NoNet)) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
+                if (dnsBad && !m.NetProxied && (now == null || !now.NoWayOut)) f["dns_failing"] = "1";
                 var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && Clock.Age(e.T).TotalHours < 24 && IsGwMoved(e.Text)).Select(e => e.Text).FirstOrDefault(); if (gw != null) f["gw_moved"] = gw;   /* newest first; the router's latency notes share the kind */
             });
             Try(() => { int n = RoamCount(Investigate.Roams(m)); if (n >= 6) f["roams_many"] = n.ToString(CultureInfo.CurrentCulture); });

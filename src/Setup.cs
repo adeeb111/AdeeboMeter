@@ -454,7 +454,7 @@ namespace AdeeboMeter
                 Center(g, Program.Tagline, fTag, Theme.Blue, y, W); y += fTag.Height + 26 * S;
                 string[] lines = {
                     "Lives quietly in the corner of your screen.",
-                    "No account. No telemetry. Never listens.",
+                    "No account. No tracking. Accepts no connections from the network.",
                     "Installs just for you — no administrator rights." };
                 Color[] dots = { Theme.Green, Theme.Blue, Theme.Amber };
                 float bx = 58 * S;

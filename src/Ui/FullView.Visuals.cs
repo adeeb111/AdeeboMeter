@@ -110,8 +110,31 @@ namespace AdeeboMeter
             /* 19 Dec (T111-3..7): a run that was refused or couldn't start (every row "u": an input missing, a gate unticked, a name not
                found) has nothing to draw - the pictures' how-it-goes defaults would show a success that never happened */
             if (tbRows != null && !VisEx() && tbRows.Any(r => r.Length > 0 && r[0] != "-1") && tbRows.Where(r => r.Length > 0 && r[0] != "-1").All(r => r.Length > 4 && r[4] == "u")) { visRect = RectangleF.Empty; return y; }
+            /* 22 Dec (R119 Mika): a run that failed or was stopped before it found anything gets no picture either - its rows say what happened */
+            if (tbRows != null && !VisEx() && !IsCalc(tbSel) && !VisOwnWords.Contains(tbSel) && !VisProof(tbSel, tbRows)) { visRect = RectangleF.Empty; return y; }
+            visCut = tbRows != null && !VisEx() && tbRows.Any(r => r.Length > 1 && r[1] == "Stopped");
+            visBad = visCut || (tbRows != null && !VisEx() && tbRows.Any(r => r.Length > 0 && r[0] == "2"));
             float y0 = y; float yEnd = PaintToolVisual0(g, x, y, w); visRect = yEnd > y0 ? new RectangleF(x, y0, w, yEnd - y0 - 14 * S) : RectangleF.Empty; return yEnd;
         }
+        // the pictures that only repeat what the rows say, or have their own words for a run that failed
+        static readonly HashSet<string> VisOwnWords = new HashSet<string> { "encrypt", "decrypt", "port", "inventory", "hotel", "mysites", "prematch", "marketopen", "svcfail", "events", "winev", "drivers", "bluetooth", "month", "obs", "pressure", "disk" };
+        static bool visCut, visBad;   /* this result: stopped before the end; has something that failed */
+        // did the run really find something? A fine row, a listing, or a row the tool writes when it works (the names in its example)
+        static bool VisProof(string id, List<string[]> rows)
+        {
+            var ex = Examples.Get(id); var names = new HashSet<string>(ex == null ? new string[0] : ex.Rows.Where(r => r.Length > 1 && r[0] != "-1").Select(r => VisKey(r[1])));
+            foreach (var r in rows.Where(z => z.Length > 2 && z[0] != "-1"))
+            {
+                if (r[0] == "6" || r[0] == "7" || r[0] == "8") return true;   /* an event or a table line */
+                if (r[1] == "Stopped" || (r.Length > 4 && r[4] == "u")) continue;
+                if (r[0] == "0") return true;
+                if (names.Contains(VisKey(r[1]))) return true;
+                if (r[0] != "2" && !VisNothing.IsMatch(r[2])) return true;
+            }
+            return false;
+        }
+        static readonly Regex VisNothing = new Regex(@"^\s*$|^(stopped|couldn't|could not|can't|cannot|didn't|failed|timed out|not found|no answer|nothing )", RegexOptions.IgnoreCase);
+        static string VisKey(string name) { return Regex.Replace(name ?? "", @"[\d.:]+", "#").Trim().ToLowerInvariant(); }
         float PaintToolVisual0(Graphics g, float x, float y, float w)
         {
             PhoneKind = "";
@@ -188,9 +211,11 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, h); Kit.Box(g, r, 14 * S);
             int cm = caption.IndexOf("  ·  +", StringComparison.Ordinal);   /* review 1.1.6 U4 #11: translate the caption before its "+N more" */
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(cm > 0 ? L.T(caption.Substring(0, cm)) + caption.Substring(cm) : L.T(caption), Draw.fTiny, mb, x + 16 * S, y + 12 * S);
-            string sl = L.T(state); var ss = g.MeasureString(sl, Draw.fTiny); var pr = new RectangleF(x + w - ss.Width - 30 * S, y + 9 * S, ss.Width + 16 * S, ss.Height + 4 * S);
-            Theme.Fill(g, pr, pr.Height / 2, state == "YOUR RESULT" || state == "YOUR NUMBERS" ? Theme.LvSoft(0) : state == "EXAMPLE" ? Theme.LvSoft(1) : Theme.Soft);
-            using (var sb = new SolidBrush(state == "YOUR RESULT" || state == "YOUR NUMBERS" ? Theme.LvText(0) : state == "EXAMPLE" ? Theme.LvText(1) : Theme.Sub)) g.DrawString(sl, Draw.fTiny, sb, pr.X + 8 * S, pr.Y + 2 * S);
+            bool cut = visCut && (state == "YOUR RESULT" || state == "YOUR NUMBERS"); if (cut) state = "EXAMPLE";   /* the amber badge */
+            bool mine = (state == "YOUR RESULT" || state == "YOUR NUMBERS") && !visBad;   /* green only when nothing in it failed */
+            string sl = cut ? L.T("STOPPED EARLY - ONLY PART OF IT") : L.T(state); var ss = g.MeasureString(sl, Draw.fTiny); var pr = new RectangleF(x + w - ss.Width - 30 * S, y + 9 * S, ss.Width + 16 * S, ss.Height + 4 * S);
+            Theme.Fill(g, pr, pr.Height / 2, mine ? Theme.LvSoft(0) : state == "EXAMPLE" ? Theme.LvSoft(1) : Theme.Soft);
+            using (var sb = new SolidBrush(mine ? Theme.LvText(0) : state == "EXAMPLE" ? Theme.LvText(1) : Theme.Sub)) g.DrawString(sl, Draw.fTiny, sb, pr.X + 8 * S, pr.Y + 2 * S);
             return r;
         }
         // a round stop: filled when it's done or reached, an outline while it's only the plan
@@ -225,8 +250,8 @@ namespace AdeeboMeter
             using (var c = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
             using (var ib = new SolidBrush(Theme.Ink)) using (var db = new SolidBrush(detailColor))
             {
-                g.DrawString(name, Draw.fBodyB, ib, new RectangleF(cx - width / 2, y, width, 20 * S), c);
-                if (detail != "") g.DrawString(detail, Draw.fSmall, db, new RectangleF(cx - width / 2, y + 20 * S, width, 34 * S), c);
+                g.DrawString(Draw.Plain(name), Draw.fBodyB, ib, new RectangleF(cx - width / 2, y, width, 20 * S), c);
+                if (detail != "") g.DrawString(Draw.Plain(detail), Draw.fSmall, db, new RectangleF(cx - width / 2, y + 20 * S, width, 34 * S), c);
             }
         }
         static void VPill(Graphics g, string text, float x, float y, int lv)
@@ -293,11 +318,28 @@ namespace AdeeboMeter
             return r.Bottom + 14 * S;
         }
 
+        // it didn't work: the file as it was, and the lock that wasn't put on (or taken off) - what failed, what wasn't touched, what to do
+        float VisCryptFailed(Graphics g, float x, float y, float w, string state, bool enc, string file)
+        {
+            var why = VisRows().FirstOrDefault(o => o[0] == "2") ?? VisRows().FirstOrDefault(o => o[0] == "1") ?? VisRows().FirstOrDefault(o => o[0] != "-1");
+            var r = VisCard(g, x, y, w, 208 * S, enc ? "YOUR FILE WAS NOT LOCKED" : "THE FILE WAS NOT OPENED", state);
+            float colW = (r.Width - 32 * S) / 2, cy = r.Y + 66 * S, rad = 24 * S, c0 = r.X + 16 * S + colW / 2, c1 = c0 + colW;
+            VArrow(g, c0 + rad + 6 * S, cy, c1 - rad - 6 * S, cy, Theme.Line, true);
+            VNode(g, c0, cy, rad, "doc", Theme.Muted, false); VNode(g, c1, cy, rad, enc ? "lock" : "key", Theme.Red, false);
+            VLabel(g, c0, cy + rad + 8 * S, colW - 10 * S, file, L.T("not changed"), Theme.Sub);
+            VLabel(g, c1, cy + rad + 8 * S, colW - 10 * S, enc ? L.T("Not locked") : L.T("Not opened"), why == null ? "" : Draw.Trunc(why[2], 90), Theme.LvText(2));
+            string say = enc ? L.T("No locked file was made and nothing was sent. Fix what the result says, then press Run again - don't send the file until it says Encrypted.")
+                             : L.T("Nothing was saved. Check the code or the key, and that the file arrived whole, then press Run again.");
+            using (var sb = new SolidBrush(Theme.Ink)) g.DrawString(say, Draw.fSmall, sb, new RectangleF(r.X + 18 * S, r.Bottom - 48 * S, r.Width - 36 * S, 40 * S));
+            return r.Bottom + 14 * S;
+        }
         // ================================================================== encrypt / open: the file, the lock, the way the code travels
         float VisCrypt(Graphics g, float x, float y, float w, string state, bool enc)
         {
-            var a = VisIn(); int lv = VisLevel(); bool done = lv == 0, bad = lv == 2;
+            /* 22 Dec (R119 Mika): the row that says a file was written decides, not the colours - a failed lock used to be drawn as "Locked" */
+            var a = VisIn(); bool ran = state == "YOUR RESULT"; bool done = tbRows != null && VRow(enc ? "Encrypted" : "Opened") != null, bad = ran && !done;
             string file = VFile(a[0]); if (file == "") file = enc ? L.T("your file") : L.T("the .adeebo file");
+            if (bad) return VisCryptFailed(g, x, y, w, state, enc, file);
             bool code = a.Length < 2 || a[1] == "" || a[1].Equals("code", StringComparison.OrdinalIgnoreCase);
             var r = VisCard(g, x, y, w, 214 * S, enc ? "WHAT HAPPENS TO YOUR FILE" : "OPENING A LOCKED FILE", state);
             string[][] stops; bool p7open = false;
@@ -366,12 +408,13 @@ namespace AdeeboMeter
             var r = VisCard(g, x, y, w, 236 * S, tcp ? "A TCP HELLO AND BACK, TIMED" : "A PING THERE AND BACK, TIMED", state);
             // the trip
             float py = r.Y + 52 * S, lx = r.X + 40 * S, rx = r.Right - 40 * S;
-            VNode(g, lx, py, 16 * S, "devices", Theme.Blue, true); VNode(g, rx, py, 16 * S, "dest", have ? VLv(avg < 50 ? 0 : avg < 100 ? 1 : 2) : Theme.Muted, have);
-            VArrow(g, lx + 22 * S, py - 5 * S, rx - 22 * S, py - 5 * S, Theme.Blue, !have); VArrow(g, rx - 22 * S, py + 5 * S, lx + 22 * S, py + 5 * S, Theme.Green, !have);
+            bool silent = !have && state == "YOUR RESULT" && (double.IsNaN(loss) || loss > 99);   /* it ran and nobody answered: no "yes, here" */
+            VNode(g, lx, py, 16 * S, "devices", Theme.Blue, true); VNode(g, rx, py, 16 * S, "dest", have ? VLv(avg < 50 ? 0 : avg < 100 ? 1 : 2) : silent ? Theme.Red : Theme.Muted, have);
+            VArrow(g, lx + 22 * S, py - 5 * S, rx - 22 * S, py - 5 * S, Theme.Blue, !have); if (!silent) VArrow(g, rx - 22 * S, py + 5 * S, lx + 22 * S, py + 5 * S, Theme.Green, !have);
             using (var sb = new SolidBrush(Theme.Sub)) using (var c = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 g.DrawString(tcp ? L.T("\"can I connect?\" (SYN)") : L.T("\"are you there?\" (echo request)"), Draw.fSmall, sb, new RectangleF(lx + 30 * S, py - 26 * S, rx - lx - 60 * S, 18 * S), c);
-                g.DrawString(tcp ? L.T("\"yes, come in\" (SYN-ACK) - the time is this round trip") : L.T("\"yes, here\" (echo reply) - the time is this round trip"), Draw.fSmall, sb, new RectangleF(lx + 30 * S, py + 9 * S, rx - lx - 60 * S, 18 * S), c);
+                g.DrawString(silent ? L.T("no answer came back") : tcp ? L.T("\"yes, come in\" (SYN-ACK) - the time is this round trip") : L.T("\"yes, here\" (echo reply) - the time is this round trip"), Draw.fSmall, sb, new RectangleF(lx + 30 * S, py + 9 * S, rx - lx - 60 * S, 18 * S), c);
             }
             using (var ib = new SolidBrush(Theme.Ink))
             {
@@ -604,7 +647,10 @@ namespace AdeeboMeter
                     int lv = o[0] == "2" ? 2 : o[0] == "1" ? 1 : 0; if (!double.IsNaN(loss) && loss >= 3 && lv == 0) lv = 1;
                     list.Add(new VHop { N = m.Groups[1].Value, Ip = shown, Val = v, Lv = lv });
                 }
-            if (list.Count > 0) list[list.Count - 1].Dest = true;
+            // 22 Dec (R119 Mika): the last router that answered is the destination only when the trace says it got there
+            bool known = !ex && ((tbSel == "mtr" && mtrHops != null) || (tbSel == "mtu" && mtuHops != null));
+            if (list.Count > 0 && known && !list.Any(h => h.Dest)) list.Add(new VHop { N = "", Ip = Or(VisIn()[0], L.T("the destination")), Val = L.T("no answer"), Lv = -1, Dest = true });
+            else if (list.Count > 0) list[list.Count - 1].Dest = true;
             return list;
         }
         float VisHops(Graphics g, float x, float y, float w, string state)

@@ -1,0 +1,71 @@
+// AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace AdeeboMeter
+{
+    // Situation judges numbers; this hands it the live ones (nothing is measured here) and keeps the one line about a second fault
+    // that Home, Ask and the checks share. "Also(...)" is said after the first finding, so two faults are both named.
+    static class SituationNow
+    {
+        internal static Situation.In Of(Monitor m)
+        {
+            var x = new Situation.In(); var snap = m.Latest; double[] gw, net, names, loss, other; string gwAddr; DateTime netAt, otherAt; bool icmpEver, dnsFail; int never;
+            lock (m.L)
+            {
+                gwAddr = m.Gateway != "" ? m.Gateway : m.Gateway6; gw = m.GwPing.Values(30); net = m.NetPing.Values(30); names = m.Dns.Values(3); loss = m.Loss.Values(30); other = m.Other.Values(30); otherAt = m.OtherAt; netAt = m.NetAt;
+                x.Wifi = m.HasWifi || m.AdapterKind == "Wi-Fi"; x.Signal = Cfg.WifiSec == 0 ? -1 : m.WifiSignal; x.Vpn = m.VpnUp; x.GwEver = m.GwEverReplied; x.NetEver = m.NetEverReplied || net.Any(v => !double.IsNaN(v));
+                dnsFail = m.DnsFailedLast; icmpEver = m.NetIcmpEver; never = m.NetNeverN; x.NoAddress = m.Apipa != "";
+            }
+            x.GwEver |= gw.Any(v => !double.IsNaN(v)); x.HomeRouter = gwAddr == "" || Monitor.HomeRouter(gwAddr); x.Offline = m.OfflineNow || snap != null && snap.Offline; x.Proxied = m.NetProxied;
+            x.GwSent = gw.Length; x.GwLost = gw.Count(double.IsNaN); x.GwMiss = Miss(gw); x.GwMs = Middle(gw, 5);
+            x.NetSent = net.Length; x.NetMiss = Miss(net); x.NetMs = Middle(net, 5); if (!x.NetEver) x.NetMiss = Math.Max(x.NetMiss, Math.Min(never, 30));
+            if (loss.Length > 0) { x.NetSent = loss.Length; x.NetLost = loss.Count(v => v > 0); x.NetLostLately = loss.Skip(Math.Max(0, loss.Length - 10)).Count(v => v > 0); } else x.NetLost = net.Count(double.IsNaN);
+            x.NetStale = Cfg.NetSec == 0 && net.Length == 0 || netAt != default(DateTime) && (Clock.Mono - netAt).TotalSeconds > 3 * Math.Max(Cfg.NetSec, 15) + 10;
+            if ((Clock.Mono - otherAt).TotalSeconds < OtherKeepSec) { x.OtherSent = other.Length; x.OtherLost = other.Count(double.IsNaN); x.OtherMs = Middle(other, 5); }
+            else if (!x.NetEver && never >= 6) { x.OtherSent = never / 2; x.OtherLost = never / 2; }   /* never an answer here: the check itself switches between two addresses */
+            x.NamesFailed = dnsFail; x.NamesMs = Monitor.DnsMedian(names); x.NamesN = names.Count(v => !double.IsNaN(v)); x.SignIn = m.SignInSeen; x.Unconfirmed = m.UnconfirmedNow;
+            try { Baseline.Usual(Brain.NetKey, out x.UsualGw, out x.UsualNet); } catch (System.IO.IOException) { }
+            int nb; x.RouterAdds = Bloat.Extra(out nb); double up = m.Up.Avg(10); x.UpMbps = double.IsNaN(up) ? 0 : up;
+            double com = m.Commit.Avg(10); x.Cpu = m.Cpu.Avg(10); x.Mem = m.Mem.Avg(10); x.Disk = m.Disk.Avg(10); bool high = m.MemHigh; int lv = Monitor.MemLevel(x.Mem, com, x.Disk, ref high);
+            x.MemLv = lv == 2 ? 2 : lv == 1 && high && !m.MemCalmed ? 1 : 0;   /* memory well used isn't short of it */
+            var pts = PcRecord.Mine(m); if (pts.Count >= 3) PcRecord.Into(x, pts);
+            else { var d = m.Disk.Values(20).Where(v => !double.IsNaN(v)).ToArray(); if (d.Length >= 10) x.DiskShare = (double)d.Count(v => v > 90) / d.Length; }
+            return x;
+        }
+        internal const int OtherKeepSec = 180;
+        static int Miss(double[] v) { int n = 0; for (int i = v.Length - 1; i >= 0 && double.IsNaN(v[i]); i--) n++; return n; }
+        static double Middle(double[] v, int n) { return Ring.Middle(v.Skip(Math.Max(0, v.Length - n)).ToArray()); }
+        // for a check someone started: a second look at another address first, when this one looks wrong and nobody asked it lately
+        internal static Situation.Result Fresh(Monitor m) { m.LookAgain(); return Situation.Judge(Of(m)); }
+
+        // the short line about another fault (translated; the checks use the English)
+        internal static string AlsoEn(Situation.Finding f)
+        {
+            if (f == null) return "";
+            switch (f.K)
+            {
+                case Situation.Kind.Memory: return "This PC is also short of memory.";
+                case Situation.Kind.Disk: return "This PC's disk also can't keep up.";
+                case Situation.Kind.Driver: return "A driver is also keeping this PC's processor busy.";
+                case Situation.Kind.Held: return "This PC's processor is also held back.";
+                case Situation.Kind.Graphics: return "The graphics card's memory is also full.";
+                case Situation.Kind.Cpu: case Situation.Kind.PcBusy: return "This PC is also very busy.";
+                case Situation.Kind.WifiWeak: case Situation.Kind.WifiLow: return "The Wi-Fi signal is also weak.";
+                case Situation.Kind.LinkSlow: return "Your router is also slow to answer.";
+                case Situation.Kind.LinkLoss: return "Replies also go missing between this PC and your router.";
+                case Situation.Kind.Loss: return "The internet is also losing replies.";
+                case Situation.Kind.Slow: return "The internet is also slow to answer.";
+                case Situation.Kind.Upload: return "This PC's own upload is also filling the line.";
+                case Situation.Kind.NamesDown: return "Website addresses also can't be found (DNS).";
+                case Situation.Kind.NamesSlow: return "Finding website addresses (DNS) is also slow.";
+                case Situation.Kind.SignIn: return "This network also wants you to sign in first.";
+                default: return Situation.IsDead(f.K) ? "The internet also isn't answering." : "";
+            }
+        }
+        internal static string Also(Situation.Finding f) { string e = AlsoEn(f); return e == "" ? "" : " " + L.T(e); }
+        // the finding a "is it my PC / is it the network" answer needs beside the first one
+        internal static string Lost(Situation.Finding f) { return f.Lost.ToString(System.Globalization.CultureInfo.CurrentCulture) + " of the last " + f.Sent.ToString(System.Globalization.CultureInfo.CurrentCulture); }
+    }
+}

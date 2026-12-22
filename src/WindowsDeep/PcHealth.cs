@@ -172,6 +172,18 @@ namespace AdeeboMeter
             return rows;
         }
 
+        // what a program's crashes say about a culprit. 22 Dec (numbers): one crash in a Windows file read "the same add-in each time -
+        // disable it". A file is named only when it was there in 3 crashes or more; Windows' own files are never the advice
+        internal static string CrashAdvice(string app, List<string[]> mods)
+        {
+            const string plain = "Update the app; if it keeps happening, repair or reinstall it.";
+            var top = mods.GroupBy(m => m[0], StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 3 && !g.Key.Equals(app, StringComparison.OrdinalIgnoreCase)).OrderByDescending(g => g.Count()).FirstOrDefault(); if (top == null) return plain;
+            string path = top.Select(m => m[1] ?? "").FirstOrDefault(p => p != "") ?? "", n = top.Key + " was the file in " + top.Count() + " of these crashes";
+            if (path.IndexOf("\\DriverStore\\", StringComparison.OrdinalIgnoreCase) >= 0) return n + " - it belongs to a device driver: update that driver from the maker's site.";
+            if (path == "" || WindowsFile(path)) return plain;   /* no path: whose file it is isn't known */
+            string dir = Path.GetDirectoryName(path) ?? ""; return n + " (" + Draw.Trunc(dir, 70) + "). Update the app it belongs to; if it's an add-in, try without it.";
+        }
+        static bool WindowsFile(string path) { string w = Environment.GetFolderPath(Environment.SpecialFolder.Windows); return (w != "" && path.StartsWith(w.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) || Regex.IsMatch(path, @"^([A-Za-z]:)?\\Windows\\", RegexOptions.IgnoreCase); }
         // ---------- crashes and hangs from the Application log
         public static List<string[]> Crashes()
         {
@@ -185,14 +197,14 @@ namespace AdeeboMeter
                 var mod = Regex.Match(e.Text, @"Faulting module name\s*:\s*([^\s,]+)", RegexOptions.IgnoreCase);
                 // the event's own data (the same in every language): 1000 and 1002 carry the program first, 1000 the module 4th
                 var data = Regex.Matches(e.Xml ?? "", @"<Data(?: Name=['""][^'""]*['""])?>([^<]*)</Data>").Cast<Match>().Select(z => System.Net.WebUtility.HtmlDecode(z.Groups[1].Value).Trim()).ToList();
-                string appX = data.Count > 0 && data[0].EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? data[0] : "", modX = e.Id == 1000 && data.Count > 3 && data[3] != "" ? data[3] : "";
-                return new { e, App = appX != "" ? appX : app.Success ? app.Groups[1].Value : "a program", Mod = modX != "" ? modX : mod.Success ? mod.Groups[1].Value : "", Hang = e.Id == 1002 };
+                string appX = data.Count > 0 && data[0].EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? data[0] : "", modX = e.Id == 1000 && data.Count > 3 && data[3] != "" ? data[3] : "", modP = e.Id == 1000 && data.Count > 11 && data[11].IndexOf('\\') > 0 ? data[11] : "";
+                return new { e, ModPath = modP, App = appX != "" ? appX : app.Success ? app.Groups[1].Value : "a program", Mod = modX != "" ? modX : mod.Success ? mod.Groups[1].Value : "", Hang = e.Id == 1002 };
             }).GroupBy(x => x.App + (x.Hang ? " (hang)" : "")).OrderByDescending(x => x.Count()).ToList(); int moreProgs = Math.Max(0, g.Count - 8);
             foreach (var x in g.Take(8))
             {
                 var mods = x.Where(y => y.Mod != "").GroupBy(y => y.Mod).OrderByDescending(y => y.Count()).Select(y => y.Key).Take(2).ToList();
                 rows.Add(R(x.Count() >= 3 ? 2 : 1, x.Key, x.Count() + (x.Count() == 1 ? " time" : " times") + (evs.Capped ? " (at least)" : "") + " this week · last " + x.First().e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + (mods.Count > 0 ? " · in " + string.Join(", ", mods) : ""),
-                    mods.Any(mm => !mm.StartsWith("ntdll", StringComparison.OrdinalIgnoreCase) && !mm.StartsWith("KERNEL", StringComparison.OrdinalIgnoreCase) && !mm.Equals(x.First().App, StringComparison.OrdinalIgnoreCase)) ? "The same add-in or driver DLL each time is the likely culprit - disable or update it." : "Update the app; if it keeps happening, repair or reinstall it.", "w"));
+                    CrashAdvice(x.First().App, x.Where(y => y.Mod != "").Select(y => new[] { y.Mod, y.ModPath }).ToList()), "w"));
             }
             if (moreProgs > 0) rows.Add(R(1, "More programs", "+" + moreProgs + " more crashed or hung this week: " + string.Join(", ", g.Skip(8).Take(4).Select(z => z.Key)) + (moreProgs > 4 ? ", ..." : ""), "", "w"));   /* T99-5 */
             if (rows.Count == 0) rows.Add(R(0, "Crashes", "no program crashed or hung in the last 7 days", "", "w"));
@@ -234,6 +246,8 @@ namespace AdeeboMeter
             return rows;
         }
 
+        // Windows' install date is the last install OR update: "updated" when the app was seen here before that day, else both words
+        internal static string InstallWord(DateTime day, DateTime firstSeen) { return firstSeen != DateTime.MinValue && firstSeen.Date < day.Date ? "Updated" : "Installed or updated"; }
         // ---------- what changed in the last 7 days
         public static List<string[]> Changes()
         {
@@ -246,7 +260,7 @@ namespace AdeeboMeter
                                     using (var a = k2.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string d = Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); DateTime t;
-                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && t <= DateTime.Today.AddDays(1) && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n, "", "w"));
+                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && t <= DateTime.Today.AddDays(1) && !rows.Any(r => r[2] == n)) { var first = Storage.OwnFolder(Convert.ToString(a.GetValue("InstallLocation", ""), CultureInfo.InvariantCulture).Trim().Trim('"')) ? Watch.FirstSeen(Convert.ToString(a.GetValue("InstallLocation", ""), CultureInfo.InvariantCulture).Trim().Trim('"'), "") : DateTime.MinValue; rows.Add(R(3, InstallWord(t, first) + " " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n + (InstallWord(t, first) == "Updated" ? " (here since " + first.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " or earlier)" : ""), "", "w")); }
                                     }
                     }
                     catch (Exception e) { Program.Log("uninstall reg: " + e.Message); if (!notRead.Contains("the list of installed programs")) notRead.Add("the list of installed programs"); }

@@ -225,8 +225,8 @@ namespace AdeeboMeter
             new[] { "_spotify-connect", "Spotify Connect speaker", "Pick it in Spotify's device list." },
             new[] { "_sonos", "Sonos speaker", "The Sonos app." },
             new[] { "_amzn-wplay", "Fire TV", "The Fire TV remote or app." },
-            new[] { "_ipp", "Printer", "Windows finds it in Settings > Printers; its own page is usually its address in a browser." },
-            new[] { "_printer", "Printer", "Windows finds it in Settings > Printers." },
+            new[] { "_ipp", "Printer", "Add it in Windows Settings › Bluetooth & devices › Printers & scanners. Its own page usually opens at its address in a browser." },
+            new[] { "_printer", "Printer", "Add it in Windows Settings › Bluetooth & devices › Printers & scanners." },
             new[] { "_home-assistant", "Home Assistant", "Your smart-home hub - its own web page and app." },
             new[] { "_esphomelib", "ESPHome gadget", "Managed from Home Assistant or ESPHome." },
             new[] { "_companion-link", "Apple device (iPhone, iPad or Mac)", "Just announcing itself to other Apple devices." },
@@ -300,7 +300,7 @@ namespace AdeeboMeter
                 case "IPv6 router advertisement": lv = sources > 1 ? 1 : 3; return sources > 1 ? "More than one device announces itself as the IPv6 router - one may be rogue." : "The IPv6 router announcing the network.";
                 case "DHCP": lv = sources > 1 ? 1 : 3; return sources > 1 ? "More than one DHCP server answers on this network - a second router or a misconfigured device can hand out wrong addresses." : "";
                 case "Spanning tree": return "The switch protects against loops. Topology changes make switches flush their tables - a few are normal, many mean a port somewhere is flapping.";
-                case "LLDP": case "CDP": return "The switch announces itself - Monitor > Link shows which switch and port you're plugged into.";
+                case "LLDP": case "CDP": return "The switch announces itself. My PC › Your Wi-Fi shows which switch and port you're plugged into.";
                 case "IGMP": return "A multicast querier (usually the router or switch) checks who wants multicast.";
                 default: return "";
             }

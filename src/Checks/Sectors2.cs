@@ -112,7 +112,7 @@ namespace AdeeboMeter
             if (w == "" || w == "last") return all.LastOrDefault();
             if (w == "today") return all.LastOrDefault(s => s.Start.Date == DateTime.Today);
             if (w == "yesterday") return all.LastOrDefault(s => s.Start.Date == DateTime.Today.AddDays(-1));
-            if (DateTime.TryParse(w, CultureInfo.CurrentCulture, DateTimeStyles.None, out d))
+            if (DateTime.TryParse(w, CultureInfo.CurrentCulture, DateTimeStyles.None, out d) && AgentInput.RealDay(w, d))
             {
                 // AM-CG-120: a time picks that day's session running then (or the nearest start), not just the day's last
                 if (d.TimeOfDay != TimeSpan.Zero) return all.Where(s => s.Start.Date == d.Date).OrderBy(s => d >= s.Start && d <= s.End ? 0 : Math.Abs((s.Start - d).TotalMinutes)).FirstOrDefault();
@@ -124,7 +124,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var s = PickSession(mode, which); bool trade = mode == "trade";
             string wq = (which ?? "").Trim(); DateTime dd;
-            if (s == null && wq != "" && !"today last yesterday".Split(' ').Contains(wq.ToLowerInvariant()) && !DateTime.TryParse(wq, CultureInfo.CurrentCulture, DateTimeStyles.None, out dd)) { rows.Add(R(1, "Which session", "didn't understand \"" + wq + "\" - type today, yesterday, last or a date like 14 Nov", "", "u")); return rows; }
+            if (s == null && wq != "" && !"today last yesterday".Split(' ').Contains(wq.ToLowerInvariant()) && !(DateTime.TryParse(wq, CultureInfo.CurrentCulture, DateTimeStyles.None, out dd) && AgentInput.RealDay(wq, dd))) { rows.Add(R(1, "Which session", "didn't understand \"" + wq + "\" - type today, yesterday, last or a date like 14 Nov", "", "u")); return rows; }
             if (s == null && wq != "") { rows.Add(R(3, trade ? "No session" : "No stream", "nothing recorded for " + wq, "", "u")); return rows; }
             if (s == null) { rows.Add(R(3, trade ? "No session yet" : "No stream yet", trade ? "turn on broker watching on the Trading page - it records the broker all session" : "the Streaming page records each stream by itself - watch something, then come back", "", "u")); return rows; }
             var far = s.Line.Where(p => p.Length > 2 && p[2] >= 0).Select(p => (double)p[2]).ToList(); var down = s.Line.Where(p => p.Length > 1 && p[1] >= 0).Select(p => (double)p[1]).ToList();

@@ -114,7 +114,7 @@ namespace AdeeboMeter
             // "Check now" is the full checkup everywhere (review 24 Nov: it named three different actions); Ctrl+Alt+S stays the
             // "it feels slow right now" recorder
             var miSlow = new ToolStripMenuItem(L.T("Check now")); miSlow.Click += delegate { OpenFull(); if (full != null && !full.IsDisposed) full.StartCheckup(); };
-            var miIsp = new ToolStripMenuItem(L.T("Send to my ISP")); miIsp.Click += delegate { OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool("ispreport", false); };
+            var miIsp = new ToolStripMenuItem(L.T("Report for my provider...")); miIsp.Click += delegate { OpenFull(); if (full != null && !full.IsDisposed) full.ShowTool("ispreport", false); };
             var miPhone = new ToolStripMenuItem(L.T("Your phone...")); miPhone.Click += delegate { OpenRemote(); };
             /* 21 Dec (My Security): pause recording for an hour, or resume - the same switch as Settings > History & data */
             var miPause = new ToolStripMenuItem(L.T("Pause recording for 1 hour")); miPause.Click += delegate { Cfg.PausedUntil = Cfg.Paused ? DateTime.MinValue : DateTime.Now.AddHours(1); Cfg.Save(); };
@@ -131,7 +131,7 @@ namespace AdeeboMeter
             foreach (var sub in new[] { miCorner, miStyle, miScreen }) Menus.Style(sub.DropDown);
             menu.Items.Add(new ToolStripSeparator());
             var miAsk = new ToolStripMenuItem("Ask (pilot)"); miAsk.Click += delegate { AskWindow.Show(M); };   /* pilot branch only: a name, so no translation */
-            AskWindow.OpenPage = pg => { if (quitting) return; OpenFull(); if (full == null || full.IsDisposed) return; if (pg == "settings:ai") full.ShowSetting("ai assistant"); else full.ShowPage(pg); };   /* Ask's "Open ..." chips */
+            AskWindow.OpenPage = pg => { if (quitting) return; OpenFull(); if (full == null || full.IsDisposed) return; if (pg == "settings:ai") full.ShowSetting("ai assistant"); else if (pg.StartsWith("settings:", StringComparison.Ordinal)) full.ShowSetting(pg.Substring(9)); else full.ShowPage(pg); };   /* Ask's "Open ..." chips */
             miAsk.Visible = Cfg.AskOn; menu.Opening += delegate { miAsk.Visible = Cfg.AskOn; };   /* only with Settings > General > Ask on */
             menu.Items.Add(miFull); menu.Items.Add(miAsk); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(miPause); menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miCorner); menu.Items.Add(miSettings); menu.Items.Add(new ToolStripSeparator()); if (Setup.RunningInstalled) menu.Items.Add(miRemove); menu.Items.Add(miExit);

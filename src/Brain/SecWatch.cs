@@ -98,7 +98,7 @@ namespace AdeeboMeter
                     try { var p = ProxyReg.Get(); if (p.Read) Proxy(p.On, p.Server, p.Pac); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("proxy watch: " + e.Message); }
                     try { Hosts(ReadHosts()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hosts watch: " + e.Message); }
                     try { var o = Security.Run("netsh.exe", "wlan show interfaces", 8000); var fl = o == null ? null : LinkInfo.Fields(LinkInfo.ActiveBlock(o)); string ssid = "", auth = ""; if (fl != null && fl.TryGetValue("SSID", out ssid) && fl.TryGetValue("Authentication", out auth)) Wifi(ssid.Trim(), auth.Trim()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("wifi watch: " + e.Message); }
-                    try { var st = AdeeboMeter.Startup.List().Where(z => !z.Off && z.Name != "").ToList(); Startup(st.Select(z => z.Name).ToList()); StartupKeys(st); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("startup watch: " + e.Message); }
+                    try { var st = AdeeboMeter.Startup.List().Where(z => !z.Off && z.Name != "").ToList(); StartupSeen(st); StartupKeys(st); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("startup watch: " + e.Message); }
                     if (DateTime.Now.Minute < 15 || upVer < 0) AppBytes.Refresh();   /* about once an hour: Windows' own per-app count, asked off this thread */
                 }
                 int v = AppBytes.Version;
@@ -115,14 +115,20 @@ namespace AdeeboMeter
             string ip = local ?? ""; int c = ip.LastIndexOf(':'); if (c > 0) ip = ip.Substring(0, c); ip = ip.Trim('[', ']');
             IPAddress a; if (IPAddress.TryParse(ip, out a) && IPAddress.IsLoopback(a)) return null;
             if (port <= 0) return null;
-            return "listen|" + (proc ?? "").ToLowerInvariant() + "|" + (port >= 49152 ? "high" : port.ToString(CultureInfo.InvariantCulture));
+            string who = (proc ?? "").ToLowerInvariant(); if (Unnamed(who)) who = "?";   /* 22 Dec: "pid 1520" is another number after each start - and was a new listener each time */
+            return "listen|" + who + "|" + (port >= 49152 ? "high" : port.ToString(CultureInfo.InvariantCulture));
         }
+        static bool Unnamed(string proc) { return string.IsNullOrEmpty(proc) || (proc.StartsWith("pid ", StringComparison.OrdinalIgnoreCase) && proc.Length > 4 && proc.Skip(4).All(char.IsDigit)); }
+        // the ports Windows itself keeps open on every PC (RPC, file sharing, nearby devices, update sharing) - known, when it is
+        // Windows' own process on them or one it won't name without admin
+        static readonly int[] WinPorts = { 135, 139, 445, 5040, 5357, 7680 };
+        internal static bool WindowsPort(string proc, int port) { return WinPorts.Contains(port) && (Unnamed(proc) || System.Text.RegularExpressions.Regex.IsMatch(proc, @"^(svchost|system|services|lsass|wininit)(\.exe)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)); }
         internal static void Listeners(List<Conn> all)
         {
             var now = all.Where(c => c.State == "LISTEN").Select(c => new { c, key = ListenKey(c.Proc, c.Local, c.LocalPort) }).Where(x => x.key != null).GroupBy(x => x.key).Select(g => g.First()).ToList();
             foreach (var x in now)
-                if (Fresh(x.key, "listen") && x.c.LocalPort < 49152 && x.c.Pid != Program.MyPid)
-                    Say("security", 1, string.Format(CultureInfo.InvariantCulture, "{0} is waiting for connections on port {1}", x.c.Proc, x.c.LocalPort),
+                if (Fresh(x.key, "listen") && x.c.LocalPort < 49152 && x.c.Pid != Program.MyPid && !WindowsPort(x.c.Proc, x.c.LocalPort))
+                    Say("security", 1, string.Format(CultureInfo.InvariantCulture, "{0} is waiting for connections on port {1}", Unnamed(x.c.Proc) ? "A program Windows won't name without admin" : x.c.Proc, x.c.LocalPort),
                         "Open to your network, not just this PC. Normal for a server or a game you host; otherwise look at what it is.", "conn");
             Based("listen");
         }
@@ -167,11 +173,18 @@ namespace AdeeboMeter
         }
 
         // ---------------------------------------------------------------- start-up items
-        internal static void Startup(List<string> items)
+        // Microsoft Store apps' tasks are read since 22 Dec: the first look at them only learns what is there, as the first look at
+        // the rest did - they are not news
+        internal static void StartupSeen(List<Startup.Item> st)
+        {
+            Startup(st.Where(z => z.Bucket != "Store").Select(z => z.Name).ToList());
+            Startup(st.Where(z => z.Bucket == "Store").Select(z => z.Name).ToList(), "startstore");
+        }
+        internal static void Startup(List<string> items, string kind = "start")
         {
             foreach (var n in items.Where(z => !string.IsNullOrEmpty(z)))
-                if (Fresh("start|" + n, "start")) Say("startup", 1, "New start-up item: " + Draw.Trunc(n, 60), "It now starts with Windows. Turn it off in Task Manager › Startup apps if you don't need it.", "secview");
-            Based("start");
+                if (Fresh("start|" + n, kind)) Say("startup", 1, "New start-up item: " + Draw.Trunc(n, 60), "It now starts with Windows. Turn it off in Task Manager › Startup apps if you don't need it.", "secview");
+            Based(kind);
         }
 
         // each entry by its own scope and list too, so two of the same name keep their own first-seen dates (QA-066). The first look

@@ -167,6 +167,6 @@ namespace AdeeboMeter
         public Dictionary<string, Detail> Details = new Dictionary<string, Detail>();
         public List<string[]> Health = new List<string[]>();
         public List<double[]> HealthHist = new List<double[]>();
-        public List<AppStat> TopMem = new List<AppStat>(), TopCpu = new List<AppStat>(); public Culprit.Pick Busiest; public bool LinkWait;   /* Busiest: who keeps the processor busy (Culprit); LinkWait: cable or Wi-Fi isn't known yet */
+        public List<AppStat> TopMem = new List<AppStat>(), TopCpu = new List<AppStat>(); public Culprit.Pick Busiest; internal Situation.Result Sit; public bool LinkWait;   /* Busiest: who keeps the processor busy (Culprit); Sit: the shared judgement behind the headline; LinkWait: cable or Wi-Fi isn't known yet */
     }
 }

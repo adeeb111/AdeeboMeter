@@ -145,10 +145,12 @@ $("ob").onclick=async function(){
 // ---- lock
 var lf=null,made=null;
 function sz(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
-$("lf").onchange=function(){lf=this.files[0]||null;$("lfn").textContent=lf?lf.name:"Choose a file to lock";$("lfs").textContent=lf?((lf.name.split(".").pop()||"file").toUpperCase()+" · "+sz(lf.size)):"Up to 100 MB on a phone";$("lb").disabled=!lf;$("lr").style.display="none";say("ls","")};
+$("lf").onchange=function(){lf=this.files[0]||null;$("lfn").textContent=lf?lf.name:"Choose a file to lock";$("lfs").textContent=lf?((lf.name.split(".").pop()||"file").toUpperCase()+" · "+sz(lf.size)):"Up to 100 MB on a phone";$("lb").disabled=!lf;forget();say("ls","")};
+// 22 Dec: the "File locked" card and its code belong to one run - a new run starts without them, so a failed one never shows the last one's tick
+function forget(){made=null;$("lr").style.display="none";$("lc").textContent="";$("lsent").hidden=true;$("lsent").textContent=""}
 $("lb").onclick=async function(){
   if(!lf)return;var file=lf;if(file.size>MAX)return say("ls","That file is over "+Math.round(MAX/1048576)+" MB - lock it on your PC.",false);$("lf").disabled=true;   /* AM-CG-378: this file, even if another is picked meanwhile */
-  $("lb").disabled=true;say("ls","Locking…");
+  $("lb").disabled=true;forget();say("ls","Locking…");
   try{
     var code=newCode(),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(16)),k=await keys(code,salt,ITER);
     var cps=Array.from(file.name);while(cps.length&&te.encode(cps.join("")).length>255)cps.pop();var nm=cps.join("");var nb=te.encode(nm),data=new Uint8Array(await file.arrayBuffer());
@@ -159,7 +161,7 @@ $("lb").onclick=async function(){
     var tag=new Uint8Array(await S.sign("HMAC",k.mac,body));
     made={blob:new Blob([body,tag],{type:"application/octet-stream"}),name:(/^\.[^.]*$/.test(file.name)?file.name:file.name.replace(/\.[^.]*$/,""))+".adeebo",code:code};
     $("lc").textContent=code;$("lr").style.display="block";showSend();say("ls",(window.AMV&&AMV.line("encrypt.done")?AMV.line("encrypt.done")+" ":"")+"Locked. Save the file, then send the code a different way.",true);
-  }catch(e){say("ls","Couldn't lock it on this phone - try a smaller file.",false)}
+  }catch(e){forget();say("ls","Couldn't lock it here. Your file is unchanged and no locked file was made. Try a smaller file, or lock it on your PC.",false)}
   $("lb").disabled=false;$("lf").disabled=false};
 $("lsave").onclick=function(){if(made)save(made.blob,made.name)};
 // 16 Nov (Adeeb: "no send to pc or any send/email button"): the phone's share sheet (Mail, Messages, AirDrop...) - the file only,
@@ -172,7 +174,7 @@ function lab(id,t){var s=$(id).querySelector("span");if(s)s.textContent=t;else $
 function showSend(){$("lshare").hidden=!canShare();$("lpc").hidden=!inApp();lab("lpc",pcLive()?"Send to PC":"Send to PC · connect");$("lcodepc").hidden=!pcLive()}
 // the code to YOUR OWN PC: over the same sealed link, into Your phone › From the phone on the PC (one tap to copy it there).
 // For anyone else the code goes another way - a call or a text - never with the file.
-$("lcodepc").onclick=function(){if(!made||!pcLive())return;try{parent.AMSendText(made.code);$("lsent").hidden=false;$("lsent").textContent="Code sent to your PC - it's under Your phone › From the phone, with Copy."}catch(e){}};
+$("lcodepc").onclick=function(){if(!made||!pcLive())return;try{var ok=parent.AMSendText(made.code)===true;$("lsent").hidden=false;$("lsent").textContent=!ok?"The code was not sent - your PC isn't linked right now. Copy it instead.":"Code sent to your PC - it's under Your phone › From the phone, with Copy."}catch(e){}};
 $("lcopy2").onclick=function(){$("lcopy").click()};
 $("lshare").onclick=function(){var f=made&&asFile();if(!f)return;navigator.share({files:[f],title:made.name}).catch(function(){})};
 $("lpc").onclick=function(){if(!made||!inApp())return;try{var r=parent.AMSendPC(made.blob,made.name);$("lsent").hidden=false;$("lsent").textContent=r==="sent"?"Sending to your PC - accept it there. It lands in Downloads\\AdeeboMeter.":"Connect your PC - the file goes as soon as it's linked."}catch(e){$("lsent").hidden=false;$("lsent").textContent="Couldn't hand it to the app - save it and send it from PC › Files."}};

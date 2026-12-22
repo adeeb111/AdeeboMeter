@@ -36,7 +36,7 @@ namespace AdeeboMeter
         HashSet<string> appsDrawnRun = new HashSet<string>(StringComparer.OrdinalIgnoreCase); int appsDrawnVer = -1; string appsDrawnLine, appsDrawnGpu = "", appsPassDrawn = ""; RectangleF appsLineAt;
         // 19 Dec PC review: appsFacts, appsRun and appsIcons are keyed by AppKey (name, publisher, folder) like the open row -
         // a per-user and a machine-wide install of one app no longer share their signer, crashes, memory or icon
-        sealed class AppFacts { public DateTime At; public string Signer = "", Exe = "", CrashWho = ""; public bool Startup; public int Crashes = -1; public bool CrashCapped, CrashErr; }
+        sealed class AppFacts { public DateTime At; public string Signer = "", Exe = "", CrashWho = ""; public bool Startup; public int Crashes = -1, Hangs; public bool CrashCapped, CrashErr; }
         internal sealed class AppsCrashLog { public readonly List<string[]> Ev = new List<string[]>(); public bool Capped; public string Err = ""; }   /* Ev: { program's file name, its full path or "" } */
         const int AppsCrashMax = 600;
 
@@ -329,7 +329,7 @@ namespace AdeeboMeter
                     f.Startup = Startup.List().Any(it => AppPassport.StartsIt(me, it));
                     var cr = AppsReadCrashesShared();
                     if (cr != null && cr.Err != "") f.CrashErr = true;   /* 19 Dec PC review: a failed read is said, never "no crashes" */
-                    else if (cr != null) { f.Crashes = AppsCountCrashes(cr, exes, aa.Install != "" && Storage.OwnFolder(aa.Install) ? aa.Install : "", main); f.CrashCapped = cr.Capped; f.CrashWho = AppsCrashWho(cr, exes, aa.Install != "" && Storage.OwnFolder(aa.Install) ? aa.Install : "", main); }
+                    else if (cr != null) { f.Crashes = AppsCountCrashes(cr, exes, aa.Install != "" && Storage.OwnFolder(aa.Install) ? aa.Install : "", main); f.Hangs = AppsCountHangs(cr, exes, aa.Install != "" && Storage.OwnFolder(aa.Install) ? aa.Install : "", main); f.CrashCapped = cr.Capped; f.CrashWho = AppsCrashWho(cr, exes, aa.Install != "" && Storage.OwnFolder(aa.Install) ? aa.Install : "", main); }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps look: " + e.Message); }
                 try { BeginInvoke((Action)(() => { appsLooking.Remove(key); appsFacts[key] = f; if (tab == "apps") appsCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
@@ -384,13 +384,15 @@ namespace AdeeboMeter
                     if (field.Equals("AppPath", StringComparison.OrdinalIgnoreCase) || field.Equals("ExeFileName", StringComparison.OrdinalIgnoreCase)) { path = v; pathSure = true; if (!nameSure) name = file; }
                     else if (path == "" && file.Equals(name, StringComparison.OrdinalIgnoreCase)) path = v;
                 }
-                if (name != "") log.Ev.Add(new[] { name, path });
+                if (name != "") log.Ev.Add(new[] { name, path, System.Text.RegularExpressions.Regex.IsMatch(x, @"<EventID[^>]*>\s*1002\s*</EventID>") ? "hang" : "" });
             }
             return log;
         }
         // 19 Dec PC review: by the program's full path when the event has it - inside the app's own folder, or its own program -
         // so another app's Update.exe doesn't add to this one; by file name only when the event names no path
-        internal static int AppsCountCrashes(AppsCrashLog log, HashSet<string> exes, string install, string main) { return AppsCrashesOf(log, exes, install, main).Count(); }
+        internal static int AppsCountCrashes(AppsCrashLog log, HashSet<string> exes, string install, string main) { return AppsCrashesOf(log, exes, install, main).Count(e => e.Length < 3 || e[2] == ""); }
+        // "stopped responding" (Windows' event 1002) is not a crash: the program may have come back
+        internal static int AppsCountHangs(AppsCrashLog log, HashSet<string> exes, string install, string main) { return AppsCrashesOf(log, exes, install, main).Count(e => e.Length > 2 && e[2] == "hang"); }
         static IEnumerable<string[]> AppsCrashesOf(AppsCrashLog log, HashSet<string> exes, string install, string main)
         {
             string inDir = install != "" ? install.TrimEnd('\\') + "\\" : ""; bool byPath = inDir != "" || main != "";
@@ -608,10 +610,14 @@ namespace AdeeboMeter
                 if (f.Signer != "") facts.Add(string.Format(L.T("signed by {0}"), L.Iso(f.Signer))); else if (f.Exe != "") facts.Add(L.T("no signature in its file"));   /* no program found: nothing to say */
                 if (f.Startup) facts.Add(L.T("starts with Windows"));
                 if (f.CrashErr) facts.Add(L.T("couldn't read the crash log"));   /* 19 Dec PC review: not "no crashes" */
-                else if (f.Crashes >= 0) facts.Add(AppsCrashText(f.Crashes, f.CrashCapped) + (f.CrashWho != "" ? " (" + L.Iso(f.CrashWho) + ")" : ""));
+                else if (f.Crashes >= 0) facts.Add(AppsCrashText(f.Crashes, f.CrashCapped) + (f.Hangs == 0 ? "" : ", " + (f.Hangs == 1 ? L.T("stopped responding once") : L.F("stopped responding {0} times", f.Hangs.ToString(CultureInfo.CurrentCulture)))) + (f.CrashWho != "" ? " (" + L.Iso(f.CrashWho) + ")" : ""));
             }
             if (run != null) { appsDrawnLine = AppsRunText(run); facts.Insert(0, appsDrawnLine); appsLineAt = new RectangleF(x, y + 4 * S, w, 20 * S); }
-            if (a.Installed != DateTime.MinValue) facts.Add(string.Format(L.T("installed {0}"), L.Iso(a.Installed.ToString("d MMM yyyy", CultureInfo.CurrentCulture))));
+            if (a.Installed != DateTime.MinValue) 
+            {   /* 22 Dec (numbers): Windows writes this date again at each update - an app here since October was "installed 18 Dec" */
+                var first = a.Install != "" && Storage.OwnFolder(a.Install) ? Watch.FirstSeen(a.Install, a.Exe) : DateTime.MinValue; Func<DateTime, string> dt = t => L.Iso(t.ToString("d MMM yyyy", CultureInfo.CurrentCulture));
+                facts.Add(first != DateTime.MinValue && first.Date < a.Installed.Date ? L.F("first seen here {0}, last updated {1}", dt(first), dt(a.Installed)) : L.F("installed or updated {0}", dt(a.Installed)));
+            }
             g.DrawString(string.Join(" · ", facts), Draw.fSmall, sub, AppsM(new RectangleF(x + 26 * S, y + 4 * S, w - 26 * S, 20 * S), x, w), nf);   /* 19 Dec PC review: AppsM - Arabic reads from the right */
             y += 30 * S;
             long inst = a.Measured >= 0 ? a.Measured : -1, cache = a.Cache, logs = a.Logs, data = a.Data >= 0 ? Math.Max(0, a.Data - Math.Max(0, a.Cache) - Math.Max(0, a.Logs)) : -1;

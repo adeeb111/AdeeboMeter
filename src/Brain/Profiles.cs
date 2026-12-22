@@ -161,18 +161,44 @@ namespace AdeeboMeter
         static string FileOf(int year) { return Path.Combine(Ledger.Dir, "passport-" + year.ToString(CultureInfo.InvariantCulture) + ".csv"); }
         static string N(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", CultureInfo.InvariantCulture); }
         // date,network key,minutes,router middle,internet middle,internet slow 5%,loss %,problem minutes,label,internet minutes by ms
-        // (QA 21 Dec round 4, BUG-65: the last column - "ms:count;..." - lets a month's slowest 5% come from all its minutes)
+        // (QA 21 Dec round 4, BUG-65: "ms:count;..." lets a month's slowest 5% come from all its minutes)
+        // 22 Dec (numbers): problem minutes were every red minute, a busy PC's too (928 in two days, 11 of them the line's). Now
+        // only minutes with a measured line problem (LineBad), empty when the router's silence leaves it unknown; then the rule's
+        // number and, for this PC alone, the minutes only the PC was busy. A line without a rule number was counted the old way.
+        internal const int Rule = 2;
+        // a minute of the line's trouble: the router answered (home was fine), and checks past it were lost or slow for this network
+        internal static bool LineBad(double[] x, double usualNet = double.NaN)
+        {
+            if (x == null || x.Length < 12 || double.IsNaN(x[5]) || x[5] < 0) return false;
+            if (x[11] >= 30) return true;   /* 3 of the last 10 checks, as Situation.LossSeen asks */
+            double net = x[6]; if (double.IsNaN(net) || Situation.SlowLv(net, usualNet, Situation.NetAmber, Situation.NetRed, Situation.NetAmber) == 0) return false;
+            return x[5] <= Situation.RouterAmber || net - x[5] > Situation.NetAmber;
+        }
+        static bool PcBusy(double[] x) { return x[1] == 2 && (x[2] > 80 || x[3] > 90); }
+        // the line's minutes of one network's day; -1 = can't tell (checks were lost or slow, and the router never answered that day)
+        internal static int LineMinutes(List<double[]> rows, List<bool> vpn, double usualNet)
+        {
+            int bad = 0; bool router = false, trouble = false;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (vpn[i]) continue;   /* through a VPN the time is the VPN's too - not held against the provider */
+                var x = rows[i]; if (!double.IsNaN(x[5]) && x[5] >= 0) router = true;
+                if (LineBad(x, usualNet)) bad++; else if (x[11] >= 30 || x[6] > Situation.NetAmber) trouble = true;
+            }
+            return !router && trouble ? -1 : bad;
+        }
         internal static List<string> DayLines(DateTime d, History.Day day)
         {
-            var groups = new Dictionary<string, List<double[]>>();
-            for (int r = 0; r < day.M.Count && r < day.Net.Count; r++) { string key = day.Net[r]; if (key == "" || key == "offline") continue; List<double[]> l; if (!groups.TryGetValue(key, out l)) groups[key] = l = new List<double[]>(); l.Add(day.M[r]); }
+            var groups = new Dictionary<string, List<double[]>>(); var vpn = new Dictionary<string, List<bool>>();
+            for (int r = 0; r < day.M.Count && r < day.Net.Count; r++) { string key = day.Net[r]; if (key == "" || key == "offline") continue; List<double[]> l; if (!groups.TryGetValue(key, out l)) { groups[key] = l = new List<double[]>(); vpn[key] = new List<bool>(); } l.Add(day.M[r]); vpn[key].Add(r < day.Link.Count && (day.Link[r] ?? "").Contains("v")); }
             var lines = new List<string>();
             foreach (var g in groups)
             {
                 var rows = g.Value; Func<int, List<double>> col = c => rows.Select(x => x[c]).Where(x => !double.IsNaN(x) && x >= 0).ToList();
-                double loss = col(11).DefaultIfEmpty(double.NaN).Average(); int bad = rows.Count(x => x[1] == 2);
+                double loss = col(11).DefaultIfEmpty(double.NaN).Average(); double ug, un; Baseline.Usual(g.Key, out ug, out un);
+                int bad = LineMinutes(rows, vpn[g.Key], un), i0 = 0, busy = rows.Count(x => { bool v = vpn[g.Key][i0++]; return PcBusy(x) && (v || !LineBad(x, un)); });
                 string label = Baseline.LabelOf(g.Key).Replace(',', ' ');
-                lines.Add(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "," + g.Key.Replace(',', ' ') + "," + rows.Count + "," + N(NetProfile.Mid(col(5))) + "," + N(NetProfile.Mid(col(6))) + "," + N(NetProfile.P95(col(6))) + "," + N(loss) + "," + bad + "," + label + "," + Hist(col(6)));
+                lines.Add(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "," + g.Key.Replace(',', ' ') + "," + rows.Count + "," + N(NetProfile.Mid(col(5))) + "," + N(NetProfile.Mid(col(6))) + "," + N(NetProfile.P95(col(6))) + "," + N(loss) + "," + (bad < 0 ? "" : bad.ToString(CultureInfo.InvariantCulture)) + "," + label + "," + Hist(col(6)) + "," + Rule + "," + busy);
             }
             return lines;
         }
@@ -201,6 +227,7 @@ namespace AdeeboMeter
         public static void Roll()
         {
             if (!ClockGuard.Good) return;
+            foreach (var f in Files()) try { Recount(f); } catch (IOException e) { Program.Log("passport recount: " + e.Message); }
             foreach (var f in Files()) Merge(f, null);   /* 21 Dec (Tomas 1): a file the 1.1.9 test builds filled with the same days again and again */
             DateTime last = DateTime.Today.AddDays(-31), mark = Store.DayMark("passport-state.txt"); if (mark > last) last = mark;
             for (var d = last.AddDays(1); d < DateTime.Today; d = d.AddDays(1))
@@ -210,6 +237,22 @@ namespace AdeeboMeter
                 Store.SetDayMark("passport-state.txt", d);
             }
             try { foreach (var f in Files()) { int y; if (int.TryParse(Path.GetFileName(f).Substring(9, 4), out y) && y < DateTime.Today.Year - 1) File.Delete(f); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        internal static bool OldRule(string[] c) { int v; return c.Length < 11 || !int.TryParse(c[10], NumberStyles.Integer, CultureInfo.InvariantCulture, out v) || v < Rule; }
+        // days counted the old way are counted again from their minutes, while History still has them all; a day whose minutes
+        // are gone keeps its line as it is, and Months leaves its problem minutes out
+        internal static void Recount(string f)
+        {
+            var lines = File.ReadAllLines(f).ToList(); var fresh = new Dictionary<string, List<string>>(); bool any = false;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var c = lines[i].Split(','); DateTime d; double was;
+                if (c.Length < 9 || !OldRule(c) || !DateTime.TryParseExact(c[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d >= DateTime.Today || !double.TryParse(c[2], NumberStyles.Float, CultureInfo.InvariantCulture, out was)) continue;
+                List<string> now; if (!fresh.TryGetValue(c[0], out now)) { var day = History.Load(d); fresh[c[0]] = now = day == null ? new List<string>() : DayLines(d, day); }
+                foreach (var s in now) { var n = s.Split(','); double mins; if (n[1] == c[1] && double.TryParse(n[2], NumberStyles.Float, CultureInfo.InvariantCulture, out mins) && mins >= was) { if (n[8] == "") { n[8] = c[8]; } lines[i] = string.Join(",", n); any = true; } }
+            }
+            if (!any) return;
+            string tmp = Program.TmpFor(f); Program.WriteFlushed(tmp, lines, null); Program.ReplaceFile(tmp, f);
         }
         static string[] Files() { return Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "passport-????.csv") : new string[0]; }
         // one line a day and network, whatever the file or a second run brings: the last one written stays, in its first place
@@ -237,9 +280,11 @@ namespace AdeeboMeter
                 double mins = g.Sum(c => P(c[2])); Func<int, double> W = i => { var v = g.Where(c => !double.IsNaN(P(c[i]))).ToList(); double w = v.Sum(c => P(c[2])); return w > 0 ? v.Sum(c => P(c[i]) * P(c[2])) / w : double.NaN; };
                 Func<double, object> R = v => double.IsNaN(v) ? (object)"" : Math.Round(v, 1);
                 // QA 21 Dec round 4 (BUG-65): the month's slowest 5% over all its minutes; a month with older lines (no minute counts) says it is the slowest day's
+                var counted = g.Where(c => !OldRule(c)).ToList(); Func<int, double> sum = i => { var v = counted.Where(c => c.Length > i).Select(c => P(c[i])).Where(x => !double.IsNaN(x)).ToList(); return v.Count == 0 ? double.NaN : v.Sum(); };   /* no day counted by today's rule = empty, never 0 */
                 bool allMin = g.All(c => c.Length >= 10); double slow = allMin ? P95Hist(g.Select(c => c[9])) : g.Select(c => P(c[5])).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max();
                 res.Add(new Dictionary<string, object> { { "month", g.Key.Substring(0, 7) }, { "network", g.Select(c => c[8]).FirstOrDefault(x => x != "") ?? "" }, { "days_measured", (double)g.Count() }, { "hours_measured", Math.Round(mins / 60, 1) },
-                    { "router_ms", R(W(3)) }, { "internet_ms", R(W(4)) }, { "internet_slow_5pct_ms", R(slow) }, { "internet_slow_5pct_from", allMin ? "every minute of the month" : "the slowest day (lines from before 21 Dec 2026 keep only each day's figure)" }, { "loss_pct", R(W(6)) }, { "problem_minutes", (double)g.Sum(c => P(c[7])) } });
+                    { "router_ms", R(W(3)) }, { "internet_ms", R(W(4)) }, { "internet_slow_5pct_ms", R(slow) }, { "internet_slow_5pct_from", allMin ? "every minute of the month" : "the slowest day (lines from before 21 Dec 2026 keep only each day's figure)" }, { "loss_pct", R(W(6)) }, { "problem_minutes", R(sum(7)) },
+                    { "problem_minutes_are", "minutes the router answered but checks past it were lost (3 in 10 or more) or slow for this network; none measured through a VPN" }, { "problem_minutes_from_days", (double)counted.Count(c => c[7] != "") }, { "days_counted_the_old_way", (double)(g.Count() - counted.Count) }, { "pc_busy_minutes", R(sum(11)) } });
             }
             return res;
         }
@@ -437,18 +482,26 @@ namespace AdeeboMeter
         public static List<string[]> IspRows()
         {
             var rows = new List<string[]>();
-            var incs = Ledger.Incidents(DateTime.Now.AddDays(-30)).Where(i => ("," + i.Kinds + ",").Contains(",inet,") || ("," + i.Kinds + ",").Contains(",gw,")).ToList();
+            var incs = Ledger.Incidents(DateTime.Now.AddDays(-30)).Where(i => ("," + i.Kinds + ",").Contains(",inet,") && !("," + i.Kinds + ",").Contains(",gw,")).ToList();   /* 22 Dec (numbers): a router that fell silent is home's trouble, not the provider's */
             var pass = Passport.Months(2);
             if (incs.Count == 0 && pass.Count == 0) return rows;
             rows.Add(new[] { "-1", "YOUR RECORD · LAST 30 DAYS", "measured on this PC every minute, kept with the seconds around each problem", "", "h" });
             if (incs.Count > 0)
             {
-                var longest = incs.OrderByDescending(i => i.Last - i.Start).First(); int maj = incs.Count(i => i.Major);
-                rows.Add(new[] { maj > 0 ? "2" : "1", "Internet problems", incs.Count + (incs.Count == 1 ? " incident" : " incidents") + (maj > 0 ? " (" + maj + " major)" : "") + " · longest " + Math.Max(1, (int)Math.Round((longest.Last - longest.Start).TotalMinutes)) + " min on " + longest.Start.ToString("d MMM HH:mm", CultureInfo.InvariantCulture), "Each one keeps the seconds before, during and after it - History lists them; an AI assistant can read them (incidents).", "h" });
+                var only = incs.Where(i => i.Kinds == "inet").ToList();   /* an incident with other trouble in it (a busy PC) lasts longer than the internet's part */
+                var longest = only.OrderByDescending(i => i.Last - i.Start).FirstOrDefault(); int maj = incs.Count(i => i.Major);
+                rows.Add(new[] { maj > 0 ? "2" : "1", "Internet problems", incs.Count + (incs.Count == 1 ? " incident" : " incidents") + (maj > 0 ? " (" + maj + " major)" : "") + (longest == null ? "" : " · longest " + Math.Max(1, (int)Math.Round((longest.Last - longest.Start).TotalMinutes)) + " min on " + longest.Start.ToString("d MMM HH:mm", CultureInfo.InvariantCulture)), "Each one keeps the seconds before, during and after it - History lists them; an AI assistant can read them (incidents).", "h" });
             }
             foreach (var p in pass.Take(2))
-                rows.Add(new[] { "3", "Month " + p["month"] + (Convert.ToString(p["network"], CultureInfo.InvariantCulture) != "" ? " · " + p["network"] : ""), "internet " + p["internet_ms"] + " ms (slow 5%: " + p["internet_slow_5pct_ms"] + " ms) · loss " + p["loss_pct"] + "% · " + p["hours_measured"] + " h measured · " + p["problem_minutes"] + " problem minutes", "", "h" });
+                rows.Add(new[] { "3", "Month " + p["month"] + (Convert.ToString(p["network"], CultureInfo.InvariantCulture) != "" ? " · " + p["network"] : ""), "internet " + p["internet_ms"] + " ms (slow 5%: " + p["internet_slow_5pct_ms"] + " ms) · loss " + p["loss_pct"] + "% · " + p["hours_measured"] + " h measured" + Minutes(p), "", "h" });
             return rows;
+        }
+        // the provider's sum: the line's own minutes, and from how many days when some were counted the old way (never the PC's)
+        internal static string Minutes(Dictionary<string, object> p)
+        {
+            if (!(p["problem_minutes"] is double)) return "";
+            double n = (double)p["problem_minutes"], from = (double)p["problem_minutes_from_days"], all = (double)p["days_measured"];
+            return " · " + n.ToString("0", CultureInfo.InvariantCulture) + (n == 1 ? " minute" : " minutes") + " of trouble past the router" + (from < all ? " (counted on " + from.ToString("0", CultureInfo.InvariantCulture) + " of " + all.ToString("0", CultureInfo.InvariantCulture) + " days)" : "");
         }
     }
 }

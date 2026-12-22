@@ -1158,7 +1158,7 @@ namespace AdeeboMeter
             var firstPublic = hops.FirstOrDefault(h => h.Ip != "" && Watch.IsPublic(h.Ip)); IPAddress fp;
             if (firstPublic != null && IPAddress.TryParse(firstPublic.Ip, out fp) && !fp.Equals(a)) { rows.Add(R(3, "Record Route to your provider (" + fp + ")", "", "", "m")); rows.AddRange(PathTools.RecordRoute(fp)); }
             if (Online.On) { run.Status = L.T("How the internet reaches you..."); rows.AddRange(Online.ReachMe()); }
-            else rows.Add(R(3, "How the internet reaches you", "turn on Online lookups (Settings > Online lookups) to see the AS paths other networks use to reach you", "", "u"));
+            else rows.Add(R(3, "How the internet reaches you", "turn on Online lookups (Settings › Privacy & online lookups) to see the paths other networks use to reach you", "", "u"));
             string me = Online.On ? Online.MyIp() : "";
             rows.Add(R(3, "From the other side", "on a server you control:  mtr -rwc 20 " + (me != "" ? me : "<your public IP>") + "    or    tracepath " + (me != "" ? me : "<your public IP>"), "The only way to see every router on the way back is to trace from the far end toward you.", "i"));
             return rows;

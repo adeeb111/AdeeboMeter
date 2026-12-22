@@ -341,8 +341,8 @@ namespace AdeeboMeter
             Need(destCanvas, y);
         }
 
-        static readonly string[] HealthPoints = { L.T("How long since a restart, and whether Windows is waiting for one"), L.T("Memory and free disk space"), L.T("Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings") },
-            LivePoints = { L.T("Which apps and conversations use the most traffic"), L.T("Call quality (loss, jitter, MOS) and Wireshark's own warnings"), L.T("Stays on this PC - nothing is uploaded") };
+        static readonly string[] HealthPoints = { L.N("How long since a restart, and whether Windows is waiting for one"), L.N("Memory and free disk space"), L.N("Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings") },
+            LivePoints = { L.N("Which apps and conversations use the most traffic"), L.N("Call quality (loss, jitter, MOS) and Wireshark's own warnings"), L.N("Stays on this PC - nothing is uploaded") };
         void PaintHealth(Graphics g)
         {
             g.TranslateTransform(healthCanvas.AutoScrollPosition.X, healthCanvas.AutoScrollPosition.Y);
@@ -409,7 +409,7 @@ namespace AdeeboMeter
             var list = Outages.All(M, 7);   /* 1.1.8: every gap - the ones you made (or the PC slept through) in grey, not counted */
             using (var muted = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(AdeeboMeter.Kit.Sent("INTERNET OUTAGES · LAST 7 DAYS") + (Cfg.History ? "" : " · HISTORY IS OFF, SO ONLY THE LAST 2 HOURS"), Draw.fTiny, muted, x, y); y += 20 * S;
+                g.DrawString(AdeeboMeter.Kit.Sent("INTERNET OUTAGES · LAST 7 DAYS") + (Cfg.History ? "" : " · " + L.T("history is off, so only the last 2 hours")), Draw.fTiny, muted, x, y); y += 20 * S;
                 if (list.Count == 0) { g.DrawString(Cfg.NetSec == 0 ? L.T("The internet check is off in Settings, so outages can't be noticed.") : L.T("None - the internet answered every time AdeeboMeter checked."), Draw.fBody, muted, x, y); y += 26 * S; }
                 foreach (var o in list.Take(8))
                 {
@@ -461,7 +461,7 @@ namespace AdeeboMeter
                     {
                         g.DrawString(e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x, y + 4 * S);
                         Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
-                        using (var tb = new SolidBrush(e.Lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(e.Text, e.Lv == 2 ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(x + 96 * S, y + 2 * S, w - 200 * S, 20 * S), nowrap);
+                        using (var tb = new SolidBrush(e.Lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(EventShown(e.Text), e.Lv == 2 ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(x + 96 * S, y + 2 * S, w - 200 * S, 20 * S), nowrap);
                         var ks = g.MeasureString(e.Kind, Draw.fSmall); g.DrawString(e.Kind, Draw.fSmall, muted, x + w - ks.Width, y + 4 * S);
                         Hint(changesCanvas, new RectangleF(x + 76 * S, y, w - 76 * S, 26 * S), "kind." + e.Kind);
                         y += 26 * S; g.DrawLine(line, x, y, x + w, y);

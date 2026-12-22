@@ -218,8 +218,8 @@ namespace AdeeboMeter
                 if (bw > 20) return Need("Bandwidth", "an LTE carrier is at most 20 MHz - add carriers with aggregation");
                 if (bw != 1.4 && bw != 3 && bw != 5 && bw != 10 && bw != 15 && bw != 20) return Need("Bandwidth", "an LTE carrier is 1.4, 3, 5, 10, 15 or 20 MHz");   /* FRESH-008 */
                 double rb = bw == 1.4 ? 6 : bw * 5;
-                mbps = rb * 12 * 14000 * qm * layers * 0.75 / 1e6;
-                rows.Add(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "Resource blocks × 12 subcarriers × 14 symbols a millisecond × bits per symbol × layers, less ~25% for control, reference signals and coding.", "i"));
+                mbps = rb * 12 * 14000 * qm * layers * (qm == 8 ? 0.7284 : 0.75) / 1e6;   /* the largest block TS 36.213 allows: 97,896 bits a millisecond a layer for 256QAM on 100 blocks (391.6 Mbps with 4), 75,376 for 64QAM */
+                rows.Add(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "Resource blocks × 12 subcarriers × 14 symbols a millisecond × bits per symbol × layers, less about a quarter for control, reference signals and coding.", "i"));
                 rows.Add(R(3, "Carrier", F(bw, "0.#") + " MHz · " + F(rb, "0") + " resource blocks · " + layers + (layers == 1 ? " layer · " : " layers · ") + (1 << qm) + "QAM", "", "i"));
             }
             rows.Add(R(3, "What you'll see", "about " + F(mbps * 0.3, "0") + "-" + F(mbps * 0.6, "0") + " Mbps on a good day - the cell is shared and the signal is rarely perfect", "", "i"));
@@ -227,6 +227,12 @@ namespace AdeeboMeter
         }
 
         // ---------- Wi-Fi PHY rate by generation, channel width and streams (top MCS, short guard interval)
+        /* the weakest signal 802.11 asks a receiver to hold the top speed at: each doubling of the width needs 3 dB more */
+        static int WifiTopDbm(int gen, bool noMcs9, int w)
+        {
+            int at20 = gen == 7 ? -46 : gen == 6 ? -52 : gen == 5 ? (noMcs9 ? -59 : -57) : -64;
+            return at20 + (w == 20 ? 0 : w == 40 ? 3 : w == 80 ? 6 : w == 160 ? 9 : 12);
+        }
         public static List<string[]> WifiRate(string genText, string widthText, string ssText)
         {
             /* QA 21 Dec BUG-49: only real generations - "6.9" isn't Wi-Fi 6. Wi-Fi 6, wifi6e, 802.11ax, 11n and ax all read */
@@ -252,8 +258,8 @@ namespace AdeeboMeter
             var wrows = new List<string[]> {
                 R(0, "Link rate", F(phy, "0") + " Mbps", "Data subcarriers × bits per subcarrier (top MCS) × streams ÷ symbol time.", "i"),
                 R(3, "Real downloads", "about " + F(phy * 0.55, "0") + "-" + F(phy * 0.7, "0") + " Mbps close to the router - airtime, ACKs and sharing take the rest", "", "i"),
-                R(3, "Top MCS", (gen == 7 ? "4096-QAM 5/6" : gen == 6 ? "1024-QAM 5/6" : gen == 5 ? (noMcs9 ? "256-QAM 3/4" : "256-QAM 5/6") : "64-QAM 5/6") + " - needs a strong signal (about -55 dBm or better); further away it steps down", "", "i"),
-                R(3, "Wider isn't free", w >= 80 ? (w == 80 ? "an " : "a ") + w + " MHz channel is easier to clash with neighbours - 40 MHz is often faster in flats" : "few neighbours to clash with at " + w + " MHz", "", "i") };
+                R(3, "Top MCS", (gen == 7 ? "4096-QAM 5/6" : gen == 6 ? "1024-QAM 5/6" : gen == 5 ? (noMcs9 ? "256-QAM 3/4" : "256-QAM 5/6") : "64-QAM 5/6") + " - needs a strong signal (about " + WifiTopDbm(gen, noMcs9, w) + " dBm or better); further away it steps down", "", "i"),
+                R(3, "Wider isn't free", w >= 80 ? (w == 80 ? "an " : "a ") + w + " MHz channel is easier to clash with neighbours - 40 MHz is often faster in flats" : w == 40 ? "fine on 5 and 6 GHz; on 2.4 GHz a 40 MHz channel covers most of the band - use 20 MHz there" : "20 MHz clashes with the fewest neighbours", "", "i") };
             if (w8080) wrows.Insert(1, R(3, "Channel width", "80+80 MHz - two separate 80 MHz pieces, counted as 160 MHz", "", "i"));
             return wrows;
         }
@@ -445,7 +451,7 @@ namespace AdeeboMeter
                     int mo = 0; while (after(mo) < cap && mo <= 1200) mo++;
                     int warn = 0; while (after(warn) < cap * 0.8 && warn <= 1200) warn++;
                     Func<int, string> when = k => k <= 1 ? "a month or less" : k < 24 ? k + " months" : F(k / 12.0, "0.#") + " years";
-                    rows.Insert(0, R(mo <= 6 ? 2 : mo <= 18 ? 1 : 0, "Full in", mo > 1200 ? (gv == 0 ? "never - it isn't growing" : "over 100 years") : when(mo) + " · 80% in " + when(warn), "Order more at 80% - buying, shipping and migrating takes months.", "i"));
+                    rows.Insert(0, R(mo <= 6 ? 2 : mo <= 18 ? 1 : 0, "Full in", mo > 1200 ? (gv == 0 ? "never - it isn't growing" : "over 100 years") : when(mo) + (warn == 0 ? " · already 80% full or more" : " · 80% in " + when(warn)), (warn == 0 ? "Past the usual 80% mark: order more now" : "Order more at 80%") + " - buying, shipping and migrating takes months.", "i"));
                 }
             }
             return rows;

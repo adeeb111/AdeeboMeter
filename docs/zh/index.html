@@ -459,7 +459,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
    <h1><span data-i18n="Find out why your internet or PC is slow.">找出网络或电脑变慢的原因。</span></h1>
    <p class="v4slogan"><a href="/agents.html"><span data-i18n="Your PC. Your network. Human-readable. Agent-ready.">你的电脑。你的网络。人看得懂，AI 智能体用得上。</span></a></p>
    <div class="v4ctas"><a class="v4btn dl" href="https://github.com/adeeb111/AdeeboMeter/releases/latest"><svg class="i" viewbox="0 0 24 24"><use href="#v3-win"></use></svg><span data-i18n="Download for Windows">下载 Windows 版</span></a><a class="v4btn line" href="/zh/app.html"><svg class="i" viewbox="0 0 24 24"><use href="#v3-phone"></use></svg><span data-i18n="Open the phone app ↗" class="arr-ext">打开手机应用</span></a></div>
-   <ul class="v4trust"><li data-i18n="Free">免费</li><li data-i18n="No admin rights">无需管理员权限</li><li data-i18n="Never listens">不监听端口</li><li>无广告</li></ul>
+   <ul class="v4trust"><li data-i18n="Free">免费</li><li data-i18n="No admin rights">无需管理员权限</li><li data-i18n="No incoming connections">不接受传入连接</li><li>无广告</li></ul>
    <p class="locale-preview" data-i18n-preview data-i18n="Some content is still in English." hidden>部分内容仍为英文。</p>
   </div>
   <div class="v4stage">
@@ -468,9 +468,9 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
     <p class="say" data-i18n="Your PC is fine. Names aren&#x27;t answering.">电脑正常，域名解析没有应答。</p>
     <p class="why" data-i18n="The router answered in 2 ms. The DNS request timed out.">路由器在 2 ms 内应答，DNS 请求超时。</p>
     <ol class="chain"><li class="ok"><b data-i18n="This PC">本机</b><span data-i18n="✓ fine">✓ 正常</span></li><li class="ok"><b data-i18n="Router">路由器</b><span>✓ 2 ms</span></li><li class="wa"><b>DNS</b><span data-i18n="! timed out">! 超时</span></li><li class="no"><b data-i18n="Internet">互联网</b><span data-i18n="not checked">未检查</span></li></ol>
-    <div class="acts"><button type="button" data-sample="pic" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Save picture">保存图片</span></button><button type="button" class="pri" data-sample="isp" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Send to my ISP">发送给运营商</span></button></div>
+    <div class="acts"><button type="button" data-sample="pic" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Save picture">保存图片</span></button><button type="button" class="pri" data-sample="isp" aria-controls="am-sample" aria-expanded="false"><span data-i18n="Report for my provider">给网络运营商的报告</span></button></div>
     <div class="sample" id="am-sample" role="dialog" aria-labelledby="am-sample-t" hidden>
-     <div class="stop"><p class="st" id="am-sample-t"><span data-k="pic"><span data-i18n="This is the picture it saves.">这是它保存的图片。</span></span><span data-k="isp" hidden><span data-i18n="This is what it sends to your ISP.">这是它发送给运营商的内容。</span></span></p><button type="button" class="sx" aria-label="关闭" data-i18n-label="Close"><svg viewbox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+     <div class="stop"><p class="st" id="am-sample-t"><span data-k="pic"><span data-i18n="This is the picture it saves.">这是它保存的图片。</span></span><span data-k="isp" hidden><span data-i18n="This is the report you can send to your provider.">这是你可以发给运营商的报告。</span></span></p><button type="button" class="sx" aria-label="关闭" data-i18n-label="Close"><svg viewbox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
      <div class="sbody" data-k="pic">
       <div class="spic">
        <div class="sh1"><svg class="sl" viewbox="0 0 64 64" aria-hidden="true"><use href="#mark"></use></svg><b>AdeeboMeter</b></div>
@@ -558,7 +558,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
       <h2 class="h1">AdeeboMeter</h2>
       <p class="quote" style="margin:.6em 0 .5em;color:var(--blue)"><span data-i18n="Is it me or the network?">是电脑还是网络的问题？</span></p>
       <p class="lead">一个小而安静的 Windows 伴侣。一看就知道是你的 PC、你的 Wi-Fi、你的运营商、DNS 还是互联网出现了问题，以及如何解决。</p>
-      <p style="margin-top:1.4em;font-weight:600;color:var(--ink)">无需账号，无遥测，不监听入站。<br><span style="font-weight:400;color:var(--sub)">它发送的每个数据包都会被列出——你可以关闭每个数据包。</span></p>
+      <p style="margin-top:1.4em;font-weight:600;color:var(--ink)">无需账号。不跟踪。不接受来自网络的连接。<br><span style="font-weight:400;color:var(--sub)">它发送的每个数据包都会被列出——你可以关闭每个数据包。</span></p>
     </div>
     <div class="hide-m">
       <div class="widget" style="font-size:1.25em">
@@ -618,7 +618,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body">
     <div class="grid g5">
       <div class="card g"><div class="ic" style="background:var(--green)">¢</div><h3>一分钱的应用程序</h3><p>每分钟几十个小工作。任何重物只有在你注视它时才会运行，并自行停止。</p></div>
-      <div class="card b"><div class="ic" style="background:var(--blue)">◎</div><h3 data-i18n="Never listens">不监听端口</h3><p>没有服务器、账号或更新检查。它在每次启动时都会检查是否未打开侦听端口。</p></div>
+      <div class="card b"><div class="ic" style="background:var(--blue)">◎</div><h3 data-i18n="No incoming connections">不接受传入连接</h3><p>没有服务器、账号或更新检查。它在每次启动时都会检查是否未打开侦听端口。</p></div>
       <div class="card a"><div class="ic" style="background:var(--amber)">✓</div><h3 data-i18n="No admin rights">无需管理员权限</h3><p>仅Windows显示的是普通用户。如果 Windows 说“否”，则该部分根本不会显示。</p></div>
       <div class="card p"><div class="ic" style="background:var(--purple)">{}</div><h3>可阅读的源码</h3><p>纯 C#，由 Windows 内部的编译器构建。无需安装，无需隐藏。</p></div>
       <div class="card"><div class="ic" style="background:var(--ink)">☺</div><h3>一个同伴</h3><p>每条消息都有一个友好且简单的版本。笑话过后总会有解决办法。</p></div>
@@ -807,7 +807,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body" style="flex-direction:row;gap:2em;align-items:center">
     <div style="flex:1.1">
       <div class="grid g2">
-        <div class="card b"><h3>收音机</h3><p>精确接入点，2.4 / 5 / 6 GHz，通道， <b>宽度</b> (20–160 MHz)，Wi-Fi 生成，信号以 % 和 dBm 表示， <b>漫游帮助</b> (802.11k/v/r) — 从接入点自己的信标读取。</p></div>
+        <div class="card b"><h3>收音机</h3><p>精确接入点，2.4 / 5 / 6 GHz，通道， <b>宽度</b> (20–320 MHz)，Wi-Fi 生成，信号以 % 和 dBm 表示， <b>漫游帮助</b> (802.11k/v/r) — 从接入点自己的信标读取。</p></div>
         <div class="card a"><h3>还有谁在直播</h3><p>有多少接入点共享或重叠你的频道，以及空中的繁忙程度。</p></div>
         <div class="card"><h3>Windows的日记</h3><p>24 h内每次Wi-Fi下降，记录原因Windows； DHCP 麻烦。</p></div>
         <div class="card g"><h3 data-i18n="Cable">网线</h3><p>协商速度（100 Mb/s = 电缆故障标志）和 <b>查找交换机端口</b>：来自 LLDP/CDP 的交换机、端口、VLAN。没有发送任何内容。</p></div>
@@ -1028,7 +1028,7 @@ a.v5l:hover{transform:translateY(-2px);color:#fff}
   <div class="body">
     <h2 class="h1" style="color:#fff"><span data-i18n="Is it me or the network?">是电脑还是网络的问题？</span></h2>
     <p class="lead" style="margin-top:.8em;font-size:1.5em">现在你一看就知道了。</p>
-    <p style="margin-top:2em;font-size:1.15em">无需账号，无遥测，不监听入站。<br>它发送的每个数据包都会被列出——你可以关闭每个数据包。</p>
+    <p style="margin-top:2em;font-size:1.15em">无需账号。不跟踪。不接受来自网络的连接。<br>它发送的每个数据包都会被列出——你可以关闭每个数据包。</p>
     <p style="margin-top:2em" class="mono">adeebometer.com</p>
   </div>
   <div class="foot" style="color:#BFD4FF"><span>创建者： <b style="color:#fff">Adeeb Khan</b></span><span>24</span></div>

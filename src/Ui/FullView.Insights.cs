@@ -24,7 +24,7 @@ namespace AdeeboMeter
             return new Explain.Entry
             {
                 Friendly = day.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + ", " + new DateTime(2000, 1, 1, h, 0, 0).ToString("t", CultureInfo.CurrentCulture),
-                Cat = Explain.Other, Close = -1, Tag = pc ? L.T("The cause was this PC, not the internet.") : L.T("The worst thing logged in this hour:"),
+                Cat = Explain.Other, Close = -1, Tag = pc ? L.T("The worst thing logged in this hour, on this PC:") : L.T("The worst thing logged in this hour:"),
                 What = text, How = "", Why = "", Without = L.T("Click the square to replay that hour.")
             };
         }
@@ -71,14 +71,14 @@ namespace AdeeboMeter
             string net = Brain.NetLabel;
             var rows = new List<string[]>
             {
-                new[] { "Today", Usage.Mb(Usage.Today(null)) + (net != "" ? "  ·  " + Usage.Mb(Usage.Today(Brain.NetKey)) + " on " + net : "") },
-                new[] { "This month", Usage.Mb(Usage.Month(null)) + (Cfg.CapGB > 0 ? "  of " + Cfg.CapGB + " GB  (" + (Usage.Month(null) / 1000 / Cfg.CapGB * 100).ToString("0", CultureInfo.CurrentCulture) + "%)" : "") },
+                new[] { L.T("Today"), Usage.Mb(Usage.Today(null)) + (net != "" ? "  ·  " + L.F("{0} on {1}", Usage.Mb(Usage.Today(Brain.NetKey)), net) : "") },
+                new[] { L.T("This month"), Cfg.CapGB > 0 ? L.F("{0} of {1} GB ({2}%)", Usage.Mb(Usage.Month(null)), Cfg.CapGB, (Usage.Month(null) / 1000 / Cfg.CapGB * 100).ToString("0", CultureInfo.CurrentCulture)) : Usage.Mb(Usage.Month(null)) },
             };
-            var mbn = Usage.MonthByNetwork(); foreach (var r in mbn.Take(4)) rows.Add(new[] { "  " + Draw.Trunc(r[0], 26), Usage.Mb(Store.D(r[1])) + " down · " + Usage.Mb(Store.D(r[2])) + " up" });
-            if (mbn.Count > 4) rows.Add(new[] { "  " + string.Format(L.T("+{0} more"), mbn.Count - 4), Usage.Mb(mbn.Skip(4).Sum(r => Store.D(r[1]))) + " down · " + Usage.Mb(mbn.Skip(4).Sum(r => Store.D(r[2]))) + " up" });   /* 19 Dec (T57-1): the rest adds up to the total */
-            string normal = Baseline.Normal(Brain.NetKey);
-            if (normal != "") rows.Add(new[] { "What's normal here", normal });
-            rows.Add(new[] { L.T("Latency under load"), Bloat.Story() });
+            var mbn = Usage.MonthByNetwork(); foreach (var r in mbn.Take(4)) rows.Add(new[] { "  " + Draw.Trunc(r[0], 26), L.F("{0} down · {1} up", Usage.Mb(Store.D(r[1])), Usage.Mb(Store.D(r[2]))) });
+            if (mbn.Count > 4) rows.Add(new[] { "  " + string.Format(L.T("+{0} more"), mbn.Count - 4), L.F("{0} down · {1} up", Usage.Mb(mbn.Skip(4).Sum(r => Store.D(r[1]))), Usage.Mb(mbn.Skip(4).Sum(r => Store.D(r[2])))) });   /* 19 Dec (T57-1): the rest adds up to the total */
+            string normal = Baseline.Normal(Brain.NetKey, true);
+            if (normal != "") rows.Add(new[] { L.T("What's normal here"), normal });
+            rows.Add(new[] { L.T("Latency under load"), Bloat.Story(true) });
             y = InfoCard(g, "DATA USAGE AND WHAT'S NORMAL  ·  COUNTED ON THIS PC, NEVER SENT", rows, "hist.USAGE", x, y, w);
 
             // ---- after your calls (memory only)
@@ -115,6 +115,16 @@ namespace AdeeboMeter
             }
         }
         // { label, text, [level] } rows; the text wraps
+        // the "On Wi-Fi, gateway 10.0.0.1" line History keeps is English; it is shown in your language, and as "router" (old lines too)
+        static readonly System.Text.RegularExpressions.Regex NetLineRe = new System.Text.RegularExpressions.Regex(@"^On (.+?)(?:, (?:gateway|router) ([0-9a-fA-F.:%]+))?(, VPN up)?$");
+        internal static string EventShown(string t)
+        {
+            if (t == "No network connection") return L.T("No network connection");
+            var m = NetLineRe.Match(t ?? ""); if (!m.Success) return t;
+            string on = m.Groups[1].Value, gw = m.Groups[2].Value;
+            string s = gw == "" ? L.F("Connected by {0}", on) : L.F("Connected by {0}, router {1}", on, gw);
+            return m.Groups[3].Success ? s + " · " + L.T("VPN on") : s;
+        }
         float InfoCard(Graphics g, string title, List<string[]> rows, string key, float x, float y, float w)
         {
             float lw = 170 * S, tw = w - lw - 36 * S; var hs = rows.Select(r => Math.Max(28 * S, Math.Max(Draw.Measure(r[1], Draw.fBody, (int)tw).Height, Draw.Measure(r[0], Draw.fBody, (int)(lw - 8 * S)).Height) + 10 * S)).ToList();

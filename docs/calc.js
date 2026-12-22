@@ -31,8 +31,8 @@
     L("quic", "QUIC short header", "p", 25, "1 + connection ID (often 8) + packet number (1-4) + 16-byte tag; rides on UDP", true), L("rtp", "RTP", "p", 12, "voice / video; +4 per contributing source"), L("dns", "DNS header", "p", 12, ""),
     L("ipv4", "IPv4", "i", 20, "20 bytes without options"), L("ipv6", "IPv6", "i", 40, "40 bytes; extension headers add more"),
     L("wireguard", "WireGuard (outer IPv4)", "t", 60, "20 IPv4 + 8 UDP + 16 header + 16 tag"), L("wireguard6", "WireGuard (outer IPv6)", "t", 80, "40 IPv6 + 8 UDP + 16 header + 16 tag"),
-    L("ipsec", "IPsec ESP tunnel, AES-GCM", "t", 58, "20 outer IPv4 + 8 ESP + 8 IV + 2 trailer + 16 ICV + up to 3 padding (worst case 4-byte alignment)", true),
-    L("ipsec-natt", "IPsec ESP over NAT (UDP 4500)", "t", 66, "ESP tunnel + 8 UDP, used when there's NAT on the way", true), L("gre", "GRE (outer IPv4)", "t", 24, "20 outer IPv4 + 4 GRE; +4 with a key"),
+    L("ipsec", "IPsec ESP tunnel, AES-GCM", "t", 57, "20 outer IPv4 + 8 ESP + 8 IV + 2 trailer + 16 ICV + up to 3 padding (worst case 4-byte alignment)", true),
+    L("ipsec-natt", "IPsec ESP over NAT (UDP 4500)", "t", 65, "ESP tunnel + 8 UDP, used when there's NAT on the way", true), L("gre", "GRE (outer IPv4)", "t", 24, "20 outer IPv4 + 4 GRE; +4 with a key"),
     L("vxlan", "VXLAN (outer IPv4)", "t", 50, "20 IPv4 + 8 UDP + 8 VXLAN + 14 inner Ethernet"), L("gtpu", "GTP-U (mobile user plane)", "t", 36, "20 IPv4 + 8 UDP + 8 GTP; +4 with options"),
     L("sslvpn", "SSL VPN over TLS (typical)", "t", 82, "varies by product - 20 IPv4 + 20 TCP or 8 UDP/DTLS + record and tag; check the client's own MTU", true),
     L("pppoe", "PPPoE", "l", 8, "6 PPPoE + 2 PPP - DSL and many fibre links; leaves 1492 for IP"), L("vlan", "802.1Q VLAN tag", "f", 4, "outside the IP MTU; the switch must allow 1522-byte frames"),
@@ -376,8 +376,8 @@
     } else {
       if (bw > 20) return Need("Bandwidth", "an LTE carrier is at most 20 MHz - add carriers with aggregation");
       if (bw !== 1.4 && bw !== 3 && bw !== 5 && bw !== 10 && bw !== 15 && bw !== 20) return Need("Bandwidth", "an LTE carrier is 1.4, 3, 5, 10, 15 or 20 MHz");   /* FRESH-008 */
-      var rb = bw === 1.4 ? 6 : bw * 5; mbps = rb * 12 * 14000 * qm * layers * 0.75 / 1e6;
-      rows.push(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "Resource blocks × 12 subcarriers × 14 symbols a millisecond × bits per symbol × layers, less ~25% for control, reference signals and coding."));
+      var rb = bw === 1.4 ? 6 : bw * 5; mbps = rb * 12 * 14000 * qm * layers * (qm === 8 ? 0.7284 : 0.75) / 1e6;   /* as the PC: 391.6 Mbps is the most 4 layers of 256QAM carry */
+      rows.push(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "Resource blocks × 12 subcarriers × 14 symbols a millisecond × bits per symbol × layers, less about a quarter for control, reference signals and coding."));
       rows.push(R(3, "Carrier", F(bw, "0.#") + " MHz · " + F(rb, "0") + " resource blocks · " + layers + (layers === 1 ? " layer · " : " layers · ") + Math.pow(2, qm) + "QAM", ""));
     }
     rows.push(R(3, "What you'll see", "about " + F(mbps * 0.3, "0") + "-" + F(mbps * 0.6, "0") + " Mbps on a good day - the cell is shared and the signal is rarely perfect", ""));
@@ -400,8 +400,8 @@
     var phy = sc * bits * ss / sym / 1e6;
     var wrows = [R(0, "Link rate", F(phy, "0") + " Mbps", "Data subcarriers × bits per subcarrier (top MCS) × streams ÷ symbol time."),
       R(3, "Real downloads", "about " + F(phy * 0.55, "0") + "-" + F(phy * 0.7, "0") + " Mbps close to the router - airtime, ACKs and sharing take the rest", ""),
-      R(3, "Top MCS", (gen === 7 ? "4096-QAM 5/6" : gen === 6 ? "1024-QAM 5/6" : gen === 5 ? (noMcs9 ? "256-QAM 3/4" : "256-QAM 5/6") : "64-QAM 5/6") + " - needs a strong signal (about -55 dBm or better); further away it steps down", ""),
-      R(3, "Wider isn't free", w >= 80 ? (w === 80 ? "an " : "a ") + w + " MHz channel is easier to clash with neighbours - 40 MHz is often faster in flats" : "few neighbours to clash with at " + w + " MHz", "")];
+      R(3, "Top MCS", (gen === 7 ? "4096-QAM 5/6" : gen === 6 ? "1024-QAM 5/6" : gen === 5 ? (noMcs9 ? "256-QAM 3/4" : "256-QAM 5/6") : "64-QAM 5/6") + " - needs a strong signal (about " + (({ 4: -64, 5: noMcs9 ? -59 : -57, 6: -52, 7: -46 })[gen] + ({ 20: 0, 40: 3, 80: 6, 160: 9, 320: 12 })[w]) + " dBm or better); further away it steps down", ""),
+      R(3, "Wider isn't free", w >= 80 ? (w === 80 ? "an " : "a ") + w + " MHz channel is easier to clash with neighbours - 40 MHz is often faster in flats" : w === 40 ? "fine on 5 and 6 GHz; on 2.4 GHz a 40 MHz channel covers most of the band - use 20 MHz there" : "20 MHz clashes with the fewest neighbours", "")];
     if (w8080) wrows.splice(1, 0, R(3, "Channel width", "80+80 MHz - two separate 80 MHz pieces, counted as 160 MHz", ""));
     return wrows;
   }
@@ -523,7 +523,7 @@
     if (!isNaN(cap) && cap > 0) {
       if (cap <= now) rows.unshift(R(2, "Full", "already at or past " + ByteSize(cap), ""));
       else { var mo = 0; while (after(mo) < cap && mo <= 1200) mo++; var warn = 0; while (after(warn) < cap * 0.8 && warn <= 1200) warn++; var when = function (k) { return k <= 1 ? "a month or less" : k < 24 ? k + " months" : F(k / 12, "0.#") + " years"; };
-        rows.unshift(R(mo <= 6 ? 2 : mo <= 18 ? 1 : 0, "Full in", mo > 1200 ? (gv === 0 ? "never - it isn't growing" : "over 100 years") : when(mo) + " · 80% in " + when(warn), "Order more at 80% - buying, shipping and migrating takes months.")); }
+        rows.unshift(R(mo <= 6 ? 2 : mo <= 18 ? 1 : 0, "Full in", mo > 1200 ? (gv === 0 ? "never - it isn't growing" : "over 100 years") : when(mo) + (warn === 0 ? " · already 80% full or more" : " · 80% in " + when(warn)), (warn === 0 ? "Past the usual 80% mark: order more now" : "Order more at 80%") + " - buying, shipping and migrating takes months.")); }
     }
     return rows;
   }
@@ -792,11 +792,13 @@
     if (isNaN(s)) s = 0; if (isNaN(m)) m = 0; if (isNaN(r) || isNaN(y) || y < 1 || y > 60) return Need("Rate and years", "type e.g. 6% and 20 years");
     if (!Whole(y)) return Need("Years", "whole years, 1 to 60");   /* FRESH-033 */
     if (r <= -100) return Need("Rate", "has to be more than -100% a year");   /* FRESH-080 */
-    var yi = Math.trunc(y), bal = s, rr = r / 100 / 12; for (var yy = 1; yy <= yi; yy++) for (var mm = 0; mm < 12; mm++) bal = bal * (1 + rr) + m;
+    var yi = Math.trunc(y), bal = s, rr = Math.pow(1 + r / 100, 1 / 12) - 1; for (var yy = 1; yy <= yi; yy++) for (var mm = 0; mm < 12; mm++) bal = bal * (1 + rr) + m;
     if (!MFine(bal)) return Need("Rate", "at " + F(r, "0.##") + "% a year the result is too big to show - try a realistic rate (stocks have averaged under 10%)");
     var put = s + m * 12 * yi;
-    return [R(0, "After " + yi + (yi === 1 ? " year" : " years"), M(bal), "You put in " + M(put) + "; growth " + M(bal - put) + ". A steady " + F(r, "0.##") + "% a year is an assumption - real returns go up and down. " + Edu),
+    var crows = [R(0, "After " + yi + (yi === 1 ? " year" : " years"), M(bal), "You put in " + M(put) + "; growth " + M(bal - put) + ". A steady " + F(r, "0.##") + "% a year is an assumption - real returns go up and down. " + Edu),
       R(3, "Doubles about every", r > 0 ? F(72 / r, "0.#") + (F(72 / r, "0.#") === "1" ? " year" : " years") + " (rule of 72)" : "-", "")];
+    if (r > 0 && r <= 100) crows.push(R(3, "Quoted as compounded monthly?", "a bank's " + F(r, "0.##") + "% compounded monthly really grows " + F((Math.pow(1 + r / 1200, 12) - 1) * 100, "0.##") + "% a year - type that number for such an account", ""));
+    return crows;
   }
   function PctBack(pctText) {
     var bad = MUnread("Change", pctText); if (bad) return bad;
@@ -841,7 +843,24 @@
     rows.unshift(R(0, F(amt, "N2") + " " + u[0] + (u[0] === "bushel" ? " of " + crop : ""), u[1] === "v" ? "volume" : u[1] === "m" ? "weight" : "energy", u[0] === "bushel" ? "A bushel is a volume: by weight wheat and soybeans are 60 lb, corn 56 lb." : u[0] === "troy oz" ? "Gold and silver are priced per troy ounce (31.1 g), not the everyday ounce (28.3 g)." : ""));
     return rows;
   }
-  var Futures = [["WTI crude oil", 1000, "barrel", 0.01], ["Natural gas", 10000, "MMBtu", 0.001], ["Gold", 100, "troy oz", 0.10], ["Silver", 5000, "troy oz", 0.005], ["Copper", 25000, "lb", 0.0005], ["Corn", 5000, "bushel", 0.0025], ["Wheat", 5000, "bushel", 0.0025], ["Soybeans", 5000, "bushel", 0.0025]];
+  var Futures = [["WTI crude oil", 1000, "barrel", 0.01, "$", "75"], ["Natural gas", 10000, "MMBtu", 0.001, "$", "3.125"], ["Gold", 100, "troy oz", 0.10, "$", "2000"], ["Silver", 5000, "troy oz", 0.005, "$", "30"], ["Copper", 25000, "lb", 0.0005, "$", "4.25"], ["Corn", 5000, "bushel", 0.0025, "cents", "450"], ["Wheat", 5000, "bushel", 0.0025, "cents", "550"], ["Soybeans", 5000, "bushel", 0.0025, "cents", "1050"]];   /* as the PC: name, size, unit, tick in dollars, what quote pages show, a price as shown there */
+  /* as the PC: grains are quoted in cents a bushel ("450", and "450'2" is 450 and 2 eighths), the rest in dollars; the answer always says how the price was read */
+  function FuturesPrice(c, t) {
+    var o = { price: NaN, said: "", bare: String(t == null ? "" : t), err: null }, grain = !!c && c[4] === "cents", eighths = 0, cents = false;
+    if (grain) {
+      var e = /^([^'’]*[0-9])(?:\s*['’]\s*|-)([0-9])(?![0-9.,])(.*)$/.exec(o.bare);
+      if (e) { if (+e[2] > 7) { o.err = Need("Price", "\"" + MClip(t) + "\" - the digit after the mark is eighths of a cent, 0 to 7: 450'2 is 450 and 2/8 cents"); return o; } eighths = +e[2] / 8; o.bare = e[1] + e[3]; cents = true; }
+    }
+    var lead = o.bare.replace(/^\s*¢\s*/, "¢"), cut = lead.replace(/([0-9])\s*(?:¢|(?:cents?|c)\b)/gi, "$1").replace(/¢/g, ""); if (cut !== lead) { cents = true; o.bare = cut; }
+    if ((o.err = MUnread("Price", o.bare))) return o;
+    var v = P(o.bare); if (isNaN(v) || !c) return o;
+    var cur = MKey(o.bare).cur; if (v <= 0) { o.price = v; return o; }
+    if (cents && cur) { o.err = Need("Price", "\"" + MClip(t) + "\" says both dollars and cents - type " + c[5] + (grain ? " for cents, or $" + (+c[5] / 100).toFixed(2) : "")); return o; }
+    if (grain && cur && v >= 50) { o.err = Need("Price", "\"" + MClip(t) + "\" is more than any bushel costs - quote pages show " + c[0].toLowerCase() + " in cents: type " + MClip(o.bare.replace(/[^0-9.,]/g, "")) + " for cents, or the price in dollars"); return o; }
+    if (grain && !cur && !cents && v >= 30 && v < 50) { o.err = Need("Price", "\"" + MClip(t) + "\" could be cents or dollars a bushel - type " + MClip(o.bare.trim()) + " cents or $" + MClip(o.bare.trim())); return o; }
+    var inCents = cents || grain && !cur && v >= 50; if (inCents) { v += eighths; o.price = v / 100; } else o.price = v;
+    o.said = (inCents ? F(v, "#,##0.####") + " cents = " : "") + "$" + F(o.price, o.price >= 1000 ? "#,##0.00##" : "0.00####") + " a " + c[2]; return o;
+  }
   // the full names and the everyday names or symbols, each a whole word ("goldfish" isn't gold), the longest first
   var FutAlias = Futures.map(function (f) { return [f[0], f[0]]; }).concat([["wti", "WTI crude oil"], ["crude oil", "WTI crude oil"], ["crude", "WTI crude oil"], ["oil", "WTI crude oil"], ["cl", "WTI crude oil"], ["natgas", "Natural gas"], ["gas", "Natural gas"], ["ng", "Natural gas"], ["gc", "Gold"], ["si", "Silver"], ["hg", "Copper"], ["zc", "Corn"], ["zw", "Wheat"], ["soy", "Soybeans"], ["soybean", "Soybeans"], ["zs", "Soybeans"]]).sort(function (a, b) { return b[0].length - a[0].length; });
   function FutureOf(t) {
@@ -851,17 +870,18 @@
     return /[a-z0-9]/i.test(rest) ? null : Futures.filter(function (z) { return z[0] === hit[1]; })[0];
   }
   function FuturesCalc(contractText, priceText, countText, moveText) {
-    var bad = MUnread("Price", priceText, "Contracts", countText, "Move", moveText); if (bad) return bad;
-    var c = FutureOf(contractText), price = P(priceText), n = P(countText), mv = P(moveText);
+    var c = FutureOf(contractText), rd = FuturesPrice(c, priceText), bad = rd.err || MUnread("Contracts", countText, "Move", moveText); if (bad) return bad;
+    var price = rd.price, n = P(countText), mv = P(moveText); priceText = rd.bare;
     if (!c && !blank(contractText)) return Need("Contract", "\"" + MClip(contractText) + "\" isn't one I know - full-size " + Futures.map(function (z) { return z[0]; }).join(", "));
-    if (!c || isNaN(price)) return Need("Contract and price", "e.g. WTI crude oil at 75 a barrel");
-    var pk = MKey(priceText), pu = UnitOf(pk.per, "wheat"); if (pk.per && pk.per !== "unit" && (!pu || pu.u[0] !== c[2])) return Need("Price", c[0] + " is priced per " + c[2] + " - type that price, e.g. 75");
-    bad = MOnly("Price", priceText, KMoney + "(?: /.*)?", "e.g. 75", "Contracts", countText, "(?: contracts?)?", "e.g. 1", "Move", moveText, "%?(?: /.*)?", "a percent, e.g. 2%"); if (bad) return bad;
-    if (price <= 0) return Need("Price", "above 0 - e.g. 75 a barrel");
+    if (!c || isNaN(price)) return Need("Contract and price", "e.g. WTI crude oil at 75 a barrel, or corn at 450 cents a bushel");
+    var pk = MKey(priceText), pu = UnitOf(pk.per, "wheat"); if (pk.per && pk.per !== "unit" && (!pu || pu.u[0] !== c[2])) return Need("Price", c[0] + " is priced per " + c[2] + " - type that price, e.g. " + c[5]);
+    bad = MOnly("Price", priceText, KMoney + "(?: /.*)?", "e.g. " + c[5], "Contracts", countText, "(?: contracts?)?", "e.g. 1", "Move", moveText, "%?(?: /.*)?", "a percent, e.g. 2%"); if (bad) return bad;
+    if (price <= 0) return Need("Price", "above 0 - e.g. " + c[5] + (c[4] === "cents" ? " cents a " : " a ") + c[2]);
     if (blank(countText)) n = 1; else if (isNaN(n) || n < 1 || !Whole(n)) return Need("Contracts", "a whole number, 1 or more");   /* FRESH-037/083 */
     var size = c[1], tick = c[3]; if (!MFine(size * price * n, size * price * n * (isNaN(mv) ? 0 : mv) / 100)) return Need("Price and contracts", "too big to work out");
     var rows = [R(0, "One contract controls", F(size, "N0") + " " + c[2] + "s = " + M(size * price) + (n > 1 ? "  ·  " + n + " contracts: " + M(size * price * n) : ""), "You put up only a margin (often 5-15%), so gains and losses run on the whole value. " + Edu),
-      R(3, "Smallest move (one tick)", (tick < 0.01 ? "$" + F(tick, "0.####") : M(tick)) + " a " + c[2] + " = " + M(tick * size * n), ""), R(3, "A $1 move in price", M(size * n), "")];
+      R(3, "Price read as", rd.said, c[4] === "cents" ? "Quote pages show " + c[0].toLowerCase() + " in US cents a bushel; 450'2 means 450 and 2/8 cents." : "Quote pages show " + (c[0].indexOf("WTI") === 0 ? c[0] : c[0].toLowerCase()) + " in US dollars a " + c[2] + "."),
+      R(3, "Smallest move (one tick)", c[4] === "cents" ? "1/4 cent a " + c[2] + " = " + M(tick * size * n) : (tick < 0.01 ? "$" + F(tick, "0.####") : M(tick)) + " a " + c[2] + " = " + M(tick * size * n), ""), c[4] === "cents" ? R(3, "A 1 cent move in price", M(size * n / 100), "") : R(3, "A $1 move in price", M(size * n), "")];
     if (!isNaN(mv)) rows.splice(1, 0, R(1, "A " + Pc(mv) + " move", M(size * price * n * mv / 100), ""));
     return rows;
   }

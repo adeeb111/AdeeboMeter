@@ -236,7 +236,7 @@ namespace AdeeboMeter
             new[] { "morning-health", "daily 08:00", "Internet, PC, storage and security in one report.",
                 "# Morning health - the router, the internet, names, then the PC, its space and its security\nping $GATEWAY 10\nif [ $LEVEL -ge 2 ]; then\n  echo \"Your router isn't answering well - restart it, then run this again\"\nelse\n  ping 1.1.1.1 10\n  dig example.com\nfi\nmypc\nspace\npcsecure\n" },
             new[] { "weekly-isp-report", "weekly fri 17:00", "Your provider's week: dropouts, delay and speed.",
-                "# Weekly ISP report - the month so far, and a speed test now\nmonth\nspeedtest\n" },
+                "# Weekly provider report - the month so far, and a speed test now\nmonth\nspeedtest\n" },
             new[] { "game-ready", "game", "Delay, loss and what runs in the background.",
                 "# Game ready - right after a game starts\nprematch\nbg\n" },
             new[] { "call-ready", "call", "Internet, Teams' path and your headset before a call.",
@@ -255,7 +255,7 @@ namespace AdeeboMeter
                 "# Graphics memory full - who holds it\ngpustat who\ngpustat\nhwinfo mem\n" },
             new[] { "why-did-it-drop", "drop", "Router, internet and names right after a dropout.",
                 "# Why did it drop? - right after History records a dropout\nping $GATEWAY 10\nif [ $LEVEL -ge 2 ]; then\n  echo \"The router stopped answering - the problem is at home\"\nelse\n  ping 1.1.1.1 10\n  dig example.com\nfi\nroams\n" } };
-        public static string ReadyTitle(string name) { switch (name) { case "morning-health": return "Morning health"; case "weekly-isp-report": return "Weekly ISP report"; case "game-ready": return "Game ready"; case "call-ready": return "Call ready"; case "storage-guard": return "Storage guard"; case "security-evening": return "Security evening"; case "vpn-before-after": return "VPN before and after"; case "why-did-it-drop": return "Why did it drop?"; case "lag-spike": return "Lag spike"; case "call-trouble": return "Call trouble"; case "gpu-memory-full": return "Graphics memory full"; } return name; }
+        public static string ReadyTitle(string name) { switch (name) { case "morning-health": return "Morning health"; case "weekly-isp-report": return "Weekly provider report"; case "game-ready": return "Game ready"; case "call-ready": return "Call ready"; case "storage-guard": return "Storage guard"; case "security-evening": return "Security evening"; case "vpn-before-after": return "VPN before and after"; case "why-did-it-drop": return "Why did it drop?"; case "lag-spike": return "Lag spike"; case "call-trouble": return "Call trouble"; case "gpu-memory-full": return "Graphics memory full"; } return name; }
         // a copy of a ready-made flow under a free name; returns its name
         public static string UseReady(string id)
         {
@@ -283,6 +283,8 @@ namespace AdeeboMeter
         static St Mut(string name) { return Mut(name, DateTime.Now); }
         static St Mut(string name, DateTime seen) { St s; if (!state.TryGetValue(name, out s)) { s = new St { Seen = seen }; state[name] = s; } return s; }
         public static void Ran(string name, int lv, string said) { lock (k) { LoadState(); var s = Mut(name); s.Last = DateTime.Now; s.Lv = lv; s.Said = said ?? ""; SaveState(); } Ver++; }
+        // a deleted flow's last run goes with it: a new flow with the same name hasn't run yet (22 Dec)
+        public static void ForgetState(string name) { lock (k) { Forget(name); LoadState(); if (state.Remove(name)) SaveState(); } Ver++; }
         internal static void ResetForTest() { lock (k) { state = new Dictionary<string, St>(StringComparer.OrdinalIgnoreCase); running.Clear(); pending.Clear(); extra.Clear(); busyHeld.Clear(); gaveUpDay.Clear(); } }
 
         // the next time a timed flow runs (MinValue: on an event, or by hand)
@@ -447,6 +449,7 @@ namespace AdeeboMeter
             if (r.Stopped) return "stopped";
             /* QA r3 BUG-37: the run itself failed with no step to show it (exit 2, nothing recorded) - never "all fine" */
             if (r.Worst >= 2) return "didn't work" + (r.Exit != 0 ? " (exit code " + r.Exit.ToString(CultureInfo.InvariantCulture) + ")" : "");
+            if (r.Steps.All(z => z.State == -1 || z.State == 4) && r.Output.Trim() == "") return "nothing to run";   /* 22 Dec (Mika): an empty flow measured nothing */
             return "all fine";
         }
         public static Dictionary<string, object> Json(Rec r)

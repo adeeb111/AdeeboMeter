@@ -299,7 +299,7 @@ namespace AdeeboMeter
                         Theme.Fill(g, mr, Kit.RBtn * S, Theme.Amber); using (var wb = new SolidBrush(Theme.OnColor(Theme.Amber))) g.DrawString(mk, Draw.fBodyB, wb, mr.X + 14 * S, mr.Y + (34 * S - ms.Height) / 2);
                         ActNamed(pointsCanvas, mr, delegate { MakeAwardCard(); }, mk);
                     }
-                    if (!Cfg.Points) g.DrawString(L.T("Earning is off (Settings › Points) - your points are kept."), Draw.fSmall, sub, x + 18 * S, y + 46 * S);
+                    if (!Cfg.Points) g.DrawString(L.T("Earning is off (Settings › General). Your points are kept."), Draw.fSmall, sub, x + 18 * S, y + 46 * S);
                     else
                     {
                         float bw = Math.Min(360 * S, w - 36 * S), frac = next == "" ? 1f : 1f - (float)left / Math.Max(1, left + total - RankFloor(total));

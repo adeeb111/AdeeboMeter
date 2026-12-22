@@ -45,7 +45,7 @@ namespace AdeeboMeter
         static string Ago(DateTime t)
         {
             var s = DateTime.Now - t; if (t == DateTime.MinValue) return "";
-            return s.TotalMinutes < 2 ? "just now" : s.TotalHours < 1 ? (int)s.TotalMinutes + " min ago" : s.TotalDays < 1 ? (int)s.TotalHours + " h ago" : (int)s.TotalDays + (s.TotalDays < 2 ? " day ago" : " days ago");
+            return s.TotalMinutes < 2 ? "just now" : s.TotalHours < 1 ? (int)s.TotalMinutes + " min ago" : s.TotalDays < 1 ? (int)s.TotalHours + " h ago" : PcMore.DaysText(t, DateTime.Now);
         }
         internal static bool Laptop() { try { return System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus != System.Windows.Forms.BatteryChargeStatus.NoSystemBattery; } catch (Exception) { return false; } }
         public static object TestPc() { return new N { Id = "pc", K = "laptop", Name = "This PC", Sub = "192.168.1.50", Ms = "Wi-Fi" }; }

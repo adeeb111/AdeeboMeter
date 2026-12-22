@@ -104,11 +104,16 @@ namespace AdeeboMeter
         internal static string WindowTitle() { return "AdeeboMeter - " + L.T(Program.Tagline); }
         // every caption that was a translation goes to the new language now - buttons made while another language was on
         // (My PC's buttons, Back to corner) kept it until a restart, and going back to the language it started in offered none
+        sealed class RelabelKey { public string En = "", Shown = ""; }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, RelabelKey> relabelKeys = new System.Runtime.CompilerServices.ConditionalWeakTable<Control, RelabelKey>();
         internal static void Relabel(Control c, Dictionary<string, string> back)
         {
             // review 5 Dec (tester): from English there's no table to go back through (back is empty) - the caption itself is the
             // English key; before, English -> French left "Back to corner" and the tabs in English
-            string en = c.Text; if (!string.IsNullOrEmpty(en) && !(c is TextBoxBase) && (back.Count == 0 || back.TryGetValue(c.Text, out en))) c.Text = L.T(en);
+            // 22 Dec (R119 Mika): two English texts can share one translation ("Ask", "ask") - the English a caption had is kept with it
+            string en = c.Text, kept; RelabelKey rk; relabelKeys.TryGetValue(c, out rk); kept = rk != null && rk.Shown == c.Text ? rk.En : null;
+            if (!string.IsNullOrEmpty(en) && !(c is TextBoxBase) && (kept != null ? (en = kept) != "" : back.Count == 0 || back.TryGetValue(c.Text, out en)))
+            { c.Text = L.T(en); if (rk == null) { rk = new RelabelKey(); relabelKeys.Add(c, rk); } rk.En = en; rk.Shown = c.Text; }
             foreach (Control k in c.Controls) Relabel(k, back);
         }
 

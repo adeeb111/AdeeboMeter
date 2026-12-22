@@ -87,7 +87,7 @@ namespace AdeeboMeter
                 {
                     if (Locked(t.Id, i)) continue;
                     string inp = t.Inputs[i]; int dash = inp.IndexOf(" - ", StringComparison.Ordinal);
-                    ins.Add(new Dictionary<string, object> { { "label", dash > 0 ? inp.Substring(0, dash) : inp }, { "hint", dash > 0 ? inp.Substring(dash + 3) : "" }, { "default", RemoteDefault(t.Id, i) } });
+                    ins.Add(new Dictionary<string, object> { { "label", dash > 0 ? inp.Substring(0, dash) : inp }, { "hint", dash > 0 ? inp.Substring(dash + 3) : "" }, { "default", RemoteDefault(t.Id, i) }, { "needed", i == 0 && RemoteDefault(t.Id, i) == "" && ToolNeeds(t) } });
                 }
                 /* 21 Dec (MCP audit): when to use it and what it returns, and what it changes - an assistant picked by title alone */
                 string ch = ToolChanges(t.Id) ?? "none", chw = ToolChangesWhen(t.Id);
@@ -95,6 +95,8 @@ namespace AdeeboMeter
             }
             return list;
         }
+        // the Terminal's rule and an assistant's: the first box must be filled unless it says optional or empty
+        static bool ToolNeeds(Tool t) { return t.Inputs.Length > 0 && t.Inputs[0] != "" && t.Inputs[0].IndexOf("optional", StringComparison.OrdinalIgnoreCase) < 0 && t.Inputs[0].IndexOf("empty", StringComparison.OrdinalIgnoreCase) < 0; }
         internal static bool McpHeavy(string id) { return RemoteHeavy.Contains(id); }
         // the phone's own flows (it walks the person through them): offered to the phone, never to an assistant's run_check -
         // so list_checks doesn't list them either (21 Dec MCP audit: feltslow was listed, then refused)

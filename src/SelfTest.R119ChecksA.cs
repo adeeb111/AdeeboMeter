@@ -123,7 +123,7 @@ namespace AdeeboMeter
                 g = go(mon(80, true, "never"), double.NaN, 20, quiet); if (g.Lv != 0 || g.Finding.Contains("isn't answering at all")) bad.Add("a router that ignores ping: " + g.Lv + " " + g.Finding);
                 g = go(mon(80, false, "answered"), double.NaN, double.NaN, quiet); if (g.Lv != 2 || !g.Finding.StartsWith("Your router isn't answering at all", StringComparison.Ordinal) || g.Finding.Contains("Wi-Fi")) bad.Add("router and internet silent on a cable: " + g.Lv + " " + g.Finding);
                 g = go(mon(80, true, "answered"), 90, 110, quiet); if (g.Lv != 2 || !g.Finding.Contains("on the Wi-Fi")) bad.Add("slow first hop: " + g.Finding);
-                g = go(mon(80, true, "answered"), 3, 400, quiet); if (g.Lv != 2 || !g.Finding.Contains("beyond the router")) bad.Add("slow past the router: " + g.Finding);
+                g = go(mon(80, true, "answered"), 3, 400, quiet); if (g.Lv != 2 || !g.Finding.Contains("past your router")) bad.Add("slow past the router: " + g.Finding);
                 var x2 = mon(80, true, "answered"); for (int i = 0; i < 20; i++) x2.Dns.Add(600); g = go(x2, 3, 20, quiet); if (g.Lv != 1 || !g.Finding.Contains("name lookups")) bad.Add("slow DNS: " + g.Finding);
                 g = go(mon(80, true, "answered"), 3, 20, new PcRecord.Capture { Who = "pc", Lv = 2, Text = "this PC.", Cause = "the disk was busy" }); if (g.Lv != 2 || g.Finding != "this PC.") bad.Add("this PC: " + g.Finding);
                 var ro = new GuideRun(); Investigate.Slow(mon(80, true, "never"), ro, double.NaN, quiet); if (ro.Lv != 3) bad.Add("checks off: " + ro.Lv + " " + ro.Finding);

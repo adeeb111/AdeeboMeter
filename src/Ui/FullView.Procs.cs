@@ -70,7 +70,7 @@ namespace AdeeboMeter
             } finally { __bz.End(); } });
         }
         static readonly List<Conn> ConnUnread = new List<Conn>();
-        static readonly string[] ConnReading = { "Connections", "reading..." }, ConnNone = { "Connections", "none right now - it isn't using the network" }, ConnMore = { "", "... and more - Monitor › Connections shows them all" };
+        static readonly string[] ConnReading = { "Connections", "reading..." }, ConnNone = { "Connections", "none right now - it isn't using the network" }, ConnMore = { "", "... and more. My Security › Connections shows them all" };
         static List<string[]> ConnRows(List<Conn> l)
         {
             var rows = new List<string[]>();

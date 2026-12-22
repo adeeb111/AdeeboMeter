@@ -223,7 +223,7 @@ namespace AdeeboMeter
                     if (!DateTime.TryParse(resp.Headers["Date"], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out srv)) { rows.Add(R(1, "Clock", "the server sent no time", "", "u")); return rows; }
                     double off = (DateTime.UtcNow - srv).TotalSeconds - half;
                     int lv = Math.Abs(off) > 300 ? 2 : Math.Abs(off) > 60 ? 1 : 0;
-                    rows.Add(R(lv, "Your clock", Math.Abs(off) < 2 ? "right (within a second or two)" : (off > 0 ? "ahead by " : "behind by ") + Dur(Math.Abs(off)), lv == 0 ? "" : "Certificates and company sign-in (Kerberos) fail when the clock is more than about 5 minutes off. Settings > Time > Sync now.", "m"));
+                    rows.Add(R(lv, "Your clock", Math.Abs(off) < 2 ? "right (within a second or two)" : (off > 0 ? "ahead by " : "behind by ") + Dur(Math.Abs(off)), lv == 0 ? "" : "Certificates and company sign-in (Kerberos) fail when the clock is more than about 5 minutes off. Windows Settings › Time & language › Date & time › Sync now.", "m"));
                 }
             }
             catch (Exception e) { rows.Add(R(1, "Clock", "couldn't compare: " + Draw.Trunc(e.Message, 60), "", "u")); }

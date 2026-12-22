@@ -170,7 +170,7 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool GetVolumeInformationW(string root, IntPtr name, int nameLen, out uint serial, out uint maxLen, out uint flags, IntPtr fs, int fsLen);
         // SH-S11: a volume Windows marks read-only (FILE_READ_ONLY_VOLUME) - a locked SD card, a write-protected stick, a mounted ISO
         static bool ReadOnlyVol(string root) { uint sn, ml, fl; try { return GetVolumeInformationW(root, IntPtr.Zero, 0, out sn, out ml, out fl, IntPtr.Zero, 0) && (fl & 0x00080000) != 0; } catch (EntryPointNotFoundException) { return false; } }
-        static string LoadText(string sep) { var l = LoadAvg(); return string.Join(sep, l.Select(v => double.IsNaN(v) ? "0.00" : v.ToString("0.00", CultureInfo.InvariantCulture))); }
+        static string LoadText(string sep) { var l = LoadAvg(); return string.Join(sep, l.Select(v => double.IsNaN(v) ? "-" : v.ToString("0.00", CultureInfo.InvariantCulture))); }
         static DateTime BootTime() { try { return DateTime.Now - TimeSpan.FromMilliseconds(Native.GetTickCount64()); } catch (EntryPointNotFoundException) { return DateTime.Now; } }
 
         // ---------- sessions (who, w, uptime's user count) - #17: real sessions and real logon times, from Windows' own list
@@ -211,7 +211,7 @@ namespace AdeeboMeter
         string UptimeLine()
         {
             var up = DateTime.Now - BootTime(); int users = Math.Max(1, Sessions().Count);
-            return " " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " up " + (up.Days > 0 ? up.Days + " day" + (up.Days == 1 ? "" : "s") + ", " : "") + up.Hours.ToString("00", CultureInfo.InvariantCulture) + ":" + up.Minutes.ToString("00", CultureInfo.InvariantCulture) + ",  " + users + " user" + (users == 1 ? "" : "s") + ",  load average: " + LoadText(", ");
+            return " " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " up " + (up.Days > 0 ? up.Days + " day" + (up.Days == 1 ? "" : "s") + ", " : "") + up.Hours.ToString("00", CultureInfo.InvariantCulture) + ":" + up.Minutes.ToString("00", CultureInfo.InvariantCulture) + ",  " + users + " user" + (users == 1 ? "" : "s") + ",  load average: " + (LoadAvg().All(double.IsNaN) ? "not measured yet (counting starts now - ask again in 5 s)" : LoadText(", "));   /* 22 Dec: it said 0.00 under a busy processor */
         }
         int Who(bool w, ShCtx c)
         {
@@ -546,14 +546,17 @@ namespace AdeeboMeter
         // ---------- network: addresses, routes, sockets
         int Ip(List<string> a, ShCtx c)
         {
+            /* 22 Dec: an option it doesn't have is said; it was passed over and -j gave text */
+            bool json = a.Remove("-j") | a.Remove("-json") | a.Remove("--json"); string fam = a.Remove("-4") ? "inet" : a.Remove("-6") ? "inet6" : ""; string bad = a.FirstOrDefault(z => z.StartsWith("-", StringComparison.Ordinal) && z != "-s" && z != "-c" && z != "-color");
+            if (bad != null) { Err(c, "ip: " + bad + " isn't here - this ip knows -s, -4, -6 and -j (JSON)"); return 2; }
             bool stats = a.Contains("-s"); string sub = a.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal)) ?? "addr";
-            switch (sub) { case "a": case "addr": case "address": return IpAddr(c, null, stats); case "l": case "link": return IpAddr(c, "link", stats); case "r": case "route": case "ro": return IpRoute(c); case "n": case "neigh": case "neighbour": case "neighbor": return ToolAs("arp", new List<string>(), c, null); }
+            switch (sub) { case "a": case "addr": case "address": return IpAddr(c, null, stats, json, fam); case "l": case "link": return IpAddr(c, "link", stats, json, fam); case "r": case "route": case "ro": if (fam == "inet6") { Err(c, "ip route: only IPv4 routes are read here"); return 3; } return IpRoute(c, json); case "n": case "neigh": case "neighbour": case "neighbor": if (json || fam != "") { Err(c, "ip neigh: no -j, -4 or -6 here - arp --json gives the same list as JSON"); return 2; } return ToolAs("arp", new List<string>(), c, null); }
             Err(c, "ip: try  ip a · ip -s link · ip route · ip neigh"); return 2;
         }
         // #80: the MTU from IPv6 when there's no IPv4, link/none for an interface with no hardware address, counters only with -s
-        int IpAddr(ShCtx c, string mode, bool stats)
+        int IpAddr(ShCtx c, string mode, bool stats, bool json, string fam)
         {
-            int n = 0;
+            int n = 0; var all = new List<object>();
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
             {
                 IPInterfaceProperties ip; try { ip = ni.GetIPProperties(); } catch (NetworkInformationException) { continue; }
@@ -561,23 +564,31 @@ namespace AdeeboMeter
                 try { var v4 = ip.GetIPv4Properties(); if (v4 != null) { idx = v4.Index; mtu = v4.Mtu; } } catch (NetworkInformationException) { }
                 if (mtu <= 0) try { var v6 = ip.GetIPv6Properties(); if (v6 != null) { if (idx < 0) idx = v6.Index; mtu = v6.Mtu; } } catch (NetworkInformationException) { }
                 bool up = ni.OperationalStatus == OperationalStatus.Up; var hw = ni.GetPhysicalAddress().GetAddressBytes(); string mac = string.Join(":", hw.Select(b => b.ToString("x2")));
+                if (json)
+                {
+                    bool lo = ni.NetworkInterfaceType == NetworkInterfaceType.Loopback; var d = new Dictionary<string, object> { { "ifindex", idx >= 0 ? (object)(double)idx : null }, { "ifname", ni.Name }, { "flags", (up ? new[] { "UP", "LOWER_UP" } : new string[0]).Cast<object>().ToList() }, { "mtu", mtu > 0 ? (object)(double)mtu : null }, { "operstate", up ? "UP" : "DOWN" }, { "link_type", lo ? "loopback" : hw.Length == 0 ? "none" : "ether" }, { "address", lo ? "00:00:00:00:00:00" : mac }, { "description", ni.Description } };
+                    if (mode != "link") d["addr_info"] = ip.UnicastAddresses.Where(ua => fam == "" || (ua.Address.AddressFamily == AddressFamily.InterNetworkV6) == (fam == "inet6")).Select(ua => (object)new Dictionary<string, object> { { "family", ua.Address.AddressFamily == AddressFamily.InterNetworkV6 ? "inet6" : "inet" }, { "local", ua.Address.ToString().Split('%')[0] }, { "prefixlen", (double)PrefixOf(ua) }, { "scope", ua.Address.IsIPv6LinkLocal ? "link" : IPAddress.IsLoopback(ua.Address) ? "host" : "global" } }).ToList();
+                    if (stats) try { var st = ni.GetIPStatistics(); d["stats64"] = new Dictionary<string, object> { { "rx", new Dictionary<string, object> { { "bytes", (double)st.BytesReceived }, { "packets", (double)st.UnicastPacketsReceived }, { "errors", (double)st.IncomingPacketsWithErrors }, { "dropped", (double)st.IncomingPacketsDiscarded } } }, { "tx", new Dictionary<string, object> { { "bytes", (double)st.BytesSent }, { "packets", (double)st.UnicastPacketsSent }, { "errors", (double)st.OutgoingPacketsWithErrors }, { "dropped", (double)st.OutgoingPacketsDiscarded } } } }; } catch (NetworkInformationException) { d["stats64"] = null; }
+                    all.Add(d); continue;
+                }
                 O(c, (++n) + ": ", ShFg); O(c, ni.Name, ShCyan); OL(c, ": <" + (up ? "UP,LOWER_UP" : "DOWN") + ">" + (mtu > 0 ? " mtu " + mtu : "") + " state " + (up ? "UP" : "DOWN") + "  (" + ni.NetworkInterfaceType + (idx >= 0 ? ", if " + idx : "") + ")", up ? ShFg : ShDim);
                 OL(c, "    " + (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback ? "link/loopback 00:00:00:00:00:00" : hw.Length == 0 ? "link/none" : "link/ether " + mac) + "  " + ni.Description, ShDim);
                 if (mode != "link")
                     foreach (var ua in ip.UnicastAddresses)
                     {
-                        bool v6 = ua.Address.AddressFamily == AddressFamily.InterNetworkV6; int pl = 0;
-                        try { pl = ua.PrefixLength; } catch (NotImplementedException) { if (ua.IPv4Mask != null) pl = ua.IPv4Mask.GetAddressBytes().Sum(b => Convert.ToString(b, 2).Count(ch => ch == '1')); }
+                        bool v6 = ua.Address.AddressFamily == AddressFamily.InterNetworkV6; int pl = PrefixOf(ua); if (fam != "" && v6 != (fam == "inet6")) continue;
                         O(c, "    " + (v6 ? "inet6 " : "inet "), ShFg); OL(c, ua.Address.ToString().Split('%')[0] + "/" + pl + (ua.Address.IsIPv6LinkLocal ? " scope link" : IPAddress.IsLoopback(ua.Address) ? " scope host" : " scope global"), v6 ? ShFg : ShGreen);
                     }
                 if (stats) { try { var st = ni.GetIPStatistics(); OL(c, "    RX: " + st.BytesReceived + " bytes  " + st.UnicastPacketsReceived + " packets  " + st.IncomingPacketsDiscarded + " dropped  " + st.IncomingPacketsWithErrors + " errors", ShDim); OL(c, "    TX: " + st.BytesSent + " bytes  " + st.UnicastPacketsSent + " packets  " + st.OutgoingPacketsDiscarded + " dropped  " + st.OutgoingPacketsWithErrors + " errors", ShDim); } catch (Exception e) { if (!(e is NetworkInformationException || e is PlatformNotSupportedException)) throw; } }
             }
-            return 0;
+            if (json) OL(c, AdeeboMeter.Json.Write(all)); return 0;
         }
+        static int PrefixOf(UnicastIPAddressInformation ua) { try { return ua.PrefixLength; } catch (NotImplementedException) { return ua.IPv4Mask != null ? ua.IPv4Mask.GetAddressBytes().Sum(b => Convert.ToString(b, 2).Count(ch => ch == '1')) : 0; } }
         [StructLayout(LayoutKind.Sequential)] struct ShFwdRow { public uint Dest, Mask, Policy, NextHop, IfIndex, Type, Proto, Age, NextHopAs, M1, M2, M3, M4, M5; }
         [DllImport("iphlpapi.dll")] static extern int GetIpForwardTable(IntPtr table, ref int size, bool sort);
-        int IpRoute(ShCtx c)
+        int IpRoute(ShCtx c, bool json)
         {
+            var all = new List<object>();
             var names = new Dictionary<uint, string>();
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces()) try { var v4 = ni.GetIPProperties().GetIPv4Properties(); if (v4 != null) names[(uint)v4.Index] = ni.Name; } catch (NetworkInformationException) { }
             int size = 0; GetIpForwardTable(IntPtr.Zero, ref size, true); if (size <= 0) { Err(c, "ip route: Windows didn't hand over the routing table"); return 1; }
@@ -592,11 +603,12 @@ namespace AdeeboMeter
                     int pl = Convert.ToString(r.Mask, 2).Count(ch => ch == '1'); string dest = r.Dest == 0 && r.Mask == 0 ? "default" : new IPAddress(r.Dest) + "/" + pl;
                     if (pl == 32 && (new IPAddress(r.Dest).ToString().EndsWith(".255", StringComparison.Ordinal))) continue;   /* the broadcast host routes Windows adds - noise */
                     string dev; names.TryGetValue(r.IfIndex, out dev);
+                    if (json) { var d = new Dictionary<string, object> { { "dst", dest } }; if (r.NextHop != 0 && r.NextHop != r.Dest) d["gateway"] = new IPAddress(r.NextHop).ToString(); d["dev"] = dev ?? "if" + r.IfIndex; d["metric"] = (double)r.M1; if (r.Type == 3) d["scope"] = "link"; all.Add(d); continue; }
                     OL(c, dest + (r.NextHop != 0 && r.NextHop != r.Dest ? " via " + new IPAddress(r.NextHop) : "") + " dev " + (dev ?? "if" + r.IfIndex) + " metric " + r.M1 + (r.Type == 3 ? " scope link" : ""), dest == "default" ? ShGreen : ShFg);
                 }
             }
             finally { Marshal.FreeHGlobal(b); }
-            return 0;
+            if (json) OL(c, AdeeboMeter.Json.Write(all)); return 0;
         }
         // #43: ss spells states the way ss does (ESTAB, TIME-WAIT...); netstat keeps netstat's (ESTABLISHED, TIME_WAIT)
         static string SsState(string s)
@@ -833,7 +845,7 @@ namespace AdeeboMeter
             var progs = new List<string>(); var files = new List<string>(); bool quiet = false, ere = false, inPlace = false; string backup = null;
             for (int i = 0; i < a.Count; i++) { string w = a[i]; if (w == "--quiet" || w == "--silent") w = "-n"; else if (w == "--regexp-extended") w = "-E"; else if (w == "--in-place") w = "-i"; else if (w == "-s" || w == "--separate" || w == "-u" || w == "--") continue; if ((w == "-e" || w == "--expression") && i + 1 < a.Count) { progs.Add(a[++i]); continue; } if (w.StartsWith("--expression=", StringComparison.Ordinal)) { progs.Add(w.Substring(13)); continue; } if (Regex.IsMatch(w, "^-[nEri]+$")) { quiet |= w.Contains("n"); ere |= w.Contains("E") || w.Contains("r"); inPlace |= w.Contains("i"); continue; } var bk = Regex.Match(w, @"^-([nEr]*)i([.~_\-A-Za-z0-9]{1,12})$"); if (bk.Success) { quiet |= bk.Groups[1].Value.Contains("n"); ere |= bk.Groups[1].Value.Contains("E") || bk.Groups[1].Value.Contains("r"); inPlace = true; backup = bk.Groups[2].Value; continue; }   /* hunters11 L-6: -i.bak keeps a copy */ if (w.Length > 1 && w[0] == '-') { Err(c, "sed: " + w + ": not an option sed here knows (-n -E -r -e -i -i.bak)"); return 2; } if (progs.Count == 0) progs.Add(w); else files.Add(w); }
             if (progs.Count == 0) { Err(c, "usage: sed 's/old/new/g' [file]   ·   sed -n '2,5p'   ·   sed '/re/d'   ·   sed -i 's/a/b/' file"); return 2; }
-            var steps = new List<Func<string, int, int, string>>();   /* (line, number, total) -> the line, null = deleted, "\u0000p" in front = print it too */
+            var steps = new List<Func<string, int, int, string>>();   /* (line, number, total) -> the line, null = deleted, "\u0000p" in front = print it too, "\u0000q" = the last one */ int quitAt = -1, quitCode = 0;
             foreach (var pr0 in progs.SelectMany(z => SedSplit(z)).Select(z => z.Trim()).Where(z => z != ""))
             {
                 string pr = pr0;
@@ -856,8 +868,10 @@ namespace AdeeboMeter
                     var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; string y; if (nth > 1) { int k = 0; y = rx.Replace(x, m => ++k == nth || (g && k > nth) ? m.Result(rep) : m.Value); if (k < nth) return x; } else y = rx.Replace(x, rep, g ? -1 : 1); return p && (y != x || (nth < 2 && rx.IsMatch(x))) ? "\u0000p" + y : y; });   /* 2g: the second and every one after */
                     continue;
                 }
+                var qm = Regex.Match(pr, @"^([qQ])\s*(\d{0,3})$");   /* 22 Dec: 2q, /re/q, q5 - stop here (q prints this line, Q doesn't) */
+                if (qm.Success) { bool cap = qm.Groups[1].Value == "Q"; int qc = qm.Groups[2].Value == "" ? 0 : int.Parse(qm.Groups[2].Value, CultureInfo.InvariantCulture) & 255; var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; quitAt = n; quitCode = qc; return cap ? null : "\u0000q" + x; }); continue; }
                 if (pr == "d" || pr == "p") { bool del = pr == "d"; var only = inAddr; steps.Add((x, n, tot) => only(x, n, tot) ? (del ? null : "\u0000p" + x) : x); continue; }
-                Err(c, "sed: this sed knows s/old/new/[g i p N], d and p, after an address N, $, /re/ or a range of two (2,/re/) - not '" + pr0 + "'"); return 2;
+                Err(c, "sed: this sed knows s/old/new/[g i p N], d, p and q, after an address N, $, /re/ or a range of two (2,/re/) - not '" + pr0 + "'"); return 2;
             }
             if (inPlace && files.Count == 0) { Err(c, "sed -i: which file?"); return 2; }
             foreach (var target in inPlace ? files : new List<string> { null })
@@ -879,9 +893,10 @@ namespace AdeeboMeter
                         while (more)
                         {
                             string x = en.Current; more = en.MoveNext(); n++; int tot = more ? int.MaxValue : n; bool print = false;
-                            foreach (var st in steps) { x = st(x, n, tot); if (x == null) break; if (x.StartsWith("\u0000p", StringComparison.Ordinal)) { print = true; x = x.Substring(2); } }
-                            if (x == null) continue;
+                            foreach (var st in steps) { x = st(x, n, tot); if (x == null) break; if (x.StartsWith("\u0000p", StringComparison.Ordinal)) { print = true; x = x.Substring(2); } else if (x.StartsWith("\u0000q", StringComparison.Ordinal)) { x = x.Substring(2); break; } }
+                            if (x == null) { if (quitAt == n) break; continue; }
                             if (!quiet) outp.Append(x).Append('\n'); if (print) outp.Append(x).Append('\n');
+                            if (quitAt == n) break;
                             if (written + outp.Length > ShMaxCap) throw new ShTooBig();
                             if (target == null && outp.Length > 65536) { written += outp.Length; O(c, outp.ToString(), ShFg); outp.Clear(); }
                         }
@@ -893,7 +908,7 @@ namespace AdeeboMeter
                 if (backup != null) { string bp = Real(Abs(target + backup)); if (bp == null || !Writable(bp, target + backup, "sed -i", c)) return 1; try { File.Copy(r, bp, true); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Err(c, "sed -i: " + target + backup + ": " + e.Message); return 1; } }
                 try { WriteShaped(r, outp.ToString(), shape); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Err(c, "sed -i: " + target + ": " + e.Message); return 1; }
             }
-            return 0;
+            return quitCode;
         }
         int Xargs(List<string> a, ShCtx c)
         {

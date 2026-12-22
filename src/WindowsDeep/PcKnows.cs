@@ -229,10 +229,13 @@ namespace AdeeboMeter
             if (l.Count == 0) return One(modern ? R(3, "Wake-ups", "this PC naps lightly (modern standby), and Windows doesn't log what wakes it", "In Terminal (Admin), powercfg /sleepstudy makes Windows' own report.", "i") : R(3, "Wake-ups", "none logged in 14 days", "", "w"));
             var rows = new List<string[]>(); var c = CultureInfo.CurrentCulture;
             var odd = l.Where(w => Night(w.Woke) && w.Type != 1).ToList();   /* the button is someone, not a mystery */
+            // 22 Dec (numbers): a wake-up Windows gave no cause for may have been you - it is not "by itself", and not an alarm
+            int unknown = odd.RemoveAll(w => w.Type != 6 && w.Text == ""); string also = unknown == 0 ? "" : unknown + (unknown == 1 ? " time" : " times") + " at night with no cause recorded";
             string top = odd.Count == 0 ? "" : odd.GroupBy(WakeBy).OrderByDescending(g => g.Count()).First().Key;
-            rows.Add(odd.Count == 0 ? R(0, "Verdict", "nothing woke it at night in 14 days", "", "w") : R(1, "Verdict", "woke " + odd.Count + (odd.Count == 1 ? " time" : " times") + " at night by itself - mostly " + top,
-                top.StartsWith("a scheduled task", StringComparison.Ordinal) ? "Settings > Power > Edit plan settings > Change advanced power settings > Sleep > Allow wake timers: Disable." : top.StartsWith("Windows didn't", StringComparison.Ordinal) ? "The list below says when - a pattern in the times often gives it away." : "Device Manager > that device > Power Management: untick \"Allow this device to wake the computer\".", "w"));
-            foreach (var w in l.OrderByDescending(w => w.Woke).Take(30)) rows.Add(R(Night(w.Woke) && w.Type != 1 ? 1 : 3, w.Woke.ToString(Draw.Loc("ddd d MMM HH:mm"), c), WakeBy(w), w.Slept > DateTime.MinValue && w.Woke > w.Slept ? "asleep for " + Span(w.Woke - w.Slept) : "", "w"));
+            rows.Add(odd.Count == 0 && unknown > 0 ? R(3, "Verdict", "woke " + also, "Windows didn't record what woke it - it could have been you. The list below says when.", "w")
+                : odd.Count == 0 ? R(0, "Verdict", "nothing woke it at night in 14 days", "", "w") : R(1, "Verdict", "woke " + odd.Count + (odd.Count == 1 ? " time" : " times") + " at night by itself - " + (odd.Count == 1 ? "" : "mostly ") + top + (also == "" ? "" : " · " + also),
+                top.StartsWith("a scheduled task", StringComparison.Ordinal) ? "Settings > Power > Edit plan settings > Change advanced power settings > Sleep > Allow wake timers: Disable." : "Device Manager > that device > Power Management: untick \"Allow this device to wake the computer\".", "w"));
+            foreach (var w in l.OrderByDescending(w => w.Woke).Take(30)) rows.Add(R(Night(w.Woke) && odd.Contains(w) ? 1 : 3, w.Woke.ToString(Draw.Loc("ddd d MMM HH:mm"), c), WakeBy(w), w.Slept > DateTime.MinValue && w.Woke > w.Slept ? "asleep for " + Span(w.Woke - w.Slept) : "", "w"));
             return rows;
         }
         static string Span(TimeSpan t) { return t.TotalHours >= 1 ? F(Math.Floor(t.TotalHours), "0") + " h " + t.Minutes + " min" : Math.Max(1, (int)t.TotalMinutes) + " min"; }

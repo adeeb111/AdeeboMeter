@@ -64,7 +64,7 @@ namespace AdeeboMeter
             for (int i = 0; i < steps.Count; i++)
             {
                 var s = steps[i]; float ry = lifeTop + 16 * S + i * rowH + 16 * S, fx = AX(s.From), tx = s.All ? AX(actors.Length - 1) : AX(s.To); bool back = tx < fx;
-                Color col = s.Lv == 2 ? Theme.Red : s.Lv == 1 ? Theme.Amber : s.Lv == 3 ? Theme.Muted : back ? Theme.Green : Theme.Blue;   /* T52-3: "no reply" / unknown is grey, never green */
+                Color col = s.Lv == 2 ? Theme.Red : s.Lv == 1 ? Theme.Amber : s.Lv == 3 || (visBad && s.Lv < 0 && back) ? Theme.Muted : back ? Theme.Green : Theme.Blue;   /* T52-3: "no reply" / unknown is grey, never green */
                 bool done = i < cur, now = i == cur;
                 using (var p = new Pen(done ? col : Color.FromArgb(70, col), done ? 2.2f * S : 1.5f * S) { DashStyle = done ? (s.All ? DashStyle.Dash : DashStyle.Solid) : DashStyle.Dot }) { p.CustomEndCap = Cap45; g.DrawLine(p, fx, ry, tx + (back ? 6 * S : -6 * S), ry); }
                 if (!now)
@@ -115,6 +115,7 @@ namespace AdeeboMeter
                     foreach (var o in VisRows().Where(o => Regex.IsMatch(o[1], @"^[0-9a-f:.]+$", RegexOptions.IgnoreCase))) lanes.Add(Tuple.Create(o[1], RowMs(o[2]), double.NaN, int.Parse(o[0], CultureInfo.InvariantCulture) == 2 ? 2 : 0)); break;
                 default: cap = "THE SAME GAME, SIDE BY SIDE"; foreach (var o in VisRows().Where(o => o[2].Contains(" ms") || Regex.IsMatch(o[2], @":\s*\d+ ms"))) { double m1 = VNum(o[2], @":\s*([0-9.]+)\s*ms"), p95 = VNum(o[2], @"95%\s*([0-9.]+)"); if (!double.IsNaN(m1)) lanes.Add(Tuple.Create(o[1], m1, p95, o[0] == "1" ? 1 : 0)); } break;
             }
+            if (lanes.Count == 0 && st == "YOUR RESULT") return y;   /* nothing raced: no made-up race under YOUR RESULT */
             if (lanes.Count == 0) cap += "  ·  " + Kit.Sent("EXAMPLE - RUN IT FOR YOURS");   /* bug-hunt L-345: made-up numbers say so */
             if (lanes.Count == 0) lanes = tbSel == "ip46" ? new List<Tuple<string, double, double, int>> { Tuple.Create("IPv4", 21.0, double.NaN, 0), Tuple.Create("IPv6", 19.0, double.NaN, 0) } : new List<Tuple<string, double, double, int>> { Tuple.Create(L.T("your DNS"), 8.0, 30.0, 0), Tuple.Create("1.1.1.1", 12.0, 24.0, 0), Tuple.Create("8.8.8.8", 14.0, 40.0, 0) };
             return RaceCard(g, x, y, w, st, cap, lanes, tbSel == "dnsrace" ? "Blue: a name the server already knows (its memory). Purple: a new name it has to look up. Shorter is faster." : tbSel == "gamecompare" ? "Blue: the usual ping. Purple: the worst 5% - what you feel as lag. Steadier wins, not just lower." : "Each dot goes there and back; the first one home is the fastest.");
@@ -126,7 +127,8 @@ namespace AdeeboMeter
             PhoneR = Tuple.Create(cap, lanes.ToList()); PhoneKind = "r";
             // 17 Dec (T12-21): a server that didn't answer stays in the race as "no answer" - it used to vanish, leaving the rest looking fine
             var dead = lanes.Where(l => double.IsNaN(l.Item2) && l.Item4 >= 0).ToList();
-            lanes = lanes.Where(l => !double.IsNaN(l.Item2)).ToList(); if (lanes.Count == 0 && dead.Count == 0) lanes.Add(Tuple.Create(L.T("(run it to see the race)"), 0.0, double.NaN, -1));
+            lanes = lanes.Where(l => !double.IsNaN(l.Item2)).ToList(); if (lanes.Count == 0 && dead.Count == 0 && st == "YOUR RESULT") return y;
+            if (lanes.Count == 0 && dead.Count == 0) lanes.Add(Tuple.Create(L.T("(run it to see the race)"), 0.0, double.NaN, -1));
             bool two = lanes.Any(l => !double.IsNaN(l.Item3));
             var r = VisCard(g, x, y, w, 60 * S + (lanes.Count + dead.Count) * 40 * S + 56 * S, cap, st);
             float nx = r.X + 18 * S, lx = r.X + 210 * S, lw = r.Width - 340 * S, ly = r.Y + 48 * S; double max = lanes.Select(l => Math.Max(l.Item2, double.IsNaN(l.Item3) ? 0 : l.Item3)).DefaultIfEmpty(0).Max() * 1.1; if (double.IsNaN(max) || max <= 0) max = 50;
@@ -165,7 +167,7 @@ namespace AdeeboMeter
         // ================================================================== bufferbloat: small packets stuck behind big ones
         float VisQueue(Graphics g, float x, float y, float w, string st)
         {
-            double idle = RowMs(Big("Idle")), down = RowMs(Big("During download")), up = RowMs(Big("During upload")); bool exQ = double.IsNaN(idle);   /* bug-hunt M-27: Toolkit.Loaded's own row names */ if (double.IsNaN(idle)) { idle = 12; down = 40; up = 150; }
+            double idle = RowMs(Big("Idle")), down = RowMs(Big("During download")), up = RowMs(Big("During upload")); bool exQ = double.IsNaN(idle); if (exQ && st == "YOUR RESULT") return y;   /* bug-hunt M-27: Toolkit.Loaded's own row names */ if (double.IsNaN(idle)) { idle = 12; down = 40; up = 150; }
             var r = VisCard(g, x, y, w, 250 * S, "YOUR PING, QUIET AND WHILE THE LINE IS FULL" + (exQ ? "  ·  " + Kit.Sent("EXAMPLE - RUN IT FOR YOURS") : ""), st);   /* L-345 */
             var rows = new[] { new object[] { L.T("Quiet"), idle, 0 }, new object[] { L.T("Downloading"), down, 1 }, new object[] { L.T("Uploading"), up, 2 } };
             float lx = r.X + 140 * S, lw = r.Width - 280 * S, ly = r.Y + 50 * S; bool live = WindowsAnimates();
@@ -194,6 +196,7 @@ namespace AdeeboMeter
         {
             var legs = VisRows().Where(o => o[1].Contains("→")).ToList();
             string verdict = Big("Verdict"); var a = VisIn(); string game = a[0] != "" ? a[0] : L.T("the game");
+            if (legs.Count == 0 && st == "YOUR RESULT") return y;
             var r = VisCard(g, x, y, w, 210 * S, "THE WAY TO THE GAME'S SERVER, LEG BY LEG", st);
             string[] names = { L.T("This PC"), L.T("Router"), L.T("Internet"), L.T("Game server") }; string[] icons = { "devices", "route", "traffic", "game" };
             float x0 = r.X + 60 * S, x1 = r.Right - 60 * S, cy = r.Y + 80 * S, step = (x1 - x0) / 3; bool live = WindowsAnimates();
@@ -279,6 +282,7 @@ namespace AdeeboMeter
         float VisChain(Graphics g, float x, float y, float w, string st)
         {
             var links = VisRows().Where(o => o[0] != "-1" && (o[1].Contains("root") || o[1].Contains("middle") || o[1].Contains("your certificate") || o[1].Contains("intermediate") || o[1].Contains("missing"))).ToList();   /* bug-hunt L-346: the gap is a rung too */
+            if (links.Count == 0 && st == "YOUR RESULT") return y;
             if (links.Count == 0) links = new List<string[]> { new[] { "3", "root", L.T("a root your PC trusts"), "", "m" }, new[] { "3", "middle (intermediate)", L.T("signed by the root"), "", "m" }, new[] { "3", "your certificate", L.T("the site's own, signed by the middle"), "", "m" } };
             var r = VisCard(g, x, y, w, 60 * S + links.Count * 76 * S, "THE LADDER OF TRUST - EACH ONE SIGNS THE ONE BELOW", st);
             float bx = r.X + 60 * S, bw = r.Width - 120 * S, by = r.Y + 48 * S;
@@ -340,6 +344,7 @@ namespace AdeeboMeter
         // ================================================================== crashes: a week as a line, each crash a dot
         float VisCrash(Graphics g, float x, float y, float w, string st)
         {
+            if (st == "YOUR RESULT" && Big("Crashes (7 days)") == "") return y;   /* the log wasn't read: no clean week */
             var r = VisCard(g, x, y, w, 150 * S, "THE LAST 7 DAYS - EACH DOT A CRASH", st);
             float bx = r.X + 30 * S, bw = r.Width - 60 * S, ly = r.Y + 70 * S; string all = VisText();
             using (var p = new Pen(Theme.Line, 3 * S)) g.DrawLine(p, bx, ly, bx + bw, ly);
@@ -371,6 +376,7 @@ namespace AdeeboMeter
         float VisHotel(Graphics g, float x, float y, float w, string st)
         {
             var items = VisRows().Where(o => o[1] != "Verdict").ToList();
+            if (items.Count == 0 && st == "YOUR RESULT") return y;
             if (items.Count == 0) items = HotelDefault.Select(n => new[] { "3", n, "", "", "i" }).ToList();
             int cols = 3, rowsN = (items.Count + cols - 1) / cols; var r = VisCard(g, x, y, w, 60 * S + rowsN * 64 * S, "IS THIS WI-FI OK TO USE? - EACH CHECK", st);
             float cw = (r.Width - 36 * S - (cols - 1) * 10 * S) / cols;

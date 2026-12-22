@@ -33,7 +33,7 @@ namespace AdeeboMeter
         static string Low(string s) { return string.IsNullOrEmpty(s) ? "" : char.ToLowerInvariant(s[0]) + s.Substring(1); }
 
         // the pages a chip may open: the window's own pages, and Settings on AI assistants
-        internal static bool PageKnown(string page) { return page == "settings" || page == "settings:ai" || FullView.PageNames().Any(p => p.Key == page); }
+        internal static bool PageKnown(string page) { return page == "settings" || page == "settings:ai" || (page.StartsWith("settings:", StringComparison.Ordinal) && AskDo.SettingKnown(page.Substring(9))) || FullView.PageNames().Any(p => p.Key == page); }
 
         // ---------------------------------------------------------------- the question -> { text, chips, offer }
         // null: not a question about the app (MindBot and the measure hook have it)

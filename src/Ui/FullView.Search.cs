@@ -430,7 +430,7 @@ namespace AdeeboMeter
     // the few plain words when a search finds nothing (the moods take these over in the companion wave)
     static class Buddy
     {
-        static readonly string[] Lines = { "Nothing here by that name. Fewer words usually find it.", "Came up empty. Say what is wrong in a few words, like \"my internet is slow\".", "Not a thing I have. Yet. Try another word?", "Searched every drawer. Try a shorter word." };
+        static readonly string[] Lines = { "Nothing here by that name. Fewer words usually find it.", "Nothing found. Say what is wrong in a few words, like \"my internet is slow\".", "Not a thing I have. Yet. Try another word?", "Searched every drawer. Try a shorter word." };
         static int last = -1; static readonly Random rnd = new Random();
         public static string NotFound() { int i; do i = rnd.Next(Lines.Length); while (i == last && Lines.Length > 1); last = i; return L.T(Lines[i]); }
     }

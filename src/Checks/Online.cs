@@ -254,6 +254,14 @@ namespace AdeeboMeter
         [ThreadStatic] static int depth;
         public static object Parse(string s) { int i = 0; depth = 0; try { return Val(s, ref i); } catch (InvalidDataException) { return null; } }
         // the whole text must be one value - nothing after it (Network Lab finding 1: '{"nodes":[]}};evil()' parsed as a drawing)
+        // 22 Dec: whole on the outside too - a text cut off halfway ({"name":"stat) still reads as a value above; a message from an
+        // assistant must be closed: every bracket and quote
+        public static bool Closed(string s)
+        {
+            if (s == null) return false; int open = 0; bool q = false;
+            for (int i = 0; i < s.Length; i++) { char c = s[i]; if (q) { if (c == '\\') i++; else if (c == '"') q = false; } else if (c == '"') q = true; else if (c == '{' || c == '[') open++; else if ((c == '}' || c == ']') && --open < 0) return false; }
+            return open == 0 && !q;
+        }
         public static object ParseWhole(string s) { int i = 0; depth = 0; try { var v = Val(s, ref i); Ws(s, ref i); return i >= s.Length ? v : null; } catch (InvalidDataException) { return null; } }
         // a value written back as JSON that is also safe inside a <script>: < > & and the two line separators escaped
         public static string Write(object v) { var sb = new StringBuilder(); Write(sb, v, 0); return sb.ToString(); }

@@ -95,15 +95,15 @@ namespace AdeeboMeter
         float PaintBigChoice(Graphics g, float x, float y, float w, SetItem it, string acc)
         {
             using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(it.Label), Draw.fTiny, m, x, y + 2 * S); y += 22 * S;
-            int n = it.Opts.Length, cur = it.Cur(), cols = Math.Max(1, Math.Min(n, Math.Min(4, (int)(w / (150 * S))))); float cw = (w - (cols - 1) * 10 * S) / cols, ch = 58 * S;
+            int n = it.Opts.Length, cur = it.Cur(), cols = Math.Max(1, Math.Min(n, Math.Min(4, (int)(w / (150 * S))))); bool theme = it.Label == "Theme"; float cw = (w - (cols - 1) * 10 * S) / cols, ch = (theme ? 82 : 58) * S;   /* a theme's colours sit under its name, never over it */
             for (int i = 0; i < n; i++)
             {
                 var r = new RectangleF(x + (i % cols) * (cw + 10 * S), y + (i / cols) * (ch + 10 * S), cw, ch); bool on = i == cur;
                 Theme.Fill(g, r, 12 * S, on ? Kit.Soft(acc) : Theme.Soft); Theme.Stroke(g, r, 12 * S, on ? Kit.Accent(acc) : Theme.Line, on ? 2 : 1);
                 if (on) Kit.Icon(g, "check", new RectangleF(r.Right - 26 * S, r.Y + 10 * S, 16 * S, 16 * S), Kit.Accent(acc));
-                if (it.Label == "Theme") ThemeSwatch(g, new RectangleF(r.Right - (on ? 92 : 70) * S, r.Y + (ch - 22 * S) / 2, 56 * S, 22 * S), i - 1);
+                if (theme) ThemeSwatch(g, new RectangleF(r.X + 14 * S, r.Y + 46 * S, 56 * S, 22 * S), i - 1);
                 using (var b = new SolidBrush(on ? Kit.Ink(acc) : Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(L.T(it.Opts[i]), Draw.fHead, b, new RectangleF(r.X + 14 * S, r.Y + (ch - 22 * S) / 2, r.Width - 44 * S, 24 * S), sf);
+                    g.DrawString(L.T(it.Opts[i]), Draw.fHead, b, new RectangleF(r.X + 14 * S, theme ? r.Y + 14 * S : r.Y + (ch - 22 * S) / 2, r.Width - 44 * S, 24 * S), sf);
                 int k = i; var set = it.Set; ActNamed(settingsCanvas, r, delegate { set(k); settingsCanvas.Invalidate(); }, L.T(it.Opts[i]));
             }
             y += ((n + cols - 1) / cols) * (ch + 10 * S);
@@ -137,9 +137,9 @@ namespace AdeeboMeter
         // links to its Learn lesson. Once only (Settings › General › "Show the welcome again" brings it back).
         static readonly string[][] Welcome = {
             new[] { "use-what", "What AdeeboMeter does", "Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them." },
-            new[] { "use-around", "Getting around", "Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool; the Terminal and the Lab have their own entries. Can't find something? Press Ctrl+K and type it." },
+            new[] { "use-around", "Getting around", "Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it." },
             new[] { "use-change", "Changing things", "Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." },
-            new[] { "use-wrong", "When something's wrong", "A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider." } };
+            new[] { "use-wrong", "When something's wrong", "A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste." } };
         // the welcome finished or skipped: the next onboarding card (the Esc tip) may show now - one at a time
         void WelcomeDone() { if (TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip) && tipBar == null) BuildTipBar(); overviewCanvas.Invalidate(); }
         // 2 Dec (Windows test: "--view settings" on a profile whose onboarding wasn't done showed the Esc tip at once): the one rule

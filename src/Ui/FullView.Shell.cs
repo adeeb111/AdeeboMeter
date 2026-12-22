@@ -60,11 +60,13 @@ namespace AdeeboMeter
         // (shell scrutiny #2): dropped (2>/dev/null), kept for a file (2> f), or passed on to where they went before (ErrTo) -
         // never into the data a pipe hands on.
         sealed class ShOut { public StringBuilder Cap, ErrCap; public bool ErrNull, Tee; public long LastTee;   /* Tee: captured AND shown as it comes (alltools) */
+        public int MaxLines = -1, Lines, AskAt = 1; public Thread Owner; public Func<string, bool> Enough; public DateTime AskedAt;   /* a pipe: after head's N lines, or when Enough says the readers have all they need, the writing thread stops */
         public ShOut ErrTo; public ShJob Job; public bool Screen { get { return Cap == null; } } }
         sealed class ShIn
         {
             string t = "", rest; int at;   /* the text and how far read has got: a line taken from it copies that line, never all that follows */
-            public string Rest { get { return rest ?? (rest = t.Substring(at)); } set { t = rest = value; at = 0; } }
+            public string Rest { get { return rest ?? (rest = t.Substring(at)); } set { t = rest = value; at = 0; Early = false; } }
+            public bool Early;   /* 22 Dec: the reader stopped before its input ended (grep -m, sed q, awk exit, head) - no more of it can change its answer */
             public bool AtEnd { get { return at >= t.Length; } }
             public int Left { get { return t.Length - at; } }
             public int Find(char c) { int k = t.IndexOf(c, at); return k < 0 ? -1 : k - at; }
@@ -75,6 +77,7 @@ namespace AdeeboMeter
         sealed class ShFlow : Exception { public readonly string Kind; public readonly int Code; public int Level; public ShFlow(string kind, int code, int level) : base(kind) { Kind = kind; Code = code; Level = level; } }
         // hunters11 shell ML-6: Ctrl+C stops the text tools too - the next line they write ends them
         sealed class ShCancel : Exception { public ShCancel() : base("stopped") { } }
+        sealed class ShPipeDone : Exception { public ShPipeDone() : base("the reader has all it needs") { } }   /* 22 Dec: head has its lines - what still writes into it stops, as SIGPIPE does */
         sealed class ShTooBig : Exception { public ShTooBig() : base("more than 16 MB of output in one go - stopped (write it to a file, or narrow it with grep / head)") { } public ShTooBig(string m) : base(m) { } }
         // review 29 Nov (F05): each command is held to 16 MB, but a pipeline holds one buffer per stage and parallel one per job -
         // every million characters captured, the whole app's managed memory is looked at too (a cheap counter, not a collection)
@@ -160,8 +163,15 @@ namespace AdeeboMeter
                     if (c.Out.Cap.Length + s.Length > ShMaxCap) throw new ShTooBig();
                     if ((c.Out.Cap.Length + s.Length) >> 20 != c.Out.Cap.Length >> 20 && GC.GetTotalMemory(false) > ShAllCap) throw new ShTooBig("the commands running together hold over 200 MB - stopped to keep AdeeboMeter light (write to a file, or run fewer at once)");
                     c.Out.Cap.Append(s);
+                    if (c.Out.MaxLines >= 0) { foreach (char ch in s) if (ch == '\n') c.Out.Lines++; if (c.Out.Lines >= c.Out.MaxLines && Thread.CurrentThread == c.Out.Owner) throw new ShPipeDone(); }
+                    else if (c.Out.Enough != null && Thread.CurrentThread == c.Out.Owner) { foreach (char ch in s) if (ch == '\n') c.Out.Lines++; }
                 }
                 if (c.Out.Tee) { c.Out.LastTee = DateTime.UtcNow.Ticks; SW(s, col); }
+                // asked after 1, 2, 4, 8... lines, and once a second while a slow command writes: cheap for a long output, soon for a short one
+                var w = c.Out; if (w.Enough != null && Thread.CurrentThread == w.Owner && s.EndsWith("\n", StringComparison.Ordinal) && (w.Lines >= w.AskAt || (DateTime.UtcNow - w.AskedAt).TotalSeconds >= 1))
+                {
+                    var ask = w.Enough; w.Enough = null; bool yes = ask(w.Cap.ToString()); w.Enough = ask; w.AskAt = Math.Max(w.AskAt, w.Lines) * 2; w.AskedAt = DateTime.UtcNow; if (yes) throw new ShPipeDone();
+                }
             }
         }
         void OL(ShCtx c, string s, Color col) { O(c, s + "\n", col); }
@@ -268,11 +278,14 @@ namespace AdeeboMeter
             string line = term.Input; term.Input = ""; term.Caret = 0; term.Follow(); term.ClearSel();
             ShSubmit(line);
         }
+        readonly Queue<string> shQueue = new Queue<string>();   /* lines entered while a command runs: each stays its own line */
+        void ShDropQueue() { while (shQueue.Count > 0) term.Write("not run: " + ShMasked(shQueue.Dequeue()).Replace("\n", " ; ") + "\n", ShDim); }
         void ShSubmit(string line)
         {
             term.Follow(); term.ClearSel();
             var aw = shAskWait != null ? TakeAsk() : null; if (aw != null) { term.Write(term.Secret ? new string('*', line.Length) + "\n" : line + "\n", ShFg); shAskAnswer = line; var w = aw; term.Secret = false; term.ShowInput = false; term.Invalidate(); w.Set(); return; }
-            if (shFg != null) { if (line.Trim() != "") { term.Input = line; term.Caret = line.Length; term.Flash("still running - your line waits here; Ctrl+C stops the command"); } return; }   /* hunters11 shell ML-5: never lost */
+            // hunters11 shell ML-5: never lost. 22 Dec: it waited in the input line, where the next typing was added to it and one garbage command ran
+            if (shFg != null) { if (line.Trim() != "") { if (shQueue.Count >= 50) { term.Input = line; term.Caret = line.Length; term.Flash("50 lines are waiting already - this one stays here"); } else { shQueue.Enqueue(line); term.Flash(shQueue.Count + (shQueue.Count == 1 ? " line runs" : " lines run, one by one,") + " after this command; Ctrl+C stops it and forgets them"); } } return; }
             // the line as typed goes on the screen right after the prompt (secrets as ****)
             term.NumberStop();   /* the typed line isn't numbered; what the command writes is, from 1 */
             var p = term.PromptSegs; foreach (var sg in p) term.Write(sg.T, sg.C);
@@ -284,6 +297,7 @@ namespace AdeeboMeter
                 foreach (var l0 in ls) { string w; string f0 = CopiedPrompt(l0, out w); if (f0 != null && why0 == null) why0 = w; fixedL.Add(f0 ?? l0); }
                 if (why0 != null)
                 {
+                    ShDropQueue();
                     term.Write("Not run: " + why0 + ".\n", ShAmber);
                     string fx = string.Join("\n", fixedL);
                     if (fixedL.Count == 1) { term.Write("Check the line below and press Enter to run it.\n", ShDim); ShPrompt(); term.Input = fx; term.Caret = fx.Length; term.Invalidate(); }
@@ -325,7 +339,9 @@ namespace AdeeboMeter
         {
             job.Done = true; job.Exit = ex; shMain.LastExit = ex; if (shFg == job) shFg = null;
             term.EndLive(); if (!term.AtLineStart) term.Write("\n", ShFg);
+            if (job.Cancel) ShDropQueue();
             ShPrompt();
+            if (shQueue.Count > 0 && !IsDisposed && !shQuit.WaitOne(0)) ShSubmit(shQueue.Dequeue());
         }
         // a question from a running command (y/N, read): the answer comes back on the next Enter
         static readonly HashSet<string> ShKeywords = new HashSet<string> { "if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "in", "function", "time", "!", "{", "}", "[[", "]]" };
@@ -783,11 +799,45 @@ namespace AdeeboMeter
             for (int k = 0; k < p.Cmds.Count; k++)
             {
                 bool last = k == p.Cmds.Count - 1; var o = last ? c.Out : ShCapture(c); var node = p.Cmds[k]; var cc = c.To(o); cc.In = inp; cc.Sub = true;   /* hunt-5: an exit in a stage ends the stage, never switches the page */
-                ex = InSub(() => { try { return Stage(node, cc); } catch (ShFlow fl) { if (fl.Kind == "exit") return fl.Code; throw; } }); if (!last) inp = new ShIn { Rest = o.Cap.ToString() };   /* RG-4: exit in a stage ends that stage, like bash's subshell */
+                if (!last && !Starts(node, "tee")) { o.MaxLines = HeadLines(p.Cmds[k + 1]); o.Owner = Thread.CurrentThread; int nx = k + 1; if (o.MaxLines < 0 && Reader(p.Cmds[nx])) { o.AskedAt = DateTime.UtcNow; o.Enough = sofar => Enough(p.Cmds, nx, sofar, c); } }   /* tee's file gets every line */
+                ex = InSub(() => { try { return Stage(node, cc); } catch (ShPipeDone) { return 0; } catch (ShFlow fl) { if (fl.Kind == "exit") return fl.Code; throw; } }); if (!last) inp = new ShIn { Rest = o.Cap.ToString() };   /* RG-4: exit in a stage ends that stage, like bash's subshell */
                 if (c.Job.Cancel) return 130;
             }
             return ex;
         }
+        // 22 Dec: when any reader of a pipe is done, its writer stops (it was head alone). The readers are run on what was written so
+        // far: only text commands that change nothing. If one of them stopped before that text ended, more text can't change it.
+        static readonly HashSet<string> ShReaders = new HashSet<string> { "head", "grep", "egrep", "fgrep", "sed", "awk", "gawk", "cat", "cut", "tr", "rev", "nl" };
+        static bool Reader(Node n)
+        {
+            var cmd = n as NCmd; if (cmd == null || cmd.Words.Count == 0 || !ShReaders.Contains(cmd.Words[0].W ?? "")) return false;
+            return cmd.Words.All(w => w.Op == null && w.Arr == null && !w.Here && w.W != null && w.W.IndexOfAny(new[] { '\u0005', '\u0007', '`' }) < 0) && !(cmd.Words[0].W == "sed" && cmd.Words.Any(w => w.W.StartsWith("-i", StringComparison.Ordinal) || w.W.StartsWith("--in-place", StringComparison.Ordinal)));
+        }
+        // the start of its answer is the answer to the start of its text: not a count, a list of files, awk's END or sed's last line ($)
+        static bool Passes(Node n)
+        {
+            var ws = ((NCmd)n).Words; string w0 = ws[0].W; if (w0 == "awk" || w0 == "gawk") return !ws.Any(w => w.W.Contains("END")); if (w0 == "sed") return !ws.Any(w => w.W.Contains("$"));
+            return !w0.EndsWith("grep", StringComparison.Ordinal) || !ws.Skip(1).Any(w => Regex.IsMatch(w.W, "^-[a-zA-Z]*[clLq]") || w.W.StartsWith("--count", StringComparison.Ordinal) || w.W.StartsWith("--files", StringComparison.Ordinal) || w.W.StartsWith("--q", StringComparison.Ordinal) || w.W.StartsWith("--s", StringComparison.Ordinal));
+        }
+        bool Enough(List<Node> cmds, int from, string sofar, ShCtx c)
+        {
+            var inp = new ShIn { Rest = sofar };
+            for (int j = from; j < cmds.Count && Reader(cmds[j]); j++)
+            {
+                var o = new ShOut { Cap = new StringBuilder(), Job = c.Job, ErrNull = true }; var cc = c.To(o); cc.In = inp; cc.Sub = true; int ex; var node = cmds[j];
+                bool txt = shTextCmd; try { ex = InSub(() => Stage(node, cc)); } catch (ShFlow) { return false; } catch (ShTooBig) { return false; } finally { shTextCmd = txt; }
+                if (inp.Early || ex == 2) return true;   /* 2: a wrong option or pattern - no text will change that */
+                if (!Passes(node)) return false; inp = new ShIn { Rest = o.Cap.ToString() };
+            }
+            return false;
+        }
+        // how many lines the next command of a pipe can use: head, head -5, head -n 5 without a file; -1: it may read them all
+        static int HeadLines(Node n)
+        {
+            var cmd = n as NCmd; if (cmd == null || cmd.Words.Any(w => w.Op != null) || !Starts(n, "head")) return -1;
+            var m = Regex.Match(string.Join(" ", cmd.Words.Skip(1).Select(w => w.W)), @"^(?:-n ?|-)?([0-9]{1,6})$"); return cmd.Words.Count == 1 ? 10 : m.Success && cmd.Words[1].W.StartsWith("-", StringComparison.Ordinal) ? Math.Max(1, int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)) : -1;
+        }
+        static bool Starts(Node n, string word) { var cmd = n as NCmd; return cmd != null && cmd.Words.Count > 0 && cmd.Words[0].Op == null && cmd.Words[0].W == word; }
         int Stage(Node n, ShCtx c) { var cmd = n as NCmd; return cmd != null ? RunCmd(cmd, c) : Exec(n, c); }
         const int ShMaxJobs = 64;
         int ShBackground(NPipe p, ShCtx c)
@@ -1300,7 +1350,7 @@ namespace AdeeboMeter
                 foreach (var part in f.Substring(d.Length).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (part.EndsWith(".", StringComparison.Ordinal) || part.EndsWith(" ", StringComparison.Ordinal)) return false;
-                    if (Regex.IsMatch(part, @"^(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³])(\..*)?$", RegexOptions.IgnoreCase)) return false;   /* hunters11 shell L-20: a device name, not a file */
+                    if (DeviceName(part)) return false;   /* hunters11 shell L-20: a device name, not a file */
                     walk = Path.Combine(walk, part);
                     if (LinkAt(walk)) return false;   /* hunters11 shell M-1: a link whose target is missing is still a link - it is checked too */
                 }
@@ -1309,6 +1359,9 @@ namespace AdeeboMeter
             }
             catch (ArgumentException) { return false; } catch (NotSupportedException) { return false; } catch (PathTooLongException) { return false; }
         }
+        static bool DeviceName(string part) { return Regex.IsMatch(part, @"^(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³])(\..*)?$", RegexOptions.IgnoreCase); }
+        // the part of a path that is a device's name, "" when none is (22 Dec: mkdir /data/con was told it isn't in /data)
+        static string Reserved(string real) { return (real ?? "").Replace(@"\\.\", "").Split('\\', '/').FirstOrDefault(DeviceName) ?? ""; }
         const string ReadOnlyNote = ": read-only - Terminal changes files only inside /data and folders you allowed (allow <folder>, say your ticket folder), never through a link out of them and never names ending in a dot or space. where shows what you can write";
         // rm -r and mv of a folder: never into a link inside it (it would empty the folder the link points to)
         static bool HasLinkInside(string dir)
@@ -1316,7 +1369,7 @@ namespace AdeeboMeter
             try { var st = new Stack<string>(); st.Push(dir); int n = 0; while (st.Count > 0) { if (n++ >= 200000) return true; var d0 = st.Pop(); foreach (var e in Directory.EnumerateFileSystemEntries(d0)) { if (IsLink(e)) return true; if (Directory.Exists(e)) st.Push(e); } } return false; }   /* hunt 19 H7-2: too big to look through all of it counts as "may hold a link" - refused, never deleted through */
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return true; }
         }
-        bool Writable(string real, string shown, string cmd, ShCtx c) { if (c.Job != null && c.Job.Unattended) { Err(c, cmd + ": " + string.Format(L.T("\"{0}\" changes files - it runs only when you press Run"), shown)); return false; } if (InWritable(real)) return true; Err(c, cmd + ": " + shown + ReadOnlyNote); return false; }
+        bool Writable(string real, string shown, string cmd, ShCtx c) { if (c.Job != null && c.Job.Unattended) { Err(c, cmd + ": " + string.Format(L.T("\"{0}\" changes files - it runs only when you press Run"), shown)); return false; } if (InWritable(real)) return true; Err(c, cmd + ": " + shown + (Reserved(real) != "" ? ": Windows keeps the name " + Reserved(real) + " for a device - choose another name" : ReadOnlyNote)); return false; }
         // the real folder behind a path, or null for the virtual ones (/, /pages, /tools, /mnt, /proc)
         string Real(string v)
         {
@@ -1532,14 +1585,18 @@ namespace AdeeboMeter
                 { bool ranA; int ra = RunAlias(cmd, args, c, out ranA); if (ranA) return ra; }   /* 29 Nov: alias ll='ls -l' */
                 if (c.Job != null && c.Job.Unattended) { string no = FlowCmdBlocked(a, ShMasked(string.Join(" ", a))); if (no != null) { Err(c, "flow: " + no); return 126; } }
                 if (cmd.EndsWith(".sh", StringComparison.OrdinalIgnoreCase) || cmd.StartsWith("./", StringComparison.Ordinal)) return Source(cmd, args, c);
+                if (args.Contains("--json")) { int rj = ShJson(low, args, c); if (rj != int.MinValue) return rj; }   /* 22 Dec: --json was taken for a target, or passed over */
                 int r = Builtin(low, args, c); if (r != int.MinValue) return r;
                 if (low == "iperf3" || (low == "iperf" && args.Any(z => z.StartsWith("-", StringComparison.Ordinal) && z != "--yes" && z != "-y"))) return Iperf3(args, c);
                 var t = shTools != null ? shTools.FirstOrDefault(x => string.Equals(x.Id, low, StringComparison.OrdinalIgnoreCase)) : null;
                 if (t != null) return RunTool(t, args, c);
                 var near = (shTools ?? new List<Tool>()).Select(x => x.Id).Concat(ShCmds).Where(w => w.StartsWith(low.Substring(0, Math.Min(2, low.Length)), StringComparison.OrdinalIgnoreCase)).Distinct().Take(6).ToList();
+                string asQ = low.Replace('-', '_'); var qs = Mcp.Tools.Select(z => z[0]).Where(z => Memory.Tools.Contains(z) || Mcp.Look.Contains(z)).Where(z => z == asQ || asQ.Length > 3 && (z.StartsWith(asQ, StringComparison.Ordinal) || z.EndsWith("_" + asQ, StringComparison.Ordinal))).Take(4).Select(z => "am " + z).ToList();   /* 22 Dec: snapshot, flow: a question asked as a command */
+                if (qs.Count > 0) near = qs;
                 Err(c, "terminal: " + cmd + ": command not found - Terminal runs AdeeboMeter's tools and its own commands, never other programs (no cmd, PowerShell or .exe)" + (near.Count > 0 ? " - did you mean: " + string.Join(", ", near) + "?" : "  (help lists them)"));
                 return 127;
             }
+            catch (ShPipeDone) { throw; }
             catch (ShCancel) { return 130; }
             catch (Exception e) { if (e is OutOfMemoryException || e is ThreadAbortException || e is ShFlow) throw; Err(c, cmd + ": " + e.Message); if (!(e is ShTooBig)) Program.Log("shell " + cmd + ": " + e); return 2; }
         }
@@ -2219,12 +2276,13 @@ namespace AdeeboMeter
         // a file's lines one at a time, any size (#26) - head, tail, grep and wc use it; - is the pipe, /proc works too
         IEnumerable<string> StreamLines(string f, ShCtx c)
         {
-            if (f == "-") return NoInput(c) ? null : SplitLines(c.Stdin);
+            if (f == "-") return NoInput(c) ? null : InputLines(c.In);
             string av = Abs(f); if (av == "/dev/null") return new string[0]; if (av.StartsWith("/proc/", StringComparison.Ordinal)) { var pf = ProcFile(av.Substring(6)); if (pf == null) { Err(c, f + ": no such file"); return null; } return SplitLines(pf); }
             { var vn = VirtualNote(av); if (vn != null) return SplitLines(vn); }
             string r = Real(av); if (r == null || !File.Exists(r)) { Err(c, f + ": " + (r != null && Directory.Exists(r) ? "is a folder" : "no such file" + Near(f))); return null; }
             return FileLines(r, c);
         }
+        static IEnumerable<string> InputLines(ShIn i) { var l = SplitLines(i.Rest); i.Early = true; foreach (var x in l) yield return x; i.Early = false; }
         // RG-6: a line longer than 16 MB is cut - and said so once, never silently
         IEnumerable<string> FileLines(string path, ShCtx c)
         {
@@ -2261,7 +2319,7 @@ namespace AdeeboMeter
         // cut, uniq, nl, rev). Every file is checked before the first line, so a missing one stops it with nothing written.
         IEnumerable<string> InStream(List<string> files, ShCtx c)
         {
-            if (files.Count == 0) return NoInput(c) ? null : SplitLines(c.Stdin);
+            if (files.Count == 0) return NoInput(c) ? null : InputLines(c.In);
             var parts = new List<IEnumerable<string>>();
             foreach (var f in files) { var s = StreamLines(f, c); if (s == null) return null; parts.Add(s); }
             return parts.SelectMany(z => z);
@@ -2354,7 +2412,7 @@ namespace AdeeboMeter
                     if (files.Count > 1) { if (f != files[0]) OL(c, ""); OL(c, "==> " + f + " <==", ShBlue); }
                     string t = ReadAll(f, c); if (t == null) { ex = 1; continue; }
                     var by = Encoding.UTF8.GetBytes(t); long n2 = bytesN;
-                    byte[] part = head ? (n2 >= 0 ? by.Take((int)Math.Min(by.Length, n2)).ToArray() : by.Take((int)Math.Max(0, by.Length + n2)).ToArray())
+                    byte[] part = head && n2 >= 0 && f == "-" && by.Length >= n2 && (c.In.Early = true) || head ? (n2 >= 0 ? by.Take((int)Math.Min(by.Length, n2)).ToArray() : by.Take((int)Math.Max(0, by.Length + n2)).ToArray())
                                       : bytesFromStart ? by.Skip((int)Math.Min(by.Length, Math.Max(0, n2 - 1))).ToArray() : by.Skip((int)Math.Max(0, by.Length - Math.Abs(n2))).ToArray();
                     O(c, Encoding.UTF8.GetString(part).Replace("\r", ""), ShFg);
                 }
@@ -2557,7 +2615,7 @@ namespace AdeeboMeter
                         string pre = (prefix ? f + ":" : "") + (num ? i + ":" : "");
                         if (only && inv) { lastOut = i; continue; }   /* -o prints what matched; with -v nothing did */
                         if (only) { foreach (Match mm in rx.Matches(x)) if (mm.Length > 0) OL(c, pre + mm.Value); } else if (!inv) GrepOut(c, pre, x, rx); else OL(c, pre + x);   /* Hunt3: -o never prints an empty match (grep -o 'x*') */
-                        lastOut = i; afterLeft = after;
+                        lastOut = i; afterLeft = after; if (maxCount >= 0 && here >= maxCount && after == 0) break;
                     }
                 }
                 catch (RegexMatchTimeoutException) { Err(c, "grep: the pattern took too long on " + f + " - stopped"); return 2; }
@@ -2945,10 +3003,11 @@ namespace AdeeboMeter
         static readonly string[] DiagFlows = { "whats", "slow", "site", "calls", "drops", "vpn", "pc", "full" };
         int ShDiagnose(List<string> args, ShCtx c)
         {
-            string id = args.Count > 0 ? args[0].ToLowerInvariant() : "whats"; if (id == "-h" || id == "--help") { OL(c, "usage: whatswrong [" + string.Join("|", DiagFlows) + "] [site] - the same as What's wrong? on the Problem page, with what AdeeboMeter already knows (evidence)", ShDim); return 0; }
-            if (!DiagFlows.Contains(id)) { Err(c, "whatswrong: no check \"" + id + "\" - try " + string.Join(", ", DiagFlows)); return 1; }
+            bool json = args.Remove("--json"); string id = args.Count > 0 ? args[0].ToLowerInvariant() : "whats"; if (id == "-h" || id == "--help") { OL(c, "usage: whatswrong [" + string.Join("|", DiagFlows) + "] [site] - the same as What's wrong? on the Problem page, with what AdeeboMeter already knows (evidence)", ShDim); return 0; }
+            if (!DiagFlows.Contains(id)) { Err(c, "whatswrong: no check \"" + id + "\" - try " + string.Join(", ", DiagFlows)); return 2; }
             var r = new GuideRun { Input = args.Count > 1 ? args[1] : "" };
-            if (id == "site" && r.Input == "") { Err(c, "whatswrong site: which site? (whatswrong site example.com)"); return 1; }
+            if (id == "site" && r.Input == "") { Err(c, "whatswrong site: which site? (whatswrong site example.com)"); return 2; }
+            if (json) { OL(c, Mcp.Guided(id, M, r, id == "full" ? Within.Diagnose : Within.Whats)); return ShLevel(r.Lv, "What's wrong?", r.Finding); }
             OL(c, "running: " + id + (r.Input != "" ? " " + r.Input : "") + " (a few seconds; nothing is changed)", ShGreen);
             Investigate.Run(id, M, r, delegate { });
             int lv = r.Lv; Color col = lv == 2 ? ShRed : lv == 1 ? ShAmber : lv == 0 ? ShGreen : ShDim;
@@ -2957,24 +3016,53 @@ namespace AdeeboMeter
             foreach (var o in r.ObservedCopy()) { int l; int.TryParse(o[1], out l); OL(c, "  " + (l == 2 ? "x " : l == 1 ? "! " : l == 0 ? "ok " : "- ") + o[2] + ": " + o[3] + "  [" + Evidence.Label(o[0]) + "]", l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShFg : ShDim); }
             if (r.NotEst.Count > 0) { OL(c, Kit.Sent("NOT ESTABLISHED"), ShBlue); foreach (var n in r.NotEst) OL(c, "  " + n, ShDim); }
             if (r.Next.Count > 0) { OL(c, Kit.Sent("NEXT"), ShBlue); foreach (var n in r.Next) OL(c, "  > " + n, ShCyan); }
-            return lv == 2 ? 2 : lv == 1 ? 1 : 0;
+            return ShLevel(lv, "What's wrong?", r.Finding);
+        }
+        // 22 Dec: how a diagnosis ends, the same as every tool: 0 fine, 1 it found something ($LEVEL says 1 worth a look or 2 problem),
+        // 3 nothing could be measured; 2 stays for a wrong question. It never set $LEVEL, so a flow called a problem it had found "didn't work"
+        internal int ShLevel(int lv, string name, string said)
+        {
+            if (lv < 0 || lv > 2) return 3; ToolLevel(null, new List<string[]> { new[] { lv.ToString(CultureInfo.InvariantCulture), name, said ?? "", "" } }, -1); return lv > 0 ? 1 : 0;
+        }
+        // --json where it wasn't known: any Toolbox check, status, tools, evidence and verdict. int.MinValue: the command reads it itself
+        int ShJson(string low, List<string> args, ShCtx c)
+        {
+            var a = args.Where(z => z != "--json").ToList();
+            if (low == "status") { var r = Mcp.AskLook("status", new Dictionary<string, object>(), M); OL(c, r.Item2); return r.Item1 ? 0 : 3; }
+            if (low == "evidence")
+            {
+                var f = Decide.Facts(M); var hit = Decide.Rules().Where(z => DiagFlows.Any(fl => Decide.Matches(z, fl, f))).Select(z => (object)new Dictionary<string, object> { { "rule", z.Id }, { "level", (double)z.Lv }, { "finding", Decide.Fill(z.Finding, f) } }).ToList();
+                OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "facts", f.OrderBy(z => z.Key).ToDictionary(z => z.Key, z => (object)(z.Value == "1" ? "yes" : z.Value)) }, { "rules_that_fire", hit }, { "note", "What AdeeboMeter already knew (outages, routes, History, PC Care); nothing was measured now." } })); return 0;
+            }
+            if (low == "verdict") { var v = Checkups.LastVerdict; if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 3; } OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v))); return ShLevel(v.Lv, v.Title, v.Sentence); }
+            if (low == "tools")
+            {
+                string w = string.Join(" ", a); OL(c, AdeeboMeter.Json.Write(shTools.Where(t0 => w == "" || (t0.Id + " " + t0.Title + " " + GroupName(t0.Group)).IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0).Select(t0 => (object)new Dictionary<string, object> { { "id", t0.Id }, { "title", t0.Title }, { "group", GroupName(t0.Group) }, { "inputs", t0.Inputs.Where(z => z != "").Cast<object>().ToList() } }).ToList())); return 0;
+            }
+            if (low == "tool" && a.Count > 0) { low = a[0].ToLowerInvariant(); a.RemoveAt(0); }
+            var t = shTools != null ? shTools.FirstOrDefault(x => string.Equals(x.Id, low, StringComparison.OrdinalIgnoreCase)) : null; if (t == null || t.Do == null) return int.MinValue;
+            string flag = a.FirstOrDefault(z => z.Length > 1 && z[0] == '-' && !char.IsDigit(z[1]) && z != "--yes"); if (flag != null) { Err(c, t.Id + ": --json goes with the Toolbox form, without " + flag + " - man " + t.Id + " shows it"); return 2; }
+            a.Add("--json"); return RunTool(t, a, c);
         }
         // what AdeeboMeter already knows, as facts, and which rules they set off - nothing measured
         // 1.1.8 checkups from the Terminal: checkup [id] [input] - the same tools together, one verdict (Checkups.cs)
         int ShCheckup(List<string> args, ShCtx c)
         {
+            bool json = args.Remove("--json");
             if (args.Count == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "list")
             {
+                if (json) { OL(c, AdeeboMeter.Json.Write(Checkups.All().Select(z => (object)new Dictionary<string, object> { { "id", z.Id }, { "title", z.Title }, { "checks", (double)z.Steps.Count }, { "seconds", (double)z.Seconds }, { "input", z.Ask } }).ToList())); return 0; }
                 OL(c, "usage: checkup <id> [input] - then verdict shows the last answer again", ShDim);
                 foreach (var d0 in Checkups.All()) OL(c, "  " + d0.Id.PadRight(10) + L.T(d0.Title) + "  (" + d0.Steps.Count + " checks, ~" + d0.Seconds + " s" + (d0.Ask != "" ? ", " + d0.Ask : "") + ")", ShFg);
                 return 0;
             }
-            var d = Checkups.Find(args[0]); if (d == null) { Err(c, "checkup: no checkup \"" + args[0] + "\" - checkup list"); return 1; }
-            string input = args.Count > 1 ? args[1] : ""; if (d.Id == "site" && input == "") { Err(c, "checkup site: which site? (checkup site example.com)"); return 1; }
+            var d = Checkups.Find(args[0]); if (d == null) { Err(c, "checkup: no checkup \"" + args[0] + "\" - checkup list"); return 2; }
+            string input = args.Count > 1 ? args[1] : ""; if (d.Id == "site" && input == "") { Err(c, "checkup site: which site? (checkup site example.com)"); return 2; }
             if (shTools == null) shTools = Tools2(); var tools = shTools;
-            OL(c, "checkup: " + L.T(d.Title) + " - " + d.Steps.Count + " checks, about " + d.Seconds + " s (fresh answers are reused; nothing is changed)", ShGreen);
+            if (!json) OL(c, "checkup: " + L.T(d.Title) + " - " + d.Steps.Count + " checks, about " + d.Seconds + " s (fresh answers are reused; nothing is changed)", ShGreen);
             var v = Checkups.Run(d, M, input, (tid, ins, run) => { var t = tools.FirstOrDefault(z => z.Id == tid); return t == null ? new List<string[]> { new[] { "3", "Not in this build", tid, "", "u" } } : t.Do(ins, run); },
-                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, s => OL(c, "  " + s, ShDim), () => c.Job != null && c.Job.Cancel);
+                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, json ? (Action<string>)null : s => OL(c, "  " + s, ShDim), () => c.Job != null && c.Job.Cancel, json ? Within.Diagnose : 0);
+            if (json) { OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v, Within.Diagnose))); return ShLevel(v.Lv, v.Title, v.Sentence); }
             return ShVerdict(v, c);
         }
         // 21 Dec (diagnosis): diagnose <family> runs that family's checkup and says it in the one shape; --last 30m reads what was
@@ -2985,7 +3073,7 @@ namespace AdeeboMeter
             if (li >= 0)
             {
                 string w = li + 1 < args.Count ? args[li + 1] : "60m"; double mins; var mm = Regex.Match(w, @"^(\d+)([mhd]?)$");
-                if (!mm.Success) { Err(c, "diagnose: --last takes 30m, 2h or 1d"); return 1; }
+                if (!mm.Success) { Err(c, "diagnose: --last takes 30m, 2h or 1d"); return 2; }
                 mins = double.Parse(mm.Groups[1].Value, CultureInfo.InvariantCulture) * (mm.Groups[2].Value == "h" ? 60 : mm.Groups[2].Value == "d" ? 1440 : 1);
                 var kept = Dx.Kept(new Dictionary<string, object> { { "window_minutes", mins } });
                 if (json) { OL(c, kept.Item2, ShFg); return 0; }
@@ -2995,21 +3083,22 @@ namespace AdeeboMeter
                 else foreach (Dictionary<string, object> d in l) { double lv = (double)d["level"]; OL(c, "  " + d["time"] + "  " + d["headline"] + "  [" + d["confidence"] + "]", lv >= 2 ? ShRed : lv >= 1 ? ShAmber : ShFg); }
                 return 0;
             }
-            if (args.Count == 0) return ShDiagnose(args, c);
+            if (json && args.Count > 0 && args[0] == "list") { OL(c, AdeeboMeter.Json.Write(Dx.Families.Select(f => (object)new Dictionary<string, object> { { "family", f[0] }, { "checkup", f[1] } }).ToList())); return 0; }
+            if (args.Count == 0) return ShDiagnose(json ? new List<string> { "whats", "--json" } : args, c);
             if (args[0] == "-h" || args[0] == "--help" || args[0] == "list")
             {
                 OL(c, "usage: diagnose <family> [--json] · diagnose --last 30m [--json] · diagnose alone = whatswrong", ShDim);
                 foreach (var f in Dx.Families) { var d0 = Checkups.Find(f[1]); if (d0 != null) OL(c, "  " + f[0].PadRight(9) + L.T(d0.Title), ShFg); }
                 return 0;
             }
-            if (Dx.CheckupOf(args[0]) == "") { if (new[] { "slow", "site", "calls", "drops", "vpn", "pc", "full" }.Contains(args[0])) return ShDiagnose(args, c); Err(c, "diagnose: no family \"" + args[0] + "\" - diagnose list"); return 1; }
+            if (Dx.CheckupOf(args[0]) == "") { if (new[] { "slow", "site", "calls", "drops", "vpn", "pc", "full" }.Contains(args[0])) return ShDiagnose(json ? args.Concat(new[] { "--json" }).ToList() : args, c); Err(c, "diagnose: no family \"" + args[0] + "\" - one of: " + string.Join(", ", Dx.Families.Select(f => f[0]))); return 2; }
             var dd = Checkups.Find(Dx.CheckupOf(args[0])); if (dd == null) { Err(c, "diagnose: no checkup for " + args[0]); return 1; }
-            if (dd.Id == "site") return ShCheckup(new List<string> { "site" }.Concat(args.Skip(1)).ToList(), c);
+            if (dd.Id == "site") return ShCheckup(new List<string> { "site" }.Concat(args.Skip(1)).Concat(json ? new[] { "--json" } : new string[0]).ToList(), c);
             if (shTools == null) shTools = Tools2(); var tools = shTools;
             if (!json) OL(c, "diagnose: " + L.T(dd.Title) + " - " + dd.Steps.Count + " checks, about " + dd.Seconds + " s", ShGreen);
             var v = Checkups.Run(dd, M, "", (tid, ins, run) => { var t = tools.FirstOrDefault(z => z.Id == tid); return t == null ? new List<string[]> { new[] { "3", "Not in this build", tid, "", "u" } } : t.Do(ins, run); },
-                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, json ? (Action<string>)null : st => OL(c, "  " + st, ShDim), () => c.Job != null && c.Job.Cancel);
-            if (json) { OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v)), ShFg); return v.Lv == 2 ? 2 : v.Lv == 1 ? 1 : 0; }
+                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, json ? (Action<string>)null : st => OL(c, "  " + st, ShDim), () => c.Job != null && c.Job.Cancel, json ? Within.Diagnose : 0);
+            if (json) { OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v, Within.Diagnose)), ShFg); return ShLevel(v.Lv, v.Title, v.Sentence); }
             int rc = ShVerdict(v, c);
             if (v.Confidence != "")
             {
@@ -3023,7 +3112,7 @@ namespace AdeeboMeter
         }
         int ShVerdict(Checkups.Verdict v, ShCtx c)
         {
-            if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 1; }
+            if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 3; }
             Func<int, Color> col = l => l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShGreen : ShDim;
             OL(c, ""); OL(c, Kit.Sent("VERDICT") + " · " + L.T(v.Title) + " · " + v.At.ToString("HH:mm", CultureInfo.CurrentCulture) + (v.Stopped ? " (stopped early)" : ""), ShBlue);
             OL(c, "  " + v.Sentence, col(v.Lv)); if (v.Also != "") OL(c, "  " + v.Also, ShDim);
@@ -3031,7 +3120,7 @@ namespace AdeeboMeter
             if (v.Why.Count > 0) { OL(c, Kit.Sent("WHY"), ShBlue); foreach (var f in v.Why) OL(c, "  " + f.Name + (f.Val != "" ? ": " + f.Val : "") + "  [" + f.Src + ", " + (f.Kept ? Checkups.Ago(f.At) : "now") + "]", col(f.Lv)); }
             if (v.Do.Count > 0) { OL(c, Kit.Sent("DO THIS"), ShBlue); int n = 1; foreach (var dd in v.Do) OL(c, "  " + n++ + ". " + dd.Key, ShCyan); }
             if (v.RuledOut.Count > 0) { OL(c, Kit.Sent("RULED OUT"), ShBlue); foreach (var r in v.RuledOut) OL(c, "  ok " + r, ShDim); }
-            return v.Lv == 2 ? 2 : v.Lv == 1 ? 1 : 0;
+            return ShLevel(v.Lv, v.Title, v.Sentence);
         }
         int ShEvidence(ShCtx c)
         {
@@ -3064,7 +3153,7 @@ namespace AdeeboMeter
         }
         void Help(ShCtx c)
         {
-            Action<string, string> h = (a, b) => { O(c, "  " + a.PadRight(34), ShCyan); OL(c, b, ShDim); };
+            Action<string, string> h = (a, b) => { O(c, "  " + (a.Length < 33 ? a.PadRight(34) : a + "  "), ShCyan); OL(c, b, ShDim); };   /* 22 Dec: a long command ran into its explanation */
             OL(c, Kit.Sent("FOLDERS"), ShBlue);
             h("ls [-l -a] [folder]", L.T("what's here (ll = ls -l) · cd /data/scripts for ready-made scripts")); h("cd <folder> · cd ~ · cd - · cd ..", L.T("home = your folder, data, mnt/c, pages, tools")); h("pwd · tree · find . -name '*.csv'", L.T("where you are, what's below, find by name"));
             h("cat · head -n 20 · tail · grep -i x", L.T("read files or what a pipe sends")); h("cp [-r] · mv · mkdir · touch · rm [-r -f]", L.T("files - rm asks first") + " · only inside /data"); h("home · open /data", "back to AdeeboMeter's folders · AdeeboMeter's folder in File Explorer"); h("du · stat · hash <file>", L.T("sizes, details, SHA-256"));
@@ -3077,6 +3166,7 @@ namespace AdeeboMeter
             h("<tool> [args] · tool <id> [args]", L.T("every Toolbox tool is a command: ping 1.1.1.1 20 · dig example.com MX"));
             h("whatswrong [slow|site x|calls|drops|vpn|pc|full]", L.T("What's wrong? here - the finding, what was seen, what's already known, the next step"));
             h("diagnose <family> [--json] · --last 30m", L.T("one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all"));
+            h("am help · am <question> [name=value]", L.T("what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too"));
             h("evidence", L.T("what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off"));
             h("checkup <id> [x] · checkup list · verdict", L.T("the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all"));
             h("ping -c 4 host · dig +short x · nc -zv host 443", L.T("Linux's own ping, dig, port check, whois, openssl s_client, telnet"));
@@ -3106,7 +3196,16 @@ namespace AdeeboMeter
         int Man(string id, ShCtx c)
         {
             var t = shTools.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
-            if (t == null) { if (ShCmds.Contains(id)) { OL(c, id + " is a shell command - help lists them all with an example", ShFg); return 0; } Err(c, "man: no tool called " + id + " (tools lists them)"); return 1; }
+            if (t == null) { string qn = id.Replace('-', '_').ToLowerInvariant(); var q = Mcp.Tools.FirstOrDefault(z => z[0] == qn && (Memory.Tools.Contains(qn) || Mcp.Look.Contains(qn)));
+                if (id == "am") return AmCmd(new List<string> { "help" }, c);
+                if (ShCmds.Contains(id))
+                {
+                    // 22 Dec: its lines from help, not "help lists them"
+                    var hc = new ShOut { Cap = new StringBuilder(), Job = c.Job }; Help(c.To(hc)); var ls = hc.Cap.ToString().Replace("\r", "").Split('\n').Where(z => Regex.IsMatch(z, @"(^\s*|[·\s|;])" + Regex.Escape(id) + @"([\s<\[|;]|$)")).ToList();
+                    OL(c, id + " is one of the Terminal's own commands" + (ls.Count > 0 ? ":" : " - it works as on Linux; an option it doesn't have is said"), ShFg); foreach (var z in ls) OL(c, z, ShDim); return 0;
+                }
+                if (q != null) { OL(c, "am " + qn + " - " + q[1], ShFg); OL(c, "example:  am " + AgentInput.Example(qn), ShCyan); return 0; }
+                Err(c, "man: no tool or command called " + id + " (tools lists them" + (Mcp.NearTool(qn) != "" ? "; or a question:" + Mcp.NearTool(qn) : "") + ")"); return 1; }
             var te = Explain.Term("tb." + t.Id); var e = te != null ? ToolTip(t.Id, te) : null;
             OL(c, t.Id + " - " + L.T(t.Title), ShCyan); if (e != null && !string.IsNullOrEmpty(e.Tag)) OL(c, e.Tag, ShFg);
             O(c, "USAGE  ", ShBlue); O(c, t.Id, ShCyan); OL(c, t.Inputs.Length == 0 ? "" : " " + string.Join(" ", t.Inputs.Where(z => z != "").Select(z => "<" + BoxLabel(z).ToLowerInvariant().Replace(' ', '-') + ">")), ShFg);
@@ -3149,7 +3248,7 @@ namespace AdeeboMeter
         static readonly object shExLock = new object();
         int RunTool(Tool t, List<string> args, ShCtx c)
         {
-            bool yesArg = args.Remove("--yes") | args.Remove("-y");
+            bool yesArg = args.Remove("--yes") | args.Remove("-y"), json = args.Remove("--json");
             if (t.Do == null)
             {
                 if (c.Script || c.Job.Bg || !c.Out.Screen) { Err(c, t.Id + (t.Id == "mtu" ? " runs in the Toolbox" : " draws a picture") + " - not run inside a script or a pipe"); return 1; }
@@ -3157,7 +3256,7 @@ namespace AdeeboMeter
                 OL(c, t.Id + " draws its result as a picture - opening it in the Toolbox", ShAmber); string id0 = t.Id; Ui(delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(id0); SyncNav(); }); return 0;
             }
             bool needs = t.Inputs.Length > 0 && t.Inputs[0] != "" && t.Inputs[0].IndexOf("optional", StringComparison.OrdinalIgnoreCase) < 0 && t.Inputs[0].IndexOf("empty", StringComparison.OrdinalIgnoreCase) < 0;
-            if (needs && args.Count == 0) { Err(c, "usage: " + t.Id + " " + string.Join(" ", t.Inputs.Where(h => h != "").Select(h => "<" + BoxLabel(h).ToLowerInvariant().Replace(' ', '-') + ">"))); var ex0 = Examples.Get(t.Id); if (ex0 != null && ex0.In.Any(z => z != "")) OL(c, "e.g.   " + t.Id + " " + string.Join(" ", ex0.In.Select(z => z == "" ? "-" : z.Contains(" ") ? "\"" + z + "\"" : z)), ShDim); return 2; }
+            if (needs && args.Count == 0) { Err(c, "usage: " + t.Id + " " + string.Join(" ", t.Inputs.Where(h => h != "").Select(h => "<" + BoxLabel(h).ToLowerInvariant().Replace(' ', '-') + ">"))); var ex0 = Examples.Get(t.Id); if (ex0 != null && ex0.In.Any(z => z != "")) OL(json ? c.To(new ShOut { Cap = new StringBuilder(), Job = c.Job }) : c, "e.g.   " + t.Id + " " + string.Join(" ", ex0.In.Select(z => z == "" ? "-" : z.Contains(" ") ? "\"" + z + "\"" : z)), ShDim); return 2; }
             // test traffic: you say it's your network - asked here, or once for a whole script (source x.sh --yes)
             bool gate = LabGate.Contains(t.Id) || SenderGate.Contains(t.Id) || t.Id == "sweep", yes = !gate || c.Yes || (yesArg && !c.Script);
             if (gate && !yes)
@@ -3205,14 +3304,20 @@ namespace AdeeboMeter
                     Ui(delegate { term.Live(rows); });
                 }
                 if (live) Ui(delegate { term.EndLive(); });
-                if (err != null) { ToolLevel(t, null, 2); Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 2; }
+                if (err != null) { ToolLevel(t, null, 2); Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 3; }
                 ToolLevel(t, res, -1);   /* 21 Dec: $LEVEL (0 fine, 1 worth a look, 2 problem) for the next line - a flow's If reads it */
                 if (t.Id == "mtr" && mtrHops != null && c.Out.Screen) foreach (var r in MtrRows(mtrHops)) { foreach (var sg in r) O(c, sg.T, sg.C); O(c, "\n", ShFg); }
-                PrintRows(res, c);
+                if (json)
+                {
+                    var known = res.Where(o => o != null && o.Length > 2 && (o[0] == "0" || o[0] == "1" || o[0] == "2") && !IsSecretRow(o)).Select(o => (double)(o[0][0] - '0')).ToList(); Func<string[], int, string> cell = (o, i) => o.Length > i ? ShareCell(o[i] ?? "") : "";
+                    OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "check", t.Id }, { "title", t.Title }, { "measured_at", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) }, { "level", known.Count > 0 && AgentInput.Measured(res) ? (object)known.Max() : null }, { "measured", AgentInput.Measured(res) }, { "stopped", run.Stop },
+                        { "rows", res.Where(o => o != null && o.Length > 0 && !IsSecretRow(o)).Select(o => (object)new Dictionary<string, object> { { "level", o[0] }, { "name", cell(o, 1) }, { "value", cell(o, 2) }, { "advice", cell(o, 3) }, { "evidence", o.Length > 4 ? o[4] : "" } }).ToList() } }));
+                }
+                else PrintRows(res, c);
                 var sb = new StringBuilder(); foreach (var o in res.Where(x => x != null && x.Length > 2 && !IsSecretRow(x))) sb.AppendLine((o[0] == "2" ? "[!!] " : o[0] == "1" ? "[!]  " : o[0] == "0" ? "[ok] " : "     ") + (o[1] == "" ? "" : ShareCell(o[1]) + ": ") + ShareCell(o[2]));
                 if (!run.Stop) shLast = sb.ToString();   /* 19 Dec (T173-2): a stopped run's part isn't kept as "the last answer" */
                 if (c.Out.Screen && !c.Job.Bg) OL(c, (run.Stop ? "stopped" : "done") + " in " + sw.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s", ShDim);
-                return run.Stop && c.Job.Cancel ? 130 : res.Any(o => o != null && o.Length > 0 && o[0] == "2") ? 1 : 0;
+                return run.Stop && c.Job.Cancel ? 130 : !AgentInput.Measured(res) ? 3 : res.Any(o => o != null && o.Length > 0 && o[0] == "2") ? 1 : 0;
             }
             finally { if (exclusive) System.Threading.Monitor.Exit(shExLock); }
         }
@@ -3344,9 +3449,9 @@ namespace AdeeboMeter
                 { var tcap = new ShOut { Cap = new StringBuilder(), Job = c.Job, Tee = cap.Tee }; tcap.ErrCap = tcap.Cap; int r;
                   try { r = RunTool(t, words, new ShCtx { Job = c.Job, Out = tcap, Yes = yes, Script = true }); } catch (ShTooBig e) { r = 2; Err(c, tid + ": " + e.Message); tcap.Cap.AppendLine(tid + ": " + e.Message); }
                   if (log.Length + tcap.Cap.Length < ShMaxCap) log.Append(tcap.Cap); else log.AppendLine("   (its output is left out of this transcript - the transcript is full)");
-                  ran++; if (r == 2) failed++;
-                  string done = (r == 0 ? "   ok" : r == 1 ? "   ok (found problems)" : "   FAILED") + "  ·  " + (DateTime.UtcNow - t0).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s  ·  " + n + " of " + total + " done, " + (int)(DateTime.UtcNow - all0).TotalMinutes + " min so far";
-                  OL(c, done, r == 2 ? ShRed : ShDim); log.AppendLine(done); }
+                  ran++; bool broke = r == 2 || tcap.Cap.ToString().StartsWith(tid + ": couldn't finish - ", StringComparison.Ordinal); if (broke) failed++;
+                  string done = (r == 0 ? "   ok" : r == 1 ? "   ok (found problems)" : broke ? "   FAILED" : r == 3 ? "   nothing measured" : "   stopped") + "  ·  " + (DateTime.UtcNow - t0).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s  ·  " + n + " of " + total + " done, " + (int)(DateTime.UtcNow - all0).TotalMinutes + " min so far";
+                  OL(c, done, broke ? ShRed : ShDim); log.AppendLine(done); }
             }
             string tail = (c.Job.Cancel ? "== STOPPED " : "== DONE ") + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " · " + ran + " run · " + failed + " failed · " + skipped + " left out" + (yes ? "" : " (test-traffic tools need --yes, typed at the prompt)") + " · " + pictures + " pictures (Toolbox only)";
             log.AppendLine(tail); OL(c, tail, failed > 0 || c.Job.Cancel ? ShAmber : ShGreen);
@@ -3356,6 +3461,14 @@ namespace AdeeboMeter
 
         // the self-test's way in: a line run to the end, its text back (no screen, no questions). interactive: as if typed at the
         // prompt (Script = false) - for the --yes checks
+        // lines entered while a command runs (22 Dec): what the screen shows once all of them ran
+        internal string TestTypeAhead(string[] lines, bool ctrlC)
+        {
+            if (shTools == null) shTools = Tools2(); if (term == null) BuildShellPage();
+            var first = new ShJob { Cmd = "first" }; shFg = first; foreach (var l in lines) { term.Input = l; ShEnter(); if (term.Input != "") return "left in the input: " + term.Input; }
+            first.Cancel = ctrlC; ShFinishFg(first, 0); var until = DateTime.UtcNow.AddSeconds(20); while ((shFg != null || shQueue.Count > 0) && DateTime.UtcNow < until) { Application.DoEvents(); Thread.Sleep(5); }
+            Application.DoEvents(); return term.AllText();
+        }
         internal string TestShell(string text, out int exit) { return TestShell(text, out exit, false); }
         internal string TestShell(string text, out int exit, bool interactive)
         {
@@ -3548,7 +3661,7 @@ namespace AdeeboMeter
                 "echo \"== how far the call servers are\"\ncloud\n" +
                 "echo \"== VPN or company proxy in the way?\"\nvpn\nproxy https://teams.microsoft.com\n" +
                 "echo \"== steady? (jitter matters more than speed)\"\nping $GATEWAY 30\nping 1.1.1.1 30\n" },
-            new[] { "isp-evidence.sh", "proof for your provider: a 1-minute path report saved as HTML, the rush hour, the line right now",
+            new[] { "isp-evidence.sh", "numbers for your provider: a 1-minute path report saved as HTML, the rush hour, the line right now",
                 "# isp-evidence.sh - what to send your provider: a report they can't argue with (about 1.5 minutes)\n# run it:  ./isp-evidence.sh        the report is saved as an HTML file you can attach\n\n" +
                 "echo \"== the line right now\"\nstatus\njoin\n" +
                 "echo \"== when it's worst\"\nrushhour\n" +
