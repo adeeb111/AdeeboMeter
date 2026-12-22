@@ -63,6 +63,11 @@ namespace AdeeboMeter
                 if (!ok(one)) bad.Add("a fresh one is refused"); if (ok(one.Split('-')[0]) || ok(one.Split('-')[0] + "-00000000")) bad.Add("an id from another run is taken");
                 AgentDoor.AgeForTest(one, 23); if (!ok(one)) bad.Add("23 hours old is refused"); AgentDoor.AgeForTest(one, 1.1); if (ok(one)) bad.Add("over 24 hours old is taken"); if (!ok(two)) bad.Add("the other one went with it"); end(bad);
             });
+            T("r119 keep: memory is tidied once a day with the window open too, never while someone is at the PC", () =>
+            {
+                var bad = new List<string>(); if (!AppCtx.DailyTrim(25, false, 400) || !AppCtx.DailyTrim(25, true, 1900)) bad.Add("not after a day"); if (AppCtx.DailyTrim(25, true, 400) || AppCtx.DailyTrim(25, false, 10) || AppCtx.DailyTrim(5, false, 9000)) bad.Add("while the PC is in use, or too often");
+                if (DriveCheck.DutyFor(false, false, 100) >= DriveCheck.DutyFor(false, false, 5) || DriveCheck.DutyFor(true, false, 5) > 1.5f) bad.Add("the drive walk's pace"); end(bad);
+            });
             T("r119 keep: nothing runs in the background before the hour you picked", () =>
             {
                 var bad = new List<string>(); var ten = new DateTime(2026, 12, 22, 10, 0, 0); if (SoftRun.HourCame(ten, 22)) bad.Add("at 10:00 with 22:00 picked"); if (!SoftRun.HourCame(ten.AddHours(12), 22) || !SoftRun.HourCame(ten, 10) || !SoftRun.HourCame(ten, -1)) bad.Add("held back too long"); end(bad);
