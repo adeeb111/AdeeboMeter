@@ -34,6 +34,20 @@ CTA = "Compare CPU, memory and disk on Windows"
 HUB = "A Windows process using CPU?"
 
 
+ENGLISH_CHECKS = {
+    "msmpeng": ("Why is MsMpEng.exe using CPU?", (
+        "Check whether a Defender scan, file copy or build is running at the same time.",
+        "Compare CPU and disk activity during the slowdown and again when that task finishes.",
+        "If slowdowns keep returning, record the time and workload before using Microsoft’s performance troubleshooting guide. Do not disable protection just to lower the number.",
+    )),
+    "svchost": ("Why are there several Service Host processes?", (
+        "Windows can run services in separate host processes. The number alone does not explain a slowdown.",
+        "In Task Manager, expand the busy Service Host group to identify the service inside it.",
+        "Record the service name, CPU and disk activity during the slowdown. Avoid ending the entire host: other services may depend on it.",
+    )),
+}
+
+
 def install():
     raw = (DOCS / "locale-messages.js").read_text(encoding="utf-8-sig")
     messages = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
@@ -57,9 +71,10 @@ def install():
                 raise ValueError(f"Missing lesson answer: {page}")
             source = re.sub(r"<!--process-check:start-->.*?<!--process-check:end-->\s*", "", source, flags=re.S)
             monitor = "/" + prefix + "pc-monitoring.html"
-            rows = "".join('<li>' + e(step) + '</li>' for step in STEPS)
+            heading, steps = ENGLISH_CHECKS[slug] if lang == "en" else (HEADING, STEPS)
+            rows = "".join('<li>' + html.escape(step) + '</li>' for step in steps) if lang == "en" else "".join('<li>' + e(step) + '</li>' for step in steps)
             block = ('<!--process-check:start--><section class="card" id="process-next-check" aria-labelledby="process-check-heading">'
-                     '<h2 id="process-check-heading">' + e(HEADING) + '</h2><ol>' + rows + '</ol>'
+                     '<h2 id="process-check-heading">' + (html.escape(heading) if lang == 'en' else e(heading)) + '</h2><ol>' + rows + '</ol>'
                      '<p><a href="' + monitor + '">' + e(CTA) + '</a></p>'
                      '<p><a href="' + entry["source"] + '">' + e(entry["source_label"]) + '</a></p>'
                      '</section><!--process-check:end-->\n')
@@ -67,6 +82,14 @@ def install():
             source, count = re.subn(r'(<p class="ui-ctas">)', lambda m: block + m[1], source, count=1)
             if count != 1:
                 raise ValueError(f"Missing lesson quiz: {page}")
+            if lang == "en":
+                def align_schema(match):
+                    data = json.loads(match[1])
+                    if data.get("@type") == "LearningResource":
+                        data["name"] = entry["title"]
+                        data["description"] = entry["description"]
+                    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
+                source = re.sub(r'<script type="application/ld\+json">(.*?)</script>', align_schema, source, flags=re.S)
             if source != original:
                 page.write_text(source, encoding="utf-8", newline="\n")
             dates.append(SITE + prefix + "learn/" + slug + ".html")
@@ -84,8 +107,8 @@ def install():
             dates.append(SITE + prefix + "pc-monitoring.html")
     page = DOCS / "sitemap.xml"
     source = page.read_text(encoding="utf-8")
-    for url in dates:
-        source = re.sub(r"(<loc>" + re.escape(url) + r"</loc>)(?:<lastmod>[^<]+</lastmod>)?", lambda m: m[1] + "<lastmod>" + REVIEWED + "</lastmod>", source)
+    for url in (SITE + "learn/msmpeng.html", SITE + "learn/svchost.html"):
+        source = re.sub(r"(<loc>" + re.escape(url) + r"</loc>)(?:<lastmod>[^<]+</lastmod>)?", lambda m: m[1] + "<lastmod>" + "2026-12-16" + "</lastmod>", source)
     page.write_text(source, encoding="utf-8", newline="\n")
     print(f"Search entry points: {len(dates)} pages reviewed")
 

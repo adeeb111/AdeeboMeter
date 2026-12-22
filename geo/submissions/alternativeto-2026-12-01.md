@@ -1,6 +1,8 @@
 # AlternativeTo listing — submission record
 
-Status: SUBMITTED on 1 December 2026 after owner sign-in and review. AlternativeTo confirmed AdeeboMeter is now submitted; My submissions showed Submitted Dec 1, 2026 · Normal queue · Waiting since today. No payment made; editorial approval and public visibility remain pending.
+Status update, December 4: owner reports the listing is approved and live. Independent visibility and AI citation checks remain pending. No duplicate submission needed.
+
+Historical receipt: SUBMITTED on 1 December 2026 after owner sign-in and review. AlternativeTo confirmed AdeeboMeter is now submitted; My submissions showed Submitted Dec 1, 2026 · Normal queue · Waiting since today. No payment made; editorial approval and public visibility remain pending.
 
 Submission ID: 0f0a34a4-fb28-4f06-b804-44f7efa9653d
 Product URL assigned by the submission receipt: https://alternativeto.net/software/adeebometer/
