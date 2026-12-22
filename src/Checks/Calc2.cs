@@ -19,11 +19,71 @@ namespace AdeeboMeter
         static string Said(string t) { t = (t ?? "").Trim(); return "\"" + (t.Length > 40 ? t.Substring(0, 40) + "..." : t) + "\""; }
         // every calculator's boxes come through here: any script's digits as 0-9 (the parsers are invariant), and a pasted page is refused before a pattern reads it
         internal const int BoxMax = 2000;
-        internal static List<string[]> Door(string[] a, Func<string[], List<string[]>> f)
+        /* a number with one mark and three digits after it means two things: "5.000" is 5000 in Berlin and 5 in Boston, "1,500" is 1500 or one and a half.
+           One rule for every calculator, box by box: n a number (the dot is asked about; the comma is thousands, and the answer says so), p a price - three decimals
+           are normal there (3.125), so it is taken as typed and the answer says so, only .000 is asked about - % a percentage (no thousands: a dot is a decimal, a comma is asked about),
+           s an uptime (as %, and "99,999" can only be 99.999 - said - unless it is a time), h hours a day (up to 24, so always decimals; minutes are asked about),
+           l a box of two numbers, x not a number (or, for lists, read by the calculator itself) */
+        internal static readonly Dictionary<string, string> Boxes = new Dictionary<string, string> {
+            { "stack", "-:x|MTU:n|Data size:n" }, { "wildcard", "-:x" }, { "v6split", "-:x|-:x" },
+            { "binhex number", "-:x" }, { "vlsm", "-:x|-:x" }, { "units", "Value:n" },
+            { "bdp", "Link speed:n|Round trip:n|Window:n" }, { "bandwidth", "Size:n|Speed:n|Time:n" }, { "cellular", "-:x|Bandwidth:n|-:x|Subcarrier spacing:n" },
+            { "wifirate", "-:x|Channel width:n|Streams:n" }, { "linkbudget", "Transmit power:n|Antenna gains:l|Distance and frequency:n|Receiver sensitivity:n" }, { "raid", "-:x|Disks:n|Disk size:n" },
+            { "backup", "Data:n|Link:n|Daily change:n" }, { "ups", "Battery:n|Load:n|Efficiency:%" }, { "sla", "Uptime:s" },
+            { "growth", "Storage now:n|Growth:n|Capacity:n" }, { "stream", "-:x|-:x|Your upload:n" }, { "datause", "Video:h|Calls:h|Games:h" },
+            { "plan", "Plan download:n|Plan upload:n|-:x" }, { "tdm", "-:x|Timeslots:n" }, { "jitterbuf", "Delay variation:l|Packet time:n|-:x" },
+            { "fxconv", "Amount:n|-:x|-:x|Markup:%" }, { "pnl", "Buy price:p|Sell price:p|Shares:n|Fees:n" }, { "possize", "Account:n|Risk:%|Entry price:p|Stop price:p" },
+            { "avgcost", "-:x|-:x" }, { "compound compoundcalc", "Start with:n|Add each month:n|Rate:%|Years:n" }, { "pctback", "Change:%" },
+            { "tradelat", "Round trip:n|Price:p|Volatility:%" }, { "comunits comconv", "Amount:n|-:x|-:x" }, { "futures futurescalc", "-:x|Price:p|Contracts:n|Move:%" },
+            { "perunit", "Price:p|-:x|-:x|-:x" }, { "tickrate", "Tick rate:n|Ping:n|Interpolation:n" } };
+        static readonly Regex Three = new Regex(@"(^|[^0-9.,A-Za-z])([1-9][0-9]{0,2})([.,])([0-9]{3})(?![0-9]|[.,][0-9]|[eE][+-]?[0-9])(\s*%|\s*(?:ghz|km|mi)(?![a-z]))?", RegexOptions.IgnoreCase);
+        static string Unsure(char kind, string t, List<string> notes)   /* null: nothing in doubt */
+        {
+            if (kind == 'x') return null;
+            if (kind == 's' && Regex.IsMatch(t, @"^\s*[0-9.,]+\s*%?\s*$")) { var c = Regex.Match(t, "([1-9][0-9]?),([0-9]{3})(?![0-9.,])"); if (c.Success) notes.Add("\"" + c.Value + "\" as " + (c.Groups[1].Value + "." + c.Groups[2].Value).TrimEnd('0').TrimEnd('.')); return null; }
+            if (Regex.IsMatch(t, @"^\s*[.,][0-9]")) return "\"" + MClip(t.Trim()) + "\" isn't a number I can read - type e.g. 0.5 or 20";
+            var pow = Regex.Match(t, "[0-9][0-9.,]*[eE][+-]?[0-9]+"); if (pow.Success) return "\"" + MClip(pow.Value) + "\" - type the number in full, e.g. 1000";
+            foreach (Match m in Three.Matches(t))
+            {
+                if (Regex.IsMatch(t.Substring(0, m.Index), "[0-9]$") && m.Groups[1].Value.Trim() == "" && m.Groups[1].Length > 0) continue;   /* the tail of "1 234,500" */
+                string a = m.Groups[2].Value, b = m.Groups[4].Value, unit = m.Groups[5].Value.Trim().ToLowerInvariant(), typed = a + m.Groups[3].Value + b; bool dot = m.Groups[3].Value == ".", pct = unit == "%" || kind == '%';
+                string dec = (a + "." + b).TrimEnd('0').TrimEnd('.');
+                if (unit == "ghz" || dot && pct || kind == 'h' && !Regex.IsMatch(t.Substring(m.Index + m.Length), @"^\s*m", RegexOptions.IgnoreCase)) continue;
+                if (dot && kind == 'p' && b != "000") { notes.Add("\"" + typed + "\" as " + dec + ", not " + a + b); continue; }
+                if (!dot && !pct && unit == "" && kind != 'h') { notes.Add("\"" + typed + "\" as " + a + b + ", not " + dec); continue; }
+                string u = pct ? "%" : ""; return "\"" + typed + (unit == "%" ? "%" : "") + "\" could be " + a + b + u + " or " + dec + u + " - type " + a + b + u + " or " + (!pct && dec.EndsWith(b, StringComparison.Ordinal) ? dec + "0" : dec) + u;   /* four decimals can't be thousands */
+            }
+            return null;
+        }
+        static void ReadAs(List<string[]> rows, List<string> notes) { if (notes.Count > 0 && rows != null && !(rows.Count == 1 && rows[0][0] == "2")) rows.Add(R(3, "Read as", string.Join(" · ", notes.Distinct()), "", "i")); }
+        // groupings only thousands can have: India and Bangladesh's 1,00,000 and Switzerland's 1'000
+        static string Grouped(string t) { return Regex.Replace(t, @"(^|[^0-9.,'’])([1-9][0-9]?(?:,[0-9]{2})+,[0-9]{3}|[1-9][0-9]{0,2}(?:['’][0-9]{3})+)(?![0-9]|[,'’][0-9])", m => m.Groups[1].Value + Regex.Replace(m.Groups[2].Value, "[,'’]", "")); }
+        // the writings with one meaning, whoever types them: 1.234,56 and 1.234.567 (Germany), 1 234,5 and 1 500 (France - said in the answer), 0,125, .5 and "20."
+        static string Tidy(char kind, string t, List<string> notes)
+        {
+            t = Regex.Replace(Grouped(t), "([0-9])[\u00A0\u202F\u2009_](?=[0-9]{3}(?![0-9]))", "$1");
+            t = Regex.Replace(t, @"(^|[^0-9.,])([1-9][0-9]{0,2}(?:\.[0-9]{3})+),([0-9]+)(?![0-9.,])", m => m.Groups[1].Value + m.Groups[2].Value.Replace(".", "") + "." + m.Groups[3].Value + (m.Groups[3].Length == 3 ? "0" : ""));
+            t = Regex.Replace(t, @"(^|[^0-9.,])([1-9][0-9]{0,2}(?:\.[0-9]{3}){2})(?![0-9.,])", m => m.Groups[1].Value + m.Groups[2].Value.Replace(".", ""));
+            if (kind != 'l')   /* in a box of two numbers a space or a comma may part them */
+            {
+                t = Regex.Replace(t, @"(^|[^0-9.,])([1-9][0-9]{0,2}(?: [0-9]{3})+)(?![0-9])", m => { string j = m.Groups[2].Value.Replace(" ", ""); notes.Add("\"" + m.Groups[2].Value + "\" as " + j); return m.Groups[1].Value + j; });
+                t = Regex.Replace(t, @"(^|[^0-9.,])0,([0-9]+)(?![0-9.,])", "${1}0.$2");
+                t = Regex.Replace(t, @"(^|[^0-9.,])([1-9][0-9]{0,2}(?:,[0-9]{3}){2,})(?![0-9,])", m => m.Groups[1].Value + m.Groups[2].Value.Replace(",", ""));   /* 1,234,567 */
+            }
+            t = Regex.Replace(t, @"^\s*,([0-9]+)(?![0-9.,])", "0.$1");
+            return Regex.Replace(Regex.Replace(t, @"(^|[\s+\-])\.([0-9]+)(?![0-9.,])", "${1}0.$2"), @"([0-9])\.(?=\s|%|$)", "$1");
+        }
+        internal static List<string[]> Door(string name, string[] a, Func<string[], List<string[]>> f)
         {
             var b = new string[a.Length];
             for (int i = 0; i < a.Length; i++) { if ((a[i] ?? "").Length > BoxMax) return Need("Box " + (i + 1), "too long - up to " + BoxMax + " characters"); b[i] = Digits09(a[i]); }
-            return f(b);
+            string spec; string[] box = Boxes.TryGetValue(name, out spec) || (name = Boxes.Keys.FirstOrDefault(k => (" " + k + " ").Contains(" " + name.ToLowerInvariant() + " "))) != null && Boxes.TryGetValue(name, out spec) ? spec.Split('|') : new string[0]; var notes = new List<string>();
+            for (int i = 0; i < b.Length && i < box.Length; i++)
+            {
+                int c = box[i].LastIndexOf(':'); char kind = box[i][c + 1]; if (kind == 'x') continue;
+                b[i] = Tidy(kind, b[i], notes); string why = Unsure(kind, b[i], notes); if (why != null) return Need(box[i].Substring(0, c), why);
+            }
+            var rows = f(b); ReadAs(rows, notes); return rows;
         }
         internal static string Digits09(string s)
         {
@@ -150,7 +210,7 @@ namespace AdeeboMeter
                 double ts = 1e-3 / (14 * Math.Pow(2, mu));
                 mbps = 1e-6 * layers * qm * 1.0 * (948.0 / 1024) * prbs[col] * 12 / ts * (1 - 0.14);
                 rows.Add(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "TS 38.306: layers × bits per symbol × 948/1024 × PRB × 12 ÷ symbol time × (1 − 14% overhead), one carrier.", "i"));
-                rows.Add(R(3, "Carrier", F(bw, "0") + " MHz · " + prbs[col] + " resource blocks at " + F(15 * Math.Pow(2, mu), "0") + " kHz · " + layers + " layers · " + (1 << qm) + "QAM", "", "i"));
+                rows.Add(R(3, "Carrier", F(bw, "0") + " MHz · " + prbs[col] + " resource blocks at " + F(15 * Math.Pow(2, mu), "0") + " kHz · " + layers + (layers == 1 ? " layer · " : " layers · ") + (1 << qm) + "QAM", "", "i"));
                 rows.Add(R(3, "Uplink (rough)", "about " + F(mbps / layers * Math.Min(layers, 2) * 0.2, "0") + " Mbps - phones send on 1-2 layers, and TDD bands give most slots to the downlink", "", "i"));
             }
             else
@@ -160,7 +220,7 @@ namespace AdeeboMeter
                 double rb = bw == 1.4 ? 6 : bw * 5;
                 mbps = rb * 12 * 14000 * qm * layers * 0.75 / 1e6;
                 rows.Add(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "Resource blocks × 12 subcarriers × 14 symbols a millisecond × bits per symbol × layers, less ~25% for control, reference signals and coding.", "i"));
-                rows.Add(R(3, "Carrier", F(bw, "0.#") + " MHz · " + F(rb, "0") + " resource blocks · " + layers + " layers · " + (1 << qm) + "QAM", "", "i"));
+                rows.Add(R(3, "Carrier", F(bw, "0.#") + " MHz · " + F(rb, "0") + " resource blocks · " + layers + (layers == 1 ? " layer · " : " layers · ") + (1 << qm) + "QAM", "", "i"));
             }
             rows.Add(R(3, "What you'll see", "about " + F(mbps * 0.3, "0") + "-" + F(mbps * 0.6, "0") + " Mbps on a good day - the cell is shared and the signal is rarely perfect", "", "i"));
             return rows;
@@ -215,6 +275,7 @@ namespace AdeeboMeter
             }
             else if (tl != "" && tl != "dbm") return Need("Transmit power", "\"" + tu + "\" isn't a power unit - use dBm, dBW, mW, W or kW");
             if (!string.IsNullOrWhiteSpace(gainText) && Nums(gainText).Length == 0) return Need("Antenna gains", "type e.g. 14 dBi, or 14 and 23");
+            var tg = Regex.Match(gainText ?? "", @"^\s*(-?[0-9]+),([0-9]+)\s*(?:dbi?)?\s*$", RegexOptions.IgnoreCase); if (tg.Success) return Need("Antenna gains", Said(gainText) + " could be one gain or two - type " + tg.Groups[1].Value + "." + tg.Groups[2].Value + ", or " + tg.Groups[1].Value + " and " + tg.Groups[2].Value);
             var gains = Nums(gainText); if (gains.Length > 2) return Need("Antenna gains", "one number for both ends, or two (sender, receiver) - e.g. 14 dBi 14 dBi");   /* bug-hunt L-125 */
             double gt = gains.Length > 0 ? gains[0] : 0, gr = gains.Length > 1 ? gains[1] : gt;
             string dt = (distText ?? "").ToLowerInvariant(); var dm = Regex.Match(dt, @"(-?[0-9.,]+)\s*(km|m|mi)\b"); var fm = Regex.Match(dt, @"(-?[0-9.,]+)\s*(ghz|mhz)");   /* FRESH-014: keep the minus, so -1 km is refused */
@@ -332,7 +393,7 @@ namespace AdeeboMeter
         public static List<string[]> Sla(string text)
         {
             string t = Regex.Replace((text ?? "").Trim().ToLowerInvariant(), @"\s*(per\s*cent|percent|pct)\b", "%"); double up;   /* bug-hunt L-127: "99.9 percent" */
-            double n = First(t);
+            t = Regex.Replace(t, @"^([0-9]{1,2}),([0-9]{3})(\s*%)?$", "$1.$2$3");   /* "99,999%" - an uptime has no thousands */ double n = First(t);
             if (double.IsNaN(n)) { var nm = Regex.Match(t, @"(?<![0-9.,\-])[0-9]{1,3}\.[0-9]{3}(?=\s*(?:%|$))"); if (nm.Success) n = double.Parse(nm.Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture); }   /* 21 Dec: 99.999% is five nines - a percentage has no thousands, so its dot is never in doubt */
             if (double.IsNaN(n)) return Need("Uptime", "type e.g. 99.9% - or a downtime, e.g. 4 h a year");
             const double Year = 365.25 * 86400;
@@ -383,7 +444,7 @@ namespace AdeeboMeter
                     /* QA 21 Dec BUG-100: full in exactly 100 years (month 1200) says 100 years; only past it is "over 100 years" */
                     int mo = 0; while (after(mo) < cap && mo <= 1200) mo++;
                     int warn = 0; while (after(warn) < cap * 0.8 && warn <= 1200) warn++;
-                    Func<int, string> when = k => k <= 1 ? "within a month" : k < 24 ? k + " months" : F(k / 12.0, "0.#") + " years";
+                    Func<int, string> when = k => k <= 1 ? "a month or less" : k < 24 ? k + " months" : F(k / 12.0, "0.#") + " years";
                     rows.Insert(0, R(mo <= 6 ? 2 : mo <= 18 ? 1 : 0, "Full in", mo > 1200 ? (gv == 0 ? "never - it isn't growing" : "over 100 years") : when(mo) + " · 80% in " + when(warn), "Order more at 80% - buying, shipping and migrating takes months.", "i"));
                 }
             }
@@ -394,7 +455,7 @@ namespace AdeeboMeter
         public static List<string[]> Stream(string resText, string codecText, string upText)
         {
             string r = (resText ?? "").ToLowerInvariant(); var m = Regex.Match(r, @"(\d{3,4})\s*p\s*(\d{2,3})?"); int h, fps;
-            if (r.Contains("8k") || r.Contains("4320")) h = 4320; else if (r.Contains("4k") || r.Contains("2160")) h = 2160;   /* hunters11 lab L-5: 8K */ else if (r.Contains("1440") || r.Contains("2k")) h = 1440; else if (m.Success) h = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); else return Need("Resolution", "type e.g. 1080p60, 720p30 or 4k60");
+            if (Regex.IsMatch(r, "(?<![0-9])(?:8k|4320)")) h = 4320; else if (Regex.IsMatch(r, "(?<![0-9])(?:4k|2160)")) h = 2160;   /* hunters11 lab L-5: 8K */ else if (Regex.IsMatch(r, "(?<![0-9])(?:1440|2k)")) h = 1440;   /* "12k60" isn't 2K */ else if (m.Success && !Regex.IsMatch(r, "[0-9]k")) h = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); else return Need("Resolution", "type e.g. 1080p60, 720p30 or 4k60");
             // FRESH-022: 5fps is read, then refused
             var fm = Regex.Match(r, @"p\s*(\d{1,3})|(\d{1,3})\s*fps|[248]k\s*(\d{1,3})"); fps = fm.Success ? int.Parse(fm.Groups.Cast<Group>().Skip(1).First(gg => gg.Success).Value, CultureInfo.InvariantCulture) : 30;
             if (h < 240 || h > 4320) return Need("Resolution", "type e.g. 1080p60");
@@ -545,7 +606,7 @@ namespace AdeeboMeter
                 R(0, "Bandwidth", I(ts * 64) + " kbps for " + ts + " timeslot" + (ts == 1 ? "" : "s"), "Each timeslot (DS0) is 8 bits × 8000 frames a second = 64 kbps.", "i"),
                 R(3, "The line", e1 ? "2,048 kbps: 32 × 64k - slot 0 is framing, slot 16 usually signalling, 30 for voice" : "1,544 kbps: 24 × 64k + 8k framing bit", "", "i") };
             if (t1) rows.Add(R(3, "Robbed-bit", I(ts * 56) + " kbps if the line steals a bit for signalling (56k per slot)", "", "i"));
-            rows.Add(R(3, "Calls", ts + " uncompressed G.711 calls" + (e1 && ts == 31 ? " (if slot 16 isn't signalling)" : ""), "", "i"));
+            rows.Add(R(3, "Calls", ts + " uncompressed G.711 call" + (ts == 1 ? "" : "s") + (e1 && ts == 31 ? " (if slot 16 isn't signalling)" : ""), "", "i"));
             return rows;
         }
 
@@ -553,6 +614,10 @@ namespace AdeeboMeter
         public static List<string[]> JitterBuf(string pdvText, string ptimeText, string codecText)
         {
             var pd = Nums(pdvText); if (pd.Length == 0) return Need("Delay variation", "type e.g. 30 ms, or the measured range 20-70 ms");
+            var tj = Regex.Match(pdvText ?? "", @"^\s*([0-9]{1,3}),([0-9]{2})(?![0-9])\s*[a-zµμ]*\s*$", RegexOptions.IgnoreCase);
+            if (tj.Success && int.Parse(tj.Groups[2].Value, CultureInfo.InvariantCulture) > int.Parse(tj.Groups[1].Value, CultureInfo.InvariantCulture) && tj.Groups[1].Length > 1) return Need("Delay variation", Said(pdvText) + " could be one number or a range - type " + tj.Groups[1].Value + "." + tj.Groups[2].Value + " ms, or " + tj.Groups[1].Value + "-" + tj.Groups[2].Value + " ms");
+            var ts3 = Regex.Match(pdvText ?? "", @"^\s*([1-9][0-9]{0,2}) ([0-9]{3}(?:[.,][0-9]+)?)\s*[a-zµμ]*\s*$", RegexOptions.IgnoreCase);
+            if (ts3.Success) return Need("Delay variation", Said(pdvText) + " could be one number or a range - type " + ts3.Groups[1].Value + ts3.Groups[2].Value.Replace(',', '.') + " ms, or " + ts3.Groups[1].Value + "-" + ts3.Groups[2].Value.Replace(',', '.') + " ms");
             if (pd.Length > 2) return Need("Delay variation", "one number, or a range of two - e.g. 30 ms, or 20-70 ms");   /* bug-hunt L-126 */
             if (pd.Any(x => x < 0)) return Need("Delay variation", "can't be negative - e.g. 30 ms, or 20-70 ms");   /* FRESH-028 */
             /* the unit counts: ms (or none), s or µs - one for both ends, or one each ("0.02 s - 70 ms") */
@@ -572,7 +637,7 @@ namespace AdeeboMeter
             double net = pd.Length >= 2 ? Math.Min(pd[0], pd[1]) : 40;
             double m2e = cd + pt + net + buf; if (!Finite(buf, m2e)) return Need("Delay variation", "type e.g. 30 ms, or the measured range 20-70 ms");
             return new List<string[]> {
-                R(0, "Buffer", F(buf, "0.##") + " ms (" + F(buf / pt, "0") + " packets of " + F(pt, "0.##") + " ms)", "About 1.5 × the delay variation, rounded up to whole packets - big enough that late packets still play.", "i"),
+                R(0, "Buffer", F(buf, "0.##") + " ms (" + F(buf / pt, "0") + (F(buf / pt, "0") == "1" ? " packet of " : " packets of ") + F(pt, "0.##") + " ms)", "About 1.5 × the delay variation, rounded up to whole packets - big enough that late packets still play.", "i"),
                 R(m2e > 400 ? 2 : m2e > 150 ? 1 : 0, "Mouth to ear", "about " + F(m2e, "0") + " ms" + (m2e > 400 ? " - people will talk over each other" : m2e > 150 ? " - noticeable; ITU G.114 says keep under 150 ms" : " - fine"), "Codec + packet time + network delay" + (pd.Length < 2 ? " (40 ms assumed)" : "") + " + buffer." + (known ? "" : " The delay of " + (codecText ?? "").Trim() + " isn't in my table - 1 ms assumed; most compressed codecs add 20-40 ms."), "i"),
                 R(3, "Packet time", F(pt, "0.##") + " ms (" + ptHow + ")", "", "i"),
                 R(3, "Too small", "packets that arrive later than the buffer are dropped - choppy audio even with 0% network loss", "", "i") };

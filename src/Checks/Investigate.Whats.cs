@@ -10,7 +10,7 @@ using System.Net.Sockets;
 namespace AdeeboMeter
 {
     // What's wrong? - for when you can't name the symptom. Layer by layer from this PC outwards, stopping at the first
-    // broken one: this PC -> the link -> your router -> the internet -> names -> the way in. It reuses what Monitor already
+    // broken one (a busy PC is noted and never stops it): this PC -> the link -> your router -> the internet -> names -> the way in. It reuses what Monitor already
     // measures and only re-tests what is stale or unknown (a few pings, one TCP connect, one DNS question, Windows' own
     // connectivity test). It never invents a cause and never fixes anything.
     static partial class Investigate
@@ -44,7 +44,8 @@ namespace AdeeboMeter
                 catch (AggregateException e) { var se = e.InnerException as SocketException; return se != null && se.SocketErrorCode == SocketError.ConnectionRefused ? sw.ElapsedMilliseconds : double.NaN; }
             }
         }
-        static void Whats(Monitor m, GuideRun r, Action changed)
+        internal static string BusyPc(double cpu, double mem) { return cpu > 95 ? "processor " + F(cpu, "%") : mem > 95 ? "memory " + F(mem, "%") : ""; }
+        internal static void Whats(Monitor m, GuideRun r, Action changed)
         {
             var s = m.Latest; double cpu = m.Cpu.Avg(10), mem = s.Mem, gw = m.GwPing.Avg(6), net = m.NetPing.Avg(6), loss = s.LossPct;
             // an average hides a link that is down right now: if the newest ping failed, test again instead of trusting older ones
@@ -60,8 +61,11 @@ namespace AdeeboMeter
             Action<string> step = t => { r.Status = t; changed(); };
 
             // the timeline around now: labelled as things that happened, never as causes
+            string busyPc = BusyPc(cpu, mem), diskTip = "";   /* Rosa 1: a busy PC and a full drive are said as well, after what's wrong with the connection - never instead of it */
             Action around = () =>
             {
+                if (busyPc != "" && !fullMode && r.GoTab != "guide:pc") r.Next.Add("This PC is also very busy (" + busyPc + "), which slows everything down - run \"My PC is slow\" after this.");
+                if (diskTip != "") r.Next.Add(diskTip);
                 var evs = m.Events.Recent(40).Where(e => e.T > DateTime.Now.AddMinutes(-30) && (e.Lv == 1 || e.Lv == 2) &&   /* T42-4: information events aren't "what went wrong around then" */ (e.Text ?? "").IndexOf("AdeeboMeter", StringComparison.Ordinal) < 0).OrderByDescending(e => e.T).Take(4).ToList();
                 foreach (var e in evs) r.Obs("m", 3, "Around then, " + e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), e.Text + " (happened then - not necessarily the cause)");
             };
@@ -72,20 +76,16 @@ namespace AdeeboMeter
             if (double.IsNaN(mem)) r.Obs("u", 3, "1. This PC: memory", "not measured yet");
             if (!double.IsNaN(mem)) r.Obs("w", mem > 95 ? 2 : mem > 88 ? 1 : 0, "1. This PC: memory", F(mem, "% in use"));
             // 1.1.5: the busiest app and a nearly full system drive - before anything gets blamed on the network
-            List<AppStat> busy; lock (m.L) busy = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle").OrderByDescending(a => a.Cpu).Take(1).ToList();
-            if (busy.Count > 0 && busy[0].Cpu >= 1) r.Obs("w", busy[0].Cpu > 60 ? 1 : 0, "1. This PC: busiest app", busy[0].Name + " - " + F(busy[0].Cpu, "% of the processor"));
+            var busy = Culprit.Of(m);   /* 21 Dec: the headline's own pick, a part of Windows by its plain name */
+            if (busy.Named) r.Obs("w", busy.App.Cpu > 60 ? 1 : 0, "1. This PC: busiest program", busy.Name + " - " + F(busy.App.Cpu, "% of the processor"));
+            else if (busy.K == Culprit.Kind.None && cpu > 60) r.Obs("w", 0, "1. This PC: busiest program", "no single program stands out");
             try
             {
                 var sys = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
                 if (sys.IsReady) { double free = sys.AvailableFreeSpace * 100.0 / Math.Max(1, sys.TotalSize); r.Obs("w", PcHealth.SpaceLevel(free / 100), "1. This PC: system drive " + sys.Name.TrimEnd('\\'), F(free, "% free") + " (" + (sys.AvailableFreeSpace / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB)");
-                    if (free < 10) r.Next.Add("Your system drive is almost full - Windows slows down and updates fail. Free some space (Toolbox > What's using my disk)."); }
+                    if (free < 10) diskTip = "Your system drive is almost full - Windows slows down and updates fail. Free some space (Toolbox > What's using my disk)."; }
             }
             catch (System.IO.IOException) { r.Obs("u", 3, "1. This PC: system drive", "not measured yet"); } catch (UnauthorizedAccessException) { r.Obs("u", 3, "1. This PC: system drive", "not measured yet"); } catch (ArgumentException) { }
-            if ((cpu > 95 || mem > 95) && !fullMode)   /* in a full checkup it notes this and still checks the network */
-            {
-                r.Conclude(1, "This PC itself is overloaded (" + (cpu > 95 ? "processor " + F(cpu, "%") : "memory " + F(mem, "%")) + ") - that makes everything slow, including the network, before the network is even involved.");
-                r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; around(); return;
-            }
             // 2. the link
             step(L.T("Checking the link..."));
             // Windows' "network available" counts WSL / Hyper-V / Docker switches, which are always up: a real adapter is asked for
@@ -106,7 +106,13 @@ namespace AdeeboMeter
             if (g == null) r.Obs("w", vpn ? 3 : 2, "3. Your router", vpn ? "no local router (the VPN carries everything)" : "no default gateway - Windows has no way out");
             bool gwSilent = g != null && double.IsNaN(gw) && double.IsNaN(gwTcp);   /* judged after the internet test: many routers just ignore ping and TCP */
             if (g != null) r.Obs("m", gwSilent ? 1 : gw > 15 ? 1 : 0, "3. Your router (" + g + ")", !double.IsNaN(gw) ? F(gw, " ms") : !double.IsNaN(gwTcp) ? "doesn't answer ping, but answers on TCP in " + F(gwTcp, " ms") + " - it's there" : "no answer to ping or TCP");
-            if (g == null && !vpn) { r.LinkDead = true; r.Conclude(2, "Windows has no default gateway on " + (string.IsNullOrEmpty(adapter) ? "this connection" : adapter) + " - it doesn't know where to send anything that isn't local. Usually DHCP didn't finish."); r.Next.Add("Disconnect and reconnect; if it stays, DHCP lease and IPv6 lifetimes shows what the network gave you."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; around(); return; }
+            /* Rosa 1: right after the start the gateway may not be read yet - only a silent internet makes "no way out" true */
+            if (g == null && !vpn)
+            {
+                IPAddress t0 = IPAddress.Parse("1.1.1.1"); if (double.IsNaN(net)) net = PingNow(t0, 2);
+                if (!double.IsNaN(net) || !double.IsNaN(TcpReach(t0, 443, 2000))) r.Relevel("3. Your router", 3);
+            }
+            if (g == null && !vpn && r.ObservedCopy().Any(o => o[1] == "2" && o[2].StartsWith("3. Your router", StringComparison.Ordinal))) { r.LinkDead = true; r.Conclude(2, "Windows has no default gateway on " + (string.IsNullOrEmpty(adapter) ? "this connection" : adapter) + " - it doesn't know where to send anything that isn't local. Usually DHCP didn't finish."); r.Next.Add("Disconnect and reconnect; if it stays, DHCP lease and IPv6 lifetimes shows what the network gave you."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; around(); return; }
             // 4. the internet (ping, or TCP 443 when ping is blocked)
             step(L.T("Testing the internet..."));
             IPAddress t1; if (!IPAddress.TryParse((target ?? "").Trim(), out t1)) t1 = IPAddress.Parse("1.1.1.1");
@@ -190,6 +196,13 @@ namespace AdeeboMeter
             }
             // nothing broken - but something slow or weak is still worth saying, never "all clear"
             var weak = r.ObservedCopy().Where(o => (o[1] == "1" || o[1] == "2") && o[2].Length > 2 && char.IsDigit(o[2][0]) && !(gwSilent && o[2].StartsWith("3. Your router", StringComparison.Ordinal))).ToList();   /* a router that only ignores ping, with the internet working, isn't "weak" */
+            if (busyPc != "" && !fullMode)
+            {
+                var net1 = weak.Where(o => !o[2].StartsWith("1. ", StringComparison.Ordinal)).OrderByDescending(o => o[1]).Select(o => o[2].Substring(3).ToLowerInvariant() + " (" + o[3] + ")").FirstOrDefault();
+                r.Conclude(1, "Your internet works - it's this PC that is overloaded (" + busyPc + "), and that makes everything slow, web pages too." + (net1 != null ? " Also worth a look: " + net1 + "." : ""));
+                r.Next.Add("Run \"My PC is slow\" for what's using it."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow";
+                r.NotEst.Add("Problems that come and go - this is a check of right now."); around(); return;
+            }
             if (weak.Count > 0)
             {
                 weak = weak.OrderByDescending(o => o[1]).ToList();   /* 19 Dec (T36-2): a red row (a nearly full drive) leads, at its own level */

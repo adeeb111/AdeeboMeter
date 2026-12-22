@@ -268,6 +268,8 @@ namespace AdeeboMeter
             if (t[2] == "date") props["date"] = new Dictionary<string, object> { { "type", "string" }, { "description", "yyyy-mm-dd, e.g. 2026-12-05" } };
             if (t[2] == "check") { props["id"] = new Dictionary<string, object> { { "type", "string" }, { "description", "A check id from list_checks, e.g. https, lag, mtr" } }; props["inputs"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } }, { "description", "The check's inputs in order" } }; req.Add("id"); }
             Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };
+            if (t[2] == "family") { P("family", "string", "game, pc, net, nonet, calls, update, healthy, ai or all"); req.Add("family"); }
+            if (t[2] == "window_minutes") P("window_minutes", "number", "How far back in minutes, default 60, at most 1440");
             if (t[2] == "cap") P("tool", "string", "One tool in full, e.g. incidents");
             if (t[2] == "happ") { P("when", "string", "yesterday, today, last_night, yyyy-mm-dd or yyyy-mm-dd HH:mm"); P("hours", "number", "Length in hours (2 around a time, else the day)"); }
             if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }

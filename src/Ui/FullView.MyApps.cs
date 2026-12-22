@@ -463,6 +463,8 @@ namespace AdeeboMeter
         { return items.Where(z => z.Exe != "" && z.Bucket != "StartupFolder").Select(StartupFull).Distinct(StringComparer.OrdinalIgnoreCase).Take(80).ToList(); }
         // an entry's dot: 1 new, no signature, or its file is gone; 0 signed; 3 turned off or not known (QA-065: that was green).
         // "?" (no file there) counts as gone only for a full path on this PC - "rundll32 x.dll" and a share off the VPN aren't
+        // "MicrosoftEdgeAutoLaunch_5EFC0ECB77A7585FE9DCDD0B2E946A2B" is shown without its code
+        internal static string StartupShown(string name) { return System.Text.RegularExpressions.Regex.Replace(name ?? "", "_[0-9A-Fa-f]{16,}$", ""); }
         internal static int StartupDot(Startup.Item it, bool isNew, ref string signer)
         {
             if (signer == "?") { string p = PcMore.PathOf(it); if (p == "" || PcMore.IsUnc(p)) signer = null; }
@@ -516,7 +518,7 @@ namespace AdeeboMeter
                     string signer = null; if (it.Bucket != "StartupFolder") stSigner.TryGetValue(StartupFull(it), out signer);
                     int lv = StartupDot(it, isNew, ref signer);
                     Draw.LvDot(g, lv, card.X + 16 * S, ry + 17 * S, 8 * S, 8 * S);
-                    using (var nb = new SolidBrush(it.Off ? Theme.Muted : Theme.Ink)) Txt(g, it.Name, Draw.fBodyB, nb, new RectangleF(card.X + 32 * S, ry + 5 * S, card.Width * 0.4f, 20 * S), nowrap);
+                    using (var nb = new SolidBrush(it.Off ? Theme.Muted : Theme.Ink)) Txt(g, StartupShown(it.Name), Draw.fBodyB, nb, new RectangleF(card.X + 32 * S, ry + 5 * S, card.Width * 0.4f, 20 * S), nowrap);
                     string sub2 = string.Join(" · ", new[] { System.IO.Path.GetFileName(it.Exe ?? ""), signer == null ? "" : signer == "?" ? L.T("file not found") : signer == "" ? L.T("no signature in its file") : signer }.Where(z => z != ""));
                     Txt(g, sub2, Draw.fSmall, muted, new RectangleF(card.X + 32 * S, ry + 25 * S, card.Width * 0.5f, 18 * S), nowrap);
                     string right = it.Off ? L.T("turned off") : isNew ? string.Format(L.T("new since {0}"), MsWhen(seen)) : row.age == 1 ? L.T("there since AdeeboMeter started watching") : row.age == 3 ? L.T("First seen") + " " + MsWhen(seen) : "";

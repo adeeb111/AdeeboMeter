@@ -18,7 +18,7 @@ namespace AdeeboMeter
     // Every part gets a ceiling worked out from its specs - the measured number is then judged against its own ceiling, not a guess.
     static class HwSpecs
     {
-        internal sealed class Disk { public string Name = "", Bus = "", Media = "", Letters = "", DeviceId = ""; public double Gb; public int Rpm = -1, Health = 5, LinkGen, LinkWidth, MaxGen, MaxWidth; public bool System; }
+        internal sealed class Disk { public string Name = "", Bus = "", Media = "", Letters = "", DeviceId = ""; public double Gb; /* 21 Dec (Ines): shown the way Windows counts, so "954 GB" matches C: and D: added up (Gb is the maker's figure) */ public string WinGb() { return Math.Round(Gb * 1e9 / 1073741824.0).ToString("#,0", CultureInfo.CurrentCulture); } public int Rpm = -1, Health = 5, LinkGen, LinkWidth, MaxGen, MaxWidth; public bool System; }
         internal sealed class Gpu { public string Name = ""; public double DedicatedMb, SharedMb; public bool Integrated, Software; public long Luid; public int LinkGen, LinkWidth, MaxGen, MaxWidth, Vendor; }
         internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = "", Locator = "", Maker = "", Part = ""; public bool MtsGuessed; }   /* MtsGuessed: the running speed wasn't reported - the rated one stands in (T80-4) */
         internal sealed class Specs
@@ -58,6 +58,8 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw " + q.Split(' ').Skip(3).FirstOrDefault() + ": " + e.Message); }
         }
 
+        // 21 Dec (Ines: "virtualization off" on a PC running Hyper-V): while a hypervisor runs, Windows answers "off" for the firmware setting - it is on, or it couldn't run
+        internal static int VirtOf(int firmware, bool hypervisor) { return hypervisor ? 1 : firmware; }
         static Specs Read()
         {
             var s = new Specs { At = DateTime.Now };
@@ -69,7 +71,7 @@ namespace AdeeboMeter
                 try { var v = o["VirtualizationFirmwareEnabled"]; if (v is bool) s.Virt = (bool)v ? 1 : 0; } catch (ManagementException) { }
             });
             if (s.Threads == 0) s.Threads = Environment.ProcessorCount;
-            Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Model FROM Win32_ComputerSystem", o => { s.Maker = S(o["Manufacturer"]).Trim(); s.Model = S(o["Model"]).Trim(); });
+            Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Model, HypervisorPresent FROM Win32_ComputerSystem", o => { s.Maker = S(o["Manufacturer"]).Trim(); s.Model = S(o["Model"]).Trim(); var hv = o["HypervisorPresent"]; s.Virt = VirtOf(s.Virt, hv is bool && (bool)hv); });
             Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Product FROM Win32_BaseBoard", o => s.Board = (S(o["Manufacturer"]).Trim() + " " + S(o["Product"]).Trim()).Trim());
             Wmi(@"\\.\root\cimv2", "SELECT ReleaseDate, SMBIOSBIOSVersion FROM Win32_BIOS", o => { s.BiosVer = S(o["SMBIOSBIOSVersion"]).Trim(); var r = S(o["ReleaseDate"]); if (r.Length >= 8) s.Bios = r.Substring(0, 4) + "-" + r.Substring(4, 2) + "-" + r.Substring(6, 2); });
             Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, DeviceLocator, BankLabel, FormFactor, Manufacturer, PartNumber FROM Win32_PhysicalMemory", o =>

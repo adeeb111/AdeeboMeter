@@ -140,7 +140,7 @@ namespace AdeeboMeter
             {
                 s.Router = m.GwPing.Last; s.RouterLost = m.GwEverReplied && double.IsNaN(s.Router); s.Net = m.NetPing.Last; s.NetLost = m.NetEverReplied && double.IsNaN(s.Net);
                 s.Down = Avg(m.Down.Values(5)); s.Cpu = Avg(m.Cpu.Values(5)); s.Wifi = m.AdapterKind == "Wi-Fi"; s.Signal = m.WifiSignal;
-                var busy = m.Apps.OrderByDescending(a => a.Cpu).FirstOrDefault(); if (busy != null && busy.Cpu >= 30) s.Busy = busy.Name;
+                var busy = m.Apps.OrderByDescending(a => a.Cpu).FirstOrDefault(); if (busy != null && busy.Cpu >= 30) s.Busy = Culprit.English(busy.Name);
             }
             // a server that never answers a knock (some block them) gets six tries, then no more - each miss holds this loop 1.5 s
             if (l.FarIp != "" && !(l.FarFails >= 6 && l.FarAll.Count == 0) && ((now - l.LastFar).TotalSeconds >= FarSec - 0.2 || now < l.LastFar))

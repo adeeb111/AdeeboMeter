@@ -447,6 +447,9 @@ namespace AdeeboMeter
         }
 
         // ================================================================== the internet weather: one sentence for the Overview
+        internal static DateTime WatchedFrom = DateTime.Now;   /* when this copy first looked (set at first use, a few seconds after the start) */
+        // 21 Dec (Ines): it only knows what it watched - Windows' own Wi-Fi log had three drops from before it was opened
+        internal static string NoDrops() { return WatchedFrom.Date == DateTime.Today ? L.F("no drops seen since {0}", WatchedFrom.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : L.T("no drops today"); }
         public static string Weather(Monitor m)
         {
             double net = m.NetPing.Avg(10); var v = m.NetPing.Values(30).Where(x => !double.IsNaN(x)).ToList(); double jit = v.Count > 2 ? v.Zip(v.Skip(1), (a, b) => Math.Abs(a - b)).Average() : double.NaN;
@@ -456,7 +459,7 @@ namespace AdeeboMeter
             if (now != null) return f1("Stormy: the internet has been out since {0}.", now.From.ToString(now.From.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture));
             if (double.IsNaN(net)) return "";
             string last = today.Count == 0 ? "" : today[0].From.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
-            string drops = today.Count == 0 ? L.T("no drops today") : today.Count == 1 ? f1("1 drop today (last at {0})", last) : L.T("{0} drops today (last at {1})").Replace("{0}", today.Count.ToString(CultureInfo.CurrentCulture)).Replace("{1}", last);
+            string drops = today.Count == 0 ? NoDrops() : today.Count == 1 ? f1("1 drop today (last at {0})", last) : L.T("{0} drops today (last at {1})").Replace("{0}", today.Count.ToString(CultureInfo.CurrentCulture)).Replace("{1}", last);
             string word = today.Count >= 3 || net > 150 || jit > 40 ? "Stormy" : today.Count > 0 || net > 60 || jit > 15 ? "Choppy" : "Calm";
             return L.T(word) + ": " + f1("{0} ms to the internet", net.ToString("0", CultureInfo.CurrentCulture)) + (double.IsNaN(jit) ? "" : ", " + f1("wobbling {0} ms", jit.ToString("0", CultureInfo.CurrentCulture))) + ", " + drops + ".";
         }

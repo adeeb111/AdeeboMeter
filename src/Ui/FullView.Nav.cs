@@ -124,7 +124,7 @@ namespace AdeeboMeter
         void ShowMoreMenu(Control at, Point p)
         {
             var m = Menus.Make();
-            foreach (var id in NavMore())
+            foreach (var id in (at == sideNav ? navHidden : new List<string>()).Concat(NavMore()).Distinct())
             {
                 string nid = id; var it = new ToolStripMenuItem(L.T(NavName(id)), NavBitmap(NavIcon(id), Kit.Accent(NavAccent(id))));
                 it.Click += delegate { OpenNav(nid); }; it.Padding = new Padding(0, Sc(3), 0, Sc(3)); m.Items.Add(it);
@@ -166,6 +166,19 @@ namespace AdeeboMeter
             if (ToolMemory.Version != careLvVer || (DateTime.UtcNow - careLvAt).TotalMinutes >= 1) { careLvVer = ToolMemory.Version; careLvAt = DateTime.UtcNow; careLvVal = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), 0).Lv; }
             return careLvVal;
         }
+        List<string> navHidden = new List<string>();   /* tabs a very short window has no row for: in the More... menu */
+        // Rosa 7: the rows for a side bar h high (at 100 %): the tabs, the "More" caption, the small rows, then Your phone and Settings,
+        // which always have their place. Rows shrink first (40/34 down to 30/28); then the small ones go behind "More...", with the
+        // tabs down to 26; what still has no room goes there too. At 980 x 640 Settings was pushed below the window's edge
+        internal static void NavFit(int bar, int more, float h, out float bigH, out float smallH, out int fitBar, out int fitMore)
+        {
+            const float Top = 14, Caption = 24, MoreRow = 38, Foot = 88; float mid = h - Top - Foot; bigH = 40; smallH = 34; fitBar = bar; fitMore = more;
+            while (bar * (bigH + 1) + Caption + more * (smallH + 1) > mid && bigH > 30) { bigH -= 1; smallH = Math.Max(28, smallH - 1); }
+            float left = mid - Caption - bar * (bigH + 1); if (more * (smallH + 1) <= left) return;
+            fitMore = Math.Max(0, Math.Min(more - 1, (int)((left - MoreRow) / (smallH + 1)))); if (left >= MoreRow) return;
+            while (bar * (bigH + 1) + Caption + MoreRow > mid && bigH > 26) bigH -= 1;
+            fitBar = Math.Max(1, Math.Min(bar, (int)((mid - Caption - MoreRow) / (bigH + 1))));
+        }
         void PaintSideNav(Graphics g, Rectangle r)
         {
             Begin(sideNav); bool hc = Theme.HighContrast; sideNav.Acc.Clear();
@@ -176,13 +189,10 @@ namespace AdeeboMeter
             // 23 Nov: no search box here - the top bar's search (Ctrl K) is the one way to search everything
             // too many tabs for the height (short screen, 150-200 % scaling): rows get compact, and what still doesn't fit
             // goes behind a "More..." row that opens the same menu as the top bar's More - nothing is ever cut off unreachable
-            var bar = NavBar().ToList(); var more = NavMore().ToList(); float room = r.Height - y - 6 * S - 18 * S - 4 * S - 44 * S - 40 * S;   /* 44: Settings always has its row at the bottom; 40: Your phone above it */
+            var bar = NavBar().ToList(); var more = NavMore().ToList();
             // 22 Nov (Adeeb: "make it tighter when all is enabled"): tighter rows to start with, and they shrink until everything fits
             // (40/34 px down to 30/28); only past that does the rest go behind "More..."
-            float bigH = 40, smallH = 34;
-            while ((bar.Count * (bigH + 1) + more.Count * (smallH + 1)) * S > room && bigH > 30) { bigH -= 1; smallH = Math.Max(28, smallH - 1); }
-            bool compact = (bar.Count * (bigH + 1) + more.Count * (smallH + 1)) * S > room;
-            int fitMore = more.Count; if (compact) { float left = room - bar.Count * (bigH + 1) * S; fitMore = Math.Max(0, (int)(left / ((smallH + 1) * S))); if (fitMore < more.Count) fitMore = Math.Max(0, fitMore - 1); }
+            float bigH, smallH; int fitBar, fitMore; NavFit(bar.Count, more.Count, r.Height / S, out bigH, out smallH, out fitBar, out fitMore); navHidden = bar.Skip(fitBar).ToList();
             Action<string, bool> row = (id, small) =>
             {
                 float h = (small ? smallH : bigH) * S; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
@@ -195,14 +205,14 @@ namespace AdeeboMeter
                 string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(L.T(NavName(id)), Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
                 y += h + 1 * S;
             };
-            foreach (var id in bar) row(id, false);
+            foreach (var id in bar.Take(fitBar)) row(id, false);
             y += 6 * S;
             using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += 18 * S;
             foreach (var id in more.Take(fitMore)) row(id, true);
-            if (fitMore < more.Count)
+            if (fitMore < more.Count || fitBar < bar.Count)
             {
                 var rr = new RectangleF(x, y, w, 36 * S); Kit.Icon(g, "more", new RectangleF(x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);
-                using (var b = new SolidBrush(sub)) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2);
+                using (var b = new SolidBrush(sub)) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore + bar.Count - fitBar).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2);
                 ActNamed(sideNav, rr, delegate { ShowMoreMenu(sideNav, new Point((int)rr.X, (int)rr.Bottom)); }, L.T("More...")); y += 38 * S;
             }
             // Settings at the bottom, always (AM-CG-102: it went missing when the list filled the sidebar); the live meter sits
@@ -330,7 +340,7 @@ namespace AdeeboMeter
             string lan = snap.PathLabel.Length > 1 ? snap.PathLabel[1] : "Wi-Fi";
             var items = new[] {
                 lvPc == 0 && (lvCare == 1 || lvCare == 2) ? new object[] { "cpu", "PC", 1, "worth a look", "care" } : new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },   /* review r2: CPU and memory fine, but PC Care's kept answers found a problem - never "fine" beside it */
-                new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : "?"), "link" },
+                new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : snap.LinkWait ? "checking..." : "?"), "link" },
                 new object[] { "dest", "Internet", lvNet, lvNet == 0 ? "fine" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };   /* 2 Dec: "fine", not "OK" - "OK" is the button's word in the tables (Aceptar, موافق, 确定) */
             foreach (var it in items)
             {

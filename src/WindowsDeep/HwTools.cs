@@ -233,6 +233,7 @@ namespace AdeeboMeter
             rows.Add(R(3, "How the link works", Explain("net", s), "", "i"));
             return rows;
         }
+        static string Cap(string s) { return s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
         static string Cutl(string s, int n) { return s.Length <= n ? s : s.Substring(0, n - 1) + "…"; }
 
         // ---------- why is the PC struggling? The same depth as a network diagnosis: what's full, what that does, why it's full,
@@ -246,6 +247,7 @@ namespace AdeeboMeter
             if (double.IsNaN(cpu)) cpu = m.Cpu.Last;
             List<AppStat> apps; lock (m.L) apps = m.Apps.Where(a => a.Name != "Idle" && a.Name != "_Total").ToList();
             Func<AppStat, string> who = a => { var e = global::AdeeboMeter.Explain.Find(a.Name); string nm = e != null && !string.IsNullOrEmpty(e.Friendly) ? e.Friendly : a.Name; return nm + (a.Count > 1 ? " (" + a.Count + " processes" + (e != null && (e.Tag ?? "").IndexOf("tab", StringComparison.OrdinalIgnoreCase) >= 0 ? "; one per tab" : "") + ")" : ""); };
+            var pick = Culprit.Of(m); Func<AppStat, string> named = a => Culprit.IsWindows(a.Name) ? Culprit.English(a.Name) : who(a);   /* 21 Dec: the headline's own pick - one culprit on one screen */
             Func<AppStat, int> closeable = a => { var e = global::AdeeboMeter.Explain.Find(a.Name); return e == null ? 1 : e.Close; };
             double ramMb = s.RamGb * 1024, usedMb = ramMb * (double.IsNaN(mem) ? 0 : mem) / 100;
             // the slowest part of a page read back from the disk: what one costs on this disk (measured if we have it)
@@ -268,12 +270,12 @@ namespace AdeeboMeter
             if (cpu > 80 || (!double.IsNaN(perf) && perf < 60 && cpu > 40))
             {
                 double eff = double.IsNaN(perf) ? double.NaN : s.Cores * perf / 100;
-                var hog = apps.OrderByDescending(a => a.Cpu).FirstOrDefault();
+                var hog = pick.Named ? pick.App : null; string crowd = pick.K == Culprit.Kind.None ? "No single program stands out - many small ones share it." : "";
                 bool held = !double.IsNaN(perf) && perf < 70;
                 causes.Add(Tuple.Create(cpu, "The processor is " + F(cpu) + "% busy" + (held ? " - and running at only " + F(perf) + "% of its speed" : ""),
                     "Every program takes turns on the " + s.Cores + " cores. When they're all busy, each click and keystroke waits in line for a turn - the PC feels sluggish even though nothing is 'broken'.",
-                    held ? s.Cores + " cores × " + F(perf) + "% speed ≈ " + F(eff) + " cores' worth of work - " + F(100 - perf) + "% of the processor is switched off by heat or power settings" : hog != null ? who(hog) + " alone uses " + F(hog.Cpu) + "% of the whole processor" : "",
-                    held ? (HwSpecs.BatterySaver() ? "Battery saver is on." : System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline ? "It's on battery - laptops slow down to last longer." : "It's hot or a power setting caps it (plan: " + (s.Power == "" ? "?" : s.Power) + ").") : hog != null ? who(hog) + " is doing the work." : ""));
+                    held ? s.Cores + " cores × " + F(perf) + "% speed ≈ " + F(eff) + " cores' worth of work - " + F(100 - perf) + "% of the processor is switched off by heat or power settings" : hog != null ? Cap(named(hog)) + " alone uses " + F(hog.Cpu) + "% of the whole processor" : "",
+                    held ? (HwSpecs.BatterySaver() ? "Battery saver is on." : System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline ? "It's on battery - laptops slow down to last longer." : "It's hot or a power setting caps it (plan: " + (s.Power == "" ? "?" : s.Power) + ").") : hog != null ? Cap(named(hog)) + " is doing the work." : crowd));
             }
             // 3. the disk
             if (busy > 80 || dms > 30)
@@ -314,7 +316,7 @@ namespace AdeeboMeter
             else if (main.Item2.StartsWith("The processor", StringComparison.Ordinal))
             {
                 if (main.Item2.Contains("speed")) rows.Add(R(3, "Fix " + (++n), "Plug in, turn battery saver off, and pick Best performance (Settings > System > Power) - that gives back the switched-off part", "", "i"));
-                var hog = apps.OrderByDescending(a => a.Cpu).FirstOrDefault(); if (hog != null && hog.Cpu > 20) rows.Add(R(3, "Fix " + (++n), (closeable(hog) == 0 ? "Close or pause " : "Wait for, or restart, ") + who(hog) + " - gives back about " + F(hog.Cpu) + "% of the processor", "", "i"));
+                var hog = pick.Named ? pick.App : null; if (hog != null && hog.Cpu > 20) rows.Add(R(3, "Fix " + (++n), (pick.K == Culprit.Kind.Windows ? "Let " + named(hog) + " finish (it isn't a program to close) - it uses about " : (closeable(hog) == 0 ? "Close or pause " : "Wait for, or restart, ") + who(hog) + " - gives back about ") + F(hog.Cpu) + "% of the processor", "", "i"));
             }
             else if (main.Item2.StartsWith("The disk", StringComparison.Ordinal))
             {

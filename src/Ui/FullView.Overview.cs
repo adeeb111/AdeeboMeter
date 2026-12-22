@@ -104,13 +104,16 @@ namespace AdeeboMeter
         // ("disconnect" -> "disconnecting"). What's wrong (a symptom) beats where it happens ("at work", "work laptop"): the
         // symptom rules come first, the place rule (VPN / work) and the catch-all "nothing works" after them.
         static readonly string[][] FixWords = {
+            // Rosa 4: the plain questions - what to tell the provider, who to call, whose fault it is
+            new[] { "tell the phone company|tell my provider|tell my isp|proof for|complain|complaint|prove it", "tool:ispreport", "you want proof for your provider", "the path to the internet for 2 minutes, then a report you can send" },
+            new[] { "who do i call|who should i call|who to call|who do i phone|who do i ring|should i call|call someone|call somebody|do i need a technician|phone company|cable company|telephone company|my provider|the provider|my isp|is it me |is it us |my fault |whose fault|who is to blame|who's to blame|did i break|my box |the box |little box |blinking|red light|lights on|internet is broken|internet broken|internet is gone|no signal at all", "guide:whats", "you want to know if it's you, the box or your provider", "every layer, from this PC to the internet" },
             new[] { "vpn slow|slow vpn|vpn is slow|vpn lag|vpn lags|tunnel", "tool:vpn", "the VPN may be the slow part", "how much of the delay is the VPN tunnel, and whether everything goes through it" },
             new[] { "vpn|globalprotect|anyconnect|zscaler|netskope|forticlient", "guide:vpn", "it works at home but not on VPN or at work", "overlapping networks, proxy, the VPN and the port" },
             new[] { "lag|lagging|laggy|game|games|gaming|fortnite|valorant|steam|xbox|playstation", "gamer", "your game is lagging", "the game's servers, your Wi-Fi and your provider - in the Gamer Zone" },
             new[] { "buffer|buffering|youtube|netflix|stream|streaming|video|twitch|disney|prime", "guide:slow", "videos keep buffering", "your speed, your Wi-Fi and whether something else is using the internet" },
             new[] { "call|calls|zoom|teams|meet|whatsapp|skype|robot|robotic|choppy|voice|echo", "guide:calls", "calls are choppy", "jitter, loss, your upload and the VPN" },
-            new[] { "disconnect|drop|drops|dropping|keeps going|cuts out|on and off|stops and starts|unstable", "guide:drops", "the connection keeps dropping", "today's drops, roams and what the signal was doing" },
-            new[] { "slow pc|computer slow|laptop slow|pc is slow|computer is slow|laptop is slow|freeze|freezes|frozen|hang|hangs|hot|fan|noisy|crash|crashes|not responding", "guide:pc", "the computer itself is slow", "processor, memory, disk, heat and frozen apps" },
+            new[] { "disconnect|drop|drops|dropping|doing it again|comes and goes|goes out|going out|went out again|keeps going|cuts out|on and off|stops and starts|unstable", "guide:drops", "the connection keeps dropping", "today's drops, roams and what the signal was doing" },
+            new[] { "slow pc|computer slow|laptop slow|pc is slow|computer is slow|laptop is slow|freeze|freezes|frozen|hang|hangs|hot|fan|noisy|crash|crashes|not responding|nothing happens", "guide:pc", "the computer itself is slow", "processor, memory, disk, heat and frozen apps" },
             new[] { "storage|disk full|space|full|gigabytes", "tool:tidy", "you're running out of storage", "temp files, the Recycle Bin and what takes the space" },
             new[] { "website|websites|site|sites|page|pages|link|url|won't open|wont open|can't open|cant open|can't get to|cant get to|email|outlook|mail|error", "guide:site", "a website or app won't open", "the name, the route, the door, the lock and the answer" },
             new[] { "slow|slowly|loading|takes ages|speed|high ping|ping is high|latency", "guide:slow", "the internet is slow", "where the delay starts: your PC, Wi-Fi, router, provider or DNS" },
@@ -138,7 +141,7 @@ namespace AdeeboMeter
             new[] { "run:mypc", "pc", "Check my PC", "Speed, disk, battery, stability - one report" },
             new[] { "checkup", "wifi", "Check my connection", "Wi-Fi, router, provider, names - where it breaks" },   /* 28 Nov: the full checkup - the card that did it is gone from Home */
             new[] { "dest", "internet", "Check a website", "One site or app, end to end" },
-            new[] { "tool:ispreport", "mail", "Report for my ISP", "Proof your provider can't brush off" } };
+            new[] { "run:ispreport", "mail", "Report for my ISP", "Proof your provider can't brush off" } };
         float PaintQuickChecks(Graphics g, float x, float y, float w)
         {
             int cols = w > 900 * S ? 4 : 2; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, chh = 78 * S;   /* 28 Nov: room for a second line - "one re..." at 125 %, every card cut in French */
@@ -154,7 +157,7 @@ namespace AdeeboMeter
                     using (var df = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (rtl ? StringFormatFlags.DirectionRightToLeft : 0) })
                         g.DrawString(L.T(q[3]), Draw.fSmall, mut, new RectangleF(tx, r.Y + 34 * S, tw, chh - 38 * S), df);   /* two lines at most */
                 }
-                string go = q[0]; Act(overviewCanvas, r, delegate { FixGo(go); }, L.T(q[2]));
+                string go = q[0]; if (go == "run:ispreport") ActNamed(overviewCanvas, r, delegate { FixGo(go); }, L.T(q[2])); else Act(overviewCanvas, r, delegate { FixGo(go); }, L.T(q[2]));   /* it measures at once */
             }
             return y + ((Quick.Length + cols - 1) / cols) * (chh + gap) + 8 * S;
         }
@@ -194,7 +197,7 @@ namespace AdeeboMeter
         }
         // 14 Dec: a drive nearly full, or filling within 3 months by the weekly checks - one quiet line, only then. Worked out
         // off the window's thread every 10 minutes (the drives and the history files are read there)
-        string homeDisk = ""; float homeDiskFrac; DateTime homeDiskAt = DateTime.MinValue; volatile bool homeDiskBusy;
+        string homeDisk = "", homeDiskLang = ""; float homeDiskFrac; DateTime homeDiskAt = DateTime.MinValue; volatile bool homeDiskBusy;
         // 19 Dec PC review: a slowly growing drive said "full in about 230 months" - beyond five years (My storage's own 260
         // weeks) it's no forecast, just the fill
         internal static string HomeDiskForecast(double weeks)
@@ -219,9 +222,9 @@ namespace AdeeboMeter
         }
         float PaintHomeDisk(Graphics g, float x, float y, float w)
         {
-            if (!homeDiskBusy && (DateTime.UtcNow - homeDiskAt).TotalMinutes > 10)
+            if (!homeDiskBusy && ((DateTime.UtcNow - homeDiskAt).TotalMinutes > 10 || homeDiskLang != L.Code))   /* Rosa 8: another language writes the line again */
             {
-                homeDiskBusy = true; homeDiskAt = DateTime.UtcNow;
+                homeDiskLang = L.Code; homeDiskBusy = true; homeDiskAt = DateTime.UtcNow;
                 Task.Factory.StartNew(() =>
                 {
                     string t = ""; float f = 0;
@@ -315,7 +318,7 @@ namespace AdeeboMeter
                 // in plain words, under the number; the engineer's numbers stay with Settings › Extra numbers for engineers
                 Func<int, string, string, string, string> plain = (lv, ok, warn, bad) => lv == 0 ? L.T(ok) : lv == 1 ? L.T(warn) : lv == 2 ? L.T(bad) : "";
                 int lvGw = M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
-                if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, "plenty of room to spare", "busy - things may feel slow", "very busy - close something heavy");
+                if (!Cfg.Details && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = plain(lvPc, "plenty of room to spare", "busy - things may feel slow", !memHot && (s0.Busiest == null || !s0.Busiest.CanClose) ? "very busy right now" : "very busy - close something heavy");   /* 21 Dec (Ines): never "close something" when it is Windows' own work, or nobody stands out */
                 string cw10 = memHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;
                 var tiles = new[] {
                     new[] { "This PC", pcMain, pcSub, lvPc.ToString(CultureInfo.InvariantCulture), "path.PC" },

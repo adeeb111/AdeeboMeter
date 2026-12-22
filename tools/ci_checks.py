@@ -125,15 +125,17 @@ try:
 except FileNotFoundError: pass
 
 # rule 9 (hunters17): the offline cache's version V matches the files it lists
-# (rules 9-11 are three scripts that only read: they run side by side, 21 Dec)
-with ThreadPoolExecutor(3) as pool:
-    r9, r10, r11 = pool.map(lambda a: subprocess.run([sys.executable, str(Path(__file__).resolve().parent / a[0])] + a[1:], capture_output=True, text=True),
-                            [['site_cache.py', '--check'], ['version.py'], ['store_listing.py', '--check']])
+# (rules 9-11 and 13 are four scripts that only read: they run side by side, 21 Dec)
+with ThreadPoolExecutor(4) as pool:
+    r9, r10, r11, r13 = pool.map(lambda a: subprocess.run([sys.executable, str(Path(__file__).resolve().parent / a[0])] + a[1:], capture_output=True, text=True),
+                            [['site_cache.py', '--check'], ['version.py'], ['store_listing.py', '--check'], ['agent_tools.py', '--check']])
 if r9.returncode != 0: bad.append('rule 9: ' + (r9.stdout + r9.stderr).strip()[:200])
 # rule 10 (hunters17, plan 7): every place that states the current version agrees with Program.Version
 if r10.returncode != 0: bad.append('rule 10: ' + (r10.stdout + r10.stderr).strip()[:300])
 # rule 11 (hunters17, plan 7): the Store listing in the repo matches the website, and the site's tool count is the Toolbox's
 if r11.returncode != 0: bad.append('rule 11: ' + (r11.stdout + r11.stderr).strip()[:300])
+# rule 13 (21 Dec): the website's list of questions for AI agents is the app's own (made from Mcp.Tools, never typed)
+if r13.returncode != 0: bad.append('rule 13: ' + (r13.stdout + r13.stderr).strip()[:300])
 # rule 12 (hunters17 release L-7): every top-level page is in the sitemap or says noindex (remote, r, 404 on purpose)
 _sm = Path('docs/sitemap.xml').read_text(encoding='utf-8')
 for _p in sorted(Path('docs').glob('*.html')):

@@ -256,7 +256,7 @@ namespace AdeeboMeter
                 var rg = ss != null ? games.FirstOrDefault(z => z.Id == ss.GameId) : target;
                 btn(L.T("Lag graph for streaming"), false, delegate { StreamOverlay.Toggle(M); });
                 btn(L.T("Wi-Fi vs cable..."), false, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("gamecompare"); if (rg != null) Prefill("gamecompare", "Game", rg.Id); });
-                btn(L.T("Report for my ISP..."), false, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); if (rg != null) { Prefill("ispreport", "A game", rg.Id); Prefill("ispreport", "How long", "2"); } });
+                btn(L.T("Report for my ISP..."), false, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); if (rg != null) { Prefill("ispreport", "Website, game", rg.Id); Prefill("ispreport", "How long", "2"); } });
                 y += 44 * S;
                 if (ss == null) return y + 6 * S;
 

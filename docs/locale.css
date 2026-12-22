@@ -72,6 +72,12 @@ body:not(.wg) .phone-locale-bar + #app { padding-top: .25rem; }
 @media (max-width: 380px) {
   .top .links .pill.dl { display: none; }
 }
+/* between that and a large phone the button wraps instead of pushing the page sideways (long languages, large text) */
+@media (min-width: 381px) and (max-width: 560px) {
+  .top .wrap, .top .links { min-width: 0; }
+  .top .links > * { flex: none; }
+  .top .links > .pill.dl { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: center; line-height: 1.15; border-radius: 14px; }
+}
 
 /* Keep translated labels in flow so longer copy cannot cover another card. */
 .top .wrap {
@@ -80,6 +86,7 @@ body:not(.wg) .phone-locale-bar + #app { padding-top: .25rem; }
   height: auto;
   padding-block: .4rem;
 }
+@media (max-width: 380px) { .top .wrap { gap: 10px; } .hu-head { flex-wrap: wrap; } }
 .top .brand { flex: none; }
 .top .links {
   flex-wrap: wrap;

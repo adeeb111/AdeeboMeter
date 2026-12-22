@@ -275,12 +275,12 @@ namespace AdeeboMeter
                 r.Facts.AddRange(new[] { cpu, mem, disk });
                 var room = DriveRoom();   /* 14 Dec: a nearly full drive slows a PC too (updates, the page file, temp files) */
                 if (room != null) r.Facts.Add(room);
-                var top = s.TopCpu != null && s.TopCpu.Count > 0 ? s.TopCpu[0] : null;
-                if (cpu.Lv == 2) Say(r, 2, "Your processor is flat out", top != null ? "Busiest app: " + top.Name + " (" + top.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%)" : "");
+                var who = Culprit.Of(s); string whoSay = who.K == Culprit.Kind.None ? "No single program stands out" : !who.Named ? "" : (who.K == Culprit.Kind.Windows ? "The biggest part is " : "Busiest app: ") + who.Name + " (" + who.App.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%)";   /* 21 Dec: the same pick as the headline */
+                if (cpu.Lv == 2) Say(r, 2, "Your processor is flat out", whoSay);
                 else if (mem.Lv == 2) Say(r, 2, "Memory is nearly full", "Windows is swapping to disk - apps open slowly");
                 else if (disk.Lv == 2) Say(r, 2, "Your disk is flat out", "Everything that reads or writes waits on it - see what's using it");
                 else if (room != null && room.Lv == 2) Say(r, 2, "Your drive is nearly full", "Windows needs free space for updates, the page file and temp files - see what fills it");
-                else if (cpu.Lv == 1 || mem.Lv == 1 || disk.Lv == 1) Say(r, 1, "Your PC is busy, not stuck", top != null ? "Busiest app: " + top.Name : "");
+                else if (cpu.Lv == 1 || mem.Lv == 1 || disk.Lv == 1) Say(r, 1, "Your PC is busy, not stuck", whoSay);
                 else
                 {
                     /* 19 Dec (T17-4): the kept PC Care answers count too - Home and PC Care lead with them, Ask mustn't say all is well beside them */

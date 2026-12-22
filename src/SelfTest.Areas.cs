@@ -12,7 +12,7 @@ namespace AdeeboMeter
             CoreTests(T, sb, M); ShellTests(T, sb, M); LabWidgetTests(T, sb, M); SiteTests(T, sb, M);
             PhoneTests(T, sb, M); I18nTests(T, sb, M); PerfTests(T, sb, M); DataTests(T, sb, M);
             Hunt1Tests(T, sb, M); Hunt2Tests(T, sb, M); Hunt3Tests(T, sb, M); Hunt4Tests(T, sb, M); Hunt5Tests(T, sb, M); KnowsTests(T, sb, M); ChainTests(T, sb, M);
-            R119AskTests(T, sb, M); R119CoreTests(T, sb, M); R119ChecksATests(T, sb, M); R119ChecksBTests(T, sb, M); R119ShellTests(T, sb, M); R119PagesTests(T, sb, M); R119DesignTests(T, sb, M); R119SecurityTests(T, sb, M); R119GapsTests(T, sb, M); R119AgentsTests(T, sb, M); R119WebTests(T, sb, M); R119Break2Tests(T, sb, M);   /* 21 Dec: the 1.1.9 release review, one file per area (SelfTest.R119*.cs) */
+            R119AskTests(T, sb, M); R119CoreTests(T, sb, M); R119ChecksATests(T, sb, M); R119ChecksBTests(T, sb, M); R119ShellTests(T, sb, M); R119PagesTests(T, sb, M); R119DesignTests(T, sb, M); R119SecurityTests(T, sb, M); R119GapsTests(T, sb, M); R119TimeTests(T, sb, M); R119NumbersTests(T, sb, M); R119AgentsTests(T, sb, M); R119WebTests(T, sb, M); R119Break2Tests(T, sb, M); R119RosaTests(T, sb, M);   /* 21 Dec: the 1.1.9 release review, one file per area (SelfTest.R119*.cs) */
             LayoutTests(T, sb, M);   /* 2 Dec: narrow windows, the top line, the onboarding order (SelfTest.Layout.cs) */
             Fix19Tests(T, sb, M);   /* 19 Dec: the confirmed bugs fixed before 1.1.9 (SelfTest.Fix19.cs) */
             Pc19aTests(T, sb, M); Pc19bTests(T, sb, M); Pc19cTests(T, sb, M); Pc19dTests(T, sb, M); Pc19eTests(T, sb, M); LedgerTests(T, sb, M);   /* 19 Dec PC review: one file per area (SelfTest.Pc19*.cs) */
@@ -26,9 +26,12 @@ namespace AdeeboMeter
         static partial void R119DesignTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119SecurityTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119GapsTests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void R119TimeTests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void R119NumbersTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119AgentsTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119WebTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119Break2Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void R119RosaTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Fix19Tests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Pc19aTests(Action<string, Action> T, StringBuilder sb, Monitor M); static partial void Pc19bTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void Pc19cTests(Action<string, Action> T, StringBuilder sb, Monitor M); static partial void Pc19dTests(Action<string, Action> T, StringBuilder sb, Monitor M);

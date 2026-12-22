@@ -414,10 +414,10 @@ namespace AdeeboMeter
                 using (var cb = new SolidBrush(Kit.Btn(g, cr, false))) g.DrawString(cp, Draw.fBodyB, cb, cr.X + 14 * S, cr.Y + 6 * S);
                 Act(hwCanvas, cr, delegate { try { Clipboard.SetText(HwReportText()); hwCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } hwCanvas.Invalidate(); }, cp);
                 float tx = tile.Right + 14 * S, tw = cr.X - tx - 14 * S;
-                g.DrawString(f == null && l == null ? L.T("Reading the hardware...") : h.Count == 0 ? L.T("Nothing is holding this PC back right now") : h.Count == 1 ? L.T("1 thing is holding this PC back") : string.Format(L.T("{0} things are holding this PC back"), h.Count), Draw.fHead, ink, new RectangleF(tx, sc.Y + 14 * S, tw, 26 * S), nowrap);
+                g.DrawString(f == null && l == null ? L.T("Reading the hardware...") : h.Count == 0 ? L.T("Nothing is holding this PC back right now") : HwLive.Slowing(h) == 0 ? L.T("Nothing slows this PC right now, but it had errors in the last 30 days") : HwLive.Slowing(h) == 1 ? L.T("1 thing is holding this PC back") : string.Format(L.T("{0} things are holding this PC back"), HwLive.Slowing(h)), Draw.fHead, ink, new RectangleF(tx, sc.Y + 14 * S, tw, 26 * S), nowrap);
                 g.DrawString(why, Draw.fSmall, sub, new RectangleF(tx, sc.Y + 42 * S, tw, whyH));
                 y = sc.Bottom + 12 * S;
-                y = KeptLine(g, hwCanvas, x, y, w, hs == null ? DateTime.MinValue : hwAt, hwReading || (hs == null && hwFactsBusy), delegate { HwFactsLoad(true); });   /* 1.1.9: the specs and errors read by the soft run - when, and Check again */
+                y = KeptLine(g, hwCanvas, x, y, w, hs == null ? DateTime.MinValue : hwAt, hwReading || (hs == null && hwFactsBusy), delegate { HwFactsLoad(true); }, L.T("Parts list and errors"));   /* the bars are live: only the list has a read time */   /* 1.1.9: the specs and errors read by the soft run - when, and Check again */
 
                 bool wide = w >= 860 * S; float cw = wide ? (w - 12 * S) / 2 : w;
                 Func<RectangleF, string, string, string, float> Head = (r, icon, title, right) =>
@@ -459,7 +459,7 @@ namespace AdeeboMeter
                         for (int i = 0; i < thr; i++) { float hh = Math.Max(2 * S, bh * (float)Math.Min(1, l.Threads[i] / 100)); Theme.Fill(g, new RectangleF(pc.X + 16 * S + i * bw, by + bh - hh, Math.Max(2 * S, bw - 3 * S), hh), 2 * S, Theme.Blue); }
                         g.DrawString(L.T("each thread") + (l.Parked >= 0 ? " · " + string.Format(L.T("parked: {0}"), l.Parked) : ""), Draw.fTiny, muted, pc.X + 16 * S, by + bh + 4 * S); py = by + bh + 22 * S;
                     }
-                    string inside = f == null ? L.T("Reading...") : string.Join(" · ", new[] { HwLive.BaseMhz(hs, l) > 0 ? L.T("base") + " " + (HwLive.BaseMhz(hs, l) / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "", f.L2Kb > 0 ? "L2 " + (f.L2Kb >= 1024 ? (f.L2Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : f.L2Kb + " KB") : "", f.L3Kb > 0 ? "L3 " + (f.L3Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : "", string.Join(" ", f.Features), f.Virt == 1 ? L.T("virtualization on") : f.Virt == 0 ? L.T("virtualization off") : "", f.Family }.Where(z => z != ""));
+                    string inside = f == null ? L.T("Reading...") : string.Join(" · ", new[] { l != null && l.NominalMhz > 0 /* one figure: WMI's and the counter's differ (2.3 then 1.8 GHz) */ ? L.T("base") + " " + (HwLive.BaseMhz(hs, l) / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "", f.L2Kb > 0 ? "L2 " + (f.L2Kb >= 1024 ? (f.L2Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : f.L2Kb + " KB") : "", f.L3Kb > 0 ? "L3 " + (f.L3Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : "", string.Join(" ", f.Features), f.Virt == 1 ? L.T("virtualization on") : f.Virt == 0 ? L.T("virtualization off") : "", f.Family }.Where(z => z != ""));
                     g.DrawString(inside, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S));
                 }
                 // ---- memory
@@ -511,7 +511,7 @@ namespace AdeeboMeter
                         double[] v = null; if (l != null) foreach (var lt in d.Letters.Split(',')) { double[] xx; if (lt.Trim() != "" && l.Disks.TryGetValue(lt.Trim(), out xx)) { v = xx; break; } }
                         bool ok = d.Health == 0, unk = d.Health == 5;
                         g.DrawString(d.Name, Draw.fBodyB, ink, new RectangleF(dk.X + 16 * S, dy, dk.Width * 0.42f, 18 * S), nowrap);
-                        g.DrawString(Math.Round(d.Gb).ToString("#,0", CultureInfo.CurrentCulture) + " GB · " + d.Bus + (d.Media != "" && d.Bus != "NVMe" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : ""), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dy + 18 * S, dk.Width * 0.42f, 16 * S), nowrap);
+                        g.DrawString(d.WinGb() + " GB · " + d.Bus + (d.Media != "" && d.Bus != "NVMe" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : ""), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dy + 18 * S, dk.Width * 0.42f, 16 * S), nowrap);
                         float bx = dk.X + 16 * S + dk.Width * 0.44f, bw = dk.Width - 32 * S - dk.Width * 0.44f - 130 * S;
                         if (v != null && !double.IsNaN(v[0])) MsBar(g, bx, dy + 10 * S, bw, v[0] / 100, Theme.Blue);
                         string val = (v != null && !double.IsNaN(v[1]) ? v[1].ToString("0.#", CultureInfo.CurrentCulture) + " ms · " : "") + (ok ? L.T("healthy") : unk ? L.T("not reported") : d.Health == 1 ? L.T("warning") : L.T("unhealthy"));
@@ -530,7 +530,7 @@ namespace AdeeboMeter
                         new[] { L.T("Secure Boot"), f == null ? "—" : f.SecureBoot == 1 ? L.T("on") : f.SecureBoot == 0 ? L.T("off") : L.T("not reported"), "" },
                         new[] { L.T("Power plan"), hs == null || hs.Power == "" ? "—" : hs.Power, "" },
                         new[] { L.T("Up since"), hs == null ? "—" : MsWhen(hs.Boot), hs == null ? "" : UpFor(DateTime.Now - hs.Boot) },
-                        new[] { L.T("Battery"), !bat ? L.T("none") : Math.Round(100 * f.BatFull / f.BatDesign) + "% " + L.T("health"), !bat ? L.T("desktop") : f.BatCycles > 0 ? string.Format(L.T("{0} cycles"), f.BatCycles) : "" },
+                        new[] { L.T("Battery"), f == null ? "—" : !bat ? L.T("none") : Math.Round(100 * f.BatFull / f.BatDesign) + "% " + L.T("health"), f == null ? "" : !bat ? L.T("desktop") : f.BatCycles > 0 ? string.Format(L.T("{0} cycles"), f.BatCycles) : "" },
                         new[] { L.T("Game Mode"), f == null ? "—" : f.GameMode == 1 ? L.T("on") : L.T("off"), "" },
                         new[] { L.T("GPU scheduling"), f == null ? "—" : f.Hags == 1 ? L.T("on") : f.Hags == 0 ? L.T("off") : L.T("not offered"), "" },
                         new[] { L.T("Resizable BAR"), gs == null || gs.Rebar < 0 ? "—" : gs.Rebar == 1 ? L.T("on") : L.T("off"), gs == null || gs.Rebar < 0 ? L.T("NVIDIA only") : "" } };

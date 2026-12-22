@@ -93,7 +93,7 @@ namespace AdeeboMeter
         }
     }
 
-    sealed class AppStat { public string Name; public double Cpu; public long Mem; public int Count, Pid; }
+    sealed class AppStat { public string Name; public double Cpu; public long Mem; public int Count, Pid; public bool NoCpu; /* 21 Dec: no second reading yet - its CPU isn't known (0 until then), so it is shown as a dash and never named */ public string CpuText(string f) { return NoCpu ? "-" : Cpu.ToString(f, System.Globalization.CultureInfo.CurrentCulture) + "%"; } }
 
     sealed class Conn
     {
@@ -167,6 +167,6 @@ namespace AdeeboMeter
         public Dictionary<string, Detail> Details = new Dictionary<string, Detail>();
         public List<string[]> Health = new List<string[]>();
         public List<double[]> HealthHist = new List<double[]>();
-        public List<AppStat> TopMem = new List<AppStat>(), TopCpu = new List<AppStat>();
+        public List<AppStat> TopMem = new List<AppStat>(), TopCpu = new List<AppStat>(); public Culprit.Pick Busiest; public bool LinkWait;   /* Busiest: who keeps the processor busy (Culprit); LinkWait: cable or Wi-Fi isn't known yet */
     }
 }

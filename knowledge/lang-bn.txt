@@ -17,7 +17,7 @@
 90 days	90 দিন
 A website or app won't open	ওয়েবসাইট বা অ্যাপ খুলছে না
 About	সম্পর্কে
-AdeeboMeter itself	AdeeboMeter সম্পর্কে
+AdeeboMeter itself	AdeeboMeter নিজে
 Alerts	সতর্কতা
 App and connection watch	অ্যাপ ও সংযোগ নজরদারি
 Auto	স্বয়ংক্রিয়
@@ -5017,7 +5017,7 @@ dashed = 100 ms, the "wait" line	দাগকাটা লাইন = 100 ms, �
 functions with local and return; arrays: ${a[1]} "${a[@]}" ${#a[@]}	local ও return সহ ফাংশন; অ্যারে: ${a[1]} "${a[@]}" ${#a[@]}
 Wi-Fi says "No internet"	Wi-Fi-এ "No internet" দেখায়
 says "too big"	জানায় «আকার বেশি»
-Came up empty. Try the thing, not the symptom: "dns", "wifi", "port".	কিছু পাইনি। লক্ষণের বদলে বিষয়টি খুঁজুন: "dns", "wifi", "port"।
+Came up empty. Say what is wrong in a few words, like "my internet is slow".	কিছু পাইনি। কী সমস্যা তা অল্প কথায় লিখুন, যেমন "my internet is slow"।
 Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press "Show my path" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.	আপনার নিজের পথ: প্যাকেটের যাত্রা, গেমার, ট্রেডিং, স্ট্রিমিং বা সার্ভিস বোর্ডে «আমার পথ দেখান» চাপুন—AdeeboMeter যে থামাগুলো মেপেছে তা সাদায় আঁকা, আর প্রোভাইডারের যে যন্ত্র দেখা যায় না তা ধূসর ও ড্যাশ দিয়ে।
 FOLLOW	অনুসরণ করুন
 Find it	খুঁজুন
@@ -7290,8 +7290,8 @@ Ask	জিজ্ঞাসা
 255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0, /22 বা ওয়াইল্ডকার্ড 0.0.3.255
 4, 5, 6 or 7	4, 5, 6 বা 7
 443 or 53	443 বা 53
-A game you added, or a host / IP	আপনার যোগ করা একটি গেম, বা একটি হোস্ট / IP
-A game you added, or a host / IP (empty = the game you play)	আপনার যোগ করা গেম, বা হোস্ট / IP (খালি = যে গেম খেলেন)
+Website, game or host / IP	ওয়েবসাইট, গেম বা হোস্ট / IP
+optional: empty = your internet	ঐচ্ছিক: খালি = আপনার ইন্টারনেট
 A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP বা TRACE
 Account	অ্যাকাউন্ট
 Action (optional)	কাজ (ঐচ্ছিক)
@@ -8793,3 +8793,25 @@ Can't save the history - trying again each minute	ইতিহাস সংর�
 Couldn't put this passport together just now. Check again tries once more.	এই মুহূর্তে পাসপোর্টটি তৈরি করা যায়নি। আবার পরীক্ষা করুন চাপলে আরেকবার চেষ্টা হবে।
 Enough speed for 4K. The way to your router wasn't measured.	4K-র জন্য গতি যথেষ্ট। আপনার রাউটার পর্যন্ত পথটি মাপা হয়নি।
 Just enough for 4K, with little to spare.	4K-র জন্য কোনোমতে যথেষ্ট, বাড়তি প্রায় নেই।
+History isn't being saved - {0} can't be written to. The last 4 hours are held in memory until it can.	ইতিহাস সংরক্ষণ হচ্ছে না - {0}-এ লেখা যাচ্ছে না। লেখা সম্ভব না হওয়া পর্যন্ত শেষ ৪ ঘণ্টা মেমরিতে রাখা হচ্ছে।
+the internet wasn't measured in those minutes	ওই কয়েক মিনিটে ইন্টারনেট মাপা হয়নি
+not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app.	এই পিসি নয়—{0}। ওই কয়েক মিনিটে ইন্টারনেট মাপা হয়নি, তাই কারণ ইন্টারনেট বা সাইট / অ্যাপ হতে পারে।
+wait a minute and check again - the internet is measured by then	এক মিনিট অপেক্ষা করে আবার পরীক্ষা করুন—ততক্ষণে ইন্টারনেট মাপা হয়ে যাবে
+you want proof for your provider	আপনি প্রোভাইডারকে দেখানোর প্রমাণ চান
+the path to the internet for 2 minutes, then a report you can send	২ মিনিট ধরে ইন্টারনেট পর্যন্ত পথ, তারপর পাঠানোর মতো একটি রিপোর্ট
+you want to know if it's you, the box or your provider	সমস্যাটি আপনার, রাউটারের না প্রোভাইডারের—তা জানতে চান
+This PC is busy - the processor is at {0}%. Working out which program uses it...	এই পিসি ব্যস্ত - প্রসেসর {0}%-এ। কোন প্রোগ্রাম এটি ব্যবহার করছে তা দেখা হচ্ছে...
+This PC is busy - the processor is at {0}%. No single program stands out.	এই পিসি ব্যস্ত - প্রসেসর {0}%-এ। কোনো একটি প্রোগ্রাম আলাদা করে চোখে পড়ছে না।
+This PC is busy - the processor is at {0}%. The biggest part is {1}.	এই পিসি ব্যস্ত - প্রসেসর {0}%-এ। সবচেয়ে বড় অংশ {1}।
+Windows' own security check (Defender)	Windows-এর নিজস্ব নিরাপত্তা পরীক্ষা (Defender)
+a group of Windows services (svchost)	Windows-এর একগুচ্ছ সার্ভিস (svchost)
+Windows itself and its drivers (System)	Windows নিজে ও এর ড্রাইভার (System)
+Windows' search indexing	Windows-এর সার্চ ইনডেক্সিং
+a part of Windows ({0})	Windows-এর একটি অংশ ({0})
+very busy right now	এই মুহূর্তে খুব ব্যস্ত
+What's running shows who - no single program stood out	“কী চলছে” দেখায় কারা - কোনো একটি প্রোগ্রাম আলাদা ছিল না
+let it finish - it isn't one to close	শেষ হতে দিন - এটি বন্ধ করার মতো নয়
+no drops seen since {0}	{0} থেকে কোনো বিচ্ছিন্নতা দেখা যায়নি
+Nothing slows this PC right now, but it had errors in the last 30 days	এখন কিছুই এই পিসিকে ধীর করছে না, তবে গত ৩০ দিনে এতে ত্রুটি হয়েছে
+Parts list and errors	যন্ত্রাংশের তালিকা ও ত্রুটি
+It started watching less than a day ago. Changes from now on show here.	এক দিনেরও কম আগে নজর রাখা শুরু হয়েছে। এখন থেকে পরিবর্তন এখানে দেখাবে।

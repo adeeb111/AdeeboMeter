@@ -112,7 +112,7 @@ def generate(f):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AdeeboMeter product facts — Windows app and browser playgrounds</title>
 <meta name="description" content="Verified AdeeboMeter release facts, requirements, privacy, browser playground capabilities and limits, with source links.">
-<link rel="canonical" href="{SITE}product-facts.html"><link rel="stylesheet" href="/guide.css">
+<link rel="canonical" href="{SITE}product-facts.html"><link rel="alternate" type="application/ld+json" href="/product-facts.json"><link rel="stylesheet" href="/guide.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script type="application/ld+json">{encoded}</script></head>
 <body><main><nav aria-label="Breadcrumb"><a href="/">AdeeboMeter</a> / Product facts</nav>
@@ -133,8 +133,10 @@ def generate(f):
     bar = '<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->'
     page = page.replace('<head>', '<head>\n' + theme + '\n', 1).replace('</head>', '<link rel="stylesheet" href="/sitebar.css">\n</head>', 1).replace('<body>', '<body>\n' + bar, 1)
     # llms.txt is written by hand (it describes the app to AI agents); only its version and review date come from the facts
+    # (agents.md and agent-tools.json, which it links, are made by tools/agent_tools.py)
     llms = (DOCS / 'llms.txt').read_text(encoding='utf-8')
     llms = re.sub(r'Released version: \d+\.\d+\.\d+', 'Released version: ' + version, llms)
+    llms = re.sub(r'(AdeeboMeter/releases/tag/v)\d+\.\d+\.\d+', r'\g<1>' + version, llms)
     llms = re.sub(r'Reviewed: \d{4}-\d\d-\d\d', 'Reviewed: ' + f['reviewed'], llms)
     return {'product-facts.html': page, 'product-facts.json': encoded, 'llms.txt': llms}
 

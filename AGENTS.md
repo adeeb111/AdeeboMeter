@@ -4,7 +4,7 @@ Ready for humans and agents.
 
 AdeeboMeter measures a Windows PC and its network and keeps the history on that PC. If it is installed, you can ask it. If one plain number is all you need, Windows' own tools answer as well.
 
-This describes 1.1.9 (not released yet). 1.1.8 has the MCP connection with fewer tools, and no `--tool`.
+This describes 1.1.9. 1.1.8 has the MCP connection with fewer tools, and no `--tool`.
 
 ## Connect
 
@@ -13,16 +13,16 @@ Access is off until the person turns it on: **Settings > General > AI assistants
 | Level | You may |
 |---|---|
 | Look | read live values and history |
-| Look and run checks | also diagnose; this sends test traffic |
-| Act | also flush DNS and add or remove a watched destination; the person is asked first |
+| Look and run checks | also diagnose, leave notes and propose recordings; this sends test traffic |
+| Act | also flush DNS and add or remove a watched destination; the person is asked first, unless they turned that off |
 
-Leaving Off copies the MCP setup for the assistant's settings. For Claude Code:
+Leaving Off copies the MCP setup for the assistant's settings. For Claude Code, in PowerShell:
 
+```powershell
+claude mcp add --scope user adeebometer '--' "$env:LOCALAPPDATA\Programs\AdeeboMeter\agent\adeebometer-agent.exe" --mcp
 ```
-claude mcp add --scope user adeebometer -- "%LOCALAPPDATA%\Programs\AdeeboMeter\agent\adeebometer-agent.exe" --mcp
-```
 
-(That line is for Command Prompt. In PowerShell write `$env:LOCALAPPDATA`.) The path is for an installed copy and stays the same after updates. Restart the assistant after connecting or changing the level.
+Keep the quotes around `'--'`: PowerShell can drop it without them. Codex, Claude Desktop, Cursor and VS Code: [docs/agents.html](docs/agents.html). The path is for an installed copy and stays the same after updates. Restart the assistant after connecting or changing the level.
 
 Without MCP, in PowerShell:
 
@@ -60,4 +60,4 @@ More: [docs/agents.html](docs/agents.html). Benchmark harness: `tools/agentbench
 
 ## Working on the source
 
-Read [CLAUDE.md](CLAUDE.md) first. C# 5 only. A new tool goes in `Mcp.Tools`, `AgentCard.Use` and, for a history question, `Memory.Tools` and `Memory.Outputs`; the self-test fails when one is missing.
+Read [CLAUDE.md](CLAUDE.md) first. C# 5 only. A new tool goes in `Mcp.Tools`, `AgentCard.Use` and, for a history question, `Memory.Tools` and `Memory.Outputs`; the self-test fails when one is missing. Then run `python tools/agent_tools.py`: the website's list of questions is made from those.

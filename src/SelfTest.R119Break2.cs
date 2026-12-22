@@ -58,10 +58,10 @@ namespace AdeeboMeter
             });
             T("r119 break2: any script's digits and a pasted page", () =>
             {
-                var bad = new List<string>(); Func<string, string> d = s => Calc.Door(new[] { s }, a => Calc.Wildcard(a[0]))[0][2];
+                var bad = new List<string>(); Func<string, string> d = s => Calc.Door("wildcard", new[] { s }, a => Calc.Wildcard(a[0]))[0][2];
                 if (d("/\u0662\u0664") != "255.255.255.0" || d("/\u09E8\u09EA") != "255.255.255.0") bad.Add("/24 in Arabic or Bengali digits: " + d("/\u0662\u0664") + ", " + d("/\u09E8\u09EA"));
                 if (Calc.Digits09("\u0661\u066B\u0665") != "1.5") bad.Add("the Arabic decimal mark: " + Calc.Digits09("\u0661\u066B\u0665"));
-                var sw = System.Diagnostics.Stopwatch.StartNew(); var r = Calc.Door(new[] { "LTE", "20 MHz", new string('1', 1000000) }, a => Calc.Cellular(a[0], a[1], a[2], "")); if (r[0][1] != "Box 3" || r[0][2].Length > 100 || sw.ElapsedMilliseconds > 1000) bad.Add("a million characters: " + r[0][1] + ", " + sw.ElapsedMilliseconds + " ms");
+                var sw = System.Diagnostics.Stopwatch.StartNew(); var r = Calc.Door("cellular", new[] { "LTE", "20 MHz", new string('1', 1000000) }, a => Calc.Cellular(a[0], a[1], a[2], "")); if (r[0][1] != "Box 3" || r[0][2].Length > 100 || sw.ElapsedMilliseconds > 1000) bad.Add("a million characters: " + r[0][1] + ", " + sw.ElapsedMilliseconds + " ms");
                 done("digits of any script are read, a million characters are refused at once", bad);
             });
             T("r119 break2: data use - a giant number and two qualities", () =>
@@ -99,6 +99,46 @@ namespace AdeeboMeter
             {
                 var bad = new List<string>(); foreach (var c in new[] { "-3%", "60 GB, 5%", "3% of 60 GB", "5% a week" }) no(bad, c, Calc.Backup("2 TB", "1 Gbps", c));
                 if (row(Calc.Backup("2 TB", "1 Gbps", "5% a day"), "Each night") != row(Calc.Backup("2 TB", "1 Gbps", "100 GB daily"), "Each night")) bad.Add("5% a day isn't 100 GB daily"); done("60 GB, 5% isn't 60%", bad);
+            });
+            // one meaning is read, two are asked about or said - box by box, the way the tool window and the phone page call them
+            Func<string, string[], List<string[]>> go = (id, a) => Calc.Door(id, a, x =>
+                id == "avgcost" ? Calc.AvgCost(x[0], x[1]) : id == "compound" ? Calc.CompoundCalc(x[0], x[1], x[2], x[3]) : id == "possize" ? Calc.PosSize(x[0], x[1], x[2], x[3]) : id == "pnl" ? Calc.Pnl(x[0], x[1], x[2], x[3]) :
+                id == "fxconv" ? Calc.FxConv(x[0], x[1], x[2], x[3]) : id == "futures" ? Calc.FuturesCalc(x[0], x[1], x[2], x[3]) : id == "stream" ? Calc.Stream(x[0], x[1], x[2]) : id == "linkbudget" ? Calc.LinkBudget(x[0], x[1], x[2], x[3]) :
+                id == "jitterbuf" ? Calc.JitterBuf(x[0], x[1], x[2]) : id == "bandwidth" ? Calc.Bandwidth(x[0], x[1], x[2]) : id == "sla" ? Calc.Sla(x[0]) : id == "datause" ? Calc.DataUse(x[0], x[1], x[2]) : id == "tickrate" ? Calc.TickRate(x[0], x[1], x[2]) :
+                id == "growth" ? Calc.Growth(x[0], x[1], x[2]) : id == "vlsm" ? Calc.Vlsm(x[0], x[1]) : Calc.Units(x[0]));
+            Action<List<string>, string, string, string[]> asks = (bad, want, id, a) => { var r = go(id, a); string w = id + " " + string.Join(" / ", a); no(bad, w, r); has(bad, w, r[0][2], want); };
+            Action<List<string>, string, string[], string[]> same = (bad, id, a, b) => { var r = go(id, a); if (r[0][0] == "2" && r.Count == 1 || r[0][2] != go(id, b)[0][2]) bad.Add(id + " " + string.Join(" / ", a) + ": " + r[0][2] + ", wanted as " + string.Join(" / ", b)); };
+            T("r119 break2: average cost - a tight list fits the other box or is asked about", () =>
+            {
+                var bad = new List<string>(); foreach (var a in new[] { new[] { "50,45", "100,200" }, new[] { "50,45", "" }, new[] { "10,10", "10,10" }, new[] { "1,5", "" }, new[] { "50,45 40,20", "" } }) asks(bad, "could be", "avgcost", a);
+                same(bad, "avgcost", new[] { "50,45", "10 20" }, new[] { "50, 45", "10, 20" }); same(bad, "avgcost", new[] { "50 45", "100,200" }, new[] { "50, 45", "100, 200" }); same(bad, "avgcost", new[] { "50,45,40", "10,10,20" }, new[] { "50, 45, 40", "10, 10, 20" }); same(bad, "avgcost", new[] { "50,45", "10" }, new[] { "50.45", "10" });
+                done("50,45 with 100,200 is asked about, with 10 20 it is two buys", bad);
+            });
+            T("r119 break2: 5.000 is asked about in every calculator, 5,000 is said", () =>
+            {
+                var bad = new List<string>(); asks(bad, "5000 or 5", "compound", new[] { "5.000", "300", "6%", "20" }); asks(bad, "20000 or 20", "possize", new[] { "20.000", "1%", "50", "47" }); asks(bad, "50000 or 50", "possize", new[] { "20000", "1%", "50.000", "47" });
+                asks(bad, "1000 or 1", "fxconv", new[] { "1.000", "USD", "CAD", "" }); asks(bad, "1500 or 1.5", "units", new[] { "1.500 GB" }); asks(bad, "10000 or 10", "stream", new[] { "1080p60", "H264", "10.000 Mbps" }); asks(bad, "1000 or 1", "tickrate", new[] { "128", "1.000", "1" });
+                asks(bad, "1500 or 1.5", "linkbudget", new[] { "20 dBm", "14", "1.500 m at 5800 MHz", "" }); asks(bad, "14.16, or 14 and 16", "linkbudget", new[] { "20 dBm", "14,16", "2 km at 5.8 GHz", "" }); asks(bad, "20-70", "jitterbuf", new[] { "20,70 ms", "20", "" }); asks(bad, "1, 500", "vlsm", new[] { "10.0.0.0/8", "1,500" });
+                asks(bad, "5.125%", "compound", new[] { "5000", "0", "5,125%", "10" }); asks(bad, "3.125%", "growth", new[] { "10 TB", "3,125% a month", "40 TB" }); asks(bad, "1125 or 1.1250", "pnl", new[] { "100", "110", "1.125", "" });
+                has(bad, "5,000", row(go("compound", new[] { "5,000", "300", "6%", "20" }), "Read as"), "\"5,000\" as 5000, not 5"); same(bad, "compound", new[] { "5,000", "300", "6%", "20" }, new[] { "5000", "300", "6%", "20" }); done("refused with both readings, in one wording", bad);
+            });
+            T("r119 break2: three decimals still work where they belong", () =>
+            {
+                var bad = new List<string>(); var g = go("futures", new[] { "natural gas", "3.125", "1", "" }); has(bad, "gas at 3.125", g[0][2], "$" + num(31250, "N0")); has(bad, "3.125", row(g, "Read as"), "as 3.125, not 3125");
+                same(bad, "pnl", new[] { "1.125", "2.125", "10", "" }, new[] { "1.1250", "2.1250", "10", "" }); same(bad, "sla", new[] { "99,999%" }, new[] { "99.999%" }); same(bad, "growth", new[] { "10 TB", "3.125% a month", "40 TB" }, new[] { "10 TB", "3.1250% a month", "40 TB" });
+                same(bad, "linkbudget", new[] { "20 dBm", "14", "2 km at 5.180 GHz", "" }, new[] { "20 dBm", "14", "2 km at 5180 MHz", "" }); same(bad, "datause", new[] { "1.500 h HD", "1 h", "1 h" }, new[] { "1.5 h HD", "1 h", "1 h" }); done("prices, percentages, GHz and hours a day", bad);
+            });
+            T("r119 break2: the writings of India, Germany, France and Switzerland", () =>
+            {
+                var bad = new List<string>(); foreach (var x in new[] { "1,00,000", "100.000,00", "100 000", "100\u00A0000", "100'000", "\u09E7,\u09E6\u09E6,\u09E6\u09E6\u09E6" }) same(bad, "compound", new[] { x, "0", "6%", "10" }, new[] { "100000", "0", "6%", "10" });
+                same(bad, "units", new[] { "1.234,56 GB" }, new[] { "1234.56 GB" }); same(bad, "units", new[] { "1 234,5 GB" }, new[] { "1234.5 GB" }); same(bad, "bandwidth", new[] { "0,125 GB", "100 Mbps", "" }, new[] { "125 MB", "100 Mbps", "" }); same(bad, "bandwidth", new[] { ".5 GB", "100 Mbps", "" }, new[] { "500 MB", "100 Mbps", "" });
+                same(bad, "tickrate", new[] { "64", "1,234.56", "2" }, new[] { "64", "1234.56", "2" }); asks(bad, "in full", "pnl", new[] { "1e3", "2", "3", "" }); done("1,00,000, 100.000,00 and 100 000 are a hundred thousand; 0,125 is an eighth", bad);
+            });
+            T("r119 break2: one of a thing, and parts of a share", () =>
+            {
+                var bad = new List<string>(); has(bad, "0.2 + 0.2", go("avgcost", new[] { "10, 10", "0.2, 0.2" })[0][3], "2 buys, " + num(0.4, "0.0") + " shares"); has(bad, "one", go("avgcost", new[] { "10", "1" })[0][3], "1 buy, 1 share,");
+                if (go("compound", new[] { "5000", "0", "6%", "1" })[0][1] != "After 1 year") bad.Add("After 1 years"); has(bad, "growth", go("growth", new[] { "10 TB", "50 TB a month", "40 TB" })[0][2], "80% in a month or less");
+                no(bad, "12k60", go("stream", new[] { "12k60", "H264", "" })); done("0.4 shares, 1 buy, 1 year; 12k60 isn't 1440p", bad);
             });
         }
     }

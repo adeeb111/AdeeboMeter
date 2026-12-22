@@ -61,11 +61,12 @@ namespace AdeeboMeter
                     try
                     {
                         if (p.MainWindowHandle != IntPtr.Zero && !p.Responding) frozen.Add(p.ProcessName);
-                        long ws = p.WorkingSet64; if (ws > hogB && p.Id != me) { hogB = ws; hog = p.ProcessName; }
                     }
                     catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } catch (NotSupportedException) { }
+            /* 21 Dec: every copy of a program together, in the memory only it holds - as What's running shows it */
+            var snap = ProcSnap.Take(); if (snap != null) foreach (var gp in snap.Where(p => p.Pid > 4 && p.Pid != me && p.Name != "Memory Compression").GroupBy(p => p.Name)) { long b = gp.Sum(p => p.Mem); if (b > hogB) { hogB = b; hog = gp.Key; } }
             if (frozen.Count > 0) rows.Add(Rf(1, "Not responding", string.Join(", ", frozen.Distinct().Take(5)), "Give it a minute; if it stays frozen, end it in Task Manager (unsaved work in it is lost).", "taskmgr.exe"));
-            if (hogB > 0) rows.Add(Rf(hogB > 3L << 30 ? 1 : 3, "Uses the most memory", hog + " · " + Mb(hogB), hogB > 3L << 30 ? "Closing and reopening it usually gives the memory back." : "", "taskmgr.exe"));
+            if (hogB > 0) rows.Add(Rf(hogB > 3L << 30 ? 1 : 3, "Uses the most memory", Culprit.English(hog) + " · " + Mb(hogB), hogB > 3L << 30 && Culprit.CanClose(hog) ? "Closing and reopening it usually gives the memory back." : "", "taskmgr.exe"));
             // installed in the last week
             var recent = new List<string>();
             foreach (var h in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })

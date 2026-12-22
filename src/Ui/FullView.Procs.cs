@@ -147,7 +147,7 @@ namespace AdeeboMeter
                         float tx = x + 20 * S, tw = w - 20 * S - 150 * S;
                         g.DrawString(title + (i.E != null && !string.Equals(i.E.Friendly, a.Name, StringComparison.OrdinalIgnoreCase) ? "  (" + a.Name + ")" : ""), Draw.fBodyB, ink, new RectangleF(tx, y + 4 * S, tw, 18 * S), nowrap);
                         g.DrawString(subl, Draw.fSmall, muted, new RectangleF(tx, y + 22 * S, tw, 16 * S), nowrap);
-                        string mem = Draw.MemStr(a.Mem), cpu = a.Cpu.ToString("0.0", CultureInfo.CurrentCulture) + "%";
+                        string mem = Draw.MemStr(a.Mem), cpu = a.CpuText("0.0");
                         var ms = g.MeasureString(mem, Draw.fBodyB); g.DrawString(mem, Draw.fBodyB, ink, x + w - 64 * S - ms.Width, y + 12 * S);
                         var cs = g.MeasureString(cpu, Draw.fBodyB); g.DrawString(cpu, Draw.fBodyB, sub, x + w - cs.Width, y + 12 * S);
                         g.DrawLine(line, x, y + rh - 1, x + w, y + rh - 1);
@@ -200,7 +200,7 @@ namespace AdeeboMeter
             else
             {
                 var e = ProcEntry(a.Name, procFacts, procPathSel);
-                string facts = a.Count + (a.Count == 1 ? " copy" : " copies") + "   ·   " + Draw.MemStr(a.Mem) + " memory   ·   " + a.Cpu.ToString("0.0", CultureInfo.CurrentCulture) + "% CPU";
+                string facts = a.Count + (a.Count == 1 ? " copy" : " copies") + "   ·   " + Draw.MemStr(a.Mem) + " memory   ·   " + a.CpuText("0.0") + " CPU";
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(facts, Draw.fMonoS, mb, x, y); y += 22 * S;
                 { string pn = a.Name; MsLink(g, procInfo, L.T("Passport") + (L.IsRtl ? " ‹" : " ›"), x, y, delegate { OpenPassportByName(pn); }); y += 24 * S; }   /* 21 Dec: My Apps › Passport */
                 y = ExplainPaint.Paint(g, e, x, y, w, false);

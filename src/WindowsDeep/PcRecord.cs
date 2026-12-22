@@ -39,7 +39,7 @@ namespace AdeeboMeter
             if (pv.TryGetValue("dbytes", out v) && !double.IsNaN(v)) p.DiskMBs = v / 1048576;
             double cm, lim; if (pv.TryGetValue("commit", out cm) && pv.TryGetValue("limit", out lim) && lim > 0 && !double.IsNaN(cm)) p.Commit = 100 * cm / lim;
             p.Lost = freshNet && double.IsNaN(m.NetPing.Last) && m.NetPing.Values(60).Length > 0; lastNetAt = nat;
-            lock (m.L) { var top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle" && a.Name != "_Total").OrderByDescending(a => a.Cpu).FirstOrDefault(); if (top != null) { p.TopCpu = top.Name; p.TopCpuPct = top.Cpu; } }
+            lock (m.L) { var top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle" && a.Name != "_Total" && !a.NoCpu).OrderByDescending(a => a.Cpu).FirstOrDefault(); if (top != null) { p.TopCpu = top.Name; p.TopCpuPct = top.Cpu; } }
             p.TopIo = PcHealth.TopIo();
             p.Limit = pv.TryGetValue("plimit", out v) ? v : double.NaN;
             var gs = GpuNow.Last; if (gs != null && gs.Real && !gs.Integrated && Clock.Age(gs.At).TotalSeconds <= 70) { p.GpuMem = gs.MemPct(); p.GpuBusy = gs.Busy; var ga = gs.Apps.FirstOrDefault(); if (ga != null && ga.DedMb >= 1024) p.TopGpu = ga.Name; }
@@ -62,6 +62,12 @@ namespace AdeeboMeter
             return !double.IsNaN(p.Limit) && p.Limit > 0 && p.Limit < Limits.FwLimit ? p.Limit : double.NaN;
         }
         static string Most(IEnumerable<string> names) { return names.Where(n => !string.IsNullOrEmpty(n)).GroupBy(n => n).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? ""; }
+        // 21 Dec (Ines): the program behind a maxed-out processor - only one that had a fair share of it, in at least half of those moments
+        internal static string CpuWho(List<Pt> pts)
+        {
+            var hot = pts.Where(p => p.Cpu > 90).ToList(); string w = Most(hot.Where(p => p.TopCpuPct <= 0 || Culprit.Fair(p.TopCpuPct, p.Cpu)).Select(p => p.TopCpu));
+            return w != "" && hot.Count(p => p.TopCpu == w) * 2 >= hot.Count ? w : "";
+        }
         internal static Capture Judge(List<Pt> pts, DateTime at)
         {
             var c = new Capture { T = at, Pts = pts };
@@ -79,7 +85,8 @@ namespace AdeeboMeter
             if (memS > 0 || pageS > 0) pc.Add(Tuple.Create(Math.Max(pageS, memS), string.Format(L.T("memory was {0}% full"), HwSpecs.Fmt(Peak(pts, p => p.Mem))) + (Peak(pts, p => p.Commit) > 92 ? " " + string.Format(L.T("({0}% of what Windows promised programs)"), HwSpecs.Fmt(Peak(pts, p => p.Commit))) : "") + " - " + L.T("Windows swaps programs out to the disk and back") + (double.IsNaN(Peak(pts, p => p.Faults)) ? "" : " " + string.Format(L.T("({0} pages/s read back at worst)"), HwSpecs.Fmt(Peak(pts, p => p.Faults)))), "", L.T("close the heaviest app (Hardware nerds > Why is this PC struggling? shows how much each one frees), or add memory"), 0.05));
             // PC-007: the program doing the disk work while the disk was struggling, not across the whole two minutes
             if (diskS > 0) pc.Add(Tuple.Create(diskS, string.Format(L.T("the disk was {0}% busy, up to {1} ms per request"), Peak(pts, p => p.Busy) >= 99 ? "100" : HwSpecs.Fmt(Peak(pts, p => p.Busy)), HwSpecs.Fmt(Peak(pts, p => p.DiskMs))), Most(pts.Where(diskBusy).Select(p => p.TopIo)), L.T("let it finish, or move that job to the night (Hardware nerds > Disk speed shows if the disk itself is slow)"), 0.0));
-            if (cpuS > 0) pc.Add(Tuple.Create(cpuS, string.Format(L.T("the processor was maxed out ({0}%)"), HwSpecs.Fmt(Peak(pts, p => p.Cpu))), Most(pts.Where(p => p.Cpu > 90).Select(p => p.TopCpu)), L.T("close or pause that program"), 0.0));
+            string cpuWho = CpuWho(pts);
+            if (cpuS > 0) pc.Add(Tuple.Create(cpuS, string.Format(L.T("the processor was maxed out ({0}%)"), HwSpecs.Fmt(Peak(pts, p => p.Cpu))), cpuWho == "" ? "" : Culprit.Said(cpuWho), cpuWho == "" ? L.T("What's running shows who - no single program stood out") : Culprit.CanClose(cpuWho) ? L.T("close or pause that program") : L.T("let it finish - it isn't one to close"), 0.0));
             if (heldS > 0) pc.Add(Tuple.Create(heldS, string.Format(L.T("the processor was held back to {0}% of its speed (heat, battery saver or the power plan)"), HwSpecs.Fmt(Avg(pts.Where(p => !double.IsNaN(HeldTo(p)) && p.Cpu > 50).ToList(), HeldTo))), "", L.T("plug in, clear the vents, and pick Best performance in Settings > Power"), 0.0));
             double gpuS = Share(pts, p => !double.IsNaN(p.GpuMem), p => p.GpuMem >= Limits.GpuMemFull);   /* 21 Dec: the graphics card's memory full - games, video and the desktop stutter */
             if (gpuS > 0) pc.Add(Tuple.Create(gpuS, string.Format(L.T("the graphics card's memory was {0}% full"), HwSpecs.Fmt(Peak(pts, p => p.GpuMem))), Most(pts.Where(p => p.GpuMem >= Limits.GpuMemFull).Select(p => p.TopGpu)), L.T("close or pause the program holding the graphics card (My PC › GPU shows who)"), 0.05));
@@ -90,7 +97,8 @@ namespace AdeeboMeter
             string when = string.Format(L.T("At {0}:"), at.ToString("t", CultureInfo.CurrentCulture)) + " ";
             // PC-005: replies that never came are loss, not "? ms"
             double netAvg = Avg(pts, p => p.Net);
-            string netNow = !netKnown ? L.T("the internet wasn't measured (the background checks are off)") : inetN == 0 ? string.Format(L.T("the internet wasn't measured, the router answered in {0} ms"), HwSpecs.Fmt(Avg(pts, p => p.Gw)))
+            bool netOff = Cfg.NetSec <= 0;   /* Rosa 8: "off" is only said when it is off */
+            string netNow = !netKnown ? (netOff ? L.T("the internet wasn't measured (the background checks are off)") : L.T("the internet wasn't measured in those minutes")) : inetN == 0 ? string.Format(L.T("the internet wasn't measured, the router answered in {0} ms"), HwSpecs.Fmt(Avg(pts, p => p.Gw)))
                 : double.IsNaN(netAvg) ? string.Format(L.T("the internet didn't answer at all ({0} lost replies)"), lost) : string.Format(L.T("the internet answered in {0} ms"), HwSpecs.Fmt(netAvg)) + (lost > 0 ? " " + string.Format(lost == 1 ? L.T("with {0} lost reply") : L.T("with {0} lost replies"), lost) : "");
             string pcStats = string.Format(L.T("processor {0}%, disk {1}% busy"), HwSpecs.Fmt(Avg(pts, p => p.Cpu)), HwSpecs.Fmt(Avg(pts, p => p.Busy)));
             string pcFine = pcBlind ? L.T("This PC's own counters weren't readable, so I can't clear the PC.") : string.Format(L.T("The PC itself was fine: {0}."), pcStats);
@@ -118,8 +126,8 @@ namespace AdeeboMeter
             else if (!netKnown || inetN == 0)   /* hunt 19 T12-5: the router alone says nothing about the internet */
             {   /* PC-001: the PC was fine; the internet is unknown, so it can't be put on the site or app either */
                 c.Who = "notpc"; c.Lv = 3;
-                c.Text = when + string.Format(L.T("not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app."), pcStats);
-                c.Fix = L.T("turn the background checks on (Settings) so next time the internet is measured too");
+                c.Text = when + string.Format(netOff ? L.T("not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app.") : L.T("not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app."), pcStats);
+                c.Fix = netOff ? L.T("turn the background checks on (Settings) so next time the internet is measured too") : L.T("wait a minute and check again - the internet is measured by then");
             }
             else
             {

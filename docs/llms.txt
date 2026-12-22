@@ -6,14 +6,16 @@ Publisher-provided reference links. Released version: 1.1.8. Reviewed: 2026-12-2
 
 ## For AI agents
 
-- [Connect, ask and check the answer](https://adeebometer.com/agents.html): MCP or command line, permission levels, the trust field, limits
+- [Connect, ask and check the answer](https://adeebometer.com/agents.md): setup for Claude Code, Codex, Claude Desktop, Cursor and VS Code, the command line, permission levels, an example answer, how to check it, limits. The same as a [web page](https://adeebometer.com/agents.html)
+- [Every question with its inputs](https://adeebometer.com/agent-tools.json): JSON made from the app's own list, with MCP input schemas, cost, freshness, the level each needs and what it changes
 
-Access is off until the person turns it on in Settings > General > AI assistants. The 1.1.8 release has the MCP connection. The command line (--tool), capabilities, what_happened and the trust field come with 1.1.9, which isn't released yet. Whether AdeeboMeter makes agents faster or more accurate is unmeasured.
+AdeeboMeter runs on the person's PC. There is no web API and no remote MCP server: this website can't read anybody's PC. Access is off until the person turns it on in Settings > General > AI assistants; an agent never changes that setting. Then an MCP client starts adeebometer-agent.exe --mcp, or a terminal runs AdeeboMeter.exe --tool capabilities, which says what is allowed. Diagnoses carry a trust field with Windows commands to check them. The command line, capabilities, what_happened and the trust field need version 1.1.9; 1.1.8 has the MCP connection with fewer questions. Whether AdeeboMeter makes agents faster or more accurate is unmeasured.
 
 ## Reference
 
 - [See which Windows apps connect to the internet](https://adeebometer.com/blog/which-apps-connect-to-internet-windows.html)
-- [Product facts](https://adeebometer.com/product-facts.html)
+- [Product facts](https://adeebometer.com/product-facts.html): requirements, features and limits, also as [JSON-LD](https://adeebometer.com/product-facts.json)
+- [Download for Windows](https://adeebometer.com/get)
 - [Privacy](https://adeebometer.com/privacy.html)
 - [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8)
 - [Guides](https://adeebometer.com/blog/)

@@ -19,7 +19,7 @@ namespace AdeeboMeter
             var m = Regex.Match(t ?? "", @"-?[0-9](?:[0-9]|[.,\u00A0\u202F ](?=[0-9]))*"); if (!m.Success) return double.NaN;
             string x = Regex.Replace(m.Value, @"[\u00A0\u202F ]", ""); int lc = x.LastIndexOf(','), ld = x.LastIndexOf('.');
             if (lc >= 0 && ld >= 0) x = lc > ld ? x.Replace(".", "").Replace(',', '.') : x.Replace(",", "");
-            else if (lc >= 0) x = Regex.IsMatch(x, @"^-?\d{1,3}(,\d{3})+$") ? x.Replace(",", "") : x.IndexOf(',') == lc ? x.Replace(',', '.') : x.Replace(",", "");
+            else if (lc >= 0) x = Regex.IsMatch(x, @"^-?[1-9]\d{0,2}(,\d{3})+$") ? x.Replace(",", "") : x.IndexOf(',') == lc ? x.Replace(',', '.') : x.Replace(",", "");
             else if (ld >= 0 && x.IndexOf('.') != ld) x = x.Replace(".", "");   /* 1.000.000 */
             var ex = Regex.Match((t ?? "").Substring(m.Index + m.Length), @"^[eE][+-]?[0-9]+"); if (ex.Success) x += ex.Value;   /* 19 Dec: "1e3" is 1000, not 1 */
             double v; return double.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN;
@@ -43,7 +43,7 @@ namespace AdeeboMeter
             string x = Regex.Replace(n, @"[ \u00A0\u202F]", ""), ex = ""; var em = Regex.Match(x, @"[eE][+-]?\d+$"); if (em.Success) { ex = em.Value; x = x.Substring(0, em.Index); }
             int lc = x.LastIndexOf(','), ld = x.LastIndexOf('.');
             if (lc >= 0 && ld >= 0) x = lc > ld ? x.Replace(".", "").Replace(',', '.') : x.Replace(",", "");
-            else if (lc >= 0) x = Regex.IsMatch(x, @"^\d{1,3}(,\d{3})+$") ? x.Replace(",", "") : x.Replace(',', '.');
+            else if (lc >= 0) x = Regex.IsMatch(x, @"^[1-9]\d{0,2}(,\d{3})+$") ? x.Replace(",", "") : x.Replace(',', '.');   /* "0,125" is an eighth */
             else if (ld >= 0 && x.IndexOf('.') != ld) x = x.Replace(".", "");   /* 1.000.000 */
             double v; if (!double.TryParse(x + ex, NumberStyles.Float, CultureInfo.InvariantCulture, out v) || double.IsNaN(v) || double.IsInfinity(v)) return double.NaN;
             return s1 == "-" || s2 == "-" ? -v : v;
@@ -110,15 +110,23 @@ namespace AdeeboMeter
             if (flats > 1) return "one flat fee and/or one percentage - e.g. 9.99, 0.5%, or 9.99 + 0.5%";   /* bug-hunt L-134: a second number isn't ignored */
             return null;
         }
-        // a list (prices, share counts): ';' or spaces or ', ' between entries; with no spaces, "1,000" and "2,25" are one number, "50,45,40" three.
-        // Every entry has to read - a bad one is named, never dropped, so two lists stay paired entry by entry (BUG-88)
-        static List<double> MList(string t, out string err)
+        // a list (prices, share counts) as the lists it can be: ';' or spaces between entries leave one; "50,45" is one number or two entries, and
+        // "50,45 40,20" two or four. The caller takes the one that fits the other box, or asks - never one of them unsaid
+        static List<List<string>> MLists(string t)
         {
-            err = null; var r = new List<double>(); t = (t ?? "").Trim().TrimEnd(',', ';').Trim(); if (t == "") return r;
-            if (t.Length > 2000) { err = "too long - up to 100 entries"; return null; }
-            string[] parts = t.IndexOf(';') >= 0 ? t.Split(';') : Regex.IsMatch(t, @"\s") ? Regex.Split(t, @"\s*,\s+|\s+") : !double.IsNaN(MNum(t)) ? new[] { t } : t.Split(',');
-            if (parts.Length > 100) { err = "up to 100 entries"; return null; }
-            for (int i = 0; i < parts.Length; i++)
+            var r = new List<List<string>>(); t = (t ?? "").Trim().TrimEnd(',', ';').Trim(); if (t == "") { r.Add(new List<string>()); return r; }
+            bool semi = t.IndexOf(';') >= 0, sp = Regex.IsMatch(t, @"\s");
+            var a = (semi ? t.Split(';') : sp ? Regex.Split(t, @"\s*,\s+|\s+") : new[] { t }).Select(Grouped).ToList(); var b = semi ? a : Regex.Split(t, @"[\s,]+").ToList();
+            if (a.All(x => !double.IsNaN(MNum(x)))) r.Add(a);
+            if (b.Count != a.Count && b.All(x => Regex.IsMatch(x, @"^[$€£]?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$") && MNum(x) > 0)) r.Add(b);
+            if (r.Count == 0) r.Add(sp || semi ? a : t.Split(',').ToList());
+            return r;
+        }
+        // Every entry has to read - a bad one is named, never dropped, so two lists stay paired entry by entry (BUG-88)
+        static List<double> MList(List<string> parts, out string err)
+        {
+            err = null; var r = new List<double>(); if (parts.Count > 100) { err = "up to 100 entries"; return null; }
+            for (int i = 0; i < parts.Count; i++)
             {
                 double v = MNum(parts[i]);
                 if (double.IsNaN(v)) { err = "entry " + (i + 1) + " (\"" + MClip(parts[i]) + "\") isn't a number - every entry has to read, e.g. 50, 45, 40"; return null; }
@@ -131,6 +139,7 @@ namespace AdeeboMeter
         // a price: cents at any size, and more digits under a dollar ($0.004 isn't $0.00)
         static string Mp(double v) { return (v < 0 ? "-$" : "$") + Math.Abs(v).ToString(Math.Abs(v) >= 1 || v == 0 ? "N2" : Small(v, 2), CultureInfo.CurrentCulture); }
         static string Small(double v, int least) { int d = Math.Min(12, Math.Max(least, 3 - (int)Math.Floor(Math.Log10(Math.Abs(v))))); return "0." + new string('0', least) + new string('#', d - least); }   /* v isn't 0 */
+        static string Qty(double v) { return v.ToString("#,##0.########", CultureInfo.CurrentCulture); }   /* 0.4 shares, never "0" */
         static string Pc(double v) { return (v > 0 ? "+" : "") + v.ToString("0.##", CultureInfo.CurrentCulture) + "%"; }
         const string Edu = "The numbers only - not advice.";
 
@@ -202,18 +211,24 @@ namespace AdeeboMeter
         // ---------- average cost of buying in steps
         public static List<string[]> AvgCost(string pricesText, string sharesText)
         {
-            string pe, ne; var p = MList(pricesText, out pe); if (pe != null) return Need("Prices", pe);   /* BUG-88: a bad entry is named, never dropped - the lists stay paired */
-            var n = MList(sharesText, out ne); if (ne != null) return Need("Shares", ne);
+            if ((pricesText ?? "").Length > 2000 || (sharesText ?? "").Length > 2000) return Need("Prices and shares", "too long - up to 100 entries");
+            var pr = MLists(pricesText); var sr = MLists(sharesText); var fit = (from x in pr from y in sr where y.Count == 0 || x.Count == y.Count select Tuple.Create(x, y)).ToList();
+            if (fit.Count > 1) return Need("Prices", Said(pricesText) + " could be " + pr[0].Count + " price" + (pr[0].Count == 1 ? "" : "s") + " or " + pr[1].Count + " - type decimals with a dot, and a space after each comma of a list");
+            var pp = fit.Count == 1 ? fit[0].Item1 : pr[0]; var np = fit.Count == 1 ? fit[0].Item2 : sr[0]; var notes = new List<string>();
+            foreach (var x in pp) { string w = Unsure('p', x, notes); if (w != null) return Need("Prices", w); }
+            foreach (var x in np) { string w = Unsure('n', x, notes); if (w != null) return Need("Shares", w); }
+            string pe, ne; var p = MList(pp, out pe); if (pe != null) return Need("Prices", pe);   /* BUG-88: a bad entry is named, never dropped - the lists stay paired */
+            var n = MList(np, out ne); if (ne != null) return Need("Shares", ne);
             if (p.Count == 0) return Need("Prices", "type the prices you bought at, e.g. 50, 45, 40");
             if (n.Count == 0) n = p.Select(z => 1.0).ToList();
-            if (n.Count != p.Count) return Need("Shares", p.Count + " prices but " + n.Count + " share counts - one count for each price");   /* FRESH-032 */
+            if (n.Count != p.Count) return Need("Shares", p.Count + (p.Count == 1 ? " price but " : " prices but ") + n.Count + (n.Count == 1 ? " share count" : " share counts") + " - one count for each price");   /* FRESH-032 */
             if (p.Any(z => z <= 0)) return Need("Prices", "above 0");
             if (n.Any(z => z <= 0)) return Need("Shares", "more than 0 each time - a sale isn't a buy");   /* FRESH-079 */
             int k = p.Count;
             double tot = 0, sh = 0; for (int i = 0; i < k; i++) { tot += p[i] * n[i]; sh += n[i]; }
             if (sh <= 0) return Need("Shares", "type how many each time");
             if (!MFine(tot, sh, tot / sh)) return Need("Prices and shares", "too big to work out");   /* BUG-86 */
-            return new List<string[]> { R(0, "Average cost", Mp(tot / sh) + " a share", k + " buys, " + sh.ToString("N0", CultureInfo.CurrentCulture) + " shares, " + M(tot) + " in all. " + Edu, "i"), R(3, "Lowest and highest", Mp(p.Take(k).Min()) + " - " + Mp(p.Take(k).Max()), "", "i") };
+            var rows = new List<string[]> { R(0, "Average cost", Mp(tot / sh) + " a share", k + (k == 1 ? " buy, " : " buys, ") + Qty(sh) + (Qty(sh) == "1" ? " share, " : " shares, ") + M(tot) + " in all. " + Edu, "i"), R(3, "Lowest and highest", Mp(p.Take(k).Min()) + " - " + Mp(p.Take(k).Max()), "", "i") }; ReadAs(rows, notes); return rows;
         }
         // ---------- compound growth with monthly additions
         public static double[] Compound(double start, double monthly, double ratePct, int years)
@@ -233,8 +248,8 @@ namespace AdeeboMeter
             if (s < 0 || m < 0) return Need("Start and monthly", "can't be negative - e.g. 1000 and 200");   /* bug-hunt L-135 */
             var v = Compound(s, m, r, (int)y); double put = s + m * 12 * (int)y, end = v[v.Length - 1];
             if (double.IsInfinity(end) || double.IsNaN(end) || end > 1e15) return Need("Rate", "at " + r.ToString("0.##", CultureInfo.CurrentCulture) + "% a year the result is too big to show - try a realistic rate (stocks have averaged under 10%)");   /* bug-hunt L-136 */
-            return new List<string[]> { R(0, "After " + (int)y + " years", M(end), "You put in " + M(put) + "; growth " + M(end - put) + ". A steady " + r.ToString("0.##", CultureInfo.CurrentCulture) + "% a year is an assumption - real returns go up and down. " + Edu, "i"),
-                R(3, "Doubles about every", r > 0 ? (72 / r).ToString("0.#", CultureInfo.CurrentCulture) + " years (rule of 72)" : "-", "", "i") };
+            return new List<string[]> { R(0, "After " + (int)y + (y == 1 ? " year" : " years"), M(end), "You put in " + M(put) + "; growth " + M(end - put) + ". A steady " + r.ToString("0.##", CultureInfo.CurrentCulture) + "% a year is an assumption - real returns go up and down. " + Edu, "i"),
+                R(3, "Doubles about every", r > 0 ? (72 / r).ToString("0.#", CultureInfo.CurrentCulture) + ((72 / r).ToString("0.#", CultureInfo.InvariantCulture) == "1" ? " year" : " years") + " (rule of 72)" : "-", "", "i") };
         }
         // ---------- a fall and the rise it takes to get back
         public static List<string[]> PctBack(string pctText)
@@ -373,7 +388,7 @@ namespace AdeeboMeter
             if (double.IsNaN(lerp)) lerp = 2;
             if (ping < 0) return Need("Ping", "can't be negative"); if (lerp < 0) return Need("Interpolation", "0 or more ticks");   /* FRESH-038/082 */
             double tms = 1000 / tick, late = ping / 2 + lerp * tms; if (!MFine(tms, late, late / tms)) return Need("Tick rate and ping", "too big to work out");
-            return new List<string[]> { R(late < 100 ? 0 : late < 160 ? 1 : 2, "You see the game", late.ToString("0", CultureInfo.CurrentCulture) + " ms late = " + (late / tms).ToString("0.#", CultureInfo.CurrentCulture) + " ticks behind", "Half your ping (the update travelling to you) + " + lerp.ToString("0.#", CultureInfo.CurrentCulture) + " ticks of smoothing (interpolation) the game adds on purpose.", "i"),
+            return new List<string[]> { R(late < 100 ? 0 : late < 160 ? 1 : 2, "You see the game", late.ToString("0", CultureInfo.CurrentCulture) + " ms late = " + (late / tms).ToString("0.#", CultureInfo.CurrentCulture) + ((late / tms).ToString("0.#", CultureInfo.InvariantCulture) == "1" ? " tick behind" : " ticks behind"), "Half your ping (the update travelling to you) + " + lerp.ToString("0.#", CultureInfo.CurrentCulture) + (lerp.ToString("0.#", CultureInfo.InvariantCulture) == "1" ? " tick of" : " ticks of") + " smoothing (interpolation) the game adds on purpose.", "i"),
                 R(3, "One tick", tms.ToString("0.#", CultureInfo.CurrentCulture) + " ms at " + tick.ToString("0", CultureInfo.CurrentCulture) + " Hz", "Lag compensation rewinds the server about your ping when you shoot - that's why you can be hit behind a wall.", "i") };
         }
     }

@@ -21,9 +21,9 @@ namespace AdeeboMeter
             return string.Format(L.T("Read {0}"), ago) + (age.TotalHours > PageKeep.ReadyHours || age.TotalMinutes < -5 ? " · " + L.T("may be out of date") : "");
         }
         // the line and its button; returns the y under them. refresh runs on the window's thread and starts its read off it
-        float KeptLine(Graphics g, DB c, float x, float y, float w, DateTime at, bool busy, Action refresh)
+        float KeptLine(Graphics g, DB c, float x, float y, float w, DateTime at, bool busy, Action refresh, string what = "")
         {
-            string t = KeptText(at, busy, DateTime.Now), lb = busy ? L.T("Reading...") : L.T("Check again");   /* Adeeb, 21 Dec: "Check again is still good but it needs to be visible" - a real button, at the top */
+            string t = KeptText(at, busy, DateTime.Now); if (t != "" && what != "") t = what + " · " + t; string lb = busy ? L.T("Reading...") : L.T("Check again");   /* Adeeb, 21 Dec: "Check again is still good but it needs to be visible" - a real button, at the top */
             float pw = g.MeasureString(lb, Draw.fBody).Width + 28 * S;
             bool flip = L.IsRtl && g != mirG;   /* a page not painted mirrored, in Arabic: the line turns round itself, like Kit.Header above it */
             var pr = busy ? MkBtn(g, lb, flip ? x : x + w - pw, y, false) : AgainBtn(g, lb, flip ? x : x + w - pw, y);

@@ -287,7 +287,7 @@ namespace AdeeboMeter
             foreach (var a in (cpu ?? new List<AppStat>()).Take(5).Concat((mem ?? new List<AppStat>()).Take(5)))
             {
                 if (a == null || string.IsNullOrEmpty(a.Name)) continue;
-                double c = double.IsNaN(a.Cpu) || double.IsInfinity(a.Cpu) || a.Cpu < 0 ? double.NaN : a.Cpu, mb = Math.Max(0, a.Mem / 1048576.0);
+                double c = a.NoCpu || double.IsNaN(a.Cpu) || double.IsInfinity(a.Cpu) || a.Cpu < 0 ? double.NaN : a.Cpu, mb = Math.Max(0, a.Mem / 1048576.0);
                 double[] x; if (!seen.TryGetValue(a.Name, out x)) { seen[a.Name] = new[] { c, mb }; continue; }
                 if (double.IsNaN(x[0])) x[0] = c; else if (!double.IsNaN(c)) x[0] = Math.Max(x[0], c); x[1] = Math.Max(x[1], mb);
             }

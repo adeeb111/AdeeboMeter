@@ -95,8 +95,22 @@
     latest(); var d = dialog();
     if (typeof d.showModal !== 'function') { location.href = (from && from.href) || RELEASES; return; }   /* a very old browser: the link itself */
     if (closing) { clearTimeout(closing); closing = 0; d.classList.remove('closing'); }   /* hunters14 SITE-L2: reopened mid-close - it simply stays open */
-    if (!d.open) d.showModal(); d.querySelector('.dl-store').focus();
+    if (!d.open) { d.showModal(); held(d); } d.querySelector('.dl-store').focus();
   }
+  // the phone's Back closes an open window before it leaves the page, and Forward opens it again: an open window is one step
+  var OPENERS = { 'am-dl': function () { open(null, true); }, 'am-send': function () { openSend(); }, 'am-new': function () { openNew(); }, 'am-lic': function () { openLicense(); }, 'am-poster': function () { openPoster(); } };
+  function heldNow() { var s = history.state; return s && typeof s === 'object' && s.amWin || ''; }
+  function held(d) {
+    try { var s = {}, was = history.state, k; if (was && typeof was === 'object') for (k in was) s[k] = was[k]; var again = heldNow(); s.amWin = d.id; if (again) history.replaceState(s, ''); else history.pushState(s, ''); } catch (e) { return; }
+    if (d.amHeld) return; d.amHeld = true;
+    d.addEventListener('close', function () { if (!document.querySelector('dialog.am-dl[open]') && heldNow()) history.back(); });   /* closed with the cross: its step goes too */
+  }
+  window.addEventListener('popstate', function () {
+    var w = heldNow(), there = false;
+    [].forEach.call(document.querySelectorAll('dialog.am-dl[open]'), function (d) { if (d.id === w) { there = true; return; } if (closing) { clearTimeout(closing); closing = 0; } d.classList.remove('closing'); d.close(); });
+    if (w && !there && OPENERS[w]) OPENERS[w]();
+  });
+  document.addEventListener('DOMContentLoaded', function () { var w = heldNow(); if (w && OPENERS[w]) OPENERS[w](); });   /* back from a link inside the window */
   window.AdeeboMeterDownload = open;
   // ---- 1.1.7 (D9): "Send it to my PC" - a phone can't install a Windows app, so on phones and tablets every Download offers
   // ways to get the link to the PC instead: the phone's share sheet, their own mail app, a calendar reminder (.ics), or the short
@@ -149,7 +163,7 @@
   function openSend() {
     var d = sendDialog(); if (typeof d.showModal !== 'function') return false;
     if (closing) { clearTimeout(closing); closing = 0; d.classList.remove('closing'); }
-    if (!d.open) d.showModal(); (d.querySelector('.dl-store') || d.querySelector('.dl-opt')).focus(); return true;
+    if (!d.open) { d.showModal(); held(d); } (d.querySelector('.dl-store') || d.querySelector('.dl-opt')).focus(); return true;
   }
   window.AdeeboMeterSend = openSend;
   // the buttons themselves say it on phones; the hero keeps a small "Download anyway" under it
@@ -201,7 +215,7 @@
       d.addEventListener('cancel', function (e) { e.preventDefault(); close(d); });
     }
     if (typeof d.showModal !== 'function') return;
-    if (!d.open) d.showModal(); d.querySelector('.dl-x').focus();
+    if (!d.open) { d.showModal(); held(d); } d.querySelector('.dl-x').focus();
   }
   // ---- the poster: once, for a first visit - a small corner card, never over the page (24 Nov)
   var PO = {"en":{"poster":"Poster","line":"Everything AdeeboMeter does, on one page.","see":"See the poster","get":"Download the poster","alt":"The AdeeboMeter poster: what it does - the corner widget, What's wrong?, the ISP report, 254 tools, Terminal, Network Lab and more"},"fr":{"poster":"Affiche","line":"Tout ce que fait AdeeboMeter, sur une page.","see":"Voir l’affiche","get":"Télécharger l’affiche","alt":"L’affiche d’AdeeboMeter : ce qu’il fait - le widget, Qu’est-ce qui ne va pas ?, le rapport pour le fournisseur, 254 outils, Terminal, Labo réseau et plus"},"es":{"poster":"Póster","line":"Todo lo que hace AdeeboMeter, en una página.","see":"Ver el póster","get":"Descargar el póster","alt":"El póster de AdeeboMeter: lo que hace - el widget, ¿Qué pasa?, el informe para el proveedor, 254 herramientas, Terminal, Laboratorio de red y más"},"ar":{"poster":"الملصق","line":"كل ما يفعله AdeeboMeter في صفحة واحدة.","see":"شاهد الملصق","get":"نزّل الملصق","alt":"ملصق AdeeboMeter: ما يفعله - أداة الزاوية، ما الخلل؟، تقرير مزوّد الخدمة، 254 أداة، الطرفية، مختبر الشبكة والمزيد"},"bn":{"poster":"পোস্টার","line":"AdeeboMeter যা যা করে, এক পাতায়।","see":"পোস্টার দেখুন","get":"পোস্টার ডাউনলোড করুন","alt":"AdeeboMeter-এর পোস্টার: এটি কী করে - কোণের উইজেট, What's wrong?, ISP রিপোর্ট, ২৫৪টি টুল, টার্মিনাল, নেটওয়ার্ক ল্যাব ও আরও"},"zh":{"poster":"海报","line":"一张图了解 AdeeboMeter 的全部功能。","see":"查看海报","get":"下载海报","alt":"AdeeboMeter 功能海报：角落小组件、问题诊断、运营商报告、254 个工具、终端、网络实验室 等"}}[lang];
@@ -218,7 +232,7 @@
       d.addEventListener('cancel', function (e) { e.preventDefault(); close(d); });
     }
     if (typeof d.showModal !== 'function') { location.href = '/img/poster.png'; return; }
-    if (!d.open) d.showModal(); d.querySelector('.dl-x').focus();
+    if (!d.open) { d.showModal(); held(d); } d.querySelector('.dl-x').focus();
   }
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -229,7 +243,7 @@
   function openNew() {
     var d = newDialog();
     if (typeof d.showModal !== 'function') { location.hash = 'new'; return; }
-    if (!d.open) d.showModal(); d.querySelector('.dl-x').focus();
+    if (!d.open) { d.showModal(); held(d); } d.querySelector('.dl-x').focus();
   }
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

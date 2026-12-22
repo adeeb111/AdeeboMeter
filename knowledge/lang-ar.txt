@@ -17,7 +17,7 @@
 90 days	90 يومًا
 A website or app won't open	موقع أو تطبيق لا يفتح
 About	حول التطبيق
-AdeeboMeter itself	عن AdeeboMeter
+AdeeboMeter itself	AdeeboMeter نفسه
 Alerts	التنبيهات
 App and connection watch	مراقبة التطبيقات والاتصالات
 Auto	تلقائي
@@ -5017,7 +5017,7 @@ dashed = 100 ms, the "wait" line	المخطط = 100 ms، خط "انتظار"
 functions with local and return; arrays: ${a[1]} "${a[@]}" ${#a[@]}	دوال مع local و return؛ مصفوفات: ${a[1]} "${a[@]}" ${#a[@]}
 Wi-Fi says "No internet"	"Wi-Fi" يقول "لا يوجد إنترنت"
 says "too big"	يقول "كبير جداً"
-Came up empty. Try the thing, not the symptom: "dns", "wifi", "port".	جاء فارغ جرب الشيء، وليس الأعراض: "DNS"، "ويفي"، "بورت".
+Came up empty. Say what is wrong in a few words, like "my internet is slow".	لا نتائج. قل ما المشكلة في كلمات قليلة، مثل "my internet is slow".
 Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press "Show my path" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.	مسارك الخاص: في رحلة الحزمة أو الألعاب أو التداول أو البث أو لوحة الخدمات، اضغط «اعرض مساري» — المحطات التي قاسها AdeeboMeter مرسومة بالأبيض، ومعدات المزود التي لا يراها بالرمادي المتقطع.
 FOLLOW	اتبعوا
 Find it	إعثر عليه
@@ -7290,8 +7290,8 @@ Ask	اسأل
 255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0 أو /22 أو قناع معكوس 0.0.3.255
 4, 5, 6 or 7	4, 5, 6 أو 7
 443 or 53	443 أو 53
-A game you added, or a host / IP	لعبة أضفتها، أو مضيف / IP
-A game you added, or a host / IP (empty = the game you play)	لعبة أضفتها، أو مضيف / IP (فارغ = اللعبة التي تلعبها)
+Website, game or host / IP	موقع ويب أو لعبة أو مضيف / IP
+optional: empty = your internet	اختياري: فارغ = الإنترنت لديك
 A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP أو TRACE
 Account	الحساب
 Action (optional)	الإجراء (اختياري)
@@ -8793,3 +8793,25 @@ Can't save the history - trying again each minute	تعذّر حفظ السجل -
 Couldn't put this passport together just now. Check again tries once more.	تعذّر تجهيز هذا الجواز الآن. زر افحص مجددًا يعيد المحاولة.
 Enough speed for 4K. The way to your router wasn't measured.	السرعة كافية لدقة 4K. لم يتم قياس الطريق إلى الراوتر.
 Just enough for 4K, with little to spare.	تكفي بالكاد لدقة 4K، مع هامش صغير.
+History isn't being saved - {0} can't be written to. The last 4 hours are held in memory until it can.	لا يتم حفظ السجل - تتعذر الكتابة على {0}. تُحفظ آخر 4 ساعات في الذاكرة إلى أن تصبح الكتابة ممكنة.
+the internet wasn't measured in those minutes	لم يُقَس الإنترنت في تلك الدقائق
+not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app.	ليس هذا الكمبيوتر - {0}. لم يُقَس الإنترنت في تلك الدقائق، لذا قد يكون السبب الإنترنت أو الموقع / التطبيق.
+wait a minute and check again - the internet is measured by then	انتظر دقيقة ثم افحص مرة أخرى - سيكون الإنترنت قد قيس حينها
+you want proof for your provider	تريد دليلاً تقدمه لمزود الخدمة
+the path to the internet for 2 minutes, then a report you can send	المسار إلى الإنترنت لمدة دقيقتين، ثم تقرير يمكنك إرساله
+you want to know if it's you, the box or your provider	تريد أن تعرف هل السبب أنت أم جهاز التوجيه أم مزود الخدمة
+This PC is busy - the processor is at {0}%. Working out which program uses it...	هذا الكمبيوتر مشغول - المعالج عند {0}%. جارٍ معرفة البرنامج الذي يستخدمه...
+This PC is busy - the processor is at {0}%. No single program stands out.	هذا الكمبيوتر مشغول - المعالج عند {0}%. لا يوجد برنامج واحد يبرز عن غيره.
+This PC is busy - the processor is at {0}%. The biggest part is {1}.	هذا الكمبيوتر مشغول - المعالج عند {0}%. الجزء الأكبر هو {1}.
+Windows' own security check (Defender)	فحص الأمان الخاص بـ Windows (Defender)
+a group of Windows services (svchost)	مجموعة من خدمات Windows (svchost)
+Windows itself and its drivers (System)	Windows نفسه وبرامج تشغيله (System)
+Windows' search indexing	فهرسة البحث في Windows
+a part of Windows ({0})	جزء من Windows ({0})
+very busy right now	مشغول جدًا الآن
+What's running shows who - no single program stood out	تعرض صفحة «ما الذي يعمل الآن؟» البرامج - لم يبرز برنامج واحد
+let it finish - it isn't one to close	اتركه حتى ينتهي - ليس مما يُغلق
+no drops seen since {0}	لم يُرصد أي انقطاع منذ {0}
+Nothing slows this PC right now, but it had errors in the last 30 days	لا شيء يبطئ هذا الكمبيوتر الآن، لكن حدثت فيه أخطاء خلال آخر 30 يومًا
+Parts list and errors	قائمة القطع والأخطاء
+It started watching less than a day ago. Changes from now on show here.	بدأت المراقبة منذ أقل من يوم. ستظهر التغييرات هنا من الآن فصاعدًا.

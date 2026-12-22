@@ -5007,7 +5007,7 @@ dashed = 100 ms, the "wait" line	虚线 = 100 ms，等待参考线
 functions with local and return; arrays: ${a[1]} "${a[@]}" ${#a[@]}	支持 local、return 的函数，以及数组：${a[1]} "${a[@]}" ${#a[@]}
 Wi-Fi says "No internet"	Wi-Fi 显示“无互联网”
 says "too big"	提示“过大”
-Came up empty. Try the thing, not the symptom: "dns", "wifi", "port".	没有结果，试试具体对象而非症状，例如 dns、wifi、port。
+Came up empty. Say what is wrong in a few words, like "my internet is slow".	没有结果。用几个词说说哪里不对，例如 my internet is slow。
 Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press "Show my path" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.	你的实际路径：在数据包旅程、玩家、交易、流媒体或服务看板中点击“显示我的路径”。实测节点绘为白色，无法观测的运营商设备用灰色虚线表示。
 FOLLOW	跟踪
 Find it	查找
@@ -7282,8 +7282,8 @@ Ask	提问
 255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0、/22 或反掩码 0.0.3.255
 4, 5, 6 or 7	4, 5, 6 或 7
 443 or 53	443 或 53
-A game you added, or a host / IP	你添加的游戏，或主机 / IP
-A game you added, or a host / IP (empty = the game you play)	你添加的游戏，或主机 / IP（留空 = 你在玩的游戏）
+Website, game or host / IP	网站、游戏或主机 / IP
+optional: empty = your internet	可选：留空 = 你的网络
 A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP 或 TRACE
 Account	账户
 Action (optional)	操作（可选）
@@ -8785,3 +8785,25 @@ Can't save the history - trying again each minute	无法保存历史记录 - 每
 Couldn't put this passport together just now. Check again tries once more.	暂时无法生成此护照。点“重新检查”可再试一次。
 Enough speed for 4K. The way to your router wasn't measured.	速度足够播放 4K。到路由器的线路没有测量。
 Just enough for 4K, with little to spare.	刚好够播放 4K，余量很小。
+History isn't being saved - {0} can't be written to. The last 4 hours are held in memory until it can.	历史记录没有在保存 - 无法写入 {0}。在恢复写入之前，最近 4 小时的记录保存在内存中。
+the internet wasn't measured in those minutes	那几分钟内未测量互联网
+not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app.	不是这台电脑：{0}。那几分钟内未测量互联网，因此可能是互联网或网站 / 应用的问题。
+wait a minute and check again - the internet is measured by then	等一分钟再检查一次，到时互联网就已测量
+you want proof for your provider	你想要给运营商看的证据
+the path to the internet for 2 minutes, then a report you can send	用 2 分钟测量到互联网的路径，然后生成可发送的报告
+you want to know if it's you, the box or your provider	你想知道问题出在你、路由器还是运营商
+This PC is busy - the processor is at {0}%. Working out which program uses it...	这台电脑很忙 - 处理器占用 {0}%。正在查找是哪个程序在使用...
+This PC is busy - the processor is at {0}%. No single program stands out.	这台电脑很忙 - 处理器占用 {0}%。没有哪个程序特别突出。
+This PC is busy - the processor is at {0}%. The biggest part is {1}.	这台电脑很忙 - 处理器占用 {0}%。占用最多的是{1}。
+Windows' own security check (Defender)	Windows 自带的安全检查 (Defender)
+a group of Windows services (svchost)	一组 Windows 服务 (svchost)
+Windows itself and its drivers (System)	Windows 本身及其驱动程序 (System)
+Windows' search indexing	Windows 的搜索索引
+a part of Windows ({0})	Windows 的一部分 ({0})
+very busy right now	目前非常忙
+What's running shows who - no single program stood out	“正在运行的程序”会显示是哪些程序 - 没有哪个特别突出
+let it finish - it isn't one to close	让它完成 - 这不是该关闭的程序
+no drops seen since {0}	自 {0} 起未发现断线
+Nothing slows this PC right now, but it had errors in the last 30 days	目前没有什么拖慢这台电脑，但过去 30 天内出现过错误
+Parts list and errors	部件列表和错误
+It started watching less than a day ago. Changes from now on show here.	监视开始还不到一天。之后的更改会显示在这里。

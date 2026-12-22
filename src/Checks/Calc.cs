@@ -135,6 +135,8 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string b = (block ?? "").Trim(); int slash = b.IndexOf('/'); IPAddress ip; int pre;
             if (slash < 0 || (ip = V4(b.Substring(0, slash))) == null || !int.TryParse(b.Substring(slash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out pre) || pre > 30)
             { rows.Add(R(2, "Network", "type an IPv4 block, e.g. 10.0.0.0/22", "", "u")); return rows; }
+            var tight = Regex.Match(sizes ?? "", @"(?<![0-9,.])[1-9][0-9]{0,2}(?:,[0-9]{3})+(?![0-9,.])");   /* "1,500" - one subnet of 1500, or 1 and 500? */
+            if (tight.Success && tight.Length <= 10 && int.Parse(tight.Value.Replace(",", ""), CultureInfo.InvariantCulture) <= 16777214) { rows.Add(R(2, "Sizes", "\"" + tight.Value + "\" could be one size or a list - type " + tight.Value.Replace(",", "") + ", or " + tight.Value.Replace(",", ", "), "", "u")); return rows; }
             var need = new List<int>(); foreach (var w in (sizes ?? "").Split(new[] { ',', ' ', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)) { int n; if (!int.TryParse(w, NumberStyles.None, CultureInfo.InvariantCulture, out n) || n < 1 || n > 16777214) { rows.Add(R(2, "Sizes", "\"" + w + "\" isn't a host count - type e.g. 200, 60, 12, 2", "", "u")); return rows; } need.Add(n); }
             if (need.Count == 0) { rows.Add(R(2, "Sizes", "type how many hosts each subnet needs, e.g. 200, 60, 12, 2", "", "u")); return rows; }
             if (need.Count > 64) { rows.Add(R(2, "Sizes", "64 subnets at most", "", "u")); return rows; }
@@ -207,8 +209,8 @@ namespace AdeeboMeter
         static double Parse2(string t, out string unit)
         {
             unit = ""; var m = Num.Match(t ?? ""); if (!m.Success) return double.NaN; unit = m.Groups[2].Value; string n = m.Groups[1].Value;
-            if (Regex.IsMatch(n, @"^[0-9]{1,3}\.[0-9]{3}$")) return double.NaN;   /* "1.000" - one, or a thousand written the European way? Not guessed: refused */
-            n = Regex.IsMatch(n, @"^[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$") ? n.Replace(",", "") : n.Replace(',', '.');
+            if (Regex.IsMatch(n, @"^[1-9][0-9]{0,2}\.[0-9]{3}$")) return double.NaN;   /* "1.000" - one, or a thousand written the European way? Not guessed: refused */
+            n = Regex.IsMatch(n, @"^[1-9][0-9]{0,2}(,[0-9]{3})+(\.[0-9]+)?$")   /* "0,125" is an eighth, not 125 */ ? n.Replace(",", "") : n.Replace(',', '.');
             double v; return double.TryParse(n, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out v) && !double.IsInfinity(v) ? v : double.NaN;
         }
         // QA 21 Dec (BUG-20): one reading of a data unit, for sizes and speeds alike. The b says what it is - b bits, B bytes (or
@@ -252,7 +254,7 @@ namespace AdeeboMeter
             string u; double v = Parse2(t, out u); return u != "" || double.IsNaN(v) ? double.NaN : neg ? -v : v;
         }
         static double NumTok(string tok) { if (tok.EndsWith(".", StringComparison.Ordinal) || tok.EndsWith(",", StringComparison.Ordinal)) tok = tok.Substring(0, tok.Length - 1); return Num1(tok); }   /* "20 ms." - one full stop is the sentence's */
-        static double First(string t) { var m = AnyNum.Match(t ?? ""); return m.Success ? NumTok(m.Value) : double.NaN; }
+        static double First(string t) { var m = AnyNum.Match(t ?? ""); if (!m.Success) return double.NaN; double v = NumTok(m.Value); if (double.IsNaN(v) && Regex.IsMatch(m.Value, @"^-?[0-9]{1,3}\.[0-9]{3}$") && Regex.IsMatch(t.Substring(m.Index + m.Length), @"^\s*%")) v = double.Parse(m.Value, CultureInfo.InvariantCulture); return v; }   /* a percentage has no thousands: 3.125% */
         /* every number in the text; empty if any of them is malformed (so a caller asks again rather than using part of it) */
         static double[] Nums(string t)
         {
@@ -294,7 +296,7 @@ namespace AdeeboMeter
         // a whole number of bytes: 1500 or 1,500 - not "15,00" (FRESH-043); -1 when it isn't one
         static int IntText(string t) { string s = (t ?? "").Trim(); int v; return Regex.IsMatch(s, @"^([0-9]+|[0-9]{1,3}(,[0-9]{3})+)$") && int.TryParse(s.Replace(",", ""), NumberStyles.None, CultureInfo.InvariantCulture, out v) ? v : -1; }
         static bool Whole(double v) { return Math.Abs(v - Math.Round(v)) < 1e-9; }
-        static bool Bare(string t) { return Regex.IsMatch(t ?? "", @"^\s*[0-9]+(?:[.,][0-9]+)?\s*$"); }
+        static bool Bare(string t) { return Regex.IsMatch(t ?? "", @"^\s*[0-9]+(?:,[0-9]{3})*(?:[.,][0-9]+)?\s*$"); }
         static int Need(ulong v) { int n = 0; for (ulong x = v; x > 0; x >>= 1) n++; return Math.Max(1, n); }
         static string Dscp(int d) { switch (d) { case 46: return " (EF - voice)"; case 34: return " (AF41 - video)"; case 26: return " (AF31)"; case 18: return " (AF21)"; case 10: return " (AF11)"; case 48: return " (CS6 - network control)"; case 8: return " (CS1 - low priority)"; case 0: return " (best effort)"; default: return ""; } }
         static bool ParseNum(string t, out ulong v, out string from)

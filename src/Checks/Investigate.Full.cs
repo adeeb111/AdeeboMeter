@@ -32,8 +32,8 @@ namespace AdeeboMeter
                 r.Obs("w", lv, "1. This PC: " + h[1], h[2]);
                 if (lv >= 1 && lv <= 2 && h.Length > 3 && h[3] != "") found.Add(new KeyValuePair<int, string>(lv, h[1] + ": " + h[2] + " - " + h[3]));
             }
-            List<AppStat> top; lock (m.L) top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle").OrderByDescending(a => a.Cpu).Take(3).ToList();
-            foreach (var a in top) r.Obs("w", a.Cpu > 60 ? 1 : 0, "1. This PC: busy app", a.Name + " - " + a.Cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor, " + (a.Mem / 1048576) + " MB");
+            List<AppStat> top; lock (m.L) top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle" && !a.NoCpu).OrderByDescending(a => a.Cpu).Take(3).ToList();
+            foreach (var a in top) r.Obs("w", a.Cpu > 60 ? 1 : 0, "1. This PC: busy app", Culprit.English(a.Name) + " - " + a.Cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor, " + (a.Mem / 1048576) + " MB");
             // 2. what slows this PC (processes, memory pressure, disk, heat, drivers, frozen apps)
             step(L.T("Looking at what slows this PC..."));
             var pc = new GuideRun(); Pc(m, pc, delegate { });

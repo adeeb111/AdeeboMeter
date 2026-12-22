@@ -53,7 +53,7 @@ namespace AdeeboMeter
             double gw = m.GwPing.Avg(10); bool gwSlow = !double.IsNaN(gw) && gw > 15; if (gwSlow) warn++;
             rows.Add(R(double.IsNaN(gw) ? 3 : gwSlow ? 1 : 0, "Your router", double.IsNaN(gw) ? "not measured" : Ms(gw), gwSlow ? "Slow for a home network - something on it is busy, or the Wi-Fi is." : "", "m"));   /* AM-CG-132: unknown stays unknown */
             if (double.IsNaN(s.Cpu)) rows.Add(R(3, "CPU", "not measured", "", "m"));
-            else if (s.Cpu > 70) { warn++; var top = s.TopCpu.FirstOrDefault(); rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + (top != null ? " - most: " + top.Name : ""), "", "m")); }
+            else if (s.Cpu > 70) { warn++; rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + Culprit.Row(Culprit.Of(s)), "", "m")); }
             foreach (var u in GamerTools.Updaters)
             {
                 Process[] ps; try { ps = Process.GetProcessesByName(u[0]); } catch (InvalidOperationException) { continue; } catch (System.ComponentModel.Win32Exception) { continue; }

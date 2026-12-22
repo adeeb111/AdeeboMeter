@@ -535,6 +535,8 @@ namespace AdeeboMeter
 
     static class LinkInfo
     {
+        // 21 Dec (Ines): a driver of 3.7 years was "4 years old"
+        internal static string Years(double age) { string y = age.ToString("0.#", CultureInfo.CurrentCulture); return y + (y == "1" ? " year old" : " years old"); }
         // ---------- 1.1.9 (Adeeb, 21 Dec: the same treatment for Wi-Fi info): the slow part of Your Wi-Fi - the nearby networks
         // (netsh and a Wi-Fi scan), the driver, and Windows' diary of drops and DHCP trouble - read once and kept (PageKeep,
         // "page:wifi"). The page's 10 s readings reuse it; only the signal, rates, addresses, traffic and router pings are read live
@@ -827,10 +829,10 @@ namespace AdeeboMeter
             if (drv != null && drv[0] != "")
             {
                 double age = DriverInfo.AgeYears(drv[1]);
-                s.Radio.Add(new[] { "Driver", drv[0] + (drv[1] != "" ? " · " + drv[1] : "") + (age >= 0 ? " (" + (age < 1 ? "this year" : age.ToString("0", CultureInfo.CurrentCulture) + (age < 1.5 ? " year old" : " years old")) + ")" : ""), age >= 3 ? "1" : "0" });
+                s.Radio.Add(new[] { "Driver", drv[0] + (drv[1] != "" ? " · " + drv[1] : "") + (age >= 0 ? " (" + (age < 1 ? "under a year old" : Years(age)) + ")" : ""), age >= 3 ? "1" : "0" });
                 // Review-1: advice, not a measured problem - the banner turns amber but the PC's level stays as measured
                 if (age >= 3) s.Advice = true;
-                if (age >= 3) notes.Add("Driver update suggested: " + Voice.P("Your " + (s.Wifi ? "Wi-Fi" : "network") + " driver is " + age.ToString("0", CultureInfo.CurrentCulture) + (Math.Round(age) == 1 ? " year old" : " years old") + ". Old drivers are a top cause of random drops - worth an update from the laptop maker.", "Network driver is " + age.ToString("0", CultureInfo.CurrentCulture) + (Math.Round(age) == 1 ? " year old." : " years old.")));
+                if (age >= 3) notes.Add("Driver update suggested: " + Voice.P("Your " + (s.Wifi ? "Wi-Fi" : "network") + " driver is " + Years(age) + ". Old drivers are a top cause of random drops - worth an update from the laptop maker.", "Network driver is " + Years(age) + "."));
             }
             // ---- Windows' own diary: drops and DHCP trouble in the last 24 h
             if (s.Wifi) { s.Drops = a0.Drops ?? new List<string[]>(); s.DropsErr = a0.DropsErr ?? ""; }

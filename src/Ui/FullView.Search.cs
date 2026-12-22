@@ -13,7 +13,7 @@ namespace AdeeboMeter
     sealed class PalItem
     {
         public string Group, Title, Sub = "", Icon = "star", Acc = "toolbox", Pin, Words; public Action Go;
-        public bool Header; public int Rank;
+        public bool Header; public int Rank; internal string Low;   /* the title in lower case, made once */
         public Ask.Reply Answer;   /* Ask's card: drawn taller, with the numbers behind the answer */
         public override string ToString() { return (Title ?? "") + (string.IsNullOrEmpty(Sub) ? "" : " - " + Sub); }   /* 19 Dec (H6-11): what a screen reader says for the row */
     }
@@ -87,7 +87,8 @@ namespace AdeeboMeter
         {
             HidePopups();
             var items = SearchItems(); var tools = Tools2();
-            Func<string, List<PalItem>> toolHits = q => Matches(q).Take(8).Select(t =>
+            Func<string, List<PalItem>> toolHits = q => MatchesScored(q).Take(8)   /* not Matches: this runs beside the window, and its kept answer is the Toolbox's */
+                .Select(t =>
             {
                 string id = t.Id, qq = QuestionOf(t);
                 return new PalItem { Group = "Tools", Title = t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title), Sub = qq != "" ? L.T(Questions.First(z => z[0] == qq)[1]) : "", Icon = QIcon(qq), Acc = QAccent(qq), Pin = "tool:" + id, Go = delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); SyncNav(); OpenTool(id); } };
@@ -102,7 +103,7 @@ namespace AdeeboMeter
             {
                 var l = toolHits(q); var ask = AskRows(q);
                 if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
-                var sym = Cases.Match(q);
+                var sym = CaseOf(q);
                 if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
                 else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
                 return l;
@@ -118,6 +119,12 @@ namespace AdeeboMeter
             pal.Show(this);
         }
         Palette openPal;
+        // Rosa 4: "the internet is broken", "no internet" went to "The internet is slow" on the word internet alone
+        internal static string[] CaseOf(string q)
+        {
+            var s = Cases.Match(q); if (s == null || s[0] != "slow") return s;
+            var f = FixMatch(q); return f != null && f[1] == "guide:whats" ? null : s;
+        }
 
         // Ask (8 Dec): a question - three words or more, or ending in "?" - answered from the live numbers, above the results.
         // English only: in another language (or another script) one plain line says so, and the search below works as always
@@ -184,14 +191,14 @@ namespace AdeeboMeter
         // how well one item matches the words: 0 = not at all
         internal static int Score(PalItem it, string[] words)
         {
-            string title = it.Title.ToLowerInvariant(); int total = 0;
+            string title = it.Low ?? (it.Low = it.Title.ToLowerInvariant()); int total = 0;
             foreach (var w in words)
             {
                 int best = 0;
                 if (title.StartsWith(w, StringComparison.Ordinal)) best = 30;
-                else if (System.Text.RegularExpressions.Regex.IsMatch(title, @"(^|[^\p{L}0-9])" + System.Text.RegularExpressions.Regex.Escape(w))) best = 20;
+                else if (HasWord(title, w, false)) best = 20;
                 else if (title.Contains(w)) best = 8;
-                else if (System.Text.RegularExpressions.Regex.IsMatch(it.Words, @"(^|[^\p{L}0-9])" + System.Text.RegularExpressions.Regex.Escape(w))) best = 4;
+                else if (HasWord(it.Words, w, false)) best = 4;
                 if (best == 0) return 0;
                 total += best;
             }
@@ -224,21 +231,22 @@ namespace AdeeboMeter
             foot = new Label { Dock = DockStyle.Bottom, Height = (int)(26 * S), ForeColor = Theme.Muted, Font = Draw.fSmall, TextAlign = ContentAlignment.MiddleLeft, Text = L.T("↑↓ move · Enter open · Ctrl+P pin to your tab · Esc close") };
             var gap = new Panel { Dock = DockStyle.Top, Height = (int)(8 * S), BackColor = Theme.Card };
             Controls.Add(list); Controls.Add(foot); Controls.Add(gap); Controls.Add(box);
-            box.Box.TextChanged += delegate { Fill(); };
+            box.Box.TextChanged += delegate { Typed(); }; pause.Tick += delegate { pause.Stop(); Search(); };
+            Disposed += delegate { pause.Dispose(); };
             list.MouseDown += delegate(object s, MouseEventArgs e) { pressRow = e.Button == MouseButtons.Left ? list.IndexFromPoint(e.Location) : -1; };
             list.MouseUp += delegate(object s, MouseEventArgs e) { int i = list.IndexFromPoint(e.Location), p = pressRow; pressRow = -1; if (Opens(e.Button, p, i) && !((PalItem)list.Items[i]).Header) { list.SelectedIndex = i; Pick(); } };
             list.SelectedIndexChanged += delegate { if (list.SelectedIndex >= 0 && ((PalItem)list.Items[list.SelectedIndex]).Header) Step(1); };
             KeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Escape) Close();
-                else if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Pick(); }
+                else if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (shown == Said()) Pick(); else { enter = true; pause.Stop(); Search(); } }   /* Enter before the answer: it opens what these words find, never the list of the words before */
                 else if (e.KeyCode == Keys.P && e.Control) { e.SuppressKeyPress = true; PinSel(); }
                 else if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; Step(1); }   /* hunters10 L-4: suppressed, so a focused list doesn't move a second time */
                 else if (e.KeyCode == Keys.Up) { e.SuppressKeyPress = true; Step(-1); }
             };
             Deactivate += delegate { Close(); };
             Shown += delegate { box.Box.Focus(); };
-            Fill();
+            Typed();
         }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x20000; return cp; } }
         protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); using (var p = new Pen(Theme.Line)) e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1); }
@@ -308,9 +316,42 @@ namespace AdeeboMeter
             }
         }
 
-        void Fill()
+        // Rosa 2: typing never waits for the search. A letter only restarts a short pause; then one search runs beside the window
+        // (never two at once), and its answer is shown only if the box still says the same
+        readonly System.Windows.Forms.Timer pause = new System.Windows.Forms.Timer { Interval = 140 };
+        string shown, looking; bool enter;   /* what the list answers; what is being searched (null: nothing); Enter pressed while it was */
+        string Said() { return box.Box.Text.Trim().ToLowerInvariant(); }
+        void Typed()
         {
-            string q = box.Box.Text.Trim().ToLowerInvariant();
+            enter = false; pause.Stop(); string q = Said(); if (q == shown) return;
+            if (q == "") { fixedNote = ""; Show(Rows(q)); shown = q; return; }   /* the pages: ready at once */
+            pause.Start();
+        }
+        void Search()
+        {
+            string q = Said(); if (looking != null || q == shown || IsDisposed) return;   /* one is running: its end starts the next */
+            looking = q;
+            System.Threading.Tasks.Task.Factory.StartNew(delegate
+            {
+                List<PalItem> rows = null;
+                try { rows = Rows(q); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("search \"" + q.Length + " letters\": " + e); }
+                try { BeginInvoke((Action)delegate { Found(q, rows); }); } catch (InvalidOperationException) { }   /* closed meanwhile */
+            });
+        }
+        void Found(string q, List<PalItem> rows)
+        {
+            looking = null; if (IsDisposed) return;
+            if (q != Said()) { if (Said() != "" && !pause.Enabled) Search(); return; }   /* stale: dropped */
+            if (rows != null) Show(rows); shown = q;
+            if (enter) { enter = false; if (rows != null) Pick(); }
+        }
+        // what the self-test reads: typing, then the answer
+        internal string TestShown { get { return shown; } }
+        internal void TestType(string s) { box.Box.Text = s; }
+        internal void TestEnter() { OnKeyDown(new KeyEventArgs(Keys.Enter)); }
+        internal List<string> TestRows() { return list.Items.Cast<PalItem>().Select(i => i.Title).ToList(); }
+        List<PalItem> Rows(string q)
+        {
             var words = q.Split(Space, StringSplitOptions.RemoveEmptyEntries);
             var rows = new List<PalItem>(); fixedNote = "";
             if (words.Length == 0)
@@ -323,7 +364,7 @@ namespace AdeeboMeter
                 }
                 rows.Add(new PalItem { Header = true, Title = L.T("Pages"), Acc = "" });
                 rows.AddRange(all.Where(i => i.Group == "Pages").Take(12));
-                Show(rows); return;
+                return rows;
             }
             var hits = Find(words);
             if (hits.Count == 0)
@@ -335,8 +376,8 @@ namespace AdeeboMeter
             // looks like a site name: offer to check it
             if (words.Length == 1 && q.Contains('.') && !q.EndsWith(".", StringComparison.Ordinal) && q.Length < 120)
             {
-                string site = q; var fv = FindForm<FullView>();
-                if (fv != null) hits.Add(new PalItem { Group = "Sites", Title = L.T("Check") + " " + site, Sub = L.T("Check a destination"), Icon = "dest", Acc = "dest", Pin = "site:" + site, Go = delegate { fv.CheckSite(site); } });
+                string site = q;
+                hits.Add(new PalItem { Group = "Sites", Title = L.T("Check") + " " + site, Sub = L.T("Check a destination"), Icon = "dest", Acc = "dest", Pin = "site:" + site, Go = delegate { var fv = FindForm<FullView>(); if (fv != null) fv.CheckSite(site); } });
             }
             if (fixedNote != "") rows.Add(new PalItem { Header = true, Title = L.T("Showing results for") + " \"" + fixedNote + "\"", Acc = "q.keys" });
             foreach (var grp in FullView.SearchGroups)
@@ -352,7 +393,7 @@ namespace AdeeboMeter
                 rows.Add(new PalItem { Title = Buddy.NotFound(), Icon = "mood", Acc = "q.keys" });
                 rows.Add(new PalItem { Title = L.T("Browse every tool"), Icon = "tool", Acc = "toolbox", Go = delegate { var fv = FindForm<FullView>(); if (fv != null) fv.OpenNav("toolbox"); } });
             }
-            Show(rows);
+            return rows;
         }
         List<PalItem> Find(string[] words)
         {
@@ -389,7 +430,7 @@ namespace AdeeboMeter
     // the few plain words when a search finds nothing (the moods take these over in the companion wave)
     static class Buddy
     {
-        static readonly string[] Lines = { "Nothing here by that name. Fewer words usually find it.", "Came up empty. Try the thing, not the symptom: \"dns\", \"wifi\", \"port\".", "Not a thing I have. Yet. Try another word?", "Searched every drawer. Try a shorter word." };
+        static readonly string[] Lines = { "Nothing here by that name. Fewer words usually find it.", "Came up empty. Say what is wrong in a few words, like \"my internet is slow\".", "Not a thing I have. Yet. Try another word?", "Searched every drawer. Try a shorter word." };
         static int last = -1; static readonly Random rnd = new Random();
         public static string NotFound() { int i; do i = rnd.Next(Lines.Length); while (i == last && Lines.Length > 1); last = i; return L.T(Lines[i]); }
     }

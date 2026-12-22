@@ -17,7 +17,7 @@
 90 days	90 días
 A website or app won't open	Un sitio web o una app no abre
 About	Acerca de
-AdeeboMeter itself	Sobre AdeeboMeter
+AdeeboMeter itself	El propio AdeeboMeter
 Alerts	Alertas
 App and connection watch	Vigilancia de apps y conexiones
 Auto	Auto
@@ -5017,7 +5017,7 @@ dashed = 100 ms, the "wait" line	discontinua = 100 ms, la línea de espera
 functions with local and return; arrays: ${a[1]} "${a[@]}" ${#a[@]}	funciones con local y return; arreglos: ${a[1]} "${a[@]}" ${#a[@]}
 Wi-Fi says "No internet"	Wi-Fi indica “Sin internet”
 says "too big"	indica “demasiado grande”
-Came up empty. Try the thing, not the symptom: "dns", "wifi", "port".	Sin resultados. Busca el tema, no el síntoma: “dns”, “wifi”, “puerto”.
+Came up empty. Say what is wrong in a few words, like "my internet is slow".	Sin resultados. Di qué va mal en pocas palabras, como «mi internet va lento».
 Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press "Show my path" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.	Tu propio camino: en Viaje del paquete, Gamer, Trading, Streaming o el Panel de servicios, pulsa "Mostrar mi camino": las paradas que midió AdeeboMeter se dibujan en blanco y el equipo del proveedor que no puede ver, en gris y discontinuo.
 FOLLOW	SEGUIR
 Find it	Buscarlo
@@ -7290,8 +7290,8 @@ Ask	Preguntar
 255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0, /22 o un comodín 0.0.3.255
 4, 5, 6 or 7	4, 5, 6 o 7
 443 or 53	443 o 53
-A game you added, or a host / IP	Un juego que añadiste, o un host / IP
-A game you added, or a host / IP (empty = the game you play)	Un juego que añadiste, o un host / IP (vacío = el juego al que juegas)
+Website, game or host / IP	Sitio web, juego o host / IP
+optional: empty = your internet	opcional: vacío = tu internet
 A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP o TRACE
 Account	Cuenta
 Action (optional)	Acción (opcional)
@@ -8793,3 +8793,25 @@ Can't save the history - trying again each minute	No se puede guardar el histori
 Couldn't put this passport together just now. Check again tries once more.	No se pudo preparar este pasaporte ahora mismo. Comprobar de nuevo lo intenta otra vez.
 Enough speed for 4K. The way to your router wasn't measured.	Velocidad suficiente para 4K. No se midió el camino hasta tu router.
 Just enough for 4K, with little to spare.	Justo lo suficiente para 4K, con poco margen.
+History isn't being saved - {0} can't be written to. The last 4 hours are held in memory until it can.	El historial no se está guardando: no se puede escribir en {0}. Las últimas 4 horas se guardan en memoria hasta que se pueda.
+the internet wasn't measured in those minutes	internet no se midió en esos minutos
+not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app.	no es este PC: {0}. Internet no se midió en esos minutos, así que puede ser internet o el sitio / la aplicación.
+wait a minute and check again - the internet is measured by then	espera un minuto y comprueba de nuevo: para entonces internet ya estará medido
+you want proof for your provider	quieres pruebas para tu proveedor
+the path to the internet for 2 minutes, then a report you can send	el camino a internet durante 2 minutos y luego un informe para enviar
+you want to know if it's you, the box or your provider	quieres saber si eres tú, el router o tu proveedor
+This PC is busy - the processor is at {0}%. Working out which program uses it...	Este PC está ocupado: el procesador está al {0} %. Buscando qué programa lo usa...
+This PC is busy - the processor is at {0}%. No single program stands out.	Este PC está ocupado: el procesador está al {0} %. Ningún programa destaca por sí solo.
+This PC is busy - the processor is at {0}%. The biggest part is {1}.	Este PC está ocupado: el procesador está al {0} %. La mayor parte es {1}.
+Windows' own security check (Defender)	el análisis de seguridad del propio Windows (Defender)
+a group of Windows services (svchost)	un grupo de servicios de Windows (svchost)
+Windows itself and its drivers (System)	el propio Windows y sus controladores (System)
+Windows' search indexing	la indexación de búsqueda de Windows
+a part of Windows ({0})	una parte de Windows ({0})
+very busy right now	muy ocupado ahora mismo
+What's running shows who - no single program stood out	«Qué se está ejecutando» muestra cuáles: ningún programa destacó
+let it finish - it isn't one to close	deja que termine: no es algo que se deba cerrar
+no drops seen since {0}	sin cortes vistos desde las {0}
+Nothing slows this PC right now, but it had errors in the last 30 days	Nada frena este PC ahora, pero tuvo errores en los últimos 30 días
+Parts list and errors	Lista de componentes y errores
+It started watching less than a day ago. Changes from now on show here.	Empezó a vigilar hace menos de un día. Los cambios aparecerán aquí.

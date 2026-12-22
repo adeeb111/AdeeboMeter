@@ -37,7 +37,7 @@ a{color:var(--blue)}
 header{display:flex;align-items:center;gap:12px;margin:16px 0 16px}header .t{flex:1;min-width:0}
 header h1{font-size:28px;line-height:1.08;margin:0;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}header p{margin:3px 0 0;color:var(--sub);font-size:14px}
 .ibtn{width:44px;height:44px;flex:none;border-radius:14px;border:0;background:var(--card);box-shadow:var(--glow);color:var(--ink);display:grid;place-items:center;cursor:pointer}
-.back{background:none;box-shadow:none;width:auto;padding:0 6px 0 0}
+.back{background:none;box-shadow:none;padding:0}
 svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .card{background:var(--card);box-shadow:var(--glow);border-radius:22px;padding:16px;margin:0 0 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-width:0}
 .card h3{margin:6px 0 4px;font-size:18px;overflow-wrap:anywhere}
@@ -405,6 +405,7 @@ textarea.in{resize:vertical;min-height:120px}
   function ago(sec) { return sec < 60 ? sec + " s" : sec < 3600 ? Math.round(sec / 60) + " min" : Math.round(sec / 3600) + " h"; }
 
   // ---------------------------------------------------------------- the session (the same handshake as before)
+  var askedFor = location.search;
   var hash = (location.hash || "").replace(/^#/, "").split(".");
   if (location.hash) history.replaceState(null, "", location.pathname);   /* the secret leaves the address bar at once */
   var room = "", secret = null;
@@ -832,9 +833,10 @@ textarea.in{resize:vertical;min-height:120px}
   function band(ch) { var n = parseInt(ch, 10); if (/6\s*GHz/i.test(ch)) return "6 GHz"; if (/5\s*GHz/i.test(ch)) return "5 GHz"; if (/2\.4/i.test(ch)) return "2.4 GHz"; if (isNaN(n)) return ""; var six = n % 4 === 1 && n <= 233; return n <= 14 ? (six ? "2.4 or 6 GHz" : "2.4 GHz") : n >= 32 && n <= 177 ? (six ? "5 or 6 GHz" : "5 GHz") : six ? "6 GHz" : ""; }
   function tile(go, icn, col, t, s, href) { return '<button class="tile" ' + (href ? 'data-web="' + href + '" data-title="' + t + '"' : 'data-go="' + go + '"') + '><span class="ic ' + col + '">' + ic(icn, 30) + '</span><b dir="auto">' + esc(tr(t)) + '</b><span dir="auto">' + esc(tr(s)) + '</span></button>'; }
   // Learn, Games, Live and Lock files open inside the app (the PC stays connected; Back returns here)
-  var webHome = "", webFrom = "more";
-  function openWeb(url, title) { if (S.tab !== "web") webFrom = S.tab; webHome = url; $("wtitle").textContent = tr(title); var f = $("wframe"); if (f.getAttribute("src") !== url) { var wl = $("wload"); wl.textContent = tr(/learn/.test(url) ? "Loading lessons…" : /live/.test(url) ? "Loading live data…" : "Loading…"); wl.hidden = false; wl.onclick = null; f.setAttribute("src", url); var arm = function () { clearTimeout(openWeb.t); openWeb.t = setTimeout(function () { if (wl.hidden) return; wl.textContent = tr("Still loading - check your connection, then tap here to try again."); wl.onclick = function () { wl.onclick = null; wl.textContent = tr("Loading…"); f.setAttribute("src", "about:blank"); setTimeout(function () { f.setAttribute("src", url); }, 50); arm(); }; }, 12000); }; arm(); }   /* DAY1-L8: every retry re-arms the 12 s notice */ S.tab = "web"; draw(); }   /* hunters14 PHONE-L2: a hung page says so after 12 s, and a tap tries again */
-  function webBack() { var f = $("wframe"), p = ""; try { p = f.contentWindow.location.pathname; } catch (e) {} if (/^\/learn\/(?!index\.html$).+/.test(p)) { f.setAttribute("src", "/learn/"); return; } S.tab = webFrom === "web" ? "more" : webFrom; draw(); }
+  var webHome = "", webFrom = "more", webTitle = "", webAt = "";
+  function frameGo(url) { var f = $("wframe"); webAt = url; try { f.contentWindow.location.replace(url); } catch (e) { f.setAttribute("src", url); } }   /* replace: a page we open ourselves is not one more Back */
+  function openWeb(url, title) { if (S.tab !== "web") webFrom = S.tab; webHome = url; webTitle = title; $("wtitle").textContent = tr(title); if (webAt !== url) { var wl = $("wload"); wl.textContent = tr(/learn/.test(url) ? "Loading lessons…" : /live/.test(url) ? "Loading live data…" : "Loading…"); wl.hidden = false; wl.onclick = null; frameGo(url); var arm = function () { clearTimeout(openWeb.t); openWeb.t = setTimeout(function () { if (wl.hidden) return; wl.textContent = tr("Still loading - check your connection, then tap here to try again."); wl.onclick = function () { wl.onclick = null; wl.textContent = tr("Loading…"); frameGo("about:blank"); setTimeout(function () { frameGo(url); }, 50); arm(); }; }, 12000); }; arm(); }   /* DAY1-L8: every retry re-arms the 12 s notice */ S.tab = "web"; draw(); }   /* hunters14 PHONE-L2: a hung page says so after 12 s, and a tap tries again */
+  function webBack() { var f = $("wframe"), p = ""; try { p = f.contentWindow.location.pathname; } catch (e) {} if (/^\/learn\/(?!index\.html$).+/.test(p)) { frameGo("/learn/"); return; } S.tab = webFrom === "web" ? "more" : webFrom; draw(); }
   function rowBtn(attr, icn, col, t, s, right) { return '<button class="row" ' + attr + '>' + (icn ? '<span class="ic ' + col + '">' + ic(icn, 22) + '</span>' : '') + '<span class="tx"><b>' + t + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + (right == null ? '<span class="chev">' + ic("chev", 20) + '</span>' : right) + '</button>'; }
   function needPc(what) { return '<div class="card empty">' + ic("pc", 52) + '<b>' + esc(tr(phase === "ended" ? "Your PC isn't connected" : "Connect your PC")) + '</b><p>' + esc(tr(what)) + '</p><button class="btn" data-go="pair"><span data-i18n="How to connect">How to connect</span></button></div>'; }
 
@@ -899,7 +901,7 @@ textarea.in{resize:vertical;min-height:120px}
   function addAct(view, title, sub, lv) { if (DAY.d !== today()) keepDay(); try { weekAdd(addAct.med, lv); } catch (e) {} addAct.med = null; addAct.trouble = 0; DAY.act.unshift({ t: Date.now(), v: view, h: title, s: sub || "", l: lv }); DAY.act = DAY.act.slice(0, 30); keepDay(); }
   /* hunters17 phone: the week's day names in the page's language (they were always English) */
   function wkName(d) { try { return new Intl.DateTimeFormat(window.AdeeboMeterLocale ? window.AdeeboMeterLocale.code() : "en", { weekday: "short" }).format(d); } catch (e) { return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]; } }
-  function hm(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }   /* i18n L-14: the phone's own clock style (12 or 24 hours), as the report time */
+  function hm(t) { var d = new Date(t), c = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), n = new Date(); if (d.toDateString() === n.toDateString()) return c; try { return new Intl.DateTimeFormat(window.AdeeboMeterLocale ? window.AdeeboMeterLocale.code() : "en", { weekday: "short", day: "numeric", month: "short" }).format(d) + ", " + c; } catch (e) { return d.toDateString() + ", " + c; } }   /* i18n L-14: the phone's own clock style (12 or 24 hours), as the report time */
 
   // time a few small requests to one place: the first one (name lookup, secure handshake) is left out
   async function timeHost(url, n) {
@@ -1225,10 +1227,13 @@ textarea.in{resize:vertical;min-height:120px}
   function gname(g) { return g.replace(" MATHS", "").toLowerCase().replace(/\b(tdm|it|lte)\b/g, function (x) { return x.toUpperCase(); }).replace(/(^|\s)[a-z]/g, function (x) { return x.toUpperCase(); }); }
   function calcOf(id) { for (var i = 0; i < CALCS.length; i++) if (CALCS[i][1] === id) return CALCS[i]; return null; }
   var CV = {};   /* what's typed into each calculator, this visit only */
+  try { CV = JSON.parse(sessionStorage.getItem("am-calc") || "{}") || {}; } catch (e) { CV = {}; }   /* this tab only: the numbers are still there after Back and Forward */
+  function keepCalc() { try { sessionStorage.setItem("am-calc", JSON.stringify(CV)); } catch (e) {} }
+  function ctr(k) { var c = "calc|" + k, t = tr(c); return t === c ? tr(k) : t; }   /* short words ("Data", "Line") have their own calculator meaning */
   function calcRows(c) {
-    if (!window.AMCALC) { if (!document.getElementById("calcRetry")) { var cs = document.createElement("script"); cs.id = "calcRetry"; cs.src = "/calc.js?r=" + Date.now(); cs.onload = function () { draw(); }; document.head.appendChild(cs); } return [["2", "Calculator", "still loading - if it doesn't appear in a few seconds, reload the page", ""]]; }   /* hunters14 PHONE-L1: a failed load is fetched again once */
+    if (!window.AMCALC) { if (!document.getElementById("calcRetry")) { var cs = document.createElement("script"); cs.id = "calcRetry"; cs.src = "/calc.js?r=" + Date.now(); cs.onload = function () { draw(); }; document.head.appendChild(cs); } return [["2", tr("Calculator"), tr("still loading - if it doesn't appear in a few seconds, reload the page"), ""]]; }   /* hunters14 PHONE-L1: a failed load is fetched again once */
     var v = CV[c[1]] || c[4].map(function (f) { return f[1]; }), args = c[5] ? c[5].map(function (k) { return v[k]; }) : v;
-    try { return AMCALC.fn[c[2]].apply(null, args); } catch (e) { return [["2", "Calculator", "couldn't work that out - check the boxes", ""]]; }
+    try { return AMCALC.fn[c[2]].apply(null, args); } catch (e) { return [["2", tr("Calculator"), tr("couldn't work that out - check the boxes"), ""]]; }
   }
   VIEWS.calc = function () {
     var c = calcOf(S.calc); if (!c) { S.tab = "tools"; return VIEWS.tools(); }
@@ -1237,9 +1242,9 @@ textarea.in{resize:vertical;min-height:120px}
     var fxNote = "";
     if ((c[1] === "fxconv" || c[1] === "perunit") && window.AMCALC) { feedRates(); if (!Object.keys(AMCALC.rates.list).length) fxNote = feedRates.busy ? '<p class="fine">' + ic("refresh", 14) + ' Getting today\'s Bank of Canada rates…</p>' : feedRates.failed ? '<div class="card"><b>Couldn\'t get today\'s rates</b><p class="fine" style="margin:4px 0 10px">This phone needs the internet for the Bank of Canada\'s rates once a day.</p><button class="btn ghost" data-act="fxretry">' + ic("refresh", 18) + ' Try again</button></div>' : ""; }   /* FRESH-090 */
     return hdr(esc(c[3]), esc(gname(c[0])) + " · the same maths as the PC", "tools") +
-      '<div class="card">' + c[4].map(function (f, k) { return '<label class="k" for="cin' + k + '">' + esc(f[0]) + '</label><input class="in" id="cin' + k + '" data-cin="' + k + '" value="' + esc(v[k] || "") + '" placeholder="' + esc(f[2] || f[1] || "") + '" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'; }).join("") +
+      '<div class="card">' + c[4].map(function (f, k) { return '<label class="k" for="cin' + k + '">' + esc(ctr(f[0])) + '</label><input class="in" id="cin' + k + '" data-cin="' + k + '" value="' + esc(v[k] || "") + '" placeholder="' + esc(f[2] || f[1] || "") + '" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'; }).join("") +
       (c[1] === "stack" ? '<div class="mini" style="grid-template-columns:repeat(3,1fr);margin-top:2px">' + ["web", "game", "call", "dsl", "vpn", "office vpn"].map(function (p) { return '<button data-cpre="' + p + '">' + p + '</button>'; }).join("") + '</div>' : '') + '</div>' +
-      fxNote + '<div class="card" id="cres">' + rowsHtml(calcRows(c)) + '</div><p class="fine">Pure arithmetic on this phone - nothing is sent anywhere.</p>';
+      fxNote + '<div class="card" id="cres" data-raw lang="en" dir="ltr">' + rowsHtml(calcRows(c)) + '</div><p class="fine">Pure arithmetic on this phone - nothing is sent anywhere.</p>';
   };
   function feedRates() {   /* the currency calculators use the day's Bank of Canada rates (fetched with Trading's numbers, once a day) */
     // one day's table replaces the last one whole, so a rate missing today isn't shown under today's date (FRESH-089)
@@ -2317,7 +2322,50 @@ textarea.in{resize:vertical;min-height:120px}
     }
     while (an.length > bn.length) a.removeChild(a.lastChild);
   }
+  // ---- the phone's own Back and Forward: each screen, tool, calculator and sheet is one step (before this, Back left the app).
+  // A step holds only which screen it was, never what was typed or measured; the address doesn't change.
+  var stepAt = null, stepWait = false, stepPath = location.pathname;
+  function stepNow() {
+    var t = S.tab, p = { am: 1, tab: t, tool: t === "tool" ? S.tool || "" : "", guide: t === "tool" && S.tool === "guide" ? S.guide || "" : "", calc: t === "calc" ? S.calc || "" : "", sheet: t === "home" ? S.sheet || "" : "", dev: t === "devices" && !wide() && S.dev >= 0 ? S.devKey || "" : "", open: t === "pc" ? open || "" : "", web: t === "web" ? webHome : "" };
+    p.k = [p.tab, p.tool, p.guide, p.calc, p.sheet, p.dev, p.open, p.web].join("|");
+    p.pcTab = S.pcTab; p.from = S.from || ""; p.from2 = S.from2 || ""; p.fromGuide = S.fromGuide || ""; p.webFrom = webFrom; p.webTitle = webTitle; return p;
+  }
+  function step(y) {
+    if (stepWait) return; var p = stepNow();
+    try {
+      if (!stepAt) { stepAt = p; history.replaceState(p, ""); return; }
+      if (p.k === stepAt.k) return;
+      if (p.k === stepAt.prev && stepAt.tab !== "web") { stepWait = true; history.back(); return; }   /* the on-screen Back or Done: the same as the phone's Back */
+      stepAt.y = y; history.replaceState(stepAt, ""); p.prev = stepAt.k; history.pushState(p, ""); stepAt = p;
+    } catch (e) { stepWait = false; stepAt = p; }
+  }
+  function stepTo(p) {
+    keepDraft(); if (scanSt) scanStop(); if (S.sheet && !p.sheet) closeSheet();
+    if (S.tab === "widget" && p.tab !== "widget") { document.body.classList.remove("wg", "stale"); keepAwake(false); }
+    if (p.tab === "widget" && S.tab !== "widget") { document.body.classList.add("wg"); keepAwake(true); }
+    S.pcTab = p.pcTab || S.pcTab; S.from = p.from; S.from2 = p.from2; S.fromGuide = p.fromGuide; if (p.tool) S.tool = p.tool; if (p.guide) S.guide = p.guide; if (p.calc) S.calc = p.calc; S.sheet = p.sheet || ""; open = p.open || "";
+    if (p.tab === "devices") { S.devKey = p.dev || ""; if (!p.dev && !wide()) S.dev = -1; }
+    if (p.web) { S.tab = "web"; openWeb(p.web, p.webTitle || ""); webFrom = p.webFrom || "more"; } else { S.tab = p.tab; draw(); }
+    window.scrollTo(0, p.y || 0);
+  }
+  window.addEventListener("popstate", function (e) {
+    var p = e.state; if (!p || p.am !== 1) { stepWait = false; return; }
+    if (location.pathname !== stepPath) try { history.replaceState(p, "", stepPath); } catch (x) {}   /* the language was changed since */
+    if (stepWait) { stepWait = false; stepAt = p; step(window.scrollY); return; }
+    stepAt = p; stepTo(p);
+  });
+  document.addEventListener("adeebometerlanguagechange", function () { stepPath = location.pathname; });
+  // ---- a tab left open: it comes back with the right greeting and day, and measures again when the last answer is old
+  var wokeAt = Date.now();
+  function woke() {
+    if (document.hidden) return; var n = new Date(), o = new Date(wokeAt), newHour = n.getHours() !== o.getHours() || n.toDateString() !== o.toDateString(); wokeAt = Date.now();
+    if (DAY.d !== today()) keepDay();
+    if (me && Date.now() - me.at > 15 * 60000 && !phoneBusy && (S.tab === "home" || S.tab === "phone")) phoneCheck(); else if (newHour) draw();
+  }
+  document.addEventListener("visibilitychange", woke); window.addEventListener("pageshow", function (e) { if (e.persisted) woke(); });
+  setInterval(function () { if (!document.hidden && new Date().getHours() !== new Date(wokeAt).getHours()) { wokeAt = Date.now(); if (DAY.d !== today()) keepDay(); draw(); } }, 60000);
   function draw() {
+    var y0 = window.scrollY;
     var pal = PALS.indexOf(S.theme) >= 0 ? S.theme : "", th = pal ? (pal === "mint" ? "light" : "dark") : S.theme === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : S.theme;
     document.documentElement.setAttribute("data-theme", th); if (pal) document.documentElement.setAttribute("data-pal", pal); else document.documentElement.removeAttribute("data-pal"); document.documentElement.setAttribute("data-contrast", S.hc ? "high" : "");
     view = S.tab === "widget" ? "widget" : S.tab;
@@ -2336,8 +2384,9 @@ textarea.in{resize:vertical;min-height:120px}
     else if (S.sheet) { var sh = document.querySelector(".sheet"); if (sh && !sh.contains(document.activeElement)) { var fb = sh.querySelector("button:not([hidden]),select:not([hidden]),input"); if (fb) try { fb.focus({ preventScroll: true }); } catch (x) {} } }   /* hunters10 ML-7: the keyboard goes into an open sheet */
     else if (sheetWas && sheetFrom && sheetFrom !== document.body && document.body.contains(sheetFrom)) try { sheetFrom.focus({ preventScroll: true }); } catch (x) {}
     if (!S.sheet) sheetFrom = null; sheetWas = S.sheet;
+    if (stepsOn) step(y0);
   }
-  var sheetWas = "", sheetFrom = null, lastTapped = null;
+  var sheetWas = "", sheetFrom = null, lastTapped = null, stepsOn = false;
   document.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest("button, [data-act], [data-go]") : null; if (b) lastTapped = b; }, true);
   document.addEventListener("adeebometerlanguagechange", function () { keepDraft(); draw(); });
   document.addEventListener("amvoiceready", function () { draw(); });   /* QA 1.1.7 phone L-14: voice.js failed once and came in on the second try */
@@ -2375,7 +2424,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (A("data-calc")) { S.calc = A("data-calc"); S.tab = "calc"; draw(); window.scrollTo(0, 0); return; }
     if (A("data-run")) { runTool(A("data-run")); return; }
     if (A("data-dty")) { tst("dns").ty = A("data-dty"); if (tst("dns").q) runTool("dns"); else draw(); return; }
-    if (A("data-cpre")) { var cc = calcOf("stack"), cv = CV.stack || cc[4].map(function (f) { return f[1]; }); cv[0] = A("data-cpre"); CV.stack = cv; draw(); return; }
+    if (A("data-cpre")) { var cc = calcOf("stack"), cv = CV.stack || cc[4].map(function (f) { return f[1]; }); cv[0] = A("data-cpre"); CV.stack = cv; keepCalc(); draw(); return; }
     if (A("data-guide")) { S.guide = A("data-guide"); S.tool = "guide"; S.tab = "tool"; draw(); window.scrollTo(0, 0); return; }
     if (A("data-step")) { var sp = A("data-step"); S.fromGuide = S.guide;
       if (sp === "@report") { S.fromGuide = ""; oneTap(); return; } if (sp.indexOf("@calc:") === 0) { S.calc = sp.slice(6); S.tab = "calc"; draw(); window.scrollTo(0, 0); return; }
@@ -2472,7 +2521,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (id === "dq") { S.q = e.target.value; draw(); return; }
     if (id === "find") { findQ = e.target.value; draw(); return; }
     if (id === "portq") { portQ = e.target.value; draw(); return; }
-    var ci = e.target.getAttribute && e.target.getAttribute("data-cin"); if (ci != null) { var c0 = calcOf(S.calc); if (!c0) return; var v0 = CV[c0[1]] || c0[4].map(function (f) { return f[1]; }); v0[+ci] = e.target.value; CV[c0[1]] = v0; clearTimeout(calcT); calcT = setTimeout(function () { var el = $("cres"); if (el) el.innerHTML = rowsHtml(calcRows(c0)); }, 120); return; }
+    var ci = e.target.getAttribute && e.target.getAttribute("data-cin"); if (ci != null) { var c0 = calcOf(S.calc); if (!c0) return; var v0 = CV[c0[1]] || c0[4].map(function (f) { return f[1]; }); v0[+ci] = e.target.value; CV[c0[1]] = v0; keepCalc(); clearTimeout(calcT); calcT = setTimeout(function () { var el = $("cres"); if (el) el.innerHTML = rowsHtml(calcRows(c0)); }, 120); return; }
     var tq = e.target.getAttribute && e.target.getAttribute("data-tq"); if (tq) { tst(tq).q = e.target.value; return; }
     var hq = e.target.getAttribute && e.target.getAttribute("data-hq"); if (hq) { tst("hash")[hq] = e.target.value; return; }
     var qf = e.target.getAttribute && e.target.getAttribute("data-qf"); if (qf) { tst("wifiqr")[qf] = e.target.value; clearTimeout(calcT); calcT = setTimeout(draw, 250); return; }
@@ -2497,9 +2546,13 @@ textarea.in{resize:vertical;min-height:120px}
     if (PT.some(function (s) { return s[1].some(function (x) { return x[0] === id; }); })) { S.tool = id; S.tab = "tool"; }
   })();
 
-  draw();
+  try { history.scrollRestoration = "manual"; } catch (e) {}
+  var stepWas = null; try { stepWas = !secret && hash[0] !== "scan" && !/[?&][tw]=/.test(askedFor) && history.state && history.state.am === 1 && history.state.tab !== "widget" && history.state.tab !== "report" ? history.state : null; } catch (e) {}
+  if (stepWas) { stepAt = stepWas; stepsOn = true; stepTo(stepWas); }   /* back on this page with Back, Forward or reload: the same screen */
+  else draw();
   if (!secret && hash[0] === "scan") S.tab = "pair";
   if (!secret && !S.view && S.tab === "home") S.sheet = "view";   /* the home-screen shortcut "Connect to my PC" (AM-CG-377) */
+  if (!stepsOn) { stepsOn = true; if (S.sheet) { var sh0 = S.sheet; S.sheet = ""; step(0); S.sheet = sh0; } draw(); }
   if (secret) start(room, secret, false).catch(function () { phase = "ended"; why = "This browser blocked the encryption - try Safari or Chrome."; draw(); });
 })();
 </script>

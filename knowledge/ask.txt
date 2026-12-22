@@ -188,6 +188,13 @@ check everything
 is everything ok
 is my connection ok
 how is my internet
+is it me or the phone company
+is it me or my provider
+is it my box or the phone company
+is it the box in the hallway
+should i call the phone company
+should i call someone about my internet
+is it my fault
 how's my connection today
 check my connection
 run a full check

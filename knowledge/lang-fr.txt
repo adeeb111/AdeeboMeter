@@ -3736,7 +3736,7 @@ dashed = 100 ms, the "wait" line	tirets : 100 ms, ligne d’attente
 functions with local and return; arrays: ${a[1]} "${a[@]}" ${#a[@]}	fonctions avec local et return ; tableaux : ${a[1]} "${a[@]}" ${#a[@]}
 Wi-Fi says "No internet"	Le Wi-Fi dit « Pas d'Internet »
 says "too big"	dit « trop gros »
-Came up empty. Try the thing, not the symptom: "dns", "wifi", "port".	Rien trouvé. Cherchez la chose, pas le symptôme : « dns », « wifi », « port ».
+Came up empty. Say what is wrong in a few words, like "my internet is slow".	Rien trouvé. Dites ce qui ne va pas en quelques mots, comme « mon internet est lent ».
 Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press "Show my path" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.	Votre propre chemin : dans Voyage du paquet, Gamer, Trading, Diffusion ou le Tableau des services, appuyez sur « Montrer mon chemin » : les arrêts mesurés par AdeeboMeter sont en blanc, l'équipement du fournisseur qu'il ne voit pas est en gris pointillé.
 FOLLOW	SUIVRE
 Find it	Trouver
@@ -7302,8 +7302,8 @@ Ask	Demander
 255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0, /22 ou un masque inverse 0.0.3.255
 4, 5, 6 or 7	4, 5, 6 ou 7
 443 or 53	443 ou 53
-A game you added, or a host / IP	Un jeu que vous avez ajouté, ou un hôte / une IP
-A game you added, or a host / IP (empty = the game you play)	Un jeu que vous avez ajouté, ou un hôte / une IP (vide = le jeu auquel vous jouez)
+Website, game or host / IP	Site web, jeu ou hôte / IP
+optional: empty = your internet	facultatif : vide = votre internet
 A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP ou TRACE
 Account	Compte
 Action (optional)	Action (facultatif)
@@ -8805,3 +8805,25 @@ Can't save the history - trying again each minute	Impossible d'enregistrer l'his
 Couldn't put this passport together just now. Check again tries once more.	Impossible d'assembler ce passeport pour l'instant. Vérifier à nouveau fait un nouvel essai.
 Enough speed for 4K. The way to your router wasn't measured.	Débit suffisant pour la 4K. Le chemin jusqu'à votre routeur n'a pas été mesuré.
 Just enough for 4K, with little to spare.	Tout juste assez pour la 4K, avec peu de marge.
+History isn't being saved - {0} can't be written to. The last 4 hours are held in memory until it can.	L'historique n'est pas enregistré - impossible d'écrire sur {0}. Les 4 dernières heures sont gardées en mémoire en attendant.
+the internet wasn't measured in those minutes	Internet n'a pas été mesuré pendant ces minutes
+not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app.	pas ce PC - {0}. Internet n'a pas été mesuré pendant ces minutes, donc cela peut venir d'internet ou du site / de l'application.
+wait a minute and check again - the internet is measured by then	attendez une minute et vérifiez à nouveau - internet sera mesuré d'ici là
+you want proof for your provider	vous voulez une preuve pour votre fournisseur
+the path to the internet for 2 minutes, then a report you can send	le chemin vers internet pendant 2 minutes, puis un rapport à envoyer
+you want to know if it's you, the box or your provider	vous voulez savoir si c'est vous, le boîtier ou votre fournisseur
+This PC is busy - the processor is at {0}%. Working out which program uses it...	Ce PC est occupé - le processeur est à {0} %. Recherche du programme qui l'utilise...
+This PC is busy - the processor is at {0}%. No single program stands out.	Ce PC est occupé - le processeur est à {0} %. Aucun programme ne se démarque.
+This PC is busy - the processor is at {0}%. The biggest part is {1}.	Ce PC est occupé - le processeur est à {0} %. La plus grande part : {1}.
+Windows' own security check (Defender)	le contrôle de sécurité de Windows (Defender)
+a group of Windows services (svchost)	un groupe de services Windows (svchost)
+Windows itself and its drivers (System)	Windows lui-même et ses pilotes (System)
+Windows' search indexing	l'indexation de recherche de Windows
+a part of Windows ({0})	un composant de Windows ({0})
+very busy right now	très occupé en ce moment
+What's running shows who - no single program stood out	« Ce qui tourne » montre lesquels - aucun programme ne se démarquait
+let it finish - it isn't one to close	laissez-le finir - ce n'est pas un programme à fermer
+no drops seen since {0}	aucune coupure vue depuis {0}
+Nothing slows this PC right now, but it had errors in the last 30 days	Rien ne ralentit ce PC en ce moment, mais il a eu des erreurs ces 30 derniers jours
+Parts list and errors	Liste des composants et erreurs
+It started watching less than a day ago. Changes from now on show here.	La surveillance a commencé il y a moins d'un jour. Les changements s'afficheront ici.

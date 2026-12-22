@@ -229,7 +229,7 @@ namespace AdeeboMeter
                     if (i < snap.TopMem.Count) Hint(side, new RectangleF(xx, yy, colW, 20 * S), "proc:" + snap.TopMem[i].Name);
                     if (i < snap.TopCpu.Count) Hint(side, new RectangleF(xx + colW + 16 * S, yy, colW, 20 * S), "proc:" + snap.TopCpu[i].Name);
                     if (i < snap.TopMem.Count) { var a = snap.TopMem[i]; g.DrawString(Draw.Trunc(a.Name, 15), Draw.fBody, ink, xx, yy); var v = Draw.MemStr(a.Mem); var vs = g.MeasureString(v, Draw.fMono); g.DrawString(v, Draw.fMono, ink, xx + colW - vs.Width, yy); }
-                    if (i < snap.TopCpu.Count) { var a = snap.TopCpu[i]; g.DrawString(Draw.Trunc(a.Name, 15), Draw.fBody, ink, xx + colW + 16 * S, yy); var v = a.Cpu.ToString("0.0", CultureInfo.CurrentCulture) + "%"; var vs = g.MeasureString(v, Draw.fMono); g.DrawString(v, Draw.fMono, ink, xx + ww - vs.Width, yy); }
+                    if (i < snap.TopCpu.Count) { var a = snap.TopCpu[i]; g.DrawString(Draw.Trunc(a.Name, 15), Draw.fBody, ink, xx + colW + 16 * S, yy); var v = a.CpuText("0.0"); var vs = g.MeasureString(v, Draw.fMono); g.DrawString(v, Draw.fMono, ink, xx + ww - vs.Width, yy); }
                     yy += 20 * S;
                 }
             }

@@ -66,6 +66,12 @@ namespace AdeeboMeter
                 }
                 finally { Cfg.AskOn = ask; L.Use(was); }
             });
+            T("r119: every question that takes an input says so to an assistant", () =>
+            {
+                var bad = new List<string>();
+                foreach (var t in Mcp.Tools) if (t[2] != "" && ((Dictionary<string, object>)Mcp.Schema(t)["properties"]).Count == 0) bad.Add(t[0] + " (" + t[2] + ")");
+                if (bad.Count > 0) throw new Exception("no input in the schema: " + string.Join(", ", bad));
+            });
             T("r119: the list of the PC's parts has a file of its own", () =>
             {
                 if (Store.PathOf(Parts.ListFile).Equals(FileCrypt.PartsFile, StringComparison.OrdinalIgnoreCase)) throw new Exception("file encryption deletes " + Parts.ListFile + " at every start");

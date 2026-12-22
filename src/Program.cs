@@ -126,12 +126,13 @@ namespace AdeeboMeter
         }
         // 21 Dec (Tomas): a portable copy that can't write beside itself (a locked stick, a stick pulled) used the installed copy's own
         // folder - its settings, history and log mixed into another copy's. It has its own now, beside it.
+        internal static string FallbackPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Portable ? "AdeeboMeter-portable" : "AdeeboMeter"); } }
         internal static string FallbackDir
         {
             get
             {
                 if (!Portable) return LocalDir;
-                string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdeeboMeter-portable"); try { Directory.CreateDirectory(d); } catch (IOException) { } catch (UnauthorizedAccessException) { } return d;
+                string d = FallbackPath; try { Directory.CreateDirectory(d); } catch (IOException) { } catch (UnauthorizedAccessException) { } return d;
             }
         }
         internal static string LocalDir { get { string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdeeboMeter"); try { Directory.CreateDirectory(d); } catch (IOException) { } catch (UnauthorizedAccessException) { } return d; } }

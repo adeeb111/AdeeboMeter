@@ -85,7 +85,7 @@ namespace AdeeboMeter
             var p = Cat("Processor Information"); var sy = Cat("System"); var me = Cat("Memory"); var di = Cat("PhysicalDisk");
             var l = new Live { At = DateTime.Now };
             const string T = "_Total";
-            l.Busy = Calc(pPrev, p, "% Processor Utility", T); if (double.IsNaN(l.Busy)) l.Busy = Calc(pPrev, p, "% Processor Time", T);
+            l.Busy = Calc(pPrev, p, "% Processor Time", T); if (double.IsNaN(l.Busy)) l.Busy = Calc(pPrev, p, "% Processor Utility", T);   /* 21 Dec (Ines: "Busy 52%" beside "CPU 100%"): the share of the time it worked, as everywhere else in the app - Utility is that times the speed, which has its own row */
             if (!double.IsNaN(l.Busy)) l.Busy = Math.Min(100, l.Busy);
             l.PerfPct = Calc(pPrev, p, "% Processor Performance", T);
             { double nf = Raw(p, "Processor Frequency", T); if (!double.IsNaN(nf) && nf > 0 && nf < 100000) l.NominalMhz = (int)nf; }
@@ -96,7 +96,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    var util = p["% Processor Utility"] ?? p["% Processor Time"]; var park = p["Parking Status"];
+                    var util = p["% Processor Time"] ?? p["% Processor Utility"]; var park = p["Parking Status"];
                     if (util != null)
                     {
                         var th = new List<Tuple<int, int, double>>(); int parked = 0;
@@ -259,8 +259,9 @@ namespace AdeeboMeter
                 var slow = f.Sticks.Where(z => z.Rated > 0 && z.Mts > 0 && z.Mts + 100 < z.Rated).ToList();
                 if (slow.Count > 0) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs at " + slow[0].Mts.ToString("#,0", CultureInfo.InvariantCulture) + " of " + slow[0].Rated.ToString("#,0", CultureInfo.InvariantCulture) + " MT/s - below its rated speed (a board or processor limit, or XMP/EXPO off)" });
                 foreach (var sc in f.Screens.Where(z => z.MaxHz > z.Hz + 5 && z.Hz > 0)) r.Add(new Find { Lv = 1, Where = "screens", Text = sc.Name + " is set to " + sc.Hz + " of " + sc.MaxHz + " Hz - Settings › Display › Advanced display" });
-                int errs = Math.Max(0, f.Whea) + Math.Max(0, f.BlueScreens) + Math.Max(0, f.GpuResets);
-                if (errs > 0) r.Add(new Find { Lv = f.Whea > 0 || f.BlueScreens > 0 ? 2 : 1, Where = "errors", Text = errs + " hardware error" + (errs == 1 ? "" : "s") + " in 30 days" + (f.BlueScreens > 0 ? " (" + f.BlueScreens + " blue screen" + (f.BlueScreens == 1 ? "" : "s") + ")" : "") });
+                int errs = Math.Max(0, f.Whea) + Math.Max(0, f.GpuResets);   /* 21 Dec (Ines): a blue screen is Windows stopping, often a driver - said as that, not as a hardware error */
+                if (errs > 0) r.Add(new Find { Lv = f.Whea > 0 ? 2 : 1, Where = "errors", Text = errs + " hardware error" + (errs == 1 ? "" : "s") + " in 30 days" });
+                if (f.BlueScreens > 0) r.Add(new Find { Lv = 2, Where = "errors", Text = "Windows crashed " + (f.BlueScreens == 1 ? "once" : f.BlueScreens + " times") + " in 30 days (blue screen) - the Blue screens tool says why" });
             }
             if (s != null && s.Channels == 1 && !s.Soldered && s.RamSticks >= 1) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs on one channel - a second matching stick doubles its speed" });
             if (l != null)
@@ -277,11 +278,14 @@ namespace AdeeboMeter
             }
             return r;
         }
+        // past errors don't hold a PC back - only what slows it now is counted
+        internal static int Slowing(List<Find> h) { return h.Count(z => z.Where != "errors"); }
         public static string Headline(List<Find> h, out int lv)
         {
             lv = h.Count == 0 ? 0 : h.Max(z => z.Lv);
             if (h.Count == 0) return "Nothing is holding this PC back right now";
-            return h.Count == 1 ? "1 thing is holding this PC back" : h.Count + " things are holding this PC back";
+            int slow = Slowing(h); if (slow == 0) return "Nothing slows this PC right now, but it had errors in the last 30 days";
+            return slow == 1 ? "1 thing is holding this PC back" : slow + " things are holding this PC back";
         }
 
         // the rows the Terminal, a flow step and an assistant share (part: "", cpu, mem, disk, board, screens, errors)
@@ -333,7 +337,7 @@ namespace AdeeboMeter
                 foreach (var d in s.Disks)
                 {
                     double[] v = null; if (l != null && d.Letters != "") foreach (var lt in d.Letters.Split(',')) { double[] x; if (l.Disks.TryGetValue(lt.Trim(), out x)) { v = x; break; } }
-                    r.Add(R(d.Health == 0 ? 0 : d.Health == 5 ? 3 : 1, d.Name, Math.Round(d.Gb) + " GB · " + d.Bus + (d.Media != "" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : "") + (v != null ? " · busy " + P(v[0]) + " · " + (double.IsNaN(v[1]) ? "?" : v[1].ToString("0.#", CultureInfo.InvariantCulture)) + " ms" : "") + " · " + HwSpecs.HealthWord(d.Health)));
+                    r.Add(R(d.Health == 0 ? 0 : d.Health == 5 ? 3 : 1, d.Name, d.WinGb() + " GB · " + d.Bus + (d.Media != "" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : "") + (v != null ? " · busy " + P(v[0]) + " · " + (double.IsNaN(v[1]) ? "?" : v[1].ToString("0.#", CultureInfo.InvariantCulture)) + " ms" : "") + " · " + HwSpecs.HealthWord(d.Health)));
                 }
             }
             if ((part == "" || part == "board") && f != null)

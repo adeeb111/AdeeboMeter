@@ -333,7 +333,7 @@ namespace AdeeboMeter
             {
                 LoadState(); bool dirty = false;
                 /* QA r3 BUG-25: a held-back time is looked at again only while it is the latest - older than the 7 days Due looks back, it goes */
-                if (busyHeld.Count > 0) { string cut = now.Date.AddDays(-8).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); busyHeld.RemoveWhere(z => string.CompareOrdinal(z.Substring(z.LastIndexOf('|') + 1), cut) < 0); }
+                if (busyHeld.Count > 0) { string cut = ClockGuard.Cut(now.Date.AddDays(-8)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); busyHeld.RemoveWhere(z => string.CompareOrdinal(z.Substring(z.LastIndexOf('|') + 1), cut) < 0); }
                 foreach (var f in flows)
                 {
                     if (!f.M.On) { Forget(f.Name); continue; }
@@ -510,7 +510,7 @@ namespace AdeeboMeter
         static readonly object keepK = new object(), pruneK = new object(); static DateTime pruneAt = DateTime.MinValue; static long keptBytes = -1;   /* the last full look: when, and the size it left (-1 unknown) */
         public static int Prune(DateTime now)
         {
-            if (!Directory.Exists(OutDir)) { lock (pruneK) { pruneAt = DateTime.Now; keptBytes = 0; } return 0; } int gone = 0; var cut = now.AddDays(-Math.Max(1, Cfg.FlowKeepDays));
+            if (!Directory.Exists(OutDir)) { lock (pruneK) { pruneAt = DateTime.Now; keptBytes = 0; } return 0; } int gone = 0; var cut = ClockGuard.Cut(now.AddDays(-Math.Max(1, Cfg.FlowKeepDays)));
             var runs = new List<Tuple<DateTime, string, long>>();
             foreach (var fd in Directory.GetDirectories(OutDir))
                 foreach (var rd in Directory.GetDirectories(fd))

@@ -166,7 +166,7 @@ namespace AdeeboMeter
                         var io0 = ProcIo.Of(pid); var clock = Stopwatch.StartNew(); System.Threading.Thread.Sleep(1000); p.Refresh();
                         double secs = Math.Max(0.001, clock.Elapsed.TotalSeconds);   /* PC-056: per second of what really passed */
                         string cpu = "hidden by Windows"; if (cpuOk) try { cpu = ((p.TotalProcessorTime - t0).TotalSeconds / secs * 100 / Environment.ProcessorCount).ToString("0.0", CultureInfo.CurrentCulture) + "%"; } catch { }
-                        string mem = "hidden"; try { mem = (p.WorkingSet64 / 1048576).ToString(CultureInfo.CurrentCulture) + " MB"; } catch { }
+                        string mem = "hidden"; try { var ps = ProcSnap.Take(); var me1 = ps == null ? null : ps.FirstOrDefault(z => z.Pid == pid); mem = ((me1 != null ? me1.Mem : p.WorkingSet64) / 1048576).ToString(CultureInfo.CurrentCulture) + " MB"; } catch { }
                         var io1 = ProcIo.Of(pid);
                         string disk = io0 != null && io1 != null ? "reading " + ((io1[0] - io0[0]) / 1024.0 / secs).ToString("0", CultureInfo.CurrentCulture) + " KB/s · writing " + ((io1[1] - io0[1]) / 1024.0 / secs).ToString("0", CultureInfo.CurrentCulture) + " KB/s · " + ((io1[0] + io1[1]) / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB since it started" : "hidden by Windows";
                         string win = ""; try { win = p.MainWindowTitle; } catch { }

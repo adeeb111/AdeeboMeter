@@ -122,7 +122,7 @@ namespace AdeeboMeter
                 foreach (var p in ps) p.Dispose(); if (ps.Length == 0 || u[1] == "") continue;
                 warn++; rows.Add(R(1, "Background", u[1], "Pause it before you play - it can start a download any second.", "w"));
             }
-            if (!double.IsNaN(s.Cpu) && s.Cpu > 60) { warn++; var top = s.TopCpu.FirstOrDefault(); rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + (top != null ? " - most: " + top.Name + " (" + top.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%)" : ""), "A busy CPU adds input lag and stutter that looks like network lag.", "w")); }
+            if (!double.IsNaN(s.Cpu) && s.Cpu > 60) { warn++; rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + Culprit.Row(Culprit.Of(s)), "A busy CPU adds input lag and stutter that looks like network lag.", "w")); }
             else if (double.IsNaN(s.Cpu)) rows.Add(R(3, "CPU", "-", "Not measured yet.", "w"));
             if (!double.IsNaN(s.Mem) && s.Mem > 85) { warn++; var top = s.TopMem.FirstOrDefault(); rows.Add(R(1, "Memory", Math.Round(s.Mem) + "% used" + (top != null ? " - most: " + top.Name : ""), "Close a browser with many tabs before you play.", "w")); }
             string e; var g = Pick("", out e);

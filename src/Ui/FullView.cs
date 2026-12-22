@@ -795,7 +795,7 @@ namespace AdeeboMeter
         {
             string lan = s.PathLabel.Length > 1 ? s.PathLabel[1] : "";
             bool hidden = s.PathMain.Length > 1 && (s.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0;
-            return toolVer + "|" + care + "|" + s.Hint + "|" + string.Join(",", s.Path) + "|" + lan + "|" + hidden + "|" + s.Waiting;
+            return toolVer + "|" + care + "|" + s.LinkWait + "|" + s.Hint + "|" + string.Join(",", s.Path) + "|" + lan + "|" + hidden + "|" + s.Waiting;
         }
         // memory hunt 13 Dec: a window left open under others kept the whole app on its fast pace (pings every 2-5 s, the process
         // list every 2-4 s); every 2 s it looks whether it's in front or at least partly in sight, and the monitor paces by that

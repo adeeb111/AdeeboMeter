@@ -103,7 +103,7 @@
       // pages that draw their own arrow (class arr / arr-ext) drop the typed one
       if (node.classList.contains("arr") || node.classList.contains("arr-ext")) text = text.replace(/\s*[›↗]\s*$/, "");
       node.textContent = text;
-      node.lang = t(key) === key ? "en" : root.lang;
+      node.lang = t(key) === key ? "en" : tags[code] || code;   /* its own language, also on a page that is English otherwise */
       node.dir = "auto";
     });
     document.querySelectorAll("[data-i18n-title]").forEach(function (node) {

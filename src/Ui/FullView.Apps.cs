@@ -217,7 +217,7 @@ namespace AdeeboMeter
                     double cpu = same && secs > 0 ? Math.Max(0, (p.Cpu - s.Cpu).TotalSeconds) / secs / Math.Max(1, cores) * 100 : double.NaN;
                     s.Cpu = p.Cpu; next[p.Pid] = s; if (s.App == null) continue;
                     double[] r; if (!run.TryGetValue(s.App, out r)) run[s.App] = r = new[] { 0, double.NaN };
-                    r[0] += p.WorkingSet; if (!double.IsNaN(cpu)) r[1] = (double.IsNaN(r[1]) ? 0 : r[1]) + cpu;
+                    r[0] += p.Mem; if (!double.IsNaN(cpu)) r[1] = (double.IsNaN(r[1]) ? 0 : r[1]) + cpu;
                 }
                 seen = next; own = o; at = now; return run;
             }

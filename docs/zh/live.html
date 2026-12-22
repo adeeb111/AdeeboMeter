@@ -419,14 +419,14 @@ var h0=location.hash.slice(1),tb=/^[a-z0-9-]+$/.test(h0)?document.querySelector(
 // weather
 var WMO={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
 var wxGen=0,findGen=0;
-var weatherData = null;
+var weatherData = null,wxQ="";
 function drawWeather(d){var c=d.cur||{},y=d.daily||{};
   $("place").textContent=d.place?"· "+d.place:"";
   var storm=[95,96,99].indexOf(c.weather_code)>=0;if(window.AMV){window.amvLook=storm?"worried":undefined;AMV.face(document.getElementById("amv-face"),window.amvLook);if(storm){var sl=AMV.line("storm.near");if(sl)document.getElementById("amv-say").textContent=sl}}var risk=storm?" <span class='pill' style='background:rgba(207,34,46,.12);color:var(--red)'>Storm - outages more likely</span>":"";
   var h="<div class='big'>"+Math.round(c.temperature_2m)+"°C</div><p style='margin:2px 0 0'>"+esc(liveText(WMO[c.weather_code]||""))+risk+" <span class='mut'>"+esc(liveText("· feels {temp}° · wind {wind} km/h",{temp:Math.round(c.apparent_temperature),wind:Math.round(c.wind_speed_10m)}))+"</span></p><div class='days'>";
   var mx=y.temperature_2m_max||[],mn=y.temperature_2m_min||[],wc=y.weather_code||[];(y.time||[]).forEach(function(t,i){if(mx[i]==null||mn[i]==null)return;h+="<div><b>"+(i?new Date(t+"T12:00").toLocaleDateString(liveLocale(),{weekday:"short"}):"Today")+"</b><br>"+Math.round(mx[i])+"° / "+Math.round(mn[i])+"°<br><span class='mut'>"+esc(liveText(WMO[wc[i]]||""))+(y.precipitation_probability_max&&y.precipitation_probability_max[i]>=30?" · "+y.precipitation_probability_max[i]+"%":"")+"</span></div>"});
   $("wx").innerHTML=h+"</div>"}
-function wx(q){var me=++wxGen;weatherData=null;$("wx").innerHTML="Loading…";j("/weather"+(q||"")).then(function(d){if(me!==wxGen)return;if(d.error)throw 0;weatherData=d;drawWeather(d)}).catch(function(){if(me!==wxGen)return;$("place").textContent="";$("wx").innerHTML=off()+" <span class='mut'>Try a city below.</span>"})}
+function wx(q){wxQ=q||"";var me=++wxGen;weatherData=null;$("wx").innerHTML="Loading…";j("/weather"+(q||"")).then(function(d){if(me!==wxGen)return;if(d.error)throw 0;weatherData=d;drawWeather(d)}).catch(function(){if(me!==wxGen)return;$("place").textContent="";$("wx").innerHTML=off()+" <span class='mut'>Try a city below.</span>"})}
 wx("");
 document.addEventListener("adeebometerlanguagechange",function(){drawM();drawS();if(!MK)hours();if(weatherData)drawWeather(weatherData)});
 var pickGen=0;function use(q){pickGen++;$("cities").innerHTML="";wx(q)}
@@ -455,10 +455,13 @@ function lat(){var me=++latGen;$("lagain").disabled=true;$("lat").textContent="�
     t.sort(function(a,b){return a-b});var med=t[Math.floor(t.length/2)],jit=t[t.length-1]-t[0];
     $("lat").textContent=Math.round(med)+" ms";$("latx").textContent=liveText("median of {count} web requests",{count:t.length})+(bad?liveText(" ({count} failed)",{count:bad}):"")+(colo?liveText(" to Cloudflare {place}",{place:colo}):"")+liveText(" · spread {ms} ms",{ms:Math.round(jit)})+liveText(med<40?" · quick":med<100?" · fine for browsing":" · slow - Wi-Fi or a busy line?")})}
 lat();$("lagain").onclick=lat;
+// a tab left open: the greeting follows the clock, and numbers older than half an hour are fetched again
+var seenAt=Date.now();function woke(){if(document.hidden)return;if(window.amvHello)window.amvHello();if(Date.now()-seenAt>30*6e4){seenAt=Date.now();markets();movers();lat();wx(wxQ)}}
+document.addEventListener("visibilitychange",function(){if(document.hidden)seenAt=Date.now();else woke()});window.addEventListener("pageshow",function(e){if(e.persisted)woke()});
 })();
 </script>
 <script src="/voice.js"></script>
-<script>AMV.onchange(function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)});AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
+<script>window.amvHello=function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)};AMV.onchange(window.amvHello);AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
 <script src="/outmap.js" defer></script>
 <script src="/ui.js"></script>
 </body>

@@ -35,7 +35,7 @@ namespace AdeeboMeter
         List<Tool> Tools2()
         {
             if (tools != null) return tools;
-            Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = g == "CALC" ? (a, r) => Calc.Door(a, b => f(b, r)) : f };   /* inputs: "first|second|third" */
+            Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = g == "CALC" ? (a, r) => Calc.Door(id, a, b => f(b, r)) : f };   /* inputs: "first|second|third" */
             toolsStatic = null;
             tools = new List<Tool> {
                 T("mtu", "PATH", "MTU per hop", "Destination - e.g. cloudflare.com", null),
@@ -148,7 +148,7 @@ namespace AdeeboMeter
                 T("samplelab", "ENG", "Sample captures - good and broken", "Which sample - empty for the list", (a, r) => Replay.Lab(a[0])),
                 T("tradetape", "SPEED", "Trading session tape", "Which session - today, yesterday or a date (empty = the latest)", (a, r) => Sectors.SessionRows("trade", a[0])),
                 T("marketopen", "SPEED", "Market-open check (GO / HOLD)", "Broker - empty = the one on the Trading page", (a, r) => Sectors.MarketOpen(M, a[0], r)),
-                T("ispreport", "SPEED", "Report for my ISP", "A game you added, or a host / IP (empty = the game you play)|How long - 1, 2 or 5 minutes|Include my public IP? type yes (it asks Cloudflare once) - no by default", (a, r) => IspReport.Run(M, a[0], a[1], a[2], r)),
+                T("ispreport", "SPEED", "Report for my ISP", "Website, game or host / IP - optional: empty = your internet|How long - 1, 2 or 5 minutes|Include my public IP? type yes (it asks Cloudflare once) - no by default", (a, r) => IspReport.Run(M, a[0], a[1], a[2], r)),
                 T("tidy", "THE PC", "Quick tidy (you do it, I show where)", null, (a, r) => MoreTools.Tidy(M, r)),
                 T("unwanted", "THE PC", "Adware and unwanted programs - the usual signs", null, (a, r) => Unwanted.Check(M, r)),   /* PC Care, 29 Nov */
                 T("keys", "KEYS", "My keys", null, (a, r) => CertKeys.MyKeys()),
@@ -1045,6 +1045,19 @@ namespace AdeeboMeter
             if (key == matchKey && ReferenceEquals(list, matchList)) return new List<Tool>(matchHit);
             var hit = MatchesScored(query); matchKey = key; matchList = list; matchHit = hit; return new List<Tool>(hit);
         }
+        // Rosa 2: a pattern was built and compiled for every word of every tool on every letter typed - the same reading by hand.
+        // whole: the word on its own (a-z and digits around it end it); otherwise the start of a word, in any alphabet
+        internal static bool HasWord(string text, string w, bool whole)
+        {
+            for (int i = text.IndexOf(w, StringComparison.Ordinal); i >= 0; i = i + 1 < text.Length ? text.IndexOf(w, i + 1, StringComparison.Ordinal) : -1)
+            {
+                char a = i > 0 ? text[i - 1] : ' ', b = i + w.Length < text.Length ? text[i + w.Length] : ' ';
+                if (whole ? !AzDigit(a) && !AzDigit(b) : !(char.IsLetter(a) || (a >= '0' && a <= '9'))) return true;
+            }
+            return false;
+        }
+        internal string TestInputs(string id) { return string.Join("|", Tools2().First(t => t.Id == id).Inputs); }
+        static bool AzDigit(char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); }
         List<Tool> MatchesScored(string query)
         {
             var words = (query ?? "").ToLowerInvariant().Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Select(w => w.Trim(SearchTrim)).Where(w => w != "").ToArray();
@@ -1062,11 +1075,11 @@ namespace AdeeboMeter
                     foreach (var w in new[] { w0, w0.Length > 3 && w0.EndsWith("s", StringComparison.Ordinal) ? w0.Substring(0, w0.Length - 1) : w0 })   /* printers -> printer */
                     {
                         if (t.Id == w) best = Math.Max(best, 100);
-                        if (System.Text.RegularExpressions.Regex.IsMatch(title, @"(^|[^a-z0-9])" + System.Text.RegularExpressions.Regex.Escape(w) + @"($|[^a-z0-9])")) best = Math.Max(best, 70); else if (title.Contains(w)) best = Math.Max(best, 50);
+                        if (HasWord(title, w, true)) best = Math.Max(best, 70); else if (title.Contains(w)) best = Math.Max(best, 50);
                         string syn; if (Synonyms.TryGetValue(w, out syn)) { int pos = Array.IndexOf(syn.Split(' '), t.Id); if (pos >= 0) best = Math.Max(best, 90 - pos * 5); }
                         // "wifi" finds "Wi-Fi" (hyphens dropped); the explanations match on word starts only ("spf" isn't inside "OSPF")
                         if (best == 0 && title.Replace("-", "").Contains(w)) best = 40;
-                        if (best == 0 && System.Text.RegularExpressions.Regex.IsMatch(text + " " + text.Replace("-", ""), @"(^|[^\p{L}0-9])" + System.Text.RegularExpressions.Regex.Escape(w))) best = 10;
+                        if (best == 0 && (HasWord(text, w, false) || HasWord(text.Replace("-", ""), w, false))) best = 10;
                     }
                     if (best == 0 && words.Length > 1 && w0.All(char.IsDigit)) continue;   /* "port 443": the number is the box's value, not a search word */
                     if (best == 0) { ok = false; break; }

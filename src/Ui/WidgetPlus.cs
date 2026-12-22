@@ -427,7 +427,7 @@ namespace AdeeboMeter
                 case "gpu": { GpuNow.Touch(10); var gs = GpuNow.Last; if (gs == null || !gs.Real) return new Tile { Label = L.T("Graphics card"), Value = "-" }; return new Tile { Label = L.T("Graphics card"), Value = Fmt(gs.Busy, "0", "%") + (double.IsNaN(gs.TempC) ? "" : " · " + Math.Round(gs.TempC).ToString(CultureInfo.InvariantCulture) + "°"), Sub = gs.Integrated || double.IsNaN(gs.DedUsedMb) ? "" : GpuNow.Gb(gs.DedUsedMb) + " / " + GpuNow.Gb(gs.DedTotalMb), Lv = gs.Hot() || (!gs.Integrated && gs.MemPct() >= 92) ? 1 : 0 }; }   /* 21 Dec: read only while it is on the widget - at most every 10 s (a full read samples the engines and runs nvidia-smi) */
                 case "mem": return new Tile { Label = L.T("Memory"), Value = Fmt(s.Mem, "0", "%"), Lv = double.IsNaN(s.Mem) ? 3 : s.Mem >= 85 ? 1 : 0 };
                 case "disk": return new Tile { Label = L.T("Disk"), Value = Fmt(s.Disk, "0", "%") };
-                case "apps": { var a = s.TopCpu.FirstOrDefault(z => z.Name != "AdeeboMeter"); return new Tile { Label = L.T("Busiest app"), Value = a == null ? "-" : Trunc(a.Name, 18) + " " + Fmt(a.Cpu, "0", "%") }; }
+                case "apps": { var a = s.TopCpu.FirstOrDefault(z => !z.NoCpu && z.Name != "AdeeboMeter"); return new Tile { Label = L.T("Busiest app"), Value = a == null ? "-" : Trunc(a.Name, 18) + " " + Fmt(a.Cpu, "0", "%") }; }
                 case "today": { var td = Usage.TodayDU(); return new Tile { Label = L.T("Data today"), Value = td != null && td.Length > 1 ? Usage.Mb(td[0] + td[1]) : "-" }; }
                 case "month": return new Tile { Label = L.T("Data this month"), Value = Usage.Mb(Usage.Month(null)) + (Cfg.CapGB > 0 ? " / " + Cfg.CapGB + " GB" : "") };
                 case "game":

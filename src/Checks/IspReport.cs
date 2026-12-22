@@ -43,8 +43,8 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             string q = (what ?? "").Trim(); int min; if (!int.TryParse((minutes ?? "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out min) || (min != 1 && min != 2 && min != 5)) min = 2;
             // which target(s): a game -> its best region + the second-best (two routes); otherwise the host you typed (and 1.1.1.1 for comparison)
-            var games = Games.All; var mon = Games.Monitored();
-            var game = q == "" ? games.FirstOrDefault(z => z.Id == GamePing.Me.Playing) ?? games.FirstOrDefault(z => mon.Contains(z.Id))
+            var games = Games.All;
+            var game = q == "" ? games.FirstOrDefault(z => z.Id == GamePing.Me.Playing)   /* Rosa 5: a game only while it is being played */
                                : games.FirstOrDefault(z => string.Equals(z.Id, q, StringComparison.OrdinalIgnoreCase) || string.Equals(z.Name, q, StringComparison.OrdinalIgnoreCase));
             var routes = new List<Route>();
             if (game != null && game.Servers.Count > 0)
@@ -59,7 +59,7 @@ namespace AdeeboMeter
                 if (!Games.ValidHost(q)) { rows.Add(R(2, "Target", "type a game you added, a host name or an IP", "", "")); return rows; }
                 routes.Add(new Route { Label = q, Host = q }); routes.Add(new Route { Label = "Reference (1.1.1.1)", Host = "1.1.1.1" });
             }
-            else { rows.Add(R(2, "Target", "add a game in the Gamer Zone, or type a host name or IP", "", "")); return rows; }
+            else { routes.Add(new Route { Label = "The internet (1.1.1.1)", Host = "1.1.1.1" }); routes.Add(new Route { Label = "A second route (8.8.8.8)", Host = "8.8.8.8" }); }   /* Rosa 5: nothing typed = the internet in general */
             foreach (var r in routes)
             {
                 try { IPAddress ip; var all = IPAddress.TryParse(r.Host, out ip) ? new[] { ip } : Resolve.Addresses(r.Host); r.Ip = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); if (r.Ip == null && all.Length > 0) r.V6Only = true; }

@@ -133,7 +133,8 @@ namespace AdeeboMeter
                     try { AppHistory.Prune(); AppHistory.Read(new DateTime(9999, 12, 1), DateTime.MaxValue, "", out cut); } catch (ArgumentOutOfRangeException) { bad.Add("December 9999 overflowed"); }
                     // BUG-65: the month's slowest 5% over all its minutes, not the slowest day's
                     var m1 = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd", ci);
-                    System.IO.File.WriteAllText(System.IO.Path.Combine(led3, "passport-" + DateTime.Today.Year.ToString(ci) + ".csv"), m1 + ",net,100,3,20,20,0,0,Home,20:100\r\n" + m1 + ",net,10,3,20,500,0,0,Home,20:5;500:5\r\nx,bad line,,,,,,,\r\n");
+                    var m2 = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 2).ToString("yyyy-MM-dd", ci);   /* 21 Dec: two days, as in life - a day and network has one line now (Passport.OnePerDay) */
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(led3, "passport-" + DateTime.Today.Year.ToString(ci) + ".csv"), m1 + ",net,100,3,20,20,0,0,Home,20:100\r\n" + m2 + ",net,10,3,20,500,0,0,Home,20:5;500:5\r\nx,bad line,,,,,,,\r\n");
                     var pm = Passport.Months(1);
                     if (pm.Count != 1 || !(pm[0]["internet_slow_5pct_ms"] is double) || (double)pm[0]["internet_slow_5pct_ms"] != 20) bad.Add("month 95th percentile: " + (pm.Count > 0 ? Convert.ToString(pm[0]["internet_slow_5pct_ms"], ci) : "none") + ", want 20");
                     if (Passport.P95Hist(new[] { "10:18", "100:2" }) != NetProfile.P95(Enumerable.Repeat(10.0, 18).Concat(Enumerable.Repeat(100.0, 2)).ToList())) bad.Add("counted 95th percentile differs from the minutes' own");

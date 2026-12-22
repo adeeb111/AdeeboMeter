@@ -17,7 +17,7 @@
   }
   function rnd(d, k) { var f = Math.pow(10, k), x = +(Math.abs(d) * f).toPrecision(15), r = Math.round(x); return (d < 0 ? -1 : 1) * r / f; }   /* half away from zero, like .NET */
   function Whole(v) { return Math.abs(v - Math.round(v)) < 1e-9; }
-  function Bare(t) { return /^\s*[0-9]+(?:[.,][0-9]+)?\s*$/.test(t || ""); }
+  function Bare(t) { return /^\s*[0-9]+(?:,[0-9]{3})*(?:[.,][0-9]+)?\s*$/.test(t || ""); }
   function blank(s) { return s == null || String(s).trim() === ""; }
   var U32 = 4294967296;
   function V4(t) { var m = /^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$/.exec(String(t || "").trim()); if (!m) return null; var v = 0; for (var i = 1; i <= 4; i++) { var o = +m[i]; if (o > 255) return null; v = v * 256 + o; } return v; }
@@ -98,6 +98,8 @@
   function Vlsm(block, sizes) {
     var rows = [], b = String(block || "").trim(), slash = b.indexOf("/"), ip, pre;
     if (slash < 0 || (ip = V4(b.slice(0, slash))) == null || !/^[0-9]+$/.test(b.slice(slash + 1)) || (pre = +b.slice(slash + 1)) > 30) { rows.push(R(2, "Network", "type an IPv4 block, e.g. 10.0.0.0/22", "")); return rows; }
+    var tight = /(?:^|[^0-9,.])([1-9][0-9]{0,2}(?:,[0-9]{3})+)(?![0-9,.])/.exec(String(sizes || ""));   /* "1,500" - one subnet of 1500, or 1 and 500? */
+    if (tight && tight[1].length <= 10 && +tight[1].replace(/,/g, "") <= 16777214) { rows.push(R(2, "Sizes", "\"" + tight[1] + "\" could be one size or a list - type " + tight[1].replace(/,/g, "") + ", or " + tight[1].replace(/,/g, ", "), "")); return rows; }
     var need = [], ws = String(sizes || "").split(/[, ;\n\r\t]+/).filter(Boolean);
     for (var i = 0; i < ws.length; i++) { var w = ws[i], n = /^[0-9]+$/.test(w) ? +w : NaN; if (isNaN(n) || n < 1 || n > 16777214) { rows.push(R(2, "Sizes", "\"" + w + "\" isn't a host count - type e.g. 200, 60, 12, 2", "")); return rows; } need.push(n); }
     if (!need.length) { rows.push(R(2, "Sizes", "type how many hosts each subnet needs, e.g. 200, 60, 12, 2", "")); return rows; }
@@ -121,8 +123,8 @@
   // ================================================================== bandwidth and transfer time
   function Parse2(t) {
     var m = /^\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:[.,][0-9]+)?)\s*([a-zA-Z\/µμ]*)\s*$/.exec(t || ""); if (!m) return { v: NaN, u: "" };
-    var n = m[1], u = m[2]; if (/^[0-9]{1,3}\.[0-9]{3}$/.test(n)) return { v: NaN, u: u };
-    n = /^[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$/.test(n) ? n.replace(/,/g, "") : n.replace(",", ".");
+    var n = m[1], u = m[2]; if (/^[1-9][0-9]{0,2}\.[0-9]{3}$/.test(n)) return { v: NaN, u: u };
+    n = /^[1-9][0-9]{0,2}(,[0-9]{3})+(\.[0-9]+)?$/.test(n) ? n.replace(/,/g, "") : n.replace(",", ".");
     var v = parseFloat(n); return { v: isFinite(v) ? v : NaN, u: u };
   }
   // one reading of a data unit, for sizes and speeds alike: b bits, B bytes (or spelled out); k M G T thousands, Ki Mi Gi Ti binary. Bits in one
@@ -163,7 +165,7 @@
     else if (!isNaN(bps) && !isNaN(secs)) rows.push(R(0, "Moves", ByteSize(bps * secs / 8) + " in " + Dur(secs), ""));
     if (!isNaN(bps) && bps > 0) {
       rows.push(R(3, "Same speed", Bits(bps) + " = " + ByteRate(bps) + " = " + ByteSize(bps / 8 * 3600) + " an hour", "Network speeds are in bits; file sizes in bytes (8 bits). Sizes here are decimal (1 MB = 1,000,000 bytes), like ISPs and Windows' network pages."));
-      rows.push(R(3, "Full-size packets", I(Math.floor(bps / 8 / 1538)) + " a second (1500-byte Ethernet)  ·  " + (1538 * 8 / bps * 1e6 < 1 ? F(1538 * 8 / bps * 1e9, "0.###") + " ns" : F(1538 * 8 / bps * 1e6, "0.##") + " µs") + " each on the wire", ""));
+      rows.push(R(3, "Full-size packets", (bps / 8 / 1538 >= 9.2e18 ? F(bps / 8 / 1538, "0.###e0") : bps / 8 / 1538 >= 10 ? I(Math.floor(bps / 8 / 1538)) : F(bps / 8 / 1538, "0.###")) + " a second (1500-byte Ethernet)  ·  " + (1538 * 8 / bps * 1e6 < 1 ? F(1538 * 8 / bps * 1e9, "0.###") + " ns" : F(1538 * 8 / bps * 1e6, "0.##") + " µs") + " each on the wire", ""));
     }
     return rows;
   }
@@ -214,7 +216,10 @@
     return out;
   }
   function anyNums(t) { var a = rawNums(t); return a.some(isNaN) ? [] : a; }
-  function First(t) { var a = rawNums(t); return a.length ? a[0] : NaN; }
+  function First(t) {
+    var a = rawNums(t); if (!a.length) return NaN; if (!isNaN(a[0])) return a[0];
+    var m = /^[^0-9]*?(-?[0-9]{1,3}\.[0-9]{3})\s*%/.exec(String(t)); return m ? parseFloat(m[1]) : NaN;   /* a percentage has no thousands: 3.125% */
+  }
   function Log2Up(n) { var k = 0, p = 1; while (p < n && k < 1100) { p *= 2; k++; } return k; }   /* the smallest k with 2^k >= n */
   function Need(box, what) { return [R(2, box, what, "")]; }
   function Said(t) { t = String(t || "").trim(); return "\"" + (t.length > 40 ? t.slice(0, 40) + "..." : t) + "\""; }
@@ -223,10 +228,58 @@
   function Digits09(s) {
     return String(s == null ? "" : s).replace(/\u066B/g, ".").replace(/\u066C/g, ",").replace(/[^\x00-\x7F]/g, function (c) { var k = c.charCodeAt(0); for (var i = 0; i < Zeros.length; i++) if (k >= Zeros[i] && k < Zeros[i] + 10) return String(k - Zeros[i]); return c; });
   }
-  function Door(f) {
+  /* one rule for "5.000" (5000 or 5?) and "1,500" (1500 or one and a half?), box by box, the same table as the PC: n a number (the dot is asked about, the comma is
+     thousands and the answer says so), p a price (three decimals are normal: taken as typed and said, only .000 is asked about), % a percentage (no thousands), s an uptime ("99,999" can only be 99.999), h hours a day (always decimals), l a box of two numbers, x not a number */
+  var Boxes = {}; [
+    ["stack", "-:x|MTU:n|Data size:n"], ["wildcard", "-:x"], ["v6split", "-:x|-:x"],
+    ["binhex number", "-:x"], ["vlsm", "-:x|-:x"], ["units", "Value:n"],
+    ["bdp", "Link speed:n|Round trip:n|Window:n"], ["bandwidth", "Size:n|Speed:n|Time:n"], ["cellular", "-:x|Bandwidth:n|-:x|Subcarrier spacing:n"],
+    ["wifirate", "-:x|Channel width:n|Streams:n"], ["linkbudget", "Transmit power:n|Antenna gains:l|Distance and frequency:n|Receiver sensitivity:n"], ["raid", "-:x|Disks:n|Disk size:n"],
+    ["backup", "Data:n|Link:n|Daily change:n"], ["ups", "Battery:n|Load:n|Efficiency:%"], ["sla", "Uptime:s"],
+    ["growth", "Storage now:n|Growth:n|Capacity:n"], ["stream", "-:x|-:x|Your upload:n"], ["datause", "Video:h|Calls:h|Games:h"],
+    ["plan", "Plan download:n|Plan upload:n|-:x"], ["tdm", "-:x|Timeslots:n"], ["jitterbuf", "Delay variation:l|Packet time:n|-:x"],
+    ["fxconv", "Amount:n|-:x|-:x|Markup:%"], ["pnl", "Buy price:p|Sell price:p|Shares:n|Fees:n"], ["possize", "Account:n|Risk:%|Entry price:p|Stop price:p"],
+    ["avgcost", "-:x|-:x"], ["compound compoundcalc", "Start with:n|Add each month:n|Rate:%|Years:n"], ["pctback", "Change:%"],
+    ["tradelat", "Round trip:n|Price:p|Volatility:%"], ["comunits comconv", "Amount:n|-:x|-:x"], ["futures futurescalc", "-:x|Price:p|Contracts:n|Move:%"],
+    ["perunit", "Price:p|-:x|-:x|-:x"], ["tickrate", "Tick rate:n|Ping:n|Interpolation:n"]].forEach(function (z) { z[0].split(" ").forEach(function (k) { Boxes[k] = z[1].split("|"); }); });
+  function Unsure(kind, t, notes) {
+    if (kind === "x") return null;
+    if (kind === "s" && /^\s*[0-9.,]+\s*%?\s*$/.test(t)) { var c = /([1-9][0-9]?),([0-9]{3})(?![0-9.,])/.exec(t); if (c) notes.push("\"" + c[0] + "\" as " + (c[1] + "." + c[2]).replace(/0+$/, "").replace(/\.$/, "")); return null; }
+    if (/^\s*[.,][0-9]/.test(t)) return "\"" + MClip(t.trim()) + "\" isn't a number I can read - type e.g. 0.5 or 20";
+    var pow = /[0-9][0-9.,]*[eE][+-]?[0-9]+/.exec(t); if (pow) return "\"" + MClip(pow[0]) + "\" - type the number in full, e.g. 1000";
+    var re = /(^|[^0-9.,A-Za-z])([1-9][0-9]{0,2})([.,])([0-9]{3})(?![0-9]|[.,][0-9]|[eE][+-]?[0-9])(\s*%|\s*(?:ghz|km|mi)(?![a-z]))?/gi, m;
+    while ((m = re.exec(t))) {
+      if (/[0-9]$/.test(t.slice(0, m.index)) && m[1].length && !m[1].trim()) continue;
+      var a = m[2], b = m[4], unit = (m[5] || "").trim().toLowerCase(), typed = a + m[3] + b, dot = m[3] === ".", pct = unit === "%" || kind === "%", dec = (a + "." + b).replace(/0+$/, "").replace(/\.$/, "");
+      if (unit === "ghz" || dot && pct || kind === "h" && !/^\s*m/i.test(t.slice(m.index + m[0].length))) continue;
+      if (dot && kind === "p" && b !== "000") { notes.push("\"" + typed + "\" as " + dec + ", not " + a + b); continue; }
+      if (!dot && !pct && unit === "" && kind !== "h") { notes.push("\"" + typed + "\" as " + a + b + ", not " + dec); continue; }
+      var u = pct ? "%" : ""; return "\"" + typed + (unit === "%" ? "%" : "") + "\" could be " + a + b + u + " or " + dec + u + " - type " + a + b + u + " or " + (!pct && dec.slice(-3) === b ? dec + "0" : dec) + u;   /* four decimals can't be thousands */
+    }
+    return null;
+  }
+  function ReadAs(rows, notes) { if (notes.length && rows && !(rows.length === 1 && rows[0][0] === "2")) rows.push(R(3, "Read as", notes.filter(function (x, i) { return notes.indexOf(x) === i; }).join(" · "), "")); return rows; }
+  /* groupings only thousands can have: India and Bangladesh's 1,00,000 and Switzerland's 1'000 */
+  function Grouped(t) { return t.replace(/(^|[^0-9.,'’])([1-9][0-9]?(?:,[0-9]{2})+,[0-9]{3}|[1-9][0-9]{0,2}(?:['’][0-9]{3})+)(?![0-9]|[,'’][0-9])/g, function (z, p, n) { return p + n.replace(/[,'’]/g, ""); }); }
+  /* the writings with one meaning, whoever types them: 1.234,56 and 1.234.567 (Germany), 1 234,5 and 1 500 (France - said in the answer), 0,125, .5 and "20." */
+  function Tidy(kind, t, notes) {
+    t = Grouped(t).replace(/([0-9])[\u00A0\u202F\u2009_](?=[0-9]{3}(?![0-9]))/g, "$1");
+    t = t.replace(/(^|[^0-9.,])([1-9][0-9]{0,2}(?:\.[0-9]{3})+),([0-9]+)(?![0-9.,])/g, function (z, p, a, b) { return p + a.replace(/\./g, "") + "." + b + (b.length === 3 ? "0" : ""); });
+    t = t.replace(/(^|[^0-9.,])([1-9][0-9]{0,2}(?:\.[0-9]{3}){2})(?![0-9.,])/g, function (z, p, a) { return p + a.replace(/\./g, ""); });
+    if (kind !== "l") {   /* in a box of two numbers a space or a comma may part them */
+      t = t.replace(/(^|[^0-9.,])([1-9][0-9]{0,2}(?: [0-9]{3})+)(?![0-9])/g, function (z, p, a) { var j = a.replace(/ /g, ""); notes.push("\"" + a + "\" as " + j); return p + j; });
+      t = t.replace(/(^|[^0-9.,])0,([0-9]+)(?![0-9.,])/g, "$10.$2");
+      t = t.replace(/(^|[^0-9.,])([1-9][0-9]{0,2}(?:,[0-9]{3}){2,})(?![0-9,])/g, function (z, p, a) { return p + a.replace(/,/g, ""); });   /* 1,234,567 */
+    }
+    return t.replace(/^\s*,([0-9]+)(?![0-9.,])/, "0.$1").replace(/(^|[\s+\-])\.([0-9]+)(?![0-9.,])/g, "$10.$2").replace(/([0-9])\.(?=\s|%|$)/g, "$1");
+  }
+  function Door(name, f) {
+    var box = Boxes[name.toLowerCase()] || [];
     return function () {
       var a = []; for (var i = 0; i < arguments.length; i++) { if (String(arguments[i] == null ? "" : arguments[i]).length > BoxMax) return Need("Box " + (i + 1), "too long - up to " + BoxMax + " characters"); a.push(Digits09(arguments[i])); }
-      return f.apply(null, a);
+      var notes = []; for (var j = 0; j < a.length && j < box.length; j++) { var c = box[j].lastIndexOf(":"), kind = box[j][c + 1]; if (kind === "x") continue;
+        a[j] = Tidy(kind, a[j], notes); var why = Unsure(kind, a[j], notes); if (why) return Need(box[j].slice(0, c), why); }
+      return ReadAs(f.apply(null, a), notes);
     };
   }
   function Pct(v) { var s = F(v, v < 1 ? "0.###" : "0.##"); if (v < 100 && s === "100") s = F(v, "0.#####"); return s + "%"; }   /* as the app */
@@ -318,14 +371,14 @@
       if (!prbs || prbs[col] === 0) return Need("Bandwidth", "NR FR1 at " + F(15 * Math.pow(2, col), "0") + " kHz takes " + Object.keys(NrPrb).map(Number).filter(function (k) { return NrPrb[k][col] > 0; }).join(", ") + " MHz");
       var ts = 1e-3 / (14 * Math.pow(2, mu)); mbps = 1e-6 * layers * qm * 1.0 * (948 / 1024) * prbs[col] * 12 / ts * (1 - 0.14);
       rows.push(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "TS 38.306: layers × bits per symbol × 948/1024 × PRB × 12 ÷ symbol time × (1 − 14% overhead), one carrier."));
-      rows.push(R(3, "Carrier", F(bw, "0") + " MHz · " + prbs[col] + " resource blocks at " + F(15 * Math.pow(2, mu), "0") + " kHz · " + layers + " layers · " + Math.pow(2, qm) + "QAM", ""));
+      rows.push(R(3, "Carrier", F(bw, "0") + " MHz · " + prbs[col] + " resource blocks at " + F(15 * Math.pow(2, mu), "0") + " kHz · " + layers + (layers === 1 ? " layer · " : " layers · ") + Math.pow(2, qm) + "QAM", ""));
       rows.push(R(3, "Uplink (rough)", "about " + F(mbps / layers * Math.min(layers, 2) * 0.2, "0") + " Mbps - phones send on 1-2 layers, and TDD bands give most slots to the downlink", ""));
     } else {
       if (bw > 20) return Need("Bandwidth", "an LTE carrier is at most 20 MHz - add carriers with aggregation");
       if (bw !== 1.4 && bw !== 3 && bw !== 5 && bw !== 10 && bw !== 15 && bw !== 20) return Need("Bandwidth", "an LTE carrier is 1.4, 3, 5, 10, 15 or 20 MHz");   /* FRESH-008 */
       var rb = bw === 1.4 ? 6 : bw * 5; mbps = rb * 12 * 14000 * qm * layers * 0.75 / 1e6;
       rows.push(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "Resource blocks × 12 subcarriers × 14 symbols a millisecond × bits per symbol × layers, less ~25% for control, reference signals and coding."));
-      rows.push(R(3, "Carrier", F(bw, "0.#") + " MHz · " + F(rb, "0") + " resource blocks · " + layers + " layers · " + Math.pow(2, qm) + "QAM", ""));
+      rows.push(R(3, "Carrier", F(bw, "0.#") + " MHz · " + F(rb, "0") + " resource blocks · " + layers + (layers === 1 ? " layer · " : " layers · ") + Math.pow(2, qm) + "QAM", ""));
     }
     rows.push(R(3, "What you'll see", "about " + F(mbps * 0.3, "0") + "-" + F(mbps * 0.6, "0") + " Mbps on a good day - the cell is shared and the signal is rarely perfect", ""));
     return rows;
@@ -360,6 +413,7 @@
     if (tl === "dbw") tx += 30; else if (pw) { if (tx <= 0) return Need("Transmit power", "has to be more than 0 W"); tx = 10 * Math.log10(tx * pw); }   /* FRESH-012/013 */
     else if (tl !== "" && tl !== "dbm") return Need("Transmit power", "\"" + tu + "\" isn't a power unit - use dBm, dBW, mW, W or kW");
     if (!blank(gainText) && !anyNums(gainText).length) return Need("Antenna gains", "type e.g. 14 dBi, or 14 and 23");
+    var tg = /^\s*(-?[0-9]+),([0-9]+)\s*(?:dbi?)?\s*$/i.exec(gainText || ""); if (tg) return Need("Antenna gains", Said(gainText) + " could be one gain or two - type " + tg[1] + "." + tg[2] + ", or " + tg[1] + " and " + tg[2]);
     if (anyNums(gainText).length > 2) return Need("Antenna gains", "one number for both ends, or two (sender, receiver) - e.g. 14 dBi 14 dBi");
     var gains = anyNums(gainText), gt = gains.length > 0 ? gains[0] : 0, gr = gains.length > 1 ? gains[1] : gt;
     var dt = String(distText || "").toLowerCase(), dm = /(-?[0-9.,]+)\s*(km|m|mi)\b/.exec(dt), fm = /(-?[0-9.,]+)\s*(ghz|mhz)/.exec(dt);   /* FRESH-014 */
@@ -435,7 +489,7 @@
       R(3, "On paper", Dur(hours * 3600) + " from " + F(wh, "0") + " Wh at " + Pct(eff * 100) + " efficiency" + effHow, ""), R(3, "Rule of thumb", "batteries lose a lot of runtime after 3-5 years - test it once a year", "")];
   }
   function Sla(text) {
-    var t = String(text || "").trim().toLowerCase().replace(/\s*(per\s*cent|percent|pct)\b/g, "%"), up, n = First(t), Year = 365.25 * 86400, nm = /(?:^|[^0-9.,\-])([0-9]{1,3}\.[0-9]{3})\s*(?:%|$)/.exec(t); if (isNaN(n) && nm) n = parseFloat(nm[1]);   /* 99.999% is five nines, never a thousands dot */
+    var t = String(text || "").trim().toLowerCase().replace(/\s*(per\s*cent|percent|pct)\b/g, "%").replace(/^([0-9]{1,2}),([0-9]{3})(\s*%)?$/, "$1.$2$3"), up, n = First(t), Year = 365.25 * 86400, nm = /(?:^|[^0-9.,\-])([0-9]{1,3}\.[0-9]{3})\s*(?:%|$)/.exec(t); if (isNaN(n) && nm) n = parseFloat(nm[1]);   /* 99.999% is five nines, never a thousands dot */
     if (isNaN(n)) return Need("Uptime", "type e.g. 99.9% - or a downtime, e.g. 4 h a year");
     if (t.indexOf("%") < 0 && !/[a-z]/.test(t) && n > 100) return Need("Uptime", "a percentage is 0 to 100 - for a downtime add its unit, e.g. 2 h a year");   /* hunters11 L-3 */
     if (t.indexOf("%") >= 0 || (n >= 0 && n <= 100 && !/[a-z]/.test(t))) up = n / 100;   /* round 6 S-2: a bare number is a percentage, as the app */
@@ -468,14 +522,14 @@
     var cap = Bare(capText) ? First(capText) * 1e12 : Size(capText); if (!blank(capText) && isNaN(cap)) return Need("Capacity", "type e.g. 40 TB");
     if (!isNaN(cap) && cap > 0) {
       if (cap <= now) rows.unshift(R(2, "Full", "already at or past " + ByteSize(cap), ""));
-      else { var mo = 0; while (after(mo) < cap && mo <= 1200) mo++; var warn = 0; while (after(warn) < cap * 0.8 && warn <= 1200) warn++; var when = function (k) { return k <= 1 ? "within a month" : k < 24 ? k + " months" : F(k / 12, "0.#") + " years"; };
+      else { var mo = 0; while (after(mo) < cap && mo <= 1200) mo++; var warn = 0; while (after(warn) < cap * 0.8 && warn <= 1200) warn++; var when = function (k) { return k <= 1 ? "a month or less" : k < 24 ? k + " months" : F(k / 12, "0.#") + " years"; };
         rows.unshift(R(mo <= 6 ? 2 : mo <= 18 ? 1 : 0, "Full in", mo > 1200 ? (gv === 0 ? "never - it isn't growing" : "over 100 years") : when(mo) + " · 80% in " + when(warn), "Order more at 80% - buying, shipping and migrating takes months.")); }
     }
     return rows;
   }
   function Stream(resText, codecText, upText) {
     var r = String(resText || "").toLowerCase(), m = /(\d{3,4})\s*p\s*(\d{2,3})?/.exec(r), h, fps;
-    if (r.indexOf("8k") >= 0 || r.indexOf("4320") >= 0) h = 4320; else if (r.indexOf("4k") >= 0 || r.indexOf("2160") >= 0) h = 2160; /* hunters11 L-5 */ else if (r.indexOf("1440") >= 0 || r.indexOf("2k") >= 0) h = 1440; else if (m) h = +m[1]; else return Need("Resolution", "type e.g. 1080p60, 720p30 or 4k60");
+    if (/(^|[^0-9])(8k|4320)/.test(r)) h = 4320; else if (/(^|[^0-9])(4k|2160)/.test(r)) h = 2160; /* hunters11 L-5 */ else if (/(^|[^0-9])(1440|2k)/.test(r)) h = 1440; else if (m && !/[0-9]k/.test(r)) h = +m[1]; else return Need("Resolution", "type e.g. 1080p60, 720p30 or 4k60");
     var fm = /p\s*(\d{1,3})|(\d{1,3})\s*fps|[248]k\s*(\d{1,3})/.exec(r); fps = fm ? +(fm[1] || fm[2] || fm[3]) : 30;
     if (h < 240 || h > 4320) return Need("Resolution", "type e.g. 1080p60");
     if (fps < 10 || fps > 240) return Need("Frame rate", "10 to 240 fps - e.g. 1080p60");
@@ -486,7 +540,7 @@
       R(3, "Upload you need", "at least " + Bits(total * 1.5) + " - 50% headroom so the stream doesn't drop when someone else uploads", ""),
       R(3, "Data", ByteSize(total / 8 * 3600) + " an hour · " + ByteSize(total / 8 * 3600 * 4) + " for a 4-hour stream or recording", "")];
     if (odd) rows.splice(1, 0, R(1, "Codec", "\"" + String(codecText).trim() + "\" isn't one I know - shown as H.264 (AV1, HEVC and VP9 need less)", ""));
-    var up = Speed(upText);
+    var up = Speed(upText); if (!blank(upText) && isNaN(up)) rows.splice(1, 0, R(1, "Your upload", "\"" + String(upText).trim() + "\" isn't a speed - type e.g. 20 Mbps", ""));
     if (up === 0) rows.splice(1, 0, R(2, "Your upload", "none - the stream can't start", "Run the speed test for your real upload."));   /* FRESH-074 */
     if (!isNaN(up) && up > 0) rows.splice(1, 0, R(up < total * 1.5 ? (up < total ? 2 : 1) : 0, "Your upload", Bits(up) + (up < total ? " - too slow; drop to " + (h > 720 ? "720p" : "a lower frame rate") : up < total * 1.5 ? " - just about; no headroom" : " - plenty"), "Run the speed test for your real upload."));
     return rows;
@@ -563,11 +617,15 @@
     if (ts < 1 || ts > max) return Need("Timeslots", "1 to " + max + " on " + (e1 ? "an E1" : "a T1"));
     var rows = [R(0, "Bandwidth", I(ts * 64) + " kbps for " + ts + " timeslot" + (ts === 1 ? "" : "s"), "Each timeslot (DS0) is 8 bits × 8000 frames a second = 64 kbps."), R(3, "The line", e1 ? "2,048 kbps: 32 × 64k - slot 0 is framing, slot 16 usually signalling, 30 for voice" : "1,544 kbps: 24 × 64k + 8k framing bit", "")];
     if (t1) rows.push(R(3, "Robbed-bit", I(ts * 56) + " kbps if the line steals a bit for signalling (56k per slot)", ""));
-    rows.push(R(3, "Calls", ts + " uncompressed G.711 calls" + (e1 && ts === 31 ? " (if slot 16 isn't signalling)" : ""), ""));
+    rows.push(R(3, "Calls", ts + " uncompressed G.711 call" + (ts === 1 ? "" : "s") + (e1 && ts === 31 ? " (if slot 16 isn't signalling)" : ""), ""));
     return rows;
   }
   function JitterBuf(pdvText, ptimeText, codecText) {
     var pd = anyNums(pdvText); if (!pd.length) return Need("Delay variation", "type e.g. 30 ms, or the measured range 20-70 ms");
+    var tj = /^\s*([0-9]{1,3}),([0-9]{2})(?![0-9])\s*[a-zµμ]*\s*$/i.exec(pdvText || "");
+    if (tj && +tj[2] > +tj[1] && tj[1].length > 1) return Need("Delay variation", Said(pdvText) + " could be one number or a range - type " + tj[1] + "." + tj[2] + " ms, or " + tj[1] + "-" + tj[2] + " ms");
+    var ts3 = /^\s*([1-9][0-9]{0,2}) ([0-9]{3}(?:[.,][0-9]+)?)\s*[a-zµμ]*\s*$/i.exec(pdvText || "");
+    if (ts3) return Need("Delay variation", Said(pdvText) + " could be one number or a range - type " + ts3[1] + ts3[2].replace(",", ".") + " ms, or " + ts3[1] + "-" + ts3[2].replace(",", ".") + " ms");
     if (pd.length > 2) return Need("Delay variation", "one number, or a range of two - e.g. 30 ms, or 20-70 ms");
     if (pd.some(function (x) { return x < 0; })) return Need("Delay variation", "can't be negative - e.g. 30 ms, or 20-70 ms");   /* FRESH-028 */
     /* the unit counts: ms (or none), s or µs - one for both ends, or one each */
@@ -581,7 +639,7 @@
     pt = rnd(pt, 6);
     var buf = Math.ceil(pdv * 1.5 / pt) * pt; if (buf < pt) buf = pt;
     var c = String(codecText || "").toLowerCase(), cd = c.indexOf("729") >= 0 ? 25 : c.indexOf("opus") >= 0 ? 26.5 : 1, known = c.trim() === "" || c.indexOf("729") >= 0 || c.indexOf("opus") >= 0 || c.indexOf("711") >= 0 || c.indexOf("pcm") >= 0, net = pd.length >= 2 ? Math.min(pd[0], pd[1]) : 40, m2e = cd + pt + net + buf;
-    return [R(0, "Buffer", F(buf, "0.##") + " ms (" + F(buf / pt, "0") + " packets of " + F(pt, "0.##") + " ms)", "About 1.5 × the delay variation, rounded up to whole packets - big enough that late packets still play."),
+    return [R(0, "Buffer", F(buf, "0.##") + " ms (" + F(buf / pt, "0") + (F(buf / pt, "0") === "1" ? " packet of " : " packets of ") + F(pt, "0.##") + " ms)", "About 1.5 × the delay variation, rounded up to whole packets - big enough that late packets still play."),
       R(m2e > 400 ? 2 : m2e > 150 ? 1 : 0, "Mouth to ear", "about " + F(m2e, "0") + " ms" + (m2e > 400 ? " - people will talk over each other" : m2e > 150 ? " - noticeable; ITU G.114 says keep under 150 ms" : " - fine"), "Codec + packet time + network delay" + (pd.length < 2 ? " (40 ms assumed)" : "") + " + buffer." + (known ? "" : " The delay of " + String(codecText).trim() + " isn't in my table - 1 ms assumed; most compressed codecs add 20-40 ms.")),   /* FRESH-052 */
       R(3, "Packet time", F(pt, "0.##") + " ms (" + ptHow + ")", ""),
       R(3, "Too small", "packets that arrive later than the buffer are dropped - choppy audio even with 0% network loss", "")];
@@ -599,7 +657,7 @@
     var x = n.replace(/[ \u00A0\u202F]/g, ""), ex = "", em = /[eE][+-]?\d+$/.exec(x); if (em) { ex = em[0]; x = x.slice(0, em.index); }
     var lc = x.lastIndexOf(","), ld = x.lastIndexOf(".");
     if (lc >= 0 && ld >= 0) x = lc > ld ? x.replace(/\./g, "").replace(",", ".") : x.replace(/,/g, "");
-    else if (lc >= 0) x = /^\d{1,3}(,\d{3})+$/.test(x) ? x.replace(/,/g, "") : x.replace(",", ".");
+    else if (lc >= 0) x = /^[1-9]\d{0,2}(,\d{3})+$/.test(x) ? x.replace(/,/g, "") : x.replace(",", ".");
     else if (ld >= 0 && x.indexOf(".") !== ld) x = x.replace(/\./g, "");
     var v = parseFloat(x + ex); return !isFinite(v) ? NaN : s1 === "-" || s2 === "-" ? -v : v;
   }
@@ -641,10 +699,17 @@
     if (flats > 1) o.err = "one flat fee and/or one percentage - e.g. 9.99, 0.5%, or 9.99 + 0.5%";
     return o;
   }
-  function MList(t) {   /* a list: every entry has to read - a bad one is named, never dropped, so two lists stay paired */
-    var o = { r: [], err: null }; t = String(t == null ? "" : t).trim().replace(/[,;]+$/, "").trim(); if (!t) return o;
-    if (t.length > 2000) { o.err = "too long - up to 100 entries"; return o; }
-    var parts = t.indexOf(";") >= 0 ? t.split(";") : /\s/.test(t) ? t.split(/\s*,\s+|\s+/) : !isNaN(P(t)) ? [t] : t.split(",");
+  /* a list as the lists it can be, as on the PC: "50,45" is one number or two entries; the caller takes the one that fits the other box, or asks */
+  function MLists(t) {
+    t = String(t == null ? "" : t).trim().replace(/[,;]+$/, "").trim(); if (!t) return [[]];
+    var semi = t.indexOf(";") >= 0, sp = /\s/.test(t), r = [], a = (semi ? t.split(";") : sp ? t.split(/\s*,\s+|\s+/) : [t]).map(Grouped), b = semi ? a : t.split(/[\s,]+/);
+    if (a.every(function (x) { return !isNaN(P(x)); })) r.push(a);
+    if (b.length !== a.length && b.every(function (x) { return /^[$€£]?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(x) && P(x) > 0; })) r.push(b);
+    if (!r.length) r.push(sp || semi ? a : t.split(","));
+    return r;
+  }
+  function MList(parts) {   /* every entry has to read - a bad one is named, never dropped, so two lists stay paired */
+    var o = { r: [], err: null };
     if (parts.length > 100) { o.err = "up to 100 entries"; return o; }
     for (var i = 0; i < parts.length; i++) { var v = P(parts[i]);
       if (isNaN(v)) { o.err = "entry " + (i + 1) + " (\"" + MClip(parts[i]) + "\") isn't a number - every entry has to read, e.g. 50, 45, 40"; return o; }
@@ -654,6 +719,7 @@
   function M(v) { return (v < 0 ? "-$" : "$") + F(Math.abs(v), Math.abs(v) >= 1000 ? "N0" : "N2"); }
   function Mp(v) { var a = Math.abs(v); return (v < 0 ? "-$" : "$") + F(a, a >= 1 || v === 0 ? "N2" : Small(a, 2)); }   /* a price: cents at any size, more digits under a dollar */
   function Small(v, least) { var d = Math.min(12, Math.max(least, 3 - Math.floor(Math.log10(Math.abs(v))))); return "0." + "0".repeat(least) + "#".repeat(d - least); }
+  function Qty(v) { return F(v, "#,##0.########"); }   /* 0.4 shares, never "0" */
   function Pc(v) { return (v > 0 ? "+" : "") + F(v, "0.##") + "%"; }
   var Edu = "The numbers only - not advice.", MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function dayStr(d) { d = d instanceof Date ? d : new Date(d); return d.getDate() + " " + MON[d.getMonth()]; }
@@ -701,17 +767,23 @@
       R(pos > acc ? 1 : 3, "Position", M(pos) + " = " + F(pos / acc * 100, "0") + "% of the account" + (pos > acc ? " - more than you have (borrowed money)" : ""), "A stop isn't guaranteed: a price that jumps (gaps) can skip right past it.")];
   }
   function AvgCost(pricesText, sharesText) {
-    var pl = MList(pricesText), nl = MList(sharesText), p = pl.r, n = nl.r; if (pl.err) return Need("Prices", pl.err); if (nl.err) return Need("Shares", nl.err);
+    if (String(pricesText || "").length > 2000 || String(sharesText || "").length > 2000) return Need("Prices and shares", "too long - up to 100 entries");
+    var pr = MLists(pricesText), sr = MLists(sharesText), fit = [], notes = [], w; pr.forEach(function (x) { sr.forEach(function (y) { if (!y.length || x.length === y.length) fit.push([x, y]); }); });
+    if (fit.length > 1) return Need("Prices", Said(pricesText) + " could be " + pr[0].length + " price" + (pr[0].length === 1 ? "" : "s") + " or " + pr[1].length + " - type decimals with a dot, and a space after each comma of a list");
+    var pp = fit.length ? fit[0][0] : pr[0], np = fit.length ? fit[0][1] : sr[0];
+    for (var a = 0; a < pp.length; a++) if ((w = Unsure("p", pp[a], notes))) return Need("Prices", w);
+    for (a = 0; a < np.length; a++) if ((w = Unsure("n", np[a], notes))) return Need("Shares", w);
+    var pl = MList(pp), nl = MList(np), p = pl.r, n = nl.r; if (pl.err) return Need("Prices", pl.err); if (nl.err) return Need("Shares", nl.err);
     if (!p.length) return Need("Prices", "type the prices you bought at, e.g. 50, 45, 40");
     if (!n.length) n = p.map(function () { return 1; });
-    if (n.length !== p.length) return Need("Shares", p.length + " prices but " + n.length + " share counts - one count for each price");   /* FRESH-032 */
+    if (n.length !== p.length) return Need("Shares", p.length + (p.length === 1 ? " price but " : " prices but ") + n.length + (n.length === 1 ? " share count" : " share counts") + " - one count for each price");   /* FRESH-032 */
     if (p.some(function (z) { return z <= 0; })) return Need("Prices", "above 0");
     if (n.some(function (z) { return z <= 0; })) return Need("Shares", "more than 0 each time - a sale isn't a buy");   /* FRESH-079 */
     var k = p.length, tot = 0, sh = 0; for (var i = 0; i < k; i++) { tot += p[i] * n[i]; sh += n[i]; }
     if (sh <= 0) return Need("Shares", "type how many each time");
     if (!MFine(tot, sh, tot / sh)) return Need("Prices and shares", "too big to work out");
     var pk = p.slice(0, k);
-    return [R(0, "Average cost", Mp(tot / sh) + " a share", k + " buys, " + F(sh, "N0") + " shares, " + M(tot) + " in all. " + Edu), R(3, "Lowest and highest", Mp(Math.min.apply(null, pk)) + " - " + Mp(Math.max.apply(null, pk)), "")];
+    return ReadAs([R(0, "Average cost", Mp(tot / sh) + " a share", k + (k === 1 ? " buy, " : " buys, ") + Qty(sh) + (Qty(sh) === "1" ? " share, " : " shares, ") + M(tot) + " in all. " + Edu), R(3, "Lowest and highest", Mp(Math.min.apply(null, pk)) + " - " + Mp(Math.max.apply(null, pk)), "")], notes);
   }
   function CompoundCalc(startText, monthlyText, rateText, yearsText) {
     var bad = MUnread("Start with", startText, "Add each month", monthlyText, "Rate", rateText, "Years", yearsText); if (bad) return bad;
@@ -721,9 +793,10 @@
     if (!Whole(y)) return Need("Years", "whole years, 1 to 60");   /* FRESH-033 */
     if (r <= -100) return Need("Rate", "has to be more than -100% a year");   /* FRESH-080 */
     var yi = Math.trunc(y), bal = s, rr = r / 100 / 12; for (var yy = 1; yy <= yi; yy++) for (var mm = 0; mm < 12; mm++) bal = bal * (1 + rr) + m;
+    if (!MFine(bal)) return Need("Rate", "at " + F(r, "0.##") + "% a year the result is too big to show - try a realistic rate (stocks have averaged under 10%)");
     var put = s + m * 12 * yi;
-    return [R(0, "After " + yi + " years", M(bal), "You put in " + M(put) + "; growth " + M(bal - put) + ". A steady " + F(r, "0.##") + "% a year is an assumption - real returns go up and down. " + Edu),
-      R(3, "Doubles about every", r > 0 ? F(72 / r, "0.#") + " years (rule of 72)" : "-", "")];
+    return [R(0, "After " + yi + (yi === 1 ? " year" : " years"), M(bal), "You put in " + M(put) + "; growth " + M(bal - put) + ". A steady " + F(r, "0.##") + "% a year is an assumption - real returns go up and down. " + Edu),
+      R(3, "Doubles about every", r > 0 ? F(72 / r, "0.#") + (F(72 / r, "0.#") === "1" ? " year" : " years") + " (rule of 72)" : "-", "")];
   }
   function PctBack(pctText) {
     var bad = MUnread("Change", pctText); if (bad) return bad;
@@ -820,7 +893,7 @@
     if (isNaN(lerp)) lerp = 2;
     if (ping < 0) return Need("Ping", "can't be negative"); if (lerp < 0) return Need("Interpolation", "0 or more ticks");   /* FRESH-038/082 */
     var tms = 1000 / tick, late = ping / 2 + lerp * tms; if (!MFine(tms, late, late / tms)) return Need("Tick rate and ping", "too big to work out");
-    return [R(late < 100 ? 0 : late < 160 ? 1 : 2, "You see the game", F(late, "0") + " ms late = " + F(late / tms, "0.#") + " ticks behind", "Half your ping (the update travelling to you) + " + F(lerp, "0.#") + " ticks of smoothing (interpolation) the game adds on purpose."),
+    return [R(late < 100 ? 0 : late < 160 ? 1 : 2, "You see the game", F(late, "0") + " ms late = " + F(late / tms, "0.#") + (F(late / tms, "0.#") === "1" ? " tick behind" : " ticks behind"), "Half your ping (the update travelling to you) + " + F(lerp, "0.#") + (F(lerp, "0.#") === "1" ? " tick of" : " ticks of") + " smoothing (interpolation) the game adds on purpose."),
       R(3, "One tick", F(tms, "0.#") + " ms at " + F(tick, "0") + " Hz", "Lag compensation rewinds the server about your ping when you shoot - that's why you can be hit behind a wall.")];
   }
 
@@ -912,5 +985,5 @@
     fn: { Stack: Stack, Vlsm: Vlsm, Bandwidth: Bandwidth, Number: Number_, Wildcard: Wildcard, V6Split: V6Split, Bdp: Bdp, Cellular: Cellular, WifiRate: WifiRate, LinkBudget: LinkBudget, Raid: Raid, Backup: Backup, Ups: Ups, Sla: Sla, Growth: Growth,
       Stream: Stream, DataUse: DataUse, Plan: Plan, Units: Units, Tdm: Tdm, JitterBuf: JitterBuf, FxConv: FxConv, Pnl: Pnl, PosSize: PosSize, AvgCost: AvgCost, CompoundCalc: CompoundCalc, PctBack: PctBack, TradeLat: TradeLat,
       ComConv: ComConv, FuturesCalc: FuturesCalc, PerUnit: PerUnit, TickRate: TickRate, Subnet: Subnet } };
-  Object.keys(C.fn).forEach(function (k) { C.fn[k] = Door(C.fn[k]); });
+  Object.keys(C.fn).forEach(function (k) { C.fn[k] = Door(k, C.fn[k]); });
 })();

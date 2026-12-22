@@ -188,7 +188,8 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 // ---- the checkup's locks (21 Dec, Adeeb: the ring is the Checkup's own - here only the count, beside the title)
-                var box = new RectangleF(x, y, w, 172 * S); Kit.Box(g, box, 14 * S);
+                int lockCols = w - 36 * S > 620 * S ? 4 : w - 36 * S > 420 * S ? 3 : 2, lockRows = d == null ? 3 : (SecLocks.Length + lockCols - 1) / lockCols;   /* Rosa 7: a narrow window has more rows - the link below was drawn over the last one */
+                var box = new RectangleF(x, y, w, (172 + Math.Max(0, lockRows - 3) * 32) * S); Kit.Box(g, box, 14 * S);
                 float lx = box.X + 18 * S, lw = box.Right - 18 * S - lx, ly = box.Y + 16 * S;
                 string lt = L.T("Windows' locks"); Txt(g, lt, Draw.fBodyB, sub, lx, ly);
                 if (d != null) { string nn = d.Locks.Count(v => v == 0) + "/" + d.Locks.Length + " " + L.T("locks fine"); Txt(g, nn, Draw.fSmall, muted, lx + g.MeasureString(lt, Draw.fBodyB).Width + 10 * S, ly); }
@@ -200,7 +201,7 @@ namespace AdeeboMeter
                 ly += 28 * S;
                 if (d != null)
                 {
-                    int cols = lw > 620 * S ? 4 : lw > 420 * S ? 3 : 2; float cg = 6 * S, chw = (lw - (cols - 1) * cg) / cols, chh = 26 * S;
+                    int cols = lockCols; float cg = 6 * S, chw = (lw - (cols - 1) * cg) / cols, chh = 26 * S;
                     for (int i = 0; i < SecLocks.Length; i++)
                     {
                         var r = new RectangleF(lx + (i % cols) * (chw + cg), ly + (i / cols) * (chh + cg), chw, chh); int lv = d.Locks[i];
@@ -227,7 +228,7 @@ namespace AdeeboMeter
                 MsLabel(g, "clock", L.T("What changed in 24 hours"), cl.X + 16 * S, cl.Y + 14 * S);
                 float ry = cl.Y + 44 * S;
                 if (!Cfg.SecWatch) MsLink(g, secviewCanvas, L.T("Watch my security is off - turn it on") + " ›", cl.X + 16 * S, ry + 8 * S, delegate { OpenSettingsAt("History & data"); });
-                else if (shown == 0) Txt(g, msVer < 0 ? L.T("Reading...") : L.T("Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone."), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
+                else if (shown == 0) Txt(g, msVer < 0 ? L.T("Reading...") : SecWatch.FirstSeen("base|start") > DateTime.Now.AddHours(-24) || SecWatch.FirstSeen("base|start") == DateTime.MinValue ? L.T("It started watching less than a day ago. Changes from now on show here.") : L.T("Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone."), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
                 foreach (var e in ch.Take(shown))
                 {
                     var rr2 = new RectangleF(cl.X + 10 * S, ry, cl.Width - 20 * S, rowH - 4 * S);

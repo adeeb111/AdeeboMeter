@@ -46,9 +46,9 @@ namespace AdeeboMeter
         public double DiskReadMBs = double.NaN, DiskWriteMBs = double.NaN;
         public string CFree = "";
         public NetworkInterface Primary;
-        public string Adapter = "", AdapterKind = "LAN", LinkSpeed = "", Gateway = "", DnsServer = "", IfaceId = "", Gateway6 = "";   /* Gateway6: an IPv6-only network's router (no IPv4 gateway at all) */
+        public string Adapter = "", AdapterKind = "LAN" /* until LinkRead */, LinkSpeed = "", Gateway = "", DnsServer = "", IfaceId = "", Gateway6 = "";   /* Gateway6: an IPv6-only network's router (no IPv4 gateway at all) */
         public bool VpnUp; public string VpnName = "", VpnSet = ""; public int VpnMtu, PrimaryMtu; public bool PhysUp = true;   /* VpnSet: every VPN adapter that's up (an always-on one like Tailscale hid a work VPN connecting); PhysUp: a real cable or Wi-Fi adapter is up */
-        public bool HasWifi; public int WifiSignal = -1; public string Ssid = "", WifiChannel = "";
+        DateTime linkReadAt = DateTime.MinValue; public bool LinkRead; /* 21 Dec: the adapters were read once - before that the kind isn't known (a Wi-Fi PC said "LAN - fine") */ public bool HasWifi; public int WifiSignal = -1; public string Ssid = "", WifiChannel = "";
         public bool GwEverReplied, NetEverReplied, DnsFailedLast; public int NetNeverN; /* probes in a row with no answer, on a network that has never answered */ public string Apipa = "";   /* an adapter that is up with only a 169.254 address: no answer from DHCP */
         // networks that block ping (many company and hotel networks): the internet check falls back to timing a TCP connection
         // to port 443 of the same address - opened and closed at once, nothing is sent over it
@@ -558,7 +558,7 @@ namespace AdeeboMeter
                     }
                 lock (L)
                 {
-                    Apipa = apipa;
+                    if (!LinkRead) { LinkRead = true; linkReadAt = Clock.Mono; } Apipa = apipa;
                     if (best == null || Primary == null || best.Id != Primary.Id) pRx = -1;
                     Primary = best;
                     if (best != null)
@@ -917,13 +917,13 @@ namespace AdeeboMeter
             {
                 string fn = Friendly(raw); names[pid] = fn;
                 AppStat a; if (!groups.TryGetValue(fn, out a)) { a = new AppStat { Name = fn }; groups[fn] = a; }
-                a.Count++; if (a.Pid == 0) a.Pid = pid;
+                a.Count++; if (a.Count == 1) a.NoCpu = true; if (a.Pid == 0) a.Pid = pid;
                 a.Mem += ws;
-                if (t.HasValue) { cur[pid] = t.Value; TimeSpan pt; if (el > 0 && lastCpu.TryGetValue(pid, out pt)) a.Cpu += Math.Max(0, (t.Value - pt).TotalSeconds / el / Cores * 100); }
+                if (t.HasValue) { cur[pid] = t.Value; TimeSpan pt; if (el > 0 && lastCpu.TryGetValue(pid, out pt)) { a.NoCpu = false; a.Cpu += Math.Max(0, (t.Value - pt).TotalSeconds / el / Cores * 100); } }
             };
             // 2 Dec: one list from Windows, nothing opened (ProcSnap); Process only where that list isn't available
             var all = ProcSnap.Take();
-            if (all != null) { foreach (var p in all) if (p.Pid != 0) one(p.Pid, p.Name, p.WorkingSet, p.Cpu); }
+            if (all != null) { foreach (var p in all) if (p.Pid != 0) one(p.Pid, p.Name, p.Mem, p.Cpu); }
             else
                 foreach (var p in Process.GetProcesses())
                 {
@@ -1075,11 +1075,12 @@ namespace AdeeboMeter
         public List<AppStat> TopApps(bool byCpu, int n, bool closableOnly)
         {
             List<AppStat> apps; lock (L) apps = Apps;
-            return apps.Where(a => a.Name != "Idle" && (!closableOnly || !notClosable.Contains(a.Name)))
+            return apps.Where(a => a.Name != "Idle" && a.Name != "Memory Compression" && (!closableOnly || !notClosable.Contains(a.Name) && !Culprit.IsWindows(a.Name)))
                        .OrderByDescending(a => byCpu ? a.Cpu : a.Mem).Take(n).ToList();
         }
         static readonly HashSet<string> notClosable = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Idle", "System", "Registry", "Memory Compression", "svchost", "Defender", "csrss", "dwm", "Explorer", "lsass", "AdeeboMeter", "smss", "wininit", "services", "MsSense", "SearchHost", "Secure System", "MsMpEng" };
 
+        public volatile Culprit.Pick Busiest;   /* who keeps the processor busy, made with every verdict (Culprit) */
         void Judge()
         {
             double cpu = Cpu.Avg(10), mem = Mem.Avg(10), com = Commit.Avg(10), disk = Disk.Avg(10);
@@ -1135,9 +1136,10 @@ namespace AdeeboMeter
             path = new[] { pc, link, isp, dn, inet };
             tcpOnlyNow = tcpOnly && inet == 3 && link < 2; proxiedNow = proxied && !netEver && inet == 3;
 
-            var top = TopApps(false, 2, true); var topC = TopApps(true, 1, true);
-            string t1 = top.Count > 0 ? top[0].Name + " (" + Draw.MemStr(top[0].Mem) + ")" : "your apps", t2 = top.Count > 1 ? top[1].Name : "";
-            string hogs = t1 + (t2 != "" ? " and " + t2 : ""), hogsT = top.Count == 0 ? AdeeboMeter.L.T("Your apps") : t2 == "" ? AdeeboMeter.L.Iso(t1) : AdeeboMeter.L.F("{0} and {1}", t1, t2);   /* hogs: the buddy's English line; hogsT: the plain one, in your language */
+            var top = TopApps(false, 2, false); var topShut = TopApps(false, 2, true); List<AppStat> appsNow; lock (L) appsNow = Apps; var busiest = Culprit.Of(appsNow, cpu); Busiest = busiest;   /* 21 Dec (Ines): who really uses the most, Windows' own parts too, by their plain names; topShut: the ones you can close */
+            Func<List<AppStat>, string> two = l => l.Count == 0 ? AdeeboMeter.L.T("Your apps") : l.Count == 1 ? AdeeboMeter.L.Iso(Culprit.Said(l[0].Name) + " (" + Draw.MemStr(l[0].Mem) + ")") : AdeeboMeter.L.F("{0} and {1}", Culprit.Said(l[0].Name) + " (" + Draw.MemStr(l[0].Mem) + ")", Culprit.Said(l[1].Name));
+            string t1 = top.Count > 0 ? Culprit.English(top[0].Name) + " (" + Draw.MemStr(top[0].Mem) + ")" : "your apps", t2 = top.Count > 1 ? Culprit.English(top[1].Name) : "";
+            string hogs = t1 + (t2 != "" ? " and " + t2 : ""), hogsT = two(top);   /* hogs: the buddy's English line; hogsT: the plain one, in your language */
             string linkName = hasWifi ? "Wi-Fi" : AdeeboMeter.L.T("local network");   /* 24 Nov: the status sentences are templates, so they translate */
             waiting = false;
             if (joining) Set(0, Voice.P("Just woke up - waiting for Windows to join the network.", "Starting - waiting for Windows to join the network."));
@@ -1147,7 +1149,7 @@ namespace AdeeboMeter
             else if (link == 2 && double.IsNaN(gw)) Set(2, AdeeboMeter.L.F("Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause.", linkName));
             else if (link == 2) Set(2, Voice.Red("Found it: your " + linkName + " is dragging (gateway " + Draw.Fmt(gw, "0", " ms") + "). The PC is innocent.", AdeeboMeter.L.F("Your {0} is slow to answer ({1}). The PC is not the cause.", linkName, Draw.Fmt(gw, "0", " ms"))));
             else if (pc == 2 && memLv == 2) Set(2, Voice.Red("Your PC is cooked, boss - memory is full (" + mem.ToString("0", CultureInfo.CurrentCulture) + "%), so Windows keeps swapping programs to the disk. " + hogs + " are the hungry ones.", AdeeboMeter.L.F("This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT)));
-            else if (pc == 2) Set(2, Voice.Red("CPU is running a marathon (" + cpu.ToString("0", CultureInfo.CurrentCulture) + "%). " + (topC.Count > 0 ? topC[0].Name : "Something") + " is doing the running.", AdeeboMeter.L.F("This PC is busy - the processor is at {0}%. {1} uses the most.", cpu.ToString("0", CultureInfo.CurrentCulture), topC.Count > 0 ? topC[0].Name : AdeeboMeter.L.T("An app"))));
+            else if (pc == 2) Set(2, Voice.Red(Culprit.Buddy(cpu, busiest), Culprit.Headline(cpu, busiest)));
             else if (call && (jit > 30 || loss > 2)) Set(1, string.Format(Voice.P("Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.", "Calls may stutter - jitter is {0}. Turn video off if it does."), Draw.Fmt(jit, "0", " ms")));
             else if (inet == 2 && !netEver) Set(2, Voice.Red("The internet isn't answering at all - your router is fine, so it's the line or your provider.", "The internet isn't answering (your router does) - the line or the provider."));
             else if (isp == 2 || inet == 2) Set(2, Voice.Red("Not you, not your PC - the internet past your router" + (vpn ? " / VPN" : "") + " is having a bad day.", AdeeboMeter.L.F(vpn ? "The internet past your router / VPN is slow. Your PC and {0} are fine." : "The internet past your router is slow. Your PC and {0} are fine.", linkName)));
@@ -1157,7 +1159,7 @@ namespace AdeeboMeter
             else if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.", apipaNow));
             else if ((memCalm && link != 1 && isp != 1 && dn != 1 && inet != 1) || (pc == 1 && memHigh && cpuLv == 0))   /* calm memory never hides a slow network */
             {
-                if (memCalm) Set(0, AdeeboMeter.L.F("Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT));   /* 19 Dec (T1-7): the reading now, not minutes the state doesn't really count */
+                if (memCalm) Set(0, AdeeboMeter.L.F("Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.", mem.ToString("0", CultureInfo.CurrentCulture), two(topShut)));   /* 19 Dec (T1-7): the reading now, not minutes the state doesn't really count */
                 else Set(1, AdeeboMeter.L.F("Memory is nearly full ({0}%) but Windows is coping - {1} use the most.", mem.ToString("0", CultureInfo.CurrentCulture), hogsT));
             }
             else if (pc == 1) Set(1, Voice.P("Busy, but holding. Maybe don't open another big app just yet.", "Busy but fine. Avoid opening big apps for now."));
@@ -1262,7 +1264,7 @@ namespace AdeeboMeter
         public volatile int GwSecNow = 2, NetSecNow = 5;
         public DateTime GwAt; public DateTime NetAt { get { return netAt; } }   /* steady-clock time of the newest router / internet sample (old after sleep) */
 
-        Snap BuildSnap()
+        internal Snap BuildSnap()
         {
             var s = new Snap { Level = level, Headline = headline ?? AdeeboMeter.L.T("Waking up... give me ten seconds, boss."), Flow = flow, Countdown = countdown, Path = path, Hint = hint, Recent = Events.Recent(3) };
             s.Waiting = waiting && level == 0; s.Offline = offlineNow;
@@ -1285,7 +1287,10 @@ namespace AdeeboMeter
             s.Ping = net; s.Jitter = jit; s.LossPct = loss; s.DnsMs = dns; s.GwMs = gw; s.NetHist = NetPing.Values(60);
             s.GwSteady = Ring.Middle(GwPing.Values(5)); s.PingSteady = Ring.Middle(NetPing.Values(5)); s.DnsSteady = Ring.Middle(Dns.Values(5)); s.CpuSteady = Ring.Middle(Cpu.Values(5));
             s.LossSteady = double.IsNaN(loss) ? double.NaN : Loss.Avg(30) * 100;
-            s.PathLabel = new[] { "PC", hasWifi ? "Wi-Fi" : "LAN", vpn ? "VPN" : "ISP", "DNS", "Internet" };
+            string kindNow; bool linkRead, fresh; lock (L) { kindNow = AdapterKind; linkRead = LinkRead; fresh = (Clock.Mono - linkReadAt).TotalSeconds < 30; }   /* fresh: with the Wi-Fi reading off it never answers - don't wait for it for good */
+            s.LinkWait = !hasWifi && (!linkRead || kindNow == "Wi-Fi" && fresh); s.Busiest = Busiest;   /* on Wi-Fi, but its radio isn't read yet: checking, never a cable that is fine */
+            if (s.LinkWait && s.Path != null && s.Path.Length > 1 && s.Path[1] == 0) { s.Path = (int[])s.Path.Clone(); s.Path[1] = 3; }
+            s.PathLabel = new[] { "PC", hasWifi || kindNow == "Wi-Fi" ? "Wi-Fi" : linkRead ? "LAN" : "Network", vpn ? "VPN" : "ISP", "DNS", "Internet" };
             string[] word = { "OK", "Slow", "Problem here", "Unknown" };
             s.PathMain = new[]
             {
@@ -1313,7 +1318,7 @@ namespace AdeeboMeter
             }
             lastFullSnap = Clock.Mono;
             s.TopMem = TopApps(false, 6, false); s.TopCpu = TopApps(true, 6, false);
-            Func<List<AppStat>, bool, List<string[]>> rows = delegate(List<AppStat> l, bool c) { return l.Take(3).Select(a => new[] { a.Name + (a.Count > 1 ? " (" + a.Count + ")" : ""), c ? a.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%" : Draw.MemStr(a.Mem) }).ToList(); };
+            Func<List<AppStat>, bool, List<string[]>> rows = delegate(List<AppStat> l, bool c) { return l.Take(3).Select(a => new[] { a.Name + (a.Count > 1 ? " (" + a.Count + ")" : ""), c ? a.CpuText("0") : Draw.MemStr(a.Mem) }).ToList(); };
             s.Details["cpu"] = new Detail { Title = "CPU", TopTitle = "TOP BY CPU", Top = rows(s.TopCpu, true), Note = Voice.P("Above 88% for 10 s and I start nagging.", "Above 88% for 10 s turns AdeeboMeter red."),
                 Lines = new List<string[]> { new[] { "Now", Draw.Fmt(s.Cpu, "0", "%") }, new[] { "10 s average", Draw.Fmt(Cpu.Avg(10), "0", "%") }, new[] { "10 s peak", Draw.Fmt(Cpu.Max(10), "0", "%") }, new[] { "Logical cores", Cores.ToString(CultureInfo.CurrentCulture) } } };
             s.Details["ram"] = new Detail { Title = "Memory", TopTitle = "TOP BY MEMORY", Top = rows(s.TopMem, false), Note = "Commit is the real \"can I open another app\" number.",
