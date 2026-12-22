@@ -8740,3 +8740,13 @@ pending	待确认
 "{0}" runs another script - it runs only when you press Run	"{0}" 会运行另一个脚本 - 只在你按运行时执行
 Most memory held in 30 days	30 天内占用的最多内存
 most held	最多占用
+Read {0}	读取于 {0}
+Read {0} · reading again...	读取于 {0} · 正在重新读取…
+may be out of date	可能已过时
+Pick an app below, or open one in All apps.	在下面选一个应用，或在“所有应用”中打开一个。
+running now	正在运行
+used {0} h in 30 days	30 天内用了 {0} 小时
+last used {0}	上次使用 {0}
+{0} on disk	占用磁盘 {0}
+Checked once a day while the PC is idle. Nothing is deleted for you.	每天在电脑空闲时检查一次。不会替您删除任何东西。
+Only {0} free on {1} - updates can fail when a drive is this full	{1} 仅剩 {0} 可用 - 磁盘这么满时更新可能失败

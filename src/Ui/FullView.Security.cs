@@ -99,7 +99,7 @@ namespace AdeeboMeter
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
                 }
                 secNow = ""; secAt = secVisAt = DateTime.Now;
-                try { BeginInvoke((Action)delegate { if (IsDisposed) return; secBusy = false; secRun.Text = AdeeboMeter.L.T("Check again"); secCanvas.Invalidate(); }); } catch (InvalidOperationException) { secBusy = false; }
+                try { BeginInvoke((Action)delegate { if (IsDisposed) return; secBusy = false; secRun.Text = AdeeboMeter.L.T("Check again"); secCanvas.Invalidate(); if (secviewCanvas != null && tab == "secview") secviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { secBusy = false; }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
         // 21 Dec PC test: the headline said "3 things to fix", the ring "2 to fix · 11 worth a look" and My Security's Overview

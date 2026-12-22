@@ -515,10 +515,55 @@ namespace AdeeboMeter
         public List<Ap> Aps = new List<Ap>(); public int MyChannel = -1; public string MyBand = "", MyBssid = "";
         public List<string[]> Drops = new List<string[]>(), Dhcp = new List<string[]>(), Lan = new List<string[]>(); public string DropsErr = "", DhcpErr = "";
         public DateTime At = DateTime.Now;
+        public LinkInfo.Air Air;   /* 1.1.9: the slow part this reading used - kept (the soft run's, or the page's last Refresh) or read now */
     }
 
     static class LinkInfo
     {
+        // ---------- 1.1.9 (Adeeb, 21 Dec: the same treatment for Wi-Fi info): the slow part of Your Wi-Fi - the nearby networks
+        // (netsh and a Wi-Fi scan), the driver, and Windows' diary of drops and DHCP trouble - read once and kept (PageKeep,
+        // "page:wifi"). The page's 10 s readings reuse it; only the signal, rates, addresses, traffic and router pings are read live
+        internal sealed class Air
+        {
+            public DateTime At; public string Nic = ""; public bool Wifi; public string Nets = "";
+            public List<WlanApi.Bss> Bss = new List<WlanApi.Bss>(); public string[] Drv;
+            public List<string[]> Drops = new List<string[]>(), Dhcp = new List<string[]>(); public string DropsErr = "", DhcpErr = "";
+        }
+        static NetworkInterface NicOf(Monitor m, out string kind, out string gw, out bool noGw)
+        {
+            NetworkInterface nic; lock (m.L) { nic = m.Primary; kind = m.AdapterKind; gw = m.Gateway; }
+            noGw = false;
+            if (nic == null)
+            {
+                try
+                {
+                    nic = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n))
+                        .OrderByDescending(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211).FirstOrDefault();
+                    if (nic != null) { noGw = true; kind = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "LAN"; }
+                }
+                catch { nic = null; }
+            }
+            return nic;
+        }
+        // the slow part, for the adapter in use now (null: no network at all). Reads this PC only - no ping, no lookup
+        public static Air ReadAir(Monitor m)
+        {
+            string kind, gw; bool noGw; var nic = NicOf(m, out kind, out gw, out noGw);
+            return nic == null ? null : ReadAir(nic.Id, kind == "Wi-Fi");
+        }
+        static Air ReadAir(string nicId, bool wifi)
+        {
+            var a = new Air { At = DateTime.Now, Nic = nicId ?? "", Wifi = wifi }; string de;
+            if (wifi)
+            {
+                try { a.Nets = Job.Run(Job.Netsh, "wlan show networks mode=bssid", 6000); } catch { }
+                string werr; try { a.Bss = WlanApi.List(true, out werr) ?? new List<WlanApi.Bss>(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                a.Drops = EvLog.WifiDrops(24, out de); a.DropsErr = de ?? "";
+            }
+            a.Drv = DriverInfo.Of(nicId);
+            a.Dhcp = EvLog.DhcpProblems(24, out de); a.DhcpErr = de ?? "";
+            return a;
+        }
         static string[] Row(params string[] v) { return v; }
         // 19 Dec PC review: jitter is judged from 10 answered pings or more - what Home and the call verdict use (Jitter(10));
         // fewer is "still measuring", grey, and says nothing about calls
@@ -646,31 +691,22 @@ namespace AdeeboMeter
         static string Count(long v) { return v.ToString("N0", CultureInfo.CurrentCulture); }
 
         static readonly Dictionary<string, string> lanNames = new Dictionary<string, string>(); static DateTime lanAt = DateTime.MinValue;
-        public static LinkSnap Collect(Monitor m)
+        public static LinkSnap Collect(Monitor m) { return Collect(m, null); }
+        // air: the kept slow part - used when it is this adapter's, else read now (LinkSnap.Air says which)
+        public static LinkSnap Collect(Monitor m, Air air)
         {
-            var s = new LinkSnap(); NetworkInterface nic; string kind, gw;
-            lock (m.L) { nic = m.Primary; kind = m.AdapterKind; gw = m.Gateway; }
-            bool noGw = false;
-            if (nic == null)
-            {
-                try
-                {
-                    nic = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n))
-                        .OrderByDescending(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211).FirstOrDefault();
-                    if (nic != null) { noGw = true; kind = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "LAN"; }
-                }
-                catch { nic = null; }
-            }
+            var s = new LinkSnap(); string kind, gw; bool noGw; var nic = NicOf(m, out kind, out gw, out noGw);
             if (nic == null) { s.Verdict = Voice.P("No network connection at all, boss. Plug in a cable or pick a Wi-Fi network.", "Not connected."); s.Level = 2; return s; }
             s.Wifi = kind == "Wi-Fi"; s.Adapter = nic.Description;
             int lv = 0; var notes = new List<string>(); bool unknownAir = false;
+            var a0 = air != null && air.Nic == nic.Id && air.Wifi == s.Wifi ? air : ReadAir(nic.Id, s.Wifi); s.Air = a0;
 
             // ---- radio (Wi-Fi) or cable
             if (s.Wifi)
             {
                 string iface = "", nets = "";
                 try { iface = Job.Run(Job.Netsh, "wlan show interfaces", 4000); } catch { }
-                try { nets = Job.Run(Job.Netsh, "wlan show networks mode=bssid", 6000); } catch { }
+                nets = a0.Nets ?? "";
                 if (Blocked(iface) || Blocked(nets) || m.WifiBlocked) s.LocationBlocked = true;   /* m.WifiBlocked: Windows' Wi-Fi service said so - in any language */
                 iface = ActiveBlock(iface);   /* two Wi-Fi adapters: the connected one's lines only, never a mix of both */
                 var f = Fields(iface); string v; int ch = -1, sig = -1;
@@ -708,7 +744,7 @@ namespace AdeeboMeter
                 if (ch > 0)
                 {
                     // Windows' Native Wifi API first: channel widths (the overlap below needs them), roaming helpers, exact dBm
-                    string werr; var bss = WlanApi.List(true, out werr);
+                    var bss = a0.Bss ?? new List<WlanApi.Bss>();
                     foreach (var a in s.Aps) { var m2 = bss.FirstOrDefault(x => string.Equals(x.Bssid, a.Bssid, StringComparison.OrdinalIgnoreCase)); if (m2 != null) { a.Rssi = m2.Rssi; a.Width = m2.Width; a.Sec = m2.Sec; } }
                     var me = bss.FirstOrDefault(x => string.Equals(x.Bssid, bssid, StringComparison.OrdinalIgnoreCase));
                     int myW = me != null ? me.Width : 20;   /* carry-over (100-bug #26): a wide neighbour covers more than its own channel number */
@@ -772,7 +808,7 @@ namespace AdeeboMeter
             catch (Exception e) { Program.Log("link stats: " + e.Message); statsUnread = true; }
 
             // ---- driver age
-            var drv = DriverInfo.Of(nic.Id);
+            var drv = a0.Drv;
             if (drv != null && drv[0] != "")
             {
                 double age = DriverInfo.AgeYears(drv[1]);
@@ -782,9 +818,8 @@ namespace AdeeboMeter
                 if (age >= 3) notes.Add("Driver update suggested: " + Voice.P("Your " + (s.Wifi ? "Wi-Fi" : "network") + " driver is " + age.ToString("0", CultureInfo.CurrentCulture) + (Math.Round(age) == 1 ? " year old" : " years old") + ". Old drivers are a top cause of random drops - worth an update from the laptop maker.", "Network driver is " + age.ToString("0", CultureInfo.CurrentCulture) + (Math.Round(age) == 1 ? " year old." : " years old.")));
             }
             // ---- Windows' own diary: drops and DHCP trouble in the last 24 h
-            string de;
-            if (s.Wifi) { s.Drops = EvLog.WifiDrops(24, out de); s.DropsErr = de; }
-            s.Dhcp = EvLog.DhcpProblems(24, out de); s.DhcpErr = de;
+            if (s.Wifi) { s.Drops = a0.Drops ?? new List<string[]>(); s.DropsErr = a0.DropsErr ?? ""; }
+            s.Dhcp = a0.Dhcp ?? new List<string[]>(); s.DhcpErr = a0.DhcpErr ?? "";
             int realDrops = s.Drops.Count(d => !EvLog.ByUser(d[1]));
             if (realDrops >= 3) { lv = Math.Max(lv, 1); notes.Add(Voice.P("Your Wi-Fi dropped " + realDrops + " times in the last day - the reasons are below.", realDrops + " Wi-Fi drops in 24 h.")); }
             // ---- devices on your network (the ARP table - nothing is scanned), names from your router's DNS

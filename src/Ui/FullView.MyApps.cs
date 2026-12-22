@@ -19,6 +19,8 @@ namespace AdeeboMeter
     {
         Panel passportPage, startupPage; DB passportCanvas, startupCanvas;
         Storage.App passApp; AppPassport.P pass; volatile bool passBusy; string passWant = "";
+        Dictionary<string, Bitmap> passIcons = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase); readonly HashSet<string> passIconAsked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* the tiles' icons; let go when the page closes */
+        readonly List<Tuple<RectangleF, Storage.App>> passTiles = new List<Tuple<RectangleF, Storage.App>>();   /* the tiles drawn last (the self-test) */
         List<Startup.Item> stItems; Dictionary<string, string> stSigner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); volatile bool stBusy; DateTime stAt = DateTime.MinValue;
 
         Panel[] BuildMyAppsPages()
@@ -35,13 +37,14 @@ namespace AdeeboMeter
         {
             if (passportPage == null) return;
             passportPage.Visible = tab == "passport"; startupPage.Visible = tab == "startup";
+            if (tab != "passport" && (passIcons.Count > 0 || passIconAsked.Count > 0)) PassIconsDrop();
             if (tab == "passport")
             {
                 if (appsList == null) try { AppsShown(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("passport apps: " + e.Message); }
                 if (passApp == null && passWant != "" && appsList != null) { var f = AppPassport.Find(appsList, passWant); if (f != null) { passApp = f; passWant = ""; } }
                 if (passApp != null && (pass == null || pass.App != passApp || Clock.Age(pass.At).TotalMinutes >= 5)) PassBuild();
             }
-            if (tab == "startup" && (stItems == null || Clock.Age(stAt).TotalMinutes >= 5)) StartupLoad();
+            if (tab == "startup" && stItems == null) { if (appsList == null || myAppsLoading) AppsOpen(false); else StartupLoad(); }   /* 1.1.9: kept with My apps' list (PageKeep); Check again reads it again */
         }
         // from All apps, Privacy, Start-up and any other page that names an app
         internal void OpenPassport(Storage.App a) { passApp = a; pass = null; passWant = ""; tab = "passport"; ShowTab(); SyncNav(); passportCanvas.AutoScrollPosition = Point.Empty; }
@@ -53,7 +56,8 @@ namespace AdeeboMeter
         }
         void PassBuild()
         {
-            if (passBusy || passApp == null) return; passBusy = true; var a = passApp;
+            if (passBusy || passApp == null) return; passBusy = true; var a = passApp; PageKeep.Asked("passport");
+            if (PageKeep.Testing) { passBusy = false; return; }   /* the self-test: nothing is really read */
             Task.Factory.StartNew(() =>
             {
                 AppPassport.P p = null;
@@ -73,15 +77,18 @@ namespace AdeeboMeter
             {
                 var back = MsLink(g, passportCanvas, "‹ " + L.T("All apps"), x, y, delegate { tab = "apps"; ShowTab(); SyncNav(); }); y += 28 * S;
                 var a = passApp; var p = pass != null && pass.App == a ? pass : null;
+                if (a != null) { float y0 = y; y = PassTiles(g, x, y, w, true); if (y > y0) y += 14 * S; }   /* 1.1.9: the other apps, one row - a click jumps to one */
+                if (a != null) y = KeptLine(g, passportCanvas, x, y, w, p == null ? DateTime.MinValue : p.At, passBusy, delegate { PassBuild(); });   /* 1.1.9: when it was put together, and Check again */
                 if (a == null)
                 {
-                    Txt(g, passWant != "" ? (appsList == null ? L.T("Reading your apps...") : string.Format(L.T("\"{0}\" isn't in the installed apps list."), passWant)) : L.T("Open an app in All apps to see its passport."), Draw.fBody, muted, x, y + 10 * S);
-                    Need(passportCanvas, y + 60 * S); return;
+                    Txt(g, passWant != "" ? (appsList == null ? L.T("Reading your apps...") : string.Format(L.T("\"{0}\" isn't in the installed apps list."), passWant)) : appsList != null ? L.T("Pick an app below, or open one in All apps.") : L.T("Open an app in All apps to see its passport."), Draw.fBody, muted, x, y + 10 * S);
+                    y = PassTiles(g, x, y + 44 * S, w, false);   /* 1.1.9: the apps worth a look, then the most used - a click opens its passport */
+                    Need(passportCanvas, y + 16 * S); return;
                 }
                 // ---- who it is
                 var hb = new RectangleF(x, y, w, 76 * S); Kit.Box(g, hb, 14 * S);
                 var tile = new RectangleF(hb.X + 16 * S, hb.Y + 14 * S, 48 * S, 48 * S); Theme.Fill(g, tile, 12 * S, Theme.BlueSoft);
-                Bitmap ico; if (appsIcons != null && appsIcons.TryGetValue(AppKey(a), out ico) && ico != null) Img(g, ico, tile.X + 8 * S, tile.Y + 8 * S, 32 * S, 32 * S);
+                PassIconsLoad(new[] { a }); Bitmap ico = PassIcon(a); if (ico != null) Img(g, ico, tile.X + 8 * S, tile.Y + 8 * S, 32 * S, 32 * S);
                 else { string ch = a.Name.Length > 0 ? a.Name.Substring(0, 1).ToUpperInvariant() : "?"; var cs = g.MeasureString(ch, Draw.fHead); using (var bb = new SolidBrush(Theme.BlueText)) Txt(g, ch, Draw.fHead, bb, tile.X + (tile.Width - cs.Width) / 2, tile.Y + (tile.Height - cs.Height) / 2); }
                 float tx = tile.Right + 14 * S, tw = hb.Right - tx - 16 * S;
                 Txt(g, a.Name, Draw.fHead, ink, new RectangleF(tx, hb.Y + 12 * S, tw * 0.6f, 26 * S), nowrap);
@@ -170,8 +177,147 @@ namespace AdeeboMeter
             Need(passportCanvas, y);
         }
 
+        // ================================================================== Passport: apps as tiles
+        // 1.1.9 (Adeeb, 21 Dec: "In Passport give some apps as a mid-size box so that it can be opened from there"): up to 12
+        // apps, each a box with its icon, name and one line - a problem first (red, then amber), then the most hours used in 30
+        // days, what runs now, the last used, the biggest. Only what is kept or already read: the list (PageKeep), its use
+        // (AppsUseLoad), what runs now (AppsSample). No app open: they fill the page. One open: one row above its passport.
+        //   ┌──────────────────────┐ ┌──────────────────────┐
+        //   │ [ic] Microsoft Teams │ │ [ic] Steam           │
+        //   │      Camera used ... │ │      used 12 h in 30 │
+        //   └──────────────────────┘ └──────────────────────┘
+        internal static List<Storage.App> PassPick(List<Storage.App> list, Dictionary<string, AppUse> use, ICollection<string> running, int max)
+        {
+            if (list == null || max <= 0) return new List<Storage.App>();
+            Func<Storage.App, AppUse> U = a => { AppUse u; return use != null && use.TryGetValue(AppKey(a), out u) ? u : null; };
+            return list.Where(a => a.Known > 0 || a.Install != "")   /* the list's own filter (PaintApps) */
+                .Select(a => new { a, u = U(a), run = running != null && running.Contains(AppKey(a)) })
+                .OrderByDescending(z => z.u == null ? 0 : z.u.Lv)
+                .ThenByDescending(z => z.u == null ? 0 : z.u.Hours)
+                .ThenByDescending(z => z.run)
+                .ThenByDescending(z => z.u == null ? DateTime.MinValue : z.u.Last)
+                .ThenByDescending(z => z.a.Known)
+                .ThenBy(z => z.a.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Take(max).Select(z => z.a).ToList();
+        }
+        // the tile's one line, and its level (1 amber, 2 red, 3 plain)
+        string PassTileLine(Storage.App a, AppUse u, out int lv)
+        {
+            lv = u != null && u.Lv > 0 ? u.Lv : 3;
+            if (lv != 3) return u.Why != "" ? u.Why : L.T("worth a look");
+            if (appsRun.ContainsKey(AppKey(a))) return L.T("running now");
+            if (u != null && u.Hours >= 0.1) return string.Format(L.T("used {0} h in 30 days"), u.Hours.ToString("0.#", CultureInfo.CurrentCulture));
+            if (u != null && u.Last != DateTime.MinValue) return string.Format(L.T("last used {0}"), MsWhen(u.Last));
+            return a.Known > 0 ? string.Format(L.T("{0} on disk"), Storage.Size(a.Known)) : a.Publisher;
+        }
+        // the tiles from y; strip: one row, the open app left out. Returns the y under them (y itself when there are none)
+        float PassTiles(Graphics g, float x, float y, float w, bool strip)
+        {
+            passTiles.Clear();
+            var list = appsList; if (list == null) return y;
+            var use = appsUse; var open = passApp;
+            float gap = 12 * S, th = 68 * S; int cols = Math.Max(1, (int)((w + gap) / (164 * S + gap))); float tw = (w - (cols - 1) * gap) / cols;
+            var pick = PassPick(list, use, appsRun.Keys, strip ? cols + 1 : 12).Where(z => z != open).Take(strip ? cols : 12).ToList();
+            if (pick.Count == 0) return y;
+            PassIconsLoad(pick);
+            using (var ink = new SolidBrush(Theme.Ink)) using (var letter = new SolidBrush(Theme.BlueText))
+            using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                for (int i = 0; i < pick.Count; i++)
+                {
+                    var a = pick[i]; AppUse u = null; if (use != null) use.TryGetValue(AppKey(a), out u);
+                    var r = new RectangleF(x + (i % cols) * (tw + gap), y + (i / cols) * (th + gap), tw, th); Kit.Box(g, r, 12 * S);
+                    var ic = new RectangleF(r.X + 12 * S, r.Y + (th - 40 * S) / 2, 40 * S, 40 * S); Theme.Fill(g, ic, 10 * S, Theme.BlueSoft);
+                    var bmp = PassIcon(a);
+                    if (bmp != null) Img(g, bmp, ic.X + 8 * S, ic.Y + 8 * S, 24 * S, 24 * S);
+                    else { string ch = a.Name.Length > 0 ? a.Name.Substring(0, 1).ToUpperInvariant() : "?"; var cs = g.MeasureString(ch, Draw.fBodyB); Txt(g, ch, Draw.fBodyB, letter, ic.X + (ic.Width - cs.Width) / 2, ic.Y + (ic.Height - cs.Height) / 2); }
+                    float tx = ic.Right + 10 * S, tw2 = Math.Max(10 * S, r.Right - 12 * S - tx);
+                    Txt(g, a.Name, Draw.fBodyB, ink, new RectangleF(tx, r.Y + 13 * S, tw2, 20 * S), nowrap);
+                    int lv; string line = PassTileLine(a, u, out lv);
+                    using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Muted)) Txt(g, line ?? "", Draw.fSmall, lb, new RectangleF(tx, r.Y + 36 * S, tw2, 18 * S), nowrap);
+                    var a1 = a; Act(passportCanvas, r, delegate { OpenPassport(a1); }, a.Name);
+                    passTiles.Add(Tuple.Create(r, a));
+                }
+            return y + ((pick.Count + cols - 1) / cols) * (th + gap) - gap;
+        }
+        // the tiles' icons (and the open app's): the same file My apps reads, off the window's thread, once per visit
+        Bitmap PassIcon(Storage.App a)
+        {
+            Bitmap b; string k = AppKey(a); var ai = appsIcons;
+            if (ai != null && ai.TryGetValue(k, out b) && b != null) return b;
+            return passIcons.TryGetValue(k, out b) ? b : null;
+        }
+        void PassIconsLoad(IEnumerable<Storage.App> apps)
+        {
+            if (PageKeep.Testing) return;
+            var want = apps.Where(a => a.IconFile != "" && passIconAsked.Add(AppKey(a))).Select(a => new KeyValuePair<string, string>(AppKey(a), a.IconFile)).ToList();
+            if (want.Count == 0) return; var mine = passIcons;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                var got = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in want)
+                {
+                    try { if (!System.IO.File.Exists(kv.Value)) continue; using (var ico = Icon.ExtractAssociatedIcon(kv.Value)) if (ico != null) got[kv.Key] = ico.ToBitmap(); }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* no icon: the tile shows its first letter */
+                }
+                try { BeginInvoke((Action)(() => { if (!IsDisposed && passIcons == mine) { foreach (var kv in got) mine[kv.Key] = kv.Value; if (tab == "passport" && got.Count > 0) passportCanvas.Invalidate(); } else foreach (var b in got.Values) b.Dispose(); })); }
+                catch (InvalidOperationException) { foreach (var b in got.Values) b.Dispose(); }
+            });
+        }
+        void PassIconsDrop()
+        {
+            var ic = passIcons; passIcons = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase); passIconAsked.Clear();
+            foreach (var b in ic.Values) if (b != null) b.Dispose();   /* light: the pictures go with the page */
+        }
+        // the self-test: fake kept apps - the tiles drawn, problems first, each a labelled click that opens its app; then one row
+        internal string PassTilesCheck()
+        {
+            var bad = new List<string>(); var wasList = appsList; var wasUse = appsUse; var wasApp = passApp; var wasPass = pass; string wasWant = passWant, wasTab = tab; bool wasT = PageKeep.Testing;
+            try
+            {
+                PageKeep.Testing = true;
+                var list = new List<Storage.App>(); var use = new Dictionary<string, AppUse>(StringComparer.Ordinal);
+                for (int i = 0; i < 16; i++) { var ap = new Storage.App { Name = "Test app " + i, Publisher = "Acme", Install = @"C:\Program Files\TestApp" + i, RegKb = 1024 * (i + 1) }; list.Add(ap); use[AppKey(ap)] = new AppUse { Hours = i, Last = DateTime.Now.AddDays(-i) }; }
+                use[AppKey(list[3])].Lv = 1; use[AppKey(list[3])].Why = "Test amber line"; use[AppKey(list[7])].Lv = 2;
+                appsList = list; appsUse = use; passApp = null; pass = null; passWant = "";
+                Action paint = () => { passportCanvas.Size = new Size(1100, 900); using (var b = new Bitmap(1100, 900)) passportCanvas.DrawToBitmap(b, new Rectangle(0, 0, 1100, 900)); };
+                paint();
+                var t = passTiles.ToList();
+                if (t.Count < 8 || t.Count > 12) bad.Add(t.Count + " tiles, not 8 to 12");
+                else
+                {
+                    if (t[0].Item2 != list[7] || t[1].Item2 != list[3]) bad.Add("the apps with a problem aren't first (red, then amber): " + t[0].Item2.Name + ", " + t[1].Item2.Name);
+                    if (t[2].Item2 != list[15]) bad.Add("the most used isn't next: " + t[2].Item2.Name);
+                    int amb; if (PassTileLine(list[3], use[AppKey(list[3])], out amb) != "Test amber line" || amb != 1) bad.Add("the amber tile doesn't say its problem");
+                    for (int i = 0; i < t.Count; i++) for (int j = i + 1; j < t.Count; j++) if (t[i].Item1.IntersectsWith(t[j].Item1)) bad.Add("tiles " + i + " and " + j + " overlap");
+                    List<KeyValuePair<RectangleF, Action>> al; acts.TryGetValue(passportCanvas, out al);
+                    foreach (var z in t)
+                    {
+                        var hit = al == null ? null : (Action)al.Where(kv => Math.Abs(kv.Key.X - z.Item1.X) < 1 && Math.Abs(kv.Key.Y - z.Item1.Y) < 1 && Math.Abs(kv.Key.Width - z.Item1.Width) < 1).Select(kv => kv.Value).FirstOrDefault();
+                        if (hit == null) { bad.Add(z.Item2.Name + ": no click"); continue; }
+                        if (!passportCanvas.Acc.Any(c => c.Item1 == z.Item2.Name)) bad.Add(z.Item2.Name + ": no label");
+                    }
+                    if (bad.Count == 0)
+                    {
+                        var want = t[2].Item2; var act = al.First(kv => Math.Abs(kv.Key.X - t[2].Item1.X) < 1 && Math.Abs(kv.Key.Y - t[2].Item1.Y) < 1).Value; act();
+                        if (passApp != want) bad.Add("a click didn't open " + want.Name);
+                        else
+                        {
+                            paint(); var s = passTiles.ToList();
+                            if (s.Count == 0) bad.Add("no row of apps above an open passport");
+                            else if (s.Any(z => z.Item2 == want)) bad.Add("the open app is in its own row");
+                            else if (s.Any(z => Math.Abs(z.Item1.Y - s[0].Item1.Y) > 0.5f)) bad.Add("the row above a passport is more than one row");
+                        }
+                    }
+                }
+                appsList = null; passApp = null; paint(); if (passTiles.Count != 0) bad.Add("tiles drawn with nothing kept");
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; bad.Add(e.GetType().Name + " " + e.Message); }
+            finally { appsList = wasList; appsUse = wasUse; passApp = wasApp; pass = wasPass; passWant = wasWant; PageKeep.Testing = wasT; if (tab != wasTab) { tab = wasTab; ShowTab(); } }
+            return string.Join("; ", bad);
+        }
+
         // ================================================================== All apps: last used, internet use, CPU (from what is kept)
-        internal sealed class AppUse { public DateTime Last = DateTime.MinValue; public long Net = -1; public double Cpu = double.NaN, Gpu = double.NaN; public bool Look; }
+        internal sealed class AppUse { public DateTime Last = DateTime.MinValue; public long Net = -1; public double Cpu = double.NaN, Gpu = double.NaN, Hours; public bool Look; public int Lv; public string Why = ""; }   /* Hours: used in 30 days; Lv, Why: its worst History line (Passport's tiles) */
         static volatile Dictionary<string, AppUse> appsUse; volatile bool appsUseBusy; DateTime appsUseAt = DateTime.MinValue;
         int appsInstalled = -1, appsWeek = -1, appsIdle = -1, appsLook = -1; long appsIdleBytes, appsDisk; DateTime appsSince = DateTime.Now;
         void AppsUseLoad(List<Storage.App> list)
@@ -192,13 +338,15 @@ namespace AdeeboMeter
                         string main; var exes = AppPassport.ExesOf(a, out main); var probe = new AppPassport.P { App = a, Exes = exes }; lock (gpuProbe) gpuProbe[AppKey(a)] = probe;
                         var rows = byProg.Where(gr => AppPassport.Mine(probe, gr.Key)).SelectMany(gr => gr).ToList();
                         var p = AppPassport.Make(a, exes, main, rows, data, new List<SecWatch.Sess>(), null, ev);
-                        var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Gpu = p.GpuMax, Look = p.History.Count > 0 };
+                        var u = new AppUse { Last = p.LastUsed, Net = p.Down >= 0 ? p.Down + p.Up : -1, Cpu = p.CpuAvg, Gpu = p.GpuMax, Look = p.History.Count > 0, Hours = p.Hours };
+                        var worst = p.History.OrderByDescending(e => e.Lv).ThenByDescending(e => e.T).FirstOrDefault();
+                        if (worst != null) { u.Lv = worst.Lv == 2 ? 2 : 1; string t = worst.Text ?? ""; int dash = t.IndexOf(" - ", StringComparison.Ordinal); u.Why = dash > 0 ? t.Substring(0, dash) : t; }
                         d[AppKey(a)] = u;
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps use: " + e.Message); }
                 appsUseBusy = false;
-                try { BeginInvoke((Action)delegate { if (IsDisposed) return; appsUse = d; appsUseAt = DateTime.Now; appsInstalled = 0; appsSince = since; if (tab == "apps") appsCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)delegate { if (IsDisposed) return; appsUse = d; appsUseAt = DateTime.Now; appsInstalled = 0; appsSince = since; if (tab == "apps") appsCanvas.Invalidate(); if (tab == "passport") passportCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
         // 21 Dec PC test: a session is kept only once a program is busy (10% CPU or 300 MB), so Edge open and quiet all day was
@@ -262,7 +410,8 @@ namespace AdeeboMeter
         // ================================================================== Start-up
         void StartupLoad()
         {
-            if (stBusy) return; stBusy = true;
+            if (stBusy) return; stBusy = true; PageKeep.Asked("startup"); if (startupCanvas != null) startupCanvas.Invalidate();
+            if (PageKeep.Testing) { stBusy = false; return; }
             Task.Factory.StartNew(() =>
             {
                 List<Startup.Item> l = null; var sig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -273,6 +422,7 @@ namespace AdeeboMeter
             }, TaskCreationOptions.LongRunning);
         }
         // the program's full path: a bare name ("SecurityHealthSystray.exe") is Windows' own, in System32
+        internal static string StartupFullOf(Startup.Item it) { return StartupFull(it); }
         static string StartupFull(Startup.Item it)
         {
             string p = Startup.PathOf(it.Command ?? "");
@@ -294,6 +444,7 @@ namespace AdeeboMeter
                 var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(x + w - ps.Width - 18 * S, y + 6 * S, ps.Width + 18 * S, 24 * S);
                 Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
                 y += 50 * S;
+                y = KeptLine(g, startupCanvas, x, y, w, items == null ? DateTime.MinValue : stAt, stBusy || (items == null && myAppsLoading), delegate { StartupLoad(); });   /* 1.1.9: read by the soft run with My apps - when, and Check again */
                 var card = new RectangleF(x, y, w, 46 * S + Math.Max(1, items == null ? 1 : items.Count) * 46 * S + 36 * S); Kit.Box(g, card, 14 * S);
                 MsLabel(g, "pc", L.T("What starts with Windows"), card.X + 16 * S, card.Y + 14 * S);
                 MsLink(g, startupCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 15 * S, delegate { SecFix("ms-settings:startupapps"); });

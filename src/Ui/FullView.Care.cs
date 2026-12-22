@@ -269,7 +269,7 @@ namespace AdeeboMeter
                 AccAt(careCanvas, Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
                 if (!busy)
                 {
-                    float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var bb = MkPill(g, L.T("Check again"), x + w - pw, y + 4 * S, false);
+                    float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var bb = AgainBtn(g, L.T("Check again"), x + w - pw, y + 4 * S);   /* 21 Dec: filled - "it needs to be visible" */
                     Act(careCanvas, bb, delegate { careAt = DateTime.MinValue; CareCheck(); }); AccAt(careCanvas, Tuple.Create(L.T("Check again"), Rectangle.Round(bb), (Action)delegate { careAt = DateTime.MinValue; CareCheck(); }));
                 }
                 y += ring + 22 * S;

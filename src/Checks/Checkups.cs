@@ -67,10 +67,12 @@ namespace AdeeboMeter
         {
             if (string.IsNullOrEmpty(id) || rows == null || rows.Count == 0) return;
             if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id).Concat(Sections).Concat(FullView.ReadyIds()), StringComparer.Ordinal); }   /* 19 Dec (H5-25): every tool a Ready card or chip reads is kept too */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: the checkup list could not be read, tried again on the next answer - " + e.GetType().Name); return; } }
-            if (!wanted.Contains(id) && !id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal)) return;   /* 1.1.9: Security's checks are kept the same way */
+            bool page = id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal);   /* 1.1.9 (21 Dec): a page's kept facts - one row of JSON (PageKeep.cs) */
+            if (!wanted.Contains(id) && !page && !id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal)) return;   /* 1.1.9: Security's checks are kept the same way */
+            if (page && rows.Sum(r => r.Sum(x => (x ?? "").Length)) > 600000) { Program.Log("tool memory: " + id + " too big to keep"); return; }   /* the file is read only up to 3 MB */
             lock (k)
             {
-                Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
+                Load(); mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => page ? x ?? "" : Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
                 dirty = true; System.Threading.Interlocked.Increment(ref Version);
             }
             SaveSoon();   /* review: never writes under k (a page reading an answer waited on the disk) */

@@ -187,28 +187,16 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                // ---- the checkup: the ring and the locks
+                // ---- the checkup's locks (21 Dec, Adeeb: the ring is the Checkup's own - here only the count, beside the title)
                 var box = new RectangleF(x, y, w, 172 * S); Kit.Box(g, box, 14 * S);
-                float rr = 52 * S, cx = box.X + 22 * S + rr, cy = box.Y + box.Height / 2;
-                if (d != null)
-                {
-                    var sm = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; float seg = 360f / d.Locks.Length;
-                    for (int i = 0; i < d.Locks.Length; i++)
-                        using (var p = new Pen(d.Locks[i] == 3 ? Theme.Line : Theme.Lv(d.Locks[i]), 9 * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
-                            g.DrawArc(p, cx - rr, cy - rr, 2 * rr, 2 * rr, -90 + i * seg + 5, seg - 10);
-                    g.SmoothingMode = sm;
-                    string nn = d.Locks.Count(v => v == 0) + "/" + d.Locks.Length; var ns = g.MeasureString(nn, Draw.fCardNum); Txt(g, nn, Draw.fCardNum, ink, cx - ns.Width / 2, cy - ns.Height / 2 - 6 * S);
-                    string lf = L.T("locks fine"); var ls = g.MeasureString(lf, Draw.fSmall); Txt(g, lf, Draw.fSmall, muted, cx - ls.Width / 2, cy + ns.Height / 2 - 8 * S);
-                }
-                else
-                {
-                    using (var p = new Pen(Theme.Line, 9 * S)) g.DrawEllipse(p, cx - rr, cy - rr, 2 * rr, 2 * rr);
-                    Ico(g, "shield", new RectangleF(cx - 14 * S, cy - 14 * S, 28 * S, 28 * S), Theme.Muted);
-                }
-                float lx = cx + rr + 28 * S, lw = box.Right - 18 * S - lx, ly = box.Y + 16 * S;
-                Txt(g, L.T("Windows' locks"), Draw.fBodyB, sub, lx, ly);
-                string at = d == null ? L.T("Not checked yet") : string.Format(L.T("checked {0}"), MsWhen(d.At));
-                var ats = g.MeasureString(at, Draw.fSmall); Txt(g, at, Draw.fSmall, muted, box.Right - 18 * S - ats.Width, ly + 1 * S);
+                float lx = box.X + 18 * S, lw = box.Right - 18 * S - lx, ly = box.Y + 16 * S;
+                string lt = L.T("Windows' locks"); Txt(g, lt, Draw.fBodyB, sub, lx, ly);
+                if (d != null) { string nn = d.Locks.Count(v => v == 0) + "/" + d.Locks.Length + " " + L.T("locks fine"); Txt(g, nn, Draw.fSmall, muted, lx + g.MeasureString(lt, Draw.fBodyB).Width + 10 * S, ly + 3 * S); }
+                string at = secBusy ? L.T("Reading...") : d == null ? L.T("Not checked yet") : string.Format(L.T("checked {0}"), MsWhen(d.At));
+                /* 1.1.9 (21 Dec, Adeeb: "Check again is still good but it needs to be visible"): Security's own Check again, as a button beside the time */
+                string rf = L.T("Check again"); float rfw = secBusy ? 0 : g.MeasureString(rf, Draw.fBody).Width + 28 * S;
+                if (!secBusy) { var rb = AgainBtn(g, rf, box.Right - 18 * S - rfw, ly - 6 * S); Act(secviewCanvas, rb, delegate { SecRun(null, true); secviewCanvas.Invalidate(); }, rf); }
+                var ats = g.MeasureString(at, Draw.fSmall); Txt(g, at, Draw.fSmall, muted, box.Right - 18 * S - rfw - (secBusy ? 0 : 10 * S) - ats.Width, ly + 1 * S);
                 ly += 28 * S;
                 if (d != null)
                 {
@@ -424,9 +412,9 @@ namespace AdeeboMeter
                 using (var nb = new SolidBrush(thrMsg != "" ? Theme.LvText(1) : Theme.Muted)) Txt(g, note, Draw.fSmall, nb, new RectangleF(sb.X + 46 * S, sb.Y + 31 * S, sb.Width - 200 * S, 18 * S), nowrap);
                 if (WorldThreats.Allowed)
                 {
-                    string bt = thrBusy ? L.T("Checking...") : L.T("Refresh"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(sb.Right - 16 * S - bs.Width - 28 * S, sb.Y + 12 * S, bs.Width + 28 * S, 34 * S);
-                    Theme.Fill(g, br, 10 * S, Theme.BlueSoft); using (var bb = new SolidBrush(Theme.BlueText)) Txt(g, bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (br.Height - bs.Height) / 2);
-                    if (!thrBusy) Act(worldCanvas, br, WorldRefresh, L.T("Refresh"));
+                    string bt = thrBusy ? L.T("Checking...") : L.T("Check again"); float bw2 = g.MeasureString(bt, Draw.fBody).Width + 28 * S;   /* 21 Dec (Adeeb): "Check again" everywhere, a blue box that stands out (AgainBtn) */
+                    var br = thrBusy ? MkPill(g, bt, sb.Right - 16 * S - bw2, sb.Y + 13 * S, false) : AgainBtn(g, bt, sb.Right - 16 * S - bw2, sb.Y + 13 * S);
+                    if (!thrBusy) Act(worldCanvas, br, WorldRefresh, L.T("Check again"));
                 }
                 else if (!Policy.NoOnline) MsLink(g, worldCanvas, L.T("Turn on World threat snapshot") + " ›", sb.Right - 16 * S - g.MeasureString(L.T("Turn on World threat snapshot") + " ›", Draw.fSmall).Width, sb.Y + 20 * S, delegate { OpenSettingsAt("Privacy & online lookups"); });
                 y = sb.Bottom + 14 * S;

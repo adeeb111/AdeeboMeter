@@ -89,7 +89,7 @@ namespace AdeeboMeter
         // the soft run's jobs are the Toolbox's own tools with no boxes to fill, and PC Care's cards are all among them (self-test)
         internal string SoftRunCheck()
         {
-            var tools = Tools2(); var ids = SoftRun.Jobs.Select(j => j.Id).Where(id => !id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal)).ToList();
+            var tools = Tools2(); var ids = SoftRun.Jobs.Select(j => j.Id).Where(id => !id.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal) && !id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)).ToList();   /* a page's kept facts are no tool */
             return string.Join("; ", ids.Where(id => !tools.Any(t => t.Id == id && t.Inputs.Length == 0)).Select(id => id + ": not a tool that runs by itself").Concat(CareRun.Where(c => !ids.Contains(c)).Select(c => c + ": PC Care's card isn't in the soft run")).Concat(ids.Where(id => !ToolMemory.Keeps(id)).Select(id => id + ": its answer isn't kept")));
         }
         // every group above exists in the Toolbox (self-test)

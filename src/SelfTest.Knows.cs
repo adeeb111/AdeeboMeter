@@ -82,6 +82,57 @@ namespace AdeeboMeter
                 if (!d.Waiting || d.Locks.Count(v => v == 0) != 1 || d.Locks.Count(v => v == 2) != 1 || d.Locks.Count(v => v == 3) != d.Locks.Length - 2 || d.Fix.Count != 1) bad.Add("locks: " + string.Join(",", d.Locks));
                 end(bad);
             });
+            T("kept pages: a fresh kept answer opens the page as it is; old, missing or Check again reads again", () =>
+            {
+                var bad = new List<string>(); var now = new DateTime(2026, 12, 21, 18, 0, 0);
+                if (PageKeep.Plan(now.AddHours(-3), false, false, now) != 0) bad.Add("today's");
+                if (PageKeep.Plan(now.AddHours(-40), false, false, now) != 1) bad.Add("over a day and a half");
+                if (PageKeep.Plan(DateTime.MinValue, false, false, now) != 2) bad.Add("nothing kept");
+                if (PageKeep.Plan(now.AddHours(-1), true, false, now) != 1) bad.Add("Check again");
+                if (PageKeep.Plan(now.AddHours(-1), false, true, now) != 1) bad.Add("soft run off");
+                if (PageKeep.Plan(now.AddDays(2), false, false, now) != 1) bad.Add("dated ahead");
+                if (!FullView.KeptText(now.AddHours(-2), false, now).Contains(Checkups.Ago(now.AddHours(-2))) || !FullView.KeptText(now.AddDays(-3), false, now).Contains(L.T("may be out of date")) || FullView.KeptText(now.AddHours(-3), false, now).Contains(L.T("may be out of date"))) bad.Add("the time line: " + FullView.KeptText(now.AddHours(-2), false, now));
+                if (SoftRun.Jobs.Count(j => j.Id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) != 3) bad.Add("the soft run doesn't read the three pages");
+                end(bad);
+            });
+            Func<PageKeep.Apps> keptApps = () =>
+            {
+                var k = new PageKeep.Apps { At = DateTime.Now, ScanAt = DateTime.Now.AddDays(-1), ScanDrive = "C:\\", Drives = new List<string> { "C:\\" } };
+                k.List.Add(new Storage.App { Name = "Zoom \"Workplace\"", Publisher = "Zoom", Install = "C:\\Program Files\\Zoom", Installed = new DateTime(2026, 3, 1), RegKb = 1234567, Measured = 98765432109, Data = -1, DataPaths = new List<string> { "C:\\x", "C:\\y" } });
+                k.Start.Add(new Startup.Item { Name = "Zoom", Command = "\"C:\\z.exe\" /min", Exe = "C:\\z.exe", Bucket = "Run", User = true }); k.Signers.Add(new[] { "C:\\z.exe", "Zoom Video" });
+                return k;
+            };
+            Func<PageKeep.Hw> keptHw = () =>
+            {
+                var s = new HwSpecs.Specs { Cpu = "Test CPU", Cores = 8, RamGb = 31.7, NicMbps = double.NaN, Boot = DateTime.Now.AddDays(-2), At = DateTime.Now };
+                s.Disks.Add(new HwSpecs.Disk { Name = "Test SSD", Gb = 953.9, Rpm = -1, System = true }); s.Gpus.Add(new HwSpecs.Gpu { Name = "Test GPU", Luid = 0x7FFF00000000ABCDL }); s.Rams.Add(new HwSpecs.Ram { Gb = 16, Mts = 5600 });
+                var f = new HwLive.Facts { At = DateTime.Now, Whea = 0, BlueScreens = 1 }; f.Screens.Add(new HwLive.Screen { Name = "Test screen", W = 2560, H = 1440, Hz = 60, MaxHz = 144 }); f.Features.Add("AVX2");
+                return new PageKeep.Hw { At = DateTime.Now, Specs = s, Facts = f };
+            };
+            Func<LinkInfo.Air> keptAir = () =>
+            {
+                var a = new LinkInfo.Air { At = DateTime.Now, Nic = "{test}", Wifi = true, Nets = "SSID 1 : Home", Drv = new[] { "Test driver", "2025-01-01" } };
+                a.Bss.Add(new WlanApi.Bss { Bssid = "aa:bb", Ssid = "Home", Band = "5 GHz", Rssi = -55, Channel = 36, Width = 80, K = true }); a.Drops.Add(new[] { "10:00", "reason" });
+                return a;
+            };
+            T("kept pages: My apps, Hardware and Wi-Fi facts come back whole from their kept row", () =>
+            {
+                var bad = new List<string>(); Func<object, string, ToolMemory.Res> res = (o, id) => new ToolMemory.Res { Id = PageKeep.Prefix + id, At = DateTime.Now, Rows = PageKeep.Rows(o) };
+                var a = PageKeep.Unrow<PageKeep.Apps>(res(keptApps(), "apps"));
+                if (a == null || a.List.Count != 1 || a.List[0].Name != "Zoom \"Workplace\"" || a.List[0].Measured != 98765432109 || a.List[0].Data != -1 || a.List[0].Installed != new DateTime(2026, 3, 1) || a.List[0].DataPaths.Count != 2 || a.Start.Count != 1 || !a.Start[0].User || a.Signers[0][1] != "Zoom Video") bad.Add("apps");
+                var h = PageKeep.Unrow<PageKeep.Hw>(res(keptHw(), "hw"));
+                if (h == null || h.Specs.Cpu != "Test CPU" || h.Specs.Disks.Count != 1 || h.Specs.Disks[0].Rpm != -1 || !h.Specs.Disks[0].System || h.Specs.Gpus[0].Luid != 0x7FFF00000000ABCDL || !double.IsNaN(h.Specs.NicMbps) || h.Facts.Screens.Count != 1 || h.Facts.Screens[0].MaxHz != 144 || h.Facts.BlueScreens != 1 || !double.IsNaN(h.Facts.BatDesign) || h.Facts.Features[0] != "AVX2") bad.Add("hardware");
+                var w = PageKeep.Unrow<LinkInfo.Air>(res(keptAir(), "wifi"));
+                if (w == null || w.Bss.Count != 1 || w.Bss[0].Width != 80 || !w.Bss[0].K || w.Drv[0] != "Test driver" || w.Drops.Count != 1 || w.Nets != "SSID 1 : Home") bad.Add("wi-fi");
+                if (PageKeep.Unrow<PageKeep.Apps>(new ToolMemory.Res { Rows = new List<string[]> { new[] { "3", "Couldn't check", "didn't answer in 45 s", "", "u" } } }) != null) bad.Add("a failed soft run isn't a kept page");
+                end(bad);
+            });
+            T("kept pages: My apps, Hardware and Wi-Fi open on the kept answer without reading, say when, and Check again reads again", () =>
+            {
+                PageKeep.Testing = true;
+                try { using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) { var d = v.KeptPagesCheck(keptApps(), keptHw(), keptAir()); if (d != "") throw new InvalidOperationException(d); } }
+                finally { PageKeep.Testing = false; }
+            });
             T("soft run: every job is a Toolbox tool with nothing to fill in, and PC Care's cards are all among them", () => { using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) { var d = v.SoftRunCheck(); if (d != "") throw new InvalidOperationException(d); } });
             T("data by app: Windows' ids get plain names, copies add up, the biggest first, new only with a past to compare", () =>
             {

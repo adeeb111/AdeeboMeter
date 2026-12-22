@@ -8748,3 +8748,13 @@ pending	قيد الانتظار
 "{0}" runs another script - it runs only when you press Run	"{0}" يشغّل سكربتًا آخر - يعمل فقط عند الضغط على تشغيل
 Most memory held in 30 days	أكبر ذاكرة شغلها في 30 يومًا
 most held	أكبر ما شغله
+Read {0}	قُرئ {0}
+Read {0} · reading again...	قُرئ {0} · تجري القراءة مجددًا...
+may be out of date	قد يكون قديمًا
+Pick an app below, or open one in All apps.	اختر تطبيقًا أدناه، أو افتح واحدًا من كل التطبيقات.
+running now	يعمل الآن
+used {0} h in 30 days	استُخدم {0} ساعة في 30 يومًا
+last used {0}	آخر استخدام {0}
+{0} on disk	{0} على القرص
+Checked once a day while the PC is idle. Nothing is deleted for you.	يُفحص مرة يوميًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
+Only {0} free on {1} - updates can fail when a drive is this full	المساحة الحرة {0} فقط على {1} - قد تفشل التحديثات عندما يمتلئ القرص إلى هذا الحد

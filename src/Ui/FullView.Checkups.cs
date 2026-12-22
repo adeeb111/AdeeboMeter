@@ -107,7 +107,7 @@ namespace AdeeboMeter
                     float bw2 = 0;
                     if (dd.Value != "")
                     {
-                        string bt = dd.Value == "@again" ? L.T("Run again") : L.T("Open"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(rx + rw - 16 * S - bs.Width - 24 * S, dy + 4 * S, bs.Width + 24 * S, 32 * S);
+                        string bt = dd.Value == "@again" ? L.T("Check again") : L.T("Open"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(rx + rw - 16 * S - bs.Width - 24 * S, dy + 4 * S, bs.Width + 24 * S, 32 * S);
                         Theme.Fill(g, br, 10 * S, Theme.Card); Theme.Stroke(g, br, 10 * S, Theme.Line, 1); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(bt, Draw.fBtn, bb, br.X + 12 * S, br.Y + (32 * S - bs.Height) / 2);
                         string go = dd.Value; string cid = d != null ? d.Id : ""; Act(guideCanvas, br, delegate { if (go == "@again") StartCheckup(cid); else FixGo(go); }); bw2 = br.Width + 8 * S;
                     }

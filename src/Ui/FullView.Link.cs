@@ -41,17 +41,34 @@ namespace AdeeboMeter
         Rectangle switchBtnRect; int switchSecs = -1;   /* hunters17: while listening, only the button's seconds repaint - not the whole Wi-Fi page every tick */
         Rectangle linkAskRect;   /* test6 (his PC: 4 whole-page paints in 5 s while Windows kept not answering): the waiting line alone repaints */
         string linkErr;   /* why the last read failed - shown instead of a "still asking" that never ends */
+        // 1.1.9 (21 Dec): the slow part - the networks around you, the driver, the day's drops and DHCP trouble (LinkInfo.Air) - is
+        // the soft run's kept read (PageKeep, "page:wifi"), read again only on Check again or when nothing is kept or it is over a day
+        // and a half old. The 10 s readings while the page is open are the live part: signal, rates, addresses, traffic, router.
+        // The page's last whole reading is kept too ("page:wifisnap"), so it opens on it - with its time - before the first one
+        LinkInfo.Air linkAir; volatile bool linkAirWant, linkAirReading; DateTime linkSnapKept = DateTime.MinValue;
         void RefreshLink(bool now)
         {
             if (linkBusy || (!now && (DateTime.UtcNow - lastLink).TotalSeconds < 10)) return;
             linkBusy = true; lastLink = DateTime.UtcNow;
+            var air = linkAirWant ? null : linkAir; bool want = linkAirWant, first = linkSnap == null; linkAirWant = false;
+            if (air != null && PageKeep.Plan(air.At, false, false, DateTime.Now) != 0) air = null;   /* kept over a day and a half: read again */
+            if (want) { linkAirReading = true; PageKeep.Asked("wifi"); }
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin("Reading your Wi-Fi from Windows"); try { 
                 if (IsDisposed) { linkBusy = false; return; }
+                if (air == null && !want)
+                {
+                    var r = PageKeep.Kept("wifi"); var k = PageKeep.Unrow<LinkInfo.Air>(r); if (k != null) { k.At = r.At; if (PageKeep.Plan(r, false) == 0) air = k; }
+                    if (first) { var rs = PageKeep.Kept("wifisnap"); var ks = PageKeep.Unrow<LinkSnap>(rs); if (ks != null) { ks.At = rs.At; var ka = air; try { BeginInvoke((Action)delegate { if (IsDisposed || linkSnap != null) return; linkSnap = ks; if (ka != null) linkAir = ka; linkCanvas.Invalidate(); }); } catch (InvalidOperationException) { } } }
+                    if (air == null) { linkAirReading = true; PageKeep.Asked("wifi"); }
+                }
                 LinkSnap ls = null; WifiAdvisor.Extra ex = null;
-                string err = null; try { ls = LinkInfo.Collect(M); } catch (Exception e) { err = e.Message; Program.Log("link: " + e.Message); } if (ls != null) try { ex = WifiAdvisor.Fill(ls, M); } catch (Exception e) { Program.Log("link advisor: " + e.Message); }
+                string err = null; try { ls = PageKeep.Testing ? null : LinkInfo.Collect(M, air); } catch (Exception e) { err = e.Message; Program.Log("link: " + e.Message); } if (ls != null) try { ex = WifiAdvisor.Fill(ls, M); } catch (Exception e) { Program.Log("link advisor: " + e.Message); }
+                linkAirReading = false;
+                if (ls != null && ls.Air != null && ls.Air != air) PageKeep.Keep("wifi", ls.Air);
+                if (ls != null && (ls.Air != air || Clock.Age(linkSnapKept).TotalMinutes >= 30)) { linkSnapKept = DateTime.Now; PageKeep.Keep("wifisnap", ls, "Air"); }   /* the page's last whole reading, now and then - never every 10 s */
                 if (IsDisposed || !IsHandleCreated) { linkBusy = false; return; }
-                try { BeginInvoke((Action)delegate { linkBusy = false; if (IsDisposed) return; string was = linkErr; linkErr = ls == null ? (err ?? "no answer") : null; if (ls != null) { linkSnap = ls; linkExtra = ex; } else lastLink = DateTime.UtcNow.AddSeconds(-5); if (ls == null && linkSnap == null && was == linkErr && !linkAskRect.IsEmpty) linkCanvas.Invalidate(linkAskRect); else linkCanvas.Invalidate(); }); } catch { linkBusy = false; }   /* 1.1.6 walk: a failed read left "Asking Windows..." up for good */
+                try { BeginInvoke((Action)delegate { linkBusy = false; if (IsDisposed) return; string was = linkErr; linkErr = ls == null ? (err ?? "no answer") : null; if (ls != null) { linkSnap = ls; linkExtra = ex; if (ls.Air != null) linkAir = ls.Air; } else lastLink = DateTime.UtcNow.AddSeconds(-5); if (ls == null && linkSnap == null && was == linkErr && !linkAskRect.IsEmpty) linkCanvas.Invalidate(linkAskRect); else linkCanvas.Invalidate(); }); } catch { linkBusy = false; }   /* 1.1.6 walk: a failed read left "Asking Windows..." up for good */
             } finally { __bz.End(); } });
         }
         float RowsCard(Graphics g, string title, List<string[]> rows, RectangleF cr, string keyPrefix)
@@ -80,6 +97,7 @@ namespace AdeeboMeter
             var ls = linkSnap;
             if (ls == null) { using (var mb = new SolidBrush(Theme.Muted)) { int secs = (int)(DateTime.UtcNow - lastLink).TotalSeconds; linkAskRect = Rectangle.Ceiling(new RectangleF(x + linkCanvas.AutoScrollPosition.X, y + 10 * S + linkCanvas.AutoScrollPosition.Y, w, 30 * S)); g.DrawString(linkErr != null ? L.T("Windows didn't answer about your connection - asking again in a few seconds.") + "  (" + linkErr + ")" : Voice.P("Asking Windows about your connection...", "Reading...") + (secs >= 2 ? "  " + secs + " s" : ""), Draw.fBody, mb, new RectangleF(x, y + 10 * S, w, 30 * S));
                   if (linkErr == null && secs >= 2) using (var db = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Windows' own Wi-Fi report (netsh wlan) can take 10 to 15 seconds - the adapter, the networks around you, then the band and channel."), Draw.fSmall, db, new RectangleF(x, y + 40 * S, w, 40 * S)); } return; }   /* 1.1.6 test: a still line read as stuck */
+            { var la = linkAir; y = KeptLine(g, linkCanvas, x, y + 4 * S, w, la == null ? DateTime.MinValue : la.At, linkAirReading, delegate { linkAirWant = true; RefreshLink(true); }); }   /* 1.1.9: the networks around you, the driver and the day's drops - when they were read, and Refresh */
             string title = L.T(ls.Wifi ? "Your Wi-Fi" : "Your cable") + "  ·  " + Draw.Trunc(ls.Adapter, 50) + "  ·  " + L.T("updated") + " " + ls.At.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture);   /* v8: sentence case */
             float vh = Draw.Measure(ls.Verdict, Draw.fTitle, (int)(w - 32 * S)).Height;
             var vb = new RectangleF(x, y, w, vh + 44 * S);

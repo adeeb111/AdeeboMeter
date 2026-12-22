@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace AdeeboMeter
 {
-    // 21 Dec (Adeeb, the AI agent view: "yes build it"): the agents on this PC - Claude Code, Codex, OpenClaw, Ollama, Project ONE...
+    // 21 Dec (Adeeb, the AI agent view: "yes build it"): the agents on this PC - Claude Code, Codex, OpenClaw, Ollama...
     // - each found by its program (or, for node and python, by its command line) and grouped with every process it started.
     // Per agent: CPU, memory, GPU memory and how busy the graphics card is for it, processes, disk writes, connections, and for
     // the cloud ones the AI service's handshake time. Sessions go to agents-yyyy-MM.csv (kept as long as program records); a
@@ -33,7 +33,6 @@ namespace AdeeboMeter
             new Def { Name = "Codex", Icon = "shell", Api = "chatgpt.com", Exes = new[] { "codex" }, Cmd = new[] { "@openai/codex" } },
             new Def { Name = "Gemini CLI", Icon = "shell", Api = "generativelanguage.googleapis.com", Cmd = new[] { "@google/gemini-cli", "gemini-cli" } },
             new Def { Name = "OpenClaw", Icon = "devices", Exes = new[] { "openclaw" }, Cmd = new[] { "openclaw" } },
-            new Def { Name = "Project ONE", Icon = "layout", Cmd = new[] { "projectone", "project_one", "project-one" } },
             new Def { Name = "Aider", Icon = "shell", Cmd = new[] { "aider" } },
             new Def { Name = "Ollama", Icon = "ai", Local = true, Exes = new[] { "ollama", "ollama app", "ollama_llama_server" } },
             new Def { Name = "LM Studio", Icon = "ai", Local = true, Exes = new[] { "LM Studio", "lms", "llmster" } },

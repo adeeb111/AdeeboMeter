@@ -195,7 +195,7 @@ namespace AdeeboMeter
                 var ps = new List<Agents.Proc> { P(1, 0, 1, "explorer.exe", "", ""), P(10, 1, 100, "claude.exe", @"C:\Users\a\.local\bin\claude.exe", ""), P(11, 10, 110, "bash.exe", "", ""), P(12, 11, 120, "git.exe", "", ""),
                     P(20, 1, 200, "ollama app.exe", "", ""), P(21, 20, 210, "ollama.exe", "", ""), P(22, 21, 220, "ollama_llama_server.exe", "", ""),
                     P(30, 1, 300, "claude.exe", @"C:\Users\a\AppData\\Local\\AnthropicClaude\\app-1\\claude.exe", ""), P(31, 30, 310, "claude.exe", @"C:\Users\a\AppData\\Local\\AnthropicClaude\\app-1\\claude.exe", ""),
-                    P(40, 1, 400, "python.exe", "", "python -m projectone.core"), P(41, 40, 410, "python.exe", "", "python worker.py"), P(50, 1, 500, "node.exe", "", "node server.js"), P(60, 10, 600, "codex.exe", "", ""),
+                    P(40, 1, 400, "node.exe", "", "node C:\\npm\\node_modules\\@openai/codex/bin/codex.js"), P(41, 40, 410, "node.exe", "", "node worker.js"), P(50, 1, 500, "node.exe", "", "node server.js"), P(60, 10, 600, "codex.exe", "", ""),
                     P(70, 1, 700, "claude.exe", @"C:\Users\a\.local\bin\claude.exe", ""), P(71, 70, 710, "node.exe", "", "node x"),
                     P(80, 10, 50, "notepad.exe", "", "") };   /* 80: its pid's parent is 10, but it started before 10 did - a reused id, not Claude Code's */
                 var gr = Agents.Group(ps);
@@ -203,8 +203,7 @@ namespace AdeeboMeter
                 if (Ids("Claude Code") != "10,11,12 | 70,71") bad.Add("two Claude Code instances, each with its own family: " + Ids("Claude Code"));
                 if (Ids("Ollama") != "20,21,22") bad.Add("Ollama: " + Ids("Ollama"));
                 if (Ids("Claude app") != "30,31") bad.Add("Claude app: " + Ids("Claude app"));
-                if (Ids("Project ONE") != "40,41") bad.Add("Project ONE by its command line: " + Ids("Project ONE"));
-                if (Ids("Codex") != "60") bad.Add("Codex started from Claude Code stays its own: " + Ids("Codex"));
+                if (Ids("Codex") != "40,41 | 60") bad.Add("Codex by its command line (40), and Codex started from Claude Code stays its own (60): " + Ids("Codex"));   /* 21 Dec (Adeeb): Project ONE taken out of the list */
                 if (gr.Any(g => g.Pids.Contains(50) || g.Pids.Contains(1) || g.Pids.Contains(80))) bad.Add("an unknown node, explorer or a reused pid is no agent's");
                 var names = Agents.Names(gr); var cc = gr.Where(g => g.Agent == "Claude Code").OrderBy(g => g.RootBorn).Select(g => names[g.RootKey]).ToList();
                 if (string.Join(",", cc) != "Claude Code #1,Claude Code #2" || names[gr.First(g => g.Agent == "Ollama").RootKey] != "Ollama") bad.Add("names: " + string.Join(",", cc));
