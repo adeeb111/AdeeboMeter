@@ -41,15 +41,21 @@ def locked():
         check('locked settings file: Windows still points at 1.1.8', '1.1.8', (s['entry'], s['start menu']), s['entry'] == '1.1.8' and '1.1.8' in s['start menu'])
     finally: h.Close()
     p.kill(); after('locked-settings', a); again('locked-settings', a)
-def control(v):
-    """no setup at all: the program itself is started while another program holds its settings file, then once more without"""
-    wipe(); q = install(OLD if v == '1.1.8' else NEW, 'control-' + v, v); time.sleep(2); killall(); seed(v, days=45); os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(8); a = snapshot(v); killall(); import win32file
-    h = win32file.CreateFile(str(settings_file(v)), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None)
-    try: os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); time.sleep(60); shot('control-' + v)
-    finally: h.Close()
-    killall(); os.startfile(LNK); time.sleep(12); l = compare(a, snapshot(v)); check(v + ' started for a minute while another program holds its settings file: nothing lost', 'all kept', l or 'all kept', not l)
+def control(v, lock=True):
+    """no setup at all: the program is started for 70 s, with or without another program holding its settings file; then once more"""
+    n = f'{v} started for 70 s, settings file ' + ('held by another program' if lock else 'free'); wipe(); q = install(OLD if v == '1.1.8' else NEW, 'control-' + v, v); time.sleep(2); killall(); seed(v, days=45); a = snapshot(v); h = None
+    if lock:
+        import win32file
+        h = win32file.CreateFile(str(settings_file(v)), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None)
+    try:
+        os.startfile(LNK); q = until(lambda: next(iter(installed()), None), 20); w = q and until(lambda: widget(q.pid), 30); time.sleep(5); shot(f'control-{v}-{lock}'); check(n + ': the widget appears', 'yes', (w and w['rect'], q and q.is_running(), [(x['title'], x['rect']) for x in windows(q.pid)] if q else None), w); time.sleep(65); shot(f'control-{v}-{lock}-later')
+    finally:
+        if h: h.Close()
+    b = snapshot(v); l = compare(a, b); check(n + ': nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l); logs(f'control-{lock}'); killall(); os.startfile(LNK); time.sleep(12); l = compare(a, snapshot(v)); check(n + ', then started again: nothing lost', 'all kept', (f'{len(l)} lost', l[:4]) if l else 'all kept', not l)
 def control8(): control('1.1.8')
 def control9(): control('1.1.9')
+def control8free(): control('1.1.8', False)
+def control9free(): control('1.1.9', False)
 def deleted():
     q, a = ready(); p, w = start_setup(NEW); time.sleep(.6); f = BASE / '1.1.9/AdeeboMeter.exe'; press_main(w); t = time.time(); n = 0
     while time.time() - t < 20 and not n:
