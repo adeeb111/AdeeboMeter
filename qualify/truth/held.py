@@ -1,0 +1,15 @@
+# The held-out set: written before the final build existed, kept off the public branch until the final round starts, told to nobody.
+S = lambda c, shape, fam="net", **k: (c, dict(shape=shape, **k), fam)
+C = lambda prog, n, **k: ("cpu", dict(prog=prog, n=n, **k), "pc")
+two = lambda a, b, fam="all": ("two:" + a[0] + "+" + b[0], {"parts": [a, b]}, fam)
+ended = lambda a, on, off, fam: ("ended:" + a[0], {"parts": [a], "on": on, "off": off}, fam)
+H = lambda use, fam: ("healthy", {"use": use}, fam)
+mem2 = ("memory", {"prog": "two", "pct": 93}, "pc")
+diskD = ("disk", {"prog": "ruby-D"}, "pc")
+spaceD = ("space", {"where": "D", "left": .3}, "pc")
+HELD = [
+ ("answering", [C("ruby", 4), H("backup", "pc"), S("dns_slow", {"dns": "slow", "dns_ms": 900}), S("loss", {"loss": .20}), H("bigdown", "net"), spaceD, two(C("perl", 4), S("loss", {"loss": .25}))]),
+ ("raw", [H("spike", "pc"), mem2, S("dns_all", {"dns": "refused"}), diskD, H("mem70", "pc"), S("noinet", {"block": "beyond"}, "nonet", settle=30), ended(S("dns_slow", {"dns": "slow", "dns_ms": 1200}), 80, 200, "net")]),
+ ("answering", [H("noping", "net"), S("slow", {"delay": 450}), C("perl", 4, settle=35), S("bigload", {"rate": 8, "queue": 500}, prog="python"), H("dns60", "net"), S("dns_flap", {"dns": "flap", "period": 7}), two(mem2, S("dns_all", {"dns": "refused"}))]),
+ ("raw", [S("dns_name", {"dns": "name_nx", "name": "www.ietf.org"}, target="www.ietf.org"), H("blip", "net"), ("space", {"where": "C", "left": 0.9}, "pc"), H("bigdown", "all"), ("service", {"target": "www.w3.org"}, "net"), H("backup", "all"), two(diskD, S("slow", {"delay": 450}))]),
+]

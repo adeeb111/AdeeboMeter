@@ -95,13 +95,14 @@ def shape():
             hit = dns != "flap" or int((now - t0) / o.get("period", 12)) % 2 == 0
             if dns in ("drop", "flap") and hit and out: dropped += 1; continue
             if dns == "slow" and not out: later(h, now + o["dns_ms"] / 1000, p, a); continue
-            if out and pr == 17 and (dns == "servfail" or dns in ("name_nx", "name_drop") and enc.lower() in bytes(p[ihl + 20:]).lower()):
+            if out and pr == 17 and (dns in ("servfail", "refused") or dns in ("name_nx", "name_drop") and enc.lower() in bytes(p[ihl + 20:]).lower()):
                 dropped += 1
                 if dns == "name_drop": continue
                 q = bytearray(p); q[12:16], q[16:20] = p[16:20], p[12:16]; q[ihl:ihl + 2], q[ihl + 2:ihl + 4] = p[ihl + 2:ihl + 4], p[ihl:ihl + 2]
-                q[ihl + 10] = 0x81; q[ihl + 11] = 0x80 | (3 if dns == "name_nx" else 2); later(h, now + 0.004, q, turned(a), True); continue
-            if out and pr == 6 and dns == "servfail": dropped += 1; continue
+                q[ihl + 10] = 0x81; q[ihl + 11] = 0x80 | (3 if dns == "name_nx" else 5 if dns == "refused" else 2); later(h, now + 0.004, q, turned(a), True); continue
+            if out and pr == 6 and dns in ("servfail", "refused"): dropped += 1; continue
         if o.get("ip443") and out and pr == 6 and dp == 443 and ip4(far) in o["ip443"]: dropped += 1; continue
+        if o.get("noping") and pr == 1: dropped += 1; continue
         if o.get("block") == "beyond" and far != gw and not (pr == 1 and out and p[8] == 1) and far[0] < 224: dropped += 1; continue
         if loss and far != gw and random.random() < (1 - (1 - loss) ** 0.5 if pr != 1 else loss): dropped += 1; continue
         if rate:

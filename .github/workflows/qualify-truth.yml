@@ -29,7 +29,8 @@ jobs:
         run: |
           # RUN.txt says what this push runs: "pilot 0 1 2", "job 0 1 ... 15" or "none"
           $w = (Get-Content qualify/truth/RUN.txt -Raw).Trim() -split '\s+'
-          $r = gh run list -R $env:GITHUB_REPOSITORY --workflow build.yml --branch dev-1.1.9 --status success -L 1 --json databaseId,headSha | ConvertFrom-Json
+          $r = @(gh run view 51097414020 -R $env:GITHUB_REPOSITORY --json databaseId,headSha,conclusion | ConvertFrom-Json)   # the final round's build, fixed, so that every machine tests the same program
+          if ($r[0].headSha -ne 'e4d0cd75de64f7535aabaa418bcff69213cac36c' -or $r[0].conclusion -ne 'success') { throw 'not the build of the final round' }
           "kind=$($w[0])" >> $env:GITHUB_OUTPUT
           "jobs=[$(($w | Select-Object -Skip 1) -join ',')]" >> $env:GITHUB_OUTPUT
           "build=$($r[0].databaseId)" >> $env:GITHUB_OUTPUT

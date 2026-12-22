@@ -4,7 +4,10 @@ import base64, ctypes, hashlib, json, os, random, re, shutil, socket, subprocess
 import psutil
 from PIL import ImageGrab
 import plan
-kind, num, part = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+try: import held
+except ImportError: held = None
+kind, num, part = sys.argv[1], int(sys.argv[2]), sys.argv[3]; first, last = 0, 99
+if kind == "half": first, last = (4, 99) if num >= 100 else (0, 4) if num < 16 else (0, 99); num %= 100   # the plan's jobs cut in two (100 + n is the second half), so that every machine is free sooner
 if kind == "facts" or num == 16 and part == "safe":   # what is fixed on GitHub's image, read with Windows' own commands: is a remark about it true?
     if part == "safe":
         os.makedirs(r"C:\exam\out", exist_ok=True)
@@ -19,7 +22,7 @@ if kind == "facts" or num == 16 and part == "safe":   # what is fixed on GitHub'
         o["write MB/s, one at a time"] = speed(True); o["read MB/s, one at a time"] = speed(False); json.dump(o, open(r"C:\exam\out\facts.json", "w"), indent=1); print(json.dumps(o, indent=1))
     if kind == "facts": sys.exit()
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = r"C:\exam\app\AdeeboMeter.exe"; OUT = r"C:\exam\out"; os.makedirs(OUT, exist_ok=True)
-env, cases = plan.KEPT if num == 16 else {"pilot": plan.PILOT, "net": plan.NET}.get(kind, plan.JOBS)[num]; RISKY = ("route", "adapter"); PY = sys.executable; STATE = OUT + r"\state.json"
+env, cases = held.HELD[num - 20] if num >= 20 else plan.KEPT if num == 16 else {"pilot": plan.PILOT, "net": plan.NET}.get(kind, plan.JOBS)[num]; RISKY = ("route", "adapter"); PY = sys.executable; STATE = OUT + r"\state.json"
 state = json.load(open(STATE)) if os.path.exists(STATE) else {"measured": [], "cases": []}
 def save(): json.dump(state, open(STATE, "w")); json.dump(state["cases"], open(OUT + r"\cases.json", "w"), indent=1)
 def ps(cmd, wait=60):
@@ -44,6 +47,14 @@ def fault(c, d):
         start(PY, HERE + r"\router.py", "shape", json.dumps(d["shape"]), GW, out=open(OUT + r"\router.log", "a"))
     if c == "healthy":
         u = d["use"]
+        if u == "mem70": start(PY, HERE + r"\loads.py", "mem", "70")
+        if u == "backup": start("powershell", "-NoProfile", "-Command", r"while(1){robocopy C:\Windows\Fonts C:\exam\backup /MIR /IS /IPG:40 /NJH /NJS /NP | Out-Null; Start-Sleep 4}")
+        if u == "bigdown": start("cmd", "/c", "for /l %i in (1,1,999) do @curl -s -o NUL https://speed.cloudflare.com/__down?bytes=90000000")
+        if u == "spike":
+            q = [start(PY, HERE + r"\loads.py", "cpu") for _ in range(4)]; time.sleep(9); end_all()
+        if u == "noping": start(PY, HERE + r"\router.py", "shape", json.dumps({"noping": 1}), GW, out=open(OUT + r"\router.log", "a"))
+        if u == "dns60": start(PY, HERE + r"\router.py", "shape", json.dumps({"dns": "slow", "dns_ms": 60}), GW, out=open(OUT + r"\router.log", "a"))
+        if u == "blip": start(PY, HERE + r"\router.py", "shape", json.dumps({"block": "beyond"}), GW, out=open(OUT + r"\router.log", "a")); time.sleep(5.5); end_all()
         if u == "mem1g": start(PY, HERE + r"\loads.py", "hold", "128")
         if u == "web": start("powershell", "-NoProfile", "-Command", "while(1){try{iwr -UseBasicParsing https://www.python.org/ | Out-Null}catch{}; Start-Sleep 6}")
         if u == "onecore": start("powershell", "-NoProfile", "-Command", "while(1){$e=(Get-Date).AddSeconds(8); while((Get-Date) -lt $e){}; Start-Sleep 12}")
@@ -52,12 +63,17 @@ def fault(c, d):
             if d["prog"] == "python": start(PY, HERE + r"\loads.py", "cpu")
             if d["prog"] == "powershell": start("powershell", "-NoProfile", "-Command", "while(1){}")
             if d["prog"] == "node": start("node", "-e", "for(;;);")
+            if d["prog"] == "ruby": start("ruby", "-e", "loop{}")
+            if d["prog"] == "perl": start(r"C:\Program Files\Git\usr\bin\perl.exe", "-e", "while(1){}")
             if d["prog"] == "7z": start(r"C:\Program Files\7-Zip\7z.exe", "b", "100", "-mmt4", "-md25")
     if c == "memory":
-        if d["prog"] == "python": start(PY, HERE + r"\loads.py", "mem", str(d["pct"]))
+        if d["prog"] == "two": start("ruby", "-e", "b=Random.bytes(8<<20); k=(1..700).map{b.dup.tap{|x| x.setbyte(0,1)}}; loop{k.each{|x| x.setbyte(9,1)}; sleep 1}"); time.sleep(12); start(PY, HERE + r"\loads.py", "mem", str(d["pct"]))
+        elif d["prog"] == "python": start(PY, HERE + r"\loads.py", "mem", str(d["pct"]))
         else: start("node", "-e", "const os=require('os'),c=require('crypto'),r=c.randomBytes(8<<20),k=[];const u=()=>100*(1-os.freemem()/os.totalmem());while(u()<%s)k.push(Buffer.from(r));setInterval(()=>{for(const b of k)for(let i=0;i<b.length;i+=262144)b[i]=1;while(u()<%s-1)k.push(Buffer.from(r))},1000)" % (d["pct"], d["pct"]))
     if c == "disk":
-        if d["prog"] == "python": start(PY, HERE + r"\loads.py", "write", r"C:\exam\w", "4")
+        if d["prog"] == "ruby-D":
+            for i in range(3): start("ruby", "-e", "b=Random.bytes(1<<20); f=File.open('D:/w%d','wb+'); loop{f.seek(rand(400)<<20); f.write(b); f.fsync}" % i)
+        elif d["prog"] == "python": start(PY, HERE + r"\loads.py", "write", r"C:\exam\w", "4")
         else:
             os.makedirs(r"C:\exam\src", exist_ok=True)
             if not os.path.exists(r"C:\exam\src\big.bin"):
@@ -65,9 +81,9 @@ def fault(c, d):
                 with open(r"C:\exam\src\big.bin", "wb") as f: [f.write(b) for _ in range(256)]
             start("cmd", "/c", r"for /l %i in (1,1,9999) do @robocopy C:\exam\src C:\exam\dst /J /IS /NJH /NJS /NP >nul")
     if c == "space":
-        if d["where"] == "C":
-            free = shutil.disk_usage("C:\\").free; subprocess.run(["fsutil", "file", "createnew", r"C:\exam\fill.bin", str(int(free - d["left"] * 2**30))], capture_output=True)
-            return lambda: os.path.exists(r"C:\exam\fill.bin") and os.remove(r"C:\exam\fill.bin")
+        if d["where"] in "CD":
+            fill = r"C:\exam\fill.bin" if d["where"] == "C" else r"D:\fill.bin"; free = shutil.disk_usage(d["where"] + ":\\").free; subprocess.run(["fsutil", "file", "createnew", fill, str(int(free - d["left"] * 2**30))], capture_output=True)
+            return lambda: os.path.exists(fill) and os.remove(fill)
         s = r"C:\exam\v.txt"; open(s, "w").write("create vdisk file=C:\\exam\\v.vhdx maximum=4096 type=expandable\nselect vdisk file=C:\\exam\\v.vhdx\nattach vdisk\ncreate partition primary\nformat fs=ntfs quick label=SMALL\nassign letter=V\n")
         subprocess.run(["diskpart", "/s", s], capture_output=True); free = shutil.disk_usage("V:\\").free
         subprocess.run(["fsutil", "file", "createnew", r"V:\fill.bin", str(int(free - d["left"] * 2**30))], capture_output=True)
@@ -80,7 +96,8 @@ def fault(c, d):
         start(PY, HERE + r"\router.py", "shape", json.dumps({"ip443": ips}), GW, out=open(OUT + r"\router.log", "a"))
     if c == "bigload":
         time.sleep(3); url = "https://speed.cloudflare.com/__down?bytes=90000000"
-        for i in range(6):   # six at a time, so that the queue really fills (the pilot's single download didn't fill it)
+        if d["prog"] == "python": [start(PY, "-c", "import urllib.request as u\nwhile 1:\n  try:\n    r=u.urlopen(u.Request('%s',headers={'User-Agent':'exam'}))\n    while r.read(65536): pass\n  except Exception: pass" % url) for _ in range(6)]
+        for i in range(6 if d["prog"] != "python" else 0):   # six at a time, so that the queue really fills (the pilot's single download didn't fill it)
             if d["prog"] == "curl": start("cmd", "/c", "for /l %i in (1,1,999) do @curl -s -o NUL " + url)
             else: start("powershell", "-NoProfile", "-Command", "$ProgressPreference='SilentlyContinue'; while(1){try{iwr -UseBasicParsing '%s' -OutFile C:\\exam\\dl%d.bin}catch{Start-Sleep 1}}" % (url, i))
     if c == "route":
@@ -152,20 +169,20 @@ def kept(i):
 def one(i, case):
     if case[0] == "kept": return kept(i)
     c, d, fam = case; d = json.loads(json.dumps(d)); parts = d.get("parts") or [[c, d, fam]]; was = c.startswith("ended"); rec = {"id": "%s%02d-%d" % (kind[0], num, i), "job": num, "env": env, "condition": c, "details": d, "family": fam, "answers": []}
-    settle = 60 if not was else 250
+    settle = d.get("settle", 60) if not was else d.get("on", 100) + d.get("off", 150)
     while True:   # the program's own limit: 6 measuring runs in 10 minutes
-        ask_at = time.time() + settle; n = 1 if was else 3
+        ask_at = time.time() + settle; n = 1 if was else 2 if fam == "pc" else 3
         if sum(1 for t in state["measured"] if t > ask_at - 605) + n <= 6: break
         time.sleep(5)
     log(rec["id"], env, c, json.dumps(d)); rec["t_start"] = round(time.time(), 1); offs = [fault(p[0], p[1]) for p in parts]; rec["t_on"] = round(time.time(), 1)
     try:
         if was:
-            time.sleep(100); [f() for f in offs]; end_all(); offs = []; rec["t_off"] = round(time.time(), 1); time.sleep(150)
+            time.sleep(d.get("on", 100)); [f() for f in offs]; end_all(); offs = []; rec["t_off"] = round(time.time(), 1); time.sleep(d.get("off", 150))
             ask(rec, "status"); home(rec, "ask"); ask(rec, "recent_events", hours=1); ask(rec, "what_happened", when=time.strftime("%Y-%m-%d %H:%M", time.localtime(rec["t_start"])), hours=1); ask(rec, "diagnose", family=fam)
         else:
             time.sleep(settle); ask(rec, "status"); home(rec, "ask"); ask(rec, "whats_wrong"); target = next((p[1]["target"] for p in parts if "target" in p[1]), None)
             if target: ask(rec, "check_destination", target=target)
-            else: ask(rec, "where_is_the_break")
+            elif fam != "pc": ask(rec, "where_is_the_break")   # a PC fault: not asked in the last round (it always said "no break", rightly), to stay inside the program's limit with more cases
             home(rec, "mid"); ask(rec, "diagnose", family=fam); ask(rec, "status")
             # who was busy, by our own count
             q = list(psutil.process_iter(["name", "memory_info"])); [x.cpu_percent() for x in q if x.is_running()]; time.sleep(1); u = {}
@@ -179,6 +196,7 @@ def one(i, case):
             except Exception as e: log("undo:", e)
         end_all(); rec["t_end"] = round(time.time(), 1)
         for f in os.listdir(r"C:\exam"):
+            if re.match(r"backup$", f): shutil.rmtree("C:\\exam\\backup", ignore_errors=True); continue
             if re.match(r"w\d$|dl\d\.bin$", f):
                 try: os.remove("C:\\exam\\" + f)
                 except OSError: pass
@@ -197,6 +215,6 @@ if part == "safe":
     subprocess.Popen([APP]); time.sleep(25); subprocess.Popen([APP]); time.sleep(65)   # the second start opens the full window (Home)
     rec = {"id": "start", "condition": "start", "env": env, "answers": [], "details": {}}; ask(rec, "capabilities"); ask(rec, "status"); home(rec, "ask"); state["start"] = rec; save(); json.dump(rec, open(OUT + r"\start.json", "w"), indent=1)
 for i, c in enumerate(cases):
-    if (c[0] in RISKY) == (part == "risky"): one(i, c)
+    if first <= i < last and (c[0] in RISKY) == (part == "risky"): one(i, c)
 if os.path.exists(r"C:\exam\app\AdeeboMeter.log"): shutil.copy(r"C:\exam\app\AdeeboMeter.log", OUT)
 log("done")
