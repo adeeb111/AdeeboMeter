@@ -3,10 +3,15 @@
 What this version doesn't do well yet, or what wasn't tested, and what you can do.
 
 ## Doesn't always get it right
-- **Finding the cause:** with a real fault, the diagnosis isn't always right yet. Score in our fault tests: *to be filled in*. Open the evidence under the answer, and run Check again before you call your provider.
+- **Finding the cause:** with a real fault, the diagnosis isn't always right yet. In our last fault test it named the right cause in 12 of 16 clear faults (75%; our goal is 90%) and raised a false alarm in 2 of 9 healthy periods (22%; our goal is under 5%). No wrong answer was marked as sure, and two of the wrong answers were corrected afterwards. It is weakest at a busy second drive, and at 10-20% packet loss in its first minutes. Open the evidence under the answer, and run Check again before you call your provider.
 - **Windows warnings:** Microsoft Defender's machine-learning check flagged unsigned test builds. Download only from adeebometer.com or the GitHub release, and check that the file is signed by Open Source Developer MdAhasanul Adeeb Khan. If yours is flagged, don't switch Defender off; report it to us.
 - **Checking where a file came from:** GitHub's build proof (`gh attestation verify`) works on the file as GitHub built it, not on the signed one you download. Compare the SHA-256 with the release page and look at the signature instead.
 - **Ask:** a pilot, English only, and it needs Microsoft's WebView2 Runtime. If it doesn't open, use the search (Ctrl+K) or the Toolbox.
+- **A router or line that stops answering ping:** it can be shown as a problem while everything works. If pages open normally, ignore it.
+- **Name lookups on Home:** the number is an average, so it can lag about a minute behind a sudden slowdown.
+- **Memory with a screen reader:** in normal use the window stays around 65-75 MB. When a screen reader or another program reads its pages, it went up to 107 MB, over our own 99 MB limit. Close the window when you are done with it.
+- **Settings during a PC diagnosis:** the Settings page can stop for about 2 seconds while a PC diagnosis runs.
+- **The terminal from PowerShell:** `AdeeboMeter.exe ... > file` writes an empty file; use `| Out-String` instead. Errors come on the normal output, and `--help` opens the window.
 - **Kept answers:** a page can open with an answer from earlier today or yesterday. Look at its time, and press Check again for a live one.
 - **Connections:** very short connections can be missed, and where UDP and QUIC traffic goes isn't shown. For a full record, use a live capture with Wireshark.
 - **Theory of Everything:** the PDF and the website slides still describe 1.1.8. For what is new, read What's new.
