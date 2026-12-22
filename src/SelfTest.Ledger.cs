@@ -316,7 +316,7 @@ namespace AdeeboMeter
                     var sp0 = AiCost.Split(back, new Dictionary<string, double>(), p => p.Month, out sh);
                     if (Math.Abs(sp0["Claude Code"] - 100) > 1e-9 || Math.Abs(sp0["Claude app"] - 100) > 1e-9 || Math.Abs(sp0["Codex"] - 35.5) > 1e-9 || sh != 20) bad.Add("no time: " + string.Join(", ", sp0.Select(kv => kv.Key + "=" + kv.Value)) + " shared " + sh);
                     // the page's editor
-                    using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) { var d = v.AiPlansCheck(); if (d != "") bad.Add("editor: " + d); d = v.AiTabsCheck(); if (d != "") bad.Add("the five tabs: " + d); }
+                    using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) { var d = v.AiPlansCheck(); if (d != "") bad.Add("editor: " + d); d = v.AiTabsCheck(); if (d != "") bad.Add("the five tabs: " + d); string pics = Environment.GetEnvironmentVariable("ADEEBOMETER_AIPICS"); if (!string.IsNullOrEmpty(pics)) v.AiTabsPictures(pics); }
                     if (Cfg.AiPlans != set) bad.Add("the editor's check left the plans changed");
                     // ai_cost for assistants: the plan list and each agent's share
                     var ac = Memory.Answer("ai_cost", new Dictionary<string, object> { { "days", 3.0 } });

@@ -289,5 +289,29 @@ namespace AdeeboMeter
             finally { aiTab = was; aiOpenRows.Clear(); foreach (var k in open) aiOpenRows.Add(k); aiCanvas.Size = size; aiCanvas.Dock = dock; }
             return string.Join("; ", bad);
         }
+        // the five tabs as pictures, for a person to look at: only when a test run names a folder (ADEEBOMETER_AIPICS)
+        internal void AiTabsPictures(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir); if (aiCanvas == null) BuildAiPage(); string was = aiTab, lang = L.Code; bool dark = Theme.Dark; aiCanvas.Dock = DockStyle.None;
+            try
+            {
+                foreach (var a in Agents.Current.List.Take(1)) aiOpenRows.Add(a.Key);
+                foreach (var m in new[] { Tuple.Create("light", "en", false, 1100), Tuple.Create("dark", "en", true, 1100), Tuple.Create("arabic", "ar", false, 1100), Tuple.Create("french-narrow", "fr", false, 560) })
+                {
+                    L.Use(m.Item2); Theme.Apply(m.Item3);
+                    foreach (var t in AiTabs)
+                    {
+                        aiTab = t[0]; aiCanvas.Size = new Size(m.Item4, 1500);
+                        for (int pass = 0; pass < 2; pass++)   /* the first paint asks for what is read in the background */
+                            using (var bmp = new Bitmap(m.Item4, 1500)) using (var g = Graphics.FromImage(bmp))
+                            {
+                                g.Clear(Theme.Card); Prep(g); MirPaint(g, aiCanvas, () => PaintAi(g)); if (pass == 0) { System.Threading.Thread.Sleep(700); continue; }
+                                bmp.Save(System.IO.Path.Combine(dir, m.Item1 + "-" + t[0] + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+                            }
+                    }
+                }
+            }
+            finally { L.Use(lang); Theme.Apply(dark); aiTab = was; aiOpenRows.Clear(); aiCanvas.Dock = DockStyle.Fill; }
+        }
     }
 }
