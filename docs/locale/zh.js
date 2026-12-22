@@ -106,7 +106,7 @@
  "The Theory of Everything · version 1.1.8": "一切的原理 · 版本 1.1.8",
  "AdeeboMeter 1.1.8": "AdeeboMeter 1.1.8",
  "AdeeboMeter 1.1.8 self-test": "AdeeboMeter 1.1.8 自检",
- "Version 1.1.8": "版本 1.1.8",
+ "Version 1.1.9": "版本 1.1.9",
  "Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.": "给网络运营商的报告会测量几分钟路径，并与一周的历史对照。它说明你这边检查了什么（电脑、Wi-Fi、路由器），并写好一段可粘贴到客服聊天里的文字。私有地址和你的 Wi-Fi 名称不会包含在内。",
  "Open What's wrong? and pick the problem you have.": "打开“出什么问题了？”，选你遇到的问题。",
  "One slow moment isn't a broken line. Problems that come back - every evening, say - are the ones worth reporting, and History shows when they happen.": "偶尔慢一下不等于线路坏了。反复出现的问题——比如每天晚上——才值得报告，历史记录会显示它们何时发生。",

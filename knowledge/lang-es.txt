@@ -8761,7 +8761,7 @@ running now	abierta ahora
 used {0} h in 30 days	usada {0} h en 30 días
 last used {0}	usada por última vez {0}
 {0} on disk	{0} en el disco
-Checked once a day while the PC is idle. Nothing is deleted for you.	Se revisa una vez al día con el PC inactivo. No se borra nada por ti.
+Checked once a day, slowly in the background. Nothing is deleted for you.	Se revisa una vez al día, despacio y en segundo plano. No se borra nada por ti.
 Only {0} free on {1} - updates can fail when a drive is this full	Solo {0} libres en {1}: las actualizaciones pueden fallar con una unidad tan llena
 A plan for all agents is split by each agent's time today.	Un plan para todos los agentes se reparte según el tiempo de cada agente hoy.
 A plan for all agents stays shared until an agent has time today.	Un plan para todos los agentes queda compartido hasta que un agente tenga tiempo hoy.
@@ -9169,3 +9169,12 @@ Free on the system drive	Libre en la unidad del sistema
 The system drive is almost full	La unidad del sistema está casi llena
 This PC is on battery	Este PC funciona con batería
 The processor, memory and drive have room	El procesador, la memoria y el disco tienen margen
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	Una descarga en este PC llena la línea: internet tarda {0} ms en responder, {1} ms cuando hay calma. Las llamadas y los juegos lo notan hasta que termine.
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	La unidad de Windows ({0}) solo tiene {1} GB libres. Puede que los programas no logren guardar y las actualizaciones no se instalen. Libera espacio.
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	Ahora mismo no hay ningún problema, pero la unidad {0} solo tiene {1} GB libres, así que guardar ahí puede fallar.
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	{0} de las últimas {1} comprobaciones de internet no tuvieron respuesta. Son muy pocas para llamarlo fallo, así que sigue vigilando.
+A download on this PC is also filling the line.	Una descarga en este PC también llena la línea.
+The Windows drive is also almost full.	La unidad de Windows también está casi llena.
+a download on this PC was filling the line	una descarga en este PC llenaba la línea
+pause the download, or let it finish	pausa la descarga o deja que termine
+Worth knowing	Conviene saber

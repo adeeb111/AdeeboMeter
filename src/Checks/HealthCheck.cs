@@ -57,8 +57,8 @@ namespace AdeeboMeter
                 {
                     double free = d.AvailableFreeSpace * 100.0 / Math.Max(1, d.TotalSize);
                     bool sysDrive = string.Equals(d.Name.TrimEnd('\\'), (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);   /* review r2: only the Windows drive is judged (as the Disk tool does) - a full data or backup drive is information */
-                    int slv = PcHealth.SpaceLevel(free / 100); if (!sysDrive && slv > 0) slv = 3;
-                    add(slv, "Disk " + d.Name.TrimEnd('\\'), (d.AvailableFreeSpace / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB free of " + (d.TotalSize / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB",
+                    int slv = PcHealth.SpaceLevel(free / 100); bool gone = PcHealth.OtherFull(d); if (!sysDrive && slv > 0) slv = gone ? 1 : 3;
+                    add(slv, "Disk " + d.Name.TrimEnd('\\'), (d.AvailableFreeSpace / 1073741824.0).ToString(d.AvailableFreeSpace < 1L << 30 ? "0.00" : d.AvailableFreeSpace < 10L << 30 ? "0.0" : "0", CultureInfo.CurrentCulture) + " GB free of " + (d.TotalSize / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB",
                         free < 10 ? Voice.Red("Nearly full - Windows gets grumpy below 10%. Empty Downloads or old captures.", "Nearly full; free some space.")
                         : free < 20 ? Voice.P("Getting tight (" + free.ToString("0", CultureInfo.CurrentCulture) + "% free). Worth a clean-up before it bites.", "Below 20% free; plan a clean-up.") : "Plenty of room.");
                 }

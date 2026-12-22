@@ -204,7 +204,7 @@ namespace AdeeboMeter
                     // 2 Dec: this link opened Settings' first page and left you to find the switch - it opens the setting itself now
                     string on = L.T("Turn on Security lists to check your apps") + " ›"; var os2 = g.MeasureString(on, Draw.fSmall); var orr = new RectangleF(tx, ty, Math.Min(tw, os2.Width), 18 * S);
                     using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(on, Draw.fSmall, lb, orr, nowrap);
-                    if (!Policy.NoOnline) Act(secCanvas, orr, delegate { OpenSettingsAt("Privacy & online lookups"); });
+                    if (!Policy.NoOnline) Act(secCanvas, orr, delegate { OpenSettingsAt("Privacy & online lookups"); }, L.T("Turn on Security lists to check your apps"));
                 }
                 else if (badApps.Count == 0) { Draw.LvDot(g, 0, tx, ty + 5 * S, 8 * S, 8 * S); g.DrawString(L.T("None found"), Draw.fSmall, ink, tx + 16 * S, ty); }
                 return Math.Max(b1.Bottom, Math.Max(b2.Bottom, b3.Bottom)) + 14 * S;

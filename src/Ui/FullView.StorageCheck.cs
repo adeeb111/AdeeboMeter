@@ -58,7 +58,7 @@ namespace AdeeboMeter
         internal static RectangleF Mir(RectangleF r, RectangleF box, bool rtl) { return rtl ? new RectangleF(box.X + box.Right - r.Right, r.Y, r.Width, r.Height) : r; }
         // 19 Dec PC review: the used and free in the header are the check's - said with its day when it wasn't today (the chips are now)
         // 22 Dec: as DriveCheck walks (Due, DailyDue): off, once a week, or once a day with the daily check on (Get the pages ready once a day)
-        internal static string StorageWhen(bool on, int softHour) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : softHour == -2 ? L.N("Checked once a week while the PC is idle. Nothing is deleted for you.") : L.N("Checked once a day while the PC is idle. Nothing is deleted for you."); }
+        internal static string StorageWhen(bool on, int softHour) { return !on ? L.N("Checked when you press Check again. Nothing is deleted for you.") : softHour == -2 ? L.N("Checked once a week while the PC is idle. Nothing is deleted for you.") : L.N("Checked once a day, slowly in the background. Nothing is deleted for you."); }
         internal static string CheckDay(DateTime at, DateTime now) { return at.Date == now.Date ? "" : " · " + string.Format(L.T("at the check on {0}"), PcKnows.Day(at, DateTime.Now)); }
         // 19 Dec PC review (Arabic): My storage is laid out left to right as before, then every piece is put at the same place
         // counted from the right of the page's column (SM); text reads right to left (SFmt), a Latin name or size stays one

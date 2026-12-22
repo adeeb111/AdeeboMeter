@@ -47,6 +47,7 @@ namespace AdeeboMeter
                 if (FullView.SameFinding("SystemSettings is using 82% of the CPU.", "claude is using 82% of the CPU.")) throw new InvalidOperationException("two apps read as one");
             });
             T("r119 pages: a page change marks the side bar and leaves the panel drawing", () => window(fv => say(fv.R119Switch())));
+            T("r119 pages: every page opens and draws in under 2 seconds", () => window(fv => { string slow; var bad = fv.R119OpenTimes(out slow); sb.AppendLine("      slowest: " + slow); say(bad); }));
             T("r119 pages: Security's buttons with every group open, narrow and wide", () => window(fv => say(fv.R119Security())));
             T("r119 pages: every tool opens, takes its example and can run", () => window(fv => { int n; var bad = fv.R119Tools(out n); sb.AppendLine("      " + n + " tools"); say(bad); }));
         }
@@ -68,6 +69,26 @@ namespace AdeeboMeter
             }
             TestShow("dest"); if (paneHeld) bad.Add("dest held");
             return bad;
+        }
+        // 22 Dec (Adeeb: nothing over 2 seconds on opening): the time the window's thread is busy from the click to the drawn page, a page
+        // over the line measured once more (a test machine stutters). What a page reads behind its first view is the soft run's (SoftPages)
+        internal List<string> R119OpenTimes(out string slow)
+        {
+            var bad = new List<string>(); var ms = new Dictionary<string, long>(StringComparer.Ordinal); var known = new HashSet<string>(SoftPages.Rows.Select(r => r[0]), StringComparer.Ordinal);
+            bool was = PageKeep.Testing; PageKeep.Testing = true;
+            try
+            {
+                foreach (var pg in AllPages().Where(known.Contains))
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        TestShow("about"); Application.DoEvents(); var sw = System.Diagnostics.Stopwatch.StartNew();
+                        TestShow(pg); PerformLayout(); foreach (var c in SweepCanvases(leftPane).Where(c => c.Visible).ToList()) c.Refresh();
+                        long t = sw.ElapsedMilliseconds; Application.DoEvents(); long had; ms[pg] = ms.TryGetValue(pg, out had) ? Math.Min(had, t) : t; if (t <= 2000) break;
+                    }
+            }
+            finally { PageKeep.Testing = was; }
+            foreach (var kv in ms.Where(z => z.Value > 2000)) bad.Add(kv.Key + ": " + kv.Value + " ms"); if (ms.Count < 25) bad.Add("only " + ms.Count + " pages were opened");
+            slow = string.Join(", ", ms.OrderByDescending(z => z.Value).Take(6).Select(z => z.Key + " " + z.Value + " ms")) + " of " + ms.Count; return bad;
         }
         // no two buttons over each other or past the edge, every one with a name, with every group open
         internal List<string> R119Security()

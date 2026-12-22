@@ -8761,7 +8761,7 @@ running now	এখন চলছে
 used {0} h in 30 days	৩০ দিনে {0} ঘণ্টা ব্যবহৃত
 last used {0}	শেষ ব্যবহার {0}
 {0} on disk	ডিস্কে {0}
-Checked once a day while the PC is idle. Nothing is deleted for you.	পিসি অলস থাকলে দিনে একবার পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
+Checked once a day, slowly in the background. Nothing is deleted for you.	দিনে একবার ধীরে ধীরে পটভূমিতে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Only {0} free on {1} - updates can fail when a drive is this full	{1}-এ মাত্র {0} খালি - ড্রাইভ এত ভরা থাকলে আপডেট ব্যর্থ হতে পারে
 A plan for all agents is split by each agent's time today.	সব এজেন্টের প্ল্যান আজ প্রতিটি এজেন্টের সময় অনুযায়ী ভাগ হয়।
 A plan for all agents stays shared until an agent has time today.	সব এজেন্টের প্ল্যান ভাগ করা থাকে, যতক্ষণ না আজ কোনো এজেন্ট সময় পায়।
@@ -9169,3 +9169,12 @@ Free on the system drive	সিস্টেম ড্রাইভে খাল�
 The system drive is almost full	সিস্টেম ড্রাইভ প্রায় ভর্তি
 This PC is on battery	এই PC ব্যাটারিতে চলছে
 The processor, memory and drive have room	প্রসেসর, মেমরি ও ড্রাইভে জায়গা আছে
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	এই পিসির একটি ডাউনলোড লাইন ভরে ফেলছে: ইন্টারনেট সাড়া দিতে {0} ms নিচ্ছে, শান্ত থাকলে {1} ms। শেষ না হওয়া পর্যন্ত কল আর গেমে এর প্রভাব পড়বে।
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	Windows ড্রাইভে ({0}) মাত্র {1} GB খালি আছে। প্রোগ্রাম সেভ করতে ব্যর্থ হতে পারে, আপডেটও ইনস্টল হবে না। কিছু জায়গা খালি করুন।
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	এখন কোনো সমস্যা নেই, তবে {0} ড্রাইভে মাত্র {1} GB খালি আছে, তাই সেখানে সেভ করা ব্যর্থ হতে পারে।
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	শেষ {1}টি ইন্টারনেট চেকের {0}টিতে সাড়া মেলেনি। ত্রুটি বলার জন্য এটা খুব কম, তাই নজর রাখা চলছে।
+A download on this PC is also filling the line.	এই পিসির একটি ডাউনলোডও লাইন ভরে ফেলছে।
+The Windows drive is also almost full.	Windows ড্রাইভও প্রায় ভরে গেছে।
+a download on this PC was filling the line	এই পিসির একটি ডাউনলোড লাইন ভরে ফেলছিল
+pause the download, or let it finish	ডাউনলোড থামিয়ে রাখুন, বা শেষ হতে দিন
+Worth knowing	জেনে রাখা ভালো

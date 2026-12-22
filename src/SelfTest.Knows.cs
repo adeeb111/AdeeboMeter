@@ -121,6 +121,30 @@ namespace AdeeboMeter
                 var us = new Dictionary<string, FullView.AppUse> { { "k", new FullView.AppUse { Hours = 2, Net = 1L << 40, Why = "w" } } }; var u2 = PageKeep.Unrow<PageKeep.Uses>(res(PageKeep.Of(us, at))); if (u2 == null || u2.List.Count != 1 || u2.List[0].Use.Net != 1L << 40 || u2.List[0].Key != "k") bad.Add("apps' use");
                 end(bad);
             });
+            T("kept pages: deleted history stays deleted, recording off keeps nothing, every app counted, the newest wins, open now is now", () =>
+            {
+                var bad = new List<string>(); string id = PageKeep.Prefix + "zqtest"; var row = new List<string[]> { new[] { "3", "kept page", "{}", "", "i" } };
+                try
+                {
+                    ToolMemory.Get(id, "", 1); int before = ToolMemory.Epoch; ToolMemory.Put(id, null, row, before); if (ToolMemory.Get(id, "", 5) == null) bad.Add("a read isn't kept");
+                    ToolMemory.Forget(new[] { id }); if (ToolMemory.Get(id, "", 5) != null) bad.Add("not deleted");
+                    ToolMemory.Put(id, null, row, before); if (ToolMemory.Get(id, "", 5) != null) bad.Add("a read begun before the deletion came back after it");
+                    ToolMemory.Put(id, null, row, ToolMemory.Epoch); if (ToolMemory.Get(id, "", 5) == null) bad.Add("a read begun after the deletion isn't kept");
+                }
+                finally { ToolMemory.Forget(new[] { id }); }
+                if (!PageKeep.FromHistory.Contains("bytes")) bad.Add("data by app is kept with recording off");
+                bool wasH = Cfg.History; try { Cfg.History = false; if (SoftRun.Recorded()) bad.Add("recording off"); foreach (var z in PageKeep.FromHistory) { var j = SoftRun.Jobs.FirstOrDefault(q => q.Id == PageKeep.Prefix + z); if (j != null && j.Do(M, new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(5) }) != null) bad.Add(z + ": the soft run still reads it with recording off"); } } finally { Cfg.History = wasH; }
+                var v = new AppBytes.View { State = AppBytes.State.Ready, At = DateTime.Now.AddHours(-1) }; for (int i = 0; i < 137; i++) v.Days[2].Add(new AppBytes.Row { Name = "app" + i, Down = 1000 + i, Up = i });
+                var back = PageKeep.ToBytes(PageKeep.Unrow<PageKeep.Bytes>(new ToolMemory.Res { Rows = PageKeep.Rows(PageKeep.Of(v)) }), DateTime.Now);
+                if (back == null || back.Days[2].Count != 137 || back.Days[2].Sum(z => z.All) != v.Days[2].Sum(z => z.All)) bad.Add("data by app: the kept total is lower than Windows'"); else if (Math.Abs((back.At - v.At).TotalSeconds) > 1) bad.Add("data by app: the time kept isn't when Windows was asked");
+                var newer = new AppBytes.View { State = AppBytes.State.Ready, At = DateTime.Now }; var off = new AppBytes.View { State = AppBytes.State.Offline, At = DateTime.Now };
+                if (FullView.DbaPick(v, newer) != newer || FullView.DbaPick(newer, v) != newer || FullView.DbaPick(off, v) != v || FullView.DbaPick(v, null) != v) bad.Add("data by app: an older answer is shown over a newer one");
+                var now = DateTime.Now; Func<MyNet.State, int, double, double, MyNet.View> mv = (st, n, ended, old) => new MyNet.View { State = st, Samples = n, Ended = ended < 0 ? DateTime.MinValue : now.AddSeconds(-ended), Old = old < 0 ? DateTime.MinValue : now.AddSeconds(-old) };
+                if (!Mcp.OpenIsNow(mv(MyNet.State.Observing, 3, -1, -1), now) || !Mcp.OpenIsNow(mv(MyNet.State.Done, 1, 2, -1), now)) bad.Add("a live look isn't called open now");
+                if (Mcp.OpenIsNow(mv(MyNet.State.Done, 1, 3600, -1), now) || Mcp.OpenIsNow(mv(MyNet.State.Observing, 0, -1, 3600), now) || Mcp.OpenIsNow(mv(MyNet.State.Done, 1, 2, 3600), now)) bad.Add("connections from earlier are called open now");
+                if (!FullView.BreakPast(2, now.AddSeconds(-90), now) || FullView.BreakPast(2, now.AddSeconds(-5), now) || FullView.BreakPast(0, now.AddHours(-3), now)) bad.Add("break: an earlier problem in the colour of one now");
+                end(bad);
+            });
             T("kept pages: Doctor, Health, My security, Checkup and Where's the break? show the last view until the new one is whole", () =>
             {
                 var at = DateTime.Now.AddHours(-40); var dr = new Doctor.Result { At = at, Why = "test" }; dr.Days.Add(new UpdateBreak.DayStat { D = DateTime.Today, Ping = 20 });

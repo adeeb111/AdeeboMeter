@@ -54,7 +54,7 @@ namespace AdeeboMeter
                 l.Add(J(PageKeep.Prefix + "temp", 45, (m, r) => PageRows(PageKeep.ReadTemp())));
                 l.Add(J(PageKeep.Prefix + "secpic", 60, (m, r) => PageRows(PageKeep.ReadSecPic())));
                 l.Add(J(PageKeep.Prefix + "flaws", 45, (m, r) => PageRows(PageKeep.ReadFlaws())));
-                l.Add(J(PageKeep.Prefix + "bytes", 60, (m, r) => PageRows(PageKeep.ReadBytes())));
+                l.Add(J(PageKeep.Prefix + "bytes", 60, (m, r) => Recorded() ? PageRows(PageKeep.ReadBytes()) : null));
                 l.Add(J(PageKeep.Prefix + "secday", 45, (m, r) => Recorded() ? PageRows(PageKeep.Trim(PageKeep.ReadSecDay(m))) : null));
                 l.Add(J(PageKeep.Prefix + "doctor", 90, (m, r) => Recorded() ? PageRows(PageKeep.ReadDoctor()) : null));
                 l.Add(J(PageKeep.Prefix + "compare", 60, (m, r) => Recorded() ? PageRows(PageKeep.ReadCompare()) : null));
@@ -63,7 +63,7 @@ namespace AdeeboMeter
                 return jobs = l;
             }
         }
-        static bool Recorded() { return Cfg.History && !Cfg.Paused; }   /* recording off or paused: nothing made of History is kept */
+        internal static bool Recorded() { return Cfg.History && !Cfg.Paused; }   /* recording off or paused: nothing made of History is kept */
         static List<string[]> PageRows(object o) { return o == null ? null : PageKeep.Rows(o); }   /* nothing read: "couldn't check", and the page reads by itself */
         public static volatile bool Running; public static volatile string Now = "";
         static Monitor mon; static DateTime nextLook = DateTime.MinValue, usedDay = DateTime.MinValue; static double usedSec;
@@ -119,11 +119,12 @@ namespace AdeeboMeter
             {
                 double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !(late ? DriveCheck.Gentle() : DriveCheck.Quiet(away ? 60 : 0))) break;
                 var job = Jobs.First(j => j.Id == id); lock (stuck) if (stuck.Contains(id)) continue;
-                Now = id; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
+                Now = id; int since = ToolMemory.Epoch; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
                 double sec = (Clock.Mono - t0).TotalSeconds; usedSec += sec; took.Add(id + " " + sec.ToString("0.0", CultureInfo.InvariantCulture));
                 if (!finished) { bool slow; lock (slowToday) slow = slowToday.Contains(id); if (slow) continue; if (rows == null) break; if (KeptAt(id) != null) continue; }   /* you came back: asked again next time. Out of time: a good answer from before is never written over */
-                var had = KeptAt(id); ToolMemory.Put(id, null, rows); done++;
-                if (KeptAt(id) == had) lock (slowToday) slowToday.Add(id);   /* 22 Dec: "couldn't check" never replaces a good answer - and isn't asked again each minute, only tomorrow */
+                if (!Recorded() && PageKeep.FromHistory.Any(z => PageKeep.Prefix + z == id)) continue;   /* recording turned off or paused while it was read */
+                var had = KeptAt(id); ToolMemory.Put(id, null, rows, since); done++;
+                if (since == ToolMemory.Epoch && KeptAt(id) == had) lock (slowToday) slowToday.Add(id);   /* 22 Dec: "couldn't check" never replaces a good answer - and isn't asked again each minute, only tomorrow */
                 if (finished && !id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) try { Daily.Note(id, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily: " + e.Message); }   /* 20 Dec: the dated summary, a year */
                 Thread.Sleep(late ? 5000 : 400);
             }

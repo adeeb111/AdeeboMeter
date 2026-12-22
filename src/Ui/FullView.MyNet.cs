@@ -37,7 +37,7 @@ namespace AdeeboMeter
             if (!ToolMemory.Ready && !PageKeep.Testing) ToolMemory.Warm();   /* KeptTick calls again once they're read in */
             else
             {
-                KeptShow("mynet"); if (dbaKept == null && AppBytes.Current.State == AppBytes.State.Idle) AppBytes.Refresh();
+                KeptShow("mynet"); if (dbaKept == null && AppBytes.Current.State == AppBytes.State.Idle || !SoftRun.Recorded()) AppBytes.Refresh();   /* recording off: nothing is kept, so it is asked again here */
                 var v = MyNet.Current; if (v.State == MyNet.State.Idle || v.Old != DateTime.MinValue && !v.Running) MyNet.Start(M, 0);
             }
             if (Cfg.WorldCc && !RirCountry.Fresh() && RirCountry.LastError == "") { RirCountry.Refresh(); mnWaitLists = true; }   /* after a failed download: only when you press Try again */
@@ -55,7 +55,7 @@ namespace AdeeboMeter
             if (mnWaitLists && !RirCountry.Busy) { mnWaitLists = false; if (Cfg.WorldCc && RirCountry.Fresh() && !MyNet.Current.Running) MyNet.Start(M, 0); if (tab == "mynet" && mynetCanvas != null) mynetCanvas.Invalidate(); }
             if (tab == "mynet" && mynetCanvas != null && (MyNet.Version != mnVer || AppBytes.Version != dbaVer)) 
             {
-                if (AppBytes.Version != dbaVer && AppBytes.Current.State == AppBytes.State.Ready) { dbaKept = AppBytes.Current; if (!AppBytes.Busy) KeepOwn("bytes", PageKeep.Of(dbaKept), 30); }
+                if (AppBytes.Version != dbaVer && AppBytes.Current.State == AppBytes.State.Ready && (dbaKept == null || AppBytes.Current.At > dbaKept.At)) { dbaKept = AppBytes.Current; KeepOwn("bytes", PageKeep.Of(dbaKept), 0); }
                 var v = MyNet.Current; if (MyNet.Version != mnVer && v.State == MyNet.State.Done && v.Old == DateTime.MinValue) KeepOwn("mynet", PageKeep.Of(v), 30);
                 mnVer = MyNet.Version; dbaVer = AppBytes.Version; mynetCanvas.Invalidate();
             }

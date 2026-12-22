@@ -17,7 +17,7 @@ namespace AdeeboMeter
     static partial class PageKeep
     {
         // what is worked out from History or shows what was used: "Delete all saved history now" takes these too
-        internal static readonly string[] FromHistory = { "doctor", "compare", "secday", "passport", "appuse", "mynet", "gpu", "dest" };
+        internal static readonly string[] FromHistory = { "doctor", "compare", "secday", "passport", "appuse", "mynet", "bytes", "gpu", "dest" };
         internal static void ForgetHistory() { ToolMemory.Forget(FromHistory.Select(z => Prefix + z)); }
 
         // ================================================================== Network Doctor
@@ -77,11 +77,11 @@ namespace AdeeboMeter
         }
 
         // ================================================================== Internet traffic: Windows' counts per app
-        internal sealed class Bytes { public string Net = ""; public List<AppBytes.Row> Day = new List<AppBytes.Row>(), Week = new List<AppBytes.Row>(), Month = new List<AppBytes.Row>(); }
-        internal static Bytes Of(AppBytes.View v) { return v == null || v.State != AppBytes.State.Ready ? null : new Bytes { Net = v.Net, Day = v.Days[0].Take(60).ToList(), Week = v.Days[1].Take(60).ToList(), Month = v.Days[2].Take(60).ToList() }; }
+        internal sealed class Bytes { public DateTime At; /* when Windows was asked - not when it was kept */ public string Net = ""; public List<AppBytes.Row> Day = new List<AppBytes.Row>(), Week = new List<AppBytes.Row>(), Month = new List<AppBytes.Row>(); }
+        internal static Bytes Of(AppBytes.View v) { return v == null || v.State != AppBytes.State.Ready ? null : new Bytes { At = v.At, Net = v.Net, Day = v.Days[0], Week = v.Days[1], Month = v.Days[2] }; }   /* 22 Dec: every app - cut at 60, the totals came out too low */
         internal static AppBytes.View ToBytes(Bytes b, DateTime at)
         {
-            if (b == null) return null; var v = new AppBytes.View { State = AppBytes.State.Ready, Net = b.Net, At = at };
+            if (b == null) return null; if (b.At != DateTime.MinValue && b.At < at) at = b.At; var v = new AppBytes.View { State = AppBytes.State.Ready, Net = b.Net, At = at };
             v.Days = new[] { at.Date == DateTime.Today ? b.Day : new List<AppBytes.Row>(), b.Week, b.Month }; return v;   /* yesterday's "today" isn't today */
         }
         internal static Bytes ReadBytes() { return Of(AppBytes.Read(DateTimeOffset.Now)); }

@@ -8761,7 +8761,7 @@ running now	يعمل الآن
 used {0} h in 30 days	استُخدم {0} ساعة في 30 يومًا
 last used {0}	آخر استخدام {0}
 {0} on disk	{0} على القرص
-Checked once a day while the PC is idle. Nothing is deleted for you.	يُفحص مرة يوميًا عندما يكون الحاسوب خاملًا. لا يُحذف شيء نيابة عنك.
+Checked once a day, slowly in the background. Nothing is deleted for you.	يُفحص مرة يوميًا ببطء في الخلفية. لا يُحذف شيء نيابة عنك.
 Only {0} free on {1} - updates can fail when a drive is this full	المساحة الحرة {0} فقط على {1} - قد تفشل التحديثات عندما يمتلئ القرص إلى هذا الحد
 A plan for all agents is split by each agent's time today.	تُقسَّم الخطة المخصّصة لكل الوكلاء حسب وقت كل وكيل اليوم.
 A plan for all agents stays shared until an agent has time today.	تبقى الخطة المخصّصة لكل الوكلاء مشتركة حتى يعمل أحد الوكلاء اليوم.
@@ -9021,7 +9021,7 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	وكلاء الذكاء الاصطناعي والنماذج المحلية لديك: ماذا تستهلك، وكم تكلّف، وهل يتسع هذا الحاسوب للمزيد. السرعة + الحالة في الزاوية.
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	إيقاف: مخفي في هذا العرض. ما فعله الوكلاء ما زال يُحفظ، ويتحكم في ذلك إعداد مراقبة وكلاء الذكاء الاصطناعي.
 Show AI & Agents	إظهار الذكاء الاصطناعي والوكلاء
-1 hour	ساعة واحدة
+1 hour	ساعة (1)
 30 min	30 دقيقة
 Activity	النشاط
 Agents and this PC over time	الوكلاء وهذا الجهاز مع مرور الوقت
@@ -9169,3 +9169,12 @@ Free on the system drive	المساحة الحرة على قرص النظام
 The system drive is almost full	قرص النظام شبه ممتلئ
 This PC is on battery	هذا الحاسوب يعمل على البطارية
 The processor, memory and drive have room	المعالج والذاكرة والقرص فيها متسع
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	تنزيل على هذا الكمبيوتر يملأ الخط: يستغرق الإنترنت {0} مللي ثانية للرد، و{1} مللي ثانية عندما يكون الخط هادئًا. تتأثر المكالمات والألعاب حتى ينتهي.
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	لم يبقَ على قرص Windows ({0}) سوى {1} غيغابايت. قد تفشل البرامج في الحفظ ولن تُثبَّت التحديثات. أفرغ بعض المساحة.
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	لا مشكلة الآن، لكن لم يبقَ على محرك الأقراص {0} سوى {1} غيغابايت، فقد يفشل الحفظ عليه.
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	{0} من آخر {1} فحوص للإنترنت لم تتلقَّ ردًا. هذا قليل جدًا لاعتباره عطلًا، لذلك تستمر المراقبة.
+A download on this PC is also filling the line.	تنزيل على هذا الكمبيوتر يملأ الخط أيضًا.
+The Windows drive is also almost full.	قرص Windows ممتلئ تقريبًا أيضًا.
+a download on this PC was filling the line	كان تنزيل على هذا الكمبيوتر يملأ الخط
+pause the download, or let it finish	أوقف التنزيل مؤقتًا أو دعه ينتهي
+Worth knowing	جدير بالمعرفة

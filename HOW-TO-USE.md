@@ -440,7 +440,7 @@ sends** sums up everything that leaves your PC.
 - **AI assistants** - an assistant on this PC, such as Claude Desktop, can ask AdeeboMeter through `AdeeboMeter.exe --mcp`.
   Four levels: Off (the default), Look, Look and run checks, Act.
 - **Text** - AdeeboMeter's own type (Barlow), Windows' (Segoe UI) or Easy to read (Atkinson Hyperlegible).
-- **Ask (pilot)** - the small chat window for questions about this PC. On by default; it sends nothing.
+- **Ask (pilot)** - the small chat window for questions about this PC. Off until you turn it on; it sends nothing.
 - **Home network for assistants** - off by default: checks an assistant starts can't reach this PC or your home network.
 - **Updates** - *Check now*.
 - **Welcome cards** - brings the four first-start cards back.

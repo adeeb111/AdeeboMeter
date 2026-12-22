@@ -77,7 +77,7 @@ namespace AdeeboMeter
         }
         void PassBuild()
         {
-            if (passBusy || passApp == null) return; passBusy = true; var a = passApp; PageKeep.Asked("passport");
+            if (passBusy || passApp == null) return; passBusy = true; int since = ToolMemory.Epoch; var a = passApp; PageKeep.Asked("passport");
             if (PageKeep.Testing) { passBusy = false; return; }   /* the self-test: nothing is really read */
             Task.Factory.StartNew(() =>
             {
@@ -88,10 +88,10 @@ namespace AdeeboMeter
                 {
                     BeginInvoke((Action)delegate
                     {
-                        passBusy = false; if (IsDisposed) return;
+                        passBusy = false; if (IsDisposed) return; if (since != ToolMemory.Epoch) { if (tab == "passport") PassOpen(); return; }   /* the history it read was deleted meanwhile */
                         if (AppPassport.Same(passApp, a)) { if (p != null) pass = p; passFailed = p == null; }
                         else if (passApp != null && tab == "passport") PassOpen();
-                        if (p != null) { var ps = PageKeep.Add(passKept, p); passKept = ps.List; KeepOwn("passport", ps, 0); }
+                        if (p != null) { var ps = PageKeep.Add(passKept, p); passKept = ps.List; KeepOwn("passport", ps, 0, since); }
                         if (tab == "passport") passportCanvas.Invalidate();
                     });
                 }
@@ -362,21 +362,21 @@ namespace AdeeboMeter
             /* 22 Dec: 98 days of sessions and Windows' counts take seconds - the soft run works it out ("page:appuse"); here only for an app
                with no answer yet, or on Check again */
             var was = appsUse; if (was != null && (!appsUseAgain || Clock.Age(appsUseAt).TotalMinutes < 1) && list.All(a => was.ContainsKey(AppKey(a)))) { AppsProbes(list); return; }   /* QA-057: an app just installed isn't in it yet */
-            appsUseBusy = true; appsUseNext = null; appsUseAgain = false;
+            appsUseBusy = true; appsUseNext = null; appsUseAgain = false; int epoch0 = ToolMemory.Epoch;
             Task.Factory.StartNew(() =>
             {
                 var d = new Dictionary<string, AppUse>(StringComparer.Ordinal); DateTime since = DateTime.Now; bool ok = false; var probes = new Dictionary<string, AppPassport.P>(StringComparer.Ordinal);
                 try
                 {
                     d = AppsUseRead(list, probes, () => IsDisposed, out since); if (d == null) d = new Dictionary<string, AppUse>(StringComparer.Ordinal); else ok = true;
-                    if (ok) { AppsProbesUse(probes); KeepOwn("appuse", PageKeep.Of(d, since), 0); }
+                    if (ok) { AppsProbesUse(probes); KeepOwn("appuse", PageKeep.Of(d, since), 0, epoch0); }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps use: " + e.Message); }
                 try
                 {
                     BeginInvoke((Action)delegate
                     {
-                        appsUseBusy = false; if (IsDisposed) return; var next = appsUseNext; appsUseNext = null;
+                        appsUseBusy = false; if (IsDisposed) return; if (epoch0 != ToolMemory.Epoch) { AppsUseLoad(appsUseNext ?? list); return; }   /* the history it read was deleted meanwhile */ var next = appsUseNext; appsUseNext = null;
                         if (ok || appsUse == null) { appsUse = d; appsUseAt = DateTime.Now; appsInstalled = 0; appsSince = since; }   /* a failed read doesn't replace a good one */
                         if (tab == "apps") appsCanvas.Invalidate(); if (tab == "passport") passportCanvas.Invalidate();
                         if (next != null) AppsUseLoad(next);

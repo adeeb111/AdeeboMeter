@@ -195,7 +195,7 @@ namespace AdeeboMeter
                 AiPlot(g, L.T("Memory"), any ? v : null, q => ram > 0 ? 100 * q.MemMb / ram : double.NaN, q => q.PcMemPct, ix, iy, iw, ph); iy += ph + 6 * S;
                 if (any)
                 {
-                    string fmt = span == AiSpan.Days7 ? "ddd HH:mm" : "HH:mm", a0 = AiFrom(v).ToString(fmt, CultureInfo.CurrentCulture), b0 = v.To.ToString(fmt, CultureInfo.CurrentCulture);
+                    string fmt = Draw.Loc(span == AiSpan.Days7 ? "ddd HH:mm" : "HH:mm"), a0 = AiFrom(v).ToString(fmt, CultureInfo.CurrentCulture), b0 = v.To.ToString(fmt, CultureInfo.CurrentCulture);
                     Txt(g, a0, Draw.fTiny, muted, ix, iy); Txt(g, b0, Draw.fTiny, muted, ix + iw - g.MeasureString(b0, Draw.fTiny).Width, iy);
                 }
                 iy += 18 * S; float lx = ix;
@@ -254,7 +254,7 @@ namespace AdeeboMeter
                 if (l.Count == 0) Txt(g, v.Ready ? L.T("Nothing kept for this time yet.") : L.T("Reading..."), Draw.fBody, muted, ix, iy);
                 foreach (var e in l)
                 {
-                    string when = e.T.ToString(e.T.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture), who = e.Instance != "" ? e.Instance : e.Agent;
+                    string when = e.T.ToString(Draw.Loc(e.T.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture), who = e.Instance != "" ? e.Instance : e.Agent;
                     string what = L.T(AgentTimeline.EventWord(e.Kind)) + (e.Program != "" ? ": " + e.Program : "") + (double.IsNaN(e.Value) ? "" : " · " + e.Value.ToString("0", CultureInfo.CurrentCulture) + (e.Kind == "memory" ? "%" : ""));
                     Txt(g, when, Draw.fSmall, muted, ix, iy + 2 * S); using (var eb = new SolidBrush(e.Level > 0 ? Theme.LvText(e.Level) : Theme.Ink)) Txt(g, (who == "" ? "" : who + " · ") + what, Draw.fBody, eb, new RectangleF(ix + 72 * S, iy, iw - 72 * S, 20 * S), nowrap); iy += 23 * S;
                 }

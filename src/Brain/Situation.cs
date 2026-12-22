@@ -17,13 +17,14 @@ namespace AdeeboMeter
         internal enum Kind
         {
             None, Offline, NoAddress, Near, Cut, Down, DownVpn, Blocked, Quiet, SignIn, Unconfirmed, Proxy, NamesDown, NamesSlow,
-            WifiWeak, WifiLow, LinkSlow, LinkLoss, LinkSwing, Flaky, RouterPing, Loss, Slow, Upload, OneAddress, Cpu, Memory, Disk, Driver, Held, Graphics, PcBusy
+            WifiWeak, WifiLow, LinkSlow, LinkLoss, LinkSwing, Flaky, RouterPing, Loss, Slow, Upload, OneAddress, Cpu, Memory, Disk, Driver, Held, Graphics, PcBusy,
+            Thin, Download, Space   /* 22 Dec (truth test): a few unanswered checks, too few for a verdict; this PC's download fills the line; a drive with almost no room */
         }
         internal enum Sure { CantTell, Possible, Likely, Confirmed }
         internal sealed class Finding
         {
             public Kind K; public Part P; public int Lv; public Sure S; public double Ms = double.NaN, Pct = double.NaN; public int Lost, Sent;
-            public Part[] Or = new Part[0]; public bool VpnToo;   /* Or: where else it could be; VpnToo: the VPN is one of the places */
+            public Part[] Or = new Part[0]; public string Who = ""; public bool VpnToo;   /* Or: where else it could be; VpnToo: the VPN is one of the places */
         }
         internal sealed class Result
         {
@@ -88,6 +89,10 @@ namespace AdeeboMeter
             public bool NamesFailed; public double NamesMs = double.NaN; public int NamesN, SignIn; public bool Unconfirmed;
             // what this network is normally like, and what this PC sends
             public double UsualGw = double.NaN, UsualNet = double.NaN, UpMbps, RouterAdds = double.NaN;
+            // what it takes in now, the internet's delay here while little was moving (the last 15 minutes), and the last speed test's download
+            public double DownMbps, QuietMs = double.NaN, LineMbps = double.NaN;
+            // room left: the Windows drive, and the fullest other one
+            public double WinFreeGb = double.NaN, WinSizeGb = double.NaN, OtherFreeGb = double.NaN, OtherSizeGb = double.NaN; public string WinDrive = "", OtherDrive = "";
             // this PC now, and the share of the last two minutes each part was in trouble (NaN = not read)
             public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN; public int MemLv;
             public double DiskShare = double.NaN, DiskMs = double.NaN, DriverShare = double.NaN, Driver = double.NaN, HeldShare = double.NaN, Held = double.NaN, GraphicsShare = double.NaN, Graphics = double.NaN;
@@ -177,7 +182,7 @@ namespace AdeeboMeter
         }
         static int Weight(Finding f)
         {
-            int w = IsDead(f.K) ? 90 : f.K == Kind.NamesDown ? 80 : f.P == Part.Pc ? 70 : f.P == Part.Link ? 60 : f.K == Kind.Loss || f.K == Kind.Flaky ? 50 : f.K == Kind.Upload ? 49 : f.K == Kind.Slow ? 48 : 40;
+            int w = f.K == Kind.Space ? 30 : f.K == Kind.Thin ? 45 : IsDead(f.K) ? 90 : f.K == Kind.NamesDown ? 80 : f.P == Part.Pc ? 70 : f.P == Part.Link ? 60 : f.K == Kind.Loss || f.K == Kind.Flaky ? 50 : f.K == Kind.Upload || f.K == Kind.Download ? 49 : f.K == Kind.Slow ? 48 : 40;
             if (IsDead(f.K) && f.Lv > 0) return w + 200;   /* nothing online explains more than a busy PC, sure or not */
             return f.Lv == 2 ? w + 200 : f.Lv == 1 ? w + 100 : w;
         }
@@ -188,8 +193,17 @@ namespace AdeeboMeter
             r.NoPc = double.IsNaN(x.Cpu) || double.IsNaN(x.Mem) || double.IsNaN(x.Disk) && double.IsNaN(x.DiskShare);
             if (x.Cpu > 80) Add(r, Kind.Cpu, Part.Pc, x.Cpu > 88 ? 2 : 1, Sure.Confirmed).Pct = x.Cpu;
             if (x.MemLv > 0) Add(r, Kind.Memory, Part.Pc, x.MemLv, Sure.Confirmed).Pct = x.Mem;
-            Shared(r, Kind.Disk, x.DiskShare, x.Disk, x.DiskMs); Shared(r, Kind.Driver, x.DriverShare, x.Driver, double.NaN);
+            Room(x, r); Shared(r, Kind.Disk, x.DiskShare, x.Disk, x.DiskMs); Shared(r, Kind.Driver, x.DriverShare, x.Driver, double.NaN);
             Shared(r, Kind.Held, x.HeldShare, x.Held, double.NaN); Shared(r, Kind.Graphics, x.GraphicsShare, x.Graphics, double.NaN);
+        }
+        // almost no room: under 1 GB on the Windows drive programs can't save and the page file can't grow; under 2 GB it's close. A share alone
+        // (17% free) is no fault. Another drive only stops what is saved there, so it's said and never raises the level
+        internal static int RoomLv(double freeGb, double sizeGb) { return double.IsNaN(freeGb) ? 0 : freeGb < 1 ? 2 : freeGb < 2 || freeGb < 5 && freeGb < sizeGb * 0.03 ? 1 : 0; }
+        internal static bool RoomGone(double freeGb, double sizeGb) { return freeGb < 1 && sizeGb >= 2 && freeGb < sizeGb * 0.05; }
+        static void Room(In x, Result r)
+        {
+            int lv = RoomLv(x.WinFreeGb, x.WinSizeGb); if (lv > 0) { var f = Add(r, Kind.Space, Part.Pc, lv, Sure.Confirmed); f.Ms = x.WinFreeGb; f.Who = x.WinDrive; }
+            else if (RoomGone(x.OtherFreeGb, x.OtherSizeGb)) { var f = Add(r, Kind.Space, Part.Pc, 0, Sure.Confirmed); f.Ms = x.OtherFreeGb; f.Who = x.OtherDrive; }
         }
         // the line It felt slow draws: a quarter of the two minutes is worth a look, half of them is the problem
         static void Shared(Result r, Kind k, double share, double pct, double ms)
@@ -215,6 +229,8 @@ namespace AdeeboMeter
             bool linkBad = Link(x, r, gwUp && !gwDead, !r.NoNet && !oneAddress);
             if (!r.NoNet && !oneAddress && !linkBad) Line(x, r);
             Names(x, r, !r.NoNet);
+            /* two and more of the last ten unanswered can still be luck, so no fault - but it isn't "all quiet" either */
+            if (!r.NoNet && x.NetEver && x.NetLost >= 2 && x.NetLostLately >= 2 && x.NetSent <= 60 && !r.Has(Kind.Loss) && !r.Has(Kind.LinkLoss) && !r.Has(Kind.Flaky) && !r.Has(Kind.OneAddress)) Say(Add(r, Kind.Thin, Part.Line, 0, Sure.CantTell), Math.Min(10, x.NetLostLately), Math.Min(10, x.NetSent), x.NetMs);
             // a weak signal beside another fault can be part of it; alone, with quick answers, it's only worth knowing
             if (x.Wifi && x.Signal >= 0 && x.Signal < 30 && !r.Has(Kind.WifiWeak)) Add(r, Kind.WifiLow, Part.Link, r.NetFault || r.NoRouter && r.NoNet ? 1 : 0, Sure.Possible).Pct = x.Signal;
         }
@@ -291,10 +307,18 @@ namespace AdeeboMeter
             if (x.NetLostLately > 0 && LossSeen(x.NetLongLost, x.NetLongSent, LuckLink)) { nl = x.NetLongLost; ns = x.NetLongSent; return true; }   /* the long count is looked at far more often than it's new: it has to be surer */
             if (Was(x, Kind.Loss) == null || x.NetLostKeep == 0) return false; if (x.NetLongSent > ns) { nl = x.NetLongLost; ns = x.NetLongSent; } return ns > 0 && (double)nl / ns >= 0.03;
         }
+        // this PC takes in a lot now, and the internet takes far longer to answer than it did a few minutes ago with little moving. Both have to be
+        // measured: a big download that leaves the delay alone is no finding, and one far under the line's own speed doesn't fill it
+        internal static bool Filled(In x)
+        {
+            double quiet = double.IsNaN(x.QuietMs) ? x.UsualNet : x.QuietMs; if (double.IsNaN(quiet) || double.IsNaN(x.NetMs) || !(x.DownMbps > 5)) return false;
+            return x.NetMs > quiet + 40 && x.NetMs > quiet * 2.5 && !(x.LineMbps > 0 && x.DownMbps < x.LineMbps * 0.5);
+        }
         static void Line(In x, Result r)
         {
             bool tested = x.OtherSent > 0; double ms = x.NetMs; int ol = x.OtherNoPing ? 0 : x.OtherLost, os = x.OtherNoPing ? 0 : x.OtherSent;
-            if (ComesAndGoes(x.NetBad, x.NetSpells, x.NetSpan, x.NetCalm, Was(x, Kind.Flaky) != null) && !(x.OtherSent >= 9 && Cleared(x.NetBad, x.NetSpan, x.OtherSent - Up(x), x.OtherSent) && x.OtherMs < (x.Vpn ? NetAmberVpn : NetAmber)))
+            bool full = Filled(x);
+            if (!(full && x.NetLostLately < 2)   /* slow while its own download runs isn't a line that comes and goes */ && ComesAndGoes(x.NetBad, x.NetSpells, x.NetSpan, x.NetCalm, Was(x, Kind.Flaky) != null) && !(x.OtherSent >= 9 && Cleared(x.NetBad, x.NetSpan, x.OtherSent - Up(x), x.OtherSent) && x.OtherMs < (x.Vpn ? NetAmberVpn : NetAmber)))
             { var c = Add(r, Kind.Flaky, Part.Line, x.NetBad * 3 >= x.NetSpan ? 2 : 1, Sure.Likely); Say(c, x.NetBad, x.NetSpan, ms); c.VpnToo = x.Vpn; c.Or = Elsewhere(x); return; }
             int nl, ns; bool both = ol > 0, seen = PickNet(x, out nl, out ns);
             if (seen && os >= 9 && !Cleared(nl, ns, ol, os) && !LossSeen(nl + ol, ns + os)) seen = false;   /* with the second address's answers added it could be luck again */
@@ -309,6 +333,7 @@ namespace AdeeboMeter
             if (lv > 0 && tested && x.OtherMs < Math.Min(ms / 2, x.Vpn ? NetAmberVpn : NetAmber)) { if (!r.Has(Kind.OneAddress)) Add(r, Kind.OneAddress, Part.Line, 0, Sure.Confirmed).Ms = x.OtherMs; return; }
             // this PC fills the line itself: it sends now, the router is known to queue then, and without that queue the line is quick
             if (x.UpMbps > 2 && x.RouterAdds > 80 && ms > 80 && ms - x.RouterAdds < NetAmber) { Add(r, Kind.Upload, Part.Line, 1, Sure.Likely).Ms = x.RouterAdds; return; }
+            if (full) { var d = Add(r, Kind.Download, Part.Line, 1, Sure.Likely); d.Ms = ms; d.Pct = double.IsNaN(x.QuietMs) ? x.UsualNet : x.QuietMs; return; }   /* Pct: the delay while it's quiet */
             if (lv > 0) { var f = Add(r, Kind.Slow, Part.Line, lv, tested ? Sure.Likely : Sure.Possible); f.Ms = ms; f.VpnToo = x.Vpn; }
         }
 

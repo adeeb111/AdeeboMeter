@@ -57,12 +57,12 @@ namespace AdeeboMeter
         {
             if (outConns != null && outConns.Count == 0 && outConnsFailed != DateTime.MinValue && Clock.Age(outConnsFailed).TotalMinutes >= 2) again = true;
             if (outConnsBusy) return; if (outConns == null && !PageKeep.Testing && !ToolMemory.Ready) { ToolMemory.Warm(); return; }
-            KeptShow("outages"); if (outConns != null && !again) return; PageKeep.Asked("compare"); if (PageKeep.Testing) return; outConnsBusy = true;   /* 22 Dec: made by the soft run (PageKeep, "page:compare"); here when nothing was kept, or on Check again */
+            KeptShow("outages"); if (outConns != null && !again) return; PageKeep.Asked("compare"); if (PageKeep.Testing) return; outConnsBusy = true; int since = ToolMemory.Epoch;   /* 22 Dec: made by the soft run (PageKeep, "page:compare"); here when nothing was kept, or on Check again */
             new System.Threading.Thread(() =>
             {
-                List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); outConnsFailed = DateTime.MinValue; KeepOwn("compare", new PageKeep.Compared { List = l }, 0); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = null; outConnsFailed = DateTime.Now; }
+                List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); outConnsFailed = DateTime.MinValue; KeepOwn("compare", new PageKeep.Compared { List = l }, 0, since); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = null; outConnsFailed = DateTime.Now; }
                 finally { outConnsBusy = false; }
-                try { BeginInvoke((Action)(() => { if (l != null) { outConns = l; outConnsAt = DateTime.Now; } else if (outConns == null) outConns = new List<WorldOutages.Conn>(); outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)(() => { if (since != ToolMemory.Epoch) { if (tab == "outages") OutCompare(true); return; } if (l != null) { outConns = l; outConnsAt = DateTime.Now; } else if (outConns == null) outConns = new List<WorldOutages.Conn>(); outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
             }) { IsBackground = true, Name = "compare", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
         }
 

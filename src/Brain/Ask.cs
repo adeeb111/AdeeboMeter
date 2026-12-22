@@ -268,7 +268,7 @@ namespace AdeeboMeter
             var sit = s.Sit ?? Situation.Judge(Numbers(s, gwV, netV, dnsV, cpuV, lossV, usualGw, usualNet)); if (s.Sit == null) foreach (var lf in sit.Found) if (lf.Sent == 200) { lf.Lost /= 2; lf.Sent = 100; }   /* said as the percentage it is */
             router.Lv = sit.NoRouter || double.IsNaN(gwV) && sit.Of(Situation.Part.Link) == 0 ? 3 : sit.Of(Situation.Part.Link); cpu.Lv = double.IsNaN(cpuV) ? 3 : LvOf(sit, Situation.Kind.Cpu); mem.Lv = double.IsNaN(s.Mem) ? 3 : LvOf(sit, Situation.Kind.Memory);
             var lossF = sit.Get(Situation.Kind.Loss) ?? sit.Get(Situation.Kind.LinkLoss); loss.Lv = sit.NoNet || double.IsNaN(lossV) ? 3 : lossF != null ? lossF.Lv : 0; if (lossF != null) loss.Value = lossF.Lost + " of " + lossF.Sent;
-            var upF = sit.Get(Situation.Kind.Upload); int lineLv = Math.Max(LvOf(sit, Situation.Kind.Slow), upF != null ? upF.Lv : 0); inet.Lv = sit.NoWayOut && sit.Of(Situation.Part.Line) == 2 ? 2 : sit.NoNet || double.IsNaN(netV) ? 3 : lineLv; if (sit.NoWayOut && double.IsNaN(netV)) inet.Value = "no answer";
+            var upF = sit.Get(Situation.Kind.Upload) ?? sit.Get(Situation.Kind.Download); int lineLv = Math.Max(LvOf(sit, Situation.Kind.Slow), upF != null ? upF.Lv : 0); inet.Lv = sit.NoWayOut && sit.Of(Situation.Part.Line) == 2 ? 2 : sit.NoNet || double.IsNaN(netV) ? 3 : lineLv; if (sit.NoWayOut && double.IsNaN(netV)) inet.Value = "no answer";
             dns.Lv = sit.NoNames ? 3 : sit.Of(Situation.Part.Names); if (sit.Has(Situation.Kind.NamesDown)) dns.Value = "no answer";
             bool waiting = s.Waiting && sit.Top == null && double.IsNaN(s.GwMs) && double.IsNaN(s.Ping);
             string id = r.Intent;
@@ -279,7 +279,7 @@ namespace AdeeboMeter
             }
             if (id == "pc")
             {
-                var disk = Pct("Disk busy", "cpu", s.Disk, 100, 80, 98);   /* hunt 19 H1-6: a disk pinned at 100% is red */
+                var disk = Pct("Disk busy", "cpu", WinDisk(s), 100, 80, 98);   /* hunt 19 H1-6: a disk pinned at 100% is red */
                 r.Facts.AddRange(new[] { cpu, mem, disk });
                 var room = DriveRoom();   /* 14 Dec: a nearly full drive slows a PC too (updates, the page file, temp files) */
                 if (room != null) r.Facts.Add(room);
@@ -388,10 +388,11 @@ namespace AdeeboMeter
         // a snapshot without Home's judgement (a replay, an assistant, the self-test): its numbers, for the same rules
         static Situation.In Numbers(Snap s, double gw, double net, double dns, double cpu, double loss, double usualGw, double usualNet)
         {
-            var x = new Situation.In { GwMs = gw, NetMs = net, NamesMs = dns, NamesN = double.IsNaN(dns) ? 0 : 3, Cpu = cpu, Mem = s.Mem, Disk = s.Disk, UsualGw = usualGw, UsualNet = usualNet, GwEver = !double.IsNaN(gw), NetEver = !double.IsNaN(net), GwSent = double.IsNaN(gw) ? 0 : 10, NetSent = double.IsNaN(net) ? 0 : 100 };
+            var x = new Situation.In { GwMs = gw, NetMs = net, NamesMs = dns, NamesN = double.IsNaN(dns) ? 0 : 3, Cpu = cpu, Mem = s.Mem, Disk = WinDisk(s), UsualGw = usualGw, UsualNet = usualNet, GwEver = !double.IsNaN(gw), NetEver = !double.IsNaN(net), GwSent = double.IsNaN(gw) ? 0 : 10, NetSent = double.IsNaN(net) ? 0 : 100 };
             if (!double.IsNaN(loss)) { x.NetSent = double.IsNaN(net) ? 0 : 200; x.NetLost = (int)Math.Round(loss * 2);   /* only a percentage was handed over, already counted by whoever measured it: it's taken as said, not weighed again as a handful of replies */ x.NetLostLately = x.NetLost; }
-            x.MemLv = s.Mem > 95 ? 2 : s.Mem > 90 ? 1 : 0; x.DiskShare = double.IsNaN(s.Disk) ? double.NaN : s.Disk >= 98 ? 1 : 0; return x;
+            x.MemLv = s.Mem > 95 ? 2 : s.Mem > 90 ? 1 : 0; double wd = WinDisk(s); x.DiskShare = double.IsNaN(wd) ? double.NaN : wd >= 98 ? 1 : 0; return x;
         }
+        static double WinDisk(Snap s) { return double.IsNaN(s.DiskWin) ? s.Disk : s.DiskWin; }   /* a copy to another drive isn't "your disk is flat out" */
         // the PC's own fault, in Ask's words
         static void PcSay(Reply r, Situation.Finding f, string who)
         {
@@ -401,6 +402,7 @@ namespace AdeeboMeter
                 case Situation.Kind.Memory: Say(r, f.Lv, "Memory is nearly full", f.Lv == 2 ? "Windows is swapping to disk - apps open slowly" : "Windows is coping for now - close what you don't need"); break;
                 case Situation.Kind.Disk: Say(r, f.Lv, f.Lv == 2 ? "Your disk is flat out" : "Your disk is busy at times", "Everything that reads or writes waits on it - see what's using it"); break;
                 case Situation.Kind.Driver: Say(r, f.Lv, "A driver is keeping your processor busy", "That can cause stutter and crackling sound - update the Wi-Fi, sound and graphics drivers"); break;
+                case Situation.Kind.Space: Say(r, f.Lv, "Your drive is nearly full", "Windows needs free space for updates, the page file and temp files - see what fills it"); break;
                 case Situation.Kind.Held: Say(r, f.Lv, "Your processor is held back", "It runs at " + N0(f.Pct) + "% of its speed - " + HwLive.HeldWhyNow()); break;
                 default: Say(r, f.Lv, "Your graphics card's memory is full", "Games, video and windows may stutter - close what's holding it"); break;
             }
@@ -424,6 +426,7 @@ namespace AdeeboMeter
                 case Situation.Kind.LinkSlow: case Situation.Kind.LinkLoss: Say(r, f.Lv, f.Lv == 2 ? "The link to your router is the slow part" : "The link to your router is a little slow", f.Sent > 0 ? SituationNow.Lost(f) + " replies from it went missing - everything past it waits on this" : "Wi-Fi or cable - everything past it waits on this"); break;
                 case Situation.Kind.Flaky: Say(r, f.Lv, "The internet comes and goes", SituationNow.Lost(f) + " checks were slow or got no answer" + (f.VpnToo ? (sit.LinkClean ? " - the VPN, the line or your provider" : " - it could be your router, the VPN, the line or your provider") : sit.LinkClean ? " - the modem, the line or your provider" : " - it could be your router, the modem, the line or your provider")); break;
                 case Situation.Kind.Loss: Say(r, realtime ? 2 : f.Lv, "Packets are getting lost on the way", SituationNow.Lost(f) + " replies never came. " + (realtime ? "That's what makes games jump and voices break" : "They are sent again, so pages crawl")); break;
+                case Situation.Kind.Download: Say(r, f.Lv, "A download on this PC is filling the line", "The internet takes " + N0(f.Ms) + " ms to answer, " + N0(f.Pct) + " ms when it's quiet - calls and games feel that until it's done"); break;
                 case Situation.Kind.Upload: Say(r, f.Lv, "Your own upload is filling the line", "Pause it or let it finish - everything else waits behind it"); break;
                 default: if (!sit.LinkClean && !sit.NoRouter && !sit.RouterQuiet) { Say(r, f.Lv, "The internet is slow to answer", f.VpnToo ? "It could be your router, the VPN, the line or your provider - try once with the VPN off" : "It could be your router, the modem, the line or your provider"); break; }
                     Say(r, f.Lv, "The delay starts past your router", f.VpnToo ? "The VPN, your provider or beyond - try once with the VPN off" : "Your provider or the internet beyond" + (sit.LinkClean ? " - your router answers in time" : "")); break;

@@ -36,7 +36,7 @@ namespace AdeeboMeter
             p.Net = freshNet ? m.NetPing.Last : double.NaN; p.Gw = freshGw ? m.GwPing.Last : double.NaN;
             double v; p.DiskMs = pv.TryGetValue("diskms", out v) ? v : double.NaN; p.Faults = pv.TryGetValue("faults", out v) ? v : double.NaN; p.Perf = pv.TryGetValue("perf", out v) ? v : double.NaN;
             double i1, i2; p.Dpc = pv.TryGetValue("dpc", out i1) && pv.TryGetValue("intr", out i2) && !double.IsNaN(i1) && !double.IsNaN(i2) ? i1 + i2 : double.NaN;
-            p.Busy = pv.TryGetValue("idle", out v) && !double.IsNaN(v) ? Math.Max(0, Math.Min(100, 100 - v)) : double.NaN;
+            p.Busy = pv.TryGetValue("idle", out v) && !double.IsNaN(v) ? Math.Max(0, Math.Min(100, 100 - v)) : double.NaN; double wd = m.Disk.Avg(5); if (!double.IsNaN(wd)) p.Busy = wd;   /* 22 Dec: the Windows disk alone, not the average of all of them */
             if (pv.TryGetValue("dbytes", out v) && !double.IsNaN(v)) p.DiskMBs = v / 1048576;
             double cm, lim; if (pv.TryGetValue("commit", out cm) && pv.TryGetValue("limit", out lim) && lim > 0 && !double.IsNaN(cm)) p.Commit = 100 * cm / lim;
             p.Lost = freshNet && double.IsNaN(m.NetPing.Last) && m.NetPing.Values(60).Length > 0 && !m.OtherAnswers(); lastNetAt = nat;
@@ -64,6 +64,9 @@ namespace AdeeboMeter
             x.GraphicsShare = s(p => !double.IsNaN(p.GpuMem), p => p.GpuMem >= Limits.GpuMemFull); x.Graphics = Peak(pts, p => p.GpuMem);
             double mem = s(p => !double.IsNaN(p.Mem) || !double.IsNaN(p.Commit), p => Limits.Short(p.Mem, p.Commit, p.Faults)); if (mem >= 0.5) x.MemLv = 2; else if (mem >= 0.25 && x.MemLv == 0) x.MemLv = 1;   /* the commit or the pages read back, never "well used" alone */
         }
+        // the internet's delay while this PC moved little, over the last 15 minutes: the middle of at least five answers, else not known
+        internal static double QuietNet(Monitor m) { return owner != m ? double.NaN : QuietOf(Last(900)); }
+        internal static double QuietOf(List<Pt> pts) { var v = pts.Where(p => !double.IsNaN(p.Net) && p.Down < 2 && p.Up < 1).Select(p => p.Net).ToArray(); return v.Length >= 5 ? Ring.Middle(v) : double.NaN; }
         static bool DiskBusy(Pt p) { return p.Busy > 90 || p.DiskMs > 50; }
         internal static Pt Newest() { lock (k) return ring.Count == 0 ? null : ring[ring.Count - 1]; }
         internal static List<Pt> Last(double seconds) { long now = MonoNow(); lock (k) return ring.Where(p => p.Mono == 0 ? (DateTime.Now - p.T).TotalSeconds <= seconds : MonoSecs(p.Mono, now) <= seconds).ToList(); }
@@ -196,6 +199,7 @@ namespace AdeeboMeter
                 case Situation.Kind.Quiet: return f.Or.Length > 0 ? L.T("website addresses stopped being found, and the internet hadn't answered since") : "";
                 case Situation.Kind.NamesSlow: if (f.Sent > 0) return string.Format(L.T("finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)"), f.Lost, f.Sent); return string.Format(L.T("finding website addresses (DNS) took {0} ms"), HwSpecs.Fmt(f.Ms));
                 case Situation.Kind.Upload: return L.T("this PC's own upload was filling the line");
+                case Situation.Kind.Download: return L.T("a download on this PC was filling the line");
                 case Situation.Kind.LinkLoss: return string.Format(L.T("replies went missing between this PC and your router ({0} of the last {1})"), f.Lost, f.Sent);
                 case Situation.Kind.LinkSwing: return string.Format(L.T("your router's answers were jumping about (some took {0} ms)"), HwSpecs.Fmt(f.Ms));
                 case Situation.Kind.Flaky: return string.Format(L.T("the internet came and went ({0} of the last {1} checks were slow or got no answer)"), f.Lost, f.Sent);
@@ -215,6 +219,7 @@ namespace AdeeboMeter
                 case Situation.Kind.NamesDown: case Situation.Kind.NamesSlow: return L.T("disconnect and reconnect; if that doesn't help, try another DNS server");
                 case Situation.Kind.LinkSwing: case Situation.Kind.LinkLoss: return L.T(sit != null && !sit.Wifi ? "check the cable, or try another port on the router" : "move closer to the router or use a cable");
                 case Situation.Kind.Upload: return L.T("pause the upload, or let it finish");
+                case Situation.Kind.Download: return L.T("pause the download, or let it finish");
                 default: return "";
             }
         }

@@ -69,7 +69,7 @@ namespace AdeeboMeter
             });
             Try(() => { var hf = HwLive.FactsNow; if (hf == null) return; var sc = hf.Screens.FirstOrDefault(z => z.Hz > 0 && z.MaxHz > z.Hz + 5); if (sc != null) f["screen_slow"] = sc.Name + " at " + sc.Hz + " of " + sc.MaxHz + " Hz"; });
             Try(() => { var g = AppTrack.Grower(); if (g != null) f["mem_grower"] = g; });
-            Try(() => { string u = Uploader(m); if (u != "") f["uploader"] = u; });
+            Try(() => { string u = Uploader(m); if (u != "") f["uploader"] = u; double up = m.Up.Avg(10); if (up > 2) f["uploading_now"] = up.ToString("0.0", CultureInfo.CurrentCulture) + " Mbps"; });   /* 22 Dec: a sync app that is only connected isn't filling the line */
             Try(() => { if (Cfg.AiLook) { double oc = AgentLab.OnCpu(); if (!double.IsNaN(oc) && oc >= 20) f["ai_on_cpu"] = Math.Round(oc).ToString(CultureInfo.InvariantCulture) + "%"; } });
             Try(() => { string s = AgentLab.Slower(); if (s != "") f["ai_slower"] = s; });
             Try(() => Sequence(f, Ledger.Events(DateTime.Now.AddDays(-7))));
@@ -101,11 +101,12 @@ namespace AdeeboMeter
         public static void Shape(Checkups.Verdict v, Monitor m)
         {
             int bad = v.All.Count(x => x.Lv == 1 || x.Lv == 2), fine = v.Areas.Count(a => a.Lv == 0), unknown = v.Areas.Count(a => a.Lv == 3);
+            int same = v.HeadArea == "" ? bad : v.All.Count(x => (x.Lv == 1 || x.Lv == 2) && x.Area == v.HeadArea);   /* 22 Dec: a slow disk and a lost packet don't support each other */
             if (v.Areas.Count > 0 && bad == 0 && (fine == 0 || v.Lv == 3)) { v.Confidence = "insufficient"; v.Basis = "nothing that matters could be read" + (v.Missing.Count > 0 ? " (" + string.Join(", ", v.Missing.Take(3)) + ")" : ""); }
             else if (v.Lv == 0) { v.Confidence = unknown == 0 ? "likely" : "possible"; v.Basis = fine + " area" + (fine == 1 ? "" : "s") + " measured fine" + (unknown > 0 ? ", " + unknown + " not measured" : ""); }
             else if (v.Led && v.LedTested && fine >= 1) { v.Confidence = "confirmed"; v.Basis = "a rule matched what a test in this checkup measured, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
-            else if ((v.Led || bad >= 2) && fine >= 1) { v.Confidence = "likely"; v.Basis = bad + " finding" + (bad == 1 ? "" : "s") + " point the same way, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
-            else { v.Confidence = "possible"; v.Basis = bad <= 1 ? "one finding" : bad + " findings"; v.Basis += fine == 0 ? ", and the other causes weren't measured clear" : ""; }
+            else if ((v.Led || same >= 2) && fine >= 1) { v.Confidence = "likely"; v.Basis = same + " finding" + (same == 1 ? "" : "s") + " point the same way, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
+            else { v.Confidence = "possible"; v.Basis = same <= 1 ? "one finding" : same + " findings"; v.Basis += fine == 0 ? ", and the other causes weren't measured clear" : ""; }
             foreach (var a in v.Areas.Where(a => a.Lv == 0)) v.Against.Add(a.Name + ": " + (a.Line != "" ? a.Line : "measured fine"));
             try { var inc = Ledger.OpenNow(); if (inc != null && v.Lv >= 1) v.Started = inc.Start; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try { foreach (var o in AppTrack.OpenNow().Where(o => o[1] == "game" || o[1] == "call" || o[1] == "ai").Take(4)) v.Affected.Add(o[0]); } catch (Exception e) { if (e is OutOfMemoryException) throw; }

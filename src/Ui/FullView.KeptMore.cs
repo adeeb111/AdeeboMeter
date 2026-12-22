@@ -20,8 +20,9 @@ namespace AdeeboMeter
             at = r.At; return PageKeep.Unrow<T>(r);
         }
         // a page's own fresh read, kept - at most every so many minutes where a page reads again by itself (each one is a write to disk)
-        void KeepOwn(string id, object o, double minutes)
+        void KeepOwn(string id, object o, double minutes, int since = -1)   /* since: the epoch its read began in (ToolMemory.Epoch) */
         {
+            if (since < 0) since = ToolMemory.Epoch;
             if (o == null || SelfTest.Running || PageKeep.Testing || (Cfg.Paused || !Cfg.History) && PageKeep.FromHistory.Contains(id)) return;   /* recording paused or off: what is made of it isn't kept either */
             lock (keptTaken) { DateTime had; if (minutes > 0 && keptTaken.TryGetValue(id, out had) && Clock.Age(had).TotalMinutes < minutes) return; keptTaken[id] = DateTime.Now; }
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
@@ -29,7 +30,7 @@ namespace AdeeboMeter
                 try
                 {
                     var rows = PageKeep.Rows(o);
-                    lock (keptTaken) { ToolMemory.Put(PageKeep.Prefix + id, null, rows); var r = ToolMemory.Latest(PageKeep.Prefix + id, ToolMemory.View); if (r != null) keptTaken[id] = r.At; }   /* under one lock: the page never takes its own row for a newer one */
+                    lock (keptTaken) { ToolMemory.Put(PageKeep.Prefix + id, null, rows, since); var r = ToolMemory.Latest(PageKeep.Prefix + id, ToolMemory.View); if (r != null) keptTaken[id] = r.At; }   /* under one lock: the page never takes its own row for a newer one */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("keep " + id + ": " + e.GetType().Name + " " + e.Message); }
             });
@@ -50,7 +51,7 @@ namespace AdeeboMeter
                 case "passport": { var k = KeptNew<PageKeep.Passes>("passport", DateTime.MinValue, out at); if (k != null) passKept = k.List; return PassFromKept() ? passportCanvas : null; }
                 case "mynet":
                     {
-                        Control c = null; var b = PageKeep.ToBytes(KeptNew<PageKeep.Bytes>("bytes", dbaKept == null ? DateTime.MinValue : dbaKept.At, out at), at); if (b != null) { dbaKept = b; c = mynetCanvas; }
+                        Control c = null; var b = PageKeep.ToBytes(KeptNew<PageKeep.Bytes>("bytes", dbaKept == null ? DateTime.MinValue : dbaKept.At, out at), at); if (b != null && (dbaKept == null || b.At > dbaKept.At)) { dbaKept = b; c = mynetCanvas; }
                         if (MyNet.Current.State == MyNet.State.Idle) { var v = PageKeep.ToNet(KeptNew<PageKeep.NetView>("mynet", DateTime.MinValue, out at), at); if (v != null) { MyNet.UseKept(v); c = mynetCanvas; } }
                         return c;
                     }
@@ -67,13 +68,13 @@ namespace AdeeboMeter
         List<AppPassport.P> passKept = new List<AppPassport.P>();
         bool PassFromKept()
         {
-            if (passApp == null || pass != null && AppPassport.Same(pass.App, passApp)) return false;
-            var p = PageKeep.PassOf(passKept, passApp); if (p == null) return false; p.App = passApp; pass = p; return true;
+            if (passApp == null) return false;
+            var p = PageKeep.PassOf(passKept, passApp); if (p == null || pass != null && AppPassport.Same(pass.App, passApp) && pass.At >= p.At) return false;   /* 22 Dec: the newer of the two */ p.App = passApp; pass = p; return true;
         }
         // after "Delete all saved history now": nothing worked out from it stays on a page
         void KeptForget()
         {
-            PageKeep.ForgetHistory(); docRes = null; docDiff = null; docDiffKey = ""; outConns = null; outConnsAt = DateTime.MinValue; pass = null; passKept = new List<AppPassport.P>(); appsUse = null; gpuHists.Clear(); gpuKept = null;
+            PageKeep.ForgetHistory(); docRes = null; docDiff = null; docDiffKey = ""; outConns = null; outConnsAt = DateTime.MinValue; pass = null; passKept = new List<AppPassport.P>(); appsUse = null; gpuHists.Clear(); gpuKept = null; dbaKept = null; dbaVer = AppBytes.Version; MyNet.Clear(); if (dest != null && dest == destKept) dest = null; destKept = null;
             msChanges = new List<Ledger.E>(); msSess = new List<SecWatch.Sess>(); msAt = DateTime.MinValue; msVer = -1;
         }
 
@@ -82,7 +83,7 @@ namespace AdeeboMeter
         internal string KeptMoreCheck(Doctor.Result doc, List<string[]> rows, PageKeep.SecDay day, PageKeep.SecPic pic, DateTime at)
         {
             var bad = new List<string>();
-            Action<string, DB> paint = (page, c) => { try { c.Size = new System.Drawing.Size(1100, 900); using (var b = new System.Drawing.Bitmap(1100, 900)) c.DrawToBitmap(b, new System.Drawing.Rectangle(0, 0, 1100, 900)); } catch (Exception e) { if (e is OutOfMemoryException) throw; bad.Add(page + ": the page didn't paint - " + e.GetType().Name + " " + e.Message); } };
+            Action<string, DB> paint = (page, c) => { try { c.Dock = DockStyle.None; c.Size = new System.Drawing.Size(1100, 900); using (var b = new System.Drawing.Bitmap(1100, 900)) c.DrawToBitmap(b, new System.Drawing.Rectangle(0, 0, 1100, 900)); c.Dock = DockStyle.Fill; } catch (Exception e) { if (e is OutOfMemoryException) throw; bad.Add(page + ": the page didn't paint - " + e.GetType().Name + " " + e.Message); } };
             DocUse(doc, at); int d0 = PageKeep.AskedCount("doctor"); DoctorShown(); if (PageKeep.AskedCount("doctor") != d0) bad.Add("doctor: a kept view was read again on opening"); DoctorRead(); if (PageKeep.AskedCount("doctor") != d0 + 1) bad.Add("doctor: Check again read nothing"); if (docRes != doc) bad.Add("doctor: the kept view went");
             paint("doctor", doctorCanvas); if (!keptShown.ContainsKey(doctorCanvas.Name)) bad.Add("doctor: no Check again");
             HealthUse(rows, at); int h0 = PageKeep.AskedCount("health"); StartHealth(); if (PageKeep.AskedCount("health") != h0 + 1) bad.Add("health: Check again read nothing"); if (health != rows || healthAt != at) bad.Add("health: the kept rows went when a run started"); paint("health", healthCanvas);
@@ -93,6 +94,14 @@ namespace AdeeboMeter
             breakRes = r2; layerRes = l2; breakOld = r1; layerOld = l1; breakBusy = true; paint("break", breakCanvas);
             BreakEnd(r2, l2, true); if (breakRes != r1 || layerRes != l1) bad.Add("break: Stop didn't bring the last finished walk back"); r2.Done = true; breakRes = r2; layerRes = l2; breakOld = r1; layerOld = l1; BreakEnd(r2, l2, true); if (layerRes != l1) bad.Add("break: Stop half way through the layers left a half view");
             r2.Verdict = "new"; l2.Done = true; breakRes = r2; layerRes = l2; breakOld = r1; layerOld = l1; BreakEnd(r2, l2, false); if (breakRes != r2 || layerRes != l2) bad.Add("break: a whole new walk isn't shown"); breakBusy = false; breakRes = null; layerRes = null;
+            // 22 Dec: data by app - an empty or refused answer keeps its Check again
+            var wasB = AppBytes.Current; var wasK = dbaKept;
+            try
+            {
+                foreach (var st in new[] { AppBytes.State.Ready, AppBytes.State.Refused, AppBytes.State.Offline })
+                { dbaKept = null; AppBytes.TestSet(new AppBytes.View { State = st, At = DateTime.Now }); mynetCanvas.Acc.Clear(); paint("mynet", mynetCanvas); string want = L.T("Data by app") + " · " + L.T("Check again"); if (!mynetCanvas.Acc.Any(z => z.Item1 == want)) bad.Add("data by app, " + st + ": no Check again"); }
+            }
+            finally { dbaKept = wasK; AppBytes.TestSet(wasB); }
             return string.Join("; ", bad);
         }
     }
