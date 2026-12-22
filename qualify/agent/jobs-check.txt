@@ -1,3 +1,4 @@
 gone
-mcp_short
+mcp_main
+mcp_stop
 terminal
