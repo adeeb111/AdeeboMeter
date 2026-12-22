@@ -517,12 +517,15 @@ namespace AdeeboMeter
         }
         public static bool IsVirtualNic(NetworkInterface n) { return n.NetworkInterfaceType == NetworkInterfaceType.Loopback || IsVirtualNic(n.Name + " " + n.Description); }
         // a real cable or Wi-Fi adapter with a link (Windows' "network available" counts the virtual ones, which are always up)
+        // 22 Dec: inside a virtual machine the only adapter is a "virtual" one, and with an external Hyper-V switch it carries the PC's own
+        // line: a router behind it says it's the way out (WSL's, Docker's and host-only switches have none)
+        static bool HasRouter(NetworkInterface n) { return n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Any(g => g.Address != null && !g.Address.Equals(System.Net.IPAddress.Any) && !g.Address.Equals(System.Net.IPAddress.IPv6Any)); }
         public static bool RealNicUp()
         {
             try
             {
                 foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
-                    if (n.OperationalStatus == OperationalStatus.Up && (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet || n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 || n.NetworkInterfaceType == NetworkInterfaceType.GigabitEthernet) && !IsVpn(n) && !IsVirtualNic(n)) return true;
+                    if (n.OperationalStatus == OperationalStatus.Up && !IsVpn(n) && (!IsVirtualNic(n) || HasRouter(n)) && (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet || n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 || n.NetworkInterfaceType == NetworkInterfaceType.GigabitEthernet)) return true;
             }
             catch (NetworkInformationException) { return true; }   /* can't tell: don't claim "not connected" */
             return false;
