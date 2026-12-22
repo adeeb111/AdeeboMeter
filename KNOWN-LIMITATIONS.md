@@ -5,7 +5,7 @@ What this version doesn't do well yet, or what wasn't tested, and what you can d
 ## Doesn't always get it right
 - **Finding the cause:** with a real fault, the diagnosis isn't always right yet. Score in our fault tests: *to be filled in*. Open the evidence under the answer, and run Check again before you call your provider.
 - **Windows warnings:** Microsoft Defender's machine-learning check flagged unsigned test builds. Download only from adeebometer.com or the GitHub release, and check that the file is signed by Open Source Developer MdAhasanul Adeeb Khan. If yours is flagged, don't switch Defender off; report it to us.
-- **Checking where a file came from:** the `gh attestation verify` command in the README, READ ME and SECURITY.md works on the file as GitHub built it, not on the signed one you download. Compare the SHA-256 with the release page instead.
+- **Checking where a file came from:** GitHub's build proof (`gh attestation verify`) works on the file as GitHub built it, not on the signed one you download. Compare the SHA-256 with the release page and look at the signature instead.
 - **Ask:** a pilot, English only, and it needs Microsoft's WebView2 Runtime. If it doesn't open, use the search (Ctrl+K) or the Toolbox.
 - **Kept answers:** a page can open with an answer from earlier today or yesterday. Look at its time, and press Check again for a live one.
 - **Connections:** very short connections can be missed, and where UDP and QUIC traffic goes isn't shown. For a full record, use a live capture with Wireshark.

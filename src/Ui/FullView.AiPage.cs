@@ -161,7 +161,7 @@ namespace AdeeboMeter
                 {
                     var c0 = AiCard(g, x, y, w, 74 * S);
                     AiLabel(g, "ai", L.T("Agents"), c0.X + 14 * S, c0.Y + 12 * S);
-                    string said = !Cfg.AgentWatch ? L.T("Watch AI agents is off.") : L.T("No agent running now.") + "  " + L.T("Found on this PC") + ": " + string.Join(" · ", AiApps.Found);
+                    string said = !Cfg.AgentWatch ? L.T("Watch AI agents is off.") : L.T("No agent running now.") + (AiApps.Found.Any() ? "  " + L.T("Found on this PC") + ": " + string.Join(" · ", AiApps.Found) : "");
                     using (var m = new SolidBrush(Theme.Muted)) Txt(g, said, Draw.fBody, m, new RectangleF(c0.X + 14 * S, c0.Y + 40 * S, c0.Width - 28 * S, 22 * S), nowrap);
                     if (!Cfg.AgentWatch) using (var bl = new SolidBrush(AiText)) { var on = L.T("Turn on"); var ow = g.MeasureString(on, Draw.fBodyB).Width; var or = new RectangleF(c0.Right - 14 * S - ow, c0.Y + 40 * S, ow, 20 * S); Txt(g, on, Draw.fBodyB, bl, or.X, or.Y); Act(aiCanvas, or, delegate { Cfg.AgentWatch = true; Cfg.Save(); aiCanvas.Invalidate(); }, on); }
                     return c0.Bottom;

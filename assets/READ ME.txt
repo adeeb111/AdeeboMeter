@@ -25,5 +25,5 @@ How it works
   The source, the build and the website: https://github.com/adeeb111/AdeeboMeter
 
 SHA256SUMS holds the fingerprint of AdeeboMeter.exe - it matches the one published with the release.
-GitHub can prove where it came from:  gh attestation verify AdeeboMeter.exe -R adeeb111/AdeeboMeter
+The signer (right-click AdeeboMeter.exe > Properties > Digital Signatures) is Open Source Developer MdAhasanul Adeeb Khan.
 Created by Adeeb Khan.
