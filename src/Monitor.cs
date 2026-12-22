@@ -427,6 +427,15 @@ namespace AdeeboMeter
         internal void PageSaw(bool ok, int epoch) { var s = Sit; if (epoch != Epoch || !ok && s != null && s.NoWayOut) return; lock (L) { PageState = ok ? 1 : -1; PageAt = Clock.Mono; } }
         void ClearNet() { NetLong.Clear(); NetMark.Clear(); NetWhen.Clear(); tcpRun = 0; }
         void KeepNet(double n) { NetLong.Add(n); NetMark.Add(GwSeq); NetWhen.Add((Clock.Mono - DateTime.MinValue).TotalSeconds); }
+        // 22 Dec (truth test: 30% loss called "all quiet"): where ping isn't answered a connection is the measurement, and Windows sends a lost
+        // first packet again after exactly 1 s. So 1,008 ms where 6 is usual isn't a slow answer: one was lost. The address was reached
+        // all the same, so it's never the miss that makes an outage (two lost ones just before it: this one stays an answer)
+        internal static bool KnockLost(double ms, double[] before)
+        {
+            if (double.IsNaN(ms) || ms < 990) return false; var ok = before.Where(v => !double.IsNaN(v)).ToArray(); if (ok.Length < 3) return false;
+            int n = before.Length; if (n >= 2 && double.IsNaN(before[n - 1]) && double.IsNaN(before[n - 2])) return false;
+            double usual = Ring.Middle(ok); return usual < 400 && ms >= 990 + usual * 0.5;
+        }
         // one internet probe's answer (NaN = no answer), and the adapter Windows sent it out of (-1 = not known)
         internal void NetSample(double n, string tgt, int route)
         {
@@ -436,11 +445,12 @@ namespace AdeeboMeter
             if ((chg || moved) && double.IsNaN(n) || chg && woke) return;   /* never a miss, never an outage: the next round starts this network afresh */
             if (!double.IsNaN(n) && route > 0) okRoute = route;
             if (route > 0) VpnWay = vpnIdx.Contains(route) ? 1 : 0;
-            lock (L) { NetPing.Add(n); netAt = Clock.Mono; if (!double.IsNaN(n)) NetEverReplied = true; else if (!NetEverReplied) NetNeverN++; if (!double.IsNaN(n)) NetOkAt = Clock.Mono;
+            double kept = n; lock (L) if (ViaTcpNow && !NetIcmpEver && KnockLost(n, NetPing.Values(30))) kept = double.NaN;
+            lock (L) { NetPing.Add(kept); netAt = Clock.Mono; if (!double.IsNaN(n)) NetEverReplied = true; else if (!NetEverReplied) NetNeverN++; if (!double.IsNaN(n)) NetOkAt = Clock.Mono;
                 /* a lost ping rescued by a connection: the address is there, but nothing is known about loss - neither an answer nor a miss. After ten
                    of them in a row ping itself is blocked here, and the connections are the measurement */
                 bool rescued = ViaTcpNow && NetIcmpEver && !double.IsNaN(n); if (rescued) tcpRun++; else if (!double.IsNaN(n)) tcpRun = 0;
-                if (NetEverReplied && (!rescued || tcpRun > 10)) { KeepNet(n); Loss.Add(double.IsNaN(n) ? 1 : 0); NetTries++; if (double.IsNaN(n)) NetLostN++; } }
+                if (NetEverReplied && (!rescued || tcpRun > 10)) { KeepNet(kept); Loss.Add(double.IsNaN(kept) ? 1 : 0); NetTries++; if (double.IsNaN(kept)) NetLostN++; } }
             if (!NetEverReplied) return;
             if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) { netDown = 0; NamesOurs(); }   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
             else if (double.IsNaN(n))

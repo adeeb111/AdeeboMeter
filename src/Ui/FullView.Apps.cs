@@ -564,13 +564,13 @@ namespace AdeeboMeter
                         { var gr = AppsM(new RectangleF(tagX, row.Y + 13 * S, gw2, 20 * S), x, w); Theme.Fill(g, gr, 10 * S, Kit.Mix(Theme.Amber, Theme.Card, 0.84f)); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(L.Iso(gt), Draw.fTiny, ab, gr, cf); }
                     }
                     long key = Math.Max(0, AppsKey(a, appsSort == "name" ? "total" : appsSort));
-                    float bx = row.X + nameW + 80 * S, bw = row.Right - 110 * S - bx;
+                    float bx = row.X + nameW + 80 * S, bw = row.Right - 132 * S - bx;
                     if (bw > 30 * S) { var bar = new RectangleF(bx, row.Y + 21 * S, bw, 4 * S); Theme.Fill(g, AppsM(bar, x, w), 2 * S, Theme.Track); if (key > 0) Theme.Fill(g, AppsM(new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * key / (float)most), bar.Height), x, w), 2 * S, Theme.Blue); }
                     string size = appsSort == "cache" ? (a.Cache >= 0 ? AppsSizeText(a.Cache, false) : L.T("can't see")) : appsSort == "data" ? (a.Data >= 0 ? AppsSizeText(a.Data, false) : L.T("can't see"))
                                 : appsSort == "install" ? (a.Measured >= 0 ? AppsSizeText(a.Measured, false) : a.RegKb > 0 ? AppsSizeText(a.RegKb * 1024, true) : L.T("can't see"))
                                 : appsSort == "used" || appsSort == "net" || appsSort == "cpu" ? AppsUseText(a, appsSort) : appsSort == "gpu" ? AppsGpuText(a)
                                 : a.Known > 0 ? AppsSizeText(a.Known, AppsEstimated(a)) : L.T("can't see");   /* 19 Dec PC review: Windows' estimate is "about" under Size too */
-                    g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, AppsM(new RectangleF(row.Right - 106 * S, row.Y + 13 * S, 86 * S, 20 * S), x, w), rf);
+                    g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, AppsM(new RectangleF(row.Right - 128 * S, row.Y + 13 * S, 108 * S, 20 * S)   /* 22 Dec: "about 1020.5 MB" was cut */, x, w), rf);
                     var aa = a;
                     Act(appsCanvas, row, delegate { appsOpen = appsOpen == nm ? "" : nm; if (appsOpen != "") AppsLookAt(aa); appsCanvas.Invalidate(); }, a.Name);
                     ry += 46 * S;
