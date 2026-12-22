@@ -11,7 +11,7 @@ def seen(q, h, fz, name):
     if not ok: bad.append(name)
     check(f'page {name} ({MODE})', 'alive, answers within 5 s, not empty', f'alive {alive}, longest wait {w} ms, one colour {share:.1%}, {colours} colours', ok)
 def nav(h): return [i for i in items(h, ('Button',)) if i[2][2] <= win32gui.GetWindowRect(h)[0] + 240 and i[1]]
-TABS = {'Today', "What's wrong?", 'Internet traffic', "Where's the break?", 'World outages', 'Check a destination', 'Network story', 'PC Care', 'My storage', 'Health', 'GPU', 'Hardware', 'Network Doctor', "What's running", 'Your cable', 'Your Wi-Fi', 'Live capture',
+TABS = {'Storage', 'Doctor', 'Running', 'Cable', 'Wi-Fi', 'Live', 'Today', "What's wrong?", 'Internet traffic', "Where's the break?", 'World outages', 'Check a destination', 'Network story', 'PC Care', 'My storage', 'Health', 'GPU', 'Hardware', 'Network Doctor', "What's running", 'Your cable', 'Your Wi-Fi', 'Live capture',
         'All apps', 'Passport', 'Start-up', 'Overview', 'Connections', 'Privacy', 'Checkup', 'World', 'Toolbox', 'My checks', "What's happened", 'Replay', 'Topics', 'Inside Windows', 'My teams', 'Live scores', 'Fixtures', 'Headlines', 'Stream check', 'World markets', 'Currencies', 'Commodities', 'Line check', 'Casual investor', 'Terminal', 'Flow', 'Now', 'History'}
 def subs(h):
     l, t, _, _ = win32gui.GetWindowRect(h); l, t = max(l, 0), max(t, 0); return [i for i in items(h, ('Button',)) if i[2][0] > l + 214 and t + 120 < i[2][1] < t + 270 and re.sub(r'[\s\d]+$', '', i[1]) in TABS]
@@ -44,6 +44,7 @@ def go():
         press(h, '^Night theme'); time.sleep(3); h = full(q.pid)['h']; im = shot('dark-home'); check('dark theme', 'theme=dark, a dark page', (read_setting('theme'), im.getpixel((1000, 970))), read_setting('theme') == 'dark' and sum(im.getpixel((1000, 970))) < 250); tour(q, h, False)
     if MODE == 'narrow':
         win32gui.ShowWindow(h, win32con.SW_RESTORE); time.sleep(1); win32gui.MoveWindow(h, 60, 20, 500, 900, True); time.sleep(3); h = full(q.pid)['h']; note('the narrowest it goes', win32gui.GetWindowRect(h)); shot('narrow-home'); dump(h, 'narrow'); tour(q, h)
+    if MODE in ('dark', 'narrow'): m = max(v.get('private_mb', 0) for v in facts['cost'].values()); check('memory stays under the 99 MB the program itself promises', '< 99 MB private', m, m < 99)
     if MODE == 'light':
         for x in (full(q.pid),): win32gui.PostMessage(x['h'], win32con.WM_CLOSE, 0, 0)
         time.sleep(3); t = time.time(); check('closing the window leaves the program running', 'running, no window', (q.is_running(), full(q.pid)), q.is_running() and not full(q.pid)); cost(q, 'after closing the full window'); m = max(v.get('private_mb', 0) for v in facts['cost'].values()); check('memory stays under the 99 MB the program itself promises', '< 99 MB private', m, m < 99); time.sleep(57); cost(q, 'one minute after closing the full window')
