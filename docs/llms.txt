@@ -1,8 +1,16 @@
 # AdeeboMeter
 
-> Free, local-first network monitor and troubleshooter for Windows 10 and 11. Compare PC, Wi-Fi, router, DNS and internet evidence, then share a visual report.
+> Your PC. Your network. Human-readable. Agent-ready. Free, local-first network monitor and troubleshooter for Windows 10 and 11. It measures a PC and its network, keeps the history on that PC, and an AI agent running there can ask it.
 
 Publisher-provided reference links. Released version: 1.1.8. Reviewed: 2026-12-06.
+
+## For AI agents
+
+- [Connect, ask and check the answer](https://adeebometer.com/agents.html): MCP or command line, permission levels, the trust field, limits
+
+Access is off until the person turns it on in Settings > General > AI assistants. The 1.1.8 release has the MCP connection. The command line (--tool), capabilities, what_happened and the trust field come with 1.1.9, which isn't released yet. Whether AdeeboMeter makes agents faster or more accurate is unmeasured.
+
+## Reference
 
 - [Product facts](https://adeebometer.com/product-facts.html)
 - [Privacy](https://adeebometer.com/privacy.html)

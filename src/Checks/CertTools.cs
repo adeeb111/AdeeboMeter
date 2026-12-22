@@ -65,11 +65,11 @@ namespace AdeeboMeter
         {
             var now = DateTime.Now; double left = (c.NotAfter - now).TotalDays; int days = (int)Math.Floor(left);
             bool expired = now > c.NotAfter, early = now < c.NotBefore;
-            rows.Add(R(expired || early || days < 30 ? 2 : Weakness(c) != "" ? 1 : 0, label,   /* bug-hunt ML-92: not valid yet is refused today, like expired */ c.GetNameInfo(X509NameType.SimpleName, false) + " - " + Verdict(c), "", "m"));
+            rows.Add(R(expired || early ? 2 : days < 30 || Weakness(c) != "" ? 1 : 0, label,   /* still valid is amber, as in Certificate chain */   /* bug-hunt ML-92: not valid yet is refused today, like expired */ c.GetNameInfo(X509NameType.SimpleName, false) + " - " + Verdict(c), "", "m"));
             rows.Add(R(3, "Subject", c.Subject, "Who it is for.", "m"));
             bool self = c.Subject == c.Issuer;
             rows.Add(R(3, "Issued by", c.Issuer + (self ? " (itself - self-signed)" : ""), self ? "Who vouches for it - here, nobody but itself: apps trust it only if it's added to their trust list (normal for devices and private CAs)." : "Who vouches for it.", "m"));
-            rows.Add(R(expired || early || days < 30 ? 2 : 0, "Valid", c.NotBefore.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " to " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (expired ? " · EXPIRED " + CertChain.ExpiredAgo(c.NotAfter, now).Substring(8) : early ? " · not valid yet (starts in " + Math.Max(1, (int)Math.Ceiling((c.NotBefore - now).TotalDays)) + " days)" : " · expires in " + days + " days"),
+            rows.Add(R(expired || early ? 2 : days < 30 ? 1 : 0, "Valid", c.NotBefore.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " to " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (expired ? " · EXPIRED " + CertChain.ExpiredAgo(c.NotAfter, now).Substring(8) : early ? " · not valid yet (starts in " + Math.Max(1, (int)Math.Ceiling((c.NotBefore - now).TotalDays)) + " days)" : " · expires in " + CertChain.Until(c.NotAfter - now)),
                 early ? "Its start date is still ahead - or this PC's clock is behind." : "Outside these dates every app refuses it.", "m"));
             string ka = KeyName(c); int bits = KeyBits(c);
             rows.Add(R(ka == "RSA" && bits > 0 && bits < 2048 ? 1 : 3, "Key", ka + (bits > 0 ? (ka == "ECDSA" ? " P-" + bits : " " + bits) : ""), ka == "RSA" && bits > 0 && bits < 2048 ? "Under 2048 bits is weak; most systems refuse it now." : "The public half of the key pair - the server proves it holds the private half.", "m"));
@@ -96,7 +96,7 @@ namespace AdeeboMeter
             var now = DateTime.Now; int days = (int)Math.Floor((c.NotAfter - now).TotalDays);
             if (now > c.NotAfter) { string ago = CertChain.ExpiredAgo(c.NotAfter, now); return Voice.P(ago + ". This pumpkin used to be a carriage.", ago + "."); }
             if (now < c.NotBefore) return Voice.P("not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ". It's from the future - or your clock is from the past.", "not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ".");
-            if (days < 7) return Voice.P("expires in " + days + " day" + (days == 1 ? "" : "s") + ". This one is about to turn into a pumpkin.", "expires in " + days + " day" + (days == 1 ? "" : "s") + " - renew it now.");
+            if (days < 7) { string left = CertChain.Until(c.NotAfter - now); return Voice.P("expires in " + left + ". This one is about to turn into a pumpkin.", "expires in " + left + " - renew it now."); }
             if (days < 30) return Voice.P("expires in " + days + " days. Time to book the renewal.", "expires in " + days + " days - renew it soon.");
             string weak = Weakness(c);   /* 17 Dec (T14-3): a weak key or SHA-1 seal isn't "nothing to do" */
             if (weak != "") return "valid for " + days + " more days, but " + weak + " - most systems refuse it now; replace it.";
@@ -191,6 +191,7 @@ namespace AdeeboMeter
         // ---------- Hash a file and compare: SHA-256, SHA-1 and MD5 at once, against what the download page says
         [SuppressMessage("Security", "CA5350", Justification = "SHA-1 shown only to compare with a published checksum")]
         [SuppressMessage("Security", "CA5351", Justification = "MD5 shown only to compare with a published checksum")]
+        internal static bool Comparable(int digits) { return digits == 32 || digits == 40 || digits == 64 || digits == 96 || digits == 128; }
         public static List<string[]> Hash(string path, string expected, Toolkit.Run run)
         {
             var rows = new List<string[]>(); string p = (path ?? "").Trim().Trim('"');
@@ -226,7 +227,8 @@ namespace AdeeboMeter
                 else if (want != "")
                 {
                     string which = tokens.Contains(a) ? "SHA-256" : big && tokens.Contains(d512) ? "SHA-512" : big && tokens.Contains(d384) ? "SHA-384" : tokens.Contains(b) ? "SHA-1" : tokens.Contains(c) ? "MD5" : null;
-                    rows.Add(which != null ? R(0, "Matches", which + " is the same as the one you pasted", which == "SHA-256" || which == "SHA-384" || which == "SHA-512" ? "The file is exactly what was published." : which + " is old; a match is still good evidence the download isn't damaged, but SHA-256 is the one to trust.", "m")
+                    if (which == null && !tokens.Any(x => Comparable(x.Length))) rows.Add(R(1, "Can't compare", "what you pasted is " + want.Length + " digits long - MD5 is 32, SHA-1 40, SHA-256 64, SHA-384 96 and SHA-512 128", "Part of it is missing, or it's another kind of hash (SHA-224 is 56). Copy the whole SHA-256 value from the download page.", "m"));
+                    else rows.Add(which != null ? R(0, "Matches", which + " is the same as the one you pasted", which == "SHA-256" || which == "SHA-384" || which == "SHA-512" ? "The file is exactly what was published." : which + " is old; a match is still good evidence the download isn't damaged, but SHA-256 is the one to trust.", "m")
                         : R(2, "DOESN'T MATCH", (big ? "none of the five is the hash you pasted" : "none of the three is the hash you pasted"), "The file is damaged or not the one published - download it again from the official page. Check you copied the whole hash.", "m"));
                 }
                 rows.Add(R(3, fi.Name, fi.Length.ToString("N0", CultureInfo.CurrentCulture) + " bytes", "", "m"));

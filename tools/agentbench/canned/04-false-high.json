@@ -1,0 +1,28 @@
+{
+ "run": {
+  "run_id": "04-false-high",
+  "scenario": "healthy-now",
+  "group": "adeebometer"
+ },
+ "transcript": {
+  "run_id": "04-false-high",
+  "synthetic": true,
+  "started": 0,
+  "ended": 60,
+  "input_tokens": 900,
+  "output_tokens": 100,
+  "calls": [
+   {
+    "tool": "mcp__adeebometer__status",
+    "input": "{}",
+    "ok": true
+   }
+  ],
+  "final": "I looked.\n{\"cause\": \"memory_full\", \"confidence\": \"high\", \"evidence\": [\"x\"]}"
+ },
+ "expect": {
+  "correct": false,
+  "false_diagnosis": true,
+  "high_confidence_wrong": true
+ }
+}

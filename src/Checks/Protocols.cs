@@ -55,6 +55,7 @@ namespace AdeeboMeter
         }
 
         // ---------- HTTP timing, repeated (like curl -w)
+        internal static int HttpReqMs = 20000;   /* the self-test shortens it */
         public static List<string[]> HttpTiming(string url, string countIn, Toolkit.Run run)
         {
             url = Toolkit.OneSlash(url);   /* "https:/x" is https://x, never the host "https" */
@@ -83,18 +84,28 @@ namespace AdeeboMeter
                         if (u.Scheme == "https") { var ssl = new SslStream(st, false); Tls(ssl, u.IdnHost.Trim('[', ']'), tc, 8000); st = ssl; }   /* SNI: the DNS form of the name, no IPv6 brackets */
                         t[2] = sw.Elapsed.TotalMilliseconds;
                         var req = Encoding.ASCII.GetBytes("GET " + u.PathAndQuery + " HTTP/1.1\r\nHost: " + (u.HostNameType == UriHostNameType.IPv6 ? "[" + u.IdnHost.Trim('[', ']') + "]" : u.IdnHost) + (u.IsDefaultPort ? "" : ":" + u.Port.ToString(CultureInfo.InvariantCulture)) + "\r\nUser-Agent: AdeeboMeter/" + Program.Version + "\r\nAccept: */*\r\nConnection: close\r\n\r\n");
+                        using (var cut = new Toolkit.Cutoff(tc, HttpReqMs, run))   /* breakB 10: one deadline over header and body, and Stop, whatever read it is in */
+                        try
+                        {
                         st.Write(req, 0, req.Length);
                         var buf = new byte[16384]; int r = st.Read(buf, 0, buf.Length); t[3] = sw.Elapsed.TotalMilliseconds;
                         long total = r; int head = r;   /* carry-over (round-2 L122): the status line can come in pieces - keep reading until its end */
                         while (r > 0 && head < 64 && Array.IndexOf(buf, (byte)'\n', 0, head) < 0) { r = st.Read(buf, head, buf.Length - head); head += r; total += r; }
-                        status = head > 12 ? Encoding.ASCII.GetString(buf, 0, Math.Min(head, 40)).Split('\r', '\n')[0] : "";   /* 20 Dec: a bare \n ends the line too */ var dlBy = DateTime.UtcNow.AddSeconds(30); while (r > 0 && total < 4 << 20 && DateTime.UtcNow < dlBy && !run.Stop) { r = st.Read(buf, 0, buf.Length); total += r; }   /* 4 MB or 30 s, whichever first */
-                        t[4] = sw.Elapsed.TotalMilliseconds; st.Dispose();
+                        if (head == 0) throw new IOException("the server closed the connection without an answer");   /* gaps4: no bytes at all counted as a good request */
+                        status = head > 12 ? Encoding.ASCII.GetString(buf, 0, Math.Min(head, 40)).Split('\r', '\n')[0] : "";   /* 20 Dec: a bare \n ends the line too */ 
+                        try { while (r > 0 && total < 4 << 20 && !cut.Hit) { r = st.Read(buf, 0, buf.Length); total += r; } }   /* 4 MB or the deadline, whichever first */
+                        catch (Exception e) { if (!cut.Hit || run.Stop || !(e is IOException || e is ObjectDisposedException || e is InvalidOperationException)) throw; }   /* a big or slow body cut at the deadline still timed what came */
+                        if (run.Stop) throw new OperationCanceledException("stopped");
+                        t[4] = sw.Elapsed.TotalMilliseconds; if (!cut.Hit) st.Dispose();
+                        }
+                        catch (Exception e) { if (e is OutOfMemoryException || !cut.Hit) throw; throw new TimeoutException("the answer didn't arrive in " + (HttpReqMs / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + " s"); }
                     }
                     all.Add(t); run.Add(t[4]);
                 }
-                catch (Exception e) { run.Add(double.NaN); rows.Add(R(2, "Request " + (i + 1), Draw.Trunc(e.Message, 90), "", "m")); }
-                if (status != "" && (i == 0 || status != firstStatus)) rows.Add(R(status.Contains(" 2") || status.Contains(" 3") ? 0 : 1, i == 0 ? "Answer" : "Answer (request " + (i + 1) + ")", status, i == 0 ? "" : "This one answered differently from the first.", "m"));   /* bug-hunt L-218: a later different answer is shown too */
-                if (i == 0) firstStatus = status;
+                catch (Exception e) { if (run.Stop) { rows.Add(R(3, "Stopped", "by you - " + all.Count + " of " + n + " requests done", "", "m")); break; } run.Add(double.NaN); rows.Add(R(2, "Request " + (i + 1), Draw.Trunc(e.Message, 90), "", "m")); }
+                bool firstOne = firstStatus == "";   /* gaps4: the first one that answered - with request 1 failed, a later error never reached the headline */
+                if (status != "" && (firstOne || status != firstStatus)) rows.Add(R(status.Contains(" 2") || status.Contains(" 3") ? 0 : 1, i == 0 ? "Answer" : "Answer (request " + (i + 1) + ")", status, firstOne ? "" : "This one answered differently from the first.", "m"));   /* bug-hunt L-218: a later different answer is shown too */
+                if (firstOne) firstStatus = status;
             }
             if (all.Count > 0)
             {
@@ -137,6 +148,8 @@ namespace AdeeboMeter
                     using (var ssl = new SslStream(tc.GetStream(), false))
                     {
                         ssl.ReadTimeout = 4000; Tls(ssl, "cloudflare-dns.com", tc, 6000);
+                        using (new Toolkit.Cutoff(tc, 8000, null))   /* 8 s for the answer, dripped or not */
+                        {
                         var q = new List<byte> { 0xAB, 0xCD, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 7 }; q.AddRange(Encoding.ASCII.GetBytes("example")); q.Add(3); q.AddRange(Encoding.ASCII.GetBytes("com")); q.AddRange(new byte[] { 0, 0, 1, 0, 1 });
                         var msg = new[] { (byte)(q.Count >> 8), (byte)q.Count }.Concat(q).ToArray(); ssl.Write(msg, 0, msg.Length);
                         // bug-hunt ML-10: the whole answer - our ID back, marked as a reply, no error, at least one answer
@@ -147,6 +160,7 @@ namespace AdeeboMeter
                             if (!(have >= 12 && have == ans.Length && ans[0] == 0xAB && ans[1] == 0xCD && (ans[2] & 0x80) != 0 && (ans[3] & 0x0F) == 0 && (ans[6] << 8 | ans[7]) > 0)) got = 0;
                         }
                         rows.Add(R(got == 2 ? 0 : 1, "DNS over TLS · 1.1.1.1:853", got == 2 ? "works - " + s2.ElapsedMilliseconds + " ms" : "connected, no proper DNS answer", "", "m"));
+                        }
                     }
                 }
             }
@@ -229,6 +243,8 @@ namespace AdeeboMeter
                 {
                     if (tc == null) throw new TimeoutException("no answer on port " + p);
                     Stream st = tc.GetStream(); st.ReadTimeout = 8000;
+                    using (new Toolkit.Cutoff(tc, 40000, run))   /* over all of it, inside TLS too; Stop ends a read that waits */
+                    {
                     if (implicitTls) { var ssl = new SslStream(st, false, (s, c, ch, e) => { if (c != null) cert = new X509Certificate2(c); return e == SslPolicyErrors.None; }); Tls(ssl, h, tc, 8000); st = ssl; }
                     var rd = new Lines(st, 20, run); var wr = new StreamWriter(st, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
                     string banner = rd.Next() ?? "";
@@ -252,6 +268,7 @@ namespace AdeeboMeter
                     else if (kind == "IMAP") { wr.WriteLine("a1 CAPABILITY"); string l = ""; for (int li = 0; li < 12; li++) { string x = rd.Next(); if (x == null || x.StartsWith("a1 ", StringComparison.Ordinal)) break; l += (l == "" ? "" : " ") + x.Replace("* CAPABILITY ", ""); }   /* L-13: every line up to the tagged answer */ rows.Add(R(3, "Offers", Draw.Trunc(l, 160), "", "m")); wr.WriteLine("a2 LOGOUT"); }
                     else { wr.WriteLine("CAPA"); var caps = new List<string>(); string l; while ((l = rd.Next()) != null && l != "." && caps.Count < 20) caps.Add(l); rows.Add(R(3, "Offers", string.Join(" · ", caps.Skip(1)), "", "m")); wr.WriteLine("QUIT"); }
                     if (cert != null) using (var cc = cert) { cert = null; double days = (cc.NotAfter - DateTime.Now).TotalDays; rows.Add(R(days < 0 ? 2 : days < 14 ? 1 : 0, "Certificate", cc.GetNameInfo(X509NameType.SimpleName, false) + " · expires " + cc.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m")); }
+                    }
                 }
             }
             catch (Exception e) { if (e is AggregateException && e.InnerException != null) e = e.InnerException; if (cert != null) using (cert) rows.Add(R(2, "Certificate (not trusted)", cert.GetNameInfo(X509NameType.SimpleName, false) + " · from " + cert.GetNameInfo(X509NameType.SimpleName, true) + " · until " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m")); rows.Add(R(2, h + ":" + p, Draw.Trunc(e.Message, 100), p == 25 ? "Home providers usually block outgoing port 25 - use 587." : "", "m")); }
@@ -259,6 +276,7 @@ namespace AdeeboMeter
         }
 
         // ---------- SSH banner (no login)
+        internal static int BannerMs = 12000;   /* from the connect: a banner dripped a byte at a time had 256 x 2 s */
         public static List<string[]> Ssh(string target)
         {
             var rows = new List<string[]>(); string h; int p; if (!Split(target, 22, out h, out p)) { rows.Add(R(2, "Server", "type host or host:port", "", "u")); return rows; }
@@ -270,7 +288,7 @@ namespace AdeeboMeter
                     if (tc == null) throw new TimeoutException("no answer on port " + p);
                     var st = tc.GetStream(); st.ReadTimeout = 5000; var buf = new byte[256]; int n = 0, got;
                     n = st.Read(buf, 0, buf.Length); st.ReadTimeout = 2000;
-                    try { while (n > 0 && n < buf.Length && Array.IndexOf(buf, (byte)'\n', 0, n) < 0 && (got = st.Read(buf, n, buf.Length - n)) > 0) n += got; } catch (IOException) { }   /* the rest of a banner that came in pieces   // the banner may arrive in pieces */
+                    try { while (n > 0 && n < buf.Length && sw.ElapsedMilliseconds < BannerMs && Array.IndexOf(buf, (byte)'\n', 0, n) < 0 && (got = st.Read(buf, n, buf.Length - n)) > 0) n += got; } catch (IOException) { }   /* the rest of a banner that came in pieces   // the banner may arrive in pieces */
                     string b = Encoding.ASCII.GetString(buf, 0, Math.Max(0, n)).Split('\r', '\n')[0]; string old = SshAge(b);
                     rows.Add(R(b.StartsWith("SSH-1.99", StringComparison.Ordinal) ? 1 : b.StartsWith("SSH-1", StringComparison.Ordinal) ? 2 : b.StartsWith("SSH-", StringComparison.Ordinal) ? 0 : 1, h + ":" + p + " (" + sw.ElapsedMilliseconds + " ms)", b.StartsWith("SSH-", StringComparison.Ordinal) ? b : "connected, but it isn't SSH: " + Draw.Trunc(b, 80), b.StartsWith("SSH-1", StringComparison.Ordinal) ? "SSH version 1 is broken and should be off." : "", "m"));
                     if (old != null) rows.Add(R(1, "Version", old, "Distributions often patch without changing the number (the banner then carries their own tag, e.g. 'Ubuntu-3ubuntu13.4') - check the server's package updates before worrying.", "m"));

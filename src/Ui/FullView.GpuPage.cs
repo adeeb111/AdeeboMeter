@@ -237,16 +237,13 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                var tile = new RectangleF(x, y, 40 * S, 40 * S); Theme.Fill(g, tile, 11 * S, Theme.BlueSoft); Glyphs.Draw(g, "gpu", new RectangleF(tile.X + 9 * S, tile.Y + 9 * S, 22 * S, 22 * S), Theme.BlueText);
                 var seg = GpuSeg(g, gpuCanvas, x + w, y + 5 * S, new[] { new[] { "now", "Now" }, new[] { "1h", "1 h" }, new[] { "24h", "24 h" }, new[] { "7d", "7 days" } }, gpuRange, v => { gpuRange = v; gpuSaidAt = DateTime.MinValue; GpuHistLoad(); gpuCanvas.Invalidate(); });
-                float tx = tile.Right + 14 * S, tw = seg.X - tx - 14 * S;
-                g.DrawString(s == null ? L.T("Reading the graphics card...") : s.Real ? s.Name : L.T("No graphics card"), Draw.fHead, ink, new RectangleF(tx, y - 1 * S, tw, 26 * S), nowrap);
+                string gt = s == null ? L.T("Reading the graphics card...") : s.Real ? s.Name : L.T("No graphics card"), line = "";
                 if (s != null && s.Real)
                 {
-                    string line = string.Join(" · ", new[] { s.Integrated ? L.T("built-in graphics") : Gb1(s.DedTotalMb), s.Driver != "" ? L.T("driver") + " " + s.Driver : "", s.MaxWidth > 0 ? "PCIe " + s.LinkGen + ".0 x" + s.LinkWidth : "", s.Nv ? L.T("sensors from NVIDIA's own nvidia-smi") : L.T("Windows' own GPU counters") }.Where(z => z != ""));
-                    g.DrawString(line, Draw.fSmall, muted, new RectangleF(tx, y + 24 * S, tw, 18 * S), nowrap);
+                    line = string.Join(" · ", new[] { s.Integrated ? L.T("built-in graphics") : Gb1(s.DedTotalMb), s.Driver != "" ? L.T("driver") + " " + s.Driver : "", s.MaxWidth > 0 ? "PCIe " + s.LinkGen + ".0 x" + s.LinkWidth : "", s.Nv ? L.T("sensors from NVIDIA's own nvidia-smi") : L.T("Windows' own GPU counters") }.Where(z => z != ""));
                 }
-                y += 54 * S;
+                y = Kit.Header(g, x, y, seg.X - x - 14 * S, "g:gpu", gt, line, "home") + 4 * S;
                 if (s == null || !s.Real)
                 {
                     int lv0; g.DrawString(GpuNow.Verdict(s, out lv0), Draw.fBody, muted, new RectangleF(x, y, w, 40 * S)); Need(gpuCanvas, y + 60 * S); return;
@@ -414,7 +411,7 @@ namespace AdeeboMeter
                 var sc = new RectangleF(x, y, w, 60 * S + whyH); Kit.Box(g, sc, 14 * S);
                 var tile = new RectangleF(sc.X + 16 * S, sc.Y + 16 * S, 44 * S, 44 * S); Theme.Fill(g, tile, 12 * S, Theme.LvSoft(hl)); Glyphs.Draw(g, h.Count == 0 ? "thermo" : "chip", new RectangleF(tile.X + 11 * S, tile.Y + 11 * S, 22 * S, 22 * S), Theme.LvText(hl));
                 string cp = Clock.Age(hwCopied).TotalSeconds < 3 ? L.T("Copied") : L.T("Copy report"); var cs = g.MeasureString(cp, Draw.fBodyB); var cr = new RectangleF(sc.Right - 16 * S - cs.Width - 28 * S, sc.Y + 22 * S, cs.Width + 28 * S, 32 * S);
-                Theme.Fill(g, cr, 9 * S, Theme.Soft); using (var cb = new SolidBrush(Theme.Ink)) g.DrawString(cp, Draw.fBodyB, cb, cr.X + 14 * S, cr.Y + 6 * S);
+                using (var cb = new SolidBrush(Kit.Btn(g, cr, false))) g.DrawString(cp, Draw.fBodyB, cb, cr.X + 14 * S, cr.Y + 6 * S);
                 Act(hwCanvas, cr, delegate { try { Clipboard.SetText(HwReportText()); hwCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } hwCanvas.Invalidate(); }, cp);
                 float tx = tile.Right + 14 * S, tw = cr.X - tx - 14 * S;
                 g.DrawString(f == null && l == null ? L.T("Reading the hardware...") : h.Count == 0 ? L.T("Nothing is holding this PC back right now") : h.Count == 1 ? L.T("1 thing is holding this PC back") : string.Format(L.T("{0} things are holding this PC back"), h.Count), Draw.fHead, ink, new RectangleF(tx, sc.Y + 14 * S, tw, 26 * S), nowrap);

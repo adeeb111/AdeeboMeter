@@ -30,20 +30,19 @@ namespace AdeeboMeter
             + " or ((Provider[@Name='disk'] or Provider[@Name='Ntfs']) and (EventID=7 or EventID=11 or EventID=55 or EventID=153))"
             + " or ((Provider[@Name='stornvme'] or Provider[@Name='storahci'] or Provider[@Name='iaStorAC'] or Provider[@Name='iaStorA']) and (EventID=129 or EventID=11))";
         static volatile Counts last; static readonly object k = new object();
-        internal static bool Testing; internal static Counts TestCounts;
         public static Counts Get(int maxMin = 10)
         {
-            if (Testing) return TestCounts;
-            var l = last; if (l != null && (DateTime.Now - l.At).TotalMinutes < maxMin) return l;
+            var l = last; if (l != null && Clock.Age(l.At).TotalMinutes < maxMin) return l;
             lock (k)
             {
-                l = last; if (l != null && (DateTime.Now - l.At).TotalMinutes < maxMin) return l;
-                string err, werr; EvLog.EvList evs, warn;
+                l = last; if (l != null && Clock.Age(l.At).TotalMinutes < maxMin) return l;
+                string err, werr = ""; EvLog.EvList evs, warn;
                 try { evs = EvLog.Recent("System", Q, 24 * 30, 999, out err); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; evs = new EvLog.EvList(); err = Draw.Trunc(e.Message, 80); }
                 try { warn = err != "" ? new EvLog.EvList() : EvLog.Recent("System", QWarn, 24 * 30, 500, out werr); }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; warn = new EvLog.EvList(); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; warn = new EvLog.EvList(); werr = e.Message; }
                 l = Classify(evs.Concat(warn).Select(e => Tuple.Create(e.T, e.Id, e.Level, Prov(e.Xml), e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : e.Id == 41 ? EvLog.Field(e.Xml, "BugcheckCode") : "")).ToList(), evs.Capped, err);
+                if (werr != "") l.WheaWarn = -1;   /* 21 Dec: the corrected-error warnings weren't read - not known, never none */
                 last = l; return l;
             }
         }

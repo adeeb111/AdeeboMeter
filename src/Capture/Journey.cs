@@ -231,7 +231,7 @@ namespace AdeeboMeter
                 bool big = (r.Proto == 1 && r.IcmpType == 3 && r.IcmpCode == 4) || (r.Proto == 58 && r.IcmpType == 2);
                 bool unreach = (r.Proto == 1 && r.IcmpType == 3) || (r.Proto == 58 && r.IcmpType == 1);
                 if (big) findings.Add(N(2, "A packet was too large for a link on the way", "A router said the most it can carry is " + (r.IcmpMtu > 0 ? r.IcmpMtu + " bytes" : "less than we sent") + ". That's an MTU problem - usually a VPN or PPPoE link. Big packets vanish while small ones work, so pages hang half-loaded or calls freeze on screen shares.", r.T));
-                else if (unreach) findings.Add(N(2, "Something refused delivery", (r.FromRouter ? "A router on the way" : "The server") + " said it " + IcmpWords(r) + ".", r.T));
+                else if (unreach) findings.Add(N(r.Out ? 1 : 2, "Something refused delivery", (r.Out ? "This PC" : r.FromRouter ? "A router on the way" : "The server") + " said it " + IcmpWords(r) + ".", r.T));
             }
             var ttls = inb.Select(x => x.Ttl).Where(t => t > 0).ToList();
             if (ttls.Count >= 20)

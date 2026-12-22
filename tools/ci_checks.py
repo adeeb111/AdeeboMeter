@@ -80,21 +80,26 @@ except (OSError, subprocess.TimeoutExpired) as e:
     print('note: JS comment check skipped - %s' % e)
 
 # 2 ---------------------------------------------------------------------------------------------------------------
-tmp = tempfile.mkdtemp()
+# node --check starts one process per script: they run side by side (21 Dec), the answers are read in the same order as before
+from concurrent.futures import ThreadPoolExecutor
+tmp = tempfile.TemporaryDirectory()
 checked = [0]
+jobs = []   # (path, message for its stderr)
 def node_check(src, label):
     checked[0] += 1
-    p = os.path.join(tmp, 'x.js'); open(p, 'w', encoding='utf-8').write(src)
-    r = subprocess.run(['node', '--check', p], capture_output=True, text=True)
-    if r.returncode != 0: bad.append('%s: script does not parse: %s' % (label, (r.stderr.strip().splitlines() or ['?'])[-1][:200]))
+    p = os.path.join(tmp.name, 'x%d.js' % checked[0])
+    with open(p, 'w', encoding='utf-8') as o: o.write(src)
+    jobs.append((p, lambda err: '%s: script does not parse: %s' % (label, ([l for l in err.splitlines() if 'Error' in l] or err.strip().splitlines() or ['?'])[0][:200])))   # the error, not node's version line under it
 for f in sorted(glob.glob('docs/*.html')):
     html = open(f, encoding='utf-8').read()
     for k, m in enumerate(re.finditer(r'<script(?![^>]*\bsrc=)(?![^>]*type="(?!text/javascript|module)[^"]*")[^>]*>([\s\S]*?)</script>', html)):
         if m.group(1).strip(): node_check(m.group(1), '%s script %d' % (f, k + 1))
 for f in ['tools/relay/worker.js', 'tools/remote/worker.js'] + glob.glob('docs/*.js'):
-    if os.path.exists(f):
-        r = subprocess.run(['node', '--check', f], capture_output=True, text=True)
-        if r.returncode != 0: bad.append('%s: does not parse: %s' % (f, r.stderr.strip()[-200:]))
+    if os.path.exists(f): jobs.append((f, lambda err, f=f: '%s: does not parse: %s' % (f, err.strip()[-200:])))
+with ThreadPoolExecutor(max(2, min(8, os.cpu_count() or 2))) as pool:
+    for (p, say), r in zip(jobs, pool.map(lambda j: subprocess.run(['node', '--check', j[0]], capture_output=True, text=True), jobs)):
+        if r.returncode != 0: bad.append(say(r.stderr))
+tmp.cleanup()
 
 # 3 ---------------------------------------------------------------------------------------------------------------
 cs = open('src/Remote/RemoteWords.cs', encoding='utf-8').read()
@@ -105,6 +110,7 @@ phone_words = (m.group(1).split(' ') if m and not m.group(1).startswith('[') els
 if not phone_words or phone_words != pc_words: bad.append('docs/app.html: the matching-word list differs from src/Remote/RemoteWords.cs')
 rem = open('src/Remote/Remote.cs', encoding='utf-8').read()
 if 'm.wv !== 2' not in app: bad.append('docs/app.html: the phone no longer refuses fewer matching words than it asked for (R-1)')
+if '!/^[A-Za-z0-9+\\/=]*$/.test(c.d)' not in app: bad.append('docs/app.html: a screen picture from the PC goes into the page without its letters being checked (peekGot)')
 for label in ['"hi2|', '"key2|']:
     if label not in rem or label.replace('"', '"') not in app: bad.append('pairing: %s is signed on one side only (Remote.cs vs app.html)' % label)
 
@@ -119,13 +125,14 @@ try:
 except FileNotFoundError: pass
 
 # rule 9 (hunters17): the offline cache's version V matches the files it lists
-r9 = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'site_cache.py'), '--check'], capture_output=True, text=True)
+# (rules 9-11 are three scripts that only read: they run side by side, 21 Dec)
+with ThreadPoolExecutor(3) as pool:
+    r9, r10, r11 = pool.map(lambda a: subprocess.run([sys.executable, str(Path(__file__).resolve().parent / a[0])] + a[1:], capture_output=True, text=True),
+                            [['site_cache.py', '--check'], ['version.py'], ['store_listing.py', '--check']])
 if r9.returncode != 0: bad.append('rule 9: ' + (r9.stdout + r9.stderr).strip()[:200])
 # rule 10 (hunters17, plan 7): every place that states the current version agrees with Program.Version
-r10 = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'version.py')], capture_output=True, text=True)
 if r10.returncode != 0: bad.append('rule 10: ' + (r10.stdout + r10.stderr).strip()[:300])
 # rule 11 (hunters17, plan 7): the Store listing in the repo matches the website, and the site's tool count is the Toolbox's
-r11 = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'store_listing.py'), '--check'], capture_output=True, text=True)
 if r11.returncode != 0: bad.append('rule 11: ' + (r11.stdout + r11.stderr).strip()[:300])
 # rule 12 (hunters17 release L-7): every top-level page is in the sitemap or says noindex (remote, r, 404 on purpose)
 _sm = Path('docs/sitemap.xml').read_text(encoding='utf-8')

@@ -87,7 +87,7 @@ namespace AdeeboMeter
                     string rl = outBusy ? L.T("Refreshing...") : L.T("Check again");   /* 21 Dec (Adeeb): one name, and it stands out */ float rw = g.MeasureString(rl, Draw.fBody).Width + 28 * S;
                     if (WorldOutages.Allowed)
                     {
-                        var rb = outBusy ? MkPill(g, rl, x + w - rw, y, false) : AgainBtn(g, rl, x + w - rw, y); if (!outBusy) { Act(outCanvas, rb, OutRefresh); AccAt(outCanvas, Tuple.Create(rl, Rectangle.Round(rb), (Action)OutRefresh)); }
+                        var rb = outBusy ? MkBtn(g, rl, x + w - rw, y, false) : AgainBtn(g, rl, x + w - rw, y); if (!outBusy) { Act(outCanvas, rb, OutRefresh); AccAt(outCanvas, Tuple.Create(rl, Rectangle.Round(rb), (Action)OutRefresh)); }
                         string when = snap == null ? L.T("Not fetched yet") : L.T("updated") + " " + Ago(snap.Fetched);   /* 19 Dec (H5-22): when this PC fetched it - the rows age by the same clock */
                         var ws = g.MeasureString(when, Draw.fSmall); g.DrawString(when, Draw.fSmall, muted, rb.X - ws.Width - 10 * S, y + 8 * S);
                     }

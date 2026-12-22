@@ -1194,7 +1194,7 @@ Pick an app above, or type a site, and I'll walk its traffic from this PC out to
 The app and the port it uses	应用及其使用的端口
 Your Wi-Fi or cable, the router and your provider	你的 Wi-Fi 或网线、路由器和运营商
 How many networks it crosses and who answers at the end	经过多少个网络，以及最终由谁应答
-Know what's wrong. Show anyone.	找出问题，分享结果。
+Your PC. Your network. Human-readable. Agent-ready.	你的电脑。你的网络。人看得懂，AI 智能体用得上。
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	预览版：部分内容仍为英文。请重启 AdeeboMeter 以在整个应用中应用此语言。
 A few seconds.	只需几秒。
 CERTIFICATE	证书
@@ -8057,6 +8057,11 @@ AI & Agents	AI 与智能体
 AI	AI
 Agents: ask readiness before a big job.	智能体：大任务前先问 readiness。
 Found on this PC	本机上找到
+Not measured	未测量
+every {0} min	每 {0} 分钟
+every {0} s	每 {0} 秒
+ON for 	已开启，还剩 
+Tune it	调整它
 Free for heavy work	可以运行重任务
 GPU memory free	可用显存
 In a call	通话中
@@ -8778,3 +8783,5 @@ open at {0}	{0} 时打开
 {0} connections · {1} open at {2}	{0} 个连接 · {2} 时 {1} 个打开
 Can't save the history - trying again each minute	无法保存历史记录 - 每分钟重试一次
 Couldn't put this passport together just now. Check again tries once more.	暂时无法生成此护照。点“重新检查”可再试一次。
+Enough speed for 4K. The way to your router wasn't measured.	速度足够播放 4K。到路由器的线路没有测量。
+Just enough for 4K, with little to spare.	刚好够播放 4K，余量很小。

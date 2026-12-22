@@ -73,7 +73,7 @@ namespace AdeeboMeter
             {
                 string title = L.T(t.Title); float ttw = Math.Min(tw, g.MeasureString(title, Draw.fHead).Width + 2);
                 g.DrawString(title, Draw.fHead, ink, new RectangleF(tx, r.Y + 16 * S, ttw, 26 * S), nw);
-                if (tw - ttw > 40 * S) g.DrawString(state, Draw.fSmall, sb, new RectangleF(tx + ttw + 10 * S, r.Y + 22 * S, tw - ttw - 10 * S, 20 * S), nw);
+                if (tw - ttw > 40 * S) g.DrawString(state, Draw.fSmall, sb, new RectangleF(tx + ttw + 10 * S, r.Y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall), tw - ttw - 10 * S, 20 * S), nw);
                 g.DrawString(line, Draw.fSmall, sub, new RectangleF(tx, r.Y + 46 * S, tw, 20 * S), nw);   /* the state word carries the colour */
                 if (chips.Count > 0)
                 {
@@ -95,8 +95,7 @@ namespace AdeeboMeter
                     }
                 }
             }
-            Theme.Fill(g, br, 18 * S, t.Known ? Theme.Soft : Theme.Blue);
-            using (var bb = new SolidBrush(t.Known ? Theme.Ink : Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
+            using (var bb = new SolidBrush(Kit.Btn(g, br, true))) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
             string run = "run:" + t.Run; Act(canvas, br, delegate { FixGo(run); }); canvas.Acc.Add(Tuple.Create(L.T(t.Title) + ": " + bt, Rectangle.Round(br), (Action)delegate { FixGo(run); }));
             return r.Bottom + 14 * S;
         }

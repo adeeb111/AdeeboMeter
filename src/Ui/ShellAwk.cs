@@ -65,7 +65,11 @@ namespace AdeeboMeter
         {
             vars["FS"] = Vs(fs ?? " "); vars["OFS"] = Vs(" "); vars["ORS"] = Vs("\n"); vars["SUBSEP"] = Vs("\u001c"); vars["CONVFMT"] = Vs("%.6g"); vars["OFMT"] = Vs("%.6g");
             foreach (var kv in pre) vars[kv.Key] = Vi(kv.Value);   /* -v name=value is input: a strnum */
-            toks = Lex(program); Program();
+            toks = Lex(program);
+            /* records are lines here: another RS was taken and changed nothing */
+            for (int i = 0; i + 1 < toks.Count; i++) if (toks[i].K == K.Id && toks[i].S == "RS" && toks[i + 1].K == K.Op && toks[i + 1].S == "=" && !(i + 2 < toks.Count && toks[i + 2].K == K.Str && toks[i + 2].S == "\n")) throw new FormatException("RS can't be changed here - a record is a line (tr ';' '\\n' | awk ... splits at something else)");
+            if (vars.ContainsKey("RS") && !pre.All(z => z.Key != "RS" || z.Value == "\n")) throw new FormatException("RS can't be changed here - a record is a line (tr ';' '\\n' | awk ... splits at something else)");
+            Program();
         }
         // runs the program over the lines; the exit code
         public int Run(IEnumerable<string> lines) { return Run(new[] { new KeyValuePair<string, IEnumerable<string>>("", lines) }); }
@@ -262,6 +266,14 @@ namespace AdeeboMeter
         enum K { Num, Str, Re, Id, Op, Sep, End }
         sealed class Tk { public K K; public string S; public override string ToString() { return S; } }
         readonly List<Tk> toks; int p;
+        // one escape of a "string", i at the character after the backslash: \n \t \r \a \b \f \v, \033 octal, \x41 hexadecimal; any other keeps its backslash
+        internal static void Esc(string s, ref int i, StringBuilder sb)
+        {
+            char n = s[i++]; int k = "ntrabfv\\\"/".IndexOf(n); if (k >= 0) { sb.Append("\n\t\r\a\b\f\v\\\"/"[k]); return; }
+            int v = 0, d = 0; if (n >= '0' && n <= '7') { v = n - '0'; while (d < 2 && i < s.Length && s[i] >= '0' && s[i] <= '7') { v = v * 8 + (s[i++] - '0'); d++; } sb.Append((char)(v & 255)); return; }
+            if (n == 'x') { while (d < 2 && i < s.Length && Uri.IsHexDigit(s[i])) { v = v * 16 + Uri.FromHex(s[i++]); d++; } if (d > 0) { sb.Append((char)v); return; } }
+            sb.Append('\\').Append(n);
+        }
         static List<Tk> Lex(string s)
         {
             var l = new List<Tk>(); int i = 0;
@@ -278,7 +290,7 @@ namespace AdeeboMeter
                 if (ch == '"')
                 {
                     var sb = new StringBuilder(); i++;
-                    while (i < s.Length && s[i] != '"') { if (s[i] == '\\' && i + 1 < s.Length) { char n = s[++i]; sb.Append(n == 'n' ? '\n' : n == 't' ? '\t' : n == 'r' ? '\r' : n == '\\' ? '\\' : n == '"' ? '"' : n == '/' ? '/' : n); if (n != 'n' && n != 't' && n != 'r' && n != '\\' && n != '"' && n != '/') sb.Insert(sb.Length - 1, '\\'); i++; continue; } sb.Append(s[i++]); }
+                    while (i < s.Length && s[i] != '"') { if (s[i] == '\\' && i + 1 < s.Length) { i++; if (s[i] == '\n') { i++; continue; } Esc(s, ref i, sb); continue; } sb.Append(s[i++]); }
                     if (i >= s.Length) throw new FormatException("a \" isn't closed"); i++; l.Add(new Tk { K = K.Str, S = sb.ToString() }); continue;
                 }
                 if (ch == '/' && !valueBefore())
@@ -664,6 +676,8 @@ namespace AdeeboMeter
                 if (prog == null && w == "-F" && i + 1 < a.Count) { fs = a[++i]; continue; }
                 if (prog == null && w.StartsWith("-F", StringComparison.Ordinal)) { fs = w.Substring(2); continue; }
                 if (prog == null && w == "-v" && i + 1 < a.Count) { var m = Regex.Match(a[++i], "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", RegexOptions.Singleline); if (!m.Success) { Err(c, "awk: -v needs name=value"); return 2; } pre.Add(new KeyValuePair<string, string>(m.Groups[1].Value, Regex.Replace(m.Groups[2].Value, @"\\([nt\\""])", z => z.Groups[1].Value == "n" ? "\n" : z.Groups[1].Value == "t" ? "\t" : z.Groups[1].Value))); continue; }   /* -v reads escapes, as awk does (19 Dec) */
+                if (prog == null && w == "--") continue;
+                if (prog == null && w.Length > 1 && w[0] == '-') { Err(c, "awk: " + w + ": not an option awk here knows (-F -v)" + (w == "-f" ? " - put the program itself in ' '" : "")); return 2; }
                 if (prog == null) prog = w; else files.Add(w);
             }
             if (prog == null) { Err(c, "usage: awk '{print $1}'  ·  awk -F, 'NR>1 {print $2, $5}'  ·  awk '{n[$1]++} END {for (k in n) print k, n[k]}'"); return 2; }

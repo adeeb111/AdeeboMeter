@@ -84,7 +84,7 @@ namespace AdeeboMeter
                 if (HwTests.MB != 1e6) bad.Add("disk MB/s isn't decimal like its ceiling");
                 if (!WinEvidence.NotSignIn(8002, "WLAN AutoConfig service failed to connect.\r\nFailure Reason: The specific network is not available.\r\nRSSI: -90")) bad.Add("out of range read as a failed sign-in");
                 if (WinEvidence.NotSignIn(8002, "Failure Reason: Explicit Eap failure received")) bad.Add("an EAP failure dropped");
-                if (WinEvidence.NotSignIn(15502, "Reason: The network is not available")) bad.Add("a wired failure dropped");
+                if (WinEvidence.NotSignIn(15514, "Reason: The network is not available")) bad.Add("a wired failure dropped");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("pc19: plan calculator - \"2 hd streams\" is 2 hd, \"video calls\" are calls", () =>

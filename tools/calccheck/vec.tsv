@@ -179,3 +179,160 @@ Backup	2 TB	1 Gbps	5
 JitterBuf	1, 2, 3	20	
 Bdp	1 Gbps	80 ms	banana
 Stack	ipv4 tcp	1500	1000000001
+Stack	udp ipv4 ethernet	1500	2953
+Stack	udp ipv4 ethernet	1500	65508
+Stack	udp ipv6 ethernet	1500	65527
+Bandwidth	500 Mb	100 Mbps	
+Bandwidth	4.7 GB	100 MBPS	
+Bandwidth	4.7 GB	12 MB	
+Units	500 Mb
+Units	2 weeks
+Units	1 bit
+Units	1 Kib
+V6Split	2001:db8::/32	2.5
+V6Split	2001:db8::/32	2,147,483,649
+Cellular	NR	100 MHz	16x16 256QAM	30
+Cellular	NR	100 MHz	4 layers 64QAM	
+Cellular	NR	100 MHz	4x4 128QAM	1..2
+Cellular	LTE	20 MHz	2x2	
+WifiRate	6.9	80	2
+WifiRate	Wi-Fi 6E	80+80	2
+WifiRate	802.11ac	20	2
+WifiRate	5	160	3
+WifiRate	7	80+80	2
+LinkBudget	1 kW	2	1,500 m at 5,800 MHz	
+LinkBudget	10 dBW	2	2,5 km at 5.8 GHz	1..2
+LinkBudget	20 parsecs	2	2 km at 5.8 GHz	
+Ups	216 Wh x2	300 W	85
+Ups	2 x 12 V 9 Ah	1.5kW	0.9
+Ups	1..2 Wh	300 W	
+Ups	-5 Wh	300 W	
+Sla	1 day a year
+Sla	0
+Sla	2 weeks per year
+Sla	400 days a year
+Growth	10 TB	1 TB per quarter	40 TB
+Growth	10 TB	1 GB an hour	40 TB
+Growth	10 TB	1 TB every fortnight	40 TB
+Growth	10 TB	0%	40 TB
+Stream	2k60	H264	
+DataUse	2 h full hd	1h30m	1 h 30 min
+DataUse	2 h 2160p	1	0
+DataUse	2 h 144p	1	0
+Plan	300 Mbps	20 Mbps	4k, call and 2 hd streams
+Plan	300 Mbps	20 Mbps	2 zoom meetings, 3 video calls, 1 foo bar
+Tdm	E1	1..2
+JitterBuf	30 ms	0.02 s	
+JitterBuf	30 ms	2.5	
+FxConv	1.2.3	USD	CAD	
+FxConv	1 000,5	USD	CAD	1.5%
+Pnl	150	165	20	.5% + 0.25% fx
+Pnl	150	165	20	9.99 5
+Pnl	150	165	20	- $5
+Pnl	$1,234.50	1.300,75	20 shares	9.99 + 0.5%
+PosSize	1000	1%	1.10	1.00
+AvgCost	50, x, 40	1 2 3
+AvgCost	50,45,40	
+CompoundCalc	1e3	100	6%	20 years
+PctBack	12abc
+TradeLat	1 s	150	2
+ComConv	1	long ton	
+ComConv	1	metric tons	
+ComConv	1	millilitre	
+ComConv	1	fl oz	
+ComConv	2	ounces	rice
+ComConv	-1	barrel	
+ComConv	3	gallons	
+FuturesCalc	goldfish	10	1	
+FuturesCalc	natural gas	3	1	
+FuturesCalc	crude	75	2	-3%
+PerUnit	5	gallons	bbl	
+TickRate	64	0.04 s	2
+Plan	300	20	3x4k 2xhd
+Plan	300	20	4 4k 2 gaming 3 zoom
+Plan	300	20	2 hd streams, 4k
+Sla	1.2.345%
+Sla	-99.999%
+Sla	99.95%
+Ups	12 V x 9 Ah	100 W	
+Ups	2 x 12 V x 9 Ah	100 W	85%
+Ups	12V*9Ah	100 W	
+Ups	12 V 9 Ah x 2	100 W	
+Ups	12 V x 9 Ah x 2	100 W	
+Ups	216Wh*2	300 W	
+Ups	216 Wh, 1500 VA	300 W	
+Ups	1 200 Wh	300 W	
+Ups	12 V 9 Ah + 12 V 7 Ah	300 W	
+Growth	10 TB	10% yearly	40 TB
+Growth	10 TB	10% annually	40 TB
+Growth	10 TB	2% weekly	40 TB
+Growth	10 TB	1% daily	40 TB
+Growth	10 TB	2 TB yearly	40 TB
+Growth	10 TB	3% every 2 weeks	40 TB
+Growth	10 TB	3% growth a month	40 TB
+Growth	10 TB	3%	40 TB
+CompoundCalc	1000	200	0.5% per month	10
+CompoundCalc	1000	200	6% a year	10 years
+CompoundCalc	1000	200	6%	24 months
+CompoundCalc	1000	50 a week	6%	10
+CompoundCalc	1000	50 a month	6%	10
+TickRate	20	40	31 ms
+TickRate	64 Hz	40 ms	2 ticks
+TickRate	15.6 ms	40	2
+TradeLat	40	150	40% a year
+TradeLat	40	150	2% a day
+FxConv	1000 EUR	CAD	USD	
+FxConv	1000 USD	USD	CAD	
+FxConv	$1000	USD	CAD	2%
+FxConv	$1000	EUR	CAD	
+JitterBuf	0.5 s	20	
+JitterBuf	500 ms	20	
+JitterBuf	0.02-0.07 s	20	
+JitterBuf	30000 us	20	
+JitterBuf	20 to 70 ms	20	
+JitterBuf	2 min	20	
+LinkBudget	20 dBm	23	35,786 km at 12 GHz	
+LinkBudget	20 dBm	23	35786 km at 12 GHz	
+LinkBudget	20 dBm	23	12 500 m at 5.8 GHz	
+LinkBudget	20 dBm	23	1e3 m at 5.8 GHz	
+LinkBudget	20 dBm	23	1,5 km at 5,800 GHz	
+LinkBudget	20 dBm	1, 2, 3	1 km at 5.8 GHz	
+Plan	300	20	10000 4k
+Plan	300	20	2 4k and 1000 call
+Plan	300	20	3 hd 1000 call
+FuturesCalc	micro gold	2000	1	
+FuturesCalc	micro WTI	75	1	
+FuturesCalc	soybean oil	50	1	
+FuturesCalc	heating oil	3	1	
+FuturesCalc	gold futures (GC)	2000 an ounce	1	
+FuturesCalc	WTI (CL)	75 a barrel	1	
+FuturesCalc	crude	0.60 a litre	1	
+Cellular	LTE	3x20 MHz	4x4	
+Cellular	NR	100+100 MHz	4x4	30
+Cellular	NR	100 kHz	4x4	30
+Cellular	LTE	20	4x4	
+Pnl	0.004		100000	
+Pnl	1000.40		10	
+Pnl	0.125	0.25	1000	
+Pnl	150 a share	165	20	
+Pnl	5%	165	20	
+AvgCost	0.004, 0.006		
+PosSize	20000	$50	50	47
+ComConv	1	troy ounce	
+ComConv	3	troy ounces	
+ComConv	5%	barrel	
+PerUnit	75 EUR	barrel	litre	
+PerUnit	75 a litre	barrel	litre	
+PerUnit	0.01	barrel	litre	
+Backup	2 TB	1 Gbps	-3%
+Backup	2 TB	1 Gbps	60 GB, 5%
+Backup	2 TB	1 Gbps	3% of 60 GB
+Backup	2 TB	1 Gbps	5% a day
+Backup	2 TB	1 Gbps	60 GB daily
+DataUse	2 h 4K and 1 h HD	1	2
+DataUse	3 h ultra hd	1	2
+DataUse	3 h full hd 1080p	1	2
+DataUse	3 h HD	abc	2
+Wildcard	/٢٤
+Stream	১০৮০p60	H264	
+Ups	٢x 12 V 9 Ah	300 W	

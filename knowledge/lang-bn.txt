@@ -1195,7 +1195,7 @@ Pick an app above, or type a site, and I'll walk its traffic from this PC out to
 The app and the port it uses	অ্যাপ ও তার ব্যবহৃত পোর্ট
 Your Wi-Fi or cable, the router and your provider	আপনার Wi-Fi বা কেবল, রাউটার ও সেবাদাতা
 How many networks it crosses and who answers at the end	কতগুলো নেটওয়ার্ক পেরোয়, আর শেষ প্রান্তে কে সাড়া দেয়
-Know what's wrong. Show anyone.	সমস্যা বুঝুন। অন্যকে দেখান।
+Your PC. Your network. Human-readable. Agent-ready.	আপনার পিসি। আপনার নেটওয়ার্ক। আপনার জন্য সহজ। AI এজেন্টের জন্য তৈরি।
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	প্রিভিউ: কিছু লেখা এখনও ইংরেজিতে। সব জায়গায় ভাষা বদলাতে AdeeboMeter আবার চালু করুন।
 A few seconds.	কয়েক সেকেন্ড লাগবে।
 CERTIFICATE	সার্টিফিকেট
@@ -8065,6 +8065,11 @@ AI & Agents	AI ও এজেন্ট
 AI	AI
 Agents: ask readiness before a big job.	এজেন্ট: বড় কাজের আগে readiness জিজ্ঞেস করুন।
 Found on this PC	এই পিসিতে পাওয়া গেছে
+Not measured	মাপা হয়নি
+every {0} min	প্রতি {0} মিনিটে
+every {0} s	প্রতি {0} সেকেন্ডে
+ON for 	চালু আছে আর 
+Tune it	নিজের মতো সাজান
 Free for heavy work	ভারী কাজের জন্য খালি
 GPU memory free	খালি GPU মেমরি
 In a call	কলে আছেন
@@ -8786,3 +8791,5 @@ open at {0}	{0}-এ খোলা
 {0} connections · {1} open at {2}	{0}টি সংযোগ · {2}-এ {1}টি খোলা
 Can't save the history - trying again each minute	ইতিহাস সংরক্ষণ করা যাচ্ছে না - প্রতি মিনিটে আবার চেষ্টা হচ্ছে
 Couldn't put this passport together just now. Check again tries once more.	এই মুহূর্তে পাসপোর্টটি তৈরি করা যায়নি। আবার পরীক্ষা করুন চাপলে আরেকবার চেষ্টা হবে।
+Enough speed for 4K. The way to your router wasn't measured.	4K-র জন্য গতি যথেষ্ট। আপনার রাউটার পর্যন্ত পথটি মাপা হয়নি।
+Just enough for 4K, with little to spare.	4K-র জন্য কোনোমতে যথেষ্ট, বাড়তি প্রায় নেই।

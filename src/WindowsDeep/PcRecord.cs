@@ -42,7 +42,7 @@ namespace AdeeboMeter
             lock (m.L) { var top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle" && a.Name != "_Total").OrderByDescending(a => a.Cpu).FirstOrDefault(); if (top != null) { p.TopCpu = top.Name; p.TopCpuPct = top.Cpu; } }
             p.TopIo = PcHealth.TopIo();
             p.Limit = pv.TryGetValue("plimit", out v) ? v : double.NaN;
-            var gs = GpuNow.Last; if (gs != null && gs.Real && !gs.Integrated && (DateTime.Now - gs.At).TotalSeconds <= 70) { p.GpuMem = gs.MemPct(); p.GpuBusy = gs.Busy; var ga = gs.Apps.FirstOrDefault(); if (ga != null && ga.DedMb >= 1024) p.TopGpu = ga.Name; }
+            var gs = GpuNow.Last; if (gs != null && gs.Real && !gs.Integrated && Clock.Age(gs.At).TotalSeconds <= 70) { p.GpuMem = gs.MemPct(); p.GpuBusy = gs.Busy; var ga = gs.Apps.FirstOrDefault(); if (ga != null && ga.DedMb >= 1024) p.TopGpu = ga.Name; }
             lock (k) { ring.Add(p); while (ring.Count > 0 && MonoSecs(ring[0].Mono, p.Mono) > 15 * 60) ring.RemoveAt(0); }
         }
         internal static Pt Newest() { lock (k) return ring.Count == 0 ? null : ring[ring.Count - 1]; }

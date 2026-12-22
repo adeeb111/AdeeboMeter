@@ -220,7 +220,7 @@ namespace AdeeboMeter
                 using (var s = resp.GetResponseStream())
                 {
                     var buf = new byte[2 * 1024 * 1024]; int got = 0, n;
-                    while (got < buf.Length && (n = s.Read(buf, got, buf.Length - got)) > 0) got += n;
+                    while (got < buf.Length && (n = s.Read(buf, got, buf.Length - got)) > 0) { got += n; if (sw.Elapsed.TotalSeconds > 30) throw new WebException("the playlist took more than 30 s", WebExceptionStatus.Timeout); }
                     var t = Encoding.UTF8.GetString(buf, 0, got).TrimStart('\uFEFF');   /* R2-073: a BOM before #EXTM3U is still a playlist */
                     if (timeIt) r.Kind = t.StartsWith("#EXTM3U", StringComparison.Ordinal) ? "HLS" : t.IndexOf("<MPD", StringComparison.OrdinalIgnoreCase) >= 0 ? "DASH" : ct.IndexOf("html", StringComparison.OrdinalIgnoreCase) >= 0 ? "page" : "other";
                     return t;

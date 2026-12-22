@@ -67,8 +67,8 @@ namespace AdeeboMeter
             if (h == learnInfo)
             {
                 string fs = "Full screen"; var fz = g.MeasureString(fs, Draw.fBodyB); var fr = new RectangleF(x + w - fz.Width - 24 * S, y + 2 * S, fz.Width + 24 * S, 30 * S);
-                Theme.Fill(g, fr, 15 * S, Theme.Soft); using (var tb = new SolidBrush(Theme.Ink)) g.DrawString(fs, Draw.fBodyB, tb, fr.X + 12 * S, fr.Y + (30 * S - fz.Height) / 2);
-                Act(h, fr, delegate { LabFull(id); });
+                using (var tb = new SolidBrush(Kit.Btn(g, fr, false))) g.DrawString(fs, Draw.fBodyB, tb, fr.X + 12 * S, fr.Y + (30 * S - fz.Height) / 2);
+                ActNamed(h, fr, delegate { LabFull(id); }, fs);
             }
             y += 38 * S;
             using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T(lab[2]), Draw.fBody, sub, x, y);
@@ -84,7 +84,7 @@ namespace AdeeboMeter
             Theme.Fill(g, minus, 6 * S, Theme.Soft); Theme.Fill(g, plus, 6 * S, Theme.Soft);
             using (var tb = new SolidBrush(Theme.Ink)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             { g.DrawString("−", Draw.fBodyB, tb, minus, c); g.DrawString("+", Draw.fBodyB, tb, plus, c); g.DrawString(val, Draw.fBodyB, tb, new RectangleF(minus.Right, by, vw, 26 * S), c); }
-            int ii = i; Act(h, minus, delegate { labV[key] = steps[Math.Max(0, ii - 1)]; if (key == "a.nb") labNbTouched = true; LabChanged(key); }); Act(h, plus, delegate { labV[key] = steps[Math.Min(steps.Length - 1, ii + 1)]; if (key == "a.nb") labNbTouched = true; LabChanged(key); });
+            int ii = i; ActNamed(h, minus, delegate { labV[key] = steps[Math.Max(0, ii - 1)]; if (key == "a.nb") labNbTouched = true; LabChanged(key); }, L.T(label) + " −"); ActNamed(h, plus, delegate { labV[key] = steps[Math.Min(steps.Length - 1, ii + 1)]; if (key == "a.nb") labNbTouched = true; LabChanged(key); }, L.T(label) + " +");
             return Math.Max(lw, plus.Right - x) + 22 * S;
         }
         float Choice(Control h, Graphics g, string key, string label, string[][] opts, string def, float x, float y)
@@ -96,14 +96,14 @@ namespace AdeeboMeter
                 string t = L.T(o[1]); var ts = g.MeasureString(t, Draw.fSmall); var r = new RectangleF(cx, y + 18 * S, ts.Width + 20 * S, 26 * S); bool on = o[0] == cur;
                 Theme.Fill(g, r, 13 * S, on ? Theme.BlueSoft : Theme.Soft); if (on) Theme.Stroke(g, r, 13 * S, Theme.Blue, 1);
                 using (var tb = new SolidBrush(on ? Theme.Ink : Theme.Sub)) g.DrawString(t, Draw.fSmall, tb, cx + 10 * S, r.Y + (26 * S - ts.Height) / 2);
-                string v = o[0]; Act(h, r, delegate { labS[key] = v; if (key == "r.dst") routeSeen.Add(v); LabChanged(key); }); cx = r.Right + 6 * S;
+                string v = o[0]; ActNamed(h, r, delegate { labS[key] = v; if (key == "r.dst") routeSeen.Add(v); LabChanged(key); }, t); cx = r.Right + 6 * S;
             }
             return cx - x + 16 * S;
         }
         float Button(Control h, Graphics g, string t, bool primary, Action a, float x, float y)
         {
             t = L.T(t); var ts = g.MeasureString(t, Draw.fBodyB); var r = new RectangleF(x, y, ts.Width + 28 * S, 32 * S);
-            Theme.Fill(g, r, 16 * S, primary ? Theme.Blue : Theme.Soft); using (var tb = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) g.DrawString(t, Draw.fBodyB, tb, x + 14 * S, y + (32 * S - ts.Height) / 2);
+            using (var tb = new SolidBrush(Kit.Btn(g, r, primary))) g.DrawString(t, Draw.fBodyB, tb, x + 14 * S, y + (32 * S - ts.Height) / 2);
             if (a != null) Act(h, r, a); return r.Width + 10 * S;
         }
         static float Big(Graphics g, string t, int lv, float x, float y, float w) { using (var b = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : lv == 0 ? Theme.LvText(0) : Theme.Ink)) g.DrawString(t, Draw.fName, b, new RectangleF(x, y, w, 40 * S)); return y + Draw.Measure(t, Draw.fName, (int)w).Height + 8 * S; }
@@ -294,7 +294,7 @@ namespace AdeeboMeter
                 }
             }
             // a click adds a loss at that round trip
-            var hitR = plot; Act(h, hitR, delegate { var pt = h.PointToClient(Cursor.Position); var sc = h is ScrollableControl ? ((ScrollableControl)h).AutoScrollPosition : Point.Empty; int r = (int)Math.Round((pt.X - sc.X - plot.X) / plot.Width * (rounds - 1)); if (r >= 0 && r < rounds) { if (!tcpEvents.Remove(r)) tcpEvents[r] = LS("tcp.click", "soft"); } LabRefresh(); });
+            var hitR = plot; Act(h, hitR, delegate { var f = PressAcross(h, plot); int r = (int)Math.Round((f ?? 0.5) * (rounds - 1));   /* by keyboard: half way */ if (r >= 0 && r < rounds) { if (!tcpEvents.Remove(r)) tcpEvents[r] = LS("tcp.click", "soft"); } LabRefresh(); });
             y = plot.Bottom + 26 * S;
             // legend and controls
             float lx = x;

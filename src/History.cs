@@ -121,7 +121,7 @@ namespace AdeeboMeter
             Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20); foreach (var fun in new[] { "Therapy-*.md", "Therapy-*.html", "Letter-*", "Roast-*.png" }) Prune(Path.Combine(d, "reports"), fun, 0, 20);   /* 19 Dec (cleanup pass): each run of the fun reports writes a new file - the newest 20 of each stay */
             Prune(Path.Combine(d, "outbox", "not-sent"), "*", 0, 500);   /* final check M-6: a refused report kept here is the only copy - never deleted for its age, only past 500 */
             /* review r3: a save cut off by a power cut or a kill leaves <name>.<8 hex>.tmp / .old (SafeFile, ReplaceFile) - a day later they go */
-            foreach (var dir in new[] { d, Program.WriteDir }.Distinct()) { Prune(dir, "*.????????.tmp", 1, 0); Prune(dir, "*.????????.old", 1, 0); }
+            foreach (var dir in new[] { d, Program.WriteDir }.Distinct()) { Prune(dir, "*.????????.tmp", 1, 0); Prune(dir, "*.????????.old", 1, 0); Prune(dir, ".*.????????.part", 1, 0); }
             /* 19 Dec (cleanup pass): every 6 h with History on or off, not only at start - leftovers of a run cut short, the
                lab's Edge caches, and price history for a market you stopped watching 4 months ago */
             Program.TidyTmp();

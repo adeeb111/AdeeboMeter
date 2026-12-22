@@ -29,7 +29,7 @@ namespace AdeeboMeter
         {
             lock (psK)
             {
-                if ((DateTime.UtcNow - psAt).TotalSeconds <= maxSec) return psList;
+                if (Clock.Since(psAt).TotalSeconds <= maxSec) return psList;
                 psAt = DateTime.UtcNow; var l = new List<Tuple<string, double, double>>();
                 try
                 {
@@ -51,7 +51,7 @@ namespace AdeeboMeter
         // the installed models and whether each fits now: every 5 minutes while the page is open
         public static void Refresh(double freeVramMb, double freeRamMb, double gpuTotalMb)
         {
-            if (busy || (DateTime.UtcNow - modelsAt).TotalMinutes < 5) { Fit(models, freeVramMb, freeRamMb, gpuTotalMb); return; }
+            if (busy || Clock.Since(modelsAt).TotalMinutes < 5) { Fit(models, freeVramMb, freeRamMb, gpuTotalMb); return; }
             modelsAt = DateTime.UtcNow; busy = true;
             Task.Factory.StartNew(() =>
             {
@@ -152,7 +152,7 @@ namespace AdeeboMeter
             if (!Cfg.AiLook) { r.Add(new[] { "3", "Ollama", "Look at Ollama is off (Settings › AI & Agents) - the models can't be read", "", "u" }); }
             var ps = Cfg.AiLook ? Ps(30) : new List<Tuple<string, double, double>>(); double oc = OnCpu();
             if (Cfg.AiLook && ps.Count == 0) r.Add(R(3, "Loaded models", "none right now - run the model, then check again", ""));
-            foreach (var m in ps.Take(4)) { double cpu = m.Item2 > 0 ? Math.Max(0, 100 * (1 - m.Item3 / m.Item2)) : double.NaN; r.Add(R(cpu >= 20 ? 1 : 0, m.Item1, GpuNow.Gb(m.Item2 / 1048576) + " · " + (double.IsNaN(cpu) ? "?" : Math.Round(cpu).ToString(CultureInfo.InvariantCulture)) + "% on the processor", cpu >= 20 ? "Part of the model didn't fit the graphics card - that part runs many times slower. Close what holds the card, or use a smaller model." : "")); }
+            foreach (var m in ps.Take(4)) { double cpu = m.Item2 > 0 ? Math.Max(0, 100 * (1 - m.Item3 / m.Item2)) : double.NaN; r.Add(double.IsNaN(cpu) ? R(3, m.Item1, "Ollama didn't say how big it is, so where it runs isn't known", "") : R(cpu >= 20 ? 1 : 0, m.Item1, GpuNow.Gb(m.Item2 / 1048576) + " · " + Math.Round(cpu).ToString(CultureInfo.InvariantCulture) + "% on the processor", cpu >= 20 ? "Part of the model didn't fit the graphics card - that part runs many times slower. Close what holds the card, or use a smaller model." : "")); }
             var g = GpuNow.Get(5);
             if (g != null && g.Real)
             {
@@ -248,8 +248,8 @@ namespace AdeeboMeter
         static readonly Regex MsgId = new Regex("\"id\"\\s*:\\s*\"(msg_[A-Za-z0-9]+)\"", RegexOptions.Compiled), Stamp = new Regex("\"timestamp\"\\s*:\\s*\"([0-9T:\\-\\.Z+]+)\"", RegexOptions.Compiled), CodexTotal = new Regex("\"total_token_usage\"\\s*:\\s*\\{([^{}]*)\\}", RegexOptions.Compiled);
         public static void Tick()
         {
-            if (!Cfg.AiTokens || !Cfg.AgentWatch || !Cfg.History || busy || DateTime.UtcNow < next) return;
-            next = DateTime.UtcNow.AddMinutes(10); busy = true;
+            if (!Cfg.AiTokens || !Cfg.AgentWatch || !Cfg.History || busy || Clock.Mono < next) return;
+            next = Clock.Mono.AddMinutes(10); busy = true;
             Task.Factory.StartNew(() => { try { Read(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tokens: " + e.Message); } finally { busy = false; } });
         }
         // 21 Dec (the outside review): bounded. A 64 KB buffer, one record at a time; at most 16 MB per file and 64 MB in all per
@@ -309,6 +309,7 @@ namespace AdeeboMeter
                 if (!over && start < n) { line.Write(buf, start, n - start); if (line.Length > LineCap) { over = true; line.SetLength(0); } }
                 at += n;
             }
+            if (over && done == from && read >= budget) return at;   /* gaps4: one record bigger than the whole budget - passed over, or it was read again every 10 minutes for ever */
             return done;
         }
         static void Claude1(string l, Dictionary<DateTime, double[]> r, HashSet<string> seen)

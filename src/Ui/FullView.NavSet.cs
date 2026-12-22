@@ -87,20 +87,20 @@ namespace AdeeboMeter
                     var nr = new RectangleF(x, y, 150 * S, 34 * S); Theme.Fill(g, nr, 10 * S, Kit.Soft("mine"));
                     Kit.Icon(g, "plus", new RectangleF(nr.X + 12 * S, nr.Y + 10 * S, 14 * S, 14 * S), Kit.Accent("mine"));
                     using (var b = new SolidBrush(Kit.Ink("mine"))) g.DrawString(L.T("New tab"), Draw.fBtn, b, nr.X + 34 * S, nr.Y + 9 * S);
-                    Act(settingsCanvas, nr, delegate
+                    ActNamed(settingsCanvas, nr, delegate
                     {
                         string nm = Ask(L.T("Name your tab"), L.T("Work")); if (nm == null) return;
                         var l = MyTabs(); l.Add(new MineTab { Name = nm }); SaveMyTabs(l);
                         var ids = MyTabs(); string nid = ids.Count > 0 ? ids[ids.Count - 1].Id : null;
                         if (nid != null) { var b2 = Cfg.NavClean(Cfg.Nav).Split(',').ToList(); if (b2.Count < Cfg.NavMax) { b2.Add(nid); Cfg.Nav = Cfg.NavClean(string.Join(",", b2)); Cfg.Save(); } }
                         ApplyLayout(); settingsCanvas.Invalidate();
-                    });
+                    }, L.T("New tab"));
                     y += 46 * S;
                 }
                 g.DrawString(L.T("Pin tools, pages, sites and settings to a tab from a tool page (Pin) or a search result (Ctrl+P)."), Draw.fSmall, muted, new RectangleF(x, y, rw, 40 * S)); y += 34 * S;
                 var rr = new RectangleF(x, y, 170 * S, 30 * S);
                 using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Reset to default"), Draw.fBodyB, b, rr.X, rr.Y + 4 * S);
-                Act(settingsCanvas, rr, delegate { if (AskCard.Show(this, L.T("Put the bar back to the default tabs? Your own order and added tabs go."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Cfg.Nav = NavDefault; Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); });   /* 19 Dec (T77-3): asked first, like deleting a tab */
+                ActNamed(settingsCanvas, rr, delegate { if (AskCard.Show(this, L.T("Put the bar back to the default tabs? Your own order and added tabs go."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Cfg.Nav = NavDefault; Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); }, L.T("Reset to default"));   /* 19 Dec (T77-3): asked first, like deleting a tab */
                 y += 44 * S;
             }
             return y;
@@ -130,7 +130,7 @@ namespace AdeeboMeter
                 int lh = lb.GetPreferredSize(new Size(Sc(368), 0)).Height;
                 var tb = new TextBox { Text = start ?? "", Font = Draw.fInput, MaxLength = max, UseSystemPasswordChar = secret, Location = new Point(Sc(16), Sc(14) + lh + Sc(10)), Width = Sc(368) };
                 var ok = new PillButton("OK", PillButton.K.Primary) { Location = new Point(Sc(16), tb.Bottom + Sc(14)) }; ok.Click += delegate { f.DialogResult = DialogResult.OK; };
-                var no = new PillButton("Cancel", PillButton.K.Chip) { Location = new Point(Sc(110), tb.Bottom + Sc(16)) }; no.Click += delegate { f.DialogResult = DialogResult.Cancel; };
+                var no = new PillButton("Cancel", PillButton.K.Quiet) { Location = new Point(Sc(110), tb.Bottom + Sc(14)) }; no.Click += delegate { f.DialogResult = DialogResult.Cancel; };
                 f.ClientSize = new Size(Sc(400), Math.Max(ok.Bottom, no.Bottom) + Sc(16));
                 f.Controls.Add(lb); f.Controls.Add(tb); f.Controls.Add(ok); f.Controls.Add(no);
                 tb.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; f.DialogResult = DialogResult.OK; } else if (e.KeyCode == Keys.Escape) f.DialogResult = DialogResult.Cancel; };

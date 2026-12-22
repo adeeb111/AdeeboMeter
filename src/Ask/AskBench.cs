@@ -4,7 +4,7 @@
 //   3. the 20 questions in ask/questions.txt plus a few extra: each answer, its kind, who answered (MindBot alone, or with AdeeboMeter's numbers
 //      route), latency; for the first question of each kind the offered check is run (the bench answers Yes for
 //      What's wrong? and the PC report only - they send test packets to the router and the internet, as the app does)
-//   3b. MindBot's tabs (Chat, Memory with its map, Academy): each opened, measured and saved as a picture
+//   3b. MindBot's tabs (Chat, Memory with its map): each opened, measured and saved as a picture
 //   4. Ask closed: RAM at 2, 10 and 30 s, and whether any WebView2 process is left
 //   5. Network Lab opened the usual way (its Edge window), measured, then closed by the bench (only the processes on the
 //      lab's own profile)
@@ -212,7 +212,7 @@ namespace AdeeboMeter
 
                 W(""); W("3b. Tabs (a picture of each: AdeeboMeter-askbench-<tab>.png)");
                 w.TopMost = true;
-                foreach (var pane in new[] { "chat", "mind", "academy" })
+                foreach (var pane in new[] { "chat", "mind" })
                 {
                     phase = "tab " + pane;
                     next = new TaskCompletionSource<Dictionary<string, object>>();

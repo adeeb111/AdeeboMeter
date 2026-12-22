@@ -166,7 +166,8 @@ namespace AdeeboMeter
         // end of security fixes, from Microsoft's lifecycle pages as of this release: build -> { name, Home/Pro end, Enterprise/Education end }
         static readonly string[][] Life = {
             new[] { "19045", "Windows 10 22H2", "2025-10-14", "2025-10-14" }, new[] { "22000", "Windows 11 21H2", "2023-10-10", "2024-10-08" }, new[] { "22621", "Windows 11 22H2", "2024-10-08", "2025-10-14" },
-            new[] { "22631", "Windows 11 23H2", "2025-11-11", "2026-11-10" }, new[] { "26100", "Windows 11 24H2", "2026-10-13", "2027-10-12" }, new[] { "26200", "Windows 11 25H2", "2027-10-12", "2028-10-10" } };
+            new[] { "22631", "Windows 11 23H2", "2025-11-11", "2026-11-10" }, new[] { "26100", "Windows 11 24H2", "2026-10-13", "2027-10-12" }, new[] { "26200", "Windows 11 25H2", "2027-10-12", "2028-10-10" },
+            new[] { "26300", "Windows 11 26H2", "2028-10-10", "2029-10-09" }, new[] { "28000", "Windows 11 26H1", "2028-03-14", "2029-03-13" } };   /* 21 Dec: Microsoft's Windows 11 release information page, updated 12 Dec 2026 */
         public static List<string[]> Version(Monitor m, List<string> s)
         {
             const string p = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
@@ -181,7 +182,7 @@ namespace AdeeboMeter
             if (row == null)
             {
                 int b; if (!int.TryParse(build, out b)) b = 0;
-                if (b > 26200) return One(3, "Windows version", "build " + build + " - newer than this release knows", "Its support dates aren't built in yet - Windows Update › Windows release information shows them.", "ms-settings:windowsupdate");
+                if (b > 26300) return One(3, "Windows version", "build " + build + " - newer than this release knows", "Its support dates aren't built in yet - Windows Update › Windows release information shows them.", "ms-settings:windowsupdate");
                 return One(b > 0 && b < 19045 ? 2 : 3, "Windows version", (b > 0 ? "build " + build : "unknown build") + (dv != "" ? " (" + dv + ")" : ""), b > 0 && b < 19045 ? "No longer gets security fixes - update to a supported version." : "", "ms-settings:windowsupdate");
             }
             var end = DateTime.Parse(ent ? row[3] : row[2], CultureInfo.InvariantCulture); int left = (int)(end - today).TotalDays;
@@ -371,6 +372,12 @@ namespace AdeeboMeter
                 var arr = dg != null && dg.Count > 0 ? dg[0]["SecurityServicesRunning"] as Array : null;
                 if (arr != null && !arr.Cast<object>().Any(x => Convert.ToInt32(x, CultureInfo.InvariantCulture) == 2))
                     return One(1, "Memory integrity", "switched on, but not running yet", "Restart the PC; if it still isn't running, an old driver is blocking it - Windows Security › Device security › Core isolation lists it.", "windowsdefender://coreisolation");
+            }
+            if (v != 1)
+            {   /* 21 Dec: switched on by policy or by Windows itself, this value is missing - what runs decides, not the value */
+                var dg = Wmi(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
+                var arr = dg != null && dg.Count > 0 ? dg[0]["SecurityServicesRunning"] as Array : null;
+                if (arr != null && arr.Cast<object>().Any(x => Convert.ToInt32(x, CultureInfo.InvariantCulture) == 2)) v = 1;
             }
             return One(v == 1 ? 0 : 1, "Memory integrity", v == 1 ? "on" : "off", v == 1 ? "" : "Stops malicious drivers loading. Windows Security › Device security › Core isolation; an old driver can block it - Windows lists which.", "windowsdefender://devicesecurity");
         }
@@ -757,6 +764,19 @@ namespace AdeeboMeter
                 catch (NotSupportedException) { return R(3, "Security headers · " + h, "couldn't check", "", null); }
             });
         }
+        // 21 Dec: where a name's DMARC record can be: its own, else the domains above it, down to two labels (RFC 7489 6.6.3)
+        internal static List<string> DmarcNames(string d)
+        {
+            var p = (d ?? "").Trim('.').Split('.'); var l = new List<string> { string.Join(".", p) };
+            for (int i = Math.Max(1, p.Length - 4); i <= p.Length - 2; i++) l.Add(string.Join(".", p.Skip(i)));
+            return l;
+        }
+        // the policy a record sets: p=, or for a name under its domain sp= when there is one; "" when it sets none
+        internal static string DmarcPolicy(string rec, bool under)
+        {
+            var sp = under ? Regex.Match(rec ?? "", @"(?:^|;)\s*sp\s*=\s*(\w+)", RegexOptions.IgnoreCase) : Match.Empty;   /* p=, never the sp= / np= in front of it */
+            return (sp.Success ? sp : Regex.Match(rec ?? "", @"(?:^|;)\s*p\s*=\s*(\w+)", RegexOptions.IgnoreCase)).Groups[1].Value.ToLowerInvariant();
+        }
         static readonly string[] Selectors = { "selector1", "selector2", "google", "default", "k1", "s1", "s2", "dkim", "mail" };
         static List<string[]> Mail(Monitor m, List<string> sites)
         {
@@ -767,14 +787,15 @@ namespace AdeeboMeter
                 string d = h.StartsWith("www.", StringComparison.Ordinal) ? h.Substring(4) : h;
                 bool noAnswer = false;
                 Func<string, List<string>> txt = n => { var r = Toolkit.Query(srv, n, 16, true); if (r == null || (r.Rcode != 0 && r.Rcode != 3)) { noAnswer = true; return new List<string>(); }   /* 19 Dec (T120-3): SERVFAIL / REFUSED is no answer, not "no record" */ return r.Rrs.Where(x => x.Section == 1 && x.Type == "TXT").Select(x => x.Data).ToList(); };
-                var spf = txt(d).FirstOrDefault(x => x.IndexOf("v=spf1", StringComparison.OrdinalIgnoreCase) >= 0); if (spf != null) spf = spf.ToLowerInvariant();   /* L-195: mechanisms aren't case-sensitive ("-ALL") */ var dm = txt("_dmarc." + d).FirstOrDefault(x => x.IndexOf("v=DMARC1", StringComparison.OrdinalIgnoreCase) >= 0);
-                string pol = dm != null ? Regex.Match(dm, @"(?:^|;)\s*p\s*=\s*(\w+)", RegexOptions.IgnoreCase).Groups[1].Value.ToLowerInvariant() : "";   /* p=, never the sp= / np= in front of it */
+                var spf = txt(d).FirstOrDefault(x => x.IndexOf("v=spf1", StringComparison.OrdinalIgnoreCase) >= 0); if (spf != null) spf = spf.ToLowerInvariant();   /* L-195: mechanisms aren't case-sensitive ("-ALL") */ 
+                string dm = null, dmAt = d; foreach (var n in DmarcNames(d)) { dm = txt("_dmarc." + n).FirstOrDefault(x => x.IndexOf("v=DMARC1", StringComparison.OrdinalIgnoreCase) >= 0); dmAt = n; if (dm != null || noAnswer) break; }   /* 21 Dec: mail.example.com is covered by example.com's record */
+                string pol = dm != null ? DmarcPolicy(dm, dmAt != d) : "";
                 bool spfDmNo = noAnswer; noAnswer = false;   /* only SPF and DMARC must answer: a slow DKIM selector just means "not found" */
                 string dk = Selectors.FirstOrDefault(sel => txt(sel + "._domainkey." + d).Any(x => Regex.IsMatch(x, @"(?:^|;)\s*p\s*=\s*[A-Za-z0-9+/]")));   /* an empty p= is a revoked key (RFC 6376) */
                 noAnswer = spfDmNo;
                 if (noAnswer) return R(3, "Mail protection · " + d, "couldn't check - your DNS server didn't answer every question", "", null);
                 var miss = new List<string>(); if (spf == null) miss.Add("SPF"); if (dm == null) miss.Add("DMARC");
-                string val = (spf != null ? "SPF " + (spf.Contains("-all") ? "strict (-all)" : spf.Contains("~all") ? "soft (~all)" : "set") : "no SPF") + " · " + (dm != null ? "DMARC p=" + pol : "no DMARC") + " · " + (dk != null ? "DKIM found (" + dk + ")" : "DKIM not found under common selectors");
+                string val = (spf != null ? "SPF " + (spf.Contains("-all") ? "strict (-all)" : spf.Contains("~all") ? "soft (~all)" : "set") : "no SPF") + " · " + (dm != null ? "DMARC p=" + pol + (dmAt != d ? " (from " + dmAt + ")" : "") : "no DMARC") + " · " + (dk != null ? "DKIM found (" + dk + ")" : "DKIM not found under common selectors");
                 bool plusAll = spf != null && Regex.IsMatch(spf, @"(^|\s)\+all\b");   /* "+all": anyone on the internet may send as this domain */
                 if (plusAll) val = val.Replace("SPF set", "SPF +all (lets anyone send)");
                 if (dm != null && pol == "") val = val.Replace("DMARC p=", "DMARC without a policy (no p=)");

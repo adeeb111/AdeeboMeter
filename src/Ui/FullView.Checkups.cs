@@ -53,7 +53,7 @@ namespace AdeeboMeter
                 {
                     var card = new RectangleF(x, y, w, 70 * S); Kit.Box(g, card, 14 * S);
                     g.DrawString(ckBusy ? ckStatus : L.T("Stopped."), Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 24 * S, w - 140 * S, 24 * S), nowrap);
-                    if (ckBusy) { var sb = MkPill(g, L.T("Stop"), x + w - 90 * S, y + 19 * S, false); Act(guideCanvas, sb, delegate { ckStop = true; }); }
+                    if (ckBusy) { var sb = MkBtn(g, L.T("Stop"), x + w - 90 * S, y + 19 * S, false); Act(guideCanvas, sb, delegate { ckStop = true; }); }
                     SetNeed(guideCanvas, new Size(0, (int)(card.Bottom + 40 * S))); return;
                 }
                 // the sentence

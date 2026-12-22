@@ -74,8 +74,7 @@ namespace AdeeboMeter
             using (var b = new SolidBrush(fg)) g.DrawString(head, Draw.fHead, b, new RectangleF(x + 16 * S, y + 12 * S, tw, hh + 2));
             if (body != "") using (var b = new SolidBrush(lv == 3 ? Theme.Sub : fg)) g.DrawString(body, Draw.fSmall, b, new RectangleF(x + 16 * S, y + 14 * S + hh, tw, bh + 4));
             var br = new RectangleF(vb.Right - 16 * S - bw, y + 16 * S, bw, 32 * S);
-            Theme.Fill(g, br, 16 * S, breakBusy ? Theme.Card : Theme.Blue); if (breakBusy) Theme.Stroke(g, br, 16 * S, Theme.Line, 1);
-            using (var tb = new SolidBrush(breakBusy ? Theme.Ink : Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bl, Draw.fBody, tb, br, cf);
+            using (var tb = new SolidBrush(Kit.Btn(g, br, !breakBusy))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bl, Draw.fBody, tb, br, cf);
             Act(breakCanvas, br, breakBusy ? (Action)delegate { breakStop = true; } : StartBreak, bl);
             // the strip of eight, one part a layer, in the order of the tiles (grey = not checked or skipped)
             if (lr != null)

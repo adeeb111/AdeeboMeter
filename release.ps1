@@ -34,7 +34,7 @@ $j = $log.IndexOf("`n## ", $i + 3)
 $section = if ($j -gt 0) { $log.Substring($i, $j - $i) } else { $log.Substring($i) }
 
 # bug-hunt ML-23: the exe is built from the files on disk and the source zip from HEAD - they must be the same files
-$dirty = git status --porcelain -- src knowledge assets docs/lab.html build_exe.cmd release.ps1   # docs: lab.html rides inside the exe (hunters17); 19 Dec (H8-8): a new file not committed yet counts too
+$dirty = git status --porcelain -- src knowledge assets docs/lab.html ask tools/ask/pack.ps1 build_exe.cmd release.ps1   # docs: lab.html and ask\ ride inside the exe (hunters17); 19 Dec (H8-8): a new file not committed yet counts too
 if ($dirty) { throw "Uncommitted changes in the source - commit or stash them first, so the exe and the source zip match:`n$dirty" }
 
 if (-not $NoBuild) {
@@ -58,9 +58,11 @@ if (-not $NoBuild) {
     $b = [IO.File]::ReadAllBytes((Resolve-Path docs\lab.html).Path); $gz = "obj\lab.html.gz"   # the Network Lab page (LabLink.cs), gzipped
     $o = [IO.File]::Create($gz); $z = New-Object IO.Compression.GZipStream($o, [IO.Compression.CompressionLevel]::Optimal)
     $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
-    $res += "/resource:$((Resolve-Path $gz).Path),AdeeboMeter.lab.html.gz"
+    $res += "/resource:$gz,AdeeboMeter.lab.html.gz"
+    # the Ask page (ask\) rides in the exe too, as in build_exe.cmd: an installed copy unpacks it on its first open (AskWindow.Folder)
+    if (Test-Path ask\index.html) { & "$here\tools\ask\pack.ps1"; $res += "/resource:obj\ask.zip,AdeeboMeter.ask.zip" }
     # the emoji faces (assets\emoji, Twemoji, CC-BY 4.0 - assets\emoji\CREDIT.txt): small PNGs, already compressed
-    foreach ($k in Get-ChildItem assets\emoji\*.png) { $res += "/resource:$($k.FullName),AdeeboMeter.emoji.$($k.BaseName).png" }
+    foreach ($k in Get-ChildItem assets\emoji\*.png) { $res += "/resource:assets\emoji\$($k.Name),AdeeboMeter.emoji.$($k.BaseName).png" }
     # the Hall of Fame key (the Adeebo Award's claim code): from the HOF_KEY secret on GitHub's build, or secrets\hof.key
     # on Adeeb's PC - never in the source. One generated file, removed again right after the build.
     $hk = $env:HOF_KEY; if (-not $hk -and (Test-Path secrets\hof.key)) { $hk = (Get-Content -Raw secrets\hof.key).Trim() }
@@ -70,7 +72,10 @@ if (-not $NoBuild) {
         "namespace AdeeboMeter { static partial class HallOfFame { static partial void BuildKey(ref string key) { key = Unmask(new byte[] { $($m -join ',') }); } } }" | Set-Content -Encoding ASCII obj\HofKey.cs
         $extra += "obj\HofKey.cs"
     } else { Write-Host "No Hall of Fame key: award cards from this build say 'unofficial build'" }
-    & $csc /nologo /target:winexe /platform:anycpu /optimize+ /win32icon:assets\AdeeboMeter.ico /out:AdeeboMeter.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Management.dll /r:System.Security.dll /r:System.Numerics.dll /recurse:src\*.cs @extra @res
+    # the same switches as build_exe.cmd, in a response file too: ~200 resources on one command line get close to Windows' limit
+    $opts = "/nologo", "/target:winexe", "/platform:anycpu", "/optimize+", "/win32icon:assets\AdeeboMeter.ico", "/out:AdeeboMeter.exe", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.Core.dll", "/r:System.Management.dll", "/r:System.Security.dll", "/r:System.Numerics.dll", "/r:System.IO.Compression.dll", "/recurse:src\*.cs"
+    [IO.File]::WriteAllLines((Join-Path $here "obj\release.rsp"), [string[]]($opts + $extra + $res))
+    & $csc "@obj\release.rsp"
     $rc = $LASTEXITCODE; if (Test-Path obj\HofKey.cs) { Remove-Item obj\HofKey.cs }
     if ($rc -ne 0) { throw "build failed" }
 }

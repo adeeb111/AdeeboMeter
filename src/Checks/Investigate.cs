@@ -64,14 +64,15 @@ namespace AdeeboMeter
         }
 
         // ---------- the internet is slow
-        static void Slow(Monitor m, GuideRun r)
+        static void Slow(Monitor m, GuideRun r) { int nb; double bloat = Bloat.Extra(out nb); Slow(m, r, bloat, PcRecord.Judge(PcRecord.Last(120), DateTime.Now)); }
+        // bloat: what the router adds under load; cap: this PC's last two minutes (both handed in, so the self-test can judge made-up numbers)
+        internal static void Slow(Monitor m, GuideRun r, double bloat, PcRecord.Capture cap)
         {
             var s = m.Latest;
             double cpu = m.Cpu.Avg(10), mem = s.Mem, gw = m.GwPing.Avg(12), gwMax = m.GwPing.Max(12), net = m.NetPing.Avg(10), jit = m.NetPing.Jitter(10), dns = m.Dns.Avg(6);
             double loss = s.LossPct, up = m.Up.Avg(10), down = m.Down.Avg(10);
             bool wifi; int sig, rate; string kind, vpnName; bool vpn;
             lock (m.L) { wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; rate = m.RxRate; kind = m.AdapterKind; vpn = m.VpnUp; vpnName = m.VpnName; }
-            int nb; double bloat = Bloat.Extra(out nb);
             string normal = Baseline.Normal(Brain.NetKey);
 
             r.Obs("w", cpu > 90 ? 2 : cpu > 75 ? 1 : 0, "Your PC: processor", F(cpu, "% busy (10 s average)"));
@@ -79,7 +80,8 @@ namespace AdeeboMeter
             if (wifi) r.Obs(sig < 0 ? "u" : "w", sig >= 0 && sig < 40 ? 1 : sig < 0 ? 3 : 0, "Wi-Fi signal and link rate", sig < 0 ? "hidden by Windows (location is off)" + (rate > 0 ? " · link " + rate + " Mb/s" : "") : sig + "%" + (rate > 0 ? " · link " + rate + " Mb/s" : ""));
             else r.Obs("w", 0, "Connection", kind);
             bool gwOff = m.GwPing.Values(60).Length == 0, netOff = m.NetPing.Values(60).Length == 0;   /* no samples at all = the check is off (or just started), not "no answer" */
-            r.Obs(gwOff ? "u" : "m", gwOff ? 3 : double.IsNaN(gw) ? 2 : gw > 50 ? 2 : gw > 15 ? 1 : 0, "Your router answers in", gwOff ? "not measured - the router check is off (Settings)" : double.IsNaN(gw) ? "no answer" : F(gw, " ms") + " (worst " + F(gwMax, " ms") + ")");
+            bool gwEver; lock (m.L) gwEver = m.GwEverReplied; bool gwQuiet = double.IsNaN(gw) && !gwOff && !gwEver && (netOff || !double.IsNaN(net));   /* a router that has never answered ping, with nothing else saying it is down */
+            r.Obs(gwOff ? "u" : "m", gwOff || gwQuiet ? 3 : double.IsNaN(gw) ? 2 : gw > 50 ? 2 : gw > 15 ? 1 : 0, "Your router answers in", gwOff ? "not measured - the router check is off (Settings)" : gwQuiet ? "doesn't answer ping (some routers never do)" : double.IsNaN(gw) ? "no answer" : F(gw, " ms") + " (worst " + F(gwMax, " ms") + ")");
             r.Obs(netOff ? "u" : "m", netOff ? 3 : double.IsNaN(net) ? 2 : net > 150 ? 2 : net > 80 ? 1 : 0, "The internet answers in", netOff ? "not measured - the internet check is off (Settings)" : F(net, " ms") + (double.IsNaN(jit) ? "" : " · jitter " + F(jit, " ms")));
             if (!double.IsNaN(loss)) r.Obs("m", loss > 5 ? 2 : loss > 1 ? 1 : 0, "Lost replies", loss.ToString("0.#", CultureInfo.CurrentCulture) + "%");
             r.Obs(double.IsNaN(dns) ? "u" : "m", double.IsNaN(dns) ? 3 : dns > 300 ? 2 : dns > 120 ? 1 : 0, "Name lookups (DNS)", double.IsNaN(dns) ? "not measured yet" : F(dns, " ms"));
@@ -87,7 +89,6 @@ namespace AdeeboMeter
             if (!double.IsNaN(bloat)) r.Obs("i", bloat > 80 ? 2 : bloat > 20 ? 1 : 0, "Your router under load adds", F(bloat, " ms"));
             if (vpn) r.Obs("w", 0, "VPN", "connected (" + Draw.Trunc(vpnName, 30) + ") - company traffic takes the long way");
             if (normal != "") r.Obs("i", 3, "Normal for this network", normal);
-            var cap = PcRecord.Judge(PcRecord.Last(120), DateTime.Now);
             /* 19 Dec (T82-1): when the PC's counters weren't readable (or Judge couldn't tell) it isn't shown as quiet */
             bool pcHit = cap.Who == "pc" || cap.Who == "both", pcUnclear = !pcHit && (cap.PcBlind || cap.Who == "unknown");
             if (cap.Pts.Count >= 3) r.Obs("m", pcHit ? cap.Lv : pcUnclear ? 3 : 0, "Your PC, last 2 minutes", pcHit ? cap.Cause + (cap.Culprit != "" ? " (" + cap.Culprit + ")" : "") : pcUnclear ? "not cleared - its own counters weren't readable" : "fine - processor, disk, memory and drivers all quiet");
@@ -96,6 +97,7 @@ namespace AdeeboMeter
             if (cpu > 90) { r.Conclude(1, "Your PC itself is the bottleneck right now - the processor is " + F(cpu, "%") + " busy, so everything feels slow, including the network."); r.Next.Add("Open What's running and sort by CPU - see what's busy before you close anything."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; }
             else if ((cap.Who == "pc" || cap.Who == "both") && cap.Lv >= 1) { r.Conclude(cap.Lv, cap.Text); r.Next.Add("Hardware nerds > It felt slow keeps every moment you mark (tray menu or Ctrl+Alt+S) - the pattern shows who's to blame most often."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
             else if (gwOff && netOff) { r.Conclude(3, "Nothing to judge: the router and internet checks are off. Turn them on in Settings > Background checks, wait a minute and run this again."); }
+            else if (gwQuiet && netOff && !(wifi && sig >= 0 && sig < 35)) { r.Conclude(3, "Can't judge the network: your router has never answered ping here (some never do) and the internet check is off. Turn it on in Settings > Background checks, wait a minute and run this again."); }
             // a router that doesn't answer ping while the internet answers fine just ignores ping - only silence on both counts
             else if ((double.IsNaN(gw) && !gwOff && (double.IsNaN(net) || netOff)) || gw > 50 || (wifi && sig >= 0 && sig < 35))
             {
@@ -118,6 +120,13 @@ namespace AdeeboMeter
             r.NotEst.Add("What the slow site's own servers are doing.");
             if (wifi && sig < 0) r.NotEst.Add("Wi-Fi signal and channel crowding - Windows hides them without location permission.");
             if (double.IsNaN(bloat)) r.NotEst.Add("Latency under load - not enough busy and quiet minutes yet.");
+        }
+
+        // the steps that really ran and were fine: a mail or SSH port has no lock or web answer to vouch for
+        internal static string SiteParts(int[] lv)
+        {
+            var l = new List<string> { "name", "route", "door" }; if (lv[4] == 0) l.Add("lock"); if (lv[5] == 0) l.Add("answer");
+            return string.Join(", ", l.Take(l.Count - 1)) + " and " + l[l.Count - 1] + " all fine" + (lv[5] != 0 ? " - what the service behind that door says wasn't tested" : "");
         }
 
         // ---------- a website or app won't open
@@ -157,13 +166,14 @@ namespace AdeeboMeter
                 case 4: r.Conclude(2, "The connection opens but the secure lock fails (TLS)" + (d.Inspected != "" ? " - and the certificate was re-signed by " + d.Inspected + ", a company proxy or something in the middle." : " - an expired or wrong certificate, or something in the middle.")); r.Next.Add("Open Network story > Layer by layer to see the certificate the PC received."); r.GoTab = "travel"; r.GoLabel = "Open Network story"; break;
                 case 5: r.Conclude(1, "The network path works all the way; the server itself answered with an error (" + (d.Val[5] ?? "") + "). The problem is the site or your account, not your network."); r.Next.Add("Try again later or check the service's status page."); r.GoTab = "dest"; r.GoLabel = "See the full check"; break;
                 default:
+                    if (d.Lv.Take(6).All(x => x < 0)) { r.Conclude(3, "Nothing was tested. " + (d.Verdict ?? "")); break; }   /* the box held no address */
                     if (amberAt < 0 && d.Inspected != "") { r.Conclude(1, "The network path to " + t + " works - but the secure connection is opened and re-signed on the way by " + d.Inspected + ". On a company PC that's its security proxy; anywhere else, find out what it is."); break; }   /* 19 Dec (T36-4): the amber re-signing reaches the verdict */
                     if (amberAt >= 0) { r.Conclude(1, "The network path to " + t + " works, but not cleanly: " + what[amberAt] + " - " + (d.Val[amberAt] ?? "") + ". " + (amberAt == 5 ? "The server answered with a warning or an error - the site or your account, not your network." : amberAt == 4 ? "Look at the lock (certificate) row." : "Slow steps make the site feel sluggish even though it opens.")); break; }
-                    r.Conclude(0, "The network path to " + t + " works: name, route, door, lock and answer all fine" + (double.IsNaN(d.TtfbMs) ? "." : " (first byte in " + F(d.TtfbMs, " ms") + ").") + " If the app still fails, it's the app, the sign-in or the account."); r.Next.Add("Sign out and in again, or clear the app's cache."); r.GoTab = "dest"; r.GoLabel = "See the full check"; break;
+                    r.Conclude(0, "The network path to " + t + " works: " + SiteParts(d.Lv) + (double.IsNaN(d.TtfbMs) ? "." : " (first byte in " + F(d.TtfbMs, " ms") + ").") + " If the app still fails, it's the app, the sign-in or the account."); r.Next.Add("Sign out and in again, or clear the app's cache."); r.GoTab = "dest"; r.GoLabel = "See the full check"; break;
             }
             r.NotEst.Add("Whether the site works for other people right now.");
             r.NotEst.Add("Anything after the first page - sign-in, the app's own API calls.");
-            if (d.Lv[2] == 2 && first < 0) r.NotEst.Add("Ping got no reply, but many servers ignore ping on purpose - the steps after it worked.");
+            if (d.Lv[2] == 3 && d.Lv[3] == 0 && first < 0) r.NotEst.Add("Ping got no reply, but many servers ignore ping on purpose - the steps after it worked.");
         }
 
         // ---------- calls freeze or sound robotic
@@ -257,6 +267,10 @@ namespace AdeeboMeter
                 watchedH = mins.Count / 60.0;
             }
             catch (Exception e) { Program.Log("drops history: " + e.Message); }
+            DropsVerdict(m, r, evs, watchedH);
+        }
+        internal static void DropsVerdict(Monitor m, GuideRun r, List<Timeline.Ev> evs, double watchedH)
+        {
             var since = DateTime.Now.AddHours(-24); evs = evs.Where(e => e.T >= since).OrderBy(e => e.T).ToList();
             Func<Timeline.Ev, bool> drop = e => (e.Kind == "wifi" && e.Lv == 2) || e.Kind == "inet" && e.Lv == 2;
             var drops = evs.Where(drop).ToList();
@@ -266,13 +280,17 @@ namespace AdeeboMeter
             int netSwitch = evs.Count(e => e.Kind == "net");
             bool wifi; int sig, rate; lock (m.L) { wifi = m.AdapterKind == "Wi-Fi"; sig = m.WifiSignal; rate = m.RxRate; }
             // was the signal weak in the 2 minutes before each drop?
-            int weakBefore = drops.Count(d => evs.Any(e => e.T <= d.T && (d.T - e.T).TotalMinutes <= 2 && e.Kind == "wifi" && (e.Text.StartsWith("Wi-Fi signal fell", StringComparison.Ordinal) || e.Text.Contains("link rate dropped"))));
+            int weakBefore = drops.Count(d => d.Kind == "wifi" && evs.Any(e => e.T <= d.T && (d.T - e.T).TotalMinutes <= 2 && e.Kind == "wifi" && (e.Text.StartsWith("Wi-Fi signal fell", StringComparison.Ordinal) || e.Text.Contains("link rate dropped"))));
+            /* breakB 1/2: each drop is the Wi-Fi's or the internet's own (an internet drop within 2 minutes of a Wi-Fi one is the same drop), and the router's silence recorded beside one counts */
+            var wd = drops.Where(d => d.Kind == "wifi").ToList(); var own = drops.Where(d => d.Kind == "inet" && !wd.Any(w => Math.Abs((w.T - d.T).TotalMinutes) <= 2)).ToList();
+            int gwToo = own.Count(d => evs.Any(e => e.Kind == "gw" && e.Lv == 2 && (e.T - d.T).TotalSeconds >= -60 && (e.T - d.T).TotalSeconds <= 180));
             string why = evs.Where(e => e.Kind == "wifi" && e.Text.StartsWith("Why:", StringComparison.Ordinal)).Select(e => e.Text.Substring(4).Trim()).LastOrDefault() ?? "";
 
             r.Obs("w", drops.Count > 2 ? 2 : drops.Count > 0 ? 1 : 0, "Drops in the last 24 h", drops.Count == 0 ? "none recorded" : drops.Count + " (last at " + drops[drops.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")");
             r.Obs("w", roams > 10 ? 1 : 0, "Hops between access points", roams.ToString(CultureInfo.CurrentCulture));
             r.Obs("w", weak > 3 ? 1 : 0, "Times the signal fell sharply", weak.ToString(CultureInfo.CurrentCulture));
-            if (drops.Count > 0) r.Obs("i", weakBefore > drops.Count / 2 ? 1 : 0, "Drops right after the signal fell", weakBefore + " of " + drops.Count);
+            if (wd.Count > 0) r.Obs("i", weakBefore > wd.Count / 2 ? 1 : 0, "Wi-Fi drops right after the signal fell", weakBefore + " of " + wd.Count);
+            if (gwToo > 0) r.Obs("w", 2, "Internet drops where the router was silent too", gwToo + " of " + own.Count);
             if (vpnDrops > 0) r.Obs("w", 1, "VPN drops", vpnDrops.ToString(CultureInfo.CurrentCulture));
             if (netSwitch > 0) r.Obs("w", 0, "Network / address changes", netSwitch.ToString(CultureInfo.CurrentCulture));
             if (why != "") r.Obs("w", 1, "Windows' own reason for the last drop", why);
@@ -283,7 +301,16 @@ namespace AdeeboMeter
             else if (drops.Count == 0 && vpnDrops == 0 && (roams > 10 || weak > 3 || (wifi && sig >= 0 && sig < 40))) { r.Conclude(1, "No drops in the last 24 hours - but the Wi-Fi is unsettled: " + string.Join(", ", new[] { roams > 10 ? roams + " hops between access points" : null, weak > 3 ? "the signal fell sharply " + weak + " times" : null, wifi && sig >= 0 && sig < 40 ? "a weak signal now (" + sig + "%)" : null }.Where(z => z != null).ToArray()) + ". That's what comes before drops."); r.Next.Add("Walk my home (in the Lab) finds the rooms the signal doesn't reach."); r.GoTab = "changes"; r.GoLabel = "Open What changed"; }   /* 19 Dec (T36-5): the amber rows reach the verdict */
             else if (drops.Count == 0 && vpnDrops == 0) { r.Conclude(0, "No drops in the last 24 hours" + (Cfg.History ? "" : " (history is off, so only the last 2 hours)") + ". If it happens again, AdeeboMeter will catch it and record why."); r.GoTab = "changes"; r.GoLabel = "Open What changed"; }
             else if (drops.Count == 0) { r.Conclude(1, "The network stays up; the VPN is what drops (" + vpnDrops + " times). That's the VPN client or the company end, not your Wi-Fi."); r.GoTab = "changes"; r.GoLabel = "Open What changed"; }
-            else if (weakBefore > drops.Count / 2) { r.Conclude(2, "Most drops come right after the signal fell - distance, walls or interference. The router is too far for where you sit."); r.Next.Add("Walk my home (in the Lab) finds the rooms the signal doesn't reach."); r.Next.Add("A mesh point or moving the router fixes this; a new laptop won't."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; }
+            else if (own.Count > wd.Count && gwToo * 2 > own.Count) { r.Conclude(2, "Your router stopped answering too, in " + gwToo + " of the " + own.Count + " times the internet went quiet. That points at the router itself, or " + (wifi ? "the Wi-Fi link" : "the cable") + " to it - before your provider." + (wd.Count > 0 ? " The Wi-Fi also dropped " + wd.Count + (wd.Count == 1 ? " time." : " times.") : "")); r.Next.Add("Restart the router, and look at its lights during the next one: if they go out or it restarts by itself, it's the router or its power."); r.GoTab = "changes"; r.GoLabel = "Open What changed"; }
+            else if (own.Count > wd.Count) { r.Conclude(2, (wd.Count == 0 ? "This PC's own link stayed up - it was the internet that stopped answering (" : "Mostly it was the internet that stopped answering, with the Wi-Fi still connected (") + own.Count + (own.Count == 1 ? " time" : " times") + ")." + (wd.Count > 0 ? " The Wi-Fi itself dropped " + wd.Count + (wd.Count == 1 ? " time." : " times.") : "") + " That points past this PC: the router, its line, or your provider."); r.Next.Add("Check the router's lights during the next one, and restart the modem once."); r.Next.Add("Report for my provider (Toolbox) puts the times and the path in one page."); r.GoTab = "toolbox"; r.GoLabel = "Open the Toolbox"; }
+            else if (weakBefore > wd.Count / 2) { r.Conclude(2, "Most drops come right after the signal fell - distance, walls or interference. The router is too far for where you sit."); r.Next.Add("Walk my home (in the Lab) finds the rooms the signal doesn't reach."); r.Next.Add("A mesh point or moving the router fixes this; a new laptop won't."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; }
+            else if (!wifi || sig < 60)   /* "good signal" is said only when it was read and is good (60% and up, as Your Wi-Fi calls it) */
+            {
+                bool known = wifi && sig >= 0;
+                r.Conclude(2, "The Wi-Fi dropped " + wd.Count + (wd.Count == 1 ? " time" : " times") + (!wifi ? ". This PC isn't on Wi-Fi now, so its signal there isn't known" : !known ? ". Its signal isn't known (Windows hides it while location is off)" : sig < 40 ? ", and its signal is weak now (" + sig + "%) - distance or walls are the likely cause" : ", and its signal is only so-so now (" + sig + "%)")
+                    + (known && sig < 40 ? "." : " - so this can't tell distance from a fault in the adapter or the router.") + (why != "" ? " Windows says: " + why : ""));
+                r.Next.Add(known ? "Sit closer to the router for a while: if the drops stop, it was the distance." : wifi ? "Turn location on in Windows for a moment to see the signal, or sit next to the router for a while: if the drops stop, it was the distance." : "Go back to Wi-Fi next to the router for a while: if the drops stop, it was the distance."); r.Next.Add("Update the Wi-Fi driver, then restart the router."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi";
+            }
             else { r.Conclude(2, "Wi-Fi drops even with a good signal - that points at the adapter (driver or power saving) or the router, not distance." + (why != "" ? " Windows says: " + why : "")); r.Next.Add("Open Your Wi-Fi: the advisor shows whether Windows' Wi-Fi power saving is on."); r.Next.Add("Update the Wi-Fi driver, then restart the router."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; }
             if (roams > 10) r.Next.Add("Many access-point hops: your laptop keeps switching between two routers / mesh points of similar strength.");
             r.NotEst.Add("The router's side of the story - its own log lives on the router.");
@@ -300,7 +327,7 @@ namespace AdeeboMeter
             r.Obs("w", bad != null ? int.Parse(bad[0], CultureInfo.InvariantCulture) : 0, "Overlapping networks", bad != null ? bad[2] : "none");
             var rules = WhyFails.DnsRules(); var hij = rules.First(); r.Obs(hij[4], int.Parse(hij[0], CultureInfo.InvariantCulture), "DNS for made-up names", hij[2]);
             int nrpt = rules.Count(x => x[1] == "Name rule"); r.Obs("w", 3, "VPN name rules", nrpt > 0 ? nrpt + " rule(s) send company names to the VPN's DNS" : "none");
-            string verdict = ""; int lv = 0; bool mtuHole = false;
+            string verdict = ""; int lv = 0; bool mtuHole = false, sizeSeen = false;
             if (target != "")
             {
                 var px = WhyFails.Proxy(target).FirstOrDefault(); if (px != null) r.Obs("w", 3, "Proxy for " + target, px[2]);
@@ -317,9 +344,20 @@ namespace AdeeboMeter
                     r.Status = L.T("Checking the packet size on the way..."); changed();
                     var hops = PathTools.Trace(dst, 20, () => false); var lastH = hops.LastOrDefault(h => h.Ip != "");
                     // bug-hunt ML-98: without the VPN up this is the direct path - a size problem there isn't the VPN's, so it's said so and never red here
-                    if (lastH != null) { PathTools.MtuAt(dst, lastH, 1500); mtuHole = vpn && lastH.BlackHole; r.Obs("m", lastH.Mtu > 0 && lastH.Mtu < 1400 ? 1 : lastH.BlackHole ? (vpn ? 2 : 1) : lastH.Mtu <= 0 ? 3 : 0, vpn ? "Biggest packet that gets there" : "Biggest packet that gets there (direct, not through the VPN)", lastH.Mtu > 0 ? lastH.Mtu + " bytes - " + lastH.MtuNote : lastH.MtuNote); if (lastH.BlackHole && verdict == "") { verdict = "Big packets vanish on the way to " + target + " (an MTU black hole at " + lastH.Mtu + " bytes): small requests work, anything bigger hangs - pages half-load, file shares stall. The VPN or a firewall needs to lower the size (MSS clamping) - tell IT this number."; lv = 2; } }
+                    if (lastH != null) { PathTools.MtuAt(dst, lastH, 1500); mtuHole = vpn && lastH.BlackHole; sizeSeen = lastH.Mtu > 0; PathSize(r, lastH, target, vpn, ref verdict, ref lv); }
                 }
             }
+            VpnVerdict(r, target, vpn, bad, hij, nrpt, verdict, lv, mtuHole, sizeSeen);
+        }
+        // the biggest packet the far end took: its row, and the verdict when big ones vanish - only the VPN's doing when the VPN is up
+        internal static void PathSize(GuideRun r, PathTools.Hop lastH, string target, bool vpn, ref string verdict, ref int lv)
+        {
+            r.Obs("m", lastH.Mtu > 0 && lastH.Mtu < 1400 ? 1 : lastH.BlackHole ? (vpn ? 2 : 1) : lastH.Mtu <= 0 ? 3 : 0, vpn ? "Biggest packet that gets there" : "Biggest packet that gets there (direct, not through the VPN)", lastH.Mtu > 0 ? lastH.Mtu + " bytes - " + lastH.MtuNote : lastH.MtuNote);
+            if (lastH.BlackHole && verdict == "") { verdict = !vpn ? "Big packets vanish on the direct way to " + target + " (an MTU black hole at " + lastH.Mtu + " bytes): small requests work, anything bigger can hang. No VPN was up, so this isn't the VPN's doing - a link or firewall on the way. Connect the VPN and run this again to test its path." : "Big packets vanish on the way to " + target + " (an MTU black hole at " + lastH.Mtu + " bytes): small requests work, anything bigger hangs - pages half-load, file shares stall. The VPN or a firewall needs to lower the size (MSS clamping) - tell IT this number."; lv = vpn ? 2 : 1; }
+        }
+        // the answer from what was found: verdict and lv as the door and the packet size left them ("" = nothing yet)
+        internal static void VpnVerdict(GuideRun r, string target, bool vpn, string[] bad, string[] hij, int nrpt, string verdict, int lv, bool mtuHole, bool sizeSeen)
+        {
             if (verdict == "" && bad != null && bad[0] == "2") { verdict = bad[2] + " - addresses in that range can only be reached on one of them, so company servers there look 'down' from home. Change the home router's network (e.g. to 192.168.77.x)."; lv = 2; }
             // a level-1 overlap (the VPN's routes cover the home network) is on screen too - never "looks fine" next to it
             if (verdict == "" && bad != null && bad[0] == "1") { verdict = bad[2] + " - while the VPN is up, devices on your home network in that range (printers, a NAS) may not be reachable, and company servers there may not be either."; lv = 1; }
@@ -332,7 +370,7 @@ namespace AdeeboMeter
             /* 19 Dec (T39-3): the DNS row's other levels reach the verdict too - amber is said, "couldn't tell" keeps it from "looks fine" */
             if (verdict == "" && hij[0] == "1") { lv = 1; verdict = "DNS: " + hij[2] + "."; }
             if (verdict == "" && !vpn && target != "") { verdict = "You're not on the VPN right now, so this tested the direct path to " + target + " - not the VPN path where the problem is. Connect the VPN and run this again."; lv = 3; }
-            if (verdict == "") { verdict = target == "" ? "Nothing obvious on this PC. Type the server or site that fails in the box and run this again - it then tests the door, the proxy and the packet size to it." : "The path to " + target + " looks fine from here: the door opens and full packets get through. The difference is likely in the server's own rules (who it accepts) or your account."; lv = 0; }
+            if (verdict == "") { verdict = target == "" ? "Nothing obvious on this PC. Type the server or site that fails in the box and run this again - it then tests the door, the proxy and the packet size to it." : "The path to " + target + " looks fine from here: the door opens" + (sizeSeen ? " and full packets get through" : " (the biggest packet that gets there couldn't be measured)") + ". The difference is likely in the server's own rules (who it accepts) or your account."; lv = 0; }
             if (lv == 0 && hij[0] == "3") { lv = 3; verdict += " (DNS for made-up names couldn't be tested: " + hij[2] + ".)"; }
             r.Conclude(lv, verdict);
             r.Next.Add("Toolbox > MTU per hop shows exactly where the size drops."); r.Next.Add("Toolbox > Which proxy does this URL use? for browser-only failures.");

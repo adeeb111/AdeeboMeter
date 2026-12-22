@@ -344,7 +344,7 @@ namespace AdeeboMeter
             catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   /* PC-066 */
                 rows.Add(R(3, "Disk health", denied ? "Windows keeps this to admins here" : "Windows' storage service didn't answer (" + Draw.Trunc(e.Message, 40) + ") - try again in a minute", "", "u")); }
             string sys = ""; try { sys = Path.GetPathRoot(Environment.SystemDirectory) ?? ""; } catch (ArgumentException) { }
-            foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady))
+            foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady && !Storage.CloudDrive(x)))
             {
                 double free = d.AvailableFreeSpace, size = d.TotalSize; if (size <= 0) continue; string trend = SpaceTrend(d.Name);
                 bool win = string.Equals(d.Name.TrimEnd('\\'), sys.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); int lv = SpaceLevel(free / size);
@@ -362,7 +362,7 @@ namespace AdeeboMeter
             {
                 string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var rows = Store.Read("space.txt").Where(r => r.Length >= 3 && string.CompareOrdinal(r[0], DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) >= 0 && r[0] != day).ToList();
-                foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady)) rows.Add(new[] { day, d.Name, Store.S(d.AvailableFreeSpace / 1073741824.0), VolId(d.Name) });   /* PC-068: which volume, not only its letter */
+                foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady && !Storage.CloudDrive(x))) rows.Add(new[] { day, d.Name, Store.S(d.AvailableFreeSpace / 1073741824.0), VolId(d.Name) });   /* PC-068: which volume, not only its letter */
                 Store.Write("space.txt", rows);
             }
             catch (Exception e) { Program.Log("space: " + e.Message); }

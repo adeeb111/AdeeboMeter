@@ -128,12 +128,11 @@ namespace AdeeboMeter
             if (learnInfo != null) learnInfo.Invalidate();
             if (labCanvas != null) labCanvas.Invalidate();
         }
-        // one button style for the lab's links: a filled pill, or a plain link when small
+        // one button style for the lab's links: the app's own button, or a plain link when small
         RectangleF LabPill(Graphics g, Control c, string text, float x, float y, bool primary, Action go)
         {
             var sz = g.MeasureString(L.T(text), Draw.fBodyB); var r = new RectangleF(x, y, sz.Width + 28 * S, 34 * S);
-            Theme.Fill(g, r, 17 * S, primary ? Theme.Blue : Theme.Soft);
-            using (var b = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) g.DrawString(L.T(text), Draw.fBodyB, b, x + 14 * S, y + (34 * S - sz.Height) / 2);
+            using (var b = new SolidBrush(Kit.Btn(g, r, primary))) g.DrawString(L.T(text), Draw.fBodyB, b, x + 14 * S, y + (34 * S - sz.Height) / 2);
             Act(c, r, go); return r;
         }
         float PaintNetLab(Graphics g, float x, float y, float w)

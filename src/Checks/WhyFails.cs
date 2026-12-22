@@ -126,7 +126,7 @@ namespace AdeeboMeter
             // bug-hunt ML-25: IPv4 first (the address most apps end up on), and the next address when the first doesn't answer
             IPAddress[] alla; try { alla = Resolve.Strict(h).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(3).ToArray(); if (alla.Length == 0) throw new SocketException(11001); } catch (Exception ex) { if (!(ex is SocketException || ex is ArgumentException)) throw; rows.Add(R(2, "Name", h + ": " + ex.Message, "", "m")); return rows; }
             IPAddress a = alla[0];
-            for (int k = 0; k < alla.Length - 1; k++) { using (var probe = Toolkit.Open(alla[k], p, 1500)) if (probe != null) break; a = alla[k + 1]; }
+            if (alla.Length > 1) foreach (var x in alla) using (var probe = Toolkit.Open(x, p, 1500)) if (probe != null) { a = x; break; }   /* gaps4: none open - the first address (IPv4) gives the reason; it used to be the last one, so "refused" read as an IPv6 problem */
             var sw = Stopwatch.StartNew(); string res; int lv;
             try
             {

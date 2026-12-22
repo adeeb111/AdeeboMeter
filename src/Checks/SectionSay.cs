@@ -34,6 +34,7 @@ namespace AdeeboMeter
             ToolMemory.Res worst = null; int wl = -1;
             // review: an answer a day older than the area's newest one is left out - Check again clears an old problem
             var got = t.Tools.Select(id => get(id)).Where(r => r != null).ToList();
+            if (!t.Tools.Contains("disk") && get("disk") != null) got = got.Select(NoSpace).ToList();   /* R119: a nearly full drive is Storage's finding - Quick tidy (Start-up) and the hidden causes (Windows) list it too, and one fact made three problems */
             if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }   /* review: only "couldn't check" rows - Unknown, not Checked */
             /* review r2: the newest answer is found before the failed ones are dropped - a re-check that failed never brings back a days-old answer */
             DateTime newest = got.Count == 0 ? DateTime.MinValue : got.Max(r => r.At);
@@ -55,6 +56,14 @@ namespace AdeeboMeter
             if (worst != null && ToolMemory.Level(worst) == 3) { t.Info = true; t.Lv = 0; t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
             else if (worst != null) { t.Lv = ToolMemory.Level(worst); t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
             return t;
+        }
+        // an answer without the drive's free space: its own row, and the "hidden cause" verdict (made from the worst row, which is
+        // then said by its own name). An answer that has no such row is given back as it is
+        internal static ToolMemory.Res NoSpace(ToolMemory.Res r)
+        {
+            Func<string[], bool> space = x => x.Length > 1 && (x[1].StartsWith("Space on ", StringComparison.Ordinal) || x[1].StartsWith("Free space on ", StringComparison.Ordinal));
+            if (!r.Rows.Any(space)) return r;
+            return new ToolMemory.Res { Id = r.Id, Key = r.Key, At = r.At, Rows = r.Rows.Where(x => !space(x) && !(x.Length > 2 && x[1] == "Verdict" && x[2].StartsWith("The likeliest hidden cause: ", StringComparison.Ordinal))).ToList() };
         }
         public static List<Tile> PcTiles(Func<string, ToolMemory.Res> get) { return PcAreas.Select(a => Area(a, get)).ToList(); }
         // the ring: how many areas are fine, worth a look, a problem, unknown

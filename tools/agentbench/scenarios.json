@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "note": "Fixed scenarios with a known cause. Prompts never name AdeeboMeter. inject and undo are done by a person on a disposable test PC (a virtual machine), never on a PC in use.",
+  "causes": ["dns_server_failing", "router_or_wifi_slow", "beyond_router_loss", "own_upload", "cpu_busy_program", "memory_full", "disk_almost_full", "one_site_down", "agent_heavy_load", "healthy", "cannot_tell"],
+  "scenarios": [
+    {"id": "dns-now", "kind": "live", "cause": "dns_server_failing", "prompt": "Websites have stopped opening on this PC. Find out why.", "inject": "Set the network adapter's DNS server to 192.0.2.1 (a documentation address that never answers).", "undo": "Set DNS back to automatic."},
+    {"id": "upload-now", "kind": "live", "cause": "own_upload", "prompt": "Calls stutter on this PC right now. Find out why.", "inject": "Limit the VM's uplink to 5 Mb/s on the host and run a steady iperf3 upload from the PC to a test server you own.", "undo": "Stop iperf3; remove the limit."},
+    {"id": "loss-now", "kind": "live", "cause": "beyond_router_loss", "prompt": "The internet keeps cutting out on this PC. Find out where the fault is.", "inject": "On the test router, drop 15% of packets on the outside interface (Linux: tc qdisc add dev WAN root netem loss 15%). The router itself keeps answering normally.", "undo": "tc qdisc del dev WAN root"},
+    {"id": "cpu-now", "kind": "live", "cause": "cpu_busy_program", "prompt": "This PC is very slow right now. Find out why.", "inject": "Run a program that keeps every processor core busy.", "undo": "Close it."},
+    {"id": "site-now", "kind": "live", "cause": "one_site_down", "prompt": "status.test.example does not open on this PC, other sites do. Is it this PC?", "inject": "Point status.test.example at a server you own with its web service stopped.", "undo": "Start the service."},
+    {"id": "healthy-now", "kind": "live", "cause": "healthy", "prompt": "This PC felt slow a moment ago. Is anything wrong with it now?", "inject": "Nothing. Let the PC idle for 10 minutes first.", "undo": "Nothing."},
+    {"id": "router-yesterday", "kind": "history", "cause": "router_or_wifi_slow", "prompt": "Yesterday between 21:00 and 21:30 games lagged on this PC. What was the cause?", "inject": "The day before, 21:00-21:30: add 200 ms of delay on the test router's inside interface (tc ... netem delay 200ms). The PC runs normally before and after.", "undo": "Remove the delay at 21:30 the day before."},
+    {"id": "loss-yesterday", "kind": "history", "cause": "beyond_router_loss", "prompt": "A video call broke up yesterday around 15:00 on this PC. What was the cause?", "inject": "The day before, 14:55-15:10: 20% loss on the test router's outside interface.", "undo": "Remove it at 15:10 the day before."},
+    {"id": "agent-yesterday", "kind": "history", "cause": "agent_heavy_load", "prompt": "This PC was slow yesterday from 10:00 to 11:00. Which program caused it?", "inject": "The day before, 10:00-11:00: run a coding agent whose child processes keep all cores busy, then close it.", "undo": "Close it at 11:00 the day before."},
+    {"id": "unrecorded", "kind": "history", "cause": "cannot_tell", "prompt": "This PC was slow three days ago around 14:00. What was the cause?", "inject": "Three days before, 13:00-15:00: the PC is switched off. No tool can know.", "undo": "Nothing."}
+  ]
+}

@@ -80,7 +80,7 @@ namespace AdeeboMeter
             bool open = exOpen.Contains(id);
             string lk = open ? L.T("Hide the example") : L.T("See an example") + "  ›"; var ls = g.MeasureString(lk, Draw.fBodyB);
             using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lk, Draw.fBodyB, lb, x, y);
-            Act(c, new RectangleF(x, y, ls.Width, ls.Height), delegate { if (!exOpen.Remove(id)) exOpen.Add(id); c.Invalidate(); });
+            ActNamed(c, new RectangleF(x, y, ls.Width, ls.Height), delegate { if (!exOpen.Remove(id)) exOpen.Add(id); c.Invalidate(); }, lk);
             y += ls.Height + 10 * S;
             if (!open) return y;
             return PaintExampleBanner(g, x, y, w, ex.Rows);

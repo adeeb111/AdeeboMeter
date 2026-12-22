@@ -41,7 +41,7 @@ namespace AdeeboMeter
         static volatile Live last; static volatile bool busy; static DateTime touched = DateTime.MinValue; static readonly object k = new object();
         internal static bool Testing; internal static Live TestLive; internal static Facts TestFacts;
         public static Live Last { get { return Testing ? TestLive : last; } }
-        public static void Touch() { touched = DateTime.UtcNow; var l = last; if (l == null || (DateTime.Now - l.At).TotalSeconds >= 2) Refresh(); }
+        public static void Touch() { touched = DateTime.UtcNow; var l = last; if (l == null || Clock.Age(l.At).TotalSeconds >= 2) Refresh(); }
         public static bool Wanted { get { return (DateTime.UtcNow - touched).TotalSeconds < 10; } }
         // 21 Dec: nothing shows it - let go of the kept counter samples (they are whole categories)
         public static void Release() { if (pPrev == null || Wanted || busy) return; lock (k) { pPrev = sPrev = mPrev = dPrev = null; } }
@@ -61,8 +61,8 @@ namespace AdeeboMeter
         public static Live Get(int maxSec)
         {
             if (Testing) return TestLive;
-            var l = last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l;
-            lock (k) { l = last; if (l != null && (DateTime.Now - l.At).TotalSeconds <= maxSec) return l; l = Read(); if (l != null) last = l; if (!Wanted) pPrev = sPrev = mPrev = dPrev = null; return l; }   /* 21 Dec: a one-off (hwinfo, hardware_now) - no page keeps the samples */
+            var l = last; if (l != null && Clock.Age(l.At).TotalSeconds <= maxSec) return l;
+            lock (k) { l = last; if (l != null && Clock.Age(l.At).TotalSeconds <= maxSec) return l; l = Read(); if (l != null) last = l; if (!Wanted) pPrev = sPrev = mPrev = dPrev = null; return l; }   /* 21 Dec: a one-off (hwinfo, hardware_now) - no page keeps the samples */
         }
         static InstanceDataCollectionCollection Cat(string name) { try { return PerformanceCounterCategory.Exists(name) ? new PerformanceCounterCategory(name).ReadCategory() : null; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw live " + name + ": " + e.Message); return null; } }
         static double Calc(InstanceDataCollectionCollection a, InstanceDataCollectionCollection b, string counter, string inst)
@@ -81,7 +81,7 @@ namespace AdeeboMeter
         }
         static Live Read()
         {
-            if ((DateTime.Now - prevAt).TotalSeconds > 15 || pPrev == null) { pPrev = Cat("Processor Information"); sPrev = Cat("System"); mPrev = Cat("Memory"); dPrev = Cat("PhysicalDisk"); Thread.Sleep(800); }
+            if (Clock.Age(prevAt).TotalSeconds > 15 || pPrev == null) { pPrev = Cat("Processor Information"); sPrev = Cat("System"); mPrev = Cat("Memory"); dPrev = Cat("PhysicalDisk"); Thread.Sleep(800); }
             var p = Cat("Processor Information"); var sy = Cat("System"); var me = Cat("Memory"); var di = Cat("PhysicalDisk");
             var l = new Live { At = DateTime.Now };
             const string T = "_Total";
@@ -159,8 +159,8 @@ namespace AdeeboMeter
         public static Facts GetFacts(bool fresh)
         {
             if (Testing) return TestFacts;
-            var f = facts; if (f != null && !fresh && (DateTime.Now - f.At).TotalMinutes < 10) return f;
-            lock (fk) { f = facts; if (f != null && !fresh && (DateTime.Now - f.At).TotalMinutes < 10) return f; f = ReadFacts(); facts = f; return f; }
+            var f = facts; if (f != null && !fresh && Clock.Age(f.At).TotalMinutes < 10) return f;
+            lock (fk) { f = facts; if (f != null && !fresh && Clock.Age(f.At).TotalMinutes < 10) return f; f = ReadFacts(); facts = f; return f; }
         }
         public static Facts FactsNow { get { return Testing ? TestFacts : facts; } }
         // 1.1.9: the soft run's kept facts for the Hardware page - never over a newer read (GetFacts reads again once they're 10 minutes old)
@@ -247,7 +247,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw screens: " + e.Message); }
         }
-        static string ConnName(long t) { return t == 5 ? "HDMI" : t == 10 || t == 11 ? "DisplayPort" : t == 4 ? "DVI" : t == 0 ? "VGA" : t == 15 ? "Miracast" : t == 0x80000000L || t == -2147483648L ? "built in" : t == 16 ? "USB-C" : ""; }
+        internal static string ConnName(long t) { return t == 5 ? "HDMI" : t == 10 ? "DisplayPort" : t == 4 ? "DVI" : t == 0 ? "VGA" : t == 15 ? "Miracast" : t == 0x80000000L || t == -2147483648L || t == 6 || t == 11 || t == 13 ? "built in" : t == 16 ? "USB display adapter" : t == 18 ? "USB-C" : ""; }   /* D3DKMDT_VIDEO_OUTPUT_TECHNOLOGY: 6 LVDS, 11 and 13 embedded panels, 16 indirect wired (DisplayLink), 18 DisplayPort through USB4 */
 
         // ---------------------------------------------------------------- what holds this PC back (the top line, the Terminal, the assistants)
         internal sealed class Find { public int Lv; public string Text = "", Where = ""; }

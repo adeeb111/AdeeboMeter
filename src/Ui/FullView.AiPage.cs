@@ -55,7 +55,7 @@ namespace AdeeboMeter
             float x = 22 * S, y = 16 * S, w = aiCanvas.ClientSize.Width - 44 * S; Begin(aiCanvas);
             var nw = Agents.Current;
             var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, AiSoft); Ico(g, "ai", new RectangleF(tile.X + 7 * S, tile.Y + 7 * S, 20 * S, 20 * S), AiText);
-            using (var ink = new SolidBrush(Theme.Ink)) Txt(g, L.T("AI agents"), Draw.fHead, ink, x + 46 * S, y + 4 * S);
+            using (var ink = new SolidBrush(Theme.Ink)) Txt(g, L.T("AI agents"), Draw.fTitle, ink, x + 46 * S, y + (34 * S - Draw.fTitle.GetHeight(g)) / 2);
             int lv; string verdict = AiVerdict(nw, out lv);
             var vs = g.MeasureString(verdict, Draw.fSmall); var vr = new RectangleF(x + w - vs.Width - 18 * S, y + 6 * S, vs.Width + 18 * S, 24 * S);
             Theme.Fill(g, vr, 12 * S, Theme.LvSoft(lv)); using (var vb = new SolidBrush(Theme.LvText(lv))) Txt(g, verdict, Draw.fSmall, vb, vr.X + 9 * S, vr.Y + 4 * S);
@@ -78,8 +78,8 @@ namespace AdeeboMeter
         }
         static string AiVerdict(Agents.Now nw, out int lv)
         {
-            string detail, why = AgentDoor.Ready(nw.CpuAll, nw.GpuUsedMb, nw.GpuTotalMb, out detail); lv = why == "" ? 0 : 1;   /* one rule with the agents' readiness */
-            return why == "user" ? L.T("You're busy - keep agents light") : why == "gpu" ? L.T("GPU memory almost full") : why == "cpu" ? L.T("The PC is busy") : why == "incident" ? L.T("A problem is open - keep agents light") : L.T("Free for heavy work");
+            string detail, why = AgentDoor.Ready(nw.CpuAll, nw.GpuUsedMb, nw.GpuTotalMb, out detail); bool blind = why == "" && double.IsNaN(nw.CpuAll); lv = blind ? 3 : why == "" ? 0 : 1;   /* one rule with the agents' readiness */
+            return why == "user" ? L.T("You're busy - keep agents light") : why == "gpu" ? L.T("GPU memory almost full") : why == "cpu" ? L.T("The PC is busy") : why == "incident" ? L.T("A problem is open - keep agents light") : blind ? L.T("Not measured") : L.T("Free for heavy work");
         }
 
         // ================================================================== Now
@@ -203,7 +203,7 @@ namespace AdeeboMeter
                         Txt(g, a.Name, Draw.fBodyB, ink, ix + 40 * S, iy + 8 * S);
                         float nx = ix + 40 * S + g.MeasureString(a.Name, Draw.fBodyB).Width + 6 * S;
                         int slv = a.Problems.Count > 0 ? 1 : a.Status == "idle" ? 3 : 0; string st = L.T(a.Status == "working" ? "working" : a.Status == "generating" ? "generating" : "idle");
-                        using (var sb = new SolidBrush(Theme.LvText(slv))) { g.FillEllipse(sb, nx, iy + 15 * S, 7 * S, 7 * S); Txt(g, st + " · " + AiDur(DateTime.Now - a.Since), Draw.fSmall, sb, nx + 11 * S, iy + 10 * S); }
+                        using (var sb = new SolidBrush(Theme.LvText(slv))) { g.FillEllipse(sb, nx, iy + 13 * S, 7 * S, 7 * S); Txt(g, st + " · " + AiDur(DateTime.Now - a.Since), Draw.fSmall, sb, nx + 11 * S, iy + 8 * S); }
                         var parts = new List<string> { Math.Round(a.Cpu).ToString(CultureInfo.CurrentCulture) + "% CPU", Keep.Mb((long)(a.MemMb * 1048576)), (a.Procs == 1 ? L.T("1 process") : string.Format(L.T("{0} processes"), a.Procs)) };
                         if (a.GpuMb >= 50) parts.Add(Gb(a.GpuMb) + " GPU");
                         if (a.Models != "") parts.Add(a.Models.Split(' ')[0].Split('(')[0].Replace('_', ' '));
@@ -282,7 +282,7 @@ namespace AdeeboMeter
                 AiMark(g, worker, new RectangleF(ix, iy + 2 * S, 14 * S, 14 * S), Theme.LvText(worker ? 0 : 1));
                 Txt(g, L.T("One more agent or worker"), Draw.fBody, ink, ix + 22 * S, iy); iy += 30 * S;
                 string bt = AgentLab.Testing ? L.T("Testing...") : L.T("Test speed"); var bs = g.MeasureString(bt, Draw.fBodyB);
-                var br = new RectangleF(ix, iy, bs.Width + 40 * S, 30 * S); Theme.Fill(g, br, 15 * S, AiSoft);
+                var br = new RectangleF(ix, iy, bs.Width + 40 * S, 30 * S); Theme.Fill(g, br, Kit.RBtn * S, AiSoft);
                 Ico(g, "go", new RectangleF(br.X + 12 * S, br.Y + 8 * S, 14 * S, 14 * S), AiText); Txt(g, bt, Draw.fBodyB, bl, br.X + 30 * S, br.Y + 5 * S);
                 if (!AgentLab.Testing) Act(aiCanvas, br, delegate { AgentLab.Test(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { aiVer = -1; if (aiCanvas != null) aiCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }); aiCanvas.Invalidate(); }, bt);
                 Txt(g, L.T("one short answer from your Ollama"), Draw.fSmall, muted, new RectangleF(br.Right + 10 * S, br.Y + 7 * S, Math.Max(10 * S, ix + iw - br.Right - 10 * S), 18 * S), nowrap);
@@ -458,7 +458,7 @@ namespace AdeeboMeter
                 var nb0 = nb; var pb0 = pb;
                 Act(aiCanvas, nb, delegate { AiEdit(nb0, aiDraftName, v => { aiDraftName = v.Trim(); aiPlanSaid = ""; }); }, L.T("Edit") + ": " + L.T("Plan name - any name"));
                 Act(aiCanvas, pb, delegate { AiEdit(pb0, aiDraftPrice, v => { aiDraftPrice = v.Trim(); aiPlanSaid = ""; }); }, L.T("Edit") + ": " + L.T("Price a month"));
-                Theme.Fill(g, ab, 15 * S, AiSoft); Ico(g, "plus", new RectangleF(ab.X + 12 * S, ab.Y + 8 * S, 14 * S, 14 * S), AiText); Txt(g, add, Draw.fBodyB, bl, ab.X + 30 * S, ab.Y + 5 * S);
+                Theme.Fill(g, ab, Kit.RBtn * S, AiSoft); Ico(g, "plus", new RectangleF(ab.X + 12 * S, ab.Y + 8 * S, 14 * S, 14 * S), AiText); Txt(g, add, Draw.fBodyB, bl, ab.X + 30 * S, ab.Y + 5 * S);
                 Act(aiCanvas, ab, AiPlanAdd, add);
                 iy += 40 * S;
                 for (int k = 0; k < AiPlanNames.Length; k++)

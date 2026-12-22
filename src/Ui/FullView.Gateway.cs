@@ -97,7 +97,7 @@ namespace AdeeboMeter
                     using (var bl = new SolidBrush(Theme.BlueText))
                     {
                         string ob = L.T("Service board") + "  ›"; g.DrawString(ob, Draw.fSmall, bl, lx, ly);
-                        Act(overviewCanvas, new RectangleF(lx, ly - 2 * S, g.MeasureString(ob, Draw.fSmall).Width, 22 * S), delegate { OpenToolFromHome("board"); });
+                        ActNamed(overviewCanvas, new RectangleF(lx, ly - 2 * S, g.MeasureString(ob, Draw.fSmall).Width, 22 * S), delegate { OpenToolFromHome("board"); }, ob);
                     }
                     y += rr.Height + 8 * S;
                 }
@@ -111,7 +111,7 @@ namespace AdeeboMeter
                     g.DrawString(t, Draw.fBodyB, ink, new RectangleF(x + 58 * S, y + 8 * S, w - 68 * S, 20 * S), nowrap);
                     string when = L.T("Certificate calendar, last looked") + " " + certAt.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + L.T("open") + "  ›";
                     g.DrawString(when, Draw.fSmall, sub, new RectangleF(x + 58 * S, y + 30 * S, w - 68 * S, 18 * S), nowrap);
-                    Act(overviewCanvas, rr, delegate { OpenToolFromHome("certcal"); });
+                    ActNamed(overviewCanvas, rr, delegate { OpenToolFromHome("certcal"); }, t);
                     y += rr.Height + 8 * S;
                 }
                 if (count > Math.Min(3, down.Count) + Math.Min(3, certs.Count)) { g.DrawString(L.T("and more on the Service board and in the Certificate calendar"), Draw.fSmall, sub, x, y); y += 22 * S; }
@@ -230,7 +230,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string> BigGlyph = new Dictionary<string, string>(StringComparer.Ordinal) {
             { "q:reach", "internet" }, { "q:slow", "bolt" }, { "q:path", "route" }, { "q:lan", "switch" }, { "q:join", "wifi" }, { "q:keys", "key" },
             { "q:cert", "cert" }, { "q:hw", "pc" }, { "q:win", "win" }, { "q:lab", "pkt" }, { "q:calc", "calc" }, { "q:report", "book" }, { "q:pc", "pc" }, { "q:game", "game" }, { "q:time", "clock" }, { "q:fun", "star" },
-            { "l:basics", "star" }, { "l:protocol", "pkt" }, { "l:provider", "olt" }, { "l:mobile", "tower" }, { "l:crypto", "encrypt" }, { "l:windows", "win" },
+            { "l:using", "house" }, { "l:basics", "star" }, { "l:protocol", "pkt" }, { "l:provider", "olt" }, { "l:mobile", "tower" }, { "l:crypto", "encrypt" }, { "l:windows", "win" },
             { "l:apps", "laptop" }, { "l:streaming", "play" }, { "l:investing", "chart" }, { "l:labs", "lab" }, { "l:games", "game" }, { "l:check", "shield" }, { "l:paths", "route" } };
         // true when it drew the big tile; false: the caller draws its old small icon
         static bool BigIcon(Graphics g, string key, RectangleF r, Color c)

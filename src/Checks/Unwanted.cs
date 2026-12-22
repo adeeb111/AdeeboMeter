@@ -57,7 +57,7 @@ namespace AdeeboMeter
                 {
                     var prefs = ReadJson(Path.Combine(prof, "Preferences")) as Dictionary<string, object>; if (prefs == null) continue; read++;
                     foreach (var site in Allowed(Get(prefs, "profile", "content_settings", "exceptions", "notifications"))) if (!notify.Contains(site)) notify.Add(site);
-                    var url = Get(prefs, "default_search_provider_data", "template_url_data", "url") as string; string host = Host(url);
+                    var url = SearchUrl(prefs, ReadJson(Path.Combine(prof, "Secure Preferences"))); string host = Host(url);
                     if (host != "" && !KnownSearchHost(host) && !search.Contains(host)) search.Add(host);
                     try { string ed = Path.Combine(prof, "Extensions"); if (Directory.Exists(ed)) foreach (var d in Directory.GetDirectories(ed)) if (Path.GetFileName(d).Length == 32) exts.Add(Path.GetFileName(d)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
@@ -109,6 +109,8 @@ namespace AdeeboMeter
             }
             catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; }
         }
+        // gaps4: on Windows Chrome and Edge keep the default search engine in Secure Preferences - read from Preferences alone, a hijacked one was never seen
+        internal static string SearchUrl(object prefs, object secure) { return (Get(secure, "default_search_provider_data", "template_url_data", "url") ?? Get(prefs, "default_search_provider_data", "template_url_data", "url")) as string; }
         static object Get(object o, params string[] path) { foreach (var k in path) { var d = o as Dictionary<string, object>; if (d == null || !d.TryGetValue(k, out o)) return null; } return o; }
         // "https://example.com:443,*": {"setting": 1} - 1 is allowed
         internal static IEnumerable<string> Allowed(object o)

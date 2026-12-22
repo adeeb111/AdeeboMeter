@@ -23,7 +23,8 @@
     "Investigate packet loss, DNS, routes and latency with tools such as MTR and dig.",
     "Build and save a network diagram in the browser with AdeeboLab Playground; import/export and device-local storage, no account.",
     "Practise supported terminal commands against a virtual filesystem in AdeeboShell Playground; network outputs are simulated.",
-    "Encrypt and open code-protected .adeebo files locally in the browser; recipient-key files have different requirements."
+    "Encrypt and open code-protected .adeebo files locally in the browser; recipient-key files have different requirements.",
+    "Let an AI assistant on the same PC ask AdeeboMeter over MCP (AdeeboMeter.exe --mcp); off until you turn it on in Settings."
   ],
   "releaseNotes": "https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8"
 }

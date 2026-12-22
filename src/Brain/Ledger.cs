@@ -205,7 +205,7 @@ namespace AdeeboMeter
         {
             if (open == null) return null;
             var c = open; open = null; c.Open = false;
-            if (c.FixAt != DateTime.MinValue) c.Outcome = c.ProblemAfterFix ? "no change after it" : "gone " + Math.Max(0, (int)(c.Last - c.FixAt).TotalMinutes) + " min after it";
+            if (c.FixAt != DateTime.MinValue) c.Outcome = c.ProblemAfterFix ? "no change after it" : c.Last <= c.FixAt ? "nothing seen after it - no new problem, no recovery either" /* 21 Dec: silence is not "gone" */ : "gone " + Math.Max(0, (int)(c.Last - c.FixAt).TotalMinutes) + " min after it";
             if (!Testing) c.Rec = Recorder.FileOf(c.Id);
             closedRecent.Add(c); if (closedRecent.Count > 50) closedRecent.RemoveAt(0);
             Version++;

@@ -42,7 +42,7 @@ namespace AdeeboMeter
         public static Snap Parse(string json)
         {
             var d = Json.Parse(json ?? "") as Dictionary<string, object>; if (d == null) return null;
-            var s = new Snap(); double at = D(d, "at"); if (!double.IsNaN(at) && at > 0) s.At = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(at).ToLocalTime();
+            var s = new Snap(); double at = D(d, "at"); if (at > 0 && at < 4e12) s.At = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(at).ToLocalTime();
             var radar = P(d, "radar"); if (radar == null) return null;
             if (S(radar, "error") == "not set up") { s.NotSetUp = true; return s; }
             if (S(radar, "error") != "") { s.Why = Draw.Trunc(S(radar, "error"), 80); return s; }

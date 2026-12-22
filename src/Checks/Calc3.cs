@@ -33,8 +33,8 @@ namespace AdeeboMeter
         const string MNumP = @"\d+(?:[.,]\d+)?|\.\d+)(?:[eE][+-]?\d+)?(?![.,]?\d)";
         const string MCurPre = @"(?:US\$|CA\$|C\$|AU\$|A\$|\$|€|£|¥)", MCurSuf = @"(?:(?:USD|CAD|EUR|GBP|JPY|AUD|dollars?)\b)";
         const double MMax = 1e12;   /* a trillion: bigger than any account, price or amount these sums are for */
-        static readonly Regex MNumRx = new Regex(@"^\s*(?<s1>[+-]?)\s*" + MCurPre + @"?\s*(?<s2>[+-]?)\s*(?<n>(?:" + MNumG + MNumS + MNumP + @")\s*%?\s*" + MCurSuf + @"?\s*"
-            + @"(?:(?:years?|yrs?|months?|shares?|contracts?|ticks?|hz|ms|milliseconds?|s|secs?|seconds?|mins?|minutes?|x|times)\b)?\s*(?:(?:(?:a|an|per)\s+|/\s*)[a-z][a-z .³]*)?$", RegexOptions.IgnoreCase);
+        static readonly Regex MNumRx = new Regex(@"^\s*(?<s1>[+-]?)\s*(?<c1>" + MCurPre + @")?\s*(?<s2>[+-]?)\s*(?<n>(?:" + MNumG + MNumS + MNumP + @")\s*(?<pc>%?)\s*(?<c2>" + MCurSuf + @")?\s*"
+            + @"(?:(?<u>years?|yrs?|months?|shares?|contracts?|ticks?|hz|ms|milliseconds?|s|secs?|seconds?|mins?|minutes?|x|times)\b)?\s*(?:(?:(?:a|an|per)\s+|/\s*)(?<per>[a-z][a-z .³]*))?$", RegexOptions.IgnoreCase);
         static readonly Regex MFeeRx = new Regex(@"\G\s*(?:(?:[;,+]|and\b)\s*)?(?<s1>[+-]?)\s*" + MCurPre + @"?\s*(?<s2>[+-]?)\s*(?<n>(?:" + MNumG + MNumP + @")\s*(?:(?<p>%)(?:\s*fx\b)?)?\s*" + MCurSuf + "?", RegexOptions.IgnoreCase);
         // the digits as typed -> a double: the last mark of two kinds is the decimal one; commas in threes are thousands; one comma is decimal
         static double MConv(string n, string s1, string s2)
@@ -54,6 +54,25 @@ namespace AdeeboMeter
             t = t ?? ""; if (t.Trim() == "" || t.Length > 200) return double.NaN;
             var m = MNumRx.Match(t); if (!m.Success) return double.NaN;
             return MConv(m.Groups["n"].Value, m.Groups["s1"].Value, m.Groups["s2"].Value);
+        }
+        // what was typed around the number, in one short key: "%", "$", " months", " /share" ("0.5% per month" is "% /month"); cur = the currency named
+        static string MKey(string t, out string cur, out string per)
+        {
+            var m = MNumRx.Match(t ?? ""); cur = Cur((m.Groups["c1"].Success ? m.Groups["c1"] : m.Groups["c2"]).Value); if (cur.StartsWith("DOLLAR", StringComparison.Ordinal)) cur = "$";
+            per = m.Groups["per"].Value.Trim(' ', '.').ToLowerInvariant();
+            return m.Groups["pc"].Value + (cur != "" ? "$" : "") + (m.Groups["u"].Success ? " " + m.Groups["u"].Value.ToLowerInvariant() : "") + (per != "" ? " /" + per : "");
+        }
+        const string KMoney = @"\$?", KPrice = @"\$?(?: /(?:shares?|units?|coins?|tokens?))?", KShares = @"(?: (?:shares?|contracts?))?";
+        // sets of (box name, its text, the keys it takes, an example): a unit or period the box doesn't work in is refused by name, never dropped
+        // ("0.5% per month" was used as 0.5% a year, "24 months" as 24 years)
+        static List<string[]> MOnly(params string[] q)
+        {
+            for (int i = 0; i + 3 < q.Length; i += 4)
+            {
+                string cur, per; if (string.IsNullOrWhiteSpace(q[i + 1])) continue;
+                if (!Regex.IsMatch(MKey(q[i + 1], out cur, out per), "^(?:" + q[i + 2] + ")$")) return Need(q[i], "\"" + MClip(q[i + 1]) + "\" doesn't fit this box - type " + q[i + 3]);
+            }
+            return null;
         }
         static string MClip(string t) { t = (t ?? "").Trim(); return t.Length > 24 ? t.Substring(0, 24) + "..." : t; }
         // pairs of (box name, its text): the first box with text that isn't one readable number, or is too big, as a ready answer
@@ -109,6 +128,9 @@ namespace AdeeboMeter
             return r;
         }
         static string M(double v) { return (v < 0 ? "-$" : "$") + Math.Abs(v).ToString(Math.Abs(v) >= 1000 ? "N0" : "N2", CultureInfo.CurrentCulture); }
+        // a price: cents at any size, and more digits under a dollar ($0.004 isn't $0.00)
+        static string Mp(double v) { return (v < 0 ? "-$" : "$") + Math.Abs(v).ToString(Math.Abs(v) >= 1 || v == 0 ? "N2" : Small(v, 2), CultureInfo.CurrentCulture); }
+        static string Small(double v, int least) { int d = Math.Min(12, Math.Max(least, 3 - (int)Math.Floor(Math.Log10(Math.Abs(v))))); return "0." + new string('0', least) + new string('#', d - least); }   /* v isn't 0 */
         static string Pc(double v) { return (v > 0 ? "+" : "") + v.ToString("0.##", CultureInfo.CurrentCulture) + "%"; }
         const string Edu = "The numbers only - not advice.";
 
@@ -118,7 +140,11 @@ namespace AdeeboMeter
             var bad = MUnread("Amount", amountText, "Markup", markupText); if (bad != null) return bad;   /* QA 21 Dec round 4: one strict reader */
             double amt = MNum(amountText); if (double.IsNaN(amt)) return Need("Amount", "type e.g. 1000");
             if (amt < 0) return Need("Amount", "can't be negative - e.g. 1000");   /* bug-hunt L-131 */
+            string ac, aper, ak = MKey(amountText, out ac, out aper); if (!Regex.IsMatch(ak, "^" + KMoney + "$")) return Need("Amount", "\"" + MClip(amountText) + "\" doesn't fit this box - type e.g. 1000");
+            bad = MOnly("Markup", markupText, "%?", "e.g. 2.5%"); if (bad != null) return bad;
             from = Cur(from); to = Cur(to);   /* bug-hunt L-132: "US$" and "CA$" as well as USD and CAD */
+            string fc = from == "" ? "CAD" : from;
+            if (ac != "" && ac != fc && !(ac == "$" && !Regex.IsMatch(fc, "^(?:EUR|GBP|JPY|CNY|CHF|INR)$")) && !((amountText ?? "").Contains("¥") && fc == "CNY")) return Need("Amount", "\"" + MClip(amountText) + "\" isn't in " + fc + " - make the amount and From the same currency");
             Trading.LoadFx(); List<Trading.Rate> rates; lock (Trading.Rates) rates = Trading.Rates.ToList();
             Func<string, double> cad = c => { c = (c ?? "").Trim().ToUpperInvariant(); if (c == "CAD" || c == "") return 1; var r = rates.FirstOrDefault(x => x.Code == c); return r == null ? double.NaN : r.Cad; };
             double a = cad(from), b = cad(to);
@@ -141,20 +167,22 @@ namespace AdeeboMeter
         public static List<string[]> Pnl(string buyText, string sellText, string sharesText, string feesText)
         {
             var bad = MUnread("Buy price", buyText, "Sell price", sellText, "Shares", sharesText); if (bad != null) return bad;   /* QA 21 Dec round 4 */
+            bad = MOnly("Buy price", buyText, KPrice, "e.g. 150", "Sell price", sellText, KPrice, "e.g. 165", "Shares", sharesText, KShares, "e.g. 20"); if (bad != null) return bad;
             double buy = MNum(buyText), sell = MNum(sellText), n = MNum(sharesText); if (double.IsNaN(buy) || double.IsNaN(n) || n <= 0 || buy <= 0) return Need("Buy price and shares", "type e.g. 150 and 20 - both above 0");   /* FRESH-077 */
             double comm, fx; string fe = MFees(feesText, out comm, out fx); if (fe != null) return Need("Fees", fe);   /* BUG-82..85: ".5%", two percentages, "- $5", junk - read whole or refused */
             if (fx >= 1) return Need("Fees", "the percentages add up to 100% or more - they have to be under 100%");   /* FRESH-030 */
             if (!double.IsNaN(sell) && sell <= 0) return Need("Sell price", "above 0 - or leave it empty for the break-even only");   /* bug-hunt L-133 */
             double cost = buy * n * (1 + fx) + comm, be = (buy * n * (1 + fx) + 2 * comm) / (n * (1 - fx));
             if (!MFine(cost, be, buy * n, double.IsNaN(sell) ? 0 : sell * n)) return Need("Buy price and shares", "too big to work out - keep the total under 1,000 trillion");   /* BUG-86 */
-            var rows = new List<string[]> { R(3, "You pay", M(cost) + " (" + M(buy * n) + " + fees " + M(cost - buy * n) + ")", "", "i"), R(0, "Break-even sell price", M(be) + "  (" + Pc((be / buy - 1) * 100) + " just to cover the fees)", Edu, "i") };
-            if (!double.IsNaN(sell)) { double back = sell * n * (1 - fx) - comm, pl = back - cost; rows.Insert(0, R(pl >= 0 ? 0 : 2, pl >= 0 ? "Profit" : "Loss", M(pl) + "  (" + Pc(pl / cost * 100) + ")", "Selling at " + M(sell) + " brings " + M(back) + " after fees.", "i")); }
+            var rows = new List<string[]> { R(3, "You pay", M(cost) + " (" + M(buy * n) + " + fees " + M(cost - buy * n) + ")", "", "i"), R(0, "Break-even sell price", Mp(be) + "  (" + Pc((be / buy - 1) * 100) + " just to cover the fees)", Edu, "i") };
+            if (!double.IsNaN(sell)) { double back = sell * n * (1 - fx) - comm, pl = back - cost; rows.Insert(0, R(pl >= 0 ? 0 : 2, pl >= 0 ? "Profit" : "Loss", M(pl) + "  (" + Pc(pl / cost * 100) + ")", "Selling at " + Mp(sell) + " brings " + M(back) + " after fees.", "i")); }
             return rows;
         }
         // ---------- position size from the risk you'll accept
         public static List<string[]> PosSize(string accText, string riskText, string entryText, string stopText)
         {
             var bad = MUnread("Account", accText, "Risk", riskText, "Entry price", entryText, "Stop price", stopText); if (bad != null) return bad;   /* QA 21 Dec round 4 */
+            bad = MOnly("Account", accText, KMoney, "e.g. 20000", "Risk", riskText, "%?(?: /trade)?", "a percent, e.g. 1%", "Entry price", entryText, KPrice, "e.g. 50", "Stop price", stopText, KPrice, "e.g. 47"); if (bad != null) return bad;
             double acc = MNum(accText), risk = MNum(riskText), e = MNum(entryText), s = MNum(stopText);
             if (double.IsNaN(acc) || double.IsNaN(e) || double.IsNaN(s) || e == s) return Need("Account, entry and stop", "type e.g. 20000, 1%, 50 and 47");
             if (double.IsNaN(risk)) risk = 1;
@@ -167,7 +195,7 @@ namespace AdeeboMeter
             decimal dper = Math.Abs((decimal)e - (decimal)s); if (dper == 0m) return Need("Entry and stop", "further apart");
             long n = (long)Math.Floor((decimal)acc * (decimal)risk / 100m / dper); double pos = n * e;
             if (!MFine(pos, cash)) return Need("Account, entry and stop", "too big to work out");
-            var rows = new List<string[]> { R(0, "Shares", n.ToString("N0", CultureInfo.CurrentCulture) + " - each loses " + M(per) + " if the stop is hit", "Risking " + M(cash) + " (" + risk.ToString("0.##", CultureInfo.CurrentCulture) + "% of " + M(acc) + "). " + Edu, "i"),
+            var rows = new List<string[]> { R(0, "Shares", n.ToString("N0", CultureInfo.CurrentCulture) + " - each loses " + Mp(per) + " if the stop is hit", "Risking " + M(cash) + " (" + risk.ToString("0.##", CultureInfo.CurrentCulture) + "% of " + M(acc) + "). " + Edu, "i"),
                 R(pos > acc ? 1 : 3, "Position", M(pos) + " = " + (pos / acc * 100).ToString("0", CultureInfo.CurrentCulture) + "% of the account" + (pos > acc ? " - more than you have (borrowed money)" : ""), "A stop isn't guaranteed: a price that jumps (gaps) can skip right past it.", "i") };
             return rows;
         }
@@ -185,7 +213,7 @@ namespace AdeeboMeter
             double tot = 0, sh = 0; for (int i = 0; i < k; i++) { tot += p[i] * n[i]; sh += n[i]; }
             if (sh <= 0) return Need("Shares", "type how many each time");
             if (!MFine(tot, sh, tot / sh)) return Need("Prices and shares", "too big to work out");   /* BUG-86 */
-            return new List<string[]> { R(0, "Average cost", M(tot / sh) + " a share", k + " buys, " + sh.ToString("N0", CultureInfo.CurrentCulture) + " shares, " + M(tot) + " in all. " + Edu, "i"), R(3, "Lowest and highest", M(p.Take(k).Min()) + " - " + M(p.Take(k).Max()), "", "i") };
+            return new List<string[]> { R(0, "Average cost", Mp(tot / sh) + " a share", k + " buys, " + sh.ToString("N0", CultureInfo.CurrentCulture) + " shares, " + M(tot) + " in all. " + Edu, "i"), R(3, "Lowest and highest", Mp(p.Take(k).Min()) + " - " + Mp(p.Take(k).Max()), "", "i") };
         }
         // ---------- compound growth with monthly additions
         public static double[] Compound(double start, double monthly, double ratePct, int years)
@@ -197,6 +225,7 @@ namespace AdeeboMeter
         public static List<string[]> CompoundCalc(string startText, string monthlyText, string rateText, string yearsText)
         {
             var bad = MUnread("Start with", startText, "Add each month", monthlyText, "Rate", rateText, "Years", yearsText); if (bad != null) return bad;   /* BUG-89: "1.2.3" isn't 123 */
+            bad = MOnly("Start with", startText, KMoney, "e.g. 5000", "Add each month", monthlyText, KMoney + "(?: /(?:month|mo))?", "the amount for one month, e.g. 300", "Rate", rateText, "%?(?: /(?:year|yr|y|annum))?", "the percent a year, e.g. 6%", "Years", yearsText, "(?: (?:years?|yrs?))?", "whole years, e.g. 20"); if (bad != null) return bad;
             double s = MNum(startText), m = MNum(monthlyText), r = MNum(rateText), y = MNum(yearsText);
             if (double.IsNaN(s)) s = 0; if (double.IsNaN(m)) m = 0; if (double.IsNaN(r) || double.IsNaN(y) || y < 1 || y > 60) return Need("Rate and years", "type e.g. 6% and 20 years");
             if (!Whole(y)) return Need("Years", "whole years, 1 to 60");   /* FRESH-033 */
@@ -211,6 +240,7 @@ namespace AdeeboMeter
         public static List<string[]> PctBack(string pctText)
         {
             var bad = MUnread("Change", pctText); if (bad != null) return bad;
+            bad = MOnly("Change", pctText, "%?(?: /.*)?", "e.g. -30%"); if (bad != null) return bad;
             double p = MNum(pctText); if (double.IsNaN(p) || p <= -100) return Need("Change", "type e.g. -30% or +50%");
             if (p < 0) { double up = (1 / (1 + p / 100) - 1) * 100; return new List<string[]> { R(1, "To get back", Pc(up) + " needed after a " + Pc(p) + " fall", "Falls hurt more than rises help: -50% needs +100%.", "i") }; }
             double down = (1 / (1 + p / 100) - 1) * 100; return new List<string[]> { R(3, "To lose it all again", Pc(down) + " undoes a " + Pc(p) + " rise", "", "i"), R(3, "Same-size fall", "a " + Pc(p) + " rise then " + Pc(-p) + " leaves " + Pc(((1 + p / 100) * (1 - p / 100) - 1) * 100), "", "i") };
@@ -219,12 +249,13 @@ namespace AdeeboMeter
         public static List<string[]> TradeLat(string pingText, string priceText, string volText)
         {
             var bad = MUnread("Round trip", pingText, "Price", priceText, "Volatility", volText); if (bad != null) return bad;
+            bad = MOnly("Price", priceText, KPrice, "e.g. 150", "Volatility", volText, "%?(?: /day)?", "the percent a day, e.g. 2%"); if (bad != null) return bad;
             double ping = Bare(pingText) ? MNum(pingText) : Time(pingText) * 1000, price = MNum(priceText), vol = MNum(volText);   /* a bare number is ms; "1 s" is 1000 ms (FRESH-081) */
             if (double.IsNaN(ping) || ping < 0) return Need("Round trip", "type your broker's ping, e.g. 40 ms");
             if (double.IsNaN(price)) price = 100; if (double.IsNaN(vol)) vol = 2;
             if (price <= 0) return Need("Price", "above 0"); if (vol < 0) return Need("Volatility", "can't be negative - e.g. 2% a day");   /* FRESH-058 */
             double perSec = vol / 100 / Math.Sqrt(23400), move = perSec * Math.Sqrt(ping / 1000) * price; if (!MFine(move, ping * 100)) return Need("Round trip", "too big to work out");   /* FRESH-034: no floor - 0 ms moves nothing   // a typical (one standard deviation) move, 6.5 trading hours */
-            return new List<string[]> { R(ping < 200 ? 0 : 1, "Typical move while your order travels", M(move) + " on " + M(price) + " (" + (move / price * 100).ToString("0.####", CultureInfo.CurrentCulture) + "%)", (ping < 200 ? "For anyone clicking by hand, " + ping.ToString("0", CultureInfo.CurrentCulture) + " ms is far below what matters - your own reaction takes 200 ms or more." : ping.ToString("N0", CultureInfo.CurrentCulture) + " ms is as long as a person's reaction or longer - in a fast market that's noticeable.") + " Spikes and drops matter more than the average.", "i"),
+            return new List<string[]> { R(ping < 200 ? 0 : 1, "Typical move while your order travels", M(move) + " on " + Mp(price) + " (" + (move / price * 100).ToString("0.####", CultureInfo.CurrentCulture) + "%)", (ping < 200 ? "For anyone clicking by hand, " + ping.ToString("0", CultureInfo.CurrentCulture) + " ms is far below what matters - your own reaction takes 200 ms or more." : ping.ToString("N0", CultureInfo.CurrentCulture) + " ms is as long as a person's reaction or longer - in a fast market that's noticeable.") + " Spikes and drops matter more than the average.", "i"),
                 R(3, "In that time", "light could cross about " + (ping * 100).ToString("N0", CultureInfo.CurrentCulture) + " km of fibre each way", "", "i") };
         }
         // ---------- commodity units
@@ -242,6 +273,7 @@ namespace AdeeboMeter
             t = Regex.Replace(t, @"\b(?:(long|short|metric)\s+)?tons?\b|\btonnes\b", z => z.Groups[1].Value == "long" ? "long ton" : z.Groups[1].Value == "metric" || z.Value.StartsWith("tonne", StringComparison.Ordinal) ? "tonne" : "short ton"); t = Regex.Replace(t, @"\b(liters?|litres)\b", "litre");
             // review 1.1.6 P2 #8: kilograms, milligrams and the imperial gallon by name - "kilogram" no longer matches "gram"
             t = Regex.Replace(t, @"\b(kilograms?|kgs?|kilos?)\b", "kg"); t = Regex.Replace(t, @"\b(milligrams?|mgs?)\b", "mg"); t = Regex.Replace(t, @"\b(imperial|imp\.?|uk)\s*(gal|gallons?)\b", "imperial gallon");
+            t = Regex.Replace(t, @"\btroy\s+(oz|ounces?)\b", "troy oz");   /* "troy ounce", as "ounce" */
             t = Regex.Replace(t, @"(?<!imperial )\b(gal|gallons?)\b", "us gallon"); t = Regex.Replace(t, @"(?<!troy )\b(oz|ounces?)\b", "troy oz"); t = Regex.Replace(t, @"\bm3\b|\bcubic met(er|re)s?\b", "m³");
             t = Regex.Replace(t, @"\b(bbls?|barrels)\b", "barrel"); t = Regex.Replace(t, @"\b(lbs|pounds?)\b", "lb"); t = Regex.Replace(t, @"\b(grams|g)\b", "gram"); t = Regex.Replace(t, @"\bbushels\b", "bushel");
             foreach (var u in ComUnits.OrderByDescending(z => z[0].Length)) if (Regex.IsMatch(t, @"(?<![a-z])" + Regex.Escape(u[0].ToLowerInvariant()) + @"(?![a-z])")) {   /* T83-5: a whole unit - "millilitre" isn't "litre" */ baseUnits = u[0] == "bushel" ? BushelKg[BushelKg.ContainsKey(crop) ? crop : "wheat"] * 1000 : double.Parse(u[2], CultureInfo.InvariantCulture); return u; }
@@ -250,6 +282,7 @@ namespace AdeeboMeter
         public static List<string[]> ComConv(string amountText, string unitText, string cropText)
         {
             var bad = MUnread("Amount", amountText); if (bad != null) return bad;
+            bad = MOnly("Amount", amountText, "", "the number alone, e.g. 1"); if (bad != null) return bad;
             double amt = MNum(amountText); string crop = (cropText ?? "").Trim().ToLowerInvariant(); if (crop == "") crop = "wheat"; double b; var u = UnitOf(unitText, out b, crop);
             if (double.IsNaN(amt) || u == null) return Need("Amount and unit", "e.g. 1 barrel, 1 troy oz, 100 bushel, 1 MMBtu");
             if (amt < 0) return Need("Amount", "a positive amount - e.g. 1 barrel");   /* 19 Dec (T82-3): like every sibling calculator */
@@ -276,7 +309,11 @@ namespace AdeeboMeter
             foreach (var a in new[] { "wti|WTI crude oil", "crude oil|WTI crude oil", "crude|WTI crude oil", "oil|WTI crude oil", "cl|WTI crude oil", "natgas|Natural gas", "gas|Natural gas", "ng|Natural gas", "gc|Gold", "si|Silver",
                 "hg|Copper", "zc|Corn", "zw|Wheat", "soy|Soybeans", "soybean|Soybeans", "zs|Soybeans" }) { var p = a.Split('|'); al.Add(new[] { p[0], p[1] }); }
             var hit = al.OrderByDescending(a => a[0].Length).FirstOrDefault(a => Regex.IsMatch(t ?? "", @"(?<![A-Za-z0-9])" + Regex.Escape(a[0]).Replace(@"\ ", @"\s+") + @"(?![A-Za-z0-9])", RegexOptions.IgnoreCase));
-            return hit == null ? null : Futures.First(z => z[0] == hit[1]);
+            if (hit == null) return null;
+            /* the whole name has to be that contract: "micro gold" is 10 oz, "heating oil" and "soybean oil" are other markets */
+            string rest = t; foreach (var a in al.Where(a => a[1] == hit[1]).OrderByDescending(a => a[0].Length)) rest = Regex.Replace(rest, @"(?<![A-Za-z0-9])" + Regex.Escape(a[0]).Replace(@"\ ", @"\s+") + @"(?![A-Za-z0-9])", " ", RegexOptions.IgnoreCase);
+            rest = Regex.Replace(rest, @"\b(?:futures?|contracts?|full|size|standard|cme|nymex|comex|cbot|the|henry|hub|light|sweet|west|texas|intermediate|high|grade|chicago)\b", " ", RegexOptions.IgnoreCase);
+            return Regex.IsMatch(rest, "[A-Za-z0-9]") ? null : Futures.First(z => z[0] == hit[1]);
         }
         public static List<string[]> FuturesCalc(string contractText, string priceText, string countText, string moveText)
         {
@@ -284,7 +321,11 @@ namespace AdeeboMeter
             string ct = (contractText ?? "").Trim();
             var bad = MUnread("Price", priceText, "Contracts", countText, "Move", moveText); if (bad != null) return bad;
             var c = FuturesAlias(ct); double price = MNum(priceText), n = MNum(countText), mv = MNum(moveText);   /* BUG-91: whole words only - "goldfish" isn't gold */
+            if (c == null && ct != "") return Need("Contract", "\"" + MClip(ct) + "\" isn't one I know - full-size " + string.Join(", ", Futures.Select(z => z[0])));
             if (c == null || double.IsNaN(price)) return Need("Contract and price", "e.g. WTI crude oil at 75 a barrel");
+            string pcur, pper; MKey(priceText, out pcur, out pper); double pb; var pu = UnitOf(pper, out pb, "wheat");
+            if (pper != "" && pper != "unit" && (pu == null || pu[0] != c[2])) return Need("Price", c[0] + " is priced per " + c[2] + " - type that price, e.g. 75");
+            bad = MOnly("Price", priceText, KMoney + "(?: /.*)?", "e.g. 75", "Contracts", countText, "(?: contracts?)?", "e.g. 1", "Move", moveText, "%?(?: /.*)?", "a percent, e.g. 2%"); if (bad != null) return bad;
             if (price <= 0) return Need("Price", "above 0 - e.g. 75 a barrel");   /* bug-hunt L-138 */
             if (string.IsNullOrWhiteSpace(countText)) n = 1; else if (double.IsNaN(n) || n < 1 || !Whole(n)) return Need("Contracts", "a whole number, 1 or more");   /* FRESH-037/083 */
             double size = double.Parse(c[1], CultureInfo.InvariantCulture), tick = double.Parse(c[3], CultureInfo.InvariantCulture);
@@ -303,16 +344,20 @@ namespace AdeeboMeter
             var bad = MUnread("Price", priceText); if (bad != null) return bad;
             double price = MNum(priceText), fb, tb; var f = UnitOf(fromText, out fb, crop); var t = UnitOf(toText, out tb, crop);
             if (double.IsNaN(price) || f == null || t == null) return Need("Price and units", "e.g. 75 US$ a barrel, in litres");
+            string pcur, pper; MKey(priceText, out pcur, out pper); double pb; var pu = UnitOf(pper, out pb, crop);
+            if (pcur != "" && pcur != "$" && pcur != "USD") return Need("Price", "in US$ - \"" + MClip(priceText) + "\" is " + pcur);
+            if (pper != "" && pper != "unit" && (pu == null || pu[0] != f[0])) return Need("Price", "\"" + MClip(priceText) + "\" isn't a " + f[0] + " - make the price and Per the same unit");
+            bad = MOnly("Price", priceText, KMoney + "(?: /.*)?", "e.g. 75"); if (bad != null) return bad;
             if (price < 0) return Need("Price", "can't be negative");   /* bug-hunt L-139 */
             if (f[1] != t[1]) return new List<string[]> { R(2, "Units", f[0] + " and " + t[0] + " measure different things", "", "u") };
             double usd = price * tb / fb; string cur = Cur(curText); if (!MFine(usd)) return Need("Price", "too big to work out");
             bool bu = f[0] == "bushel" || t[0] == "bushel";
-            var rows = new List<string[]> { R(0, "In US$", usd.ToString(usd < 1 ? "0.0000" : "N2", CultureInfo.CurrentCulture) + " a " + t[0] + (bu ? " (a bushel of " + crop + ")" : ""), bu ? "A bushel of " + crop + " weighs " + (crop == "corn" ? "56" : "60") + " lb - write \"bushel of corn\" or \"soybeans\" for the others." : "", "i") };
+            var rows = new List<string[]> { R(0, "In US$", usd.ToString(usd == 0 || usd >= 0.001 && usd < 1 ? "0.0000" : usd < 1 ? Small(usd, 4) : "N2", CultureInfo.CurrentCulture) + " a " + t[0] + (bu ? " (a bushel of " + crop + ")" : ""), bu ? "A bushel of " + crop + " weighs " + (crop == "corn" ? "56" : "60") + " lb - write \"bushel of corn\" or \"soybeans\" for the others." : "", "i") };
             if (cur != "" && cur != "USD" && cur != "US$")   /* FRESH-057: any currency the Bank of Canada lists, not only CAD */
             {
                 Trading.LoadFx(); Trading.Rate r, o; lock (Trading.Rates) { r = Trading.Rates.FirstOrDefault(z => z.Code == "USD"); o = Trading.Rates.FirstOrDefault(z => z.Code == cur); }
                 double per = cur == "CAD" ? 1 : o != null ? o.Cad : double.NaN; string lab = cur == "CAD" ? "In CA$" : "In " + cur;
-                if (r != null && !double.IsNaN(per)) { double x = usd * r.Cad / per; rows.Insert(0, R(0, lab, x.ToString(x < 1 ? "0.0000" : "N2", CultureInfo.CurrentCulture) + " a " + t[0], "at the Bank of Canada's rates (" + r.Day.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + "). The raw commodity only - taxes, refining and shipping come on top.", "i")); }
+                if (r != null && !double.IsNaN(per)) { double x = usd * r.Cad / per; rows.Insert(0, R(0, lab, x.ToString(x == 0 || x >= 0.001 && x < 1 ? "0.0000" : x < 1 ? Small(x, 4) : "N2", CultureInfo.CurrentCulture) + " a " + t[0], "at the Bank of Canada's rates (" + r.Day.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + "). The raw commodity only - taxes, refining and shipping come on top.", "i")); }
                 else rows.Add(R(1, lab, r == null ? "no Bank of Canada rate on this PC yet - open the Trading page once" : "no Bank of Canada rate for " + cur, "", "i"));
             }
             return rows;
@@ -322,6 +367,9 @@ namespace AdeeboMeter
         {
             var bad = MUnread("Tick rate", tickText, "Ping", pingText, "Interpolation", interpText); if (bad != null) return bad;
             double tick = MNum(tickText), ping = Bare(pingText) ? MNum(pingText) : Time(pingText) * 1000, lerp = MNum(interpText);   /* bug-hunt L-140: "0.04 s" is 40 ms */ if (double.IsNaN(tick) || tick <= 0 || double.IsNaN(ping)) return Need("Tick rate and ping", "e.g. 64 and 40 ms");
+            string lc, lp, lk = MKey(interpText, out lc, out lp); bool lms = Regex.IsMatch(lk, "^ (?:ms|milliseconds?)$"), lsec = Regex.IsMatch(lk, "^ (?:s|secs?|seconds?)$");
+            bad = MOnly("Tick rate", tickText, "(?: (?:hz|ticks?))?(?: /(?:s|sec|second))?", "e.g. 64", "Interpolation", lms || lsec ? "" : interpText, "(?: (?:ticks?|x|times))?", "ticks or ms, e.g. 2 or 31 ms"); if (bad != null) return bad;
+            if (lms || lsec) lerp = lerp * (lsec ? 1000 : 1) * tick / 1000;   /* "31 ms" is a time, not 31 ticks */
             if (double.IsNaN(lerp)) lerp = 2;
             if (ping < 0) return Need("Ping", "can't be negative"); if (lerp < 0) return Need("Interpolation", "0 or more ticks");   /* FRESH-038/082 */
             double tms = 1000 / tick, late = ping / 2 + lerp * tms; if (!MFine(tms, late, late / tms)) return Need("Tick rate and ping", "too big to work out");

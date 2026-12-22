@@ -286,6 +286,12 @@ namespace AdeeboMeter
             var up = evs.LastOrDefault(z => z.Kind == e.Kind && z.Lv == 0 && z.T >= e.T); if (up != null) { ended = up.T; return 2; }
             return e.Kind == "verdict" && e.Lv == 2 && level == 2 ? 1 : 0;
         }
+        // the same finding, whatever its numbers are now ("claude is using 92%" / "... 95%"); another app's name is another finding
+        internal static bool SameFinding(string then, string now)
+        {
+            Func<string, string> plain = z => new string((z ?? "").Where(ch => !char.IsDigit(ch) && ch != '.' && ch != ',').ToArray());
+            return plain(then) == plain(now);
+        }
         DateTime majorAt, majorEnded = DateTime.MinValue;   /* the end once seen: the event list keeps two hours */
         // Home's live part: the four tiles and the connection line (drawn by the page, and alone by its live spot)
         void PaintOvNow(Graphics g, float ix, float ty, float iw, int cols, float tw, float th, float ny)
@@ -333,7 +339,7 @@ namespace AdeeboMeter
         {
             int n = tiles.Length, per = cols >= 4 ? n : 3; float cw = iw / per; var rects = new RectangleF[n];
             using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var div = new Pen(Theme.Line))
-            using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+            using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) using (var two = new StringFormat { FormatFlags = StringFormatFlags.LineLimit, Trimming = StringTrimming.EllipsisWord })
                 for (int i = 0; i < n; i++)
                 {
                     var t = tiles[i]; int rI = i / per, cI = i % per;
@@ -348,11 +354,13 @@ namespace AdeeboMeter
                     if (last >= 0 && last < num.Length - 1) { unit = num.Substring(last + 1).Trim(); num = num.Substring(0, last + 1); }
                     using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink))
                     {
-                        var nfont = last >= 0 ? Draw.fCardNum : Draw.fBig; float nw = Math.Min(cw - 20 * S, g.MeasureString(num, nfont).Width);
-                        g.DrawString(num, nfont, vb, new RectangleF(px, tr.Y + 22 * S, cw - 20 * S, 36 * S), nf);
-                        if (unit != "") g.DrawString(unit, Draw.fSmall, sub, new RectangleF(px + nw - 2 * S, tr.Y + 22 * S + nfont.GetHeight(g) - Draw.fSmall.GetHeight(g) - 3 * S, Math.Max(10, cw - 20 * S - nw), 20 * S), nf);
+                        var nfont = last >= 0 ? Draw.fCardNum : Draw.fBig; float uw0 = unit == "" ? 0 : g.MeasureString(unit, Draw.fSmall).Width;
+                        foreach (var nf0 in new[] { Draw.fBig, Draw.fTitle, Draw.fHead }) if (g.MeasureString(num, nfont).Width + uw0 > cw - 18 * S) nfont = nf0;   /* two speeds in one tile: a smaller size before anything is cut */
+                        float nw = Math.Min(cw - 20 * S, g.MeasureString(num, nfont).Width);
+                        g.DrawString(num, nfont, vb, new RectangleF(px, tr.Y + 22 * S + (nfont == Draw.fCardNum || last < 0 ? 0 : Kit.Drop(Draw.fCardNum, nfont)), cw - 16 * S, 36 * S), nf);
+                        if (unit != "") g.DrawString(unit, Draw.fSmall, sub, new RectangleF(px + nw - 2 * S, tr.Y + 22 * S + Kit.Drop(Draw.fCardNum, Draw.fSmall), Math.Max(10, cw - 20 * S - nw), 20 * S), nf);
                     }
-                    if (t[2] != "") { var sfnt = g.MeasureString(t[2], Draw.fSmall).Width > cw - 20 * S ? Draw.fTiny : Draw.fSmall; g.DrawString(t[2], sfnt, muted, new RectangleF(px, tr.Y + 58 * S, cw - 20 * S, 20 * S), nf); }   /* 28 Nov: French "votre réseau domestique va bi..." - a size smaller before it cuts */
+                    if (t[2] != "") { var sfnt = g.MeasureString(t[2], Draw.fSmall).Width > cw - 20 * S ? Draw.fTiny : Draw.fSmall; bool wide = g.MeasureString(t[2], sfnt).Width > cw - 20 * S; g.DrawString(t[2], sfnt, muted, new RectangleF(px, tr.Y + 58 * S, cw - 20 * S, wide ? 2 * Draw.fTiny.GetHeight(g) + 2 : 20 * S), wide ? two : nf); }   /* 28 Nov: French "votre réseau domestique va bi..." - a size smaller before it cuts */
                     if (t.Length > 4 && t[4] != "") Hint(on, tr, t[4]);
                 }
             return rects;
@@ -402,6 +410,7 @@ namespace AdeeboMeter
                     string lead = L.T("Major"), when = Ledger.PendingAt.Date == DateTime.Today ? Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture);
                     string go = L.T("Open History"); var gs = g.MeasureString(go, Draw.fBtn);
                     float lw = w - 48 * S - gs.Width - 30 * S; DateTime mend; int mst = MajorState(M.Events.Recent(300), Ledger.PendingAt, s.Level, out mend);
+                    if (mst == 1 && !SameFinding(major, s.Headline)) mst = 0;   /* R119: the PC is still busy, but with something else now - the line keeps its time and what it was then, never "still going" beside another app in the headline */
                     if (majorAt != Ledger.PendingAt) { majorAt = Ledger.PendingAt; majorEnded = DateTime.MinValue; }
                     if (mst == 2) majorEnded = mend; else if (majorEnded != DateTime.MinValue) { mst = 2; mend = majorEnded; }
                     string state = mst == 2 ? " · " + string.Format(L.T("ended {0}"), mend.ToString(AdeeboMeter.Draw.Loc(mend.Date == Ledger.PendingAt.Date ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture)) : mst == 1 ? " · " + L.T("still going") : "";
@@ -435,7 +444,7 @@ namespace AdeeboMeter
                     float hh = Draw.Measure(head, Draw.fBig, (int)hw0).Height;
                     string wx = WeatherLine();   /* the internet weather, one sentence - worked out off the paint, at most every 30 s */
                     { int ilv; string calm = L.T("Calm") + ": "; if (LiveIssue(out ilv) != "" && wx.StartsWith(calm, StringComparison.Ordinal) && wx.Length > calm.Length) wx = wx.Substring(calm.Length, 1).ToUpper(CultureInfo.CurrentCulture) + wx.Substring(calm.Length + 1); }   /* 2 Dec UX fix: the weather reads only ping and drops - under a named problem it keeps its numbers but never says "Calm" */
-                    float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)iw).Height + 4 * S : 0;
+                    float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)hw0).Height + 4 * S : 0;
                     int cols = iw > 700 * S ? 5 : 3; float tw = iw / cols, th = 80 * S;
                     float tilesH = (cols >= 5 ? 1 : 2) * (th + 8 * S) - 8 * S;
                     var vr = new RectangleF(x, y, w, 15 * S + hh + 6 * S + wh + 10 * S + tilesH + 12 * S + 22 * S + 12 * S);

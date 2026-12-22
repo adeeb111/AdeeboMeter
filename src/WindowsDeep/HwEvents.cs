@@ -44,7 +44,10 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hardware events: " + e.Message); }
             return l;
         }
-        public static List<string> Daily() { var now = Read(); var said = Compare(now, Store.Read("hw-now.txt", 1000)); if (now.Count > 0 && !Testing) Store.Write("hw-now.txt", now); return said; }
+        public static List<string> Daily() { var now = Read(); var was = Store.Read("hw-now.txt", 1000); var said = Compare(now, was); if (now.Count > 0 && !Testing) Store.Write("hw-now.txt", Kept(now, was)); return said; }
+        // what is remembered for tomorrow: today's rows, and for a part Windows didn't answer today (no rows of it) the ones from
+        // before - forgetting them made every mouse and screen "new" the next day
+        internal static List<string[]> Kept(List<string[]> now, List<string[]> was) { return now.Concat(was.Where(r => r.Length >= 3 && !now.Any(n => n[0] == r[0]))).ToList(); }
         // what changed: new and gone USB devices, a screen's mode, a driver's version. Nothing read = nothing said
         internal static List<string> Compare(List<string[]> now, List<string[]> was)
         {

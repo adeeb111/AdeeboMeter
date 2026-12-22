@@ -141,7 +141,8 @@ namespace AdeeboMeter
                 double age = (DateTime.Now - last.T).TotalSeconds; if (age > Math.Max(15, Sec * 3)) return "No new reading for " + (age < 120 ? Math.Round(age) + " s" : Math.Round(age / 60) + " min") + " - the watch isn't updating";
                 if (last.NoProbe) return Status != "" ? Status : "Can't reach the broker's name - no reading";
                 var recent = Samples.Skip(Math.Max(0, Samples.Count - 5)).ToList();
-                bool bad = recent.Any(z => z.FarLost || (!double.IsNaN(z.Far) && z.Far > 100) || z.RouterLost || z.NetLost);
+                bool heard = Samples.Any(z => !double.IsNaN(z.Far));   /* 21 Dec: a broker that never answered a knock (some block it) is not a slow line - Step gives no verdict on it either */
+                bool bad = recent.Any(z => (z.FarLost && heard) || (!double.IsNaN(z.Far) && z.Far > 100) || z.RouterLost || z.NetLost);
                 if (!bad && double.IsNaN(last.Far)) { lv = 3; return Status != "" ? Status : "Waiting for " + FarName + " to answer..."; }
                 lv = bad ? 2 : 0;
                 // AM-CG-105: what was measured is the connection, not whether orders go through - the words say so
@@ -153,7 +154,7 @@ namespace AdeeboMeter
         // One fetch a day, after the Bank publishes (about 16:30 Eastern), only while the Trading page is open.
         public static string[] Fx { get { return MarketData.MyFx().Concat(new[] { "USD" }).Where(MarketData.Boc).Distinct().ToArray(); } }   /* 1.1.7: the Bank's own list only, USD always (your market's home currency is left out of MyFx)   // 1.1.6: the person's own list (Markets › Currencies › Add) */
         public sealed class Rate { public string Code; public DateTime Day; public double Cad, Prev = double.NaN; }
-        public static List<Rate> Rates = new List<Rate>(); public static string FxNote = ""; static volatile bool fxBusy; static bool fxLoaded; static DateTime fxTried = DateTime.MinValue;
+        public static List<Rate> Rates = new List<Rate>(); public static string FxNote = ""; static volatile bool fxBusy; static bool fxLoaded; static string[] fxAsked = new string[0]; static DateTime fxTried = DateTime.MinValue;
         static string FxFile { get { return Path.Combine(Program.DataDir, "fx.txt"); } }
         public static void LoadFx()
         {
@@ -177,10 +178,11 @@ namespace AdeeboMeter
         // commodity index when a newer week should be out (at most every 6 hours)
         public static void FetchFx(Action done)
         {
-            if (fxBusy || Policy.NoOnline || !Cfg.TradeFx || (DateTime.UtcNow - fxTried).TotalMinutes < 30) return;
-            bool wantFx = FxStale(), wantIdx = IdxStale() && (DateTime.UtcNow - idxTried).TotalHours >= 6;
+            if (fxBusy || Policy.NoOnline || !Cfg.TradeFx) return;
+            string[] want = Fx; if (Clock.Since(fxTried).TotalMinutes < 30 && want.All(c => fxAsked.Contains(c))) return;   /* gaps4: a currency added since the last try is asked for now, not half an hour later */
+            bool wantFx = FxStale(), wantIdx = IdxStale() && Clock.Since(idxTried).TotalHours >= 6;
             if (!wantFx && !wantIdx) return;
-            fxBusy = true; fxTried = DateTime.UtcNow; if (wantIdx) idxTried = DateTime.UtcNow;
+            fxBusy = true; fxTried = DateTime.UtcNow; fxAsked = want; if (wantIdx) idxTried = DateTime.UtcNow;
             new Thread(() =>
             {
                 try

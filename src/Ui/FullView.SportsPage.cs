@@ -52,7 +52,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 120 * S); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, L.T("Scores and headlines"), null);
             using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : L.T("Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most."), Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, 60 * S));
-            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
+            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act, true); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
             return false;
         }
         Action SpRepaint() { return () => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }; }
@@ -208,7 +208,7 @@ namespace AdeeboMeter
         RectangleF MkSpButton(Graphics g, string t, float x, float y, bool primary)
         {
             var s = g.MeasureString(t, Draw.fBtn); var r = new RectangleF(x, y, s.Width + 28 * S, 38 * S);
-            if (primary) Theme.Fill(g, r, 6 * S, Paper.Navy); else { Theme.Fill(g, r, 6 * S, Paper.DeskBg); Theme.Stroke(g, r, 6 * S, Paper.Line, 1); }
+            if (primary) Theme.Fill(g, r, Kit.RBtn * S, Paper.Navy); else { Theme.Fill(g, r, Kit.RBtn * S, Paper.DeskBg); Theme.Stroke(g, r, Kit.RBtn * S, Paper.Line, 1); }
             MkSpText(g, t, Draw.fBtn, primary ? Color.White : Paper.Ink, r.X + 14 * S, r.Y + (r.Height - s.Height) / 2); return r;
         }
         // match: a game is known. Without one it's the weather now, never "at kick-off" (QA AM-CG-117-014: scores off, no game,

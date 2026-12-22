@@ -34,7 +34,7 @@ namespace AdeeboMeter
             bar.Controls.Add(secRun); bar.Controls.Add(secSite);
             secCanvas = new DB { Name = "secCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             secCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSecurity(e.Graphics); }; Wire(secCanvas);
-            securityPage.Controls.Add(secCanvas); securityPage.Controls.Add(bar);
+            securityPage.Controls.Add(secCanvas); securityPage.Controls.Add(bar); securityPage.Controls.Add(HeadStrip("shield", "Checkup"));
             return securityPage;
         }
         static readonly char[] SiteSep = { ' ', ',', ';' };
@@ -161,7 +161,7 @@ namespace AdeeboMeter
                         {
                             string ct = secCopied > DateTime.Now.AddSeconds(-3) ? L.T("Copied") : L.T("Copy as text"); var cs = g.MeasureString(ct, Draw.fSmall);
                             var cr = new RectangleF(nx - cs.Width, y + (card.Height - cs.Height) / 2, cs.Width, cs.Height); g.DrawString(ct, Draw.fSmall, link, cr.X, cr.Y);
-                            Act(secCanvas, cr, delegate { try { Clipboard.SetText(SecurityText()); secCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } secCanvas.Invalidate(); });
+                            ActNamed(secCanvas, cr, delegate { try { Clipboard.SetText(SecurityText()); secCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } secCanvas.Invalidate(); }, L.T("Copy as text"));
                             nx = cr.X - 24 * S;
                         }
                         foreach (var it in new[] { Tuple.Create(n[3], L.T("couldn't check"), Theme.Sub), Tuple.Create(n[0], L.T("fine"), Theme.LvText(0)), Tuple.Create(toFix, L.T("to fix"), toFix > 0 ? Theme.LvText(2) : Theme.Sub) })
@@ -197,7 +197,7 @@ namespace AdeeboMeter
                                 var br = new RectangleF(x + w - 16 * S - bs.Width - 28 * S, ry + (rowH - 36 * S) / 2, bs.Width + 28 * S, 36 * S); bw = br.Width + 16 * S;
                                 Theme.Fill(g, br, 10 * S, Theme.Card); Theme.Stroke(g, br, 10 * S, Theme.Line, 1);
                                 using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
-                                string f2 = fx; Act(secCanvas, br, delegate { SecFix(f2); });
+                                string f2 = fx; ActNamed(secCanvas, br, delegate { SecFix(f2); }, bt + ": " + L.T(o[1]));
                             }
                             Draw.LvDot(g, lv, x + 18 * S, ry + 16 * S, 8 * S, 8 * S);
                             using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
@@ -206,7 +206,7 @@ namespace AdeeboMeter
                                 g.DrawString(L.T(o[1]) + (o[2] != "" ? " - " + o[2] : ""), Draw.fBodyB, ink, new RectangleF(tx, ry + 11 * S, tw2, 20 * S), nf);
                                 g.DrawString(o[3] != "" ? o[3] : o[2], Draw.fSmall, muted, new RectangleF(tx, ry + 33 * S, tw2, 18 * S), nf);
                             }
-                            if (id != "") Act(secCanvas, new RectangleF(x, ry, w - bw, rowH), delegate { SecRun(id); });   /* 20 Dec: missing Windows fixes and attacked apps aren't a check to run again */
+                            if (id != "") ActNamed(secCanvas, new RectangleF(x, ry, w - bw, rowH), delegate { SecRun(id); }, L.T(o[1]) + (o[2] != "" ? " - " + o[2] : ""));   /* 20 Dec: missing Windows fixes and attacked apps aren't a check to run again */
                             ry += rowH; if (i + 1 < fix.Count) g.DrawLine(lp, x + 16 * S, ry, x + w - 16 * S, ry);
                         }
                     y = fc.Bottom + 14 * S;
@@ -215,15 +215,16 @@ namespace AdeeboMeter
                 y = PaintSecUse(g, x, y, w);
                 // the groups: one line each, the checks as chips with their dot; open a group to see every chip
                 {
-                    var rowsH = new List<float>();
-                    // measure first, so the card can be drawn under them
-                    Func<string, bool, float> groupH = (gid, open) => { int cnt = Security.All.Count(c => c.Group == gid); int shown = open ? cnt : Math.Min(cnt, 6); float rowsOf = 1 + (open ? (float)Math.Ceiling(cnt / Math.Max(1f, (float)Math.Floor((w - 80 * S) / (170 * S)))) - 1 : 0); return 58 * S + rowsOf * 32 * S + 12 * S; };
-                    float total = SecGroups.Sum(gr => groupH(gr[0], secOpen.Contains(gr[0])));
+                    // laid out first by the texts' own widths, so the card and each group are exactly as high as their chips: the height was
+                    // guessed from a chip's usual width, and an open group's last rows ran over the next group's line (R119 pages)
+                    var chips = SecGroups.Select(gr => SecChips(g, Security.All.Where(c => c.Group == gr[0]).Select(c => L.T(c.Title)).ToList(), secOpen.Contains(gr[0]), x + 62 * S, x + w - 20 * S)).ToList();
+                    Func<int, float> groupH = i => 58 * S + (chips[i].Max(r => r.Y) + 1) * 32 * S + 12 * S;   /* Y = the row a chip is on */
+                    float total = Enumerable.Range(0, SecGroups.Length).Sum(groupH);
                     Kit.Box(g, new RectangleF(x, y, w, total), 14 * S);
                     using (var lp = new Pen(Theme.Line2))
                         for (int gi = 0; gi < SecGroups.Length; gi++)
                         {
-                            var grp = SecGroups[gi]; bool open = secOpen.Contains(grp[0]); float gh = groupH(grp[0], open);
+                            var grp = SecGroups[gi]; bool open = secOpen.Contains(grp[0]); float gh = groupH(gi);
                             var checks = Security.All.Where(c => c.Group == grp[0]).ToList();
                             int fine = checks.Count(c => { List<string[]> r0; return res.TryGetValue(c.Id, out r0) && SecLevel(r0) == 0; }), cant = checks.Count(c => { List<string[]> r0; return res.TryGetValue(c.Id, out r0) && SecLevel(r0) == 3; });
                             Glyphs.Tile(g, grp[0] == "pc" ? "pc" : grp[0] == "net" ? "cpe" : "lock", new RectangleF(x + 16 * S, y + 14 * S, 34 * S, 34 * S), Kit.Accent("security"), 9 * S);
@@ -233,27 +234,23 @@ namespace AdeeboMeter
                             // the chevron: open or close the group
                             using (var cp = new Pen(Theme.Sub, 1.6f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
                             { float ax = x + w - 28 * S, ay = y + 31 * S, d = open ? -1 : 1; g.DrawLines(cp, new[] { new PointF(ax - 5 * S, ay - 2.5f * S * d), new PointF(ax, ay + 2.5f * S * d), new PointF(ax + 5 * S, ay - 2.5f * S * d) }); }
-                            string gid = grp[0]; Act(secCanvas, new RectangleF(x, y, w, 58 * S), delegate { if (!secOpen.Remove(gid)) secOpen.Add(gid); secCanvas.Invalidate(); });
-                            float cx0 = x + 62 * S, cy = y + 56 * S, cmax = x + w - 20 * S; int shownN = 0;
-                            float moreW = open ? 0 : g.MeasureString("+" + checks.Count + " " + L.T("more"), Draw.fSmall).Width + 26 * S;   /* room kept for "+N more": it was pushed back over the last check */
-                            foreach (var c in checks)
+                            string gid = grp[0]; Act(secCanvas, new RectangleF(x, y, w, 58 * S), delegate { if (!secOpen.Remove(gid)) secOpen.Add(gid); secCanvas.Invalidate(); }, gname);
+                            int shownN = Math.Min(checks.Count, chips[gi].Count - (open ? 0 : 1));   /* closed: the last place is "+N more"'s */
+                            for (int ci = 0; ci < shownN; ci++)
                             {
-                                if (!open && shownN >= 5 && checks.Count > 6) break;
+                                var c = checks[ci]; var at = chips[gi][ci];
                                 List<string[]> r0; bool done = res.TryGetValue(c.Id, out r0); int lv = done ? SecLevel(r0) : -1;
-                                string t = L.T(c.Title); float tw3 = g.MeasureString(t, Draw.fSmall).Width + 30 * S;
-                                if (cx0 + tw3 + (shownN + 1 < checks.Count ? moreW : 0) > cmax && cx0 > x + 62 * S) { if (!open) break; cx0 = x + 62 * S; cy += 32 * S; }
-                                var chr = new RectangleF(cx0, cy, tw3, 26 * S); Theme.Fill(g, chr, 7 * S, Theme.Soft);
+                                string t = L.T(c.Title);
+                                var chr = new RectangleF(at.X, y + (58 + 32 * at.Y) * S, at.Width, 26 * S); Theme.Fill(g, chr, 7 * S, Theme.Soft);
                                 if (lv >= 0) Draw.LvDot(g, lv, chr.X + 10 * S, chr.Y + 9 * S, 8 * S, 8 * S); else using (var ob = new Pen(Theme.Line, 1.4f * S)) g.DrawEllipse(ob, chr.X + 10 * S, chr.Y + 9 * S, 8 * S, 8 * S);
                                 using (var cb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, cb, chr.X + 22 * S, chr.Y + (26 * S - Draw.fSmall.GetHeight(g)) / 2);
-                                string cid = c.Id; Act(secCanvas, chr, delegate { SecRun(cid); }); Hint(secCanvas, chr, "sec." + cid);
-                                cx0 = chr.Right + 6 * S; shownN++;
+                                string cid = c.Id; ActNamed(secCanvas, chr, delegate { SecRun(cid); }, t); Hint(secCanvas, chr, "sec." + cid);
                             }
                             if (!open && shownN < checks.Count)
                             {
-                                string more = "+" + (checks.Count - shownN) + " " + L.T("more"); float mw = g.MeasureString(more, Draw.fSmall).Width + 20 * S;
-                                if (cx0 + mw > cmax) { cx0 = cmax - mw; }
-                                var mr = new RectangleF(cx0, cy, mw, 26 * S); Theme.Fill(g, mr, 7 * S, Theme.Soft); using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(more, Draw.fSmall, mb, mr.X + 10 * S, mr.Y + (26 * S - Draw.fSmall.GetHeight(g)) / 2);
-                                Act(secCanvas, mr, delegate { secOpen.Add(gid); secCanvas.Invalidate(); });
+                                string more = "+" + (checks.Count - shownN) + " " + L.T("more"); var at = chips[gi][shownN];
+                                var mr = new RectangleF(at.X, y + (58 + 32 * at.Y) * S, at.Width, 26 * S); Theme.Fill(g, mr, 7 * S, Theme.Soft); using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(more, Draw.fSmall, mb, mr.X + 10 * S, mr.Y + (26 * S - Draw.fSmall.GetHeight(g)) / 2);
+                                Act(secCanvas, mr, delegate { secOpen.Add(gid); secCanvas.Invalidate(); }, gname + " " + more);
                             }
                             y += gh; if (gi + 1 < SecGroups.Length) g.DrawLine(lp, x, y, x + w, y);
                         }
@@ -263,6 +260,22 @@ namespace AdeeboMeter
                 var fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height; g.DrawString(foot, Draw.fSmall, muted, new RectangleF(x, y, w, fh + 4)); y += fh + 10 * S;
             }
             Need(secCanvas, y);
+        }
+        // where a group's check chips go: X and Width in the page's units, Y the row number. Open: every check, wrapped. Closed: what fits
+        // on one row (5 at most when there are over 6), then the place of "+N more" as the last one
+        internal List<RectangleF> SecChips(Graphics g, List<string> titles, bool open, float left, float right)
+        {
+            var l = new List<RectangleF>(); float cx = left; int row = 0; Func<string, float> wide = t => g.MeasureString(t, Draw.fSmall).Width;
+            float more = open ? 0 : wide("+" + titles.Count + " " + L.T("more")) + 20 * S;
+            foreach (var t in titles)
+            {
+                if (!open && l.Count >= 5 && titles.Count > 6) break;
+                float w = Math.Min(wide(t) + 30 * S, right - left - (open ? 0 : more + 6 * S));
+                if (cx + w + (open || l.Count + 1 == titles.Count ? 0 : more + 6 * S) > right && cx > left) { if (!open) break; cx = left; row++; }
+                l.Add(new RectangleF(cx, row, w, 26 * S)); cx += w + 6 * S;
+            }
+            if (!open) l.Add(new RectangleF(cx, row, more, 26 * S));
+            return l;
         }
         // Copy as text for the scorecard (Ctrl+C on the page)
         public string SecurityText()

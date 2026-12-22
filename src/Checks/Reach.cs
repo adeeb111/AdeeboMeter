@@ -103,11 +103,12 @@ namespace AdeeboMeter
             bool bad = false;
             using (var u = new UdpClient(a.AddressFamily))
             {
-                u.Client.ReceiveTimeout = 1500; u.Connect(a, port); int local = ((IPEndPoint)u.Client.LocalEndPoint).Port;
+                u.Client.ReceiveTimeout = 1500; try { u.Connect(a, port); } catch (SocketException se) { rows.Add(R(2, a + ":" + port, Toolkit.SockWords(se.SocketErrorCode), "", "m")); return rows; }   /* gaps4: no way there (an IPv6 address on an IPv4 network) is a row, not an error */
+                int local = ((IPEndPoint)u.Client.LocalEndPoint).Port;
                 for (int t = 0; t < 3; t++)
                 {
-                    var sw = Stopwatch.StartNew(); u.Send(req, req.Length); byte[] r;
-                    try { var ep = Toolkit.AnyEp(u); r = u.Receive(ref ep); } catch (SocketException) { continue; }
+                    var sw = Stopwatch.StartNew(); byte[] r;
+                    try { u.Send(req, req.Length); var ep = Toolkit.AnyEp(u); r = u.Receive(ref ep); } catch (SocketException) { continue; }
                     IPEndPoint mapped = ParseStun(r, tid);
                     if (mapped == null) { bad = true; continue; }   /* a stray or malformed datagram: the other tries still count */
                     rows.Add(R(0, "The internet sees you as", mapped.ToString(), "From " + a + ":" + port + " in " + sw.ElapsedMilliseconds + " ms.", "m"));
@@ -267,7 +268,7 @@ namespace AdeeboMeter
             rows.Add(R(4, "Copy files", "", "", "m"));
             rows.Add(Cmd("Upload", "scp" + pc + " .\\file.txt " + atc + ":/tmp/", "Copies a file from this PC to the device."));
             rows.Add(Cmd("Download", "scp" + pc + " " + atc + ":/tmp/file.txt .\\", "Copies a file from the device to this PC's current folder."));
-            rows.Add(Cmd("Browse (SFTP)", "sftp" + pc + " " + at, "ls, cd, get, put - like a file manager in text."));
+            rows.Add(Cmd("Browse (SFTP)", "sftp" + pc + " " + atc, "ls, cd, get, put - like a file manager in text."));
             rows.Add(R(4, "Keys and fingerprints", "", "", "m"));
             rows.Add(Cmd("Its host key", "ssh-keyscan" + pf + " " + h, "What the device presents - compare with what its console shows."));
             rows.Add(Cmd("Fingerprint I trusted", "ssh-keygen -F " + (p != 22 ? "[" + h + "]:" + p : h) + " -l", "What this PC remembered the first time."));

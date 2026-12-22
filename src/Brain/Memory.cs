@@ -11,7 +11,7 @@ namespace AdeeboMeter
     // measured, nothing counts against the checks an assistant may run.
     static class Memory
     {
-        public static readonly string[] Tools = { "diagnoses", "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline", "flow_list", "flow_results", "flow_run", "flow_propose", "gpu_now", "hardware_now" };
+        public static readonly string[] Tools = { "capabilities", "what_happened", "diagnoses", "events_since", "incidents", "compare", "seen_before", "differences", "incident_file", "daily_summary", "networks", "isp_passport", "app_history", "note_incident", "parts", "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport", "agents", "agent_history", "ai_cost", "can_i_start", "activity", "snapshot", "verify", "ai_lab", "correlate", "anomalies", "coverage", "mark_timeline", "flow_list", "flow_results", "flow_run", "flow_propose", "gpu_now", "hardware_now" };
 
         internal static double Num(Dictionary<string, object> a, string key, double def)
         {
@@ -21,6 +21,14 @@ namespace AdeeboMeter
         static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
         // QA 21 Dec (BUG-31): the text as given, only trimmed - a flow's script keeps its capitals. A caller comparing a word asks Word.
         internal static string Str(Dictionary<string, object> a, string key) { object v; return a != null && a.TryGetValue(key, out v) && v is string ? ((string)v).Trim() : ""; }
+        // breakB 23: a character no name can hold (NUL and the like) is said in plain words, not as Windows' own error further in
+        internal static string BadText(Dictionary<string, object> a)
+        {
+            if (a != null) foreach (var kv in a) { var s = kv.Value as string; if (s != null && s.Any(ch => ch < ' ' && ch != '\t' && ch != '\r' && ch != '\n')) return "\"" + kv.Key + "\" has a character in it that can't be read (a control character) - send it as plain text."; }
+            return "";
+        }
+        // a time typed by the person or an assistant, against the kept year: "" when it can be looked at
+        internal static string InYear(DateTime t, DateTime now, double aheadHours = 0) { return t > now && (t - now).TotalHours > aheadHours ? "That time is in the future." : t < now.Date.AddYears(-1) ? "History is kept for a year; that time is older." : ""; }
         internal static string Word(Dictionary<string, object> a, string key) { return Str(a, key).ToLowerInvariant(); }   /* a word matched in any case: "Wifi" is wifi */
         static bool Flag(Dictionary<string, object> a, string key) { object v; return a != null && a.TryGetValue(key, out v) && (v is bool ? (bool)v : v is string && ((string)v == "true" || (string)v == "1" || (string)v == "yes")); }
         static string T(DateTime t) { return t.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture); }
@@ -50,6 +58,8 @@ namespace AdeeboMeter
         // the fields each answer gives (its JSON's top level; note and coverage come with most) - the self-test holds every question to one
         internal static readonly Dictionary<string, string> Outputs = new Dictionary<string, string>
         {
+            { "capabilities", "app,version,schema_version,state,access,next_step,newest_reading_seconds_ago,history_kept,history_since,tasks,tools,key,windows_does_as_well,limits" },
+            { "what_happened", "from,to,headline,incidents_total,incidents,more_incident_ids,changes_from,changes_total,changes,programs,agents,coverage,note" },
             { "events_since", "after,events,ask_next_with_after,more_waiting" }, { "diagnoses", "window_minutes,diagnoses,last,note" },
             { "gpu_now", "verdict,level,card,busy_pct,engines_pct,memory_used_mb,memory_total_mb,temperature_c,held_back_by,programs,note" }, { "hardware_now", "verdict,level,holding_back,processor,memory,disks,board_and_power,screens,hardware_errors_30_days,note" },
             { "flow_list", "flows,ready_made,kept_days,note" }, { "flow_results", "runs,note" }, { "flow_run", "started,flow,note" }, { "flow_propose", "saved,flow,on,when,note" },
@@ -105,6 +115,12 @@ namespace AdeeboMeter
         }
         public static Tuple<bool, string> Answer(string tool, Dictionary<string, object> a, string by = "an assistant", Monitor m = null)   /* by: who a note is from - the Terminal says "you" */
         {
+            string odd = BadText(a); if (odd != "") return Tuple.Create(false, odd);
+            var r = Answer1(tool, a, by, m); return r.Item1 && !Mcp.FromAsk ? Tuple.Create(true, Trust.Add(tool, a, r.Item2, m)) : r;   /* 21 Dec: where it came from and how sure (Trust.cs) */
+        }
+        static Tuple<bool, string> Answer1(string tool, Dictionary<string, object> a, string by, Monitor m)
+        {
+            if (AgentCard.Tools.Contains(tool)) return AgentCard.Answer(tool, a, m, by == "you");
             if (tool == "diagnoses") return Dx.Kept(a);   /* 21 Dec: what was diagnosed lately */
             if (tool == "sessions") { var se = Memory2.Answer(tool, a, m); return se.Item1 ? Tuple.Create(true, Proof.WithCoverage(tool, a, se.Item2)) : se; }
             if (Memory2.Tools.Contains(tool)) return Memory2.Answer(tool, a, m);
@@ -167,7 +183,11 @@ namespace AdeeboMeter
                 case "differences":
                     {
                         DateTime to = DateTime.Now; string b = Str(a, "before"); DateTime bt;
-                        if (b != "" && DateTime.TryParseExact(b, new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out bt)) to = bt;
+                        if (b != "")
+                        {
+                            if (!DateTime.TryParseExact(b, new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out bt)) return Tuple.Create(false, "before: yyyy-mm-dd or \"yyyy-mm-dd HH:mm\".");   /* it was ignored, and the last hours answered instead */
+                            string off = InYear(bt, to); if (off != "") return Tuple.Create(false, off); to = bt;
+                        }
                         double h = Math.Max(1, Math.Min(720, Num(a, "hours", 24))); var from = to.AddHours(-h);
                         var l = Ledger.Changes(from, to).OrderByDescending(e => e.T).Take(200).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "from", T(from) }, { "to", T(to) }, { "changes", l.Select(e => (object)new Dictionary<string, object> { { "time", T(e.T) }, { "kind", e.Kind }, { "level", (double)e.Lv }, { "major", e.Sev == "M" }, { "what", e.Text } }).ToList() },

@@ -73,7 +73,7 @@ namespace AdeeboMeter
             var rr = new RectangleF(0, y, learnList.ClientSize.Width, 30 * S);
             if (key == learnSel) Theme.Fill(g, rr, 8 * S, Theme.RowSel);
             g.DrawString(title, Draw.fBody, ink, new RectangleF(x, y + 6 * S, w, 18 * S), nowrap);
-            Act(learnList, rr, delegate { learnSel = key; learnPkts = null; learnErr = ""; learnInfo.AutoScrollPosition = Point.Empty; learnList.Invalidate(); learnInfo.Invalidate(); });
+            ActNamed(learnList, rr, delegate { learnSel = key; learnPkts = null; learnErr = ""; learnInfo.AutoScrollPosition = Point.Empty; learnList.Invalidate(); learnInfo.Invalidate(); }, title);
             return y + 30 * S;
         }
         void PaintLearnInfo(Graphics g)
@@ -109,8 +109,8 @@ namespace AdeeboMeter
                 bool mine = learnBusy && learnLiveFor == topic.Id;
                 string label = !LiveCapture.Available ? "See it live on my PC - needs Wireshark" : mine ? (learnPhase == "decoding" ? "Decoding what was recorded..." : "Recording 10 seconds of " + topic["title"] + "...  Stop") : learnBusy ? "Another lesson is recording - wait or stop it there" : "See it live on my PC (10 seconds)  →";
                 using (var lb = new SolidBrush(LiveCapture.Available && (!learnBusy || mine) ? (Theme.Dark ? Theme.BlueDark : Theme.Blue) : Theme.Muted)) g.DrawString(label, Draw.fBodyB, lb, go.X, go.Y);
-                if (LiveCapture.Available && !learnBusy) Act(learnInfo, go, delegate { LearnLive(topic); });
-                else if (mine && learnPhase != "decoding") Act(learnInfo, go, delegate { learnStop = true; learnInfo.Invalidate(); });
+                if (LiveCapture.Available && !learnBusy) ActNamed(learnInfo, go, delegate { LearnLive(topic); }, label);
+                else if (mine && learnPhase != "decoding") ActNamed(learnInfo, go, delegate { learnStop = true; learnInfo.Invalidate(); }, label);
                 y += 32 * S;
                 if (LiveCapture.Available && !mine) y = Lead2(g, AdeeboMeter.L.T("Records this lesson's traffic (") + topic["live"] + ") on your active adapter for 10 s: packet headers only, up to 5 MB, deleted as soon as it's decoded.", x, y, w);
                 if (topic["try"] != "") y = Lead2(g, AdeeboMeter.L.T("While it records: ") + topic["try"], x, y, w);

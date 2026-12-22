@@ -53,7 +53,7 @@ namespace AdeeboMeter
             {
                 string title = L.T("What's happened"); g.DrawString(title, Draw.fHead, ink, x + pad, y + 16 * S);
                 float ttw = g.MeasureString(title, Draw.fHead).Width;
-                g.DrawString(string.Format(CultureInfo.CurrentCulture, L.T("Everything on this PC and network in the last 7 days · {0}"), every.Count), Draw.fSmall, muted, x + pad + ttw + 10 * S, y + 22 * S);
+                g.DrawString(string.Format(CultureInfo.CurrentCulture, L.T("Everything on this PC and network in the last 7 days · {0}"), every.Count), Draw.fSmall, muted, x + pad + ttw + 10 * S, y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall));
                 if (list.Count > 0)
                 {
                     bool asking = (DateTime.UtcNow - noteClearAsk).TotalSeconds < 5;
@@ -72,7 +72,7 @@ namespace AdeeboMeter
                 {
                     string fid = NoteFilters[fi]; int cnt = NoteFilter(all7, fid).Count;
                     string ft = L.T(NoteFilterNames[fi]) + (fid == "all" ? "" : " " + cnt.ToString(CultureInfo.CurrentCulture));
-                    float pw2 = g.MeasureString(ft, Draw.fSmall).Width + 20 * S; var pr = Pill(g, ft, px + pw2, y + 54 * S, noteFilter == fid); px = pr.Right + 8 * S;
+                    float pw2 = g.MeasureString(ft, Draw.fSmall).Width + 20 * S; var pr = Pill(g, ft, px + pw2, y + 54 * S, noteFilter == fid, true); px = pr.Right + 8 * S;
                     Act(changesCanvas, pr, delegate { noteFilter = fid; noteShow = 60; changesCanvas.Invalidate(); }, ft);
                 }
                 float ry = y + 58 * S + fy;
@@ -140,11 +140,11 @@ namespace AdeeboMeter
             return string.Format(CultureInfo.CurrentCulture, L.T("{0} times: {1}"), n.Count, ts);
         }
         // a small rounded button drawn right-aligned at (right, y); returns where it is
-        RectangleF Pill(Graphics g, string text, float right, float y, bool on)
+        // pick: a filter (a pill); without it an action (a small button)
+        RectangleF Pill(Graphics g, string text, float right, float y, bool on, bool pick = false)
         {
             float tw = g.MeasureString(text, Draw.fSmall).Width + 20 * S; var r = new RectangleF(right - tw, y, tw, 26 * S);
-            Theme.Fill(g, r, 13 * S, on ? Theme.Blue : Theme.Soft); if (!on) Theme.Stroke(g, r, 13 * S, Theme.Line, 1);
-            using (var b = new SolidBrush(on ? Theme.OnBlue : Theme.Sub)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(text, Draw.fSmall, b, r, c);
+            using (var b = new SolidBrush(pick ? Kit.Pick(g, r, on) : Kit.Btn(g, r, false))) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(text, Draw.fSmall, b, r, c);
             return r;
         }
         // red with a bar = a problem, amber with a tick = worth a look, green = fine, blue = your phone; hollow = not shown

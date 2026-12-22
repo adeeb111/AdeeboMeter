@@ -69,6 +69,7 @@ namespace AdeeboMeter
             public CardForm(string t, Rectangle over)
             {
                 text = t; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+            if (SelfTest.Running) Opacity = 0;   /* 21 Dec: a test run in the background put its pop-ups on the screen of the person at the PC */
                 BackColor = Theme.Dark ? Color.FromArgb(32, 38, 48) : Color.White; DoubleBuffered = true;
                 using (var gg = CreateGraphics()) k = Math.Max(1f, gg.DpiX / 96f);
                 f = new Font(Draw.LangFamily, 13.5f * k, FontStyle.Regular, GraphicsUnit.Pixel); fb = new Font(Draw.LangFamily, 11f * k, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -86,9 +87,9 @@ namespace AdeeboMeter
             protected override void OnPaint(PaintEventArgs e)
             {
                 var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.ImageText; g.TextContrast = Draw.Contrast;
-                using (var p = new Pen(Color.FromArgb(124, 92, 214), 2)) g.DrawRectangle(p, 1, 1, Width - 3, Height - 3);
-                using (var b = new SolidBrush(Color.FromArgb(124, 92, 214))) for (int i = 0; i < 3; i++) { float d = (i == phase ? 9 : 6) * k; g.FillEllipse(b, (18 + i * 13) * k - d / 2f, Height / 2f - d / 2f, d, d); }
-                using (var m = new SolidBrush(Color.FromArgb(124, 92, 214))) g.DrawString(AdeeboMeter.Kit.Sent("ADEEBOMETER"), fb, m, 62 * k, 10 * k);
+                using (var p = new Pen(Theme.BlueLine, 2)) g.DrawRectangle(p, 1, 1, Width - 3, Height - 3);
+                using (var b = new SolidBrush(Theme.Blue)) for (int i = 0; i < 3; i++) { float d = (i == phase ? 9 : 6) * k; g.FillEllipse(b, (18 + i * 13) * k - d / 2f, Height / 2f - d / 2f, d, d); }
+                using (var m = new SolidBrush(Theme.BlueText)) g.DrawString(AdeeboMeter.Kit.Sent("ADEEBOMETER"), fb, m, 62 * k, 10 * k);
                 using (var b = new SolidBrush(Theme.Dark ? Color.FromArgb(230, 235, 240) : Color.FromArgb(30, 38, 50))) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                     g.DrawString(text, f, b, new RectangleF(62 * k, 28 * k, Width - 74 * k, Height - 30 * k), sf);
             }

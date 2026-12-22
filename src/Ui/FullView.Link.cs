@@ -166,7 +166,7 @@ namespace AdeeboMeter
             var btn = new RectangleF(x + 14 * S, y + 36 * S, 210 * S, 32 * S);
             switchBtnRect = Rectangle.Inflate(Rectangle.Ceiling(new RectangleF(btn.X + linkCanvas.AutoScrollPosition.X, btn.Y + linkCanvas.AutoScrollPosition.Y, btn.Width, btn.Height)), 2, 2);
             bool can = LiveCapture.Available && !switchBusy && !Policy.NoCapture;
-            Theme.Fill(g, btn, 16 * S, can ? Theme.Blue : Theme.Track);
+            Theme.Fill(g, btn, Kit.RBtn * S, can ? Theme.Blue : Theme.Track);
             string bt = switchBusy ? L.T("Listening...") + " " + (int)(DateTime.UtcNow - switchStart).TotalSeconds + " s" : Policy.NoCapture ? L.T("Turned off by your IT team") : L.T("Find my switch port");
             using (var bb = new SolidBrush(can ? Theme.OnBlue : Theme.Muted)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bt, Draw.fBodyB, bb, btn, c);
             if (can) Act(linkCanvas, btn, StartSwitch);

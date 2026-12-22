@@ -114,8 +114,7 @@ namespace AdeeboMeter
             public long Bytes { get { return System.Threading.Interlocked.Read(ref bytes); } set { System.Threading.Interlocked.Exchange(ref bytes, value); } }
             public volatile string Now = ""; public volatile bool Stop;
             public Func<int> Hold;           /* asked every few hundred entries: more than 0 = wait that many ms, then ask again */
-            public volatile int PaceMs;      /* the least sleep every few hundred entries */
-            public volatile float Duty;      /* and at least this many times as long as the batch took: 1.5 = the walk works 40% of the time, on any PC */
+            public volatile float Duty;      /* sleep at least this many times as long as the batch took: 1.5 = the walk works 40% of the time, on any PC */
             /* 19 Dec PC test: these were the whole app's working set (85 / 95 MB) - with the window open and a few pages drawn the app
                alone is there, so My storage stopped at once and started again each time the page opened ("stopped at 114 MB" x6,
                a 131 MB peak). Now it's what the walk itself adds to the app's .NET memory - the same room the old numbers gave it
@@ -466,7 +465,7 @@ namespace AdeeboMeter
                     int h; try { h = p.Hold(); } catch (Exception e) { if (e is OutOfMemoryException) throw; h = 0; }
                     if (h <= 0) break; Thread.Sleep(Math.Min(h, 5000));
                 }
-            int nap = Math.Max(p.PaceMs, (int)Math.Min(2000, worked * p.Duty));
+            int nap = (int)Math.Min(2000, worked * p.Duty);
             if (nap > 0) Thread.Sleep(nap);
             w.Work.Restart();
             if (++w.Breath % 64 == 0) Measure(w, false);
@@ -672,7 +671,7 @@ namespace AdeeboMeter
             b.Append("cfold\t").Append(s.CloudFolders).Append('\t').Append(s.Lean ? "1" : "0").Append('\n');
             foreach (var c in s.Clouds) b.Append("cloud\t").Append(L64(c.Local)).Append('\t').Append(L64(c.Remote)).Append('\t').Append(c.Unlisted).Append('\t').Append(Clean(c.Name)).Append('\t').Append(Clean(c.Path)).Append('\n');
             foreach (var p in s.Piles) b.Append("pile\t").Append(p.Kind).Append('\t').Append(p.Count).Append('\t').Append(L64(p.Bytes)).Append('\t').Append(L64(p.TopBytes)).Append('\t').Append(Clean(p.Name)).Append('\t').Append(Clean(p.Top)).Append('\n');
-            foreach (var v in s.Vms) b.Append("vm\t").Append(L64(v.Bytes)).Append('\t').Append(Clean(v.Path)).Append('\n');
+            foreach (var v in s.Vms.OrderByDescending(x => x.Bytes).Take(10)) b.Append("vm\t").Append(L64(v.Bytes)).Append('\t').Append(Clean(v.Path)).Append('\n');
         }
         static void LoadExtra(Scan s, string[] f)
         {
@@ -1011,8 +1010,19 @@ namespace AdeeboMeter
         {
             string label = "", fs = "";
             try { label = d.VolumeLabel ?? ""; fs = d.DriveFormat ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
-            foreach (var c in new[] { "Google Drive", "pCloud", "Box", "Dropbox", "OneDrive", "iCloud", "Nextcloud", "Proton Drive", "MEGA", "Tresorit", "Sync" })
+            return CloudLabel(label) || CloudFs(fs);
+        }
+        // 21 Dec: the ordinary words only as the whole label - a real disk named "Sync backup" or "Box of photos" was never checked
+        internal static bool CloudLabel(string label)
+        {
+            label = (label ?? "").Trim();
+            foreach (var c in new[] { "Box", "Box Drive", "MEGA", "MEGAdrive", "Sync", "Sync.com" }) if (label.Equals(c, StringComparison.OrdinalIgnoreCase)) return true;
+            foreach (var c in new[] { "Google Drive", "pCloud", "Dropbox", "OneDrive", "iCloud", "Nextcloud", "Proton Drive", "Tresorit" })
                 if (label.StartsWith(c, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+        static bool CloudFs(string fs)
+        {
             return fs != "" && !(fs.Equals("NTFS", StringComparison.OrdinalIgnoreCase) || fs.Equals("ReFS", StringComparison.OrdinalIgnoreCase) || fs.StartsWith("FAT", StringComparison.OrdinalIgnoreCase) || fs.Equals("exFAT", StringComparison.OrdinalIgnoreCase));
         }
         public static string DriveLabel(DriveInfo d) { try { return d.VolumeLabel ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; } }

@@ -55,6 +55,7 @@ jobs:
         run: ./release.ps1 -TestOnly:($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -like 'refs/heads/dev-*')
       - name: Self-test - nothing is uploaded or released if it fails
         shell: pwsh
+        timeout-minutes: 60   # a check that hangs ends the build here, not at GitHub's 6 hours
         run: |
           $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
           if (Test-Path AdeeboMeter-selftest.txt) { Get-Content AdeeboMeter-selftest.txt }

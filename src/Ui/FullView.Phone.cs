@@ -133,9 +133,9 @@ namespace AdeeboMeter
         RectangleF PhBtn(Graphics g, float x, float y, string t, int kind, Action a)   /* kind 0 plain, 1 blue, 2 red, 3 green */
         {
             var ts = g.MeasureString(t, Draw.fBodyB); var r = new RectangleF(x, y, ts.Width + 32 * S, 40 * S);
-            Color bg = kind == 1 ? Theme.Blue : kind == 2 ? Theme.Red : kind == 3 ? Theme.Green : Theme.Soft;
-            Theme.Fill(g, r, 12 * S, bg); if (kind == 0) Theme.Stroke(g, r, 12 * S, Theme.Line, 1);
-            using (var b = new SolidBrush(kind == 0 ? Theme.Ink : Color.White)) g.DrawString(t, Draw.fBodyB, b, r.X + 16 * S, r.Y + (40 * S - ts.Height) / 2);
+            Color bg = kind == 1 ? Theme.Blue : kind == 2 ? Theme.Red : kind == 3 ? Theme.Green : Theme.Card;
+            Theme.Fill(g, r, Kit.RBtn * S, bg); if (kind == 0) Theme.Stroke(g, r, Kit.RBtn * S, Theme.Line, 1);
+            using (var b = new SolidBrush(kind == 0 ? Theme.Ink : Theme.OnColor(bg))) g.DrawString(t, Draw.fBodyB, b, r.X + 16 * S, r.Y + (40 * S - ts.Height) / 2);
             Act(phoneCanvas, r, a); return r;
         }
         float PhHead(Graphics g, string t, float x, float y) { using (var m = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(t), Draw.fBodyB, m, x, y); return y + 26 * S; }
@@ -147,8 +147,7 @@ namespace AdeeboMeter
             Begin(phoneCanvas); phLive = RectangleF.Empty;
             g.TranslateTransform(phoneCanvas.AutoScrollPosition.X, phoneCanvas.AutoScrollPosition.Y);
             float W = phoneCanvas.ClientSize.Width, x = 32 * S, y = 24 * S, w = W - 64 * S;
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Your phone"), Draw.fTitle, ink, x, y);
-            y += 36 * S; y = PhText(g, L.T("Everything this PC does with your phone, in one place. Sealed end to end: the relay passes on messages it can't read."), Draw.fBody, Theme.Sub, x, y, w) + 8 * S;
+            y = Kit.Header(g, x, y, w, "g:phone", "Your phone", "Everything this PC does with your phone, in one place. Sealed end to end: the relay passes on messages it can't read.", "home") + 8 * S;
             bool two = w > 900 * S; float lw = two ? Math.Min(440 * S, w * 0.42f) : w, rx = two ? x + lw + 24 * S : x, rw = two ? w - lw - 24 * S : w;
             float ly = PaintPhoneLink(g, x, y, lw);
             float ry = PaintPhoneUse(g, rx, two ? y : ly + 8 * S, rw);
@@ -247,7 +246,7 @@ namespace AdeeboMeter
                 using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("added") + " " + p.Added.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + (p.Last > p.Added ? " · " + L.T("last linked") + " " + p.Last.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : "") + (r != null && r.Known != null && r.Known.Id == p.Id && r.St == Remote.State.Paired ? " · " + L.T("linked now") : ""), Draw.fSmall, m, x + 22 * S, ry + 20 * S);
                 string rm = L.T("Remove"); var rz = g.MeasureString(rm, Draw.fBodyB); var rr = new RectangleF(x + w - 22 * S - rz.Width, ry + 8 * S, rz.Width, rz.Height);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(rm, Draw.fBodyB, lb, rr.X, rr.Y);
-                string id = p.Id; Act(phoneCanvas, rr, delegate { RemotePhones.Remove(id); var now = Remote.Now; if (now != null && now.Known != null && now.Known.Id == id) now.End("forgotten"); PhoneHub.Fire(); });
+                string id = p.Id; ActNamed(phoneCanvas, rr, delegate { RemotePhones.Remove(id); var now = Remote.Now; if (now != null && now.Known != null && now.Known.Id == id) now.End("forgotten"); PhoneHub.Fire(); }, rm + " " + (p.Name != "" ? p.Name : L.T("A phone")));
                 ry += 48 * S;
             }
             if (ph.Count > 0) ry = PhText(g, L.T("A phone not linked for 30 days is forgotten."), Draw.fSmall, Theme.Muted, x + 22 * S, ry - 6 * S, w - 44 * S) + 6 * S;
@@ -257,7 +256,7 @@ namespace AdeeboMeter
                 string sw = (Cfg.PhoneStandby ? L.T("On") : L.T("Off")) + " · " + L.T("Let remembered phones reconnect while AdeeboMeter runs");
                 var sr = new RectangleF(x + 22 * S, ry + 4 * S, w - 44 * S, 22 * S);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sw, Draw.fBodyB, lb, sr);
-                Act(phoneCanvas, sr, delegate { Cfg.PhoneStandby = !Cfg.PhoneStandby; Cfg.Save(); PhoneHub.Fire(); });
+                ActNamed(phoneCanvas, sr, delegate { Cfg.PhoneStandby = !Cfg.PhoneStandby; Cfg.Save(); PhoneHub.Fire(); }, sw);
                 ry += 32 * S;
             }
             rc.Height = ry + 14 * S - y; Theme.Stroke(g, rc, 18 * S, Theme.Line, 1);
@@ -344,7 +343,7 @@ namespace AdeeboMeter
             var tk = new RectangleF(ix, cy + 4 * S, 18 * S, 18 * S); Theme.Fill(g, tk, 4 * S, PhoneHub.AutoClip ? Theme.Blue : Theme.Card); Theme.Stroke(g, tk, 4 * S, PhoneHub.AutoClip ? Theme.Blue : Theme.Line, 1);
             if (PhoneHub.AutoClip) Kit.Icon(g, "check", RectangleF.Inflate(tk, -3 * S, -3 * S), Color.White);
             using (var s = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Put text from my phone on this PC's clipboard (this time only)"), Draw.fSmall, s, tk.Right + 8 * S, cy + 4 * S);
-            Act(phoneCanvas, new RectangleF(ix, cy, iw, 26 * S), delegate { PhoneHub.AutoClip = !PhoneHub.AutoClip; phoneCanvas.Invalidate(); });
+            ActNamed(phoneCanvas, new RectangleF(ix, cy, iw, 26 * S), delegate { PhoneHub.AutoClip = !PhoneHub.AutoClip; phoneCanvas.Invalidate(); }, L.T("Put text from my phone on this PC's clipboard (this time only)"));
             cy += 32 * S;
             c2.Height = cy + 8 * S - y; Theme.Stroke(g, c2, 18 * S, Theme.Line, 1); y = c2.Bottom + 16 * S;
 
@@ -356,7 +355,7 @@ namespace AdeeboMeter
                 var rr = new RectangleF(ix, cy, iw, 44 * S); Theme.Fill(g, rr, 12 * S, Theme.Soft);
                 using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(t.Title), Draw.fBodyB, b, rr.X + 14 * S, rr.Y + 12 * S);
                 using (var m = new SolidBrush(Theme.Muted)) { string sfx = on ? "›" : L.T("needs a linked phone"); var sz = g.MeasureString(sfx, Draw.fSmall); g.DrawString(sfx, Draw.fSmall, m, rr.Right - sz.Width - 14 * S, rr.Y + 14 * S); }
-                string tid = id; Act(phoneCanvas, rr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(tid); });
+                string tid = id; ActNamed(phoneCanvas, rr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(tid); }, L.T(t.Title));
                 cy += 52 * S;
             }
             // the phone's own tools, run on the phone from here - two columns of short names
@@ -369,7 +368,7 @@ namespace AdeeboMeter
                 string nm = Regex.Replace(L.T(t.Title), @"^On my phone:\s*", ""); if (nm.Length > 0) nm = char.ToUpperInvariant(nm[0]) + nm.Substring(1);   /* L-229 */
                 using (var b = new SolidBrush(on ? Theme.Ink : Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                     g.DrawString(nm, Draw.fBody, b, new RectangleF(rr.X + 12 * S, rr.Y + 8 * S, rr.Width - 20 * S, 20 * S), nf);
-                string tid = t.Id; Act(phoneCanvas, rr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(tid); });
+                string tid = t.Id; ActNamed(phoneCanvas, rr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(tid); }, nm);
             }
             cy += ((ph.Count + pc2 - 1) / pc2) * 40 * S + 6 * S;
             cy = PhText(g, L.T("The phone runs these with its own network and shows a note when it does. A phone's browser stops in the background, so keep AdeeboMeter open on it. Not from here: anything needing someone at the phone - the camera, files, walking about, switching networks."), Draw.fSmall, Theme.Sub, ix, cy, iw);

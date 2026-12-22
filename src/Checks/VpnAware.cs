@@ -39,7 +39,7 @@ namespace AdeeboMeter
             { "azurevpn", new[] { "Azure VPN Client", "VPN" } }, { "f5fpclientw", new[] { "F5 BIG-IP Edge Client", "VPN" } } };
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
-        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool RoutesUnread; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, WinHttp, FarIsDns; public IPAddress FarSide; }
+        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool RoutesUnread; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, FarIsDns; public IPAddress FarSide; }
         public static Info Detect()
         {
             var i = new Info();

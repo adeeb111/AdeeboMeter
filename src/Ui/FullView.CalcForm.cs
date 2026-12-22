@@ -210,7 +210,7 @@ namespace AdeeboMeter
         static FlowLayoutPanel Stepper(Func<int> get, Action<int> set)
         {
             var p = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = new Padding(0, Sc(3), 0, 0) };
-            var minus = new PillButton("–", PillButton.K.Chip) { Margin = new Padding(0) }; var plus = new PillButton("+", PillButton.K.Chip) { Margin = new Padding(0) };
+            var minus = new PillButton("–", PillButton.K.Chip) { Action = true, Margin = new Padding(0) }; var plus = new PillButton("+", PillButton.K.Chip) { Action = true, Margin = new Padding(0) };
             var val = new Label { Text = get().ToString(CultureInfo.CurrentCulture), Font = Draw.fBodyB, ForeColor = Theme.Ink, BackColor = Theme.Card, AutoSize = false, Size = new Size(Sc(34), Sc(30)), TextAlign = ContentAlignment.MiddleCenter };
             minus.Click += delegate { set(get() - 1); val.Text = get().ToString(CultureInfo.CurrentCulture); };
             plus.Click += delegate { set(get() + 1); val.Text = get().ToString(CultureInfo.CurrentCulture); };
@@ -228,8 +228,8 @@ namespace AdeeboMeter
                 rb.Box.TextChanged += delegate { if (k < f.Items.Count) { f.Items[k] = rb.Box.Text; Changed(); } };
                 row.Controls.Add(rb);
             }
-            if (f.Items.Count < 12) { var add = new PillButton("+ " + L.T("add"), PillButton.K.Chip) { Margin = new Padding(Sc(2), Sc(3), Sc(4), 0) }; add.Click += delegate { f.Items.Add(""); ListUi(row, f); Changed(); var last = row.Controls.OfType<RoundBox>().LastOrDefault(); if (last != null) last.Box.Focus(); }; row.Controls.Add(add); }
-            if (f.Items.Count > 1) { var rem = new PillButton("– " + L.T("last"), PillButton.K.Chip) { Margin = new Padding(0, Sc(3), 0, 0) }; rem.Click += delegate { f.Items.RemoveAt(f.Items.Count - 1); ListUi(row, f); Changed(); }; row.Controls.Add(rem); }
+            if (f.Items.Count < 12) { var add = new PillButton("+ " + L.T("add"), PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(2), Sc(3), Sc(4), 0) }; add.Click += delegate { f.Items.Add(""); ListUi(row, f); Changed(); var last = row.Controls.OfType<RoundBox>().LastOrDefault(); if (last != null) last.Box.Focus(); }; row.Controls.Add(add); }
+            if (f.Items.Count > 1) { var rem = new PillButton("– " + L.T("last"), PillButton.K.Chip) { Action = true, Margin = new Padding(0, Sc(3), 0, 0) }; rem.Click += delegate { f.Items.RemoveAt(f.Items.Count - 1); ListUi(row, f); Changed(); }; row.Controls.Add(rem); }
             row.ResumeLayout(true);
         }
         void Changed() { if (calcSyncing) return; calcTouched = true; WriteBoxes(); calcTimer.Stop(); calcTimer.Start(); }

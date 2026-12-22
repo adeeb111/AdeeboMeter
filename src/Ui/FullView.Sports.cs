@@ -65,7 +65,7 @@ namespace AdeeboMeter
                     {
                         string bt = L.T("Turn on"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(cr.Right - bs.Width - 44 * S, cr.Y + 32 * S, bs.Width + 24 * S, 32 * S);
                         Theme.Fill(g, br, 10 * S, Kit.Accent("stream")); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, wb, br.X + 12 * S, br.Y + (32 * S - bs.Height) / 2);
-                        Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); });
+                        ActNamed(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, bt);
                     }
                     return cr.Bottom + 30 * S;
                 }
@@ -95,9 +95,9 @@ namespace AdeeboMeter
                 if (lead != null)
                 {
                     var lh = g.MeasureString(lead.Title, serifLead, (int)w); g.DrawString(lead.Title, serifLead, ink, new RectangleF(x, y, w, lh.Height + 4 * S));
-                    var lr = new RectangleF(x, y, w, lh.Height); Act(sportsCanvas, lr, OpenLink(lead.Link)); y += lh.Height + 4 * S;
+                    var lr = new RectangleF(x, y, w, lh.Height); ActNamed(sportsCanvas, lr, OpenLink(lead.Link), lead.Title); y += lh.Height + 4 * S;
                     var sh = g.MeasureString(lead.Summary, serifSmall, (int)w); g.DrawString(lead.Summary, serifSmall, sub, new RectangleF(x, y, w, sh.Height + 2 * S)); y += sh.Height + 4 * S;
-                    using (var lb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(L.T("Read at BBC Sport ›"), Draw.fSmall, lb, x, y); Act(sportsCanvas, new RectangleF(x, y, 160 * S, 18 * S), OpenLink(lead.Link)); y += 26 * S;
+                    using (var lb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(L.T("Read at BBC Sport ›"), Draw.fSmall, lb, x, y); ActNamed(sportsCanvas, new RectangleF(x, y, 160 * S, 18 * S), OpenLink(lead.Link), L.T("Read at BBC Sport ›")); y += 26 * S;
                     using (var p = new Pen(Theme.Line, 1)) g.DrawLine(p, x, y, x + w, y); y += 14 * S;
                 }
                 // one column per sport (stacked when the window is narrow)
@@ -114,13 +114,13 @@ namespace AdeeboMeter
                     {   /* the free default: ESPN, once a day - and how to get live scores */
                         g.DrawString(L.T("From ESPN's free scoreboards, updated once a day."), Draw.fSmall, sub, new RectangleF(cx, cy, colW, 20 * S)); cy += 22 * S;
                         string em = Sports.EspnMissing; if (em != "") { float eh = Draw.Measure(em, Draw.fSmall, (int)colW).Height; using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(em, Draw.fSmall, ab, new RectangleF(cx, cy, colW, eh + 2)); cy += eh + 4 * S; }   /* R2-045 */
-                        var ekr = MkSpButton(g, L.T("Live scores: add my key..."), cx, cy, false); string spk = sp; Act(sportsCanvas, ekr, delegate { AskSportKey(spk); }); cy += 48 * S;
+                        var ekr = MkSpButton(g, L.T("Live scores: add my key..."), cx, cy, false); string spk = sp; ActNamed(sportsCanvas, ekr, delegate { AskSportKey(spk); }, L.T("Live scores: add my key...")); cy += 48 * S;
                     }
                     if (note == "nokey")
                     {
                         g.DrawString(L.T("Scores need your own free key from ") + (sp == "cricket" ? "cricketdata.org" : "football-data.org") + ".", Draw.fSmall, sub, new RectangleF(cx, cy, colW, 36 * S)); cy += 38 * S;
                         var br = MkSpButton(g, L.T("Add my key..."), cx, cy, false);   /* the paper page's own button (it was the app's dark card: black on the paper) */
-                        string spc = sp; Act(sportsCanvas, br, delegate { AskSportKey(spc); }); cy += 48 * S;
+                        string spc = sp; ActNamed(sportsCanvas, br, delegate { AskSportKey(spc); }, L.T("Add my key...")); cy += 48 * S;
                     }
                     else if (note != null) { g.DrawString(Cut(note, 120), Draw.fSmall, sub, new RectangleF(cx, cy, colW, 36 * S)); cy += 38 * S; }
                     else if (gs.Count == 0) { g.DrawString(L.T("No games today."), Draw.fSmall, muted, cx, cy); cy += 24 * S; }
@@ -142,7 +142,7 @@ namespace AdeeboMeter
                     cy += 6 * S; using (var p = new Pen(Theme.Line, 1)) g.DrawLine(p, cx, cy, cx + colW, cy); cy += 10 * S;
                     foreach (var s in stories.Where(z => z.Sport == sp).Take(4))
                     {
-                        var th = g.MeasureString(s.Title, serifBody, (int)colW); g.DrawString(s.Title, serifBody, ink, new RectangleF(cx, cy, colW, th.Height + 2 * S)); Act(sportsCanvas, new RectangleF(cx, cy, colW, th.Height), OpenLink(s.Link)); cy += th.Height + 2 * S;
+                        var th = g.MeasureString(s.Title, serifBody, (int)colW); g.DrawString(s.Title, serifBody, ink, new RectangleF(cx, cy, colW, th.Height + 2 * S)); ActNamed(sportsCanvas, new RectangleF(cx, cy, colW, th.Height), OpenLink(s.Link), s.Title); cy += th.Height + 2 * S;
                         var sm = g.MeasureString(Cut(s.Summary, 160), serifSmall, (int)colW); g.DrawString(Cut(s.Summary, 160), serifSmall, sub, new RectangleF(cx, cy, colW, sm.Height + 2 * S)); cy += sm.Height + 12 * S;
                     }
                     string newsNote; if (notes.TryGetValue("news-" + sp, out newsNote)) { g.DrawString(L.T("Headlines didn't load") + " - " + L.T(newsNote), Draw.fTiny, muted, new RectangleF(cx, cy, colW, 30 * S)); cy += 24 * S; }
@@ -155,11 +155,11 @@ namespace AdeeboMeter
                 string tl = Sports.Teams().Count == 0 ? L.T("Follow your teams - they go to the top, and the Streaming tab shows their live score while you watch.") : L.T("Following:") + " " + string.Join(", ", Sports.Teams().ToArray());
                 g.DrawString(tl, Draw.fSmall, sub, new RectangleF(x, y, w - 220 * S, 36 * S));
                 string eb = L.T("Teams..."); var es = g.MeasureString(eb, Draw.fBtn); var er = new RectangleF(x + w - es.Width - 20 * S, y - 4 * S, es.Width + 20 * S, 30 * S); Kit.Box(g, er, 10 * S);
-                g.DrawString(eb, Draw.fBtn, ink, er.X + 10 * S, er.Y + (30 * S - es.Height) / 2); Act(sportsCanvas, er, AskTeams); y += 40 * S;
+                g.DrawString(eb, Draw.fBtn, ink, er.X + 10 * S, er.Y + (30 * S - es.Height) / 2); ActNamed(sportsCanvas, er, AskTeams, eb); y += 40 * S;
                 g.DrawString(L.T("Updated") + " " + at.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) + " · " + L.T("every 5 minutes while this page is open · cricket at most 90 calls a day (a free key allows 100) · keys are stored encrypted for your Windows account, never in the settings file") + " · ", Draw.fTiny, muted, new RectangleF(x, y, w, 34 * S));
                 y += 36 * S;
                 string kb = L.T("Change my keys..."); var ks = g.MeasureString(kb, Draw.fSmall); var kr = new RectangleF(x, y, ks.Width + 4 * S, 20 * S);
-                using (var lb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(kb, Draw.fSmall, lb, kr.X, kr.Y); Act(sportsCanvas, kr, delegate { var mm = Menus.Make(); mm.Items.Add(L.T("Football key (football-data.org)..."), null, delegate { AskSportKey("football"); }); mm.Items.Add(L.T("Cricket key (cricketdata.org)..."), null, delegate { AskSportKey("cricket"); }); mm.Items.Add(L.T("Turn Sports off"), null, delegate { Cfg.Sports = false; Cfg.Save(); sportsCanvas.Invalidate(); }); mm.Closed += delegate { BeginInvoke((Action)mm.Dispose); }; mm.Show(Cursor.Position); });
+                using (var lb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(kb, Draw.fSmall, lb, kr.X, kr.Y); ActNamed(sportsCanvas, kr, delegate { var mm = Menus.Make(); mm.Items.Add(L.T("Football key (football-data.org)..."), null, delegate { AskSportKey("football"); }); mm.Items.Add(L.T("Cricket key (cricketdata.org)..."), null, delegate { AskSportKey("cricket"); }); mm.Items.Add(L.T("Turn Sports off"), null, delegate { Cfg.Sports = false; Cfg.Save(); sportsCanvas.Invalidate(); }); mm.Closed += delegate { BeginInvoke((Action)mm.Dispose); }; mm.Show(Cursor.Position); }, kb);
                 y += 30 * S;
             }
             return y + 20 * S;

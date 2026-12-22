@@ -38,7 +38,7 @@ namespace AdeeboMeter
                     {
                         int days = (int)Math.Max(1, Math.Min(365, Memory.Num(a, "days", 7))); string agent = Memory.Word(a, "agent");
                         var l = Agents.Read(DateTime.Now.AddDays(-days), agent);
-                        Func<string, double> P = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; };
+                        Func<string, double> P = Count;
                         var per = l.GroupBy(c => c[2]).Select(g => (object)new Dictionary<string, object> { { "agent", g.Key }, { "sessions", (double)g.Count() }, { "hours", Math.Round(g.Sum(c => P(c[3])) / 60, 1) }, { "cpu_avg_pct", Math.Round(g.Average(c => P(c[4])), 1) }, { "memory_max_mb", g.Max(c => P(c[6])) }, { "gpu_memory_max_mb", g.Max(c => P(c[7])) },
                             { "processes_max", g.Max(c => P(c[8])) }, { "crashes", (double)g.Count(c => c[13].StartsWith("crash", StringComparison.Ordinal)) }, { "left_processes_behind", (double)g.Count(c => c[13].Contains("+left")) }, { "ai_service_fails", g.Sum(c => P(c[12])) }, { "energy_wh_estimated", Math.Round(g.Sum(c => P(c[14])), 1) } }).ToList();
                         var rows = l.OrderByDescending(c => c[0], StringComparer.Ordinal).Take(40).Select(c => (object)string.Join(" | ", c[0].Replace('T', ' '), c[1].Replace('T', ' '), c[2], c[3] + " min", c[4] + "% cpu", c[6] + " MB", c[13] == "running" ? "" : c[13]).TrimEnd(' ', '|')).ToList();   /* a running one says so once, in the end column */
@@ -98,14 +98,14 @@ namespace AdeeboMeter
 
         // ---------- can I start X now? rules on today's numbers, with the numbers
         // 21 Dec (the outside review): a missing measure is "unknown", never read as zero; no free workers is "wait", not one
-        internal sealed class In { public double Cpu = double.NaN, RamFree = double.NaN, RamTotal = double.NaN, VramFree = double.NaN, Disk = double.NaN, Net = double.NaN, Loss = double.NaN; public int Cores = 1, Agents; public bool Offline; public List<object> States = new List<object>(); }
+        internal sealed class In { public double Cpu = double.NaN, RamFree = double.NaN, RamTotal = double.NaN, VramFree = double.NaN, Disk = double.NaN, Net = double.NaN, Loss = double.NaN; public int Cores = 1, Agents, CpuSamples; public bool Offline; public List<object> States = new List<object>(); }
         internal static Tuple<bool, string> CanIStart(string work, double sizeGb, double workers, Monitor m)
         {
             var kinds = new[] { "coding_agent", "local_model", "build", "tests", "download", "heavy" };
             if (!kinds.Contains(work)) return Tuple.Create(false, "work is one of: " + string.Join(", ", kinds) + ". Give size_gb for local_model and download, workers for tests.");
             var x = new In { Cores = Environment.ProcessorCount, Agents = Agents.Current.List.Count }; var act = Activity(m); x.States = (List<object>)act["states"];
             var ms = new Native.MEMORYSTATUSEX(); try { if (Native.GlobalMemoryStatusEx(ms)) { x.RamFree = ms.ullAvailPhys / 1073741824.0; x.RamTotal = ms.ullTotalPhys / 1073741824.0; } } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            x.Cpu = m != null ? m.Cpu.Last : double.NaN;
+            var cp = m != null ? m.Cpu.Values(10).Where(v => !double.IsNaN(v)).ToArray() : new double[0]; x.Cpu = Ring.Middle(cp); x.CpuSamples = cp.Length;   /* 21 Dec: the middle of the last readings - one busy second said "wait" */
             var card = AppTrack.GpuCard(); x.VramFree = !double.IsNaN(card[0]) && !double.IsNaN(card[1]) ? (card[1] - card[0]) / 1024 : double.NaN;
             try { var root = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); x.Disk = new DriveInfo(root).AvailableFreeSpace / 1073741824.0; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var snap = m != null ? m.Latest : null; if (snap != null) { x.Net = snap.Ping; x.Loss = snap.LossPct; x.Offline = snap.Offline; }
@@ -166,10 +166,12 @@ namespace AdeeboMeter
                     else if (!double.IsNaN(sizeGb) && sizeGb + 2 > x.Disk) Say("no", "needs " + sizeGb + " GB, " + x.Disk.ToString("0.0", CultureInfo.InvariantCulture) + " GB free on the system drive", 0);
                     break;
             }
-            if (why.Count == 0) why.Add("nothing in the way right now");
+            // 21 Dec: "high" was said for a download with the line never measured, and on one CPU reading
+            bool thin = x.CpuSamples < Trust.Medium || (work == "download" || work == "coding_agent") && (double.IsNaN(x.Loss) || double.IsNaN(x.Net)) || (work == "build" || work == "heavy" || work == "download") && double.IsNaN(x.Disk);
+            if (why.Count == 0) why.Add("nothing in the way right now" + (thin ? " in what was measured" : ""));
             var d = new Dictionary<string, object> { { "work", work }, { "verdict", verdict }, { "why", why }, { "recheck_seconds", (double)recheck },
                 { "measured", new Dictionary<string, object> { { "cpu_pct", R(x.Cpu, 0) }, { "cores", (double)x.Cores }, { "memory_free_gb", R(x.RamFree, 1) }, { "memory_total_gb", R(x.RamTotal, 1) }, { "gpu_memory_free_gb", R(x.VramFree, 1) }, { "disk_free_gb", R(x.Disk, 1) }, { "internet_ms", R(x.Net, 0) }, { "internet_lost_pct", R(x.Loss, 1) }, { "agents_running", (double)x.Agents }, { "user", x.States } } },
-                { "confidence", verdict == "unknown" ? "low" : verdict == "ready" && why.Count == 1 ? "high" : "medium" }, { "note", "Rules on the numbers above, not a prediction; an empty number wasn't measured. Ask again after recheck_seconds when it says wait or unknown." } };
+                { "confidence", verdict == "unknown" ? "low" : verdict == "ready" && why.Count == 1 && !thin ? "high" : thin ? "low" : "medium" }, { "note", "Rules on the numbers above, not a prediction; an empty number wasn't measured. Ask again after recheck_seconds when it says wait or unknown." } };
             if (!double.IsNaN(reduceTo)) d["workers"] = reduceTo;
             return d;
         }
@@ -238,6 +240,7 @@ namespace AdeeboMeter
         // Returns "" (free), "user" (a game or a call), "gpu" (the card's memory 92% full), "cpu" (over 75%) or "incident" (a major
         // incident is open); detail is the game or call, or the incident's title. The numbers come from the caller - the page paints
         // from Agents.Now, readiness from the Monitor - so nothing slow is read here.
+        internal static double Count(string s) { double v; return double.TryParse((s ?? "").TrimEnd('+'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }   /* gaps4: "400+" (a family too big to count whole) read as 0 */
         internal static string Ready(double cpu, double gpuUsedMb, double gpuTotalMb, out string detail)
         {
             detail = ""; string busy = AppTrack.Busy();

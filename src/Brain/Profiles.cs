@@ -34,9 +34,10 @@ namespace AdeeboMeter
                 HwSpecs.Wmi(@"\\.\root\wmi", "SELECT SerialNumber, ManufactureName, DeviceName, DesignedCapacity FROM BatteryStaticData", o => { bid = (HwSpecs.S(o["SerialNumber"]).Trim() + "|" + HwSpecs.S(o["DesignedCapacity"]).Trim()).Trim('|'); bname = (HwSpecs.S(o["ManufactureName"]).Trim() + " " + HwSpecs.S(o["DeviceName"]).Trim()).Trim(); design = HwSpecs.D(o["DesignedCapacity"]); });
                 HwSpecs.Wmi(@"\\.\root\wmi", "SELECT FullChargedCapacity FROM BatteryFullChargedCapacity", o => full = HwSpecs.D(o["FullChargedCapacity"]));
                 if (bid != "") l.Add(new P { Kind = "battery", Id = bid, Name = bname != "" ? bname : "Battery", Wear = design > 0 && full > 0 ? Math.Max(0, Math.Round(100 * (1 - full / design))) : double.NaN });
-                HwSpecs.Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT SerialNumber, FriendlyName, HealthStatus FROM MSFT_PhysicalDisk", o =>
+                HwSpecs.Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT SerialNumber, FriendlyName, HealthStatus, BusType FROM MSFT_PhysicalDisk", o =>
                 {
-                    string sn = HwSpecs.S(o["SerialNumber"]).Trim(); if (sn == "") return; int hs = (int)HwSpecs.D(o["HealthStatus"]);
+                    string sn = HwSpecs.S(o["SerialNumber"]).Trim(); if (sn == "") return; double bus = HwSpecs.D(o["BusType"]); if (bus == 7 || bus == 12) return;   /* gaps4: a USB stick or SD card isn't a part of the PC - unplugging one said "Disk gone" and restarted the disk's history */
+                    int hs = (int)HwSpecs.D(o["HealthStatus"]);
                     l.Add(new P { Kind = "disk", Id = sn, Name = HwSpecs.S(o["FriendlyName"]).Trim(), Health = hs == 0 ? "healthy" : hs == 1 ? "warning" : hs == 2 ? "unhealthy" : "unknown" });
                 });
                 var mods = new List<string>(); double total = 0;
@@ -49,7 +50,10 @@ namespace AdeeboMeter
         // the checks whose daily lines belong to a part: a swap starts them over (no "wear 41% -> 3%" line - "Battery replaced")
         static readonly Dictionary<string, string[]> Checks = new Dictionary<string, string[]> { { "battery", new[] { "battery", "charger" } }, { "disk", new[] { "disk", "drives" } }, { "memory", new[] { "pressure" } } };
         // once a day with the soft run: what changed, what is wearing; returns what it said (the self-test reads it)
-        public static List<string> Daily() { return Compare(Read(), Store.Read("parts.txt"), Store.Read("parts-trend.txt", 20000), true); }
+        // its own file: parts.txt is the file encryption's list of temporary files, and that list is deleted at every start - so a part
+        // swapped with the PC off was never noticed (21 Dec)
+        internal const string ListFile = "pc-parts.txt";
+        public static List<string> Daily() { return Compare(Read(), Store.Read(ListFile), Store.Read("parts-trend.txt", 20000), true); }
         internal static List<string> Compare(List<P> now, List<string[]> was, List<string[]> trend, bool write)
         {
             var said = new List<string>(); if (now.Count == 0) return said;   /* WMI said nothing: no news, never "everything was removed" */
@@ -91,7 +95,7 @@ namespace AdeeboMeter
                 }
             }
             var cut = DateTime.Today.AddYears(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); t.RemoveAll(r => string.CompareOrdinal(r[0], cut) < 0);
-            if (write && !Testing) { Store.Write("parts.txt", keep); Store.Write("parts-trend.txt", t); }
+            if (write && !Testing) { Store.Write(ListFile, keep); Store.Write("parts-trend.txt", t); }
             return said;
         }
         static string Say(int lv, string text) { if (!Testing) Notes.Log("change", lv, text, "", "pc"); return text; }
@@ -100,10 +104,10 @@ namespace AdeeboMeter
         // since when a part kind has been the one in the PC ("" = not known): "seen before" counts only after it
         public static DateTime Since(string kind)
         {
-            var d = Store.Read("parts.txt").Where(r => r.Length >= 4 && r[0] == kind).Select(r => r[3]).OrderBy(x => x, StringComparer.Ordinal).LastOrDefault(); DateTime t;
+            var d = Store.Read(ListFile).Where(r => r.Length >= 4 && r[0] == kind).Select(r => r[3]).OrderBy(x => x, StringComparer.Ordinal).LastOrDefault(); DateTime t;
             return d != null && DateTime.TryParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t : DateTime.MinValue;
         }
-        public static List<string[]> Now() { return Store.Read("parts.txt"); }
+        public static List<string[]> Now() { return Store.Read(ListFile); }
         public static List<string[]> Trend() { return Store.Read("parts-trend.txt", 20000); }
         // the event kinds that belong to a part
         public static string PartOf(string eventKind) { return eventKind == "battery" || eventKind == "charger" ? "battery" : eventKind == "disk" || eventKind == "storage" ? "disk" : eventKind == "memory" ? "memory" : ""; }

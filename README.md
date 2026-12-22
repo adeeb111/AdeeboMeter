@@ -9,7 +9,8 @@
 <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-8250DF"></a>
 </p>
 
-<p align="center"><b>Is it my PC, my Wi-Fi or my internet provider?</b><br>A free network and PC monitor for Windows 10 and 11. No admin rights, no cloud, no tracking.</p>
+<p align="center"><b>Your PC. Your network. Human-readable. Agent-ready.</b></p>
+<p align="center">Is it my PC, my Wi-Fi or my internet provider?<br>A free network and PC monitor for Windows 10 and 11. No admin rights, no cloud, no tracking.</p>
 
 <p align="center"><a href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft Store"></a></p>
 <p align="center"><a href="https://adeebometer.com/">Website</a> · <a href="https://github.com/adeeb111/AdeeboMeter/releases/latest">Download</a> · <a href="HOW-TO-USE.md">How to use it</a> · <a href="CHANGELOG.md">What's new</a></p>
@@ -22,13 +23,18 @@ AdeeboMeter sits as a faded card in the corner of your screen. When something br
 |---|---|
 | Home | Whether everything is fine right now. If it isn't, *What's wrong?* checks one layer at a time and stops at the first one that's broken. |
 | My Internet | How much data each app used today or over the last 7 or 30 days, a world map of who your PC is talking to, and where a slow site or game loses its time. |
-| My PC | What's slowing the PC down and what's filling its drives, down to each app. The Security page shows risky settings and which apps used your camera or microphone. |
+| My PC | What's slowing the PC down and what's filling its drives, plus the graphics card and the rest of the hardware. |
+| My Apps | Every installed app: its size, who signed it, how much it's used, its crashes, and what starts with Windows. |
+| My Security | Risky settings, what your PC is connected to, and which apps used your camera or microphone. |
+| AI & Agents | Each AI app or agent on the PC and what it uses. |
 | Toolbox | 254 tools, including ping, MTR, DNS, TLS, Wi-Fi, SNMP and iperf3. Each one opens with an example. |
 | Terminal | The same app from the keyboard, with Linux-style commands and scripts. |
 | Lab | Draw your network, break something in it and see what stops working. You can also walk around your home with a laptop to find the rooms with weak Wi-Fi. |
 | History | A replay of any minute from the last few days, and a list of what happened this week. |
 
-Once a day, while you aren't using the PC, the app checks My PC, My Internet and Security so the results are there when you open them. You can change the time or turn this off in Settings.
+Once a day, while you aren't using the PC, the app checks My PC, My Internet and My Security so the results are there when you open them. You can change the time or turn this off in Settings.
+
+AI assistants on the PC can ask it too, once you turn that on in *Settings > General > AI assistants*. How that works: [adeebometer.com/agents.html](https://adeebometer.com/agents.html).
 
 It's available in English, French, Spanish, Arabic, Bengali and Chinese.
 

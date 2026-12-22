@@ -94,6 +94,7 @@ namespace AdeeboMeter
         public static void Draw(Graphics g, string key, RectangleF r, Color c, float weight = 1.6f)
         {
             var p = PathOf(key); if (p == null || r.Width <= 0) return;
+            c = Kit.IconInk(c);
             float s = Math.Min(r.Width, r.Height) / 24f;
             var keep = g.Transform; var sm = g.SmoothingMode;
             try

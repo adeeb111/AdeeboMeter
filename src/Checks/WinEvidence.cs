@@ -97,15 +97,17 @@ namespace AdeeboMeter
         }
         static RegistryKey SafeOpen(RegistryKey k, string s) { try { return k.OpenSubKey(s); } catch { return null; } }
 
-        // ---------- why network sign-in (802.1X / Wi-Fi) failed - failure events only (12012 and 15501 are the successes)
+        // ---------- why network sign-in (802.1X / Wi-Fi) failed - failure events only (12012 and 15505 are the successes;
+        // Wired AutoConfig's 15502 is "the profile was applied", written at every ordinary connect)
+        internal const string WiredFailed = "EventID=15514";
         public static List<string[]> Auth()
         {
             var rows = new List<string[]>(); string e1, e2;
             var wl = EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8002 or EventID=12013 or EventID=11006", 24 * 7, 50, out e1);
-            var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15502 or EventID=15514", 24 * 7, 50, out e2);
+            var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", WiredFailed, 24 * 7, 50, out e2);
             /* T96-7: how many there were, and from when - the list shows the newest ten */
             /* 19 Dec PC review: an 8002 is any failed Wi-Fi connect - a network out of range or a connect the user cancelled isn't a sign-in that failed */
-            var wlF = wl.Where(x => !NotSignIn(x.Id, x.Text)).ToList();
+            var wlF = wl.Where(x => !NotSignIn(x.Id, x.Text, EvLog.Field(x.Xml, "ReasonCode"))).ToList();
             var allF = wlF.Concat(wd).OrderByDescending(x => x.T).ToList();
             if (allF.Count > 0) rows.Add(R(2, "Failed sign-ins, 7 days", (wl.Capped || wd.Capped ? "at least " + allF.Count : allF.Count.ToString(CultureInfo.InvariantCulture)) + " (" + wlF.Count + " Wi-Fi, " + wd.Count + " wired) · first " + allF[allF.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (allF.Count > 10 ? " · the newest 10 below" : ""), "", "w"));
             foreach (var e in allF.Take(10))
@@ -117,9 +119,17 @@ namespace AdeeboMeter
             return rows;
         }
         // a Wi-Fi connect that failed for a reason that isn't the sign-in: the network out of range or gone, the user cancelled
-        internal static bool NotSignIn(int id, string text)
+        internal static bool NotSignIn(int id, string text) { return NotSignIn(id, text, ""); }
+        // code: Windows' own number for the reason (wlanapi's WLAN_REASON_CODE), the same in every language - the text is in the
+        // display language, so on a French PC a network out of range read as a failed sign-in
+        internal static bool NotSignIn(int id, string text, string code)
         {
             if (id != 8002) return false;
+            switch (code)
+            {
+                case "163842": case "163851": case "229396": return true;   /* not visible, not available, no access point in sight */
+                case "229377": case "294929": return true;                  /* cancelled */
+            }
             string r = Reason(text); r = (r != "" ? r : text ?? "").ToLowerInvariant();   /* the reason alone when it has one - the rest names the SSID and the security type */
             if (Regex.IsMatch(r, @"eap|802\.1x|authenticat|credential|certificate|password|key exchange|4-way|rejected|denied")) return false;   /* sign-in words win */
             return Regex.IsMatch(r, @"not available|out of range|not in range|no longer available|cancel|by the user|was disconnected by");

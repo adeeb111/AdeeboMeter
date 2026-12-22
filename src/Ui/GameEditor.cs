@@ -27,13 +27,14 @@ namespace AdeeboMeter
         {
             g = game; isNew = asNew;
             Text = asNew ? AdeeboMeter.L.T("Add a game") : AdeeboMeter.L.T("Edit") + " " + game.Name; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
+            if (SelfTest.Running) Opacity = 0;   /* 21 Dec: a test run in the background put its pop-ups on the screen of the person at the PC */
             StartPosition = FormStartPosition.CenterParent; BackColor = Theme.Card; ForeColor = Theme.Ink; Font = Draw.fBody; KeyPreview = true;
             ClientSize = new Size(Sc(980), Sc(640)); Padding = new Padding(Sc(18)); Draw.FitOnShow(this, true);
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, BackColor = Theme.Card, WrapContents = true, Padding = new Padding(0, 0, 0, Sc(8)) };
             name = new RoundBox(Sc(300), Draw.fInput, "e.g. My game") { Label = L.T("Game name") }   /* i18n L-6: the label isn't translated by RoundBox, the cue is */; name.Box.Text = game.Name ?? ""; name.Box.MaxLength = 40;
             exe = new RoundBox(Sc(380), Draw.fInput, "optional - e.g. VALORANT-Win64-Shipping") { Label = L.T("Program that means it's running") }; exe.Box.Text = string.Join("; ", game.Exes); exe.Box.MaxLength = 200;
-            var pick = new PillButton("Pick from running programs...", PillButton.K.Chip) { Margin = new Padding(0, Sc(22), 0, 0) };
+            var pick = new PillButton("Pick from running programs...", PillButton.K.Chip) { Action = true, Margin = new Padding(0, Sc(22), 0, 0) };
             pick.Click += delegate { PickRunning(pick); };
             top.Controls.Add(name); top.Controls.Add(exe); top.Controls.Add(pick);
 
@@ -42,12 +43,12 @@ namespace AdeeboMeter
             err = new Label { Dock = DockStyle.Bottom, Height = Sc(40), ForeColor = Theme.LvText(2), BackColor = Theme.Card, Font = Draw.fSmall, Text = "" };
 
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, BackColor = Theme.Card, WrapContents = true, Padding = new Padding(0, Sc(8), 0, 0) };
-            var add = new PillButton("+ Add server", PillButton.K.Chip); add.Click += delegate { if (lines.Count < 12) AddLine(new GameServer { Name = "", Where = "", Host = "", Port = 0, Kind = "exact" }); };
-            var test = new PillButton("Test these now", PillButton.K.Chip); test.Click += delegate { TestAll(); };
-            var imp = new PillButton("Import...", PillButton.K.Chip); imp.Click += delegate { Import(); };
-            var expo = new PillButton("Export...", PillButton.K.Chip); expo.Click += delegate { Export(); };
-            var reset = new PillButton("Reset to defaults", PillButton.K.Chip) { Visible = !g.Custom && !asNew }; reset.Click += delegate { if (AskCard.Show(this, L.T("Put this game back to the servers it came with? Your changes to it are removed."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Games.Reset(g.Id); Saved = true; Close(); };   /* 19 Dec (T75-3): asked first - it can't be undone */
-            var cancel = new PillButton("Cancel", PillButton.K.Chip); cancel.Click += delegate { Close(); };
+            var add = new PillButton("+ Add server", PillButton.K.Chip) { Action = true }; add.Click += delegate { if (lines.Count < 12) AddLine(new GameServer { Name = "", Where = "", Host = "", Port = 0, Kind = "exact" }); };
+            var test = new PillButton("Test these now", PillButton.K.Chip) { Action = true }; test.Click += delegate { TestAll(); };
+            var imp = new PillButton("Import...", PillButton.K.Chip) { Action = true }; imp.Click += delegate { Import(); };
+            var expo = new PillButton("Export...", PillButton.K.Chip) { Action = true }; expo.Click += delegate { Export(); };
+            var reset = new PillButton("Reset to defaults", PillButton.K.Chip) { Action = true, Visible = !g.Custom && !asNew }; reset.Click += delegate { if (AskCard.Show(this, L.T("Put this game back to the servers it came with? Your changes to it are removed."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Games.Reset(g.Id); Saved = true; Close(); };   /* 19 Dec (T75-3): asked first - it can't be undone */
+            var cancel = new PillButton("Cancel", PillButton.K.Chip) { Action = true }; cancel.Click += delegate { Close(); };
             var save = new PillButton("Save", PillButton.K.Primary); save.Click += delegate { Save(); };
             foreach (var b in new Control[] { add, test, imp, expo, reset, cancel, save }) { b.Margin = new Padding(0, 0, Sc(8), 0); bottom.Controls.Add(b); }
             var note = new Label { Dock = DockStyle.Bottom, Height = Sc(36), Font = Draw.fSmall, ForeColor = Theme.Muted, BackColor = Theme.Card, Text = AdeeboMeter.L.T("Auto tries a ping first and times a TCP connection when the server ignores ping. Host names are looked up fresh each time, so they follow a game's IP changes. At most 12 servers per game; ") + GamePing.MaxServers + " are watched at once." };
@@ -71,7 +72,7 @@ namespace AdeeboMeter
             l.Port = new RoundBox(Sc(70), Draw.fBody, "port") { Location = new Point(Sc(752), Sc(4)), Visible = s.Port > 0 }; l.Port.Box.Text = s.Port > 0 ? s.Port.ToString(CultureInfo.InvariantCulture) : ""; l.Port.Box.MaxLength = 5;
             l.How.SelectedIndexChanged += delegate { l.Port.Visible = l.How.SelectedIndex == 2; if (l.Port.Visible && l.Port.Box.Text == "") l.Port.Box.Text = "443"; };
             l.Result = new Label { Location = new Point(Sc(828), Sc(14)), AutoSize = true, Font = Draw.fSmall, ForeColor = Theme.Muted, BackColor = Theme.Card };
-            l.Remove = new PillButton("✕", PillButton.K.Chip) { Location = new Point(Sc(884), Sc(6)), AccessibleName = "Remove this server" };
+            l.Remove = new PillButton("✕", PillButton.K.Chip) { Action = true, Location = new Point(Sc(884), Sc(6)), AccessibleName = "Remove this server" };
             l.Remove.Click += delegate { lines.Remove(l); list.Controls.Remove(row); row.Dispose(); };
             l.Host.Tag = s.Kind + "|" + s.Host;   /* the kind, and the host it was loaded with (bug-hunt M-6) */
             row.Controls.AddRange(new Control[] { l.Name, l.Where, l.Host, l.How, l.Port, l.Result, l.Remove });

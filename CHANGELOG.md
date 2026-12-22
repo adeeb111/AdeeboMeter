@@ -4,21 +4,38 @@ Facts only: what each version reads, shows and checks. Created by Adeeb Khan.
 
 ## 1.1.9 (not released yet)
 
-A drive you can see into, a week you can look back on, and an app that doesn't hang.
+Your PC. Your network. Human-readable. Agent-ready. Your apps, your security and your graphics card get their own pages, history builds itself quietly, and checks can run on their own.
 
 ### New
+- My Apps (its own section): All apps lists every installed app with its install, data, cache and logs, last use, internet use and CPU. Passport is one app on one page: publisher and signature, hours used, memory, crashes, disk, internet data, camera and microphone use, start-up. Start-up lists what starts with Windows, who signed it and what is new. Nothing is changed.
+- My Security (its own section): Overview, Connections, Privacy (camera, microphone and location this week), Checkup and World. It notices a new start-up item, a changed proxy or hosts file, an app waiting for connections, an app whose signature changed, a much larger upload than usual and Wi-Fi that got less secure. These go into History, never a pop-up. Settings > Watch my security turns it off. World's threat snapshot is off until you turn it on.
+- AI & Agents: each AI app or agent on the PC with every process it started, its CPU, memory, graphics memory and connections, its sessions and crashes, and what it costs from the plan and power price you type. Reading token counts from Claude Code and Codex logs is off until you turn it on.
+- GPU and Hardware (My PC): graphics card use per program, memory, and on NVIDIA cards temperature, power and clocks; the processor, memory sticks, disks, board and screens against what they are rated for, and what holds the PC back in one line.
+- Find out why: one diagnosis that weighs the network, processor, memory, disk, graphics card, drivers and hardware errors together, and says how sure it is, what is less likely and what couldn't be read.
+- History keeps itself: every event is marked major or minor, problems close together become one incident with a recording from 5 minutes before to 5 minutes after, and there is a daily summary. It also keeps app sessions, part swaps and wear, each network's normal and your provider's line quality per day. How long, how big and which kinds are in Settings > History & data; Pause recording stops it for an hour or until tomorrow.
+- Flow (Terminal, and Toolbox > My checks): build a check from steps and let it run by hand, on a schedule or on an event such as the internet dropping or a lag spike. 11 ready-made flows, a limit on how often an event may run one, and every result kept 90 days or 200 MB. A flow that runs by itself uses only steps that change nothing.
+- Data by app (My Internet): what each app used, from Windows' own counts, with an optional 30-day limit per app that History mentions at 80% and 100%.
+- Pages ready before you open them: once a day, while the PC is idle, AdeeboMeter reads this PC for 5 minutes at most. Pages open with that answer and its age; Check again reads it live.
+- Ask (pilot): a small chat window for questions about this PC, from the top bar or the tray. It runs on this PC and sends nothing. Settings > General turns it off.
+- Lab > Walk my home: walk with a laptop and see which rooms have weak Wi-Fi.
+- Six more PC checks (full speed, weak charger, what woke this PC, headset in calls, camera and microphone use, browser extensions) and one for slow AI on this PC. 254 tools in all.
+- Easy to read text: Atkinson Hyperlegible, a type made for tired or weak eyes, in Settings > Text.
+- For AI assistants: history, incidents, before and after, the graphics card, hardware, app passports and flows can be asked over MCP, from the Terminal (`am`) or with `AdeeboMeter.exe --tool`. Off until you turn it on.
 - My storage (My PC): what fills a drive, as a map you click into, and where space can come back - Downloads, the Recycle Bin, temp files, big files untouched for 6 months, and each app's install, cache and data. It deletes nothing and says what it can't see.
 - Weekly drive check: each local drive is walked once a week while the PC is idle and plugged in (one slow thread in Windows' background mode, paused while you use the PC, play, or the CPU or disk is busy), or at once with Scan now. A walk that stops goes on later from where it stopped. It never opens a file's contents, never goes inside a folder that's only in the cloud, and skips cloud drive letters. Settings > Background checks turns it off.
 - From the checks: when a drive fills up (a chart and a date), what grew since the last check, cloud folders (only in the cloud vs kept on this PC), probable leftovers of removed apps (unchanged for 60 days; Open folder or Not a leftover), the biggest folders, code folders and games and virtual disks. My apps reads every drive's check and marks apps that grew; Home shows a line when a drive is nearly full or filling within 3 months; Ctrl+K answers "what's eating my disk?"; What's happened gets a line per check.
-- My apps (My PC): every installed app with its install (exact), data, cache and logs, sortable and searchable. Open one to see who signed it, whether it's running (memory, CPU), whether it starts with Windows and its crashes in 30 days. Sizes come from My storage's scan; nothing is changed.
-- My storage adds how old your files are, and counts games, virtual machines and code by what they're for. The apps moved to their own page.
+- My storage adds how old your files are, and counts games, virtual machines and code by what they're for. The apps moved to My Apps.
 - History > What's happened: this PC and network's last 7 days - every notification as it was shown (and the ones Windows held back, with why), network events, restarts and who asked for them, updates installed, drives getting full. It replaces What changed; the same thing again within 3 hours folds into one line.
 - Ctrl+K answers a question in English ("why is my internet slow?") from the live numbers and the normal for this network, and opens the checks that fit. Another language gets one plain line saying it only understands English.
 - AI assistants: Settings > General > Home network for assistants (off) - until it's on, checks an assistant starts can't reach this PC or your home network.
 - `--soak <minutes>` walks every page and writes a leak verdict; an hourly line in the log watches handles, GDI, threads and memory.
 - Terminal at work: `allow <folder>` lets you write beside your files (asked once), `where` shows what's readable and writable and how Windows paths map, `peek` shows matches with line numbers, `redact` masks passwords and keys for sharing. A copied prompt or a placeholder is caught before it runs; a missing file lists close names; Tab quotes names with spaces. Output is coloured by what it is, grep's matches stand out, and each command's lines are numbered on the right.
+- Terminal: `gpustat`, `hwinfo`, `diagnose`, `capture`, `replay` (an incident's recording) and `worldoutages`.
 
 ### Changed
+- Security and Connections moved from My PC to My Security, and Security is now called Checkup. The Wi-Fi walk test moved to Lab.
+- No more pop-ups, except the broker and kick-off reminders you set. Everything else is recorded, with a mark on the tray icon for a major event.
+- The corner widget opens once for a problem that lasts 20 seconds, for a minute, then stays folded for at least 15 minutes.
 - Network story moved from History to My Internet.
 
 ### Fixed
@@ -28,6 +45,9 @@ A drive you can see into, a week you can look back on, and an app that doesn't h
 - Investigate's deadlines compared local time with UTC.
 - Verdicts never read green on something unchecked: PC Care's Security needs its own check, a check that just failed shows, "All fine" and Home's PC line need the areas checked, Ask says "can't call it fine" when the router, names or loss aren't measured. Secrets in environment values are hidden by their shape, a settings import asks before turning on downloads or Terminal write folders, a Yes to an assistant after it was turned down does nothing, and Ctrl+K shows Ask and Investigate rows.
 - The well-dry hunt's Mediums: checks that couldn't run are said instead of reading fine (What's wrong?, My PC is slow, the full checkup, the hotel, market and go-live checks, the Wi-Fi score, the VPN check, the ISP report, the health check, the security and DNS honesty rows on SERVFAIL); Ask understands "not slow" and judges steady numbers; assistants' quick questions no longer wait behind a long check, and a busy window never adds a pin later; My storage finds moved Known Folders, removable drives, another disk on the same letter, and what PC Care would really clear from Temp; Delete all saved history also forgets usage, normal and devices; a clock set back or forward no longer stalls saves or deletes history; settings imports ask before a view or preset turns checks back on.
+- Something that wasn't measured is grey and says so, everywhere: dots, gauges, tiles, banners and the phone. A refused connection or an unresolved name is no longer counted as loss.
+- Calculators, on the PC and on the phone page: bits and bytes read the same way everywhere, one strict reader for numbers and prices, "1 day a year" and "1 TB per quarter" read by their period, several fees add up, and long tons, dBW, 16x16 and 80+80 MHz are understood or refused by name.
+- Website: the phone page's calculators match the PC, the Microsoft Store button shows in French, Spanish, Arabic and Bengali, and tables and long links no longer run off a phone's screen.
 - My storage: hard links counted once, sparse and compressed files at their size on disk, long paths.
 
 ## 1.1.8 (2026-12-06)

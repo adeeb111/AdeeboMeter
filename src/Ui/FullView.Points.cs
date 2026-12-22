@@ -42,12 +42,12 @@ namespace AdeeboMeter
             pointsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             pointsCanvas = new DB { Name = "pointsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             pointsCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPoints(e.Graphics); }; Wire(pointsCanvas);
-            var top = new Panel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Card, Padding = new Padding(Sc(24), Sc(12), Sc(24), Sc(4)) };
+            var top = new Panel { Dock = DockStyle.Top, Height = Sc(56), BackColor = Theme.Card, Padding = new Padding(Sc(24), Sc(12), Sc(24), Sc(8)) };
             pointsSearch = new RoundBox(Sc(420), Draw.fInput, "Find a feature... mtr, dns, wifi, certificate") { Dock = DockStyle.Left };
             pointsSearch.Box.TextChanged += delegate { pointsCanvas.AutoScrollPosition = Point.Empty; pointsCanvas.Invalidate(); };
             pointsSearch.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; var f = PtFiltered().FirstOrDefault(); if (f != null) f.Go(); } };
             top.Controls.Add(pointsSearch);
-            pointsPage.Controls.Add(pointsCanvas); pointsPage.Controls.Add(top);
+            pointsPage.Controls.Add(pointsCanvas); pointsPage.Controls.Add(top); pointsPage.Controls.Add(HeadStrip("star", "Points"));
             return pointsPage;
         }
 
@@ -136,7 +136,7 @@ namespace AdeeboMeter
                 if (awardCode == "" && b[1] == HallOfFame.Form) continue;
                 var sz = g.MeasureString(L.T(b[0]), Draw.fBodyB); var r = new RectangleF(bx, y + 86 * S, sz.Width + 4 * S, 26 * S);
                 g.DrawString(L.T(b[0]), Draw.fBodyB, blue, bx, y + 88 * S); string url = b[1];
-                Act(pointsCanvas, r, delegate { if (url == HallOfFame.Form) SendCard(); else if (url != "") Crash.OpenUrl(url); else try { Program.Explorer("/select,\"" + awardFile + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("award card: " + e.Message); } });
+                ActNamed(pointsCanvas, r, delegate { if (url == HallOfFame.Form) SendCard(); else if (url != "") Crash.OpenUrl(url); else try { Program.Explorer("/select,\"" + awardFile + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("award card: " + e.Message); } }, L.T(b[0]));
                 bx += sz.Width + 28 * S;
             }
             return box.Bottom + 18 * S;
@@ -296,8 +296,8 @@ namespace AdeeboMeter
                     {
                         // the award card: make it, then send it to the Hall of Fame
                         string mk = L.T(awardFile == "" ? "Make my award card" : "Make it again"); var ms = g.MeasureString(mk, Draw.fBodyB); var mr = new RectangleF(card.Right - ms.Width - 46 * S, y + 16 * S, ms.Width + 28 * S, 34 * S);
-                        Theme.Fill(g, mr, 17 * S, Theme.Amber); using (var wb = new SolidBrush(Color.White)) g.DrawString(mk, Draw.fBodyB, wb, mr.X + 14 * S, mr.Y + (34 * S - ms.Height) / 2);
-                        Act(pointsCanvas, mr, delegate { MakeAwardCard(); });
+                        Theme.Fill(g, mr, Kit.RBtn * S, Theme.Amber); using (var wb = new SolidBrush(Theme.OnColor(Theme.Amber))) g.DrawString(mk, Draw.fBodyB, wb, mr.X + 14 * S, mr.Y + (34 * S - ms.Height) / 2);
+                        ActNamed(pointsCanvas, mr, delegate { MakeAwardCard(); }, mk);
                     }
                     if (!Cfg.Points) g.DrawString(L.T("Earning is off (Settings › Points) - your points are kept."), Draw.fSmall, sub, x + 18 * S, y + 46 * S);
                     else
@@ -333,7 +333,7 @@ namespace AdeeboMeter
                         g.DrawString(got + " / " + pa.Keys.Length + (fin ? "" : "  · +10"), Draw.fTiny, fin ? green : muted, pb.Right + 10 * S, pb.Y - 4 * S);
                         // Go: the first step not done yet
                         var nextKey = pa.Keys.FirstOrDefault(k2 => !Points.Me.Has(k2)); PtItem nx;
-                        if (nextKey != null && byKey.TryGetValue(nextKey, out nx)) { var go = nx.Go; Act(pointsCanvas, pc, delegate { go(); }); }
+                        if (nextKey != null && byKey.TryGetValue(nextKey, out nx)) { var go = nx.Go; ActNamed(pointsCanvas, pc, delegate { go(); }, L.T(pa.Title) + " " + got + " / " + pa.Keys.Length); }
                     }
                     y += (w >= 700 * S ? 84 * S : Paths.Length * 96 * S) + 22 * S;
                 }
@@ -358,7 +358,7 @@ namespace AdeeboMeter
                             string pts = it.Value == 0 ? L.T("no points") : (has ? "✓ " : "") + "+" + it.Value + (it.Replay ? (rep ? "  ·  " + L.T("replay") + " ✓" : "  ·  " + L.T("replay") + " +" + Points.ReplayPts) : "")   /* L-167 */;
                             g.DrawString(pts, Draw.fSmall, it.Value == 0 ? muted : has ? green : ink, ptsX, y + 7 * S);
                             g.DrawString(L.T("Go") + " ›", Draw.fBodyB, blue, x + w - 34 * S, y + 5 * S);
-                            var go = it.Go; Act(pointsCanvas, rr, delegate { go(); });
+                            var go = it.Go; ActNamed(pointsCanvas, rr, delegate { go(); }, it.Title + " " + pts);
                             g.DrawLine(line, x, y + rh, x + w, y + rh);
                         }
                         y += rh;

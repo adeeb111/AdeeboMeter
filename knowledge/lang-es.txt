@@ -1195,7 +1195,7 @@ Pick an app above, or type a site, and I'll walk its traffic from this PC out to
 The app and the port it uses	La app y el puerto que usa
 Your Wi-Fi or cable, the router and your provider	Tu Wi-Fi o cable, el router y tu proveedor
 How many networks it crosses and who answers at the end	Cuántas redes cruza y quién responde al final
-Know what's wrong. Show anyone.	Detecta el problema. Muéstralo.
+Your PC. Your network. Human-readable. Agent-ready.	Tu PC. Tu red. Claro para ti. Listo para agentes de IA.
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	Vista previa: queda texto en inglés. Reinicia AdeeboMeter para aplicar el idioma en toda la app.
 A few seconds.	Unos segundos.
 CERTIFICATE	CERTIFICADO
@@ -8065,6 +8065,11 @@ AI & Agents	IA y agentes
 AI	IA
 Agents: ask readiness before a big job.	Agentes: pregunten readiness antes de un trabajo grande.
 Found on this PC	Encontrado en este PC
+Not measured	Sin medir
+every {0} min	cada {0} min
+every {0} s	cada {0} s
+ON for 	Activado durante 
+Tune it	Ajustarlo
 Free for heavy work	Libre para trabajo pesado
 GPU memory free	Memoria de GPU libre
 In a call	En una llamada
@@ -8786,3 +8791,5 @@ open at {0}	abierta a las {0}
 {0} connections · {1} open at {2}	{0} conexiones · {1} abiertas a las {2}
 Can't save the history - trying again each minute	No se puede guardar el historial - se reintenta cada minuto
 Couldn't put this passport together just now. Check again tries once more.	No se pudo preparar este pasaporte ahora mismo. Comprobar de nuevo lo intenta otra vez.
+Enough speed for 4K. The way to your router wasn't measured.	Velocidad suficiente para 4K. No se midió el camino hasta tu router.
+Just enough for 4K, with little to spare.	Justo lo suficiente para 4K, con poco margen.

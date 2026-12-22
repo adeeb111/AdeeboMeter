@@ -151,7 +151,7 @@ namespace AdeeboMeter
                         var ms = g.MeasureString(mem, Draw.fBodyB); g.DrawString(mem, Draw.fBodyB, ink, x + w - 64 * S - ms.Width, y + 12 * S);
                         var cs = g.MeasureString(cpu, Draw.fBodyB); g.DrawString(cpu, Draw.fBodyB, sub, x + w - cs.Width, y + 12 * S);
                         g.DrawLine(line, x, y + rh - 1, x + w, y + rh - 1);
-                        var captured = a; Act(procList, rr, delegate { SelectProc(captured); });
+                        var captured = a; ActNamed(procList, rr, delegate { SelectProc(captured); }, a.Name + "  " + mem + "  " + cpu);
                         y += rh;
                     }
                 }
@@ -171,8 +171,8 @@ namespace AdeeboMeter
                 var mz = g.MeasureString(mh, Draw.fTiny); var cz = g.MeasureString(ch, Draw.fTiny);
                 float mx = x + w - 64 * S - mz.Width, cx = x + w - cz.Width;
                 g.DrawString(mh, Draw.fTiny, procByCpu ? muted : on, mx, 9 * S); g.DrawString(ch, Draw.fTiny, procByCpu ? on : muted, cx, 9 * S);
-                Act(procHead, new RectangleF(mx - 6 * S, 0, mz.Width + 12 * S, hh), delegate { procByCpu = false; procHead.Invalidate(); procList.Invalidate(); });
-                Act(procHead, new RectangleF(cx - 6 * S, 0, cz.Width + 12 * S, hh), delegate { procByCpu = true; procHead.Invalidate(); procList.Invalidate(); });
+                ActNamed(procHead, new RectangleF(mx - 6 * S, 0, mz.Width + 12 * S, hh), delegate { procByCpu = false; procHead.Invalidate(); procList.Invalidate(); }, mh);
+                ActNamed(procHead, new RectangleF(cx - 6 * S, 0, cz.Width + 12 * S, hh), delegate { procByCpu = true; procHead.Invalidate(); procList.Invalidate(); }, ch);
             }
         }
         void PaintProcInfo(Graphics g)

@@ -123,6 +123,7 @@ namespace AdeeboMeter
                     } while (!res.EndOfMessage);
                     Got(sb.ToString());
                 }
+                if (St != State.Ended) End("connection lost");   /* gaps4: a socket that dropped without a goodbye left the phone shown as linked for up to 30 minutes */
             }
             catch (Exception e)
             {
@@ -266,7 +267,9 @@ namespace AdeeboMeter
         void Tick()
         {
             if (Interlocked.CompareExchange(ref ticking, 1, 0) != 0) return;
-            try { TickOnce(); } finally { Interlocked.Exchange(ref ticking, 0); }
+            try { TickOnce(); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote tick: " + e.Message); }   /* gaps4: this is a timer thread - one bad reading ended the whole app */
+            finally { Interlocked.Exchange(ref ticking, 0); }
         }
         void TickOnce()
         {

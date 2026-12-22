@@ -148,8 +148,8 @@ namespace AdeeboMeter
         public static void Tick(Monitor m)
         {
             if (!Cfg.AgentWatch) { if (!now.Off) { Flush(); now = new Now { Off = true }; System.Threading.Interlocked.Increment(ref Ver); } return; }
-            if (busy || Report.Active || DateTime.UtcNow < next) return;
-            next = DateTime.UtcNow.AddSeconds(PageOpen ? 5 : 60); busy = true;
+            if (busy || Report.Active || Clock.Mono < next) return;
+            next = Clock.Mono.AddSeconds(PageOpen ? 5 : 60); busy = true;
             Task.Factory.StartNew(() =>
             {
                 try { Read(m); }
@@ -164,6 +164,9 @@ namespace AdeeboMeter
             var procs = Snapshot();
             bool any = procs.Any(p => { string n = p.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? p.Name.Substring(0, p.Name.Length - 4) : p.Name; return Hosts.Contains(n) || Defs.Any(d => d.Exes.Any(e => string.Equals(e, n, StringComparison.OrdinalIgnoreCase))); });
             var t = DateTime.Now; var nw = new Now { At = t };
+            // the PC's own numbers with or without an agent running (gaps4: with none, a PC at 100% was "free for heavy work")
+            var ms = new Native.MEMORYSTATUSEX(); if (Native.GlobalMemoryStatusEx(ms)) { nw.RamMb = ms.ullTotalPhys / 1048576.0; nw.MemPct = 100.0 * (ms.ullTotalPhys - ms.ullAvailPhys) / Math.Max(1, ms.ullTotalPhys); }
+            if (m != null) nw.CpuAll = m.Cpu.Last;
             if (any)
             {
                 // start times: for the candidates (agent programs, node, python) and, below, the families they lead
@@ -190,8 +193,6 @@ namespace AdeeboMeter
         {
             var gsn = GpuNow.Fresh(70); var gpuMem = gsn == null || !gsn.Real ? null : gsn.PidMem; var gpuPct = gsn == null || !gsn.Real || !gsn.Full ? null : gsn.PidBusy;   /* 21 Dec review: a light reading has no busy figures - not 0% */ var card = AppTrack.GpuCard();   /* 21 Dec: the one GPU reader */ nw.GpuUsedMb = card[0]; nw.GpuTotalMb = card[1];
             if (gpuPct != null) nw.GpuPctAll = Math.Min(100, gpuPct.Values.Sum());
-            var ms = new Native.MEMORYSTATUSEX(); if (Native.GlobalMemoryStatusEx(ms)) { nw.RamMb = ms.ullTotalPhys / 1048576.0; nw.MemPct = 100.0 * (ms.ullTotalPhys - ms.ullAvailPhys) / Math.Max(1, ms.ullTotalPhys); }
-            if (m != null) nw.CpuAll = m.Cpu.Last;
             List<Conn> conns = null; try { conns = Tables.Tcp(false, new Dictionary<int, string>()); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             int cores = Math.Max(1, Environment.ProcessorCount); var born = procs.GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.First().Born); var names = Names(groups);
             foreach (var g in groups)
@@ -266,7 +267,7 @@ namespace AdeeboMeter
                 if (fresh) open[g.RootKey] = s = new S { Agent = def.Name, Name = a.Name, Start = t, Last = t, Net = Brain.NetLabel ?? "", RootKey = g.RootKey };
             }
             if (paused != null) Write(paused, "paused");
-            double secs = fresh ? 0 : (t - s.Last).TotalSeconds;
+            double secs = fresh ? 0 : Math.Max(0, (t - s.Last).TotalSeconds);   /* gaps4: the clock going back never takes minutes away */
             s.Last = t; s.Samples++; s.CpuSum += a.Cpu; s.CpuMax = Math.Max(s.CpuMax, a.Cpu); s.MemMax = Math.Max(s.MemMax, a.MemMb); s.GpuMax = Math.Max(s.GpuMax, a.GpuMb); s.Name = a.Name; s.Truncated |= g.Truncated;
             s.WriteMb += a.WriteMb; s.ProcsMax = Math.Max(s.ProcsMax, a.Procs); s.ConnsMax = Math.Max(s.ConnsMax, a.Conns); s.Wh += WhOf(a, secs);
             foreach (var key in g.Keys) if (s.Keys.Count < 4000) s.Keys.Add(key);
@@ -346,8 +347,9 @@ namespace AdeeboMeter
             foreach (var a in nw.List.Where(x => !double.IsNaN(x.OnCpuPct) && x.OnCpuPct >= 20)) a.Problems.Add(Math.Round(a.OnCpuPct) + "% of the model on the CPU (slower)");
             var busy = nw.List.Where(a => a.Cpu >= 30 || a.GpuPct >= 40).ToList();
             if (busy.Count >= 2) foreach (var a in busy) a.Problems.Add("sharing the PC with " + string.Join(", ", busy.Where(b => b != a).Select(b => b.Name)));
-            lock (k) foreach (var a in nw.List) { List<DateTime> l; if (crashes.TryGetValue(a.Agent, out l) && l.Count > 0) a.Problems.Add("crashed " + l.Count + "x in the last hour"); }
+            lock (k) foreach (var a in nw.List) { List<DateTime> l; int n; if (crashes.TryGetValue(a.Agent, out l) && (n = LastHour(l, DateTime.Now)) > 0) a.Problems.Add("crashed " + n + "x in the last hour"); }
         }
+        internal static int LastHour(List<DateTime> l, DateTime now) { return l.Count(x => Math.Abs((now - x).TotalHours) <= 1); }   /* gaps4: old crashes only left the list at the next crash */
         static readonly HashSet<string> said = new HashSet<string>();
         static void Once(string key, string text, int lv) { lock (k) { if (!said.Add(key)) return; if (said.Count > 500) said.Clear(); } Say(text, lv); }
         static void Say(string text, int lv) { if (Testing) { TestSaid.Add(text); return; } try { Notes.Log("agents", lv, text, "", "ai"); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
@@ -360,7 +362,7 @@ namespace AdeeboMeter
         static void Api(Def def, S s)
         {
             if (Testing) { Probes++; return; }
-            lock (k) { DateTime at; if (apiAt.TryGetValue(def.Api, out at) && (DateTime.UtcNow - at).TotalMinutes < 5) return; apiAt[def.Api] = DateTime.UtcNow; }
+            lock (k) { DateTime at; if (apiAt.TryGetValue(def.Api, out at) && Clock.Since(at).TotalMinutes < 5) return; apiAt[def.Api] = DateTime.UtcNow; }
             Task.Factory.StartNew(() => { double ms = Handshake(def.Api); lock (k) { if (double.IsNaN(ms)) s.ApiFails++; else { s.ApiSum += ms; s.ApiN++; } } });
         }
         internal static double Handshake(string host)
@@ -428,6 +430,7 @@ namespace AdeeboMeter
     {
         public sealed class D { public double Minutes, Wh, TokIn, TokOut, TokCached; }
         static readonly object k = new object(); static Dictionary<string, D> today = new Dictionary<string, D>(); static DateTime day = DateTime.Today; static DateTime savedAt = DateTime.MinValue; static bool loaded;
+        static readonly object fk = new object();   /* gaps4: one reader or writer of the month's file at a time (the agents' thread and the tokens' thread both save); taken after k, never before it */
         internal static bool Testing;
         static string FileOf(DateTime d) { return Path.Combine(Ledger.Dir, "aidays-" + d.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"); }
         public static void Add(string agent, double minutes, double wh) { Add(agent, minutes, wh, 0, 0, 0, DateTime.Today); }
@@ -439,53 +442,67 @@ namespace AdeeboMeter
                 if (d.Date != day) { if (d.Date < day) { Past(agent, d.Date, minutes, wh, tin, tout, tcached); return; } Save(); today = new Dictionary<string, D>(); day = d.Date; }
                 D x; if (!today.TryGetValue(agent, out x)) today[agent] = x = new D(); x.Minutes += minutes; x.Wh += wh; x.TokIn += tin; x.TokOut += tout; x.TokCached += tcached;
             }
-            if ((DateTime.UtcNow - savedAt).TotalMinutes >= 10) Save();
+            if (Clock.Since(savedAt).TotalMinutes >= 10) Save();
         }
         // a past day (tokens read late): added into that day's lines
         static void Past(string agent, DateTime d, double minutes, double wh, double tin, double tout, double tc)
         {
             if (Testing || !Cfg.History) return;
-            var all = ReadFile(d); var key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); var row = all.FirstOrDefault(r => r[0] == key && r[1] == agent);
+            lock (fk)
+            {
+            var all = ReadFile(d); if (all == null) { Program.Log("ai days: the month's file is in use - a late line wasn't added"); return; }
+            var key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); var row = all.FirstOrDefault(r => r[0] == key && r[1] == agent);
             if (row == null) { row = new[] { key, agent, "0", "0", "0", "0", "0" }; all.Add(row); }
             Func<int, double, string> P = (i, v) => { double o; double.TryParse(row[i], NumberStyles.Float, CultureInfo.InvariantCulture, out o); return (o + v).ToString("0.##", CultureInfo.InvariantCulture); };
             row[2] = P(2, minutes); row[3] = P(3, wh); row[4] = P(4, tin); row[5] = P(5, tout); row[6] = P(6, tc);
             WriteFile(d, all);
+            }
         }
         static void Load()
         {
-            if (loaded) return; loaded = true; if (Testing) return;
+            if (loaded) return; if (Testing) { loaded = true; return; }
+            List<string[]> kept; lock (fk) kept = ReadFile(day); if (kept == null) return; loaded = true;   /* couldn't be read: tried again at the next look, and nothing is saved over it before then */
             var key = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            foreach (var r in ReadFile(day).Where(r => r[0] == key)) { Func<int, double> P = i => { double v; return double.TryParse(r[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }; today[r[1]] = new D { Minutes = P(2), Wh = P(3), TokIn = P(4), TokOut = P(5), TokCached = P(6) }; }
+            foreach (var r in kept.Where(r => r[0] == key)) { Func<int, double> P = i => { double v; return double.TryParse(r[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }; D x; if (!today.TryGetValue(r[1], out x)) today[r[1]] = x = new D(); x.Minutes += P(2); x.Wh += P(3); x.TokIn += P(4); x.TokOut += P(5); x.TokCached += P(6); }
         }
         public static void Save()
         {
-            Dictionary<string, D> copy; DateTime d; lock (k) { copy = today.ToDictionary(x => x.Key, x => new D { Minutes = x.Value.Minutes, Wh = x.Value.Wh, TokIn = x.Value.TokIn, TokOut = x.Value.TokOut, TokCached = x.Value.TokCached }); d = day; savedAt = DateTime.UtcNow; }
+            Dictionary<string, D> copy; DateTime d; lock (k) { Load(); if (!loaded) return; copy = today.ToDictionary(x => x.Key, x => new D { Minutes = x.Value.Minutes, Wh = x.Value.Wh, TokIn = x.Value.TokIn, TokOut = x.Value.TokOut, TokCached = x.Value.TokCached }); d = day; savedAt = DateTime.UtcNow; }
             if (Testing || !Cfg.History || copy.Count == 0) return;
             try
             {
-                var key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); var all = ReadFile(d).Where(r => r[0] != key).ToList();
+                var key = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); 
+                lock (fk)
+                {
+                var was = ReadFile(d); if (was == null) { Program.Log("ai days: the month's file is in use - saved next time"); return; }   /* gaps4: read as empty, the whole month was written over with today alone */
+                var all = was.Where(r => r[0] != key).ToList();
                 foreach (var x in copy) all.Add(new[] { key, x.Key, x.Value.Minutes.ToString("0.#", CultureInfo.InvariantCulture), x.Value.Wh.ToString("0.##", CultureInfo.InvariantCulture), x.Value.TokIn.ToString("0", CultureInfo.InvariantCulture), x.Value.TokOut.ToString("0", CultureInfo.InvariantCulture), x.Value.TokCached.ToString("0", CultureInfo.InvariantCulture) });
                 WriteFile(d, all);
+                }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ai days: " + e.Message); }
         }
-        static List<string[]> ReadFile(DateTime d) { var f = FileOf(d); var l = new List<string[]>(); try { if (File.Exists(f)) foreach (var s in File.ReadAllLines(f)) { var c = s.Split(','); if (c.Length >= 7) l.Add(c); } } catch (IOException) { } return l; }
+        static List<string[]> ReadFile(DateTime d) { var f = FileOf(d); var l = new List<string[]>(); try { if (File.Exists(f)) foreach (var s in File.ReadAllLines(f)) { var c = s.Split(','); if (c.Length >= 7) l.Add(c); } } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } return l; }   /* null: it's there but couldn't be read */
         static void WriteFile(DateTime d, List<string[]> all) { try { Directory.CreateDirectory(Ledger.Dir); File.WriteAllLines(FileOf(d), all.OrderBy(r => r[0], StringComparer.Ordinal).ThenBy(r => r[1], StringComparer.Ordinal).Select(r => string.Join(",", r.Select(x => x.Replace(',', ' '))))); } catch (IOException e) { Program.Log("ai days: " + e.Message); } }
         // per day and agent from a date on (today's from memory)
         public static List<Tuple<DateTime, string, D>> Since(DateTime from)
         {
             var r = new List<Tuple<DateTime, string, D>>();
             for (var m = new DateTime(from.Year, from.Month, 1); m <= DateTime.Today; m = m.AddMonths(1))
-                foreach (var c in ReadFile(m))
+            {
+                List<string[]> file; lock (fk) file = ReadFile(m); if (file == null) continue;
+                foreach (var c in file)
                 {
                     DateTime d; if (!DateTime.TryParseExact(c[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d < from.Date || d == DateTime.Today) continue;
                     Func<int, double> P = i => { double v; return double.TryParse(c[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; };
                     r.Add(Tuple.Create(d, c[1], new D { Minutes = P(2), Wh = P(3), TokIn = P(4), TokOut = P(5), TokCached = P(6) }));
                 }
+            }
             lock (k) { Load(); if (day == DateTime.Today) foreach (var x in today) r.Add(Tuple.Create(day, x.Key, new D { Minutes = x.Value.Minutes, Wh = x.Value.Wh, TokIn = x.Value.TokIn, TokOut = x.Value.TokOut, TokCached = x.Value.TokCached })); }
             return r;
         }
-        internal static void ResetForTest() { lock (k) { today = new Dictionary<string, D>(); day = DateTime.Today; loaded = true; } }
+        internal static void ResetForTest() { ResetForTest(false); }
+        internal static void ResetForTest(bool fromDisk) { lock (k) { today = new Dictionary<string, D>(); day = DateTime.Today; loaded = !fromDisk; } }
     }
 
     // money: the plans you pay for (a month each) and power at your price; all in your own currency

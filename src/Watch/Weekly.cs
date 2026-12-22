@@ -84,10 +84,11 @@ namespace AdeeboMeter
             if (games.Count > 0)
             {
                 var p = new Part { Id = "game", Title = "Gaming" };
-                var minutes = games.GroupBy(g => g.T).Where(mm => mm.Any(g => !double.IsNaN(g.Loss) || !double.IsNaN(g.P95))).ToList(); int rough = 0;   /* T12-18: only minutes that measured something are watched */
+                var played = Played(games); var bad = new HashSet<GameHistory.Row>(Rough(played));
+                var minutes = played.GroupBy(g => g.T).Where(mm => mm.Any(g => !double.IsNaN(g.Loss) || !double.IsNaN(g.P95))).ToList(); int rough = 0;   /* T12-18: only minutes that measured something are watched */
                 foreach (var mm in minutes)
                 {
-                    if (!mm.Any(g => g.Loss >= 2 || g.P95 > 150)) continue;
+                    if (!mm.Any(bad.Contains)) continue;
                     rough++; double gw = mm.Select(g => g.Gw).Where(v => !double.IsNaN(v)).DefaultIfEmpty(double.NaN).Max();
                     p.Blame[double.IsNaN(gw) ? "unsure" : gw > 80 ? "home" : "provider"]++;
                 }
@@ -104,6 +105,37 @@ namespace AdeeboMeter
             else if (total == 0) r.Head = L.T(r.Parts.Any(p => p.Lv == 3) ? "Nothing you did hit a problem - though some of it wasn't measured." : r.Parts.Any(p => p.Id == "net") ? "Apart from the outages below, everything you did ran smooth." : "A smooth week - nothing you did hit a problem.");
             else r.Head = string.Format(L.T(top.Value * 2 > total ? "Most of this week's trouble: {0} ({1} of {2})" : "This week's trouble, biggest share: {0} ({1} of {2})"), BlameWord(top.Key, "the services' own servers"), top.Value, total);
             return r;
+        }
+        // 21 Dec: the history also holds a slow survey of every region of a game, all over the world. A week is judged on the
+        // server really played on (30 probes or more in a minute), else on the game's nearest one - never on a far region nobody uses.
+        internal static List<GameHistory.Row> Played(List<GameHistory.Row> rows)
+        {
+            var l = new List<GameHistory.Row>();
+            foreach (var g in rows.GroupBy(x => x.Game))
+            {
+                var used = new HashSet<string>(g.Where(x => x.Samples >= 30 && !double.IsNaN(x.Avg)).Select(x => x.Server));
+                if (used.Count > 0) { l.AddRange(g.Where(x => used.Contains(x.Server))); continue; }
+                var near = g.GroupBy(x => x.Server).Select(s => new { S = s, Ms = Ring.Middle(s.Where(x => !double.IsNaN(x.Avg)).Select(x => x.Avg).ToArray()) }).Where(x => !double.IsNaN(x.Ms)).OrderBy(x => x.Ms).FirstOrDefault();
+                if (near != null) l.AddRange(near.S);
+            }
+            return l;
+        }
+        // rough: a 95th-percentile ping over 150 ms and well over that server's own usual, or 2% loss or more that is not one
+        // single lost probe (a slow pace sends as little as one a minute: two lost, in this minute or the ones beside it, count)
+        internal static List<GameHistory.Row> Rough(List<GameHistory.Row> rows)
+        {
+            var l = new List<GameHistory.Row>(); Func<GameHistory.Row, double> lost = x => double.IsNaN(x.Loss) ? 0 : x.Loss * x.Samples / 100;
+            foreach (var s in rows.GroupBy(x => x.Game + "|" + x.Server))
+            {
+                var o = s.OrderBy(x => x.T).ToList(); double usual = Ring.Middle(o.Where(x => !double.IsNaN(x.Avg)).Select(x => x.Avg).ToArray());
+                double limit = Math.Max(150, double.IsNaN(usual) ? 0 : usual + 100);
+                for (int i = 0; i < o.Count; i++)
+                {
+                    double n = lost(o[i]); if (n > 0 && i > 0 && (o[i].T - o[i - 1].T).TotalMinutes <= 5) n += lost(o[i - 1]); if (n > 0 && i + 1 < o.Count && (o[i + 1].T - o[i].T).TotalMinutes <= 5) n += lost(o[i + 1]);
+                    if (o[i].P95 > limit || (o[i].Loss >= 2 && n >= 1.5)) l.Add(o[i]);
+                }
+            }
+            return l;
         }
         public static string TopBlame(Report r) { int total = r.Blame.Values.Sum(); return total == 0 ? null : r.Blame.OrderByDescending(kv => kv.Value).First().Key; }
         // "Your Wi-Fi" -> "your Wi-Fi" (only the first letter: Wi-Fi and PC keep their capitals)
@@ -135,7 +167,7 @@ namespace AdeeboMeter
             if (Cfg.History && Games.Monitored().Count > 0)
             {
                 var rows = new List<GameHistory.Row>(); for (int i = 0; i < days; i++) rows.AddRange(GameHistory.Read(DateTime.Today.AddDays(-i), null));
-                foreach (var grp in rows.Where(g => (g.Loss >= 2 || g.P95 > 150) && !double.IsNaN(g.Gw) && g.Gw <= 80).GroupBy(g => g.Game + "|" + g.T.ToString("yyyyMMddHH", CultureInfo.InvariantCulture)))
+                foreach (var grp in Rough(Played(rows)).Where(g => !double.IsNaN(g.Gw) && g.Gw <= 80).GroupBy(g => g.Game + "|" + g.T.ToString("yyyyMMddHH", CultureInfo.InvariantCulture)))
                 {
                     var f = grp.OrderBy(g => g.T).First(); int n = grp.Select(g => g.T).Distinct().Count();
                     l.Add(new Evidence { T = f.T, What = "Gaming " + GameName(f.Game), Text = n + (n == 1 ? " rough minute" : " rough minutes") + " on " + f.Server + " · worst " + grp.Max(g => double.IsNaN(g.P95) ? 0 : g.P95).ToString("0", CultureInfo.InvariantCulture) + " ms, loss up to " + grp.Max(g => double.IsNaN(g.Loss) ? 0 : g.Loss).ToString("0.#", CultureInfo.InvariantCulture) + "% · router " + grp.Max(g => g.Gw).ToString("0", CultureInfo.InvariantCulture) + " ms" });

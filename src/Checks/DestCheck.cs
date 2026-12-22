@@ -196,7 +196,7 @@ namespace AdeeboMeter
             if (resp == null) kind = 2;
             r.AddCard("SIGN-IN PAGE (CAPTIVE PORTAL)", new List<string[]> {
                 PortalAsked,
-                new[] { "Result", kind == 0 ? "none - internet is open" : kind == 1 ? "found" + (where != "" ? ": " + where : "") : "can't tell - " + (why != "" ? why : "odd answer"), kind == 1 ? "2" : "0" } });
+                new[] { "Result", kind == 0 ? "none - internet is open" : kind == 1 ? "found" + (where != "" ? ": " + where : "") : "can't tell - " + (why != "" ? why : "odd answer"), kind == 1 ? "2" : kind == 0 ? "0" : "3" } });
             if (kind == 1)
                 r.Verdict = Voice.Red("Found the real culprit: a Wi-Fi sign-in page is holding everything hostage" + (where != "" ? " (" + where + ")" : "") + ". Open a browser, sign in or accept the terms, then check again.",
                                     "Captive portal detected" + (where != "" ? " (" + where + ")" : "") + ". Sign in through a browser, then retry.");
@@ -240,19 +240,19 @@ namespace AdeeboMeter
             r.Running = 0; changed();
 
             // 1. DNS (real lookup, skipping the cache)
-            var addrs = new List<IPAddress>(); IPAddress lit; string dnsSrv; bool vpn; lock (m.L) { dnsSrv = m.DnsServer; vpn = m.VpnUp; }
+            var addrs = new List<IPAddress>(); int rc4 = 0; IPAddress lit; string dnsSrv; bool vpn; lock (m.L) { dnsSrv = m.DnsServer; vpn = m.VpnUp; }
             if (IPAddress.TryParse(host, out lit)) { addrs.Add(lit); step(0, 0, "IP given"); }
             else
             {
                 // hunt-5: A and AAAA asked at the same time, as a browser does - two healthy 200 ms answers are 200 ms, not a "slow" 400
                 var sw = Stopwatch.StartNew(); var six = new List<IPAddress>(); var t6 = new System.Threading.Thread(() => { try { QueryAll(host, 28, six); } catch (Exception e6) { if (e6 is OutOfMemoryException) throw; } }) { IsBackground = true }; t6.Start();
-                int rc4 = QueryAll(host, 1, addrs); if (t6.Join(12000)) addrs.AddRange(six); double ms = sw.Elapsed.TotalMilliseconds; r.DnsMs = ms;
+                rc4 = QueryAll(host, 1, addrs); if (t6.Join(12000)) addrs.AddRange(six); if (addrs.Count > 0) { var fit = Resolve.Allowed(host, addrs.ToArray()); if (fit.Length == 0) rc4 = 9003; if (Resolve.Guarded(host)) addrs = fit.ToList(); } double ms = sw.Elapsed.TotalMilliseconds; r.DnsMs = ms;
                 if (addrs.Count == 0)
                 {
                     step(0, 2, rc4 == 9003 ? "no such name" : rc4 == 1460 ? "timed out" : "the lookup failed (Windows error " + rc4 + ")");   /* review r2: never a bare number */
                     r.AddCard("DNS", new List<string[]> { new[] { "Server", (dnsSrv != "" ? dnsSrv : "system default") + (vpn ? " (VPN)" : "") }, new[] { "Answer", rc4 == 9003 ? "NXDOMAIN - no such name" : "error " + rc4, "2" } });
                     skipRest(1);
-                    CompareDns(r, host, new List<string>(), m);
+                    CompareDns(r, host, new List<string>(), m, rc4);
                     bool filtered = r.Findings != null && r.Findings.Any(f => f[1] == "2");
                     if (filtered) { Finish(r, 2, Voice.Red("Your DNS says " + host + " doesn't exist - but a public resolver finds it. A DNS filter (AdGuard, a company filter or the VPN's DNS) is blocking this name.", "Blocked by your DNS: the name resolves on a public resolver.")); changed(); return; }
                     Finish(r, 2, rc4 == 9003 ? Voice.Red("Can't even find its address, boss - the DNS server says that name doesn't exist. Typo, or an internal name that needs the VPN?", "DNS says the name does not exist. Check the spelling, or connect the VPN for internal names.")
@@ -265,7 +265,7 @@ namespace AdeeboMeter
                 r.AddCard("DNS", dc);
             }
             var target = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? addrs[0];
-            if (!IPAddress.TryParse(host, out lit)) CompareDns(r, host, addrs.Where(a => a.AddressFamily == AddressFamily.InterNetwork).Select(a => a.ToString()).ToList(), m);
+            if (!IPAddress.TryParse(host, out lit)) CompareDns(r, host, addrs.Where(a => a.AddressFamily == AddressFamily.InterNetwork).Select(a => a.ToString()).ToList(), m, rc4);
 
             // 2. Route: which adapter the OS would use (a UDP "connect" sends nothing)
             string via = "?"; bool viaVpn = false; string localIp = "";
@@ -284,10 +284,10 @@ namespace AdeeboMeter
             r.AddCard("ROUTE", new List<string[]> { new[] { "Leaves via", via + (viaVpn ? " (VPN)" : "") }, new[] { "Local address", localIp }, new[] { "Proxy (browsers)", ProxyInfo() } });
 
             // 3. Ping
-            int ok = 0; double sum = 0;
-            for (int i = 0; i < 4 && DateTime.UtcNow < deadline; i++) { double t = Monitor.PingMs(target.ToString()); if (!double.IsNaN(t)) { ok++; sum += t; } }
+            int ok = 0, sent = 0; double sum = 0;
+            for (int i = 0; i < 4 && DateTime.UtcNow < deadline; i++) { sent++; double t = Monitor.PingMs(target.ToString()); if (!double.IsNaN(t)) { ok++; sum += t; } }
             bool icmp = ok > 0;
-            step(2, icmp ? (ok < 4 ? 1 : 0) : 3, icmp ? (sum / ok).ToString("0", CultureInfo.CurrentCulture) + " ms · " + ((4 - ok) * 25) + "%" : "no reply");
+            step(2, icmp ? (ok < sent ? 1 : 0) : 3, icmp ? (sum / ok).ToString("0", CultureInfo.CurrentCulture) + " ms · " + ((sent - ok) * 100 / sent) + "%" : "no reply");
 
             // 4. TCP connect
             Socket sock = null; string tcpErr = ""; double tcpMs = 0, tcpFailMs = 0; Stopwatch tcpSw = null;
@@ -350,11 +350,11 @@ namespace AdeeboMeter
                         r.AddCard("TLS CERTIFICATE", new List<string[]> {
                             new[] { "Name", Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 32) },
                             new[] { "Issuer", Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, true), 32), tlsUntrusted ? "2" : "0" },
-                            new[] { "Expires", DateTime.Now > cert.NotAfter ? CertChain.ExpiredAgo(cert.NotAfter, DateTime.Now) : "in " + days + (days == 1 ? " day" : " days"), days < 14 ? "2" : "0" },
+                            new[] { "Expires", DateTime.Now > cert.NotAfter ? CertChain.ExpiredAgo(cert.NotAfter, DateTime.Now) : "in " + CertChain.Until(cert.NotAfter - DateTime.Now), DateTime.Now > cert.NotAfter ? "2" : days < 14 ? "1" : "0" },
                             new[] { "Version", tlsUntrusted ? "not completed" : proto },
                             new[] { "Trusted by Windows", tlsUntrusted ? "no - " + errs : "yes", tlsUntrusted ? "2" : "0" },
                             new[] { "Encryption", tlsUntrusted ? "-" : string.Join(" · ", CertChain.PartsFrom(ssl, cert, proto).Select(p => p[1]).Where(p => p != "-")) },
-                            new[] { "Inspected on the way", r.Inspected == "" && !inspSure ? "can't tell - the chain doesn't reach a root this PC knows" : r.Inspected == "" ? "no - straight to the server" :   /* 19 Dec (T4-5) */ Voice.P("yes - your company inspects HTTPS (" + Draw.Trunc(r.Inspected, 20) + "). Not a fault.", "yes - by " + Draw.Trunc(r.Inspected, 26) + " (a company proxy)"), r.Inspected == "" ? "0" : "1" } });
+                            new[] { "Inspected on the way", r.Inspected == "" && !inspSure ? "can't tell - the chain doesn't reach a root this PC knows" : r.Inspected == "" ? "no - straight to the server" :   /* 19 Dec (T4-5) */ Voice.P("yes - your company inspects HTTPS (" + Draw.Trunc(r.Inspected, 20) + "). Not a fault.", "yes - by " + Draw.Trunc(r.Inspected, 26) + " (a company proxy)"), r.Inspected != "" ? "1" : inspSure ? "0" : "3" } });
                     // a certificate out of its dates: is it the site, or this PC's clock? (one HEAD to Windows' own test page)
                     if (cert != null && (DateTime.Now > cert.NotAfter || DateTime.Now < cert.NotBefore))
                     {
@@ -383,6 +383,7 @@ namespace AdeeboMeter
             if (!webPort && tls && stream != Stream.Null) step(5, 3, "not a web port - no HTTP asked");
             if (webPort && stream != Stream.Null && stream.CanWrite)
             {
+                using (new Toolkit.Cutoff(sock, 10000, null))   /* an answer dripped inside TLS renewed the 6 s with every byte */
                 try
                 {
                     var req = Encoding.ASCII.GetBytes("HEAD / HTTP/1.1\r\nHost: " + (host.Contains(":") ? "[" + host + "]" : host) + "\r\nUser-Agent: AdeeboMeter\r\nConnection: close\r\n\r\n");
@@ -452,7 +453,7 @@ namespace AdeeboMeter
                 step(6, mtu < 0 ? 3 : mtu < 1500 && tlsStalled ? 2 : mtu < 1492 ? 1 : 0,   /* 1492 is PPPoE's normal size, not a finding */ mtu < 0 ? "unknown - no don't-fragment ping got an answer (blocked on the way)" : mtu.ToString(CultureInfo.CurrentCulture));
                 r.AddCard("PATH MTU", new List<string[]> { new[] { "Largest that passes", mtu < 0 ? "unknown (don't-fragment pings blocked)" : mtu + " bytes" + (mtu == 1492 ? " (PPPoE - normal)" : ""), mtu < 0 ? "3" : mtu < 1492 ? "1" : "0" }, new[] { "Your adapter sends", lmtu > 0 ? lmtu + " bytes" : "?" }, MtuMethod });
             }
-            else step(6, 3, icmp ? "IPv6" : "ICMP blocked");
+            else step(6, 3, target.AddressFamily == AddressFamily.InterNetworkV6 ? "IPv6" : icmp ? "skipped" : "ICMP blocked");
 
             // 8. Path: MTR-style, 3 rounds per hop, all hops at once (~3 s)
             var hopIps = new List<string>();
@@ -557,8 +558,10 @@ namespace AdeeboMeter
         }
         public static string Kind(string ip)
         {
-            IPAddress a; if (ip == null || !IPAddress.TryParse(ip, out a) || a.AddressFamily != AddressFamily.InterNetwork) return "public";
+            IPAddress a; if (ip == null || !IPAddress.TryParse(ip, out a)) return "public";
+            if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
             var b = a.GetAddressBytes();
+            if (b.Length == 16) return (b[0] & 0xFE) == 0xFC ? "private" : a.IsIPv6LinkLocal ? "linklocal" : "public";   /* fc00::/7 is a home or company network's own range */
             if (b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168)) return "private";
             if (b[0] == 100 && b[1] >= 64 && b[1] <= 127) return "cgnat";
             if (b[0] == 169 && b[1] == 254) return "linklocal";
@@ -586,7 +589,9 @@ namespace AdeeboMeter
         // "blocked" answers (0.0.0.0, 127.x, NXDOMAIN while the public resolver finds it) mean a filter is in the way.
         // It sends the name you typed to a public resolver - so an IT policy that turns online lookups off turns this off too,
         // and the card says where the name went.
-        static void CompareDns(DestResult r, string host, List<string> mine, Monitor m)
+        // "your DNS blocks it" needs an answer from your DNS: a lookup that timed out or failed (1460, SERVFAIL...) blocked nothing
+        internal static bool DnsSaidNo(int rc) { return rc == 0 || rc == 9003 || rc == 9501; }   /* no error, no such name, no records of this kind */
+        static void CompareDns(DestResult r, string host, List<string> mine, Monitor m, int rc)
         {
             // IT turned online lookups off: the name stays inside - the second opinion is your own DNS server, asked directly
             // (past Windows' cache and the hosts file): it still shows a stale cache, a hosts-file entry or a VPN name rule
@@ -608,11 +613,11 @@ namespace AdeeboMeter
             if (err != "") { r.AddCard("DNS SECOND OPINION", new List<string[]> { Row("Public resolver", "couldn't ask (" + err + ") - the network may only allow its own DNS") }); return; }
             bool pubNx = pub.Count == 1 && pub[0] == "NXDOMAIN"; var pubIps = pub.Where(x => x != "NXDOMAIN").ToList();
             bool blocked = mine.Count > 0 && mine.All(ip => ip == "0.0.0.0" || ip.StartsWith("127.", StringComparison.Ordinal)) && pubIps.Count > 0;
-            bool missing = mine.Count == 0 && pubIps.Count > 0;
+            bool missing = mine.Count == 0 && pubIps.Count > 0 && DnsSaidNo(rc), silent = mine.Count == 0 && pubIps.Count > 0 && !missing;
             bool same = mine.Intersect(pubIps).Any();
             bool v6only = mine.Count == 0 && pubIps.Count == 0 && !pubNx;   /* only IPv6 addresses (AAAA): this second opinion compares IPv4 answers */
-            string verdict = v6only ? "no IPv4 address on either side - an IPv6-only name, nothing to compare" : blocked || missing ? "your DNS blocks this name" : pubNx && mine.Count == 0 ? "no DNS knows this name - check the spelling" : pubNx ? "public DNS doesn't know it (internal name?) - nothing to compare" : same ? "same answer - nothing fishy" : "different answer (usually a nearby CDN server)";
-            r.AddCard("DNS SECOND OPINION", new List<string[]> { Row("Public resolver (1.1.1.1)", pubNx ? "no such name" : string.Join(", ", pubIps.Take(3))), Row("Verdict", verdict, v6only ? "3" : blocked || missing || (pubNx && mine.Count == 0) ? "2" : pubNx ? "3" : same ? "0" : "1") });   /* 17 Dec (T12-23): "no such name" is never green */
+            string verdict = v6only ? "no IPv4 address on either side - an IPv6-only name, nothing to compare" : silent ? "your DNS didn't answer; a public resolver knows the name - it's your DNS server, not the site" : blocked || missing ? "your DNS blocks this name" : pubNx && mine.Count == 0 ? "no DNS knows this name - check the spelling" : pubNx ? "public DNS doesn't know it (internal name?) - nothing to compare" : same ? "same answer - nothing fishy" : "different answer (usually a nearby CDN server)";
+            r.AddCard("DNS SECOND OPINION", new List<string[]> { Row("Public resolver (1.1.1.1)", pubNx ? "no such name" : string.Join(", ", pubIps.Take(3))), Row("Verdict", verdict, v6only ? "3" : blocked || missing || (pubNx && mine.Count == 0) ? "2" : silent ? "1" : pubNx ? "3" : same ? "0" : "1") });   /* 17 Dec (T12-23): "no such name" is never green */
             var f = r.Findings ?? new List<string[]>();
             if (blocked || missing) f.Add(Row("Your DNS answered " + (missing ? "'no such name'" : string.Join(", ", mine.Take(2))) + ", but a public resolver finds " + string.Join(", ", pubIps.Take(2)) + ". Something is filtering names - a DNS blocker (like AdGuard), a corporate filter, or the VPN's DNS.", "2"));
             else if (!same && !pubNx && mine.Count > 0) f.Add(Row("Your DNS and a public resolver gave different addresses. That's normal for big sites (each DNS gets a nearby server). If the TLS check below passes, the answer is genuine - certificates can't be faked that easily.", "-1"));
@@ -670,7 +675,7 @@ namespace AdeeboMeter
             else if (localPrivate && !viaVpn) find.Add(new[] { "NAT: your router swaps your private address (" + localIp + ") for its public one on the way out. Normal for home and office networks.", "0" });
             if (sawCgnat) find.Add(Row("Carrier-grade NAT: your provider shares one public address between many customers (100.64.x.x hops). Outgoing traffic is fine; nobody can reach you directly.", "1"));
             if (mtu > 0 && mtu < 1500)
-                find.Add(new[] { mtu == 1492 ? "Packet size 1492: a PPPoE link (typical for DSL / fibre logins) - 8 bytes of wrapping." : mtu >= 1400 ? "Packet size " + mtu + ": something on the path wraps your traffic (VPN, tunnel or LTE / satellite link)." : "Packet size " + mtu + ": several layers of tunnels on the path - big packets get split or dropped.", "1" });
+                find.Add(new[] { mtu == 1492 ? "Packet size 1492: a PPPoE link (typical for DSL / fibre logins) - 8 bytes of wrapping." : mtu >= 1400 ? "Packet size " + mtu + ": something on the path wraps your traffic (VPN, tunnel or LTE / satellite link)." : "Packet size " + mtu + ": several layers of tunnels on the path - big packets get split or dropped.", mtu == 1492 ? "-1" : "1" });
             if (multi != null && multi.Count > 0)
             {
                 var hs = multi.Where(h => h <= upto + 1).OrderBy(h => h).ToList();

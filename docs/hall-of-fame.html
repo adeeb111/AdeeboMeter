@@ -50,7 +50,7 @@ h3{font-size:18px;margin:18px 0 6px}
 .winner a{color:#FCD34D;font-size:13.5px;position:relative;z-index:1;overflow-wrap:anywhere;word-break:break-word}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--sub)}
 .count{color:var(--muted);font-size:14px;margin-bottom:12px}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}@media(max-width:480px){th,td{overflow-wrap:anywhere;hyphens:auto}}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;font-weight:600;color:var(--sub);background:var(--soft)}
 tr:last-child td{border-bottom:none}
@@ -186,10 +186,10 @@ footer a{color:inherit}
     <li><b>Share it anywhere you like</b> - LinkedIn, X, a group chat. It's your picture.</li>
     <li><b>Send it.</b> Easiest: press <b>Send it to the Hall of Fame</b> in AdeeboMeter, right under your card. Or fill in the four lines here - no account needed. The check runs straight away; if the code matches, you're on this page within a couple of minutes.
       <form id="hof" class="hof-form" onsubmit="return false" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:520px;margin-top:12px">
-        <input id="h-name" maxlength="40" placeholder="Name on the card" required>
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input id="h-points" maxlength="6" inputmode="numeric" placeholder="Points (e.g. 512)"><input id="h-date" maxlength="10" placeholder="Date (2026-11-12)"></div>
-        <input id="h-code" maxlength="30" placeholder="Claim code (ADB-XXXX-XXXX-XXXX-XXXX)">
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select id="h-where"><option value="">Show a profile link? (optional)</option><option>linkedin</option><option>x</option><option>instagram</option><option>bluesky</option></select><input id="h-handle" maxlength="40" placeholder="Your handle there (optional)"></div>
+        <input id="h-name" maxlength="40" placeholder="Name on the card" aria-label="Name on the card" required>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input id="h-points" maxlength="6" inputmode="numeric" placeholder="Points (e.g. 512)" aria-label="Points (e.g. 512)"><input id="h-date" maxlength="10" placeholder="Date (2026-11-12)" aria-label="Date (2026-11-12)"></div>
+        <input id="h-code" maxlength="30" placeholder="Claim code (ADB-XXXX-XXXX-XXXX-XXXX)" aria-label="Claim code (ADB-XXXX-XXXX-XXXX-XXXX)">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select id="h-where" aria-label="Show a profile link? (optional)"><option value="">Show a profile link? (optional)</option><option>linkedin</option><option>x</option><option>instagram</option><option>bluesky</option></select><input id="h-handle" maxlength="40" placeholder="Your handle there (optional)" aria-label="Your handle there (optional)"></div>
         <div class="cf-turnstile" data-sitekey="0x4AAAAAAGBNu5prAsMYOThg" data-callback="hofHuman"></div>
         <div class="cta" style="justify-content:flex-start"><button class="pill" id="h-send" type="button" disabled>Send my card</button> <a class="pill ghost" id="mail" href="#join">Or email it</a></div>
         <p class="sub" id="h-note" style="margin:0">Only your name (and a handle, if you add one) goes on this page.</p>

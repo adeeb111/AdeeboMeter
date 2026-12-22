@@ -29,7 +29,7 @@ for _code, _text in _split.items():
 extra.extend("/locale/" + c + ".js" for c in _all)
 # the English problem pages that have translations (their translations were kept, they weren't)
 extra.extend("/" + p.name for p in sorted((DOCS / "fr").glob("*.html")) if (DOCS / p.name).exists())
-extra.extend("/" + name for name in ("adeeboshell.html", "adeebolab-guide.html", "shell.html", "get.html"))   # QA site ML-3: the download page too
+extra.extend("/" + name for name in ("adeeboshell.html", "adeebolab-guide.html", "shell.html", "get.html", "agents.html"))   # QA site ML-3: the download page too
 extra.append("/media/wifi-or-provider-poster.jpg")  # the small local poster, not the full MP4
 extra.extend(["/img/tile-isp.webp", "/img/tile-lab.webp"])  # the home page tiles' real pictures (28 Nov)
 extra.extend(["/hall-of-fame.json", "/img/poster.png", "/media/tour-poster.jpg", "/img/app/icon-512.png", "/img/app/maskable-512.png",

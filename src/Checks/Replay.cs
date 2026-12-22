@@ -85,10 +85,12 @@ namespace AdeeboMeter
                 // what went wrong (or right)
                 var offers = g.Where(d => d.Type == 2).ToList(); var servers = offers.Select(d => d.Server).Where(s => s != "").Distinct().ToList();
                 if (servers.Count > 1) findings.Add(R(2, "Two DHCP servers answered " + g.Key, string.Join(" and ", servers) + " both offered addresses", "One of them shouldn't be there: a second router, a hotspot or a VM host handing out addresses (a rogue DHCP server). The client takes whichever answers first - which is why it works sometimes and not others. DHCP snooping on the switch stops it.", "p"));
-                if (g.Any(d => d.Type == 1) && offers.Count == 0) findings.Add(R(capped ? Levels.Unknown : 2, "No offer for " + g.Key, g.Count(d => d.Type == 1) + " Discover(s), no answer" + (capped ? " in the part read (the first " + Pcap.MaxPackets.ToString("N0", CultureInfo.CurrentCulture) + " packets)" : ""), "No DHCP server heard it: the VLAN has no DHCP server, the relay (ip helper-address) is missing or wrong, the server's pool is full, or 802.1X hasn't let the port through yet.", "p"));
-                if (g.Any(d => d.Type == 6)) findings.Add(R(2, "Refused (NAK) " + g.Key, "the server said no to " + (g.LastOrDefault(d => d.Type == 3 && d.Requested != "") != null ? g.Last(d => d.Type == 3 && d.Requested != "").Requested : "the address asked for"), "Usually the PC asked for its old address on a different network (after moving, or a VLAN change) - it starts over with Discover, which is normal. Repeated NAKs mean two servers disagree about the same network.", "p"));
-                if (offers.Count > 0 && !g.Any(d => d.Type == 5) && !g.Any(d => d.Type == 6)) findings.Add(R(capped ? Levels.Unknown : 1, "No ACK for " + g.Key, "offered, but never confirmed" + (capped ? " in the part read" : ""), "The Request didn't reach the server, or its answer didn't come back - a relay that forwards one way only, or a firewall.", "p"));
-                var acks = g.Where(d => d.Type == 5).ToList();
+                var acks = g.Where(d => d.Type == 5 && d.Your != "0.0.0.0").ToList();   /* 21 Dec: an ACK with no address answers an Inform (a PC that already has one) - not a lease */
+                var ask = g.FirstOrDefault(d => d.Type == 1);
+                if (ask != null && offers.Count == 0 && !acks.Any(d => d.T >= ask.T) /* rapid commit: the ACK is the whole answer */) findings.Add(R(capped ? Levels.Unknown : 2, "No offer for " + g.Key, g.Count(d => d.Type == 1) + " Discover(s), no answer" + (capped ? " in the part read (the first " + Pcap.MaxPackets.ToString("N0", CultureInfo.CurrentCulture) + " packets)" : ""), "No DHCP server heard it: the VLAN has no DHCP server, the relay (ip helper-address) is missing or wrong, the server's pool is full, or 802.1X hasn't let the port through yet.", "p"));
+                var nak = g.LastOrDefault(d => d.Type == 6); var asked = nak == null ? null : g.LastOrDefault(d => d.Type == 3 && d.T <= nak.T);   /* 21 Dec: the request it refused, not the one that worked after it */
+                if (nak != null) findings.Add(R(2, "Refused (NAK) " + g.Key, "the server said no to " + (asked != null && asked.Requested != "" ? asked.Requested : "the address asked for"), "Usually the PC asked for its old address on a different network (after moving, or a VLAN change) - it starts over with Discover, which is normal. Repeated NAKs mean two servers disagree about the same network.", "p"));
+                if (offers.Count > 0 && acks.Count == 0 && !g.Any(d => d.Type == 6)) findings.Add(R(capped ? Levels.Unknown : 1, "No ACK for " + g.Key, "offered, but never confirmed" + (capped ? " in the part read" : ""), "The Request didn't reach the server, or its answer didn't come back - a relay that forwards one way only, or a firewall.", "p"));
                 if (acks.Count >= 2)
                 {
                     var a = acks[acks.Count - 2]; var b = acks[acks.Count - 1];
@@ -97,7 +99,7 @@ namespace AdeeboMeter
                     if (changed.Count > 0) findings.Add(R(1, "What changed between leases", string.Join(" · ", changed.Select(k => k == -1 ? "address " + a.Your + " > " + b.Your : OptName[k] + " " + Opt(a, k) + " > " + Opt(b, k))), "Compare a good and a bad lease: a different router or DNS server is the usual reason one works and the other doesn't.", "p"));
                 }
                 if (g.Any(d => d.Opt82)) findings.Add(R(3, "Option 82", "the relay added its own information (which switch port the client is on)", "Normal on enterprise networks - the server can use it to pick the pool.", "p"));
-                if (acks.Count > 0 && servers.Count <= 1 && !g.Any(d => d.Type == 6)) { var last = acks.Last(); findings.Add(R(0, "Lease for " + g.Key, last.Your + " from " + (last.Server != "" ? last.Server : "?") + " in " + T(last.T - g.Min(d => d.T)), "", "p")); }
+                if (acks.Count > 0 && servers.Count <= 1 && !g.Any(d => d.Type == 6)) { var last = acks.Last(); findings.Add(R(0, "Lease for " + g.Key, last.Your + " from " + (last.Server != "" ? last.Server : "?") + " in " + T(last.T - g.Where(d => d.Xid == last.Xid).Min(d => d.T)), "", "p")); }
             }
             rows.Insert(1, R(-1, "WHAT IT SHOWS", "", "", "p"));
             rows.InsertRange(2, findings);
@@ -219,9 +221,9 @@ namespace AdeeboMeter
                 {
                     int code = p[4], et = p.Length >= 9 ? p[8] : 0; string tn; if (!EapTypes.TryGetValue(et, out tn)) tn = "type " + et;
                     if (code == 1) { what = "Request · " + tn; if (et == 1) idReq++; else if (et != 3) method = tn; }
-                    else if (code == 2) { what = "Response · " + tn; pcAnswered = true; if (et == 1 && p.Length > 9) identity = Clean(Encoding.UTF8.GetString(p, 9, Math.Min(p.Length - 9, 64))); if (et == 3) nak = true; }
-                    else if (code == 3) { what = "SUCCESS"; success = true; }
-                    else if (code == 4) { what = "FAILURE"; failure = true; }
+                    else if (code == 2) { what = "Response · " + tn; pcAnswered = true; if (et == 1 && p.Length > 9) identity = Clean(Encoding.UTF8.GetString(p, 9, Math.Min(p.Length - 9, 64))); if (et == 3) nak = true; else if (et > 3) nak = false;   /* 21 Dec: it took the method offered after its NAK */ }
+                    else if (code == 3) { what = "SUCCESS"; success = true; failure = false; }   /* 21 Dec: the last answer counts - a retry that worked, or a re-check refused */
+                    else if (code == 4) { what = "FAILURE"; failure = true; success = false; }
                     else what = "EAP code " + code;
                     if (code == 2 && et == 1 && identity != "") what += " (" + identity + ")";
                 }

@@ -27,8 +27,8 @@ namespace AdeeboMeter
         public static bool Shown { get { return Found.Length > 0; } }
         public static void Tick()
         {
-            if (busy || DateTime.UtcNow < next || TestFound != null) return;
-            busy = true; next = DateTime.UtcNow.AddMinutes(30);
+            if (busy || Clock.Mono < next || TestFound != null) return;
+            busy = true; next = Clock.Mono.AddMinutes(30);
             Task.Factory.StartNew(() =>
             {
                 try

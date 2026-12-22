@@ -18,7 +18,7 @@ namespace AdeeboMeter
 {
     sealed partial class FullView
     {
-        Panel appsPage; DB appsCanvas; TextBox appsFind;
+        Panel appsPage; DB appsCanvas; TextBox appsFind; RoundBox appsFindBox;
         List<Storage.App> appsList; Storage.Scan appsScan; bool myAppsLoading;
         List<string> appsDrives = new List<string>();   /* 14 Dec: the drives whose checks gave the sizes (C: and D:...) */
         Dictionary<string, DriveCheck.History> appsHist = new Dictionary<string, DriveCheck.History>(StringComparer.OrdinalIgnoreCase); string appsSort = "total", appsOpen = ""; bool appsAll;
@@ -57,7 +57,6 @@ namespace AdeeboMeter
             return appsPage;
         }
 
-        [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr AppsCue(IntPtr h, int msg, IntPtr w, string l);
         static string SystemDrive() { return System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? ""; }
 
         // ---------- opening the page (1.1.9, 21 Dec): the soft run's kept list (PageKeep, "page:apps") at once - the installed
@@ -123,7 +122,7 @@ namespace AdeeboMeter
         }
         void AppsHidden()
         {
-            if (appsFind != null) appsFind.Visible = false;
+            if (appsFindBox != null) appsFindBox.Visible = false;
             appsIconAsked.Clear(); var ic = appsIcons; appsIcons = null; if (ic != null) foreach (var b in ic.Values) if (b != null) b.Dispose();   /* light: the pictures go with the page */
         }
         // each app's own icon (the file its uninstall entry names): asked for by the paint, for the rows on (or near) the screen,
@@ -454,7 +453,7 @@ namespace AdeeboMeter
             using (var rf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | dir, Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far })
             using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap | dir, Trimming = StringTrimming.EllipsisCharacter })
             {
-                if (list == null) { if (appsFind != null) appsFind.Visible = false; g.DrawString(L.T("Reading the list of installed apps..."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return y + 34 * S; }
+                if (list == null) { if (appsFindBox != null) appsFindBox.Visible = false; g.DrawString(L.T("Reading the list of installed apps..."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return y + 34 * S; }
 
                 // ---- the summary, and where the sizes come from
                 var shown = list.Where(a => a.Known > 0 || a.Install != "").ToList();
@@ -466,7 +465,7 @@ namespace AdeeboMeter
                 if (s == null)
                 {
                     string go = L.T("Scan in My storage"); float gw = g.MeasureString(go, Draw.fSmall).Width + 24 * S;
-                    var gb = AppsM(new RectangleF(x + w - gw, y, gw, 28 * S), x, w); Theme.Stroke(g, gb, 14 * S, Theme.Line2, 1); g.DrawString(go, Draw.fSmall, blue, gb, cf);
+                    var gb = AppsM(new RectangleF(x + w - gw, y, gw, 28 * S), x, w); Kit.Btn(g, gb, false); g.DrawString(go, Draw.fSmall, blue, gb, cf);
                     Act(appsCanvas, gb, delegate { tab = "storage"; ShowTab(); SyncNav(); }, go);
                 }
                 y += 54 * S;
@@ -475,7 +474,7 @@ namespace AdeeboMeter
                 float cx = x;
                 foreach (var so in AppsSorts)
                 {
-                    string lb = L.T(so[1]); float cw = g.MeasureString(lb, Draw.fSmall).Width + 24 * S; var chip = AppsM(new RectangleF(cx, y, cw, 28 * S), x, w); bool on = appsSort == so[0];
+                    string lb = L.T(so[1]); float cw = g.MeasureString(lb, Draw.fSmall).Width + 24 * S; if (cx > x && cx + cw > x + w) { cx = x; y += 34 * S; }   /* R119 pages: a narrow window - Name ran off the page, under the search box */ var chip = AppsM(new RectangleF(cx, y, cw, 28 * S), x, w); bool on = appsSort == so[0];
                     Theme.Fill(g, chip, 14 * S, on ? Kit.Soft("home") : Theme.Card); Theme.Stroke(g, chip, 14 * S, on ? Theme.BlueLine : Theme.Line2, 1);
                     g.DrawString(lb, Draw.fSmall, on ? ink : sub, chip, cf);
                     string id = so[0]; Act(appsCanvas, chip, delegate { appsSort = id; appsCanvas.Invalidate(); }, L.T("Sort by") + " " + lb);
@@ -483,29 +482,24 @@ namespace AdeeboMeter
                 }
                 if (appsFind == null)
                 {
-                    appsFind = new TextBox { Font = Draw.fInput, MaxLength = 80, BorderStyle = BorderStyle.None, AccessibleName = L.T("Find an app") };
+                    appsFindBox = new RoundBox((int)(200 * S), Draw.fInput, "Find an app"); appsFind = appsFindBox.Box; appsFind.MaxLength = 80;   /* the same field as every other page, with a hint that can be read in dark */
                     appsFind.TextChanged += delegate { appsAll = false; if (appsCanvas.AutoScrollPosition.Y != 0) appsCanvas.AutoScrollPosition = Point.Empty; appsCanvas.Invalidate(); };   /* QA-095: the first match in sight */
                     appsFind.KeyDown += (o, e) => { if (e.KeyCode == Keys.Escape && appsFind.Text != "") { e.SuppressKeyPress = true; e.Handled = true; appsFind.Text = ""; } };   /* Esc empties the box first */
-                    string cue = L.T("Find an app"); var box = appsFind;
-                    appsFind.HandleCreated += delegate { AppsCue(box.Handle, 0x1501, (IntPtr)1, cue); };   /* EM_SETCUEBANNER: the grey hint in the empty box */
-                    appsCanvas.Controls.Add(appsFind);
+                    appsCanvas.Controls.Add(appsFindBox);
                 }
                 var wantDir = rtl ? RightToLeft.Yes : RightToLeft.No; if (appsFind.RightToLeft != wantDir) appsFind.RightToLeft = wantDir;
-                // the search field: drawn like the chips beside it (rounded, a search glyph, a clear button), the real text box inside
+                // the search field, 36 high beside the 28 px chips; with text in it, a clear button after it
+                if (x + w - cx - 10 * S < 150 * S) { cx = x; y += 40 * S; }   /* no room beside the chips: a line of its own */
                 float fw = Math.Min(260 * S, Math.Max(150 * S, x + w - cx - 10 * S));
-                var field0 = new RectangleF(x + w - fw, y, fw, 28 * S); var field = AppsM(field0, x, w);
-                Theme.Fill(g, field, 14 * S, Theme.Soft); Theme.Stroke(g, field, 14 * S, appsFind.Focused ? Theme.BlueLine : Theme.Line2, 1);
-                Kit.Icon(g, "search", AppsM(new RectangleF(field0.X + 10 * S, field0.Y + 7 * S, 14 * S, 14 * S), x, w), Theme.Muted);
+                var field0 = new RectangleF(x + w - fw, y - 4 * S, fw, 36 * S);
                 bool hasText = appsFind.Text != "";
-                float tx = field0.X + 30 * S, tw = field0.Width - 30 * S - (hasText ? 28 * S : 12 * S);
-                var tbr = AppsM(new RectangleF(tx, field0.Y, tw, field0.Height), x, w);
-                var fb = new Rectangle((int)tbr.X, (int)(field0.Y + (field0.Height - appsFind.PreferredHeight) / 2 + sp.Y) + 1, (int)tw, appsFind.PreferredHeight);
-                if (appsFind.Bounds != fb) appsFind.Bounds = fb;
-                if (!appsFind.Visible) appsFind.Visible = true;
-                appsFind.BackColor = Theme.Soft; appsFind.ForeColor = Theme.Ink;
+                var tbr = AppsM(new RectangleF(field0.X, field0.Y, field0.Width - (hasText ? 30 * S : 0), field0.Height), x, w);
+                var fb = new Rectangle((int)tbr.X, (int)(tbr.Y + sp.Y), (int)tbr.Width, (int)tbr.Height);
+                if (appsFindBox.Bounds != fb) appsFindBox.Bounds = fb;
+                if (!appsFindBox.Visible) appsFindBox.Visible = true;
                 if (hasText)
                 {
-                    var xr = AppsM(new RectangleF(field0.Right - 26 * S, field0.Y + 4 * S, 20 * S, 20 * S), x, w);
+                    var xr = AppsM(new RectangleF(field0.Right - 22 * S, field0.Y + 8 * S, 20 * S, 20 * S), x, w);
                     using (var pen = new Pen(Theme.Muted, 1.6f * S)) { float c = 5 * S, mx = xr.X + xr.Width / 2, my = xr.Y + xr.Height / 2; g.DrawLine(pen, mx - c, my - c, mx + c, my + c); g.DrawLine(pen, mx - c, my + c, mx + c, my - c); }
                     Act(appsCanvas, xr, delegate { appsFind.Text = ""; appsFind.Focus(); }, L.T("Clear"));
                 }
@@ -652,7 +646,7 @@ namespace AdeeboMeter
             foreach (var b in btns)
             {
                 float bwid = g.MeasureString(b.Key, Draw.fSmall).Width + 22 * S; var bb = AppsM(new RectangleF(btx, y + 6 * S, bwid, 28 * S), x, w);
-                Theme.Fill(g, bb, 14 * S, Theme.Card); Theme.Stroke(g, bb, 14 * S, Theme.Line2, 1); g.DrawString(b.Key, Draw.fSmall, blue, bb, cf);
+                Kit.Btn(g, bb, false); g.DrawString(b.Key, Draw.fSmall, blue, bb, cf);
                 Act(appsCanvas, bb, b.Value, b.Key + " " + a.Name); btx += bwid + 8 * S;
             }
             return y + 46 * S;

@@ -269,6 +269,7 @@ namespace AdeeboMeter
             catch (Exception e) { Program.Log("single: " + e.Message); }
 
             Cost.Stop("start.rest", cs0);
+            Warm.Soon(() => !(M.Latest.Cpu < 50));   /* 21 Dec: the big window's first opening */
             if (Program.AskBenchRun) { var b = new System.Windows.Forms.Timer { Interval = 500 }; b.Tick += delegate { b.Stop(); b.Dispose(); AskBench.Run(M, marshal, Quit); }; b.Start(); }
             else if (Program.AskOpen) { var a = new System.Windows.Forms.Timer { Interval = 1500 }; a.Tick += delegate { a.Stop(); a.Dispose(); AskWindow.Show(M); }; a.Start(); }
             else if (Program.SoakMin > 0) { var go = new System.Windows.Forms.Timer { Interval = 3000 }; go.Tick += delegate { go.Stop(); go.Dispose(); StartSoak(); }; go.Start(); }
@@ -378,7 +379,7 @@ namespace AdeeboMeter
         }
         // a line that reads as a setting: a key this version knows (Cfg.Known holds every saved key, autostart/widget/serious/theme too)
         internal static bool SettingLine(string l) { int eq = l.IndexOf('='); return eq > 0 && Cfg.Known.Contains(l.Substring(0, eq)); }
-        bool settingsHeld; string heldBase;
+        bool settingsHeld; string heldBase, heldDisk;   /* heldDisk: the real file as this run left it, once it could be read */
         // 19 Dec PC review (T56-1 follow-up): held at start used to mean nothing was saved for the whole run. Now each save looks
         // at the file again; once it reads, the file on disk is the base and only what this run changed goes over it.
         void SaveSettings()
@@ -389,11 +390,14 @@ namespace AdeeboMeter
                 string text = SettingsText();
                 if (settingsHeld)
                 {
-                    bool kb; int st; string disk = SafeFile.Load(settingsPath, SettingLine, out kb, out st);
+                    bool kb = true; int st = 0; string disk = heldDisk ?? SafeFile.Load(settingsPath, SettingLine, out kb, out st);
                     if (st == SafeFile.Locked && disk == null) { Program.Log("settings: not saved yet - the file is still held by another program; tried again at the next change"); return; }
                     if (heldBase == null) { Program.Log("settings: not saved - the file couldn't be read at start"); return; }   /* before the start is done: what's a change isn't known yet */
-                    text = MergeHeld(disk ?? "", heldBase, text); setKeepBak = kb;
-                    if (disk != null) { settingsHeld = false; heldBase = null; }   /* 20 Dec: read once, the file is ours again - every later save writes it whole (a setting put back to its start value was never saved) */
+                    /* 21 Dec: merged for the whole run - this run's memory still holds the defaults, so a second save written whole
+                       wiped every real setting. Each save is compared with the one before it, so a setting put back to its start
+                       value (20 Dec) is saved too */
+                    string mine = text; text = MergeHeld(disk ?? "", heldBase, mine); if (heldDisk == null) setKeepBak = kb;
+                    heldDisk = text; heldBase = mine;
                 }
                 /* review r3 (perf): the text is made here (fast); the write - flushed to disk with the last good copy kept as .bak - happens on a
                    worker a moment later, so a click never waits on the disk or a virus scanner. Clicks in a row are one write; quitting writes at once */
@@ -402,20 +406,24 @@ namespace AdeeboMeter
             }
             catch (Exception e) { Program.Log("settings: " + e.Message); }
         }
-        // the file's own lines stay; a key whose value differs from what this run started with is this run's change and wins
+        // the file's own lines stay; a key whose value differs from what this run started with is this run's change and wins.
+        // "pin" comes once per saved destination (at most 5): the ones added or removed in this run, the file's others stay
         internal static string MergeHeld(string disk, string startedWith, string now)
         {
-            Func<string, Dictionary<string, string>> map = t => { var d = new Dictionary<string, string>(); foreach (var l in (t ?? "").Split('\n')) { string x = l.TrimEnd('\r'); int eq = x.IndexOf('='); if (eq > 0) d[x.Substring(0, eq)] = x.Substring(eq + 1); } return d; };
+            Func<string, Dictionary<string, string>> map = t => { var d = new Dictionary<string, string>(); foreach (var l in (t ?? "").Split('\n')) { string x = l.TrimEnd('\r'); int eq = x.IndexOf('='); if (eq > 0 && !x.StartsWith("pin=", StringComparison.Ordinal)) d[x.Substring(0, eq)] = x.Substring(eq + 1); } return d; };
+            Func<string, List<string>> pins = t => (t ?? "").Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.StartsWith("pin=", StringComparison.Ordinal)).ToList();
+            var pinsWas = pins(startedWith); var pinsNow = pins(now); var pinsOut = pins(disk).Where(l => !pinsWas.Contains(l) || pinsNow.Contains(l)).Concat(pinsNow.Where(l => !pinsWas.Contains(l))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var b = map(startedWith); var changed = new Dictionary<string, string>();
             foreach (var kv in map(now)) { string v; if (!b.TryGetValue(kv.Key, out v) || v != kv.Value) changed[kv.Key] = kv.Value; }
             var outL = new List<string>(); var done = new HashSet<string>();
             foreach (var l in (disk ?? "").Split('\n'))
             {
-                string x = l.TrimEnd('\r'); if (x.Length == 0) continue; int eq = x.IndexOf('=');
+                string x = l.TrimEnd('\r'); if (x.Length == 0 || x.StartsWith("pin=", StringComparison.Ordinal)) continue; int eq = x.IndexOf('=');
                 string k = eq > 0 ? x.Substring(0, eq) : null, v;
                 if (k != null && changed.TryGetValue(k, out v)) { if (done.Add(k)) outL.Add(k + "=" + v); } else outL.Add(x);
             }
             foreach (var kv in changed) if (!done.Contains(kv.Key)) outL.Add(kv.Key + "=" + kv.Value);
+            outL.AddRange(pinsOut.Skip(Math.Max(0, pinsOut.Count - 5)));
             return string.Join("\r\n", outL) + "\r\n";
         }
         string SettingsText()
@@ -437,8 +445,10 @@ namespace AdeeboMeter
                         if (Program.WriteDirLost())   /* T5-5: the folder went away mid-run - write to AppData instead of losing it */
                         {
                             settingsPath = Path.Combine(Program.WriteDir, "AdeeboMeter.settings");
-                            try { SafeFile.WriteKeep(settingsPath, t, false); } catch (Exception e2) { if (e2 is OutOfMemoryException) throw; Program.Log("settings: " + e2.Message); }
+                            try { SafeFile.WriteKeep(settingsPath, t, false); continue; } catch (Exception e2) { if (e2 is OutOfMemoryException) throw; Program.Log("settings: " + e2.Message); }
                         }
+                        /* 21 Dec: not written (a scanner or a sync tool holds the file, the disk is full): kept for the next change or the quit, not dropped */
+                        lock (setLock) { if (setPending == null) { setPending = t; setBusy = false; return; } }
                     }
                 }
         }
@@ -641,7 +651,7 @@ namespace AdeeboMeter
                 // a new window opens on the screen under the pointer, drawn at that screen's scale; a rebuild keeps the old window's
                 // screen (QA 28 Nov: the pointer's screen made a window on another screen rebuild itself every second)
                 Draw.ViewBase = viewBase > 0 ? viewBase : Native.ScaleAt(Cursor.Position, Draw.Base);
-                full = new FullView(appIcon, M);
+                Warm.Skip(); full = new FullView(appIcon, M);
                 full.FormClosed += delegate
                 {
                     full = null; M.ViewOpen = false; drawnKey = "";
@@ -1302,7 +1312,7 @@ namespace AdeeboMeter
                 else if (moveOn) lines.Add(moveLine);   /* moved from the tray, the mouse elsewhere (the move line shows even with tips off: it's how to use it) */
                 string wh = string.Join("\n", lines);
                 if (wh != Draw.WidgetHint) { Draw.WidgetHint = wh; drawnKey = ""; }
-                M.HoverOpen = hovered;
+                M.HoverOpen = hovered; if (hovered) Warm.Go();   /* a click may come next */
                 string key = "";
                 if (hovered && !moveOn) foreach (var kv in hits) { var r = kv.Value; if (new RectangleF(widget.Placed.X + r.X, widget.Placed.Y + r.Y, r.Width, r.Height).Contains(cur)) { key = kv.Key; break; } }
                 hoverKey = key;

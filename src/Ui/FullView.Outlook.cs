@@ -63,12 +63,12 @@ namespace AdeeboMeter
         {
             int days = 0; double[] byHour = null; if (Cfg.History) byHour = LineHours.ByHour(out days);
             // the header: title, place, updated, refresh
-            if (own) OlText(g, L.T("Outlook"), Draw.fTitle, Theme.Ink, x, y); else using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("OUTLOOK  ·  NOW AND NEXT"), Draw.fTiny, mb, x, y + 18 * S);
-            if (own) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T("The weather, your network and this PC: how things are now, and what the last few days say about the next one."), Draw.fBody, sb, new RectangleF(x, y + 36 * S, w * 0.62f, 40 * S));
             string place = Weather.Active ? Weather.PlaceName() : L.T("Choose a place for the weather");
-            var ps = g.MeasureString(place, Draw.fBtn); var pr = new RectangleF(x + w - ps.Width - 40 * S - 120 * S, y + 8 * S, ps.Width + 40 * S, 40 * S); Kit.Box(g, pr, 10 * S);
+            var ps = g.MeasureString(place, Draw.fBtn); var pr = new RectangleF(x + w - ps.Width - 40 * S - 120 * S, y + 8 * S, ps.Width + 40 * S, 40 * S);
+            if (own) Kit.Header(g, x, y, Math.Min(w * 0.62f, pr.X - x - 14 * S), NavIcon("outlook"), "Outlook", "The weather, your network and this PC: how things are now, and what the last few days say about the next one.", "home"); else using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("OUTLOOK  ·  NOW AND NEXT"), Draw.fTiny, mb, x, y + 18 * S);
+            Kit.Box(g, pr, 10 * S);
             Kit.Icon(g, "dest", new RectangleF(pr.X + 10 * S, pr.Y + 11 * S, 18 * S, 18 * S), Theme.Blue); OlText(g, place, Draw.fBtn, Theme.Ink, pr.X + 32 * S, pr.Y + (pr.Height - ps.Height) / 2);
-            Act(oc, pr, delegate { var p = PickPlace(); if (p != null) { Cfg.WeatherPlace = Weather.Line(p); Cfg.WeatherOn = true; Weather.Forget(); Cfg.Save(); Weather.Fetch(); oc.Invalidate(); }   /* 19 Dec (T75-2): the same as the Weather page - the old place's forecast goes, the new one is asked for */ });
+            ActNamed(oc, pr, delegate { var p = PickPlace(); if (p != null) { Cfg.WeatherPlace = Weather.Line(p); Cfg.WeatherOn = true; Weather.Forget(); Cfg.Save(); Weather.Fetch(); oc.Invalidate(); }   /* 19 Dec (T75-2): the same as the Weather page - the old place's forecast goes, the new one is asked for */ }, place);
             DateTime fw = Weather.Active ? Weather.Fetched : DateTime.MinValue;   /* hunt-5: when the forecast was fetched, not when this was painted */
             OlText(g, fw > DateTime.MinValue ? L.T("Updated") + " " + fw.ToLocalTime().ToString(fw.ToLocalTime().Date == DateTime.Today ? "t" : AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : L.T("Not fetched yet"), Draw.fSmall, Theme.Muted, pr.Right + 12 * S, pr.Y + 12 * S);
             if (own && Weather.Active && oc is DB)   /* 21 Dec (Adeeb: "Check again ... needs to be visible"): the kept forecast fetched again, the same blue box as every page */
@@ -157,7 +157,7 @@ namespace AdeeboMeter
             {
                 var ir = new RectangleF(ux + 16 * S, uy, ur.Width - 32 * S, 44 * S); Theme.Stroke(g, ir, 10 * S, Theme.Line2, 1);
                 OlText(g, it[0], Draw.fBodyB, Theme.Ink, ir.X + 12 * S, ir.Y + 4 * S); OlText(g, it[1], Draw.fTiny, Theme.Muted, ir.X + 12 * S, ir.Y + 24 * S);
-                if (it[2] != "") { string to = it[2]; Act(oc, ir, delegate { tab = to; ShowTab(); SyncNav(); }); }
+                if (it[2] != "") { string to = it[2]; ActNamed(oc, ir, delegate { tab = to; ShowTab(); SyncNav(); }, it[0]); }
                 uy += 50 * S;
             }
             y += 226 * S;

@@ -110,7 +110,7 @@ namespace AdeeboMeter
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, MyMarket.Canada ? L.T("Currencies, commodities and Canada's rates") : L.T("Currencies and commodities"), null);
             using (var ink = new SolidBrush(Paper.Ink)) g.DrawString(Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : MyMarket.Canada ? L.T("From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.")
                 : L.T("Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on."),   /* 28 Nov: said "Bank of Canada" alone with United States picked */ Paper.Body, ink, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, 60 * S));
-            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
+            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act, true); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
             return r.Bottom + 16 * S;
         }
 
@@ -218,7 +218,7 @@ namespace AdeeboMeter
         {
             bool chev = t.EndsWith(" ▾", StringComparison.Ordinal); if (chev) t = t.Substring(0, t.Length - 2);   /* the fonts have no ▾: it's drawn */
             var s = g.MeasureString(t, Draw.fBtn); var r = new RectangleF(x, y, s.Width + 28 * S + (chev ? 16 * S : 0), 36 * S);
-            if (primary) Theme.Fill(g, r, 6 * S, Paper.Navy); else { Theme.Fill(g, r, 6 * S, Paper.DeskBg); Theme.Stroke(g, r, 6 * S, Paper.Line, 1); }
+            if (primary) Theme.Fill(g, r, Kit.RBtn * S, Paper.Navy); else { Theme.Fill(g, r, Kit.RBtn * S, Paper.DeskBg); Theme.Stroke(g, r, Kit.RBtn * S, Paper.Line, 1); }
             MkText(g, t, Draw.fBtn, primary ? Color.White : Paper.Ink, r.X + 14 * S, r.Y + (r.Height - s.Height) / 2);
             if (chev) using (var cb = new SolidBrush(primary ? Color.White : Paper.Ink)) { float cx = r.Right - 20 * S, cy = r.Y + r.Height / 2; g.FillPolygon(cb, new[] { new PointF(cx - 5 * S, cy - 3 * S), new PointF(cx + 5 * S, cy - 3 * S), new PointF(cx, cy + 3 * S) }); }
             return r;

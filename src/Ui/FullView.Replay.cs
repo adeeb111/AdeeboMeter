@@ -45,7 +45,7 @@ namespace AdeeboMeter
             if (Clock.Mono < sparkUntil && sparkLabel != "")
             {
                 var ts = g.MeasureString(sparkLabel, Draw.fBodyB); var r = new RectangleF(sparkAt.X - ts.Width / 2 - 10 * S, sparkAt.Y - 46 * S, ts.Width + 20 * S, ts.Height + 8 * S);
-                Theme.Fill(g, r, r.Height / 2, Theme.Blue); g.DrawString(sparkLabel, Draw.fBodyB, Brushes.White, r.X + 10 * S, r.Y + 4 * S);
+                Theme.Fill(g, r, r.Height / 2, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(sparkLabel, Draw.fBodyB, wb, r.X + 10 * S, r.Y + 4 * S);
             }
         }
 
@@ -147,8 +147,8 @@ namespace AdeeboMeter
                         g.DrawString(bk, Draw.fBodyB, tb, bkr.X + 8 * S, y + (36 * S - bs.Height) / 2); g.DrawString(xx, Draw.fBodyB, tb, xr.X + 7 * S, y + (36 * S - xs.Height) / 2);
                     }
                     string back = replayBack;
-                    Act(replayCanvas, bkr, delegate { replayFrom = ""; if (back != "" && back != "replay") { tab = back; ShowTab(); SyncNav(); } else replayCanvas.Invalidate(); });
-                    Act(replayCanvas, xr, delegate { replayFrom = ""; replayCanvas.Invalidate(); });
+                    ActNamed(replayCanvas, bkr, delegate { replayFrom = ""; if (back != "" && back != "replay") { tab = back; ShowTab(); SyncNav(); } else replayCanvas.Invalidate(); }, bk);
+                    ActNamed(replayCanvas, xr, delegate { replayFrom = ""; replayCanvas.Invalidate(); }, L.T("Close"));
                     y += 44 * S;
                 }
                 // day chips
@@ -162,10 +162,9 @@ namespace AdeeboMeter
                     var dd = ch.Item1; string t = ch.Item2;
                     var ts = g.MeasureString(t, Draw.fBody); if (cx > x && cx + ts.Width + 22 * S > x + w) { cx = x; y += 36 * S; }
                     var cr = new RectangleF(cx, y, ts.Width + 22 * S, 28 * S); bool on = replayDay == dd;
-                    Theme.Fill(g, cr, 14 * S, on ? Theme.Blue : Theme.Soft);
-                    using (var tb = new SolidBrush(on ? Theme.OnBlue : Theme.Ink)) g.DrawString(t, Draw.fBody, tb, cx + 11 * S, y + (28 * S - ts.Height) / 2);
-                    if (dd == DateTime.MinValue) Act(replayCanvas, cr, delegate { var pick = PickHistoryDay(days); if (pick != null) { replayDay = pick; replayData = null; replayExample = false; ReplayOpen(); } });
-                    else Act(replayCanvas, cr, delegate { replayDay = dd; replayData = null; replayExample = false; ReplayOpen(); });
+                    using (var tb = new SolidBrush(Kit.Pick(g, cr, on))) g.DrawString(t, Draw.fBody, tb, cx + 11 * S, y + (28 * S - ts.Height) / 2);
+                    if (dd == DateTime.MinValue) ActNamed(replayCanvas, cr, delegate { var pick = PickHistoryDay(days); if (pick != null) { replayDay = pick; replayData = null; replayExample = false; ReplayOpen(); } }, t);
+                    else ActNamed(replayCanvas, cr, delegate { replayDay = dd; replayData = null; replayExample = false; ReplayOpen(); }, t);
                     cx += cr.Width + 8 * S;
                 }
                 y += 42 * S;
@@ -176,7 +175,7 @@ namespace AdeeboMeter
                     y = PaintExampleBanner(g, x, y, w, null) - 4 * S;
                     string hk = L.T("Hide the example"); var hs = g.MeasureString(hk, Draw.fSmall);
                     using (var hb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(hk, Draw.fSmall, hb, x + w - hs.Width, y - 34 * S);
-                    Act(replayCanvas, new RectangleF(x + w - hs.Width, y - 34 * S, hs.Width, hs.Height), delegate { replayExample = false; replayData = null; replayKey = ""; ReplayOpen(); replayCanvas.Invalidate(); });
+                    ActNamed(replayCanvas, new RectangleF(x + w - hs.Width, y - 34 * S, hs.Width, hs.Height), delegate { replayExample = false; replayData = null; replayKey = ""; ReplayOpen(); replayCanvas.Invalidate(); }, hk);
                 }
                 if (data == null || data.M.Count == 0)
                 {
@@ -187,11 +186,11 @@ namespace AdeeboMeter
                         // nothing yet: show what a day looks like - made-up, under a banner
                         string ek = L.T("See an example day") + "  ›"; var es = g.MeasureString(ek, Draw.fBodyB); float ey = y + 50 * S;
                         using (var eb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(ek, Draw.fBodyB, eb, x, ey);
-                        Act(replayCanvas, new RectangleF(x, ey, es.Width, es.Height), delegate
+                        ActNamed(replayCanvas, new RectangleF(x, ey, es.Width, es.Height), delegate
                         {
                             var d = ExampleDay.Make(replayDay ?? DateTime.Today); var med = new double[History.Cols]; for (int c = 0; c < History.Cols; c++) med[c] = Median(d, c);
                             replayData = d; replayMed = med; replayIdx = 19 * 60 + 5; replayExample = true; replayKey = ""; replayCanvas.Invalidate();
-                        });
+                        }, ek);
                     }
                     replayTrack = RectangleF.Empty;
                     var n0 = new Size(0, (int)(y + 80 * S)); if (replayCanvas.AutoScrollMinSize != n0) replayCanvas.AutoScrollMinSize = n0;
@@ -241,9 +240,9 @@ namespace AdeeboMeter
                     Theme.Fill(g, br, 8 * S, off ? Theme.Soft : Theme.Card); if (!off) Theme.Stroke(g, br, 8 * S, Theme.Line, 1);
                     using (var tb = new SolidBrush(off ? Theme.Muted : Theme.Ink)) g.DrawString(t, Draw.fSmall, tb, cx + 10 * S, y + (30 * S - ts.Height) / 2);
                     if (off) { }
-                    else if (by == -999) Act(replayCanvas, br, delegate { ReplayNextProblem(-1); });
-                    else if (by == 999) Act(replayCanvas, br, delegate { ReplayNextProblem(1); });
-                    else Act(replayCanvas, br, delegate { ReplayStep(by); });
+                    else if (by == -999) ActNamed(replayCanvas, br, delegate { ReplayNextProblem(-1); }, (by == -999 ? L.T("Previous problem") : by == 999 ? L.T("Next problem") : t + (t.EndsWith(mn, StringComparison.Ordinal) ? "" : mn)));
+                    else if (by == 999) ActNamed(replayCanvas, br, delegate { ReplayNextProblem(1); }, (by == -999 ? L.T("Previous problem") : by == 999 ? L.T("Next problem") : t + (t.EndsWith(mn, StringComparison.Ordinal) ? "" : mn)));
+                    else ActNamed(replayCanvas, br, delegate { ReplayStep(by); }, (by == -999 ? L.T("Previous problem") : by == 999 ? L.T("Next problem") : t + (t.EndsWith(mn, StringComparison.Ordinal) ? "" : mn)));
                     cx += br.Width + 6 * S;
                 }
                 { string hm = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); var hs = g.MeasureString(hm, Draw.fHead); g.DrawString(hm, Draw.fHead, ink, x + w - hs.Width, y + (30 * S - hs.Height) / 2); }
@@ -361,7 +360,7 @@ namespace AdeeboMeter
                         Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
                         g.DrawString(e.Text, Draw.fBody, ink, new RectangleF(x + 96 * S, y + 2 * S, w - 96 * S, 20 * S), nowrap);
                         Hint(replayCanvas, new RectangleF(x + 76 * S, y, w - 76 * S, 26 * S), "kind." + e.Kind);
-                        var te = e.T; Act(replayCanvas, new RectangleF(x, y, 70 * S, 26 * S), delegate { ReplayAt(te.TimeOfDay.TotalSeconds / 86400.0); });
+                        var te = e.T; ActNamed(replayCanvas, new RectangleF(x, y, 70 * S, 26 * S), delegate { ReplayAt(te.TimeOfDay.TotalSeconds / 86400.0); }, e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + e.Text);
                         y += 26 * S; g.DrawLine(line, x, y, x + w, y);
                     }
                 x = ex0; w = ew0; y += 24 * S;

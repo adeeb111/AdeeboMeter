@@ -687,15 +687,19 @@ namespace AdeeboMeter
         // #60: fields come out in the line's own order, each once
         int Cut(List<string> a, ShCtx c)
         {
-            string d = "\t", f = null, ch = null; bool onlyDelim = false; var files = new List<string>();
+            string d = "\t", f = null, ch = null, od = null; bool onlyDelim = false, comp = false, opts = true; var files = new List<string>();
             for (int i = 0; i < a.Count; i++)
             {
-                string w = a[i];
+                string w = a[i]; if (!opts || w.Length < 2 || w[0] != '-') { files.Add(w); continue; }
+                if (w == "--") { opts = false; continue; }
+                if (w == "--complement") { comp = true; continue; } if (w == "--only-delimited") { onlyDelim = true; continue; }
+                var lo = Regex.Match(w, "^--(delimiter|fields|characters|bytes|output-delimiter)=(.*)$", RegexOptions.Singleline);
+                if (lo.Success) { string v = lo.Groups[2].Value; switch (lo.Groups[1].Value) { case "delimiter": d = v; break; case "fields": f = v; break; case "output-delimiter": od = v; break; default: ch = v; break; } continue; }
                 if (w == "-d" && i + 1 < a.Count) { d = a[++i]; continue; } if (w.StartsWith("-d", StringComparison.Ordinal)) { d = w.Substring(2); continue; }
                 if (w == "-f" && i + 1 < a.Count) { f = a[++i]; continue; } if (w.StartsWith("-f", StringComparison.Ordinal)) { f = w.Substring(2); continue; }
                 if ((w == "-c" || w == "-b") && i + 1 < a.Count) { ch = a[++i]; continue; } if (w.StartsWith("-c", StringComparison.Ordinal) || w.StartsWith("-b", StringComparison.Ordinal)) { ch = w.Substring(2); continue; }
                 if (w == "-s") { onlyDelim = true; continue; }
-                files.Add(w);
+                Err(c, "cut: " + w + ": not an option cut here knows (-d -f -c -b -s --complement --output-delimiter=)"); return 2;
             }
             if (f == null && ch == null) { Err(c, "usage: cut -d ',' -f 1,3   or   cut -c 1-10"); return 2; }
             if (d.Length != 1) { Err(c, "cut: the delimiter must be one character"); return 2; }
@@ -703,17 +707,18 @@ namespace AdeeboMeter
             foreach (var part in (f ?? ch).Split(','))
             {
                 var mm = Regex.Match(part, @"^([0-9]*)-?([0-9]*)$"); int x0, y0;
+                if (!mm.Success || part == "" || part == "-") { Err(c, "cut: '" + part + "' isn't a field or character number (1, 2-4, 3-)"); return 2; }
                 if (part == "0" || part.StartsWith("0-", StringComparison.Ordinal)) { Err(c, "cut: fields and characters are numbered from 1"); return 2; }
                 if (mm.Success && ((mm.Groups[1].Value != "" && !int.TryParse(mm.Groups[1].Value, out x0)) || (mm.Groups[2].Value != "" && !int.TryParse(mm.Groups[2].Value, out y0)))) { Err(c, "cut: " + part + ": a field or character number too large"); return 2; }   /* QA 29 Nov: never an overflow, never skipped in silence */
                 if (mm.Success && int.TryParse(mm.Groups[1].Value, out x0) && int.TryParse(mm.Groups[2].Value, out y0) && part.Contains("-") && y0 < x0) { Err(c, "cut: invalid decreasing range " + part); return 2; }
             }
-            var l = InStream(files, c); if (l == null) return 1;
-            Func<string, int, List<int>> pick = (spec, max) => { var r = new SortedSet<int>(); foreach (var part in spec.Split(',')) { var m = Regex.Match(part, @"^(\d*)-(\d*)$"); int x, y; if (m.Success) { x = m.Groups[1].Value == "" ? 1 : int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); y = m.Groups[2].Value == "" ? max : int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); for (int k = x; k <= Math.Min(y, max); k++) r.Add(k); } else if (int.TryParse(part, out x)) r.Add(x); } return r.ToList(); };
+            var l = InStream(files, c); if (l == null) return 1; var kept = new Dictionary<int, List<int>>();   /* the same number of fields: the same picks, worked out once */
+            Func<string, int, List<int>> pick = (spec, max) => { List<int> got; if (kept.TryGetValue(max, out got)) return got; if (kept.Count > 2000) kept.Clear(); var r = new SortedSet<int>(); foreach (var part in spec.Split(',')) { var m = Regex.Match(part, @"^(\d*)-(\d*)$"); int x, y; if (m.Success) { x = m.Groups[1].Value == "" ? 1 : int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); y = m.Groups[2].Value == "" ? max : int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); for (int k = x; k <= Math.Min(y, max); k++) r.Add(k); } else if (int.TryParse(part, out x)) r.Add(x); } return kept[max] = comp ? Enumerable.Range(1, max).Where(k => !r.Contains(k)).ToList() : r.ToList(); };
             foreach (var x in l)
             {
                 if (ch != null) { OL(c, string.Concat(pick(ch, x.Length).Where(k => k >= 1 && k <= x.Length).Select(k => x[k - 1]))); continue; }
                 var parts = x.Split(d[0]); if (parts.Length == 1) { if (!onlyDelim) OL(c, x); continue; }
-                OL(c, string.Join(d, pick(f, parts.Length).Where(k => k >= 1 && k <= parts.Length).Select(k => parts[k - 1])));
+                OL(c, string.Join(od ?? d, pick(f, parts.Length).Where(k => k >= 1 && k <= parts.Length).Select(k => parts[k - 1])));
             }
             return 0;
         }
@@ -739,6 +744,7 @@ namespace AdeeboMeter
         static string TrSet(string s)
         {
             s = s.Replace("[:upper:]", "A-Z").Replace("[:lower:]", "a-z").Replace("[:digit:]", "0-9").Replace("[:alpha:]", "A-Za-z").Replace("[:alnum:]", "A-Za-z0-9").Replace("[:space:]", " \t\n\r\f\v").Replace("[:punct:]", "!-/:-@[-`{-~").Replace("[:blank:]", " \t").Replace("[:xdigit:]", "0-9A-Fa-f").Replace("[:graph:]", "!-~").Replace("[:print:]", " -~").Replace("[:cntrl:]", "\u0000-\u001F\u007F");   /* round 6 D2-20: all of POSIX's classes */
+            s = Regex.Replace(s, @"\\(?:([0-3]?[0-7]{1,2})|(.))", m => m.Groups[1].Success ? (Convert.ToInt32(m.Groups[1].Value, 8) == 92 ? "\\\\" : ((char)Convert.ToInt32(m.Groups[1].Value, 8)).ToString()) : m.Value == "\\a" ? "\a" : m.Value == "\\b" ? "\b" : m.Value, RegexOptions.Singleline);   /* \012 is a new line */
             s = ShUnesc(s, true);   /* 19 Dec (T110-2): read left to right - '\\n' is backslash and n */
             var sb = new StringBuilder(); for (int i = 0; i < s.Length; i++) { if (i + 2 < s.Length && s[i + 1] == '-' && s[i] <= s[i + 2]) { for (char x = s[i]; x <= s[i + 2]; x++) sb.Append(x); i += 2; } else sb.Append(s[i]); }
             return sb.ToString();
@@ -746,8 +752,9 @@ namespace AdeeboMeter
         // #30: -c (complement), -d, -s and their mixes (-cd, -ds); a third word is refused - tr reads only from a pipe
         int Tr(List<string> a, ShCtx c)
         {
+            a = a.Select(z => z == "--delete" ? "-d" : z == "--squeeze-repeats" ? "-s" : z == "--complement" ? "-c" : z).ToList();
             string fl = string.Concat(a.Where(z => Regex.IsMatch(z, "^-[cCds]+$")).Select(z => z.Substring(1))); bool comp = fl.IndexOf('c') >= 0 || fl.IndexOf('C') >= 0, del = fl.Contains('d'), sq = fl.Contains('s');
-            var sets = a.Where(z => !Regex.IsMatch(z, "^-[cCds]+$")).ToList();
+            var sets = a.Where((z, i) => !Regex.IsMatch(z, "^-[cCds]+$") && !(z == "--" && a.IndexOf("--") == i)).ToList();
             int want = del && !sq ? 1 : sq && !del && sets.Count == 1 ? 1 : 2;
             if (sets.Count == 0) { Err(c, "usage: tr 'a-z' 'A-Z'  ·  tr -d '\\r'  ·  tr -s ' '  ·  tr -cd '0-9'"); return 2; }
             if (sets.Count > 2 || (sets.Count > want && del && !sq)) { Err(c, "tr: extra operand '" + sets[want] + "' - " + (del && !sq ? "-d takes one set" : "tr takes two sets at most") + "; tr reads only what's piped in (cat file | tr ...)"); return 2; }   /* hunters11 L-9: an extra set isn't a file */
@@ -777,7 +784,7 @@ namespace AdeeboMeter
             {
                 char ch = prog[i];
                 if (ch == ';' || ch == '\n') { yield return sb.ToString(); sb.Clear(); i++; continue; }
-                if (ch == 's' && Regex.IsMatch(sb.ToString().Trim(), @"^((\d+|\$|/(?:[^/\\]|\\.)*/I?)(,(\d+|\$|/(?:[^/\\]|\\.)*/I?))?)?$") && i + 1 < prog.Length) { char d = prog[i + 1]; sb.Append(ch).Append(d); i += 2; delimited(d); delimited(d); continue; }
+                if (ch == 's' && Regex.IsMatch(sb.ToString().Trim(), @"^((\d+|\$|/(?:[^/\\]|\\.)*/I?)(,(\d+|\$|/(?:[^/\\]|\\.)*/I?))?)?\s*!?$") && i + 1 < prog.Length) { char d = prog[i + 1]; sb.Append(ch).Append(d); i += 2; delimited(d); delimited(d); continue; }
                 if (ch == '/' && (sb.ToString().Trim() == "" || sb.ToString().TrimEnd().EndsWith(",", StringComparison.Ordinal))) { sb.Append(ch); i++; delimited('/'); continue; }   /* an address pattern, first or after the comma */
                 sb.Append(ch); i++;
             }
@@ -792,7 +799,8 @@ namespace AdeeboMeter
             len = m.Length;
             if (m.Groups[1].Success) { int v; if (!int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out v) || v < 1) { err = "line numbers start at 1"; return null; } num = v; return (x, n, tot) => n == v; }
             if (m.Groups[2].Success) { num = -1; return (x, n, tot) => n == tot; }
-            Regex rx; try { rx = new Regex(ere ? m.Groups[3].Value : BreToNet(m.Groups[3].Value), m.Groups[4].Value == "I" ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); }
+            if (m.Groups[3].Value == "") { err = "an empty // (the last pattern again) isn't here - write the pattern out"; return null; }
+            Regex rx; try { rx = new Regex(ReToNet(m.Groups[3].Value.Replace("\\/", "/"), ere, true), m.Groups[4].Value == "I" ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); }
             catch (ArgumentException) { err = m.Groups[3].Value + ": not a pattern"; return null; }
             return (x, n, tot) => rx.IsMatch(x);
         }
@@ -823,7 +831,7 @@ namespace AdeeboMeter
         int Sed(List<string> a, ShCtx c)
         {
             var progs = new List<string>(); var files = new List<string>(); bool quiet = false, ere = false, inPlace = false; string backup = null;
-            for (int i = 0; i < a.Count; i++) { string w = a[i]; if (w == "-e" && i + 1 < a.Count) { progs.Add(a[++i]); continue; } if (Regex.IsMatch(w, "^-[nEri]+$")) { quiet |= w.Contains("n"); ere |= w.Contains("E") || w.Contains("r"); inPlace |= w.Contains("i"); continue; } var bk = Regex.Match(w, @"^-([nEr]*)i([.~_\-A-Za-z0-9]{1,12})$"); if (bk.Success) { quiet |= bk.Groups[1].Value.Contains("n"); ere |= bk.Groups[1].Value.Contains("E") || bk.Groups[1].Value.Contains("r"); inPlace = true; backup = bk.Groups[2].Value; continue; }   /* hunters11 L-6: -i.bak keeps a copy */ if (progs.Count == 0) progs.Add(w); else files.Add(w); }
+            for (int i = 0; i < a.Count; i++) { string w = a[i]; if (w == "--quiet" || w == "--silent") w = "-n"; else if (w == "--regexp-extended") w = "-E"; else if (w == "--in-place") w = "-i"; else if (w == "-s" || w == "--separate" || w == "-u" || w == "--") continue; if ((w == "-e" || w == "--expression") && i + 1 < a.Count) { progs.Add(a[++i]); continue; } if (w.StartsWith("--expression=", StringComparison.Ordinal)) { progs.Add(w.Substring(13)); continue; } if (Regex.IsMatch(w, "^-[nEri]+$")) { quiet |= w.Contains("n"); ere |= w.Contains("E") || w.Contains("r"); inPlace |= w.Contains("i"); continue; } var bk = Regex.Match(w, @"^-([nEr]*)i([.~_\-A-Za-z0-9]{1,12})$"); if (bk.Success) { quiet |= bk.Groups[1].Value.Contains("n"); ere |= bk.Groups[1].Value.Contains("E") || bk.Groups[1].Value.Contains("r"); inPlace = true; backup = bk.Groups[2].Value; continue; }   /* hunters11 L-6: -i.bak keeps a copy */ if (w.Length > 1 && w[0] == '-') { Err(c, "sed: " + w + ": not an option sed here knows (-n -E -r -e -i -i.bak)"); return 2; } if (progs.Count == 0) progs.Add(w); else files.Add(w); }
             if (progs.Count == 0) { Err(c, "usage: sed 's/old/new/g' [file]   ·   sed -n '2,5p'   ·   sed '/re/d'   ·   sed -i 's/a/b/' file"); return 2; }
             var steps = new List<Func<string, int, int, string>>();   /* (line, number, total) -> the line, null = deleted, "\u0000p" in front = print it too */
             foreach (var pr0 in progs.SelectMany(z => SedSplit(z)).Select(z => z.Trim()).Where(z => z != ""))
@@ -834,15 +842,18 @@ namespace AdeeboMeter
                 // before the start line makes it that one line
                 string aerr; var inAddr = SedRange(ref pr, ere, out aerr);
                 if (aerr != null) { Err(c, "sed: " + aerr); return 2; }
+                if (pr.StartsWith("!", StringComparison.Ordinal)) { var was = inAddr; pr = pr.TrimStart('!', ' '); inAddr = (x, n, tot) => !was(x, n, tot); }   /* 2!d: every line but that one */
                 var sm = Regex.Match(pr, @"^s(.)((?:\\.|(?!\1).)*)\1((?:\\.|(?!\1).)*)\1([gipI0-9]*)$");   /* 20 Dec: a \ pair is one escaped char - s/\\/x/ was read wrong */
                 if (sm.Success)
                 {
                     string sep = sm.Groups[1].Value, flags = sm.Groups[4].Value, pat = sm.Groups[2].Value.Replace("\\" + sep, sep);
-                    Regex rx; try { rx = new Regex(ere ? pat : BreToNet(pat), flags.IndexOf('i') >= 0 || flags.IndexOf('I') >= 0 ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); } catch (ArgumentException) { Err(c, "sed: " + pat + ": not a pattern"); return 2; }
+                    if (pat == "") { Err(c, "sed: an empty pattern (the last one again) isn't here - write the pattern out"); return 2; }
+                    Regex rx; try { rx = new Regex(ReToNet(pat, ere, true), flags.IndexOf('i') >= 0 || flags.IndexOf('I') >= 0 ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); } catch (ArgumentException) { Err(c, "sed: " + pat + ": not a pattern"); return 2; }
                     string rep = SedRep(sm.Groups[3].Value.Replace("\\" + sep, sep));   /* 19 Dec (T110-3): read left to right, as GNU sed does */
+                    foreach (Match gm in Regex.Matches(rep, @"(?<!\$)(?:\$\$)*\$\{(\d)\}")) if (int.Parse(gm.Groups[1].Value, CultureInfo.InvariantCulture) >= rx.GetGroupNumbers().Length) { Err(c, "sed: \\" + gm.Groups[1].Value + " in the replacement, but the pattern has no group " + gm.Groups[1].Value); return 2; }
                     bool g = flags.Contains("g"), p = flags.Contains("p"); int nth = 0; string nd = Regex.Match(flags, @"\d+").Value;
                     if (nd != "" && (!int.TryParse(nd, out nth) || nth < 1)) { Err(c, "sed: s///" + nd + ": the number picks which match - 1 or more, and not that big"); return 2; }   /* hunters17 shell L12: as GNU sed (0 is refused) */
-                    var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; string y; if (g) y = rx.Replace(x, rep); else if (nth > 1) { int k = 0; y = rx.Replace(x, m => ++k == nth ? m.Result(rep) : m.Value); } else y = rx.Replace(x, rep, 1); return p && y != x ? "\u0000p" + y : y; });
+                    var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; string y; if (nth > 1) { int k = 0; y = rx.Replace(x, m => ++k == nth || (g && k > nth) ? m.Result(rep) : m.Value); if (k < nth) return x; } else y = rx.Replace(x, rep, g ? -1 : 1); return p && (y != x || (nth < 2 && rx.IsMatch(x))) ? "\u0000p" + y : y; });   /* 2g: the second and every one after */
                     continue;
                 }
                 if (pr == "d" || pr == "p") { bool del = pr == "d"; var only = inAddr; steps.Add((x, n, tot) => only(x, n, tot) ? (del ? null : "\u0000p" + x) : x); continue; }
@@ -891,11 +902,12 @@ namespace AdeeboMeter
             while (a.Count > 0 && a[0].Length > 1 && a[0].StartsWith("-", StringComparison.Ordinal))
             {
                 string o = a[0]; string v = null;
-                if ((o == "-n" || o == "-I" || o == "-d") && a.Count > 1) { v = a[1]; a.RemoveRange(0, 2); }
-                else if (o.Length > 2 && (o.StartsWith("-n", StringComparison.Ordinal) || o.StartsWith("-I", StringComparison.Ordinal) || o.StartsWith("-d", StringComparison.Ordinal))) { v = o.Substring(2); o = o.Substring(0, 2); a.RemoveAt(0); }
+                if ((o == "-n" || o == "-I" || o == "-d" || o == "-P") && a.Count > 1) { v = a[1]; a.RemoveRange(0, 2); }
+                else if (o.Length > 2 && (o.StartsWith("-n", StringComparison.Ordinal) || o.StartsWith("-P", StringComparison.Ordinal) || o.StartsWith("-I", StringComparison.Ordinal) || o.StartsWith("-d", StringComparison.Ordinal))) { v = o.Substring(2); o = o.Substring(0, 2); a.RemoveAt(0); }
                 else if (o == "-i" || o == "-0" || o == "--null" || o == "-t" || o == "--verbose" || o == "-r" || o == "--no-run-if-empty") { if (o == "-r" || o == "--no-run-if-empty") noRun = true; a.RemoveAt(0); }
                 else break;
                 if (o == "-n") { if (!int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out per) || per < 1) { Err(c, "xargs: -n needs a number"); return 2; } }
+                else if (o == "-P") { }   /* how many at once: here one after another (parallel runs several) */
                 else if (o == "-I") repl = v; else if (o == "-i") repl = "{}"; else if (o == "-d") delim = v == "\\n" ? "\n" : v; else if (o == "-0" || o == "--null") delim = "\0"; else if (o == "-t" || o == "--verbose") trace = true;
             }
             // round 6 D2-21: GNU's input rules - "a b" and 'a b' are one item, \ escapes the next character

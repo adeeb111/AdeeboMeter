@@ -154,7 +154,7 @@ namespace AdeeboMeter
                     g.DrawString(L.T("Nothing streaming right now"), Draw.fName, ink, x + 20 * S, y + 16 * S);
                     g.DrawString(L.T("Recognised by their servers' names: ") + string.Join(", ", Streams.Known.Take(12).Select(z => z.Name)) + L.T(", IPTV players and more."), Draw.fSmall, sub, new RectangleF(x + 20 * S, y + 44 * S, w - 360 * S, 40 * S));
                     string mt = Streams.Manual != "" ? L.T("Watching: ") + Streams.Manual + L.T(" (stop)") : L.T("Not listed? Tell it what you're watching"); var ms = g.MeasureString(mt, Draw.fBodyB);
-                    var mr = new RectangleF(card.Right - ms.Width - 40 * S, y + 30 * S, ms.Width + 24 * S, 34 * S); Theme.Fill(g, mr, 17 * S, Kit.Soft("stream"));
+                    var mr = new RectangleF(card.Right - ms.Width - 40 * S, y + 30 * S, ms.Width + 24 * S, 34 * S); Theme.Fill(g, mr, Kit.RBtn * S, Kit.Soft("stream"));
                     using (var mb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(mt, Draw.fBodyB, mb, mr.X + 12 * S, mr.Y + (34 * S - ms.Height) / 2);
                     Act(streamCanvas, mr, delegate { if (Streams.Manual != "") { Streams.SetManual(""); streamCanvas.Invalidate(); } else AskWatching(new Point((int)mr.X, (int)(mr.Bottom + streamCanvas.AutoScrollPosition.Y))); }, mt);
                     return card.Bottom + 22 * S;
@@ -279,7 +279,7 @@ namespace AdeeboMeter
                 by += 78 * S;
                 g.DrawString(L.T("Dates, times and the evidence for each one - ready to paste into a chat or an email to your provider."), Draw.fSmall, sub, new RectangleF(bx, by, half - 40 * S, 40 * S)); by += 46 * S;
                 string bt = L.T((DateTime.Now - streamCopied).TotalSeconds < 3 ? "Copied" : "Copy report"); var bs = g.MeasureString(bt, Draw.fBodyB);
-                var br = new RectangleF(bx, by, bs.Width + 30 * S, 34 * S); Theme.Fill(g, br, 17 * S, Kit.Accent("stream"));
+                var br = new RectangleF(bx, by, bs.Width + 30 * S, 34 * S); Kit.Btn(g, br, true);
                 using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(bt, Draw.fBodyB, wb, br.X + 15 * S, br.Y + (34 * S - bs.Height) / 2);
                 Act(streamCanvas, br, delegate { try { Clipboard.SetText(WatchKit.MonthReport(all, month, "Streaming")); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, bt);
                 return a.Bottom + 20 * S;
@@ -359,7 +359,7 @@ namespace AdeeboMeter
                 using (var ob = new SolidBrush(Kit.Ink("stream"))) g.DrawString(L.T("In one line: ") + one, Draw.fBody, ob, new RectangleF(or.X + 16 * S, or.Y + 12 * S, w - 32 * S, 24 * S));
                 y = or.Bottom + 14 * S;
                 string ct = L.T((DateTime.Now - streamCopied).TotalSeconds < 3 ? "Copied" : L.T("Copy for my provider")); var cs = g.MeasureString(ct, Draw.fBodyB);
-                var cr = new RectangleF(x, y, cs.Width + 30 * S, 34 * S); Theme.Fill(g, cr, 17 * S, Theme.Soft); g.DrawString(ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
+                var cr = new RectangleF(x, y, cs.Width + 30 * S, 34 * S); Kit.Btn(g, cr, false); g.DrawString(ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
                 var rec = s; Act(streamCanvas, cr, delegate { try { Clipboard.SetText(RecordText(rec)); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, ct);
                 // the lesson that fits what went wrong most, right where it's needed
                 // 1.1.6: this PC to the stream's server in the Network Lab (the CDN server it played from)

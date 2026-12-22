@@ -164,7 +164,7 @@ namespace AdeeboMeter
             int fi = items.FindIndex(i => i[0] + ":" + i[1] == fit); if (fi > 0) { var it = items[fi]; items.RemoveAt(fi); items.Insert(0, it); }
             if (guideMore) foreach (var p in MoreProblems) items.Add(new[] { "go", p[0], p[2], L.T(p[1]), L.T(p[3]), p[4] });   /* 2 Dec: translated here, so a language switch shows the new one */
             int cols = w > 760 * S ? 3 : 2; float cw = (w - 14 * S * (cols - 1)) / cols, chh = 76 * S;
-            foreach (var it in items) chh = Math.Max(chh, Kit.TileHeight(g, cw, it[4], 76 * S));   /* 2 Dec: one height for the grid - tall enough that no hint is cut */
+            foreach (var it in items) chh = Math.Max(chh, Kit.TileHeight(g, cw, it[4], 76 * S, it[3], fit != "" && it[0] + ":" + it[1] == fit ? g.MeasureString(L.T("Fits now"), Draw.fTiny).Width + 26 * S : 0));   /* 2 Dec: one height for the grid - tall enough that no hint is cut */
             for (int i = 0; i < items.Count; i++)
             {
                 int col = i % cols; if (L.IsRtl) col = cols - 1 - col;   /* review r3: Arabic reads the grid from the right - the first item is top right */
@@ -292,7 +292,7 @@ namespace AdeeboMeter
                             {
                                 var asz = g.MeasureString(L.T(a), Draw.fBodyB); var ar = new RectangleF(lx, y, asz.Width + 28 * S, 34 * S);
                                 if (ar.Right > x + w && lx > x) { lx = x; y += 44 * S; ar = new RectangleF(lx, y, ar.Width, ar.Height); }
-                                Theme.Fill(g, ar, 17 * S, a == "It's fixed" ? Theme.BlueSoft : Theme.Soft);
+                                Kit.Btn(g, ar, false); if (a == "It's fixed") Theme.Fill(g, ar, Kit.RBtn * S, Theme.BlueSoft);
                                 g.DrawString(L.T(a), Draw.fBodyB, lb, lx + 14 * S, y + (34 * S - asz.Height) / 2);
                                 if (a.StartsWith("Make a report", StringComparison.Ordinal) || a.StartsWith("Report saved", StringComparison.Ordinal)) { var cc = guideCase; Act(guideCanvas, ar, delegate
                                 {

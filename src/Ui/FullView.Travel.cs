@@ -227,7 +227,7 @@ namespace AdeeboMeter
             if (o != null && o["ladder"] != "") { y = Head(g, AdeeboMeter.Kit.Sent("HOW OUTLOOK GETS YOUR MAIL"), x, y, w, null); y = DrawKnowledgeLadder(g, travelCanvas, o["ladder"], x, y, w); }
             var refresh = new RectangleF(x, y, 120 * S, 22 * S);
             using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Refresh  ↻"), Draw.fBodyB, lb, refresh.X, refresh.Y);
-            Act(travelCanvas, refresh, delegate { m365Rows = null; travelCanvas.Invalidate(); });
+            ActNamed(travelCanvas, refresh, delegate { m365Rows = null; travelCanvas.Invalidate(); }, L.T("Refresh  ↻").Trim('↻', ' '));
             return y + 30 * S;
         }
         // "A > B: text | B > A: text" from the knowledge pack
@@ -253,7 +253,7 @@ namespace AdeeboMeter
             y = Lead(g, string.Format(AdeeboMeter.L.T("Records 6 seconds of your PC's traffic to {0} while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits."), host), x, y + 4 * S, w, false);
             var go = new RectangleF(x, y, 360 * S, 24 * S);
             using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : string.Format(AdeeboMeter.L.T("Capture the real handshake with {0}"), host) + "  →", Draw.fBodyB, lb, go.X, go.Y);
-            if (!travelBusy) Act(travelCanvas, go, delegate { CaptureReal(host); });
+            if (!travelBusy) ActNamed(travelCanvas, go, delegate { CaptureReal(host); }, string.Format(AdeeboMeter.L.T("Capture the real handshake with {0}"), host));
             y += 34 * S;
             if (realErr != "") y = Lead(g, realErr, x, y, w, true);
             if (realPkts == null) return y;
@@ -274,7 +274,7 @@ namespace AdeeboMeter
                     g.DrawString(p.T.ToString("0.000", CultureInfo.InvariantCulture), Draw.fMonoS, muted, x, y + 5 * S);
                     using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                     using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(p.Proto + "  " + p.Info, Draw.fSmall, sub, new RectangleF(colA + 10 * S, y - 1 * S, colB - colA - 20 * S, 16 * S), nowrap);
-                    int no = p.No; Act(travelCanvas, rowR, delegate { ExplainPacket(no); });
+                    int no = p.No; ActNamed(travelCanvas, rowR, delegate { ExplainPacket(no); }, p.Proto + " " + p.Info);
                     y += 26 * S;
                 }
             }
@@ -328,7 +328,7 @@ namespace AdeeboMeter
             y = Lead(g, AdeeboMeter.L.T("Listens to your PC's own traffic for 10 seconds and tells you what it's made of: modern or old protocols, IPv4 or IPv6, and the background chatter Windows sends to your local network. Nothing is kept."), x, y + 4 * S, w, false);
             var go = new RectangleF(x, y, 300 * S, 24 * S);
             using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(travelBusy ? travelStatus : L.T("Listen for 10 seconds") + "  →", Draw.fBodyB, lb, go.X, go.Y);
-            if (!travelBusy) Act(travelCanvas, go, delegate
+            if (!travelBusy) ActNamed(travelCanvas, go, delegate
             {
                 travelBusy = true; travelStatus = L.T("Listening..."); chatPkts = null; chatErr = ""; travelCanvas.Invalidate();
                 Task.Factory.StartNew(() =>
@@ -336,7 +336,7 @@ namespace AdeeboMeter
                     string err, file; var pk = Packets.Capture(M, "", 10, null, out file, out err);
                     try { BeginInvoke((Action)delegate { travelBusy = false; chatPkts = pk; chatErr = err; travelCanvas.Invalidate(); }); } catch { travelBusy = false; }
                 }, TaskCreationOptions.LongRunning);
-            });
+            }, L.T("Listen for 10 seconds"));
             y += 34 * S;
             if (chatErr != "") y = Lead(g, chatErr, x, y, w, true);
             if (chatPkts == null || chatPkts.Count == 0) return y;

@@ -23,9 +23,9 @@ namespace AdeeboMeter
         static DateTime next = DateTime.MinValue; static volatile bool busy; static readonly object k = new object();
         public static void Tick()
         {
-            if (!Cfg.SiteHist || !Cfg.History || Report.Active || busy || DateTime.UtcNow < next) return;
+            if (!Cfg.SiteHist || !Cfg.History || Report.Active || busy || Clock.Mono < next) return;
             List<string> pins; lock (Cfg.Pins) pins = Cfg.Pins.Take(5).ToList(); if (pins.Count == 0) return;
-            next = DateTime.UtcNow.AddMinutes(10); busy = true; string net = Brain.NetLabel ?? "";
+            next = Clock.Mono.AddMinutes(10); busy = true; string net = Brain.NetLabel ?? "";
             if (Brain.NetKey == "offline") { busy = false; return; }
             Task.Factory.StartNew(() =>
             {

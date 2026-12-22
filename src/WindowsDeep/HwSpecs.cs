@@ -32,7 +32,9 @@ namespace AdeeboMeter
             internal Specs Copy() { return (Specs)MemberwiseClone(); }   /* the lists are shared - only the network fields are set again */
         }
         static Specs last; static readonly object k = new object();
-        static DateTime nicAt;
+        static DateTime nicAt; static volatile bool again;
+        // the next Get reads everything again (a graphics driver update gave the card a new id) - unless that was just done
+        internal static void Again() { var l = last; if (l != null && Clock.Age(l.At).TotalMinutes >= 2) again = true; }
         public static Specs Get()
         {
             /* review 1.1.6 P4 #4: a stuck WMI service must not queue every later caller for ever */
@@ -40,7 +42,7 @@ namespace AdeeboMeter
             try { GetLocked(); } finally { System.Threading.Monitor.Exit(k); }
             return last;
         }
-        static void GetLocked() { { if (last == null || (DateTime.Now - last.At).TotalMinutes > 10) { last = Read(); nicAt = DateTime.Now; } else if ((DateTime.Now - nicAt).TotalSeconds > 20) { var c = last.Copy(); ReadNic(c); last = c; nicAt = DateTime.Now; }   /* 20 Dec: a fresh copy - a caller still reading the old one never sees it change under it */ } }   /* PC-036: Wi-Fi to cable shows at once */
+        static void GetLocked() { { if (last == null || again || Clock.Age(last.At).TotalMinutes > 10) { again = false; last = Read(); nicAt = DateTime.Now; } else if (Clock.Age(nicAt).TotalSeconds > 20) { var c = last.Copy(); ReadNic(c); last = c; nicAt = DateTime.Now; }   /* 20 Dec: a fresh copy - a caller still reading the old one never sees it change under it */ } }   /* PC-036: Wi-Fi to cable shows at once */
 
         internal static string S(object o) { return Convert.ToString(o, CultureInfo.InvariantCulture) ?? ""; }
         internal static double D(object o) { try { return o == null ? 0 : Convert.ToDouble(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
@@ -92,7 +94,7 @@ namespace AdeeboMeter
             {
                 var d = new Disk { DeviceId = S(o["DeviceId"]), Name = S(o["FriendlyName"]).Trim(), Bus = BusName((int)D(o["BusType"])), Gb = D(o["Size"]) / 1e9, Health = (int)D(o["HealthStatus"] ?? 5) };
                 int mt = (int)D(o["MediaType"]); uint rpm = (uint)D(o["SpindleSpeed"]); d.Media = mt == 4 ? "SSD" : mt == 3 ? "HDD" : mt == 5 ? "SCM" : "";
-                if (rpm > 0 && rpm < 30000) { d.Rpm = (int)rpm; d.Media = "HDD"; } else if (rpm == 0 && d.Media == "") d.Media = "SSD";
+                if (rpm > 0 && rpm < 30000) { d.Rpm = (int)rpm; d.Media = "HDD"; } else if (rpm == 0 && d.Media == "" && o["SpindleSpeed"] != null) d.Media = "SSD";
                 if (d.Bus == "NVMe") d.Media = "SSD";
                 string id = S(o["SerialNumber"]).Trim(); d.System = id != "" && sysDisk.Contains(id); string l; if (id != "" && letters.TryGetValue(id, out l)) d.Letters = l;
                 s.Disks.Add(d);
@@ -147,6 +149,8 @@ namespace AdeeboMeter
         {
             if (rams.Count == 0) return 0;
             var found = rams.Select(r => Regex.Match(r.Slot, @"(?:Channel\s*|CH\s*|DIMM\s*|\b)([A-H])\d?\b", RegexOptions.IgnoreCase)).Where(m => m.Success).Select(m => m.Groups[1].Value.ToUpperInvariant()).ToList();
+            /* 21 Dec: newer Intel boards name the memory controller too - Controller0-ChannelA and Controller1-ChannelA are two channels */
+            if (found.Count == rams.Count) found = rams.Select((r, i) => Regex.Match(r.Slot, @"Controller\s*(\d)", RegexOptions.IgnoreCase).Groups[1].Value + found[i]).ToList();
             int ch = found.Distinct().Count();
             bool lp = rams.Any(r => r.Type == 27 || r.Type == 28 || r.Type == 29 || r.Type == 30 || r.Type == 35);
             if (lp) return rams.Count >= 2 ? 2 : 1;   /* soldered LPDDR is wide even when Windows lists it as many small chips */
@@ -319,7 +323,7 @@ namespace AdeeboMeter
             double[] r = null, first = null;
             Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT DeviceId, Wear, PowerOnHours, Temperature, ReadErrorsUncorrected FROM MSFT_StorageReliabilityCounter", o =>
             {
-                var v = new[] { D(o["Wear"]), D(o["PowerOnHours"]), D(o["Temperature"]), D(o["ReadErrorsUncorrected"]), o["Wear"] != null ? 1 : 0 };   /* [4]: the drive reported Wear at all - 0% on a new drive is a reading (QA data L-3) */ if (first == null) first = v;
+                var v = new[] { D(o["Wear"]), D(o["PowerOnHours"]), D(o["Temperature"]), D(o["ReadErrorsUncorrected"]), o["Wear"] != null ? 1 : 0 };   /* [4]: the drive reported Wear at all - 0% on a new drive is a reading (QA data L-3) */
                 if (first == null) first = v;   /* 20 Dec: never set - asking without a disk always came back empty */
                 if (r == null && !string.IsNullOrEmpty(deviceId) && S(o["DeviceId"]) == deviceId) r = v;
             });

@@ -220,7 +220,7 @@ namespace AdeeboMeter
                 {
                     int st = (int)resp.StatusCode; if (st >= 300 && st < 400) return SignRedirect;
                     /* hunt 19 H4-6: a page (a form, html) is a sign-in page; an empty answer isn't */
-                    using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var buf = new char[2000]; int n = rd.ReadBlock(buf, 0, buf.Length); return SignInKind(st, new string(buf, 0, n)); }
+                    using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var buf = new char[2000]; int n = Toolkit.ReadSome(rd, buf, 6000); return SignInKind(st, new string(buf, 0, n)); }
                 }
             }
             catch (WebException) { return SignNone; }   /* no answer at all isn't a sign-in page - the ladder already says where it stops */

@@ -18,16 +18,12 @@ namespace AdeeboMeter
     sealed class LowProc
     {
         public Process P; public StreamReader Out, Err; public Stream In; public bool Low;
-        public static volatile bool Off;   /* the self-test turns it off to compare */
         static volatile bool warned;
 
         public static LowProc Start(string exe, string args, string dir, bool stdin, Encoding enc)
         {
-            if (!Off)
-            {
-                try { var lp = StartLow(exe, args, dir, stdin, enc); if (lp != null) return lp; }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; if (!warned) { warned = true; Program.Log("low integrity: " + e.Message + " - helpers start normally"); } }
-            }
+            try { var lp = StartLow(exe, args, dir, stdin, enc); if (lp != null) return lp; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; if (!warned) { warned = true; Program.Log("low integrity: " + e.Message + " - helpers start normally"); } }
             var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = stdin, WorkingDirectory = dir, StandardOutputEncoding = enc, StandardErrorEncoding = enc };
             var p = Process.Start(psi); Job.Add(p);
             return new LowProc { P = p, Out = p.StandardOutput, Err = p.StandardError, In = stdin ? p.StandardInput.BaseStream : null, Low = false };

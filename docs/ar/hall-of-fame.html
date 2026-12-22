@@ -50,7 +50,7 @@ h3{font-size:18px;margin:18px 0 6px}
 .winner a{color:#FCD34D;font-size:13.5px;position:relative;z-index:1;overflow-wrap:anywhere;word-break:break-word}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--sub)}
 .count{color:var(--muted);font-size:14px;margin-bottom:12px}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}@media(max-width:480px){th,td{overflow-wrap:anywhere;hyphens:auto}}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;font-weight:600;color:var(--sub);background:var(--soft)}
 tr:last-child td{border-bottom:none}
@@ -187,10 +187,10 @@ footer a{color:inherit}
     <li><b>شاركيه أينما شئت</b> -LinkedIn، إكس، دردشة جماعية. إنها صورتك</li>
     <li><b>أرسلها</b> أسهل: الضغط <b>أرسلها إلى قاعة المشاهير</b> في AdeeboMeter، مباشرة تحت بطاقتك. أو املأ هذه الخطوط الأربعة هنا - لا حاجة إلى حساب. يتم التحقق على الفور، إذا كان الرمز يطابق، أنت على هذه الصفحة في غضون بضع دقائق.
       <form id="hof" class="hof-form" onsubmit="return false" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:520px;margin-top:12px">
-        <input id="h-name" maxlength="40" placeholder="الاسم على البطاقة" required>
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input id="h-points" maxlength="6" inputmode="numeric" placeholder="النقاط (مثل: 512)"><input id="h-date" maxlength="10" placeholder="التاريخ (2026-11-12)"></div>
-        <input id="h-code" maxlength="30" placeholder="رمز المطالبة (ADB-XXXX-XXXX-XXXX-XXXX)">
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select id="h-where"><option value="">أظهر رابطًا لملف الشخصي؟ (اختياري)</option><option>linkedin</option><option>x</option><option>instagram</option><option>bluesky</option></select><input id="h-handle" maxlength="40" placeholder="اسم حسابك هناك (اختياري)"></div>
+        <input id="h-name" maxlength="40" placeholder="الاسم على البطاقة" aria-label="الاسم على البطاقة" required>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input id="h-points" maxlength="6" inputmode="numeric" placeholder="النقاط (مثل: 512)" aria-label="النقاط (مثل: 512)"><input id="h-date" maxlength="10" placeholder="التاريخ (2026-11-12)" aria-label="التاريخ (2026-11-12)"></div>
+        <input id="h-code" maxlength="30" placeholder="رمز المطالبة (ADB-XXXX-XXXX-XXXX-XXXX)" aria-label="رمز المطالبة (ADB-XXXX-XXXX-XXXX-XXXX)">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select id="h-where" aria-label="أظهر رابطًا لملف الشخصي؟ (اختياري)"><option value="">أظهر رابطًا لملف الشخصي؟ (اختياري)</option><option>linkedin</option><option>x</option><option>instagram</option><option>bluesky</option></select><input id="h-handle" maxlength="40" placeholder="اسم حسابك هناك (اختياري)" aria-label="اسم حسابك هناك (اختياري)"></div>
         <div class="cf-turnstile" data-sitekey="0x4AAAAAAGBNu5prAsMYOThg" data-callback="hofHuman"></div>
         <div class="cta" style="justify-content:flex-start"><button class="pill" id="h-send" type="button" disabled>أرسل بطاقتي</button> <a class="pill ghost" id="mail" href="#join">أو ارسلها عبر البريد الإلكتروني</a></div>
         <p class="sub" id="h-note" style="margin:0">فقط اسمك (وقبض، إذا أضفت واحدة) يظهر على هذه الصفحة.</p>

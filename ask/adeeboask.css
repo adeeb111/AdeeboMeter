@@ -7,3 +7,10 @@
 
 /* MindBot's modes: Connect asks connected apps - Ask has none, so it is left out */
 #ask-modes [data-mode="connect"] { display: none; }
+
+/* this page is header, screen, bar (MindBot's has one row more): the screen takes the height, so the question box sits at
+   the bottom of an empty chat too; and it may be narrower than its text, so the smallest window doesn't scroll sideways */
+body { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.ask textarea { min-width: 0; } .ask textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) { .ask textarea { padding-inline: 6px; } .ask textarea::placeholder { font-size: 14px; } }
+.pick-row { margin-top: 12px; }

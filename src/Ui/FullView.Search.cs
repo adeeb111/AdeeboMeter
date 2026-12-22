@@ -214,6 +214,7 @@ namespace AdeeboMeter
         {
             all = items; this.toolHits = toolHits; this.vocab = vocab; this.pin = pin;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; KeyPreview = true; BackColor = Theme.Card;
+            if (SelfTest.Running) Opacity = 0;   /* 21 Dec: a test run in the background put its pop-ups on the screen of the person at the PC */
             Size = new Size((int)(680 * S), (int)(500 * S)); Padding = new Padding((int)(14 * S));
             string ex = FullView.SearchExamples[DateTime.Now.Minute % FullView.SearchExamples.Length];
             box = new RoundBox((int)(650 * S), Draw.fInput, L.T("Search anything... try") + " \"" + ex + "\"") { Dock = DockStyle.Top };

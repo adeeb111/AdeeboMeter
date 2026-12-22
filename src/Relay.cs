@@ -19,7 +19,7 @@ namespace AdeeboMeter
     {
         public const string Url = "https://adeebometer-relay.orkoadeeb.workers.dev/send";   /* tools/relay/worker.js on Cloudflare */
         public static bool Ready { get { return !Policy.NoOnline; } }   /* bug-hunt L-294: Url is a constant - only the policy decides */
-        public sealed class Result { public bool Ok, Queued, Thrown; public int Number, Code; public string Why = ""; }   /* Code: the HTTP status when the relay refused */
+        public sealed class Result { public bool Ok, Queued, Thrown, Known; public int Number, Code; public string Why = ""; }   /* Code: the HTTP status when the relay refused */
 
         // one JSON object, built by hand (no library): kind bug / feedback / hof
         public static string Json(string kind, string title, string body, Dictionary<string, string> card)
@@ -84,24 +84,31 @@ namespace AdeeboMeter
                 var b = Encoding.UTF8.GetBytes(json); q.ContentLength = b.Length;
                 using (var s = q.GetRequestStream()) s.Write(b, 0, b.Length);
                 string body; using (var rs = (HttpWebResponse)q.GetResponse()) using (var rd = new StreamReader(rs.GetResponseStream())) body = Head(rd);
-                return Parse(body);
+                return Answer(body, 0);
             }
             catch (WebException e)
             {
                 var hr = e.Response as HttpWebResponse;
                 if (hr == null) return new Result { Why = "offline" };   /* no answer at all: try again later */
                 string body = ""; try { using (var rd = new StreamReader(hr.GetResponseStream())) body = Head(rd); } catch (IOException) { }
-                var r = Parse(body); r.Code = (int)hr.StatusCode; if (r.Why == "") r.Why = "the relay said " + r.Code; return r;
+                return Answer(body, (int)hr.StatusCode);
             }
         }
         // security recheck SECN-3: the relay's answer is a few dozen characters - read 16 KB at most, so a broken or hostile relay can't fill memory
-        static string Head(StreamReader rd) { var cb = new char[16384]; int n = 0, got; while (n < cb.Length && (got = rd.Read(cb, n, cb.Length - n)) > 0) n += got; return new string(cb, 0, n); }
+        static string Head(StreamReader rd) { var cb = new char[16384]; int n = Toolkit.ReadSome(rd, cb, 20000); return new string(cb, 0, n); }
+        // gaps4: the relay always answers {"ok":...}. A page without it came from something in between (a hotel sign-in page, a proxy) -
+        // that is "offline", so the report waits; it used to be put aside as refused by the server
+        internal static Result Answer(string body, int code)
+        {
+            var r = Parse(body); r.Code = code; if (!r.Known) { r.Why = "offline"; return r; }
+            if (!r.Ok && r.Why == "" && code != 0) r.Why = "the relay said " + code; return r;
+        }
         // {"ok":true,"number":42} or {"ok":false,"why":"..."}
         internal static Result Parse(string body)
         {
             var r = new Result(); body = body ?? "";
             // bug-hunt L-292: the "ok" field itself, read as JSON - never the words "ok":true anywhere in the text
-            object okv; var d = AdeeboMeter.Json.Parse(body) as Dictionary<string, object>; r.Ok = d != null && d.TryGetValue("ok", out okv) && okv is bool && (bool)okv;
+            object okv; var d = AdeeboMeter.Json.Parse(body) as Dictionary<string, object>; r.Known = d != null && d.TryGetValue("ok", out okv) && okv is bool; r.Ok = r.Known && (bool)d["ok"];
             // QA 29 Nov (attack L-2): "number" and "why" are read from the same parsed object - never a match anywhere in the text
             object nv, wv;
             if (d != null && d.TryGetValue("number", out nv) && nv is double && (double)nv >= 0 && (double)nv <= 999999999 && (double)nv == Math.Floor((double)nv)) r.Number = (int)(double)nv;
@@ -133,7 +140,6 @@ namespace AdeeboMeter
         // a 5xx or 429 from the relay is a busy moment, not a refusal: the report waits in the outbox instead of being dropped
         // 20 Dec: by the status code - the relay always gives its own reason, so the old "the relay said 503" text never matched
         static bool Retryable(Result r) { return r.Code >= 500 || r.Code == 429; }
-        static bool RetryableText(string why) { int c; return why != null && why.StartsWith("the relay said ", StringComparison.Ordinal) && int.TryParse(why.Substring(15).Trim(), out c) && (c >= 500 || c == 429); }
         public static void Flush()
         {
             if (!Ready) return;

@@ -73,7 +73,7 @@ namespace AdeeboMeter
                 {
                     // the first look failed (QA 29 Nov CORE-ML2): say so, with a way to try again without leaving the page
                     g.DrawString(L.T("Couldn't look through the changes this time."), Draw.fBody, muted, x, y);
-                    var rb = MkPill(g, L.T("Try again"), x, y + 30 * S, true); Act(doctorCanvas, rb, delegate { DoctorShown(); });
+                    var rb = MkBtn(g, L.T("Try again"), x, y + 30 * S, true); Act(doctorCanvas, rb, delegate { DoctorShown(); });
                     SetNeed(doctorCanvas, new Size(0, (int)(rb.Bottom + 30 * S))); return;
                 }
                 if (r == null) { g.DrawString(L.T(docBusy ? "Looking through two weeks of changes..." : "Opening..."), Draw.fBody, muted, x, y); SetNeed(doctorCanvas, new Size(0, (int)(y + 60 * S))); return; }
@@ -91,7 +91,7 @@ namespace AdeeboMeter
                     if (dh > 0) { g.DrawString(detail, Draw.fBody, sub, new RectangleF(x + 20 * S, cy, w - 40 * S, dh + 4)); cy += dh + 10 * S; }
                     if (s != null)
                     {
-                        var b = MkPill(g, L.T("Open that day in History"), x + 20 * S, cy, true); DateTime t = s.T; Act(doctorCanvas, b, delegate { DocOpenDay(t); });
+                        var b = MkBtn(g, L.T("Open that day in History"), x + 20 * S, cy, false); DateTime t = s.T; Act(doctorCanvas, b, delegate { DocOpenDay(t); });
                         string note = L.T("A suspect, not proof: undo it if you can (roll back the driver, uninstall the update) and see if it gets better.");
                         g.DrawString(note, Draw.fSmall, muted, new RectangleF(b.Right + 14 * S, cy + 6 * S, Math.Max(40, x + w - b.Right - 34 * S), 34 * S));
                     }
@@ -194,8 +194,7 @@ namespace AdeeboMeter
         RectangleF MkPill(Graphics g, string text, float x, float y, bool on)
         {
             var sz = g.MeasureString(text, Draw.fBody); var r = new RectangleF(x, y, sz.Width + 28 * S, 32 * S);
-            Theme.Fill(g, r, 16 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 16 * S, on ? Theme.Blue : Theme.Line, on ? 1.5f * S : 1);
-            using (var b = new SolidBrush(on ? Theme.BlueText : Theme.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Txt(g, text, Draw.fBody, b, r, cf);   /* 21 Dec: readable on a page drawn mirrored (World) */
+            using (var b = new SolidBrush(Kit.Pick(g, r, on))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Txt(g, text, Draw.fBody, b, r, cf);   /* 21 Dec: readable on a page drawn mirrored (World) */
             return r;
         }
     }

@@ -42,9 +42,9 @@ namespace AdeeboMeter
         RectangleF StorageBtn(Graphics g, float right, float cy, string label, Action act, bool primary)
         {
             float bw = g.MeasureString(label, Draw.fSmall).Width + 26 * S; var r = SM(new RectangleF(right - bw, cy - 13 * S, bw, 26 * S));   /* placed left to right, then mirrored in Arabic */
-            if (primary) Theme.Fill(g, r, 13 * S, Theme.Blue); else { Theme.Fill(g, r, 13 * S, Theme.Card); Theme.Stroke(g, r, 13 * S, Theme.Line2, 1); }
+            Color fg = Kit.Btn(g, r, primary);
             using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
-            using (var b = new SolidBrush(primary ? Theme.OnBlue : Theme.BlueText)) g.DrawString(label, Draw.fSmall, b, r, cf);
+            using (var b = new SolidBrush(fg)) g.DrawString(label, Draw.fSmall, b, r, cf);
             if (act != null) Act(storageCanvas, r, act, label);
             return r;
         }
@@ -128,7 +128,7 @@ namespace AdeeboMeter
                 float hw = Math.Min(textW, g.MeasureString(head, Draw.fBodyB).Width + 2 * S);   /* the words get all the room they ask for */
                 float ty = busy ? card.Y + 7 * S : cy - 10 * S;
                 using (var hb = new SolidBrush(old ? Theme.LvText(1) : Theme.Ink)) g.DrawString(head, Draw.fBodyB, hb, Side(new RectangleF(tx, ty, hw, 22 * S)), nf);
-                g.DrawString(" · " + tail, Draw.fSmall, mut, Side(new RectangleF(tx + hw - 7 * S, ty + 2 * S, Math.Max(10 * S, textW - hw + 7 * S), 20 * S)), nf);   /* MeasureString pads both ends: the dot sits right after the words (seen 14 Dec) */
+                g.DrawString(" · " + tail, Draw.fSmall, mut, Side(new RectangleF(tx + hw - 7 * S, ty, Math.Max(10 * S, textW - hw + 7 * S), 20 * S)), nf);   /* MeasureString pads both ends: the dot sits right after the words (seen 14 Dec) */
                 if (busy)
                 {
                     long used = 0; var s1 = storageScan; if (s1 != null && string.Equals(s1.Drive, run, StringComparison.OrdinalIgnoreCase)) used = s1.Used; else { long[] r; if (storageRoom.TryGetValue(run, out r)) used = r[0] - r[1]; }
@@ -142,8 +142,8 @@ namespace AdeeboMeter
                 else
                 {
                     /* the spot repaint draws the button the same, without registering a click */
-                    var r = Side(new RectangleF(right - bw, cy - 13 * S, bw, 26 * S)); if (!busy) Theme.Fill(g, r, 13 * S, Theme.Blue); else { Theme.Fill(g, r, 13 * S, Theme.Card); Theme.Stroke(g, r, 13 * S, Theme.Line2, 1); }
-                    using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (var b = new SolidBrush(busy ? Theme.BlueText : Theme.OnBlue)) g.DrawString(bl, Draw.fSmall, b, r, cf);
+                    var r = Side(new RectangleF(right - bw, cy - 13 * S, bw, 26 * S)); Color fg = Kit.Btn(g, r, !busy);
+                    using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (var b = new SolidBrush(fg)) g.DrawString(bl, Draw.fSmall, b, r, cf);
                 }
             }
         }
@@ -189,7 +189,7 @@ namespace AdeeboMeter
                 /* 19 Dec PC review (Arabic): the chip reads from the right - the letter, then its sizes; the bar fills from the right */
                 float lw = g.MeasureString(label, Draw.fBodyB).Width; Func<RectangleF, RectangleF> Side = q => Mir(q, chip, rtl);
                 g.DrawString(label, Draw.fBodyB, ink, Side(new RectangleF(chip.X + 12 * S, chip.Y + 5 * S, lw + 2 * S, 22 * S)).X, chip.Y + 5 * S);
-                g.DrawString(" · " + val, Draw.fSmall, sub, rtl ? new RectangleF(chip.X + 12 * S, chip.Y + 8 * S, Math.Max(10 * S, cw - 24 * S - lw), 18 * S) : new RectangleF(chip.X + 12 * S + lw, chip.Y + 8 * S, cw, 18 * S), rtl ? rnf : nf);
+                g.DrawString(" · " + val, Draw.fSmall, sub, rtl ? new RectangleF(chip.X + 12 * S, chip.Y + 5 * S, Math.Max(10 * S, cw - 24 * S - lw), 20 * S) : new RectangleF(chip.X + 12 * S + lw, chip.Y + 5 * S, cw, 20 * S), rtl ? rnf : nf);
                 if (cloud)
                 {
                     Glyphs.Draw(g, "cloud", Side(new RectangleF(chip.X + 12 * S, chip.Y + 26 * S, 14 * S, 14 * S)), Theme.Muted);

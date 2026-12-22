@@ -45,6 +45,14 @@ namespace AdeeboMeter
             int prev = wpMsg; wpMsg = m.Msg; wpDepth++;
             try { base.WndProc(ref m); } finally { wpDepth--; wpMsg = prev; }
         }
+        // 21 Dec (Adeeb: "I sometimes see it if my app is asleep for a long time"): after the PC slept, the app rested in the back or
+        // the window just opened, Windows reads it back into memory for a few seconds - that isn't a freeze to announce. And a
+        // window you aren't using never puts a card over the program you are using. The log still notes every one from 2 s.
+        DateTime settleUntil = DateTime.UtcNow.AddSeconds(30), lastFront = DateTime.UtcNow; bool wasFront;
+        internal static bool CardDue(double seconds, bool front, bool settling) { return front && seconds >= (settling ? 10 : 3); }
+        static bool AppInFront() { uint pid; Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid); return pid == myPid; }
+        static readonly uint myPid = MyPid();
+        static uint MyPid() { using (var p = Process.GetCurrentProcess()) return (uint)p.Id; }
         string FreezeWhere()
         {
             int msg = wpMsg, d = wpDepth, gc = GC.CollectionCount(2) - pongGc2;
@@ -101,10 +109,13 @@ namespace AdeeboMeter
                 // button held on the window's frame (Windows keeps the window in its own loop until you let go)
                 var now = DateTime.UtcNow; bool woke = (now - lastWatch).TotalSeconds > 5; lastWatch = now;
                 bool held = (Native.GetAsyncKeyState(0x01) & 0x8000) != 0 || (Native.GetAsyncKeyState(0x02) & 0x8000) != 0;
+                bool front = SelfTest.Running || AppInFront();
+                if (woke || (front && !wasFront && (now - lastFront).TotalSeconds > 60)) settleUntil = now.AddSeconds(30);   /* Windows is still bringing the app back into memory */
+                wasFront = front; if (front) lastFront = now;
                 if (woke || held) { lastPong = now; FreezeCard.Hide(); if (woke) BuddyReact.Set("asleep", 20); return; }   /* just woke up: a sleepy face for a moment */
                 var since = now - lastPong;
                 if (since.TotalSeconds >= 2 && !frozenLogged) { frozenLogged = true; frozeDoing = UiActivity.Doing + " · " + FreezeWhere(); Program.Log("window froze (" + since.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s so far) while " + frozeDoing); }
-                if (since.TotalSeconds >= 2 && Visible0) FreezeCard.Show(lastBounds, (int)since.TotalSeconds, UiActivity.Doing);   /* the card on its own thread: you see it even while this window is stuck */
+                if (Visible0 && CardDue(since.TotalSeconds, front, now < settleUntil && !SelfTest.Running)) FreezeCard.Show(lastBounds, (int)since.TotalSeconds, UiActivity.Doing);   /* the card on its own thread: you see it even while this window is stuck */
                 if (!pinged) { pinged = true; try { BeginInvoke((Action)delegate { pinged = false; if (frozenLogged) { frozenLogged = false; Program.Log("window answered again after " + (DateTime.UtcNow - lastPong).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s (" + frozeDoing + (GC.CollectionCount(2) > pongGc2 ? " · full memory clean-ups since: " + (GC.CollectionCount(2) - pongGc2) : "") + ")"); } lastPong = DateTime.UtcNow; pongGc2 = GC.CollectionCount(2); FreezeCard.Hide(); Visible0 = Visible && WindowState != FormWindowState.Minimized; if (Visible0) lastBounds = Bounds; }); } catch (Exception) { pinged = false; } }   /* the window may be closing: an exception here would end the whole process (a timer thread) */
             }, null, 1000, 1000);
             Text = WindowTitle(); Icon = icon; BackColor = Theme.Bg; Font = Draw.fBody;
@@ -122,7 +133,7 @@ namespace AdeeboMeter
             settingsBtn.Click += delegate { tab = tab == "settings" ? lastPage : "settings"; ShowTab(); };
             aboutBtn = new PillButton("About", PillButton.K.Chip);
             aboutBtn.Click += delegate { tab = tab == "about" ? lastPage : "about"; ShowTab(); };
-            backBtn = new PillButton(L.T("Back to corner"), PillButton.K.Primary);
+            backBtn = new PillButton(L.T("Back to corner"), PillButton.K.Quiet);   /* 21 Dec: outlined - one blue button in the bar, and that is Ask (it does something; this one only leaves) */
             backBtn.Click += delegate { Close(); };
             viewBtn = new ViewButton(); SyncViewBtn();
             viewBtn.Click += delegate { ViewMenu(); };
@@ -211,29 +222,30 @@ namespace AdeeboMeter
             connStatus.Paint += delegate(object s, PaintEventArgs e)
             {
                 var r = new Rectangle(Sc(14), 0, Math.Max(1, connStatus.ClientSize.Width - Sc(28)), connStatus.ClientSize.Height);
-                TextRenderer.DrawText(e.Graphics, connStatus.Text, Draw.fSmall, r, Theme.Muted, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.Left);
+                e.Graphics.TextRenderingHint = Draw.WindowText; e.Graphics.TextContrast = Draw.Contrast;
+                using (var mb = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, LineAlignment = StringAlignment.Center }) e.Graphics.DrawString(connStatus.Text, Draw.fSmall, mb, r, nf);   /* not TextRenderer: in the phone's picture of the page it landed in the corner */
             };
             connStatus.Click += delegate { if (Program.LastCapture != "") KeepCapture(); };
             // 24 Nov (Connections mockup): who this PC talks to, by app - one bar on top of the list
             connSum = new DB { Name = "connSum", Dock = DockStyle.Top, Height = Sc(96), BackColor = Theme.Card };
             connSum.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintConnSum(e.Graphics); };
             list.Changed += delegate { connSum.Invalidate(); };
-            connPage.Controls.Add(list); connPage.Controls.Add(connStatus); connPage.Controls.Add(connSum); connPage.Controls.Add(chips);   /* filters on top, then the bar that sums what they show (review L-3) */
+            connPage.Controls.Add(list); connPage.Controls.Add(connStatus); connPage.Controls.Add(connSum); connPage.Controls.Add(chips); connPage.Controls.Add(HeadStrip("shield", "Connections"));   /* filters on top, then the bar that sums what they show (review L-3) */
             StyleChips();
 
             // Destination page
             destPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };   /* the chips wrap onto a second line instead of running off the side */
-            destBox = new RoundBox(Sc(440), Draw.fInput, "host, IP or URL - e.g. cloudflare.com:443");
+            destBox = new RoundBox(Sc(340), Draw.fInput, "host, IP or URL - e.g. cloudflare.com:443");
             destBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartDest(); } };
             checkBtn = new PillButton("Check", PillButton.K.Primary); checkBtn.Click += delegate { StartDest(); };
-            pinBtn = new PillButton("Pin", PillButton.K.Chip) { Margin = new Padding(Sc(8), Sc(3), 0, 0) };
+            pinBtn = new PillButton("Pin", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(8), Sc(3), 0, 0) };
             pinBtn.Click += delegate { TogglePin(); };
             destBox.Box.TextChanged += delegate { SyncPinBtn(); };
             destBar.Controls.Add(destBox); destBar.Controls.Add(checkBtn); destBar.Controls.Add(pinBtn);
             foreach (var t in new[] { "mtu|MTU per hop", "mtr|MTR", "ret|The way back", "owners|Who carries it" })
             {
-                var p = t.Split('|'); var b = new PillButton(L.T(p[1]), PillButton.K.Chip) { Tag = p[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
+                var p = t.Split('|'); var b = new PillButton(L.T(p[1]), PillButton.K.Chip) { Action = true, Tag = p[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
                 b.Click += delegate(object s, EventArgs e) { string id = (string)((Control)s).Tag; tab = "toolbox"; ShowTab(); SelectTool(id); };
                 destBar.Controls.Add(b);
             }
@@ -251,7 +263,7 @@ namespace AdeeboMeter
             hb.Controls.Add(healthBtn);
             foreach (var t in new[] { new[] { "precall", L.T("Pre-call check") }, new[] { "dns", "DNS speed test" }, new[] { "vpn", "VPN map" }, new[] { "see", L.T("What can AdeeboMeter see here?") } })
             {
-                var tb = new PillButton(t[1], PillButton.K.Chip) { Tag = t[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
+                var tb = new PillButton(t[1], PillButton.K.Chip) { Action = true, Tag = t[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
                 tb.Click += delegate(object s, EventArgs e) { RunTool((string)((Control)s).Tag, ((Control)s).Text); };
                 hb.Controls.Add(tb);
             }
@@ -263,7 +275,7 @@ namespace AdeeboMeter
             var hb2 = deeperCanvas;
             healthCanvas = new DB { Name = "healthCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             healthCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintHealth(e.Graphics); }; Wire(healthCanvas);
-            healthPage.Controls.Add(healthCanvas); healthPage.Controls.Add(hb2); healthPage.Controls.Add(hb);
+            healthPage.Controls.Add(healthCanvas); healthPage.Controls.Add(hb2); healthPage.Controls.Add(hb); healthPage.Controls.Add(HeadStrip("cpu", "Health"));
 
             // Live capture page
             livePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
@@ -520,6 +532,8 @@ namespace AdeeboMeter
             UiActivity.Doing = "switching to " + tab; idxListKey = null; if (tab != "replay") replayFrom = ""; if (tab != "about") bugPage = tab;   /* leaving History ends an "Opened from" visit (review 21 Nov) */
             if (tab == "points" || tab == "learn") System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { LabLink.Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.Message); } });   /* Network Lab faults watched since (a folder check when nothing changed) */
             SetTipKey(null); tipClosed.Clear();   /* the old page's help card goes with it; closed cards may come back on the next page */
+            /* R119: on a busy PC the side bar kept the old page marked until everything else had painted - its new mark is drawn first */
+            SyncNav(); if (IsHandleCreated && Visible) { if (sideNav != null && sideNav.Visible) sideNav.Update(); if (navStrip != null && navStrip.Visible) navStrip.Update(); }
             learnSeen = "";    /* AM-CG-254: reading time restarts when you come back - time away isn't reading */
             if (tab != "settings" && wpics.Count > 0) { foreach (var b in wpics.Values) if (b != null) b.Dispose(); wpics.Clear(); }   /* the widget previews (~5 MB) only live while Settings is open */
             if (tab != "stream" && tab != "trade") WatchKit.Drop();   /* the 90 days of records only live while their page is open */
@@ -527,8 +541,34 @@ namespace AdeeboMeter
             if (tab != "changes") { if (histBmp != null) { histBmp.Dispose(); histBmp = null; histKey = ""; } if (weekBmp != null) { weekBmp.Dispose(); weekBmp = null; weekKey = ""; } }
             if (tab != "replay" && replayBmp != null) { replayBmp.Dispose(); replayBmp = null; replayKey = ""; }
             // one layout pass for the whole switch, not one per page shown or hidden
+            bool held = HoldPane();
             if (leftPane != null) leftPane.SuspendLayout();
-            try { ShowTab2(); FitBars(this); QuietParents(this); } finally { if (leftPane != null) leftPane.ResumeLayout(true); }
+            try { ShowTab2(); FitBars(this); QuietParents(this); } finally { if (leftPane != null) leftPane.ResumeLayout(true); if (held) LetPane(); shownTab = tab; }
+            if (tab == "dest") destBox.Box.Focus();   /* after the hold: a window that isn't drawn yet takes no keyboard */
+            if (IsHandleCreated && Visible) try { BeginInvoke((Action)PagePaintFirst); } catch (InvalidOperationException) { }
+        }
+        // R119 (the owner's PC at 100 %: "the panel goes blank white"): the old page went at once and the panel showed its empty ground
+        // until the new page's first paint, up to half a second later. The panel's drawing is held while the pages swap, so the old
+        // page stays on the screen, and the new page is the first thing painted after it - before the strips and the header.
+        // Not held when the keyboard is in the page being left, or for the Terminal and My checks: they take the keyboard as they open
+        string shownTab = ""; bool paneHeld;
+        bool HoldPane()
+        {
+            if (paneHeld || leftPane == null || !leftPane.IsHandleCreated || !leftPane.Visible || WindowState == FormWindowState.Minimized || shownTab == tab) return false;
+            foreach (var p in new[] { tab, shownTab }) if (p == "" || p == "shell" || p == "flows") return false;
+            if (leftPane.ContainsFocus && (subTabs == null || !subTabs.ContainsFocus)) return false;
+            Native.SendMessage(leftPane.Handle, 0x000B, IntPtr.Zero, IntPtr.Zero); return paneHeld = true;   /* WM_SETREDRAW off */
+        }
+        void LetPane()
+        {
+            paneHeld = false; if (leftPane.IsDisposed || !leftPane.IsHandleCreated) return;
+            Native.SendMessage(leftPane.Handle, 0x000B, new IntPtr(1), IntPtr.Zero); RedrawWindow(leftPane.Handle, IntPtr.Zero, IntPtr.Zero, 0x0485);   /* invalidate, erase, frame, all children - drawn when Windows asks */
+        }
+        [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr rc, IntPtr rgn, int flags);
+        void PagePaintFirst()
+        {
+            if (IsDisposed || !Visible || leftPane == null) return; string pg;
+            foreach (var c in SweepCanvases(leftPane).ToList()) if (PanelPage.TryGetValue(c.Name ?? "", out pg) && pg == tab) c.Update();
         }
         // QA AM-CG-117-004 (29 Nov): a container with no name of its own was named by Windows after a nearby label (Home's read the
         // live-capture text, Check's the feature search). Containers say nothing - the panels and controls inside carry the names.
@@ -589,9 +629,8 @@ namespace AdeeboMeter
             if (tab == "procs") RefreshProcs();
             SetTipKey(null); ThemeScrollbars(leftPane ?? (Control)this);
             if (tab != "live" && live.Running && !liveByShell) { LiveOff(false); liveView = null; }   /* started from the Terminal (capture start): it keeps running until capture stop or its limit */   /* hunt 19 H6-1: the button says Stopping... and waits until it has */
-            SyncNav(); if (minePage != null) minePage.Visible = tab == "mine";
+            if (minePage != null) minePage.Visible = tab == "mine";
             foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == tab;
-            if (tab == "dest") destBox.Box.Focus();
         }
         // sections: id, name, then its pages in order (the first is where the section opens the first time)
         // 1.1.5: Home merges Overview, Monitor and Investigate (PLAN 11.11); Network story, Security and Check a destination
@@ -661,7 +700,7 @@ namespace AdeeboMeter
             subTabs.Controls.AddRange(btns.ToArray());
             foreach (var c in btns) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[shortTabs ? 1 : 0]; }
             subTabs.Visible = subTabs.Controls.Count > 0;
-            subTabs.ResumeLayout(); UpdateBadges(); SizeSubTabs();
+            longNeed = 0; subTabs.ResumeLayout(); UpdateBadges(); SizeSubTabs();
             subTabs.Invalidate(true);   /* V01: the strip and every tab repaint after a swap - left alone, the last section's tab edges stayed as square lines */
         }
         bool shortTabs;
@@ -688,12 +727,40 @@ namespace AdeeboMeter
         }
         void FitTabs()
         {
-            if (subTabs.Controls.Count == 0) return;
-            int used = subTabs.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal) + subTabs.Padding.Horizontal;
-            bool want = shortTabs ? used + Sc(220) > subTabs.ClientSize.Width : used > subTabs.ClientSize.Width;   /* a little slack so it doesn't flip back and forth */
-            if (want == shortTabs) return;
-            shortTabs = want;
-            foreach (Control c in subTabs.Controls) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[shortTabs ? 1 : 0]; }
+            if (subTabs.Controls.Count == 0 || fitting) return;
+            // 21 Dec: the full names come back only when the row is as wide as they were measured to need. A name set here resizes its tab
+            // and the row, which asks again: once is enough (the names flipped twice, and a row that was never shown had no end to it)
+            fitting = true;
+            try
+            {
+                int w = subTabs.ClientSize.Width;
+                if (shortTabs && w >= longNeed) NameTabs(false);
+                if (!shortTabs) { int need = subTabs.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal) + subTabs.Padding.Horizontal; if (need > w) { longNeed = need; NameTabs(true); } }
+            }
+            finally { fitting = false; }
+        }
+        bool fitting; int longNeed;   /* the width the full names needed when they didn't fit; 0 = not known for these tabs */
+        void NameTabs(bool brief)
+        {
+            shortTabs = brief;
+            foreach (Control c in subTabs.Controls) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[brief ? 1 : 0]; }
+        }
+        // the self-test: the row made one pixel narrower at a time and wider again; "" = the names never cross the edge, and come back
+        internal string TestTabFit()
+        {
+            int changes = 0; EventHandler count = delegate { changes++; }; var first = subTabs.Controls.Count > 0 ? subTabs.Controls[0] : null; if (first == null) return "no tabs";
+            var last = subTabs.Controls[subTabs.Controls.Count - 1]; last.TextChanged += count;
+            try
+            {
+                int full = Width;
+                foreach (int step in new[] { -4, 4 })
+                {
+                    changes = 0; for (int i = 0; i < 150; i++) { Width += step; int need = subTabs.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal) + subTabs.Padding.Horizontal; if (!shortTabs && need > subTabs.ClientSize.Width) return "full names in a row too narrow at " + Width; }
+                    if (changes > 2) return "the names flipped " + changes + " times";
+                }
+                Width = full; return "";
+            }
+            finally { last.TextChanged -= count; }
         }
         void StyleChips()
         {
@@ -972,7 +1039,7 @@ namespace AdeeboMeter
             var msg = new Label { Text = Voice.P("Quick tip, boss: Esc, minimise, the X or Back to corner all take you back to the corner widget - I keep watching. Exit lives in the tray icon (right-click).",
                                                  L.T("Esc, minimise, the X or Back to corner return you to the corner widget, which keeps watching. To quit, right-click the tray icon and choose Exit.")),
                                   AutoSize = false, Dock = DockStyle.Fill, Font = Draw.fBody, ForeColor = Theme.Dark ? Theme.Ink : Theme.BlueDark, BackColor = Theme.BlueSoft, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(Sc(20), 0, 0, 0), Tag = "tip" };
-            var ok = new PillButton("Got it", PillButton.K.Chip) { Anchor = AnchorStyles.Right | AnchorStyles.Top };
+            var ok = new PillButton("Got it", PillButton.K.Chip) { Action = true, Anchor = AnchorStyles.Right | AnchorStyles.Top };
             ok.Click += delegate { Cfg.SeenTip = true; Cfg.Save(); var t = tipBar; tipBar = null; Controls.Remove(t); t.Dispose(); };
             tipBar.Controls.Add(msg); tipBar.Controls.Add(ok); ok.BringToFront();
             tipBar.Resize += delegate { ok.Location = new Point(tipBar.Width - ok.Width - Sc(20), (tipBar.Height - ok.Height) / 2); msg.Padding = new Padding(Sc(20), 0, ok.Width + Sc(32), 0); };   /* 2 Dec UX fix: a narrow window wrapped the tip under "Got it" - the text stops before the button (it sits on the right in every language) */
@@ -1260,7 +1327,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
             {
                 string t = L.T("Where this PC talks to"); var ts = g.MeasureString(t, Draw.fBodyB); g.DrawString(t, Draw.fBodyB, ink, x, y);
-                g.DrawString(total + " " + L.T("connections from") + " " + apps.Count + " " + L.T("apps"), Draw.fSmall, sub, x + ts.Width + 8 * S, y + 2 * S);
+                g.DrawString(total + " " + L.T("connections from") + " " + apps.Count + " " + L.T("apps"), Draw.fSmall, sub, x + ts.Width + 8 * S, y);
                 y += ts.Height + 8 * S;
                 if (total == 0) return;
                 // the five busiest apps by name, the rest as Other; each a segment of the bar and an entry under it
@@ -1350,6 +1417,21 @@ namespace AdeeboMeter
             List<KeyValuePair<RectangleF, Action>> l; if (!acts.TryGetValue(c, out l)) return new List<KeyValuePair<RectangleF, Action>>();
             return l.Where(kv => kv.Key.Width > 0 && kv.Key.Height > 0).OrderBy(kv => (int)(kv.Key.Top / (8 * S))).ThenBy(kv => kv.Key.Left).ToList();
         }
+        // what a screen reader says for a marked button: its own name (R119 pages: it said "item 3 of 36"), then the explanation there
+        string SpokenAt(DB db, RectangleF r, int i, int n)
+        {
+            List<KeyValuePair<RectangleF, string>> h; string say = "";
+            if (hints.TryGetValue(db, out h)) { var c0 = new PointF(r.X + r.Width / 2, r.Y + r.Height / 2); var hit = h.LastOrDefault(kv => kv.Key.Contains(c0)); if (hit.Value != null) { var e = TipEntry(hit.Value); if (e != null) say = e.Friendly ?? ""; } }
+            var nm = db.Acc.LastOrDefault(a => a.Item2 == Rectangle.Round(r)); string name = nm != null ? nm.Item1 : "";
+            return name == "" && say == "" ? "item " + (i + 1) + " of " + n : name == "" || say == "" || name == say ? (name != "" ? name : say) : name + ". " + say;
+        }
+        // where a press was, across an area (0..1): the mouse when it is on it, else null - Enter on the marked area has no place, and
+        // the mouse left somewhere else on the screen isn't one (R119 pages: Enter on the packet strip jumped to where the mouse lay)
+        static double? PressAcross(Control c, RectangleF area)
+        {
+            var pt = c.PointToClient(Cursor.Position); var sp = ScrollOf(c); float px = pt.X - sp.X, py = pt.Y - sp.Y;
+            return area.Width > 0 && area.Contains(px, py) ? (double?)((px - area.X) / area.Width) : null;
+        }
         void WireKeys(DB db)
         {
             if (DB.Hop == null) DB.Hop = (c, k) => { var f = c.FindForm() as FullView; return f != null && !f.IsDisposed && f.SpatialMove(c, k); };   /* the window the page is in - never an old, closed one */
@@ -1363,10 +1445,7 @@ namespace AdeeboMeter
                 i += forward ? 1 : -1; if (l.Count == 0 || i < 0 || i >= l.Count) { actFocus.Remove(db); db.Invalidate(); return false; }
                 actFocus[db] = i; var r = l[i].Key;
                 if (db.AutoScroll && (r.Top < 0 || r.Bottom > db.ClientSize.Height)) { var sp = db.AutoScrollPosition; db.AutoScrollPosition = new Point(-sp.X, Math.Max(0, (int)(-sp.Y + r.Top - db.ClientSize.Height / 3))); }
-                // what a screen reader says: the explanation under that spot, if there is one
-                List<KeyValuePair<RectangleF, string>> h; string say = "";
-                if (hints.TryGetValue(db, out h)) { var c0 = new PointF(r.X + r.Width / 2, r.Y + r.Height / 2); var hit = h.LastOrDefault(kv => kv.Key.Contains(c0)); if (hit.Value != null) { var e = TipEntry(hit.Value); if (e != null) say = e.Friendly ?? ""; } }
-                db.Announce(say != "" ? say : "item " + (i + 1) + " of " + l.Count);
+                db.Announce(SpokenAt(db, r, i, l.Count));
                 db.Invalidate(); return true;
             };
             db.ArrowStep = key =>
@@ -1398,6 +1477,7 @@ namespace AdeeboMeter
                 List<KeyValuePair<RectangleF, string>> hh; string hk = null;
                 if (hints.TryGetValue(db, out hh)) { var c0 = new PointF(br.X + br.Width / 2, br.Y + br.Height / 2); var hit = hh.LastOrDefault(kv => kv.Key.Contains(c0)); if (hit.Value != null && TipEntry(hit.Value) != null) hk = hit.Value; }
                 tipPoint = db.PointToScreen(new Point((int)br.Left, (int)br.Bottom - (int)(18 * S))); tipKey = null; SetTipKey(hk);
+                db.Announce(SpokenAt(db, br, best, l.Count));   /* R119 pages: Tab said something, the arrows nothing */
                 db.Invalidate(); return true;
             };
             db.MouseDown += delegate { tipPoint = null; if (actFocus.Remove(db)) db.Invalidate(); };   /* the mouse takes over from the keyboard */

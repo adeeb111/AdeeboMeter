@@ -407,7 +407,7 @@ namespace AdeeboMeter
         {
             var ts = g.MeasureString(text, Draw.fSmall); float w = ts.Width + 26 * S + (icon != null ? 20 * S : 0); if (right) x -= w;
             var r = new RectangleF(x, y, w, 32 * S);
-            Theme.Fill(g, r, 9 * S, primary ? Theme.Blue : Theme.Card); if (!primary) Theme.Stroke(g, r, 9 * S, Theme.Line, 1);
+            Kit.Btn(g, r, primary);
             float tx = r.X + 13 * S; if (icon != null) { Kit.Icon(g, icon, new RectangleF(tx, r.Y + 8 * S, 16 * S, 16 * S), primary ? Theme.OnBlue : Theme.Ink); tx += 20 * S; }
             using (var b = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) g.DrawString(text, Draw.fSmall, b, tx, r.Y + (r.Height - ts.Height) / 2);
             Act(c, r, a, text); return right ? r.X - 8 * S : r.Right + 8 * S;
@@ -523,15 +523,16 @@ namespace AdeeboMeter
                 }
                 y = card.Bottom + 22 * S;
                 g.DrawString(L.T("Ready-made"), Draw.fBodyB, sub, x, y); var hs = g.MeasureString(L.T("Ready-made"), Draw.fBodyB);
-                g.DrawString(L.T("Use one as it is, or open it and change it. Assistants can run them too."), Draw.fSmall, mut, x + hs.Width + 10 * S, y + 2 * S); y += 30 * S;
+                g.DrawString(L.T("Use one as it is, or open it and change it. Assistants can run them too."), Draw.fSmall, mut, x + hs.Width + 10 * S, y); y += 30 * S;
                 int cols = w >= 900 * S ? 4 : w >= 640 * S ? 3 : 2; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 112 * S;
+                using (var two = new StringFormat { FormatFlags = StringFormatFlags.LineLimit | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisWord })   /* two whole lines, never half of a third */
                 for (int i = 0; i < Flows.Ready.Length; i++)
                 {
                     var r = Flows.Ready[i]; var t = Flows.Trig.Parse(r[1]) ?? new Flows.Trig();
                     var cr = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); Kit.Box(g, cr, 12 * S);
                     var tile = new RectangleF(cr.X + 14 * S, cr.Y + 12 * S, 28 * S, 28 * S); Theme.Fill(g, tile, 8 * S, Theme.Soft); Glyphs.Draw(g, FlowWhenIcon(t), new RectangleF(tile.X + 6 * S, tile.Y + 6 * S, 16 * S, 16 * S), Theme.Sub);
                     g.DrawString(L.T(Flows.ReadyTitle(r[0])), Draw.fBodyB, ink, new RectangleF(tile.Right + 8 * S, cr.Y + 16 * S, cr.Width - 60 * S, 20 * S), nw);
-                    g.DrawString(L.T(r[2]), Draw.fSmall, sub, new RectangleF(cr.X + 14 * S, cr.Y + 46 * S, cr.Width - 28 * S, 36 * S));
+                    g.DrawString(L.T(r[2]), Draw.fSmall, sub, new RectangleF(cr.X + 14 * S, cr.Y + 46 * S, cr.Width - 28 * S, 2 * Draw.fSmall.GetHeight(g) + 2), two);
                     string uw = L.T("Use it"); var us = g.MeasureString(uw, Draw.fSmall);
                     g.DrawString(t.Say(), Draw.fSmall, mut, new RectangleF(cr.X + 14 * S, cr.Bottom - 26 * S, cr.Width - us.Width - 40 * S, 18 * S), nw);
                     var ur = new RectangleF(cr.Right - 14 * S - us.Width, cr.Bottom - 26 * S, us.Width, 18 * S); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(uw, Draw.fSmall, bb, ur.X, ur.Y);
@@ -903,7 +904,6 @@ namespace AdeeboMeter
         }
 
         // ---------------------------------------------------------------- the right panel: the picked step (or When, Then, or this run)
-        float flowSideY;
         void PaintFlowSide(Graphics g)
         {
             g.TranslateTransform(flowSide.AutoScrollPosition.X, flowSide.AutoScrollPosition.Y); Begin(flowSide);
@@ -1223,7 +1223,7 @@ namespace AdeeboMeter
         void PaintFlowRuns(Graphics g)
         {
             g.TranslateTransform(flowRuns.AutoScrollPosition.X, flowRuns.AutoScrollPosition.Y); Begin(flowRuns);
-            float x = 0, y = 0, W = flowRuns.ClientSize.Width, lw = Math.Min(440 * S, W * 0.42f);
+            float y = 0, W = flowRuns.ClientSize.Width, lw = Math.Min(440 * S, W * 0.42f);
             var all = (flowKept ?? new List<Flows.Kept>()).Where(z => (flowKeptFilter == "" || z.Flow.Equals(flowKeptFilter, StringComparison.OrdinalIgnoreCase)) && (!flowKeptFound || z.Worst >= 1)).ToList();
             var sel = all.FirstOrDefault(z => z.Folder == flowKeptSel) ?? all.FirstOrDefault();
             Theme.Fill(g, new RectangleF(0, 0, lw, Math.Max(flowRuns.ClientSize.Height, all.Count * 58 * S + 60 * S) + 4000), 0, Theme.Card);

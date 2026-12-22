@@ -1,6 +1,6 @@
-/* Ask: MindBot's own screens (Chat, Memory with its map, Academy) inside AdeeboMeter's WebView2 window.
-   The screens are MindBot's site/chat-view.ts, site/mind-view.ts and site/mind-map.ts at the pinned commit, unchanged;
-   this file is only the host around them, as MindBot's site/main.ts is for its chat page:
+/* Ask: MindBot's own screens (Chat, Memory with its map) inside AdeeboMeter's WebView2 window.
+   The screens are MindBot's site/chat-view.ts, site/mind-view.ts and site/mind-map.ts at the pinned commit,
+   without their Academy (tools/ask/build.mjs); this file is only the host around them, as MindBot's site/main.ts is for its chat page:
    - the bridge to AdeeboMeter (window.chrome.webview messages, named calls only);
    - askBot (ask/adeeboask.js): MindBot with AdeeboMeter as its host (measure, the checks, the app's words);
    - runs the app's checks (AdeeboMeter asks first, below the page, for anything that sends or changes);
@@ -175,7 +175,7 @@ if (wv) wv.addEventListener('message', (e: MessageEvent) => {
   if (m.t === 'heap') { const pm = (performance as any).memory; let turns = -1; try { const l = JSON.parse(localStorage.getItem('adeeboask.chat') ?? '[]'); turns = Array.isArray(l) ? l.length : -1; } catch { turns = -1; } tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1, turns }); }
   /* the bench opens a tab as a click would; on Memory it also presses Show map once the screen is drawn */
   if (m.t === 'tab' && shell) {
-    shell.open(m.pane);
+    shell.open(m.pane === 'mind' ? 'mind' : 'chat');   /* any other name is the chat, never an empty page */
     if (m.map && m.pane === 'mind') setTimeout(() => $('show-map')?.click(), 800);
   }
 });

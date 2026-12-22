@@ -410,7 +410,7 @@ namespace AdeeboMeter
                     kept += v.Raw.Length + v.Oid.Length; if (kept > 4 << 20) { error = "stopped at 4 MB of answers - " + all.Count + " values so far"; return all; }
                     all.Add(v); cur = v.Oid; moved = true; if (all.Count >= max) break;
                 }
-                if (!moved) { if (vbs.Count > 0 && vbs.All(v => string.CompareOrdinal(v.Oid, cur) == 0)) error = "the device's answers stopped moving forward (it repeated " + cur + ") - " + all.Count + " values so far"; break; }
+                if (!moved) { error = vbs.Count > 0 ? "the device's answers stopped moving forward (it repeated " + cur + ") - " + all.Count + " values so far" : "the device sent an empty answer - " + all.Count + " values so far"; return all.Count > 0 ? all : null; }   /* r119: it fell through to "stopped at 2000 values" */
                 if (run != null) run.Status = string.Format(L.T("{0} values from {1}..."), all.Count, ep.Address);
                 Thread.Sleep(20);
             }
@@ -646,11 +646,11 @@ namespace AdeeboMeter
         // one crafted MIB file can't make the index build run for hours
         static readonly TimeSpan RxLimit = TimeSpan.FromSeconds(5);
         static readonly Regex RxTc = new Regex(@"([A-Za-z][\w-]*)\s*::=\s*TEXTUAL-CONVENTION[\s\S]{0,6000}?SYNTAX\s+([\w-]+(?:\s+[\w-]+)?)\s*(\{[^}]*\})?", RegexOptions.Compiled, RxLimit);
-        static readonly Regex RxTypeAlias = new Regex(@"^\s*([A-Z][\w-]*)\s*::=\s*(INTEGER|Integer32)\s*(\{[^}]*\})", RegexOptions.Multiline | RegexOptions.Compiled);
+        static readonly Regex RxTypeAlias = new Regex(@"^\s*([A-Z][\w-]*)\s*::=\s*(INTEGER|Integer32)\s*(\{[^}]*\})", RegexOptions.Multiline | RegexOptions.Compiled, RxLimit);
         static readonly Regex RxDef = new Regex(@"([a-z][\w-]*)\s+(OBJECT-TYPE|OBJECT IDENTIFIER|MODULE-IDENTITY|OBJECT-IDENTITY)([\s\S]{0,30000}?)::=\s*\{\s*([\w-]+)\s+(\d+)\s*\}", RegexOptions.Compiled, RxLimit);
-        static readonly Regex RxEnum = new Regex(@"([\w-]+)\s*\(\s*(-?\d+)\s*\)", RegexOptions.Compiled);
-        static readonly Regex RxSyntax = new Regex(@"SYNTAX\s+([\w-]+(?:\s+OF\s+[\w-]+)?)\s*(\{[^}]*\})?", RegexOptions.Compiled);
-        static readonly Regex RxDesc = new Regex("DESCRIPTION\\s*\"([^\"]*)\"", RegexOptions.Compiled);
+        static readonly Regex RxEnum = new Regex(@"([\w-]+)\s*\(\s*(-?\d+)\s*\)", RegexOptions.Compiled, RxLimit);
+        static readonly Regex RxSyntax = new Regex(@"SYNTAX\s+([\w-]+(?:\s+OF\s+[\w-]+)?)\s*(\{[^}]*\})?", RegexOptions.Compiled, RxLimit);
+        static readonly Regex RxDesc = new Regex("DESCRIPTION\\s*\"([^\"]*)\"", RegexOptions.Compiled, RxLimit);
         static readonly Dictionary<string, string> Roots = new Dictionary<string, string> {
             { "iso", "1" }, { "org", "1.3" }, { "dod", "1.3.6" }, { "internet", "1.3.6.1" }, { "directory", "1.3.6.1.1" }, { "mgmt", "1.3.6.1.2" }, { "mib-2", "1.3.6.1.2.1" }, { "transmission", "1.3.6.1.2.1.10" },
             { "experimental", "1.3.6.1.3" }, { "private", "1.3.6.1.4" }, { "enterprises", "1.3.6.1.4.1" }, { "security", "1.3.6.1.5" }, { "snmpV2", "1.3.6.1.6" }, { "snmpModules", "1.3.6.1.6.3" }, { "zeroDotZero", "0.0" },

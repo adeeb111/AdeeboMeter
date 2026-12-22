@@ -194,7 +194,8 @@ namespace AdeeboMeter
                 long d = L(det, i), a = L(adm, i), k = L(cls, i);
                 return new { i, Port = pow.Count > 1 ? i.Replace('.', '/') : i.Split('.').Last(), State = d >= 0 && d < dets.Length ? dets[d] : "n/a", Adm = a == 1 ? "on" : a == 2 ? "off" : "n/a", Cls = k >= 1 && k <= 5 ? "class " + (k - 1) : "-", Bad = d == 4 || d == 6 };
             }).OrderBy(r => r.Bad ? 0 : r.State == "powering" ? 1 : 2).ThenBy(r => r.i, Comparer<string>.Create(IdxCmp)).ToList();
-            rows.Add(R(list.Any(r => r.Bad) ? 2 : 0, ep.ToString(), list.Count(r => r.State == "powering") + " ports powering a device · " + list.Count(r => r.Bad) + " faults", "A fault is often a damaged cable or a device asking for more power than the port gives. Port numbers are the PoE table's own (group/port).", "m"));
+            if (list.Count == 0) rows.Add(R(3, ep.ToString(), "the switch didn't give its ports' states - only the power supply above was read", "", "m"));   /* gaps4: "0 ports, 0 faults" was green */
+            else rows.Add(R(list.Any(r => r.Bad) ? 2 : 0, ep.ToString(), list.Count(r => r.State == "powering") + " ports powering a device · " + list.Count(r => r.Bad) + " faults", "A fault is often a damaged cable or a device asking for more power than the port gives. Port numbers are the PoE table's own (group/port).", "m"));
             Missing(rows);
             Table(rows, new[] { "Port", "PoE", "State", "Class" }, list.Take(500).Select(r => new[] { r.Port, r.Adm, r.State, r.Cls }).ToList(), list.Take(500).Select(r => r.Bad).ToList());
             More(rows, list.Count, 500, "ports");

@@ -1,4 +1,4 @@
-AdeeboMeter __VERSION__  -  know what's wrong. Show anyone.
+AdeeboMeter __VERSION__  -  Your PC. Your network. Human-readable. Agent-ready.
 No cloud. No telemetry. Never listens. Every packet it sends on its own is listed in About - and you can switch each of those off. A tool you press sends only what that tool says.
 
 Install (about ten seconds, no administrator rights)

@@ -67,7 +67,7 @@ namespace AdeeboMeter
             if (ver >= 7)
             {
                 int rem = ver; for (int i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >> 11) * 0x1F25);
-                long vb = (long)ver << 12 | (long)rem;
+                long vb = (long)ver << 12 | (uint)rem;
                 for (int i = 0; i < 18; i++) { bool b = ((vb >> i) & 1) != 0; int a = size - 11 + i % 3, c = i / 3; set(a, c, b); set(c, a, b); }
             }
             int bi = 0, nbits = all.Count * 8;

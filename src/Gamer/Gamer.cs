@@ -341,7 +341,7 @@ namespace AdeeboMeter
                 string body;
                 using (var resp = (HttpWebResponse)req.GetResponse()) using (var s = resp.GetResponseStream()) using (var rd = new StreamReader(s, Encoding.UTF8))
                 {
-                    var buf = new char[2 * 1024 * 1024]; int n = 0, got; while (n < buf.Length && (got = rd.Read(buf, n, buf.Length - n)) > 0) n += got;
+                    var buf = new char[2 * 1024 * 1024]; int n = 0, got; var rw = System.Diagnostics.Stopwatch.StartNew(); while (n < buf.Length && (got = rd.Read(buf, n, buf.Length - n)) > 0) { n += got; if (rw.ElapsedMilliseconds > 60000) throw new IOException("the list took more than a minute"); }
                     if (n == buf.Length && rd.Read() >= 0) return "Valve's list was bigger than expected - kept the old one.";   /* bug-hunt L-87: never a cut-off copy */
                     body = new string(buf, 0, n);
                 }
@@ -423,7 +423,7 @@ namespace AdeeboMeter
         }
         public void EndSession()
         {
-            var s = Session; if (s != null && s.Open) { s.End = DateTime.Now; LastSession = s; Moments.GameEnded(s.GameName, s.Start, s.End, s.All().Count(r => double.IsNaN(r.Game) || r.Game > 150)); }
+            var s = Session; if (s != null && s.Open) { s.End = DateTime.Now; LastSession = s; var all = s.All(); if (GameSession.Measured(all)) Moments.GameEnded(s.GameName, s.Start, s.End, all.Count(r => !r.NoGame && (double.IsNaN(r.Game) || r.Game > 150))); }
             Session = null;
         }
         Thread th; volatile bool stop; Monitor mon;
@@ -566,10 +566,10 @@ namespace AdeeboMeter
         {
             var ss = Session; if (ss == null || !ss.Open || mon == null) return;
             var g = games.FirstOrDefault(z => z.Id == ss.GameId); var srv = g == null ? null : g.Servers.FirstOrDefault(z => z.Name == ss.Server);
-            double gm = double.NaN;
-            if (srv != null) { var st = Stat(g.Id, srv); int pc = PaceOf(g.Id, srv.Name); if (pc > 0 && (DateTime.Now - st.LastAt).TotalSeconds < pc + 3)   /* fresh for its pace: once a second with GameFast, else the background pace */ { var v = st.Recent(1); if (v.Length > 0) gm = v[0]; } }
+            double gm = double.NaN; bool none = true;
+            if (srv != null) { var st = Stat(g.Id, srv); int pc = PaceOf(g.Id, srv.Name); if (pc > 0 && (DateTime.Now - st.LastAt).TotalSeconds < pc + 3)   /* fresh for its pace: once a second with GameFast, else the background pace */ { var v = st.Recent(1); if (v.Length > 0) { gm = v[0]; none = false; } } }
             var snap = mon.Latest;
-            ss.Add(new GameSession.Sec { T = DateTime.Now, Game = gm, Router = mon.GwPing.Last, Net = mon.NetPing.Last, Signal = mon.WifiSignal, Down = snap.Down, Up = snap.Up, Cpu = snap.Cpu });
+            ss.Add(new GameSession.Sec { T = DateTime.Now, Game = gm, NoGame = none, Router = mon.GwPing.Last, Net = mon.NetPing.Last, Signal = mon.WifiSignal, Down = snap.Down, Up = snap.Up, Cpu = snap.Cpu });
         }
         void ProbeOne(string game, GameServer s)
         {
@@ -612,8 +612,9 @@ namespace AdeeboMeter
         {
             if (!double.IsNaN(gwNow) && gwNow > Math.Max(20, (double.IsNaN(gwUsual) ? 5 : gwUsual) * 3)) return sig >= 0 && sig < 60 ? "your Wi-Fi (weak signal)" : sig >= 0 ? "your Wi-Fi" : "your home network";
             if (double.IsNaN(gwNow) && gwEver) return "your home network (the router didn't answer)";
-            if (!double.IsNaN(netNow) && netNow > Math.Max(80, double.IsNaN(netUsual) ? 0 : netUsual * 2 + 20)) return "your provider";
-            if (double.IsNaN(gwNow) && !double.IsNaN(netNow)) return "past your provider (game server side) - the router ignores ping, so home can't be judged";
+            if (double.IsNaN(netNow)) return "not known (no internet check at that moment)";   /* 21 Dec: an unmeasured provider is not a cleared one */
+            if (netNow > Math.Max(80, double.IsNaN(netUsual) ? 0 : netUsual * 2 + 20)) return "your provider";
+            if (double.IsNaN(gwNow)) return "past your provider (game server side) - the router ignores ping, so home can't be judged";
             return "past your provider (game server side)";
         }
         // ICMP first (Auto / ICMP only), TCP connect timing when ping is ignored (Auto) or chosen
@@ -709,7 +710,7 @@ namespace AdeeboMeter
             {
                 var st = gp.Stat(p.Item1, p.Item2); if ((DateTime.Now - st.LastAt).TotalSeconds > 70) continue;
                 int n = p.Item3 <= 1 ? 60 : Math.Max(1, 60 / p.Item3);
-                var v = st.Recent(n); if (v.Length == 0) continue;
+                var v = st.Window(n, 70); if (v.Length == 0) continue;   /* 21 Dec: this minute only - the first minute of a match took in hours-old survey pings */
                 lines.Add(t + "," + p.Item1 + "," + p.Item2.Name.Replace(",", " ") + "," + F(GameStat.Avg(v)) + "," + F(GameStat.Pct(v, 0.95)) + "," + F(GameStat.Loss(v)) + "," + F(GameStat.Jitter(v)) + "," + v.Length + "," + F(gw));
             }
             if (lines.Count == 0) return;
@@ -826,7 +827,9 @@ namespace AdeeboMeter
     // ping, your router, the internet check, Wi-Fi signal, traffic and CPU - in memory only, kept until the next session starts.
     sealed class GameSession
     {
-        public sealed class Sec { public DateTime T; public double Game, Router, Net, Down, Up, Cpu; public int Signal; }
+        public sealed class Sec { public DateTime T; public double Game, Router, Net, Down, Up, Cpu; public int Signal; public bool NoGame; }   /* 21 Dec: NoGame - no probe was made for this second (Game is NaN too): not measured, never a lost packet */
+        // enough of the session was measured to say something about it (half its seconds)
+        internal static bool Measured(List<Sec> rows) { return rows.Count > 0 && rows.Count(r => !r.NoGame) * 2 >= rows.Count; }
         public string GameId, GameName, Server; public DateTime Start, End = DateTime.MaxValue; public bool Manual;
         public readonly List<Sec> Rows = new List<Sec>(); public readonly List<DateTime> Marks = new List<DateTime>();
         public bool Open { get { return End == DateTime.MaxValue; } }
@@ -895,11 +898,11 @@ namespace AdeeboMeter
         public string Report(List<Spike> spikes, string ssid)
         {
             var rows = All(); var c = CultureInfo.CurrentCulture; var sb = new StringBuilder();
-            var gv = rows.Select(r => r.Game).ToArray();
+            var gv = rows.Where(r => !r.NoGame).Select(r => r.Game).ToArray();
             DateTime end = Open ? DateTime.Now : End;
             sb.AppendLine("AdeeboMeter match report - " + GameName + " (" + Server + ")");
             sb.AppendLine(Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy HH:mm"), c) + " - " + end.ToString(AdeeboMeter.Draw.Loc("HH:mm"), c) + "  (" + Math.Round((end - Start).TotalMinutes) + " min, " + rows.Count + " samples" + (rows.Count > 1 && (end - Start).TotalSeconds > 0 ? ", one every " + Math.Max(1, (end - Start).TotalSeconds / rows.Count).ToString("0.#", c) + " s" : "") + ")");
-            sb.AppendLine("Game ping: avg " + Fx(GameStat.Avg(gv)) + " ms, 95% " + Fx(GameStat.Pct(gv, 0.95)) + " ms, jitter " + Fx(GameStat.Jitter(gv)) + " ms, loss " + Fx(GameStat.Loss(gv)) + "%");
+            sb.AppendLine("Game ping: avg " + Fx(GameStat.Avg(gv)) + " ms, 95% " + Fx(GameStat.Pct(gv, 0.95)) + " ms, jitter " + Fx(GameStat.Jitter(gv)) + " ms, loss " + Fx(GameStat.Loss(gv)) + "%" + (gv.Length == 0 ? " (the game server was not measured)" : ""));
             sb.AppendLine("Router: avg " + Fx(GameStat.Avg(rows.Select(r => r.Router).ToArray())) + " ms · Internet check: avg " + Fx(GameStat.Avg(rows.Select(r => r.Net).ToArray())) + " ms");
             var mine = spikes.Where(z => z.Game == GameId && z.T >= Start && z.T <= end).ToList();
             sb.AppendLine("Spikes: " + mine.Count + (mine.Count > 0 ? " - " + string.Join(", ", mine.GroupBy(z => z.Blame).Select(gr => gr.Count() + " " + gr.Key)) : ""));

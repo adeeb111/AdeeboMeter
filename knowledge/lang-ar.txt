@@ -1195,7 +1195,7 @@ Pick an app above, or type a site, and I'll walk its traffic from this PC out to
 The app and the port it uses	التطبيق والمنفذ الذي يستخدمه
 Your Wi-Fi or cable, the router and your provider	شبكة Wi-Fi أو الكابل لديك، والراوتر، ومزوّد الخدمة
 How many networks it crosses and who answers at the end	كم شبكة تتقاطع ومن يجيب في النهاية
-Know what's wrong. Show anyone.	اعرف المشكلة وشاركها مع من يساعدك.
+Your PC. Your network. Human-readable. Agent-ready.	جهازك. شبكتك. واضح لك. جاهز لوكلاء الذكاء الاصطناعي.
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	معاينة: بعض النصوص ما زالت بالإنجليزية. أعد تشغيل AdeeboMeter لتطبيق اللغة في كل مكان.
 A few seconds.	بضع ثواني
 CERTIFICATE	شهادة
@@ -8065,6 +8065,11 @@ AI & Agents	الذكاء والوكلاء
 AI	الذكاء الاصطناعي
 Agents: ask readiness before a big job.	الوكلاء: اسألوا readiness قبل أي مهمة كبيرة.
 Found on this PC	موجود على هذا الحاسوب
+Not measured	غير مقياس
+every {0} min	كل {0} دقيقة
+every {0} s	كل {0} ثانية
+ON for 	مفعّل لمدة 
+Tune it	ضبطه
 Free for heavy work	متاح لعمل ثقيل
 GPU memory free	ذاكرة بطاقة الرسوميات المتاحة
 In a call	في مكالمة
@@ -8786,3 +8791,5 @@ open at {0}	مفتوح عند {0}
 {0} connections · {1} open at {2}	{0} اتصالات · {1} مفتوحة عند {2}
 Can't save the history - trying again each minute	تعذّر حفظ السجل - تُعاد المحاولة كل دقيقة
 Couldn't put this passport together just now. Check again tries once more.	تعذّر تجهيز هذا الجواز الآن. زر افحص مجددًا يعيد المحاولة.
+Enough speed for 4K. The way to your router wasn't measured.	السرعة كافية لدقة 4K. لم يتم قياس الطريق إلى الراوتر.
+Just enough for 4K, with little to spare.	تكفي بالكاد لدقة 4K، مع هامش صغير.

@@ -185,10 +185,10 @@ namespace AdeeboMeter
         {
             if (!Active || busy) return;
             var now = DateTime.UtcNow;
-            if ((now - checkedUtc).TotalSeconds < 60 || (now - started).TotalSeconds < 45) return;   /* not in the first moments after start */
+            if (Clock.Since(checkedUtc).TotalSeconds < 60 || Clock.Since(started).TotalSeconds < 45) return;   /* not in the first moments after start */
             checkedUtc = now; Load();
             List<Hour> have; DateTime f; lock (k) { have = forPlace == Cfg.WeatherPlace ? hours.ToList() : new List<Hour>(); f = fetchedUtc; }
-            if (!NeedFetch(have, f, now, Hourly ? "hourly" : Cfg.WeatherAcc) || (triedFor == Cfg.WeatherPlace && (now - triedUtc).TotalMinutes < 30)) return;   /* a failed try waits half an hour (for that place only) */
+            if (!NeedFetch(have, f, now, Hourly ? "hourly" : Cfg.WeatherAcc) || (triedFor == Cfg.WeatherPlace && Clock.Since(triedUtc).TotalMinutes < 30)) return;   /* a failed try waits half an hour (for that place only) */
             Fetch();
         }
         static string triedFor = ""; static int gen; static volatile bool again;

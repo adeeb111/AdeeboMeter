@@ -92,7 +92,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize <= 0) continue;
+                    if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize <= 0 || Storage.CloudDrive(d)) continue;   /* 21 Dec: Google Drive's G: only repeats another drive's space */
                     string name = "Disk " + d.Name.TrimEnd('\\'); double pct = 100.0 * (d.TotalSize - d.AvailableFreeSpace) / d.TotalSize;
                     rows.Add(new[] { pct >= 95 ? "2" : pct >= 90 ? "1" : "0", name, pct.ToString("0", CultureInfo.InvariantCulture) + "% full (" + Storage.Size(d.AvailableFreeSpace) + " free)" });
                     keep.RemoveAll(r => r[0] == today && r[1] == name); keep.Add(new[] { today, name, d.AvailableFreeSpace.ToString(CultureInfo.InvariantCulture) });

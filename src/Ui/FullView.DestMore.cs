@@ -29,7 +29,7 @@ namespace AdeeboMeter
                 Kit.Icon(g, "world", new RectangleF(x + 14 * S, y + 14 * S, 18 * S, 18 * S), Theme.BlueText);
                 using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("See the way there on the map"), Draw.fBodyB, ib, x + 40 * S, y + 12 * S);
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Uses the registries' country lists, read on this PC"), Draw.fSmall, mb, x + 40 * S, y + 34 * S);
-                var yes = MkPill(g, L.T("Yes, show countries"), x + w - 14 * S - g.MeasureString(L.T("Yes, show countries"), Draw.fBody).Width - 28 * S, y + 16 * S, true);
+                var yes = MkBtn(g, L.T("Yes, show countries"), x + w - 14 * S - g.MeasureString(L.T("Yes, show countries"), Draw.fBody).Width - 28 * S, y + 16 * S, true);
                 Act(destCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); destCanvas.Invalidate(); }, L.T("Yes, show countries"));
                 return card0.Bottom + 14 * S;
             }

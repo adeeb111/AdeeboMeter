@@ -63,10 +63,11 @@ namespace AdeeboMeter
             bool lossInIsp = !v.Tunnel && from != null && isp != null && from.N >= isp.N && (ownersKnown ? v.Owners[from.Ip] == v.Owners[isp.Ip] : v.Main.Hops.IndexOf(from) < v.FirstIsp + 3);
             int il = isp == null ? -1 : lossInIsp || (v.Tunnel && from != null) ? 2 : 0;   /* QA data ML-3: with a VPN, the red stop is the tunnel, not the provider */
             int el = end == null ? -1 : from != null ? 2 : Loss(end) >= 1 ? 1 : 0;
+            bool onCable = v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi - measured on a cable", StringComparison.Ordinal));   /* a VPN, a phone or an unknown adapter isn't a cable */
             var stops = new List<Tuple<string, string, string, int>> {
                 // ISP-L1 / DAY1-L7: a stop is coloured only by what was measured - "This PC" by the ruled-out check, Wi-Fi by its signal
                 Tuple.Create("This PC", "measured here", v.Ruled != null && v.Ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)) ? "not busy" : "", v.Ruled != null && v.Ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)) ? 0 : -1),
-                Tuple.Create(v.Wifi ? "Wi-Fi" : "Cable", v.Wifi ? (v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi signal", StringComparison.Ordinal)) ? "good signal" : "not ruled out yet") : "Wi-Fi not involved", "", v.Wifi ? (v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi signal", StringComparison.Ordinal)) ? 0 : 1) : 0),
+                Tuple.Create(v.Wifi ? "Wi-Fi" : onCable ? "Cable" : "Connection", v.Wifi ? (v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi signal", StringComparison.Ordinal)) ? "good signal" : "not ruled out yet") : onCable ? "Wi-Fi not involved" : "not Wi-Fi or a cable", "", v.Wifi ? (v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi signal", StringComparison.Ordinal)) ? 0 : 1) : onCable ? 0 : -1),
                 Tuple.Create("Home router", router == null ? "not seen" : N1(Avg(router)) + " ms", router == null ? "" : "loss " + N1(Loss(router)) + "%" + (rl == 1 ? " · ignores probes" : ""), rl),
                 Tuple.Create(v.Tunnel ? "VPN tunnel" : "Provider", isp == null ? "not seen" : lossInIsp || (v.Tunnel && from != null) ? "loss starts, hop " + from.N : N1(Avg(isp)) + " ms", isp == null ? "" : lossInIsp || (v.Tunnel && from != null) ? v.Nm(from.Ip) : "first hop, loss " + N1(Loss(isp)) + "%", il),
                 Tuple.Create(endSilent ? "Last answer" : "Destination", end == null ? "no answer" : N1(Avg(end)) + " ms", end == null ? "" : "loss " + N1(Loss(end)) + "%" + (from != null && !lossInIsp ? " · from hop " + from.N : ""), el) };
@@ -92,8 +93,8 @@ namespace AdeeboMeter
             if (run != "") sb.Append("<section><h2>During the test</h2><p class=\"cap\">Each mark is one probe: grey answered, red got no answer. If the home router's row stays clean while the others lose probes, the home network is not the cause.</p>" + run + "</section>");
 
             // ---------------------------------------------------------------- 3. when it happens
-            sb.Append("<section><h2>When it happens</h2><p class=\"cap\">Loss by hour of day over the last 7 days, from " + X(v.Game != null ? v.Game.Name : ("the internet checks")) + ".</p>" + HourSvg(v.Heat));
-            string grid = WeekSvg(); if (grid != "") sb.Append("<h3>Each day, hour by hour</h3><p class=\"cap\">Rough minutes (loss or no answer) in each hour. A band at the same hours every day is a busy network, not a broken one; scattered marks point to a line or equipment fault.</p>" + grid);
+            sb.Append("<section><h2>When it happens</h2><p class=\"cap\">Loss by hour of day over the last 7 days, from " + X(v.Game != null ? v.Game.Name : ("the internet checks")) + ". An empty outline is an hour nothing was measured.</p>" + HourSvg(v.Heat));
+            string grid = WeekSvg(); if (grid != "") sb.Append("<h3>Each day, hour by hour</h3><p class=\"cap\">Rough minutes (loss or no answer) in each hour. A band at the same hours every day is a busy network, not a broken one; scattered marks point to a line or equipment fault. An empty outline is an hour nothing was measured.</p>" + grid);
             sb.Append("</section>");
 
             // ---------------------------------------------------------------- 4. two routes
@@ -195,7 +196,7 @@ namespace AdeeboMeter
             sb.Append("</svg>"); return sb.ToString();
         }
         // loss % by hour of day (24 bars), the evening hours shaded; a value is written once over a run of equal bars
-        static string HourSvg(Dictionary<int, double> heat)
+        internal static string HourSvg(Dictionary<int, double> heat)
         {
             if (heat.Count == 0) return "<p class=\"cap\">" + ("No history yet - it builds up while AdeeboMeter runs (History on).") + "</p>";
             int W = 860, H = 176, bw = 30, x0 = 40; double max = Math.Max(2, heat.Values.Max() * 1.2);
@@ -205,8 +206,9 @@ namespace AdeeboMeter
             double prev = double.NaN;
             for (int hr = 0; hr < 24; hr++)
             {
-                double v; heat.TryGetValue(hr, out v); double bh = (H - 50) * Math.Min(1, v / max); int x = x0 + hr * (bw + 4);
-                sb.Append("<rect x=\"" + x + "\" y=\"" + N0(H - 22 - Math.Max(2, bh)) + "\" width=\"" + bw + "\" height=\"" + N0(Math.Max(2, bh)) + "\" rx=\"3\" fill=\"" + (v >= 3 ? Bad : v >= 1 ? Warn : "#A9D8BF") + "\"/>");
+                double v; bool seen = heat.TryGetValue(hr, out v); double bh = (H - 50) * Math.Min(1, v / max); int x = x0 + hr * (bw + 4);
+                if (!seen) sb.Append("<rect x=\"" + x + "\" y=\"" + (H - 32) + "\" width=\"" + bw + "\" height=\"10\" rx=\"3\" fill=\"none\" stroke=\"" + Line + "\"><title>not measured</title></rect>");
+                else sb.Append("<rect x=\"" + x + "\" y=\"" + N0(H - 22 - Math.Max(2, bh)) + "\" width=\"" + bw + "\" height=\"" + N0(Math.Max(2, bh)) + "\" rx=\"3\" fill=\"" + (v >= 3 ? Bad : v >= 1 ? Warn : "#A9D8BF") + "\"/>");
                 if (hr % 3 == 0) sb.Append("<text x=\"" + (x + bw / 2) + "\" y=\"" + (H - 6) + "\" text-anchor=\"middle\" fill=\"" + Mut + "\">" + hr.ToString("00", Inv) + ":00</text>");
                 if (v >= 1 && N1(v) != N1(prev)) sb.Append("<text x=\"" + (x + bw / 2) + "\" y=\"" + N0(H - 28 - bh) + "\" text-anchor=\"middle\" font-weight=\"600\">" + N1(v) + "%</text>");
                 prev = v >= 1 ? v : double.NaN;
@@ -218,12 +220,12 @@ namespace AdeeboMeter
         static string WeekSvg()
         {
             if (!Cfg.History) return "";
-            var cells = new int[7, 24]; bool any = false;
+            var cells = new int[7, 24]; var seen = new bool[7, 24]; bool any = false;
             for (int d = 0; d < 7; d++)
             {
                 History.Day day; try { day = History.Load(DateTime.Today.AddDays(-6 + d)); } catch (Exception e) { if (e is OutOfMemoryException) throw; continue; }
                 if (day == null) continue;
-                foreach (var row in day.M) { if (row.Length < 12) continue; int hr = Math.Max(0, Math.Min(23, (int)(row[0] / 3600))); any = true; if ((!double.IsNaN(row[11]) && row[11] >= 2) || double.IsNaN(row[6])) cells[d, hr]++; }
+                foreach (var row in day.M) { if (row.Length < 12) continue; int hr = Math.Max(0, Math.Min(23, (int)(row[0] / 3600))); if (double.IsNaN(row[11]) && double.IsNaN(row[6])) continue;   /* the internet check was off: nothing measured, not rough */ any = true; seen[d, hr] = true; if ((!double.IsNaN(row[11]) && row[11] >= 2) || double.IsNaN(row[6])) cells[d, hr]++; }
             }
             if (!any) return "";
             int W = 860, cw = 30, ch = 22, x0 = 46, H = 7 * ch + 26; int mx = 1; foreach (var c in cells) mx = Math.Max(mx, c);
@@ -231,7 +233,7 @@ namespace AdeeboMeter
             for (int d = 0; d < 7; d++)
             {
                 sb.Append("<text x=\"0\" y=\"" + (d * ch + 15) + "\" fill=\"" + Sub + "\">" + System.Security.SecurityElement.Escape(DateTime.Today.AddDays(-6 + d).ToString("ddd", CultureInfo.CurrentCulture)) + "</text>");   /* i18n L-13: the day names follow the region, as the header's date does */
-                for (int hr = 0; hr < 24; hr++) { int c = cells[d, hr]; double t = c == 0 ? 0 : 0.2 + 0.8 * c / mx; sb.Append("<rect x=\"" + (x0 + hr * (cw + 4)) + "\" y=\"" + (d * ch) + "\" width=\"" + cw + "\" height=\"" + (ch - 4) + "\" rx=\"3\" fill=\"" + (c == 0 ? Soft : "rgba(180,35,24," + t.ToString("0.00", Inv) + ")") + "\"><title>" + c + " rough minutes</title></rect>"); }
+                for (int hr = 0; hr < 24; hr++) { int c = cells[d, hr]; double t = c == 0 ? 0 : 0.2 + 0.8 * c / mx; sb.Append("<rect x=\"" + (x0 + hr * (cw + 4)) + "\" y=\"" + (d * ch) + "\" width=\"" + cw + "\" height=\"" + (ch - 4) + "\" rx=\"3\" fill=\"" + (!seen[d, hr] ? "none\" stroke=\"" + Line : c == 0 ? Soft : "rgba(180,35,24," + t.ToString("0.00", Inv) + ")") + "\"><title>" + (seen[d, hr] ? c + " rough minutes" : "not measured") + "</title></rect>"); }
             }
             for (int hr = 0; hr < 24; hr += 3) sb.Append("<text x=\"" + (x0 + hr * (cw + 4) + cw / 2) + "\" y=\"" + (H - 4) + "\" text-anchor=\"middle\" fill=\"" + Mut + "\">" + hr.ToString("00", Inv) + ":00</text>");
             sb.Append("</svg>"); return sb.ToString();

@@ -300,7 +300,7 @@ namespace AdeeboMeter
                 var d = new Fact { Name = "Went quiet " + when, Icon = "wifioff", Value = dropsToday.ToString(CultureInfo.InvariantCulture) + (dropsToday == 1 ? " time" : " times"), Lv = dropsToday >= 3 ? 2 : dropsToday >= 1 ? 1 : 0, Frac = Math.Min(1f, dropsToday / 6f) };
                 r.Facts.AddRange(new[] { d, router, loss });
                 if (dropsToday > 0) Say(r, d.Lv, "The internet went quiet " + d.Value + " " + when, router.Lv == 2 ? "and the link to your router is slow now - start with the Wi-Fi" : "Each one is in the outage log, with how long it lasted");
-                else if (router.Lv == 2) Say(r, 2, "No drops today, but the link to your router is slow now", "Weak Wi-Fi drops first - check the signal");
+                else if (router.Lv == 2) Say(r, 2, "No drops " + when + ", but the link to your router is slow now", "Weak Wi-Fi drops first - check the signal");
                 else if (yesterday) Say(r, 0, "No drops yesterday", "Nothing in the outage log for that day");
                 else Say(r, 0, "No drops today so far", "If it happens, AdeeboMeter notes the time and how long it lasted");
                 r.Acts.Add(new[] { "Investigate", CaseOf(id) }); r.Acts.Add(new[] { "Check the Wi-Fi link", "link" });
@@ -358,7 +358,7 @@ namespace AdeeboMeter
             string sub = "";
             if (scan != null) { var big = DriveCheck.Biggest(scan, 3); if (big.Count > 0) sub = "From the check of " + scan.At.ToString("d MMM", CultureInfo.InvariantCulture) + ": " + string.Join(", ", big.Select(b => Nm(b.Key) + " " + Storage.Size(b.Value))); }
             else sub = "Not checked yet - My storage looks in a few minutes";
-            Say(r, f1.Lv == 3 ? 3 : f1.Lv, tot > 0 ? drive.TrimEnd('\\') + " has " + Storage.Size(free) + " left" + (fill != null && fill.Weeks < 104 ? " - full in about " + (fill.Weeks < 8 ? Math.Max(1, (int)Math.Round(fill.Weeks)) + " weeks" : (int)Math.Round(fill.Weeks / 4.35) + " months") : "") : "Can't read the drive's space right now", sub);
+            Say(r, f1.Lv == 3 ? 3 : f1.Lv, tot > 0 ? drive.TrimEnd('\\') + " has " + Storage.Size(free) + " left" + (fill != null && fill.Weeks < 104 ? " - full in about " + (fill.Weeks < 8 ? (fill.Weeks < 1.5 ? "1 week" : (int)Math.Round(fill.Weeks) + " weeks") : (int)Math.Round(fill.Weeks / 4.35) + " months") : "") : "Can't read the drive's space right now", sub);
             r.Acts.Add(new[] { "Open My storage", "storage" }); r.Acts.Add(new[] { "My apps", "apps" });
             return r;
         }

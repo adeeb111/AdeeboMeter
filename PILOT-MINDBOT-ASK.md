@@ -8,7 +8,7 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
 ```
  AdeeboMeter.exe (C#)                       Ask window (WebView2, only while open)
  ┌─────────────────────────┐  messages only ┌────────────────────────────────────────────┐
- │ AskWindow  bridge       │◀──────────────▶│ ask/index.html  face · Chat|Memory|Academy │
+ │ AskWindow  bridge       │◀──────────────▶│ ask/index.html  face · Chat|Memory         │
  │  registry (pages,       │ call/reply JSON│ ask/app.js (built, don't edit):            │
  │   checks, Mcp.Tools,    │                │   tools/ask/main.ts   host, Run cards,     │
  │   personas, moods)      │                │                       bench, app colours   │
@@ -21,8 +21,8 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
    outside ask/ is refused. One browser process (WebView2Host.LeanArgs); it closes after 3 min in the background.
 ```
 
-- The screens are MindBot's own, so Memory shows and undoes what MindBot really keeps, and Academy studies only when
-  "Study a little now" is pressed (autoStudy stays off). The Files button is left out: Ask reads no files.
+- The screens are MindBot's own, so Memory shows and undoes what MindBot really keeps. MindBot's Academy
+  is left out (Adeeb, 21 Dec 2026; `asAsk` in tools/ask/build.mjs), as is "From your files", and nothing is studied (autoStudy stays off). The Files button is left out: Ask reads no files.
 - "System" theme = AdeeboMeter's colours; MindBot's Paper, Midnight and Porcelain are still in the picker.
 - Start over asks in place (MindBot's `askedTwice`). A level 2/3 call is asked by AdeeboMeter itself, on a strip at the
   bottom of the window (Run / Not now; Run works after 1 s, Esc or 60 s is Not now). The page can't answer for you.
@@ -32,10 +32,11 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
   under half a second and the chat is all there. Never while a call is being answered or a Run card waits.
 - To rebuild the page or move the pin: clean MindBot checkout at the commit you want, `npm install` there, then
   `node tools/ask/build.mjs C:\Users\ahasa\MindBot`. It writes ask/mindbot, ask/app.js, ask/mindbot.css and the pin.
+  `--page` before the path rebuilds only app.js and mindbot.css, from the pinned commit.
   `node tools/ask/build.mjs --check` checks ask/mindbot against the pin (Git Bash's sha256sum can't: it writes
   " *./path"). .gitattributes keeps those built files byte for byte, so the check holds on every checkout.
 - `AdeeboMeter.exe --askbench` (about 100 s): RAM, latency for 29 questions, What's wrong? once per kind, then each tab
-  opened and pictured (`AdeeboMeter-askbench-chat.png`, `-mind.png`, `-academy.png`), quiet after answering, rest and
+  opened and pictured (`AdeeboMeter-askbench-chat.png`, `-mind.png`), quiet after answering, rest and
   wake (`-woke.png`), close, Network Lab, heartbeat. Browser memory is split by process type. `AM_ASK_ARGS` overrides
   the browser arguments, for comparing.
 

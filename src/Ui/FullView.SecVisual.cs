@@ -110,7 +110,7 @@ namespace AdeeboMeter
                 float w1 = wide ? 200 * S : w, w3 = wide ? Math.Max(260 * S, (w - w1 - 2 * gap) * 0.42f) : w, w2 = wide ? w - w1 - w3 - 2 * gap : w;
                 if (wide && w2 <= 520 * S) bh = 48 * S + (SecLocks.Length + 1) / 2 * 34 * S + 8 * S;   /* 1.1.9: two columns need six rows - they ran out of the box */
                 var b1 = new RectangleF(x, y, w1, wide ? bh : 190 * S);
-                var b2 = wide ? new RectangleF(b1.Right + gap, y, w2, bh) : new RectangleF(x, b1.Bottom + gap, w, 4 * 40 * S + 50 * S);
+                var b2 = wide ? new RectangleF(b1.Right + gap, y, w2, bh) : new RectangleF(x, b1.Bottom + gap, w, w > 520 * S ? 210 * S : 48 * S + (SecLocks.Length + 1) / 2 * 34 * S + 8 * S);   /* R119 pages: two columns are six rows here too */
                 var b3 = wide ? new RectangleF(b2.Right + gap, y, w3, bh) : new RectangleF(x, b2.Bottom + gap, w, bh);
 
                 // ---- the ring: one segment per lock
@@ -145,7 +145,7 @@ namespace AdeeboMeter
                     Glyphs.Draw(g, SecLocks[i][2], new RectangleF(r.X + 8 * S, r.Y + (r.Height - 18 * S) / 2, 18 * S, 18 * S), Theme.BlueText);
                     g.DrawString(L.T(SecLocks[i][1]), Draw.fSmall, ink, new RectangleF(r.X + 32 * S, r.Y + (r.Height - Draw.fSmall.GetHeight(g)) / 2, r.Width - 54 * S, Draw.fSmall.GetHeight(g) + 2), nowrap);
                     Draw.LvDot(g, lv, r.Right - 16 * S, r.Y + r.Height / 2 - 4 * S, 8 * S, 8 * S);
-                    string id = SecLocks[i][0]; Act(secCanvas, r, delegate { SecRun(id); }); Hint(secCanvas, r, "sec." + id);
+                    string id = SecLocks[i][0]; ActNamed(secCanvas, r, delegate { SecRun(id); }, L.T(SecLocks[i][1])); Hint(secCanvas, r, "sec." + id);
                 }
 
                 // ---- Windows fixes: the months as blocks, then apps with attacked flaws

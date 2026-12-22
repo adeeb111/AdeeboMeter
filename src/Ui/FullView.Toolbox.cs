@@ -35,7 +35,7 @@ namespace AdeeboMeter
         List<Tool> Tools2()
         {
             if (tools != null) return tools;
-            Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = f };   /* inputs: "first|second|third" */
+            Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = g == "CALC" ? (a, r) => Calc.Door(a, b => f(b, r)) : f };   /* inputs: "first|second|third" */
             toolsStatic = null;
             tools = new List<Tool> {
                 T("mtu", "PATH", "MTU per hop", "Destination - e.g. cloudflare.com", null),
@@ -664,7 +664,7 @@ namespace AdeeboMeter
             if (advDir) o = "";
             else if (d.StartsWith("down", StringComparison.Ordinal) || d == "-r") o = "-R";
             else if (d.StartsWith("up", StringComparison.Ordinal) || d == "" && adv.Trim() != "") o = "";
-            else if (d == "" || d == "both" || d == "--both") o = "--both";
+            else if (d == "" || d == "both" || d == "--both" || d == L.T("both").ToLowerInvariant()) o = "--both";   /* the box's hint says it in the app's language */
             else return null;   /* a word we don't know - say so rather than guess a direction */
             int sec; if (!advTime && int.TryParse(a[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out sec)) o += " -t " + Math.Max(1, Math.Min(60, sec));
             return (o + adv).Trim();
@@ -848,7 +848,7 @@ namespace AdeeboMeter
             tbRun.Margin = new Padding(0, Sc(18), 0, 0);
             tbBar.Controls.Add(tbRun);
             // Example: what the result looks like - made-up data, clearly marked, nothing sent
-            tbEx = new PillButton("Example", PillButton.K.Chip) { Margin = new Padding(Sc(8), Sc(18), 0, 0) }; tbEx.Click += delegate { ShowExample(); };
+            tbEx = new PillButton("Example", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(8), Sc(18), 0, 0) }; tbEx.Click += delegate { ShowExample(); };
             tbBar.Controls.Add(tbEx);
             tbCanvas = new DB { Name = "tbCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             tbCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintTb(e.Graphics); }; Wire(tbCanvas); tbCanvas.MouseMove += delegate(object s2, MouseEventArgs e2) { IdxHover(e2.Location); }; tbCanvas.MouseLeave += delegate { IdxHover(new Point(-9999, -9999)); };
@@ -894,17 +894,17 @@ namespace AdeeboMeter
             }
             if (tbTarget == "" && destBox.Box.Text.Trim() != "") tbTarget = destBox.Box.Text.Trim();
             tbOpen.Add(t.Group);
-            if (t.Id == "iperf" && tbBoxes.Count > 2) { tbBoxes[1].Box.Text = AdeeboMeter.L.T("both"); tbBoxes[2].Box.Text = "10"; }
+            if (t.Id == "iperf" && tbBoxes.Count > 2) { tbBoxes[1].Box.Text = "both"; tbBoxes[2].Box.Text = "10"; }   /* R119 pages: words a tool reads stay as it reads them - "les deux" was filled in and then refused */
             tbSweepOk.Visible = t.Id == "sweep" || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id); tbSweepOk.Checked = false; tbSweepOk.Text = t.Id == "sweep" ? L.T("This is my own network, or I'm allowed to scan it") : L.T("This is my own network, or I'm allowed to send test traffic to it")   /* hunt 19 H9-2 */;
             if (t.Id == "ping" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw != "" ? gw : "1.1.1.1"; tbBoxes[1].Box.Text = "50"; tbBoxes[2].Box.Text = "200"; }   /* 10 seconds; type more for longer */
             if (t.Id == "mtr" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "1";
             if (t.Id == "dig" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "A";
             if (t.Id == "tcpping" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "20";
-            if (t.Id == "dscp" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw; tbBoxes[1].Box.Text = AdeeboMeter.L.T("EF"); tbBoxes[2].Box.Text = "20"; }
+            if (t.Id == "dscp" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw; tbBoxes[1].Box.Text = "EF"; tbBoxes[2].Box.Text = "20"; }
             if ((t.Id == "iperf" || t.Id == "bloat") && tbBoxes.Count > 0 && tbIperfSrv != "") tbBoxes[0].Box.Text = tbIperfSrv;
             if (t.Id == "httptime" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "5";
             if (t.Id == "twamp" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "100";
-            if (t.Id == "ntp" && tbBoxes.Count > 0) tbBoxes[0].Box.Text = AdeeboMeter.L.T("time.windows.com");
+            if (t.Id == "ntp" && tbBoxes.Count > 0) tbBoxes[0].Box.Text = "time.windows.com";
             if ((t.Id == "snmp" || t.Id == "ssh" || t.Id == "syslog") && tbBoxes.Count > 0) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw; }
             if ((t.Id == "rlisten" || t.Id == "discover") && tbBoxes.Count > 0) tbBoxes[0].Box.Text = "60";
             if (IsSnmp(t.Id) && tbBoxes.Count > 1) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = snmpDev != "" ? snmpDev : gw; tbBoxes[1].Box.Text = snmpCred; }
@@ -1139,7 +1139,7 @@ namespace AdeeboMeter
                     g.DrawString(title, Draw.fBody, ink, new RectangleF(x + 4 * S, y + 5 * S, w - 4 * S, 18 * S), nowrap);
                     if (tag != "") g.DrawString(tag, Draw.fSmall, muted, new RectangleF(x + 4 * S, y + 23 * S, w - 4 * S, 17 * S), nowrap);
                     if (tbLast.ContainsKey(t.Id)) using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, x - 6 * S, y + 12 * S, 5 * S, 5 * S);   /* run this session */
-                    string id = t.Id; Act(tbList, rr, delegate { OpenTool(id); }); Hint(tbList, rr, "tb." + id);
+                    string id = t.Id; ActNamed(tbList, rr, delegate { OpenTool(id); }, title); Hint(tbList, rr, "tb." + id);
                     if (!tbRowY.ContainsKey(id)) { tbVisible.Add(id); tbRowY[id] = y; }
                     y += rh;
                 };
@@ -1151,7 +1151,7 @@ namespace AdeeboMeter
                     {
                         // did you mean: the closest tool name or everyday word, one or two letters off
                         string dym = DidYouMean(tbFilter);
-                        if (dym != null) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { string tx = L.T("Did you mean") + "  " + dym + " ?"; var ts = g.MeasureString(tx, Draw.fBody); g.DrawString(tx, Draw.fBody, lb, x, y); string q = dym; Act(tbList, new RectangleF(x, y, ts.Width, ts.Height), delegate { tbSearch.Box.Text = q; tbSearch.Box.SelectionStart = q.Length; }); y += 26 * S; }
+                        if (dym != null) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { string tx = L.T("Did you mean") + "  " + dym + " ?"; var ts = g.MeasureString(tx, Draw.fBody); g.DrawString(tx, Draw.fBody, lb, x, y); string q = dym; ActNamed(tbList, new RectangleF(x, y, ts.Width, ts.Height), delegate { tbSearch.Box.Text = q; tbSearch.Box.SelectionStart = q.Length; }, tx); y += 26 * S; }
                     }
                     foreach (var t in found) item(t);
                 }
@@ -1165,7 +1165,7 @@ namespace AdeeboMeter
                         var tri = open ? new[] { new PointF(cx - 4 * S, cy - 2 * S), new PointF(cx + 4 * S, cy - 2 * S), new PointF(cx, cy + 3 * S) } : new[] { new PointF(cx - 2 * S, cy - 4 * S), new PointF(cx + 3 * S, cy), new PointF(cx - 2 * S, cy + 4 * S) };
                         g.FillPolygon(open ? ink : muted, tri);
                         g.DrawString(grp.Key + (grp.Count() > 1 ? "   " + grp.Count() : ""), Draw.fTiny, open ? ink : muted, x + 10 * S, y + 9 * S);
-                        string key = grp.Key; Act(tbList, hr, delegate { if (!tbOpen.Remove(key)) tbOpen.Add(key); tbList.Invalidate(); });
+                        string key = grp.Key; ActNamed(tbList, hr, delegate { if (!tbOpen.Remove(key)) tbOpen.Add(key); tbList.Invalidate(); }, grp.Key);
                         y += 30 * S;
                         if (open) { foreach (var t in grp) item(t); y += 4 * S; }
                     }
@@ -1216,7 +1216,7 @@ namespace AdeeboMeter
                     else
                     {
                         string back = "‹  " + L.T(SectionName(tbSection)); var bs = g.MeasureString(back, Draw.fSmall);
-                        g.DrawString(back, Draw.fSmall, lb, x, y); Act(tbCanvas, new RectangleF(x, y, bs.Width, bs.Height), delegate { ShowSection(tbSection); });
+                        g.DrawString(back, Draw.fSmall, lb, x, y); ActNamed(tbCanvas, new RectangleF(x, y, bs.Width, bs.Height), delegate { ShowSection(tbSection); }, back.Trim('‹', ' '));
                         g.DrawString("·  " + L.T(GroupName(cur.Group)), Draw.fSmall, muted, x + bs.Width + 6 * S, y);
                         y += 26 * S;
                     }
@@ -1228,9 +1228,8 @@ namespace AdeeboMeter
                             // each view a button: filled when it's the one you're on
                             bool on = tab0[0] == tbSel; var ts = g.MeasureString(tab0[1], Draw.fBody); var pr = new RectangleF(tx, y, ts.Width + 26 * S, 32 * S);
                             if (pr.Right > x + w) { tx = x; y += 40 * S; pr = new RectangleF(tx, y, ts.Width + 26 * S, 32 * S); }
-                            Theme.Fill(g, pr, 16 * S, on ? Theme.Blue : Theme.Card); if (!on) Kit.Frame(g, pr);
-                            using (var tb2 = new SolidBrush(on ? Theme.OnBlue : Theme.Ink)) g.DrawString(tab0[1], Draw.fBody, tb2, tx + 13 * S, y + (32 * S - ts.Height) / 2);
-                            string tid = tab0[0]; if (!on) Act(tbCanvas, pr, delegate { SelectTool(tid); });
+                            using (var tb2 = new SolidBrush(Kit.Pick(g, pr, on))) g.DrawString(tab0[1], Draw.fBody, tb2, tx + 13 * S, y + (32 * S - ts.Height) / 2);
+                            string tid = tab0[0]; if (!on) ActNamed(tbCanvas, pr, delegate { SelectTool(tid); }, tab0[1]);
                             tx += pr.Width + 8 * S;
                         }
                         y += 46 * S; g.DrawLine(line, x, y - 6 * S, x + w, y - 6 * S);
@@ -1252,24 +1251,24 @@ namespace AdeeboMeter
                     var cr = new RectangleF(cxr, y - 2 * S, cs.Width, cs.Height);
                     string sv = tbSaved > DateTime.Now.AddSeconds(-3) ? "Saved ✓" : "Save..."; var ss = g.MeasureString(sv, Draw.fSmall); var sr = new RectangleF(cxr - ss.Width - 16 * S, y - 2 * S, ss.Width, ss.Height);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sv, Draw.fSmall, lb, sr.X, sr.Y);
-                    Act(tbCanvas, sr, SaveResult);
+                    ActNamed(tbCanvas, sr, SaveResult, sv);
                     // while a phone is linked: the result goes to it as text (Your phone page, 16 Nov) - no QR to scan
                     var rp = Remote.Now;
                     if (rp != null && rp.St == Remote.State.Paired)
                     {
                         string pt = tbSentPhone > DateTime.Now.AddSeconds(-3) ? "Sent ✓" : "To my phone"; var ps = g.MeasureString(pt, Draw.fSmall); var pr = new RectangleF(sr.X - ps.Width - 16 * S, y - 2 * S, ps.Width, ps.Height);
                         using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(pt, Draw.fSmall, lb, pr.X, pr.Y);
-                        Act(tbCanvas, pr, delegate { var rn = Remote.Now; if (rn != null && rn.St == Remote.State.Paired) { rn.SendText(ResultText()); tbSentPhone = DateTime.Now; } tbCanvas.Invalidate(); });
+                        ActNamed(tbCanvas, pr, delegate { var rn = Remote.Now; if (rn != null && rn.St == Remote.State.Paired) { rn.SendText(ResultText()); tbSentPhone = DateTime.Now; } tbCanvas.Invalidate(); }, pt);
                     }
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(tbCopied > DateTime.Now.AddSeconds(-3) ? "Copied ✓" : "Copy as text", Draw.fSmall, lb, cr.X, cr.Y);
-                    Act(tbCanvas, cr, delegate { try { Clipboard.SetText(ResultText()); tbCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } tbCanvas.Invalidate(); });
+                    ActNamed(tbCanvas, cr, delegate { try { Clipboard.SetText(ResultText()); tbCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } tbCanvas.Invalidate(); }, "Copy as text");
                 }
                 if (prev != null)
                 {
                     string lk = tbCompare ? "Hide the " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " run" : "Compare with the " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " run"; var ls = g.MeasureString(lk, Draw.fSmall);
                     var lr = new RectangleF(x + w - ls.Width, y - 2 * S, ls.Width, ls.Height);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lk, Draw.fSmall, lb, lr.X, lr.Y);
-                    Act(tbCanvas, lr, delegate { tbCompare = !tbCompare; tbCanvas.Invalidate(); });
+                    ActNamed(tbCanvas, lr, delegate { tbCompare = !tbCompare; tbCanvas.Invalidate(); }, lk);
                 }
                 y += 22 * S;
                 var e = Explain.Term("tb." + tbSel);
@@ -1283,7 +1282,7 @@ namespace AdeeboMeter
                 {
                     string lk = "Turn on online lookups for " + Cfg.OnlineMin + " min  >"; var ls = g.MeasureString(lk, Draw.fBodyB);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lk, Draw.fBodyB, lb, x, y);
-                    Act(tbCanvas, new RectangleF(x, y, ls.Width, ls.Height), delegate { Online.Start(); tbCanvas.Invalidate(); header.Invalidate(); });
+                    ActNamed(tbCanvas, new RectangleF(x, y, ls.Width, ls.Height), delegate { Online.Start(); tbCanvas.Invalidate(); header.Invalidate(); }, lk);
                     y += 30 * S;
                     g.DrawString(L.T("Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. Settings > Online lookups has the timer."), Draw.fSmall, muted, new RectangleF(x, y, w, 34 * S)); y += 36 * S;
                 }
@@ -1342,14 +1341,14 @@ namespace AdeeboMeter
                         if (tbCompare && prev != null) { var pr = prev.Rows.FirstOrDefault(z => z.Length > 2 && z[1] == o[1]); was = pr == null ? "new since " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : pr[2] != o[2] ? "at " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ": " + pr[2] : ""; }
                         if (was != "") adv = was + (adv != "" ? "\n" + adv : "");
                         float tw = w - nameW - pillW - 10 * S, vh = Draw.Measure(o[2], Draw.fBody, (int)tw).Height, ah = adv == "" ? 0 : Draw.Measure(adv, Draw.fSmall, (int)tw).Height + 4 * S, rh = Math.Max(Math.Max(30 * S, vh + ah + 12 * S), Draw.Measure(o[1], Draw.fBodyB, (int)(nameW - 24 * S)).Height + 12 * S);
-                        if (y > clip.Bottom || y + rh < clip.Top) { if (o.Length > 5 && o[5] != "") { var act0 = o[5]; Act(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act0); }); } y += rh; continue; }
+                        if (y > clip.Bottom || y + rh < clip.Top) { if (o.Length > 5 && o[5] != "") { var act0 = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act0); }, o[1] + ": " + o[2]); } y += rh; continue; }
                         // the level is the dot and the value's colour - no tinted band behind the row
                         Draw.LvDot(g, lv == 4 ? 3 : lv, x, y + 9 * S, 10 * S, 10 * S);
                         g.DrawString(o[1], Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
                         using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(o[2], Draw.fBody, vb, new RectangleF(x + nameW, y + 5 * S, tw, vh + 4));
                         if (adv != "") g.DrawString(adv, Draw.fSmall, sub, new RectangleF(x + nameW, y + 7 * S + vh, tw, ah));
                         if (ev != "") { float px = x + w - pillW + 4 * S; Evidence.Pill(g, ev, px, y + 6 * S, tbAt); Hint(tbCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(ev)); }
-                        if (o.Length > 5 && o[5] != "") { var act = o[5]; Act(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act); }); }
+                        if (o.Length > 5 && o[5] != "") { var act = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act); }, o[1] + ": " + o[2]); }
                         y += rh; g.DrawLine(line, x, y, x + w, y);
                     }
                     x = ox; w = ow; y += 16 * S;
@@ -1365,14 +1364,14 @@ namespace AdeeboMeter
             foreach (var b in new[] { "Next hop  >", "Probe all", "Start again" })
             {
                 var ts = g.MeasureString(b, Draw.fBodyB); var br = new RectangleF(cx, y, ts.Width + 26 * S, 32 * S); bool prim = b.StartsWith("Next", StringComparison.Ordinal);
-                Theme.Fill(g, br, 16 * S, prim ? Theme.Blue : Theme.Soft); using (var tb = new SolidBrush(prim ? Theme.OnBlue : Theme.Ink)) g.DrawString(b, Draw.fBodyB, tb, cx + 13 * S, y + (32 * S - ts.Height) / 2);
+                using (var tb = new SolidBrush(Kit.Btn(g, br, prim))) g.DrawString(b, Draw.fBodyB, tb, cx + 13 * S, y + (32 * S - ts.Height) / 2);
                 string bb = b;
-                Act(tbCanvas, br, delegate
+                ActNamed(tbCanvas, br, delegate
                 {
                     if (bb.StartsWith("Next", StringComparison.Ordinal)) { var n = hops.FirstOrDefault(h => h.Mtu == -1 && h.MtuNote == "" && h.Ip != ""); if (n != null) MeasureHops(new List<PathTools.Hop> { n }); }
                     else if (bb.StartsWith("Probe", StringComparison.Ordinal)) MeasureHops(hops.Where(h => h.Mtu == -1 && h.MtuNote == "" && h.Ip != "").ToList());
                     else { foreach (var h in hops) { h.Mtu = -1; h.MtuNote = ""; h.Said = h.BlackHole = false; } tbCanvas.Invalidate(); }
-                });
+                }, b);
                 cx += br.Width + 8 * S;
             }
             y += 46 * S;

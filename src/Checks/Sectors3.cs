@@ -153,7 +153,7 @@ namespace AdeeboMeter
         // called once a minute from the UI timer: when the interval is up, one quiet background pass (3 tries per target)
         public static void WatchTick()
         {
-            if (watching) return; int m; string list; Watch(out m, out list); if (m <= 0 || (DateTime.Now - lastWatch).TotalMinutes < m) return;
+            if (watching) return; int m; string list; Watch(out m, out list); if (m <= 0 || Clock.Age(lastWatch).TotalMinutes < m) return;
             lastWatch = DateTime.Now; watching = true;
             new Thread(() =>
             {

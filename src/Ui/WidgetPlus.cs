@@ -325,7 +325,7 @@ namespace AdeeboMeter
                 case "recap":
                     {
                         var ss = Corner.RecapOf; var rows = ss == null ? new List<GameSession.Sec>() : ss.All();
-                        var all = rows.Select(r => r.Game).Where(x => double.IsNaN(x) || x > 0).ToArray(); var v = all.Where(x => !double.IsNaN(x)).ToArray();
+                        var all = rows.Where(r => !r.NoGame).Select(r => r.Game).Where(x => double.IsNaN(x) || x > 0).ToArray(); var v = all.Where(x => !double.IsNaN(x)).ToArray();
                         double loss = GameStat.Loss(all);   /* hunters12 data M4: a lost reply is a lost reply - 40% loss at 30 ms isn't Competitive */
                         double avg = v.Length == 0 ? double.NaN : v.Average(), worst = v.Length == 0 ? double.NaN : v.Max();
                         List<Spike> sp; lock (GamePing.Me.Spikes) sp = ss == null ? new List<Spike>() : GamePing.Me.Spikes.Where(z => z.Game == ss.GameId && z.T >= ss.Start && z.T <= ss.End).ToList();

@@ -61,7 +61,7 @@ namespace AdeeboMeter
         }
         internal static string FlowMarkedForTest(string body) { var bl = FlowParse(body); var ids = new Dictionary<FBlock, int>(); int n = 0; Action<List<FBlock>> walk = null; walk = l => { foreach (var b in l) { if (b.Kind != "note") ids[b] = ++n; walk(b.Kids); if (b.Else != null) walk(b.Else); } }; walk(bl); return FlowMarked(bl, 0, ids) + "flowstep end\n"; }
         // what an unattended run may not do: a tool that changes something, one that needs a person, a line that edits files
-        static readonly HashSet<string> FlowAskFirst = new HashSet<string> { "rm", "mv", "rmdir", "nano", "vim", "vi", "open", "kill", "cp", "touch", "mkdir", "tee", "source", ".", "sh", "bash" };
+        static readonly HashSet<string> FlowAskFirst = new HashSet<string> { "rm", "mv", "rmdir", "nano", "vim", "vi", "open", "kill", "cp", "touch", "mkdir", "tee", "source", ".", "sh", "bash", "allow", "save" };
         /* 21 Dec review: the am questions that write or start something - an unattended run asks first for these too */
         static readonly HashSet<string> FlowAmWrites = new HashSet<string> { "flow_run", "flow_propose", "note_incident", "mark_timeline", "pin_destination" };
         string FlowBlocked(List<FBlock> all)
@@ -74,18 +74,29 @@ namespace AdeeboMeter
                 foreach (var ln in lines)
                     foreach (var part in Regex.Split(ln ?? "", @"\|\||&&|[|;]"))
                     {
-                        var w = FlowArgs(part.Trim()); if (w.Count == 0) continue; string c0 = w[0];
-                        /* 21 Dec review: another script (./x.sh, x.sh) runs lines this check never saw; > and >> write a file */
-                        if (c0.StartsWith("./", StringComparison.Ordinal) || c0.EndsWith(".sh", StringComparison.OrdinalIgnoreCase)) return string.Format(L.T("\"{0}\" runs another script - it runs only when you press Run"), part.Trim());
+                        var w = FlowArgs(part.Trim()); if (w.Count == 0) continue;
+                        /* > and >> write a file */
                         if (Regex.IsMatch(part, @"(^|[^0-9&])>>?\s*(?!/dev/null\b)\S")) return string.Format(L.T("\"{0}\" changes files - it runs only when you press Run"), part.Trim());
-                        if (c0 == "am" && w.Count > 1 && FlowAmWrites.Contains(w[1].Replace('-', '_').ToLowerInvariant())) return string.Format(L.T("{0} changes something ({1}) - it runs only when you press Run"), "am " + w[1], "AdeeboMeter");
-                        if (FlowAskFirst.Contains(c0)) return string.Format(L.T("\"{0}\" changes files - it runs only when you press Run"), part.Trim());
-                        var t = shTools.FirstOrDefault(z => z.Id.Equals(c0, StringComparison.OrdinalIgnoreCase)); if (t == null) continue;
-                        if (ToolPersonOnly(t.Id)) return string.Format(L.T("{0} needs a person at the PC"), t.Id);
-                        string ch = ToolChanges(t.Id) ?? "none"; if (ch != "none" && ch != "new_file") return string.Format(L.T("{0} changes something ({1}) - it runs only when you press Run"), t.Id, ch);
-                        if (LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return string.Format(L.T("{0} sends test traffic - it runs only when you press Run"), t.Id);
+                        string no = FlowCmdBlocked(w, part.Trim()); if (no != null) return no;
                     }
             }
+            return null;
+        }
+        // one command of an unattended run: null = it changes nothing. Asked twice - on the flow's lines before it starts, and by
+        // Dispatch as each command runs, so time, xargs, parallel, $( ), a variable or an alias can't carry one past the first look
+        string FlowCmdBlocked(List<string> w, string shown)
+        {
+            string c0 = w[0].ToLowerInvariant();   /* the Terminal takes RM for rm */
+            if (c0 == "tool" && w.Count > 1) c0 = w[1].ToLowerInvariant();
+            /* 21 Dec review: another script (./x.sh, x.sh) runs lines this check never saw */
+            if (c0.StartsWith("./", StringComparison.Ordinal) || c0.EndsWith(".sh", StringComparison.Ordinal)) return string.Format(L.T("\"{0}\" runs another script - it runs only when you press Run"), shown);
+            if (c0 == "am") w = w.Where(z => z != "--json").ToList();   /* am --json flow_run is am flow_run */
+            if (c0 == "am" && w.Count > 1 && FlowAmWrites.Contains(w[1].Replace('-', '_').ToLowerInvariant())) return string.Format(L.T("{0} changes something ({1}) - it runs only when you press Run"), "am " + w[1], "AdeeboMeter");
+            if (FlowAskFirst.Contains(c0)) return string.Format(L.T("\"{0}\" changes files - it runs only when you press Run"), shown);
+            var t = shTools.FirstOrDefault(z => z.Id.Equals(c0, StringComparison.OrdinalIgnoreCase)); if (t == null) return null;
+            if (ToolPersonOnly(t.Id)) return string.Format(L.T("{0} needs a person at the PC"), t.Id);
+            string ch = ToolChanges(t.Id) ?? "none"; if (ch != "none" && ch != "new_file") return string.Format(L.T("{0} changes something ({1}) - it runs only when you press Run"), t.Id, ch);
+            if (LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return string.Format(L.T("{0} sends test traffic - it runs only when you press Run"), t.Id);
             return null;
         }
         // start a flow: null when it started, else why not. by: "" (the person) or the assistant's name
@@ -101,7 +112,7 @@ namespace AdeeboMeter
             if (!Flows.Begin(name)) return L.T("It's running already.");
             lock (flowLives) flowLives[name] = live; if (name == flowName) flowLive = live;
             string blocked = unattended ? FlowBlocked(FlowFlat(blocks)) : null;
-            var job = new ShJob { Id = 0, Cmd = "flow " + name, Started = DateTime.UtcNow, Bg = true }; live.Job = job;
+            var job = new ShJob { Id = 0, Cmd = "flow " + name, Started = DateTime.UtcNow, Bg = true, Unattended = unattended }; live.Job = job;
             string script = FlowMarked(blocks, 0, ids) + "flowstep end\n";
             var t = new Thread(() =>
             {

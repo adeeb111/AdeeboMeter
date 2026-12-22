@@ -45,6 +45,7 @@ namespace AdeeboMeter
                 if (Regex.IsMatch(text, @"\b(USBSTOR|WPDBUSENUM|SWD\\WPDBUSENUM|HID|STORAGE|SCSI|USBPRINT|MONITOR|DISPLAY|BTHLEDEVICE|BTHENUM)\\", RegexOptions.IgnoreCase)) continue;
                 l.Add(new Change { T = e.T, What = string.Format(L.T("driver: {0}"), Draw.Trunc(text, 90)), Kind = "driver" });
             }
+            if (!string.IsNullOrEmpty(err) && LastErr == "") LastErr = err;
             return l.OrderBy(c => c.T).ToList();
         }
         // a Store package title -> the app's name: "9NKSQGP7F2NH-5319275A.WhatsAppDesktop" -> "WhatsAppDesktop", "9NBLGGH10PG8-MICROSOFT.PEOPLE" -> "People"; null when it isn't one

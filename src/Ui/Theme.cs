@@ -81,7 +81,7 @@ namespace AdeeboMeter
         // hunters13 display ML-5: the download colour as a line or a bar - itself where it shows at 3:1 on the card, the graph's panel
         // and the empty track, otherwise moved toward the text colour until it does (raw blue was 2.3-2.8:1 in the dark theme)
         public static Color BlueLine { get { var c = Blue; for (int i = 1; i <= 10 && (Ratio(c, Card) < 3 || Ratio(c, Soft) < 3 || Ratio(c, Track) < 3); i++) c = Kit.Mix(Blue, Ink, i * 0.1f); return c; } }
-        public static Color BlueText { get { var c = Blue; for (int i = 1; i <= 10 && Ratio(c, Card) < 4.5; i++) c = Kit.Mix(Blue, Ink, i * 0.1f); return c; } }
+        public static Color BlueText { get { var c = Blue; for (int i = 1; i <= 10 && (Ratio(c, Card) < 4.5 || Ratio(c, BlueSoft) < 4.5); i++) c = Kit.Mix(Blue, Ink, i * 0.1f); return c; } }
         public static Color OnColor(Color bg)
         {
             Func<double, double> lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); };
@@ -110,7 +110,7 @@ namespace AdeeboMeter
             else
             {
                 // graphite, not navy (23 Nov): the website's dark
-                Ink = C("#EEF1F5"); Muted = C("#7E8794"); Sub = C("#A9B1BD"); Line = C("#262A31"); Line2 = C("#202329"); Track = C("#262A31"); Soft = C("#1F2329");
+                Ink = C("#EEF1F5"); Muted = C("#858E9B");   /* a touch lighter than the website's #7E8794: that was 4.3:1 on a soft tile */ Sub = C("#A9B1BD"); Line = C("#262A31"); Line2 = C("#202329"); Track = C("#262A31"); Soft = C("#1F2329");
                 // review 24 Nov (design ML-4 / L-10), kept on purpose: dark link text is #9CB9FA here, #5B91F7 on the website. Windows
                 // draws text thinner than a browser, so the app's links take the lighter blue (8.8:1 on the card); the website's
                 // value also serves as a button fill, where a lighter blue would fail under white text.

@@ -87,17 +87,16 @@ namespace AdeeboMeter
         {
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(FullView.MyNetStatus(v), Draw.fHead, ib, 16 * S, 16 * S);
             float x = W - 16 * S;
-            Func<string, bool, Action, float> btn = (t, on, a) =>
+            Func<string, bool?, Action, float> btn = (t, on, a) =>   /* on: one of two views, or null for a plain button */
             {
                 var sz = g.MeasureString(t, Draw.fBody); var r = new RectangleF(x - sz.Width - 28 * S, 12 * S, sz.Width + 28 * S, 32 * S);
-                Theme.Fill(g, r, 16 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 16 * S, on ? Theme.Blue : Theme.Line, on ? 1.5f * S : 1);
-                using (var b = new SolidBrush(on ? Theme.BlueText : Theme.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(t, Draw.fBody, b, r, cf);
+                using (var b = new SolidBrush(on.HasValue ? Kit.Pick(g, r, on.Value) : Kit.Btn(g, r, false))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(t, Draw.fBody, b, r, cf);
                 hits.Add(Tuple.Create(r, a, t)); x = r.X - 8 * S; return r.X;
             };
-            if (v.Running) btn(L.T("Stop"), false, delegate { MyNet.Stop(); canvas.Invalidate(); });
-            else btn(L.T("Live"), false, delegate { MyNet.Start(fv.Monitor, MyNet.Live); canvas.Invalidate(); });
-            if (Motion.On) btn(paused ? L.T("Resume animation") : L.T("Pause animation"), paused, delegate { paused = !paused; Retime(); canvas.Invalidate(); });   /* animations off in Windows: nothing to pause */
-            btn(L.T("Reset view"), false, delegate { zoom = 1; pan = PointF.Empty; canvas.Invalidate(); });
+            if (v.Running) btn(L.T("Stop"), null, delegate { MyNet.Stop(); canvas.Invalidate(); });
+            else btn(L.T("Live"), null, delegate { MyNet.Start(fv.Monitor, MyNet.Live); canvas.Invalidate(); });
+            if (Motion.On) btn(paused ? L.T("Resume animation") : L.T("Pause animation"), null, delegate { paused = !paused; Retime(); canvas.Invalidate(); });   /* animations off in Windows: nothing to pause */
+            btn(L.T("Reset view"), null, delegate { zoom = 1; pan = PointF.Empty; canvas.Invalidate(); });
             btn(L.T("Apps"), byApp, delegate { byApp = true; canvas.Invalidate(); });
             btn(L.T("Countries"), !byApp, delegate { byApp = false; onlyApp = ""; canvas.Invalidate(); });
         }

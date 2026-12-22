@@ -162,14 +162,14 @@ namespace AdeeboMeter
                 Kit.Icon(g, id == "surprise" ? "star" : id == "none" ? "mood" : "app", new RectangleF(r.X + 12 * S, r.Y + 17 * S, 16 * S, 16 * S), on ? Kit.Accent("mine") : Theme.Muted);
                 using (var b = new SolidBrush(on ? Kit.Ink("mine") : Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                     g.DrawString(L.T(Lines.PersonaName(id)), Draw.fBodyB, b, new RectangleF(r.X + 36 * S, r.Y + 15 * S, r.Width - 44 * S, 20 * S), sf);
-                Act(settingsCanvas, r, delegate { Lines.Persona = id; Voice.Serious = false; Cfg.Save(); Invalidate(true); });
+                ActNamed(settingsCanvas, r, delegate { Lines.Persona = id; Voice.Serious = false; Cfg.Save(); Invalidate(true); }, L.T(Lines.PersonaName(id)));
                 k++;
             }
             y += ((k + cols - 1) / cols) * (ch + 10 * S) + 10 * S;
             string jft = L.T("Just the facts (Plain, Details on, face only)");   /* review 1.1.6 U1 #10: measured */
             var jf = new RectangleF(x, y, Math.Min(w, (float)Math.Ceiling(g.MeasureString(jft, Draw.fBodyB).Width) + 8 * S), 30 * S);
             using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(jft, Draw.fBodyB, b, jf.X, jf.Y + 4 * S);
-            Act(settingsCanvas, jf, delegate { if (factsUndo == null) factsUndo = new[] { Voice.Serious ? "1" : "0", Lines.Chat, Cfg.Details ? "1" : "0" }; Voice.Serious = true; Lines.Chat = "face"; Cfg.Details = true; Cfg.Save(); Invalidate(true); foreach (System.Windows.Forms.Control c in Descendants(this)) c.Invalidate(); });
+            ActNamed(settingsCanvas, jf, delegate { if (factsUndo == null) factsUndo = new[] { Voice.Serious ? "1" : "0", Lines.Chat, Cfg.Details ? "1" : "0" }; Voice.Serious = true; Lines.Chat = "face"; Cfg.Details = true; Cfg.Save(); Invalidate(true); foreach (System.Windows.Forms.Control c in Descendants(this)) c.Invalidate(); }, jft);
             if (factsUndo != null)
             {
                 // AM-CG-182: what it changed, and the way back
@@ -265,7 +265,7 @@ namespace AdeeboMeter
             {
                 string id = WStyleIds[i]; bool on = Cfg.WidgetStyle == id;
                 var r = new RectangleF(x + (k % cols) * (cw + 12 * S), y + (k / cols) * (ch + 12 * S), cw, ch); k++;
-                if (Kit.Off(g, r)) { Act(settingsCanvas, r, delegate { Cfg.WidgetStyle = id; Cfg.Save(); Invalidate(true); }); continue; }
+                if (Kit.Off(g, r)) { ActNamed(settingsCanvas, r, delegate { Cfg.WidgetStyle = id; Cfg.Save(); Invalidate(true); }, L.T(WStyle[i])); continue; }
                 Theme.Fill(g, r, 12 * S, on ? Theme.BlueSoft : Theme.Soft); Theme.Stroke(g, r, 12 * S, on ? Theme.Blue : Theme.Line, on ? 2 : 1);
                 using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Ink)) g.DrawString(L.T(WStyle[i]), Draw.fBodyB, tb, r.X + 12 * S, r.Y + 10 * S);
                 using (var hb = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
@@ -278,7 +278,7 @@ namespace AdeeboMeter
                 if (card != null) { float k2 = Math.Min(Math.Min(1f, area.Width / card.Width), (area.Bottom - py) / card.Height); if (k2 > 0.1f) g.DrawImage(card, new RectangleF(area.X, py, card.Width * k2, card.Height * k2)); }
                 g.InterpolationMode = q;
                 if (previewExample) using (var eb = new SolidBrush(Theme.Muted)) { string ex = L.T("example"); var es = g.MeasureString(ex, Draw.fTiny); g.DrawString(ex, Draw.fTiny, eb, r.Right - es.Width - 10 * S, r.Y + 12 * S); }
-                Act(settingsCanvas, r, delegate { Cfg.WidgetStyle = id; Cfg.Save(); Invalidate(true); });
+                ActNamed(settingsCanvas, r, delegate { Cfg.WidgetStyle = id; Cfg.Save(); Invalidate(true); }, L.T(WStyle[i]));
             }
             return y + ((k + cols - 1) / cols) * (ch + 12 * S) + 10 * S;
         }

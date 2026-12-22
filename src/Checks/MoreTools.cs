@@ -295,18 +295,22 @@ namespace AdeeboMeter
                 // X.224 connection request with an RDP negotiation request: TLS + CredSSP (NLA) offered
                 var req = new byte[] { 3, 0, 0, 19, 14, 0xE0, 0, 0, 0, 0, 0, 1, 0, 8, 0, 3, 0, 0, 0 };
                 var s = c.GetStream(); s.ReadTimeout = 3000; var b = new byte[64]; int n = 0;
-                try { s.Write(req, 0, req.Length); int g; while (n < 19 && (g = s.Read(b, n, b.Length - n)) > 0) n += g; } catch (IOException) { }   /* carry-over (100-bug #235): the 19-byte answer can arrive in pieces */
-                if (n >= 19 && b[0] == 3 && b[5] == 0xD0)
-                {
-                    int type = b[11], proto = b[15] | b[16] << 8;
-                    if (type == 2) rows.Add(R(0, "Remote Desktop", "answers · uses " + (proto == 2 ? "Network Level Authentication (CredSSP)" : proto == 1 ? "TLS - sign-in happens on the remote screen (no NLA)" : proto == 8 ? "NLA with early user check" : "protocol " + proto), proto == 1 ? "Without NLA the sign-in screen is shown before you prove who you are." : "", "m"));
-                    else if (type == 3) rows.Add(R(1, "Remote Desktop", "answers, but refused the security offered (code " + b[15] + ")", b[15] == 5 ? "It demands NLA via a method this probe didn't offer." : "", "m"));
-                    else rows.Add(R(3, "Remote Desktop", "answers (old-style, no negotiation)", "", "m"));
-                }
-                else if (n > 0) rows.Add(R(1, "Port " + port, "something answers, but it isn't Remote Desktop", "", "m"));
-                else rows.Add(R(1, "Port " + port, "open, but no Remote Desktop answer", "", "m"));
+                try { s.Write(req, 0, req.Length); int g; var rw = Stopwatch.StartNew(); while (n < 19 && rw.ElapsedMilliseconds < 5000 && !(n >= 11 && b[0] == 3 && n >= (b[2] << 8 | b[3])) && (g = s.Read(b, n, b.Length - n)) > 0) n += g; } catch (IOException) { }   /* carry-over (100-bug #235): the 19-byte answer can arrive in pieces. 21 Dec: an old server's is 11 bytes - its own length says when it is all in */
+                rows.Add(RdpRow(b, n, port));
             }
             return rows;
+        }
+        // what came back to the connection request: 19 bytes with the security chosen, or 11 from a server older than that choice
+        internal static string[] RdpRow(byte[] b, int n, int port)
+        {
+            if (n >= 11 && b[0] == 3 && b[5] == 0xD0)
+            {
+                int type = n >= 19 ? b[11] : 0, proto = n >= 19 ? b[15] | b[16] << 8 : 0;
+                if (type == 2) return R(0, "Remote Desktop", "answers · uses " + (proto == 2 ? "Network Level Authentication (CredSSP)" : proto == 1 ? "TLS - sign-in happens on the remote screen (no NLA)" : proto == 8 ? "NLA with early user check" : "protocol " + proto), proto == 1 ? "Without NLA the sign-in screen is shown before you prove who you are." : "", "m");
+                if (type == 3) return R(1, "Remote Desktop", "answers, but refused the security offered (code " + b[15] + ")", b[15] == 5 ? "It demands NLA via a method this probe didn't offer." : "", "m");
+                return R(3, "Remote Desktop", "answers (old-style, no negotiation)", "", "m");
+            }
+            return n > 0 ? R(1, "Port " + port, "something answers, but it isn't Remote Desktop", "", "m") : R(1, "Port " + port, "open, but no Remote Desktop answer", "", "m");
         }
 
         // ================================================================== LDAP / AD reachability: the rootDSE, read anonymously (what any client reads first)

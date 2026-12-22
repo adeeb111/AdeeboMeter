@@ -71,10 +71,13 @@ fault it is and what to do. When you want more, one click opens everything behin
  │ Home         │                                                                                      │
  │ My Internet  │                                                                                      │
  │ My PC        │                              the page                                                │
+ │ My Apps      │                                                                                      │
+ │ My Security  │                                                                                      │
  │ Toolbox      │                                                                                      │
  │ Terminal     │                                                                                      │
  │ Lab          │                                                                                      │
  │ Gamer · Streaming · Markets · Sports · Outlook   (the view pages; a view decides which show)       │
+ │ AI & Agents  │                                                                                      │
  │ History      │                                                                                      │
  │ Learn        │                                                                                      │
  │ Settings  ♥  │                                                                                      │
@@ -83,8 +86,8 @@ fault it is and what to do. When you want more, one click opens everything behin
  └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The sidebar groups pages by what people look for: **Home**, **My Internet**, **My PC**, then the **Toolbox**, **Terminal**
-and **Lab**, the view pages (Gamer, Streaming, Markets, Sports, Outlook), **History** and **Learn**. Your view decides which
+The sidebar groups pages by what people look for: **Home**, **My Internet**, **My PC**, **My Apps**, **My Security**, then the
+**Toolbox**, **Terminal** and **Lab**, the view pages (Gamer, Streaming, Markets, Sports, Outlook), **AI & Agents**, **History** and **Learn**. Your view decides which
 view pages show; every page still opens from search or a link. The heart beside Settings is the Community card - who makes
 AdeeboMeter, its promises and the ways to help.
 
@@ -156,26 +159,46 @@ Click **View**, pick one - a short card says it's switching. Each view remembers
 - **Internet traffic** - who this PC talks to, on a world map: apps, countries, how much is encrypted, the IPv6 share and
   the busiest addresses.
 - **Where's the break?** - every layer from your PC to the internet, stopping at the first broken one.
+- **Data by app** (on Internet traffic) - what each app used, from Windows' own counts, with an optional 30-day limit.
 - **World outages** - big outages around the world right now.
 - **Check a destination** - is this site, server or game reachable, and how well? Pin it to watch it all day.
 - **Network story** - follow one connection box by box, from the app to the server, with the labels each hop adds.
 
 ## 8. My PC
 
-- **PC Care** - eight areas (Storage, Speed, Battery and sleep, Devices, Windows, Stability, Security, Start-up), each
+- **PC Care** - seven areas (Storage, Speed, Battery and sleep, Devices, Windows, Stability, Start-up), each
   built from the Toolbox's own tools, with safe quick fixes that need no admin rights.
 - **My storage** - what fills a drive, as a map you click into, and where space can come back: Downloads, the Recycle
   Bin, temp files, big files untouched for six months, and each app's install, cache and data. It deletes nothing - the
   buttons open the folder or Windows' own tools - and it says plainly what it can't see.
-- **Hardware & health** - every part of the PC against its own ceiling: disk, memory, heat, battery.
+- **Health** - every part of the PC against its own ceiling: disk, memory, heat, battery.
+- **GPU** - what the graphics card is doing and for which program. Temperature, power and clocks on NVIDIA cards.
+- **Hardware** - processor, memory sticks, disks, board and screens against what they are rated for.
 - **Network Doctor** - what changed on this PC: Windows updates, drivers, new hardware, restarts and crashes, and a small
   daily snapshot of adapters, routes, DNS, proxy, firewall, apps and startup items.
 - **What's running** - every program in plain English: what it is, whether it's normal, whether it's busy.
-- **Connections** - who your PC is talking to, by program, with names and countries.
 - **Your Wi-Fi / cable** - signal, channel, speed, roams and drops, neighbours on your channel.
 - **Live capture** - (with Wireshark installed) watch traffic live; stops by itself.
-- **Security** - *Is this PC secure?*: Windows' locks, missing Windows fixes, apps on CISA's actively-exploited list and
+
+### 8.1 My Apps
+
+- **All apps** - every installed app with its size, data, cache, last use, internet use and CPU.
+- **Passport** - one app on one page: who signed it, how much you use it, crashes, disk, data, camera and microphone use.
+- **Start-up** - what starts with Windows, who signed it and what is new.
+
+### 8.2 My Security
+
+- **Overview** - what changed in 24 hours and what needs a look.
+- **Connections** - who your PC is talking to, by program, with names and countries.
+- **Privacy** - each camera, microphone and location use this week.
+- **Checkup** - *Is this PC secure?*: Windows' locks, missing Windows fixes, apps on CISA's actively-exploited list and
   certificate reminders. It never says "secure" - it says nothing risky was found, or which parts weren't checked.
+- **World** - where web attacks are aimed right now. Off until you turn it on.
+
+### 8.3 AI & Agents
+
+Each AI app or agent on this PC with the processes it started: CPU, memory, graphics memory, connections, sessions, crashes
+and cost. To let an assistant ask AdeeboMeter, see *AI assistants* in 18.
 
 ---
 
@@ -259,8 +282,8 @@ trade latency), **commodities** (units, futures contracts, price per unit) and *
 **History**
 
 - **Replay** - drag back through any minute of the last days (History must be on). The whole app shows that minute.
-- **What's happened** - this PC and network's last 7 days: every notification AdeeboMeter showed (and the ones Windows
-  held back, with why), network events, restarts and who asked for them, updates installed, drives getting full.
+- **What's happened** - this PC and network, marked major or minor: problems, incidents with a recording of the minutes
+  around them, network events, restarts and who asked for them, updates installed, drives getting full.
 
 **Learn**
 
@@ -282,12 +305,13 @@ of Fame.
 ## 14. Terminal
 
 The whole app from the keyboard, Linux style (sidebar > **Terminal**, or **Ctrl+`** from anywhere). Its second tab,
-**Flow**, builds a check from blocks (Tool, Say, Wait, Repeat, For each, If it works, Set, Note) with the script beside it;
-editing either one changes the other.
+**Flow**, builds a check from steps. **My flows** lists yours and the ready-made ones with an on/off switch, **Build** sets the
+steps and when it runs (by hand, on a schedule or on an event), and **Outputs** keeps every result. The same page is in
+Toolbox > **My checks**.
 
 ```
  ● ● ●                    you@pc: / — Terminal                     [Copy all] [Save log]
-  Terminal · AdeeboMeter 1.1.8
+  Terminal · AdeeboMeter 1.1.9
   Right now  All quiet · router 4 ms · internet 17 ms · names 23 ms   (status for more)
 
   Ready-made scripts in /data/scripts  -  run one:  cd /data/scripts  then  ./network-check.sh
@@ -414,7 +438,8 @@ sends** sums up everything that leaves your PC.
 
 - **AI assistants** - an assistant on this PC, such as Claude Desktop, can ask AdeeboMeter through `AdeeboMeter.exe --mcp`.
   Four levels: Off (the default), Look, Look and run checks, Act.
-- **Text** - AdeeboMeter's own type (Barlow) or Windows' (Segoe UI).
+- **Text** - AdeeboMeter's own type (Barlow), Windows' (Segoe UI) or Easy to read (Atkinson Hyperlegible).
+- **Ask (pilot)** - the small chat window for questions about this PC. On by default; it sends nothing.
 - **Home network for assistants** - off by default: checks an assistant starts can't reach this PC or your home network.
 - **Updates** - *Check now*.
 - **Welcome cards** - brings the four first-start cards back.
@@ -459,6 +484,9 @@ switch off in Settings, all listed in *About > What leaves your PC*. No cloud, n
 | check everything about the connection in one go | Terminal: `cd /data/scripts` then `./network-check.sh` |
 | run a script someone gave you | `open /data` and paste it into *scripts*, then `./its-name.sh` in the Terminal |
 | use the app without a mouse | Tab, the arrow keys and Enter; Ctrl+K to jump anywhere (see 4) |
+| see everything about one app | My Apps > Passport |
+| see what used the camera or microphone | My Security > Privacy |
+| run a check by itself every day | Terminal > Flow, or Toolbox > My checks |
 | draw your network and break it | sidebar > Lab |
 | switch language | the globe button beside VIEW |
 

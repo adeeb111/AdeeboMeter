@@ -103,7 +103,7 @@ namespace AdeeboMeter
         internal static readonly Dictionary<string, string> ShCmdNeeds = new Dictionary<string, string>
         {
             { "capture start", "act" }, { "capture stop", "act" }, { "capture summary", "look" }, { "capture", "look" },
-            { "replay", "look" }, { "worldoutages", "look" }, { "am catalog", "look" }
+            { "replay", "look" }, { "worldoutages", "look" }, { "am catalog", "look" }, { "am capabilities", "look" }
         };
     }
 }

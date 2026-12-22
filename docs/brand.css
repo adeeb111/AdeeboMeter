@@ -47,6 +47,7 @@ h1,h2,h3,.amword,.brand{font-family:"Barlow SC","Barlow","Segoe UI",system-ui,sa
 .meter .say{text-wrap:balance}
 .meter .why{text-wrap:balance}
 .v4hero h1{text-wrap:balance}
+.v4slogan{margin:0 0 22px;font-size:clamp(17px,1.6vw,20px);font-weight:600}.v4slogan a{color:var(--blue);text-decoration:none}.v4slogan a:hover{text-decoration:underline}
 /* trust line: a drawn tick, not a text glyph */
 .v4trust li:before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;background:var(--ok);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;
@@ -232,7 +233,7 @@ a{text-underline-offset:.18em}
   .v4l h1{align-self:flex-start}
   .v4l{display:contents}
   .v4l>*{margin-block:0}
-  .v4l h1{order:1}.v4verbs{order:1}.v4stage{order:2}.v4lead{order:3}.v4ctas{order:4}.v4trust{order:5}.v4l .locale-preview{order:6}
+  .v4l h1,.v4slogan{order:1}.v4verbs{order:1}.v4stage{order:2}.v4lead{order:3}.v4ctas{order:4}.v4trust{order:5}.v4l .locale-preview{order:6}
 }
 
 /* ---- review 24 Nov ---------------------------------------------------------------------------------------------------- */

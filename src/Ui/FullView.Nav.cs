@@ -34,14 +34,15 @@ namespace AdeeboMeter
             { "sportsCanvas", "sports" }, { "aiCanvas", "ai" }, { "secviewCanvas", "secview" }, { "privacyCanvas", "privacy" }, { "worldCanvas", "world" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
             { "gpuCanvas", "gpu" }, { "hwCanvas", "hw" }, { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "healthCanvas", "health" },
             { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
-            { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" } };
+            { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" },
+            { "passportCanvas", "passport" }, { "startupCanvas", "startup" }, { "flowList", "flows" }, { "aboutCanvas", "about" } };
         static string PanelName(string n)
         {
             if (n == "sideNav") return L.T("Sections");
             if (n == "deeperCanvas") return Kit.Sent("LOOK DEEPER");   /* QA-010: its own heading, not Check a destination */
             string id; string[] t; if (!PanelPage.TryGetValue(n, out id)) return null;
             if (tabNames.TryGetValue(id, out t)) return L.T(t[0]);
-            return id == "settings" ? L.T("Settings") : id == "points" ? L.T("Points") : null;
+            return id == "settings" ? L.T("Settings") : id == "points" ? L.T("Points") : id == "about" ? L.T("About") : null;
         }
         static string NavIcon(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[1] : "star"; }
         static string NavAccent(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[2] : "mine"; }

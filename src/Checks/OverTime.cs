@@ -160,13 +160,21 @@ namespace AdeeboMeter
             if (p.Days == 0) { rows.Add(R(1, "History", "nothing recorded in " + first.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), "History keeps " + Cfg.HistoryDays + " days (Settings).", "u")); return rows; }
             PeriodRows(p, rows);
             var prev = Sum(m, first.AddMonths(-1), first.AddDays(-1), run, false);
-            if (prev.Days >= 7 && !double.IsNaN(prev.GwAvg) && !double.IsNaN(p.GwAvg))
+            if (prev.Days >= 7 && prev.Known > 0 && p.Known > 0 && !double.IsNaN(prev.GwAvg) && !double.IsNaN(p.GwAvg))
             {
                 double now = 100.0 * p.BadMinutes / Math.Max(1, p.Known), was = 100.0 * prev.BadMinutes / Math.Max(1, prev.Known);
                 string said = Compared(now, was);
                 rows.Add(R(said == "rougher" ? 1 : 0, "Compared with " + first.AddMonths(-1).ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), said + " - " + N1(now) + "% rough minutes (was " + N1(was) + "%), " + N1(p.OutageMin / Math.Max(1, p.Days)) + " outage min a day (was " + N1(prev.OutageMin / Math.Max(1, prev.Days)) + ")", "", "m"));   /* per day: this month may be only part-way through */
             }
             return rows;
+        }
+
+        // one month in one line; a month with nothing judged is unknown, never "100% smooth" (21 Dec)
+        internal static string[] MonthRow(DateTime mo, Period mp)
+        {
+            double rough = 100.0 * mp.BadMinutes / Math.Max(1, mp.Known);
+            if (mp.Known == 0) return R(3, mo.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), "nothing measured", "", "m");
+            return R(rough < 1 ? 0 : rough < 5 ? 1 : 2, mo.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), N1(100 - rough) + "% smooth · " + mp.OutageCount + " outages · router " + N1(mp.GwAvg) + " ms · " + N1(mp.GBDown) + " GB down", "", "m");
         }
 
         // ---------- six months on the network: a review to keep or share (an HTML file), made from History before it goes
@@ -183,8 +191,7 @@ namespace AdeeboMeter
             for (var mo = new DateTime(from.Year, from.Month, 1); mo <= to; mo = mo.AddMonths(1))
             {
                 if (run != null && run.Stop) break; Period mp; if (!p.Months.TryGetValue(mo, out mp) || mp.Days == 0) continue;
-                double rough = 100.0 * mp.BadMinutes / Math.Max(1, mp.Known);
-                rows.Add(R(rough < 1 ? 0 : rough < 5 ? 1 : 2, mo.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture), N1(100 - rough) + "% smooth · " + mp.OutageCount + " outages · router " + N1(mp.GwAvg) + " ms · " + N1(mp.GBDown) + " GB down", "", "m"));
+                rows.Add(MonthRow(mo, mp));
             }
             /* 19 Dec (T175-1): a stopped review is never saved over a whole one */
             if (run != null && run.Stop) { rows.Insert(0, R(3, "Stopped", "stopped before the end - the review wasn't saved; run it again for the whole six months", "", "u")); return rows; }
@@ -554,7 +561,7 @@ namespace AdeeboMeter
                 {
                     var list = new List<Bt>();   /* the collection and each object are disposed: WMI handles aren't left to the finalizer */
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o) list.Add(new Bt { Name = (o["Name"] as string) ?? "", Id = (o["DeviceID"] as string) ?? "", Err = o["ConfigManagerErrorCode"] is uint ? (uint)o["ConfigManagerErrorCode"] : 0u, Present = o["Present"] is bool && (bool)o["Present"] });
-                    var radio = list.Where(x => !x.Id.StartsWith("BTHENUM", StringComparison.OrdinalIgnoreCase) && !x.Id.StartsWith("BTHLE", StringComparison.OrdinalIgnoreCase) && x.Name.IndexOf("Enumerator", StringComparison.OrdinalIgnoreCase) < 0).ToList();
+                    var radio = list.Where(x => !x.Id.StartsWith("BTH\\", StringComparison.OrdinalIgnoreCase) /* 21 Dec: Windows' own Bluetooth parts (BTH\MS_RFCOMM), not a radio */ && !x.Id.StartsWith("BTHENUM", StringComparison.OrdinalIgnoreCase) && !x.Id.StartsWith("BTHLE", StringComparison.OrdinalIgnoreCase) && x.Name.IndexOf("Enumerator", StringComparison.OrdinalIgnoreCase) < 0).ToList();
                     var devs = list.Where(x => (x.Id.StartsWith("BTHENUM\\DEV_", StringComparison.OrdinalIgnoreCase) || x.Id.StartsWith("BTHLE\\DEV_", StringComparison.OrdinalIgnoreCase)) && x.Name != "").GroupBy(x => x.Name + "|" + DevKey(x.Id)).Select(g => g.OrderByDescending(x => x.Present).First()).ToList();
                     if (radio.Count == 0 && devs.Count == 0) { rows.Add(R(3, "Bluetooth", "no Bluetooth radio found on this PC", "", "w")); return rows; }
                     foreach (var r in radio.Take(2)) rows.Add(R(r.Err == 0 ? 0 : 2, "Radio", r.Name + (r.Err == 0 ? "" : " · " + DevInfo.Problem((int)r.Err)[0]), r.Err == 0 ? "" : DevInfo.Problem((int)r.Err)[1], "w"));

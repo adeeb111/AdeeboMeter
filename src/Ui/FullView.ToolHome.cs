@@ -163,7 +163,7 @@ namespace AdeeboMeter
                 // search, and its points: "+2" not tried yet, a tick once earned
                 Func<Tool, RectangleF, string, float> toolRow = (t, r, where) =>
                 {
-                    if (Kit.Off(g, r)) { string id0 = t.Id; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id0); }); Hint(tbCanvas, r, "tb." + id0); return r.Height; }   /* scrolled away: clickable, not drawn */
+                    if (Kit.Off(g, r)) { string id0 = t.Id; ActNamed(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id0); }, L.T(t.Title)); Hint(tbCanvas, r, "tb." + id0); return r.Height; }   /* scrolled away: clickable, not drawn */
                     string q = QuestionOf(t), acc = QAccent(q);
                     Theme.Fill(g, r, 10 * S, Theme.Soft);
                     string title = t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title);
@@ -184,7 +184,7 @@ namespace AdeeboMeter
                     float ty = r.Y + (r.Height - (where != "" ? 36 * S : 18 * S)) / 2;
                     g.DrawString(title, Draw.fBodyB, ink, new RectangleF(r.X + 14 * S, ty, px - r.X - 20 * S, 22 * S), nowrap);
                     if (where != "") g.DrawString(where, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, ty + 20 * S, px - r.X - 20 * S, 18 * S), nowrap);
-                    string id = t.Id; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id); }); Hint(tbCanvas, r, "tb." + id);
+                    string id = t.Id; ActNamed(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id); }, title); Hint(tbCanvas, r, "tb." + id);
                     return r.Height;
                 };
                 int cols = w > 980 * S ? 3 : w > 600 * S ? 2 : 1; float gap = 16 * S;
@@ -228,7 +228,7 @@ namespace AdeeboMeter
                     string go = L.T(fq[1]) + "  ›"; var gz = g.MeasureString(go, Draw.fBtn);
                     var gr = new RectangleF(rr.Right - gz.Width - 32 * S, y + 13 * S, gz.Width + 20 * S, 32 * S);
                     Theme.Fill(g, gr, 10 * S, Kit.Accent(QAccent(fit))); using (var wb = new SolidBrush(Color.White)) g.DrawString(go, Draw.fBtn, wb, gr.X + 10 * S, gr.Y + (gr.Height - gz.Height) / 2);
-                    Act(tbCanvas, gr, delegate { ShowQuestions(fit); });
+                    ActNamed(tbCanvas, gr, delegate { ShowQuestions(fit); }, L.T(fq[1]));
                     y += 72 * S;
                 }
                 else
@@ -244,7 +244,7 @@ namespace AdeeboMeter
                     {
                         string tt = L.T(t.Title); var ts = g.MeasureString(tt, Draw.fBody); var pr = new RectangleF(rx, y, ts.Width + 28 * S, 32 * S); if (pr.Right > x + w) break;
                         Theme.Fill(g, pr, 16 * S, Theme.Soft); g.DrawString(tt, Draw.fBody, ink, pr.X + 14 * S, pr.Y + (32 * S - ts.Height) / 2);
-                        string id = t.Id; Act(tbCanvas, pr, delegate { OpenTool(id); }); rx = pr.Right + 8 * S;
+                        string id = t.Id; ActNamed(tbCanvas, pr, delegate { OpenTool(id); }, tt); rx = pr.Right + 8 * S;
                     }
                     y += 46 * S;
                 }
@@ -264,7 +264,7 @@ namespace AdeeboMeter
                     float iy = r.Y + 60 * S;
                     foreach (var t in feat) { toolRow(t, new RectangleF(r.X + 10 * S, iy, r.Width - 20 * S, 42 * S), ""); iy += 50 * S; }
                     string more = L.T("All") + " " + all.Count + "  ›"; var mz = g.MeasureString(more, Draw.fBodyB); using (var ab = new SolidBrush(Kit.Ink(acc))) g.DrawString(more, Draw.fBodyB, ab, r.X + 16 * S, iy + 4 * S);
-                    string qid = qd[0]; Act(tbCanvas, new RectangleF(r.X + 16 * S, iy + 4 * S, mz.Width, mz.Height), delegate { ShowQuestions(qid); });
+                    string qid = qd[0]; ActNamed(tbCanvas, new RectangleF(r.X + 16 * S, iy + 4 * S, mz.Width, mz.Height), delegate { ShowQuestions(qid); }, more);
                     rowH = Math.Max(rowH, ch);
                     if (++col == cols) { col = 0; rowY += rowH + gap; rowH = 0; }
                 }

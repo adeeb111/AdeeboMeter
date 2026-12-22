@@ -84,12 +84,12 @@ namespace AdeeboMeter
                 Act(mynetCanvas, r, delegate { MyNet.Start(M, mm); mynetCanvas.Invalidate(); }, m == 0 ? L.T("Snapshot") : ModeName(m)); bx = r.Right + 8 * S;
                 if (bx > x + w - 120 * S) { bx = x; by += 40 * S; }
             }
-            if (v.Running && v.Secs != 0) { var r = MkPill(g, L.T("Stop"), bx, by, false); Act(mynetCanvas, r, delegate { MyNet.Stop(); }, L.T("Stop")); bx = r.Right + 8 * S; }
+            if (v.Running && v.Secs != 0) { var r = MkBtn(g, L.T("Stop"), bx, by, false); Act(mynetCanvas, r, delegate { MyNet.Stop(); }, L.T("Stop")); bx = r.Right + 8 * S; }
             {
                 string el = L.T("Open Explorer") + " ›"; var es = g.MeasureString(el, Draw.fBody);
                 var er = new RectangleF(Math.Max(bx, x + w - es.Width - 28 * S), by, es.Width + 28 * S, 32 * S);
                 if (er.Right > x + w + 1) { by += 40 * S; er = new RectangleF(x, by, es.Width + 28 * S, 32 * S); }
-                Theme.Fill(g, er, 16 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(el, Draw.fBody, wb, er, cf);
+                Kit.Btn(g, er, true); using (var wb = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(el, Draw.fBody, wb, er, cf);
                 Act(mynetCanvas, er, OpenMyNetExplorer, L.T("Open Explorer"));
             }
             // a timed watch: a thin line that fills as it runs, so it's clear when it will stop
@@ -184,9 +184,9 @@ namespace AdeeboMeter
             Kit.Icon(g, "world", new RectangleF(x + 16 * S, y + 16 * S, 20 * S, 20 * S), Theme.BlueText);
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fHead, ib, x + 44 * S, y + 14 * S);
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(b, Draw.fSmall, mb, new RectangleF(x + 16 * S, y + 42 * S, w - 32 * S, bh + 4));
-            var yes = MkPill(g, L.T("Yes, show countries"), x + 16 * S, card.Bottom - 46 * S, true);
+            var yes = MkBtn(g, L.T("Yes, show countries"), x + 16 * S, card.Bottom - 46 * S, true);
             Act(mynetCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Yes, show countries"));
-            var no = MkPill(g, L.T("Not now"), yes.Right + 8 * S, yes.Y, false);
+            var no = MkBtn(g, L.T("Not now"), yes.Right + 8 * S, yes.Y, false);
             Act(mynetCanvas, no, delegate { mnAskedNo = true; mynetCanvas.Invalidate(); }, L.T("Not now"));
             return card.Bottom + 20 * S;
         }
@@ -239,7 +239,7 @@ namespace AdeeboMeter
                     Kit.Icon(g, t.Item1, new RectangleF(tr.X + 10 * S, tr.Y + 10 * S, 14 * S, 14 * S), Theme.Sub);
                     g.DrawString(t.Item2, Draw.fSmall, mut, new RectangleF(tr.X + 28 * S, tr.Y + 7 * S, tr.Width - 34 * S, 18 * S), nf);
                     var vs = g.MeasureString(t.Item3, Draw.fHead); g.DrawString(t.Item3, Draw.fHead, ink, tr.X + 10 * S, tr.Y + 27 * S);
-                    if (t.Item4 != "") g.DrawString(t.Item4, Draw.fSmall, mut, new RectangleF(tr.X + 12 * S + vs.Width, tr.Y + 32 * S, tr.Right - tr.X - 18 * S - vs.Width, 18 * S), nf);
+                    if (t.Item4 != "") g.DrawString(t.Item4, Draw.fSmall, mut, new RectangleF(tr.X + 12 * S + vs.Width, tr.Y + 27 * S + Kit.Drop(Draw.fHead, Draw.fSmall), tr.Right - tr.X - 18 * S - vs.Width, 18 * S), nf);
                     var br = new RectangleF(tr.X + 10 * S, tr.Bottom - 14 * S, tr.Width - 20 * S, 4 * S);
                     Theme.Fill(g, br, 2 * S, Theme.Track); if (t.Item5 > 0) Theme.Fill(g, new RectangleF(br.X, br.Y, Math.Max(3 * S, br.Width * t.Item5), br.Height), 2 * S, Theme.Blue);
                 }

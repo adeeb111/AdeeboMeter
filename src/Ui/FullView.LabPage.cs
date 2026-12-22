@@ -100,12 +100,8 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
                 // the head
-                Glyphs.Tile(g, "lab", new RectangleF(x, y, 56 * S, 56 * S), acc, 16 * S);
-                g.DrawString(L.T("Network Lab"), Draw.fHero, ink, x + 72 * S, y - 2 * S);
                 string intro = L.T("Draw your network, see the path a packet takes, then break one thing and watch where it fails. A drawing opens in its own window; everything stays on this PC.");
-                float ih = Draw.Measure(intro, Draw.fBody, (int)(w - 72 * S)).Height;
-                g.DrawString(intro, Draw.fBody, sub, new RectangleF(x + 72 * S, y + 38 * S, w - 72 * S, ih + 4));
-                y += Math.Max(60 * S, 40 * S + ih) + 22 * S;
+                y = Kit.Header(g, x, y, w, "g:lab", "Network Lab", intro, "learn") + 8 * S;   /* the same head as every page */
                 if (!string.IsNullOrEmpty(labNote)) { using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(labNote, Draw.fBodyB, nb, new RectangleF(x, y, w, 22 * S), nf); y += 30 * S; }
 
                 // start: new, open a file, break it
@@ -126,7 +122,7 @@ namespace AdeeboMeter
                     Glyphs.Tile(g, (string)starts[i][0], new RectangleF(r.X + 16 * S, r.Y + 22 * S, 42 * S, 42 * S), acc, 12 * S);
                     g.DrawString((string)starts[i][1], Draw.fName, ink, new RectangleF(r.X + 72 * S, r.Y + 16 * S, r.Width - 84 * S, 24 * S), nf);
                     g.DrawString((string)starts[i][2], Draw.fSmall, mut, new RectangleF(r.X + 72 * S, r.Y + 42 * S, r.Width - 84 * S, r.Bottom - (r.Y + 42 * S) - 4 * S));
-                    Act(labCanvas, r, (Action)starts[i][3]);
+                    ActNamed(labCanvas, r, (Action)starts[i][3], (string)starts[i][1]);
                 }
                 y += ((starts.Length + sc - 1) / sc) * (sh + 12 * S) + 16 * S;
 
@@ -145,7 +141,7 @@ namespace AdeeboMeter
                     using (var tb = new SolidBrush(off ? Theme.Muted : Theme.Ink)) g.DrawString(L.T(t[1]), Draw.fBodyB, tb, new RectangleF(r.X + 14 * S, r.Y + 60 * S, r.Width - 22 * S, 20 * S), nf);
                     g.DrawString(off ? L.T("Run a trace or MTR first") : L.T(t[2]), Draw.fSmall, mut, new RectangleF(r.X + 14 * S, r.Y + 82 * S, r.Width - 22 * S, r.Bottom - (r.Y + 82 * S) - 6 * S));
                     string v = t[0];
-                    if (v == "world") Act(labCanvas, r, delegate { if (!WorldChain.HasSaved(Brain.NetKey)) Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 1); });   /* 1.1.8: lab world <address> in Terminal for any other place */
+                    if (v == "world") ActNamed(labCanvas, r, delegate { if (!WorldChain.HasSaved(Brain.NetKey)) Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 1); }, L.T(t[1]));   /* 1.1.8: lab world <address> in Terminal for any other place */
                     else if (v == "walk") Act(labCanvas, r, WalkOpen, L.T("Walk my home"));
                     else if (!off) Act(labCanvas, r, delegate { OpenLab(null, false, v, false); });
                     if (v == "lan")   /* ask the devices their names first (about 8 s) */
@@ -164,7 +160,7 @@ namespace AdeeboMeter
                     {
                         string at = L.T("redraw") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Y + 16 * S, asz.Width, asz.Height);
                         using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(at, Draw.fSmall, lb, ar.X, ar.Y);
-                        Act(labCanvas, ar, delegate { Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 2); });
+                        ActNamed(labCanvas, ar, delegate { Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 2); }, at);
                     }
                 }
                 y += ((LabViewTiles.Length + vc - 1) / vc) * (vh + 12 * S) + 16 * S;
@@ -190,7 +186,7 @@ namespace AdeeboMeter
                     // finding 10: a copy of every diagram outside the lab's browser profile - opens again with "Open a file..."
                     string sv = L.T("Save a copy of all my diagrams") + " ›"; var ssz = g.MeasureString(sv, Draw.fSmall); var sr = new RectangleF(x, y, ssz.Width, ssz.Height);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sv, Draw.fSmall, lb, sr.X, sr.Y);
-                    Act(labCanvas, sr, LabExport); y += ssz.Height + 16 * S;
+                    ActNamed(labCanvas, sr, LabExport, sv); y += ssz.Height + 16 * S;
                 }
 
                 // examples

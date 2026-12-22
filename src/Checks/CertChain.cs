@@ -269,7 +269,7 @@ namespace AdeeboMeter
         }
         // what Windows negotiated (TLS 1.3 included): the parts from SslStream's own fields
         // bug-hunt L-199: under a day is said in hours, never "0 days"
-        static string Until(TimeSpan t) { return t.TotalDays >= 1 ? (int)t.TotalDays + ((int)t.TotalDays == 1 ? " day" : " days") : Math.Max(1, (int)Math.Ceiling(t.TotalHours)) + " h"; }
+        internal static string Until(TimeSpan t) { return t.TotalDays >= 1 ? (int)t.TotalDays + ((int)t.TotalDays == 1 ? " day" : " days") : Math.Max(1, (int)Math.Ceiling(t.TotalHours)) + " h"; }
         internal static string[][] PartsFrom(SslStream ssl, X509Certificate2 cert, string proto)
         {
             int kx = (int)ssl.KeyExchangeAlgorithm;
@@ -303,22 +303,34 @@ namespace AdeeboMeter
                     var wall = System.Diagnostics.Stopwatch.StartNew();   /* bug-hunt L-201: 15 s for the whole answer - a server dripping bytes can't hold it for 64 x 6 s */
                     for (int rec = 0; rec < 64 && hs.Length < 128 * 1024; rec++)
                     {
-                        if (wall.ElapsedMilliseconds > 15000) { if (h.Certs.Count == 0) h.Error = "the server's answer took too long"; break; }
-                        if (!Fill(s, hdr, 5)) break;
+                        if (wall.ElapsedMilliseconds >= HelloMs || !Fill(s, hdr, 5, wall)) break;
                         int type = hdr[0], len = hdr[3] << 8 | hdr[4]; if (len > 18432) { h.Error = "not a TLS answer"; break; }
-                        var body = new byte[len]; if (!Fill(s, body, len)) break;
+                        var body = new byte[len]; if (!Fill(s, body, len, wall)) break;
                         if (type == 21) { if (len >= 2) h.Alert = body[1]; break; }
                         if (type != 22) { if (type < 20 || type > 24) h.Error = "not a TLS answer"; break; }
                         hs.Write(body, 0, len);
                         if (Parse(hs.ToArray(), h)) break;   /* got the certificates (or the end of the server's hello) */
                     }
+                    if (wall.ElapsedMilliseconds >= HelloMs - 50 && h.Certs.Count == 0 && h.Error == "") h.Error = "the server's answer took too long";
                     if (h.Version == 0 && h.Alert < 0 && h.Error == "") h.Error = "no TLS answer";
                 }
             }
             catch (Exception e) { if (!(e is IOException || e is SocketException || e is ObjectDisposedException)) throw; if (h.Error == "") h.Error = "the connection was closed (" + Draw.Trunc(e.Message, 50) + ")"; }
             return h;
         }
-        static bool Fill(NetworkStream s, byte[] b, int n) { int got = 0; while (got < n) { int k = s.Read(b, got, n - got); if (k <= 0) return false; got += k; } return true; }
+        internal static int HelloMs = 15000;   /* for the whole answer; the self-test shortens it */
+        // n bytes, or false: closed, or the answer's time is up (breakB 9: each byte used to renew the 6 s)
+        static bool Fill(NetworkStream s, byte[] b, int n, System.Diagnostics.Stopwatch wall)
+        {
+            int got = 0;
+            while (got < n)
+            {
+                int left = HelloMs - (int)wall.ElapsedMilliseconds, k; if (left < 50) return false; s.ReadTimeout = Math.Min(6000, left);
+                try { k = s.Read(b, got, n - got); } catch (IOException) { if (wall.ElapsedMilliseconds >= HelloMs - 50) return false; throw; }
+                if (k <= 0) return false; got += k;
+            }
+            return true;
+        }
         // true once there's nothing more to wait for
         static bool Parse(byte[] d, Hello h)
         {

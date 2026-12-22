@@ -79,7 +79,7 @@ namespace AdeeboMeter
                 for (int i = 0; i < Samples && !run.Stop && whole.Elapsed.TotalSeconds < 45; i++)   /* bug-hunt ML-53: slow servers can't stretch the 30-second run past 45 s */
                 {
                     var t0 = DateTime.UtcNow; run.Status = string.Format(L.T("Probe {0} of {1} to {2} servers ({3})..."), (i + 1), Samples, servers.Count, nm);
-                    foreach (var sv in servers) { string used; samples[sv.Name].Add(GamePing.Probe(sv, out used)); }
+                    foreach (var sv in servers) { string used; double pv = GamePing.Probe(sv, out used); if (double.IsNaN(pv) && !string.IsNullOrEmpty(GamePing.ProbeWhy)) continue;   /* 21 Dec: a name that did not resolve is not a lost packet */ samples[sv.Name].Add(pv); }
                     int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) Thread.Sleep(wait);
                 }
                 if (run.Stop) { rows.Add(R(1, "Stopped", "the run wasn't saved", "", "m")); return rows; }

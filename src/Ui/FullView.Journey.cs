@@ -143,8 +143,8 @@ namespace AdeeboMeter
             {
                 string lab = jPinging ? "Measuring - 10 pings..." : "Measure to " + (f.Remote != "" ? f.Remote : "the server") + " (10 pings)  >";
                 var ls = g.MeasureString(lab, Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width + 28 * S, 32 * S);
-                Theme.Fill(g, lr, 16 * S, jPinging || f.Remote == "" ? Theme.Soft : Theme.Blue); using (var wb = new SolidBrush(jPinging || f.Remote == "" ? Theme.Muted : Theme.OnBlue)) g.DrawString(lab, Draw.fBodyB, wb, x + 14 * S, y + (32 * S - ls.Height) / 2);
-                if (!jPinging && f.Remote != "") Act(travelCanvas, lr, JMeasure);
+                Theme.Fill(g, lr, Kit.RBtn * S, jPinging || f.Remote == "" ? Theme.Soft : Theme.Blue); using (var wb = new SolidBrush(jPinging || f.Remote == "" ? Theme.Muted : Theme.OnBlue)) g.DrawString(lab, Draw.fBodyB, wb, x + 14 * S, y + (32 * S - ls.Height) / 2);
+                if (!jPinging && f.Remote != "") ActNamed(travelCanvas, lr, JMeasure, lab);
                 y += 40 * S;
                 return Lead(g, f.Remote == "" ? "Capture first - the far end of a UDP conversation shows up in its packets." : "Latency is the distance travelled plus time spent waiting in queues. Jitter is how much that waiting changes from one packet to the next. Ten pings to the same server - one small packet a second - show how much of each you have.", x, y, w, true);
             }
@@ -174,14 +174,14 @@ namespace AdeeboMeter
                 string verdict = "Round trip " + tMin.ToString("0", CultureInfo.CurrentCulture) + " ms at best, " + tAvg.ToString("0", CultureInfo.CurrentCulture) + " ms on average; jitter " + jit.ToString("0.#", CultureInfo.CurrentCulture) + " ms. " + (jit > 15 ? "That much jitter is felt in calls and fast games - the queues are the part to fix, not the distance." : q > tMin ? "Most of the time is waiting, not distance." : "Most of it is distance - that's physics, not a fault.");
                 y = Lead(g, verdict, x, y + 4 * S, w, false);
             }
-            var again = new RectangleF(x, y - 4 * S, 140 * S, 20 * S); using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Measure again"), Draw.fSmall, lb, again.X, again.Y); Act(travelCanvas, again, delegate { jPing = null; JMeasure(); });
+            var again = new RectangleF(x, y - 4 * S, 140 * S, 20 * S); using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Measure again"), Draw.fSmall, lb, again.X, again.Y); ActNamed(travelCanvas, again, delegate { jPing = null; JMeasure(); }, L.T("Measure again"));
             // 1.1.6: the same path drawn in the Network Lab - measured stops white, the provider's unseen equipment grey; Break it from there
             if (!JLocal(f))
             {
                 string lt = L.T("Show my path in the Lab  ›"); var lsz = g.MeasureString(lt, Draw.fSmall); var lab = new RectangleF(x + 150 * S, y - 4 * S, lsz.Width + 4, 20 * S);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lt, Draw.fSmall, lb, lab.X, lab.Y);
                 double best = tMin, gwB = gwMin, netB = netMin; string remote = f.Remote, app = f.App;
-                Act(travelCanvas, lab, delegate
+                ActNamed(travelCanvas, lab, delegate
                 {
                     // hang hunt 13 Dec: opening the Lab asks WMI and waits for an old Edge window (seconds) - on a worker, one at a time
                     if (alabBusy) return; alabBusy = true; string js = LabLink.PathJson(M, remote, app == "" ? "Server" : app + " server", best, gwB, netB);
@@ -190,7 +190,7 @@ namespace AdeeboMeter
                         string n1; try { n1 = LabLink.Open(js, false); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab open: " + e.Message); n1 = L.T("Couldn't open the Network Lab:") + " " + e.Message; } finally { alabBusy = false; }
                         try { BeginInvoke((Action)delegate { jLabNote = n1; travelCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
                     }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
-                });
+                }, lt);
                 if (jLabNote != null) using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(jLabNote, Draw.fSmall, mb, lab.Right + 12 * S, lab.Y);
             }
             return y + 18 * S;
@@ -222,13 +222,13 @@ namespace AdeeboMeter
                 bool on = (m[0] == "q") == jQuick; var ts = g.MeasureString(L.T(m[1]), Draw.fSmall); var mr = new RectangleF(cx, y + 4 * S, ts.Width + 20 * S, 26 * S);
                 Theme.Fill(g, mr, 13 * S, on ? Theme.BlueSoft : Theme.Soft); if (on) Theme.Stroke(g, mr, 13 * S, Theme.Blue, 1);
                 using (var tb = new SolidBrush(on ? Theme.Ink : Theme.Sub)) g.DrawString(L.T(m[1]), Draw.fSmall, tb, cx + 10 * S, y + 4 * S + (26 * S - ts.Height) / 2);
-                if (!rec) { bool q = m[0] == "q"; Act(travelCanvas, mr, delegate { jQuick = q; travelCanvas.Invalidate(); }); }
+                if (!rec) { bool q = m[0] == "q"; ActNamed(travelCanvas, mr, delegate { jQuick = q; travelCanvas.Invalidate(); }, L.T(m[1])); }
                 cx = mr.Right + 6 * S;
             }
             string lab = rec ? "Stop" : jSess != null ? "Capture again" : "Capture this conversation";
             var ls = g.MeasureString(L.T(lab), Draw.fBodyB); var lr = new RectangleF(cx + 10 * S, y, ls.Width + 28 * S, 34 * S);
-            Theme.Fill(g, lr, 17 * S, !can ? Theme.Soft : rec ? Theme.Red : Theme.Blue); using (var wb = new SolidBrush(can ? Theme.OnBlue : Theme.Muted)) g.DrawString(L.T(lab), Draw.fBodyB, wb, lr.X + 14 * S, y + (34 * S - ls.Height) / 2);
-            if (can) Act(travelCanvas, lr, delegate { if (jSess != null && !jSess.Done) jSess.Stop(); else JCapture(); });
+            Theme.Fill(g, lr, Kit.RBtn * S, !can ? Theme.Soft : rec ? Theme.Red : Theme.Blue); using (var wb = new SolidBrush(!can ? Theme.Muted : rec ? Theme.OnColor(Theme.Red) : Theme.OnBlue)) g.DrawString(L.T(lab), Draw.fBodyB, wb, lr.X + 14 * S, y + (34 * S - ls.Height) / 2);
+            if (can) ActNamed(travelCanvas, lr, delegate { if (jSess != null && !jSess.Done) jSess.Stop(); else JCapture(); }, L.T(lab));
             y += 44 * S;
             var recs = jSess != null ? jSess.Snapshot() : new List<Journey.Rec>();
             if (jSess == null) return Lead(g, AdeeboMeter.L.T("Records only this conversation, headers only, and stops by itself. Then it replays the packets along the path, with resends and stalls marked. Start the call, match or download first."), x, y, w, true);
@@ -250,15 +250,15 @@ namespace AdeeboMeter
                 float px = x;
                 string pl = jPlaying ? "Pause" : jPlay >= end ? "Play again" : "Play";
                 var ps = g.MeasureString(L.T(pl), Draw.fBodyB); var pr = new RectangleF(px, y, ps.Width + 24 * S, 28 * S);
-                Theme.Fill(g, pr, 14 * S, Theme.Soft); using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T(pl), Draw.fBodyB, ib, px + 12 * S, y + (28 * S - ps.Height) / 2);
-                Act(travelCanvas, pr, delegate { if (jPlaying) jPlaying = false; else { if (jPlay >= end) jPlay = Math.Max(0, recs[0].T - 0.05); jPlaying = true; jTick = DateTime.UtcNow; } JTimer(jPlaying); travelCanvas.Invalidate(); });
+                using (var ib = new SolidBrush(Kit.Btn(g, pr, false))) g.DrawString(L.T(pl), Draw.fBodyB, ib, px + 12 * S, y + (28 * S - ps.Height) / 2);
+                ActNamed(travelCanvas, pr, delegate { if (jPlaying) jPlaying = false; else { if (jPlay >= end) jPlay = Math.Max(0, recs[0].T - 0.05); jPlaying = true; jTick = DateTime.UtcNow; } JTimer(jPlaying); travelCanvas.Invalidate(); }, L.T(pl));
                 px = pr.Right + 12 * S;
                 foreach (int sl in new[] { 1, 10, 50 })
                 {
                     string t = sl == 1 ? "real speed" : sl + "x slower"; var ts = g.MeasureString(L.T(t), Draw.fSmall); var sr = new RectangleF(px, y + 2 * S, ts.Width + 16 * S, 24 * S); bool on = jSlow == sl;
                     Theme.Fill(g, sr, 12 * S, on ? Theme.BlueSoft : Theme.Card); if (on) Theme.Stroke(g, sr, 12 * S, Theme.Blue, 1);
                     using (var tb = new SolidBrush(on ? Theme.Ink : Theme.Sub)) g.DrawString(L.T(t), Draw.fSmall, tb, px + 8 * S, y + 2 * S + (24 * S - ts.Height) / 2);
-                    int s2 = sl; Act(travelCanvas, sr, delegate { jSlow = s2; travelCanvas.Invalidate(); }); px = sr.Right + 6 * S;
+                    int s2 = sl; ActNamed(travelCanvas, sr, delegate { jSlow = s2; travelCanvas.Invalidate(); }, L.T(t)); px = sr.Right + 6 * S;
                 }
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Block width = packet size · amber = sent again · red = an error from the network · a red mark = a stall"), Draw.fSmall, mb, px + 10 * S, y + 6 * S);
                 y += 38 * S;
@@ -321,7 +321,7 @@ namespace AdeeboMeter
                 if (c != Color.Empty) using (var p = new Pen(c, 2 * S)) g.DrawLine(p, px, y, px, y + 18 * S);
             }
             float pp = x + (float)((Math.Min(Math.Max(jPlay, t0), end) - t0) / span) * w; using (var p = new Pen(Theme.Ink, 2 * S)) g.DrawLine(p, pp, y - 2 * S, pp, y + 20 * S);
-            Act(travelCanvas, bar, delegate { var pt = travelCanvas.PointToClient(Cursor.Position); double at = t0 + (pt.X - travelCanvas.AutoScrollPosition.X - x) / w * span; jPlay = Math.Max(t0, Math.Min(end, at)); jPlaying = false; JTimer(false); travelCanvas.Invalidate(); });
+            Act(travelCanvas, bar, delegate { var f = PressAcross(travelCanvas, bar); if (f == null) { var nx = recs.FirstOrDefault(z => z.T > jPlay + 0.001 && (z.IcmpType >= 0 || z.Resend || z.DupAck || z.GapBefore > 0)); f = ((nx != null ? nx.T : t0) - t0) / span; }   /* by keyboard: the next marked place, then the start */ double at = t0 + f.Value * span; jPlay = Math.Max(t0, Math.Min(end, at)); jPlaying = false; JTimer(false); travelCanvas.Invalidate(); });
             using (var mb = new SolidBrush(Theme.Muted)) { g.DrawString("0 s", Draw.fTiny, mb, x, y + 20 * S); string e = span.ToString("0.0", CultureInfo.CurrentCulture) + " s"; g.DrawString(e, Draw.fTiny, mb, x + w - g.MeasureString(e, Draw.fTiny).Width, y + 20 * S); }
             return y + 38 * S;
         }
@@ -384,7 +384,7 @@ namespace AdeeboMeter
             if (jNotes == null)
             {
                 var ls = g.MeasureString(L.T("Explain this capture"), Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width + 28 * S, 34 * S);
-                Theme.Fill(g, lr, 17 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(L.T("Explain this capture"), Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
+                Kit.Btn(g, lr, true); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(L.T("Explain this capture"), Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
                 Act(travelCanvas, lr, delegate { string k; lock (M.L) k = M.AdapterKind; var rs = jSess.Snapshot(); jNotes = Journey.Explain(jSess.F, rs, jKind, k == "Wi-Fi"); JKeepCwnd(rs); if (rs.Count > 0) EarnPts("journey.explain", true, true); /* points: the first capture explained */ travelCanvas.Invalidate(); });
                 y += 42 * S;
                 return Lead(g, AdeeboMeter.L.T("Reads these packets with fixed rules (nothing guessed, nothing sent) and says what they show, and what they can't."), x, y, w, true);
@@ -408,7 +408,7 @@ namespace AdeeboMeter
             {
                 var tr = new RectangleF(x, y, 360 * S, 22 * S);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("See how TCP's window grew - in the TCP lab  ›"), Draw.fBodyB, lb, x, y);
-                Act(travelCanvas, tr, delegate { tab = "learn"; ShowTab(); learnSel = "lab:tcp"; learnList.Invalidate(); learnInfo.Invalidate(); });
+                ActNamed(travelCanvas, tr, delegate { tab = "learn"; ShowTab(); learnSel = "lab:tcp"; learnList.Invalidate(); learnInfo.Invalidate(); }, L.T("See how TCP's window grew - in the TCP lab  ›"));
                 y += 30 * S;
             }
             string cp = (DateTime.Now - jCopied).TotalSeconds < 3 ? L.T("Copied - internal addresses removed") : L.T("Copy the explanation");

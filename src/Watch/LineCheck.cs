@@ -62,7 +62,8 @@ namespace AdeeboMeter
         {
             var far = recent.Where(s => !double.IsNaN(s.Far)).Select(s => s.Far).ToList();
             int lost = recent.Count(s => s.FarLost && !s.NoProbe);   /* R2-012: "couldn't look it up" is not a lost knock */
-            if (recent.Count > 0 && recent.Any(s => !s.NoProbe) && recent.Where(s => !s.NoProbe).All(s => s.Refused) && hasBroker) { r.Verdict = "Your broker refused"; r.Line = "The broker's server is there, but nothing answers on that port - check the port in the broker's address."; return r; }   /* T167-2: refused isn't lost */
+            var asked = recent.Where(s => s.Refused || !s.NoProbe).ToList();   /* 21 Dec: the watch files a refused knock as NoProbe too - it still found the broker */
+            if (asked.Count > 0 && asked.All(s => s.Refused) && hasBroker) { r.Verdict = "Your broker refused"; r.Line = "The broker's server is there, but nothing answers on that port - check the port in the broker's address."; return r; }   /* T167-2: refused isn't lost */
             if (recent.Count > 0 && recent.All(s => s.NoProbe) && hasBroker) { r.Verdict = "Couldn't find your broker"; r.Line = "The broker's server name didn't resolve - check the address, or whether names work (DNS)."; return r; }
             r.FarMs = Ring.Middle(far.ToArray());   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
             var normals = days.Where(d => !double.IsNaN(d.FarNormal)).Select(d => d.FarNormal).ToList();
@@ -103,7 +104,7 @@ namespace AdeeboMeter
             int farDips = dips.Count(d => d.Blame == "far");
             if (farDips > 0) tips.Add(new StreamCheck.Tip { Title = farDips == 1 ? "Your broker's side was slow once this week." : string.Format(L.T("Your broker's side was slow {0} times this week."), farDips), Body = "That part isn't your line. Their status page may say why.", Seen = L.T("this week's sessions") });
             if (!double.IsNaN(cpu) && cpu > 85) tips.Add(new StreamCheck.Tip { Title = "This PC is very busy.", Body = "Close what's using the processor before the open: a busy PC delays everything you click.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
-            else if (!double.IsNaN(cpu)) tips.Add(new StreamCheck.Tip { Title = "This PC is ready.", Body = "Nothing heavy is running.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
+            else if (!double.IsNaN(cpu) && cpu <= 50) tips.Add(new StreamCheck.Tip { Title = "This PC is ready.", Body = "Nothing heavy is running.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
             for (int i = 0; i < tips.Count; i++) tips[i].Rank = i + 1;
             r.Tips = tips;
             return r;

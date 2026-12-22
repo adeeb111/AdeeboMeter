@@ -1,9 +1,9 @@
-// Ask pilot (12 Dec 2026): a small phone-like window running MindBot in WebView2 (ask/index.html).
+// Ask (12 Dec 2026): a small phone-like window running MindBot in WebView2 (ask/index.html).
 // Nothing starts until the window opens; closing it closes the view and lets the runtime go (no hidden engine).
 // The bridge is narrow: the page sends named calls, C# answers. MindBot never gets a shell, files or the network.
 // A call that sends packets or changes something (Mcp.Tools level 2 or 3, a persona or mood) needs the user's OK:
 // the first call returns a card with a one-time code; only the same call with that code, sent when the user presses
-// Run in the window, runs it. Pilot only: on branch integration/mindbot-ask, not in a release.
+// Run in the window, runs it.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -31,7 +31,7 @@ namespace AdeeboMeter
 
         public static AskWindow Show(Monitor m)
         {
-            var w = Current; if (w != null) { w.Activate(); return w; }
+            var w = Current; if (w != null) { w.Front(); return w; }
             w = new AskWindow(m); open = w; w.Show(); return w;
         }
 
@@ -42,21 +42,58 @@ namespace AdeeboMeter
         {
             if (string.IsNullOrWhiteSpace(question)) { Show(m); return; }
             var w = Current;
-            if (w != null && w.ReadyMs > 0) { w.Activate(); w.Post(new Dictionary<string, object> { { "t", "type" }, { "text", question.Trim() } }); return; }
+            if (w != null && w.ReadyMs > 0) { w.Front(); w.Post(new Dictionary<string, object> { { "t", "type" }, { "text", question.Trim() } }); return; }
             w = Show(m); w.pendingAsk = question.Trim();
+        }
+
+        // 21 Dec: Activate alone leaves a minimized window minimized - the Ask button seemed to do nothing
+        void Front() { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); }
+        // 21 Dec (Adeeb: "not correct size"): DeviceDpi says 96 on every screen here (.NET only knows better with an app.config), so on a
+        // 125% screen the window opened at 80% of its size. The scale is the screen's own, asked from Windows as the rest of the app does
+        internal static Rectangle FirstBounds(Rectangle wa, float sc, Size frame)
+        {
+            int gap = (int)(24 * sc), w = Math.Min((int)(600 * sc) + frame.Width, wa.Width - 2 * gap), h = Math.Min((int)(760 * sc) + frame.Height, wa.Height - 2 * gap);
+            return new Rectangle(wa.Right - w - gap, wa.Bottom - h - gap, w, h);
+        }
+        // where it was left ("x,y,w,h"): kept inside a screen that is still there; null when that screen is gone or the text is no window
+        internal static Rectangle? KeptBounds(string kept, IEnumerable<Rectangle> areas, Size min)
+        {
+            var p = (kept ?? "").Split(','); int x, y, w, h;
+            if (p.Length != 4 || !int.TryParse(p[0], out x) || !int.TryParse(p[1], out y) || !int.TryParse(p[2], out w) || !int.TryParse(p[3], out h) || w <= 0 || h <= 0) return null;
+            var r = new Rectangle(x, y, w, h);
+            foreach (var wa in areas)
+            {
+                var on = Rectangle.Intersect(wa, r); if (on.Width < Math.Min(120, w) || on.Height < Math.Min(80, h)) continue;
+                r.Width = Math.Min(wa.Width, Math.Max(min.Width, w)); r.Height = Math.Min(wa.Height, Math.Max(min.Height, h));
+                r.X = Math.Max(wa.Left, Math.Min(x, wa.Right - r.Width)); r.Y = Math.Max(wa.Top, Math.Min(y, wa.Bottom - r.Height));
+                return r;
+            }
+            return null;
+        }
+        // dragged to a screen with another scale: Windows says the size that keeps it looking the same
+        [StructLayout(LayoutKind.Sequential)] struct RC { public int L, T, R, B; }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x02E0 /*WM_DPICHANGED*/ && m.LParam != IntPtr.Zero && WindowState == FormWindowState.Normal)
+            {
+                var r = (RC)Marshal.PtrToStructure(m.LParam, typeof(RC)); float sc = ((int)(long)m.WParam & 0xFFFF) / 96f;
+                if (sc > 0) MinimumSize = new Size((int)(360 * sc), (int)(440 * sc));
+                Bounds = Rectangle.FromLTRB(r.L, r.T, r.R, r.B); return;
+            }
+            base.WndProc(ref m);
         }
 
         AskWindow(Monitor m)
         {
             M = m;
             Text = "Ask"; Icon = Theme.MakeIcon(32); ShowInTaskbar = true;
-            StartPosition = FormStartPosition.Manual; FormBorderStyle = FormBorderStyle.Sizable; MinimizeBox = true; MaximizeBox = false;
-            /* medium, not phone-sized: room for MindBot's chat, Memory map and Academy side by side with their text; never
+            StartPosition = FormStartPosition.Manual; FormBorderStyle = FormBorderStyle.Sizable; MinimizeBox = true; MaximizeBox = true;
+            /* medium, not phone-sized: room for MindBot's chat and Memory map side by side with their text; never
                more than the screen leaves (a small laptop gets what fits) */
-            float sc = DeviceDpi / 96f; var wa = Screen.PrimaryScreen.WorkingArea;
-            ClientSize = new Size(Math.Min((int)(600 * sc), wa.Width - (int)(48 * sc)), Math.Min((int)(760 * sc), wa.Height - (int)(48 * sc)));
-            MinimumSize = new Size((int)(360 * sc), (int)(440 * sc));
-            Location = new Point(wa.Right - Width - (int)(24 * sc), wa.Bottom - Height - (int)(24 * sc));
+            var at = Cursor.Position; float sc = Native.ScaleAt(at, Draw.S); var wa = Screen.FromPoint(at).WorkingArea;   /* the screen in use, not always the first one */
+            var min = new Size((int)(360 * sc), (int)(440 * sc));
+            Bounds = KeptBounds(Cfg.AskAt, Screen.AllScreens.Select(s => s.WorkingArea), min) ?? FirstBounds(wa, sc, Size - ClientSize);
+            MinimumSize = min;
             BackColor = Theme.Bg;
             trim.Tick += (o, e) => { trim.Stop(); if (view != null) view.Trim(); };
             idle.Tick += (o, e) => { idle.Stop(); Rest(); };
@@ -156,8 +193,10 @@ namespace AdeeboMeter
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             base.OnFormClosed(e);
+            var at = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            if (!Bench && !BenchProfile && at.Width > 0) { string s = string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", at.X, at.Y, at.Width, at.Height); if (s != Cfg.AskAt) { Cfg.AskAt = s; Cfg.Save(); } }
             if (open == this) open = null;
-            idle.Stop(); trim.Stop();
+            idle.Stop(); trim.Stop(); stripTick.Stop(); waitingOk.Clear(); showing = null; asking = 0;   /* nothing waits on a closed window */
             CloseView();
         }
         void CloseView()
@@ -280,6 +319,7 @@ namespace AdeeboMeter
         Panel strip; Label stripText; Button stripRun, stripNo; readonly System.Windows.Forms.Timer stripTick = new System.Windows.Forms.Timer { Interval = 200 };
         void AskFirst(object id, string call, Dictionary<string, object> cargs)
         {
+            if (waitingOk.Count >= 5) { Reply(id, false, "Too many things are waiting for an answer already."); return; }
             waitingOk.Enqueue(new Waiting { Id = id, Call = call, Args = cargs }); asking++;
             if (showing == null) NextApproval();
         }
@@ -305,7 +345,7 @@ namespace AdeeboMeter
         }
         void MakeStrip()
         {
-            float sc = DeviceDpi / 96f; int pad = (int)(14 * sc);
+            float sc = Native.ScaleOf(Handle, Draw.S); int pad = (int)(14 * sc);
             strip = new Panel { Dock = DockStyle.Bottom, Height = (int)(104 * sc), BackColor = Theme.Card, Visible = false };
             strip.Paint += (o, e) => { using (var p = new Pen(Theme.Line)) e.Graphics.DrawLine(p, 0, 0, strip.Width, 0); };
             var head = new Label { Text = L.T("Ask wants to:"), Font = Draw.fBody, ForeColor = Theme.Muted, AutoSize = true, Location = new Point(pad, (int)(10 * sc)), BackColor = Color.Transparent };
@@ -375,24 +415,32 @@ namespace AdeeboMeter
         }
         // the bench runs only the calls a person would be asked about anyway, and its report says it answered Yes for them
         bool BenchMayRun(string call) { return call == "whats_wrong" || call == "where_is_the_break"; }
-        static string What(string call, Dictionary<string, object> a)
+        internal static string What(string call, Dictionary<string, object> a)
         {
             switch (call)
             {
                 case "whats_wrong": return "Run What's wrong? - up to 30 s, it sends test packets to your router and the internet.";
                 case "where_is_the_break": return "Run Where's the break? - up to 30 s, it sends test packets step by step.";
-                case "check_destination": return "Check " + S(a, "target") + " end to end - it connects to that server.";
-                case "run_check": return "Run the " + S(a, "id") + " check - it may send test packets.";
+                case "check_destination": return "Check " + Brief(S(a, "target")) + " end to end - it connects to that server.";
+                case "run_check": { string to = Inputs(a); return "Run the " + Brief(S(a, "id")) + " check" + (to != "" ? " on " + to : "") + " - it may send test packets."; }
                 case "flush_dns": return "Empty Windows' name cache (flush DNS).";
-                case "pin_destination": return "Watch " + S(a, "target") + " in the background.";
-                case "unpin_destination": return "Stop watching " + S(a, "target") + ".";
+                case "pin_destination": return "Watch " + Brief(S(a, "target")) + " in the background.";
+                case "unpin_destination": return "Stop watching " + Brief(S(a, "target")) + ".";
                 case "persona": return "Talk as " + Lines.PersonaName(S(a, "id")) + " from now on.";
-                case "flow_run": return "Run the flow " + S(a, "flow") + " now - only its checks that change nothing.";
+                case "flow_run": return "Run the flow " + Brief(S(a, "flow")) + " now - only its checks that change nothing.";
                 case "mood": return "Change the mood to " + Lines.MoodName(S(a, "id")) + ".";
             }
             if (call.StartsWith("flow_ready:", StringComparison.Ordinal)) { string rid = call.Substring(11); var rr = Flows.Ready.FirstOrDefault(z => z[0] == rid); return "Set up the " + Flows.ReadyTitle(rid) + " flow and turn it on - it runs by itself " + (rr != null ? (Flows.Trig.Parse(rr[1]) ?? new Flows.Trig()).Say().ToLowerInvariant() : "") + " and keeps what it finds."; }
             return call;
         }
+        // 21 Dec: what a check is pointed at is in the question - Run was pressed without seeing the address. The page's words are
+        // shown plain (no line breaks, no hidden marks); a long one keeps its end too, where a host name's real domain is
+        static string Inputs(Dictionary<string, object> a)
+        {
+            object io; var il = a.TryGetValue("inputs", out io) ? io as List<object> : null; if (il == null) return "";
+            return Brief(string.Join(", ", il.Where(x => x != null).Select(x => Convert.ToString(x, CultureInfo.InvariantCulture)).Where(x => x.Trim() != "")));
+        }
+        static string Brief(string s) { s = Program.Plain(s ?? ""); return s.Length <= 90 ? s : s.Substring(0, 43) + " ... " + s.Substring(s.Length - 43); }
         static string PageWords(string pg)
         {
             if (pg == "settings:ai") return "Settings › AI assistants";

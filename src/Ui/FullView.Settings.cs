@@ -370,6 +370,7 @@ namespace AdeeboMeter
                 }
 
                 // header: what this PC sends right now
+                if (q.Length == 0 && setSec == "") y = Kit.Header(g, x, y, w, "settings", "Settings", "", "home") - 4 * S;
                 string now = SendingNow();
                 var nhh = Draw.Measure(now, Draw.fSmall, (int)w).Height; g.DrawString(now, Draw.fSmall, sub, new RectangleF(x, y, w, nhh + 4)); y += nhh + 12 * S;
 
@@ -425,7 +426,7 @@ namespace AdeeboMeter
                         y = PaintKeepSpace(g, x, y + 4 * S, w);
                         var clr = new RectangleF(x, y, Math.Max(240 * S, g.MeasureString(AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB).Width + 4 * S), 22 * S);   /* Hunt5: the whole (translated) words can be clicked */
                         using (var cb = new SolidBrush(Theme.LvText(2))) g.DrawString(AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB, cb, clr.X, clr.Y);
-                        Act(settingsCanvas, clr, delegate
+                        ActNamed(settingsCanvas, clr, delegate
                         {
                             int nd = History.Days().Count;
                             if (AskCard.Show(this, AdeeboMeter.L.T("Delete all saved history?") + "\n\n" + nd + " " + AdeeboMeter.L.T("days of history are deleted for good - this can't be undone. The Neighbour wars log and saved replays go too."), "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
@@ -434,7 +435,7 @@ namespace AdeeboMeter
                                happened and incident notes - and a file another program holds open is counted and said, not skipped silently */
                             int left = History.Clear() + Ledger.Clear(); Notes.Clear(); Daily.Forget(); Store.Delete("incident-notes.txt"); AirLog.Clear(); Doctor.ClearSnapshots(); UpdateBreak.Forget(); Store.ForgetAll(); walks = null; histDay = null; histData = null; histDays = null; histStatAt = DateTime.MinValue; ReplayForget(); try { File.Delete(Store.PathOf("space.txt")); } catch (Exception de) { if (!(de is IOException || de is UnauthorizedAccessException)) throw; }   /* the 30 days of free space per drive are history too */ docRes = null; docDiff = null; docDiffKey = ""; settingsCanvas.Invalidate();   /* Hunt5: the Doctor page's last analysis (kept 10 minutes) went on showing the deleted days */
                             if (left > 0) AskCard.Show(this, string.Format(AdeeboMeter.L.T("{0} history files couldn't be deleted because another program has them open. Close it and click Delete again."), left), "AdeeboMeter", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        });
+                        }, AdeeboMeter.L.T("Delete all saved history now"));
                         y += 30 * S;
                     }
                 }
@@ -595,7 +596,7 @@ namespace AdeeboMeter
                     center.FormatFlags = L.RunsRtl(opts[i]) ? StringFormatFlags.DirectionRightToLeft : 0;
                     if (i == cur) Theme.Fill(g, r, 13 * S, Theme.Blue);
                     using (var b = new SolidBrush(i == cur ? Theme.OnBlue : Theme.Sub)) g.DrawString(opts[i], Draw.fSmall, b, r, center);
-                    int idx = i; Act(settingsCanvas, r, delegate { set(idx); settingsCanvas.Invalidate(); });
+                    int idx = i; ActNamed(settingsCanvas, r, delegate { set(idx); settingsCanvas.Invalidate(); }, opts[i]);
                     if (!rtl) sx += widths[i];
                 }
             return wrap ? seg.Bottom + 12 * S : y + Math.Max(44 * S, 26 * S + hh) + 10 * S;
@@ -674,17 +675,17 @@ namespace AdeeboMeter
                 };
                 Theme.Logo(g, new RectangleF(x, y, 56 * S, 56 * S), true);
                 g.DrawString(AdeeboMeter.L.T("AdeeboMeter"), Draw.fHero, ink, x + 70 * S, y - 2 * S);
-                g.DrawString(AdeeboMeter.L.T("Know what's wrong. Show anyone."), Draw.fHead, blue, x + 72 * S, y + 38 * S);
+                g.DrawString(AdeeboMeter.L.T(Program.Tagline), Draw.fHead, blue, x + 72 * S, y + 38 * S);
                 using (var sb0 = new SolidBrush(Theme.Sub)) g.DrawString(AdeeboMeter.L.T("Monitor, diagnose, automate, visualize, learn."), Draw.fBody, sb0, x + 72 * S, y + 62 * S);   /* 24 Nov: what it does, under the promise */
                 // found a bug? the report is put on the clipboard, the person pastes and sends it themselves
                 {
                     string bt = AdeeboMeter.L.T((DateTime.Now - bugCopied).TotalSeconds < 6 ? AdeeboMeter.L.T("Copied - paste it into the page that opened") : AdeeboMeter.L.T("Found a bug? Report it")); var bs = g.MeasureString(bt, Draw.fBodyB);
-                    var br = new RectangleF(x + w - bs.Width - 30 * S, y + 6 * S, bs.Width + 30 * S, 34 * S); Theme.Fill(g, br, 17 * S, Theme.Soft); Theme.Stroke(g, br, 17 * S, Theme.Line, 1);
+                    var br = new RectangleF(x + w - bs.Width - 30 * S, y + 6 * S, bs.Width + 30 * S, 34 * S); Kit.Btn(g, br, false);
                     g.DrawString(bt, Draw.fBodyB, ink, br.X + 15 * S, br.Y + (34 * S - bs.Height) / 2);
-                    Act(aboutCanvas, br, delegate
+                    ActNamed(aboutCanvas, br, delegate
                     {
                         ReportDialog("bug", "");
-                    });
+                    }, bt);
                 }
                 y += 100 * S;
                 y = Para(g, AdeeboMeter.L.T("It watches your connection every second and tells you what's wrong and what to do."), x, y, w, sub, Draw.fBody);
@@ -703,7 +704,7 @@ namespace AdeeboMeter
                 y = Rows(g, AboutTabs, x, y, w);
 
                 y = Sec(y); y = AboutHead(g, "5", AdeeboMeter.L.T("What leaves your PC - and what never does"), x, y, w);
-                Func<int, string> every = sec => sec <= 0 ? "Off" : sec >= 60 ? "every " + sec / 60 + " min" : "every " + sec + " s";
+                Func<int, string> every = sec => sec <= 0 ? AdeeboMeter.L.T("Off") : string.Format(AdeeboMeter.L.T(sec >= 60 ? "every {0} min" : "every {0} s"), sec >= 60 ? sec / 60 : sec);
                 var leaves = new List<string[]> {
                     new[] { "Router ping", Cfg.GwSec > 0 ? AdeeboMeter.L.T("A tiny ping to your own router, ") + every(Cfg.GwSec) + AdeeboMeter.L.T(" (every ") + (Cfg.GwSec >= 30 ? 5 : 2) + AdeeboMeter.L.T(" s while this window is open). Stays on your local network.") : "Off.", Cfg.GwSec > 0 ? "0" : "-1" },
                     new[] { "Internet and DNS check", Cfg.NetSec > 0 ? AdeeboMeter.L.T("One ping to 1.1.1.1 (or 8.8.8.8) ") + every(Cfg.NetSec) + (Cfg.NetSec > 5 ? AdeeboMeter.L.T(" (every 5 s while this window is open or a call runs)") : "") + AdeeboMeter.L.T(", and one name lookup at most once a minute (every 15 s with this window open). On networks that block ping: a timed connection to port 443 of the same address instead, closed at once.") : AdeeboMeter.L.T("Off - nothing goes to the internet in the background."), Cfg.NetSec > 0 ? "1" : "-1" },
@@ -727,10 +728,10 @@ namespace AdeeboMeter
                     new[] { AdeeboMeter.L.T("Phone link"), Policy.NoRemote ? AdeeboMeter.L.T("Off - your IT team turned the phone link off.") : AdeeboMeter.L.T("Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them."), Policy.NoRemote ? "-1" : "1" },
                     BoardRow(),
                     new[] { AdeeboMeter.L.T("Watched devices"), DevWatch.Count > 0 ? string.Format(AdeeboMeter.L.T("A ping a minute to each device you watch on your network ({0} now). Stays on your local network."), DevWatch.Count) : "Off.", DevWatch.Count > 0 ? "0" : "-1" },
-                    new[] { "Weather", Weather.Active ? "For " + Weather.Current.Name + AdeeboMeter.L.T(": one request to api.open-meteo.com with only its coordinates, ") + (Weather.Hourly ? AdeeboMeter.L.T("every hour while the corner widget shows the weather (or rain-soon is on).") : Cfg.WeatherAcc == "better" ? AdeeboMeter.L.T("every 6 hours while the PC is on.") : AdeeboMeter.L.T("about every 2 days (when less than a day of forecast is left).")) + AdeeboMeter.L.T(" Finding a place sends the name you type, once.") : AdeeboMeter.L.T("Off (Settings > Weather). Your PC's location is never used."), Weather.Active ? "1" : "-1" },
+                    new[] { "Weather", Weather.Active ? Weather.Current.Name + AdeeboMeter.L.T(": one request to api.open-meteo.com with only its coordinates, ") + (Weather.Hourly ? AdeeboMeter.L.T("every hour while the corner widget shows the weather (or rain-soon is on).") : Cfg.WeatherAcc == "better" ? AdeeboMeter.L.T("every 6 hours while the PC is on.") : AdeeboMeter.L.T("about every 2 days (when less than a day of forecast is left).")) + AdeeboMeter.L.T(" Finding a place sends the name you type, once.") : AdeeboMeter.L.T("Off (Settings > Weather). Your PC's location is never used."), Weather.Active ? "1" : "-1" },
                     new[] { AdeeboMeter.L.T("Reports you send"), Policy.NoOnline ? AdeeboMeter.L.T("Off - your IT team turned online sending off.") : AdeeboMeter.L.T("Only when you press Send in a report box (a bug, an idea, your Hall of Fame card), after seeing exactly what goes: to AdeeboMeter's relay, which files it for Adeeb. No account."), Policy.NoOnline ? "-1" : "1" },
                     new[] { "Speed test", AdeeboMeter.L.T("Only when you press Test my speed (or Run in the Toolbox): about 8 s of download from the server you picked (Cloudflare's nearest by default, or a Vultr or OVHcloud test file in a city), 8 s of upload where it offers it, and pings to it - up to ") + (SpeedTest.MaxDownMB + SpeedTest.MaxUpMB) * 2 + AdeeboMeter.L.T(" MB. Find the closest: one ping to each server. Never by itself."), "1" },
-                    new[] { "Online lookups (BGP)", Online.On ? "ON for " + Math.Ceiling(Online.Left.TotalMinutes) + AdeeboMeter.L.T(" more min: public IP addresses of the path you look at go to stat.ripe.net and peeringdb.com (HTTPS).") : AdeeboMeter.L.T("Off (you switch them on; they switch themselves off after ") + Cfg.OnlineMin + " min).", Online.On ? "1" : "-1" },
+                    new[] { "Online lookups (BGP)", Online.On ? AdeeboMeter.L.T("ON for ") + Math.Ceiling(Online.Left.TotalMinutes) + AdeeboMeter.L.T(" more min: public IP addresses of the path you look at go to stat.ripe.net and peeringdb.com (HTTPS).") : AdeeboMeter.L.T("Off (you switch them on; they switch themselves off after ") + Cfg.OnlineMin + " min).", Online.On ? "1" : "-1" },
                     new[] { AdeeboMeter.L.T("New version check"), Cfg.NewVer && !Program.Packaged && !Policy.NoOnline ? AdeeboMeter.L.T("Once a week: one request to api.github.com for the latest release's number. Nothing about your PC is sent.") : "Off.", Cfg.NewVer && !Policy.NoOnline && !Program.Packaged ? "1" : "-1" },
                     new[] { AdeeboMeter.L.T("Outage map"), Cfg.OutMap && !Policy.NoOnline ? AdeeboMeter.L.T("Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.") : "Off.", Cfg.OutMap && !Policy.NoOnline ? "1" : "-1" },
                     new[] { AdeeboMeter.L.T("World threat snapshot"), Cfg.ThreatMap && !Policy.NoOnline ? AdeeboMeter.L.T("Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.") : "Off.", Cfg.ThreatMap && !Policy.NoOnline ? "1" : "-1" },
@@ -747,7 +748,7 @@ namespace AdeeboMeter
                 y = Rows(g, leaves, x, y, w);
                 var setLink = new RectangleF(x, y, 260 * S, 22 * S);
                 g.DrawString(AdeeboMeter.L.T("Change any of these in Settings  >"), Draw.fBodyB, blue, setLink.X, setLink.Y);
-                Act(aboutCanvas, setLink, delegate { tab = "settings"; ShowTab(); });
+                ActNamed(aboutCanvas, setLink, delegate { tab = "settings"; ShowTab(); }, AdeeboMeter.L.T("Change any of these in Settings  >").Trim('>', ' '));
                 y += 34 * S;
 
                 y = Sec(y); y = AboutHead(g, "6", AdeeboMeter.L.T("Built to be trusted"), x, y, w);
@@ -762,7 +763,7 @@ namespace AdeeboMeter
                     string url = lk[2]; var ls = g.MeasureString(AdeeboMeter.L.T(lk[0]) + "  >", Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width, ls.Height);
                     g.DrawString(AdeeboMeter.L.T(lk[0]) + "  >", Draw.fBodyB, blue, lr.X, lr.Y);
                     g.DrawString(AdeeboMeter.L.T(lk[1]), Draw.fSmall, muted, new RectangleF(x + Math.Max(ls.Width + 12 * S, 300 * S), y + 2 * S, w - 300 * S, 20 * S));
-                    Act(aboutCanvas, lr, delegate { if (url.StartsWith("app:", StringComparison.Ordinal)) ReportDialog(url.Substring(4), ""); else Crash.OpenUrl(url); });
+                    ActNamed(aboutCanvas, lr, delegate { if (url.StartsWith("app:", StringComparison.Ordinal)) ReportDialog(url.Substring(4), ""); else Crash.OpenUrl(url); }, AdeeboMeter.L.T(lk[0]));
                     y += 30 * S;
                 }
                 y += 6 * S;
@@ -774,7 +775,7 @@ namespace AdeeboMeter
                     string label = AdeeboMeter.L.T(d[0]), url = d[1]; var ds = g.MeasureString(label, Draw.fBodyB); var dr = new RectangleF(dx, y, ds.Width + 30 * S, 34 * S);
                     Theme.Fill(g, dr, 17 * S, Theme.BlueSoft); Theme.Stroke(g, dr, 17 * S, Theme.Blue, 1);
                     g.DrawString(label, Draw.fBodyB, blue, dr.X + 15 * S, dr.Y + (dr.Height - ds.Height) / 2);
-                    Act(aboutCanvas, dr, delegate { Crash.OpenUrl(url); });
+                    ActNamed(aboutCanvas, dr, delegate { Crash.OpenUrl(url); }, label);
                     dx += dr.Width + 10 * S; if (dx > x + w - 120 * S) { dx = x; y += 44 * S; }
                 }
                 y += 44 * S;
@@ -786,7 +787,7 @@ namespace AdeeboMeter
                 var upd = new RectangleF(x, y, 420 * S, 22 * S);
                 g.DrawString(AdeeboMeter.L.T("Check for updates  >"), Draw.fBodyB, blue, upd.X, upd.Y);
                 g.DrawString(AdeeboMeter.L.T("opens the website in your browser - AdeeboMeter itself never checks"), Draw.fSmall, muted, x + g.MeasureString(AdeeboMeter.L.T("Check for updates  >"), Draw.fBodyB).Width + 10 * S, y + 2 * S);
-                Act(aboutCanvas, upd, delegate { Crash.OpenUrl("https://adeebometer.com/?v=" + Uri.EscapeDataString(Program.Version) + "#update"); });
+                ActNamed(aboutCanvas, upd, delegate { Crash.OpenUrl("https://adeebometer.com/?v=" + Uri.EscapeDataString(Program.Version) + "#update"); }, AdeeboMeter.L.T("Check for updates  >").Trim('>', ' '));
                 y += 30 * S;
                 // credits the licences ask for
                 string cred = AdeeboMeter.L.T("Credits") + ":  Barlow typeface, (c) The Barlow Project Authors, SIL Open Font License 1.1  ·  Atkinson Hyperlegible typeface, (c) Braille Institute of America, SIL Open Font License 1.1  ·  Twemoji faces, (c) Twitter, Inc and other contributors, CC-BY 4.0  ·  Weather data by Open-Meteo.com, CC BY 4.0  ·  "
@@ -809,7 +810,7 @@ namespace AdeeboMeter
             var c = new RectangleF(x, y, 26 * S, 26 * S);
             Theme.Fill(g, c, 13 * S, Theme.BlueSoft);
             using (var b = new SolidBrush(Theme.Dark ? Theme.Ink : Theme.BlueDark)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(num, Draw.fBodyB, b, c, sf);
-            using (var b = new SolidBrush(Theme.Ink)) g.DrawString(title, Draw.fTitle, b, x + 38 * S, y + 1 * S);
+            using (var b = new SolidBrush(Theme.Ink)) g.DrawString(AdeeboMeter.L.T(title), Draw.fTitle, b, x + 38 * S, y + 1 * S);
             return y + 38 * S;
         }
         static float Rows(Graphics g, IEnumerable<string[]> rows, float x, float y, float w)
@@ -818,10 +819,11 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
                 foreach (var r in rows)
                 {
-                    float tx = x, h = Draw.Measure(r[1], Draw.fBody, (int)(w - lw)).Height;
+                    string name = AdeeboMeter.L.T(r[0]), say = AdeeboMeter.L.T(r[1]);   /* 21 Dec: here for every row - half of them were handed over in English */
+                    float tx = x, h = Draw.Measure(say, Draw.fBody, (int)(w - lw)).Height;
                     if (r.Length > 2) { int lv = int.Parse(r[2], CultureInfo.InvariantCulture); using (var d = new SolidBrush(lv < 0 ? Theme.Grey : Theme.Lv(lv))) g.FillEllipse(d, x, y + 5 * S, 9 * S, 9 * S); tx += 16 * S; }
-                    g.DrawString(r[0], Draw.fBodyB, ink, new RectangleF(tx, y, lw - (tx - x) - 8 * S, 40 * S));
-                    g.DrawString(r[1], Draw.fBody, sub, new RectangleF(x + lw, y, w - lw, h + 4));
+                    g.DrawString(name, Draw.fBodyB, ink, new RectangleF(tx, y, lw - (tx - x) - 8 * S, 40 * S));
+                    g.DrawString(say, Draw.fBody, sub, new RectangleF(x + lw, y, w - lw, h + 4));
                     y += Math.Max(h, 20 * S) + 10 * S;
                     g.DrawLine(line, x, y - 5 * S, x + w, y - 5 * S);
                 }
@@ -831,7 +833,7 @@ namespace AdeeboMeter
         float PaintStory(Graphics g, DestResult d, float x, float y, float w)
         {
             var seg = d.Story ?? new List<string[]>(); var find = d.Findings ?? new List<string[]>();
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(seg.Count > 0 ? AdeeboMeter.Kit.Sent(AdeeboMeter.L.T("THE PATH STORY  ·  WHO CARRIES YOUR TRAFFIC, FROM ROUTER NAMES")) : "WHAT WE FOUND", Draw.fTiny, mb, x, y);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(seg.Count > 0 ? AdeeboMeter.Kit.Sent(AdeeboMeter.L.T("THE PATH STORY  ·  WHO CARRIES YOUR TRAFFIC, FROM ROUTER NAMES")) : AdeeboMeter.L.T("WHAT WE FOUND"), Draw.fTiny, mb, x, y);
             Hint(destCanvas, new RectangleF(x, y, w, 16 * S), "card.PATH STORY"); y += 22 * S;
             // chain of boxes, wrapping to the next line when needed
             float bx = x, bh = seg.Count > 0 ? 52 * S : -14 * S, gap = 26 * S;

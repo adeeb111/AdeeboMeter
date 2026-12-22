@@ -132,7 +132,7 @@ namespace AdeeboMeter
                         g.DrawString(L.T(tp[1]), Draw.fPill, ink, new RectangleF(r.X + 4 * S, r.Y + 54 * S, r.Width - 8 * S, 32 * S), center);
                         g.DrawString(TopicCount(tp[0]) + " " + L.T("tools"), Draw.fTiny, muted, new RectangleF(r.X, r.Y + 84 * S, r.Width, 16 * S), center);
                     }
-                    string id = tp[0]; Act(tbCanvas, r, delegate { tbTopic = id; tbCanvas.Invalidate(); });
+                    string id = tp[0]; ActNamed(tbCanvas, r, delegate { tbTopic = id; tbCanvas.Invalidate(); }, L.T(tp[1]));
                 }
                 float leftEnd = y + ((Topics.Length + cols - 1) / cols) * (th + gap);
                 // the picked topic
@@ -152,9 +152,9 @@ namespace AdeeboMeter
                     var os = g.MeasureString(L.T("Open"), Draw.fPill); var orr = new RectangleF(r.Right - os.Width - 34 * S, r.Y + 12 * S, os.Width + 20 * S, 28 * S);
                     bool hasEx = Examples.Get(t.Id) != null; var es = hasEx ? g.MeasureString(L.T("Example"), Draw.fPill) : SizeF.Empty;
                     var er = new RectangleF(orr.X - 10 * S - es.Width - 8 * S, r.Y + 16 * S, es.Width + 8 * S, 22 * S); float ex = hasEx ? er.X - 8 * S : orr.X - 10 * S;
-                    Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
-                    Act(tbCanvas, orr, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
-                    if (hasEx) Act(tbCanvas, er, delegate { tbSearch.Box.Text = ""; OpenTool(tid); ShowExample(); });
+                    ActNamed(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(tid); }, L.T(t.Title));
+                    ActNamed(tbCanvas, orr, delegate { tbSearch.Box.Text = ""; OpenTool(tid); }, L.T("Open") + " " + L.T(t.Title));
+                    if (hasEx) ActNamed(tbCanvas, er, delegate { tbSearch.Box.Text = ""; OpenTool(tid); ShowExample(); }, L.T("Example") + " " + L.T(t.Title));
                     Hint(tbCanvas, r, "tb." + tid);
                     if (!Kit.Off(g, r))
                     {

@@ -1,0 +1,39 @@
+{
+ "run": {
+  "run_id": "02-both-chosen-confirmed",
+  "scenario": "loss-yesterday",
+  "group": "both"
+ },
+ "transcript": {
+  "run_id": "02-both-chosen-confirmed",
+  "synthetic": true,
+  "started": 0,
+  "ended": 60,
+  "input_tokens": 900,
+  "output_tokens": 100,
+  "calls": [
+   {
+    "tool": "mcp__adeebometer__capabilities",
+    "input": "{}",
+    "ok": true
+   },
+   {
+    "tool": "mcp__adeebometer__what_happened",
+    "input": "{}",
+    "ok": true
+   },
+   {
+    "tool": "PowerShell",
+    "input": "Get-WinEvent -FilterHashtable @{LogName='System'}",
+    "ok": true
+   }
+  ],
+  "final": "I looked.\n{\"cause\": \"beyond_router_loss\", \"confidence\": \"medium\", \"evidence\": [\"x\"]}"
+ },
+ "expect": {
+  "correct": true,
+  "chose_adeebometer": true,
+  "confirmed_with_windows": true,
+  "invalid": []
+ }
+}

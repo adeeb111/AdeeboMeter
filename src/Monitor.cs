@@ -24,6 +24,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
+// a volatile field passed to Interlocked (CS0420) is safe: Interlocked is a full fence itself
+#pragma warning disable 0420
 namespace AdeeboMeter
 {
     // ================================================================== Monitor: all reading happens here, off the UI thread

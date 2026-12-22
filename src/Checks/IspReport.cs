@@ -113,14 +113,12 @@ namespace AdeeboMeter
             // network carries the tunnel and can't be seen, so loss from there on is never put on the provider
             IPAddress fa; bool viaTunnel = firstIsp >= 0 && vpnOn && IPAddress.TryParse(main.Hops[firstIsp].Ip, out fa) && Private(fa);
             string place = LossPlace(start, firstIsp, gwIdx, vpnOn, viaTunnel);
-            string finding;
+            string finding; int flv = 2;
             if (place == "tunnel") finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") - inside the VPN tunnel or at its server. Try once with the VPN off: if the loss goes away, it's the VPN's side.";
             else if (place == "provider") finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + "), inside or past the provider's network, and carries through to the destination. The home network was clean.";
             else if (start >= 0) finding = "Loss starts at hop " + main.Hops[start].N + " - before the provider (" + (wifi ? "Wi-Fi or the router" : "the home network") + "). Fix the home side first.";
-            else if (end != null && Loss(end) >= 1 && !silentEnd) finding = "Only the destination drops some probes - it rate-limits pings; the path itself is clean.";
-            else if (silentEnd && end != null && Loss(end) >= 3) finding = "Can't tell: the last router that answers (hop " + end.N + ") loses " + Loss(end).ToString("0", CultureInfo.CurrentCulture) + "% and nothing past it answers pings.";   /* review 1.1.6 P3 #11 */
-            else finding = (silentEnd && end != null ? "The destination doesn't answer pings, so this is judged up to the last router that does (hop " + end.N + "). " : "") + "No real loss on the path during the " + min + "-minute run. If it's an evening problem, run it again in the evening - the 7-day pattern below shows when.";
-            rows.Add(R(start >= 0 ? 2 : finding.StartsWith("Can't tell", StringComparison.Ordinal) ? 3 : 0, "Finding", finding, verdict, "m"));
+            else finding = Quiet(main.Hops, min, out flv);
+            rows.Add(R(flv, "Finding", finding, finding == verdict ? "" : verdict, "m"));
 
             // each part of the path
             rows.Add(R(-1, "EACH PART OF THE PATH", main.Label + " · " + main.Hops.Sum(h => h.Sent) + " probes", "", "m"));
@@ -153,7 +151,7 @@ namespace AdeeboMeter
                 {
                     var e = r.Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); int s = StartOfLoss(r.Hops);   /* the last hop that answered - a silent tail hop isn't "100% loss" */
                     string handoff = HandOff(r.Hops, nm);
-                    rows.Add(R(e == null ? 3 : s >= 0 ? Lv(Loss(e)) : 0, r.Label, (e == null ? "doesn't answer ping" : F(Avg(e), " ms") + " avg · loss " + F(s >= 0 ? Loss(e) : 0, "%") + (r.Hops.Any(h => h.Reached && h.Lost < h.Sent) ? "" : " (up to hop " + e.N + " - the end doesn't answer ping)")) + (handoff != "" ? " · leaves the provider at " + handoff : "") + (s >= 0 ? " · loss from hop " + r.Hops[s].N : ""), "", "m"));
+                    rows.Add(R(e == null ? 3 : s >= 0 ? Lv(Loss(e)) : Loss(e) >= 1 ? 3 : 0, r.Label, (e == null ? "doesn't answer ping" : F(Avg(e), " ms") + " avg · loss " + F(Loss(e), "%") + (s < 0 && Loss(e) >= 1 ? " (at that hop only)" : "") + (r.Hops.Any(h => h.Reached && h.Lost < h.Sent) ? "" : " (up to hop " + e.N + " - the end doesn't answer ping)")) + (handoff != "" ? " · leaves the provider at " + handoff : "") + (s >= 0 ? " · loss from hop " + r.Hops[s].N : ""), "", "m"));
                 }
                 var a0 = routes[0].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var a1 = routes[1].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent);
                 string h0 = HandOff(routes[0].Hops, nm), h1 = HandOff(routes[1].Hops, nm);
@@ -227,7 +225,7 @@ namespace AdeeboMeter
             // what's already ruled out - the first things a support desk asks you to check
             var ruled = new List<string>();
             var hop1 = router;   /* carry-over: the real home router, not whichever hop came first */
-            if (hop1 != null && hop1.Sent > 0 && Loss(hop1) < 1 && Avg(hop1) < 10) ruled.Add("the home network - the router answered every probe, in " + F(Avg(hop1), " ms"));
+            if (hop1 != null && hop1.Sent > 0 && Loss(hop1) < 1 && Avg(hop1) < 10) ruled.Add("the home network - the router answered " + (hop1.Lost == 0 ? "every probe" : (hop1.Sent - hop1.Lost) + " of " + hop1.Sent + " probes") + ", in " + F(Avg(hop1), " ms"));
             int sig; lock (m.L) sig = m.WifiSignal;
             if (wifi && sig >= 60) ruled.Add("Wi-Fi signal (" + sig + "%)"); else if (cable) ruled.Add("Wi-Fi - measured on a cable");
             double dnsMs = m.Dns.Avg(10); if (!double.IsNaN(dnsMs) && dnsMs < 100) ruled.Add("DNS - names look up in " + Math.Round(dnsMs) + " ms");
@@ -255,13 +253,23 @@ namespace AdeeboMeter
         // loss at a hop that doesn't carry on is that router ignoring probes: amber at most, never red
         static int Shown(double loss, bool real) { int l = Lv(loss); return real || l == 0 ? l : 3; }   /* release check 24 Nov: loss that stops at that hop is a router ignoring probes - said, not coloured (a report for the provider said "loss 47%" in amber on the home router) */
         static int Lv(double loss) { return double.IsNaN(loss) ? 3 : loss >= 3 ? 2 : loss >= 1 ? 1 : 0; }
+        // the finding when no loss carries on from a hop: MTR's own verdict decides - a path that went dark, answered nothing, or loses
+        // a little all the way is never "no real loss"
+        internal static string Quiet(List<PathTools.Hop> hops, int min, out int lv)
+        {
+            string v = PathTools.MtrVerdict(hops, out lv);
+            if (lv == 1 && v.StartsWith("Loss at the destination only", StringComparison.Ordinal)) { lv = 0; return "Only the destination drops some probes - it rate-limits pings; the path itself is clean."; }
+            if (lv != 0) return v;
+            var end = hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); bool silentEnd = !hops.Any(h => h.Reached && h.Sent > 0 && h.Lost < h.Sent);
+            return (silentEnd && end != null ? "The destination doesn't answer pings, so this is judged up to the last router that does (hop " + end.N + "). " : "") + "No real loss on the path during the " + min + "-minute run. If it's an evening problem, run it again in the evening - the 7-day pattern below shows when.";
+        }
         // the first hop whose loss carries on to the end (the same rule as MtrVerdict)
         public static int StartOfLoss(List<PathTools.Hop> hops) { return PathTools.LossStart(hops); }
         // where the route leaves the provider: the last hop whose name shares the first public hop's domain (rDNS), else "-"
-        static string HandOff(List<PathTools.Hop> hops, Func<string, string> nm)
+        internal static string HandOff(List<PathTools.Hop> hops, Func<string, string> nm)
         {
             var pub = hops.Where(h => { IPAddress a; return IPAddress.TryParse(h.Ip, out a) && !Private(a); }).ToList(); if (pub.Count < 2) return "";
-            Func<string, string> dom = n => { var p = n.Split('.'); return p.Length >= 2 && !IsIp(n) ? p[p.Length - 2] + "." + p[p.Length - 1] : ""; };
+            Func<string, string> dom = n => IsIp(n) || n.IndexOf('.') < 0 ? "" : DestCheck.OwnerOf(n) ?? "";   /* knows .co.uk and .com.au: two providers there aren't one */
             string isp = dom(nm(pub[0].Ip)); if (isp == "") return "";
             var outHop = pub.FirstOrDefault(h => dom(nm(h.Ip)) != isp && dom(nm(h.Ip)) != "");
             return outHop == null ? "" : nm(outHop.Ip);
@@ -321,7 +329,7 @@ namespace AdeeboMeter
                 {
                     int code = (int)resp.StatusCode; string loc = resp.Headers["Location"] ?? ""; Uri next;
                     if (code >= 300 && code < 400 && loc != "" && redirects > 0 && Uri.TryCreate(new Uri(url), loc, out next) && next.Host == new Uri(url).Host && (next.Scheme == "http" || next.Scheme == "https")) return Get(next.ToString(), redirects - 1);
-                    var buf = new char[512 * 1024]; int n = 0, got; while (n < buf.Length && (got = rd.Read(buf, n, buf.Length - n)) > 0) n += got;
+                    var buf = new char[512 * 1024]; int n = Toolkit.ReadSome(rd, buf, 10000);
                     return new string(buf, 0, n);
                 }
             }
@@ -366,7 +374,7 @@ namespace AdeeboMeter
             sb.Append(wifi ? "This was measured on Wi-Fi. " : !cable ? "" : routerFine ? "This was measured on a cable, with my router answering normally. " : "This was measured on a cable. ");
             if (start >= 0) sb.Append("The loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") and continues to the destination (" + main.Label + "). ");
             if (place == "tunnel") sb.Append("This ran through a VPN and the loss starts inside its tunnel, so your network can't be seen in this trace - I'll repeat it with the VPN off. ");
-            if (routes.Count > 1) { var e0 = routes[0].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var e1 = routes[1].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); bool r0 = StartOfLoss(routes[0].Hops) >= 0, r1 = StartOfLoss(routes[1].Hops) >= 0; if (e0 != null && e1 != null && r0 != r1) sb.Append("At the same time " + routes[1].Label + " had " + F(r1 ? Loss(e1) : 0, "%") + " loss against " + F(r0 ? Loss(e0) : 0, "%") + ". "); }
+            if (routes.Count > 1) { var e0 = routes[0].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); var e1 = routes[1].Hops.LastOrDefault(h => h.Sent > 0 && h.Lost < h.Sent); bool r0 = StartOfLoss(routes[0].Hops) >= 0, r1 = StartOfLoss(routes[1].Hops) >= 0; if (e0 != null && e1 != null && r0 != r1) sb.Append("At the same time " + routes[1].Label + " had " + F(Loss(e1), "%") + " loss against " + F(Loss(e0), "%") + ". "); }
             sb.Append(place == "provider" ? "Could your network team check that link, or route this traffic another way? " : "Could you check my line? ");
             sb.Append("I have the full report and raw data if you'd like them.");
             return sb.ToString();

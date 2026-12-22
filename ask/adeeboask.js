@@ -104,7 +104,41 @@ export function makeHost(reg, bridge, onMeasured) {
   };
 }
 
-/** MindBot for MindBot's own screens (Chat, Memory, Academy): the same bot, with respond() going through the routes
+/* Ask reads no files and speaks as itself: MindBot's few lines that say otherwise, where a person meets them (21 Dec
+   2026, found by asking). Whole phrases only, so what the person told Ask is never reworded. */
+const OWN_WORDS = [
+  [/From MindBot's built-in/g, 'From built-in'],
+  [/MindBot's built-in/g, 'built-in'],
+  [/Common knowledge, written for MindBot;/g, 'Common knowledge;'],
+  [/Nothing in your files or what you said answers this;/g, 'Nothing you told me answers this;'],
+  [/I only know what you tell me and what's in the files you add\./g, 'I only know what you tell me.'],
+  [/^Answered from what you stated, not from your files\./, 'Answered from what you stated.'],
+  [/I learn from what you tell me and the files you give me\./g, 'I learn from what you tell me.'],
+  [/That last one wasn't from a file: it came from our conversation\./g, 'That last one came from our conversation.'],
+  [/I checked again against your files:/g, 'I checked again:'],
+  [/Take it easy today\. The files will keep\./g, 'Take it easy today.'],
+  [/That last one wasn't from a file: it came from what I know built in\./g, 'That last one came from what I know built in.'],
+  [/, and I read files written in many\./g, '.'],
+];
+const own = s => (typeof s === 'string' ? OWN_WORDS.reduce((t, [from, to]) => t.replace(from, to), s) : s);
+/** The reply in those words: a copy, with its parts, sources and checks. */
+export function ownWords(r) {
+  if (!r || typeof r !== 'object') return r;
+  const out = { ...r };
+  for (const k of ['text', 'lead', 'note', 'from']) if (typeof out[k] === 'string') out[k] = own(out[k]);
+  if (Array.isArray(out.cites)) out.cites = out.cites.map(c => (c && c.where ? { ...c, where: own(c.where) } : c));
+  if (Array.isArray(out.checks)) out.checks = out.checks.map(c => (c && c.label ? { ...c, label: own(c.label) } : c));
+  if (Array.isArray(out.parts)) out.parts = out.parts.map(p => (p && p.reply ? { ...p, reply: ownWords(p.reply) } : p));
+  return out;
+}
+/* "How I got this": the same words, and no line about a search of no files */
+function ownWhy(why) {
+  if (!Array.isArray(why)) return;
+  const kept = why.map(w => own(w).replace(/(^|[.:] )Searched 0 files, by words\. ?/g, '$1').trim()).filter(Boolean);
+  why.splice(0, why.length, ...kept);
+}
+
+/** MindBot for MindBot's own screens (Chat, Memory): the same bot, with respond() going through the routes
  *  below. Every other call (mind, change, curriculum, study, forget...) is MindBot's own, so Memory shows and undoes
  *  what MindBot really keeps. info(reply) says who answered, what MindBot said first, and the check to offer. */
 export function askBot({ mindbot, registry, bridge, store }) {
@@ -148,7 +182,8 @@ export function askBot({ mindbot, registry, bridge, store }) {
     }
     measured = null;
     const reply = await bot.respond(text, { ...(s || {}), docs: async () => [], attached: [], model: false, app: async () => knows, tools });
-    let out = reply;
+    let out = ownWords(reply);
+    if (s) ownWhy(s.why);
     /* by: 'measure' when MindBot asked AdeeboMeter for the numbers (its measure hook), else MindBot alone */
     const info = { by: measured ? 'measure' : 'mindbot', offer: reply.offer || (measured && measured.offer) || null, chips: measured && measured.next ? [measured.next] : [] };
     if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
@@ -178,7 +213,7 @@ export async function startAsk({ mindbot, registry, bridge, store }) {
     text = (text || '').trim().slice(0, 500);
     if (!text) return null;
     measured = null;
-    const reply = await bot.respond(text, src());
+    const reply = ownWords(await bot.respond(text, src()));
     const out = render(reply);
     out.raw = reply; out.by = measured ? 'measure' : 'mindbot';
     if (reply.offer || (measured && measured.offer)) out.card = reply.offer || measured.offer;

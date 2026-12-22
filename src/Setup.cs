@@ -159,10 +159,30 @@ namespace AdeeboMeter
                 var lt = lnk.GetType();
                 Action<string, object> set = delegate(string n, object v) { lt.InvokeMember(n, System.Reflection.BindingFlags.SetProperty, null, lnk, new[] { v }, CultureInfo.InvariantCulture); };
                 set("TargetPath", exe); set("WorkingDirectory", Path.GetDirectoryName(exe));
-                set("Description", "AdeeboMeter - know what's wrong. Show anyone."); set("IconLocation", exe + ",0");
+                set("Description", "AdeeboMeter - " + Program.Tagline); set("IconLocation", exe + ",0");
                 lt.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, lnk, null, CultureInfo.InvariantCulture);
             }
             finally { if (lnk != null) Marshal.FinalReleaseComObject(lnk); Marshal.FinalReleaseComObject(sh); }
+        }
+
+        // 21 Dec: the same version installed again while an assistant's helper runs from it: a running exe can't be written over,
+        // but it can be renamed. It waits as agent\old-*.exe, which Mcp.LinkIn clears once the helper has ended.
+        internal static void CopyOver(string from, string to, string asideDir)
+        {
+            try { File.Copy(from, to, true); return; }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException) || !File.Exists(to)) throw; }
+            Directory.CreateDirectory(asideDir); string aside = Path.Combine(asideDir, "old-" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture) + ".exe");
+            File.Move(to, aside);
+            try { File.Copy(from, to, true); }
+            catch (Exception e) { if (e is IOException || e is UnauthorizedAccessException) try { if (File.Exists(to)) File.Delete(to); File.Move(aside, to); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }   /* disk full: the old copy back */
+        }
+        // 21 Dec: path recordings (mtr\*.csv, PathTools.SaveCsv) are kept beside the exe - they move to the new version's folder,
+        // or removing the old one deleted them
+        internal static void KeepRecordings(string oldDir, string newDir)
+        {
+            string a = Path.Combine(oldDir, "mtr"), b = Path.Combine(newDir, "mtr"); if (!Directory.Exists(a)) return;
+            Directory.CreateDirectory(b);
+            foreach (var f in Directory.GetFiles(a, "*.csv")) { string t = Path.Combine(b, Path.GetFileName(f)); if (!File.Exists(t)) File.Move(f, t); }
         }
 
         // The install itself. step(text, 0..1) reports progress. Returns the installed exe.
@@ -177,7 +197,7 @@ namespace AdeeboMeter
             string self = Application.ExecutablePath;
             if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase))
             {
-                File.Copy(self, exe, true);
+                CopyOver(self, exe, Path.Combine(Base, "agent"));
                 // the installed copy is the one you chose to keep: it doesn't need the downloaded copy's "from the internet" mark
                 // (Mark-of-the-Web) - that would warn again at every start from the new place
                 if (!DeleteFileW(exe + ":Zone.Identifier")) Program.Log("install: no download mark to clear");
@@ -225,7 +245,7 @@ namespace AdeeboMeter
             // nothing in it) - any other folder someone put under the install folder is left alone
             foreach (var d in Directory.GetDirectories(Base).Where(x => System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(x), @"^\d+(\.\d+){1,3}$") && (File.Exists(Path.Combine(x, "AdeeboMeter.exe")) || !Directory.EnumerateFileSystemEntries(x).Any())))
                 if (!string.Equals(Path.GetFullPath(d).TrimEnd('\\'), Path.GetFullPath(dst).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
-                    try { Directory.Delete(d, true); } catch (Exception e) { Program.Log("old version left: " + d + " (" + e.Message + ")"); }
+                    try { KeepRecordings(d, dst); Directory.Delete(d, true); } catch (Exception e) { Program.Log("old version left: " + d + " (" + e.Message + ")"); }
             Program.Log("installed " + Program.Version + " to " + dst);
             step("Done", 1f);
             return exe;
@@ -234,7 +254,7 @@ namespace AdeeboMeter
         public static void Uninstall(Action<string, float> step)
         {
             step("Closing AdeeboMeter...", 0.2f);
-            StopOthers();
+            StopOthers(); Single.StopHelpers(Base);
             step("Removing it from Start and Settings > Apps...", 0.5f);
             try
             {
@@ -431,7 +451,7 @@ namespace AdeeboMeter
 
             if (st == St.Offer)
             {
-                Center(g, "Know what's wrong. Show anyone.", fTag, Theme.Blue, y, W); y += fTag.Height + 26 * S;
+                Center(g, Program.Tagline, fTag, Theme.Blue, y, W); y += fTag.Height + 26 * S;
                 string[] lines = {
                     "Lives quietly in the corner of your screen.",
                     "No account. No telemetry. Never listens.",

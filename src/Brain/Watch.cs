@@ -88,6 +88,10 @@ namespace AdeeboMeter
             }
         }
         public static void OnEvent(Timeline.Ev e) { lock (k) if (inCall && evs.Count < 500 && (e.Kind == "wifi" || e.Kind == "net" || e.Kind == "inet" || e.Kind == "gw" || e.Kind == "vpn")) evs.Add(e); }
+        // 21 Dec: the provider only when the router kept answering while the internet checks were lost
+        internal static string LossWhere(int lost, int bothLost, bool routerSeen) { return !routerSeen ? "your router doesn't answer pings, so where it was lost can't be told." : bothLost * 2 > lost ? "the router was silent too, so the trouble was between this PC and the router." : "the trouble was past your router (provider or VPN)."; }
+        // 21 Dec: a call without one internet answer (the check off, or nothing came back) is not "a clean network"
+        internal static string Unmeasured(bool routerSeen) { return routerSeen ? ": the link to your router was fine, but there is no internet measurement for it." : ": the network wasn't measured, so nothing can be said about it."; }
         static void Summarise()
         {
             if (rows.Count < 20) return;
@@ -107,18 +111,19 @@ namespace AdeeboMeter
             if (drop != null) { lv = 2; s = "Your " + mins + "-minute call at " + when + " broke at " + drop.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ": " + drop.Text; }
             else if (roam != null && worst != null && worst.Gw > 80) { lv = 1; s = "Audio likely broke at " + roam.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - Wi-Fi roamed to another access point mid-call."; }
             else if (upBusy > 20) { lv = 1; string who = Dx.Uploader(mon); s = "Something was uploading for " + upBusy.ToString("0", CultureInfo.CurrentCulture) + "% of the call (more than 3 Mb/s) - " + (who != "" ? "likely " + who + "," : "OneDrive or a backup") + " competing with your call."; }
-            else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - the trouble was past your router (provider or VPN)."; }
+            else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - " + LossWhere(lost, rows.Count(r => double.IsNaN(r.Net) && double.IsNaN(r.Gw)), worst != null); }
             else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
             else if (cpuHot > 20) { lv = 1; s = "This PC's processor was flat out for " + cpuHot.ToString("0", CultureInfo.CurrentCulture) + "% of the call - audio and video stutter from that, not the network."; }
             else if (drv >= Limits.DriverAmber) { lv = 1; s = "A driver kept this PC busy during the call (" + drv.ToString("0.#", CultureInfo.CurrentCulture) + "% on interrupts) - that crackles and stutters even on a clean network."; }
+            else if (!checking) { lv = 3; s = "Your " + mins + "-minute call at " + when + Unmeasured(worst != null); }
             else s = "Your " + mins + "-minute call at " + when + " had a clean network " + (mins > 240 ? "for its last 4 hours." : "the whole way.");
             lock (Summaries)   /* readers lock the list itself (History page, Investigate) - so must the writer */
             {
                 Summaries.Insert(0, new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), s, lv.ToString(CultureInfo.InvariantCulture) });
                 if (Summaries.Count > 10) Summaries.RemoveAt(Summaries.Count - 1);
             }
-            if (lv > 0) Alerts.Raise("call", "call", lv, "After your call", s, "", "", 5);
-            else Notes.Log("call", 0, "After your call", s, "");   /* kept in History too, not only the last 10 in memory */
+            if (lv == 1 || lv == 2) Alerts.Raise("call", "call", lv, "After your call", s, "", "", 5);
+            else Notes.Log("call", lv, "After your call", s, "");   /* kept in History too, not only the last 10 in memory */
         }
     }
 
@@ -147,7 +152,7 @@ namespace AdeeboMeter
             rows.AddRange(seen.Select(kv => new[] { kv.Key, kv.Value.ToString("o", CultureInfo.InvariantCulture), night.Contains(kv.Key) ? "n" : "" }));
             if (Cfg.History) Store.Write("seen-apps.txt", rows);   /* 19 Dec (T8-7): History off writes nothing to disk */
         }
-        static bool Learning { get { return (DateTime.UtcNow - learnStart).TotalHours < 24; } }
+        static bool Learning { get { return Clock.Since(learnStart).TotalHours < 24; } }
         // title: what happened, said whole ("setup.exe went online from your Downloads folder"); text: what it means for you;
         // more: the how-to-block steps, behind Details; act: a page for its Open button
         static void Add(int lv, string app, string path, string title, string text, string more, string act)
@@ -223,7 +228,7 @@ namespace AdeeboMeter
         {
             if (!Cfg.Watch) return;
             busySec = !double.IsNaN(upMbps) && upMbps > 5 && !call ? busySec + 1 : 0;
-            if (busySec >= 60 && (DateTime.UtcNow - upWarned).TotalMinutes > 30)   /* 20 Dec: >= - an upload that began during the 30-minute quiet was never flagged */
+            if (busySec >= 60 && Clock.Since(upWarned).TotalMinutes > 30)   /* 20 Dec: >= - an upload that began during the 30-minute quiet was never flagged */
             {
                 upWarned = DateTime.UtcNow;
                 // bug-hunt ML-41: the programs holding the most connections to the internet - busy CPU isn't uploading

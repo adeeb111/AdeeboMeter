@@ -112,14 +112,15 @@ namespace AdeeboMeter
             {
                 e.Handled = true;
                 if (k == Keys.Enter) { if (askName) { askName = false; string nm = cmdLine.Trim(); if (DoSave(nm == "" ? null : nm) && closeAfter) Close(); } else { mode = "EDIT"; if (cmdLine != "") search = cmdLine; Find(search, 1); } cmdLine = ""; closeAfter = false; }
-                else if (k == Keys.Escape || (e.Control && k == Keys.C)) { askName = false; mode = "EDIT"; cmdLine = ""; msg = "[ Cancelled ]"; closeAfter = false; }
+                else if (k == Keys.Escape || ((e.Control && !e.Alt) && k == Keys.C)) { askName = false; mode = "EDIT"; cmdLine = ""; msg = "[ Cancelled ]"; closeAfter = false; }
                 else if (k == Keys.Back) { if (cmdLine.Length > 0) cmdLine = cmdLine.Substring(0, cmdLine.Length - 1); }
                 else e.Handled = false;
                 return;
             }
-            if (askSave) { if (e.Control && k == Keys.C) { askSave = false; msg = "[ Cancelled ]"; e.Handled = true; } return; }
+            /* Ctrl+Alt is AltGr: it types a character (the euro sign, @ or { on many keyboards), it is no shortcut */
+            if (askSave) { if ((e.Control && !e.Alt) && k == Keys.C) { askSave = false; msg = "[ Cancelled ]"; e.Handled = true; } return; }
             if (k != Keys.K) cutChain = false;   /* 19 Dec (H7-21): any other key, control ones too, ends a run of ^K cuts - as in nano */
-            if (e.Control)
+            if (e.Control && !e.Alt)
             {
                 e.Handled = true;
                 switch (k)
@@ -161,9 +162,9 @@ namespace AdeeboMeter
             var k = e.KeyCode;
             if (mode == "INSERT")
             {
-                if (k == Keys.Escape || (e.Control && (k == Keys.C || k == Keys.OemOpenBrackets))) { mode = "NORMAL"; if (c > 0) c--; Clamp(); msg = ""; e.Handled = true; return; }
-                if (e.Control && k == Keys.V) { PasteClip(); e.Handled = true; return; }
-                if (e.Control && k == Keys.W) { int a = c; while (a > 0 && Ln[a - 1] == ' ') a--; if (a > 0 && !char.IsLetterOrDigit(Ln[a - 1])) { char p0 = Ln[a - 1]; while (a > 0 && Ln[a - 1] == p0) a--; } else while (a > 0 && char.IsLetterOrDigit(Ln[a - 1])) a--; if (a == c) { e.Handled = true; return; } Snap(); Ln = Ln.Remove(a, c - a);   /* 20 Dec: punctuation goes too (it stopped there), and it can be undone */ c = a; dirty = true; e.Handled = true; return; }
+                if (k == Keys.Escape || ((e.Control && !e.Alt) && (k == Keys.C || k == Keys.OemOpenBrackets))) { mode = "NORMAL"; if (c > 0) c--; Clamp(); msg = ""; e.Handled = true; return; }
+                if ((e.Control && !e.Alt) && k == Keys.V) { PasteClip(); e.Handled = true; return; }
+                if ((e.Control && !e.Alt) && k == Keys.W) { int a = c; while (a > 0 && Ln[a - 1] == ' ') a--; if (a > 0 && !char.IsLetterOrDigit(Ln[a - 1])) { char p0 = Ln[a - 1]; while (a > 0 && Ln[a - 1] == p0) a--; } else while (a > 0 && char.IsLetterOrDigit(Ln[a - 1])) a--; if (a == c) { e.Handled = true; return; } Snap(); Ln = Ln.Remove(a, c - a);   /* 20 Dec: punctuation goes too (it stopped there), and it can be undone */ c = a; dirty = true; e.Handled = true; return; }
                 if (Common(e)) return;
                 e.Handled = true;
                 switch (k) { case Keys.Enter: Enter(); return; case Keys.Back: Back(); return; case Keys.Delete: Del(); return; case Keys.Tab: Ins(UsesTabs ? "\t" : "    "); return; }
@@ -172,15 +173,15 @@ namespace AdeeboMeter
             if (mode == "COMMAND" || mode == "SEARCH" || mode == "SEARCHB")
             {
                 e.Handled = true;
-                if (k == Keys.Escape || (e.Control && k == Keys.C)) { mode = "NORMAL"; cmdLine = ""; return; }
+                if (k == Keys.Escape || ((e.Control && !e.Alt) && k == Keys.C)) { mode = "NORMAL"; cmdLine = ""; return; }
                 if (k == Keys.Back) { if (cmdLine == "") mode = "NORMAL"; else cmdLine = cmdLine.Substring(0, cmdLine.Length - 1); return; }
                 if (k == Keys.Enter) { string line = cmdLine; string m = mode; mode = "NORMAL"; cmdLine = ""; if (m == "COMMAND") ExCmd(line.Trim()); else { if (line != "") search = line; Find(search, m == "SEARCH" ? 1 : -1); } Clamp(); return; }
-                if (e.Control && k == Keys.V) { try { cmdLine += (Clipboard.GetText() ?? "").Split('\n')[0].TrimEnd('\r'); } catch (System.Runtime.InteropServices.ExternalException) { } return; }
+                if ((e.Control && !e.Alt) && k == Keys.V) { try { cmdLine += (Clipboard.GetText() ?? "").Split('\n')[0].TrimEnd('\r'); } catch (System.Runtime.InteropServices.ExternalException) { } return; }
                 e.Handled = false; return;
             }
             // NORMAL: the special keys (letters come as characters)
             if (k == Keys.Escape) { pending = ""; count = ""; e.Handled = true; return; }
-            if (e.Control)
+            if (e.Control && !e.Alt)
             {
                 e.Handled = true;
                 switch (k)

@@ -137,6 +137,8 @@ namespace AdeeboMeter
         // the "who announces itself" preset: mDNS, SSDP / UPnP, LLMNR and NetBIOS - names and devices, not routing
         const string DiscFilter = "udp port 5353 or udp port 1900 or udp port 5355 or udp port 137 or udp port 138";
         static readonly string[] DiscFields = { "frame.protocols", "eth.src", "ip.src", "ipv6.src", "dns.qry.name", "nbns.name", "http.server", "dns.resp.name" };
+        // gaps4: a capture that never started (or was killed) prints nothing, the same as a quiet network - told apart by how long it ran
+        internal static string CaptureMiss(double tookSec, int asked, bool timedOut) { return timedOut ? "ERR the capture didn't finish in time" : tookSec < asked * 0.5 ? "ERR the capture couldn't start - it ended after " + tookSec.ToString("0.0", CultureInfo.InvariantCulture) + " s" : ""; }
         public static List<string[]> Listen(Monitor m, string secsIn, Toolkit.Run run) { return Listen(m, secsIn, run, false); }
         public static List<string[]> Listen(Monitor m, string secsIn, Toolkit.Run run, bool discovery)
         {
@@ -156,7 +158,7 @@ namespace AdeeboMeter
                 var sb = new StringBuilder(); int left = secs; listened = 0; cutShort = "";   /* 19 Dec (T12-16): what was really listened to */
                 while (left > 0 && !run.Stop)
                 {
-                    int n = Math.Min(15, left); string part = go1(f, n); left -= n;
+                    int n = Math.Min(15, left); var psw = System.Diagnostics.Stopwatch.StartNew(); string part = go1(f, n); left -= n; if (part == "") part = CaptureMiss(psw.Elapsed.TotalSeconds, n, Job.LastTimedOut);
                     if (part.StartsWith("ERR ", StringComparison.Ordinal) || part.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) { if (sb.Length > 0) cutShort = part.StartsWith("ERR ", StringComparison.Ordinal) ? part.Substring(4) : part; return sb.Length == 0 ? part : sb.ToString(); }
                     listened += n;
                     sb.Append(part); if (!part.EndsWith("\n", StringComparison.Ordinal) && part != "") sb.Append('\n');

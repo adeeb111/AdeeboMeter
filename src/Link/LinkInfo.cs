@@ -63,6 +63,18 @@ namespace AdeeboMeter
         /* 19 Dec (simplification pass): a read stops at `max` - Capped says whether there were more, so a caller says "at least"
            instead of each one guessing from Count >= max (a dozen findings were that guess missing) */
         public sealed class EvList : List<Ev> { public bool Capped; }
+        // the next event, or false: the end (err 0) or why not. 21 Dec: one wait is a second, and a rare event in a big log takes longer
+        // to find - Windows then says 1460 (timeout) and goes on from there when asked again. It used to read as "no events"
+        internal static double NextTotal = 20; internal static int NextWait = 1000;
+        static bool Next(IntPtr res, IntPtr[] evs, DateTime until, out int err)
+        {
+            while (true)
+            {
+                int got; if (EvtNext(res, 1, evs, NextWait, 0, out got)) { err = 0; return got == 1; }
+                err = Marshal.GetLastWin32Error(); if (err == 259 /*ERROR_NO_MORE_ITEMS*/) { err = 0; return false; }
+                if (err != 1460 /*ERROR_TIMEOUT*/ || Clock.Mono >= until) return false;
+            }
+        }
         public static EvList Recent(string log, string ids, double hours, int max, out string err)
         {
             var list = new EvList(); err = "";
@@ -72,8 +84,9 @@ namespace AdeeboMeter
             {
                 res = EvtQuery(IntPtr.Zero, log, q, 1 /*channel path*/ | 0x200 /*newest first*/);
                 if (res == IntPtr.Zero) { int e = Marshal.GetLastWin32Error(); err = e == 5 ? "Windows doesn't let normal users read this log on this PC." : e == 15007 ? "This log doesn't exist on this PC." : "Couldn't read the log (" + e + ")."; return list; }
-                var evs = new IntPtr[1]; int got;
-                while (list.Count < max && EvtNext(res, 1, evs, 1000, 0, out got) && got == 1)
+                var evs = new IntPtr[1];
+                var until = Clock.Mono.AddSeconds(NextTotal); int nerr = 0;
+                while (list.Count < max && Next(res, evs, until, out nerr))
                 {
                     try
                     {
@@ -95,7 +108,9 @@ namespace AdeeboMeter
                     }
                     finally { EvtClose(evs[0]); }
                 }
-                if (list.Count >= max && EvtNext(res, 1, evs, 1000, 0, out got) && got == 1) { list.Capped = true; EvtClose(evs[0]); }   /* one more there: the read was cut */
+                if (list.Count >= max && Next(res, evs, until, out nerr)) { list.Capped = true; EvtClose(evs[0]); }   /* one more there: the read was cut */
+                /* 21 Dec: a search Windows gave up on is never "nothing happened" - what was found stays, and it isn't called all of it */
+                else if (nerr != 0) { if (list.Count == 0) err = "Couldn't read the log (" + nerr.ToString(CultureInfo.InvariantCulture) + ")."; else list.Capped = true; }
             }
             catch (Exception e) { err = Draw.Trunc(e.Message, 80); }
             finally { if (res != IntPtr.Zero) EvtClose(res); foreach (var ph in pubs.Values) if (ph != IntPtr.Zero) EvtClose(ph); }

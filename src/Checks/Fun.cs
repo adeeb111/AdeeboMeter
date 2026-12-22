@@ -83,6 +83,7 @@ namespace AdeeboMeter
             }
             string dayName = day == DateTime.Today ? "today" : day == DateTime.Today.AddDays(-1) ? "yesterday" : day.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c);
             bool isToday = day == DateTime.Today, isYest = day == DateTime.Today.AddDays(-1);
+            if (spells.Count == 0 && !isToday && evs.Count == 0 && History.Load(day).M.Count == 0) { rows.Add(R(3, "The session", "nothing was measured " + (isYest ? dayName : "on " + dayName) + " - AdeeboMeter wasn't running, so this can't say how it went", "Try another day.", "u")); return rows; }
             if (spells.Count == 0)
             {
                 rows.Add(R(0, "The session", Voice.P("Nothing to talk about " + dayName + ". No drama, no drops. Honestly? That's growth.", "No trouble recorded " + dayName + "."), "Therapy works best on a bad day. Try yesterday, or a date.", "m"));

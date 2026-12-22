@@ -19,7 +19,7 @@ namespace AdeeboMeter
         Control BuildWalkBar()
         {
             walkBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(60)), BackColor = Theme.Card, Padding = new Padding(Sc(20), Sc(12), Sc(8), Sc(4)), WrapContents = true, Visible = false };
-            var back = new PillButton("‹ " + L.T("Lab"), PillButton.K.Chip); back.Click += delegate { WalkClose(); };
+            var back = new PillButton("‹ " + L.T("Lab"), PillButton.K.Chip) { Action = true }; back.Click += delegate { WalkClose(); };
             walkName = new RoundBox(Sc(240), Draw.fInput, L.T("Another room...")) { Margin = new Padding(Sc(10), 0, 0, 0) }; walkName.Box.MaxLength = 30;
             walkGo = new PillButton(L.T("Measure here"), PillButton.K.Primary) { Margin = new Padding(Sc(10), 0, 0, 0) }; walkGo.Click += delegate { if (walkBusy) walkStop = true; else WalkEnter(); };
             walkName.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (!walkBusy) WalkEnter(); } };
@@ -127,7 +127,7 @@ namespace AdeeboMeter
                     { var zs = g.MeasureString(lk.Item1, Draw.fSmall); var lr = new RectangleF(lx, b.Bottom - 30 * S, zs.Width, zs.Height); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(lk.Item1, Draw.fSmall, bb, lr.X, lr.Y); Act(labCanvas, lr, lk.Item2, lk.Item1 + " " + room.Name); lx = lr.Right + 14 * S; }
                 }
                 y += ((i + cols - 1) / cols) * (rh + gap) + 6 * S;
-                if (now.Rooms.Count > 0 && !walkBusy) { var nr = MkPill(g, L.T("New walk"), x, y, false); Act(labCanvas, nr, WalkNew, L.T("New walk")); g.DrawString(L.T("Moved the router? Walk again and compare."), Draw.fSmall, mut, nr.Right + 12 * S, y + 8 * S); y += 48 * S; }
+                if (now.Rooms.Count > 0 && !walkBusy) { var nr = MkBtn(g, L.T("New walk"), x, y, false); Act(labCanvas, nr, WalkNew, L.T("New walk")); g.DrawString(L.T("Moved the router? Walk again and compare."), Draw.fSmall, mut, nr.Right + 12 * S, y + 8 * S); y += 48 * S; }
                 g.DrawString(L.T("Only your own router is asked. Kept on this PC."), Draw.fSmall, mut, x, y); y += 26 * S;
             }
             return y;

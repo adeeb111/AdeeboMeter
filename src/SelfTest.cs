@@ -239,6 +239,12 @@ namespace AdeeboMeter
             return sb.ToString().Split('\n').Length <= 2 ? 1 : 0;   /* R2-193: a walk that gave nothing is a failure, for any script that checks */
         }
         internal static bool Running;   /* pages that would start heavy work on opening (My storage's walk) don't, during the self-test */
+        // the filter: names holding any part of "a|b"; "!a|b" is every check but those (so the slow ones can run in a copy of their own)
+        static bool Wanted(string filter, string name)
+        {
+            bool not = filter[0] == '!';
+            return not != (not ? filter.Substring(1) : filter).Split('|').Any(p => p.Length > 0 && name.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
         public static int Run()
         {
             Running = true;
@@ -248,7 +254,7 @@ namespace AdeeboMeter
             string only = Environment.GetEnvironmentVariable("ADEEBOMETER_SELFTEST_ONLY");   /* 21 Dec: run the checks whose name has this in it (and the set-up ones), while working on one */
             Action<string, Action> T = delegate(string name, Action a)
             {
-                if (!string.IsNullOrEmpty(only) && name.IndexOf(only, StringComparison.OrdinalIgnoreCase) < 0 && name != "fonts / drawing init" && name != "interfaces" && name != "counters x3") return;
+                if (!string.IsNullOrEmpty(only) && !Wanted(only, name) && name != "fonts / drawing init" && name != "interfaces" && name != "counters x3") return;
                 var sw = Stopwatch.StartNew();
                 try { a(); sb.AppendLine("PASS  " + name.PadRight(40) + sw.ElapsedMilliseconds + " ms"); }
                 catch (SkipCheck e) { skips++; sb.AppendLine("SKIP  " + name.PadRight(40) + e.Message); }

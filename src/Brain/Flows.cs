@@ -177,7 +177,12 @@ namespace AdeeboMeter
         public static string Dir { get { return DirOverride ?? Path.Combine(Program.DataDir, "flows"); } }
         public static string OutDir { get { return OutOverride ?? Path.Combine(Program.DataDir, "flow-output"); } }
         public static string SafeName(string s) { string n = Regex.Replace((s ?? "").Trim(), @"[^A-Za-z0-9_.-]+", "-").Trim('-', '.'); if (n.Length > 60) n = n.Substring(0, 60); return n == "" ? "my-flow" : n; }
-        public static string FileOf(string name) { return Path.Combine(Dir, SafeName(name) + ".sh"); }
+        public static string FileOf(string name)
+        {
+            /* a file put in the folder by hand ("my flow.sh") was listed but couldn't be opened or run: its own name, when it's there */
+            string n = (name ?? "").Trim(), s = SafeName(name); if (n != s && n != "" && n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0) { string f = Path.Combine(Dir, n + ".sh"); if (File.Exists(f)) return f; }
+            return Path.Combine(Dir, s + ".sh");
+        }
         // 21 Dec QA (BUG-01/02/06): the one way to pick a name no other flow has. The suffix always fits inside the 60 letters
         // (the base is cut first, so "-2", "-3"... never get cut off and repeat), and it ends: after 9999 tries a time stamp
         public static string FreeName(string wanted, string suffix = "-")
@@ -333,6 +338,10 @@ namespace AdeeboMeter
                 {
                     if (!f.M.On) { Forget(f.Name); continue; }
                     var s = Mut(f.Name, now); var t = f.T; string why = null; string tw = t.Text();
+                    /* the clock went back (an hour in autumn, or it was set right): a time still ahead held every N and the gap until it came round again */
+                    if (s.Last > now.AddMinutes(1)) { s.Last = now; dirty = true; }
+                    if (s.Seen > now.AddMinutes(1)) { s.Seen = now; dirty = true; }
+                    { Pend pa; if (pending.TryGetValue(f.Name, out pa) && pa.Last > now.AddMinutes(1)) pa.Last = pa.First = now; }
                     /* QA r3 BUG-21/22: a new When starts fresh - from its next time (a later time today still runs today, once), and
                        nothing waiting or counted under the old one carries over. A state from before (no When) just learns it */
                     if (s.When != tw) { if (s.When != "") { s.Seen = now; s.Key = ""; Forget(f.Name); } s.When = tw; dirty = true; }
@@ -348,12 +357,14 @@ namespace AdeeboMeter
                             if (at == DateTime.MinValue) continue;
                             string key = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                             if (busyHeld.Count > 0) { string mine = f.Name + "|" + key; busyHeld.RemoveWhere(z => z.StartsWith(f.Name + "|", StringComparison.OrdinalIgnoreCase) && !z.Equals(mine, StringComparison.OrdinalIgnoreCase)); }   /* BUG-25: an older slot is never looked at again */
-                            if (s.Key == key) continue;
+                            /* breakB 3: a later time already ran = the clock went back over it (autumn, or set right): it isn't a missed one. Up to tomorrow: a run just after midnight, then the clock back before it. Further ahead is a clock that was wrong, and doesn't count */
+                            if (s.Key == key || string.CompareOrdinal(s.Key, key) > 0 && string.CompareOrdinal(s.Key, now.Date.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) <= 0) continue;
+                            double late = (now - at).TotalMinutes; if (TimeZoneInfo.Local.IsInvalidTime(at)) late = Math.Max(0, late - 60);   /* spring: a time inside the skipped hour is due as it ends, not an hour late */
                             if (s.Seen > at) { s.Key = key; dirty = true; continue; }   /* made after that time: from the next one */
-                            if (g.Busy != "") { if ((now - at).TotalMinutes <= 20) busyHeld.Add(f.Name + "|" + key); continue; }   /* gaming or in a call: a little later */
+                            if (g.Busy != "") { if (late <= 20) busyHeld.Add(f.Name + "|" + key); continue; }   /* gaming or in a call: a little later */
                             bool wasBusy = busyHeld.Remove(f.Name + "|" + key);
                             string atWords = (at.Date == now.Date ? "" : at.ToString("ddd ", CultureInfo.InvariantCulture)) + at.ToString("HH:mm", CultureInfo.InvariantCulture);
-                            if ((now - at).TotalMinutes <= 20) why = t.Text();
+                            if (late <= 20) why = t.Text();
                             else if (f.M.Missed == "run") why = t.Text() + " (missed at " + atWords + (wasBusy ? ", you were in a game or a call" : "") + ")";
                             else { s.Key = key; s.Said = "skipped the " + atWords + " run (" + (wasBusy ? "you were in a game or a call" : "the PC was off") + ")"; dirty = true; continue; }   /* 21 Dec review: the real reason */
                             s.Key = key; dirty = true;

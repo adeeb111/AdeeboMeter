@@ -92,7 +92,7 @@ namespace AdeeboMeter
         float MsHead(Graphics g, Control c, float x, float y, float w, string title, string pill, int lv)
         {
             var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, Theme.BlueSoft); Ico(g, "shield", new RectangleF(tile.X + 7 * S, tile.Y + 7 * S, 20 * S, 20 * S), Theme.BlueText);
-            using (var ink = new SolidBrush(Theme.Ink)) Txt(g, title, Draw.fHead, ink, x + 46 * S, y + 4 * S);
+            using (var ink = new SolidBrush(Theme.Ink)) Txt(g, title, Draw.fTitle, ink, x + 46 * S, y + (34 * S - Draw.fTitle.GetHeight(g)) / 2);   /* the size of every other page's title */
             if (!string.IsNullOrEmpty(pill))
             {
                 var vs = g.MeasureString(pill, Draw.fSmall); var vr = new RectangleF(x + w - vs.Width - 18 * S, y + 6 * S, vs.Width + 18 * S, 24 * S);
@@ -180,7 +180,7 @@ namespace AdeeboMeter
                     float bx = ab.X + 42 * S;
                     foreach (var bt in bits) { var bs = g.MeasureString(bt, Draw.fSmall); if (bx + bs.Width + 14 * S > ab.Right - 90 * S) break; var br0 = new RectangleF(bx, ab.Y + 58 * S, bs.Width + 14 * S, 22 * S); Theme.Fill(g, br0, 11 * S, Theme.Card); Txt(g, bt, Draw.fSmall, ink0, br0.X + 7 * S, br0.Y + 3 * S); bx = br0.Right + 6 * S; }
                     var dr0 = MsLink(g, secviewCanvas, L.T("Dismiss"), ab.Right - 16 * S - g.MeasureString(L.T("Dismiss"), Draw.fSmall).Width, ab.Y + 14 * S, delegate { Away.Dismiss(); secviewCanvas.Invalidate(); });
-                    Act(secviewCanvas, new RectangleF(ab.X, ab.Y + 50 * S, ab.Width - 100 * S, 40 * S), delegate { MsGo("changes"); });
+                    ActNamed(secviewCanvas, new RectangleF(ab.X, ab.Y + 50 * S, ab.Width - 100 * S, 40 * S), delegate { MsGo("changes"); }, string.Join(", ", bits));
                 }
                 y = ab.Bottom + 14 * S;
             }
@@ -191,7 +191,7 @@ namespace AdeeboMeter
                 var box = new RectangleF(x, y, w, 172 * S); Kit.Box(g, box, 14 * S);
                 float lx = box.X + 18 * S, lw = box.Right - 18 * S - lx, ly = box.Y + 16 * S;
                 string lt = L.T("Windows' locks"); Txt(g, lt, Draw.fBodyB, sub, lx, ly);
-                if (d != null) { string nn = d.Locks.Count(v => v == 0) + "/" + d.Locks.Length + " " + L.T("locks fine"); Txt(g, nn, Draw.fSmall, muted, lx + g.MeasureString(lt, Draw.fBodyB).Width + 10 * S, ly + 3 * S); }
+                if (d != null) { string nn = d.Locks.Count(v => v == 0) + "/" + d.Locks.Length + " " + L.T("locks fine"); Txt(g, nn, Draw.fSmall, muted, lx + g.MeasureString(lt, Draw.fBodyB).Width + 10 * S, ly); }
                 string at = secBusy ? L.T("Reading...") : d == null ? L.T("Not checked yet") : string.Format(L.T("checked {0}"), MsWhen(d.At));
                 /* 1.1.9 (21 Dec, Adeeb: "Check again is still good but it needs to be visible"): Security's own Check again, as a button beside the time */
                 string rf = L.T("Check again"); float rfw = secBusy ? 0 : g.MeasureString(rf, Draw.fBody).Width + 28 * S;
@@ -207,7 +207,7 @@ namespace AdeeboMeter
                         Theme.Fill(g, r, 8 * S, lv == 1 || lv == 2 ? Theme.LvSoft(lv) : Theme.Soft);
                         Draw.LvDot(g, lv, r.X + 9 * S, r.Y + r.Height / 2 - 4 * S, 8 * S, 8 * S);
                         using (var cb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) Txt(g, L.T(SecLocks[i][1]), Draw.fSmall, cb, new RectangleF(r.X + 23 * S, r.Y + (r.Height - Draw.fSmall.GetHeight(g)) / 2, r.Width - 28 * S, Draw.fSmall.GetHeight(g) + 2), nowrap);
-                        Act(secviewCanvas, r, delegate { MsGo("security"); });
+                        ActNamed(secviewCanvas, r, delegate { MsGo("security"); }, L.T(SecLocks[i][1]));
                     }
                     MsLink(g, secviewCanvas, L.T("Open the checkup") + " ›", lx, box.Bottom - 26 * S, delegate { MsGo("security"); });
                 }
@@ -266,7 +266,7 @@ namespace AdeeboMeter
                 {
                     Txt(g, b.Item1, Draw.fSmall, ink, tc.X + 16 * S, by); string v = b.Item2 < 0 ? "…" : b.Item2.ToString(CultureInfo.CurrentCulture); var vs = g.MeasureString(v, Draw.fBodyB); Txt(g, v, Draw.fBodyB, ink, tc.Right - 16 * S - vs.Width, by - 1 * S);
                     MsBar(g, tc.X + 16 * S, by + 19 * S, bw, b.Item2 < 0 ? 0 : b.Item2 / (double)b.Item3, b.Item4);
-                    string go = b.Item5; Act(secviewCanvas, new RectangleF(tc.X + 10 * S, by - 2 * S, tc.Width - 20 * S, 30 * S), delegate { MsGo(go); });
+                    string go = b.Item5; ActNamed(secviewCanvas, new RectangleF(tc.X + 10 * S, by - 2 * S, tc.Width - 20 * S, 30 * S), delegate { MsGo(go); }, b.Item1 + " " + (b.Item2 < 0 ? "" : b.Item2.ToString(CultureInfo.CurrentCulture)));
                     by += 33 * S;
                 }
                 // camera and microphone today
@@ -276,7 +276,7 @@ namespace AdeeboMeter
                 MsDayStrip(g, cc.X + 16 * S, cc.Y + 66 * S, cc.Width - 32 * S, "microphone", L.T("Microphone"), muted);
                 var apps = msSess.Where(s => (s.Open ? DateTime.Now : s.Stop) >= DateTime.Today).Select(s => s.App).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 Txt(g, apps.Count == 0 ? L.T("Not used today") : string.Join(", ", apps.Take(4)), Draw.fSmall, muted, new RectangleF(cc.X + 16 * S, cc.Y + 90 * S, cc.Width - 32 * S, 18 * S), nowrap);
-                Act(secviewCanvas, cc, delegate { MsGo("privacy"); });
+                ActNamed(secviewCanvas, cc, delegate { MsGo("privacy"); }, L.T("Microphone"));
                 // the PC checks that moved here from PC Care (their kept answers; a click runs one again)
                 var pc = new RectangleF(rx, cc.Bottom + 14 * S, rw, 46 * S + 3 * 30 * S); Kit.Box(g, pc, 14 * S);
                 MsLabel(g, "shield", L.T("This PC's checks"), pc.X + 16 * S, pc.Y + 14 * S);
@@ -288,7 +288,7 @@ namespace AdeeboMeter
                     Txt(g, L.T(t[1]), Draw.fSmall, ink, new RectangleF(pc.X + 32 * S, py, pc.Width * 0.36f, 18 * S), nowrap);
                     string line = kept == null ? L.T("not run yet - click to run it") : ToolMemory.Line(kept) != "" ? ToolMemory.Line(kept) : L.T("Nothing to do");
                     using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Muted)) Txt(g, line, Draw.fSmall, lb, new RectangleF(pc.X + 32 * S + pc.Width * 0.36f, py, pc.Width * 0.64f - 48 * S, 18 * S), nowrap);
-                    string id = t[0]; Act(secviewCanvas, new RectangleF(pc.X + 10 * S, py - 4 * S, pc.Width - 20 * S, 26 * S), delegate { FixGo("run:" + id); });
+                    string id = t[0]; ActNamed(secviewCanvas, new RectangleF(pc.X + 10 * S, py - 4 * S, pc.Width - 20 * S, 26 * S), delegate { FixGo("run:" + id); }, L.T(t[1]) + ": " + line);
                     py += 30 * S;
                 }
                 // before and after: a mark, then History before it against since it
@@ -340,7 +340,7 @@ namespace AdeeboMeter
                     var per = list.GroupBy(s => s.App, StringComparer.OrdinalIgnoreCase).Select(gr => new { App = gr.Key, N = gr.Count(), Min = gr.Sum(s => ((s.Open ? now : s.Stop) - s.Start).TotalMinutes), Last = gr.Max(s => s.Open ? now : s.Stop), Now = gr.Any(s => s.Open) }).OrderByDescending(a => a.Now).ThenByDescending(a => a.Last).Take(8).ToList();
                     var card = new RectangleF(x, y, w, 96 * S + Math.Max(1, per.Count) * 28 * S); Kit.Box(g, card, 14 * S);
                     MsLabel(g, sense[0] == "webcam" ? "camera" : "mic", L.T(sense[1]), card.X + 16 * S, card.Y + 14 * S);
-                    MsLink(g, privacyCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 15 * S, delegate { SecFix(sense[0] == "webcam" ? "ms-settings:privacy-webcam" : "ms-settings:privacy-microphone"); });
+                    MsLink(g, privacyCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 13 * S, delegate { SecFix(sense[0] == "webcam" ? "ms-settings:privacy-webcam" : "ms-settings:privacy-microphone"); });
                     MsDayStrip(g, card.X + 16 * S, card.Y + 44 * S, card.Width - 32 * S, sense[0], L.T("Today"), muted);
                     float ty = card.Y + 72 * S;
                     if (per.Count == 0) Txt(g, L.T("No app used it in the last 7 days"), Draw.fSmall, muted, card.X + 16 * S, ty + 2 * S);
@@ -358,7 +358,7 @@ namespace AdeeboMeter
                 // location: Windows keeps only the last use
                 var lc = new RectangleF(x, y, w, 50 * S + Math.Max(1, Math.Min(6, msLoc.Count)) * 26 * S); Kit.Box(g, lc, 14 * S);
                 MsLabel(g, "pin", L.T("Location"), lc.X + 16 * S, lc.Y + 14 * S);
-                MsLink(g, privacyCanvas, L.T("Windows' setting") + " ›", lc.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, lc.Y + 15 * S, delegate { SecFix("ms-settings:privacy-location"); });
+                MsLink(g, privacyCanvas, L.T("Windows' setting") + " ›", lc.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, lc.Y + 13 * S, delegate { SecFix("ms-settings:privacy-location"); });
                 float ly = lc.Y + 44 * S;
                 if (msLoc.Count == 0) Txt(g, L.T("No app on record"), Draw.fSmall, muted, lc.X + 16 * S, ly);
                 foreach (var u in msLoc.Take(6)) { Txt(g, u.App, Draw.fSmall, ink, new RectangleF(lc.X + 16 * S, ly, lc.Width * 0.45f, 18 * S), nowrap); Txt(g, u.Now ? L.T("using it now") : L.T("last used") + " " + PcKnows.When(u.At, now), Draw.fSmall, muted, lc.X + 16 * S + lc.Width * 0.45f, ly); ly += 26 * S; }
@@ -413,7 +413,7 @@ namespace AdeeboMeter
                 if (WorldThreats.Allowed)
                 {
                     string bt = thrBusy ? L.T("Checking...") : L.T("Check again"); float bw2 = g.MeasureString(bt, Draw.fBody).Width + 28 * S;   /* 21 Dec (Adeeb): "Check again" everywhere, a blue box that stands out (AgainBtn) */
-                    var br = thrBusy ? MkPill(g, bt, sb.Right - 16 * S - bw2, sb.Y + 13 * S, false) : AgainBtn(g, bt, sb.Right - 16 * S - bw2, sb.Y + 13 * S);
+                    var br = thrBusy ? MkBtn(g, bt, sb.Right - 16 * S - bw2, sb.Y + 13 * S, false) : AgainBtn(g, bt, sb.Right - 16 * S - bw2, sb.Y + 13 * S);
                     if (!thrBusy) Act(worldCanvas, br, WorldRefresh, L.T("Check again"));
                 }
                 else if (!Policy.NoOnline) MsLink(g, worldCanvas, L.T("Turn on World threat snapshot") + " ›", sb.Right - 16 * S - g.MeasureString(L.T("Turn on World threat snapshot") + " ›", Draw.fSmall).Width, sb.Y + 20 * S, delegate { OpenSettingsAt("Privacy & online lookups"); });

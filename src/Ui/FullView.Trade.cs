@@ -104,7 +104,7 @@ namespace AdeeboMeter
                         var ts = g.MeasureString(b[0], Draw.fBody); var r = new RectangleF(sbx, cy, ts.Width + 24 * S, 32 * S);
                         if (r.Right > x + w - 20 * S) { sbx = cx; cy += 40 * S; r = new RectangleF(sbx, cy, ts.Width + 24 * S, 32 * S); }
                         bool on = Cfg.TradeHost == b[1];
-                        Theme.Fill(g, r, 16 * S, on ? Kit.Accent("trade") : Theme.Soft); using (var bb = new SolidBrush(on ? Theme.OnBlue : Theme.Ink)) g.DrawString(b[0], Draw.fBody, bb, r.X + 12 * S, r.Y + (32 * S - ts.Height) / 2);
+                        using (var bb = new SolidBrush(Kit.Pick(g, r, on))) g.DrawString(b[0], Draw.fBody, bb, r.X + 12 * S, r.Y + (32 * S - ts.Height) / 2);
                         string host = b[1]; Act(tradeCanvas, r, delegate { Cfg.TradeHost = host; Cfg.TradeLive = true; Cfg.Save(); tradeCanvas.Invalidate(); });
                         sbx = r.Right + 8 * S;
                     }

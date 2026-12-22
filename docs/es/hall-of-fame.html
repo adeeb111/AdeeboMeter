@@ -50,7 +50,7 @@ h3{font-size:18px;margin:18px 0 6px}
 .winner a{color:#FCD34D;font-size:13.5px;position:relative;z-index:1;overflow-wrap:anywhere;word-break:break-word}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--sub)}
 .count{color:var(--muted);font-size:14px;margin-bottom:12px}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}@media(max-width:480px){th,td{overflow-wrap:anywhere;hyphens:auto}}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;font-weight:600;color:var(--sub);background:var(--soft)}
 tr:last-child td{border-bottom:none}
@@ -187,10 +187,10 @@ footer a{color:inherit}
     <li><b>Compártela donde quieras</b> : LinkedIn, X o un chat. Es tu imagen.</li>
     <li><b>Envíala.</b> Lo más fácil: pulsa <b>Enviar al Salón de la Fama</b> en AdeeboMeter, bajo tu tarjeta. O rellena las cuatro líneas aquí, sin cuenta. Se comprueba enseguida y, si coincide el código, apareces en unos minutos.
       <form id="hof" class="hof-form" onsubmit="return false" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:520px;margin-top:12px">
-        <input id="h-name" maxlength="40" placeholder="Nombre en la tarjeta" required>
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input id="h-points" maxlength="6" inputmode="numeric" placeholder="Puntos (por ejemplo, 512)"><input id="h-date" maxlength="10" placeholder="Fecha (2026-11-12)"></div>
-        <input id="h-code" maxlength="30" placeholder="Código de validación (ADB-XXXX-XXXX-XXXX-XXXX)">
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select id="h-where"><option value="">¿Mostrar enlace de perfil? (opcional)</option><option>linkedin</option><option>x</option><option>instagram</option><option>bluesky</option></select><input id="h-handle" maxlength="40" placeholder="Tu usuario allí (opcional)"></div>
+        <input id="h-name" maxlength="40" placeholder="Nombre en la tarjeta" aria-label="Nombre en la tarjeta" required>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input id="h-points" maxlength="6" inputmode="numeric" placeholder="Puntos (por ejemplo, 512)" aria-label="Puntos (por ejemplo, 512)"><input id="h-date" maxlength="10" placeholder="Fecha (2026-11-12)" aria-label="Fecha (2026-11-12)"></div>
+        <input id="h-code" maxlength="30" placeholder="Código de validación (ADB-XXXX-XXXX-XXXX-XXXX)" aria-label="Código de validación (ADB-XXXX-XXXX-XXXX-XXXX)">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select id="h-where" aria-label="¿Mostrar enlace de perfil? (opcional)"><option value="">¿Mostrar enlace de perfil? (opcional)</option><option>linkedin</option><option>x</option><option>instagram</option><option>bluesky</option></select><input id="h-handle" maxlength="40" placeholder="Tu usuario allí (opcional)" aria-label="Tu usuario allí (opcional)"></div>
         <div class="cf-turnstile" data-sitekey="0x4AAAAAAGBNu5prAsMYOThg" data-callback="hofHuman"></div>
         <div class="cta" style="justify-content:flex-start"><button class="pill" id="h-send" type="button" disabled>Enviar mi tarjeta</button> <a class="pill ghost" id="mail" href="#join">O envíala por correo</a></div>
         <p class="sub" id="h-note" style="margin:0">Solo se publica tu nombre y el usuario si lo añades.</p>

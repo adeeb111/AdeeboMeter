@@ -127,14 +127,10 @@ def generate(f):
 <h2>Evidence and release notes</h2><p><a href="{e(f['release_url'])}">Release notes for {e(version)}</a> · <a href="/product-facts.json">Machine-readable facts</a></p><ul>{sources}</ul>
 <p>These are publisher-provided facts, not independent reviews or an endorsement by a search engine or AI service.</p>
 </main></body></html>\n'''
-    links = [
-        ('Product facts', SITE + 'product-facts.html'), ('Privacy', SITE + 'privacy.html'),
-        ('Installation and released source', f['release_url']), ('Guides', SITE + 'blog/'),
-        ('Learn', SITE + 'learn/'), ('Network lab playground', SITE + 'lab.html'),
-        ('Terminal playground', SITE + 'shell.html'), ('File encryption', SITE + 'files.html')]
-    llms = '# AdeeboMeter\n\n> ' + f['description'] + '\n\nPublisher-provided reference links. Released version: ' + version + '. Reviewed: ' + f['reviewed'] + '.\n\n'
-    llms += '\n'.join('- [' + name + '](' + url + ')' for name, url in links) + '\n\n'
-    llms += 'Browser Shell network output is simulated; Lab is a teaching simulator. The Windows app and website have different capabilities and privacy behavior; see the fact sheet and privacy policy.\n'
+    # llms.txt is written by hand (it describes the app to AI agents); only its version and review date come from the facts
+    llms = (DOCS / 'llms.txt').read_text(encoding='utf-8')
+    llms = re.sub(r'Released version: \d+\.\d+\.\d+', 'Released version: ' + version, llms)
+    llms = re.sub(r'Reviewed: \d{4}-\d\d-\d\d', 'Reviewed: ' + f['reviewed'], llms)
     return {'product-facts.html': page, 'product-facts.json': encoded, 'llms.txt': llms}
 
 
@@ -196,6 +192,8 @@ def main():
         check(app.get('name') == f['name'], 'Homepage product naming differs')
     page = outputs['product-facts.html']
     check('noindex' not in page.lower() and fact_url in page, 'Fact sheet indexing/canonical issue')
+    for url in re.findall(r'\]\((https://adeebometer\.com/[^)#?\s]*)', outputs['llms.txt']):
+        check(local_page(url[len(SITE):]).is_file(), 'Missing llms.txt link: ' + url)
     # Resolve the generated page's local resource and navigation targets.
     for href in re.findall(r'(?:href|src)="(/[^"#?]*)', page):
         path = href.lstrip('/')

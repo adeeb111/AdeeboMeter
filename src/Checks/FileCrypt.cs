@@ -263,7 +263,7 @@ namespace AdeeboMeter
         // the list of temp files in progress (data folder, parts.txt): a crash, a kill or a logoff can't leave hidden
         // half-decrypted plaintext behind for good - SweepParts at the next start deletes what's still listed
         static readonly object pk = new object();
-        static string PartsFile { get { return Path.Combine(Program.DataDir, "parts.txt"); } }
+        internal static string PartsFile { get { return Path.Combine(Program.DataDir, "parts.txt"); } }
         static bool Track(string tmp, bool add)
         {
             lock (pk)

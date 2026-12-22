@@ -18,7 +18,7 @@ namespace AdeeboMeter
     {
         public static readonly int[] RecordMonths = { 3, 6, 12 }, ProgramMonths = { 1, 3, 6, 12 }, CapMbs = { 50, 100, 150, 250 };
         static readonly string[] RecordFiles = { "events", "incidents", "daily" }, ProgramFiles = { "apps", "sessions", "sites", "agents", "aidays", "aistore" };
-        public sealed class Use { public long Minutes, Records, Programs, Storage, Other; public long All { get { return Minutes + Records + Programs + Storage + Other; } } }
+        public sealed class Use { public long Minutes, Records, Programs, Storage; public long All { get { return Minutes + Records + Programs + Storage; } } }
         // what each group takes now (the data folder's walks of the drives count as storage)
         public static Use Sizes()
         {

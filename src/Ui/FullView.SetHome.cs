@@ -56,21 +56,21 @@ namespace AdeeboMeter
         }
         float PaintSettingsHome(Graphics g, float x, float y, float w, List<SetItem> items)
         {
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Settings"), Draw.fTitle, ink, x, y); y += 34 * S;
             int cols = w > 900 * S ? 3 : w > 560 * S ? 2 : 1; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 108 * S; int k = 0;   /* Review-1: room for a two-line summary */
             foreach (var sec in SetSections)
             {
                 var look = SetQLookOf(sec); var r = new RectangleF(x + (k % cols) * (cw + 12 * S), y + (k / cols) * (ch + 12 * S), cw, ch); k++;
-                string s2 = sec; Act(settingsCanvas, r, delegate { setSec = s2; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); });
+                string s2 = sec; ActNamed(settingsCanvas, r, delegate { setSec = s2; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); }, L.T(sec));
                 if (Kit.Off(g, r)) continue;
                 Kit.Card(g, r, look[1], false);
-                using (var cb = new SolidBrush(Kit.Soft(look[1]))) g.FillEllipse(cb, r.X + 14 * S, r.Y + 20 * S, 34 * S, 34 * S);
+                Theme.Fill(g, new RectangleF(r.X + 14 * S, r.Y + 20 * S, 34 * S, 34 * S), 9 * S, Kit.Soft(look[1]));   /* square with round corners, like every other tile */
                 Kit.Icon(g, look[0], new RectangleF(r.X + 22 * S, r.Y + 28 * S, 18 * S, 18 * S), Kit.Accent(look[1]));
                 using (var ink = new SolidBrush(Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                 {
                     g.DrawString(L.T(look[2]), Draw.fBodyB, ink, new RectangleF(r.X + 58 * S, r.Y + 20 * S, r.Width - 70 * S, 40 * S));
+                    float under = Kit.LinesOf(g, L.T(look[2]), Draw.fBodyB, r.Width - 70 * S, 2) * Draw.fBodyB.GetHeight(g) + 4 * S;   /* right under its question, one line or two */
                     using (var two = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit })
-                        g.DrawString(SecSummary(sec, items), Draw.fSmall, m, new RectangleF(r.X + 58 * S, r.Bottom - 44 * S, r.Width - 70 * S, 2 * Draw.fSmall.GetHeight(g) + 1), two);
+                        g.DrawString(SecSummary(sec, items), Draw.fSmall, m, new RectangleF(r.X + 58 * S, r.Y + 20 * S + under, r.Width - 70 * S, 2 * Draw.fSmall.GetHeight(g) + 1), two);
                 }
             }
             return y + ((k + cols - 1) / cols) * (ch + 12 * S) + 10 * S;
@@ -104,7 +104,7 @@ namespace AdeeboMeter
                 if (it.Label == "Theme") ThemeSwatch(g, new RectangleF(r.Right - (on ? 92 : 70) * S, r.Y + (ch - 22 * S) / 2, 56 * S, 22 * S), i - 1);
                 using (var b = new SolidBrush(on ? Kit.Ink(acc) : Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                     g.DrawString(L.T(it.Opts[i]), Draw.fHead, b, new RectangleF(r.X + 14 * S, r.Y + (ch - 22 * S) / 2, r.Width - 44 * S, 24 * S), sf);
-                int k = i; var set = it.Set; Act(settingsCanvas, r, delegate { set(k); settingsCanvas.Invalidate(); });
+                int k = i; var set = it.Set; ActNamed(settingsCanvas, r, delegate { set(k); settingsCanvas.Invalidate(); }, L.T(it.Opts[i]));
             }
             y += ((n + cols - 1) / cols) * (ch + 10 * S);
             string help = L.T(it.Help()); float hh = Draw.Measure(help, Draw.fSmall, (int)w).Height;
@@ -176,7 +176,7 @@ namespace AdeeboMeter
             if (st > 0)
             {
                 string bt = L.T("Back"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(bx - bs.Width - 28 * S, y, bs.Width + 28 * S, 34 * S);
-                Theme.Fill(g, br, 17 * S, Theme.Card); Theme.Stroke(g, br, 17 * S, Theme.Line, 1);
+                Kit.Btn(g, br, false);
                 using (var b = new SolidBrush(Theme.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bt, Draw.fBtn, b, br, cf);
                 Act(overviewCanvas, br, delegate { Cfg.WelcomeStep = st - 1; Cfg.Save(); overviewCanvas.Invalidate(); });
                 bx = br.X - 10 * S;
@@ -258,7 +258,7 @@ namespace AdeeboMeter
             }
             y += ((SetupUses.Length + cols - 1) / cols) * (ch + 10 * S) + 6 * S;
             string go = setupUses.Count == 0 ? L.T("Show me everything") : L.T("Next"); var gs = g.MeasureString(go, Draw.fBodyB); var gr = new RectangleF(x + 18 * S, y, gs.Width + 36 * S, 36 * S);
-            Theme.Fill(g, gr, 18 * S, Kit.Accent("home")); using (var b = new SolidBrush(Theme.OnBlue)) g.DrawString(go, Draw.fBodyB, b, gr.X + 18 * S, gr.Y + (36 * S - gs.Height) / 2);
+            Kit.Btn(g, gr, true); using (var b = new SolidBrush(Theme.OnBlue)) g.DrawString(go, Draw.fBodyB, b, gr.X + 18 * S, gr.Y + (36 * S - gs.Height) / 2);
             Act(overviewCanvas, gr, delegate
             {
                 // the view that fits (one main use), or a view of their own made from what they picked

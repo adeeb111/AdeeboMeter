@@ -1199,7 +1199,7 @@ Pick an app above, or type a site, and I'll walk its traffic from this PC out to
 The app and the port it uses	L'appli et le port qu'elle utilise
 Your Wi-Fi or cable, the router and your provider	Votre Wi-Fi ou câble, le routeur et votre fournisseur
 How many networks it crosses and who answers at the end	Combien de réseaux il traverse et qui répond au bout
-Know what's wrong. Show anyone.	Sachez ce qui ne va pas. Montrez-le à qui vous voulez.
+Your PC. Your network. Human-readable. Agent-ready.	Votre PC. Votre réseau. Clair pour vous. Prêt pour les agents IA.
 
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	Aperçu : certains textes sont encore en anglais. Redémarrez AdeeboMeter pour appliquer la langue partout.
 
@@ -8077,6 +8077,11 @@ AI & Agents	IA et agents
 AI	IA
 Agents: ask readiness before a big job.	Agents : demandez readiness avant un gros travail.
 Found on this PC	Trouvé sur ce PC
+Not measured	Non mesuré
+every {0} min	toutes les {0} min
+every {0} s	toutes les {0} s
+ON for 	Activé pour encore 
+Tune it	Le régler
 Free for heavy work	Libre pour un gros travail
 GPU memory free	Mémoire GPU libre
 In a call	En appel
@@ -8798,3 +8803,5 @@ open at {0}	ouvert à {0}
 {0} connections · {1} open at {2}	{0} connexions · {1} ouvertes à {2}
 Can't save the history - trying again each minute	Impossible d'enregistrer l'historique - nouvel essai chaque minute
 Couldn't put this passport together just now. Check again tries once more.	Impossible d'assembler ce passeport pour l'instant. Vérifier à nouveau fait un nouvel essai.
+Enough speed for 4K. The way to your router wasn't measured.	Débit suffisant pour la 4K. Le chemin jusqu'à votre routeur n'a pas été mesuré.
+Just enough for 4K, with little to spare.	Tout juste assez pour la 4K, avec peu de marge.

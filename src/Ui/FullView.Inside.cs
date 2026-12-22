@@ -135,7 +135,7 @@ namespace AdeeboMeter
                     if (depth > 0) using (var tp = new Pen(Theme.Line, 1)) { g.DrawLine(tp, ix - 10 * S, y, ix - 10 * S, y + rh / 2); g.DrawLine(tp, ix - 10 * S, y + rh / 2, ix - 3 * S, y + rh / 2); }
                     g.DrawString(it[1], Draw.fBodyB, ink, new RectangleF(ix, y + 3 * S, w - (ix - x), 18 * S), nowrap);
                     g.DrawString(it[2], Draw.fSmall, muted, new RectangleF(ix, y + 21 * S, w - (ix - x), 16 * S), nowrap);
-                    string key = it[0]; Act(insideList, rr, delegate { SelectInside(key); });
+                    string key = it[0]; ActNamed(insideList, rr, delegate { SelectInside(key); }, it[1] + "  " + it[2]);
                     y += rh; g.DrawLine(line, x, y, x + w, y);
                 }
             var need = new Size(0, (int)(y + 20 * S)); SetNeed(insideList, need);

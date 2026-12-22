@@ -178,6 +178,7 @@ namespace AdeeboMeter
             var ordered = found.OrderBy(r => r[0] == "1" ? 0 : 1).ToList(); int room = Math.Max(0, 12 - rows.Count);
             rows.AddRange(ordered.Take(room));
             if (ordered.Count > room) rows.Add(R(ordered.Skip(room).Any(r => r[0] == "1") ? 1 : 3, "More apps", "+" + (ordered.Count - room) + " more on CISA's list this year", "", "i", ""));
+            if (apps.Count == 0) { rows.Add(R(3, "Apps with attacked flaws", "your installed apps couldn't be read - nothing was compared", "", "u", "")); return rows; }   /* gaps4: "none of your 0 apps" was green */
             if (rows.Count == 0) rows.Add(R(0, "Apps with attacked flaws", "none of your " + apps.Count + " apps is on CISA's list this year", "", "i", ""));
             return rows;
         }

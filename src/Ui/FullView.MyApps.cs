@@ -498,7 +498,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                Txt(g, L.T("Start-up"), Draw.fHead, ink, x + 46 * S, y + 4 * S);
+                Txt(g, L.T("Start-up"), Draw.fTitle, ink, x + 46 * S, y + (34 * S - Draw.fTitle.GetHeight(g)) / 2);
                 string wait = stFailed && !stBusy ? L.T("couldn't read") : L.T("Reading..."), pill = items == null ? wait : string.Format(L.T("{0} start with Windows"), on) + (fresh > 0 ? " · " + string.Format(L.T("{0} new in 30 days"), fresh) : "");
                 var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(x + w - ps.Width - 18 * S, y + 6 * S, ps.Width + 18 * S, 24 * S);
                 Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
@@ -506,7 +506,7 @@ namespace AdeeboMeter
                 y = KeptLine(g, startupCanvas, x, y, w, items == null ? DateTime.MinValue : stAt, stBusy || (items == null && myAppsLoading), delegate { StartupLoad(); });   /* 1.1.9: read by the soft run with My apps - when, and Check again */
                 var card = new RectangleF(x, y, w, 46 * S + Math.Max(1, items == null ? 1 : items.Count) * 46 * S + 36 * S); Kit.Box(g, card, 14 * S);
                 MsLabel(g, "pc", L.T("What starts with Windows"), card.X + 16 * S, card.Y + 14 * S);
-                MsLink(g, startupCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 15 * S, delegate { SecFix("ms-settings:startupapps"); });
+                MsLink(g, startupCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 13 * S, delegate { SecFix("ms-settings:startupapps"); });
                 float ry = card.Y + 44 * S;
                 if (items == null) Txt(g, wait, Draw.fSmall, muted, card.X + 16 * S, ry + 6 * S);
                 else foreach (var row in rows)
