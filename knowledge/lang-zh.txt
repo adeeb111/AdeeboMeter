@@ -6929,7 +6929,7 @@ Largest packet that passes: {0}	能通过的最大数据包：{0}
 Leaves through {0}	经由 {0} 出去
 Now checking layer by layer	正在逐层检查
 One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	按一下，从这台电脑向外逐步检查 - 路由器、运营商、域名解析、大型网站、你的应用服务器 - 并指出第一个失败的步骤。然后用应用里已有的工具，从链路到网页逐层检查。约一分钟。
-Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	只有你按下时才运行。大型网站是按地址访问的公共服务器；各层检查使用一个知名网站；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
+Runs when you press it, and in the daily background check. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	按下时运行，每日后台检查时也会运行。大型网站是按地址访问的公共服务器；各层检查使用一个知名网站；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
 Packet size on the way	途中的数据包大小
 Secure connection set up	已建立安全连接
 Secure connection set up · {0}	已建立安全连接 · {0}

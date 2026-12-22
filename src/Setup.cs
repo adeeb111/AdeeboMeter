@@ -511,7 +511,11 @@ namespace AdeeboMeter
                 for (int i = 0; i < 3; i++)
                 {
                     using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, bx, y + 5 * S, 9 * S, 9 * S);
-                    TextRenderer.DrawText(g, L.T(lines[i]), fBody, new Point((int)(bx + 22 * S), (int)y), Theme.Sub, TextFormatFlags.NoPadding);
+                    // 22 Dec: a line longer than the window ran out of its right edge ("...from the net"): it gets just small enough to fit
+                    string line = L.T(lines[i]); int lx = (int)(bx + 22 * S), room = (int)(W - 20 * S) - lx;
+                    int wide = TextRenderer.MeasureText(g, line, fBody, new Size(9999, 99), TextFormatFlags.NoPadding).Width;
+                    if (wide <= room) TextRenderer.DrawText(g, line, fBody, new Point(lx, (int)y), Theme.Sub, TextFormatFlags.NoPadding);
+                    else using (var f = new Font(fBody.FontFamily, Math.Max(9 * S, fBody.Size * room / wide * 0.985f), fBody.Style, fBody.Unit)) TextRenderer.DrawText(g, line, f, new Rectangle(lx, (int)y, room, (int)(26 * S)), Theme.Sub, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
                     y += 28 * S;
                 }
                 y += 14 * S;

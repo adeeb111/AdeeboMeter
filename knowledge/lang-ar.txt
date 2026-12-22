@@ -6937,7 +6937,7 @@ Largest packet that passes: {0}	أكبر حزمة تمر: {0}
 Leaves through {0}	يخرج عبر {0}
 Now checking layer by layer	الآن الفحص طبقة بطبقة
 One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	ضغطة واحدة تخرج من هذا الحاسوب - الراوتر، المزوّد، البحث عن الأسماء، المواقع الكبيرة، خوادم تطبيقاتك - وتسمّي أول خطوة تفشل. ثم تفحص كل طبقة، من الرابط إلى الويب، بالأدوات الموجودة في التطبيق. نحو دقيقة.
-Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	فقط عندما تضغط. المواقع الكبيرة خوادم عامة يُوصل إليها بالعنوان؛ والطبقات تستخدم موقعًا معروفًا؛ وخوادم تطبيقاتك هي الأكثر نشاطًا التي رآها الإنترنت لديّ. لا يُرسل شيء عن هذا الحاسوب.
+Runs when you press it, and in the daily background check. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	يعمل عندما تضغط عليه، وضمن الفحص اليومي في الخلفية. المواقع الكبيرة خوادم عامة يُوصل إليها بالعنوان؛ والطبقات تستخدم موقعًا معروفًا؛ وخوادم تطبيقاتك هي الأكثر نشاطًا التي رآها الإنترنت لديّ. لا يُرسل شيء عن هذا الحاسوب.
 Packet size on the way	حجم الحزم في الطريق
 Secure connection set up	تم إنشاء اتصال آمن
 Secure connection set up · {0}	تم إنشاء اتصال آمن · {0}
