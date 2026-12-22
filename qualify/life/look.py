@@ -26,14 +26,9 @@ def scale(pct=None):
     r, a, i = path(); g = Get(-3, ctypes.sizeof(Get), a, i); u32.DisplayConfigGetDeviceInfo(ctypes.byref(g)); rec = -g.lo; now_ = SC[rec + g.cur]; can = SC[:rec + g.hi + 1]
     if pct is None: return now_, can
     s = Set(-4, ctypes.sizeof(Set), a, i, SC.index(pct) - rec); e = u32.DisplayConfigSetDeviceInfo(ctypes.byref(s)); time.sleep(4); return e, scale()[0]
-def modes():
-    class DM(ctypes.Structure): _fields_ = [("n", wt.WCHAR * 32), ("v", wt.WORD), ("dv", wt.WORD), ("size", wt.WORD), ("x", wt.WORD), ("fields", wt.DWORD), ("u", ctypes.c_byte * 16), ("s", ctypes.c_short * 5), ("form", wt.WCHAR * 32), ("lp", wt.WORD), ("bpp", wt.DWORD), ("w", wt.DWORD), ("h", wt.DWORD), ("r", ctypes.c_byte * 40)]
-    l, i = {}, 0; d = DM(); d.size = ctypes.sizeof(DM)
-    while u32.EnumDisplaySettingsW(None, i, ctypes.byref(d)): l[(d.w, d.h)] = i; i += 1
-    note("screen sizes", sorted(l)); return l, d, u32
-PAGES = {"home": ["Home"], "ai": ["AI & Agents"], "storage": ["My PC", "My storage"], "security": ["My Security"], "settings": ["Settings"], "data-by-app": ["My Internet", "Internet traffic"]}
+PAGES = {"home": ["Home"], "ai": ["AI & Agents"], "storage": ["My PC", MY_STORAGE], "security": ["My Security"], "settings": ["Settings"], "data-by-app": ["My Internet", "(Internet traffic|Traffic)"]}
 def scales():
-    l, d, _ = modes(); best = max(l, key=lambda x: x[0] * x[1]); u32.EnumDisplaySettingsW(None, l[best], ctypes.byref(d)); d.fields = 0x180000; note("screen set", (best, u32.ChangeDisplaySettingsW(ctypes.byref(d), 0))); time.sleep(3); note("scale now, possible", scale()); A = App(r"C:\amq\look"); cl = program("claude", mb=100, cpu=20)
+    screen(); note("scale now, possible", scale()); A = App(r"C:\amq\look"); cl = program("claude", mb=100, cpu=20)
     for s in (100, 125, 150, 175, 200):
         r = scale(s)
         if r[1] != s: check("scale %d %%" % s, "Windows takes it", r, None); continue
@@ -56,7 +51,7 @@ ASK = [("status", {}), ("my_internet", {}), ("whats_wrong", {}), ("where_is_the_
 def offline():
     A = App(r"C:\amq\offline"); A.start(30); subprocess.Popen(["powershell", "-NoProfile", "-Command", "Start-Sleep 540; Get-NetAdapter | Enable-NetAdapter -Confirm:$false"])
     try:
-        note("adapters off", ps("Get-NetAdapter -Physical | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | select Name,Status | ft")); time.sleep(75); r = A.answers("offline", ASK); [(A.open(p), time.sleep(2.5), shot("offline-" + n)) for n, p in (("home", ["Home"]), ("traffic", ["My Internet", "Internet traffic"]), ("break", ["My Internet", "Where's the break\\?"]))]
+        note("adapters off", ps("Get-NetAdapter -Physical | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | select Name,Status | ft")); time.sleep(75); r = A.answers("offline", ASK); [(A.open(p), time.sleep(2.5), shot("offline-" + n)) for n, p in (("home", ["Home"]), ("traffic", ["My Internet", "(Internet traffic|Traffic)"]), ("break", ["My Internet", "(Where's the break\\?|Break)"]))]
         A.quit(); A.start(60); r2 = A.answers("offline-from-the-start", ASK[:14]); A.open(["Home"]); time.sleep(2); shot("offline-started-home")
     finally: note("adapters on", ps("Get-NetAdapter | Enable-NetAdapter -Confirm:$false; Start-Sleep 20; Test-NetConnection 1.1.1.1 -Port 443 -InformationLevel Quiet"))
     A.quit()

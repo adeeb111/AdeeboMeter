@@ -50,6 +50,6 @@ def hour():
     A.quit()
 def closed():
     """automatic drive checks off: opening My storage starts nothing"""
-    A = App(r"C:\amq\closed", drivecheck=0); A.start(); A.open(["My PC", "My storage"]); time.sleep(20); shot("drive-checks-off"); w = [e[0] for e in tree(A.window()) if e[0]]; b = background(A); f = [n for n in files(A.data) if n.startswith("storage-")]
+    A = App(r"C:\amq\closed", drivecheck=0); A.start(); A.open(["My PC", MY_STORAGE]); time.sleep(20); shot("drive-checks-off"); w = [e[0] for e in tree(A.window()) if e[0]]; b = background(A); f = [n for n in files(A.data) if n.startswith("storage-")]
     check("automatic drive checks off: opening My storage starts no walk", "no Stop button, no file of a walk", ("Stop" in w, f, b["log"]), "Stop" not in w and not f); A.quit()
 part(closed); part(walk); part(hour); part(ai); finish()

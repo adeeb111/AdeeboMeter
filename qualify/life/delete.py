@@ -44,7 +44,7 @@ def plain():
     l = left(t, marks); check("right after the deletion the files hold nothing from before", "nothing", l, not any(l.values())); note("files right after", {n: os.path.getsize(f) for n, f in files(D).items()})
     b = said("1-right-after", t, marks); check("right after the deletion no answer holds anything from before", "nothing", b, not b)
     time.sleep(60); note("closed normally", A.quit()); l = left(t, marks); check("after a normal close the files hold nothing from before (an agent ran through the deletion)", "nothing", l, not any(l.values()))
-    A.start(45); b = said("1-after-restart", t, marks); check("after the restart no answer holds anything from before", "nothing", b, not b); time.sleep(75); l = left(t, marks); check("and the files after the restart", "nothing", l, not any(l.values())); A.open(["My PC", "My storage"]); time.sleep(2); shot("1-storage-after"); A.open(["AI & Agents"]); time.sleep(2); shot("1-ai-after")
+    A.start(45); b = said("1-after-restart", t, marks); check("after the restart no answer holds anything from before", "nothing", b, not b); time.sleep(75); l = left(t, marks); check("and the files after the restart", "nothing", l, not any(l.values())); A.open(["My PC", MY_STORAGE]); time.sleep(2); shot("1-storage-after"); A.open(["AI & Agents"]); time.sleep(2); shot("1-ai-after")
 def held():
     marks = ["openclaw", "zzheld", "zzheldnote"]; used("zzheld", "openclaw", "zzheldapp"); a = next(iter([f for n, f in files(D).items() if re.match(r"ledger\\agentline-", n)]), None); b = D + r"\storage-V.txt"; b2 = D + r"\storage-V-history.txt"; note("held open", (a, b, os.path.exists(b)))
     note("files with the names before, second time", {k: len(v) for k, v in holds(D, marks).items()}); before = set(files(D))

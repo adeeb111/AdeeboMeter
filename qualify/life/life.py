@@ -18,6 +18,11 @@ def part(f):
     try: f()
     except Exception as e:
         import traceback; traceback.print_exc(); shot("stopped-" + f.__name__); check(f.__name__ + " ran to its end (a fault here is the examiner's until shown otherwise)", "yes", repr(e), False)
+    finally:
+        for q in psutil.process_iter(["exe"]):   # a part that stopped half way leaves nothing running for the next one
+            if (q.info["exe"] or "").lower().startswith("c:\\amq\\") and q.info["exe"].endswith("AdeeboMeter.exe"):
+                try: q.kill()
+                except psutil.Error: pass
 def finish():
     save(); s = ["### life / %s - commit `%s`" % (JOB, notes["commit"][:8]), "", "|result|check|expected|got|", "|-|-|-|-|"] + ["|%s|%s|%s|%s|" % tuple(re.sub(r"[\r\n|]+", " ", str(r[k]))[:300] for k in ("result", "name", "expected", "got")) for r in rows]
     p = os.environ.get("GITHUB_STEP_SUMMARY"); p and open(p, "a", encoding="utf8").write("\n".join(s) + "\n"); sys.exit(1 if any(r["result"] == "FAIL" for r in rows) else 0)
@@ -35,6 +40,12 @@ def shot(name):
         from PIL import ImageGrab
         im = ImageGrab.grab(include_layered_windows=True); im.save(OUT + "\\" + re.sub(r"[^\w.-]+", "-", name) + ".png", optimize=True); return im
     except Exception as e: say("no picture", name, e)
+
+def screen(w=1920, h=1080):
+    class DM(ctypes.Structure): _fields_ = [("n", wt.WCHAR * 32), ("v", wt.WORD), ("dv", wt.WORD), ("size", wt.WORD), ("x", wt.WORD), ("fields", wt.DWORD), ("u", ctypes.c_byte * 16), ("s", ctypes.c_short * 5), ("form", wt.WCHAR * 32), ("lp", wt.WORD), ("bpp", wt.DWORD), ("w", wt.DWORD), ("h", wt.DWORD), ("r", ctypes.c_byte * 40)]
+    l, i = {}, 0; d = DM(); d.size = ctypes.sizeof(DM)
+    while u32.EnumDisplaySettingsW(None, i, ctypes.byref(d)): l[(d.w, d.h)] = i; i += 1
+    best = (w, h) if (w, h) in l else max(l, key=lambda x: x[0] * x[1]); u32.EnumDisplaySettingsW(None, l[best], ctypes.byref(d)); d.fields = 0x180000; note("screen", (best, u32.ChangeDisplaySettingsW(ctypes.byref(d), 0), "possible", sorted(l))); time.sleep(3)
 
 # ---------------------------------------------------------------- the machine's clock (GitHub's throwaway machines only)
 class Clock:
@@ -117,6 +128,7 @@ class App:
         h = s.window()
         if not h: raise RuntimeError("the window didn't open")
         u32.SetForegroundWindow(h)
+        for name in ("Got it",) if page and any(e[0] == "Got it" for e in tree(h)) else (): s.press(name)
         for name in page or (): s.press(name, left=True); time.sleep(1.5)
         return h
     def press(s, rx, types=None, left=False, secs=8, last=False, where=None, h=None):
@@ -192,5 +204,7 @@ def fill(d, dirs, each, size=0):
             with open("%s\\f%d.dat" % (p, j), "wb") as f: size and f.write(b"x" * size)
 def storage(app, letter="V"):
     """My PC > My storage, the drive's chip"""
-    h = app.open(["My PC", "My storage"]); app.press(letter + ":.*", secs=15); time.sleep(2); return h
+    h = app.open(["My PC", MY_STORAGE]); app.press(letter + ":.*", secs=15); time.sleep(2); return h
 def walked(app, letter="V"): f = app.data + "\\storage-%s.txt" % letter; return os.path.exists(f) and text(f)
+MY_STORAGE = "(My storage|Storage)"
+if JOB != "look": screen()
