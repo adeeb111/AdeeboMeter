@@ -373,6 +373,10 @@ namespace AdeeboMeter
                 nextId = Math.Max(nextId, last + 1); Version++; return changed;
             }
         }
+        internal static int MendRecordings()
+        {
+            lock (k) lock (fileK) return Recorder.Mend(Files("incidents").SelectMany(f => LinesOf(f)).Select(ParseI).Where(i => i != null && i.Rec != "").GroupBy(i => i.Id).Select(g => new KeyValuePair<long, DateTime>(g.Key, g.Last().Start)).ToList());
+        }
         static void Rewrite(string f, IEnumerable<string> lines) { string tmp = Program.TmpFor(f); Program.WriteFlushed(tmp, lines, new UTF8Encoding(false)); Program.ReplaceFile(tmp, f); }
 
         // ---------------------------------------------------------------- the nightly look (History.Tidy): roll-up, slow week, retention
@@ -382,6 +386,7 @@ namespace AdeeboMeter
             if (!ClockGuard.Good) { Program.Log("ledger: this PC's clock can't be trusted yet - nothing added up, nothing deleted"); return; }   /* 21 Dec (Tomas 3) */
             ClockGuard.SetAside(Dir, AheadFile);
             try { int n = Renumber(); if (n > 0) Program.Log("ledger: two PCs' lines shared numbers - " + n + " got new ones"); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger numbers: " + e.Message); }
+            try { int n = MendRecordings(); if (n > 0) Program.Log("ledger: " + n + " recording" + (n == 1 ? "" : "s") + " put back beside the right incident"); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger recordings: " + e.Message); }
             try { Hourly.Roll(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger hourly: " + e.Message); }
             try { SlowWeek(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger slow: " + e.Message); }
             try { Passport.Roll(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("passport: " + e.Message); }

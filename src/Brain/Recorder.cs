@@ -114,7 +114,37 @@ namespace AdeeboMeter
                 var own = g.OrderBy(i => Math.Abs((i.Item3 - t).TotalSeconds)).First(); if (own.Item1 != own.Item2) moves.Add(Tuple.Create(PathOf(own.Item1), PathOf(own.Item2)));
             }
             foreach (var m in moves) File.Move(m.Item1, m.Item1 + ".moving");   /* aside first: a new name can be another one's old name */
-            foreach (var m in moves) if (!File.Exists(m.Item2)) File.Move(m.Item1 + ".moving", m.Item2);
+            foreach (var m in moves) Place(m.Item1 + ".moving", m.Item2);
+        }
+        // 22 Dec (Adeeb's own upgrade): the new name was taken by an older recording that belongs to no incident, so the move stopped
+        // halfway and the incident showed the wrong ten minutes. Every new number is one incident's own, so what stands there steps
+        // aside ("224-other.csv.gz": kept and removed with the rest, nothing is overwritten)
+        static void Place(string from, string to) { if (File.Exists(to)) Aside(to, to); File.Move(from, to); }
+        static void Aside(string file, string name)
+        {
+            string b = name.Substring(0, name.Length - ".csv.gz".Length); int n = 1; string t = b + "-other.csv.gz"; while (File.Exists(t)) t = b + "-other" + (++n).ToString(CultureInfo.InvariantCulture) + ".csv.gz"; File.Move(file, t);
+        }
+        static bool Span(string file, out DateTime a, out DateTime b)
+        {
+            a = b = DateTime.MinValue; string first = null, last = null, l; Func<string, DateTime> at = s => { DateTime d; return s != null && DateTime.TryParseExact(s.Split(',')[0], "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) ? d : DateTime.MinValue; };
+            using (var s = File.OpenRead(file)) using (var z = new GZipStream(s, CompressionMode.Decompress)) using (var r = new StreamReader(z)) { r.ReadLine(); while ((l = r.ReadLine()) != null) if (l != "") { if (first == null) first = l; last = l; } }
+            a = at(first); b = at(last); return a != DateTime.MinValue && b != DateTime.MinValue;
+        }
+        // recordings a renumbering left halfway (that upgrade, or a PC switched off in the middle): each goes to the incident that began
+        // while it was recorded, or stays beside the others when that one is gone. How many were put right
+        internal static int Mend(List<KeyValuePair<long, DateTime>> incs)
+        {
+            if (!Directory.Exists(RecDir)) return 0; int done = 0;
+            foreach (var f in Directory.GetFiles(RecDir, "*.csv.gz.moving"))
+                try
+                {
+                    string plain = f.Substring(0, f.Length - ".moving".Length); DateTime a, b, a2, b2;
+                    var mine = Span(f, out a, out b) ? incs.Where(i => i.Value >= a.AddSeconds(-5) && i.Value <= b.AddSeconds(5)).OrderBy(i => i.Value).ToList() : new List<KeyValuePair<long, DateTime>>();
+                    var free = mine.Where(i => !File.Exists(PathOf(i.Key)) || !Span(PathOf(i.Key), out a2, out b2) || i.Value < a2.AddSeconds(-5) || i.Value > b2.AddSeconds(5)).ToList();
+                    if (free.Count > 0) Place(f, PathOf(free[0].Key)); else Aside(f, plain); done++;
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("recording left halfway: " + e.Message); }
+            return done;
         }
         public static void Cap() { Cap(12); }
         public static void Cap(int months)   /* 21 Dec: kept as long as Settings > History & data keeps records */

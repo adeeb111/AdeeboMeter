@@ -185,6 +185,26 @@ namespace AdeeboMeter
                 if (Math.Abs(Culprit.Share(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(2), false, 4, 4) - 50) > 0.01) bad.Add("the usual share");
                 if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
             });
+            T("r119 last: a renumbered recording whose new name is taken reaches its incident, and one left halfway is put back", () => R119TimeIn(d =>
+            {
+                    string dir = Path.GetDirectoryName(Recorder.PathOf(1)); if (!dir.StartsWith(d, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("not the test's own folder: " + dir); Directory.CreateDirectory(dir);
+                    var bad = new List<string>(); int n; var ci = System.Globalization.CultureInfo.InvariantCulture;
+                    Action<string, DateTime, string> put = (f, t, tag) => { using (var s = File.Create(f)) using (var z = new System.IO.Compression.GZipStream(s, System.IO.Compression.CompressionMode.Compress)) using (var w = new StreamWriter(z)) { w.WriteLine("time,x"); for (int i = 0; i < 600; i += 60) w.WriteLine(t.AddSeconds(i).ToString("yyyy-MM-ddTHH:mm:ss", ci) + "," + tag); } };
+                    Func<long, string> tagOf = id => { var l = Recorder.Read(id, 0, 50, out n); return l == null ? "nothing" : l[1].Split(',')[1]; };
+                    var a = new DateTime(2026, 12, 21, 18, 32, 0); var b = a.AddMinutes(13); var c = a.AddMinutes(25);
+                    put(Recorder.PathOf(220), a.AddMinutes(-3), "A"); put(Recorder.PathOf(222), b.AddMinutes(-3), "B"); put(Recorder.PathOf(224), c, "C");   /* 224 belongs to no incident */
+                    Recorder.Renumber(new List<Tuple<long, long, DateTime>> { Tuple.Create(220L, 222L, a), Tuple.Create(222L, 224L, b) });
+                    if (tagOf(222) != "A" || tagOf(224) != "B" || tagOf(220) != "nothing") bad.Add("after the move: 222 " + tagOf(222) + ", 224 " + tagOf(224) + ", 220 " + tagOf(220));
+                    if (Directory.GetFiles(dir).Length != 3 || !File.Exists(Path.Combine(dir, "224-other.csv.gz"))) bad.Add("files: " + string.Join(" ", Directory.GetFiles(dir).Select(Path.GetFileName)));
+                    // what the first 1.1.9 test build left: B under a half name, C in B's place
+                    foreach (var f in Directory.GetFiles(dir)) File.Delete(f);
+                    put(Recorder.PathOf(222), a.AddMinutes(-3), "A"); put(Recorder.PathOf(222) + ".moving", b.AddMinutes(-3), "B"); put(Recorder.PathOf(224), c, "C"); put(Recorder.PathOf(9) + ".moving", a.AddDays(-9), "D");
+                    var incs = new List<KeyValuePair<long, DateTime>> { new KeyValuePair<long, DateTime>(222, a), new KeyValuePair<long, DateTime>(224, b) };
+                    if (Recorder.Mend(incs) != 2 || tagOf(222) != "A" || tagOf(224) != "B") bad.Add("put back: 222 " + tagOf(222) + ", 224 " + tagOf(224));
+                    if (Directory.GetFiles(dir).Length != 4 || Directory.GetFiles(dir, "*.moving").Length != 0) bad.Add("left: " + string.Join(" ", Directory.GetFiles(dir).Select(Path.GetFileName)));
+                    if (Recorder.Mend(incs) != 0) bad.Add("a second look moved something");
+                    if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
+            }));
             T("One rule in every place: a full drive's name and number, and one dropout counted once", () =>
             {
                 var bad = new List<string>(); var sit = new Situation.Result(); sit.Found.Add(new Situation.Finding { K = Situation.Kind.Space, P = Situation.Part.Pc, Lv = 2, Ms = 0.6 });
