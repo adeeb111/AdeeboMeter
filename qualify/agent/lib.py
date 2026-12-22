@@ -109,6 +109,9 @@ class App:
         return not self.window()
     def quit(self):
         """ended hard: this examiner has no clean way to click the tray's Quit on every machine"""
+        import glob, shutil
+        for f in glob.glob(os.path.join(self.dir, "AdeeboMeter.log*")):   # the program's own log, as evidence
+            App.logs = getattr(App, "logs", 0) + 1; shutil.copy(f, os.path.join(OUT, "log-%d-%s.txt" % (App.logs, os.path.basename(f).replace(".", "-"))))
         for q in psutil.process_iter(["exe"]):
             try:
                 if (q.info["exe"] or "").lower().startswith(self.dir.lower()): q.kill()
@@ -128,6 +131,21 @@ class App:
                 if (q.info["exe"] or "").lower() == self.exe.lower() and "--mcp" in (q.info["cmdline"] or []): n.append(q.pid)
             except psutil.Error: pass
         return n
+
+class Pulse:
+    """does the window answer Windows? One empty message every 0.1 s; how long the longest answer took (what a person feels as a freeze)"""
+    def __init__(self, app):
+        import threading
+        self.app, self.longest, self.over, self.stop = app, 0.0, [], False; self.th = threading.Thread(target=self.go, daemon=True); self.th.start()
+    def go(self):
+        f = ctypes.windll.user32.SendMessageTimeoutW; f.argtypes = [wt.HWND, wt.UINT, ctypes.c_size_t, ctypes.c_ssize_t, wt.UINT, wt.UINT, ctypes.c_void_p]; r = ctypes.c_size_t()
+        while not self.stop:
+            h = self.app.window()
+            if h:
+                t = time.time(); f(h, 0, 0, 0, 0, 30000, ctypes.byref(r)); d = time.time() - t; self.longest = max(self.longest, d)
+                if d > 1: self.over.append([round(t - T0), round(d, 2)])
+            time.sleep(.1)
+    def end(self): self.stop = True; self.th.join(35); return round(self.longest, 2), self.over
 
 def shot(name, app=None):
     try:

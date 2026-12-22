@@ -12,7 +12,7 @@ try:
     cpu = 100 * (app.reading()["cpu_s"] - c0) / (time.time() - t) / os.cpu_count(); mb = [r["private_mb"] for r in rows]; shot("idle"); keep()
     R.add("widget alone, 10 minutes: processor", "about 0 %: at most 0.5 % of the whole PC (the product's own script says 0.1)", "%.3f %%" % cpu, cpu <= .5); R.add("widget alone: processor by the product's own number", "at most 0.1 %", "%.3f %%" % cpu, cpu <= .1)
     R.add("widget alone: private memory, target", "at most 64 MB", "average %.1f, most %.1f MB" % (sum(mb) / len(mb), max(mb)), max(mb) <= 64); R.add("widget alone: private memory, hard limit", "at most 99 MB", "most %.1f MB" % max(mb), max(mb) <= 99); j = trend.judge(rows); R.add("widget alone: nothing grows", trend.LIMIT, trend.show(j), not any(v["growing"] for v in j.values()))
-    rows = []; done = bad = 0; t = time.time(); lat = []
+    pulse = Pulse(app); rows = []; done = bad = 0; t = time.time(); lat = []
     for i in range(500):
         if time.time() - t > 26 * 60: break
         q = time.time(); h = app.open_window(20)
@@ -39,6 +39,7 @@ try:
         if not app.p.is_running(): break
     j = trend.judge(rows); R.note("pages_trend", j); R.add("1,000 page changes", "1,000, the program still runs, the picture changes each time it is looked at", "%d changes, %d without a change, running: %s" % (n, same, app.p.is_running()), n >= 1000 and same == 0 and app.p.is_running(), time.time() - t)
     R.add("nothing grows over 1,000 page changes", trend.LIMIT, trend.show(j), not any(v["growing"] for v in j.values())); m = max(r["private_mb"] for r in rows); R.add("private memory with the full window, hard limit", "at most 99 MB", "most %.1f MB" % m, m <= 99)
+    worst, over = pulse.end(); R.add("the window never freezes for a person: 500 openings and 1,000 page changes", "answers Windows within 2 s every time (the program's own watchdog calls 2 s a freeze)", "longest %.2f s; over 1 s: %s" % (worst, over[:10] or "none"), worst < 2)
     app.close_window(); time.sleep(120); r = read("after", []); R.add("two minutes after closing: private memory back near the start", "at most 99 MB; the target is 64", r, r["private_mb"] <= 99)
 except Exception as e:
     import traceback; R.add("this suite runs to the end", "yes", traceback.format_exc()[-700:], False); shot("stopped")
