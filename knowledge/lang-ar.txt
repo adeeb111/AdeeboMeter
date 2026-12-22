@@ -7704,8 +7704,8 @@ No problem was seen, but some of it wasn't measured.	لم تظهر أي مشكل
 Couldn't list the installed apps	تعذّر سرد التطبيقات المثبّتة
 No answer from your broker yet - nothing measured.	لا رد من وسيطك بعد - لم يُقَس شيء.
 Same certificate - not trusted	الشهادة نفسها - غير موثوقة
-No real problem - but a few readings above are amber; keep an eye on them.	لا مشكلة حقيقية - لكن بعض القراءات أعلاه باللون الكهرماني؛ راقبها.
-No problem in what could be read - some readings weren't available (see above).	لا مشكلة فيما أمكن قراءته - بعض القراءات لم تكن متاحة (انظر أعلاه).
+No real problem - but a few readings are amber; keep an eye on them.	لا مشكلة حقيقية - لكن بعض القراءات باللون الكهرماني؛ راقبها.
+No problem in what could be read - some readings weren't available.	لا مشكلة فيما أمكن قراءته - بعض القراءات لم تكن متاحة.
 {0} outage	{0} انقطاع
 {0} outages	{0} انقطاعات
 {0} in all	{0} إجمالًا
@@ -9181,3 +9181,5 @@ pause the download, or let it finish	أوقف التنزيل مؤقتًا أو �
 Worth knowing	جدير بالمعرفة
 Paused to keep the app's memory low - the next check goes on from where it stopped.	توقف مؤقتًا لإبقاء ذاكرة التطبيق منخفضة - سيتابع الفحص التالي من حيث توقف.
 Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	الأزرق: المحسوب ({0}) - أكثر من المستخدم، لأن لبعض الملفات عدة أسماء وتُحسب تحت كل منها
+Nothing is wrong, but the processor is {0}% busy.	لا توجد مشكلة، لكن المعالج مشغول بنسبة {0}%.
+busy, but keeping up	مشغول، لكنه يواكب العمل

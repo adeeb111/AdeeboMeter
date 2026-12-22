@@ -7696,8 +7696,8 @@ No problem was seen, but some of it wasn't measured.	没有发现问题，但有
 Couldn't list the installed apps	无法列出已安装的应用
 No answer from your broker yet - nothing measured.	你的券商还没有回应 - 尚未测量任何数据。
 Same certificate - not trusted	相同的证书 - 不受信任
-No real problem - but a few readings above are amber; keep an eye on them.	没有真正的问题 - 但上面有几项读数是琥珀色的，请留意。
-No problem in what could be read - some readings weren't available (see above).	可读取的部分没有问题 - 有些读数不可用（见上文）。
+No real problem - but a few readings are amber; keep an eye on them.	没有真正的问题 - 但有几项读数是琥珀色的，请留意。
+No problem in what could be read - some readings weren't available.	可读取的部分没有问题 - 有些读数不可用。
 {0} outage	{0} 次中断
 {0} outages	{0} 次中断
 {0} in all	共 {0}
@@ -9173,3 +9173,5 @@ pause the download, or let it finish	暂停下载，或等它完成
 Worth knowing	值得了解
 Paused to keep the app's memory low - the next check goes on from where it stopped.	为保持应用内存较低而暂停 - 下次检查会从停止处继续。
 Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	蓝色：已统计（{0}）- 多于已用空间，因为有些文件有多个名称，每个名称都计入
+Nothing is wrong, but the processor is {0}% busy.	没有问题，但处理器占用率为 {0}%。
+busy, but keeping up	繁忙，但还能应付

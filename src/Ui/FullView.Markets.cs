@@ -106,10 +106,12 @@ namespace AdeeboMeter
 
         float MkTurnOn(Graphics g, float x, float y, float w)
         {
-            var r = new RectangleF(x, y, w, 120 * S); Paper.Desk(g, r);
+            string say = Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : MyMarket.Canada ? L.T("From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.")
+                : L.T("Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.");
+            float sayH = g.MeasureString(say, Paper.Body, (int)(w - 220 * S)).Height;   /* 22 Dec (outside test): the last line was cut in half in a narrow window */
+            var r = new RectangleF(x, y, w, Math.Max(120 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, MyMarket.Canada ? L.T("Currencies, commodities and Canada's rates") : L.T("Currencies and commodities"), null);
-            using (var ink = new SolidBrush(Paper.Ink)) g.DrawString(Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : MyMarket.Canada ? L.T("From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.")
-                : L.T("Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on."),   /* 28 Nov: said "Bank of Canada" alone with United States picked */ Paper.Body, ink, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, 60 * S));
+            using (var ink = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ink, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
             if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act, true); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
             return r.Bottom + 16 * S;
         }

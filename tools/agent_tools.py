@@ -79,7 +79,9 @@ def catalog():
         tools.append({'name': name, 'description': text(what) if what[0] == '"' else consts[what], 'inputSchema': sch,
                       'when': use[name][0], 'cost': use[name][1], 'fresh': use[name][2], 'level': LEVELS[level],
                       'changes': acts[name] if level == 3 else changes.get(name, 'nothing'),
-                      'answer_fields': outputs[name].split(',') if name in outputs else []})
+                      # 22 Dec (outside test): 'text' stands for one plain sentence, not for a field of that name
+                      'answer_fields': outputs[name].split(',') if name in outputs and outputs[name] != 'text' else [],
+                      **({'answer': 'one plain sentence, not JSON'} if outputs.get(name) == 'text' else {})})
     return schema.group(1), tools
 
 

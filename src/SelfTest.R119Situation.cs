@@ -42,7 +42,12 @@ namespace AdeeboMeter
             Func<Situation.Result, string> said = r => string.Join(",", r.Found.Where(f => f.Lv > 0).Select(f => f.K.ToString()));
             T("r119 situation: 58 written-down situations, each with its true cause, level and order", () =>
             {
-                var bad = new List<string>(); if (SitTable.Length != 58) bad.Add("situations: " + SitTable.Length);
+                var bad = new List<string>();
+                foreach (var way in new[] { "old", "gone", "fresh" })
+                {
+                    var o = World("net=X other=18 dns=fail"); o.OtherOld = way == "old"; o.OtherGone = way == "gone"; string got = said(Situation.Judge(o)), want = way == "fresh" ? "NamesDown" : "Down";
+                    if (got != want) bad.Add("an outage with the other address " + way + ": " + got + ", should be " + want);
+                } if (SitTable.Length != 58) bad.Add("situations: " + SitTable.Length);
                 foreach (var row in SitTable) { var p = row.Split('|'); var r = Situation.Judge(World(p[1])); if (r.Lv.ToString(CultureInfo.InvariantCulture) != p[2] || said(r) != p[3]) bad.Add(p[0] + ": " + r.Lv + " " + said(r) + ", should be " + p[2] + " " + p[3]); }
                 end(bad);
             });

@@ -1530,9 +1530,8 @@
    "fresh": "now",
    "level": "Look and run checks",
    "changes": "adds a note to AdeeboMeter's timeline (marked as from an assistant)",
-   "answer_fields": [
-    "text"
-   ]
+   "answer_fields": [],
+   "answer": "one plain sentence, not JSON"
   },
   {
    "name": "isp_passport",
@@ -1623,9 +1622,8 @@
    "fresh": "now",
    "level": "Look and run checks",
    "changes": "adds a note to an incident in AdeeboMeter's history (marked as from an assistant)",
-   "answer_fields": [
-    "text"
-   ]
+   "answer_fields": [],
+   "answer": "one plain sentence, not JSON"
   },
   {
    "name": "list_checks",

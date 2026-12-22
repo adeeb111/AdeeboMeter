@@ -343,7 +343,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             var v = Sample(); Thread.Sleep(800); v = Sample();
             double dms = v["diskms"], q = v["queue"];
-            if (!double.IsNaN(dms)) rows.Add(R(dms > 50 ? 2 : dms > 15 ? 1 : 0, "Latency now", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request · queue " + (double.IsNaN(q) ? "-" : q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Busy or slow - under 10 ms is normal." : "", "w"));
+            if (!double.IsNaN(dms)) rows.Add(R(q < 0.5 ? (dms > 50 ? 1 : 0) : dms > 50 ? 2 : dms > 15 ? 1 : 0, "Latency now", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request · queue " + (double.IsNaN(q) ? "-" : q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Busy or slow - under 10 ms is normal." : "", "w"));
             List<Dictionary<string, long>> mins; lock (ioMin) mins = ioMin.ToList();
             var tot = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); foreach (var d in mins) foreach (var kv in d) { long o; tot.TryGetValue(kv.Key, out o); tot[kv.Key] = o + kv.Value; }
             foreach (var kv in tot.OrderByDescending(x => x.Value).Take(6).Where(x => x.Value > 10L << 20))

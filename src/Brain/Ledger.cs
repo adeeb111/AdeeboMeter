@@ -96,6 +96,15 @@ namespace AdeeboMeter
             return new Inc { Id = id, Start = FromIso(f[1]), Last = FromIso(f[2]), Major = f[3] == "1", Count = n, Kinds = f[5].Replace(' ', ','), Fix = f[6], Outcome = f[7], Rec = f[8], Title = f[9] };
         }
         static string LineI(Inc i) { return i.Id.ToString(CultureInfo.InvariantCulture) + "," + Iso(i.Start) + "," + Iso(i.Last) + "," + (i.Major ? "1" : "0") + "," + i.Count.ToString(CultureInfo.InvariantCulture) + "," + i.Kinds.Replace(',', ' ') + "," + Clean(i.Fix).Replace(',', ';') + "," + Clean(i.Outcome).Replace(',', ';') + "," + i.Rec + "," + Clean(i.Title); }
+        // 22 Dec (outside test): an incident is every problem within 10 minutes of the next, so a 100 s outage after small things at the
+        // start read as 7.5 minutes. This is the trouble its title names: from its first line to its own last one (its recovery)
+        internal static void Trouble(Inc i, IEnumerable<E> events, out DateTime start, out double minutes)
+        {
+            start = i.Start; var end = i.Last; var mine = events.Where(e => e.Inc == i.Id && e.T >= i.Start.AddMinutes(-1) && e.T <= i.Last.AddMinutes(1)).OrderBy(e => e.T).ToList();
+            var head = i.Title == "" ? null : mine.LastOrDefault(e => (e.Lv == 1 || e.Lv == 2) && e.Text == i.Title);
+            if (head != null) { start = mine.First(e => e.Kind == head.Kind && (e.Lv == 1 || e.Lv == 2) && e.Lv >= head.Lv).T; end = mine.Last(e => e.Kind == head.Kind).T; if (i.Open && !mine.Any(e => e.Kind == head.Kind && e.Lv == 0 && e.T >= head.T)) end = i.Last > end ? i.Last : end; }
+            minutes = Math.Max(0, (end - start).TotalMinutes);
+        }
         public static List<Inc> Incidents(DateTime from)
         {
             var r = new Dictionary<string, Inc>(StringComparer.Ordinal); bool ahead = ClockGuard.Good; var soon = DateTime.Now.AddDays(1);

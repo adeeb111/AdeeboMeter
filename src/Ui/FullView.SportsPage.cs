@@ -37,7 +37,7 @@ namespace AdeeboMeter
                 case "teams": y = SpTeams(g, x, y, w); break;
                 case "live": y = SpScores(g, x, y, w, true); break;
                 case "fixtures": y = SpScores(g, x, y, w, false); break;
-                case "headlines": y = SpNeedsOn(g, x, y, w) ? PaintSportsHeadlines(g, x, y, w) : y + 140 * S; break;
+                case "headlines": y = SpNeedsOn(g, x, y, w) ? PaintSportsHeadlines(g, x, y, w) : y + spOffH + 20 * S; break;
                 case "stream": y = SpStream(g, x, y, w); linkShown = true; break;
                 default: y = PaintReady(g, sportsCanvas, "sports", x, y, w); y = SpOverview(g, x, y, w); linkShown = true; break;   /* 2 Dec: will the match play smoothly? from the last speed test */
             }
@@ -49,12 +49,15 @@ namespace AdeeboMeter
         bool SpNeedsOn(Graphics g, float x, float y, float w)
         {
             if (Cfg.Sports && !Policy.NoOnline) return true;
-            var r = new RectangleF(x, y, w, 120 * S); Paper.Desk(g, r);
+            string say = Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : L.T("Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most.");
+            float sayH = g.MeasureString(say, Paper.Body, (int)(w - 220 * S)).Height;   /* 22 Dec (outside test): the last line was cut in half in a narrow window */
+            var r = new RectangleF(x, y, w, Math.Max(120 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, L.T("Scores and headlines"), null);
-            using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : L.T("Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most."), Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, 60 * S));
+            using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
             if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act, true); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
-            return false;
+            spOffH = r.Height; return false;
         }
+        float spOffH;
         Action SpRepaint() { return () => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }; }
 
         // ---------- the Stream Check strip (every tab but its own)
@@ -400,7 +403,7 @@ namespace AdeeboMeter
         // ---------- Live Scores / Fixtures
         float SpScores(Graphics g, float x, float y, float w, bool liveTab)
         {
-            if (!SpNeedsOn(g, x, y, w)) return y + 140 * S;
+            if (!SpNeedsOn(g, x, y, w)) return y + spOffH + 20 * S;
             List<Sports.Game> games; DateTime at; lock (Sports.k) { games = Sports.Games.ToList(); at = Sports.FeedAt.Count == 0 ? DateTime.MinValue : Sports.FeedAt.Values.Max(); }
             // filter chips
             float cx = x; foreach (var f in new[] { new[] { "all", "All" }, new[] { "hockey", "Hockey" }, new[] { "football", "Football" }, new[] { "cricket", "Cricket" } })

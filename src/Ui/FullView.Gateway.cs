@@ -33,6 +33,8 @@ namespace AdeeboMeter
         // ---------- the path, as big icons: this PC · Wi-Fi or cable · your router · the internet · name lookups
         static int LvMs(double v, double amber, double red) { return double.IsNaN(v) ? 2 : v > red ? 2 : v > amber ? 1 : 0; }
         // R2-076: nothing measured yet is grey, not red - only pings that went out and came back with nothing are "no answer"
+        // 22 Dec (outside test): a router that never answers ping, while the internet works, isn't a red "no answer" (as Home already says)
+        bool GwMute(double gw) { return double.IsNaN(gw) && M.Sit != null && M.Sit.RouterQuiet; }
         static int LvMs(Ring r, double v, double amber, double red) { return r.Values(6).Length == 0 ? 3 : LvMs(v, amber, red); }
         float PathStrip(Graphics g, float x, float y, float w)
         {
@@ -42,12 +44,12 @@ namespace AdeeboMeter
             var stops = new[] {
                 new object[] { "pc", L.T("This PC"), 0 },
                 new object[] { wifi ? "wifi" : cell ? "tower" : "switch", wifi ? (sig >= 0 ? sig + "%" : "Wi-Fi") : cell ? "4G/5G" : string.IsNullOrEmpty(kind) ? L.T("not yet") : L.T("Cable"), string.IsNullOrEmpty(kind) ? Levels.Unknown : wifi && sig >= 0 && sig < 40 ? 1 : 0 },   /* 17 Dec: no adapter known isn't a green "Cable" */
-                new object[] { "cpe", L.T("Router"), LvMs(M.GwPing, gw, 15, 50) },
+                new object[] { "cpe", L.T("Router"), GwMute(gw) ? 3 : LvMs(M.GwPing, gw, 15, 50) },
                 new object[] { "internet", L.T("Internet"), LvMs(M.NetPing, net, 80, 150) },
                 new object[] { "dns", L.T("Names"), double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0 } };
             Func<double, string> msT = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";   /* the stops below say "not yet" while nothing was measured (U1 #3) */
             double cpu = snap.Cpu;
-            var vals = new[] { double.IsNaN(cpu) ? "" : "CPU " + (Math.Round(cpu / 10) * 10).ToString("0", CultureInfo.CurrentCulture) + "%", link, M.GwPing.Values(6).Length == 0 ? L.T("not yet") : msT(gw), M.NetPing.Values(6).Length == 0 ? L.T("not yet") : msT(net), double.IsNaN(dns) ? "" : msT(dns) };
+            var vals = new[] { double.IsNaN(cpu) ? "" : "CPU " + (Math.Round(cpu / 10) * 10).ToString("0", CultureInfo.CurrentCulture) + "%", link, M.GwPing.Values(6).Length == 0 ? L.T("not yet") : GwMute(gw) ? L.T("not measured") : msT(gw), M.NetPing.Values(6).Length == 0 ? L.T("not yet") : msT(net), double.IsNaN(dns) ? "" : msT(dns) };
             float ic = 34 * S, gap = Math.Min(110 * S, (w - stops.Length * ic) / (stops.Length - 1));
             for (int i = 0; i < stops.Length; i++)
             {
@@ -199,7 +201,7 @@ namespace AdeeboMeter
             double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), cpu = M.Cpu.Avg(3);
             Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
             var items = new List<object[]> {
-                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), Levels.Combine(new[] { LvMs(M.GwPing, gw, 15, 50), PathLv(1, 1) }) },   /* hunters10: "not yet" like Home's DNS tile */
+                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : GwMute(gw) ? L.T("not measured") : ms(gw)), GwMute(gw) ? 3 : Levels.Combine(new[] { LvMs(M.GwPing, gw, 15, 50), PathLv(1, 1) }) },   /* hunters10: "not yet" like Home's DNS tile */
                 new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), Levels.Combine(new[] { LvMs(M.NetPing, net, 80, 150), PathLv(2, 4) }) } };   /* 17 Dec: Max(3 unknown, 2) hid the problem */   /* 2 Dec UX fix: a fast ping with failing DNS (or a slow provider) isn't green - the verdict's path counts too */
             if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig < 0 ? Levels.Unknown : sig < 40 ? 1 : 0 });   /* T14-5: a signal Windows hides isn't green */
             else if (string.IsNullOrEmpty(kind)) items.Add(new object[] { "switch", L.T("not yet"), Levels.Unknown });   /* 17 Dec: no adapter known isn't a green "Cable" */

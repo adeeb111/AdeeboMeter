@@ -828,7 +828,7 @@ namespace AdeeboMeter
             var drv = a0.Drv;
             if (drv != null && drv[0] != "")
             {
-                double age = DriverInfo.AgeYears(drv[1]);
+                double age = DriverInfo.AgeYears(drv[1]); DateTime made; if (DateTime.TryParse(drv[1], CultureInfo.InvariantCulture, DateTimeStyles.None, out made) && DevInfo.Inbox(made)) age = -1;   /* 22 Dec (outside test): "20.5 years old" - the one date on every driver that comes with Windows */
                 s.Radio.Add(new[] { "Driver", drv[0] + (drv[1] != "" ? " · " + drv[1] : "") + (age >= 0 ? " (" + (age < 1 ? "under a year old" : Years(age)) + ")" : ""), age >= 3 ? "1" : "0" });
                 // Review-1: advice, not a measured problem - the banner turns amber but the PC's level stays as measured
                 if (age >= 3) s.Advice = true;
@@ -873,11 +873,14 @@ namespace AdeeboMeter
             {
                 double loss = 100.0 * (pings.Length - good.Length) / pings.Length;
                 double jit = GameStat.Jitter(pings);   /* 19 Dec (T16-5): replies that really followed each other; none at all is "not measured", never 0 */
-                s.Quality.Add(new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length == 0 ? "2" : good.Average() > 30 ? "1" : "0" });
+                // 22 Dec (outside test): a router that never answers ping while the internet works was "100% lost", in red
+                bool gwEver, netUp; lock (m.L) { gwEver = m.GwEverReplied; netUp = m.NetPing.Values(6).Any(v => !double.IsNaN(v)); }
+                bool mute = good.Length == 0 && !gwEver && netUp;
+                s.Quality.Add(mute ? new[] { "Router answers in", "it doesn't answer ping - many routers don't, that's normal", "3" } : new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length == 0 ? "2" : good.Average() > 30 ? "1" : "0" });
                 bool jitSure = JitterJudged(jit, good.Length);   /* 19 Dec PC review: "high (40 ms) - calls will feel choppy" from 3 pings just after opening, Home said 2-7 ms */
-                s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms" + (jitSure ? "" : " (still measuring)"), !jitSure ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
-                bool lossSure = LossJudged(pings.Length, good.Length);   /* 19 Dec PC review: one lost ping of 3 just after opening was "33% - in the room" */
-                s.Quality.Add(new[] { "Loss", loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (lossSure ? "" : " (still measuring)"), !lossSure ? "3" : loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
+                s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms" + (jitSure || mute ? "" : " (still measuring)"), !jitSure ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
+                bool lossSure = !mute && LossJudged(pings.Length, good.Length);   /* 19 Dec PC review: one lost ping of 3 just after opening was "33% - in the room" */
+                s.Quality.Add(new[] { "Loss", mute ? "not measured" : loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (lossSure || mute ? "" : " (still measuring)"), !lossSure ? "3" : loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
                 s.Quality.Add(new[] { "Based on", good.Length + " of the last " + pings.Length + " router pings" });
                 if (lossSure && loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The trouble is between this PC and the router.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
                 else if (jitSure && jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
@@ -889,7 +892,7 @@ namespace AdeeboMeter
             s.Level = lv;
             /* 19 Dec (T15-11): "great shape" only when every row is clean and was read - an amber row or one not measured gets plainer words */
             bool amber = s.Quality.Concat(s.Traffic).Any(r => r.Length > 2 && (r[2] == "1" || r[2] == "2"));
-            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : amber ? "No real problem - but a few readings above are amber; keep an eye on them." : statsUnread ? "No problem in what could be read - some readings weren't available (see above)." : unknownAir ? "Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured." : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
+            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : amber ? "No real problem - but a few readings are amber; keep an eye on them." : statsUnread ? "No problem in what could be read - some readings weren't available." : unknownAir ? "Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured." : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
             if (s.LocationBlocked) { s.Level = Math.Max(s.Level, 1); s.Verdict = Voice.P("Windows is hiding the Wi-Fi details until you allow location for desktop apps (Settings > Privacy & security > Location > Let desktop apps access your location). Annoying, but that's how Windows 11 protects where you are.", "Wi-Fi details need location access: Settings > Privacy & security > Location > Let desktop apps access your location.") + (notes.Count > 0 ? "\n" + notes[0] : ""); }
             return s;
         }
