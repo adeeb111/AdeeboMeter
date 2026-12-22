@@ -94,6 +94,8 @@ namespace AdeeboMeter
             {
                 var bad = new List<string>(); var k = Checkups.NowSpace(new List<string[]> { new[] { "0", "Samsung 990", "SSD - healthy", "", "w" }, new[] { "2", "Space on Q:", "0.9 GB free of 150 GB", "", "w" } });
                 if (!k.Any(r => r[1] == "Samsung 990") || k.Any(r => r[1] == "Space on Q:") || k.Count(r => r[1].StartsWith("Space on ", StringComparison.Ordinal)) != PcHealth.SpaceRows().Count) bad.Add("kept space: " + string.Join("; ", k.Select(r => r[1] + " " + r[2])));
+                var full = new ToolMemory.Res { Id = "disk", At = DateTime.Now, Rows = new List<string[]> { new[] { "0", "Samsung 990", "SSD - healthy", "", "w" }, new[] { "2", "Space on Q:", "0.9 GB free of 150 GB", "", "w" } } };
+                if (ToolMemory.Level(full) != 2 || ToolMemory.Level(SectionSay.WithSpace(full, new List<string[]> { new[] { "0", "Space on Q:", "30 GB free of 150 GB", "", "w" } })) != 0) bad.Add("the Storage row stays red");
                 foreach (Situation.Kind kd in new[] { Situation.Kind.Down, Situation.Kind.Slow }) { var sr = new Situation.Result(); sr.Found.Add(new Situation.Finding { K = kd, Lv = 2 }); if (FullView.NothingAnswers(sr) != (kd == Situation.Kind.Down)) bad.Add("tile: " + kd); }
                 end(bad);
             });

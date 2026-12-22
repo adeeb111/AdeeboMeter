@@ -662,7 +662,7 @@ namespace AdeeboMeter
                 case "my_internet":
                     {
                         var v = MyNet.Current;
-                        if (v == null || (v.Samples == 0 && v.Places.Count == 0 && v.Apps.Count == 0)) return Tuple.Create(true, "{\"note\":\"Nothing seen yet - open AdeeboMeter's My Internet > Internet traffic once (it watches who this PC talks to).\"}");
+                        if (v == null || (v.Samples == 0 && v.Places.Count == 0 && v.Apps.Count == 0)) return Tuple.Create(true, "{\"watching\":false,\"open_now\":null,\"open_when_seen\":null,\"note\":\"Nothing seen yet - open AdeeboMeter's My Internet > Internet traffic once (it watches who this PC talks to).\"}");
                         int all = Math.Max(1, v.Secure + v.Web + v.OtherPort);
                         bool live = OpenIsNow(v, DateTime.Now);   /* 22 Dec: "open now" only while it is watched; a finished look says what was open then, and open_now is null - not known */
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> {

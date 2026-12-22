@@ -54,7 +54,7 @@ namespace AdeeboMeter
             try { whole = Within.Run(seconds, "investigate " + id, (stop, step) => { g.Step = step; Run(id, m, g, step); }); } catch (InvalidOperationException e) { err = e; }
             foreach (var o in g.ObservedCopy()) r.Obs(o[0], int.Parse(o[1], CultureInfo.InvariantCulture), o[2], o[3]);
             r.Id = id; r.Title = g.Title; r.Done = true;
-            if (whole) { r.Conclude(g.Lv, g.Finding); r.LinkDead = g.LinkDead; r.NotEst.AddRange(g.NotEst); r.Next.AddRange(g.Next); r.GoTab = g.GoTab; r.GoLabel = g.GoLabel; return true; }
+            if (whole) { r.Tip = g.Tip;   /* 22 Dec: lost here - every diagnosis with a time limit led with a slow part above a full drive */ r.Conclude(g.Lv, g.Finding); r.LinkDead = g.LinkDead; r.NotEst.AddRange(g.NotEst); r.Next.AddRange(g.Next); r.GoTab = g.GoTab; r.GoLabel = g.GoLabel; return true; }
             var read = r.ObservedCopy(); var worst = read.Where(o => o[1] == "2" || o[1] == "1").OrderByDescending(o => o[1]).FirstOrDefault();
             r.Conclude(3, err != null ? err.Message : "Stopped after " + seconds + " s, before the end - this PC is busy. " + (read.Count == 0 ? "Nothing was read yet." : worst != null ? "What stands out so far: " + worst[2] + ": " + worst[3] + "." : "The " + read.Count + " lines read so far are fine."));
             r.NotEst.Add(read.Count == 0 ? "everything" : "everything after \"" + read[read.Count - 1][2] + "\""); return false;

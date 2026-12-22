@@ -268,6 +268,7 @@ namespace AdeeboMeter
         internal static StringFormat Reads(string t) { bool r = L.RunsRtl(t) || L.IsRtl && (t ?? "").Any(c => c >= '\u0600' && c <= '\u08ff'); return new StringFormat { FormatFlags = r ? StringFormatFlags.DirectionRightToLeft : 0, Alignment = r ? StringAlignment.Far : StringAlignment.Near }; }
         string WeatherLine()
         {
+            if (NothingAnswers(M.Sit)) return "";   /* 22 Dec: the sentence is kept 30 s - "7 ms to the internet" stood under "nothing online answers" */
             if (!weatherBusy && (DateTime.UtcNow - weatherAt).TotalSeconds > 30)
             {
                 weatherBusy = true; weatherAt = DateTime.UtcNow;

@@ -332,6 +332,15 @@ namespace AdeeboMeter
             finally { Dx.InCheckup = false; System.Threading.Monitor.Exit(running); }
         }
         internal static List<string[]> NowSpace(List<string[]> kept) { try { var now = PcHealth.SpaceRows(); return kept.Where(r => r.Length < 2 || !(r[1] ?? "").StartsWith("Space on ", StringComparison.Ordinal)).Concat(now).ToList(); } catch (System.IO.IOException) { return kept; } catch (UnauthorizedAccessException) { return kept; } }
+        // the same for the pages: read off the window's thread, at most once a minute (null: not read yet)
+        static volatile List<string[]> space; static DateTime spaceAt = DateTime.MinValue; static int spaceBusy;
+        internal static List<string[]> SpaceSeen()
+        {
+            if (SelfTest.Running) return null;
+            if ((space == null || (Clock.Mono - spaceAt).TotalSeconds > 60) && System.Threading.Interlocked.CompareExchange(ref spaceBusy, 1, 0) == 0)
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { space = PcHealth.SpaceRows(); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } finally { spaceAt = Clock.Mono; System.Threading.Interlocked.Exchange(ref spaceBusy, 0); } });
+            return space;
+        }
         static Verdict RunOne(Def d, Monitor m, string input, Func<string, string[], Toolkit.Run, List<string[]>> tool, Func<string, string> titleOf, Action<string> status, Func<bool> stop, int seconds)
         {
             /* 22 Dec: seconds is the whole checkup's limit (0: none). 10 s of it are kept for the reading of the rows. A step that finds no time is named in NotRun */
