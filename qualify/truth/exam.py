@@ -67,8 +67,9 @@ def fault(c, d):
         start(PY, HERE + r"\router.py", "shape", json.dumps({"ip443": ips}), GW, out=open(OUT + r"\router.log", "a"))
     if c == "bigload":
         time.sleep(3); url = "https://speed.cloudflare.com/__down?bytes=90000000"
-        if d["prog"] == "curl": start("cmd", "/c", "for /l %i in (1,1,999) do @curl -s -o NUL " + url)
-        else: start("powershell", "-NoProfile", "-Command", "$ProgressPreference='SilentlyContinue'; while(1){try{iwr -UseBasicParsing '%s' -OutFile C:\\exam\\dl.bin}catch{Start-Sleep 1}}" % url)
+        for i in range(6):   # six at a time, so that the queue really fills (the pilot's single download didn't fill it)
+            if d["prog"] == "curl": start("cmd", "/c", "for /l %i in (1,1,999) do @curl -s -o NUL " + url)
+            else: start("powershell", "-NoProfile", "-Command", "$ProgressPreference='SilentlyContinue'; while(1){try{iwr -UseBasicParsing '%s' -OutFile C:\\exam\\dl%d.bin}catch{Start-Sleep 1}}" % (url, i))
     if c == "route":
         subprocess.run(["route", "delete", "0.0.0.0"], capture_output=True)
         start("cmd", "/c", "ping -n 400 127.0.0.1 >nul")
@@ -136,7 +137,7 @@ def one(i, case):
             except Exception as e: log("undo:", e)
         end_all(); rec["t_end"] = round(time.time(), 1)
         for f in os.listdir(r"C:\exam"):
-            if re.match(r"w\d$|dl\.bin$", f):
+            if re.match(r"w\d$|dl\d\.bin$", f):
                 try: os.remove("C:\\exam\\" + f)
                 except OSError: pass
         state["cases"].append(rec); save()
