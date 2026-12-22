@@ -20,22 +20,53 @@ namespace AdeeboMeter
             Compact(); double c = Mb();
             Console.WriteLine(id.PadRight(26) + string.Join(" ", Enumerable.Range(1, 3).Select(i => (v[i] - v[i - 1]).ToString("+0.00;-0.00").PadLeft(8))) + "   now " + v[3].ToString("0.0") + "   heaps compacted " + c.ToString("0.0"));
         }
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool CreateDirectoryW(string p, IntPtr a);
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFileW(string n, uint a, uint s, IntPtr sec, uint d, uint f, IntPtr t);
-        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
-        // the drive walk on a tree 420 folders deep (it goes 400 deep at most), on a stack of this many KB
+        // the drive walk on a made-up tree 420 folders deep (it goes 400 deep at most), on a stack of this many KB
         static int Deep(int kb)
         {
-            string top = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-deep"), p = @"\\?\" + top; int made = 0;
-            if (CreateDirectoryW(p, IntPtr.Zero)) made++;
-            for (int i = 0; i < 420; i++) { p += @"\deepfolder" + i; if (CreateDirectoryW(p, IntPtr.Zero)) made++; var h = CreateFileW(p + @"\a.txt", 0x40000000, 0, IntPtr.Zero, 2, 0, IntPtr.Zero); if (h != new IntPtr(-1)) CloseHandle(h); }
+            string top = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-deep"); System.IO.Directory.CreateDirectory(top); int cut = top.Count(c => c == '\\'), deepest = 0;
+            Storage.LinkRootsFor = new string[0]; Storage.DataRootsFor = new string[0];
+            Storage.ListFor = (path, folders) => { int d = path.TrimEnd('\\').Count(c => c == '\\') - cut; if (d > deepest) deepest = d; return folders ? d < 420 ? new[] { new Storage.Entry { Name = "f" + d, Attr = System.IO.FileAttributes.Directory } } : new Storage.Entry[0] : new[] { new Storage.Entry { Name = "a.txt", Length = 10, WriteUtc = DateTime.UtcNow.Ticks } }; };
             Storage.Scan s = null; var t = new Thread(() => { s = Storage.Run(top, new Storage.Progress(), new string[0], TimeSpan.FromSeconds(60)); }, kb << 10); t.Start(); t.Join();
-            Console.WriteLine("stack " + kb + " KB: walked, folders made now " + made + ", files seen " + (s == null ? -1 : s.Files)); return 0;
+            Console.WriteLine("stack " + kb + " KB: walked, deepest folder listed " + deepest + ", files seen " + (s == null ? -1 : s.Files)); return 0;
+        }
+        [StructLayout(LayoutKind.Sequential)] struct HEnt { public IntPtr Data; public uint Cb; public byte Over, Region; public ushort Flags; public IntPtr a, b, c; }
+        [DllImport("kernel32.dll")] static extern bool HeapWalk(IntPtr h, ref HEnt e);
+        [DllImport("kernel32.dll")] static extern bool HeapLock(IntPtr h);
+        [DllImport("kernel32.dll")] static extern bool HeapUnlock(IntPtr h);
+        // native heap blocks in use by size, and what is free inside the heaps
+        static Dictionary<uint, long> Blocks(out double busy, out double free)
+        {
+            var d = new Dictionary<uint, long>(); double b = 0, f = 0; var hs = new IntPtr[256]; uint n = GetProcessHeaps(256, hs); var sizes = new uint[400000]; int k = 0;
+            for (int i = 0; i < n && i < 256; i++) { var e = new HEnt(); if (!HeapLock(hs[i])) continue; while (HeapWalk(hs[i], ref e)) { if ((e.Flags & 4) != 0) { b += e.Cb; if (k < sizes.Length) sizes[k++] = e.Cb; } else if ((e.Flags & 3) == 0) f += e.Cb; } HeapUnlock(hs[i]); }
+            for (int i = 0; i < k; i++) { long c; d.TryGetValue(sizes[i], out c); d[sizes[i]] = c + 1; }
+            busy = b / 1048576; free = f / 1048576; return d;
+        }
+        static void Pump(double secs) { var end = DateTime.UtcNow.AddSeconds(secs); while (DateTime.UtcNow < end) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(15); } }
+        static int Pages()
+        {
+            Cfg.Mode = "pro"; Cfg.SetupDone = true; Cfg.DriveWeekly = false; Draw.Init(1f); var m = new Monitor(); m.RefreshInterfaces(); m.Start(); Pump(3); double busy, free;
+            using (var icon = Theme.MakeIcon(32))
+                for (int round = 1; round <= 3; round++)
+                {
+                    double was = Mb(); Console.WriteLine("---- window " + round + ", before it opens " + was.ToString("0.0")); var before = Blocks(out busy, out free);
+                    var fv = new FullView(icon, m); fv.WindowState = System.Windows.Forms.FormWindowState.Normal; fv.Bounds = new System.Drawing.Rectangle(0, 0, 1900, 1000); fv.Show(); Pump(4);
+                    foreach (var pg in new[] { "overview" }.Concat(FullView.PageNames().Select(z => z.Key).Where(z => z != "storage" && z != "overview")))
+                    {
+                        try { fv.TestShow(pg); } catch (Exception e) { Console.WriteLine("  " + pg + ": " + e.GetType().Name + " " + e.Message); }
+                        Pump(1.5); double now = Mb(); var b = Blocks(out busy, out free);
+                        Console.WriteLine(("w" + round + " " + pg).PadRight(16) + now.ToString("0.0").PadLeft(7) + (now - was).ToString("+0.0;-0.0").PadLeft(7) + "   .NET " + (GC.GetTotalMemory(false) / 1048576.0).ToString("0.0") + "   native in use " + busy.ToString("0.0") + ", free inside " + free.ToString("0.0"));
+                        if (now - was > 2) foreach (var q in b.Select(z => { long c; before.TryGetValue(z.Key, out c); return new { z.Key, n = z.Value - c }; }).OrderByDescending(z => z.n * (double)z.Key).Take(7)) Console.WriteLine("        " + (q.n * (double)q.Key / 1048576).ToString("0.00") + " MB: " + q.n + " x " + q.Key);
+                        was = now; before = b;
+                    }
+                    fv.Close(); fv.Dispose(); fv = null; Pump(2); double c1 = Mb(); Blocks(out busy, out free); Compact(); Console.WriteLine("closed " + c1.ToString("0.0") + ", native in use " + busy.ToString("0.0") + ", free inside " + free.ToString("0.0") + ", heaps compacted " + Mb().ToString("0.0"));
+                }
+            Console.Out.Flush(); Environment.Exit(0); return 0;
         }
         [STAThread]
         static int Main(string[] args)
         {
             if (args.Length == 2 && args[0] == "stack") return Deep(int.Parse(args[1]));
+            if (args.Length == 1 && args[0] == "pages") return Pages();
             Cfg.Mode = "pro"; Draw.Init(1f); var m = new Monitor(); m.RefreshInterfaces(); Console.WriteLine("start " + Mb().ToString("0.0"));
             One("nothing", () => { });
             One("Fam (installed fonts)", () => Draw.Fam("Nirmala UI", "Vrinda"));

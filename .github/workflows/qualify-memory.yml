@@ -7,8 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: qualify-memory
-  cancel-in-progress: true
+  group: qualify-memory-${{ github.run_id }}
 jobs:
   runs:
     runs-on: ubuntu-latest
@@ -53,8 +52,8 @@ jobs:
           copy ..\qualify\memory\probe.cs src\zz_probe.cs
           (echo /nologo /target:exe /platform:anycpu /optimize+ /out:probe.exe /main:AdeeboMeter.MemProbe & findstr /v /c:"/target:winexe" obj\build.rsp) > obj\probe.rsp
           %WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe @obj\probe.rsp || exit /b 1
-          for %%k in (2048 1024 512 256) do (probe.exe stack %%k & call echo exit %%^errorlevel%%)
-          probe.exe
+          for %%k in (2048 1024 512) do (probe.exe stack %%k & call echo exit %%^errorlevel%%)
+          probe.exe pages
       - name: Measure
         if: matrix.mode != 'probe'
         env: { PYTHONUTF8: "1" }
