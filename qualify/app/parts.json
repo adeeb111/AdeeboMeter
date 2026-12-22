@@ -1,10 +1,17 @@
 [
  {"part": "fresh", "run": "fresh.py"},
+ {"part": "views", "run": "views.py"},
+ {"part": "quiet-pages", "run": "quiet.py pages"},
+ {"part": "quiet-storage", "run": "quiet.py storage"},
  {"part": "locked", "run": "faults.py locked lateshort latelong"},
  {"part": "held-1.1.9", "run": "faults.py control9free control9"},
  {"part": "ask", "run": "ask.py"},
  {"part": "settings", "run": "settings.py change"},
- {"part": "upgrade-assistants", "run": "upgrade.py assistants"},
- {"part": "upgrade-plain", "run": "upgrade.py plain"},
- {"part": "tour-light", "run": "tour.py light"}
+ {"part": "report", "run": "settings.py report"},
+ {"part": "disk", "run": "faults.py disk"},
+ {"part": "tour-light", "run": "tour.py light"},
+ {"part": "tour-arabic", "run": "tour.py arabic"},
+ {"part": "tour-dark", "run": "tour.py dark"},
+ {"part": "tour-narrow", "run": "tour.py narrow"},
+ {"part": "upgrade-assistants", "run": "upgrade.py assistants"}
 ]
