@@ -12,7 +12,7 @@ def seen(q, h, fz, name):
     check(f'page {name} ({MODE})', 'alive, answers within 5 s, not empty', f'alive {alive}, longest wait {w} ms, one colour {share:.1%}, {colours} colours', ok)
 def nav(h): return [i for i in items(h, ('Button',)) if i[2][2] <= win32gui.GetWindowRect(h)[0] + 240 and i[1]]
 TABS = {'Storage', 'Doctor', 'Running', 'Cable', 'Wi-Fi', 'Live', 'Today', "What's wrong?", 'Internet traffic', "Where's the break?", 'World outages', 'Check a destination', 'Network story', 'PC Care', 'My storage', 'Health', 'GPU', 'Hardware', 'Network Doctor', "What's running", 'Your cable', 'Your Wi-Fi', 'Live capture',
-        'All apps', 'Passport', 'Start-up', 'Overview', 'Connections', 'Privacy', 'Checkup', 'World', 'Toolbox', 'My checks', "What's happened", 'Replay', 'Topics', 'Inside Windows', 'My teams', 'Live scores', 'Fixtures', 'Headlines', 'Stream check', 'World markets', 'Currencies', 'Commodities', 'Line check', 'Casual investor', 'Terminal', 'Flow', 'Now', 'History'}
+        'All apps', 'Passport', 'Start-up', 'Overview', 'Connections', 'Privacy', 'Checkup', 'World', 'Toolbox', 'My checks', "What's happened", 'Replay', 'Topics', 'Inside Windows', 'My teams', 'Live scores', 'Fixtures', 'Headlines', 'Stream check', 'World markets', 'Currencies', 'Commodities', 'Line check', 'Casual investor', 'Terminal', 'Flow', 'Now', 'History', 'Agents', 'Activity', 'Cost', 'Can I run more?', 'Can I run', 'More?'}
 def subs(h):
     l, t, _, _ = win32gui.GetWindowRect(h); l, t = max(l, 0), max(t, 0); return [i for i in items(h, ('Button',)) if i[2][0] > l + 214 and t + 120 < i[2][1] < t + 270 and re.sub(r'[\s\d]+$', '', i[1]) in TABS]
 def tour(q, h, deep=True):

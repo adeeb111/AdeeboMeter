@@ -32,7 +32,7 @@ def quietly(q, label, limit):
     note(label + ': lines in its log', got[:30]); note(label + ': processor % over time', l.v[::3]); check(label + ': the catch-up starts by itself while the PC is in use', f'"catching up" within {limit} s of the start', (first and first[0], f'{t1} s'), first and 'catching up' in first[0])
     check(label + ': the catch-up gets through its checks', 'all but at most 2', (done, soft(), f'{t2} s'), done); check(label + ': the processor stays low meanwhile', 'average under 10 %, never 5 looks (10 s) over 50 %', (round(sum(v) / max(1, len(v)), 1), max(v or [0])), v and sum(v) / len(v) < 10 and not any(min(v[i:i + 5]) > 50 for i in range(len(v) - 4)))
 # what must be on the page to call it ready: names in UI Automation; the break page is painted, so it must differ from its own empty state
-PAGES = [('My PC', 'PC Care', r'^Storage, (Fine|Look|Problem|Checked)'), ('My PC', 'My storage', None), ('My Internet', "Where's the break?", None), ('My Apps', 'All apps', r'^Microsoft Edge$'), ('My Security', 'Overview', r'^Check again$'), ('My Security', 'Checkup', r'^Antivirus - ')]
+PAGES = [('My PC', 'PC Care', r'^Storage, (Fine|Look|Problem|Checked)'), ('My PC', 'My storage', None), ('My PC', 'Health', None), ('My Internet', "Where's the break?", None), ('My Apps', 'All apps', r'^Microsoft Edge$'), ('My Security', 'Overview', r'^Check again$'), ('My Security', 'Checkup', r'^Antivirus - ')]
 BOX, EMPTY = (230, 200, 1890, 985), {}
 def differs(x, y):
     from PIL import ImageChops
@@ -44,7 +44,7 @@ def look(q, label):
     for a, b, rx in PAGES:
         go(h, a, b); time.sleep(.4); n = re.sub(r"[ '?,]", '', f'{label}-{a}-{b}'); x = shot(n + '-at-once', 'jpg'); w = [i[1] for i in items(h) if i[1]]; dump(h, n); time.sleep(5); y = shot(n + '-6s', 'jpg'); p = differs(x, y)
         if b == 'My storage': ok, why = bool(kept()) and 'Stop' not in w, ('a finished walk is kept', kept(), 'a walk is running' if 'Stop' in w else '')
-        elif b.startswith('Where'): e = differs(EMPTY['break'], x); ok, why = e > 1.5, f'{e} % differs from the empty page'
+        elif b in EMPTY: e = differs(EMPTY[b], x); ok, why = e > 1.5, f'{e} % differs from the empty page'
         else: hit = [z for z in w if re.search(rx, z)]; ok, why = bool(hit), hit[:2]
         check(f'{label}: {a} - {b} opens with its result', 'its result about a second after the click, and the same 5 s later (under 6 %)', (why, f'{p} % changed'), ok and p < 6)
 def start():
@@ -57,7 +57,9 @@ def again_and_stop(q, label):
     if ok and a: check('PC Care: the old answers stay while Check again runs', 'no card without an answer', m, len(m) == len(a) and not any(re.search('not checked yet', x, re.I) for x in m)); check('PC Care: and after Stop', 'no card without an answer', (s, z), len(z) == len(a) and not any(re.search('not checked yet', x, re.I) for x in z) if s else SKIP)
     else: check('PC Care: Check again', 'a button and earlier answers', (ok, a), SKIP)
 def pages():
-    me = Person(); q = start(); h = hotkey_open(q.pid)['h']; time.sleep(3); press(h, '^Got it$'); go(h, 'My Internet', "Where's the break?"); time.sleep(1.5); EMPTY['break'] = shot('break-empty', 'jpg'); killall(); q = start(); quietly(q, 'new install', 720); look(q, 'new install'); again_and_stop(q, 'stop'); close(q); killall(); os.startfile(LNK); q = one(); time.sleep(6); look(q, 'right after a restart'); close(q); killall()
+    me = Person(); q = start(); h = hotkey_open(q.pid)['h']; time.sleep(3); press(h, '^Got it$'); 
+    for a, b in (('My Internet', "Where's the break?"), ('My PC', 'Health')): go(h, a, b); time.sleep(1.5); EMPTY[b] = shot('empty-' + b[:6], 'jpg')
+    killall(); q = start(); quietly(q, 'new install', 720); look(q, 'new install'); again_and_stop(q, 'stop'); close(q); killall(); os.startfile(LNK); q = one(); time.sleep(6); look(q, 'right after a restart'); close(q); killall()
     # a day later: Windows' clock 26 hours on, the program closed meanwhile
     subprocess.run(['net', 'stop', 'w32time'], capture_output=True); t0, m0 = time.time(), time.monotonic()
     def clock(v): win32api.SetSystemTime(*(lambda g: (g.tm_year, g.tm_mon, 0, g.tm_mday, g.tm_hour, g.tm_min, g.tm_sec, 0))(time.gmtime(v)))

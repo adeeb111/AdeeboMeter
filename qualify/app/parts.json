@@ -1,3 +1,5 @@
 [
- {"part": "quiet-pages", "run": "quiet.py pages"}
+ {"part": "fresh", "run": "fresh.py"},
+ {"part": "tour-light", "run": "tour.py light"},
+ {"part": "held-1.1.9", "run": "faults.py control9none control9own control9"}
 ]
