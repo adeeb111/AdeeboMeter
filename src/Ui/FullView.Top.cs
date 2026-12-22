@@ -12,6 +12,7 @@ namespace AdeeboMeter
     // window loses focus. Settings is in the ⋯ menu (and at the foot of the side bar).
     sealed partial class FullView
     {
+        PillButton askBtn;   /* the top bar's Ask (pilot branch) */
         void PlaceTop()
         {
             if (header == null || backBtn == null) return;
@@ -32,7 +33,10 @@ namespace AdeeboMeter
             viewBtn.Location = new Point(p[5], my(viewBtn));
             if (rs) { restartBtn.Visible = p[7] >= 0; if (p[7] >= 0) restartBtn.Location = new Point(p[7], my(restartBtn)); }
             headSearch.Visible = p[9] > 0;   /* the one search, in both layouts (the side bar's own box is gone); Ctrl+K opens it too */
-            if (p[9] > 0) { headSearch.Size = new Size(p[9], Sc(36)); headSearch.Location = new Point(p[8], (header.Height - headSearch.Height) / 2); }   /* bug-hunt ML-78: a usable box down to 140 px; narrower, the icon alone */
+            if (p[9] > 0) { headSearch.Size = new Size(p[9], Sc(36)); headSearch.Location = new Point(p[8], (header.Height - headSearch.Height) / 2); }
+            /* the Ask button takes its room from the search box's right end - only while Ask is on and the box stays usable */
+            bool ask = askBtn != null && Cfg.AskOn && p[9] > 0 && p[9] - askBtn.Width - Sc(8) >= Sc(40);   /* Ask keeps its place: the search box gives way, down to its icon alone */
+            if (askBtn != null) { askBtn.Visible = ask; if (ask) { headSearch.Width = p[9] - askBtn.Width - Sc(8); askBtn.Location = new Point(headSearch.Right + Sc(8), (header.Height - askBtn.Height) / 2); } }   /* bug-hunt ML-78: a usable box down to 140 px; narrower, the icon alone */
             header.Invalidate();
         }
         internal static int LogoEnd() { return Sc(18) + Sc(40) + (int)Math.Ceiling(Draw.Measure("AdeeboMeter", Draw.fBig, 0).Width) + Sc(16); }

@@ -94,6 +94,7 @@ const ready = (async () => {
   view = chatView({
     chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(ab.bot as any), docs: async () => [],
     storageKey: 'adeeboask.chat', keep: 'local', empty: greet.outerHTML,
+    mode: () => shell?.mode?.() ?? 'auto',   /* MindBot's mode picker (Auto, Chat, Do), as on its own page */
     onBusy: hooks.onBusy,
     afterTurn: t => {
       hooks.afterTurn(t); tell({ t: 'turn' });

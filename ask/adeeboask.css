@@ -4,3 +4,6 @@
 .tool.sure span { color: var(--accent); font-weight: 600; }
 /* the scroll bars follow the page's colours (the browser's own are dark grey on a light page) */
 :root { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+
+/* MindBot's modes: Connect asks connected apps - Ask has none, so it is left out */
+#ask-modes [data-mode="connect"] { display: none; }

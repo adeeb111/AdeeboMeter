@@ -140,6 +140,7 @@ namespace AdeeboMeter
             gearBtn = new IconButton("settings", "Settings"); gearBtn.Click += delegate { tab = tab == "settings" ? lastPage : "settings"; ShowTab(); };
             dotsBtn = new IconButton("more", "More: phone, language, layout, points, About"); dotsBtn.Click += delegate { TopMenu(); };
             headSearch = new SearchPill(); headSearch.Click += delegate { OpenPalette(); };
+            askBtn = new PillButton("Ask", PillButton.K.Primary); askBtn.Click += delegate { AskWindow.Show(M); }; header.Controls.Add(askBtn);   /* 21 Dec (Adeeb: "where is the ask button"): beside the search, while Ask is on */
             header.Controls.Add(themeSw); header.Controls.Add(viewBtn); header.Controls.Add(headSearch); header.Controls.Add(gearBtn); header.Controls.Add(dotsBtn); header.Controls.Add(backBtn);
             MakeLangButton();   /* the language button beside VIEW, and Restart when a switch needs one (21 Nov) */
             EventHandler place = delegate { PlaceTop(); };
@@ -460,7 +461,7 @@ namespace AdeeboMeter
             PlaceTop();
             var l = new List<KeyValuePair<string, Rectangle>> { new KeyValuePair<string, Rectangle>("logo", new Rectangle(0, 0, LogoEnd() - Sc(16), header.Height)) };
             Action<string, Control> add = (n, c) => { if (c != null && c.Visible) l.Add(new KeyValuePair<string, Rectangle>(n, c.Bounds)); };
-            add("view", viewBtn); add("restart", restartShown ? restartBtn : null); add("search", headSearch); add("language", langBtn); add("theme", themeSw); add("menu", dotsBtn); add("back", backBtn);
+            add("view", viewBtn); add("restart", restartShown ? restartBtn : null); add("search", headSearch); add("ask", askBtn); add("language", langBtn); add("theme", themeSw); add("menu", dotsBtn); add("back", backBtn);
             for (int i = 0; i < l.Count; i++)
             {
                 if (l[i].Value.Right > header.Width) return l[i].Key + " runs off the right edge";
