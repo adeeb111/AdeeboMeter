@@ -468,12 +468,14 @@ namespace AdeeboMeter
             bool h = hover == key;
             if (filled) Theme.Fill(g, r, 10 * S, h ? ControlPaint.Dark(bg, 0.08f) : bg);
             else if (h) Theme.Fill(g, r, 10 * S, Theme.Soft);
-            TextRenderer.DrawText(g, L.T(label), filled ? fBtn : fBody,   /* 19 Dec (T29-1): in your language */ Rectangle.Round(r), fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, L.T(label), filled ? fBtn : fBody,   /* 19 Dec (T29-1): in your language */ Rectangle.Round(r), fg, Dir(L.T(label)) | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
+        // 22 Dec: an Arabic sentence is drawn right to left (its full stop stood on the wrong side, and "Windows" in the wrong place)
+        static TextFormatFlags Dir(string t) { return L.RunsRtl(t) ? TextFormatFlags.RightToLeft : 0; }
         static void Center(Graphics g, string s, Font f, Color c, float y, float w)
         {
             int m = (int)(w * 0.08f);   /* a margin each side: long lines wrap inside the card, never against its edge */
-            TextRenderer.DrawText(g, L.T(s), f, new Rectangle(m, (int)y, (int)w - 2 * m, (int)(f.Height * 3)), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, L.T(s), f, new Rectangle(m, (int)y, (int)w - 2 * m, (int)(f.Height * 3)), c, Dir(L.T(s)) | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -510,18 +512,18 @@ namespace AdeeboMeter
                 float bx = 58 * S;
                 for (int i = 0; i < 3; i++)
                 {
-                    using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, bx, y + 5 * S, 9 * S, 9 * S);
+                    using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, L.IsRtl ? W - bx - 9 * S : bx, y + 5 * S, 9 * S, 9 * S);
                     // 22 Dec: a line longer than the window ran out of its right edge ("...from the net"): it gets just small enough to fit
-                    string line = L.T(lines[i]); int lx = (int)(bx + 22 * S), room = (int)(W - 20 * S) - lx;
-                    int wide = TextRenderer.MeasureText(g, line, fBody, new Size(9999, 99), TextFormatFlags.NoPadding).Width;
-                    if (wide <= room) TextRenderer.DrawText(g, line, fBody, new Point(lx, (int)y), Theme.Sub, TextFormatFlags.NoPadding);
-                    else using (var f = new Font(fBody.FontFamily, Math.Max(9 * S, fBody.Size * room / wide * 0.985f), fBody.Style, fBody.Unit)) TextRenderer.DrawText(g, line, f, new Rectangle(lx, (int)y, room, (int)(26 * S)), Theme.Sub, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                    string line = L.T(lines[i]); var side = L.IsRtl ? Dir(line) | TextFormatFlags.Right : 0; int lx = (int)(bx + 22 * S), room = (int)(W - 20 * S) - lx;
+                    int tx = L.IsRtl ? (int)W - lx - room : lx; int wide = TextRenderer.MeasureText(g, line, fBody, new Size(9999, 99), TextFormatFlags.NoPadding).Width;
+                    if (wide <= room) TextRenderer.DrawText(g, line, fBody, new Rectangle(tx, (int)y, room, (int)(26 * S)), Theme.Sub, side | TextFormatFlags.NoPadding);
+                    else using (var f = new Font(fBody.FontFamily, Math.Max(9 * S, fBody.Size * room / wide * 0.985f), fBody.Style, fBody.Unit)) TextRenderer.DrawText(g, line, f, new Rectangle(tx, (int)y, room, (int)(26 * S)), Theme.Sub, side | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
                     y += 28 * S;
                 }
                 y += 14 * S;
                 // Start with Windows - a switch
-                var sw = new RectangleF(W - 58 * S - 42 * S, y, 42 * S, 24 * S); Hot("auto", new RectangleF(bx, y - 4 * S, W - 2 * bx, 32 * S));
-                TextRenderer.DrawText(g, L.T("Start with Windows"), fBody, new Point((int)bx, (int)(y + 2 * S)), Theme.Ink, TextFormatFlags.NoPadding);
+                var sw = new RectangleF(L.IsRtl ? bx : W - 58 * S - 42 * S, y, 42 * S, 24 * S); Hot("auto", new RectangleF(bx, y - 4 * S, W - 2 * bx, 32 * S));
+                TextRenderer.DrawText(g, L.T("Start with Windows"), fBody, new Rectangle((int)bx, (int)(y + 2 * S), (int)(W - 2 * bx), (int)(26 * S)), Theme.Ink, (L.IsRtl ? Dir(L.T("Start with Windows")) | TextFormatFlags.Right : 0) | TextFormatFlags.NoPadding);
                 Theme.Fill(g, sw, 12 * S, autoStart ? Theme.Green : Theme.Rail);
                 using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, autoStart ? sw.Right - 21 * S : sw.X + 3 * S, sw.Y + 3 * S, 18 * S, 18 * S);
                 y += 52 * S;
@@ -554,7 +556,7 @@ namespace AdeeboMeter
             else if (st == St.Error)
             {
                 Center(g, "That didn't work.", fTag, Theme.Red, y, W); y += fTag.Height + 18 * S;
-                TextRenderer.DrawText(g, err, fBody, new Rectangle((int)(50 * S), (int)y, (int)(W - 100 * S), (int)(120 * S)), Theme.Sub, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
+                TextRenderer.DrawText(g, err, fBody, new Rectangle((int)(50 * S), (int)y, (int)(W - 100 * S), (int)(120 * S)), Theme.Sub, Dir(err) | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
                 Btn(g, "main", new RectangleF(58 * S, H - 86 * S, W - 116 * S, 46 * S), "Close", Theme.Blue, Color.White, true);
             }
             else if (st == St.AskRemove)

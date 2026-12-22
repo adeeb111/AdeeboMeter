@@ -392,12 +392,26 @@ namespace AdeeboMeter
         {
             int epoch = Days.Epoch; var from = NotBefore; DateTime none; if (from == DateTime.MaxValue || !Mark(IdsFile, out none) || !Mark(PosFile, out none)) return;   /* a file in use: the next run, or everything would be counted again */
             var pos = Store.Read(PosFile, 6000).Where(r => r.Length >= 6).GroupBy(r => r[0], StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-            var ids = new Ids(Store.Read(IdsFile, Ids.Max));
+            var ids = new Ids(Store.Read(IdsFile, Ids.Max)); var got = new List<Tuple<string, DateTime, double[]>>();
             ReadIn(Environment.ExpandEnvironmentVariables(@"%USERPROFILE%\.claude\projects"), Environment.ExpandEnvironmentVariables(@"%USERPROFILE%\.codex\sessions"), pos, ids, from,
-                () => Days.Epoch != epoch || !On, (agent, day, t) => Days.Add(agent, 0, 0, t[0], t[1], t[2], day));
+                () => Days.Epoch != epoch || !On, (agent, day, t) => got.Add(Tuple.Create(agent, day.Date, new[] { 0, 0, t[0], t[1], t[2] })));
+            Finish(epoch, got, pos, ids);
+        }
+        // 22 Dec: the counts, the places reached and the ids go in together or not at all - the history deleted meanwhile, counting turned
+        // off, or a past day's file in use: nothing is written, and what is still wanted is read again
+        static readonly object gate = new object();
+        internal static void Settle() { lock (gate) { } }   /* the deletion waits here for a write under way, then deletes it too */
+        internal static bool Finish(int epoch, List<Tuple<string, DateTime, double[]>> got, Dictionary<string, string[]> pos, Ids ids)
+        {
+            lock (gate)
+            {
+            if (Days.Epoch != epoch || !Cfg.History || Cfg.Paused) return false;
+            if (!Days.AddPast(got.Where(x => x.Item2 < DateTime.Today).ToList(), epoch)) return false;
+            Days.AddToday(got.Where(x => x.Item2 >= DateTime.Today).ToList(), epoch);
             if (ids.Changed) Store.Write(IdsFile, ids.Rows());
             Store.Write(PosFile, pos.Values.Where(r => { DateTime d; return !DateTime.TryParseExact(r[2], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || d >= DateTime.Today.AddDays(-7); }).OrderByDescending(r => r[2], StringComparer.Ordinal).Take(5000));
-            if (Days.Epoch == epoch) Days.Save();
+            Days.Save(); return true;
+            }
         }
         static string[] Row(string file, long at, double pin, double pout, double pc) { return new[] { file, at.ToString(CultureInfo.InvariantCulture), DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), pin.ToString("0", CultureInfo.InvariantCulture), pout.ToString("0", CultureInfo.InvariantCulture), pc.ToString("0", CultureInfo.InvariantCulture) }; }
         // the reading itself (the self-test gives it folders of its own). stop: the history was deleted or counting went off meanwhile -

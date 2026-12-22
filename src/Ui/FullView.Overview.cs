@@ -309,6 +309,7 @@ namespace AdeeboMeter
             if (double.IsNaN(mem)) return false; if (lv == 1 || lv == 2) return f != null && f.K == Situation.Kind.Memory;
             return mem >= 85 && (double.IsNaN(cpu) || mem >= cpu);
         }
+        internal static bool NothingAnswers(Situation.Result sit) { return sit != null && sit.Top != null && Situation.IsDead(sit.Top.K); }
         // Home's live part: the four tiles and the connection line (drawn by the page, and alone by its live spot)
         void PaintOvNow(Graphics g, float ix, float ty, float iw, int cols, float tw, float th, float ny)
         {
@@ -333,7 +334,7 @@ namespace AdeeboMeter
                 // in plain words, under the number; the engineer's numbers stay with Settings › Extra numbers for engineers
                 Func<int, string, string, string, string> plain = (lv, ok, warn, bad) => lv == 0 ? L.T(ok) : lv == 1 ? L.T(warn) : lv == 2 ? L.T(bad) : "";
                 bool gwOff = Cfg.GwSec == 0, netOff = Cfg.NetSec == 0; Func<bool, string> none = off => off ? L.T("off") : L.T("not yet");   /* 22 Dec (R119 Mika): a check that is off says so, and shows no older number */
-                if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; } if (M.OfflineNow || M.NoWayNow) { gw = net = dns = double.NaN; }
+                if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; } if (M.OfflineNow || M.NoWayNow) { gw = net = dns = double.NaN; } if (NothingAnswers(M.Sit)) net = double.NaN;   /* 22 Dec (outside test): "nothing online answers" above a green 16 ms - the last good answers' middle */
                 bool dnsBad; lock (M.L) dnsBad = !netOff && M.DnsFailedLast;
                 bool gwQuiet = !gwOff && double.IsNaN(gw) && M.Sit != null && M.Sit.RouterQuiet;   /* 22 Dec (outside test): a router that never answers ping is not measured, not red */
                 int lvGw = gwOff || gwQuiet || M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = dnsBad ? 2 : double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;

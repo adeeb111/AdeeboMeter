@@ -66,6 +66,7 @@ namespace AdeeboMeter
                 else if (at == 0) { key = "pc.busy"; if (s.Cpu >= 70) v = s.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%"; }
                 else if (at == 1) key = s.Offline || s.PathMain != null && s.PathMain.Length > 1 && (s.PathMain[1] ?? "").IndexOf("not connected", StringComparison.OrdinalIgnoreCase) >= 0 || s.Headline.IndexOf("not connected to any network", StringComparison.OrdinalIgnoreCase) >= 0 ? "net.none" : lv >= 2 ? "gw.down" : "wifi.drops";
                 else if (at == 3) { key = "dns.slow"; if (s.DnsMs > 0) v = s.DnsMs.ToString("0", CultureInfo.CurrentCulture) + " ms"; }
+                else if (s.OwnTraffic) return "";   /* 22 Dec (outside test): this PC's own download or upload fills the line - "your provider is being slow" blamed the wrong one */
                 else key = at == 4 ? "inet.slow" : lv >= 2 ? "isp.down" : "inet.slow";   /* bug-hunt L-299: the far end (the site's side) is never the provider's fault in words */
             }
             if (!Lines.Speaks(kind)) return "";

@@ -479,7 +479,7 @@ namespace AdeeboMeter
             /* 28 Nov: Home's line, in the app's language - each piece a whole phrase with {0} where the number goes */
             Func<string, string, string> f1 = (t, a) => L.T(t).Replace("{0} ms", L.Iso(a + " ms")).Replace("{0}", L.Iso(a));   /* 22 Dec: "19 ms" and "5:42 AM" stay one piece each in Arabic */
             if (now != null) return f1("Stormy: the internet has been out since {0}.", now.From.ToString(now.From.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture));
-            if (double.IsNaN(net) || m.OfflineNow || m.NoWayNow) return "";   /* 22 Dec (outside test): not connected - "3 ms to the internet" was the last good answer */
+            if (double.IsNaN(net) || m.OfflineNow || m.NoWayNow || m.Sit != null && m.Sit.Top != null && Situation.IsDead(m.Sit.Top.K)) return "";   /* 22 Dec (outside test): not connected - "3 ms to the internet" was the last good answer */
             string last = today.Count == 0 ? "" : today[0].From.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
             string drops = today.Count == 0 ? NoDrops() : today.Count == 1 ? f1("1 drop today (last at {0})", last) : L.T("{0} drops today (last at {1})").Replace("{0}", today.Count.ToString(CultureInfo.CurrentCulture)).Replace("{1}", L.Iso(last));
             string word = today.Count >= 3 || net > 150 || jit > 40 ? "Stormy" : today.Count > 0 || net > 60 || jit > 15 ? "Choppy" : "Calm";

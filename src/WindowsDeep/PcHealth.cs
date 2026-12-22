@@ -363,7 +363,12 @@ namespace AdeeboMeter
             }
             catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   /* PC-066 */
                 rows.Add(R(3, "Disk health", denied ? "Windows keeps this to admins here" : "Windows' storage service didn't answer (" + Draw.Trunc(e.Message, 40) + ") - try again in a minute", "", "u")); }
-            string sys = ""; try { sys = Path.GetPathRoot(Environment.SystemDirectory) ?? ""; } catch (ArgumentException) { }
+            rows.AddRange(SpaceRows()); return rows;
+        }
+        // 22 Dec: free space, read now - a kept drive check gets these in place of its own ("0.9 GB free" was said two minutes after the file was gone)
+        internal static List<string[]> SpaceRows()
+        {
+            var rows = new List<string[]>(); string sys = ""; try { sys = Path.GetPathRoot(Environment.SystemDirectory) ?? ""; } catch (ArgumentException) { }
             foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady && !Storage.CloudDrive(x)))
             {
                 double free = d.AvailableFreeSpace, size = d.TotalSize; if (size <= 0) continue; string trend = SpaceTrend(d.Name);
