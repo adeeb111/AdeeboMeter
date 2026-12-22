@@ -26,3 +26,7 @@ HELD += [None] * 7 + [
  ("raw", [S("loss", {"loss": 0.30}), S("noinet", {"block": "beyond"}, "nonet", settle=30), H("idle", "pc"), H("idle", "all")]),
  ("answering", [H("backup", "pc"), H("web", "all"), H("onecore", "net")]),
 ]
+# 44-45 on the candidate and 33 on the build before it: is an outage called a DNS fault, and does it take packet loss just before it? And the busy line, alone.
+_out = S("noinet", {"block": "beyond"}, "nonet", settle=30); _loss = S("loss", {"loss": 0.30})
+HELD += [("raw", [_out, _loss, _out]), ("raw", [S("bigload", {"rate": 20, "queue": 400}, prog="powershell"), _out])]
+HELD[33 - 20] = ("raw", [_loss, _out])
