@@ -552,7 +552,7 @@ namespace AdeeboMeter
                     float bx = ix + i * (bw + 10 * S), top = iy + 18 * S, colH = chartH - 34 * S, bh = (float)(per[i].Item2 / most) * colH;
                     Theme.Fill(g, new RectangleF(bx, top, bw, colH), 4 * S, Theme.Track);
                     if (per[i].Item2 > 0) Theme.Fill(g, new RectangleF(bx, top + colH - Math.Max(3 * S, bh), bw, Math.Max(3 * S, bh)), 4 * S, i == 6 ? AiBar : AiBar2);
-                    string dn = per[i].Item1.ToString("ddd", CultureInfo.CurrentCulture); var ds = g.MeasureString(dn, Draw.fSmall); Txt(g, dn, Draw.fSmall, muted, bx + (bw - ds.Width) / 2, top + colH + 2 * S);
+                    string dn = per[i].Item1.ToString(Draw.Loc("ddd"), CultureInfo.CurrentCulture); var ds = g.MeasureString(dn, Draw.fSmall); Txt(g, dn, Draw.fSmall, muted, bx + (bw - ds.Width) / 2, top + colH + 2 * S);
                     if (per[i].Item2 > 0) { string hv = per[i].Item2.ToString(per[i].Item2 < 10 ? "0.#" : "0", CultureInfo.CurrentCulture) + "h"; var hs = g.MeasureString(hv, Draw.fSmall); Txt(g, hv, Draw.fSmall, muted, bx + (bw - hs.Width) / 2, top + colH - Math.Max(3 * S, bh) - 17 * S); }
                 }
             return c.Bottom;
@@ -578,7 +578,7 @@ namespace AdeeboMeter
                 foreach (var it in items)
                 {
                     Ico(g, it.Item2, new RectangleF(ix, iy + 2 * S, 14 * S, 14 * S), Theme.LvText(it.Item4));
-                    string when = it.Item1.ToString(it.Item1.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture); var wsz = g.MeasureString(when, Draw.fSmall);
+                    string when = it.Item1.ToString(Draw.Loc(it.Item1.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture); var wsz = g.MeasureString(when, Draw.fSmall);
                     Txt(g, it.Item3, Draw.fBody, tb, new RectangleF(ix + 22 * S, iy, iw - 30 * S - wsz.Width, 20 * S), nowrap);
                     Txt(g, when, Draw.fSmall, muted, ix + iw - wsz.Width, iy + 2 * S);
                     iy += 24 * S;
