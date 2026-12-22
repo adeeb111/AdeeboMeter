@@ -35,6 +35,9 @@ namespace AdeeboMeter
                     if (Ledger.OpenNow() != null) bad.Add("10 quiet minutes close the incident");
                     var d = Ledger.Record(DateTime.Now, "gw", 2, "Router quiet", "", true);
                     if (d.Inc == a.Inc || d.Inc == 0) bad.Add("a problem after the close opens a new incident");
+                    Ledger.ResetForTest(); var t1 = DateTime.Now; var small = Ledger.Record(t1.AddMinutes(-8), "wifi", 1, "Weak Wi-Fi", "", true); Ledger.Record(t1.AddMinutes(-3), "dns", 2, "Names stopped", "", true); Ledger.Record(t1.AddMinutes(-1), "dns", 0, "Names work again", "", true);
+                    DateTime t0; double len; Ledger.Trouble(Ledger.OpenNow(), Ledger.Recent(1), out t0, out len);
+                    if (Math.Abs((t0 - t1.AddMinutes(-3)).TotalSeconds) > 2 || Math.Abs(len - 2) > 0.1) bad.Add("a 2-minute outage after a small problem reads as " + len.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " min");
                     // the internet down: major only once it lasted 2 minutes
                     Ledger.ResetForTest();
                     var down = Ledger.Record(DateTime.Now, "inet", 2, "The internet went quiet", "", true);

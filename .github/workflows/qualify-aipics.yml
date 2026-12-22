@@ -25,7 +25,7 @@ jobs:
         shell: pwsh
         env:
           ADEEBOMETER_AIPICS: ${{ github.workspace }}\pics
-          ADEEBOMETER_SELFTEST_ONLY: "assistants: a giant|r119 keep|r119 term|r119 kept|r119 counts|AI tokens|ledger|Ledger|r119 tools|kept pages|r119 pages|GPU|gpu|r119 rank|languages|QA 21 Dec round 5|My Internet|my internet|data by app|r119 engine|r119 agents|diagnosis 21 Dec|ai plans|ai agents|ai engine|my apps 21 Dec|Windows support dates|soft run|r119 last|quiet|disk latency|Disk latency|trust|My storage|drive check"
+          ADEEBOMETER_SELFTEST_ONLY: "assistants: a giant|r119 keep|r119 term|r119 kept|r119 counts|AI tokens|ledger|Ledger|r119 tools|kept pages|r119 pages|GPU|gpu|r119 rank|languages|QA 21 Dec round 5|My Internet|my internet|data by app|r119 engine|r119 agents|diagnosis 21 Dec|ai plans|ai agents|ai engine|my apps 21 Dec|Windows support dates|soft run|r119 last|quiet|disk latency|Disk latency|trust|My storage|drive check|history 20 Dec"
         run: |
           $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
           Get-Content AdeeboMeter-selftest.txt

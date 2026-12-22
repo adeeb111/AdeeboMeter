@@ -172,10 +172,11 @@ namespace AdeeboMeter
         {
             Func<DateTime, string> S = t => t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             var incs = Ledger.Incidents(from).Where(i => i.Start < to).OrderByDescending(i => i.Major).ThenByDescending(i => i.Count).ToList();
+            var evs = incs.Count > 0 ? Ledger.Events(incs.Min(i => i.Start).AddMinutes(-1)) : new List<Ledger.E>();
             var shown = incs.Take(3).Select(i =>
             {
-                var c = Proof.Correlate(i);
-                return (object)new Dictionary<string, object> { { "id", (double)i.Id }, { "start", S(i.Start) }, { "minutes", Math.Round((i.Last - i.Start).TotalMinutes, 1) }, { "major", i.Major }, { "title", i.Title }, { "probable", c["probable"] }, { "moved_most", c["moved_most"] }, { "programs_busiest_then", ((List<object>)c["programs_busiest_then"]).Take(3).ToList() }, { "agents_then", c["agents_then"] }, { "fix_tried", i.Fix }, { "after_the_fix", i.Outcome } };
+                var c = Proof.Correlate(i); DateTime t0; double len; Ledger.Trouble(i, evs, out t0, out len);
+                return (object)new Dictionary<string, object> { { "id", (double)i.Id }, { "start", S(t0) }, { "minutes", Math.Round(len, 1) }, { "major", i.Major }, { "title", i.Title }, { "probable", c["probable"] }, { "moved_most", c["moved_most"] }, { "programs_busiest_then", ((List<object>)c["programs_busiest_then"]).Take(3).ToList() }, { "agents_then", c["agents_then"] }, { "fix_tried", i.Fix }, { "after_the_fix", i.Outcome } };
             }).ToList();
             // a short window also needs what changed in the day before it
             var chFrom = (to - from).TotalHours <= 12 ? from.AddHours(-24) : from; var ch = Ledger.Changes(chFrom, to).OrderByDescending(e => e.T).ToList();
