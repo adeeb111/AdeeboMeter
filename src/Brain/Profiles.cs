@@ -94,7 +94,7 @@ namespace AdeeboMeter
                     if (last != null && last[3] == "healthy" && p.Health != "healthy") said.Add(SayMajor("Disk health turned " + p.Health + ": " + p.Name + " - back up what matters on it"));
                 }
             }
-            var cut = DateTime.Today.AddYears(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); t.RemoveAll(r => string.CompareOrdinal(r[0], cut) < 0);
+            var cut = ClockGuard.Cut(DateTime.Today.AddYears(-1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); t.RemoveAll(r => string.CompareOrdinal(r[0], cut) < 0);
             if (write && !Testing) { Store.Write(ListFile, keep); Store.Write("parts-trend.txt", t); }
             return said;
         }
@@ -200,21 +200,36 @@ namespace AdeeboMeter
         // the night after: yesterday's lines (and any missed days of the last 30)
         public static void Roll()
         {
-            var st = Store.Read("passport-state.txt"); DateTime last = DateTime.Today.AddDays(-31); DateTime t0;
-            if (st.Count > 0 && st[0].Length > 0 && DateTime.TryParseExact(st[0][0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t0) && t0 > last) last = t0;
+            if (!ClockGuard.Good) return;
+            foreach (var f in Files()) Merge(f, null);   /* 21 Dec (Tomas 1): a file the 1.1.9 test builds filled with the same days again and again */
+            DateTime last = DateTime.Today.AddDays(-31), mark = Store.DayMark("passport-state.txt"); if (mark > last) last = mark;
             for (var d = last.AddDays(1); d < DateTime.Today; d = d.AddDays(1))
             {
                 var lines = DayLines(d, History.Load(d));
-                if (lines.Count > 0) try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(d.Year), string.Join("\r\n", lines) + "\r\n"); } catch (IOException e) { Program.Log("passport: " + e.Message); return; }
-                Store.Write("passport-state.txt", new[] { new[] { d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) } });
+                if (lines.Count > 0) try { Directory.CreateDirectory(Ledger.Dir); Merge(FileOf(d.Year), lines); } catch (IOException e) { Program.Log("passport: " + e.Message); return; }
+                Store.SetDayMark("passport-state.txt", d);
             }
-            try { foreach (var f in Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "passport-????.csv") : new string[0]) { int y; if (int.TryParse(Path.GetFileName(f).Substring(9, 4), out y) && y < DateTime.Today.Year - 1) File.Delete(f); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { foreach (var f in Files()) { int y; if (int.TryParse(Path.GetFileName(f).Substring(9, 4), out y) && y < DateTime.Today.Year - 1) File.Delete(f); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        static string[] Files() { return Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "passport-????.csv") : new string[0]; }
+        // one line a day and network, whatever the file or a second run brings: the last one written stays, in its first place
+        internal static List<string> OnePerDay(IEnumerable<string> lines)
+        {
+            var at = new Dictionary<string, int>(StringComparer.Ordinal); var r = new List<string>();
+            foreach (var s in lines) { var c = s.Split(','); string key = c.Length >= 2 ? c[0] + "," + c[1] : s; int i; if (at.TryGetValue(key, out i)) r[i] = s; else { at[key] = r.Count; r.Add(s); } }
+            return r;
+        }
+        internal static void Merge(string f, List<string> add)
+        {
+            var had = File.Exists(f) ? File.ReadAllLines(f) : new string[0]; var now = OnePerDay(had.Concat(add ?? new List<string>()));
+            if (now.SequenceEqual(had)) return;
+            string tmp = Program.TmpFor(f); Program.WriteFlushed(tmp, now, null); Program.ReplaceFile(tmp, f);
         }
         // a month per network: the days' lines added up (minutes weigh each day's middle)
         public static List<Dictionary<string, object>> Months(int months)
         {
             var from = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-(months - 1)); var rows = new List<string[]>();
-            for (int y = from.Year; y <= DateTime.Today.Year; y++) { var f = FileOf(y); if (File.Exists(f)) try { rows.AddRange(File.ReadAllLines(f).Select(s => s.Split(',')).Where(c => { DateTime dd; return c.Length >= 9 && DateTime.TryParseExact(c[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dd) && dd >= from; })); }   /* a line without a whole date is skipped, never a crash */ catch (IOException) { } }
+            for (int y = from.Year; y <= DateTime.Today.Year; y++) { var f = FileOf(y); if (File.Exists(f)) try { rows.AddRange(OnePerDay(File.ReadAllLines(f)).Select(s => s.Split(',')).Where(c => { DateTime dd; return c.Length >= 9 && DateTime.TryParseExact(c[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dd) && dd >= from && dd <= DateTime.Today.AddDays(1); })); }   /* a line without a whole date is skipped, never a crash */ catch (IOException) { } }
             Func<string, double> P = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; };
             var res = new List<Dictionary<string, object>>();
             foreach (var g in rows.GroupBy(c => c[0].Substring(0, 7) + "|" + c[1]).OrderByDescending(g => g.Key, StringComparer.Ordinal))
@@ -384,6 +399,7 @@ namespace AdeeboMeter
         {
             try
             {
+                if (!ClockGuard.Good) return;
                 int cut = DateTime.Today.Year * 12 + DateTime.Today.Month - 12;   /* month numbers: a file named 9999-12 is no overflow */
                 foreach (var f in Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "apps-????-??.csv") : new string[0]) { DateTime m; if (DateTime.TryParseExact(Path.GetFileName(f).Substring(5, 7), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out m) && m.Year * 12 + m.Month + 1 <= cut) File.Delete(f); }
             }
@@ -405,6 +421,13 @@ namespace AdeeboMeter
             all.Add(new[] { id, DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), who, text });
             if (all.Count > 500) all.RemoveRange(0, all.Count - 500);
             Store.Write("incident-notes.txt", all); return "";
+        }
+        // 21 Dec (Tomas 7): a note follows its incident to the new number
+        internal static void Renumber(Func<long, DateTime, long> newId)
+        {
+            var all = Store.Read("incident-notes.txt"); bool any = false;
+            foreach (var r in all) { long id; DateTime t; if (r.Length < 4 || !long.TryParse(r[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out id) || !DateTime.TryParseExact(r[1], "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue; long n = newId(id, t.AddMinutes(1)); if (n != id) { r[0] = n.ToString(CultureInfo.InvariantCulture); any = true; } }
+            if (any) Store.Write("incident-notes.txt", all);
         }
     }
 

@@ -115,7 +115,7 @@ namespace AdeeboMeter
             {
                 string f = SnapFile(DateTime.Today); if (File.Exists(f)) return;
                 Directory.CreateDirectory(Dir); SafeFile.WriteText(f, string.Join("\n", Snapshot()));
-                foreach (var old in new DirectoryInfo(Dir).GetFiles("snap-*.txt").Where(x => x.LastWriteTime < DateTime.Now.AddDays(-30))) old.Delete();
+                foreach (var old in new DirectoryInfo(Dir).GetFiles("snap-*.txt").Where(x => x.LastWriteTime < ClockGuard.Cut(DateTime.Now.AddDays(-30)))) old.Delete();
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("doctor snapshot: " + e.Message); }
         }

@@ -197,6 +197,18 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); }   /* L-322 */
         }
+        // 21 Dec (Tomas 1): a file that holds one date ("done up to"). Read skips a line of one column, so these were never read back
+        // and 30 days were done again at every start. MinValue: none, unreadable, or dated ahead of today (a clock that was wrong).
+        public static DateTime DayMark(string name)
+        {
+            try
+            {
+                string f = PathOf(name); if (!File.Exists(f)) return DateTime.MinValue; string l; DateTime d; using (var rd = new StreamReader(f)) l = rd.ReadLine();
+                return DateTime.TryParseExact((l ?? "").Split('\t')[0].Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) && d <= DateTime.Today ? d : DateTime.MinValue;
+            }
+            catch (IOException e) { Program.Log("store " + name + ": " + e.Message); return DateTime.MinValue; } catch (UnauthorizedAccessException e) { Program.Log("store " + name + ": " + e.Message); return DateTime.MinValue; }
+        }
+        public static void SetDayMark(string name, DateTime d) { Write(name, new[] { new[] { d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) } }); }
         public static double D(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
         public static string S(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
     }
@@ -244,7 +256,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (rows == null) return; saved = DateTime.UtcNow;
-                string cut = DateTime.Today.AddDays(-400).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                string cut = ClockGuard.Cut(DateTime.Today.AddDays(-400)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 rows.RemoveAll(x => string.CompareOrdinal(x.Day, cut) < 0);
                 copy = rows.Select(x => new[] { x.Day, x.Key, x.Label, Store.S(x.Down), Store.S(x.Up) }).ToList(); seq = ++saveSeq;
             }

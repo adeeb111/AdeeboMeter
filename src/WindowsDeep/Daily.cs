@@ -101,7 +101,7 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; }
             }
-            var cut = DateTime.Today.AddDays(-60).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var cut = ClockGuard.Cut(DateTime.Today.AddDays(-60)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             keep.RemoveAll(r => string.CompareOrdinal(r[0] == "said" ? r[2] : r[0], cut) < 0);
             Store.Write("daily-disk.txt", keep);
             Note("drives", rows);

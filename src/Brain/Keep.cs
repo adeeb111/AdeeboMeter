@@ -55,6 +55,7 @@ namespace AdeeboMeter
         // every night: the keep times, then the size limit; says what it took away (the self-test reads it)
         public static List<string> Nightly()
         {
+            if (!ClockGuard.Good) return new List<string>();   /* 21 Dec (Tomas 3): nothing goes by age on a clock that can't be trusted */
             var said = new List<string>(); var thisMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             Func<int, DateTime> cutOf = months => thisMonth.AddMonths(-(Math.Max(1, months) - 1));   /* 6 months: this month and the 5 before */
             foreach (var f in Monthly(RecordFiles, false)) if (f.Item2 < cutOf(Cfg.KeepRecords)) Del(f.Item1, said);

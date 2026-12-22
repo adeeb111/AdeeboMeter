@@ -748,7 +748,7 @@ namespace AdeeboMeter
                 DateTime d; if (stem == null || stem.Length < 14 || !DateTime.TryParseExact(stem.Substring(6), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
                 try
                 {
-                    if (d < DateTime.Today.AddDays(-(Cfg.GameDays - 1))) { File.Delete(f); continue; }
+                    if (d < ClockGuard.Cut(DateTime.Today.AddDays(-(Cfg.GameDays - 1)))) { File.Delete(f); continue; }
                     if (d < DateTime.Today && name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
                     {
                         string tmp = f + ".gz.part";

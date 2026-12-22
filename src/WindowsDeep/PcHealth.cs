@@ -361,7 +361,7 @@ namespace AdeeboMeter
             try
             {
                 string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                var rows = Store.Read("space.txt").Where(r => r.Length >= 3 && string.CompareOrdinal(r[0], DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) >= 0 && r[0] != day).ToList();
+                var rows = Store.Read("space.txt").Where(r => r.Length >= 3 && string.CompareOrdinal(r[0], ClockGuard.Cut(DateTime.Today.AddDays(-30)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) >= 0 && r[0] != day).ToList();
                 foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady && !Storage.CloudDrive(x))) rows.Add(new[] { day, d.Name, Store.S(d.AvailableFreeSpace / 1073741824.0), VolId(d.Name) });   /* PC-068: which volume, not only its letter */
                 Store.Write("space.txt", rows);
             }

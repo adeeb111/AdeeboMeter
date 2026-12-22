@@ -495,7 +495,7 @@ namespace AdeeboMeter
                 if (!Uses.TryGetValue(k, out u)) { unknown.Add(p.Item2); continue; }
                 needD += n * u[0]; needU += n * u[1]; what.Add(n + " " + k);
             }
-            if (what.Count == 0) return Need("Busy at once", "use: 4k, hd, sd, call, game, stream, work, download, browse");
+            if (what.Count == 0) return Need("Busy at once", Said(string.Join(", ", unknown)) + " isn't something I can count - use up to 999 of: 4k, hd, sd, call, game, stream, work, download, browse");
             double dM = down / 1e6, uM = double.IsNaN(up) ? double.NaN : up / 1e6;
             int ok = unknown.Count > 0 ? 1 : 0;   /* FRESH-076: with something left out, green would be a guess */
             var rows = new List<string[]> {

@@ -95,7 +95,7 @@ namespace AdeeboMeter
         static string One(string s) { return (s ?? "").Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ').Trim(); }
         static void Trim()
         {
-            var cut = DateTime.Now.AddDays(-KeepDays);
+            var cut = ClockGuard.Cut(DateTime.Now.AddDays(-KeepDays));
             all.RemoveAll(n => n.T < cut);
             if (all.Count > Max) all.RemoveRange(Max, all.Count - Max);
         }

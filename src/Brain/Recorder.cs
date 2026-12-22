@@ -101,9 +101,25 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("recorder: " + e.Message); }
         }
+        // 21 Dec (Tomas 7): incidents that got new numbers take their seconds along. Two PCs had one name for two recordings, and one
+        // file is left: it belongs to the incident its first row stands beside
+        internal static void Renumber(List<Tuple<long, long, DateTime>> incs)
+        {
+            lock (k) if (cur != null) { var c = incs.Where(i => i.Item1 == cur.Inc).OrderBy(i => i.Item3).LastOrDefault(); if (c != null) cur.Inc = c.Item2; }
+            var moves = new List<Tuple<string, string>>();
+            foreach (var g in incs.GroupBy(i => i.Item1))
+            {
+                if (!File.Exists(PathOf(g.Key)) || g.All(i => i.Item1 == i.Item2)) continue;
+                int n; var rows = Read(g.Key, 0, 1, out n); DateTime t; if (rows == null || rows.Count < 2 || !DateTime.TryParseExact(rows[1].Split(',')[0], "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) continue;
+                var own = g.OrderBy(i => Math.Abs((i.Item3 - t).TotalSeconds)).First(); if (own.Item1 != own.Item2) moves.Add(Tuple.Create(PathOf(own.Item1), PathOf(own.Item2)));
+            }
+            foreach (var m in moves) File.Move(m.Item1, m.Item1 + ".moving");   /* aside first: a new name can be another one's old name */
+            foreach (var m in moves) if (!File.Exists(m.Item2)) File.Move(m.Item1 + ".moving", m.Item2);
+        }
         public static void Cap() { Cap(12); }
         public static void Cap(int months)   /* 21 Dec: kept as long as Settings > History & data keeps records */
         {
+            if (!ClockGuard.Good) return;
             try
             {
                 if (!Directory.Exists(RecDir)) return;

@@ -143,7 +143,7 @@ namespace AdeeboMeter
                     else add(1, "Sign-in page", "something answered in the internet's place - a sign-in page or a filter", "");
                 }
             }
-            catch (WebException e) { var hr = e.Response as HttpWebResponse; int code = hr != null ? (int)hr.StatusCode : 0; using (e.Response) { } if (code >= 300 && code < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first - open a browser and accept it", ""); else add(1, "Sign-in page", "couldn't reach the internet's test address (" + Draw.Trunc(e.Message, 60) + ")", ""); }
+            catch (WebException e) { var hr = e.Response as HttpWebResponse; int code = hr != null ? (int)hr.StatusCode : 0, signKind = BreakCheck.SignInFrom(e); if (code >= 300 && code < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first - open a browser and accept it", ""); else if (signKind != BreakCheck.SignNone) add(1, "Sign-in page", "something answered in the internet's place - a sign-in page or a filter", ""); else add(1, "Sign-in page", "couldn't reach the internet's test address (" + Draw.Trunc(e.Message, 60) + ")", ""); }
             // 3. DNS that lies: a name that can't exist must not get an answer
             run.Status = L.T("Checking DNS honesty...");
             IPAddress dsrv; if (IPAddress.TryParse((dns ?? "").Split(',')[0].Trim(), out dsrv))
@@ -274,7 +274,7 @@ namespace AdeeboMeter
         {
             lock (ik)
             {
-                LoadInv(); int days = Policy.MaxHistoryDays > 0 ? Math.Min(Cfg.HistoryDays, Policy.MaxHistoryDays) : Cfg.HistoryDays; var cut = DateTime.Now.AddDays(-Math.Max(1, days));
+                LoadInv(); int days = Policy.MaxHistoryDays > 0 ? Math.Min(Cfg.HistoryDays, Policy.MaxHistoryDays) : Cfg.HistoryDays; var cut = ClockGuard.Cut(DateTime.Now.AddDays(-Math.Max(1, days)));
                 int before = inv.Count;
                 inv.RemoveAll(x => !x.Watch && x.Label == "" && (historyOff || x.Last < cut));
                 var nets = inv.GroupBy(x => x.Net).OrderByDescending(gp => gp.Max(x => x.Last)).Select(gp => gp.Key).ToList();

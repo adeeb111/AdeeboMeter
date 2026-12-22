@@ -208,6 +208,18 @@ namespace AdeeboMeter
             if (body.IndexOf("<form", StringComparison.OrdinalIgnoreCase) >= 0) return SignForm;
             return body.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0 ? SignPage : SignNone;
         }
+        // 21 Dec (Tomas 10): an answer .NET calls an error is still an answer. 511 is the code made for sign-in pages; a 4xx with a
+        // form or a page is one too; 407 is a proxy's, and another 5xx is a server in trouble - neither is a sign-in page
+        internal static int SignInFrom(WebException e)
+        {
+            using (e.Response)
+            {
+                var r = e.Response as HttpWebResponse; if (r == null) return SignNone; int st = (int)r.StatusCode;
+                if (st >= 300 && st < 400) return SignRedirect; if (st == 511) return SignForm; if (st == 407 || st >= 500) return SignNone;
+                try { using (var rd = new System.IO.StreamReader(r.GetResponseStream())) { var buf = new char[2000]; int n = Toolkit.ReadSome(rd, buf, 6000); return SignInKind(st, new string(buf, 0, n)); } }
+                catch (WebException) { return SignNone; } catch (System.IO.IOException) { return SignNone; }
+            }
+        }
         // the way out worked: only a redirect or a form is a sign-in page; it didn't: any page is
         internal static bool IsSignIn(int kind, bool wayOutWorks) { return wayOutWorks ? kind == SignRedirect || kind == SignForm : kind != SignNone; }
         // Windows' own connectivity test page: anything but its known text (or a redirect) is a sign-in page in the way
@@ -223,7 +235,7 @@ namespace AdeeboMeter
                     using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var buf = new char[2000]; int n = Toolkit.ReadSome(rd, buf, 6000); return SignInKind(st, new string(buf, 0, n)); }
                 }
             }
-            catch (WebException) { return SignNone; }   /* no answer at all isn't a sign-in page - the ladder already says where it stops */
+            catch (WebException e) { return SignInFrom(e); }   /* no answer at all isn't a sign-in page - the ladder already says where it stops */
             catch (Exception e) { if (e is OutOfMemoryException) throw; return SignNone; }
         }
         static double Best(int n, Func<double> f) { double b = double.NaN; for (int i = 0; i < n; i++) { var v = f(); if (!double.IsNaN(v) && (double.IsNaN(b) || v < b)) b = v; } return b; }

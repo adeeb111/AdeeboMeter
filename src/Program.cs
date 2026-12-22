@@ -94,11 +94,12 @@ namespace AdeeboMeter
         internal static bool WriteDirLost()
         {
             if (dirWritable != 1 || Packaged || CanWrite(Dir)) return false;
+            bool own = Portable;   /* asked while the answer is still known: its marker went with the stick */
             dirWritable = 0; writeDir = null;
-            Log("the app's folder can't be written any more - saving to " + LocalDir);
+            Log("the app's folder can't be written any more - saving to " + (own ? FallbackDir : LocalDir));
             return true;
         }
-        public static string WriteDir { get { if (writeDir == null) writeDir = Packaged || !DirWritable || InDownloads ? LocalDir : Dir; return writeDir; } }
+        public static string WriteDir { get { if (writeDir == null) writeDir = Packaged || !DirWritable || InDownloads ? FallbackDir : Dir; return writeDir; } }
         // An exe still sitting in Downloads: anything else in that folder may have come from any website, so files beside it
         // (a portable marker, a settings file with game "consent") aren't trusted - settings go to AppData instead.
         static int inDownloads = -1;
@@ -121,6 +122,16 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException || e is ArgumentException || e is NotSupportedException)) throw; }
                 return inDownloads == 1;
+            }
+        }
+        // 21 Dec (Tomas): a portable copy that can't write beside itself (a locked stick, a stick pulled) used the installed copy's own
+        // folder - its settings, history and log mixed into another copy's. It has its own now, beside it.
+        internal static string FallbackDir
+        {
+            get
+            {
+                if (!Portable) return LocalDir;
+                string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdeeboMeter-portable"); try { Directory.CreateDirectory(d); } catch (IOException) { } catch (UnauthorizedAccessException) { } return d;
             }
         }
         internal static string LocalDir { get { string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdeeboMeter"); try { Directory.CreateDirectory(d); } catch (IOException) { } catch (UnauthorizedAccessException) { } return d; } }
@@ -329,6 +340,7 @@ namespace AdeeboMeter
         // (My storage: names of big and old files) not opened for 90 days goes too - 19 Dec (H2-29)
         public static void TidyTmp()
         {
+            if (!ClockGuard.Good) return;   /* 21 Dec (Tomas 4): with a wrong clock every file looks days old - the ones in use too */
             /* 19 Dec (cleanup pass): what a run cut short (crash, power cut, sign-out) leaves in TEMP - the battery and policy
                reports, the du test folder - and the disk test's file, up to 8 GB, wherever it was written (TEMP, this user's
                folder, a drive's root). A day old: never a run still going. */
@@ -404,7 +416,7 @@ namespace AdeeboMeter
             {
                 // portable / test copy: an empty file named AdeeboMeter.portable next to the exe keeps all data in a "data"
                 // folder beside it - a second copy (a USB stick, a test build) never mixes with the installed one's history
-                string d = Portable && DirWritable ? Path.Combine(Dir ?? "", "data") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdeeboMeter");   /* a portable copy on read-only media falls back too */
+                string d = Portable && DirWritable ? Path.Combine(Dir ?? "", "data") : FallbackDir;   /* a portable copy on read-only media falls back too */
                 try { Directory.CreateDirectory(d); } catch { }
                 return d;
             }

@@ -673,7 +673,7 @@ namespace AdeeboMeter
             string tool = a[0].Replace('-', '_').ToLowerInvariant();
             if (!Memory.Tools.Contains(tool)) { Err(c, "am: " + a[0] + ": not a question - am help lists them"); return 2; }
             var args = new Dictionary<string, object>();
-            foreach (var kv in a.Skip(1)) { int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value"); return 2; } args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1); }
+            foreach (var kv in a.Skip(1).Where(z => z != "--json")) { int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value"); return 2; } args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1); }
             var r = Memory.Answer(tool, args, "you", M);
             if (!r.Item1) { Err(c, "am: " + r.Item2); return 1; }
             OL(c, r.Item2); return 0;
@@ -725,7 +725,7 @@ namespace AdeeboMeter
             if (a.Count == 0) { args["days"] = "30"; var r0 = Memory.Answer("incidents", args, "you", M); if (!r0.Item1) { Err(c, "replay: " + r0.Item2); return 1; } OL(c, r0.Item2); OL(c, "replay <id> plays one (its seconds, as CSV in JSON); replay <id> page=1 for the next 120", ShDim); return 0; }
             if (!long.TryParse(a[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out id) || id <= 0) { Err(c, "replay: give an incident's id (replay alone lists them)"); return 2; }
             args["id"] = id.ToString(System.Globalization.CultureInfo.InvariantCulture); args["seconds"] = "true";
-            foreach (var kv in a.Skip(1)) { int eq = kv.IndexOf('='); if (eq > 0 && kv.Substring(0, eq) == "page") args["page"] = kv.Substring(eq + 1); }
+            foreach (var kv in a.Skip(1).Where(z => z != "--json")) { int eq = kv.IndexOf('='); if (eq > 0 && kv.Substring(0, eq) == "page") args["page"] = kv.Substring(eq + 1); }
             var r = Memory.Answer("incidents", args, "you", M); if (!r.Item1) { Err(c, "replay: " + r.Item2); return 1; }
             OL(c, r.Item2); return 0;
         }

@@ -618,14 +618,15 @@ namespace AdeeboMeter
                             lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count >= 3) return Tuple.Create(false, "Resource limit: 3 heavy checks (speed test, MTR, disk or memory tests) per 10 minutes - try again later or use a lighter check."); heavyAt.Add(DateTime.UtcNow); }
                         }
                         var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddMinutes(6) }; var done = new ManualResetEventSlim(false); string title = id; List<string[]> rows = null;
-                        lock (inFlight) inFlight.Add(run);
+                        if (!fromAsk) lock (inFlight) inFlight.Add(run);   /* turning assistants off stops theirs, never one the person started in Ask */
                         try
                         {
                             cr(id, ins, run, (t, res) => { title = t; rows = res; done.Set(); });
                             var until = DateTime.UtcNow.AddMinutes(6);
                             while (!done.Wait(1000))
                             {
-                                if (!fromAsk && Cfg.McpLevel < 2 || run.Stop) { run.Stop = true; return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped."); }   /* outstanding report */
+                                if (run.Stop && (fromAsk || Cfg.McpLevel >= 2)) { if (done.Wait(10000)) break; return Tuple.Create(false, "The check took too long and was stopped."); }   /* its own time limit: what it did find is on its way */
+                                if (!fromAsk && Cfg.McpLevel < 2) { run.Stop = true; return Tuple.Create(false, "AI assistants were turned off in AdeeboMeter - the check was stopped."); }   /* outstanding report */
                                 if (DateTime.UtcNow > until) { run.Stop = true; return Tuple.Create(false, "The check didn't finish in 6 minutes and was stopped."); }
                             }
                         }

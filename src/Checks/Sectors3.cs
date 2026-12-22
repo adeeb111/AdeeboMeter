@@ -175,7 +175,7 @@ namespace AdeeboMeter
             lock (wk)
                 try
                 {
-                    if (!File.Exists(LogFile)) return; string cut = DateTime.Now.AddDays(-35).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    if (!File.Exists(LogFile)) return; string cut = ClockGuard.Cut(DateTime.Now.AddDays(-35)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                     string first; using (var rd = new StreamReader(LogFile)) first = rd.ReadLine() ?? "";
                     if (string.CompareOrdinal(first, cut) >= 0 && new FileInfo(LogFile).Length < 2000000) return;
                     // bug-hunt L-269: over 2 MB, the oldest lines go until it's 1.5 MB - so the next pass finds it small and leaves it alone

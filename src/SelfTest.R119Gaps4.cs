@@ -132,7 +132,7 @@ namespace AdeeboMeter
                     Func<string, string, DateTime, DateTime, DateTime, DateTime, List<string>> sim = (when, missed, start, stop, from, to) =>
                     {
                         Flows.ResetForTest(); var f = new List<Flows.Info> { new Flows.Info { Name = "c", M = new Flows.Meta { When = when, Missed = missed }, T = Flows.Trig.Parse(when) } }; var ran = new List<string>(); bool jumped = false;
-                        for (var t = start; t < stop; t = t.AddMinutes(1)) { if (!jumped && t == from) { t = to; jumped = true; } foreach (var x in Flows.Due(f, t, new Flows.Sig())) ran.Add(t.ToString("d HH:mm", CultureInfo.InvariantCulture) + (x[1].Contains("missed") ? " missed" : "")); }
+                        for (var t = start; t < stop || !jumped && from != DateTime.MaxValue; t = t.AddMinutes(1)) { if (!jumped && t == from) { t = to; jumped = true; } foreach (var x in Flows.Due(f, t, new Flows.Sig())) ran.Add(t.ToString("d HH:mm", CultureInfo.InvariantCulture) + (x[1].Contains("missed") ? " missed" : "")); }
                         return ran;
                     };
                     var D = new DateTime(2024, 11, 3);
@@ -147,7 +147,7 @@ namespace AdeeboMeter
                     var sp = Enumerable.Range(0, 365).Select(i => new DateTime(2026, 1, 1).AddDays(i).AddHours(2.5)).FirstOrDefault(x => TimeZoneInfo.Local.IsInvalidTime(x));
                     if (sp != default(DateTime)) want("spring 02:30", sim("daily 02:30", "skip", sp.Date, sp.Date.AddDays(1), sp.Date.AddHours(2), sp.Date.AddHours(3)), sp.Day.ToString(CultureInfo.InvariantCulture) + " 03:00");
                     // a clock that was a month ahead and was set right doesn't silence the flow for a month
-                    want("a month ahead, set right", sim("daily 08:00", "run", D.AddDays(30), D.AddDays(2), D.AddDays(30).AddHours(9), D.AddHours(12)).Take(1).ToList(), "3 08:00");
+                    want("a month ahead, set right", sim("daily 08:00", "run", D.AddDays(30), D.AddDays(2), D.AddDays(30).AddHours(9), D.AddHours(12)), "3 08:00, 4 08:00");
                 }
                 finally { Flows.Testing = t0; Flows.DirOverride = d0; Flows.OutOverride = o0; Flows.ResetForTest(); try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                 end(bad);

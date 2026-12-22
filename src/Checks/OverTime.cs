@@ -181,7 +181,8 @@ namespace AdeeboMeter
         public static List<string[]> SixMonths(Monitor m, Toolkit.Run run)
         {
             var rows = new List<string[]>(); if (!Cfg.History || History.Days().Count == 0) return NoHistory();
-            var days = History.Days(); var from = days.Min(); var to = DateTime.Today; if ((to - from).TotalDays > 183) from = to.AddDays(-182);
+            if (!ClockGuard.Good) return new List<string[]> { R(1, "History", "this PC's date looks wrong (" + DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ") - no review is written with it", "Set the date first. If it is right, the review works again after AdeeboMeter has seen it on three days.", "u") };
+            var days = RealDays(); if (days.Count == 0) return NoHistory(); var from = days.Min(); var to = DateTime.Today; if ((to - from).TotalDays > 183) from = to.AddDays(-182);
             var p = Sum(m, from, to, run, true, true);
             rows.Add(R(-1, "SIX MONTHS ON YOUR NETWORK", from.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " - " + to.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m"));
             if ((to - from).TotalDays < 150) rows.Add(R(3, "So far", p.Days + (p.Days == 1 ? " day" : " days") + " recorded - a full review needs about six months. Keep history for 180 days (Settings) to get there.", "", "i"));
@@ -200,6 +201,8 @@ namespace AdeeboMeter
             rows.Add(R(3, "Then", "the raw minutes roll off by themselves after the History setting (180 days at most); the review file stays until you delete it", "", "i"));
             return rows;
         }
+        // the days that can belong to these six months: one stray day from a wrong clock (2019) is not where they began (21 Dec, Tomas 6)
+        static List<DateTime> RealDays() { var a = DateTime.Today.AddDays(-200); return History.Days().Where(d => d >= a).ToList(); }
         // History's rolling delete calls this first: when six months are about to roll off, the review is written once
         static DateTime rollTried;
         public static void BeforeRollOff()
@@ -207,9 +210,10 @@ namespace AdeeboMeter
             try
             {
                 if (Cfg.HistoryDays < 180 || !Cfg.History) return;
+                if (!ClockGuard.Good) return;
                 if ((DateTime.UtcNow - rollTried).TotalHours < 24) return;   /* a review that couldn't be saved (read-only folder): tried again tomorrow, not every 6 h */
                 string dir = Path.Combine(Program.DataDir, "reports");
-                var days = History.Days(); if (days.Count == 0 || (DateTime.Today - days.Min()).TotalDays < 175) return;   /* the span, not the count: a PC that's often off still gets its review */
+                var days = RealDays(); if (days.Count == 0 || (DateTime.Today - days.Min()).TotalDays < 175) return;   /* the span, not the count: a PC that's often off still gets its review */
                 // only an automatic review (or a manual one that already covered ~5 months) counts as done
                 if (Directory.Exists(dir) && Directory.GetFiles(dir, "Six-months-*.html").Any(f => Clock.Age(File.GetLastWriteTime(f)).TotalDays < 170 && Covered(f) >= 150)) return;
                 rollTried = DateTime.UtcNow; var made = SixMonths(null, null);

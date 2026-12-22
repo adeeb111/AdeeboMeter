@@ -40,7 +40,8 @@ namespace AdeeboMeter
         internal static string DirOverride;   /* the self-test: a folder of its own */
         static readonly object k = new object();
         static long nextId = -1; static List<E> week; static Inc open; static readonly List<Inc> closedRecent = new List<Inc>();
-        static DateTime inetDownAt = DateTime.MinValue; static long inetDownId; static bool inetMajor;
+        static readonly object fileK = new object();   /* taken after k, never before: a line going to a file, and the files renumbered */
+        static DateTime inetDownAt = DateTime.MinValue, inetDownMono;   /* 21 Dec (Tomas 2): the length on the clock that never jumps */ static long inetDownId; static bool inetMajor;
         public static volatile int Version;
         public static volatile string Pending = ""; public static DateTime PendingAt = DateTime.MinValue;   /* the Home line and the tray mark; "" = nothing unseen */
         internal static bool Testing;   /* the self-test: no files, no recorder */
@@ -75,13 +76,14 @@ namespace AdeeboMeter
         internal static string LineE(E e) { return e.Id.ToString(CultureInfo.InvariantCulture) + "," + Iso(e.T) + "," + e.Lv.ToString(CultureInfo.InvariantCulture) + "," + e.Sev + "," + e.Kind.Replace(',', ' ') + "," + e.Inc.ToString(CultureInfo.InvariantCulture) + "," + e.Why.Replace(',', ' ') + "," + Clean(e.Text); }
         public static List<E> Events(DateTime from)
         {
-            var byId = new Dictionary<long, E>();
+            var byId = new Dictionary<string, E>(StringComparer.Ordinal); bool ahead = ClockGuard.Good; var soon = DateTime.Now.AddDays(1);   /* 21 Dec (Tomas 5, 7): a line dated ahead isn't "the last days"; two PCs' lines with one number are two lines */
             foreach (var f in Files("events"))
             {
                 DateTime m; if (!DateTime.TryParseExact(Path.GetFileName(f).Substring(7, 7), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out m) || m.AddMonths(1) <= from.AddDays(-1)) continue;
-                foreach (var s in LinesOf(f)) { var e = ParseE(s); if (e != null && e.T >= from) byId[e.Id] = e; }
+                foreach (var s in LinesOf(f)) { var e = ParseE(s); if (e != null && e.T >= from && !(ahead && e.T > soon)) byId[Same(e)] = e; }
             }
-            return byId.Values.OrderBy(e => e.Id).ToList();
+            var l = byId.Values.OrderBy(e => e.Id).ToList(); for (int i = 1; i < l.Count; i++) if (l[i].Id == l[i - 1].Id) return l.OrderBy(e => e.T).ThenBy(e => e.Id).ToList();
+            return l;
         }
         // id,start,last,major,count,kinds,fix,outcome,rec,title
         internal static Inc ParseI(string s)
@@ -93,17 +95,16 @@ namespace AdeeboMeter
         static string LineI(Inc i) { return i.Id.ToString(CultureInfo.InvariantCulture) + "," + Iso(i.Start) + "," + Iso(i.Last) + "," + (i.Major ? "1" : "0") + "," + i.Count.ToString(CultureInfo.InvariantCulture) + "," + i.Kinds.Replace(',', ' ') + "," + Clean(i.Fix).Replace(',', ';') + "," + Clean(i.Outcome).Replace(',', ';') + "," + i.Rec + "," + Clean(i.Title); }
         public static List<Inc> Incidents(DateTime from)
         {
-            var r = new Dictionary<long, Inc>();
-            foreach (var f in Files("incidents")) foreach (var s in LinesOf(f)) { var i = ParseI(s); if (i != null && i.Last >= from) r[i.Id] = i; }
-            lock (k) { foreach (var c in closedRecent) if (c.Last >= from) r[c.Id] = c.Copy(); if (open != null) r[open.Id] = open.Copy(); }
+            var r = new Dictionary<string, Inc>(StringComparer.Ordinal); bool ahead = ClockGuard.Good; var soon = DateTime.Now.AddDays(1);
+            foreach (var f in Files("incidents")) foreach (var s in LinesOf(f)) { var i = ParseI(s); if (i != null && i.Last >= from && !(ahead && i.Last > soon)) r[Same(i)] = i; }
+            lock (k) { foreach (var c in closedRecent) if (c.Last >= from) r[Same(c)] = c.Copy(); if (open != null) r[Same(open)] = open.Copy(); }
             return r.Values.OrderByDescending(i => i.Start).ToList();
         }
 
         static void Append(string file, string line)
         {
             if (Testing || !Cfg.History || Cfg.Paused) return;   /* history off: nothing is kept (the self-test runs with it off); paused: nothing until the pause ends */
-            try { Directory.CreateDirectory(Dir); File.AppendAllText(file, line + "\r\n", new UTF8Encoding(false)); }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger write: " + e.Message); }
+            lock (fileK) History.AppendOrWait(file, line);   /* 21 Dec (Tomas 8): a stick pulled or a file held - the line waits and goes with the next one */
         }
         static void Ensure()
         {
@@ -130,7 +131,7 @@ namespace AdeeboMeter
                 // the fixed list, as far as it can be told now (internet down: only after 2 minutes - Tick)
                 if (e.Sev == "" && problem && recent && live && week.Count(o => o.Kind == e.Kind && (o.Lv == 1 || o.Lv == 2) && (t - o.T).TotalDays < 7 && o.T <= t) >= 2 && KindOn("repeat")) { e.Sev = "M"; e.Why = "repeat"; }
                 if (kind == "app" && !quiet && e.Sev == "") e.Sev = "n";   /* an app reaching the internet for the first time: shown, not major */
-                if (kind == "inet" && lv == 2) { inetDownAt = t; inetDownId = e.Id; inetMajor = false; }
+                if (kind == "inet" && lv == 2) { inetDownAt = t; var gone = DateTime.Now - t; inetDownMono = Clock.Mono - (gone > TimeSpan.Zero && gone.TotalMinutes < 10 ? gone : TimeSpan.Zero); inetDownId = e.Id; inetMajor = false; }
                 if (kind == "inet" && lv == 0) inetDownAt = DateTime.MinValue;
                 // the incident: problems within 10 minutes are one; a recovery joins the open one; an old reading opens none
                 bool joins = JoinKinds.Contains(e.Kind) && problem;   /* 21 Dec (diagnosis): a diagnosis or a hardware finding joins the open incident, never opens one */
@@ -187,7 +188,7 @@ namespace AdeeboMeter
             {
                 if (week == null) return;
                 var now = DateTime.Now;
-                if (inetDownAt != DateTime.MinValue && !inetMajor && (now - inetDownAt).TotalMinutes >= 2)
+                if (inetDownAt != DateTime.MinValue && !inetMajor && (Clock.Mono - inetDownMono).TotalMinutes >= 2)
                 {
                     inetMajor = true;
                     var e = week.FirstOrDefault(o => o.Id == inetDownId);
@@ -214,10 +215,62 @@ namespace AdeeboMeter
         // the app is closing: an open incident is written as it stands
         public static void Flush() { lock (k) { if (open != null) { var c = open.Copy(); c.Open = true; Append(MonthFile("incidents", c.Start), LineI(c)); } } }
 
+        // ---------------------------------------------------------------- one number, one line (21 Dec, Tomas 7)
+        // Every PC counts its lines from 1. With an old PC's ledger copied beside the new one's (or over it while AdeeboMeter
+        // runs), two lines share a number: reading keeps both (Same), and the nightly look gives the later one a new number, in
+        // time order, with its incident, its recording and its notes. Files without a clash are never touched.
+        static string Same(E e) { return e.Id.ToString(CultureInfo.InvariantCulture) + "|" + Iso(e.T) + "|" + e.Kind; }
+        static string Same(Inc i) { return i.Id.ToString(CultureInfo.InvariantCulture) + "|" + Iso(i.Start); }
+        // a monthly or yearly file dated after next month / next year began: written while the clock was ahead
+        internal static bool AheadFile(string name)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(name, @"-([0-9]{4})(?:-([0-9]{2}))?\.csv$", System.Text.RegularExpressions.RegexOptions.CultureInvariant); if (!m.Success) return false;
+            int y = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), mo = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 1; var t = DateTime.Today.AddDays(1);
+            return y * 12 + mo > t.Year * 12 + t.Month;
+        }
+        static bool Clash()
+        {
+            var seen = new Dictionary<long, string>();
+            foreach (var f in Files("events")) foreach (var s in LinesOf(f)) { var e = ParseE(s); if (e == null) continue; string id = Same(e), had; if (seen.TryGetValue(e.Id, out had)) { if (had != id) return true; } else seen[e.Id] = id; }
+            return false;
+        }
+        internal static int Renumber()
+        {
+            if (!Clash()) return 0;
+            lock (k) lock (fileK)
+            {
+                var files = Files("events").Select(f => new KeyValuePair<string, List<string>>(f, LinesOf(f).ToList())).ToList();
+                if (files.Any(f => f.Value.Count >= 200000)) return 0;   /* read in part only: never written back */
+                var all = new Dictionary<string, E>(StringComparer.Ordinal); foreach (var f in files) foreach (var s in f.Value) { var e = ParseE(s); if (e != null) all[Same(e)] = e; }
+                var to = new Dictionary<string, long>(StringComparer.Ordinal); long last = 0; int changed = 0;
+                var order = all.Values.OrderBy(e => e.T).ThenBy(e => e.Id).ToList();
+                foreach (var e in order) { long n = e.Id > last ? e.Id : last + 1; if (n != e.Id) changed++; to[Same(e)] = last = n; }
+                var byId = order.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.ToList());
+                // the line an incident number meant: the latest line of that number not after the moment it was used
+                Func<long, DateTime, long> newId = (id, at) => { List<E> l; if (id == 0 || !byId.TryGetValue(id, out l)) return id; var o = l.LastOrDefault(e => e.T <= at.AddSeconds(2)) ?? l[0]; return to[Same(o)]; };
+                foreach (var f in files) Rewrite(f.Key, f.Value.Select(s => { var e = ParseE(s); if (e == null) return s; long id = to[Same(e)]; e.Inc = newId(e.Inc, e.T); e.Id = id; return LineE(e); }));
+                var incs = new Dictionary<string, Inc>(StringComparer.Ordinal);
+                foreach (var f in Files("incidents").ToList())
+                {
+                    var l = LinesOf(f).ToList(); if (l.Count >= 200000) continue;
+                    Rewrite(f, l.Select(s => { var i = ParseI(s); if (i == null) return s; incs[Same(i)] = i.Copy(); i.Id = newId(i.Id, i.Start); if (i.Rec != "") i.Rec = i.Id.ToString(CultureInfo.InvariantCulture) + ".csv.gz"; return LineI(i); }));
+                }
+                Recorder.Renumber(incs.Values.Select(i => Tuple.Create(i.Id, newId(i.Id, i.Start), i.Start)).ToList());
+                IncNotes.Renumber(newId);
+                if (open != null) open.Id = newId(open.Id, open.Start); foreach (var c in closedRecent) c.Id = newId(c.Id, c.Start); if (inetDownId != 0) inetDownId = newId(inetDownId, DateTime.Now);
+                if (week != null) foreach (var e in week) { long id; if (to.TryGetValue(Same(e), out id)) { e.Inc = newId(e.Inc, e.T); e.Id = id; } }
+                nextId = Math.Max(nextId, last + 1); Version++; return changed;
+            }
+        }
+        static void Rewrite(string f, IEnumerable<string> lines) { string tmp = Program.TmpFor(f); Program.WriteFlushed(tmp, lines, new UTF8Encoding(false)); Program.ReplaceFile(tmp, f); }
+
         // ---------------------------------------------------------------- the nightly look (History.Tidy): roll-up, slow week, retention
         public static void Nightly()
         {
             if (Report.Active || Testing) return;
+            if (!ClockGuard.Good) { Program.Log("ledger: this PC's clock can't be trusted yet - nothing added up, nothing deleted"); return; }   /* 21 Dec (Tomas 3) */
+            ClockGuard.SetAside(Dir, AheadFile);
+            try { int n = Renumber(); if (n > 0) Program.Log("ledger: two PCs' lines shared numbers - " + n + " got new ones"); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger numbers: " + e.Message); }
             try { Hourly.Roll(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger hourly: " + e.Message); }
             try { SlowWeek(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger slow: " + e.Message); }
             try { Passport.Roll(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("passport: " + e.Message); }
@@ -225,6 +278,7 @@ namespace AdeeboMeter
         }
         static void Prune()
         {
+            if (!ClockGuard.Good) return;
             Keep.Nightly();   /* 21 Dec: the keep times and the size limit from Settings */
             var cut = DateTime.Today.AddMonths(-12);
             foreach (var kind in new[] { "events", "incidents", "daily" })
@@ -253,7 +307,7 @@ namespace AdeeboMeter
         // ---------------------------------------------------------------- what History's filters and the agents ask
         public static List<E> Since(long after, string sev, int limit, out long newest)
         {
-            var all = Events(DateTime.Now.AddMonths(-13)); newest = all.Count > 0 ? all[all.Count - 1].Id : 0;
+            var all = Events(DateTime.Now.AddMonths(-13)); newest = all.Count > 0 ? all.Max(e => e.Id) : 0;
             lock (k) if (nextId > 0) newest = Math.Max(newest, nextId - 1);
             return all.Where(e => e.Id > after && (sev == "major" ? e.Sev == "M" : sev == "minor" ? e.Sev != "M" : true)).Take(Math.Max(1, Math.Min(101, limit))).ToList();   /* 101: events_since asks one more than its 100 to know if more wait */
         }
@@ -267,12 +321,12 @@ namespace AdeeboMeter
         public static int Clear()
         {
             lock (k) { week = new List<E>(); open = null; closedRecent.Clear(); Pending = ""; }
-            int left = History.DeleteAll(Dir) + Recorder.Clear(); Version++;
+            History.DropWaiting(Dir); int left = History.DeleteAll(Dir) + History.DeleteAll(Path.Combine(Dir, ClockGuard.AsideDir)) + Recorder.Clear(); Version++;
             return left;
         }
         internal static void ResetForTest() { lock (k) { week = new List<E>(); nextId = 1; open = null; closedRecent.Clear(); inetDownAt = DateTime.MinValue; Pending = ""; } }
         internal static Inc OpenNow() { lock (k) return open == null ? null : open.Copy(); }
-        internal static void AgeOpenForTest(double minutes) { lock (k) { if (open != null) open.Last = open.Last.AddMinutes(-minutes); if (inetDownAt != DateTime.MinValue) inetDownAt = inetDownAt.AddMinutes(-minutes); } }
+        internal static void AgeOpenForTest(double minutes) { lock (k) { if (open != null) open.Last = open.Last.AddMinutes(-minutes); if (inetDownAt != DateTime.MinValue) { inetDownAt = inetDownAt.AddMinutes(-minutes); inetDownMono = inetDownMono.AddMinutes(-minutes); } } }
     }
 
     // ================================================================== one line an hour, kept a year (and the 168-slot normal)
@@ -285,13 +339,12 @@ namespace AdeeboMeter
         public static int Slot(DateTime t) { return (int)t.DayOfWeek * 24 + t.Hour; }
         public static void Roll()
         {
-            var st = Store.Read("ledger-hourly.txt"); DateTime last = DateTime.Today.AddDays(-31);
-            if (st.Count > 0 && st[0].Length > 0) { DateTime d; if (DateTime.TryParseExact(st[0][0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) && d > last) last = d; }
+            DateTime last = DateTime.Today.AddDays(-31), mark = Store.DayMark("ledger-hourly.txt"); if (mark > last) last = mark;
             for (var day = last.AddDays(1); day < DateTime.Today; day = day.AddDays(1))
             {
                 var d = History.Load(day);
                 if (d.M.Count > 0) try { RollDay(day, d); } catch (IOException e) { Program.Log("hourly: " + e.Message); return; }
-                Store.Write("ledger-hourly.txt", new[] { new[] { day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) } });
+                Store.SetDayMark("ledger-hourly.txt", day);
             }
         }
         // one day's 24 lines. QA 21 Dec (BUG-19): a roll-up cut off before its day was marked done runs again on the next start -
@@ -319,7 +372,7 @@ namespace AdeeboMeter
             }
             else File.AppendAllText(f, sb.ToString());
         }
-        public static void Prune() { try { foreach (var f in Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "hourly-????.csv") : new string[0]) { int y; if (int.TryParse(Path.GetFileName(f).Substring(7, 4), out y) && y < DateTime.Today.Year - 1) File.Delete(f); } } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        public static void Prune() { if (!ClockGuard.Good) return; try { foreach (var f in Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "hourly-????.csv") : new string[0]) { int y; if (int.TryParse(Path.GetFileName(f).Substring(7, 4), out y) && y < DateTime.Today.Year - 1) File.Delete(f); } } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         // rows: hour, worst level, router ms, internet ms, loss %, cpu %, memory %, MB down, MB up, minutes measured (NaN in lines before 21 Dec)
         public sealed class H { public DateTime T; public double Lv, Gw, Net, Loss, Cpu, Mem, Down, Up, Min; }
         public static List<H> Read(DateTime from, DateTime to)

@@ -316,7 +316,7 @@ Pnl	1000.40		10
 Pnl	0.125	0.25	1000	
 Pnl	150 a share	165	20	
 Pnl	5%	165	20	
-AvgCost	0.004, 0.006		
+AvgCost	0.004, 0.006	
 PosSize	20000	$50	50	47
 ComConv	1	troy ounce	
 ComConv	3	troy ounces	

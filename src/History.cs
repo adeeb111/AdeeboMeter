@@ -42,37 +42,66 @@ namespace AdeeboMeter
             Write(FileFor(now, "ev"), now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + lv.ToString(CultureInfo.InvariantCulture) + "," + kind + "," + (text ?? "").Replace('\n', ' ').Replace("\r", ""));
         }
         static readonly Dictionary<string, List<string>> waiting = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);   /* lines waiting for their file (guarded by k) */
-        static string madeDir;   /* memory hunt 13 Dec: the history folder already made (guarded by k) */
         static void Write(string file, string line)
+        {
+            AppendOrWait(file, line);
+            if (Clock.Since(lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
+        }
+        // one line to one file, now or as soon as the file can be written: held by another program, write-protected, or on a stick
+        // that was pulled (21 Dec, Tomas 8: only the first of the three waited). The ledger's lines go this way too.
+        internal static void AppendOrWait(string file, string line)
         {
             lock (k)
             {
                 try
                 {
                     // memory hunt 13 Dec: the folder is made once per folder (not on every line); if it went away meanwhile, made again and written once more
-                    string dir = Dir; if (madeDir != dir) { Directory.CreateDirectory(dir); madeDir = dir; }
+                    
                     // 19 Dec: a line that couldn't be written (the day file open in another reader) waits and goes with the next one - never lost
                     string text; List<string> mine; if (waiting.TryGetValue(file, out mine)) { mine.Add(line); text = string.Join("\r\n", mine) + "\r\n"; } else text = line + "\r\n";
-                    try { File.AppendAllText(file, text); waiting.Remove(file); }
-                    catch (DirectoryNotFoundException) { Directory.CreateDirectory(dir); File.AppendAllText(file, text); waiting.Remove(file); }
-                    catch (IOException)
+                    try
                     {
+                        try { File.AppendAllText(file, text); }
+                        catch (DirectoryNotFoundException) { Directory.CreateDirectory(Path.GetDirectoryName(file)); File.AppendAllText(file, text); }
+                        waiting.Remove(file); if (waiting.Count > 0) FlushWaiting(); if (waiting.Count == 0) failedSince = DateTime.MinValue;
+                    }
+                    catch (Exception e)
+                    {
+                        if (!(e is IOException || e is UnauthorizedAccessException)) throw;
                         if (mine == null) waiting[file] = mine = new List<string> { line };
                         if (mine.Count > 240) mine.RemoveAt(0);   /* four hours at most */
+                        if (failedSince == DateTime.MinValue) failedSince = Clock.Mono;
+                        if (!saidNotSaved && (Clock.Mono - failedSince).TotalMinutes >= 3)   /* a scanner lets go in seconds; this is a stick, a share or its rights */
+                        {
+                            saidNotSaved = true; NotSavedSaid++; string root = Path.GetPathRoot(file);
+                            System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Notes.Log("disk", 1, string.Format(L.T("History isn't being saved - {0} can't be written to. The last 4 hours are held in memory until it can."), root), "", ""); } catch (Exception x) { if (x is OutOfMemoryException) throw; Program.Log("history: " + x.Message); } });
+                        }
                         throw;
                     }
-                    if (Clock.Since(lastPrune).TotalHours > 6) { lastPrune = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Tidy(); }); }   /* never on the 1-second sampler */
                 }
-                catch (Exception e) { Program.Log("history: " + e.Message); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("history: " + e.Message); }
             }
         }
+        static DateTime failedSince = DateTime.MinValue; static bool saidNotSaved; internal static int NotSavedSaid;   /* said once a run, on What's happened */
+        // what waits for the other files (yesterday's, the ledger's) - tried when one file could be written again; caller holds k
+        static void FlushWaiting()
+        {
+            foreach (var f in waiting.Keys.ToList())
+                try { Directory.CreateDirectory(Path.GetDirectoryName(f)); File.AppendAllText(f, string.Join("\r\n", waiting[f]) + "\r\n"); waiting.Remove(f); }
+                catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        internal static int Waiting { get { lock (k) return waiting.Values.Sum(l => l.Count); } }
+        internal static void DropWaiting(string dir) { lock (k) foreach (var f in waiting.Keys.Where(f => dir == null || string.Equals(Path.GetDirectoryName(f), dir, StringComparison.OrdinalIgnoreCase)).ToList()) waiting.Remove(f); }
+        internal static void WaitingForTest(double minutes) { lock (k) { saidNotSaved = false; if (failedSince != DateTime.MinValue) failedSince = failedSince.AddMinutes(-minutes); } }
 
         // Rolling delete by the day in the file name, then compress every finished day.
         public static void Tidy()
         {
             // keeping 180 days: before the oldest days go, the six-month review is written once (Toolbox > Six months on your network)
             try { Ledger.Nightly(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger nightly: " + e.Message); }   /* 20 Dec: the hourly lines, the slow week, the year kept */
-            if (Cfg.HistoryDays >= 180) OverTime.BeforeRollOff();
+            // 21 Dec (Tomas 3-6): one judge of the clock (ClockGuard) - while it can't be trusted nothing goes by age and no review is written
+            bool good = ClockGuard.Good; if (good) ClockGuard.SetAside(Dir, AheadDay);
+            if (good && Cfg.HistoryDays >= 180) OverTime.BeforeRollOff();
             GameHistory.TidyNow();
             TidyData();
             lock (k)
@@ -94,7 +123,7 @@ namespace AdeeboMeter
                             DateTime d;
                             if (n.Length < 10 || !DateTime.TryParseExact(n.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
                             if (!File.Exists(f)) continue;   /* its day was packed a moment ago, with its .packing */
-                            if (d < cut) { File.Delete(f); continue; }
+                            if (good && d < cut) { File.Delete(f); continue; }
                             // QA 21 Dec (BUG-13): a .packing left by a pack that stopped is finished now, whatever the day; a finished day's .csv is packed
                             if (day != f || (d < DateTime.Today && n.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))) Pack(day);
                         }
@@ -105,6 +134,8 @@ namespace AdeeboMeter
                 catch (Exception e) { Program.Log("history tidy: " + e.Message); }
             }
         }
+        // a day file dated after tomorrow: written while the clock was ahead
+        internal static bool AheadDay(string name) { DateTime d; return name.Length >= 10 && DateTime.TryParseExact(name.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) && d > DateTime.Today.AddDays(1); }
         // Other kept files that only ever grew: old lab drawings (redrawn when opened), old ISP reports (newest 20 stay),
         // reports refused by the server (90 days). Runs with the 6-hourly tidy, off the sampler.
         static DateTime dataTidied = DateTime.UtcNow;   /* start-up already tidied */
@@ -115,7 +146,9 @@ namespace AdeeboMeter
         }
         public static void TidyData()
         {
+            if (!ClockGuard.Good) return;
             string d = Program.DataDir;
+            foreach (var pat in new[] { "mk-*.txt", "storage-*" }) foreach (var f in SafeFiles(d, pat)) ClockGuard.Restamp(f);   /* 21 Dec (Tomas 4): saved while the clock was ahead - its age starts today */
             Prune(Path.Combine(d, "lab"), "chain-*.json", 30, 0);
             Prune(Path.Combine(d, "lab"), "world-*.json", 30, 0);
             Prune(Path.Combine(d, "reports"), "ISP-report-*.html", 0, 20); foreach (var fun in new[] { "Therapy-*.md", "Therapy-*.html", "Letter-*", "Roast-*.png" }) Prune(Path.Combine(d, "reports"), fun, 0, 20);   /* 19 Dec (cleanup pass): each run of the fun reports writes a new file - the newest 20 of each stay */
@@ -184,7 +217,7 @@ namespace AdeeboMeter
             lock (k) { try { if (File.Exists(csv + ".packing")) Pack(csv); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("history recover " + Path.GetFileName(csv) + ": " + e.Message); try { File.Delete(csv + ".gz.tmp"); } catch (IOException) { } catch (UnauthorizedAccessException) { } } }
         }
         // QA 21 Dec (BUG-12): every file is tried - one held open by another program never stops the rest. Returns how many are left.
-        public static int Clear() { lock (k) { waiting.Clear(); return DeleteAll(Dir); } }
+        public static int Clear() { lock (k) { waiting.Clear(); return DeleteAll(Dir) + DeleteAll(Path.Combine(Dir, ClockGuard.AsideDir)); } }
         internal static int DeleteAll(string dir)
         {
             string[] files;
@@ -211,6 +244,7 @@ namespace AdeeboMeter
                 { DateTime d; if (DateTime.TryParseExact(Path.GetFileName(f).Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) r.Add(d); }
             }
             catch { }
+            if (r.Count > 0 && ClockGuard.Good) { var last = DateTime.Today.AddDays(1); r.RemoveWhere(d => d > last); }   /* 21 Dec (Tomas 5): a day dated ahead isn't the newest day */
             return r.OrderByDescending(d => d).ToList();
         }
 

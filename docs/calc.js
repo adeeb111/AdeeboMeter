@@ -533,7 +533,7 @@
     if (!parts.length) return Need("Busy at once", "type e.g. 2 4k, 1 call, 1 game (also: hd, sd, stream, work, download, browse)");
     var needD = 0, needU = 0, unknown = [], what = [];
     parts.forEach(function (p) { var n = p[0], k = PlanItem(p[1]), u = k && n > 0 ? Uses[k] : null; if (!u) { unknown.push(p[1]); return; } needD += n * u[0]; needU += n * u[1]; what.push(n + " " + k); });
-    if (!what.length) return Need("Busy at once", "use: 4k, hd, sd, call, game, stream, work, download, browse");
+    if (!what.length) return Need("Busy at once", Said(unknown.join(", ")) + " isn't something I can count - use up to 999 of: 4k, hd, sd, call, game, stream, work, download, browse");
     var dM = down / 1e6, uM = isNaN(up) ? NaN : up / 1e6;
     var ok = unknown.length ? 1 : 0;   /* FRESH-076 */
     var rows = [R(dM >= needD * 1.3 ? ok : dM >= needD ? 1 : 2, "Download", Bits(needD * 1e6) + " needed of your " + Bits(down) + (dM >= needD * 1.3 ? " - plenty" : dM >= needD ? " - tight; Wi-Fi usually gets less than the plan" : " - not enough at once"), "Plans are the most you'll get on a cable; Wi-Fi often delivers half to two thirds.")];

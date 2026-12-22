@@ -315,6 +315,8 @@ namespace AdeeboMeter
             // 2 Dec (Windows test): a file is good only when it reads as settings (SafeFile.Judge) - junk with an '=' in it no longer
             // passes. A damaged one is moved aside as AdeeboMeter.settings.damaged and said in the log (bug-hunt ML-134); a good .bak is
             // written straight back as AdeeboMeter.settings, so a quit with nothing changed can't leave only the .bak behind
+            /* 21 Dec (Tomas): a portable copy on a stick that can't be written to keeps its data elsewhere - it starts with the settings on the stick */
+            if (Program.Portable && Program.WriteDir != Program.Dir && !File.Exists(settingsPath)) try { string on = Path.Combine(Program.Dir, "AdeeboMeter.settings"); if (File.Exists(on)) { File.Copy(on, settingsPath); File.SetAttributes(settingsPath, FileAttributes.Normal); } } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("settings from the stick: " + e.Message); }
             bool keepBak; int state; string text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak;
             for (int tries = 0; tries < 3 && state == SafeFile.Locked; tries++) { System.Threading.Thread.Sleep(250); text = SafeFile.Load(settingsPath, SettingLine, out keepBak, out state); setKeepBak = keepBak; }   /* 19 Dec (T56-1): a scanner's lock is usually gone in a moment - 19 Dec PC review: 0.75 s at most before the window, not 2 s; SaveSettings looks again later */
             settingsHeld = state == SafeFile.Locked && text == null;   /* still held, no good backup: the real settings are on disk - never a first start, never saved over */

@@ -201,7 +201,7 @@ namespace AdeeboMeter
                     Say("security", 1, u.App + " used the " + (sense == "webcam" ? "camera" : "microphone") + " for the first time", "Windows' own record says when. Don't know the app? Turn it off in Settings › Privacy & security.", "privacy");
             }
             Based("cam");
-            var cut = DateTime.Now.AddDays(-90);
+            var cut = ClockGuard.Cut(DateTime.Now.AddDays(-90));
             if (cams.Count > 3000 || cams.Any(c => c.Start < cut)) { cams = cams.Where(c => c.Start >= cut).OrderByDescending(c => c.Start).Take(3000).ToList(); camDirty = true; }
         }
         public static List<Sess> Sessions(DateTime from) { lock (k) { Load(); return cams.Where(c => c.Start >= from || c.Open || c.Stop >= from).Select(c => new Sess { Sense = c.Sense, App = c.App, Start = c.Start, Stop = c.Stop }).OrderBy(c => c.Start).ToList(); } }

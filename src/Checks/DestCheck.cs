@@ -225,6 +225,7 @@ namespace AdeeboMeter
                     }
                 return 1;
             }
+            if (status >= 400 && status < 500 && status != 407 && body.IndexOf("<form", StringComparison.OrdinalIgnoreCase) >= 0) return 1;   /* 21 Dec (Tomas 10): a sign-in form sent as 403 */
             if (status == 200 || status == 511) return 1;   /* page replaced, or "network authentication required" */
             return 2;
         }
