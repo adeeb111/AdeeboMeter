@@ -35,15 +35,15 @@ namespace AdeeboMeter
         void DoctorRead()
         {
             if (docBusy) return; PageKeep.Asked("doctor"); if (PageKeep.Testing) return;
-            docBusy = true; doctorCanvas.Invalidate();
+            docBusy = true; int since = ToolMemory.Epoch; doctorCanvas.Invalidate();
             new Thread(() =>
             {
                 Doctor.Result r = null;
-                try { Doctor.SnapToday(); r = Doctor.Analyse(14); if (r != null) KeepOwn("doctor", PageKeep.Of(r), 0); }
+                try { Doctor.SnapToday(); r = Doctor.Analyse(14); if (r != null) KeepOwn("doctor", PageKeep.Of(r), 0, since); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("doctor: " + e.Message); }
                 finally
                 {
-                    try { BeginInvoke((Action)delegate { docBusy = false; if (r != null) docRes = r; docFailed = r == null; docDiffKey = ""; if (doctorCanvas != null && !doctorCanvas.IsDisposed) doctorCanvas.Invalidate(); }); }
+                    try { BeginInvoke((Action)delegate { docBusy = false; if (since != ToolMemory.Epoch) { if (tab == "doctor") DoctorRead(); return; }   /* the history it read was deleted meanwhile */ if (r != null) docRes = r; docFailed = r == null; docDiffKey = ""; if (doctorCanvas != null && !doctorCanvas.IsDisposed) doctorCanvas.Invalidate(); }); }
                     catch (InvalidOperationException) { docBusy = false; }
                 }
             }) { IsBackground = true, Name = "doctor" }.Start();

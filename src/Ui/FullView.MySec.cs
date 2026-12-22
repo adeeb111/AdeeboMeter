@@ -71,15 +71,16 @@ namespace AdeeboMeter
         void MsReadSoon(bool now)
         {
             if (msBusy) return; if (!now && Clock.Since(msRead).TotalSeconds < 5) return;
-            msBusy = true; msRead = DateTime.UtcNow; int ver = SecWatch.Ver;
+            msBusy = true; msRead = DateTime.UtcNow; int since = ToolMemory.Epoch, ver = SecWatch.Ver;
             Task.Factory.StartNew(() =>
             {
                 try
                 {
                     var sd = PageKeep.ReadSecDay(M);
                     var mark = BeforeAfter.Mark; Dictionary<string, object> ba = null; try { ba = BeforeAfter.Compare(mark, DateTime.Now, Mins.Read); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("before-after: " + e.Message); }
+                    if (since != ToolMemory.Epoch) return;   /* the history it read was deleted meanwhile; the page asks again */
                     msChanges = sd.Changes; msSess = sd.Sess; msLoc = sd.Loc; msOnline = sd.Online; msListen = sd.Listen; msVer = ver; msMark = mark; msBA = ba; msAt = DateTime.Now;
-                    KeepOwn("secday", PageKeep.Trim(sd), 30);
+                    KeepOwn("secday", PageKeep.Trim(sd), 30, since);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my security: " + e.Message); }
                 finally { msBusy = false; }

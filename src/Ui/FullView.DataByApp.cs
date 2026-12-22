@@ -14,12 +14,14 @@ namespace AdeeboMeter
         int dbaDays = 1; bool dbaAll; int dbaVer = -1; AppBytes.View dbaKept;   /* dbaKept: Windows' last counts, this run's or the soft run's */   /* 0 today, 1 seven days, 2 thirty days; every app shown */
         static readonly string[] DbaNames = { "Today", "7 days", "30 days" };
 
+        // the newest real counts: this run's or the kept ones (22 Dec: this run's older ones hid what the soft run had read since)
+        internal static AppBytes.View DbaPick(AppBytes.View now, AppBytes.View kept) { return kept != null && (now.State != AppBytes.State.Ready || kept.At > now.At) ? kept : now; }
         float PaintDataByApp(Graphics g, float x, float y, float w)
         {
             /* 20 Dec (Arabic): laid out left to right, then mirrored in the card - text, pills, bars and the "new" tags, as My apps does */
             Func<RectangleF, RectangleF> M = r => AppsM(r, x, w);
             Action<string, Font, Brush, RectangleF, StringFormat> T = (t, f, b, r, sf) => DbaText(g, t, f, b, M(r), sf);
-            var v = AppBytes.Current; if (v.State != AppBytes.State.Ready && dbaKept != null) v = dbaKept;   /* not asked yet, or not connected: the last counts, with their time */ var rows = v.Days[dbaDays]; bool two = w > 700 * S; float px = x + 16 * S, pw = w - 32 * S, gap = 28 * S, cw = two ? (pw - gap) / 2 : pw, rh = 36 * S;
+            var v = DbaPick(AppBytes.Current, dbaKept); var rows = v.Days[dbaDays]; bool two = w > 700 * S; float px = x + 16 * S, pw = w - 32 * S, gap = 28 * S, cw = two ? (pw - gap) / 2 : pw, rh = 36 * S;
             int shown = dbaAll ? Math.Min(rows.Count, 40) : Math.Min(rows.Count, two ? 8 : 5), lines = two ? (shown + 1) / 2 : shown;
             var fresh = v.Days[1].Where(r => r.New).Select(r => r.Name).ToList();
             string foot = L.T("Counted by Windows for this connection. It can run up to an hour behind."); 
@@ -44,8 +46,12 @@ namespace AdeeboMeter
                 }
                 if (!list)
                 {
-                    string t = v.State == AppBytes.State.Offline ? L.T("Not connected. The counts are for the connection in use.") : v.State == AppBytes.State.Refused ? L.T("Windows didn't give the counts on this PC.") : v.State == AppBytes.State.Idle ? L.T("Asking Windows...") : L.T("Nothing counted yet");
-                    T(t, Draw.fBody, mut, new RectangleF(px, py, pw, 24 * S), nf); py += 30 * S;
+                    string t = v.State == AppBytes.State.Offline ? L.T("Not connected. The counts are for the connection in use.") : v.State == AppBytes.State.Refused ? L.T("Windows didn't give the counts on this PC.") : v.State == AppBytes.State.Idle ? L.T("Asking Windows...") : v.At.Date < DateTime.Today && v.At != DateTime.MinValue ? KeptText(v.At, AppBytes.Busy, DateTime.Now) : L.T("Nothing counted yet");
+                    /* 22 Dec: an empty or refused answer needs Check again most */
+                    string ag0 = L.T(AppBytes.Busy ? "Reading..." : "Check again"); var as0 = g.MeasureString(ag0, Draw.fBody); var ar0 = new RectangleF(px + pw - as0.Width - 2, py, as0.Width + 2, 24 * S);
+                    T(t, Draw.fBody, mut, new RectangleF(px, py, Math.Max(40 * S, ar0.X - px - 12 * S), 24 * S), nf); T(ag0, Draw.fBody, AppBytes.Busy ? mut : lb, ar0, null);
+                    if (!AppBytes.Busy) Act(mynetCanvas, M(ar0), delegate { AppBytes.Refresh(true); mynetCanvas.Invalidate(); }, L.T("Data by app") + " · " + ag0);
+                    py += 30 * S;
                     if (v.State == AppBytes.State.Refused)
                     {
                         string o = L.T("Open Windows' own list") + (L.IsRtl ? " ‹" : " ›"); var os = g.MeasureString(o, Draw.fBody); var or = new RectangleF(px, py, os.Width + 2, os.Height); T(o, Draw.fBody, lb, or, null); or = M(or);

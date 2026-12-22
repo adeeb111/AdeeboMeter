@@ -9021,7 +9021,7 @@ This PC is connected, but Windows has found no router to go out through, so noth
 Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	وكلاء الذكاء الاصطناعي والنماذج المحلية لديك: ماذا تستهلك، وكم تكلّف، وهل يتسع هذا الحاسوب للمزيد. السرعة + الحالة في الزاوية.
 Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	إيقاف: مخفي في هذا العرض. ما فعله الوكلاء ما زال يُحفظ، ويتحكم في ذلك إعداد مراقبة وكلاء الذكاء الاصطناعي.
 Show AI & Agents	إظهار الذكاء الاصطناعي والوكلاء
-1 hour	ساعة واحدة
+1 hour	ساعة (1)
 30 min	30 دقيقة
 Activity	النشاط
 Agents and this PC over time	الوكلاء وهذا الجهاز مع مرور الوقت

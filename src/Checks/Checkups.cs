@@ -76,7 +76,12 @@ namespace AdeeboMeter
             "clock", "ntp", "proxy", "dnscmp", "dnsrace", "mtu", "vpnleak", "dupip", "usb", "feltslow", "ipv6score", "netsnap", "roams",
             "prematch", "tonight", "besttime", "gpn", "tickrate", "srvchange", "board", "console", "lag",
             "golive", "obs", "afterstream", "bloat", "speedtest", "capfc", "datause", "netcap", "marketopen", "tradelat", "tradetape", "rushhour", "month" };
-        public static void Put(string id, string[] inputs, List<string[]> rows)
+        // 22 Dec: "Delete all saved history now" while a page or the soft run was reading brought the deleted days back a moment later.
+        // Every deletion moves the epoch on; a read says which one it began in, and what began before the deletion is dropped
+        static int epoch; static DateTime forgotAt = DateTime.MinValue; static readonly HashSet<string> forgotIds = new HashSet<string>(StringComparer.Ordinal);
+        public static int Epoch { get { lock (k) return epoch; } }
+        public static void Put(string id, string[] inputs, List<string[]> rows) { Put(id, inputs, rows, -1); }
+        public static void Put(string id, string[] inputs, List<string[]> rows, int since)
         {
             if (string.IsNullOrEmpty(id) || rows == null || rows.Count == 0) return;
             if (wanted == null) { try { wanted = new HashSet<string>(Checkups.All().SelectMany(d => d.Steps).Where(s => s.Kind == "tool").Select(s => s.Id).Concat(Sections).Concat(FullView.ReadyIds()), StringComparer.Ordinal); }   /* 19 Dec (H5-25): every tool a Ready card or chip reads is kept too */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: the checkup list could not be read, tried again on the next answer - " + e.GetType().Name); return; } }
@@ -85,6 +90,7 @@ namespace AdeeboMeter
             if (page && rows.Sum(r => r.Sum(x => (x ?? "").Length)) > 400000) { Program.Log("tool memory: " + id + " too big to keep"); return; }   /* the file is read only up to 6 MB */
             lock (k)
             {
+                if (since >= 0 && since != epoch && forgotIds.Contains(id)) return;   /* made of what was deleted meanwhile */
                 Load(); Res was; if (Failed(rows) && mem.TryGetValue(id, out was) && !Failed(was.Rows)) return;   /* a check that got no answer never takes the last good one off the page */
                 mem[id] = new Res { Id = id, Key = string.Join("|", (inputs ?? new string[0]).Select(s => (s ?? "").Trim())).TrimEnd('|'), At = DateTime.Now, Rows = rows.Take(80).Select(r => r.Select(x => page ? x ?? "" : Draw.Trunc(x ?? "", 400)).ToArray()).ToList() };
                 dirty = true; System.Threading.Interlocked.Increment(ref Version);
@@ -174,7 +180,7 @@ namespace AdeeboMeter
         // 22 Dec: "Delete all saved history now" takes the pages worked out from it too - off the memory and the disk, now
         internal static void Forget(IEnumerable<string> ids)
         {
-            lock (k) { Load(); foreach (var id in ids) if (mem.Remove(id)) dirty = true; System.Threading.Interlocked.Increment(ref Version); }
+            lock (k) { Load(); epoch++; forgotAt = DateTime.Now; foreach (var id in ids) { forgotIds.Add(id); if (mem.Remove(id)) dirty = true; } System.Threading.Interlocked.Increment(ref Version); }
             Save();
         }
         public static void Save()
@@ -186,7 +192,7 @@ namespace AdeeboMeter
                 /* 19 Dec PC review: still unreadable - it's moved aside once (kept as tool-results.json.bad-<date>) and a fresh one is
                    written; it used to block every save for good. Locked so it can't move either: tried again on the next save */
                 if (readBad) { if (!MoveAside(FileName, DateTime.Now)) return; readBad = false; }
-                lock (k) if (mem != null) foreach (var kv in again) if (!mem.ContainsKey(kv.Key)) mem[kv.Key] = kv.Value;
+                lock (k) if (mem != null) foreach (var kv in again) if (!mem.ContainsKey(kv.Key) && !(forgotIds.Contains(kv.Key) && kv.Value.At <= forgotAt)) mem[kv.Key] = kv.Value;
             }
             lock (k)
             {

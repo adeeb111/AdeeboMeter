@@ -37,12 +37,14 @@ namespace AdeeboMeter
         bool breakAsked;
         void BreakShown()
         {
-            if (breakRes != null || breakBusy || breakAsked) return; breakAsked = true;
+            if (breakBusy || breakAsked) return;
+            if (breakRes != null) { var peek = ToolMemory.Latest(PageKeep.Prefix + "break", ToolMemory.View); if (peek == null || peek.At <= breakRes.At.AddMinutes(3)) return; }   /* 22 Dec: a window left open for days shows the soft run's newer walk (a walk is kept when it ends, up to 3 minutes after its own time) */
+            breakAsked = true;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 BreakResult r = null; LayerResult lr = null;
                 try { var k = PageKeep.Kept("break"); r = PageKeep.ToBreak(PageKeep.Unrow<PageKeep.Break>(k), out lr); if (r != null) r.At = k.At; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break kept: " + e.Message); }
-                try { BeginInvoke((Action)delegate { breakAsked = false; if (IsDisposed || r == null || breakRes != null || breakBusy) return; breakRes = r; layerRes = lr; breakCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                try { BeginInvoke((Action)delegate { breakAsked = false; if (IsDisposed || r == null || breakRes != null && breakRes.At >= r.At || breakBusy) return; breakRes = r; layerRes = lr; breakCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             });
         }
         void StartBreak()
@@ -74,6 +76,7 @@ namespace AdeeboMeter
             breakOld = null; layerOld = null;
         }
 
+        internal static bool BreakPast(int level, DateTime at, DateTime now) { return level > 0 && Math.Abs((now - at).TotalSeconds) >= 60; }
         float PaintOutBreak(Graphics g, float x, float y, float w)
         {
             var r = breakRes; var lr = layerRes; var ro = breakOld; var lo = layerOld; bool prev = r != null && !r.Done && ro != null;   /* prev: the last verdict stays while the next one is worked out */
@@ -84,9 +87,11 @@ namespace AdeeboMeter
             if (r != null && r.Done && lr != null && !lr.Done) body = (body + " " + L.T("Now checking layer by layer") + (lr.Status != "" ? ": " + lr.Status : "...")).Trim();
             if (r != null && r.Done && lr != null && lr.Done) body = (body + " " + LayerSummary(lr)).Trim();   /* the full check's own line, so the headline never hides a problem tile */
             if (sure != "") body = sure + body;
-            if (r != null && r.Done && !breakBusy && (DateTime.Now - r.At).TotalMinutes >= 2) body = KeptText(r.At, false, DateTime.Now) + ". " + body;   /* a kept walk says how old it is */
+            if (r != null && r.Done && !breakBusy) body = KeptText(r.At, false, DateTime.Now) + ". " + body;   /* a kept walk says how old it is */
             if (prev) body = KeptText(ro.At, true, DateTime.Now) + " " + ro.Why;
             int lv = r == null ? 3 : prev ? ro.Level : !r.Done ? -2 : r.Level;
+            /* 22 Dec: "your DNS server isn't answering" stood in red, with no time, under "It works again now" - a problem found a minute ago or more is said with its time, and not in the colour of one that is there now */
+            if (r != null && r.Done && !breakBusy && BreakPast(r.Level, r.At, DateTime.Now)) { head = r.At.ToString(Draw.Loc(r.At.Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + head; lv = 3; }
             float bw = 0; string bl = breakBusy ? L.T("Stop") : r == null ? L.T("Find the break") : L.T("Check again");
             bw = g.MeasureString(bl, Draw.fBody).Width + 28 * S;
             float tw = w - bw - 48 * S, bh = body == "" ? 0 : Draw.Measure(body, Draw.fSmall, (int)tw).Height, hh = Math.Max(26 * S, Draw.Measure(head, Draw.fHead, (int)tw).Height);   /* a long French or Arabic verdict wraps, never cut (review 5 Dec) */

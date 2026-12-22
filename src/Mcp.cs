@@ -649,6 +649,8 @@ namespace AdeeboMeter
         internal static Tuple<bool, string> AskLook(string tool, Dictionary<string, object> args, Monitor m) { var r = Do(tool, args, m); return r.Item1 ? Tuple.Create(true, Trust.Add(tool, args, r.Item2, m)) : r; }
         internal static bool Instant(string tool) { return tool == "capabilities" || tool == "diagnoses" || tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet"; }
         internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "diagnose" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report"; }
+        // the view's "active" counts are now's: a watch that is running and has its own first sample, or a look that ended seconds ago
+        internal static bool OpenIsNow(MyNet.View v, DateTime now) { return v.Old == DateTime.MinValue && v.Samples > 0 && (v.Running || v.Ended != DateTime.MinValue && Math.Abs((now - v.Ended).TotalSeconds) <= 10); }
         static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
         {
             switch (tool)
@@ -658,15 +660,15 @@ namespace AdeeboMeter
                         var v = MyNet.Current;
                         if (v == null || (v.Samples == 0 && v.Places.Count == 0 && v.Apps.Count == 0)) return Tuple.Create(true, "{\"note\":\"Nothing seen yet - open AdeeboMeter's My Internet > Internet traffic once (it watches who this PC talks to).\"}");
                         int all = Math.Max(1, v.Secure + v.Web + v.OtherPort);
-                        if (v.Old != DateTime.MinValue) { v = v.Copy(); v.Active = 0; v.Apps = v.Apps.Select(a => new MyNet.AppRow { Name = a.Name, Flows = a.Flows, Countries = a.Countries }).ToList(); }   /* 22 Dec: an earlier look's lists - nothing in them is "open now" */
+                        bool live = OpenIsNow(v, DateTime.Now);   /* 22 Dec: "open now" only while it is watched; a finished look says what was open then, and open_now is null - not known */
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> {
-                            { "watching", v.Running }, { "seen_at", (v.Old != DateTime.MinValue ? v.Old : v.Ended != DateTime.MinValue ? v.Ended : DateTime.Now).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "watched_seconds", (double)v.Secs }, { "connections_seen", (double)v.Unique }, { "open_now", (double)v.Active },
+                            { "watching", v.Running }, { "seen_at", (v.Old != DateTime.MinValue ? v.Old : v.Ended != DateTime.MinValue ? v.Ended : DateTime.Now).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "watched_seconds", (double)v.Secs }, { "connections_seen", (double)v.Unique }, { "open_now", live ? (object)(double)v.Active : null }, { "open_when_seen", (double)v.Active },
                             /* hunt 19 H1-10: port 443 is what was counted - said so, and over the connections kept (past the cap, a part) */
                             { "port_443_pct", Math.Round(100.0 * v.Secure / all) }, { "ipv6_pct", Math.Round(100.0 * v.V6 / Math.Max(1, v.V4 + v.V6)) }, { "percent_of", (double)(v.Secure + v.Web + v.OtherPort) }, { "truncated", v.Unique > v.Secure + v.Web + v.OtherPort },
-                            { "apps", v.Apps.Take(15).Select(a => (object)new Dictionary<string, object> { { "app", a.Name }, { "connections", (double)a.Flows }, { "open_now", (double)a.Active }, { "countries", (double)a.Countries } }).ToList() },
+                            { "apps", v.Apps.Take(15).Select(a => (object)new Dictionary<string, object> { { "app", a.Name }, { "connections", (double)a.Flows }, { "open_now", live ? (object)(double)a.Active : null }, { "open_when_seen", (double)a.Active }, { "countries", (double)a.Countries } }).ToList() },
                             { "countries", v.Places.Take(20).Select(p => (object)new Dictionary<string, object> { { "country", p.Cc }, { "connections", (double)p.Flows }, { "apps", string.Join(", ", p.Apps.Take(4).Select(x => x.Key)) } }).ToList() },
                             { "busiest", v.Top.Select(a => (object)new Dictionary<string, object> { { "address", a.Ip }, { "app", a.App }, { "port", (double)a.Port }, { "country", a.Cc ?? "" }, { "connections", (double)a.Conns } }).ToList() },
-                            { "note", "Country = where the address is registered, not where the server stands." } }));
+                            { "note", (live ? "" : "Not live: this is what was seen at seen_at. open_now is not known; open_when_seen is what was open then. Open My Internet > Internet traffic for a new look. ") + "Country = where the address is registered, not where the server stands." } }));
                     }
                 case "history_day":
                     {
