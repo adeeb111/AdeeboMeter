@@ -9,7 +9,7 @@ def keep():
 try:
     time.sleep(240); rows = []; t = time.time(); c0 = app.reading()["cpu_s"]
     while time.time() - t < 600: read("idle", rows); time.sleep(10)
-    cpu = 100 * (app.reading()["cpu_s"] - c0) / (time.time() - t) / os.cpu_count(); mb = [r["private_mb"] for r in rows]; shot("idle"); keep()
+    cpu = 100 * (app.reading()["cpu_s"] - c0) / (time.time() - t) / os.cpu_count(); mb = [r["private_mb"] for r in rows]; shot("idle"); small = [w for w in app.windows() if w[2][2] - w[2][0] > 20]; R.add("widget alone: the widget was on screen, the full window was not", "one or more small visible windows, no full window", str(small)[:300], bool(small) and not app.window()); keep()
     R.add("widget alone, 10 minutes: processor", "about 0 %: at most 0.5 % of the whole PC (the product's own script says 0.1)", "%.3f %%" % cpu, cpu <= .5); R.add("widget alone: processor by the product's own number", "at most 0.1 %", "%.3f %%" % cpu, cpu <= .1)
     R.add("widget alone: private memory, target", "at most 64 MB", "average %.1f, most %.1f MB" % (sum(mb) / len(mb), max(mb)), max(mb) <= 64); R.add("widget alone: private memory, hard limit", "at most 99 MB", "most %.1f MB" % max(mb), max(mb) <= 99); j = trend.judge(rows); R.add("widget alone: nothing grows", trend.LIMIT, trend.show(j), not any(v["growing"] for v in j.values()))
     pulse = Pulse(app); rows = []; done = bad = 0; t = time.time(); lat = []
