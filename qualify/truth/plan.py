@@ -33,6 +33,14 @@ JOBS = [
  ("raw", [noinet, H("onecore", "net"), mem("python", 94), dns("flap", period=20), H("web", "all"), disk("python"), ended(mem("python", 94)), route]),
  ("answering", [H("idle", "all"), service("en.wikipedia.org"), dns("slow", dns_ms=1500), cpu("node"), H("mem1g", "net"), name("www.python.org", "name_drop"), big("curl"), two(dns("drop"), mem("node", 93))]),
 ]
+# second round on 6ab15391: only what that build changed (outage, missing route, DNS outage, adapter off), and healthy periods beside it
+NET = [
+ ("answering", [noinet, H("idle", "net"), dns("drop"), noinet, dns("servfail")]),
+ ("raw", [H("idle", "net"), dns("drop"), noinet, dns("servfail"), route, adapter]),
+ ("answering", [dns("servfail"), noinet, H("web", "net"), dns("drop"), route]),
+ ("raw", [noinet, H("web", "net"), dns("drop"), noinet, adapter, route]),
+ ("answering", [H("mem1g", "net"), noinet, dns("drop"), ended(noinet), adapter]),
+]
 # second round only, counted on its own: job 16
 KEPT = ("answering", [("kept", {}, "net")])
 if __name__ == "__main__":

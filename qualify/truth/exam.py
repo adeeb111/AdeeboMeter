@@ -19,7 +19,7 @@ if kind == "facts" or num == 16 and part == "safe":   # what is fixed on GitHub'
         o["write MB/s, one at a time"] = speed(True); o["read MB/s, one at a time"] = speed(False); json.dump(o, open(r"C:\exam\out\facts.json", "w"), indent=1); print(json.dumps(o, indent=1))
     if kind == "facts": sys.exit()
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = r"C:\exam\app\AdeeboMeter.exe"; OUT = r"C:\exam\out"; os.makedirs(OUT, exist_ok=True)
-env, cases = plan.KEPT if num == 16 else (plan.PILOT if kind == "pilot" else plan.JOBS)[num]; RISKY = ("route", "adapter"); PY = sys.executable; STATE = OUT + r"\state.json"
+env, cases = plan.KEPT if num == 16 else {"pilot": plan.PILOT, "net": plan.NET}.get(kind, plan.JOBS)[num]; RISKY = ("route", "adapter"); PY = sys.executable; STATE = OUT + r"\state.json"
 state = json.load(open(STATE)) if os.path.exists(STATE) else {"measured": [], "cases": []}
 def save(): json.dump(state, open(STATE, "w")); json.dump(state["cases"], open(OUT + r"\cases.json", "w"), indent=1)
 def ps(cmd, wait=60):
