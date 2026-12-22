@@ -9003,3 +9003,5 @@ Asking Windows about this PC	سؤال Windows عن هذا الحاسوب
 {0} of {1} checks to fix	{0} من {1} فحصًا للإصلاح
 Checked when you press Check again. Nothing is deleted for you.	يُفحص عندما تضغط "افحص مجددًا". لا يُحذف شيء نيابة عنك.
 Once a day while Get the pages ready once a day is on.	مرة يوميًا ما دام "جهّز الصفحات مرة يوميًا" مفعّلًا.
+Turn on Ask (pilot)	تشغيل Ask (تجريبي)
+It answers in words, on this PC. Nothing is sent.	يجيب بالكلمات على هذا الكمبيوتر. لا يُرسل أي شيء.

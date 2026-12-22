@@ -44,7 +44,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <h1>Privacy Policy</h1>
-<p class="date">AdeeboMeter app and website · last updated 19 December 2026</p>
+<p class="date">AdeeboMeter app and website · last updated 22 December 2026</p>
 
 <div class="short"><p><b>The Windows app</b> collects nothing for its developer: no account, no telemetry, no analytics. A few features you turn on send a public address to an outside service - all listed below. Everything it learns stays on your PC, and it never accepts a connection from anywhere. Its only servers are three small relays (Cloudflare Workers) that carry what you choose to send - a report, your phone link, the phone app's Live service. They keep nothing, except a report you send - filed as a public issue - and, for one day, a one-way hash of your internet address to count sends.</p></div>
 
@@ -104,6 +104,9 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>Sports scores</b> (off until you turn them on): while the Sports page is open (about every 5 minutes), or a stream plays while a team you follow is live, the day's fixtures and scores from <code>api-web.nhle.com</code>, <code>site.api.espn.com</code> and <code>feeds.bbci.co.uk</code>, and from <code>api.football-data.org</code> or <code>api.cricapi.com</code> with your own key. With the kick-off reminder on, your teams' fixtures about every 30 minutes while the PC is on, only when one of their games is near. While the corner widget shows sports: the fixtures about every 30 minutes, and every 1-5 minutes (as you set) while a game it shows is live or about to start.</li>
   <li><b>Phone waiting room</b> (only once you remembered a phone): a waiting room at AdeeboMeter's phone relay (<code>adeebometer-remote.orkoadeeb.workers.dev</code>) so the phone can find this PC - sealed, the relay can't read it - and once an hour one request to <code>adeebometer-live.orkoadeeb.workers.dev</code> for the time. Off with the switch on the phone page, or with <code>phone_remote = off</code> in an IT policy.</li>
   <li><b>Service board watch</b> (only if you set a number of minutes): a connection (no data) to each host on your board every few minutes while the app runs.</li>
+  <li><b>AI service check</b> (off by default): while an AI agent works, a connection (no data) to its service every 5 minutes, to tell its slowdowns from yours.</li>
+  <li><b>Pinned sites' history</b> (off by default): a connection (no data) to each destination you pinned, every 10 minutes.</li>
+  <li><b>AI assistants</b> (off until you turn them on): an assistant on this PC can then read what AdeeboMeter knows - your readings, history, apps and network. What it reads goes to that assistant, and an online assistant sends it on to its provider. AdeeboMeter itself sends it nowhere else.</li>
   <li><b>Watched devices</b> (only devices you chose to watch): a ping a minute to each one, on your local network.</li>
 </ul>
 <p><b>Only when you start them:</b></p>
@@ -123,7 +126,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>Report a bug, send feedback, send your Hall of Fame card:</b> only when you press <b>Send</b> in its box, after seeing exactly what goes. It goes to AdeeboMeter's relay (a small Cloudflare Worker) which files it for Adeeb - no account needed. It becomes a public issue on AdeeboMeter's GitHub page, so anyone can read it - leave out anything private. To have one taken down, send feedback asking for it, with its title. A bug report can add the app's version, Windows version, the page you were on and the last lines of its log, with names, the PC's name, paths and addresses taken out; the relay strips e-mail and IP addresses again. Your internet address is used only to count sends (five an hour) and is kept only as a one-way hash for a day. Without internet, the report waits on your PC and goes the next time AdeeboMeter starts online. Off when your IT team turns online lookups off.</li>
   <li><b>Crash reports:</b> if the app crashes, the next start offers to open a GitHub issue page in your browser with the details filled in. Nothing is sent unless you choose to submit it, and you can read and edit it first.</li>
 </ul>
-<p>AdeeboMeter never listens: it opens no ports and runs no server on your PC, and only receives replies to requests it made.</p>
+<p>AdeeboMeter accepts no connections from the network: it opens no ports, and only receives replies to requests it made. The one thing that can ask it something is an AI assistant on this PC, and only after you turn that on.</p>
 
 <h2>Microsoft Store</h2>
 <p>If AdeeboMeter is offered in the Microsoft Store and you installed AdeeboMeter from the Microsoft Store, Microsoft handles the download, updates and any purchase data under <a href="https://privacy.microsoft.com/privacystatement">Microsoft's privacy statement</a>. The developer only sees the anonymous totals Microsoft provides to every publisher, such as the number of installs.</p>

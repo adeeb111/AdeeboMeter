@@ -507,7 +507,7 @@ namespace AdeeboMeter
         public static volatile bool TradeLive, TradeCrypto, TradeAlert = true, TradeFx, TradeEvening, Sports; public static volatile string TradeVenue = "both", SportTeams = "", FxList = MarketData.DefaultFx, Market = "", MarketCcy = "", MarketEx = "", SportLeagues = "", Paper = "app"; /* Paper: "app" (24 Nov, the app's own look) or the newspaper - "cream", "white", "theme" */ public static volatile bool KickoffRemind, CasualFriday, CasualMoves, PhoneStandby = true; /* 1.1.6: the markets page's currencies; the Sports/Markets paper (cream, theme, white); reminders off until ticked */ public static volatile string TradeHost = "", TradeMode = "active";   /* Streaming: notice a stream (by its server names) and keep an eye on it while it plays */
         /* hunt-5: DevAlerts, LineAlertOpen and StreamLinks removed - nothing used them */
         public static volatile int KeepRecords = 12, KeepPrograms = 6, HistCapMb = 150, FlowKeepDays = 90, FlowCapMb = 200;   /* 21 Dec (Adeeb): flow results kept about 3 months */ public static volatile bool GpuHistory = true, SecWatch = true, ThreatMap, NavSec, NavApps; public static DateTime PausedUntil = DateTime.MinValue; public static volatile string AppCaps = "";   /* 21 Dec: Pause recording (until a time), per-app data limits "Chrome=50;OneDrive=20" (GB in 30 days) */
-        public static volatile bool AskOn = true;   /* 21 Dec (Adeeb): an on/off switch for Ask - "let it be on by default" */
+        public static volatile bool AskOn;   /* 22 Dec (Adeeb): off until turned on, "but easy to turn on" - the tray menu, a question in Ctrl+K, Settings */
         public static bool Paused { get { return DateTime.Now < PausedUntil; } }   /* 21 Dec (Adeeb, My Security): Watch my security (on), World threat snapshot (off - an online lookup, only on Refresh), the section joined a saved bar once */
         public static volatile bool SiteHist, AiLook, AiBar, AiTokens, AiProbe, AgentWatch = true;   /* 21 Dec (review): Watch AI agents (on), Check AI services - AdeeboMeter's own handshake to them (off) */ public static double KwhPrice; public static volatile string AiPlans = "";   /* 21 Dec (AI agents): Count tokens (off), the price of a kWh (0 = not set), your AI plans "name|monthly;..." */   /* AiBar: AI & Agents was put on the bar once, when an AI app was first found */   /* 21 Dec: History & data - how long records and program records are kept (months), the size limit for all history, pinned sites' history (off), Look at Ollama (off) */
         public static volatile bool Hist30; public static volatile string MajorOff = "";   /* 20 Dec: Hist30 - the old 3-day default became 30 once; MajorOff - the kinds moved from major to minor (Settings > Alerts) */
@@ -718,7 +718,7 @@ namespace AdeeboMeter
                 case "sitehist": SiteHist = v == "1"; break;
                 case "secwatch": SecWatch = v != "0"; break;
                 case "threatmap": ThreatMap = v == "1"; break;
-                case "ask": AskOn = v != "0"; break;
+                case "ask": AskOn = v == "1"; break;
                 case "navsec": NavSec = v == "1"; break;
                 case "navapps": NavApps = v == "1"; break;
                 case "gpuhist": GpuHistory = v != "0"; break;

@@ -9015,3 +9015,5 @@ Asking Windows about this PC	Question à Windows sur ce PC
 {0} of {1} checks to fix	{0} contrôles sur {1} à corriger
 Checked when you press Check again. Nothing is deleted for you.	Vérifié quand vous appuyez sur Vérifier à nouveau. Rien n'est supprimé à votre place.
 Once a day while Get the pages ready once a day is on.	Une fois par jour tant que « Préparer les pages une fois par jour » est activé.
+Turn on Ask (pilot)	Activer Ask (pilote)
+It answers in words, on this PC. Nothing is sent.	Il répond avec des mots, sur ce PC. Rien n'est envoyé.

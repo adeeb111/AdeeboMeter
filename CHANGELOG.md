@@ -16,7 +16,7 @@ Your PC. Your network. Human-readable. Agent-ready. Your apps, your security and
 - Flow (Terminal, and Toolbox > My checks): build a check from steps and let it run by hand, on a schedule or on an event such as the internet dropping or a lag spike. 11 ready-made flows, a limit on how often an event may run one, and every result kept 90 days or 200 MB. A flow that runs by itself uses only steps that change nothing.
 - Data by app (My Internet): what each app used, from Windows' own counts, with an optional 30-day limit per app that History mentions at 80% and 100%.
 - Pages ready before you open them: once a day, while the PC is idle, AdeeboMeter reads this PC for 5 minutes at most. Pages open with that answer and its age; Check again reads it live.
-- Ask (pilot): a small chat window for questions about this PC, from the top bar or the tray. It runs on this PC and sends nothing. Settings > General turns it off.
+- Ask (pilot): a small chat window for questions about this PC. It runs here and sends nothing. Off from the start: one click turns it on, in the tray menu, in Settings > General, or when you type a question in the search (Ctrl+K).
 - Lab > Walk my home: walk with a laptop and see which rooms have weak Wi-Fi.
 - Six more PC checks (full speed, weak charger, what woke this PC, headset in calls, camera and microphone use, browser extensions) and one for slow AI on this PC. 254 tools in all.
 - Easy to read text: Atkinson Hyperlegible, a type made for tired or weak eyes, in Settings > Text.

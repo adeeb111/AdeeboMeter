@@ -8995,3 +8995,5 @@ Asking Windows about this PC	正在向 Windows 查询这台电脑的信息
 {0} of {1} checks to fix	{1} 项检查中有 {0} 项需修复
 Checked when you press Check again. Nothing is deleted for you.	点“重新检查”时才检查。不会替您删除任何东西。
 Once a day while Get the pages ready once a day is on.	开启“每天准备一次页面”时，每天一次。
+Turn on Ask (pilot)	开启 Ask（试用版）
+It answers in words, on this PC. Nothing is sent.	在这台电脑上用文字回答，不发送任何内容。

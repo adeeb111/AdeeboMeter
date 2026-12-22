@@ -130,9 +130,9 @@ namespace AdeeboMeter
             miCorner.DropDownItems.Add(miStyle); miCorner.DropDownItems.Add(miScreen); miCorner.DropDownItems.Add(miBig); miCorner.DropDownItems.Add(new ToolStripSeparator()); miCorner.DropDownItems.Add(miMove); miCorner.DropDownItems.Add(miReset); miCorner.DropDownItems.Add(miHold); miCorner.DropDownItems.Add(miBack); miCorner.DropDownItems.Add(new ToolStripSeparator()); miCorner.DropDownItems.Add(miWidget);
             foreach (var sub in new[] { miCorner, miStyle, miScreen }) Menus.Style(sub.DropDown);
             menu.Items.Add(new ToolStripSeparator());
-            var miAsk = new ToolStripMenuItem("Ask (pilot)"); miAsk.Click += delegate { AskWindow.Show(M); };   /* pilot branch only: a name, so no translation */
+            var miAsk = new ToolStripMenuItem("Ask (pilot)"); miAsk.Click += delegate { if (!Cfg.AskOn) { Cfg.AskOn = true; Cfg.Save(); if (full != null && !full.IsDisposed) full.AskSwitched(); } AskWindow.Show(M); };   /* pilot branch only: a name, so no translation */
             AskWindow.OpenPage = pg => { if (quitting) return; OpenFull(); if (full == null || full.IsDisposed) return; if (pg == "settings:ai") full.ShowSetting("ai assistant"); else if (pg.StartsWith("settings:", StringComparison.Ordinal)) full.ShowSetting(pg.Substring(9)); else full.ShowPage(pg); };   /* Ask's "Open ..." chips */
-            miAsk.Visible = Cfg.AskOn; menu.Opening += delegate { miAsk.Visible = Cfg.AskOn; };   /* only with Settings > General > Ask on */
+            menu.Opening += delegate { miAsk.Text = Cfg.AskOn ? "Ask (pilot)" : L.T("Turn on Ask (pilot)"); };   /* off from the start: one click turns it on and opens it */
             menu.Items.Add(miFull); menu.Items.Add(miAsk); menu.Items.Add(miSlow); menu.Items.Add(miIsp); menu.Items.Add(miPhone); menu.Items.Add(miPause); menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miCorner); menu.Items.Add(miSettings); menu.Items.Add(new ToolStripSeparator()); if (Setup.RunningInstalled) menu.Items.Add(miRemove); menu.Items.Add(miExit);
             menu.Opened += delegate { LayeredForm.HoldTop = true; }; menu.Closed += delegate { LayeredForm.HoldTop = false; };

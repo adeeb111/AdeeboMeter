@@ -153,9 +153,9 @@ namespace AdeeboMeter
             var act = Command(lead, q); if (act != null) return act;
             bool own = lead == "ask:now" || lead.StartsWith("ask:no:", StringComparison.Ordinal);   /* another time, one program, or something that can't be done: AskGate's answer, never the numbers of now */
             /* Ask off: no answers here, only where it is - the page that shows it (22 Dec, round 3) */
-            if (!Cfg.AskOn && lead.StartsWith("ask:", StringComparison.Ordinal)) { string at = lead == "ask:now" ? "changes" : AskDo.PageOf(lead.Substring(4)); return at == "" ? null : new List<PalItem> { PageRow(at, q) }; }
+            if (!Cfg.AskOn && lead.StartsWith("ask:", StringComparison.Ordinal)) { string at = lead == "ask:now" ? "changes" : AskDo.PageOf(lead.Substring(4)); return at == "" ? new List<PalItem> { AskOnRow(q) } : new List<PalItem> { PageRow(at, q), AskOnRow(q) }; }
             if (Cfg.AskOn && (own || lead.StartsWith("ask:", StringComparison.Ordinal))) { string q2 = q; return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Sure = true, Go = delegate { AskWindow.AskNow(M, q2); } } }; }
-            if (!g.Sure || (!Cfg.AskOn && AdeeboMeter.Ask.IsTopic(g.Intent))) return null;   /* a question about the app (flows, a page, connecting an assistant) is Ask's; with Ask off the search has it */
+            if (!g.Sure || (!Cfg.AskOn && AdeeboMeter.Ask.IsTopic(g.Intent))) return !Cfg.AskOn && (g.Sure || q.EndsWith("?", StringComparison.Ordinal)) ? new List<PalItem> { AskOnRow(q) } : null;   /* a question about the app (flows, a page, connecting an assistant) is Ask's; with Ask off the search has it */
             /* option A (15 Dec): the search only knows it is a problem; Ask reads it with MindBot (which problem, the live
                numbers, the check to offer), so there is one reader, and the search stays light (no browser until chosen) */
             string q1 = q;
@@ -163,8 +163,11 @@ namespace AdeeboMeter
             /* with Ask off (Settings > General): the checks and pages for that problem, no answer */
             double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un); var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, 0, false);
             var rows = new List<PalItem>(); foreach (var a in r.Acts) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = L.T(a[0]), Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
-            return rows.Count == 0 ? new List<PalItem> { PageRow("guide", q) } : rows;
+            if (rows.Count == 0) rows.Add(PageRow("guide", q)); rows.Add(AskOnRow(q)); return rows;
         }
+        // Ask is off from the start (22 Dec): a question typed here is where it is missed, so one press turns it on and asks it
+        PalItem AskOnRow(string q) { return new PalItem { Group = "Ask", Title = L.T("Turn on Ask (pilot)"), Sub = L.T("It answers in words, on this PC. Nothing is sent."), Icon = "question", Acc = "home", Words = q, Go = delegate { Cfg.AskOn = true; Cfg.Save(); AskSwitched(); AskWindow.AskNow(M, q); } }; }
+        internal void AskSwitched() { PlaceTop(); }
         PalItem PageRow(string pg, string q) { string[] nm; return new PalItem { Group = "Ask", Title = pg == "settings" || !tabNames.TryGetValue(pg, out nm) ? L.T("Settings") : L.T(nm[0]), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo(pg); } }; }
         // "flush my dns", "check example.com": the thing itself. What changes something goes to Ask, where its card waits for your Yes
         List<PalItem> Command(string lead, string q)

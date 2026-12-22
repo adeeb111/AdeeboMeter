@@ -9003,3 +9003,5 @@ Asking Windows about this PC	এই পিসি সম্পর্কে Window
 {0} of {1} checks to fix	{1}টি পরীক্ষার মধ্যে {0}টি ঠিক করতে হবে
 Checked when you press Check again. Nothing is deleted for you.	"আবার পরীক্ষা করুন" চাপলে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Once a day while Get the pages ready once a day is on.	"দিনে একবার পাতাগুলো প্রস্তুত রাখুন" চালু থাকলে দিনে একবার।
+Turn on Ask (pilot)	Ask চালু করুন (পরীক্ষামূলক)
+It answers in words, on this PC. Nothing is sent.	এই পিসিতেই কথায় উত্তর দেয়। কিছুই পাঠানো হয় না।
