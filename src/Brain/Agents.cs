@@ -483,17 +483,18 @@ namespace AdeeboMeter
         public static volatile int Epoch;
         internal static void Clear() { lock (k) { Epoch++; today = new Dictionary<string, D>(); unkept = new Dictionary<string, D>(); unsaved.Clear(); day = DateTime.Today; loaded = true; } lock (fk) { } }   /* fk: a write under way ends before the files are deleted */
         static D Copy(D x) { return new D { Minutes = x.Minutes, Wh = x.Wh, TokIn = x.TokIn, TokOut = x.TokOut, TokCached = x.TokCached, Active = x.Active, Idle = x.Idle }; }
+        static List<Tuple<string, DateTime, double[]>> owed = new List<Tuple<string, DateTime, double[]>>(); static int owedAt;   /* under fk */
         // past days (tokens read late): added into those days' lines, all of them or none. False: the month's file is in use - nothing
         // was added, and the reader keeps its place so the same lines are read again (22 Dec: they were dropped and passed over)
         internal static bool AddPast(List<Tuple<string, DateTime, double[]>> l, int ep)
         {
-            if (l.Count == 0 || Testing || !SoftRun.Recorded()) return true;
+            if (Testing || !SoftRun.Recorded()) return true;
             lock (fk)
             {
-                if (ep != Epoch) return true;
+                if (ep != Epoch) return true; if (owedAt != Epoch) owed.Clear(); if (owed.Count > 0) l = l.Concat(owed).ToList(); if (l.Count == 0) return true;
                 var months = l.GroupBy(x => new DateTime(x.Item2.Year, x.Item2.Month, 1)).Select(g => Tuple.Create(g.Key, ReadFile(g.Key), g.ToList())).ToList();
                 if (months.Any(m => m.Item2 == null)) { Program.Log("ai days: the month's file is in use - read again at the next look"); return false; }
-                bool some = false;
+                var before = months.Select(m => Tuple.Create(m.Item1, m.Item2.Select(r => (string[])r.Clone()).ToList())).ToList(); int done = 0;
                 foreach (var m in months)
                 {
                     foreach (var x in m.Item3)
@@ -502,10 +503,15 @@ namespace AdeeboMeter
                         if (at < 0) { m.Item2.Add(new[] { key, x.Item1, "0", "0", "0", "0", "0" }); at = m.Item2.Count - 1; } var row = m.Item2[at];
                         for (int i = 0; i < x.Item3.Length && i + 2 < row.Length; i++) { double o; double.TryParse(row[i + 2], NumberStyles.Float, CultureInfo.InvariantCulture, out o); row[i + 2] = (o + x.Item3[i]).ToString("0.##", CultureInfo.InvariantCulture); }
                     }
-                    bool ok = WriteFile(m.Item1, m.Item2); for (int t = 0; !ok && some && t < 5; t++) { System.Threading.Thread.Sleep(200); ok = WriteFile(m.Item1, m.Item2); }   /* the first month is in: the second one is tried again, the two can't be undone */
-                    if (!ok && !some) return false; some = true;
+                    bool ok = WriteFile(m.Item1, m.Item2); for (int t = 0; !ok && done > 0 && t < 5; t++) { System.Threading.Thread.Sleep(200); ok = WriteFile(m.Item1, m.Item2); }
+                    if (ok) { done++; continue; }
+                    // 22 Dec (outside review): the months already in are put back, so the reader keeps its place and all of it is read again. One that
+                    // can't be put back stays, and the rest is owed: added at the next look (what was owed before is in l, so it is owed again)
+                    int back = 0; for (; back < done && WriteFile(before[back].Item1, before[back].Item2); back++) { }
+                    if (back == done) { Program.Log("ai days: a month's file is in use - read again at the next look"); return false; }
+                    owed = months.Where((z, k) => k < back || k >= done).SelectMany(z => z.Item3).ToList(); owedAt = Epoch; Program.Log("ai days: a month's file is in use - the rest is added at the next look"); return true;
                 }
-                return true;
+                owed.Clear(); return true;
             }
         }
         // today's part of a late read: not when the history was deleted since it began

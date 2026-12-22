@@ -405,7 +405,7 @@ namespace AdeeboMeter
         {
             lock (gate)
             {
-            if (Days.Epoch != epoch || !Cfg.History || Cfg.Paused) return false;
+            if (Days.Epoch != epoch || !On) return false;   /* 22 Dec: On - counting or agent watching switched off while it read: nothing of it is kept */
             if (!Days.AddPast(got.Where(x => x.Item2 < DateTime.Today).ToList(), epoch)) return false;
             Days.AddToday(got.Where(x => x.Item2 >= DateTime.Today).ToList(), epoch);
             if (ids.Changed) Store.Write(IdsFile, ids.Rows());

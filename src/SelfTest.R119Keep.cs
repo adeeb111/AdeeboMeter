@@ -67,14 +67,23 @@ namespace AdeeboMeter
             {
                 var bad = new List<string>(); var past = DateTime.Today.AddDays(-1); var pos = new Dictionary<string, string[]>(); var got = new List<Tuple<string, DateTime, double[]>> { Tuple.Create("Codex", past, new[] { 0, 0, 100.0, 20, 5 }), Tuple.Create("Codex", DateTime.Today, new[] { 0, 0, 7.0, 3, 1 }) };
                 string f = Path.Combine(dir, "aidays-" + past.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) + ".csv"), kp = File.Exists(Store.PathOf("ai-tokens-pos.txt")) ? File.ReadAllText(Store.PathOf("ai-tokens-pos.txt")) : null;
+                bool tok = Cfg.AiTokens, watch = Cfg.AgentWatch; Cfg.AiTokens = Cfg.AgentWatch = true;
                 try
                 {
                     int ep = Days.Epoch; Days.Clear(); if (AgentTokens.Finish(ep, got, pos, new AgentTokens.Ids()) || all(dir).Contains("Codex") || Days.Today("Codex") != null) bad.Add("written after the deletion: " + all(dir));
                     File.WriteAllText(f, past.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + ",Codex,9,1,1,1,1,4,5\r\n"); ep = Days.Epoch;
                     using (new FileStream(f, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) if (AgentTokens.Finish(ep, got, pos, new AgentTokens.Ids()) || Days.Today("Codex") != null) bad.Add("a locked month was passed over");
                     if (!AgentTokens.Finish(ep, got, pos, new AgentTokens.Ids()) || !File.ReadAllText(f).Contains(",Codex,9,1,101,21,6,4,5")) bad.Add("not added once the file was free: " + File.ReadAllText(f)); var d = Days.Today("Codex"); if (d == null || d.TokIn != 7) bad.Add("today's part");
+                    /* 22 Dec (outside review): a switch turned off while it read; two months, the second one can't be written */
+                    string was = all(dir); Cfg.AiTokens = false; if (AgentTokens.Finish(ep, got, pos, new AgentTokens.Ids())) bad.Add("kept with counting off"); Cfg.AiTokens = true; Cfg.AgentWatch = false; if (AgentTokens.Finish(ep, got, pos, new AgentTokens.Ids())) bad.Add("kept with agent watching off"); Cfg.AgentWatch = true;
+                    if (all(dir) != was || Days.Today("Codex").TokIn != 7) bad.Add("written with a switch off");
+                    var old = new DateTime(past.Year, past.Month, 1).AddDays(-3); Func<DateTime, string> line = z => z.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + ",Codex,9,1,1,1,1,4,5\r\n"; string f0 = Path.Combine(dir, "aidays-" + old.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) + ".csv"); File.WriteAllText(f0, line(old)); File.WriteAllText(f, line(past));
+                    var both = new List<Tuple<string, DateTime, double[]>> { Tuple.Create("Codex", old, new[] { 0, 0, 100.0, 20, 5 }), Tuple.Create("Codex", past, new[] { 0, 0, 100.0, 20, 5 }) };
+                    using (new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read)) if (AgentTokens.Finish(ep, both, pos, new AgentTokens.Ids())) bad.Add("passed over with half of it saved");
+                    if (File.ReadAllText(f0) != line(old)) bad.Add("the first month wasn't put back: " + File.ReadAllText(f0));
+                    if (!AgentTokens.Finish(ep, both, pos, new AgentTokens.Ids()) || !File.ReadAllText(f0).Contains(",Codex,9,1,101,21,6,4,5") || !File.ReadAllText(f).Contains(",Codex,9,1,101,21,6,4,5")) bad.Add("not added once, to both: " + File.ReadAllText(f0) + File.ReadAllText(f));
                 }
-                finally { if (kp != null) File.WriteAllText(Store.PathOf("ai-tokens-pos.txt"), kp); else Store.Delete("ai-tokens-pos.txt"); }
+                finally { Cfg.AiTokens = tok; Cfg.AgentWatch = watch; if (kp != null) File.WriteAllText(Store.PathOf("ai-tokens-pos.txt"), kp); else Store.Delete("ai-tokens-pos.txt"); }
                 end(bad);
             }));
             T("r119 keep: with recording off no check made of history is due; a stopped watch says how long it really watched", () =>

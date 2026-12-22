@@ -9263,3 +9263,6 @@ busy / slow	繁忙 / 缓慢
 PC off / no history	电脑关机 / 无记录
 {0} processes, grouped into {1} programs. I know {2} of them by heart.	{0} 个进程，归为 {1} 个程序。其中 {2} 个我很熟悉。
 Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	Windows 没有提供信号或信道，因此无法判断无线环境 - 只测量了上面路由器的响应。
+{0} of the last {1} internet checks failed or took a second longer than usual	最近 {1} 次互联网检查中有 {0} 次失败或比平时多用了一秒
+{0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	最近 {1} 次互联网检查中有 {0} 次失败或比平时多用了一秒。可能有数据包丢失。
+Some internet checks also failed or took a second longer than usual.	部分互联网检查也失败了或比平时多用了一秒。

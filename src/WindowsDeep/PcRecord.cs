@@ -203,7 +203,7 @@ namespace AdeeboMeter
                 case Situation.Kind.LinkLoss: return string.Format(L.T("replies went missing between this PC and your router ({0} of the last {1})"), f.Lost, f.Sent);
                 case Situation.Kind.LinkSwing: return string.Format(L.T("your router's answers were jumping about (some took {0} ms)"), HwSpecs.Fmt(f.Ms));
                 case Situation.Kind.Flaky: return string.Format(L.T("the internet came and went ({0} of the last {1} checks were slow or got no answer)"), f.Lost, f.Sent);
-                case Situation.Kind.Loss: return string.Format(L.T("the internet lost {0} of the last {1} replies"), f.Lost, f.Sent);
+                case Situation.Kind.Loss: return string.Format(f.Late > 0 ? L.T("{0} of the last {1} internet checks failed or took a second longer than usual") : L.T("the internet lost {0} of the last {1} replies"), f.Lost, f.Sent);
                 default: return "";
             }
         }

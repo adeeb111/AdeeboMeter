@@ -9272,3 +9272,6 @@ busy / slow	مشغول / بطيء
 PC off / no history	الحاسوب مطفأ / لا سجل
 {0} processes, grouped into {1} programs. I know {2} of them by heart.	{0} عملية، مجمّعة في {1} برنامجًا. أعرف {2} منها جيدًا.
 Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	لم يذكر ويندوز الإشارة أو القناة، لذا لا يمكن الحكم على الأثير - تُقاس فقط ردود جهاز التوجيه أعلاه.
+{0} of the last {1} internet checks failed or took a second longer than usual	{0} من آخر {1} فحوصات للإنترنت فشلت أو استغرقت ثانية أكثر من المعتاد
+{0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	{0} من آخر {1} فحوصات للإنترنت فشلت أو استغرقت ثانية أكثر من المعتاد. ربما تضيع بعض الحزم.
+Some internet checks also failed or took a second longer than usual.	بعض فحوصات الإنترنت أيضًا فشلت أو استغرقت ثانية أكثر من المعتاد.

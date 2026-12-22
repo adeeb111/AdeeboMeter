@@ -23,7 +23,7 @@ namespace AdeeboMeter
         internal enum Sure { CantTell, Possible, Likely, Confirmed }
         internal sealed class Finding
         {
-            public Kind K; public Part P; public int Lv; public Sure S; public double Ms = double.NaN, Pct = double.NaN; public int Lost, Sent;
+            public Kind K; public Part P; public int Lv; public Sure S; public double Ms = double.NaN, Pct = double.NaN; public int Lost, Sent, Late;   /* Late: of Lost, the ones that got through a second late - likely, not measured */
             public Part[] Or = new Part[0]; public string Who = ""; public bool VpnToo;   /* Or: where else it could be; VpnToo: the VPN is one of the places */
         }
         internal sealed class Result
@@ -76,7 +76,7 @@ namespace AdeeboMeter
             // coming and going: over about the last ten minutes, how many checks were slow or unanswered, in how many spells of two or more, and
             // how many good ones came after the last. Before: what was said a moment ago - a finding clears at a lower line than it is raised at,
             // so one good or bad sample can't switch the headline (Judge stays pure: both come in from outside)
-            public int NetBad, NetSpells, NetSpan, NetCalm, GwBad, GwSpells, GwSpan, GwCalm, NetLostKeep; public Result Before;
+            public int NetBad, NetSpells, NetSpan, NetCalm, NetLate, NetLateLately, GwBad, GwSpells, GwSpan, GwCalm, NetLostKeep; public Result Before;
             // the router over the same stretch as the internet's window (SameSpan: these were filled). GwCover: it was asked all through it; GwSpells above
             // are its own there. Together: the bad internet checks that fell on one; DropNow: it dropped out, or wasn't asked, since the internet last answered
             public bool SameSpan, GwCover = true, GwDropNow, GwCoverFar = true; public int GwSpellsFar, GwTogether, NetDrops; public double GwMsSame = double.NaN, GwMsLong = double.NaN, NetMsLong = double.NaN;
@@ -330,6 +330,11 @@ namespace AdeeboMeter
                 bool one = Cleared(nl, ns, ol, os);
                 Say(Add(r, one ? Kind.OneAddress : Kind.Loss, Part.Line, one ? 0 : both && nl * 10 >= ns && LossSeen(nl + ol, ns + os, LuckLink) ? 2 : 1, one ? Sure.Confirmed : both ? Sure.Likely : Sure.Possible), nl, ns, one ? x.OtherMs : ms);
                 r.Found[r.Found.Count - 1].VpnToo = x.Vpn;
+            }
+            else if (x.NetLate > 0 && x.NetLostLately + x.NetLateLately > 0)   /* 22 Dec: checks that got through a second late: loss is likely there, never confirmed */
+            {
+                int l = x.NetLost + x.NetLate; bool was = Was(x, Kind.Loss) != null && l >= 2 && (double)l / Math.Max(1, x.NetSent) >= 0.03;
+                if ((LossSeen(l, x.NetSent) || was) && !(os >= 9 && Cleared(l, x.NetSent, ol, os))) { var c = Add(r, Kind.Loss, Part.Line, 1, Sure.Possible); Say(c, l, x.NetSent, ms); c.Late = x.NetLate; c.VpnToo = x.Vpn; }
             }
             Func<double, int> slowAt = v => NetSlow(x, v); int lv = Hold(Was(x, Kind.Slow), slowAt(ms), slowAt, ms); if (lv == 0 && Crept(ms, x.NetMsLong, x.UsualNet, 40, Was(x, Kind.Slow) != null)) lv = 1;
             if (lv > 0 && tested && x.OtherMs < Math.Min(ms / 2, x.Vpn ? NetAmberVpn : NetAmber)) { if (!r.Has(Kind.OneAddress)) Add(r, Kind.OneAddress, Part.Line, 0, Sure.Confirmed).Ms = x.OtherMs; return; }

@@ -9272,3 +9272,6 @@ busy / slow	ocupado / lento
 PC off / no history	PC apagado / sin historial
 {0} processes, grouped into {1} programs. I know {2} of them by heart.	{0} procesos, agrupados en {1} programas. Conozco {2} de memoria.
 Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	Windows no indicó la señal ni el canal, así que no se puede juzgar el aire; solo se miden las respuestas del router de arriba.
+{0} of the last {1} internet checks failed or took a second longer than usual	{0} de las últimas {1} comprobaciones de Internet fallaron o tardaron un segundo más de lo habitual
+{0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	{0} de las últimas {1} comprobaciones de Internet fallaron o tardaron un segundo más de lo habitual. Puede que se estén perdiendo paquetes.
+Some internet checks also failed or took a second longer than usual.	Algunas comprobaciones de Internet también fallaron o tardaron un segundo más de lo habitual.

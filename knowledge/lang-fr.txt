@@ -9283,3 +9283,6 @@ busy / slow	occupé / lent
 PC off / no history	PC éteint / pas d'historique
 {0} processes, grouped into {1} programs. I know {2} of them by heart.	{0} processus, regroupés en {1} programmes. J'en connais {2} par cœur.
 Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	Windows n'a donné ni le signal ni le canal, donc l'air ne peut pas être jugé - seules les réponses du routeur ci-dessus sont mesurées.
+{0} of the last {1} internet checks failed or took a second longer than usual	{0} des {1} derniers tests d'Internet ont échoué ou pris une seconde de plus que d'habitude
+{0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	{0} des {1} derniers tests d'Internet ont échoué ou pris une seconde de plus que d'habitude. Des paquets se perdent peut-être.
+Some internet checks also failed or took a second longer than usual.	Certains tests d'Internet ont aussi échoué ou pris une seconde de plus que d'habitude.

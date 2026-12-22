@@ -11,10 +11,10 @@ namespace AdeeboMeter
     {
         internal static Situation.In Of(Monitor m)
         {
-            var x = new Situation.In(); var snap = m.Latest; double[] gw, net, names, loss, other, gwL, netL, gwAll, marks, whens, otherUp; double gwSeq; bool sentLate; string gwAddr; DateTime netAt, otherAt, okAt; bool icmpEver, dnsFail; int never;
+            var x = new Situation.In(); var snap = m.Latest; double[] gw, net, names, loss, late, other, gwL, netL, gwAll, marks, whens, otherUp; double gwSeq; bool sentLate; string gwAddr; DateTime netAt, otherAt, okAt; bool icmpEver, dnsFail; int never;
             lock (m.L)
             {
-                gwAddr = m.Gateway != "" ? m.Gateway : m.Gateway6; gw = m.GwPing.Values(30); net = m.NetPing.Values(30); names = m.Dns.Values(12); loss = m.Loss.Values(30); other = m.Other.Values(30); gwL = m.GwLong.Values(120); netL = m.NetLong.Values(120); marks = m.NetMark.Values(120); whens = m.NetWhen.Values(120); gwSeq = m.GwSeq; gwAll = m.GwHist.Values(marks.Length == 0 ? 0 : (int)Math.Max(0, Math.Min(3200, gwSeq - marks[0] + 8))); otherUp = m.OtherUp.Values(30); sentLate = m.NamesFailAt > m.NetOkAt; okAt = m.NetOkAt; otherAt = m.OtherAt; netAt = m.NetAt;
+                gwAddr = m.Gateway != "" ? m.Gateway : m.Gateway6; gw = m.GwPing.Values(30); net = m.NetPing.Values(30); names = m.Dns.Values(12); loss = m.Loss.Values(30); late = m.NetLate.Values(30); other = m.Other.Values(30); gwL = m.GwLong.Values(120); netL = m.NetLong.Values(120); marks = m.NetMark.Values(120); whens = m.NetWhen.Values(120); gwSeq = m.GwSeq; gwAll = m.GwHist.Values(marks.Length == 0 ? 0 : (int)Math.Max(0, Math.Min(3200, gwSeq - marks[0] + 8))); otherUp = m.OtherUp.Values(30); sentLate = m.NamesFailAt > m.NetOkAt; okAt = m.NetOkAt; otherAt = m.OtherAt; netAt = m.NetAt;
                 x.Wifi = m.HasWifi || m.AdapterKind == "Wi-Fi"; x.Signal = Cfg.WifiSec == 0 ? -1 : m.WifiSignal; x.Vpn = m.VpnUp && m.VpnWay != 0;   /* a split VPN carries company traffic only: the internet isn't in it */ x.GwEver = m.GwEverReplied; x.NetEver = m.NetEverReplied || net.Any(v => !double.IsNaN(v));
                 dnsFail = m.DnsFailedLast; icmpEver = m.NetIcmpEver; never = m.NetNeverN; x.NoAddress = m.Apipa != "";
             }
@@ -22,6 +22,7 @@ namespace AdeeboMeter
             try { Baseline.Usual(Brain.NetKey, out x.UsualGw, out x.UsualNet); } catch (System.IO.IOException) { }
             x.Before = m.Sit; Rings(x, gw, net, loss, gwL, netL, never, Math.Max(20, Math.Min(120, 600 / Math.Max(1, m.NetSecNow))));
             Same(x, gwAll, gwSeq, netL, marks, whens, Math.Max(20, Math.Min(120, 600 / Math.Max(1, m.NetSecNow))), Math.Max(3, 3 * m.GwSecNow / Math.Max(1, m.NetSecNow)));
+            x.NetLate = late.Count(v => v > 0); x.NetLateLately = late.Skip(Math.Max(0, late.Length - 10)).Count(v => v > 0);
             x.NetStale = Cfg.NetSec == 0 && net.Length == 0 || netAt != default(DateTime) && (Clock.Mono - netAt).TotalSeconds > 3 * Math.Max(Cfg.NetSec, 15) + 10;
             if ((Clock.Mono - otherAt).TotalSeconds < OtherKeepSec) { x.OtherOld = otherAt < okAt; x.OtherGone = otherUp.Length > 0 && double.IsNaN(otherUp[otherUp.Length - 1]);   /* 22 Dec (outside test): answers from before an outage vouched for the line for 3 minutes, and DNS got the blame */ x.OtherSent = other.Length; x.OtherLost = other.Count(double.IsNaN); x.OtherUp = otherUp.Length == other.Length ? otherUp.Count(v => !double.IsNaN(v)) : -1; x.OtherNoPing = x.OtherLost == x.OtherSent && x.OtherUp > 0; x.OtherMs = Middle(x.OtherNoPing ? otherUp : other, 5); }
             else if (!x.NetEver && never >= 6) { x.OtherSent = never / 2; x.OtherLost = never / 2; }   /* never an answer here: the check itself switches between two addresses */
@@ -104,7 +105,7 @@ namespace AdeeboMeter
                 case Situation.Kind.LinkLoss: return "Replies also go missing between this PC and your router.";
                 case Situation.Kind.LinkSwing: return "Your router's answers also jump about.";
                 case Situation.Kind.Flaky: return "The internet also comes and goes.";
-                case Situation.Kind.Loss: return "The internet is also losing replies.";
+                case Situation.Kind.Loss: return f.Late > 0 ? "Some internet checks also failed or took a second longer than usual." : "The internet is also losing replies.";
                 case Situation.Kind.Slow: return "The internet is also slow to answer.";
                 case Situation.Kind.Upload: return "This PC's own upload is also filling the line.";
                 case Situation.Kind.Download: return "A download on this PC is also filling the line.";
@@ -122,7 +123,7 @@ namespace AdeeboMeter
             string ms = Draw.Fmt(f.Ms, "0", " ms"), link = wifi ? "Wi-Fi" : L.T("local network");
             switch (f.K)
             {
-                case Situation.Kind.Loss: return L.F("The internet is losing replies: {0} of the last {1}.", f.Lost, f.Sent);
+                case Situation.Kind.Loss: return f.Late > 0 ? LateSay(f) : L.F("The internet is losing replies: {0} of the last {1}.", f.Lost, f.Sent);
                 case Situation.Kind.Flaky: return L.F("The internet comes and goes: {0} of the last {1} checks were slow or got no answer.", f.Lost, f.Sent);
                 case Situation.Kind.Slow: return L.F("The internet is slow to answer ({0}).", ms);
                 case Situation.Kind.LinkLoss: return LinkLost(f, wifi, link);
@@ -177,6 +178,7 @@ namespace AdeeboMeter
         internal static string Names(Situation.Finding f) { return f.Sent > 0 ? L.F("Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.", f.Lost, f.Sent) : L.F("Websites are slow to start: finding their addresses (DNS) takes {0} ms.", f.Ms.ToString("0", System.Globalization.CultureInfo.CurrentCulture)); }
         internal static string Also(Situation.Finding f) { string e = AlsoEn(f); return e == "" ? "" : " " + L.T(e); }
         // the finding a "is it my PC / is it the network" answer needs beside the first one
+        internal static string LateSay(Situation.Finding f) { return L.F("{0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.", f.Lost, f.Sent); }
         internal static string Lost(Situation.Finding f) { return f.Lost.ToString(System.Globalization.CultureInfo.CurrentCulture) + " of the last " + f.Sent.ToString(System.Globalization.CultureInfo.CurrentCulture); }
     }
 }
