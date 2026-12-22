@@ -309,6 +309,7 @@ namespace AdeeboMeter
             if (double.IsNaN(mem)) return false; if (lv == 1 || lv == 2) return f != null && f.K == Situation.Kind.Memory;
             return mem >= 85 && (double.IsNaN(cpu) || mem >= cpu);
         }
+        internal static bool NothingAnswers(Situation.Result sit) { return sit != null && sit.Top != null && Situation.IsDead(sit.Top.K); }
         // Home's live part: the four tiles and the connection line (drawn by the page, and alone by its live spot)
         void PaintOvNow(Graphics g, float ix, float ty, float iw, int cols, float tw, float th, float ny)
         {
@@ -333,7 +334,7 @@ namespace AdeeboMeter
                 // in plain words, under the number; the engineer's numbers stay with Settings › Extra numbers for engineers
                 Func<int, string, string, string, string> plain = (lv, ok, warn, bad) => lv == 0 ? L.T(ok) : lv == 1 ? L.T(warn) : lv == 2 ? L.T(bad) : "";
                 bool gwOff = Cfg.GwSec == 0, netOff = Cfg.NetSec == 0; Func<bool, string> none = off => off ? L.T("off") : L.T("not yet");   /* 22 Dec (R119 Mika): a check that is off says so, and shows no older number */
-                if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; } if (M.OfflineNow || M.NoWayNow) { gw = net = dns = double.NaN; }
+                if (gwOff) gw = double.NaN; if (netOff) { net = double.NaN; dns = double.NaN; } if (M.OfflineNow || M.NoWayNow) { gw = net = dns = double.NaN; } if (NothingAnswers(M.Sit)) net = double.NaN;   /* 22 Dec (outside test): "nothing online answers" above a green 16 ms - the last good answers' middle */
                 bool dnsBad; lock (M.L) dnsBad = !netOff && M.DnsFailedLast;
                 bool gwQuiet = !gwOff && double.IsNaN(gw) && M.Sit != null && M.Sit.RouterQuiet;   /* 22 Dec (outside test): a router that never answers ping is not measured, not red */
                 int lvGw = gwOff || gwQuiet || M.GwPing.Values(6).Length == 0 ? 3 : LvMs(M.GwPing, gw, 15, 50), lvNet = netOff || M.NetPing.Values(6).Length == 0 ? 3 : LvMs(M.NetPing, net, 80, 150), lvDns = dnsBad ? 2 : double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0;
@@ -438,10 +439,10 @@ namespace AdeeboMeter
                     if (mst == 2) majorEnded = mend; else if (majorEnded != DateTime.MinValue) { mst = 2; mend = majorEnded; }
                     string state = mst == 2 ? " · " + string.Format(L.T("ended {0}"), mend.ToString(AdeeboMeter.Draw.Loc(mend.Date == Ledger.PendingAt.Date ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture)) : mst == 1 ? " · " + L.T("still going") : "";
                     string words = lead + " · " + when + state + ": " + major;   /* QA-005: when it happened and whether it's over, before what it said then */
-                    float lh = Math.Min(g.MeasureString(words, Draw.fBody, (int)lw).Height, 44 * S), mh = Math.Max(44 * S, lh + 18 * S);
+                    float lh = Math.Min(g.MeasureString(words, Draw.fBody, (int)lw).Height, (float)Math.Ceiling(Draw.fBody.GetHeight(g) * 4) + 2), mh = Math.Max(44 * S, lh + 18 * S);   /* 22 Dec: four whole lines at most - 44 cut the third in half in a small window */
                     var mr = new RectangleF(x, y, w, mh); Theme.Fill(g, mr, 12 * S, Theme.Soft); Theme.Stroke(g, mr, 12 * S, mst == 2 ? Theme.Line : Theme.Lv(2), 1);
                     Draw.LvDot(g, mst == 2 ? 3 : 2, mr.X + 16 * S, mr.Y + (mh - 12 * S) / 2, 12 * S, 12 * S);
-                    using (var mb = new SolidBrush(Theme.Ink)) using (var mf = Reads(words)) g.DrawString(words, Draw.fBody, mb, new RectangleF(mr.X + 38 * S, mr.Y + (mh - lh) / 2, lw, lh + 2), mf);
+                    using (var mb = new SolidBrush(Theme.Ink)) using (var mf = Reads(words)) { mf.Trimming = StringTrimming.EllipsisWord; g.DrawString(words, Draw.fBody, mb, new RectangleF(mr.X + 38 * S, mr.Y + (mh - lh) / 2, lw, lh + 2), mf); }
                     var gr = new RectangleF(mr.Right - gs.Width - 30 * S, mr.Y + (mh - 30 * S) / 2, gs.Width + 18 * S, 30 * S);
                     Theme.Fill(g, gr, 10 * S, Theme.Soft); Theme.Stroke(g, gr, 10 * S, Theme.Line, 1); using (var gb = new SolidBrush(Theme.Sub)) g.DrawString(go, Draw.fBtn, gb, gr.X + 9 * S, gr.Y + (30 * S - gs.Height) / 2);
                     Act(overviewCanvas, gr, delegate { tab = "changes"; ShowTab(); SyncNav(); }, go);

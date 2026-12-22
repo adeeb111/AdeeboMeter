@@ -35,7 +35,7 @@ namespace AdeeboMeter
             public int Gen, Secs, Samples, Unique, Active, Truncated, Unplaced, NoList; public State State; public string Error = "";
             public int Secure, Web, OtherPort, V4, V6;   /* the kept connections by remote port (443 / 80 / the rest) and by address family */
             public List<Addr> Top = new List<Addr>();   /* the busiest remote addresses, up to 8 */
-            public DateTime Started, Ended; public double Elapsed; public DateTime Old = DateTime.MinValue;   /* set: the lists are an earlier look's, from this time - this one has nothing yet */
+            public DateTime Started, Ended; public double Elapsed, OldElapsed;   /* OldElapsed: how long the look that Old names lasted */ public double Watched { get { return Old != DateTime.MinValue && OldElapsed > 0 ? OldElapsed : Elapsed; } } public DateTime Old = DateTime.MinValue;   /* set: the lists are an earlier look's, from this time - this one has nothing yet */
             public List<Place> Places = new List<Place>(); public List<AppRow> Apps = new List<AppRow>();
             public List<string[]> UnplacedRows = new List<string[]>();   /* ip, app, why */
             public bool Running { get { return State == State.Observing; } }
@@ -71,6 +71,7 @@ namespace AdeeboMeter
         {
             var v = was.Places.Count > 0 || was.Apps.Count > 0 ? was.Copy() : new View();
             if (v.Apps.Count > 0 || v.Places.Count > 0) v.Old = was.Old != DateTime.MinValue ? was.Old : was.Ended != DateTime.MinValue ? was.Ended : was.Started;
+            if (v.Old != DateTime.MinValue) v.OldElapsed = was.OldElapsed > 0 ? was.OldElapsed : was.Elapsed;
             v.Gen = g; v.Secs = secs; v.State = State.Observing; v.Started = DateTime.Now; v.Ended = DateTime.MinValue; v.Elapsed = 0; v.Samples = 0; v.Error = ""; return v;
         }
         // the last kept look, when nothing was watched yet

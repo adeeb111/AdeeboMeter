@@ -63,6 +63,9 @@ namespace AdeeboMeter
                 return jobs = l;
             }
         }
+        // 22 Dec: with recording off or paused, the checks made of History have nothing to keep: they are not due - they stayed overdue for
+        // ever, were started every minute, and the drive check waited behind them
+        internal static IEnumerable<string> Ids() { bool rec = Recorded(); return Jobs.Select(j => j.Id).Where(id => rec || !PageKeep.FromHistory.Any(z => PageKeep.Prefix + z == id)); }
         internal static bool Recorded() { return Cfg.History && !Cfg.Paused; }   /* recording off or paused: nothing made of History is kept */
         static List<string[]> PageRows(object o) { return o == null ? null : PageKeep.Rows(o); }   /* nothing read: "couldn't check", and the page reads by itself */
         public static volatile bool Running; public static volatile string Now = "";
@@ -87,7 +90,7 @@ namespace AdeeboMeter
         internal static bool CaughtUp()
         {
             if (!ToolMemory.Ready || Running) return false; if (usedDay == DateTime.Today && usedSec >= Cfg.SoftMin * 60 - 5) return true;
-            var l = Late(Jobs.Select(j => j.Id), KeptAt, DateTime.Now); lock (slowToday) l.RemoveAll(slowToday.Contains); return l.Count == 0;
+            var l = Late(Ids(), KeptAt, DateTime.Now); lock (slowToday) l.RemoveAll(slowToday.Contains); return l.Count == 0;
         }
         static DateTime? KeptAt(string id) { var r = ToolMemory.Latest(id, 7 * 1440); return r == null ? (DateTime?)null : r.At; }
 
@@ -102,7 +105,7 @@ namespace AdeeboMeter
             if (!DriveCheck.Quiet(away ? 300 : 0)) { if (!settled || !DriveCheck.Gentle()) return; late = true; away = false; }
             if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }
             if (usedSec >= Cfg.SoftMin * 60) return;
-            var due = late ? Late(Jobs.Select(j => j.Id), KeptAt, DateTime.Now) : Due(Jobs.Select(j => j.Id), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
+            var due = late ? Late(Ids(), KeptAt, DateTime.Now) : Due(Ids(), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
             Running = true;
             new Thread(() =>
             {

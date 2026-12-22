@@ -331,6 +331,7 @@ namespace AdeeboMeter
             try { Dx.InCheckup = true; var v = RunOne(d, m, input, tool, titleOf, status, stop, seconds); Dx.Keep(v); return v; }
             finally { Dx.InCheckup = false; System.Threading.Monitor.Exit(running); }
         }
+        internal static List<string[]> NowSpace(List<string[]> kept) { try { var now = PcHealth.SpaceRows(); return kept.Where(r => r.Length < 2 || !(r[1] ?? "").StartsWith("Space on ", StringComparison.Ordinal)).Concat(now).ToList(); } catch (System.IO.IOException) { return kept; } catch (UnauthorizedAccessException) { return kept; } }
         static Verdict RunOne(Def d, Monitor m, string input, Func<string, string[], Toolkit.Run, List<string[]>> tool, Func<string, string> titleOf, Action<string> status, Func<bool> stop, int seconds)
         {
             /* 22 Dec: seconds is the whole checkup's limit (0: none). 10 s of it are kept for the reading of the rows. A step that finds no time is named in NotRun */
@@ -348,7 +349,7 @@ namespace AdeeboMeter
                 if (s.Kind == "tool")
                 {
                     string title = titleOf != null ? titleOf(s.Id) : s.Id; var kept = s.Ttl > 0 && was == null ? ToolMemory.Get(s.Id, key, s.Ttl) : null;   /* again: checked fresh, so a fix shows */ List<string[]> rows; DateTime at;
-                    if (kept != null) { rows = kept.Rows; at = kept.At; }
+                    if (kept != null) { rows = kept.Rows; at = kept.At; if (s.Id == "disk") rows = NowSpace(rows); }
                     else if (left() < 5) { v.NotRun.Add(s.Id); v.Stopped = true; continue; }
                     else
                     {
@@ -359,7 +360,7 @@ namespace AdeeboMeter
                     }
                     if (seconds > 0 && left() < 1) { v.NotRun.Add(s.Id); v.Stopped = true; }   /* cut while it ran: its rows so far stand */
                     foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0 && r.Length > 4 && r[4] == "u" && v.Missing.Count < 6) v.Missing.Add(L.T(title) + ": " + r[2]);   /* 21 Dec: what couldn't be measured */
-                    foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0 && !(r.Length > 4 && r[4] == "u")) v.All.Add(   /* review: "u" (an input missing, a part unavailable) isn't a finding */new Fact { Lv = Lv(r), Area = s.Area, Name = r[1], Val = r[2], Adv = r.Length > 3 ? r[3] : "", Act = r.Length > 5 ? r[5] : "", Src = title, SrcId = s.Id, At = at, Kept = kept != null });
+                    foreach (var r in rows) if (r.Length >= 3 && Lv(r) >= 0 && !(r.Length > 4 && r[4] == "u")) v.All.Add(   /* review: "u" (an input missing, a part unavailable) isn't a finding */new Fact { Lv = Lv(r), Area = s.Area, Name = r[1], Val = r[2], Adv = r.Length > 3 ? r[3] : "", Act = r.Length > 5 ? r[5] : "", Src = title, SrcId = s.Id, At = kept != null && s.Id == "disk" && r[1].StartsWith("Space on ", StringComparison.Ordinal) ? DateTime.Now : at, Kept = kept != null && !(s.Id == "disk" && r[1].StartsWith("Space on ", StringComparison.Ordinal)) });
                 }
                 else if (s.Kind == "flow")
                 {
@@ -428,14 +429,14 @@ namespace AdeeboMeter
             if (cant != null) foreach (var a in v.Areas.Where(a => a.Name == cant.Area)) { a.Lv = 3; a.Line = cant.Val; }
             v.Lv = v.Areas.Where(a => a.Lv <= 2).Select(a => a.Lv).DefaultIfEmpty(3).Max();
             bool state = Rank.AsksState(d.Id); Func<Fact, int> rank = x => x.Out ? 9 : Rank.Of(x.Lv, x.Tip || Rank.Standing(x.SrcId, x.Name, x.Val), state);   /* 22 Dec: what is wrong now comes before what is always so (Rank) */
-            var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(rank).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();
+            var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(rank).ThenBy(x => x.Tip || Rank.Weak(x.Name) ? 1 : 0).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();   /* 22 Dec: "disk speed vs its ceiling" is never said above a drive with no room or another finding of its level */
             var whyAll = bad.GroupBy(x => x.Name + "|" + x.Val).Select(g => g.First()).ToList(); v.Why = whyAll.Take(8).ToList(); v.WhyMore = Math.Max(0, whyAll.Count - 8);
             // the rules: the shared facts and every tool's own, for this checkup
             var facts = new Dictionary<string, string>(known, StringComparer.Ordinal); foreach (var id in v.All.Select(x => x.SrcId ?? "").Distinct()) foreach (var old in facts.Keys.Where(z => z.StartsWith(id + "[", StringComparison.Ordinal)).ToList()) facts.Remove(old);   /* the rows just read, never an older row beside them */ foreach (var kv in ToolFacts(v)) facts[kv.Key] = kv.Value;
             var rules = Decide.Rules().Where(r => Decide.Matches(r, d.Id, facts)).OrderByDescending(r => r.Lv == 3 ? -1 : r.Lv).ToList();
             var worst = v.Why.FirstOrDefault(x => x.Out) ?? v.Why.FirstOrDefault(x => x.Name != "Verdict"); if (worst == null || v.Why.Count > 0 && rank(v.Why[0]) > rank(worst)) worst = v.Why.FirstOrDefault();
             /* 22 Dec: the first guided check already weighed its own rows - at the same level its finding is said, not one of its rows */
-            var said = v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (said != null && worst != null && said.Val != "" && said.Lv <= 2 && said.Lv > 0 && !worst.Out && rank(said) >= rank(worst)) worst = said;
+            var said = v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (said != null && worst != null && said.Val != "" && said.Lv <= 2 && said.Lv > 0 && !worst.Out && !(said.Tip && !Rank.Weak(worst.Name)) && rank(said) >= rank(worst)) worst = said;
             int top0 = worst == null ? 0 : rank(worst); bool alsoOnly = !state && top0 == 1 && v.Areas.Any(a => a.Lv == 0);   /* only things that are always so, and none of them bad: nothing is wrong, and they are named */
             if (!state && worst != null) v.Lv = alsoOnly ? 0 : top0 >= 3 || top0 == 2 && d.Id == "all" ? worst.Lv : 1;
             var lead = rules.FirstOrDefault(r => r.Lead && r.Lv >= Math.Min(2, Math.Max(0, v.Lv == 3 ? 0 : v.Lv)) && (state || top0 < 3 || !Rank.HistoryRules.Contains(r.Id)) && (top0 != 9 || r.When.Contains("out_now")));

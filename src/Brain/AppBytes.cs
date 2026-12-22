@@ -38,12 +38,12 @@ namespace AdeeboMeter
         public static void Refresh(bool again)   /* again: Check again pressed - asked however new the answer is */
         {
             lock (k) { if (busy || !again && asked != DateTime.MinValue && (Clock.Mono - asked).TotalMinutes < 5) return; busy = true; asked = Clock.Mono; }
-            Version++;
+            Version++; int ep = ToolMemory.Epoch;
             Task.Factory.StartNew(() =>
             {
                 View v = null;
                 try { v = Read(DateTimeOffset.Now); }
-                finally { lock (k) { busy = false; if (v != null) view = v; if (v == null || v.State != State.Ready) asked = DateTime.MinValue; } Version++; }   /* 20 Dec: only a real answer starts the 5 minutes - Offline or Refused asks again on the next look (reconnected) */
+                finally { lock (k) { busy = false; if (ep != ToolMemory.Epoch) v = null;   /* 22 Dec: asked before "Delete all saved history" - its answer came after it and was kept again */ if (v != null) view = v; if (v == null || v.State != State.Ready) asked = DateTime.MinValue; } Version++; }   /* 20 Dec: only a real answer starts the 5 minutes - Offline or Refused asks again on the next look (reconnected) */
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
 
@@ -135,6 +135,7 @@ namespace AdeeboMeter
             if (Names.TryGetValue(n, out nice)) return nice;
             return us > 0 ? PcKnows.AppOf(id, false) : Draw.Trunc(id, 40);
         }
+        internal static void Forget() { lock (k) { view = new View(); asked = DateTime.MinValue; } Version++; }
         internal static void TestSet(View v) { lock (k) { view = v; asked = Clock.Mono; } Version++; }   /* the self-test's and the pictures' made-up answer */
     }
 }

@@ -1259,6 +1259,7 @@ namespace AdeeboMeter
             if (joining) Set(0, Voice.P("Just woke up - waiting for Windows to join the network.", "Starting - waiting for Windows to join the network."));
             else if (f != null && f.Lv == 2 || f != null && !(call && jit > 30)) Set(f.Lv, HeadFor(f, x, sit, apipaNow, linkName, mem, cpu, busiest, hogs, hogsT) + SituationNow.Also(sit.Second));
             else if (call && jit > 30) Set(1, string.Format(Voice.P("Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.", "Your call may stutter: the line is unsteady (the delay varies by {0}). If it does, turn video off."), Draw.Fmt(jit, "0", " ms")));
+            else if (sit.Has(Situation.Kind.Unconfirmed) && (Clock.Mono - netJoinedAt).TotalSeconds < 45) { Set(0, AdeeboMeter.L.T("Checking your connection...")); waiting = true; }   /* 22 Dec: the first checks aren't back yet - no sign-in page is meant */
             else if (sit.Has(Situation.Kind.Unconfirmed)) { Set(0, AdeeboMeter.L.T("Connected, but the internet isn't confirmed yet. Open your browser: a sign-in page may be waiting.")); waiting = true; }
             else if (sit.Has(Situation.Kind.Proxy)) { Set(0, AdeeboMeter.L.T("Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.")); waiting = true; }
             else if (call && sit.Lv == 0 && !sit.Has(Situation.Kind.Thin)) Set(0, Voice.P("Call looks smooth. Go impress them.", "No trouble seen on your side of this call."));   /* hunt 19 T15-1: a slow leg or a busy PC is said, even in a call */
@@ -1413,7 +1414,7 @@ namespace AdeeboMeter
             s.Chip = level == 2 ? Voice.ByLevel(2, "Needs you", "Problem") /* hunters13 display L-3: a real problem is named plainly */ : level == 1 ? AdeeboMeter.L.T("Busy") : s.Waiting ? AdeeboMeter.L.T("Checking") : Voice.P("All quiet", "OK");
             if (level == 0 && !s.Waiting) { string eve = Trading.EveningLine() ?? Views.ChipLine(); if (eve != null) s.Chip = eve; }   /* 17 Dec: never over "Checking" */
             var rm = Remote.Now; if (rm != null && rm.Active) s.Chip = AdeeboMeter.L.T("Phone linked") + " · " + s.Chip;   /* hunters12 display ML-2: words, not an emoji the font can't draw */   /* the widget shows a phone is connected, the whole time   // opt-in: the day's close, 17:30-19:00 - a problem always wins */
-            s.Cpu = Cpu.Last; s.Mem = Mem.Last; s.DiskWin = Disk.Last; s.Disk = double.IsNaN(DiskTop) || DiskTop < s.DiskWin ? s.DiskWin : DiskTop; s.DiskName = DiskTopName; s.Down = Down.Last; s.Up = Up.Last;
+            s.Cpu = Cpu.Last; s.Mem = Mem.Last; s.DiskWin = Disk.Last; s.Disk = double.IsNaN(DiskTop) || DiskTop < s.DiskWin ? s.DiskWin : DiskTop; s.DiskName = DiskTopName; { var sit = Sit; s.OwnTraffic = sit != null && (sit.Has(Situation.Kind.Download) || sit.Has(Situation.Kind.Upload)); } s.Down = Down.Last; s.Up = Up.Last;
             s.DownHist = Down.Values(60); s.UpHist = Up.Values(60);
             s.MemText = UsedGB.ToString("0.0", CultureInfo.CurrentCulture) + " / " + TotalGB.ToString("0", CultureInfo.CurrentCulture) + " GB";
             s.DiskText = Draw.Fmt(s.Disk, "0", "% active");

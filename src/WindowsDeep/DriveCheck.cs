@@ -121,7 +121,7 @@ namespace AdeeboMeter
         {
             if (Cfg.SoftHour == -2 || !ToolMemory.Ready) return false;
             if (IdleSeconds() >= 1800) return true;
-            return SoftRun.Due(SoftRun.Jobs.Select(j => j.Id), id => { var r = ToolMemory.Latest(id, 7 * 1440); return r == null ? (DateTime?)null : r.At; }, DateTime.Now, Cfg.SoftHour).Count == 0;
+            return SoftRun.Due(SoftRun.Ids(), id => { var r = ToolMemory.Latest(id, 7 * 1440); return r == null ? (DateTime?)null : r.At; }, DateTime.Now, Cfg.SoftHour).Count == 0;
         }
         static readonly HashSet<string> logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // 19 Dec PC review: a walk that stops on the memory limit or fails keeps nothing, so the drive stayed due and the weekly

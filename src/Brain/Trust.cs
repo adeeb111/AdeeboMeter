@@ -133,6 +133,7 @@ namespace AdeeboMeter
                         var ev = Rows(d, "evidence_for"); var miss = Get(d, "missing_evidence") as List<object>; if (miss != null) t.Missing.AddRange(miss.OfType<string>());
                         t.Samples = line ? net : cpu; t.Counted = t.Samples + (line ? " internet checks" : " CPU readings") + " behind " + ev.Count + " finding" + (ev.Count == 1 ? "" : "s"); bool kept = ev.Any(e => Get(e, "kept_answer") is bool && (bool)Get(e, "kept_answer"));
                         t.Conf = Cap(c == "confirmed" ? (kept ? "medium" : "high") : c == "likely" ? "medium" : c == "possible" ? "low" : "unknown", t.Samples, line ? nAge : 0); t.Why = Str(d, "confidence_why") + "; " + t.Counted;
+                        if (kept) foreach (var e in ev) { DateTime ea; if (Get(e, "kept_answer") is bool && (bool)Get(e, "kept_answer") && DateTime.TryParseExact(Str(e, "at"), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out ea) && (DateTime.Now - ea).TotalSeconds > t.Age) { t.At = ea; t.Age = (DateTime.Now - ea).TotalSeconds; } }   /* 22 Dec: as old as its oldest line, not 0 s */
                         if (kept) t.Limits.Add("some evidence is a kept answer - see each line's at"); t.Limits.Add("one run: run it again after a fix"); t.Check = Commands(line ? "net" : fam == "ai" ? "gpu" : "pc", m); break;
                     }
                 case "whats_wrong":

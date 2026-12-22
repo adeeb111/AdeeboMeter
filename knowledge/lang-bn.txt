@@ -6937,7 +6937,7 @@ Largest packet that passes: {0}	সবচেয়ে বড় যে প্য
 Leaves through {0}	{0} দিয়ে বের হয়
 Now checking layer by layer	এখন স্তর ধরে ধরে যাচাই হচ্ছে
 One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	এক চাপে এই পিসি থেকে বাইরে যায় - রাউটার, প্রোভাইডার, নাম খোঁজা, বড় সাইট, আপনার অ্যাপের সার্ভার - এবং প্রথম ব্যর্থ ধাপটি জানায়। তারপর অ্যাপের আগের টুলগুলো দিয়ে লিংক থেকে ওয়েব পর্যন্ত প্রতিটি স্তর যাচাই করে। প্রায় এক মিনিট।
-Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	শুধু আপনি চাপলেই। বড় সাইট হলো ঠিকানা দিয়ে পৌঁছানো পাবলিক সার্ভার; স্তরগুলো একটি পরিচিত সাইট ব্যবহার করে; আপনার অ্যাপের সার্ভার হলো ইন্টারনেট ট্রাফিকে দেখা সবচেয়ে ব্যস্তগুলো। এই পিসি সম্পর্কে কিছুই পাঠানো হয় না।
+Runs when you press it, and in the daily background check. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	আপনি চাপলে চলে, আর দৈনিক ব্যাকগ্রাউন্ড পরীক্ষাতেও চলে। বড় সাইট হলো ঠিকানা দিয়ে পৌঁছানো পাবলিক সার্ভার; স্তরগুলো একটি পরিচিত সাইট ব্যবহার করে; আপনার অ্যাপের সার্ভার হলো ইন্টারনেট ট্রাফিকে দেখা সবচেয়ে ব্যস্তগুলো। এই পিসি সম্পর্কে কিছুই পাঠানো হয় না।
 Packet size on the way	পথে প্যাকেটের আকার
 Secure connection set up	নিরাপদ সংযোগ তৈরি হয়েছে
 Secure connection set up · {0}	নিরাপদ সংযোগ তৈরি হয়েছে · {0}
@@ -7206,6 +7206,7 @@ in the cloud, not checked	ক্লাউডে, পরীক্ষা হয়
 kept on this PC	এই পিসিতে রাখা
 largest	সবচেয়ে বড়
 next check in about {0} days, while the PC is idle	পরের পরীক্ষা প্রায় {0} দিনে, পিসি অলস থাকলে
+next check in about a day, while the PC is idle	পরের পরীক্ষা প্রায় এক দিনে, পিসি অলস থাকলে
 next check the next time the PC is idle	পরের পরীক্ষা পিসি পরের বার অলস হলে
 probably	সম্ভবত
 showing the check from {0} until it's done	শেষ না হওয়া পর্যন্ত {0}-এর পরীক্ষা দেখানো হচ্ছে

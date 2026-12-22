@@ -6949,7 +6949,7 @@ Largest packet that passes: {0}	Plus gros paquet qui passe : {0}
 Leaves through {0}	Sort par {0}
 Now checking layer by layer	Vérification couche par couche
 One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	Un clic part de ce PC - routeur, fournisseur, résolution des noms, grands sites, serveurs de vos applis - et nomme la première étape qui échoue. Puis il vérifie chaque couche, du lien au web, avec les outils déjà présents dans l'appli. Environ une minute.
-Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	Seulement quand vous appuyez. Les grands sites sont serveurs publics joints par adresse ; les couches utilisent un site connu ; les serveurs de vos applis sont les plus actifs vus par Trafic Internet. Rien sur ce PC n'est envoyé.
+Runs when you press it, and in the daily background check. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	Se lance quand vous appuyez, et lors de la vérification quotidienne en arrière-plan. Les grands sites sont serveurs publics joints par adresse ; les couches utilisent un site connu ; les serveurs de vos applis sont les plus actifs vus par Trafic Internet. Rien sur ce PC n'est envoyé.
 Packet size on the way	Taille des paquets en chemin
 Secure connection set up	Connexion sécurisée établie
 Secure connection set up · {0}	Connexion sécurisée établie · {0}
@@ -7218,6 +7218,7 @@ in the cloud, not checked	dans le cloud, non vérifié
 kept on this PC	gardé sur ce PC
 largest	le plus gros
 next check in about {0} days, while the PC is idle	prochaine vérification dans environ {0} jours, quand le PC est inactif
+next check in about a day, while the PC is idle	prochaine vérification dans environ un jour, quand le PC est inactif
 next check the next time the PC is idle	prochaine vérification dès que le PC est inactif
 probably	probablement
 showing the check from {0} until it's done	la vérification du {0} reste affichée jusqu'à la fin
