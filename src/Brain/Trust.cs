@@ -72,7 +72,7 @@ namespace AdeeboMeter
 
         // ---------- answers from the kept record that can be more or less sure: how much is behind them. Never high - a kept average or
         // count has gaps - except coverage and two or more hours of measured minutes, as in compare
-        internal static readonly string[] Rated = { "sessions", "agent_history", "isp_passport", "coverage", "seen_before", "app_history", "app_compare", "storage_growth", "sites", "networks", "agents", "ai_cost", "readiness", "activity", "away_summary", "snapshot", "ai_lab" };
+        internal static readonly string[] Rated = { "sessions", "agent_history", "isp_passport", "coverage", "seen_before", "app_history", "app_compare", "storage_growth", "sites", "networks", "agents", "ai_cost", "readiness", "activity", "away_summary", "snapshot", "ai_lab", "agent_passport", "agent_timeline", "agent_orphans", "workload_plan" };
         // the rest list what was recorded or set, and judge nothing: said the same way on each
         internal const string NotRated = "not rated", NotRatedWhy = "this lists what was recorded or set; nothing is judged";
         static int Len(Dictionary<string, object> d, string k) { var l = Get(d, k) as List<object>; return l == null ? 0 : l.Count; }
@@ -99,6 +99,8 @@ namespace AdeeboMeter
                 case "ai_lab": n = Len(d, "models"); what = "local models"; t.Limits.Add("whether a model fits is worked out from its size, not tried"); break;
                 case "away_summary": { double w = Num(d, "minutes_watched"), a = Num(d, "minutes_away"); n = double.IsNaN(w) ? 0 : w; what = "watched minutes"; few = 5; if (a > 0) pct = 100 * n / a; break; }
                 case "agents": n = Str(d, "read_at") == "not yet" ? 0 : 1; what = "reading"; most = "low"; t.Limits.Add("one reading, up to a minute old: ask again to see if it holds"); break;
+                case "agent_passport": case "agent_orphans": case "workload_plan": { string at = Str(d, "read_at"); n = at == "" || at == "not yet" ? 0 : 1; what = "reading"; most = "low"; t.Limits.Add(tool == "workload_plan" ? "rules on the numbers now, not a forecast" : "one reading, up to a minute old: ask again to see if it holds"); break; }
+                case "agent_timeline": n = Num(d, "minutes_read"); what = "minutes read"; few = 5; t.Limits.Add("read about once a minute: a shorter program can be missed"); break;
                 case "readiness": case "activity": case "snapshot": n = d.Count > 0 ? 1 : 0; what = "reading of this moment"; most = "low"; t.Limits.Add("one moment: ask again before relying on it"); break;
             }
             if (double.IsNaN(n)) n = 0; t.Samples = (int)Math.Min(int.MaxValue, Math.Ceiling(n)); t.Counted = Math.Round(n, 1).ToString(CultureInfo.InvariantCulture) + " " + what; if (n <= 0) return t;

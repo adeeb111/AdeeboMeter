@@ -422,7 +422,7 @@ namespace AdeeboMeter
         // folder growth, the GPU minutes (GpuNow.HistFile) - and the flight recorder. Returns how many files couldn't go (QA 21 Dec BUG-12).
         public static int Clear()
         {
-            lock (k) { week = new List<E>(); open = null; closedRecent.Clear(); Pending = ""; }
+            lock (k) { week = new List<E>(); open = null; closedRecent.Clear(); Pending = ""; } AgentTimeline.Clear();
             if (DirOverride == null) Store.Write(ClearedFile, new[] { new[] { Iso(DateTime.Now) } });   /* the old lines stay in the history folder, for the graphs: this list doesn't bring them back */
             lock (oldK) { startKey = ""; oldKey = ""; oldE = new List<E>(); oldI = new List<Inc>(); oldNotes = null; }
             History.DropWaiting(Dir); int left = History.DeleteAll(Dir) + History.DeleteAll(Path.Combine(Dir, ClockGuard.AsideDir)) + Recorder.Clear(); Version++;
