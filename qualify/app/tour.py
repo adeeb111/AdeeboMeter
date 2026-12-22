@@ -46,7 +46,9 @@ def go():
         win32gui.ShowWindow(h, win32con.SW_RESTORE); time.sleep(1); win32gui.MoveWindow(h, 60, 20, 500, 900, True); time.sleep(3); h = full(q.pid)['h']; note('the narrowest it goes', win32gui.GetWindowRect(h)); shot('narrow-home'); dump(h, 'narrow'); tour(q, h)
     if MODE == 'light':
         for x in (full(q.pid),): win32gui.PostMessage(x['h'], win32con.WM_CLOSE, 0, 0)
-        time.sleep(3); t = time.time(); check('closing the window leaves the program running', 'running, no window', (q.is_running(), full(q.pid)), q.is_running() and not full(q.pid)); cost(q, 'after closing the full window'); m = max(v.get('private_mb', 0) for v in facts['cost'].values()); check('memory stays under the 99 MB the program itself promises', '< 99 MB private', m, m < 99); time.sleep(60); cost(q, 'one minute after closing the full window')
+        time.sleep(3); t = time.time(); check('closing the window leaves the program running', 'running, no window', (q.is_running(), full(q.pid)), q.is_running() and not full(q.pid)); cost(q, 'after closing the full window'); m = max(v.get('private_mb', 0) for v in facts['cost'].values()); check('memory stays under the 99 MB the program itself promises', '< 99 MB private', m, m < 99); time.sleep(57); cost(q, 'one minute after closing the full window')
+        for k in range(2, 9): time.sleep(60); cost(q, f'{k} minutes after closing the full window')
+        z = facts['cost']['5 minutes after closing the full window']; check('memory 5 minutes after closing the window', 'at most 99 MB private, and the working set noted', z, z['private_mb'] < 99)
         ok = tray(button='right'); shot('tray-menu'); m = popups(q.pid); note('tray menu', [i[:2] for x in m for i in items(x['h'])]); check('the tray icon has a menu', 'Open AdeeboMeter ... Exit', ok, ok and any(find(x['h'], '^Exit AdeeboMeter') for x in m)); send_keys('{ESC}'); time.sleep(1)
         ok = tray(); f = until(lambda: full(q.pid), 10); check('a click on the tray icon opens the window', 'open', f and f['rect'], ok and f); time.sleep(2); shot('tray-opened')
 about(); wipe(); part(go); finish()

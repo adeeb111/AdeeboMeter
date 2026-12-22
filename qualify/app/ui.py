@@ -123,7 +123,7 @@ def widget(pid):
     return w[0] if w else None
 def cost(p, label):
     try:
-        with p.oneshot(): v = {'private_mb': round(p.memory_info().private / 1048576, 1), 'handles': p.num_handles(), 'threads': p.num_threads(), 'cpu_s': round(sum(p.cpu_times()[:2]), 1), 'up_s': round(time.time() - p.create_time())}
+        with p.oneshot(): v = {'private_mb': round(p.memory_info().private / 1048576, 1), 'working_set_mb': round(p.memory_info().rss / 1048576, 1), 'handles': p.num_handles(), 'threads': p.num_threads(), 'cpu_s': round(sum(p.cpu_times()[:2]), 1), 'up_s': round(time.time() - p.create_time())}
     except psutil.Error as e: v = {'gone': repr(e)}
     facts.setdefault('cost', {})[label] = v; save(); print('  cost     ', label, v, flush=True); return v
 def answer_ms(h, limit=5000):

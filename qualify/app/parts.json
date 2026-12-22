@@ -1,10 +1,10 @@
 [
+ {"part": "held-1.1.9", "run": "faults.py control9free control9"},
+ {"part": "locked", "run": "faults.py locked lateshort latelong"},
  {"part": "fresh", "run": "fresh.py"},
  {"part": "views", "run": "views.py"},
  {"part": "quiet-pages", "run": "quiet.py pages"},
  {"part": "quiet-storage", "run": "quiet.py storage"},
- {"part": "locked", "run": "faults.py locked lateshort latelong"},
- {"part": "held-1.1.9", "run": "faults.py control9free control9"},
  {"part": "ask", "run": "ask.py"},
  {"part": "settings", "run": "settings.py change"},
  {"part": "report", "run": "settings.py report"},
