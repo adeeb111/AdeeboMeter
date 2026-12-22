@@ -1,1 +1,1 @@
-half 60
+pings 70

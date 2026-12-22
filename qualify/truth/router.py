@@ -117,4 +117,10 @@ def shape():
         if due <= now: send(h, p, a)
         else: later(h, due, p, a)
 
-{"ping": ping, "shape": shape}[sys.argv[1]]()
+def watch():   # router.py watch out|in: only looks (copies, nothing is held or changed): every ping request as it leaves, every answer as it arrives
+    o = sys.argv[2] == "out"; h = W.WinDivertOpen((("outbound" if o else "inbound") + " and ip and icmp.Type == " + ("8" if o else "0") + " and !loopback").encode(), 0, 1000 if o else -1000, 5)
+    if h in (None, C.c_void_p(-1).value): raise OSError("WinDivertOpen failed: %d" % C.get_last_error())
+    while True:
+        p, a = recv(h); t = time.time(); i = (p[0] & 15) * 4; print("%.3f %s %s %d %d" % ((t, sys.argv[2], ip4(p[16:20] if o else p[12:16])) + struct.unpack_from("!HH", p, i + 4)), flush=True)
+
+{"ping": ping, "shape": shape, "watch": watch}[sys.argv[1]]()

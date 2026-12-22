@@ -80,27 +80,27 @@ jobs:
           "EXAM_COMMIT=a9258527c072a512f0ba239c0939a9c42450a81d" >> $env:GITHUB_ENV
           "EXAM_BUILD=compiled on this machine" >> $env:GITHUB_ENV
       - name: The final version's own file, for the last regression cases only
-        if: matrix.n >= 60 && matrix.n < 70
+        if: matrix.n >= 70 && matrix.n < 80
         shell: pwsh
         timeout-minutes: 30
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           while ($true) {   # its build may still be running
-            $r = gh run view 51134006562 -R $env:GITHUB_REPOSITORY --json headSha,status,conclusion | ConvertFrom-Json
+            $r = gh run view 51136471939 -R $env:GITHUB_REPOSITORY --json headSha,status,conclusion | ConvertFrom-Json
             if ($r.status -eq 'completed') { break }
             Start-Sleep 60
           }
-          if ($r.headSha -ne 'ce80154c1b5c013e20d52a824acc2df32d452aff' -or $r.conclusion -ne 'success') { throw 'the candidate has no green build' }
+          if ($r.headSha -ne '975b08e50e1e23823192efbdd5adf6985a500d4d' -or $r.conclusion -ne 'success') { throw 'the candidate has no green build' }
           New-Item -ItemType Directory C:\exam\dl2 -Force | Out-Null
-          gh run download 51134006562 -R $env:GITHUB_REPOSITORY -n AdeeboMeter -D C:\exam\dl2
+          gh run download 51136471939 -R $env:GITHUB_REPOSITORY -n AdeeboMeter -D C:\exam\dl2
           Copy-Item C:\exam\dl2\AdeeboMeter.exe C:\exam\app\ -Force
           "EXAM_COMMIT=$($r.headSha)" >> $env:GITHUB_ENV
-          "EXAM_BUILD=51134006562" >> $env:GITHUB_ENV
+          "EXAM_BUILD=51136471939" >> $env:GITHUB_ENV
       - name: Cases
         shell: pwsh
         timeout-minutes: 58
-        run: py -3.12 qualify/truth/exam.py $env:KIND $env:N safe
+        run: if ($env:KIND -eq 'pings') { py -3.12 qualify/truth/pings.py } else { py -3.12 qualify/truth/exam.py $env:KIND $env:N safe }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         if: always()
         with:
@@ -109,12 +109,12 @@ jobs:
             C:\exam\out\*
             !C:\exam\out\state.json
       - name: Cases that cut the machine's own network
-        if: always()
+        if: always() && needs.plan.outputs.kind != 'pings'
         shell: pwsh
         timeout-minutes: 14
         run: py -3.12 qualify/truth/exam.py $env:KIND $env:N risky
       - name: Table (first pass)
-        if: always()
+        if: always() && needs.plan.outputs.kind != 'pings'
         shell: pwsh
         run: py -3.12 qualify/truth/judge.py C:\exam\out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
