@@ -138,7 +138,7 @@ namespace AdeeboMeter
             if (failed(new[] { a4, a6 }) || failed(new[] { b4, b6 }))
             {
                 string who2 = failed(new[] { a4, a6 }) ? "Your DNS (" + mine + ") said " + code(new[] { a4, a6 }) : where + " said " + code(new[] { b4, b6 });
-                rows.Add(R(2, name, "couldn't compare - " + who2, "A DNS server that fails for a name can't be compared with one that answers. Try again; if it stays, that server has a problem with this name.", "m"));
+                rows.Add(R(2, name, "couldn't compare - " + who2, "A DNS server that fails for a name can't be compared with one that answers. Try again. If it stays, either that server has a problem, or it is the one that noticed a problem with the name (broken DNSSEC, its own servers down) - Email and domain DNS shows which.", "m"));
                 return rows;
             }
             bool same = A.SequenceEqual(B) && nx(new[] { a4, a6 }) == nx(new[] { b4, b6 }), overlap = A.Intersect(B).Any();
@@ -158,12 +158,7 @@ namespace AdeeboMeter
         static readonly Dictionary<int, string> PortName = new Dictionary<int, string> { { 22, "SSH" }, { 25, "SMTP" }, { 53, "DNS" }, { 80, "HTTP" }, { 88, "Kerberos" }, { 110, "POP3" }, { 135, "RPC" }, { 139, "NetBIOS" }, { 143, "IMAP" }, { 389, "LDAP" }, { 443, "HTTPS" }, { 445, "SMB" }, { 464, "Kerberos pw" }, { 465, "SMTPS" }, { 500, "IKE" }, { 515, "LPD" }, { 587, "Submission" }, { 631, "IPP" }, { 636, "LDAPS" }, { 853, "DoT" }, { 993, "IMAPS" }, { 995, "POP3S" }, { 1194, "OpenVPN" }, { 1433, "SQL Server" }, { 1521, "Oracle" }, { 1723, "PPTP" }, { 3268, "Global catalog" }, { 3269, "GC over TLS" }, { 3306, "MySQL" }, { 3389, "RDP" }, { 5060, "SIP" }, { 5061, "SIP TLS" }, { 5432, "PostgreSQL" }, { 8080, "HTTP alt" }, { 8443, "HTTPS alt" }, { 9100, "Printer" } };
         static string Knock(IPAddress a, int port, out double ms)
         {
-            var sw = Stopwatch.StartNew(); ms = double.NaN;
-            using (var c = new TcpClient(a.AddressFamily))
-            {
-                try { if (c.ConnectAsync(a, port).Wait(2000)) { ms = sw.ElapsedMilliseconds; return "open"; } return "no answer"; }
-                catch (AggregateException e) { var se = e.InnerException as SocketException; if (se != null && se.SocketErrorCode == SocketError.ConnectionRefused) { ms = sw.ElapsedMilliseconds; return "refused"; } return "failed"; }
-            }
+            return Door.Try(a, port, Door.Least, out ms);   /* 22 Dec: 2 s was too short to hear a refusal, so a closed port was called a firewall */
         }
         public static List<string[]> ManyPorts(Monitor m, string host, string what, string ok, Toolkit.Run run)
         {
@@ -191,7 +186,7 @@ namespace AdeeboMeter
             {
                 if (run.Stop) break; run.Status = string.Format(L.T("Port {0}..."), p); double ms; string st = Knock(a, p, out ms); if (st == "open") open++;
                 string n; PortName.TryGetValue(p, out n);
-                res.Add(R(st == "open" ? 0 : st == "refused" ? 1 : 2, I(p) + (n != null ? " " + n : ""), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), st == "refused" ? "The host answered: nothing listens there." : st == "no answer" ? "Dropped on the way - usually a firewall." : "", "m"));
+                res.Add(R(st == "open" ? 0 : st == "refused" ? 1 : 2, I(p) + (n != null ? " " + n : ""), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), Door.Means(st), "m"));
             }
             bool stopped = res.Count < ports.Length; int tried = res.Count;
             rows.Add(R(open == tried ? 0 : open == 0 ? 2 : 1, a + (a.ToString() != h ? " (" + h + ")" : ""), open + " of " + tried + " ports open" + (stopped ? " (" + (ports.Length - tried) + " not tried)" : ""), "One TCP connection per port, closed at once - no data sent.", "m"));
@@ -208,10 +203,10 @@ namespace AdeeboMeter
             foreach (var a in all.Take(16))
             {
                 if (run.Stop) break; run.Status = a + "..."; double ms; string st = Knock(a, port, out ms); if (st == "open") ok++;
-                res.Add(R(st == "open" ? 0 : 2, a.ToString(), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), "", "m"));
+                res.Add(R(st == "open" ? 0 : 2, a.ToString(), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), Door.Means(st), "m"));
             }
             if (run.Stop) rows.Add(R(1, "Stopped", "stopped by you after " + res.Count + " addresses", "", "m"));
-            rows.Add(R(res.Count == 0 ? 3 : ok == res.Count ? 0 : ok == 0 ? 2 : 1, h + ":" + port, all.Length + " addresses · " + ok + " of " + res.Count + " answer", ok > 0 && ok < res.Count ? "Some addresses fail: apps that pick one at random fail now and then - the classic \"works on retry\". Tell the service's owner which ones." : all.Length > 16 ? "Only the first 16 tested." : "", "m"));
+            rows.Add(R(res.Count == 0 ? 3 : ok == res.Count ? 0 : ok == 0 ? 2 : 1, h + ":" + port, all.Length + " addresses · " + ok + " of " + res.Count + " open", ok > 0 && ok < res.Count ? "Some addresses fail: apps that pick one at random fail now and then - the classic \"works on retry\". Tell the service's owner which ones." : all.Length > 16 ? "Only the first 16 tested." : "", "m"));
             rows.AddRange(res); return rows;
         }
 

@@ -43,14 +43,14 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string h; int p;
             if (!Split(target, 443, out h, out p)) { rows.Add(R(2, "Target", "type host:port, e.g. cloudflare.com:443", "", "u")); return rows; }
             var a = Addr(h); if (a == null) { rows.Add(R(2, "Name", "couldn't find " + h, "", "m")); return rows; }
-            int n = Int(countIn, 20, 1, 500); run.SeriesUnit = "ms";
+            int n = Int(countIn, 20, 1, 500); run.SeriesUnit = "ms"; var why = new List<string>();
             for (int i = 0; i < n && !run.Stop; i++)
             {
-                var sw = Stopwatch.StartNew(); double t = PathTools.Connect(a, p, 2000); run.Add(t); run.Status = string.Format(L.T("{0} / {1} connects to {2}:{3}"), (i + 1), n, a, p);
+                var sw = Stopwatch.StartNew(); double t; string st = Door.Try(a, p, Door.Least, out t); if (st != "open") why.Add(st); run.Add(t); run.Status = string.Format(L.T("{0} / {1} connects to {2}:{3}"), (i + 1), n, a, p);
                 int wait = 1000 - (int)sw.ElapsedMilliseconds; if (wait > 0 && i < n - 1) Thread.Sleep(wait);
             }
             var s = run.Copy(); var ok = s.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList(); int lost = s.Count - ok.Count;
-            rows.Add(R(lost > 0 ? (lost * 10 > s.Count ? 2 : 1) : 0, a + ":" + p, ok.Count + " of " + s.Count + " connected" + (ok.Count > 0 ? " · min " + Ms(ok[0]) + " · median " + Ms(ok[ok.Count / 2]) + " · max " + Ms(ok.Last()) : ""), "A TCP handshake each time - it works where ping (ICMP) is blocked, and shows what an app actually feels.", "m"));
+            rows.Add(R(lost > 0 ? (lost * 10 > s.Count ? 2 : 1) : 0, a + ":" + p, ok.Count + " of " + s.Count + " connected" + (ok.Count > 0 ? " · min " + Ms(ok[0]) + " · median " + Ms(ok[ok.Count / 2]) + " · max " + Ms(ok.Last()) : "") + (why.Count > 0 ? " · " + string.Join(", ", why.GroupBy(x => x).Select(g => (why.Count == s.Count && g.Count() == s.Count ? "" : g.Count() + " ") + g.Key)) : ""), ok.Count == 0 && why.Distinct().Count() == 1 ? Door.Means(why[0]) : "A TCP handshake each time - it works where ping (ICMP) is blocked, and shows what an app actually feels.", "m"));
             return rows;
         }
 
@@ -61,11 +61,11 @@ namespace AdeeboMeter
             url = Toolkit.OneSlash(url);   /* "https:/x" is https://x, never the host "https" */
             var rows = new List<string[]>(); if (!(url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))) url = "https://" + url.Trim();
             Uri u; if (!Uri.TryCreate(url, UriKind.Absolute, out u)) { rows.Add(R(2, "URL", "not a web address", "", "u")); return rows; }
-            int n = Int(countIn, 5, 1, 50); run.SeriesUnit = "ms"; var all = new List<double[]>(); var allBy = DateTime.UtcNow.AddMinutes(5); string firstStatus = "";
+            int n = Int(countIn, 5, 1, 50); run.SeriesUnit = "ms"; int failed = 0; var all = new List<double[]>(); var allBy = DateTime.UtcNow.AddMinutes(5); string firstStatus = "";
             for (int i = 0; i < n && !run.Stop; i++)
             {
                 if (DateTime.UtcNow > allBy) { rows.Add(R(1, "Stopped", "after 5 minutes - " + i + " of " + n + " requests done", "", "m")); break; }   /* one deadline for the whole run */
-                run.Status = string.Format(L.T("Request {0} / {1}"), (i + 1), n); var t = new double[5]; string status = "";
+                run.Status = string.Format(L.T("Request {0} / {1}"), (i + 1), n); var t = new double[5]; string status = "", tlsWhy = "";
                 try
                 {
                     var sw = Stopwatch.StartNew(); var addrs = Resolve.Strict(u.Host); t[0] = sw.Elapsed.TotalMilliseconds;
@@ -74,14 +74,14 @@ namespace AdeeboMeter
                     foreach (var a in addrs.OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(4))
                     {
                         var c = new TcpClient(a.AddressFamily);
-                        try { if (c.ConnectAsync(a, u.Port).Wait(addrs.Length > 1 ? 3000 : 5000)) { conn = c; break; } } catch (AggregateException ae) { connErr = (ae.InnerException ?? ae).Message; } catch (SocketException se) { connErr = se.Message; }   /* L-16: a synchronous throw closes the socket too */
+                        try { if (c.ConnectAsync(a, u.Port).Wait(addrs.Length > 1 ? 3000 : 5000)) { conn = c; break; } } catch (AggregateException ae) { var se2 = ae.InnerException as SocketException; connErr = se2 != null ? Toolkit.SockWords(se2.SocketErrorCode) : (ae.InnerException ?? ae).Message; } catch (SocketException se) { connErr = Toolkit.SockWords(se.SocketErrorCode); }   /* L-16: a synchronous throw closes the socket too */
                         c.Close();
                     }
                     if (conn == null) throw new TimeoutException(connErr);
                     using (var tc = conn)
                     {
                         t[1] = sw.Elapsed.TotalMilliseconds; Stream st = tc.GetStream(); st.ReadTimeout = 8000;
-                        if (u.Scheme == "https") { var ssl = new SslStream(st, false); Tls(ssl, u.IdnHost.Trim('[', ']'), tc, 8000); st = ssl; }   /* SNI: the DNS form of the name, no IPv6 brackets */
+                        if (u.Scheme == "https") { var ssl = new SslStream(st, false, (o1, c1, ch1, e1) => { tlsWhy = TlsWhy.Of(c1, ch1, e1, u.IdnHost).Say; return e1 == SslPolicyErrors.None; }); Tls(ssl, u.IdnHost.Trim('[', ']'), tc, 8000); st = ssl; }   /* SNI: the DNS form of the name, no IPv6 brackets */
                         t[2] = sw.Elapsed.TotalMilliseconds;
                         var req = Encoding.ASCII.GetBytes("GET " + u.PathAndQuery + " HTTP/1.1\r\nHost: " + (u.HostNameType == UriHostNameType.IPv6 ? "[" + u.IdnHost.Trim('[', ']') + "]" : u.IdnHost) + (u.IsDefaultPort ? "" : ":" + u.Port.ToString(CultureInfo.InvariantCulture)) + "\r\nUser-Agent: AdeeboMeter/" + Program.Version + "\r\nAccept: */*\r\nConnection: close\r\n\r\n");
                         using (var cut = new Toolkit.Cutoff(tc, HttpReqMs, run))   /* breakB 10: one deadline over header and body, and Stop, whatever read it is in */
@@ -90,32 +90,45 @@ namespace AdeeboMeter
                         st.Write(req, 0, req.Length);
                         var buf = new byte[16384]; int r = st.Read(buf, 0, buf.Length); t[3] = sw.Elapsed.TotalMilliseconds;
                         long total = r; int head = r;   /* carry-over (round-2 L122): the status line can come in pieces - keep reading until its end */
+                        var top = new MemoryStream(); long bodyAt = -1, said = -1; bool chunked = false; var tail = new List<byte>();   /* 22 Dec: how long the server said the page is, and whether that much came */
+                        Action<int, int> note = (from, len) =>
+                        {
+                            if (len <= 0) return;
+                            for (int q = from + Math.Max(0, len - 7); q < from + len; q++) tail.Add(buf[q]); if (tail.Count > 7) tail.RemoveRange(0, tail.Count - 7);
+                            if (bodyAt >= 0 || top.Length > 65536) return;
+                            top.Write(buf, from, len); string hs = Encoding.ASCII.GetString(top.ToArray()); int e2 = hs.IndexOf("\r\n\r\n", StringComparison.Ordinal); if (e2 < 0) return;
+                            bodyAt = e2 + 4; string hd = hs.Substring(0, e2); chunked = Regex.IsMatch(hd, @"(?im)^transfer-encoding:.*chunked") && !Regex.IsMatch(hd, @"(?im)^trailer:");
+                            var cl = Regex.Match(hd, @"(?im)^content-length:\s*(\d{1,15})\s*$"); if (cl.Success && !chunked && !Regex.IsMatch(hd, @"^HTTP/\S+ (1\d\d|204|304)")) said = long.Parse(cl.Groups[1].Value, CultureInfo.InvariantCulture);
+                        };
                         while (r > 0 && head < 64 && Array.IndexOf(buf, (byte)'\n', 0, head) < 0) { r = st.Read(buf, head, buf.Length - head); head += r; total += r; }
+                        note(0, head);
                         if (head == 0) throw new IOException("the server closed the connection without an answer");   /* gaps4: no bytes at all counted as a good request */
                         status = head > 12 ? Encoding.ASCII.GetString(buf, 0, Math.Min(head, 40)).Split('\r', '\n')[0] : "";   /* 20 Dec: a bare \n ends the line too */ 
-                        try { while (r > 0 && total < 4 << 20 && !cut.Hit) { r = st.Read(buf, 0, buf.Length); total += r; } }   /* 4 MB or the deadline, whichever first */
+                        try { while (r > 0 && total < 4 << 20 && !cut.Hit && !(said >= 0 && total - bodyAt >= said)) { r = st.Read(buf, 0, buf.Length); total += r; note(0, r); } }   /* 4 MB or the deadline, whichever first */
                         catch (Exception e) { if (!cut.Hit || run.Stop || !(e is IOException || e is ObjectDisposedException || e is InvalidOperationException)) throw; }   /* a big or slow body cut at the deadline still timed what came */
                         if (run.Stop) throw new OperationCanceledException("stopped");
+                        if (r <= 0 && !cut.Hit && said >= 0 && total - bodyAt < said) throw new IOException("cut short: " + (total - bodyAt).ToString("N0", CultureInfo.CurrentCulture) + " of " + said.ToString("N0", CultureInfo.CurrentCulture) + " bytes arrived");
+                        if (r <= 0 && !cut.Hit && chunked && !(tail.Count >= 5 && Encoding.ASCII.GetString(tail.ToArray()).EndsWith("0\r\n\r\n", StringComparison.Ordinal))) throw new IOException("cut short: the page's end never arrived");
                         t[4] = sw.Elapsed.TotalMilliseconds; if (!cut.Hit) st.Dispose();
                         }
                         catch (Exception e) { if (e is OutOfMemoryException || !cut.Hit) throw; throw new TimeoutException("the answer didn't arrive in " + (HttpReqMs / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + " s"); }
                     }
                     all.Add(t); run.Add(t[4]);
                 }
-                catch (Exception e) { if (run.Stop) { rows.Add(R(3, "Stopped", "by you - " + all.Count + " of " + n + " requests done", "", "m")); break; } run.Add(double.NaN); rows.Add(R(2, "Request " + (i + 1), Draw.Trunc(e.Message, 90), "", "m")); }
+                catch (Exception e) { if (run.Stop) { rows.Add(R(3, "Stopped", "by you - " + all.Count + " of " + n + " requests done", "", "m")); break; } run.Add(double.NaN); failed++; rows.Add(R(2, "Request " + (i + 1), tlsWhy != "" ? "not trusted: " + tlsWhy : Draw.Trunc(e.Message, 90), "", "m")); }
                 bool firstOne = firstStatus == "";   /* gaps4: the first one that answered - with request 1 failed, a later error never reached the headline */
                 if (status != "" && (firstOne || status != firstStatus)) rows.Add(R(status.Contains(" 2") || status.Contains(" 3") ? 0 : 1, i == 0 ? "Answer" : "Answer (request " + (i + 1) + ")", status, firstOne ? "" : "This one answered differently from the first.", "m"));   /* bug-hunt L-218: a later different answer is shown too */
                 if (firstOne) firstStatus = status;
             }
             if (all.Count > 0)
             {
-                Func<int, string> col = k => { var v = all.Select(x => k == 0 ? x[0] : x[k] - x[k - 1]).OrderBy(x => x).ToList(); return "min " + Ms(v[0]) + " · median " + Ms(v[v.Count / 2]) + " · max " + Ms(v.Last()); };
+                Func<int, string> col = k => { var v = all.Select(x => k == 0 ? x[0] : x[k] - x[k - 1]).OrderBy(x => x).ToList(); return "min " + Ms(v[0]) + " · median " + Ms(Journey.Median(v)) + " · max " + Ms(v.Last()); };
                 rows.Add(R(3, "Name (DNS)", col(0), "", "m")); rows.Add(R(3, "Connect (TCP)", col(1), "", "m")); if (u.Scheme == "https") rows.Add(R(3, "Lock (TLS)", col(2), "", "m"));   /* plain http has no lock to time */
                 rows.Add(R(3, "First byte (server thinking)", col(3), "", "m")); rows.Add(R(3, "Download the rest", col(4), "", "m"));
                 var tot = all.Select(x => x[4]).OrderBy(x => x).ToList();
                 /* 19 Dec (T123-3): a fast error page isn't a healthy site - the headline is amber when the answer was an error */
                 bool errStatus = firstStatus != "" && !(firstStatus.Contains(" 2") || firstStatus.Contains(" 3"));
-                rows.Insert(0, R(tot[tot.Count / 2] > 1500 || errStatus ? 1 : 0, "Total", "median " + Ms(tot[tot.Count / 2]) + " over " + all.Count + " requests" + (errStatus ? " - but the site answered " + firstStatus.Trim() : ""), "Each step's spread tells you where it varies: name (DNS cache), connect (distance / loss), lock, first byte (the server), the rest (bandwidth).", "m"));
+                rows.Insert(0, R(failed * 2 >= all.Count + failed ? 2 : failed > 0 || Journey.Median(tot) > 1500 || errStatus ? 1 : 0, "Total", (failed > 0 ? failed + " of " + (all.Count + failed) + " requests failed · " : "") + "median " + Ms(Journey.Median(tot)) + " over " + all.Count + (failed > 0 ? " that answered" : " requests") + (errStatus ? " - but the site answered " + firstStatus.Trim() : ""), "Each step's spread tells you where it varies: name (DNS cache), connect (distance / loss), lock, first byte (the server), the rest (bandwidth).", "m"));
             }
             return rows;
         }
@@ -194,11 +207,21 @@ namespace AdeeboMeter
                     string refid = stratum <= 1 ? Encoding.ASCII.GetString(r, 12, 4).TrimEnd('\0') : new IPAddress(new[] { r[12], r[13], r[14], r[15] }).ToString();
                     if (delay < 0 || delay > 10000 || t3 < t2) { rows.Add(R(2, h, "answered with timestamps that don't add up (delay " + Ms(delay) + ")", "This server's time can't be used.", "m")); return rows; }
                     rows.Add(R(stratum > 15 ? 2 : 0, h, "answers · stratum " + stratum + (stratum == 1 ? " (has its own clock: " + refid + ")" : " (gets time from " + refid + ")") + " · round trip " + Ms(delay), stratum > 15 ? "Stratum 16 means the server has no working time source of its own." : "", "m"));   /* L-14: stratum 0 is handled above as the kiss of death */
-                    rows.Add(R(Math.Abs(offset) > 5000 ? 2 : Math.Abs(offset) > 2000 ? 1 : 0, "Your clock vs this server (an estimate from one server)", (offset >= 0 ? "behind by " : "ahead by ") + Span(Math.Abs(offset)), Math.Abs(offset) > 2000 ? "Windows Settings › Time & language › Date & time › Sync now. More than 5 minutes breaks sign-in and certificates." : "", "m"));
+                    bool? right = null;
+                    if (Math.Abs(offset) > 5000 && !Policy.NoOnline && Cfg.Portal) { var ck = WhyFails.Clock(); if (ck.Count > 0 && ck[0][1] == "Your clock") right = ck[0][2].StartsWith("right", StringComparison.Ordinal); }   /* 22 Dec: one server alone can't say whose clock is wrong */
+                    if (Math.Abs(offset) > 5000 && right != false) rows.Add(NtpApart(offset, right));
+                    else rows.Add(R(Math.Abs(offset) > 5000 ? 2 : Math.Abs(offset) > 2000 ? 1 : 0, "Your clock vs this server (an estimate from one server)", (offset >= 0 ? "behind by " : "ahead by ") + Span(Math.Abs(offset)), Math.Abs(offset) > 2000 ? "Windows Settings › Time & language › Date & time › Sync now. More than 5 minutes breaks sign-in and certificates." : "", "m"));
                 }
             }
+            catch (InvalidOperationException e) { rows.Add(R(2, h + ":" + p, "answered, but not as a time server should (" + Draw.Trunc(e.Message, 60) + ")", "Another service uses this port, or something on the way changes the answers.", "m")); }
+            catch (SocketException e) { bool shut = e.SocketErrorCode == SocketError.ConnectionReset; rows.Add(R(2, h + ":" + p, shut ? "refused - nothing answers on UDP " + p + " there" : Toolkit.SockWords(e.SocketErrorCode), shut ? "The computer is there, but it isn't a time server." : "UDP 123 may be blocked on this network - company networks often allow only their own time servers.", "m")); }
             catch (Exception e) { rows.Add(R(2, h + ":" + p, "no answer (" + Draw.Trunc(e.Message, 50) + ")", "UDP 123 may be blocked on this network - company networks often allow only their own time servers.", "m")); }
             return rows;
+        }
+        internal static string[] NtpApart(double offset, bool? pcRight)
+        {
+            return pcRight == true ? R(2, "This server's clock", "wrong by " + Span(Math.Abs(offset)) + (offset > 0 ? " (it runs ahead)" : " (it runs behind)"), "This PC's clock agrees with another time source, so it's the server. Don't set a clock from it.", "m")
+                : R(1, "Your clock vs this server", Span(Math.Abs(offset)) + " apart - one of the two is wrong", "One server alone can't say which. Run it again with another one, e.g. time.windows.com.", "m");
         }
         // a clock difference in the unit that reads best: ms, s, min, h or days
         static string Span(double ms)
@@ -235,17 +258,17 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string h; int p; if (!Split(target, 587, out h, out p)) { rows.Add(R(2, "Server", "type host or host:port, e.g. smtp.office365.com:587", "", "u")); return rows; }
             bool implicitTls = p == 465 || p == 993 || p == 995; string kind = p == 143 || p == 993 ? "IMAP" : p == 110 || p == 995 ? "POP" : "SMTP";
-            X509Certificate2 cert = null;   /* out here: an untrusted certificate is still shown when the handshake stops */
+            X509Certificate2 cert = null; var bad = new TlsWhy.Found();   /* out here: an untrusted certificate is still shown when the handshake stops */
             try
             {
                 var sw = Stopwatch.StartNew();   /* from before the connect, as it always was */
                 using (var tc = Toolkit.Open(h, p, 6000))
                 {
-                    if (tc == null) throw new TimeoutException("no answer on port " + p);
+                    if (tc == null) throw new TimeoutException(Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer on port " + p);
                     Stream st = tc.GetStream(); st.ReadTimeout = 8000;
                     using (new Toolkit.Cutoff(tc, 40000, run))   /* over all of it, inside TLS too; Stop ends a read that waits */
                     {
-                    if (implicitTls) { var ssl = new SslStream(st, false, (s, c, ch, e) => { if (c != null) cert = new X509Certificate2(c); return e == SslPolicyErrors.None; }); Tls(ssl, h, tc, 8000); st = ssl; }
+                    if (implicitTls) { var ssl = new SslStream(st, false, (s, c, ch, e) => { if (c != null) cert = new X509Certificate2(c); bad = TlsWhy.Of(c, ch, e, h); return e == SslPolicyErrors.None; }); Tls(ssl, h, tc, 8000); st = ssl; }
                     var rd = new Lines(st, 20, run); var wr = new StreamWriter(st, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
                     string banner = rd.Next() ?? "";
                     rows.Add(R(banner.StartsWith("220", StringComparison.Ordinal) || banner.StartsWith("* OK", StringComparison.Ordinal) || banner.StartsWith("+OK", StringComparison.Ordinal) ? 0 : 1, kind + " greeting (" + sw.ElapsedMilliseconds + " ms)", Draw.Trunc(banner, 140), "", "m"));
@@ -261,7 +284,7 @@ namespace AdeeboMeter
                         {
                             wr.WriteLine("STARTTLS"); string ok = rd.Next() ?? "";
                             if (!ok.StartsWith("220", StringComparison.Ordinal)) rows.Add(R(2, "STARTTLS", "offered, but refused when asked: " + Draw.Trunc(ok, 80), "The server says it can encrypt, then won't - mail to it would go unencrypted or bounce.", "m"));   /* bug-hunt L-219 */
-                            if (ok.StartsWith("220", StringComparison.Ordinal)) { var ssl = new SslStream(tc.GetStream(), false, (s, c, ch, e) => { if (c != null) cert = new X509Certificate2(c); return e == SslPolicyErrors.None; }); Tls(ssl, h, tc, 8000); var w2 = new StreamWriter(ssl, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true }; w2.WriteLine("QUIT"); }
+                            if (ok.StartsWith("220", StringComparison.Ordinal)) { var ssl = new SslStream(tc.GetStream(), false, (s, c, ch, e) => { if (c != null) cert = new X509Certificate2(c); bad = TlsWhy.Of(c, ch, e, h); return e == SslPolicyErrors.None; }); Tls(ssl, h, tc, 8000); var w2 = new StreamWriter(ssl, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true }; w2.WriteLine("QUIT"); }
                         }
                         else wr.WriteLine("QUIT");
                     }
@@ -271,7 +294,7 @@ namespace AdeeboMeter
                     }
                 }
             }
-            catch (Exception e) { if (e is AggregateException && e.InnerException != null) e = e.InnerException; if (cert != null) using (cert) rows.Add(R(2, "Certificate (not trusted)", cert.GetNameInfo(X509NameType.SimpleName, false) + " · from " + cert.GetNameInfo(X509NameType.SimpleName, true) + " · until " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m")); rows.Add(R(2, h + ":" + p, Draw.Trunc(e.Message, 100), p == 25 ? "Home providers usually block outgoing port 25 - use 587." : "", "m")); }
+            catch (Exception e) { if (e is AggregateException && e.InnerException != null) e = e.InnerException; if (cert != null) using (cert) rows.Add(R(2, "Certificate (not trusted)", cert.GetNameInfo(X509NameType.SimpleName, false) + " · from " + cert.GetNameInfo(X509NameType.SimpleName, true) + " · until " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m")); rows.Add(R(2, h + ":" + p, bad.Bad ? "the lock can't be trusted: " + bad.Say : Draw.Trunc(e.Message, 100), bad.Bad ? bad.Do : p == 25 ? "Home providers usually block outgoing port 25 - use 587." : "", "m")); }
             return rows;
         }
 
@@ -285,7 +308,7 @@ namespace AdeeboMeter
                 var sw = Stopwatch.StartNew();   /* from before the connect, as it always was */
                 using (var tc = Toolkit.Open(h, p, 5000))
                 {
-                    if (tc == null) throw new TimeoutException("no answer on port " + p);
+                    if (tc == null) throw new TimeoutException(Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer on port " + p);
                     var st = tc.GetStream(); st.ReadTimeout = 5000; var buf = new byte[256]; int n = 0, got;
                     n = st.Read(buf, 0, buf.Length); st.ReadTimeout = 2000;
                     try { while (n > 0 && n < buf.Length && sw.ElapsedMilliseconds < BannerMs && Array.IndexOf(buf, (byte)'\n', 0, n) < 0 && (got = st.Read(buf, n, buf.Length - n)) > 0) n += got; } catch (IOException) { }   /* the rest of a banner that came in pieces   // the banner may arrive in pieces */
@@ -512,9 +535,29 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string h; int p; if (!Split(target, 49, out h, out p)) { rows.Add(R(2, "Server", "type the TACACS+ server's address", "", "u")); return rows; }
             var a = Addr(h); if (a == null) { rows.Add(R(2, "Name", "couldn't find " + h, "", "m")); return rows; }
-            var times = Enumerable.Range(0, 3).Select(i => PathTools.Connect(a, p, 3000)).ToList(); var ok = times.Where(x => !double.IsNaN(x)).ToList();
-            rows.Add(R(ok.Count == 3 ? 0 : ok.Count > 0 ? 1 : 2, a + ":" + p, ok.Count > 0 ? "accepts TCP - " + Ms(ok.Min()) + " (" + ok.Count + " of 3)" : "no TCP answer", ok.Count > 0 ? "The daemon is listening. Whether it accepts a device also depends on the key and its client list - check its log for this address." : "Down, a firewall, or tac_plus not running.", "m"));
+            var ok = new List<double>(); string last = ""; for (int i = 0; i < 3; i++) { double t; string st = Door.Try(a, p, Door.Least, out t); if (st == "open") ok.Add(t); else last = st; }
+            if (ok.Count == 0) { rows.Add(R(2, a + ":" + p, last, Door.Means(last), "m")); return rows; }
+            /* 22 Dec: an open port says something listens, not what. The first packet of a sign-in (no name, no password in it) is sent; any TACACS+ answer to it proves the service */
+            string got = TacacsAsk(a, p); bool real = got == "tacacs";
+            rows.Add(R(real ? (ok.Count == 3 ? 0 : 1) : got == "other" ? 2 : 1, a + ":" + p, (real ? "TACACS+ answers" : got == "other" ? "the port is open, but what answers isn't TACACS+" : got == "closed" ? "the port is open, but it closed without a TACACS+ answer" : "the port is open, but no TACACS+ answer came in 4 s") + " · connects in " + Ms(ok.Min()) + " (" + ok.Count + " of 3)",
+                real ? "Whether it lets a device in also depends on the key and its client list - check its log for this address." : got == "other" ? "Another service uses this port." : "A TACACS+ server often does this to an address that isn't on its client list - its log says so. It can also be another service, or a hung one.", "m"));
             return rows;
+        }
+        internal static string TacacsAsk(IPAddress a, int port)
+        {
+            var q = new byte[] { 0xC0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 8, 1, 1, 1, 1, 0, 0, 0, 0 };   /* RFC 8907: authentication START, unencrypted flag, ASCII login, every text empty */
+            using (var g = RandomNumberGenerator.Create()) { var id = new byte[4]; g.GetBytes(id); Array.Copy(id, 0, q, 4, 4); }
+            try
+            {
+                using (var c = Toolkit.Open(a, port, 3000))
+                {
+                    if (c == null) return "closed"; var s = c.GetStream(); s.WriteTimeout = 3000; s.Write(q, 0, q.Length); var b = new byte[12]; int n = 0; var w = Stopwatch.StartNew();
+                    while (n < 12 && w.ElapsedMilliseconds < 4000) { s.ReadTimeout = Math.Max(100, 4000 - (int)w.ElapsedMilliseconds); int k = s.Read(b, n, 12 - n); if (k <= 0) return n == 0 ? "closed" : "other"; n += k; if ((b[0] & 0xF0) != 0xC0) return "other"; }
+                    if (n < 12) return "silent"; for (int i = 4; i < 8; i++) if (b[i] != q[i]) return "other";
+                    return b[1] == 1 && b[2] == 2 ? "tacacs" : "other";
+                }
+            }
+            catch (IOException e) { var se = e.InnerException as SocketException; return se != null && se.SocketErrorCode == SocketError.TimedOut ? "silent" : "closed"; }
         }
 
         // ---------- TWAMP-light sender (RFC 5357, unauthenticated) to a reflector you choose

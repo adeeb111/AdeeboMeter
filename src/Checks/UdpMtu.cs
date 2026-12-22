@@ -65,7 +65,17 @@ namespace AdeeboMeter
                         if (p == 53) { rows.Add(R(2, a + ":" + p, "no DNS answer", "This isn't a DNS server, or UDP 53 to it is blocked. Try 1.1.1.1 or your own DNS server.", "m")); return rows; }
                     }
                     lo = p == 443 ? 1200 : 100;
-                    while (hi - lo > 8 && !run.Stop)
+                    if (p == 53)
+                    {
+                        /* 22 Dec: many DNS servers ignore a big question whatever the path carries, so silence proves nothing here. From the
+                           biggest down: the first size that gets an answer did get through; what is bigger stays unknown */
+                        foreach (int big in new[] { 1472, 1464, 1432, 1392, 1352, 1232, 1000, 700, 500, 300 })
+                        {
+                            if (run.Stop) break; run.Status = string.Format(L.T("Trying {0} bytes..."), (big + hdr)); int r53 = probe(big);
+                            if (r53 == -1) { local = true; hi = big; continue; } if (r53 == 1) { lo = big; break; }
+                        }
+                    }
+                    else while (hi - lo > 8 && !run.Stop)
                     {
                         int mid = (lo + hi) / 2; run.Status = string.Format(L.T("Trying {0} bytes..."), (mid + hdr));
                         int r = probe(mid);
@@ -78,12 +88,17 @@ namespace AdeeboMeter
             if (run.Stop) { rows.Add(R(1, "Stopped", "", "", "m")); return rows; }
             if (gone) { rows.Add(R(3, "Biggest UDP packet through", "at least " + (lo + hdr) + " bytes - the server stopped answering during the test, so bigger sizes weren't measured", "Run it again.", "m")); return rows; }
             int mtu = lo + hdr;
+            if (p == 53) { rows.Add(DnsRow(mtu, local, hi + hdr)); rows.Add(R(3, "How", "padded DNS question to " + a + ":" + p + " · don't-fragment · " + tries + " packets", "From the biggest size down, until one is answered.", "m")); return rows; }
             rows.Add(R(mtu >= 1492 ? 0 : mtu >= 1400 ? 1 : 2, "Biggest UDP packet through", "about " + mtu + " bytes (UDP payload " + lo + ")", mtu >= 1492 ? "Full size - nothing on the way shrinks UDP." : "Smaller than a normal 1500-byte network - a VPN, PPPoE or tunnel on the way. Calls and games are fine; big QUIC or VPN packets above this are dropped, which shows as some sites stalling.", "m"));
             if (local) rows.Add(R(3, "Limit known to Windows", "this PC already knew bigger packets can't leave (its path MTU)", "", "w"));
             rows.Add(R(3, "How", (p == 443 ? "QUIC version check" : "padded DNS question") + " to " + a + ":" + p + " · don't-fragment · " + tries + " packets", "Accurate to about 8 bytes. A size that gets no answer is counted as too big - on a lossy line run it twice.", "m"));
             return rows;
         }
 
+        internal static string[] DnsRow(int mtu, bool local, int over)
+        {
+            return R(mtu >= 1492 ? 0 : 3, "Biggest UDP packet through", (mtu >= 1492 ? "about " : "at least ") + mtu + " bytes" + (local ? " - this PC's own link takes less than " + over : ""), mtu >= 1492 ? "Full size - nothing on the way shrinks UDP." : "Bigger questions got no answer, but that can be the DNS server: many ignore big questions. It can't be told apart here - for the real limit run it on port 443 with a big website.", "m");
+        }
         // one Random for every packet: two made in the same millisecond on .NET Framework share a seed (and their "random" ids)
         static readonly Random Rnd = new Random();
         // QUIC long header with a reserved (never used) version - servers must reply with Version Negotiation

@@ -349,10 +349,10 @@ namespace AdeeboMeter
         internal sealed class Ext { public string Browser = "", Name = "", Id = ""; public bool AllPages, Off; }
         static readonly string[][] Chromes = { new[] { "Chrome", @"Google\Chrome\User Data" }, new[] { "Edge", @"Microsoft\Edge\User Data" }, new[] { "Brave", @"BraveSoftware\Brave-Browser\User Data" }, new[] { "Vivaldi", @"Vivaldi\User Data" } };
         static readonly HashSet<string> BuiltIn = new HashSet<string> { "nmmhkkegccagdldgiimedpiccmgmieda" };   /* the Chrome store's own payment part: every Chrome has it and nobody installed it */
-        public static List<string[]> Extensions() { bool found; return ExtRows(AllExts(out found), found); }
-        static List<Ext> AllExts(out bool found)
+        public static List<string[]> Extensions() { bool found; int unread; var l = AllExts(out found, out unread); return ExtRows(l, found, unread); }
+        static List<Ext> AllExts(out bool found, out int unread)
         {
-            var l = new List<Ext>(); found = false; string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), roam = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var l = new List<Ext>(); found = false; unread = 0; string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), roam = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             foreach (var b in Chromes)
             {
                 string root = Path.Combine(local, b[1]); if (!Directory.Exists(root)) continue; found = true;
@@ -360,14 +360,20 @@ namespace AdeeboMeter
                     foreach (var idDir in Dirs(Path.Combine(prof, "Extensions")))
                     {
                         string id = Path.GetFileName(idDir); if (BuiltIn.Contains(id) || id == "Temp") continue;
-                        string ver = Dirs(idDir).OrderByDescending(d => { try { return Directory.GetLastWriteTimeUtc(d); } catch (IOException) { return DateTime.MinValue; } }).FirstOrDefault(); if (ver == null) continue;
-                        var man = Small(Path.Combine(ver, "manifest.json")); if (man == null) continue;
+                        string ver, man = Newest(idDir, out ver); if (ver == null) continue; if (man == null) { unread++; continue; }
                         var e = ChromeExt(b[0], id, man, loc => Small(Path.Combine(Path.Combine(Path.Combine(ver, "_locales"), loc), "messages.json"))); if (e != null) l.Add(e);
                     }
             }
             string ff = Path.Combine(roam, @"Mozilla\Firefox\Profiles");
-            if (Directory.Exists(ff)) { found = true; foreach (var p in Dirs(ff)) { var t = Small(Path.Combine(p, "extensions.json")); if (t != null) l.AddRange(FirefoxExts(t)); } }
+            if (Directory.Exists(ff)) { found = true; foreach (var p in Dirs(ff)) { var t = Small(Path.Combine(p, "extensions.json")); if (t != null) l.AddRange(FirefoxExts(t)); else if (Dirs(Path.Combine(p, "extensions")).Length > 0) unread++; } }
             return l.GroupBy(e => e.Browser + "|" + e.Id).Select(g => g.OrderBy(e => e.Off).First()).ToList();
+        }
+        /* the newest version folder that can be read: 22 Dec, the newest one was half-written (or already emptied) for 4 of 9 and they were left out without a word */
+        internal static string Newest(string idDir, out string ver)
+        {
+            var all = Dirs(idDir).OrderByDescending(d => { try { return Directory.GetLastWriteTimeUtc(d); } catch (IOException) { return DateTime.MinValue; } }).ToList(); ver = all.FirstOrDefault();
+            foreach (var d in all) { var m = Small(Path.Combine(d, "manifest.json")); if (m != null && Json.Parse(m) is Dictionary<string, object>) { ver = d; return m; } }
+            return null;
         }
         static string[] Dirs(string p) { try { return Directory.Exists(p) ? Directory.GetDirectories(p) : new string[0]; } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; return new string[0]; } }
         static string Small(string p)
@@ -402,11 +408,12 @@ namespace AdeeboMeter
             }
             return l;
         }
-        internal static List<string[]> ExtRows(List<Ext> l, bool found)
+        internal static List<string[]> ExtRows(List<Ext> l, bool found, int unread = 0)
         {
             if (!found) return One(R(3, "Browser extensions", "no browser this can read was found", "It reads Chrome, Edge, Brave, Vivaldi and Firefox.", "u"));
             int all = l.Count(e => e.AllPages && !e.Off); var rows = new List<string[]>();
-            rows.Add(R(all > 0 ? 3 : 0, "Verdict", l.Count == 0 ? "no extensions installed" : l.Count + (l.Count == 1 ? " extension, " : " extensions, ") + (all == 0 ? "none can read every page" : all + " can read every page you open"), all > 0 ? "Ad blockers and password managers need that. Remove any you don't use or don't remember adding." : "", "w"));
+            rows.Add(R(all > 0 || unread > 0 ? 3 : 0, "Verdict", l.Count == 0 ? (unread > 0 ? "none could be read" : "no extensions installed") : l.Count + (l.Count == 1 ? " extension, " : " extensions, ") + (all == 0 ? "none can read every page" : all + " can read every page you open"), all > 0 ? "Ad blockers and password managers need that. Remove any you don't use or don't remember adding." : "", "w"));
+            if (unread > 0) rows.Add(R(1, "Not read", unread + (unread == 1 ? " more extension" : " more extensions") + " couldn't be read, so this list isn't complete", "The browser may be updating them. Try again in a minute, or open the browser's own extensions page.", "u"));
             foreach (var g in l.GroupBy(e => e.Browser)) { rows.Add(R(-1, g.Key.ToUpperInvariant(), g.Count() + (g.Count() == 1 ? " extension" : " extensions"), "", "w")); foreach (var e in g.OrderByDescending(e => e.AllPages).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)) rows.Add(R(3, e.Name, (e.AllPages ? "can read every page" : "only some sites, or none") + (e.Off ? " - turned off" : ""), "", "w")); }
             return rows;
         }

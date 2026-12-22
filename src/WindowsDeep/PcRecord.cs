@@ -144,6 +144,7 @@ namespace AdeeboMeter
                     : lost > 0 ? string.Format(L.T("the internet beyond your router was slow or dropped replies ({0} ms, {1} lost)"), HwSpecs.Fmt(netAvg), lost) : string.Format(L.T("the internet beyond your router was slow or dropped replies ({0} ms)"), HwSpecs.Fmt(netAvg));
                 string nw = NetWords(nf), nx = NetFix(nf); if (nw != "") { c.Cause = nw; c.Lv = nf.Lv; }
                 c.Text = when + (pcBlind ? L.T("the internet.") : L.T("the internet, not this PC.")) + " " + Up(c.Cause) + ". " + pcFine;   /* PC-002: only cleared when it was read */
+                if (sit != null && nf != null && nf == sit.Top && sit.Second != null && sit.Second.P != Situation.Part.Pc) c.Text += SituationNow.Also(sit.Second);   /* two faults on the way out: both are said */
                 c.Fix = nx != "" ? nx : near ? L.T("move closer to the router or use a cable") : L.T("if it keeps happening, Report for my provider puts the numbers together");
             }
             else if (pcBlind)

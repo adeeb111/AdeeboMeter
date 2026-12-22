@@ -363,7 +363,7 @@ namespace AdeeboMeter
             if (lead != null) { var fresh = new Verdict(); fresh.All.AddRange(v.All.Where(x => !x.Kept)); var ff = ToolFacts(fresh); v.LedTested = lead.When.Any(w => !w.StartsWith("!", StringComparison.Ordinal) && ff.ContainsKey(w)); }
             foreach (var a in v.Areas.Where(a => a.Lv == 3)) if (!v.Missing.Contains(a.Name)) v.Missing.Add(a.Name);
             if (lead != null) { v.Sentence = Decide.Fill(lead.Finding, facts); v.Lv = Math.Max(lead.Lv, v.Lv == 3 ? 0 : v.Lv); }
-            else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + (worst.Name == "Verdict" ? worst.Val : worst.Name) + (worst.Name != "Verdict" && worst.Val != "" ? ": " + worst.Val : "");
+            else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + (worst.Name == "Verdict" ? worst.Val : worst.Val != "" ? worst.Name.TrimEnd(':') : worst.Name) + (worst.Name != "Verdict" && worst.Val != "" ? ": " + worst.Val : "");
             else v.Sentence = v.Areas.Any(a => a.Lv == 0) ? string.Format(L.T("Nothing wrong found in {0} areas."), v.Areas.Count(a => a.Lv == 0)) : L.T("Nothing could be checked.");
             if (cant != null && lead == null && worst == null) { v.Lv = 3; v.Sentence = L.T("Can't tell yet") + ": " + cant.Val; }
             var second = v.Areas.Where(a => (a.Lv == 1 || a.Lv == 2) && (worst == null || a.Name != worst.Area)).OrderByDescending(a => a.Lv).FirstOrDefault();

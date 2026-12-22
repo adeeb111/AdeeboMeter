@@ -56,33 +56,39 @@ namespace AdeeboMeter
                 if (d.MaxWidth > 0) rows.Add(R(d.LinkWidth < d.MaxWidth || d.LinkGen < d.MaxGen ? 1 : 0, "Its link", "PCIe " + d.LinkGen + ".0 x" + d.LinkWidth + " now · up to PCIe " + d.MaxGen + ".0 x" + d.MaxWidth, d.LinkWidth < d.MaxWidth || d.LinkGen < d.MaxGen ? "The drive sits on a slower link than it can use (the slot, or a power-saving setting) - its ceiling drops with it." : "", "w"));
             }
             rows.Add(R(3, "Ceiling", F(ceil) + " MB/s - " + why, "", "i"));
+            double cpu = CpuBusy(400); long i0 = 0, k0 = 0, u0 = 0; bool st0 = Native.GetSystemTimes(out i0, out k0, out u0);
             var r = HwTests.Disk(letter, full, run);
+            { long i1, k1, u1; if (st0 && Native.GetSystemTimes(out i1, out k1, out u1)) { double b = BusyOf(i1 - i0, k1 - k0 + u1 - u0); if (b >= 85 && !(b <= cpu)) cpu = b; } }   /* the test itself takes little of the processor */
+            bool crowd = cpu >= CpuCrowd;
             if (r.Stopped) { rows.Insert(0, R(3, "Verdict", "Stopped - nothing was measured or kept.", "", "u")); return rows; }
             if (r.IoFailed) { rows.Insert(0, R(2, "Verdict", "The disk test hit an error: " + r.Error, "", "m")); return rows; }   /* PC-015/016: a failure, not a slow disk */
             if (r.Error != "") { rows.Insert(0, R(3, "Verdict", "The speed test didn't run: " + r.Error, "", "u")); return rows; }
             if (r.Volume != "") rows.Add(R(3, "Tested on", r.Volume + (r.Path != "" ? " (" + Path.GetDirectoryName(r.Path) + ")" : ""), "", "m"));   /* PC-013 */
             if (r.BusyUnknown) rows.Add(R(3, "Busy before the test", "not known - Windows' busy counter covers all disks together, and this PC has more than one", "", "u"));   /* PC-014 */
             if (!double.IsNaN(r.BusyBefore)) rows.Add(R(r.BusyBefore > 40 ? 1 : 0, "Busy before the test", F(r.BusyBefore) + "%" + (r.Culprit != "" ? " - mostly " + r.Culprit : ""), r.BusyBefore > 40 ? "Something else was using the disk, so the numbers below are lower than the disk can do. Run it again when it's quiet." : "", "m"));
+            if (crowd) rows.Add(CpuRow(cpu, "disk"));
             double share = r.WriteMBs / ceil, rshare = r.ReadMBs / ceil;
             bool noCeil = d == null || double.IsNaN(ceil) || ceil <= 0;   /* 20 Dec: a USB disk has no known ceiling (NaN) - every "<" was false, so a failing USB drive read green */
             /* 19 Dec (T22-5): with the disk not found, 550 MB/s is a guess - the speeds are shown, never judged against it */
-            rows.Add(R(noCeil ? 3 : rshare < 0.25 ? 2 : rshare < 0.5 ? 1 : 0, "Read", F(r.ReadMBs) + " MB/s" + (noCeil ? "" : " · " + Pct(r.ReadMBs, ceil) + " of its ceiling") + Before(r.Key, r.ReadMBs, 2), "", "m"));
-            rows.Add(R(noCeil ? 3 : share < 0.2 ? 2 : share < 0.4 ? 1 : 0, "Write", F(r.WriteMBs) + " MB/s" + (noCeil ? " (" : " · " + Pct(r.WriteMBs, ceil) + " of its ceiling (") + Gb(r.Gb) + " written)" + Before(r.Key, r.WriteMBs, 1), "", "m"));
+            rows.Add(R(noCeil ? 3 : rshare < 0.25 ? (crowd ? 1 : 2) : rshare < 0.5 ? 1 : 0, "Read", F(r.ReadMBs) + " MB/s" + (noCeil ? "" : " · " + Pct(r.ReadMBs, ceil) + " of its ceiling") + Before(r.Key, r.ReadMBs, 2), "", "m"));
+            rows.Add(R(noCeil ? 3 : share < 0.2 ? (crowd ? 1 : 2) : share < 0.4 ? 1 : 0, "Write", F(r.WriteMBs) + " MB/s" + (noCeil ? " (" : " · " + Pct(r.WriteMBs, ceil) + " of its ceiling (") + Gb(r.Gb) + " written)" + Before(r.Key, r.WriteMBs, 1), "", "m"));
             if (!double.IsNaN(r.CliffGb)) rows.Add(R(r.CliffMBs < 150 ? 2 : 1, "Write cache runs out", "after about " + Gb(Math.Max(0.1, r.CliffGb)) + " the speed drops to " + F(r.CliffMBs) + " MB/s", "This SSD writes fast into a small cache, then slows to its real speed. Copying big files or installing large games feels slow once the cache is full - it's how cheaper SSDs are built, not a fault.", "m"));
             else if (full && r.Gb >= 2 && r.WriteSeries.Count >= 8) rows.Add(R(0, "Write cache", "no drop in " + Gb(r.Gb) + " - steady all the way", "", "m"));
             else if (full && r.Gb >= 2) rows.Add(R(3, "Write cache", "too quick to tell - " + Gb(r.Gb) + " written in under 4 s", "", "m"));   /* PC-023 */
             // the spin gives itself away: a small random read waits half a turn on average, 30,000 / rpm ms
             string kind = ""; if (!double.IsNaN(r.LatMs))
             {
-                if (r.LatMs > 2.5) { double rpm = 30000 / Math.Max(1, r.LatMs - 1); kind = "behaves like a spinning disk (≈ " + (rpm > 6300 ? "7,200" : "5,400") + " rpm: 30,000 ÷ rpm = the half-turn wait)"; }
+                if (r.LatMs > 2.5 && crowd) kind = "slow, but the processor was busy";
+                else if (r.LatMs > 2.5) { double rpm = 30000 / Math.Max(1, r.LatMs - 1); kind = "behaves like a spinning disk (≈ " + (rpm > 6300 ? "7,200" : "5,400") + " rpm: 30,000 ÷ rpm = the half-turn wait)"; }
                 else if (r.LatMs > 0.6) kind = "behaves like eMMC, an SD card or a busy SSD";
                 else kind = "SSD-fast";
-                rows.Add(R(r.LatMs > 2.5 ? (d != null && d.Media == "SSD" ? 2 : 1) : 0, "One small read", F(r.LatMs) + " ms · " + F(r.Iops) + " per second - " + kind, r.LatMs > 2.5 ? "Every program start and file open waits for this. An SSD answers in about 0.1 ms - the single biggest upgrade an older PC can get." : "", "m"));
+                rows.Add(R(r.LatMs > 2.5 ? (d != null && d.Media == "SSD" && !crowd ? 2 : 1) : 0, "One small read", F(r.LatMs) + " ms · " + F(r.Iops) + " per second - " + kind, r.LatMs > 2.5 && !crowd ? "Every program start and file open waits for this. An SSD answers in about 0.1 ms - the single biggest upgrade an older PC can get." : "", "m"));
             }
             if (r.WriteSeries.Count >= 2) rows.Add(R(3, "Write speed each ½ s", "MB/s " + string.Join(" ", r.WriteSeries.Take(60).Select(z => Math.Round(z).ToString("0", CultureInfo.InvariantCulture)).ToArray()), "", "m"));
             int lv = rows.Max(x => int.Parse(x[0], CultureInfo.InvariantCulture) == 3 ? 0 : int.Parse(x[0], CultureInfo.InvariantCulture));
             string v = lv == 0 ? "This disk does what its kind should: " + F(r.ReadMBs) + " MB/s read, " + F(r.WriteMBs) + " MB/s write (" + Pct(Math.Min(r.ReadMBs, r.WriteMBs), ceil) + " of its ceiling or better)."
                 : !double.IsNaN(r.BusyBefore) && r.BusyBefore > 40 ? "The disk was already busy (" + F(r.BusyBefore) + "%" + (r.Culprit != "" ? ", " + r.Culprit : "") + "), so it measured low - that program is what makes the PC feel slow right now."
+                : crowd ? "The processor was " + F(cpu) + "% busy, so the disk measured low (" + F(r.ReadMBs) + " MB/s read, " + F(r.WriteMBs) + " MB/s write). That says nothing about the disk - run it again when the PC is quiet."
                 : r.LatMs > 2.5 && (d == null || d.Media != "SSD") ? "A spinning disk: fine for storage, slow for Windows. Moving Windows to an SSD makes this PC feel new."
                 : !double.IsNaN(r.CliffGb) ? "Fast at first, then slow: the SSD's write cache fills after about " + Gb(Math.Max(0.1, r.CliffGb)) + ". Normal for a budget SSD; big copies will crawl."
                 : "This disk is slower than its kind should be (" + Pct(Math.Min(r.ReadMBs, r.WriteMBs), ceil) + " of its ceiling). A worn or overheating SSD, a nearly full disk, or a slow link can all do this.";
@@ -91,6 +97,12 @@ namespace AdeeboMeter
             rows.Add(R(3, "How a disk works", Explain("disk", s), "", "i")); if (d != null && d.MaxWidth > 0) rows.Add(R(3, "How the link works", Explain("link", s), "", "i")); if (!double.IsNaN(r.CliffGb)) rows.Add(R(3, "How the cache works", Explain("cache", s), "", "i"));
             return rows;
         }
+
+        /* 22 Dec: at 100% CPU every speed test measures the crowd, not the part - so it is measured first and said */
+        internal const double CpuCrowd = 70;
+        internal static double BusyOf(double idle, double total) { return total <= 0 ? double.NaN : Math.Max(0, Math.Min(100, 100 - idle * 100.0 / total)); }   /* kernel time includes idle */
+        internal static double CpuBusy(int ms) { long i0, k0, u0, i1, k1, u1; if (!Native.GetSystemTimes(out i0, out k0, out u0)) return double.NaN; System.Threading.Thread.Sleep(ms); if (!Native.GetSystemTimes(out i1, out k1, out u1)) return double.NaN; return BusyOf(i1 - i0, k1 - k0 + u1 - u0); }
+        internal static string[] CpuRow(double cpu, string part) { return R(1, "Processor during the test", F(cpu) + "% busy with other work", "The numbers below are lower than the " + part + " can do. Close what's busy and run it again.", "m"); }
 
         // ---------- memory: sticks, channels, the integrated GPU's share, measured against the ceiling
         internal static List<string[]> Ram(Toolkit.Run run)
@@ -105,14 +117,16 @@ namespace AdeeboMeter
             double ceil = HwSpecs.RamCeilingGBs(s);
             if (!double.IsNaN(ceil)) rows.Add(R(3, "Ceiling", F(ceil) + " GB/s = " + s.Rams.Max(x => x.Mts) + " MT/s × 8 bytes × " + HwSpecs.ChText(s) + (s.Rams.Any(x => x.MtsGuessed) ? " (the sticks' rated speed - Windows didn't report the speed they run at)" : ""), "", "i"));
             if (run != null) run.Status = L.T("Measuring memory speed (1.5 s)...");
-            string mwhy; double got = HwTests.MemoryGBs(run, out mwhy);
+            double cpu = CpuBusy(400); bool crowd = cpu >= CpuCrowd; string mwhy; double got = HwTests.MemoryGBs(run, out mwhy);
             if (double.IsNaN(got)) { rows.Insert(0, R(mwhy == "stopped" ? 3 : 1, "Verdict", mwhy == "stopped" ? "Stopped - nothing was measured or kept." : "The memory test couldn't run: " + mwhy + ".", "", "u")); return rows; }   /* PC-025/026 */
+            if (crowd) rows.Add(CpuRow(cpu, "memory"));
             rows.Add(R(!double.IsNaN(ceil) && got < ceil * 0.25 ? 1 : 0, "Measured", F(got) + " GB/s copying" + (double.IsNaN(ceil) ? "" : " · " + Pct(got, ceil) + " of the ceiling (50-70% is normal for a copy)") + Before("ram", got, 1), "", "m"));
             var ig = s.Gpus.FirstOrDefault(g => g.Integrated);
             if (ig != null) rows.Add(R(s.Channels == 1 ? 1 : 3, "Built-in graphics borrows", "up to " + Gb(ig.SharedMb / 1024) + " of this memory (" + ig.Name + ")", s.Channels == 1 ? "Built-in graphics have no memory of their own: on one channel they get half the speed - games and video show it first." : "", "w"));
             int lv = rows.Max(x => x[0] == "3" ? 0 : int.Parse(x[0], CultureInfo.InvariantCulture));
             if (lv == 0 && (s.Channels == 0 || double.IsNaN(ceil))) lv = Levels.Unknown;   /* 17 Dec (T22-4): channels or the ceiling unknown - measured, not judged */
             rows.Insert(0, R(lv, "Verdict", s.Channels == 0 ? "Memory: " + Gb(s.RamGb) + ", " + F(got) + " GB/s measured - Windows doesn't say how the sticks are wired, so channels can't be judged." : s.Channels == 1 ? "Single-channel memory: " + Gb(s.RamGb) + " on one channel runs at half the speed it could." + (ig != null ? " The built-in graphics share it, so they lose the most." : "") + (s.Soldered ? " (It's soldered - this can't be changed.)" : " A second matching stick fixes it.")
+                : crowd ? "The processor was " + F(cpu) + "% busy, so memory measured low: " + F(got) + " GB/s. " + Gb(s.RamGb) + " on " + s.Channels + " channels - run it again when the PC is quiet."
                 : s.RamGb < 8 ? "Memory is fast enough but small (" + Gb(s.RamGb) + "): with a browser open Windows reads programs back from the disk." : "Memory is set up right: " + Gb(s.RamGb) + " on " + s.Channels + " channels, " + F(got) + " GB/s measured.", "", "m"));
             rows.Add(R(3, "How memory works", Explain("ram", s), "", "i"));
             return rows;

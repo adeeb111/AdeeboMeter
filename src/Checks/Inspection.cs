@@ -17,7 +17,10 @@ namespace AdeeboMeter
         public static string InspectedBy(X509Certificate2 leaf) { bool sure; return InspectedBy(leaf, out sure); }
         // 19 Dec (T4-5): sure = false when it couldn't tell (the chain doesn't reach a root this PC trusts, or reading it failed) -
         // a caller that says "not opened on the way" needs sure
-        public static string InspectedBy(X509Certificate2 leaf, out bool sure)
+        public static string InspectedBy(X509Certificate2 leaf, List<X509Certificate2> sent) { bool sure; return InspectedBy(leaf, sent, out sure); }
+        public static string InspectedBy(X509Certificate2 leaf, out bool sure) { return InspectedBy(leaf, new List<X509Certificate2>(), out sure); }
+        // sent: the other certificates that came with it, so the walk to the root doesn't need this PC to know the middle one already
+        public static string InspectedBy(X509Certificate2 leaf, List<X509Certificate2> sent, out bool sure)
         {
             sure = false;
             try
@@ -25,7 +28,7 @@ namespace AdeeboMeter
                 /* Walked with this PC's own stores only. Windows' chain builder (X509Chain) would download a missing
                    middle certificate from the address inside the certificate - a request nobody asked for. */
                 bool missing, trusted; string missingName;
-                var chain = CertChain.Walk(leaf, new List<X509Certificate2>(), out missing, out trusted, out missingName);
+                var chain = CertChain.Walk(leaf, sent, out missing, out trusted, out missingName);
                 if (missing || !trusted || chain.Count == 0) return "";   /* doesn't reach a root this PC trusts: can't tell */
                 var root = chain[chain.Count - 1].Cert; sure = true;
                 if (OnPublicList(root)) return "";

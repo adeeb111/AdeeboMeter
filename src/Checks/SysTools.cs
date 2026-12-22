@@ -159,9 +159,9 @@ namespace AdeeboMeter
             var ports = new[] { new[] { "88", "Kerberos" }, new[] { "389", "LDAP" }, new[] { "636", "LDAPS" }, new[] { "445", "SMB (Group Policy files)" }, new[] { "135", "RPC" }, new[] { "3268", "Global catalog" } };
             foreach (var dc in dcs)
             {
-                var res = ports.Select(p => new { p, t = PathTools.Connect(dc.Item2, int.Parse(p[0], CultureInfo.InvariantCulture), 2000) }).ToList();
-                var bad = res.Where(x => double.IsNaN(x.t)).Select(x => x.p[1] + " " + x.p[0]).ToList();
-                rows.Add(R(bad.Count == 0 ? 0 : bad.Count == res.Count ? 2 : 1, dc.Item1, bad.Count == 0 ? "all 6 ports answer · " + Math.Round(res.Min(x => x.t)) + " ms" : "not answering: " + string.Join(", ", bad), bad.Count > 0 && bad.Count < res.Count ? "A firewall between you and the domain controller blocks part of what sign-in needs." : "", "m"));
+                double took; var res = ports.Select(p => new { p, st = Door.Try(dc.Item2, int.Parse(p[0], CultureInfo.InvariantCulture), Door.Least, out took), t = took }).ToList();
+                var bad = res.Where(x => x.st != "open").Select(x => x.p[1] + " " + x.p[0] + " (" + x.st + ")").ToList();
+                rows.Add(R(bad.Count == 0 ? 0 : bad.Count == res.Count ? 2 : 1, dc.Item1, bad.Count == 0 ? "all 6 ports answer · " + Math.Round(res.Min(x => x.t)) + " ms" : "not answering: " + string.Join(", ", bad), bad.Count > 0 && bad.Count < res.Count ? res.Any(x => x.st == "no answer") ? "A firewall between you and the domain controller probably drops part of what sign-in needs." : "The controller answers, but not every service sign-in needs is running on it." : "", "m"));
             }
             return rows;
         }
@@ -302,7 +302,7 @@ namespace AdeeboMeter
             Func<Conn, bool> loop = c => c.Local.StartsWith("127.", StringComparison.Ordinal) || c.Local.StartsWith("[::1]", StringComparison.Ordinal);
             var exposed = tcp.Where(c => !loop(c)).OrderBy(c => c.LocalPort).ToList();
             var local = tcp.Where(loop).ToList();
-            rows.Add(R(3, "Listening", exposed.Count + " TCP ports open to the network · " + local.Count + " only to this PC · " + udp.Count + " UDP sockets (their bind address isn't shown, so some may be this-PC-only)", "Ports open to the network can be reached by other devices if the firewall lets them. AdeeboMeter itself never listens.", "w"));
+            rows.Add(R(3, "Listening", exposed.Select(c => c.LocalPort).Distinct().Count() + " TCP ports open to the network · " + local.Select(c => c.LocalPort).Distinct().Count() + " only to this PC · " + udp.Count + " UDP sockets (their bind address isn't shown, so some may be this-PC-only)", "Ports open to the network can be reached by other devices if the firewall lets them. AdeeboMeter itself never listens.", "w"));
             /* 19 Dec (T58-2): one row per program file (by its process), and each port says where it listens - two programs sharing a
                name, or one program bound two ways, are never folded into one row's scope */
             var progs = exposed.GroupBy(c => c.Proc + "|" + c.Pid).OrderBy(g => g.Min(c => c.LocalPort)).ToList();

@@ -325,6 +325,7 @@ namespace AdeeboMeter
                     {
                         string big = RV("Biggest"), how = RV("How"); double n = VNum(big, @"([0-9]+)\s*bytes");
                         if (double.IsNaN(n) && st == "YOUR RESULT") return y;   /* 19 Dec (T111-2): no size measured (refused, stopped, no answer) - no made-up 1452 */
+                        if (big.StartsWith("at least", StringComparison.Ordinal) && st == "YOUR RESULT") return y;   /* 22 Dec: the biggest size wasn't found, so no picture says one was too big */
                         if (double.IsNaN(n)) n = 1452;
                         who = new[] { L.T("This PC"), L.T("the path"), HostOf(Tg("example.com")) };
                         s.Add(X(0, 2, "1500 " + L.T("bytes, Don't Fragment"), Cut(Or(P(how, 0), "QUIC · UDP 443"), 50), double.NaN));

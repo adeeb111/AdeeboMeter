@@ -61,6 +61,16 @@ namespace AdeeboMeter
             return rows;
         }
 
+        // the hosts file has this address with this name (Windows answers a reverse lookup from it before asking DNS)
+        internal static bool InHosts(IPAddress a, string name)
+        {
+            try
+            {
+                string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
+                return File.ReadLines(f).Take(500000).Select(l => l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).Any(w => { IPAddress x; return w.Length > 1 && IPAddress.TryParse(w[0], out x) && x.Equals(a) && w.Skip(1).Any(n => string.Equals(n.TrimEnd('.'), name.TrimEnd('.'), StringComparison.OrdinalIgnoreCase)); });
+            }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+        }
         // ---------- the hosts file
         public static List<string[]> Hosts(string name)
         {
@@ -71,7 +81,7 @@ namespace AdeeboMeter
                 if (lines.Count == 0) rows.Add(R(0, "Hosts file", "empty - every name goes to DNS", "", "w"));
                 // every line is checked for your site (an ad-block hosts file has thousands); only the first 40 others are listed
                 Func<string, bool> pins = l => name != "" && l.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Skip(1).Any(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
-                var pinned = lines.Where(pins).ToList(); var show = pinned.Take(40).Concat(lines.Where(l => !pins(l)).Take(40)).ToList();   /* bug-hunt L-202: up to 40 lines for your site too, as the row says */
+                var pinned = lines.Where(pins).ToList(); if (name != "" && pinned.Count == 0 && lines.Count > 0) rows.Add(R(0, name, "not in the hosts file - its address comes from DNS", "", "w"));   /* 22 Dec: the question was about this name */ var show = pinned.Take(40).Concat(lines.Where(l => !pins(l)).Take(40)).ToList();   /* bug-hunt L-202: up to 40 lines for your site too, as the row says */
                 if (lines.Count > show.Count) rows.Add(R(3, "Hosts file", lines.Count.ToString(CultureInfo.CurrentCulture) + " entries - every one checked" + (name != "" ? " for " + name + (pinned.Count > 0 ? " (" + pinned.Count + " for it)" : "") : "") + ", the first 40 of each kind listed", "", "w"));
                 foreach (var l in show)
                 {

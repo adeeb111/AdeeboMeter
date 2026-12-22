@@ -656,7 +656,7 @@ in: www.example.com
 3|Hash|SHA-384|Mixes the keys and checks the handshake wasn't tampered with.|m
 0|Name matches|yes - valid for www.example.com||m
 0|Expires|in 214 days (14 Jun 2027)||m
-1|In plain words|Your certificate is fine, but the server forgot to send the middle certificate.||i
+1|In plain words|The site's certificate is in date, but the server didn't send the one that signed it (Example CA R3).||i
 -1|THE CHAIN OF TRUST, ROOT AT THE TOP|||m
 2|✗  missing|the certificate that signed the one below (Example CA R3)|The server should send it with its own certificate.|m
 0|✓  your certificate|www.example.com · until 14 Jun 2027|Signed by the one above.|m

@@ -79,6 +79,7 @@ namespace AdeeboMeter
                 var buf = new MemoryStream(); bool cut = false; string broke = null; var dl = Stopwatch.StartNew();
                 try { using (var s = r.GetResponseStream()) { var b = new byte[8192]; int k; while (buf.Length < 65536 && (k = s.Read(b, 0, b.Length)) > 0) { buf.Write(b, 0, k); if (dl.ElapsedMilliseconds > 20000 || (run != null && run.Stop)) { cut = true; break; } } } } catch (IOException e) { broke = e.Message; } catch (WebException e) { broke = e.Message; }   /* T151-1: a body cut short by the connection is said */
                 if (broke != null) rows.Add(R(1, "Body", "the connection broke after " + I((int)buf.Length) + " bytes - the body is incomplete (" + Draw.Trunc(broke, 60) + ")", "", "m"));
+                string shortBy = broke == null && !cut && buf.Length < 65536 ? Toolkit.Short(r, buf.Length, 0, 0) : ""; if (shortBy != "") rows.Add(R(2, "Page", shortBy, Toolkit.Cut, "m"));   /* 22 Dec: .NET ends a cut body without a word */
                 if (cut) rows.Add(R(1, "Body", "stopped reading after " + I((int)buf.Length) + " bytes - the server was sending very slowly (or you pressed Stop)", "", "m"));
                 int code = (int)r.StatusCode;
                 rows.Add(R(code >= 500 ? 2 : code >= 400 ? 1 : 0, m + " " + Draw.Trunc(NoUser(uri.ToString()), 80), I(code) + " " + r.StatusDescription + " · " + sw.ElapsedMilliseconds + " ms · " + I(buf.Length) + (buf.Length >= 65536 ? "+" : "") + " bytes",
@@ -224,7 +225,7 @@ namespace AdeeboMeter
             var mq = DnsQ(rev, 12, 0); mq[mq.Length - 2] |= 0x80;   /* L-20: the QU bit asks the device to answer us directly, not to the multicast group we aren't in */
             var md = Ask(a, 5353, mq, 1000); string mn = md != null ? FirstPtr(md) : null;
             if (mn != null) { any = true; rows.Add(R(0, "mDNS (Bonjour) name", mn, "Apple devices, printers, smart TVs and Linux usually answer this.", "m")); }
-            try { var hn = Native.PtrName(a.ToString()); if (hn != "") { any = true; rows.Add(R(3, "DNS name (PTR)", hn, "From your DNS server, which may know it from DHCP.", "m")); } } catch (SocketException) { } catch (ArgumentException) { }
+            try { var hn = Native.PtrName(a.ToString()); if (hn != "") { any = true; rows.Add(R(3, "DNS name (PTR)", hn, WhyFails.InHosts(a, hn) ? "From this PC's own hosts file, not from DNS." : "From your DNS server, which may know it from DHCP.", "m")); } } catch (SocketException) { } catch (ArgumentException) { }
             if (!any) rows.Add(R(1, a.ToString(), "no name from NetBIOS, LLMNR, mDNS or DNS", "It may block these on its firewall, be off, or not have a name. SNMP or its web page may tell you more.", "m"));
             return rows;
         }
