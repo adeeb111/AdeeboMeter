@@ -200,14 +200,14 @@ def _():
 def _():
     SP.set(3); time.sleep(62); R.note("ask_mode", app.setting("mcpask"))
     def cached(): return "amq-host" in ps("(Get-DnsClientCache).Entry -join ' '") or "github.com" in ps("(Get-DnsClientCache).Entry -join ' '")
-    def go(target, answer, wait=90):
+    def go(target, answer, wait=90, mouse=False):
         box = []; th = threading.Thread(target=lambda: box.append(once(app.exe, target)[0])); t = time.time(); th.start(); h = card(app); seen = time.time() - t
         if h: time.sleep(1.4); shot("card-" + answer)
         pressed = None
         if h and answer in ("Yes", "No"):
-            r = [e for e in find(h, answer)]; card_press(h, answer); th.join(4); pressed = "automation"
+            r = [e for e in find(h, answer)]; mouse or card_press(h, answer); th.join(.1 if mouse else 4); pressed = "automation"
             if th.is_alive(): pressed = "mouse"; r and click(r[0][2])
-            AUTO.append(pressed)
+            mouse or AUTO.append(pressed)
         th.join(wait); return box[0] if box else None, h is not None, time.time() - t, pressed
     AUTO = []; app.open_window(); time.sleep(2)
     a, seen, sec, pr = go(("pin_destination", {"target": "example.org:443"}), "none"); pins = app.settings_all("pin"); R.add("approval card, nobody answers", "refused after 60 s, nothing watched", "%s; card %s; pins %s" % (a, seen, pins), bool(a) and seen and not a.ok and 58 <= sec <= 75 and not any("example.org" in p for p in pins), sec)
@@ -216,6 +216,8 @@ def _():
     time.sleep(63); a, seen, sec, pr = go(("pin_destination", {"target": "example.org:443"}), "Yes"); time.sleep(5); pins = app.settings_all("pin"); R.add("approval card, Yes", "done: example.org is watched", "%s; card %s pressed %s; pins %s" % (a, seen, pr, pins), bool(a) and seen and bool(pr) and sec < 25 and a.ok and any("example.org" in p for p in pins), sec)
     ps("Resolve-DnsName github.com | Out-Null"); c0 = cached(); a, seen, sec, pr = go(("flush_dns", {}), "Yes"); c1 = cached(); R.add("flush DNS after a Yes empties Windows' name cache", "github.com cached before, not after", "before %s, after %s, %s" % (c0, c1, a), None if not c0 else bool(a) and a.ok and not c1, sec)
     R.add("the card's buttons answer to Windows' UI Automation (screen readers)", "each press works within 4 s", AUTO, bool(AUTO) and all(x == "automation" for x in AUTO))
+    a, seen, sec, pr = go(("unpin_destination", {"target": "example.org:443"}), "Yes", mouse=True); time.sleep(3); pins = app.settings_all("pin"); R.add("approval card, Yes with a real mouse click", "done: example.org is no longer watched", "%s; card %s pressed %s; pins %s" % (a, seen, pr, pins), bool(a) and seen and pr == "mouse" and sec < 25 and a.ok and not any("example.org" in p for p in pins), sec)
+    a, seen, sec, pr = go(("pin_destination", {"target": "example.org:443"}), "Yes", mouse=True); time.sleep(3); pins = app.settings_all("pin"); R.add("approval card, a second Yes with the mouse", "done: example.org is watched again", "%s; card %s pressed %s; pins %s" % (a, seen, pr, pins), bool(a) and seen and pr == "mouse" and sec < 25 and a.ok and any("example.org" in p for p in pins), sec)
     app.close_window(); time.sleep(62); a = once(app.exe, ("unpin_destination", {"target": "example.org:443"}))[0]; R.add("window closed: an action is refused and says why", "refused, the window is closed", a, not a.ok and "window" in a.text and any("example.org" in p for p in app.settings_all("pin")), a.sec)
 
 @guard("inspector")
