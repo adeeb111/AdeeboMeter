@@ -104,7 +104,7 @@
  "1 {c} in CAD": "1 {c} en CAD",
  "AdeeboMeter 1.1.8": "AdeeboMeter 1.1.8",
  "AdeeboMeter 1.1.8 self-test": "Autoprueba AdeeboMeter 1.1.8",
- "Version 1.1.8": "Versión 1.1.8",
+ "Version 1.1.9": "Versión 1.1.9",
  "Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.": "Informe para mi proveedor mide la ruta unos minutos y la compara con una semana de historial. Dice qué se comprobó de tu lado (PC, Wi-Fi, router) y escribe un mensaje para pegar en el chat de soporte. Las direcciones privadas y el nombre de tu Wi-Fi quedan fuera.",
  "Open What's wrong? and pick the problem you have.": "Abre ¿Qué pasa? y elige el problema que tienes.",
  "One slow moment isn't a broken line. Problems that come back - every evening, say - are the ones worth reporting, and History shows when they happen.": "Un momento lento no es una línea rota. Los problemas que vuelven (cada tarde, por ejemplo) son los que vale la pena reportar, y el Historial muestra cuándo pasan.",
