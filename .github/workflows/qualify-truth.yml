@@ -1,0 +1,87 @@
+# Real faults on GitHub's Windows machines, and the finished program asked from outside what is wrong (qualify/truth/CONDITIONS.md).
+# Nothing here runs the program's own tests; the machine's own admin rights make the faults, the program has none.
+name: qualify-truth
+on:
+  push:
+    branches: ["qualify-run-truth"]
+    paths: ["qualify/truth/**", ".github/workflows/qualify-truth.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    outputs:
+      kind: ${{ steps.p.outputs.kind }}
+      jobs: ${{ steps.p.outputs.jobs }}
+      build: ${{ steps.p.outputs.build }}
+      commit: ${{ steps.p.outputs.commit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - id: p
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # RUN.txt says what this push runs: "pilot 0 1 2", "job 0 1 ... 15" or "none"
+          $w = (Get-Content qualify/truth/RUN.txt -Raw).Trim() -split '\s+'
+          $r = gh run list -R $env:GITHUB_REPOSITORY --workflow build.yml --branch dev-1.1.9 --status success -L 1 --json databaseId,headSha | ConvertFrom-Json
+          "kind=$($w[0])" >> $env:GITHUB_OUTPUT
+          "jobs=[$(($w | Select-Object -Skip 1) -join ',')]" >> $env:GITHUB_OUTPUT
+          "build=$($r[0].databaseId)" >> $env:GITHUB_OUTPUT
+          "commit=$($r[0].headSha)" >> $env:GITHUB_OUTPUT
+  exam:
+    needs: plan
+    if: needs.plan.outputs.kind != 'none'
+    runs-on: windows-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        n: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    env:
+      KIND: ${{ needs.plan.outputs.kind }}
+      N: ${{ matrix.n }}
+      EXAM_COMMIT: ${{ needs.plan.outputs.commit }}
+      EXAM_BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The finished program and the exam's packages
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory C:\exam\app, C:\exam\dl -Force | Out-Null
+          gh run download $env:EXAM_BUILD -R $env:GITHUB_REPOSITORY -n AdeeboMeter -D C:\exam\dl
+          Copy-Item C:\exam\dl\AdeeboMeter.exe C:\exam\app\
+          py -3.12 -m pip install --quiet --disable-pip-version-check --require-hashes --only-binary=:all: -r qualify/truth/requirements.txt
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+      - name: Cases
+        shell: pwsh
+        timeout-minutes: 58
+        run: py -3.12 qualify/truth/exam.py $env:KIND $env:N safe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with:
+          name: truth-${{ needs.plan.outputs.kind }}-${{ matrix.n }}
+          path: |
+            C:\exam\out\*
+            !C:\exam\out\state.json
+      - name: Cases that cut the machine's own network
+        if: always()
+        shell: pwsh
+        timeout-minutes: 14
+        run: py -3.12 qualify/truth/exam.py $env:KIND $env:N risky
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with:
+          name: truth-${{ needs.plan.outputs.kind }}-${{ matrix.n }}-all
+          path: |
+            C:\exam\out\*
+            !C:\exam\out\state.json
