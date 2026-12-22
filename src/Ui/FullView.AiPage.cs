@@ -508,19 +508,37 @@ namespace AdeeboMeter
             public long Ver; public DateTime Min, At; public List<Tuple<DateTime, string, Days.D>> Days30, Month; public List<string[]> Week, Track, Speeds;
             public List<Ledger.E> Events; public List<Tuple<string, long, long>> Storage; public List<string> Twice;
         }
-        AiHistData aiHist;
+        volatile AiHistData aiHist;
+        // 22 Dec (Adeeb: "we shouldn't wait"): the files are read on a worker; the last view stays drawn until the new one is whole
+        volatile bool aiHistBusy;
         AiHistData AiHist()
         {
             long v = System.Threading.Interlocked.Read(ref Agents.Ver); var now = DateTime.Now; var min = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
             var h = aiHist; if (h != null && h.Min == min && (h.Ver == v || (now - h.At).TotalSeconds < 15)) return h;   /* the agents' tick moves Ver every 5 s with the page open */
-            h = new AiHistData { Ver = v, Min = min, At = now };
+            if (!aiHistBusy)
+            {
+                aiHistBusy = true;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try { aiHist = AiHistRead(v, min, now); }
+                    catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ai history: " + e.Message); if (aiHist == null) aiHist = AiHistNone(v, min, now); }
+                    finally { aiHistBusy = false; }
+                    try { if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)delegate { if (tab == "ai" && aiCanvas != null) aiCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                });
+            }
+            return h ?? AiHistNone(-1, DateTime.MinValue, now);
+        }
+        static AiHistData AiHistNone(long v, DateTime min, DateTime now) { return new AiHistData { Ver = v, Min = min, At = now, Days30 = new List<Tuple<DateTime, string, Days.D>>(), Month = new List<Tuple<DateTime, string, Days.D>>(), Week = new List<string[]>(), Events = new List<Ledger.E>(), Track = new List<string[]>(), Storage = new List<Tuple<string, long, long>>(), Twice = new List<string>(), Speeds = new List<string[]>() }; }
+        static AiHistData AiHistRead(long v, DateTime min, DateTime now)
+        {
+            var h = new AiHistData { Ver = v, Min = min, At = now };
             h.Days30 = Days.Since(DateTime.Today.AddDays(-30)); h.Month = Days.Since(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1));
             h.Week = Agents.Read(DateTime.Now.AddDays(-7), "");
             try { h.Events = Ledger.Events(DateTime.Now.AddDays(-7)).Where(e => e.Kind == "agents").ToList(); } catch (Exception ex) { if (ex is OutOfMemoryException) throw; h.Events = new List<Ledger.E>(); }
             h.Track = AppTrack.Read(DateTime.Now.AddDays(-7), "", "").Where(z => z.Length > 15 && (z[3] == "call" || z[3] == "game")).ToList();
             List<string> twice; h.Storage = AgentLab.Storage(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1), out twice); h.Twice = twice ?? new List<string>();
             h.Speeds = AgentLab.Speeds() ?? new List<string[]>();
-            aiHist = h; return h;
+            return h;
         }
         float AiWeekChart(Graphics g, List<Tuple<DateTime, string, Days.D>> days, float x, float y, float w)
         {
