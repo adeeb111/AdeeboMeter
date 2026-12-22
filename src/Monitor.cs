@@ -1040,17 +1040,18 @@ namespace AdeeboMeter
         {
             DateTime now = Clock.Mono; double el = (now - lastT).TotalSeconds; lastT = now;
             var groups = new Dictionary<string, AppStat>(); var names = new Dictionary<int, string>(); var cur = new Dictionary<int, TimeSpan>();
-            Action<int, string, long, TimeSpan?> one = (pid, raw, ws, t) =>
+            long wasAt = procsAt; procsAt = DateTime.UtcNow.ToFileTimeUtc();
+            Action<int, string, long, TimeSpan?, long> one = (pid, raw, ws, t, born) =>
             {
                 string fn = Friendly(raw); names[pid] = fn;
                 AppStat a; if (!groups.TryGetValue(fn, out a)) { a = new AppStat { Name = fn }; groups[fn] = a; }
                 a.Count++; if (a.Count == 1) a.NoCpu = true; if (a.Pid == 0) a.Pid = pid;
                 a.Mem += ws;
-                if (t.HasValue) { cur[pid] = t.Value; TimeSpan pt; if (el > 0 && lastCpu.TryGetValue(pid, out pt)) { a.NoCpu = false; a.Cpu += Math.Max(0, (t.Value - pt).TotalSeconds / el / Cores * 100); } }
+                if (t.HasValue) { cur[pid] = t.Value; TimeSpan pt; bool since = wasAt > 0 && born > wasAt; double sh = Culprit.Share(t.Value, !since && lastCpu.TryGetValue(pid, out pt) ? pt : (TimeSpan?)null, since, el, Cores); if (!double.IsNaN(sh)) { a.NoCpu = false; a.Cpu += sh; } }
             };
             // 2 Dec: one list from Windows, nothing opened (ProcSnap); Process only where that list isn't available
             var all = ProcSnap.Take();
-            if (all != null) { foreach (var p in all) if (p.Pid != 0) one(p.Pid, p.Name, p.Mem, p.Cpu); }
+            if (all != null) { foreach (var p in all) if (p.Pid != 0) one(p.Pid, p.Name, p.Mem, p.Cpu, p.Born); }
             else
                 foreach (var p in Process.GetProcesses())
                 {
@@ -1059,14 +1060,16 @@ namespace AdeeboMeter
                         if (p.Id == 0) continue;
                         long ws = 0; try { ws = p.WorkingSet64; } catch { }
                         TimeSpan? t = null; try { t = p.TotalProcessorTime; } catch { }
-                        one(p.Id, p.ProcessName, ws, t);
+                        one(p.Id, p.ProcessName, ws, t, 0);
                     }
                     catch { }
                     finally { p.Dispose(); }
                 }
             lastCpu.Clear(); foreach (var kv in cur) lastCpu[kv.Key] = kv.Value;
-            lock (L) { Apps = groups.Values.ToList(); PidNames = names; }
+            lock (L) { Apps = groups.Values.ToList(); PidNames = names; appReads.Insert(0, new KeyValuePair<double, List<AppStat>>(el, Apps)); double kept = 0; int n = 0; while (n < appReads.Count && kept < 10) kept += Math.Max(0, appReads[n++].Key); if (n > 8) n = 8; appReads.RemoveRange(n, appReads.Count - n); }
         }
+        readonly List<KeyValuePair<double, List<AppStat>>> appReads = new List<KeyValuePair<double, List<AppStat>>>();   /* the last 10 s of program readings, newest first (guarded by L) */
+        long procsAt;   /* when the programs were last read, in Windows' own time (only the probe thread uses it) */
 
         void ProbeCall()
         {
@@ -1250,7 +1253,7 @@ namespace AdeeboMeter
             path = new[] { pc == 3 ? 0 : pc, link, isp, dn, inet };
             proxiedNow = proxied && !netEver && inet == 3;
 
-            var top = TopApps(false, 2, false); var topShut = TopApps(false, 2, true); List<AppStat> appsNow; lock (L) appsNow = Apps; var busiest = Culprit.Of(appsNow, cpu); Busiest = busiest;   /* 21 Dec (Ines): who really uses the most, Windows' own parts too, by their plain names; topShut: the ones you can close */
+            var top = TopApps(false, 2, false); var topShut = TopApps(false, 2, true); List<AppStat> appsNow; lock (L) appsNow = Culprit.Over(appReads, 10); var busiest = Culprit.Of(appsNow, cpu); Busiest = busiest;   /* 21 Dec (Ines): who really uses the most, Windows' own parts too, by their plain names; topShut: the ones you can close */
             Func<List<AppStat>, string> two = l => l.Count == 0 ? AdeeboMeter.L.T("Your apps") : l.Count == 1 ? AdeeboMeter.L.Iso(Culprit.Said(l[0].Name) + " (" + Draw.MemStr(l[0].Mem) + ")") : AdeeboMeter.L.F("{0} and {1}", Culprit.Said(l[0].Name) + " (" + Draw.MemStr(l[0].Mem) + ")", Culprit.Said(l[1].Name));
             string t1 = top.Count > 0 ? Culprit.English(top[0].Name) + " (" + Draw.MemStr(top[0].Mem) + ")" : "your apps", t2 = top.Count > 1 ? Culprit.English(top[1].Name) : "";
             string hogs = t1 + (t2 != "" ? " and " + t2 : ""), hogsT = two(top);   /* hogs: the buddy's English line; hogsT: the plain one, in your language */

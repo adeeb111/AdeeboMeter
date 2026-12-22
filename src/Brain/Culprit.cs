@@ -46,6 +46,24 @@ namespace AdeeboMeter
         internal static string English(string name) { var p = PlainOf(name); return p != null ? p[1] : IsWindows(name) ? "a part of Windows (" + name + ")" : name; }
         internal static string Said(string name) { var p = PlainOf(name); return p != null ? L.T(p[1]) : IsWindows(name) ? L.F("a part of Windows ({0})", name) : name; }
 
+        // 22 Dec (truth test: "AdeeboMeter uses the most" right after its own check, 7-Zip at 80%): the headline's percent is a 10 s
+        // average, so the program it names is judged over at least as long - one short reading's burst never wins. Newest first.
+        internal static List<AppStat> Over(List<KeyValuePair<double, List<AppStat>>> reads, double secs)
+        {
+            double all = 0; var sum = new Dictionary<string, double>(); var used = new List<KeyValuePair<double, List<AppStat>>>();
+            foreach (var r in reads) { if (all >= secs) break; if (r.Key <= 0) continue; used.Add(r); all += r.Key; }
+            if (used.Count == 0) return reads.Count > 0 ? reads[0].Value : new List<AppStat>(); if (used.Count == 1) return used[0].Value;
+            foreach (var r in used) foreach (var a in r.Value) if (!a.NoCpu && !double.IsNaN(a.Cpu) && a.Cpu > 0) { double v; sum.TryGetValue(a.Name, out v); sum[a.Name] = v + a.Cpu * r.Key; }
+            // only programs still running can be named; a program's share is of the whole time, not only of the readings it was in
+            return used[0].Value.Select(a => { double v; bool has = sum.TryGetValue(a.Name, out v); return new AppStat { Name = a.Name, Mem = a.Mem, Count = a.Count, Pid = a.Pid, NoCpu = a.NoCpu && !has, Cpu = has ? v / all : 0 }; }).ToList();
+        }
+        // a program's share of the processor since the last reading. One that started since then has no earlier number: all it has
+        // used is new (a build starts hundreds of short ones - they counted as nothing). NaN: not known
+        internal static double Share(TimeSpan now, TimeSpan? before, bool startedSince, double secs, int cores)
+        {
+            if (secs <= 0 || (!before.HasValue && !startedSince)) return double.NaN;
+            return Math.Max(0, (now - (before ?? TimeSpan.Zero)).TotalSeconds / secs / Math.Max(1, cores) * 100);
+        }
         internal static Pick Of(List<AppStat> apps, double total)
         {
             var known = (apps ?? new List<AppStat>()).Where(a => a != null && a.Name != "Idle" && a.Name != "_Total" && !a.NoCpu && !double.IsNaN(a.Cpu)).ToList();

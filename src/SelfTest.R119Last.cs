@@ -167,6 +167,24 @@ namespace AdeeboMeter
                 /* 22 Dec: days whose list is missing are "not known", here too */ foreach (bool one in new[] { false, true }) { s = string.Join("\n", FullView.ReplayList(new Dictionary<string, object> { { "incidents", one ? new List<object> { i } : new List<object>() }, { "not_known", "what happened isn't known for 3 days" } })); if (s.IndexOf("isn't known for 3 days", StringComparison.Ordinal) < 0 || s.IndexOf("No problems", StringComparison.Ordinal) >= 0) throw new Exception(s); }
                 if (FullView.ReplayList(null).Count != 1 || FullView.ReplayOne(null, false).Count != 1) throw new Exception("nothing recorded isn't said in one line");
             });
+            T("The busiest program: judged over 10 seconds like the headline's number, new programs counted, no short burst wins", () =>
+            {
+                var bad = new List<string>(); Func<string, double, AppStat> a = (n, c) => new AppStat { Name = n, Cpu = c, Count = 1, Pid = 9 };
+                Func<double, AppStat[], KeyValuePair<double, List<AppStat>>> rd = (s, l) => new KeyValuePair<double, List<AppStat>>(s, l.ToList());
+                var burst = new List<KeyValuePair<double, List<AppStat>>> { rd(3, new[] { a("AdeeboMeter", 55), a("7z", 35) }), rd(4, new[] { a("AdeeboMeter", 4), a("7z", 90) }), rd(4, new[] { a("AdeeboMeter", 4), a("7z", 92) }), rd(4, new[] { a("AdeeboMeter", 99), a("7z", 0) }) };
+                var p = Culprit.Of(Culprit.Over(burst, 10), 95); if (p.Name != "7z") bad.Add("a 3 s burst named " + p.Name);
+                double c7 = Culprit.Over(burst, 10).First(x => x.Name == "7z").Cpu; if (Math.Abs(c7 - (35 * 3 + 90 * 4 + 92 * 4) / 11.0) > 0.01) bad.Add("7z over 10 s: " + c7);
+                var own = new List<KeyValuePair<double, List<AppStat>>> { rd(4, new[] { a("AdeeboMeter", 60), a("7z", 5) }), rd(4, new[] { a("AdeeboMeter", 60), a("7z", 5) }), rd(4, new[] { a("AdeeboMeter", 60), a("7z", 5) }) };
+                if (Culprit.Of(Culprit.Over(own, 10), 80).Name != "AdeeboMeter") bad.Add("AdeeboMeter is let off when it really is the busiest");
+                var gone = new List<KeyValuePair<double, List<AppStat>>> { rd(4, new[] { a("cl", 30) }), rd(8, new[] { a("7z", 90), a("cl", 5) }) };
+                if (Culprit.Over(gone, 10).Any(x => x.Name == "7z")) bad.Add("a program that ended is named");
+                if (Culprit.Over(new List<KeyValuePair<double, List<AppStat>>>(), 10).Count != 0) bad.Add("no reading yet");
+                var one = Culprit.Over(new List<KeyValuePair<double, List<AppStat>>> { rd(15, new[] { a("cl", 30) }) }, 10); if (one.Count != 1 || one[0].Cpu != 30) bad.Add("one long reading");
+                if (Math.Abs(Culprit.Share(TimeSpan.FromSeconds(8), null, true, 4, 4) - 50) > 0.01) bad.Add("a program that just started counts as nothing");
+                if (!double.IsNaN(Culprit.Share(TimeSpan.FromSeconds(800), null, false, 4, 4))) bad.Add("an old program's whole life counted as now");
+                if (Math.Abs(Culprit.Share(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(2), false, 4, 4) - 50) > 0.01) bad.Add("the usual share");
+                if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
+            });
             T("One rule in every place: a full drive's name and number, and one dropout counted once", () =>
             {
                 var bad = new List<string>(); var sit = new Situation.Result(); sit.Found.Add(new Situation.Finding { K = Situation.Kind.Space, P = Situation.Part.Pc, Lv = 2, Ms = 0.6 });
