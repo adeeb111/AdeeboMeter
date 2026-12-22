@@ -521,7 +521,7 @@ namespace AdeeboMeter
             foreach (var d in DriveInfo.GetDrives()) { try { if (d.DriveType == DriveType.Fixed && d.IsReady) disks.Add(new Dictionary<string, object> { { "path", d.Name }, { "total", (double)d.TotalSize }, { "free", (double)d.AvailableFreeSpace } }); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             return new Dictionary<string, object> {
                 { "os", "Windows" }, { "version", FullView.WinVer() }, { "arch", Environment.Is64BitOperatingSystem ? "x64" : "x86" }, { "cpus", (double)Environment.ProcessorCount },
-                { "memTotal", (double)ms.Total }, { "memFree", (double)ms.Avail }, { "uptime", Environment.TickCount / 1000.0 },
+                { "memTotal", (double)ms.Total }, { "memFree", (double)ms.Avail }, { "uptime", Native.UpMs() / 1000.0 },
                 { "processes", procs }, { "disks", disks } };
         }
 

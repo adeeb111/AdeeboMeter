@@ -449,7 +449,7 @@ namespace AdeeboMeter
             if (r.Stopped) return "stopped";
             /* QA r3 BUG-37: the run itself failed with no step to show it (exit 2, nothing recorded) - never "all fine" */
             if (r.Worst >= 2) return "didn't work" + (r.Exit != 0 ? " (exit code " + r.Exit.ToString(CultureInfo.InvariantCulture) + ")" : "");
-            if (r.Steps.All(z => z.State == -1 || z.State == 4) && r.Output.Trim() == "") return "nothing to run";   /* 22 Dec (Mika): an empty flow measured nothing */
+            if (r.Steps.All(z => z.State == -1 || z.State == 4) && (r.Output.Trim() == "" || r.Steps.Count > 0)) return "nothing to run";   /* 22 Dec (Mika): an empty flow measured nothing */
             return "all fine";
         }
         public static Dictionary<string, object> Json(Rec r)

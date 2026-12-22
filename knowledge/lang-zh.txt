@@ -5144,6 +5144,7 @@ Busy, but holding. Maybe don't open another big app just yet.	忙，但撑得住
 This PC is busy but keeping up. Wait before you open another big app.	这台电脑很忙，但还跟得上。先别再打开大型应用。
 Network's a bit sleepy; your PC is fine.	网络有点犯困，电脑正常。
 The network is a little slow or losing replies. Your PC looks fine.	网络有点慢或有回应丢失。你的电脑看起来正常。
+The network is a little slow or losing replies.	网络有点慢或有回应丢失。
 All quiet. Nothing to fix - go get coffee.	一切平静，无需修复，去喝杯咖啡吧。
 All quiet.	一切平静。
 Back to normal.	已恢复正常。
@@ -8922,6 +8923,7 @@ this PC wasn't connected to any network	这台电脑当时没有连接任何网�
 the router gave this PC no address	路由器没有给这台电脑分配地址
 your router wasn't answering, and neither was anything past it	路由器没有回应，它之外也没有回应
 nothing online answered - the router, the modem or your provider	网上没有任何回应 - 可能是路由器、调制解调器或运营商
+nothing past your router answered	路由器之外没有任何回应
 nothing past your router answered while the VPN was on	VPN 开启时，路由器之外没有任何回应
 nothing online connected - a firewall, the modem or your provider	网上什么都连不上 - 可能是防火墙、调制解调器或运营商
 this network wants you to sign in first	这个网络要求先登录
@@ -8946,3 +8948,4 @@ Your router answers normally, so it's past it: the VPN, the line or your provide
 Your router answers normally, so it's past it: the line, your provider or beyond.	路由器回应正常，所以问题在它之外：线路、运营商或更远处。
 check the cable or the Wi-Fi, then tell whoever runs this network	检查网线或 Wi-Fi，然后告诉负责此网络的人
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	计入：Run 列表、启动文件夹和 Microsoft Store 应用。
+Making the key from the code - slow on purpose, so nobody can guess it...	正在用密码生成密钥——故意放慢，让人无法猜出……

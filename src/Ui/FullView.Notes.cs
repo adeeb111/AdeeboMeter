@@ -44,7 +44,7 @@ namespace AdeeboMeter
             foreach (var n in list)
             {
                 bool head = day == null || n.T.Date != day.Value; day = n.T.Date; heads.Add(head);
-                float h = Draw.Measure(n.Title, Draw.fBodyB, (int)tw).Height;
+                float h = Draw.Measure(EventShown(n.Title), Draw.fBodyB, (int)tw).Height;
                 if (n.Text != "") h += Draw.Measure(n.Text, Draw.fBody, (int)tw).Height + 2 * S;
                 if (n.Held != "") h += 20 * S;
                 if (n.Count > 1) h += Draw.Measure(Times(n), Draw.fSmall, (int)tw).Height + 4 * S;
@@ -95,8 +95,8 @@ namespace AdeeboMeter
                     g.DrawString(n.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x + pad, top + 1 * S);
                     NoteDot(g, n, x + pad + timeW, top + 3 * S, 12 * S);
                     float ty = top;
-                    var th = Draw.Measure(n.Title, Draw.fBodyB, (int)tw).Height;
-                    using (var tb = new SolidBrush(n.Lv == 2 && n.Held == "" ? Theme.LvText(2) : Theme.Ink)) g.DrawString(n.Title, Draw.fBodyB, tb, new RectangleF(tx, ty, tw, th + 2 * S));
+                    var th = Draw.Measure(EventShown(n.Title), Draw.fBodyB, (int)tw).Height;
+                    using (var tb = new SolidBrush(n.Lv == 2 && n.Held == "" ? Theme.LvText(2) : Theme.Ink)) g.DrawString(EventShown(n.Title), Draw.fBodyB, tb, new RectangleF(tx, ty, tw, th + 2 * S));
                     ty += th;
                     if (n.Count > 1)
                     {

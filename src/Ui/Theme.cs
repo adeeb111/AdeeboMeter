@@ -619,9 +619,21 @@ namespace AdeeboMeter
         /* 19 Dec (T1-11): one decimal under 10, chosen after rounding - 9.96 is "10", never "10.0" (the widget's rule, ea74d78b) */
         public static string D1(double v, IFormatProvider c) { return v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", c); }
         public static string Fmt(double v, string f, string unit) { return double.IsNaN(v) ? "-" : v.ToString(f, CultureInfo.CurrentCulture) + unit; }
-        // painted text can't show colour emoji (an empty box): each one, with its skin tone and joiners, becomes "(emoji)"
+        // the app's own font has no emoji (an empty box): a text with one is drawn in Windows' emoji font, in one colour (EmojiF), and
+        // Plain leaves out skin tones and joined parts, which would be drawn as extra signs. No such font: "(emoji)"
+        static readonly System.Text.RegularExpressions.Regex EmojiExtra = new System.Text.RegularExpressions.Regex("\uFE0F|\uD83C[\uDFFB-\uDFFF]|\u200D(?:\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF]|[\u2600-\u27BF])");
+        static FontFamily emojiFam; static bool emojiLooked; static readonly Dictionary<string, Font> emojiFonts = new Dictionary<string, Font>();
+        static FontFamily EmojiFam() { if (!emojiLooked) { emojiLooked = true; try { emojiFam = new FontFamily("Segoe UI Emoji"); } catch (ArgumentException) { } } return emojiFam; }
+        static bool HasEmoji(string s) { return s != null && (s.IndexOf('\uD83C') >= 0 || s.IndexOf('\uD83D') >= 0 || s.IndexOf('\uD83E') >= 0); }
+        public static Font EmojiF(string s, Font f)
+        {
+            if (!HasEmoji(s) || EmojiFam() == null) return f;
+            string key = f.Size.ToString(CultureInfo.InvariantCulture) + "|" + f.Unit + "|" + f.Bold; Font e;
+            if (!emojiFonts.TryGetValue(key, out e)) { if (emojiFonts.Count > 12) return f; emojiFonts[key] = e = new Font(EmojiFam(), f.Size, f.Bold ? FontStyle.Bold : FontStyle.Regular, f.Unit); }
+            return e;
+        }
         static readonly System.Text.RegularExpressions.Regex EmojiRun = new System.Text.RegularExpressions.Regex("(?:\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF])(?:[\uFE0F\u200D]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF])*");
-        public static string Plain(string s) { return s == null ? "" : s.IndexOf('\uD83C') < 0 && s.IndexOf('\uD83D') < 0 && s.IndexOf('\uD83E') < 0 ? s : EmojiRun.Replace(s, "(emoji)"); }
+        public static string Plain(string s) { return s == null ? "" : !HasEmoji(s) ? s : EmojiFam() == null ? EmojiRun.Replace(s, "(emoji)") : EmojiExtra.Replace(s, ""); }
         public static string Trunc(string s, int n)
         {
             if (s == null) return ""; if (s.Length <= n) return s;

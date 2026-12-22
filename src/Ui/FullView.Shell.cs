@@ -811,12 +811,12 @@ namespace AdeeboMeter
         static bool Reader(Node n)
         {
             var cmd = n as NCmd; if (cmd == null || cmd.Words.Count == 0 || !ShReaders.Contains(cmd.Words[0].W ?? "")) return false;
-            return cmd.Words.All(w => w.Op == null && w.Arr == null && !w.Here && w.W != null && w.W.IndexOfAny(new[] { '\u0005', '\u0007', '`' }) < 0) && !(cmd.Words[0].W == "sed" && cmd.Words.Any(w => w.W.StartsWith("-i", StringComparison.Ordinal) || w.W.StartsWith("--in-place", StringComparison.Ordinal)));
+            return cmd.Words.Where((w, i) => !(w.Op == "2>" && i + 1 < cmd.Words.Count && cmd.Words[i + 1].W == "/dev/null")).All(w => w.Op == null && w.Arr == null && !w.Here && w.W != null && w.W.IndexOfAny(new[] { '\u0005', '\u0007', '`' }) < 0) && !(cmd.Words[0].W == "sed" && cmd.Words.Any(w => w.W != null && w.W.StartsWith("-i", StringComparison.Ordinal) || w.W != null && w.W.StartsWith("--in-place", StringComparison.Ordinal)));
         }
         // the start of its answer is the answer to the start of its text: not a count, a list of files, awk's END or sed's last line ($)
         static bool Passes(Node n)
         {
-            var ws = ((NCmd)n).Words; string w0 = ws[0].W; if (w0 == "awk" || w0 == "gawk") return !ws.Any(w => w.W.Contains("END")); if (w0 == "sed") return !ws.Any(w => w.W.Contains("$"));
+            var ws = ((NCmd)n).Words.Where(w => w.W != null).ToList(); string w0 = ws[0].W; if (w0 == "awk" || w0 == "gawk") return !ws.Any(w => w.W.Contains("END")); if (w0 == "sed") return !ws.Any(w => w.W.Contains("$"));
             return !w0.EndsWith("grep", StringComparison.Ordinal) || !ws.Skip(1).Any(w => Regex.IsMatch(w.W, "^-[a-zA-Z]*[clLq]") || w.W.StartsWith("--count", StringComparison.Ordinal) || w.W.StartsWith("--files", StringComparison.Ordinal) || w.W.StartsWith("--q", StringComparison.Ordinal) || w.W.StartsWith("--s", StringComparison.Ordinal));
         }
         bool Enough(List<Node> cmds, int from, string sofar, ShCtx c)
@@ -3007,7 +3007,7 @@ namespace AdeeboMeter
             if (!DiagFlows.Contains(id)) { Err(c, "whatswrong: no check \"" + id + "\" - try " + string.Join(", ", DiagFlows)); return 2; }
             var r = new GuideRun { Input = args.Count > 1 ? args[1] : "" };
             if (id == "site" && r.Input == "") { Err(c, "whatswrong site: which site? (whatswrong site example.com)"); return 2; }
-            if (json) { OL(c, Mcp.Guided(id, M, r, id == "full" ? Within.Diagnose : Within.Whats)); return ShLevel(r.Lv, "What's wrong?", r.Finding); }
+            if (json) { OL(c, Mcp.Guided(id, M, r, id == "full" ? AdeeboMeter.Within.Diagnose : AdeeboMeter.Within.Whats)); return ShLevel(r.Lv, "What's wrong?", r.Finding); }
             OL(c, "running: " + id + (r.Input != "" ? " " + r.Input : "") + " (a few seconds; nothing is changed)", ShGreen);
             Investigate.Run(id, M, r, delegate { });
             int lv = r.Lv; Color col = lv == 2 ? ShRed : lv == 1 ? ShAmber : lv == 0 ? ShGreen : ShDim;
@@ -3061,8 +3061,8 @@ namespace AdeeboMeter
             if (shTools == null) shTools = Tools2(); var tools = shTools;
             if (!json) OL(c, "checkup: " + L.T(d.Title) + " - " + d.Steps.Count + " checks, about " + d.Seconds + " s (fresh answers are reused; nothing is changed)", ShGreen);
             var v = Checkups.Run(d, M, input, (tid, ins, run) => { var t = tools.FirstOrDefault(z => z.Id == tid); return t == null ? new List<string[]> { new[] { "3", "Not in this build", tid, "", "u" } } : t.Do(ins, run); },
-                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, json ? (Action<string>)null : s => OL(c, "  " + s, ShDim), () => c.Job != null && c.Job.Cancel, json ? Within.Diagnose : 0);
-            if (json) { OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v, Within.Diagnose))); return ShLevel(v.Lv, v.Title, v.Sentence); }
+                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, json ? (Action<string>)null : s => OL(c, "  " + s, ShDim), () => c.Job != null && c.Job.Cancel, json ? AdeeboMeter.Within.Diagnose : 0);
+            if (json) { OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v, AdeeboMeter.Within.Diagnose))); return ShLevel(v.Lv, v.Title, v.Sentence); }
             return ShVerdict(v, c);
         }
         // 21 Dec (diagnosis): diagnose <family> runs that family's checkup and says it in the one shape; --last 30m reads what was
@@ -3097,8 +3097,8 @@ namespace AdeeboMeter
             if (shTools == null) shTools = Tools2(); var tools = shTools;
             if (!json) OL(c, "diagnose: " + L.T(dd.Title) + " - " + dd.Steps.Count + " checks, about " + dd.Seconds + " s", ShGreen);
             var v = Checkups.Run(dd, M, "", (tid, ins, run) => { var t = tools.FirstOrDefault(z => z.Id == tid); return t == null ? new List<string[]> { new[] { "3", "Not in this build", tid, "", "u" } } : t.Do(ins, run); },
-                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, json ? (Action<string>)null : st => OL(c, "  " + st, ShDim), () => c.Job != null && c.Job.Cancel, json ? Within.Diagnose : 0);
-            if (json) { OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v, Within.Diagnose)), ShFg); return ShLevel(v.Lv, v.Title, v.Sentence); }
+                tid => { var t = tools.FirstOrDefault(z => z.Id == tid); return t != null ? t.Title : tid; }, json ? (Action<string>)null : st => OL(c, "  " + st, ShDim), () => c.Job != null && c.Job.Cancel, json ? AdeeboMeter.Within.Diagnose : 0);
+            if (json) { OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v, AdeeboMeter.Within.Diagnose)), ShFg); return ShLevel(v.Lv, v.Title, v.Sentence); }
             int rc = ShVerdict(v, c);
             if (v.Confidence != "")
             {

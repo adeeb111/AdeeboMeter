@@ -132,7 +132,7 @@ details .scroll{margin:0 0 1em}
 <tr><td><code>capabilities</code></td><td>first contact: what can be asked and whether it may be</td><td><code>tool</code></td><td>instant</td></tr>
 <tr><td><code>what_happened</code></td><td>yesterday, last night, or around a time: incidents, changes, busiest programs and agents in one call</td><td><code>when</code> <code>hours</code></td><td>seconds</td></tr>
 <tr><td><code>status</code></td><td>is something wrong this minute</td><td>none</td><td>instant</td></tr>
-<tr><td><code>pc_report</code></td><td>is this PC healthy</td><td>none</td><td>10-30 s</td></tr>
+<tr><td><code>pc_report</code></td><td>is this PC healthy</td><td>none</td><td>10-60 s, 60 at most</td></tr>
 <tr><td><code>recent_events</code></td><td>the last hours, newest first</td><td><code>hours</code> <code>limit</code> <code>skip</code></td><td>instant</td></tr>
 <tr><td><code>my_internet</code></td><td>who this PC talks to now</td><td>none</td><td>instant</td></tr>
 <tr><td><code>history_day</code></td><td>one day's raw list</td><td><code>date</code> <code>limit</code> <code>skip</code></td><td>instant</td></tr>
@@ -178,14 +178,14 @@ details .scroll{margin:0 0 1em}
 </tbody></table></div></details>
 <details><summary>Look and run checks <span>9 questions</span></summary>
 <div class="scroll" role="region" aria-label="Questions at Look and run checks" tabindex="0"><table><thead><tr><th scope="col">Ask</th><th scope="col">When it helps</th><th scope="col">Inputs</th><th scope="col">Time</th></tr></thead><tbody>
-<tr><td><code>whats_wrong</code></td><td>the internet is slow or down now</td><td>none</td><td>10-30 s</td></tr>
-<tr><td><code>where_is_the_break</code></td><td>which hop fails first: PC, router, provider, names, sites</td><td>none</td><td>10-30 s</td></tr>
-<tr><td><code>check_destination</code></td><td>one site or server fails and others work</td><td><code>target*</code></td><td>up to 60 s</td></tr>
+<tr><td><code>whats_wrong</code></td><td>the internet is slow or down now</td><td>none</td><td>10-30 s, 60 at most</td></tr>
+<tr><td><code>where_is_the_break</code></td><td>which hop fails first: PC, router, provider, names, sites</td><td>none</td><td>10-30 s, 60 at most</td></tr>
+<tr><td><code>check_destination</code></td><td>one site or server fails and others work</td><td><code>target*</code></td><td>60 s at most</td></tr>
 <tr><td><code>flow_run</code></td><td>run a saved recording now. Changes: runs one of the person's flows (its checks measure; the run's results are kept in /data/flow-output)</td><td><code>flow*</code></td><td>up to minutes</td></tr>
 <tr><td><code>flow_propose</code></td><td>get proof the next time it happens. Changes: saves a new flow in /data/flows, off until the person turns it on</td><td><code>name</code> <code>script</code> <code>when</code> <code>ready</code></td><td>instant</td></tr>
 <tr><td><code>mark_timeline</code></td><td>write down what you just did. Changes: adds a note to AdeeboMeter's timeline (marked as from an assistant)</td><td><code>text*</code></td><td>instant</td></tr>
 <tr><td><code>note_incident</code></td><td>leave findings for the next agent. Changes: adds a note to an incident in AdeeboMeter's history (marked as from an assistant)</td><td><code>id*</code> <code>text*</code></td><td>instant</td></tr>
-<tr><td><code>diagnose</code></td><td>why is it slow now: games, PC, internet, calls, AI</td><td><code>family*</code></td><td>15-120 s</td></tr>
+<tr><td><code>diagnose</code></td><td>why is it slow now: games, PC, internet, calls, AI</td><td><code>family*</code></td><td>15-120 s, 120 at most</td></tr>
 <tr><td><code>run_check</code></td><td>one specific check (ping, MTR, DNS, TLS, Wi-Fi, disk)</td><td><code>id*</code> <code>inputs</code></td><td>seconds to 6 min</td></tr>
 </tbody></table></div></details>
 <details><summary>Act <span>3 questions</span></summary>

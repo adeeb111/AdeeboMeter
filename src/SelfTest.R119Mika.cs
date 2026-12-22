@@ -64,13 +64,47 @@ namespace AdeeboMeter
                     float need = g.MeasureString(at.ToString(Draw.Loc("HH:mm"), System.Globalization.CultureInfo.CurrentCulture), Draw.fMonoS).Width;
                     if (FullView.NoteTimeW(g, new[] { n }) < need) bad.Add("time column narrower than the time");
                 }
-                if (Draw.Plain("party \uD83E\uDD84\uD83C\uDFFD.txt") != "party (emoji).txt" || Draw.Plain("caf\u00E9 \u2713") != "caf\u00E9 \u2713") bad.Add("emoji: " + Draw.Plain("party \uD83E\uDD84\uD83C\uDFFD.txt"));
+                string pl = Draw.Plain("party \uD83E\uDD84\uD83C\uDFFD.txt"); bool drawn = Draw.EmojiF("\uD83E\uDD84", Draw.fBody) != Draw.fBody;   /* Windows' emoji font: the sign itself without its skin tone; no such font: the word */
+                if (pl != (drawn ? "party \uD83E\uDD84.txt" : "party (emoji).txt") || Draw.EmojiF("plain", Draw.fBody) != Draw.fBody || Draw.Plain("caf\u00E9 \u2713") != "caf\u00E9 \u2713") bad.Add("emoji: " + Draw.Plain("party \uD83E\uDD84\uD83C\uDFFD.txt"));
+                end(bad);
+            });
+            T("r119 mika: no Wi-Fi moves is only said when the history was read", () =>
+            {
+                var bad = new List<string>();
+                if (Investigate.RoamsNone(false, 900, true)[0] != "3" || Investigate.RoamsNone(true, 5, true)[0] != "3") bad.Add("unread or unwatched is said to be none");
+                if (Investigate.RoamsNone(true, 1440, true)[0] != "0" || Investigate.RoamsNone(true, 480, true)[2].IndexOf("8 of them", StringComparison.Ordinal) < 0) bad.Add("a watched day: " + Investigate.RoamsNone(true, 480, true)[2]);
+                using (var v = new FullView(SystemIcons.Application, M)) bad.AddRange(v.MikaRoams());
+                end(bad);
+            });
+            T("r119 mika: a file lock runs at normal priority, stops at once and still opens", () =>
+            {
+                var bad = new List<string>(); string d = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-mika-" + Guid.NewGuid().ToString("N")); System.IO.Directory.CreateDirectory(d);
+                try
+                {
+                    string f = System.IO.Path.Combine(d, "a.txt"); System.IO.File.WriteAllText(f, "hello"); var pri = System.Threading.ThreadPriority.Lowest;
+                    var rows = Toolkit.Guarded(r0 => { pri = System.Threading.Thread.CurrentThread.Priority; return FileCrypt.Encrypt(f, "code", "", r0); }, new Toolkit.Run(), 110, System.Threading.ThreadPriority.Normal);
+                    if (pri != System.Threading.ThreadPriority.Normal) bad.Add("priority " + pri);
+                    var c = rows.FirstOrDefault(z => z[1] == "The code"); if (c == null) { bad.Add("not locked: " + rows[0][2]); end(bad); return; }
+                    var run = new Toolkit.Run(); var sw = new System.Diagnostics.Stopwatch(); System.Threading.ThreadPool.QueueUserWorkItem(z => { System.Threading.Thread.Sleep(20); sw.Start(); run.Stop = true; });
+                    var st = FileCrypt.Decrypt(f + ".adeebo", c[2], run); if (st.Any(z => z[1] == "Opened") && sw.ElapsedMilliseconds > 0) bad.Add("Stop was not heard"); if (sw.ElapsedMilliseconds > 3000) bad.Add("Stop took " + sw.ElapsedMilliseconds + " ms");
+                    foreach (var x in System.IO.Directory.GetFiles(d)) if (x.EndsWith(".part", StringComparison.Ordinal)) bad.Add("a part file was left");
+                    var ok = FileCrypt.Decrypt(f + ".adeebo", c[2], new Toolkit.Run()); if (!ok.Any(z => z[1] == "Opened")) bad.Add("doesn't open: " + ok[0][2]);
+                }
+                finally { try { System.IO.Directory.Delete(d, true); } catch (System.IO.IOException) { } }
                 end(bad);
             });
         }
     }
     sealed partial class FullView
     {
+        internal List<string> MikaRoams()
+        {
+            var bad = new List<string>(); EnsureToolbox(); var h = Handle; SelectTool("roams"); tbShown = new string[0]; tbBusy = false;
+            using (var bmp = new Bitmap(920, 400)) using (var g = Graphics.FromImage(bmp))
+                foreach (var z in new[] { Tuple.Create(Investigate.RoamsNone(false, 900, true), false), Tuple.Create(Investigate.RoamsNone(true, 1440, false), false), Tuple.Create(Investigate.RoamsNone(true, 1440, true), true) })
+                { tbRows = new List<string[]> { z.Item1 }; if (PaintToolVisual(g, 10, 10, 900) > 11 != z.Item2) bad.Add("picture for: " + z.Item1[2]); }
+            return bad;
+        }
         // every tool picture with a run that failed and one that was stopped: none, or (the file lock) one that says it didn't work
         internal List<string> MikaPictures()
         {

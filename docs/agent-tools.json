@@ -95,13 +95,13 @@
   },
   {
    "name": "whats_wrong",
-   "description": "Runs AdeeboMeter's 'What's wrong?' check once (about 10-30 s): what fails first between this PC and the internet, with the evidence for each step and what to do next.",
+   "description": "Runs AdeeboMeter's 'What's wrong?' check once (about 10-30 s, 60 s at most): what fails first between this PC and the internet, with the evidence for each step and what to do next.",
    "inputSchema": {
     "type": "object",
     "properties": {}
    },
    "when": "the internet is slow or down now",
-   "cost": "10-30 s",
+   "cost": "10-30 s, 60 at most",
    "fresh": "measures",
    "level": "Look and run checks",
    "changes": "nothing",
@@ -109,13 +109,13 @@
   },
   {
    "name": "where_is_the_break",
-   "description": "Runs the 'Where's the break?' ladder (about 10-30 s): this PC, the router, the provider, name lookups, big public sites, this PC's busiest app servers. Says the first step that fails, and whether that is Confirmed by a direct test or only Likely.",
+   "description": "Runs the 'Where's the break?' ladder (about 10-30 s, 60 s at most): this PC, the router, the provider, name lookups, big public sites, this PC's busiest app servers. Says the first step that fails, and whether that is Confirmed by a direct test or only Likely.",
    "inputSchema": {
     "type": "object",
     "properties": {}
    },
    "when": "which hop fails first: PC, router, provider, names, sites",
-   "cost": "10-30 s",
+   "cost": "10-30 s, 60 at most",
    "fresh": "measures",
    "level": "Look and run checks",
    "changes": "nothing",
@@ -123,7 +123,7 @@
   },
   {
    "name": "check_destination",
-   "description": "Checks one site, app server or address end to end (up to about a minute): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389.",
+   "description": "Checks one site, app server or address end to end (60 s at most): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -137,7 +137,7 @@
     ]
    },
    "when": "one site or server fails and others work",
-   "cost": "up to 60 s",
+   "cost": "60 s at most",
    "fresh": "measures",
    "level": "Look and run checks",
    "changes": "nothing",
@@ -145,13 +145,13 @@
   },
   {
    "name": "pc_report",
-   "description": "A health report of this Windows PC (about 10-30 s): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice.",
+   "description": "A health report of this Windows PC (about 10-60 s, 60 s at most: what a busy PC didn't give in that time is named): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice.",
    "inputSchema": {
     "type": "object",
     "properties": {}
    },
    "when": "is this PC healthy",
-   "cost": "10-30 s",
+   "cost": "10-60 s, 60 at most",
    "fresh": "measures",
    "level": "Look",
    "changes": "nothing",
@@ -1558,7 +1558,7 @@
   },
   {
    "name": "diagnose",
-   "description": "For 'why is it slow / why did it lag / what's wrong with X': runs one diagnosis (a checkup: 15-120 s) and answers in one shape: headline, level, confidence (confirmed / likely / possible / insufficient) and why, when it started, what's affected, the evidence for it (each with its source and whether it was a kept answer), what's less likely and why, what to do, what couldn't be measured, and whether the last fix worked. Input: family - game, pc (slow PC), net (slow internet), nonet (no internet), calls, update (since an update), healthy, ai (AI models and agents) or all. A website: run_check http instead.",
+   "description": "For 'why is it slow / why did it lag / what's wrong with X': runs one diagnosis (a checkup: 15-120 s, 120 s at most: a cut answer has complete false, not_measured and to_get_the_rest) and answers in one shape: headline, level, confidence (confirmed / likely / possible / insufficient) and why, when it started, what's affected, the evidence for it (each with its source and whether it was a kept answer), what's less likely and why, what to do, what couldn't be measured, and whether the last fix worked. Input: family - game, pc (slow PC), net (slow internet), nonet (no internet), calls, update (since an update), healthy, ai (AI models and agents) or all. A website: run_check http instead.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1572,7 +1572,7 @@
     ]
    },
    "when": "why is it slow now: games, PC, internet, calls, AI",
-   "cost": "15-120 s",
+   "cost": "15-120 s, 120 at most",
    "fresh": "measures",
    "level": "Look and run checks",
    "changes": "nothing",

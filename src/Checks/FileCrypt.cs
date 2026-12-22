@@ -39,18 +39,38 @@ namespace AdeeboMeter
             return string.Join("-", Enumerable.Range(0, 6).Select(i => sb.ToString(i * 4, 4)));
         }
         // the AES key and the HMAC key, from the code
-        static void Keys(string code, byte[] salt, int iter, out byte[] enc, out byte[] mac)
+        static void Keys(string code, byte[] salt, int iter, Stream from, out byte[] enc, out byte[] mac)
         {
             var pw = Encoding.UTF8.GetBytes(Clean(code)); var k = new byte[64];
             try
             {
                 // Windows' own PBKDF2 (bcrypt.dll) gives the same bytes many times faster than .NET's managed one - 600,000
                 // rounds take a fraction of a second instead of ~15 s; the managed one is only the fallback
-                if (!NativePbkdf2(pw, salt, iter, k))
-                    using (var kdf = new Rfc2898DeriveBytes(pw, salt, iter, HashAlgorithmName.SHA256)) { var m = kdf.GetBytes(64); Buffer.BlockCopy(m, 0, k, 0, 64); Array.Clear(m, 0, m.Length); }
+                // 22 Dec: that one call can't be cut short, so with someone waiting it runs beside us - Stop answers at once and the
+                // seconds are shown on a busy PC (after Stop it ends by itself; its result is wiped, never used)
+                var run = from is StopStream ? ((StopStream)from).Who : null;
+                if (run == null) Derive(pw, salt, iter, k);
+                else
+                {
+                    var pw2 = (byte[])pw.Clone(); var k2 = new byte[64]; object gate = new object(); bool left = false; Exception bad = null; string was = run.Status;
+                    var th = new System.Threading.Thread(() => { try { Derive(pw2, salt, iter, k2); } catch (Exception e) { bad = e; } finally { Array.Clear(pw2, 0, pw2.Length); lock (gate) if (left) Array.Clear(k2, 0, k2.Length); } }) { IsBackground = true, Name = "file key", Priority = System.Threading.Thread.CurrentThread.Priority };
+                    var sw = System.Diagnostics.Stopwatch.StartNew(); th.Start();
+                    while (!th.Join(150))
+                    {
+                        if (run.Stop) { lock (gate) { left = true; Array.Clear(k2, 0, k2.Length); } throw new OperationCanceledException(); }
+                        if (sw.ElapsedMilliseconds > 1500) run.Status = L.T("Making the key from the code - slow on purpose, so nobody can guess it...") + " " + ((int)sw.Elapsed.TotalSeconds).ToString(CultureInfo.CurrentCulture) + " s";
+                    }
+                    run.Status = was; if (bad != null) throw new CryptographicException("the key couldn't be made: " + bad.Message, bad);
+                    Buffer.BlockCopy(k2, 0, k, 0, 64); Array.Clear(k2, 0, k2.Length);
+                }
                 enc = k.Take(32).ToArray(); mac = k.Skip(32).ToArray();
             }
             finally { Array.Clear(k, 0, k.Length); Array.Clear(pw, 0, pw.Length); }
+        }
+        static void Derive(byte[] pw, byte[] salt, int iter, byte[] k)
+        {
+            if (!NativePbkdf2(pw, salt, iter, k))
+                using (var kdf = new Rfc2898DeriveBytes(pw, salt, iter, HashAlgorithmName.SHA256)) { var m = kdf.GetBytes(64); Buffer.BlockCopy(m, 0, k, 0, 64); Array.Clear(m, 0, m.Length); }
         }
         public static bool NativePbkdf2(byte[] pw, byte[] salt, int iter, byte[] outKey)
         {
@@ -72,7 +92,7 @@ namespace AdeeboMeter
         public static void EncryptCode(Stream input, string name, Stream output, string code, int iterations, byte[] magic)
         {
             var salt = new byte[16]; var iv = new byte[16]; using (var g = RandomNumberGenerator.Create()) { g.GetBytes(salt); g.GetBytes(iv); }
-            byte[] ek, mk; Keys(code, salt, iterations, out ek, out mk);
+            byte[] ek, mk; Keys(code, salt, iterations, input, out ek, out mk);
             var head = new List<byte>(magic); head.AddRange(BitConverter.GetBytes(iterations).Reverse()); head.AddRange(salt); head.AddRange(iv);
             try { Seal(input, name, output, head.ToArray(), ek, mk, iv); }
             finally { Array.Clear(ek, 0, ek.Length); Array.Clear(mk, 0, mk.Length); }
@@ -119,7 +139,7 @@ namespace AdeeboMeter
             for (int i = 0; i < magic.Length; i++) if (head[i] != magic[i]) throw new CryptographicException(i < 6 ? "not an AdeeboMeter encrypted file" : i == 7 ? "not this kind of .adeebo file" : "made by a newer AdeeboMeter - update to open it");
             int iter = head[8] << 24 | head[9] << 16 | head[10] << 8 | head[11]; if (iter < 100000 || iter > 2000000) throw new CryptographicException("damaged header");   /* we write 600,000; a crafted file can't make opening grind for minutes */
             var salt = head.Skip(12).Take(16).ToArray(); var iv = head.Skip(28).Take(16).ToArray();
-            byte[] ek, mk; Keys(code, salt, iter, out ek, out mk);
+            byte[] ek, mk; Keys(code, salt, iter, input, out ek, out mk);
             try { return Open(input, output, head, ek, mk, iv); }
             finally { Array.Clear(ek, 0, ek.Length); Array.Clear(mk, 0, mk.Length); }
         }
@@ -178,9 +198,15 @@ namespace AdeeboMeter
         // the file being read, checking Stop between blocks
         sealed class StopStream : Stream
         {
-            readonly Stream s; readonly Toolkit.Run run;
-            public StopStream(Stream s, Toolkit.Run run) { this.s = s; this.run = run; }
-            public override int Read(byte[] b, int off, int n) { if (run != null && run.Stop) throw new OperationCanceledException(); return s.Read(b, off, n); }
+            readonly Stream s; readonly Toolkit.Run run; readonly int passes; readonly long len; long done; int pct = -1; string was;
+            public Toolkit.Run Who { get { return run; } }
+            public StopStream(Stream s, Toolkit.Run run, int passes) { this.s = s; this.run = run; this.passes = passes; len = s.Length; }
+            public override int Read(byte[] b, int off, int n)
+            {
+                if (run != null && run.Stop) throw new OperationCanceledException(); int got = s.Read(b, off, n);
+                if (run != null && len > 8 * 1024 * 1024) { done += got; int now = (int)Math.Min(100, done * 100 / (len * passes)); if (now != pct) { if (was == null) was = run.Status; pct = now; run.Status = was + " " + now.ToString(CultureInfo.CurrentCulture) + "%"; } }   /* a big file: how far, over every pass */
+                return got;
+            }
             public override bool CanRead { get { return true; } } public override bool CanSeek { get { return s.CanSeek; } } public override bool CanWrite { get { return false; } }
             public override long Length { get { return s.Length; } } public override long Position { get { return s.Position; } set { s.Position = value; } }
             public override void Flush() { }
@@ -189,7 +215,7 @@ namespace AdeeboMeter
             public override void Write(byte[] b, int off, int n) { throw new NotSupportedException(); }
             protected override void Dispose(bool d) { if (d) s.Dispose(); base.Dispose(d); }
         }
-        static StopStream In(string file, Toolkit.Run run) { return new StopStream(File.OpenRead(file), run); }
+        static StopStream In(string file, Toolkit.Run run, int passes = 1) { return new StopStream(File.OpenRead(file), run, passes); }
         // work in progress goes to a hidden temp file in the same folder, renamed only once it's complete and checked -
         // nothing half-written ever sits there under a real name
         static FileStream Temp(string dir, out string tmp)
@@ -418,7 +444,7 @@ namespace AdeeboMeter
                 if (EcKeys.IsMode2(h8))
                 {
                     run.Status = L.T("Looking for your P-384 key and checking the file..."); string name, used;
-                    using (var i = In(file, run)) using (var o = Temp(fi.DirectoryName, out tmp)) name = EcKeys.Decrypt(i, o, out used);
+                    using (var i = In(file, run, 2)) using (var o = Temp(fi.DirectoryName, out tmp)) name = EcKeys.Decrypt(i, o, out used);
                     if (run.Stop) throw new OperationCanceledException();   /* AM-CG-241: the last point Stop counts - nothing is kept after it */
                     string dest = FreeName(fi.DirectoryName, name); Keep(tmp, dest); Zone(file, dest);
                     rows.Add(R(1, "Who sent it", "not proven", "Anyone who has your public key can make a file for you - the check proves it arrived intact, not who made it.", ""));   /* AM-CG-228: first, before the file */
@@ -437,7 +463,7 @@ namespace AdeeboMeter
                 {
                     if (Clean(code).Length == 0) { rows.Add(R(2, "Code", "type the code you were given", "", "")); return rows; }
                     run.Status = L.T("Checking the file, then opening it..."); string name;
-                    using (var i = In(file, run)) using (var o = Temp(fi.DirectoryName, out tmp)) name = DecryptCode(i, o, code);
+                    using (var i = In(file, run, 2)) using (var o = Temp(fi.DirectoryName, out tmp)) name = DecryptCode(i, o, code);
                     if (run.Stop) throw new OperationCanceledException();
                     string dest = FreeName(fi.DirectoryName, name); Keep(tmp, dest); Zone(file, dest);
                     rows.Add(R(1, "Who sent it", "someone who knows the code", "The code proves the file wasn't changed by anyone without it - not which person who has it made the file.", ""));

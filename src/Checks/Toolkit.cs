@@ -143,11 +143,11 @@ namespace AdeeboMeter
         // hang hunt 13 Dec (Topogram's pattern): a soft limit (run.Deadline - the tool returns what it has) and a hard one here - a
         // tool still running hardSec later is told to stop, given 3 s, then let go with a "stopped at its limit" row, so one stuck
         // call (WMI, a dead share, a DNS server gone) can't hold a checkup or an investigation for ever
-        public static List<string[]> Guarded(Func<Run, List<string[]>> f, Run run, int hardSec)
+        public static List<string[]> Guarded(Func<Run, List<string[]>> f, Run run, int hardSec, ThreadPriority pri = ThreadPriority.BelowNormal   /* Normal for a tool someone pressed Run on: on a busy PC below normal hardly ran at all (a file lock: 7 s became minutes) */)
         {
             if (Stuck.WorkFull) return new List<string[]> { R(1, "Not run", Stuck.Work + " earlier checks are still stuck waiting on Windows - this one was not started; try again later or restart AdeeboMeter", "", "u") };
             List<string[]> res = null; Exception err = null; int gone = 0;
-            var th = new Thread(() => { try { res = f(run); } catch (Exception e) { err = e; } finally { if (Interlocked.Exchange(ref gone, 2) == 1) Stuck.Ended(); } }) { IsBackground = true, Name = "guarded tool", Priority = ThreadPriority.BelowNormal };
+            var th = new Thread(() => { try { res = f(run); } catch (Exception e) { err = e; } finally { if (Interlocked.Exchange(ref gone, 2) == 1) Stuck.Ended(); } }) { IsBackground = true, Name = "guarded tool", Priority = pri };
             th.Start();
             if (!th.Join(hardSec * 1000)) { run.Stop = true; if (!th.Join(3000) && Interlocked.CompareExchange(ref gone, 1, 0) == 0) { run.LetGo = true; Stuck.LetGoThread("a tool"); Program.Log("tool let go after " + hardSec + " s"); return new List<string[]> { R(1, "Stopped at its limit", "It took longer than " + hardSec + " s and was let go - this part is not complete", "", "u") }; } }
             if (err != null) { if (err is OutOfMemoryException) throw err; throw new InvalidOperationException(err.Message, err); }

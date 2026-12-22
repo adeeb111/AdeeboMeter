@@ -110,6 +110,7 @@ namespace AdeeboMeter
         static int Weight(Finding f)
         {
             int w = IsDead(f.K) ? 90 : f.K == Kind.NamesDown ? 80 : f.P == Part.Pc ? 70 : f.P == Part.Link ? 60 : f.K == Kind.Loss ? 50 : f.K == Kind.Upload ? 49 : f.K == Kind.Slow ? 48 : 40;
+            if (IsDead(f.K) && f.Lv > 0) return w + 200;   /* nothing online explains more than a busy PC, sure or not */
             return f.Lv == 2 ? w + 200 : f.Lv == 1 ? w + 100 : w;
         }
         static Finding Add(Result r, Kind k, Part p, int lv, Sure s) { var f = new Finding { K = k, P = p, Lv = lv, S = s }; r.Found.Add(f); return f; }

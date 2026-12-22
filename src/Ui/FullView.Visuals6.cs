@@ -299,22 +299,22 @@ namespace AdeeboMeter
                 default: name = Or(VisIn()[0], "vpn-2027"); detail = RV("CSR"); break;
             }
             if (people.Count == 0) people = tbSel == "csrmake" ? new List<string> { L.T("your CA (signs it)") } : tbSel == "selfsigned" ? new List<string> { L.T("clients you tell to trust it") } : new List<string> { L.T("anyone who encrypts a file for you") };
-            var r = VisCard(g, x, y, w, 90 * S + people.Count * 40 * S + 60 * S, tbSel == "csrmake" ? "A NEW KEY PAIR AND ITS REQUEST" : tbSel == "selfsigned" ? "A CERTIFICATE THAT VOUCHES FOR ITSELF" : "ONE KEY, TWO HALVES", st);
-            float cy = r.Y + 70 * S + (people.Count - 1) * 20 * S; var priv = new RectangleF(r.X + 24 * S, cy - 28 * S, 200 * S, 56 * S); var pub = new RectangleF(priv.Right + 40 * S, cy - 28 * S, 180 * S, 56 * S);
+            var r = VisCard(g, x, y, w, 114 * S + people.Count * 40 * S + 60 * S, tbSel == "csrmake" ? "A NEW KEY PAIR AND ITS REQUEST" : tbSel == "selfsigned" ? "A CERTIFICATE THAT VOUCHES FOR ITSELF" : "ONE KEY, TWO HALVES", st);
+            float top0 = r.Y + 94 * S;   /* the key's name has its own line under the title */ float cy = top0 + (people.Count - 1) * 20 * S; var priv = new RectangleF(r.X + 24 * S, cy - 28 * S, 230 * S, 56 * S); var pub = new RectangleF(priv.Right + 40 * S, cy - 28 * S, 180 * S, 56 * S);
             Theme.Fill(g, priv, 10 * S, Color.FromArgb(40, Theme.Red)); Kit.Icon(g, "lock", new RectangleF(priv.X + 10 * S, priv.Y + 18 * S, 20 * S, 20 * S), Theme.Red);
             VText(g, L.T("private half"), Draw.fBodyB, Theme.Ink, priv.X + 38 * S, priv.Y + 8 * S); VText(g, L.T("stays here - Windows keeps it"), Draw.fTiny, Theme.Sub, priv.X + 38 * S, priv.Y + 30 * S);
             Theme.Fill(g, pub, 10 * S, Color.FromArgb(40, Theme.Green)); Kit.Icon(g, "key", new RectangleF(pub.X + 10 * S, pub.Y + 18 * S, 20 * S, 20 * S), Theme.Green);
             VText(g, tbSel == "csrmake" ? L.T("public half + names") : L.T("public half"), Draw.fBodyB, Theme.Ink, pub.X + 38 * S, pub.Y + 8 * S); VText(g, tbSel == "csrmake" ? Cut(P(detail, 0), 24) : L.T("safe to share"), Draw.fTiny, Theme.Sub, pub.X + 38 * S, pub.Y + 30 * S);
             VText(g, Cut(name, 40), Draw.fBodyB, VPurple, priv.X, priv.Y - 24 * S);
-            var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias; float px0 = pub.Right + 10 * S, px1 = r.Right - 230 * S;
+            var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias; float px0 = pub.Right + 10 * S, px1 = r.Right - 270 * S;
             for (int i = 0; i < people.Count; i++)
             {
-                float ty = r.Y + 70 * S + i * 40 * S; using (var p = new Pen(Theme.Green, 2 * S)) { p.CustomEndCap = Cap45; g.DrawBezier(p, px0, cy, px0 + 40 * S, cy, px1 - 40 * S, ty, px1, ty); }
+                float ty = top0 + i * 40 * S; using (var p = new Pen(Theme.Green, 2 * S)) { p.CustomEndCap = Cap45; g.DrawBezier(p, px0, cy, px0 + 40 * S, cy, px1 - 40 * S, ty, px1, ty); }
                 VNode(g, px1 + 18 * S, ty, 14 * S, "devices", Theme.Blue, false); VText(g, Cut(people[i], 34), Draw.fSmall, Theme.Ink, px1 + 38 * S, ty - 8 * S);
                 if (WindowsAnimates()) { float f = Wrap((float)AnimT * 0.5f + i * 0.3f, 1f); var pt = Bez(new PointF(px0, cy), new PointF(px0 + 40 * S, cy), new PointF(px1 - 40 * S, ty), new PointF(px1, ty), f); Kit.Icon(g, "key", new RectangleF(pt.X - 8 * S, pt.Y - 8 * S, 16 * S, 16 * S), Theme.Green); }
             }
             g.SmoothingMode = sm;
-            if (morePeople > 0) VText(g, "+" + morePeople.ToString(CultureInfo.CurrentCulture) + " " + L.T("more"), Draw.fSmall, Theme.Sub, px1 + 38 * S, r.Y + 70 * S + (people.Count - 1) * 40 * S + 16 * S);
+            if (morePeople > 0) VText(g, "+" + morePeople.ToString(CultureInfo.CurrentCulture) + " " + L.T("more"), Draw.fSmall, Theme.Sub, px1 + 38 * S, top0 + (people.Count - 1) * 40 * S + 16 * S);
             VFoot(g, r, trust != "" ? Cut(trust, 120) : Cut(detail, 140) + (detail != "" ? " - " : "") + L.T("What's locked with the public half only the private half opens."));
             return r.Bottom + 14 * S;
         }

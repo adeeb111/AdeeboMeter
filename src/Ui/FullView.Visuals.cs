@@ -250,8 +250,8 @@ namespace AdeeboMeter
             using (var c = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
             using (var ib = new SolidBrush(Theme.Ink)) using (var db = new SolidBrush(detailColor))
             {
-                g.DrawString(Draw.Plain(name), Draw.fBodyB, ib, new RectangleF(cx - width / 2, y, width, 20 * S), c);
-                if (detail != "") g.DrawString(Draw.Plain(detail), Draw.fSmall, db, new RectangleF(cx - width / 2, y + 20 * S, width, 34 * S), c);
+                g.DrawString(Draw.Plain(name), Draw.EmojiF(name, Draw.fBodyB), ib, new RectangleF(cx - width / 2, y, width, 20 * S), c);
+                if (detail != "") g.DrawString(Draw.Plain(detail), Draw.EmojiF(detail, Draw.fSmall), db, new RectangleF(cx - width / 2, y + 20 * S, width, 34 * S), c);
             }
         }
         static void VPill(Graphics g, string text, float x, float y, int lv)
@@ -772,6 +772,8 @@ namespace AdeeboMeter
                 var sg = Regex.Match(o[2], @"([0-9]+%\s*→\s*[0-9]+%)");
                 evs.Add(new object[] { hr, m.Groups[1].Value + ":" + m.Groups[2].Value, drop, sg.Success ? sg.Groups[1].Value : "" });
             }
+            // 22 Dec: "No moves" only when the tool read the day and this PC is on Wi-Fi - its own rows say so
+            if (evs.Count == 0 && tbRows != null && !tbRows.Any(z => z.Length > 2 && z[0] != "2" && z[0] != "3" && (z[1] == "Last 24 hours" || z[1] == "Wi-Fi events" && z[2].StartsWith("none", StringComparison.Ordinal) && z[2].IndexOf("isn't on Wi-Fi", StringComparison.Ordinal) < 0))) return y;
             var r = VisCard(g, x, y, w, 172 * S, "THE LAST DAY - EVERY MOVE BETWEEN ACCESS POINTS", state);
             float bx = r.X + 28 * S, bw = r.Width - 56 * S, ay = r.Y + 96 * S;
             using (var p = new Pen(Theme.Line, 3 * S)) g.DrawLine(p, bx, ay, bx + bw, ay);

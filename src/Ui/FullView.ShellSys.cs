@@ -45,8 +45,8 @@ namespace AdeeboMeter
                 case "ps": return Ps(a, c);
                 case "top": case "htop": return ShTop(a, c);
                 case "ip": return Ip(a, c);
-                case "ifconfig": case "ipconfig": return IpAddr(c, null, a.Contains("-s") || cmd == "ifconfig");
-                case "route": { var dest = a.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal) && z != "print"); if (dest != null) return ToolAs("route", new List<string> { dest }, c, null); return IpRoute(c); }   /* route 8.8.8.8: the Toolbox's "which route does this take?" */
+                case "ifconfig": case "ipconfig": return IpAddr(c, null, a.Contains("-s") || cmd == "ifconfig", false, "");
+                case "route": { var dest = a.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal) && z != "print"); if (dest != null) return ToolAs("route", new List<string> { dest }, c, null); return IpRoute(c, false); }   /* route 8.8.8.8: the Toolbox's "which route does this take?" */
                 case "ss": return Ss(a, c, false);
                 case "netstat": return Ss(a, c, true);
                 case "lsblk": return Lsblk(c);
@@ -621,7 +621,7 @@ namespace AdeeboMeter
         int Ss(List<string> a, ShCtx c, bool netstat)
         {
             string fl = Flags(a);
-            if (netstat && fl.Contains('r')) return IpRoute(c);   /* 29 Nov: netstat -r is the route table, not the connections */
+            if (netstat && fl.Contains('r')) return IpRoute(c, false);   /* 29 Nov: netstat -r is the route table, not the connections */
             bool listen = fl.Contains('l'), all = fl.Contains('a'), udpF = fl.Contains('u'), tcpF = fl.Contains('t'), proc = fl.Contains('p');
             bool tcp = tcpF || !udpF, udp = udpF || (!tcpF && (all || listen));
             var names = new Dictionary<int, string>(); foreach (var p in Process.GetProcesses()) using (p) try { names[p.Id] = p.ProcessName; } catch (InvalidOperationException) { }

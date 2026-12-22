@@ -116,7 +116,7 @@ namespace AdeeboMeter
         }
         // { label, text, [level] } rows; the text wraps
         // the "On Wi-Fi, gateway 10.0.0.1" line History keeps is English; it is shown in your language, and as "router" (old lines too)
-        static readonly System.Text.RegularExpressions.Regex NetLineRe = new System.Text.RegularExpressions.Regex(@"^On (.+?)(?:, (?:gateway|router) ([0-9a-fA-F.:%]+))?(, VPN up)?$");
+        static readonly System.Text.RegularExpressions.Regex NetLineRe = new System.Text.RegularExpressions.Regex(@"^On ([^:,]+?)(?:, (?:gateway|router) ([0-9a-fA-F.:%]+))?(, VPN up)?$");
         internal static string EventShown(string t)
         {
             if (t == "No network connection") return L.T("No network connection");

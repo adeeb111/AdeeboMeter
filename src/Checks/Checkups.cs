@@ -346,8 +346,8 @@ namespace AdeeboMeter
                 var top = fs.Where(x => x.Lv == lv).OrderBy(x => x.Name == "Verdict" ? 0 : 1).FirstOrDefault();
                 v.Areas.Add(new Area { Name = a, Lv = lv, Line = top == null ? "" : top.Name == "Verdict" ? top.Val : top.Name + (top.Val != "" ? " - " + top.Val : "") });
             }
-            /* 22 Dec: a check that ran and couldn't tell (every check off, a sign-in page maybe in the way) never ends as "nothing wrong" */
-            var cant = v.All.Any(x => x.Lv == 1 || x.Lv == 2) ? null : v.All.FirstOrDefault(x => x.Lv == 3 && x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal));
+            /* 22 Dec: when the first guided check ran and couldn't tell (every check off, a sign-in page maybe in the way) it never ends as "nothing wrong" */
+            var cant = v.All.Any(x => x.Lv == 1 || x.Lv == 2) ? null : v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (cant != null && cant.Lv != 3) cant = null;
             if (cant != null) foreach (var a in v.Areas.Where(a => a.Name == cant.Area)) { a.Lv = 3; a.Line = cant.Val; }
             v.Lv = v.Areas.Where(a => a.Lv <= 2).Select(a => a.Lv).DefaultIfEmpty(3).Max();
             var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(x => x.Lv).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();
@@ -357,11 +357,13 @@ namespace AdeeboMeter
             var rules = Decide.Rules().Where(r => Decide.Matches(r, d.Id, facts)).OrderByDescending(r => r.Lv == 3 ? -1 : r.Lv).ToList();
             var lead = rules.FirstOrDefault(r => r.Lead && r.Lv >= Math.Min(2, Math.Max(0, v.Lv == 3 ? 0 : v.Lv)));
             var worst = v.Why.FirstOrDefault(x => x.Name != "Verdict") ?? v.Why.FirstOrDefault();
+            /* 22 Dec: the first guided check already weighed its own rows - at the same level its finding is said, not one of its rows */
+            var said = v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (said != null && worst != null && said.Val != "" && said.Lv <= 2 && said.Lv >= worst.Lv) worst = said;
             v.Led = lead != null;
             if (lead != null) { var fresh = new Verdict(); fresh.All.AddRange(v.All.Where(x => !x.Kept)); var ff = ToolFacts(fresh); v.LedTested = lead.When.Any(w => !w.StartsWith("!", StringComparison.Ordinal) && ff.ContainsKey(w)); }
             foreach (var a in v.Areas.Where(a => a.Lv == 3)) if (!v.Missing.Contains(a.Name)) v.Missing.Add(a.Name);
             if (lead != null) { v.Sentence = Decide.Fill(lead.Finding, facts); v.Lv = Math.Max(lead.Lv, v.Lv == 3 ? 0 : v.Lv); }
-            else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + worst.Name + (worst.Val != "" ? ": " + worst.Val : "");
+            else if (worst != null) v.Sentence = (worst.Lv == 2 ? "" : L.T("Worth a look") + ": ") + worst.Area + " - " + (worst.Name == "Verdict" ? worst.Val : worst.Name) + (worst.Name != "Verdict" && worst.Val != "" ? ": " + worst.Val : "");
             else v.Sentence = v.Areas.Any(a => a.Lv == 0) ? string.Format(L.T("Nothing wrong found in {0} areas."), v.Areas.Count(a => a.Lv == 0)) : L.T("Nothing could be checked.");
             if (cant != null && lead == null && worst == null) { v.Lv = 3; v.Sentence = L.T("Can't tell yet") + ": " + cant.Val; }
             var second = v.Areas.Where(a => (a.Lv == 1 || a.Lv == 2) && (worst == null || a.Name != worst.Area)).OrderByDescending(a => a.Lv).FirstOrDefault();

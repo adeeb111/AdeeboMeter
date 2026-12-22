@@ -108,7 +108,7 @@ namespace AdeeboMeter
             if (x.NetSent > 0 && !netOff) r.Obs("m", lossF != null ? lossF.Lv : 0, "Lost replies", x.NetLost + " of the last " + x.NetSent + (x.NetLost > 0 && x.NetLost < Situation.LossAfter ? " - too few to call it loss" : ""));
             r.Obs(double.IsNaN(dns) && !x.NamesFailed ? "u" : "m", x.NamesFailed ? sit.NoWayOut || x.Proxied ? 3 : 2 : double.IsNaN(dns) ? 3 : sit.Of(Situation.Part.Names) == 3 ? 0 : sit.Of(Situation.Part.Names), "Name lookups (DNS)", x.NamesFailed ? "no answer" : double.IsNaN(dns) ? "not measured yet" : F(dns, " ms"));
             r.Obs("w", sit.Has(Situation.Kind.Upload) ? 1 : 0, "Your PC is using", (double.IsNaN(down) ? "?" : down.ToString("0.0", CultureInfo.CurrentCulture)) + " Mb/s down · " + (double.IsNaN(up) ? "?" : up.ToString("0.0", CultureInfo.CurrentCulture)) + " Mb/s up");
-            if (!double.IsNaN(bloat)) r.Obs("i", bloat > 80 ? 2 : bloat > 20 ? 1 : 0, "Your router under load adds", F(bloat, " ms"));
+            if (!double.IsNaN(bloat)) r.Obs("i", bloat > 20 ? 1 : 0, "Your router under load adds", F(bloat, " ms"));
             if (vpn) r.Obs("w", 0, "VPN", "connected (" + Draw.Trunc(vpnName, 30) + ") - company traffic takes the long way");
             if (normal != "") r.Obs("i", 3, "Normal for this network", normal);
             /* 19 Dec (T82-1): when the PC's counters weren't readable (or Judge couldn't tell) it isn't shown as quiet */
@@ -149,7 +149,7 @@ namespace AdeeboMeter
                 case Situation.Kind.Offline: r.LinkDead = true; r.Conclude(2, "This PC isn't connected to any network, so nothing online works - it isn't slow, it's not connected."); r.Next.Add("Join a Wi-Fi network, or check that the cable is firmly in at both ends."); r.GoTab = "link"; r.GoLabel = "Open Your Wi-Fi"; break;
                 case Situation.Kind.NoAddress: r.LinkDead = true; r.Conclude(2, "This PC is connected, but the router gave it no address, so nothing online works."); r.Next.Add("Disconnect and reconnect. If that doesn't help, restart the router."); r.GoTab = "guide:whats"; r.GoLabel = "Run What's wrong?"; break;
                 case Situation.Kind.Near: r.LinkDead = true; r.Conclude(2, "Your router isn't answering at all" + (wifi ? " over Wi-Fi" : "") + ", and nothing past it is either. The problem is most likely right next to you: the " + (wifi ? "Wi-Fi link or the router" : "cable or the router") + "." + also); r.Next.Add(wifi ? "Turn Wi-Fi off and on, then restart the router." : "Check the cable and the router's lights, then restart the router."); r.GoTab = "guide:drops"; r.GoLabel = "Run I keep disconnecting"; break;
-                case Situation.Kind.Cut: r.Conclude(f.Lv, "Nothing online answers right now. The first box past this PC " + (sit.NoRouter ? "wasn't checked" : "doesn't answer either") + ", so it could be the router, the modem or your provider - this PC can't tell which." + also); r.Next.Add("Look at the lights on the router and the modem, then restart both."); r.GoTab = "guide:whats"; r.GoLabel = "Run What's wrong?"; break;
+                case Situation.Kind.Cut: r.Conclude(f.Lv, (x.GwEver && !sit.NoRouter ? "Your router isn't answering at all, and neither is anything past it. It" : "Nothing online answers right now. The first box past this PC " + (sit.NoRouter ? "wasn't checked" : "doesn't answer either") + ", so it")+ " could be the router, the modem or your provider - this PC can't tell which." + also); r.Next.Add("Look at the lights on the router and the modem, then restart both."); r.GoTab = "guide:whats"; r.GoLabel = "Run What's wrong?"; break;
                 case Situation.Kind.Quiet: case Situation.Kind.Down: r.Conclude(f.Lv, "The internet past your router isn't answering at all" + (gwSays == "" ? "" : ", while your router is" + gwSays) + ". It's down, not slow: likely the modem, the line or your provider." + also); modem(); break;
                 case Situation.Kind.DownVpn: r.Conclude(2, "Nothing past your router answers while the VPN is on, though your router does" + gwSays + ". It could be the VPN, the line or your provider." + also); r.Next.Add("Turn the VPN off for a moment: if the internet comes back, it was the VPN."); r.GoTab = "guide:vpn"; r.GoLabel = "Run Works at home, not at work"; break;
                 case Situation.Kind.Blocked: r.Conclude(2, "Your router answers" + gwSays + " and website addresses are found, but nothing past it connects. A firewall or security program may be blocking it, or it's the modem or your provider." + also); r.Next.Add("See if another device on the same network works: if it does, look at this PC's firewall or security program."); r.GoTab = "guide:whats"; r.GoLabel = "Run What's wrong?"; break;
@@ -166,7 +166,7 @@ namespace AdeeboMeter
                 case Situation.Kind.NamesDown: r.Conclude(2, "Website addresses can't be found: the DNS server isn't answering" + (sit.NoNet ? "." : ", though the internet itself is" + (double.IsNaN(net) ? "." : " (" + F(net, " ms") + ").")) + " Sites won't open until it does." + also); r.Next.Add("Disconnect and reconnect. If that doesn't help, set DNS to 1.1.1.1: Windows Settings › Network & internet › your connection › DNS server assignment."); r.GoTab = "guide:site"; r.GoLabel = "Run A website won't open"; break;
                 case Situation.Kind.NamesSlow: r.Conclude(f.Lv, "Pages start slowly because name lookups take " + F(f.Ms, " ms") + "." + (sit.Second == null && !sit.NoNet ? " Once a page starts, the network itself is fine." : "") + also); r.Next.Add("Run the DNS speed test (My PC › Health) to see if another DNS server answers faster."); r.GoTab = "health"; r.GoLabel = "Open Health"; break;
                 default:
-                    bool led = (cap.Who == "pc" || cap.Who == "both") && cap.Text != "";
+                    bool led = (cap.Who == "pc" || cap.Who == "both") && cap.Text != "" && !sit.NetFault;   /* its text says "not the internet" - never beside a network fault */
                     if (cpu > 90 && (f.K == Situation.Kind.Cpu || f.K == Situation.Kind.PcBusy)) { r.Conclude(led ? Math.Max(1, cap.Lv) : f.Lv, "Your PC itself is the bottleneck right now - the processor is " + F(cpu, "%") + " busy, so everything feels slow, including the network." + (sit.NoNet || double.IsNaN(net) || sit.Second != null ? "" : " The internet itself answers in " + F(net, " ms") + ".") + also); r.Next.Add("Open What's running and sort by CPU - see what's busy before you close anything."); r.GoTab = "procs"; r.GoLabel = "Open What's running"; break; }
                     r.Conclude(f.Lv, led ? cap.Text + (cap.Who == "both" ? "" : also) : PcLine(f, sit) + also);
                     r.Next.Add(f.K == Situation.Kind.Driver ? "Update the Wi-Fi, sound and graphics drivers." : "Run \"My PC is slow\" for what's behind it."); r.Next.Add("When it feels slow again, press Ctrl+Alt+S. Toolbox › It felt slow keeps each moment and shows what was behind it most often."); r.GoTab = "guide:pc"; r.GoLabel = "Run My PC is slow"; break;
@@ -287,16 +287,24 @@ namespace AdeeboMeter
         // ---------- Wi-Fi roams timeline (Toolbox): today's Wi-Fi events in order, with ping-pong between two access points called out
         static readonly System.Text.RegularExpressions.Regex RxRoam = new System.Text.RegularExpressions.Regex(@"from (\S+) to (\S+)\)");
         static readonly string[] RoamsHead = { "6", "", "time      event", "", "" };
+        // no Wi-Fi event found: "none" only when the history was read, and said for the hours that were watched
+        internal static string[] RoamsNone(bool readAll, int minutes, bool onWifi)
+        {
+            if (!readAll) return new[] { "3", "Wi-Fi events", "couldn't read the last 24 hours of history - moves and drops aren't known", "Run it again in a minute.", "u" };
+            if (minutes < 60) return new[] { "3", "Wi-Fi events", "not known yet - AdeeboMeter has watched less than an hour of the last 24", "Roams, drops, channel changes and signal falls appear here as AdeeboMeter sees them.", "u" };
+            return new[] { "0", "Wi-Fi events", "none in the last 24 hours" + (onWifi ? "" : " - this PC isn't on Wi-Fi now") + (minutes < 1380 ? " (AdeeboMeter was watching for " + (minutes / 60) + " of them)" : ""), "Roams, drops, channel changes and signal falls appear here as AdeeboMeter sees them.", "w" };
+        }
         public static List<string[]> Roams(Monitor m)
         {
             var rows = new List<string[]>();
-            var evs = new List<Timeline.Ev>(m.Events.Recent(300));
+            var evs = new List<Timeline.Ev>(m.Events.Recent(300)); bool readAll = true; var mins = new HashSet<int>();   /* the minutes AdeeboMeter kept: "none" is only true of those */
             foreach (var day in new[] { DateTime.Today.AddDays(-1), DateTime.Today })   /* 24 hours reach into yesterday */
-                try { foreach (var e in History.Load(day).E) if (!evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 2 && x.Text == e.Text)) evs.Add(e); } catch (Exception e) { Program.Log("roams history: " + e.Message); }
+                try { var kept = History.Load(day); foreach (var row in kept.M) if (row.Length > 0 && day.AddSeconds(row[0]) >= DateTime.Now.AddHours(-24)) mins.Add((day == DateTime.Today ? 1440 : 0) + (int)(row[0] / 60)); foreach (var e in kept.E) if (!evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 2 && x.Text == e.Text)) evs.Add(e); } catch (Exception e) { readAll = false; Program.Log("roams history: " + e.Message); }
             var since = DateTime.Now.AddHours(-24); evs = evs.Where(e => e.Kind == "wifi" && e.T >= since).OrderBy(e => e.T).ToList();
             var roams = evs.Where(e => Monitor.IsRoamText(e.Text)).ToList();
             bool onWifi; lock (m.L) onWifi = m.AdapterKind == "Wi-Fi";
-            if (evs.Count == 0) { rows.Add(new[] { "0", "Wi-Fi events", "none in the last 24 hours" + (onWifi ? "" : " - this PC isn't on Wi-Fi now"), "Roams, drops, channel changes and signal falls appear here as AdeeboMeter sees them.", "w" }); return rows; }
+            if (evs.Count == 0) { rows.Add(RoamsNone(readAll, mins.Count, onWifi)); return rows; }
+            if (!readAll) rows.Add(new[] { "3", "History", "part of the last 24 hours couldn't be read - there may be more moves than these", "", "u" });
             // back-and-forth: straight back to the access point it just left, within 2 minutes (needs the from / to recorded since 1.1.2)
             Func<Timeline.Ev, Timeline.Ev, bool> back = (a, b) => { var ma = RxRoam.Match(a.Text); var mb = RxRoam.Match(b.Text); return ma.Success && mb.Success && mb.Groups[1].Value == ma.Groups[2].Value && mb.Groups[2].Value == ma.Groups[1].Value && (b.T - a.T).TotalMinutes < 2; };
             int pingPong = 0; for (int i = 1; i < roams.Count; i++) if (back(roams[i - 1], roams[i])) pingPong++;
@@ -359,7 +367,7 @@ namespace AdeeboMeter
             if (vpnDrops > 0) r.Obs("w", 1, "VPN drops", vpnDrops.ToString(CultureInfo.CurrentCulture));
             if (netSwitch > 0) r.Obs("w", 0, "Network / address changes", netSwitch.ToString(CultureInfo.CurrentCulture));
             if (why != "") r.Obs("w", 1, "Windows' own reason for the last drop", why);
-            if (wifi) r.Obs(sig < 0 ? "u" : "w", sig >= 0 && sig < 40 ? 1 : sig < 0 ? 3 : 0, "Signal now", sig < 0 ? "hidden by Windows (location is off)" + (rate > 0 ? " · link " + rate + " Mb/s" : "") : sig + "%" + (rate > 0 ? " · link " + rate + " Mb/s" : ""));
+            if (wifi) r.Obs(sig < 0 ? "u" : "w", sig >= 0 && sig < 40 && (m.Sit == null || m.Sit.NetFault || m.Sit.NoRouter || m.Sit.RouterQuiet) ? 1 : sig < 0 ? 3 : 0, "Signal now", sig < 0 ? "hidden by Windows (location is off)" + (rate > 0 ? " · link " + rate + " Mb/s" : "") : sig + "%" + (rate > 0 ? " · link " + rate + " Mb/s" : ""));
             if (!Cfg.History) r.Obs("u", 3, "History", "off - only the last 2 hours are known");
 
             if (drops.Count == 0 && vpnDrops == 0 && Cfg.History && (double.IsNaN(watchedH) || watchedH < 20)) { r.Conclude(3, double.IsNaN(watchedH) ? "No drops recorded - but the last 24 hours of history couldn't be read, so this can't say there were none." : watchedH < 1 ? "No drops recorded - but AdeeboMeter has only just started watching this PC (less than an hour so far). Leave it running: the next drop is caught, with the time and the reason." : "No drops recorded - but AdeeboMeter only watched about " + Math.Max(0, Math.Round(watchedH)).ToString("0", CultureInfo.CurrentCulture) + " of the last 24 hours. If it happens again while it's running, it records the time and what it saw."); r.GoTab = "changes"; if (watchedH < 1) r.Next.Add("If it is out right now, run What's wrong? - it finds the step that fails."); }

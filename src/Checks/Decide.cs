@@ -83,7 +83,7 @@ namespace AdeeboMeter
                 if (vpn) f["vpn_on"] = vname != "" ? vname : "VPN";
                 if (wifi) f["on_wifi"] = "1";
                 var now = m.Sit;   /* 22 Dec: a weak signal with quick, complete answers is no finding; DNS failing on a dead line is a result of it */
-                if (wifi && sig >= 0 && sig < 50 && (now == null || now.NetFault || now.NoNet)) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
+                if (wifi && sig >= 0 && sig < 50 && (now == null || now.Has(Situation.Kind.WifiWeak) || now.Has(Situation.Kind.LinkSlow) || now.Has(Situation.Kind.LinkLoss) || now.NoNet && now.NoRouter)) f["wifi_weak"] = sig.ToString(CultureInfo.CurrentCulture);
                 if (dnsBad && !m.NetProxied && (now == null || !now.NoWayOut)) f["dns_failing"] = "1";
                 var gw = m.Events.Recent(200).Where(e => e.Kind == "gw" && Clock.Age(e.T).TotalHours < 24 && IsGwMoved(e.Text)).Select(e => e.Text).FirstOrDefault(); if (gw != null) f["gw_moved"] = gw;   /* newest first; the router's latency notes share the kind */
             });
@@ -136,10 +136,11 @@ namespace AdeeboMeter
                 string text = Fill(h.Finding, facts), what = L.T("Also known");
                 if (!seen.Add(what + ":" + text)) continue;
                 r.Obs("i", h.Lv, what, text);
-                if (h.Next != "") { string n = Fill(h.Next, facts); if (!r.Next.Contains(n)) r.Next.Insert(at++, n); }   /* 19 Dec (H5-13): in the rules' order, strongest first - ahead of the flow's own steps */
+                if (h.Next != "") { string n = Fill(h.Next, facts); if (r.Next.Contains(n)) { } else if (h.Lv == 3 && r.Lv > 0) r.Next.Add(n); else r.Next.Insert(at++, n); }   /* 19 Dec (H5-13): in the rules' order, strongest first - ahead of the flow's own steps */
             }
             var lead = hits.FirstOrDefault(x => x.Lead && x.Lv >= Math.Max(0, r.Lv == 3 ? 0 : r.Lv));
-            if (lead != null) r.Conclude(Math.Max(lead.Lv, r.Lv == 3 ? 0 : r.Lv), Fill(lead.Finding, facts) + (r.Finding != "" ? " " + r.Finding : ""));
+            string own = r.Finding ?? "", clears = "and it clears."; int cut = own.StartsWith("Your own uploads are filling the line", StringComparison.Ordinal) && facts.ContainsKey("uploader") ? own.IndexOf(clears, StringComparison.Ordinal) : -1; if (cut >= 0) own = own.Substring(cut + clears.Length).Trim();   /* the rule names the uploader: the same thing isn't said twice */
+            if (lead != null) r.Conclude(Math.Max(lead.Lv, r.Lv == 3 ? 0 : r.Lv), Fill(lead.Finding, facts) + (own != "" ? " " + own : ""));
         }
     }
 }

@@ -482,15 +482,16 @@ namespace AdeeboMeter
         public static List<string[]> IspRows()
         {
             var rows = new List<string[]>();
-            var incs = Ledger.Incidents(DateTime.Now.AddDays(-30)).Where(i => ("," + i.Kinds + ",").Contains(",inet,") && !("," + i.Kinds + ",").Contains(",gw,")).ToList();   /* 22 Dec (numbers): a router that fell silent is home's trouble, not the provider's */
+            // 22 Dec (numbers): real outages only, as the outage log judges them (not a router that fell silent, sleep or a cable pulled
+            // out) and with their own length - an incident can hold a busy PC too, and be longer than the internet's part
+            var outs = Outages.Last(null, 30);
             var pass = Passport.Months(2);
-            if (incs.Count == 0 && pass.Count == 0) return rows;
+            if (outs.Count == 0 && pass.Count == 0) return rows;
             rows.Add(new[] { "-1", "YOUR RECORD · LAST 30 DAYS", "measured on this PC every minute, kept with the seconds around each problem", "", "h" });
-            if (incs.Count > 0)
+            if (outs.Count > 0)
             {
-                var only = incs.Where(i => i.Kinds == "inet").ToList();   /* an incident with other trouble in it (a busy PC) lasts longer than the internet's part */
-                var longest = only.OrderByDescending(i => i.Last - i.Start).FirstOrDefault(); int maj = incs.Count(i => i.Major);
-                rows.Add(new[] { maj > 0 ? "2" : "1", "Internet problems", incs.Count + (incs.Count == 1 ? " incident" : " incidents") + (maj > 0 ? " (" + maj + " major)" : "") + (longest == null ? "" : " · longest " + Math.Max(1, (int)Math.Round((longest.Last - longest.Start).TotalMinutes)) + " min on " + longest.Start.ToString("d MMM HH:mm", CultureInfo.InvariantCulture)), "Each one keeps the seconds before, during and after it - History lists them; an AI assistant can read them (incidents).", "h" });
+                var longest = outs.Where(o => !o.EndUnseen).OrderByDescending(o => o.Len).FirstOrDefault();
+                rows.Add(new[] { longest != null && longest.Len.TotalMinutes >= 1 || outs.Count > 3 ? "2" : "1", "Internet outages", outs.Count + " in 30 days" + (longest == null ? "" : " · longest " + (longest.Len.TotalMinutes < 1 ? Math.Max(1, (int)longest.Len.TotalSeconds) + " s" : (int)Math.Round(longest.Len.TotalMinutes) + " min") + " on " + longest.From.ToString("d MMM HH:mm", CultureInfo.InvariantCulture)), "This PC still had its network and router; the internet stopped answering. History lists each one.", "h" });
             }
             foreach (var p in pass.Take(2))
                 rows.Add(new[] { "3", "Month " + p["month"] + (Convert.ToString(p["network"], CultureInfo.InvariantCulture) != "" ? " · " + p["network"] : ""), "internet " + p["internet_ms"] + " ms (slow 5%: " + p["internet_slow_5pct_ms"] + " ms) · loss " + p["loss_pct"] + "% · " + p["hours_measured"] + " h measured" + Minutes(p), "", "h" });

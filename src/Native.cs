@@ -107,6 +107,8 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SetDllDirectory(string path);
         [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
         [DllImport("kernel32.dll")] public static extern ulong GetTickCount64();
+        // milliseconds since Windows started. Environment.TickCount turns negative after 24.9 days and starts over after 49.7
+        public static double UpMs() { try { return GetTickCount64(); } catch (EntryPointNotFoundException) { return (uint)Environment.TickCount; } }
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFullName(ref int length, char[] name);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFamilyName(ref int length, char[] name);
         [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();

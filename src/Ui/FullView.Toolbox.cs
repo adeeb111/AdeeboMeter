@@ -975,8 +975,8 @@ namespace AdeeboMeter
                 Func<Toolkit.Run, List<string[]>> doIt = rr => { try { return t.Do(a, rr); } finally { if (IsSnmp(t.Id)) part = SnmpTools.TakePartial(); } };
                 try
                 {
-                    if (senderOk != null) { var gate = new List<string[]>(); res = Lab.Allowed(M, senderOk, gate) ? gate.Concat(Toolkit.Guarded(doIt, run, ToolHardSec) ?? new List<string[]>()).ToList() : gate; }
-                    else res = Toolkit.Guarded(doIt, run, ToolHardSec);   /* 21 Dec (a timeout everywhere): Stop was the only way out */
+                    if (senderOk != null) { var gate = new List<string[]>(); res = Lab.Allowed(M, senderOk, gate) ? gate.Concat(Toolkit.Guarded(doIt, run, ToolHardSec, System.Threading.ThreadPriority.Normal) ?? new List<string[]>()).ToList() : gate; }
+                    else res = Toolkit.Guarded(doIt, run, ToolHardSec, System.Threading.ThreadPriority.Normal);   /* 21 Dec (a timeout everywhere): Stop was the only way out */
                 }
                 catch (Exception e) { Program.Log("tool " + t.Id + ": " + e); crashed = true; res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 100), "", "u" } }; }
                 if (res != null && !run.Stop && !demo) RememberTool(t, a, res);   /* 1.1.8: checkups reuse a fresh answer (ToolMemory) */
@@ -1353,12 +1353,12 @@ namespace AdeeboMeter
                         string was = "";
                         if (tbCompare && prev != null) { var pr = prev.Rows.FirstOrDefault(z => z.Length > 2 && z[1] == o[1]); was = pr == null ? "new since " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : pr[2] != o[2] ? "at " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ": " + pr[2] : ""; }
                         if (was != "") adv = was + (adv != "" ? "\n" + adv : "");
-                        float tw = w - nameW - pillW - 10 * S, vh = Draw.Measure(o[2], Draw.fBody, (int)tw).Height, ah = adv == "" ? 0 : Draw.Measure(adv, Draw.fSmall, (int)tw).Height + 4 * S, rh = Math.Max(Math.Max(30 * S, vh + ah + 12 * S), Draw.Measure(o[1], Draw.fBodyB, (int)(nameW - 24 * S)).Height + 12 * S);
+                        float tw = w - nameW - pillW - 10 * S, vh = Draw.Measure(o[2], Draw.EmojiF(o[2], Draw.fBody), (int)tw).Height, ah = adv == "" ? 0 : Draw.Measure(adv, Draw.fSmall, (int)tw).Height + 4 * S, rh = Math.Max(Math.Max(30 * S, vh + ah + 12 * S), Draw.Measure(o[1], Draw.fBodyB, (int)(nameW - 24 * S)).Height + 12 * S);
                         if (y > clip.Bottom || y + rh < clip.Top) { if (o.Length > 5 && o[5] != "") { var act0 = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act0); }, o[1] + ": " + o[2]); } y += rh; continue; }
                         // the level is the dot and the value's colour - no tinted band behind the row
                         Draw.LvDot(g, lv == 4 ? 3 : lv, x, y + 9 * S, 10 * S, 10 * S);
-                        g.DrawString(Draw.Plain(o[1]), Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
-                        using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(Draw.Plain(o[2]), Draw.fBody, vb, new RectangleF(x + nameW, y + 5 * S, tw, vh + 4));
+                        g.DrawString(Draw.Plain(o[1]), Draw.EmojiF(o[1], Draw.fBodyB), ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
+                        using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(Draw.Plain(o[2]), Draw.EmojiF(o[2], Draw.fBody), vb, new RectangleF(x + nameW, y + 5 * S, tw, vh + 4));
                         if (adv != "") g.DrawString(adv, Draw.fSmall, sub, new RectangleF(x + nameW, y + 7 * S + vh, tw, ah));
                         if (ev != "") { float px = x + w - pillW + 4 * S; Evidence.Pill(g, ev, px, y + 6 * S, tbAt); Hint(tbCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(ev)); }
                         if (o.Length > 5 && o[5] != "") { var act = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act); }, o[1] + ": " + o[2]); }

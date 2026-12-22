@@ -5154,6 +5154,7 @@ Busy, but holding. Maybe don't open another big app just yet.	مشغول لكن�
 This PC is busy but keeping up. Wait before you open another big app.	هذا الجهاز مشغول لكنه يعمل. انتظر قبل فتح تطبيق كبير آخر.
 Network's a bit sleepy; your PC is fine.	الشبكة ناعسة قليلًا؛ حاسوبك بخير.
 The network is a little slow or losing replies. Your PC looks fine.	الشبكة بطيئة قليلًا أو تفقد بعض الردود. يبدو جهازك سليمًا.
+The network is a little slow or losing replies.	الشبكة بطيئة قليلًا أو تفقد بعض الردود.
 All quiet. Nothing to fix - go get coffee.	كل شيء هادئ. لا شيء لإصلاحه - اذهب لتناول القهوة.
 All quiet.	كل شيء هادئ.
 Back to normal.	عاد كل شيء إلى طبيعته.
@@ -8930,6 +8931,7 @@ this PC wasn't connected to any network	لم يكن هذا الكمبيوتر م
 the router gave this PC no address	لم يعطِ الراوتر هذا الكمبيوتر عنوانًا
 your router wasn't answering, and neither was anything past it	لم يكن الراوتر يرد، ولا أي شيء بعده
 nothing online answered - the router, the modem or your provider	لم يرد شيء على الإنترنت - الراوتر أو المودم أو مزوّد الإنترنت
+nothing past your router answered	لم يرد شيء بعد الراوتر
 nothing past your router answered while the VPN was on	لم يرد شيء بعد الراوتر أثناء تشغيل VPN
 nothing online connected - a firewall, the modem or your provider	لم يتصل شيء بالإنترنت - جدار حماية أو المودم أو مزوّد الإنترنت
 this network wants you to sign in first	تطلب هذه الشبكة تسجيل الدخول أولًا
@@ -8954,3 +8956,4 @@ Your router answers normally, so it's past it: the VPN, the line or your provide
 Your router answers normally, so it's past it: the line, your provider or beyond.	الراوتر يرد بشكل طبيعي، فالسبب بعده: الخط أو مزوّد الإنترنت أو ما بعده.
 check the cable or the Wi-Fi, then tell whoever runs this network	تحقق من الكابل أو Wi-Fi، ثم أبلغ من يدير هذه الشبكة
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	المحسوب: قوائم Run ومجلدات بدء التشغيل وتطبيقات Microsoft Store.
+Making the key from the code - slow on purpose, so nobody can guess it...	جارٍ إنشاء المفتاح من الرمز - بطيء عمدًا حتى لا يستطيع أحد تخمينه...

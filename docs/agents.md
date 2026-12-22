@@ -142,7 +142,7 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `capabilities` | first contact: what can be asked and whether it may be | `tool` | instant |
 | `what_happened` | yesterday, last night, or around a time: incidents, changes, busiest programs and agents in one call | `when` `hours` | seconds |
 | `status` | is something wrong this minute | none | instant |
-| `pc_report` | is this PC healthy | none | 10-30 s |
+| `pc_report` | is this PC healthy | none | 10-60 s, 60 at most |
 | `recent_events` | the last hours, newest first | `hours` `limit` `skip` | instant |
 | `my_internet` | who this PC talks to now | none | instant |
 | `history_day` | one day's raw list | `date` `limit` `skip` | instant |
@@ -190,14 +190,14 @@ By the level it needs; each level includes the ones before it. An input with * i
 
 | Ask | When it helps | Inputs | Time |
 | --- | --- | --- | --- |
-| `whats_wrong` | the internet is slow or down now | none | 10-30 s |
-| `where_is_the_break` | which hop fails first: PC, router, provider, names, sites | none | 10-30 s |
-| `check_destination` | one site or server fails and others work | `target*` | up to 60 s |
+| `whats_wrong` | the internet is slow or down now | none | 10-30 s, 60 at most |
+| `where_is_the_break` | which hop fails first: PC, router, provider, names, sites | none | 10-30 s, 60 at most |
+| `check_destination` | one site or server fails and others work | `target*` | 60 s at most |
 | `flow_run` | run a saved recording now. Changes: runs one of the person's flows (its checks measure; the run's results are kept in /data/flow-output) | `flow*` | up to minutes |
 | `flow_propose` | get proof the next time it happens. Changes: saves a new flow in /data/flows, off until the person turns it on | `name` `script` `when` `ready` | instant |
 | `mark_timeline` | write down what you just did. Changes: adds a note to AdeeboMeter's timeline (marked as from an assistant) | `text*` | instant |
 | `note_incident` | leave findings for the next agent. Changes: adds a note to an incident in AdeeboMeter's history (marked as from an assistant) | `id*` `text*` | instant |
-| `diagnose` | why is it slow now: games, PC, internet, calls, AI | `family*` | 15-120 s |
+| `diagnose` | why is it slow now: games, PC, internet, calls, AI | `family*` | 15-120 s, 120 at most |
 | `run_check` | one specific check (ping, MTR, DNS, TLS, Wi-Fi, disk) | `id*` `inputs` | seconds to 6 min |
 
 **Act 3 questions**

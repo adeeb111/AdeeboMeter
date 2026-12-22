@@ -5154,6 +5154,7 @@ Busy, but holding. Maybe don't open another big app just yet.	Ocupado, pero agua
 This PC is busy but keeping up. Wait before you open another big app.	Este PC está ocupado, pero aguanta. Espera antes de abrir otra app pesada.
 Network's a bit sleepy; your PC is fine.	La red está algo dormida; tu PC está bien.
 The network is a little slow or losing replies. Your PC looks fine.	La red va un poco lenta o pierde respuestas. Tu PC parece estar bien.
+The network is a little slow or losing replies.	La red va un poco lenta o pierde respuestas.
 All quiet. Nothing to fix - go get coffee.	Todo tranquilo. Nada que arreglar: ve a por un café.
 All quiet.	Todo tranquilo.
 Back to normal.	Todo vuelve a la normalidad.
@@ -8930,6 +8931,7 @@ this PC wasn't connected to any network	este PC no estaba conectado a ninguna re
 the router gave this PC no address	el router no dio dirección a este PC
 your router wasn't answering, and neither was anything past it	tu router no respondía, y nada más allá tampoco
 nothing online answered - the router, the modem or your provider	nada respondía en internet: el router, el módem o tu proveedor
+nothing past your router answered	nada respondía más allá de tu router
 nothing past your router answered while the VPN was on	nada respondía más allá de tu router con la VPN activa
 nothing online connected - a firewall, the modem or your provider	nada se conectaba a internet: un cortafuegos, el módem o tu proveedor
 this network wants you to sign in first	esta red pide que inicies sesión primero
@@ -8954,3 +8956,4 @@ Your router answers normally, so it's past it: the VPN, the line or your provide
 Your router answers normally, so it's past it: the line, your provider or beyond.	Tu router responde con normalidad, así que está más allá: la línea, tu proveedor o más lejos.
 check the cable or the Wi-Fi, then tell whoever runs this network	revisa el cable o el Wi-Fi y luego avisa a quien gestiona esta red
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	Se cuentan: las listas Run, las carpetas de Inicio y las aplicaciones de Microsoft Store.
+Making the key from the code - slow on purpose, so nobody can guess it...	Creando la clave a partir del código: lento a propósito, para que nadie pueda adivinarla...

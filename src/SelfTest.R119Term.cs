@@ -108,6 +108,19 @@ namespace AdeeboMeter
                 finally { if (fv != null) fv.Dispose(); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
+            T("r119 term: can I start: an overloaded PC is said with every kind of work, and never high without readings", () =>
+            {
+                var bad = new List<string>();
+                foreach (var w in new[] { "coding_agent", "local_model", "build", "tests", "download", "heavy" })
+                {
+                    Func<double, double, Dictionary<string, object>> f = (cpu, ram) => AgentDoor.Decide(w, 2, 1, new AgentDoor.In { Cpu = cpu, RamFree = ram, RamTotal = 32, VramFree = 12, Disk = 200, Net = 20, Loss = 0, Cores = 8, CpuSamples = 10 });
+                    var full = f(100, 16); if ((string)full["caveat"] == "" || !true.Equals(full["pc_overloaded"]) || (string)full["confidence"] == "high" || (string)full["verdict"] == "ready" && !((string)((List<object>)full["why"])[0]).Contains("overloaded")) bad.Add(w + " at 100%: " + Json.Write(full));
+                    if ((string)f(20, 1)["caveat"] == "") bad.Add(w + " with 1 GB free"); var ok = f(20, 16); if ((string)ok["verdict"] != "ready" || (string)ok["caveat"] != "" || (string)ok["confidence"] != "high") bad.Add(w + " on a free PC: " + Json.Write(ok));
+                    var none = f(double.NaN, 16); if ((string)none["caveat"] == "" || (string)none["confidence"] == "high" || none["pc_overloaded"] != null) bad.Add(w + " with no reading: " + Json.Write(none));
+                }
+                var r = new Flows.Rec { Output = "text" }; r.Steps.Add(new Flows.Step { State = 4 }); if (Flows.Found(r) != "nothing to run") bad.Add("only skipped steps: " + Flows.Found(r)); r.Steps.Add(new Flows.Step { State = 0 }); if (Flows.Found(r) != "all fine") bad.Add("one ran: " + Flows.Found(r));
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
         }
     }
 }

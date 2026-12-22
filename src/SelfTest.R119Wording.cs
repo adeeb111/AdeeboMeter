@@ -32,6 +32,17 @@ namespace AdeeboMeter
                 finally { L.Use(was); }
                 end(bad);
             });
+            T("r119 wording: History shows the kept network line as router, old lines too", () =>
+            {
+                string was = L.Code; L.Use("en");
+                try
+                {
+                    string a = FullView.EventShown("On Wi-Fi, gateway 10.0.0.1"), b = FullView.EventShown("On Ethernet (Dock), router 10.0.0.1, VPN up"), c = "Your router got slow: 90 ms", d = "On your PC: something else, gateway x";
+                    if (a != "Connected by Wi-Fi, router 10.0.0.1" || b != "Connected by Ethernet (Dock), router 10.0.0.1 · VPN on") throw new InvalidOperationException(a + " | " + b);
+                    if (FullView.EventShown(c) != c || FullView.EventShown(d) != d) throw new InvalidOperationException("another line was changed: " + FullView.EventShown(c) + " | " + FullView.EventShown(d));
+                }
+                finally { L.Use(was); }
+            });
         }
     }
 }

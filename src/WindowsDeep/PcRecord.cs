@@ -39,7 +39,7 @@ namespace AdeeboMeter
             p.Busy = pv.TryGetValue("idle", out v) && !double.IsNaN(v) ? Math.Max(0, Math.Min(100, 100 - v)) : double.NaN;
             if (pv.TryGetValue("dbytes", out v) && !double.IsNaN(v)) p.DiskMBs = v / 1048576;
             double cm, lim; if (pv.TryGetValue("commit", out cm) && pv.TryGetValue("limit", out lim) && lim > 0 && !double.IsNaN(cm)) p.Commit = 100 * cm / lim;
-            p.Lost = freshNet && double.IsNaN(m.NetPing.Last) && m.NetPing.Values(60).Length > 0; lastNetAt = nat;
+            p.Lost = freshNet && double.IsNaN(m.NetPing.Last) && m.NetPing.Values(60).Length > 0 && !m.OtherAnswers(); lastNetAt = nat;
             lock (m.L) { var top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle" && a.Name != "_Total" && !a.NoCpu).OrderByDescending(a => a.Cpu).FirstOrDefault(); if (top != null) { p.TopCpu = top.Name; p.TopCpuPct = top.Cpu; } }
             p.TopIo = PcHealth.TopIo();
             p.Limit = pv.TryGetValue("plimit", out v) ? v : double.NaN;
@@ -101,7 +101,7 @@ namespace AdeeboMeter
             double diskS = Share(pts, p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), diskBusy), heldS = Share(pts, p => !double.IsNaN(HeldTo(p)) && p.Cpu > 50), dpcS = Share(pts, p => p.Dpc > Limits.DriverRed);
             // PC-004: the internet and the router are judged each against its own readings
             int inetN = pts.Count(p => !double.IsNaN(p.Net) || p.Lost), gwN = pts.Count(p => !double.IsNaN(p.Gw)), lost = pts.Count(p => p.Lost);
-            double inetS = inetN == 0 ? 0 : (double)pts.Count(p => p.Lost || p.Net > 150) / inetN, gwS = gwN == 0 ? 0 : (double)pts.Count(p => p.Gw > 50) / gwN;
+            double inetS = inetN == 0 ? 0 : (double)pts.Count(p => p.Lost && lost >= Situation.LossAfter || p.Net > 150) / inetN, gwS = gwN == 0 ? 0 : (double)pts.Count(p => p.Gw > 50) / gwN;
             double gwMid = Ring.Middle(pts.Select(p => p.Gw).ToArray()), netMid = Ring.Middle(pts.Select(p => p.Net).ToArray()); if (netMid < gwMid * 0.8) gwS = 0;   /* 22 Dec: traffic passes faster than the router answers its own ping - the router isn't slow */
             if (sit != null && (sit.Has(Situation.Kind.OneAddress) || sit.Has(Situation.Kind.Proxy))) { inetS = 0; if (netMid > 150 || double.IsNaN(netMid)) inetN = sit.Has(Situation.Kind.Proxy) ? 0 : inetN; }   /* only the measuring address, or everything goes through a proxy */
             var nf = sit == null ? null : sit.Found.FirstOrDefault(f => f.Lv > 0 && f.P != Situation.Part.Pc && f.K != Situation.Kind.WifiLow);
@@ -133,8 +133,9 @@ namespace AdeeboMeter
             {
                 c.Cause = best.Item2; c.Culprit = best.Item3; c.Fix = best.Item4; c.Lv = best.Item1 >= 0.5 ? 2 : 1;
                 c.Who = netBad ? "both" : "pc";
+                if (nf != null && (Situation.IsDead(nf.K) || nf.K == Situation.Kind.SignIn || nf.K == Situation.Kind.NamesDown) && NetFix(nf) != "") c.Fix = NetFix(nf);   /* nothing opens until this is right: the network's step first */
                 // PC-001: an unmeasured internet isn't cleared
-                string nw = NetWords(nf); c.Text = when + (netBad ? L.T("both this PC and the internet.") : netKnown ? L.T("this PC, not the internet.") : L.T("this PC.")) + " " + Up(c.Cause) + (c.Culprit != "" ? " - " + string.Format(L.T("mostly {0}"), c.Culprit) : "") + ". " + (netBad ? nw != "" ? Up(nw) + "." : string.Format(L.T("The internet was slow too ({0})."), netNow) : Up(netNow) + ".") + " " + string.Format(L.T("Try: {0}."), c.Fix);
+                string nw = NetWords(nf); if (nw == "" && nf != null && Situation.IsDead(nf.K)) nw = L.T("nothing past your router answered"); c.Text = when + (netBad ? L.T("both this PC and the internet.") : netKnown ? L.T("this PC, not the internet.") : L.T("this PC.")) + " " + Up(c.Cause) + (c.Culprit != "" ? " - " + string.Format(L.T("mostly {0}"), c.Culprit) : "") + ". " + (netBad ? nw != "" ? Up(nw) + "." : string.Format(L.T("The internet was slow too ({0})."), netNow) : Up(netNow) + ".") + " " + string.Format(L.T("Try: {0}."), c.Fix);
             }
             else if (netBad)
             {

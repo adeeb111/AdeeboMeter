@@ -177,7 +177,7 @@ namespace AdeeboMeter
         internal static string CrashAdvice(string app, List<string[]> mods)
         {
             const string plain = "Update the app; if it keeps happening, repair or reinstall it.";
-            var top = mods.GroupBy(m => m[0], StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 3 && !g.Key.Equals(app, StringComparison.OrdinalIgnoreCase)).OrderByDescending(g => g.Count()).FirstOrDefault(); if (top == null) return plain;
+            var top = mods.GroupBy(m => m[0], StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 3 && !g.Key.Equals("unknown", StringComparison.OrdinalIgnoreCase) && !g.Key.Equals(app, StringComparison.OrdinalIgnoreCase)).OrderByDescending(g => g.Count()).FirstOrDefault(); if (top == null) return plain;
             string path = top.Select(m => m[1] ?? "").FirstOrDefault(p => p != "") ?? "", n = top.Key + " was the file in " + top.Count() + " of these crashes";
             if (path.IndexOf("\\DriverStore\\", StringComparison.OrdinalIgnoreCase) >= 0) return n + " - it belongs to a device driver: update that driver from the maker's site.";
             if (path == "" || WindowsFile(path)) return plain;   /* no path: whose file it is isn't known */

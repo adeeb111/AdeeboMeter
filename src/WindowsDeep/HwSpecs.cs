@@ -116,8 +116,7 @@ namespace AdeeboMeter
                 vids.Remove(m); var l = m.Item3; g.LinkGen = l[0]; g.LinkWidth = l[1]; g.MaxGen = l[2]; g.MaxWidth = l[3];
             }
             ReadNic(s);
-            s.Boot = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount & int.MaxValue);
-            try { s.Boot = DateTime.Now - TimeSpan.FromMilliseconds(GetTickCount64()); } catch (EntryPointNotFoundException) { }
+            s.Boot = DateTime.Now - TimeSpan.FromMilliseconds(Native.UpMs());
             s.RestartPending = KeyThere(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") || KeyThere(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
             s.Startup.AddRange(StartupApps());
             s.Power = PowerPlan();
@@ -304,7 +303,6 @@ namespace AdeeboMeter
         [StructLayout(LayoutKind.Sequential)] struct PowerStatusRaw { public byte AcLine, BatteryFlag, BatteryPercent, SaverOn; public int LifeTime, FullLifeTime; }
         [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool GetSystemPowerStatus(out PowerStatusRaw p);
         internal static bool BatterySaver() { PowerStatusRaw p; try { return GetSystemPowerStatus(out p) && p.SaverOn == 1; } catch (EntryPointNotFoundException) { return false; } }
-        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
         [StructLayout(LayoutKind.Sequential)] struct MemStatus { public uint Length, Load; public ulong Total, Avail, TotalPage, AvailPage, TotalVirtual, AvailVirtual, AvailExt; }
         [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool GlobalMemoryStatusEx(ref MemStatus m);
 

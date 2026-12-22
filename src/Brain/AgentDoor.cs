@@ -169,10 +169,15 @@ namespace AdeeboMeter
             }
             // 21 Dec: "high" was said for a download with the line never measured, and on one CPU reading
             bool thin = x.CpuSamples < Trust.Medium || (work == "download" || work == "coding_agent") && (double.IsNaN(x.Loss) || double.IsNaN(x.Net)) || (work == "build" || work == "heavy" || work == "download") && double.IsNaN(x.Disk);
+            // 22 Dec: "ready" for a download on a PC at 100% - right for the line, but the work crawls and slows the person down: always said
+            bool cpuFull = !double.IsNaN(x.Cpu) && x.Cpu > 85, ramFull = !double.IsNaN(x.RamFree) && !double.IsNaN(x.RamTotal) && x.RamTotal > 0 && x.RamFree / x.RamTotal < 0.07; string caveat = "";
+            if (cpuFull || ramFull) caveat = "this PC is overloaded now (" + string.Join(", ", new[] { cpuFull ? "processor " + Math.Round(x.Cpu) + "% busy" : "", ramFull ? x.RamFree.ToString("0.0", CultureInfo.InvariantCulture) + " GB of memory free" : "" }.Where(z => z != "")) + "): " + (work == "download" ? "a download can start, but saving, checking and unpacking it will be slow and its speed isn't the line's" : work == "local_model" ? "a model loads slowly and any part not on the graphics card answers slowly" : work == "coding_agent" ? "an agent's commands will run slowly and can run out of time" : "it will take much longer than usual, and timings taken now mean little");
+            else if (double.IsNaN(x.Cpu) || double.IsNaN(x.RamFree)) caveat = (double.IsNaN(x.Cpu) ? "the processor" : "memory") + " wasn't read, so whether this PC is overloaded isn't known";
+            if (caveat != "") { if (verdict == "ready") why.Insert(0, "nothing stops it, but " + caveat); recheck = Math.Max(recheck, 60); }
             if (why.Count == 0) why.Add("nothing in the way right now" + (thin ? " in what was measured" : ""));
-            var d = new Dictionary<string, object> { { "work", work }, { "verdict", verdict }, { "why", why }, { "recheck_seconds", (double)recheck },
+            var d = new Dictionary<string, object> { { "work", work }, { "verdict", verdict }, { "caveat", caveat }, { "pc_overloaded", cpuFull || ramFull ? (object)true : double.IsNaN(x.Cpu) || double.IsNaN(x.RamFree) ? null : (object)false }, { "why", why }, { "recheck_seconds", (double)recheck },
                 { "measured", new Dictionary<string, object> { { "cpu_pct", R(x.Cpu, 0) }, { "cores", (double)x.Cores }, { "memory_free_gb", R(x.RamFree, 1) }, { "memory_total_gb", R(x.RamTotal, 1) }, { "gpu_memory_free_gb", R(x.VramFree, 1) }, { "disk_free_gb", R(x.Disk, 1) }, { "internet_ms", R(x.Net, 0) }, { "internet_lost_pct", R(x.Loss, 1) }, { "agents_running", (double)x.Agents }, { "user", x.States } } },
-                { "confidence", verdict == "unknown" ? "low" : verdict == "ready" && why.Count == 1 && !thin ? "high" : thin ? "low" : "medium" }, { "note", "Rules on the numbers above, not a prediction; an empty number wasn't measured. Ask again after recheck_seconds when it says wait or unknown." } };
+                { "confidence", verdict == "unknown" ? "low" : verdict == "ready" && caveat == "" && why.Count == 1 && !thin ? "high" : thin ? "low" : "medium" }, { "note", "Rules on the numbers above, not a prediction; an empty number wasn't measured. Ask again after recheck_seconds when it says wait or unknown." } };
             if (!double.IsNaN(reduceTo)) d["workers"] = reduceTo;
             return d;
         }

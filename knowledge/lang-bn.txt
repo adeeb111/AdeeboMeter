@@ -5154,6 +5154,7 @@ Busy, but holding. Maybe don't open another big app just yet.	ব্যস্ত
 This PC is busy but keeping up. Wait before you open another big app.	এই পিসি ব্যস্ত, তবে সামলে নিচ্ছে। আরেকটি বড় অ্যাপ খোলার আগে একটু অপেক্ষা করুন।
 Network's a bit sleepy; your PC is fine.	নেটওয়ার্ক একটু ঘুমঘুম; আপনার পিসি ঠিক আছে।
 The network is a little slow or losing replies. Your PC looks fine.	নেটওয়ার্ক একটু ধীর, বা কিছু উত্তর হারাচ্ছে। আপনার পিসি ঠিক আছে মনে হচ্ছে।
+The network is a little slow or losing replies.	নেটওয়ার্ক একটু ধীর, বা কিছু উত্তর হারাচ্ছে।
 All quiet. Nothing to fix - go get coffee.	সব শান্ত। ঠিক করার কিছু নেই - এক কাপ কফি খেয়ে আসুন।
 All quiet.	সব শান্ত।
 Back to normal.	আবার স্বাভাবিক।
@@ -8930,6 +8931,7 @@ this PC wasn't connected to any network	এই পিসি কোনো নে�
 the router gave this PC no address	রাউটার এই পিসিকে ঠিকানা দেয়নি
 your router wasn't answering, and neither was anything past it	আপনার রাউটার উত্তর দিচ্ছিল না, তার পরের কিছুও না
 nothing online answered - the router, the modem or your provider	অনলাইনে কিছুই উত্তর দেয়নি - রাউটার, মডেম বা সেবাদাতা
+nothing past your router answered	রাউটারের পরের কিছুই উত্তর দেয়নি
 nothing past your router answered while the VPN was on	VPN চালু থাকার সময় রাউটারের পরের কিছুই উত্তর দেয়নি
 nothing online connected - a firewall, the modem or your provider	অনলাইনে কিছুই সংযোগ হয়নি - ফায়ারওয়াল, মডেম বা সেবাদাতা
 this network wants you to sign in first	এই নেটওয়ার্ক আগে সাইন ইন চায়
@@ -8954,3 +8956,4 @@ Your router answers normally, so it's past it: the VPN, the line or your provide
 Your router answers normally, so it's past it: the line, your provider or beyond.	আপনার রাউটার স্বাভাবিকভাবে উত্তর দিচ্ছে, তাই সমস্যা তার পরে: লাইন, সেবাদাতা বা আরও দূরে।
 check the cable or the Wi-Fi, then tell whoever runs this network	তার বা Wi-Fi দেখুন, তারপর যিনি এই নেটওয়ার্ক চালান তাঁকে জানান
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	গণনায় আছে: Run তালিকা, স্টার্টআপ ফোল্ডার ও Microsoft Store অ্যাপ।
+Making the key from the code - slow on purpose, so nobody can guess it...	কোড থেকে কী তৈরি হচ্ছে - ইচ্ছে করেই ধীর, যাতে কেউ অনুমান করতে না পারে...

@@ -430,7 +430,7 @@ namespace AdeeboMeter
         }
         internal void OtherForTest(double ms) { lock (L) { Other.Add(ms); otherAt = Clock.Mono; } }
         internal void LookTwice() { bool wrong = LooksWrong(); if (wrong) SecondLook(); if (SignInSeen == 1 || UnconfirmedNow || wrong && !NetIcmpEver) SignLook(); }
-        bool OtherAnswers() { lock (L) return (Clock.Mono - otherAt).TotalSeconds <= 3 * Math.Max(NetSecNow, 5) + 10 && !double.IsNaN(Other.Last); }
+        internal bool OtherAnswers() { lock (L) return (Clock.Mono - otherAt).TotalSeconds <= 3 * Math.Max(NetSecNow, 5) + 10 && !double.IsNaN(Other.Last); }
         internal void SecondLook(bool now = false)
         {
             string tgt; bool dead; double age = (Clock.Mono - otherAt).TotalSeconds;

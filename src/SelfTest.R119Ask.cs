@@ -66,6 +66,11 @@ namespace AdeeboMeter
                 }
                 finally { Cfg.AskOn = ask; L.Use(was); }
             });
+            T("r119: time since Windows started, also after 25 days", () =>
+            {
+                double up = Native.UpMs(), low = (uint)Environment.TickCount;
+                if (up <= 0 || Math.Abs(up % 4294967296.0 - low) > 5000) throw new Exception("up " + up + " ms, the short count " + low);
+            });
             T("r119: every question that takes an input says so to an assistant", () =>
             {
                 var bad = new List<string>();

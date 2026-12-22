@@ -3874,6 +3874,7 @@ Busy, but holding. Maybe don't open another big app just yet.	Occupé, mais ça 
 This PC is busy but keeping up. Wait before you open another big app.	Ce PC est chargé, mais il suit. Attendez avant d'ouvrir une autre grosse application.
 Network's a bit sleepy; your PC is fine.	Le réseau est un peu endormi ; votre PC va bien.
 The network is a little slow or losing replies. Your PC looks fine.	Le réseau est un peu lent ou perd des réponses. Votre PC semble aller bien.
+The network is a little slow or losing replies.	Le réseau est un peu lent ou perd des réponses.
 All quiet. Nothing to fix - go get coffee.	Tout est calme. Rien à réparer - allez prendre un café.
 All quiet.	Tout est calme.
 Back to normal.	Retour à la normale.
@@ -8942,6 +8943,7 @@ this PC wasn't connected to any network	ce PC n'était connecté à aucun résea
 the router gave this PC no address	le routeur n'a pas donné d'adresse à ce PC
 your router wasn't answering, and neither was anything past it	votre routeur ne répondait pas, et rien au-delà non plus
 nothing online answered - the router, the modem or your provider	rien ne répondait en ligne - le routeur, le modem ou votre fournisseur
+nothing past your router answered	rien ne répondait au-delà de votre routeur
 nothing past your router answered while the VPN was on	rien ne répondait au-delà de votre routeur avec le VPN actif
 nothing online connected - a firewall, the modem or your provider	rien ne se connectait en ligne - un pare-feu, le modem ou votre fournisseur
 this network wants you to sign in first	ce réseau veut que vous vous connectiez d'abord
@@ -8966,3 +8968,4 @@ Your router answers normally, so it's past it: the VPN, the line or your provide
 Your router answers normally, so it's past it: the line, your provider or beyond.	Votre routeur répond normalement, donc c'est au-delà : la ligne, votre fournisseur ou plus loin.
 check the cable or the Wi-Fi, then tell whoever runs this network	vérifiez le câble ou le Wi-Fi, puis prévenez la personne qui gère ce réseau
 Counted: the Run lists, the Startup folders and Microsoft Store apps.	Comptés : les listes Run, les dossiers Démarrage et les applis du Microsoft Store.
+Making the key from the code - slow on purpose, so nobody can guess it...	Création de la clé à partir du code - lente exprès, pour que personne ne puisse la deviner...
