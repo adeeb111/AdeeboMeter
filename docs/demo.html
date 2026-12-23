@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-look="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AdeeboMeter, the app demo</title>
+<meta name="description" content="Try AdeeboMeter in your browser: the full Windows app on a simulated PC, with every page and tool. Nothing on your device is scanned.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://adeebometer.com/demo.html">
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/demo.html"><link rel="alternate" hreflang="x-default" href="https://adeebometer.com/demo.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="author" content="Adeeb Khan"><meta name="theme-color" content="#1155E0">
+<meta property="og:type" content="website"><meta property="og:site_name" content="AdeeboMeter"><meta property="og:url" content="https://adeebometer.com/demo.html">
+<meta property="og:title" content="AdeeboMeter, the app demo"><meta property="og:description" content="The full Windows app on a simulated PC, in your browser."><meta property="og:image" content="https://adeebometer.com/img/demo.png">
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/demo.css">
+</head>
+<body>
+<h1 hidden>AdeeboMeter, the app demo</h1>
+<div class="site"><a class="home" id="home" href="/">Back to website</a><p id="note">Simulated PC. Nothing on your device is scanned.</p><a class="get" id="get" href="/#get">Download</a></div>
+<main class="desk">
+ <svg class="wall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#5B8DE8" stroke-width="2" opacity=".4"><path d="M-40 760C300 560 520 820 860 620s520-60 800-260M-40 830C320 640 560 880 900 690s500-40 760-220M-40 690C280 480 480 760 820 550s540-80 840-300"/></svg>
+ <button type="button" class="dicon" data-app><img src="/img/logo.svg" alt=""><span id="dn">AdeeboMeter</span></button>
+ <div class="wid big" id="wid" hidden></div>
+ <div class="say" id="say" role="status" hidden></div>
+ <section class="win" id="win" aria-label="AdeeboMeter" hidden></section>
+ <div class="bar"><button type="button" id="task" data-app aria-label="AdeeboMeter"><img src="/img/logo.svg" alt=""></button><div class="tray"><button type="button" id="tray" data-app aria-label="AdeeboMeter"><img src="/img/logo.svg" alt=""></button><span class="ck num" id="ck"></span></div></div>
+</main>
+<noscript><p style="padding:24px;color:#fff">The demo needs JavaScript. <a href="/">Back to the website</a></p></noscript>
+<script src="/demo.js"></script>
+</body>
+</html>

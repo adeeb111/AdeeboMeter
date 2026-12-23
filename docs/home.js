@@ -22,7 +22,6 @@
     document.head.appendChild(s);
   }
   sim.addEventListener("click", function (e) { var b = e.target.closest(".idle [data-m]"); if (b) start(+b.getAttribute("data-m")); });
-  document.getElementById("try").addEventListener("click", function () { start(0); if (innerWidth <= 920) sim.scrollIntoView({ block: "start" }); });
 
   // the download button always points at the newest release (falls back to the link built into the page)
   try {
