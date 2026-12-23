@@ -1,0 +1,68 @@
+# english, then fr es ar bn zh, tabs between: the app demo's own texts (tools/demo_data.py)
+Your router answers, but the internet beyond it doesn't.	Votre routeur répond, mais pas Internet au-delà.	Tu router responde, pero internet más allá no.	جهاز التوجيه يستجيب، لكن الإنترنت بعده لا يستجيب.	আপনার রাউটার সাড়া দিচ্ছে, কিন্তু তার পরের ইন্টারনেট দিচ্ছে না।	路由器有响应，但它之后的互联网没有。
+Tap what you see	Touchez ce que vous voyez	Toca lo que ves	انقر على ما تراه	যা দেখছেন তাতে চাপ দিন	点选你遇到的情况
+{0} tools	{0} outils	{0} herramientas	{0} أداة	{0}টি টুল	{0} 个工具
+Nothing found	Aucun résultat	Sin resultados	لا نتائج	কিছু পাওয়া যায়নি	没有找到
+Made-up data - nothing is sent.	Données inventées : rien n'est envoyé.	Datos inventados: no se envía nada.	بيانات مختلقة، ولا يُرسل شيء.	বানানো তথ্য, কিছুই পাঠানো হয় না।	虚构数据，不会发送任何内容。
+Every week	Chaque semaine	Cada semana	كل أسبوع	প্রতি সপ্তাহে	每周
+Nothing is broken right now.	Rien n'est en panne en ce moment.	Ahora mismo no hay nada roto.	لا يوجد عطل الآن.	এখন কোথাও সমস্যা নেই।	目前一切正常。
+Yesterday at {0} it broke after your router. See it in Replay.	Hier à {0}, la coupure était après votre routeur. Voyez-la dans la relecture.	Ayer a las {0} se cortó después de tu router. Míralo en la repetición.	أمس عند {0} انقطع الاتصال بعد جهاز التوجيه. شاهده في الإعادة.	গতকাল {0}-এ রাউটারের পরে সংযোগ কেটে গিয়েছিল। রিপ্লেতে দেখুন।	昨天 {0} 在路由器之后断开。可在回放中查看。
+Route	Route	Ruta	المسار	রুট	路由
+Path MTU	MTU du chemin	MTU de la ruta	MTU للمسار	পথের MTU	路径 MTU
+The site answers. Nothing on the way is broken.	Le site répond. Rien n'est en panne sur le chemin.	El sitio responde. No hay nada roto en el camino.	الموقع يستجيب. لا عطل في الطريق.	সাইটটি সাড়া দিচ্ছে। পথে কোনো সমস্যা নেই।	网站有响应，途中没有故障。
+The way to {0}	Le chemin vers {0}	El camino a {0}	الطريق إلى {0}	{0} পর্যন্ত পথ	到 {0} 的路径
+How long each step takes	Durée de chaque étape	Cuánto tarda cada paso	مدة كل خطوة	প্রতি ধাপে কত সময় লাগে	每一步的耗时
+first reply	première réponse	primera respuesta	أول رد	প্রথম উত্তর	首次响应
+Look deeper	Aller plus loin	Mirar más a fondo	نظرة أعمق	আরও গভীরে দেখুন	深入查看
+Can I close it?	Puis-je le fermer ?	¿Puedo cerrarlo?	هل يمكنني إغلاقه؟	এটি বন্ধ করা যাবে?	可以关闭吗？
+Yes. Save your work first.	Oui. Enregistrez d'abord votre travail.	Sí. Guarda antes tu trabajo.	نعم. احفظ عملك أولاً.	হ্যাঁ। আগে কাজ সেভ করুন।	可以。请先保存工作。
+It restarts by itself.	Il redémarre tout seul.	Se reinicia solo.	يعيد التشغيل من تلقاء نفسه.	এটি নিজে থেকেই আবার চালু হয়।	它会自动重新启动。
+Don't close it. Windows needs it - closing it can sign you out or crash the PC.	Ne le fermez pas. Windows en a besoin : cela peut fermer votre session ou planter le PC.	No lo cierres. Windows lo necesita: podría cerrar tu sesión o bloquear el PC.	لا تغلقه. يحتاجه Windows، وقد يؤدي إغلاقه إلى تسجيل خروجك أو تعطل الجهاز.	বন্ধ করবেন না। Windows-এর এটি দরকার; বন্ধ করলে সাইন-আউট বা পিসি ক্র্যাশ হতে পারে।	不要关闭。Windows 需要它，关闭可能导致注销或死机。
+On this PC	Sur ce PC	En este PC	على هذا الجهاز	এই পিসিতে	在这台电脑上
+Program file	Fichier du programme	Archivo del programa	ملف البرنامج	প্রোগ্রাম ফাইল	程序文件
+Publisher	Éditeur	Editor	الناشر	প্রকাশক	发布者
+Your Wi-Fi is strong.	Votre Wi-Fi est fort.	Tu Wi-Fi es fuerte.	شبكة Wi-Fi لديك قوية.	আপনার ওয়াই-ফাই শক্তিশালী।	你的 Wi-Fi 信号很强。
+Link to your router	Lien vers votre routeur	Enlace con tu router	الاتصال بجهاز التوجيه	রাউটারের সঙ্গে সংযোগ	与路由器的连接
+Addresses	Adresses	Direcciones	العناوين	ঠিকানা	地址
+Not used for 60 days	Pas utilisées depuis 60 jours	Sin usar en 60 días	غير مستخدمة منذ 60 يومًا	৬০ দিন ব্যবহার হয়নি	60 天未使用
+Online	En ligne	En línea	على الإنترنت	অনলাইন	联网
+Last 7 days	7 derniers jours	Últimos 7 días	آخر 7 أيام	গত ৭ দিন	最近 7 天
+Used	Utilisation	Uso	الاستخدام	ব্যবহার	使用情况
+Signed by	Signé par	Firmado por	موقّع من	স্বাক্ষরকারী	签名者
+never	jamais	nunca	أبدًا	কখনও না	从未
+34 checks · nothing was changed · each fix opens the Windows screen where you change it.	34 vérifications · rien n'a été modifié · chaque correction ouvre l'écran Windows concerné.	34 comprobaciones · no se cambió nada · cada arreglo abre la pantalla de Windows donde se cambia.	34 فحصًا · لم يتغير شيء · كل إصلاح يفتح شاشة Windows المناسبة.	৩৪টি পরীক্ষা · কিছু বদলানো হয়নি · প্রতিটি সমাধান Windows-এর সঠিক পাতা খোলে।	34 项检查 · 未做任何更改 · 每项修复会打开对应的 Windows 设置。
+Draw your network, see the path a packet takes, then break one thing and watch where it fails. A drawing opens in its own window; everything stays on your PC.	Dessinez votre réseau, suivez un paquet, puis cassez un élément et voyez où ça échoue. Tout reste sur votre PC.	Dibuja tu red, sigue un paquete, rompe algo y mira dónde falla. Todo se queda en tu PC.	ارسم شبكتك وتابع مسار الحزمة، ثم عطّل شيئًا وشاهد أين يفشل. يبقى كل شيء على جهازك.	নেটওয়ার্ক আঁকুন, প্যাকেটের পথ দেখুন, তারপর একটি জিনিস ভেঙে দেখুন কোথায় থামে। সব আপনার পিসিতেই থাকে।	画出你的网络，跟踪数据包，再弄断一处看看停在哪里。一切都留在你的电脑上。
+Click a line to cut it.	Cliquez sur une ligne pour la couper.	Haz clic en una línea para cortarla.	انقر على خط لقطعه.	কাটতে একটি লাইনে ক্লিক করুন।	点击一条线将其切断。
+Send a packet	Envoyer un paquet	Enviar un paquete	إرسال حزمة	প্যাকেট পাঠান	发送数据包
+Repair it	Réparer	Reparar	إصلاحه	ঠিক করুন	修复
+It arrived.	Il est arrivé.	Ha llegado.	وصلت الحزمة.	পৌঁছে গেছে।	已送达。
+It stops after {0}.	Il s'arrête après {0}.	Se detiene después de {0}.	تتوقف بعد {0}.	{0}-এর পরে থেমে যায়।	停在 {0} 之后。
+The bedroom is weak: move the router, or add a mesh point near the door.	La chambre capte mal : déplacez le routeur ou ajoutez un point mesh près de la porte.	El dormitorio tiene poca señal: mueve el router o añade un punto mesh cerca de la puerta.	إشارة غرفة النوم ضعيفة: انقل جهاز التوجيه أو أضف نقطة mesh قرب الباب.	শোবার ঘরে সিগন্যাল দুর্বল: রাউটার সরান, বা দরজার কাছে একটি মেশ পয়েন্ট বসান।	卧室信号较弱：移动路由器，或在门边加一个 Mesh 节点。
+Live scores	Scores en direct	Marcadores en vivo	النتائج المباشرة	লাইভ স্কোর	实时比分
+made-up teams	équipes inventées	equipos inventados	فرق مختلقة	বানানো দল	虚构球队
+clock	horloge	reloj	الساعة	ঘড়ি	时钟
+Lost	Perdu	Perdido	المفقود	হারিয়েছে	丢失
+Snow	Neige	Nieve	ثلج	তুষার	雪
+The internet went quiet	Internet s'est tu	Internet dejó de responder	توقف الإنترنت عن الاستجابة	ইন্টারনেট সাড়া দেওয়া বন্ধ করেছে	互联网停止响应
+The internet is back	Internet est de retour	Internet ha vuelto	عاد الإنترنت	ইন্টারনেট ফিরে এসেছে	互联网已恢复
+Windows started	Windows a démarré	Windows se inició	بدأ تشغيل Windows	Windows চালু হয়েছে	Windows 已启动
+Everything on this PC and network in the last 7 days	Tout ce qui s'est passé sur ce PC et ce réseau en 7 jours	Todo lo ocurrido en este PC y su red en 7 días	كل ما حدث على هذا الجهاز وشبكته خلال 7 أيام	গত ৭ দিনে এই পিসি ও নেটওয়ার্কে যা ঘটেছে	最近 7 天这台电脑和网络上的一切
+When were there problems?	Quand y a-t-il eu des problèmes ?	¿Cuándo hubo problemas?	متى حدثت المشكلات؟	কখন সমস্যা হয়েছিল?	什么时候出过问题？
+Data usage and what's normal · counted on this PC, never sent	Données utilisées · comptées sur ce PC, jamais envoyées	Uso de datos · contado en este PC, nunca enviado	استخدام البيانات · يُحسب على هذا الجهاز ولا يُرسل أبدًا	ডেটা ব্যবহার · এই পিসিতেই গোনা, কখনও পাঠানো হয় না	数据用量 · 在这台电脑上统计，从不发送
+Your provider was slow. Your Wi-Fi was fine.	Votre fournisseur était lent. Votre Wi-Fi allait bien.	Tu proveedor iba lento. Tu Wi-Fi estaba bien.	كان مزود الخدمة بطيئًا. وكانت شبكة Wi-Fi سليمة.	আপনার প্রোভাইডার ধীর ছিল। ওয়াই-ফাই ঠিক ছিল।	是运营商慢，你的 Wi-Fi 没问题。
+Nothing looked wrong.	Rien d'anormal.	Todo parecía normal.	لم يظهر أي خلل.	কোনো সমস্যা দেখা যায়নি।	没有发现异常。
+Lost replies	Réponses perdues	Respuestas perdidas	الردود المفقودة	হারানো উত্তর	丢失的响应
+Wi-Fi signal	Signal Wi-Fi	Señal Wi-Fi	إشارة Wi-Fi	ওয়াই-ফাই সিগন্যাল	Wi-Fi 信号
+Who started whom	Qui a lancé qui	Quién inició a quién	من شغّل من	কে কাকে চালু করেছে	谁启动了谁
+See the phone app	Voir l'appli mobile	Ver la app del móvil	عرض تطبيق الهاتف	ফোনের অ্যাপ দেখুন	查看手机应用
+Checks that need both	Vérifications qui demandent les deux	Comprobaciones que necesitan ambos	فحوصات تحتاج إلى الاثنين	যে পরীক্ষায় দুটোই লাগে	需要两者配合的检查
+Watch the internet	Surveiller Internet	Vigilar internet	مراقبة الإنترنت	ইন্টারনেটে নজর রাখুন	监测互联网
+Colours	Couleurs	Colores	الألوان	রং	颜色
+AdeeboMeter, the app demo	AdeeboMeter, la démo de l'appli	AdeeboMeter, demo de la app	AdeeboMeter، عرض التطبيق	AdeeboMeter, অ্যাপের ডেমো	AdeeboMeter 应用演示
+Back to website	Retour au site	Volver al sitio web	العودة إلى الموقع	ওয়েবসাইটে ফিরে যান	返回网站
+Simulated PC. Nothing on your device is scanned.	PC simulé. Rien n'est analysé sur votre appareil.	PC simulado. No se analiza nada de tu dispositivo.	جهاز محاكى. لا يُفحص أي شيء على جهازك.	কৃত্রিম পিসি। আপনার ডিভাইসের কিছুই স্ক্যান হয় না।	模拟电脑，不会扫描你的设备。
+Minimise	Réduire	Minimizar	تصغير	ছোট করুন	最小化
+Maximise	Agrandir	Maximizar	تكبير	বড় করুন	最大化
+Light or dark	Clair ou sombre	Claro u oscuro	فاتح أو داكن	হালকা বা গাঢ়	浅色或深色
+The corner widget lets your clicks through. Open the app from its icon by the clock.	Le widget laisse passer vos clics. Ouvrez l'appli par son icône près de l'horloge.	El widget deja pasar tus clics. Abre la app desde su icono junto al reloj.	الأداة المصغّرة تمرّر نقراتك. افتح التطبيق من أيقونته بجانب الساعة.	কোণার উইজেট ক্লিক আটকায় না। ঘড়ির পাশের আইকন থেকে অ্যাপ খুলুন।	角落小组件不拦截点击。请从时钟旁的图标打开应用。
+The demo didn't load. Check your connection and try again.	La démo ne s’est pas chargée. Vérifiez votre connexion et réessayez.	La demo no se cargó. Comprueba tu conexión e inténtalo de nuevo.	لم يُحمَّل العرض التجريبي. تحقق من اتصالك وحاول مجددًا.	ডেমো লোড হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।	演示未能加载，请检查网络后重试。

@@ -20,6 +20,7 @@ AdeeboMeter runs on the person's PC. There is no web API and no remote MCP serve
 - [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.9)
 - [Guides](https://adeebometer.com/blog/)
 - [Learn](https://adeebometer.com/learn/)
+- [App demo: the full Windows app on a simulated PC](https://adeebometer.com/demo.html)
 - [Network lab playground](https://adeebometer.com/lab.html)
 - [Terminal playground](https://adeebometer.com/shell.html)
 - [File encryption](https://adeebometer.com/files.html)
