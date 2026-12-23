@@ -71,7 +71,7 @@ extra.extend(["/img/tile-isp.webp", "/img/tile-lab.webp"])  # the home page tile
 extra.extend(["/hall-of-fame.json", "/img/poster.png", "/media/tour-poster.jpg", "/img/app/icon-512.png", "/img/app/maskable-512.png",
               "/vendor/jsqr/jsQR.js", "/vendor/tesseract/tesseract.min.js", "/vendor/tesseract/worker.min.js"])   # hunters17: what pages load but the offline copy missed (tesseract's big language and engine files stay online-only)
 extra.extend(["/home.css", "/home-foot.css", "/try.js"])  # the short home page and its demo (22 Dec)
-extra.extend(["/wifi-scan.js", "/wifi-scan.css"])  # the Wi-Fi room scanner (23 Dec)
+extra.extend(["/wifi-scan.js", "/wifi-scan.css", "/wifi-ar.js"])  # the Wi-Fi room scanner (23 Dec)
 extra.append("/blog-articles.css")
 extra.append("/blog-index.css")
 extra.append("/check.html")  # lab L-4: the home page's "check" tile works offline too (the translated ones are kept below)

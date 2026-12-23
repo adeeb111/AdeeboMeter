@@ -1,5 +1,18 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["es"] = {
+ "Measure with the camera": "Medir con la cámara",
+ "Mark this corner": "Marcar esta esquina",
+ "Use this size": "Usar este tamaño",
+ "Aim at a corner of the room, where the walls meet the floor.": "Apunta a una esquina de la habitación, donde las paredes tocan el suelo.",
+ "Follow one wall to the next corner.": "Sigue una pared hasta la siguiente esquina.",
+ "Follow the next wall to its corner.": "Sigue la siguiente pared hasta su esquina.",
+ "Check the size, then use it.": "Comprueba el tamaño y úsalo.",
+ "Point at the floor and move the phone slowly.": "Apunta al suelo y mueve el móvil despacio.",
+ "The camera couldn't start. You can still drag the rooms.": "La cámara no se inició. Aún puedes arrastrar las habitaciones.",
+ "The camera wasn't allowed. You can still drag the rooms.": "No se permitió la cámara. Aún puedes arrastrar las habitaciones.",
+ "Measured. Drag the room to its place.": "Medida. Arrastra la habitación a su lugar.",
+ "That size doesn't fit here. Make some space and try again.": "Ese tamaño no cabe aquí. Haz sitio e inténtalo otra vez.",
+ "The camera only measures distances. This page never gets the picture.": "La cámara solo mide distancias. Esta página nunca recibe la imagen.",
  "Living room": "Sala",
  "Bedroom": "Dormitorio",
  "Kitchen": "Cocina",

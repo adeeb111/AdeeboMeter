@@ -1,5 +1,18 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["bn"] = {
+ "Measure with the camera": "ক্যামেরা দিয়ে মাপুন",
+ "Mark this corner": "এই কোণ চিহ্নিত করুন",
+ "Use this size": "এই মাপ ব্যবহার করুন",
+ "Aim at a corner of the room, where the walls meet the floor.": "ঘরের একটি কোণে তাক করুন, যেখানে দেয়াল মেঝেতে মিশেছে।",
+ "Follow one wall to the next corner.": "একটি দেয়াল ধরে পরের কোণে যান।",
+ "Follow the next wall to its corner.": "পরের দেয়াল ধরে তার কোণে যান।",
+ "Check the size, then use it.": "মাপ দেখে নিন, তারপর ব্যবহার করুন।",
+ "Point at the floor and move the phone slowly.": "মেঝের দিকে তাক করে ফোন ধীরে নাড়ান।",
+ "The camera couldn't start. You can still drag the rooms.": "ক্যামেরা চালু হয়নি। তবু ঘরগুলো টেনে মেলাতে পারবেন।",
+ "The camera wasn't allowed. You can still drag the rooms.": "ক্যামেরার অনুমতি দেওয়া হয়নি। তবু ঘরগুলো টেনে মেলাতে পারবেন।",
+ "Measured. Drag the room to its place.": "মাপা হয়েছে। ঘরটি টেনে তার জায়গায় রাখুন।",
+ "That size doesn't fit here. Make some space and try again.": "এই মাপ এখানে আঁটছে না। জায়গা করে আবার চেষ্টা করুন।",
+ "The camera only measures distances. This page never gets the picture.": "ক্যামেরা শুধু দূরত্ব মাপে। ছবি কখনও এই পেজে আসে না।",
  "Living room": "বসার ঘর",
  "Bedroom": "শোবার ঘর",
  "Kitchen": "রান্নাঘর",

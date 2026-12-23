@@ -194,7 +194,7 @@
     put("ws-say", advice()); $("ws-say").classList.toggle("bad", !!err);
     $("ws-ex").setAttribute("aria-pressed", H.mine ? "false" : "true"); $("ws-my").setAttribute("aria-pressed", H.mine ? "true" : "false");
     $("ws-go").disabled = !!sweep || !!busy; $("ws-back").hidden = same(H.at, H.home) || !!sweep; $("ws-here").hidden = !H.mine || same(H.at, H.home) || !!sweep; $("ws-edit").hidden = !H.mine || edit || !!sweep;
-    if (edit) { var r = H.rooms[sel]; $("ws-ed").hidden = false; if (document.activeElement !== $("ws-name")) $("ws-name").value = r ? t(r.n) : ""; put("ws-w", r ? r.w.toFixed(1) + " m" : ""); put("ws-d", r ? r.d.toFixed(1) + " m" : ""); $("ws-del").disabled = H.rooms.length < 2; $("ws-add").disabled = H.rooms.length > 9; } else { $("ws-ed").hidden = true; list(); }
+    if (edit) { camera(); var r = H.rooms[sel]; $("ws-ed").hidden = false; if (document.activeElement !== $("ws-name")) $("ws-name").value = r ? t(r.n) : ""; put("ws-w", r ? r.w.toFixed(1) + " m" : ""); put("ws-d", r ? r.d.toFixed(1) + " m" : ""); $("ws-del").disabled = H.rooms.length < 2; $("ws-add").disabled = H.rooms.length > 9; } else { $("ws-ed").hidden = true; list(); }
     cv.setAttribute("aria-label", edit ? t("Your rooms from above. Arrow keys move the chosen room.") : f("Home map. Router in {room}. Arrow keys move it.", { room: where(H.at) }) + " " + $("ws-weak").textContent);
   }
 
@@ -248,6 +248,18 @@
     var r = H.rooms[sel]; v = v.trim().slice(0, 24); if (!r || !v || v === t(r.n) || v === "@" || v === "__proto__") return; if (H.rooms.some(function (q) { return q !== r && t(q.n).toLowerCase() === v.toLowerCase(); })) { note = "Two rooms can't have the same name."; show(); return; }
     [H.tests, H.was].forEach(function (m) { if (m[r.n]) { m[v] = m[r.n]; delete m[r.n]; } }); r.n = v; note = ""; show();
   }
+  /* the camera (wifi-ar.js), only where the browser has augmented reality: fetched when the drawing opens, ready before the tap */
+  var ar = 0;
+  function camera() {
+    if (ar || !navigator.xr || !navigator.xr.isSessionSupported) return; ar = 1;
+    navigator.xr.isSessionSupported("immersive-ar").then(function (yes) { if (!yes) return; var s = document.createElement("script"); s.src = "/wifi-ar.js"; s.onload = function () { $("ws-cam").hidden = !window.AmWifiAr; }; s.onerror = function () { ar = 0; }; document.head.appendChild(s); }, function () {});
+  }
+  function sized(w, d) {   /* the measured size goes to the nearest place it fits */
+    var r = H.rooms[sel], best = null, x, y; w = Math.max(1.5, Math.min(BW, half(w))); d = Math.max(1.5, Math.min(BD, half(d)));
+    for (y = 0; y <= BD - d; y += 0.5) for (x = 0; x <= BW - w; x += 0.5) if (free({ x: x, y: y, w: w, d: d }, sel)) { var k = Math.abs(x - r.x) + Math.abs(y - r.y); if (!best || k < best[0]) best = [k, x, y]; }
+    if (!best) { note = "That size doesn't fit here. Make some space and try again."; show(); return; }
+    r.x = best[1]; r.y = best[2]; r.w = w; r.d = d; changed(); note = "Measured. Drag the room to its place."; show();
+  }
   function done() { rename($("ws-name").value); edit = false; note = err = ""; if (inRoom(H.home.x, H.home.y) < 0) { var r = H.rooms[0]; H.home = { x: r.x + 0.5, y: r.y + 0.5 }; H.tests = Object.create(null); H.was = Object.create(null); } H.at = { x: H.home.x, y: H.home.y }; build(); save(); show(); }
 
   /* ---- hands: mouse, finger, pen, keys */
@@ -283,6 +295,7 @@
   on("ws-ex", function () { if (busy || !H.mine) return; if (edit) done(); halt(); H = EX; build(); show(); });
   on("ws-my", function () { if (busy || H.mine) return; halt(); note = err = ""; if (MY) H = MY; else { H = MY = fresh("small", true); edit = true; sel = 0; } build(); show(); });
   on("ws-edit", function () { if (busy) return; edit = true; sel = 0; note = err = ""; H.at = { x: H.home.x, y: H.home.y }; H.best = false; show(); });
+  on("ws-ar", function () { if (window.AmWifiAr) window.AmWifiAr(t, function (w, d) { if (w) sized(w, d); else { err = d; show(); } }); });
   on("ws-done", done); on("ws-add", add);
   on("ws-del", function () { if (H.rooms.length < 2) return; var r = H.rooms.splice(sel, 1)[0]; delete H.tests[r.n]; delete H.was[r.n]; sel = 0; $("ws-name").blur(); changed(); });
   [["ws-w-", "w", -1], ["ws-w+", "w", 1], ["ws-d-", "d", -1], ["ws-d+", "d", 1]].forEach(function (b) { on(b[0], function () { var r = H.rooms[sel], w = r.w + (b[1] === "w" ? b[2] / 2 : 0), d = r.d + (b[1] === "d" ? b[2] / 2 : 0); if (w < 1.5 || d < 1.5) return; if (!move(r.x, r.y, w, d) && !move(b[1] === "w" ? r.x - 0.5 : r.x, b[1] === "d" ? r.y - 0.5 : r.y, w, d)) { note = "Something is in the way. Move the next room first."; show(); note = ""; } }); });

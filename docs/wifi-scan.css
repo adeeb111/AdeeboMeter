@@ -45,3 +45,13 @@
 main .grid{margin-top:48px}
 .inapp .ws-head{padding:16px 0}.inapp main{padding-bottom:32px}
 @media (max-width:760px){.ws-main{grid-template-columns:minmax(0,1fr);gap:12px}.ws-acts button{flex:1 1 auto}.ws-head p{font-size:17px}}
+/* over the camera picture while a room is measured (wifi-ar.js) */
+.ws-ar{position:fixed;inset:0;z-index:99;color:#fff;font-size:18px;text-align:center;overflow:hidden}
+.ws-ar .say{position:absolute;left:16px;right:16px;top:calc(24px + env(safe-area-inset-top));margin:0;padding:12px 16px;border-radius:var(--r-md);background:rgba(17,19,22,.86);font-weight:600;line-height:1.4}
+.ws-ar strong{position:absolute;left:0;right:0;top:calc(50% + 40px);font:700 40px/1 "Barlow SC","Barlow",sans-serif;text-shadow:0 1px 6px #000;direction:ltr}
+.ws-ar .aim{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border:3px solid #fff;border-radius:50%;opacity:.5}.ws-ar .aim.on{border-color:#5EF2B0;opacity:1}
+.ws-ar .aim::after{content:"";position:absolute;inset:16px;border-radius:50%;background:currentColor}
+.ws-ar .pin{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#1155E0;border:3px solid #fff}
+.ws-ar .bar{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ws-ar button{flex:1 1 140px;font:inherit;font-weight:600;min-height:52px;border-radius:var(--r-md);border:0;background:rgba(17,19,22,.86);color:#fff;padding:0 16px}
+.ws-ar button.go{background:#1155E0;flex-basis:100%}.ws-ar button:disabled{opacity:.55}.ws-ar [hidden]{display:none}

@@ -1,5 +1,18 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["zh"] = {
+ "Measure with the camera": "用相机测量",
+ "Mark this corner": "标记此墙角",
+ "Use this size": "使用此尺寸",
+ "Aim at a corner of the room, where the walls meet the floor.": "对准房间的一个墙角，即墙与地面相接处。",
+ "Follow one wall to the next corner.": "沿着一面墙移到下一个墙角。",
+ "Follow the next wall to its corner.": "沿着下一面墙移到它的墙角。",
+ "Check the size, then use it.": "确认尺寸后使用。",
+ "Point at the floor and move the phone slowly.": "对准地面，缓慢移动手机。",
+ "The camera couldn't start. You can still drag the rooms.": "相机无法启动。您仍可拖动房间。",
+ "The camera wasn't allowed. You can still drag the rooms.": "未允许使用相机。您仍可拖动房间。",
+ "Measured. Drag the room to its place.": "已测量。把房间拖到相应位置。",
+ "That size doesn't fit here. Make some space and try again.": "此处放不下这个尺寸。请腾出空间再试。",
+ "The camera only measures distances. This page never gets the picture.": "相机仅用于测量距离，本页面不会获得画面。",
  "Living room": "客厅",
  "Bedroom": "卧室",
  "Kitchen": "厨房",
