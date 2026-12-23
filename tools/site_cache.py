@@ -19,6 +19,42 @@ _all = json.loads(_raw[_raw.index("{"):_raw.rindex("}") + 1])
 _split = {}
 for _code, _table in _all.items():
     _split[_code] = "/* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */\n(window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})[" + json.dumps(_code) + "] = " + json.dumps(_table, ensure_ascii=False, indent=1) + ";\n"
+# 22 Dec (Adeeb: the site light and fast): a translated page carries its own words, so it loads only the ones its scripts can say -
+# /locale/<code>-page.js (-games.js: with the quiz questions too). A word counts when it stands in a script those pages load, in a data-i18n
+# mark, or still in English on the page. The phone app loads the whole list.
+import html as _html
+def _plain(s):
+    s = re.sub(r"""(["'])\s*\+\s*\1""", "", s)
+    s = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), s)
+    return s.replace("\\'", "'").replace('\\"', '"').replace("\\/", "/").replace("&#39;", "'").replace("&amp;", "&")
+def _page_words(code, table):
+    scripts, marks, paths = set(), set(), set()
+    for f in (DOCS / code).rglob("*.html"):
+        if f.name == "app.html": continue
+        t = f.read_text(encoding="utf-8")
+        for tag, body in re.findall(r"<script\b([^>]*)>(.*?)</script>", t, re.S):
+            m = re.search(r'src="(/[^"?]+)', tag)
+            if m: paths.add(m[1])
+            elif "ld+json" not in tag: scripts.add(body)
+        t = re.sub(r"<(script|style)\b.*?</\1>", "", t, flags=re.S)
+        for a, v in re.findall(r'\s(data-i18n(?:-title|-label)?|placeholder|aria-label|alt|title)="([^"]*)"', t): marks.add(_html.unescape(v).strip())
+        for v in re.findall(r">([^<>]+)<", t):
+            v = _html.unescape(v).strip(); marks.add(v)
+            m = re.match(r"^(?:← )?(.+?)(?: →| \| Learn \| AdeeboMeter)?$", v)
+            if m: marks.add(m[1])
+    seen, todo = set(), list(paths) + [m for s in scripts for m in re.findall(r"""["'](/[\w./-]+\.js)["'?]""", s)]
+    while todo:   # also the scripts a script loads later (home.js -> try.js)
+        p = todo.pop()
+        if p in seen or p.startswith(("/locale", "/vendor/", "/demo")) or p in ("/world-data.js", "/sw.js") or not (DOCS / p[1:]).exists(): continue
+        seen.add(p); s = (DOCS / p[1:]).read_text(encoding="utf-8"); scripts.add(s); todo += re.findall(r"""["'](/[\w./-]+\.js)["'?]""", s)
+    scripts.add((DOCS / "locale.js").read_text(encoding="utf-8")); scripts.add((DOCS / "locale-surfaces.js").read_text(encoding="utf-8"))
+    text = "\n".join(_plain(s) for s in scripts)
+    quiz = _plain((DOCS / "kb/learn1.json").read_text(encoding="utf-8"))
+    small = {k: v for k, v in table.items() if k in marks or k in text}
+    return {"-page": small, "-games": {k: v for k, v in table.items() if k in small or k in quiz}}
+for _code, _table in list(_all.items()):
+    for _kind, _words in _page_words(_code, _table).items():
+        _split[_code + _kind] = "/* written by tools/site_cache.py: the words a translated page's scripts can say - don't edit */\n(window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})[" + json.dumps(_code) + "] = " + json.dumps(_words, ensure_ascii=False, separators=(",", ":")) + ";\n"
 core = ["/locale-load.js" if p == "/locale-messages.js" else p for p in core]
 import sys
 for _code, _text in _split.items():
@@ -26,7 +62,7 @@ for _code, _text in _split.items():
     if "--check" in sys.argv:
         if not _f.exists() or _f.read_text(encoding="utf-8").replace("\r\n", "\n") != _text: raise SystemExit("docs/locale/" + _code + ".js is stale - run python3 tools/site_cache.py and commit it")
     else: _f.write_text(_text, encoding="utf-8", newline="\n")
-extra.extend("/locale/" + c + ".js" for c in _all)
+extra.extend("/locale/" + c + ".js" for c in _split)
 # the English problem pages that have translations (their translations were kept, they weren't)
 extra.extend("/" + p.name for p in sorted((DOCS / "fr").glob("*.html")) if (DOCS / p.name).exists())
 extra.extend("/" + name for name in ("adeeboshell.html", "adeebolab-guide.html", "shell.html", "get.html", "agents.html"))   # QA site ML-3: the download page too
