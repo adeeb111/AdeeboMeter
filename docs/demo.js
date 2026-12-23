@@ -78,6 +78,7 @@
   }
   function secOf(p) { for (var i = 0; i < SECS.length; i++) if (SECS[i][2].indexOf(p) >= 0) return SECS[i]; return null; }
   var cur = "overview", arg = "", S = {}, timers = [];
+  function has(p) { return Object.prototype.hasOwnProperty.call(P, p); }
   function later(f, ms) { timers.push(setTimeout(f, ms)); }
 
   /* apps on the made-up PC: name, letter, colour, size GB, days since used, data MB, publisher */
@@ -362,7 +363,7 @@
     else if (c === "help") o = 'status  ls  cd  open &lt;page&gt;  df -h  top  ping &lt;host&gt;  clear\n<span class="d1">and every tool by its short name: ' + Object.keys(KIT.t).slice(0, 26).join(" ") + " ... (" + Object.keys(KIT.t).length + ")  ls tools shows them all</span>";
     else if (c === "status") o = '<span class="g1">All quiet.</span> CPU ' + show("cpu") + "% · router " + show("gw") + " ms · internet " + show("net") + " ms · names " + show("dns") + " ms";
     else if (c === "ls") o = /tools/.test(s) ? '<span class="b1">' + Object.keys(KIT.t).join("  ") + "</span>" : /pages/.test(s) ? '<span class="b1">' + pages.join("  ") + "</span>" : '<span class="b1">data/  pages/  tools/</span>';
-    else if (c === "cd" || c === "open") { var p = (a[1] || "").replace(/^.*\//, ""); if (P[p]) return go(p); o = c === "cd" ? "" : '<span class="r1">open: no such page</span>'; }
+    else if (c === "cd" || c === "open") { var p = (a[1] || "").replace(/^.*\//, ""); if (has(p)) return go(p); o = c === "cd" ? "" : '<span class="r1">open: no such page</span>'; }
     else if (c === "df") o = "Drive   Size    Used   Free  Use%\nC:      512G    448G    64G   88%\nD:      2.0T    610G   1.4T   30%";
     else if (c === "top") o = PROC.slice().sort(function (x, y) { return y[3] - x[3]; }).slice(0, 6).map(function (x) { return (x[3].toFixed(1) + "%").padEnd(8) + (x[2] + " MB").padEnd(10) + x[1]; }).join("\n");
     else if (c === "ping") { var h = esc(a[1] || "example.com"); o = [18, 17, 19, 18].map(function (v) { return "Reply from 203.0.113.10 (" + h + "): time=" + v + "ms"; }).join("\n") + '\n<span class="g1">4 sent, 4 received, 0% lost</span>'; }
@@ -405,7 +406,7 @@
   }
   function redraw() { var b = $("#body"), y = b.scrollTop; page(); b.scrollTop = y; }
   function go(to, keep) {
-    var a = to.split(":"); cur = P[a[0]] ? a[0] : "overview"; arg = a[1] || ""; if (cur === "storage") S.disk = undefined;
+    var a = to.split(":"); cur = has(a[0]) ? a[0] : "overview"; arg = a[1] || ""; if (cur === "storage") S.disk = undefined;
     $("#side").classList.remove("open"); show_(true); page(); if (!keep) { var u = "#" + to; if (location.hash !== u) try { history.pushState(null, "", u); } catch (e) { return; } }
   }
   function show_(on) { $("#win").hidden = !on; $("#wid").hidden = on; $("#say").hidden = true; $("#task").classList.toggle("on", on); }
@@ -514,5 +515,5 @@
 
   var want = new URLSearchParams(location.search).get("lang") || store("am-demo-lang") || "en";
   root.dataset.look = store("am-demo-look") === "light" ? "light" : "dark";
-  speak(want, function () { var h = location.hash.slice(1).split(":"); if (P[h[0]]) { cur = h[0]; arg = h[1] || ""; } draw(); show_(true); time(); D.body.classList.add("up"); beat(); });
+  speak(want, function () { var h = location.hash.slice(1).split(":"); if (has(h[0])) { cur = h[0]; arg = h[1] || ""; } draw(); show_(true); time(); D.body.classList.add("up"); beat(); });
 })();
