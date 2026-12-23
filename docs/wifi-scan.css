@@ -1,0 +1,57 @@
+/* the Wi-Fi room scanner (wifi-scanner.html) */
+.ws-head{padding:clamp(24px,4vw,48px) 0 20px}
+.ws-head h1{font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-.02em;margin:0 0 10px;font-weight:700}
+.ws-head p{margin:0;color:var(--sub);font-size:19px;max-width:36em}
+#wscan{background:var(--card);border:1px solid var(--line);border-radius:var(--r-xl);padding:clamp(12px,2vw,24px)}
+.ws-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ws-seg{display:inline-flex;background:var(--soft);border-radius:var(--r-md);padding:3px}
+#wscan button{font:inherit;font-weight:600;min-height:44px;border-radius:var(--r-md);padding:0 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#wscan .ws-seg button{border:0;background:none;color:var(--sub);border-radius:9px}
+#wscan .ws-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+#wscan button.go{background:var(--face);border-color:var(--face);color:#fff}
+#wscan button:disabled{opacity:.5;cursor:default}
+#wscan button:active:not(:disabled){transform:scale(.98)}
+#wscan button[hidden],#wscan [hidden]{display:none}
+.ws-steps{display:flex;gap:18px;list-style:none;margin:0;padding:0;font-size:15px;color:var(--muted)}
+.ws-steps li{display:flex;align-items:center;gap:7px}
+.ws-steps li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line)}
+.ws-steps li[aria-current]{color:var(--ink);font-weight:600}.ws-steps li[aria-current]::before{background:var(--blue)}
+.ws-main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;align-items:center}
+.ws-map{min-width:0}
+#ws-c{display:block;width:100%;height:300px;border-radius:var(--r-lg);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.editing .ws-main{grid-template-columns:minmax(0,1fr)}.editing .ws-side,.editing .ws-steps,.editing .ws-key,.editing .ws-acts,.editing #ws-rooms{display:none}
+.ws-key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--sub);margin-top:8px}
+.ws-key span{display:inline-flex;align-items:center;gap:6px}
+.ws-dot{flex:none;width:11px;height:11px;border-radius:4px;background:var(--line)}.ws-dot.l0{background:var(--ok)}.ws-dot.l1{background:var(--warn)}.ws-dot.l2{background:var(--bad)}
+#ws-gauge{position:relative;max-width:250px;margin:0 auto;text-align:center}
+#ws-gauge svg{display:block;width:100%}
+#ws-dots circle{fill:var(--line)}#ws-gauge[data-lv="0"] .on{fill:var(--ok)}#ws-gauge[data-lv="1"] .on{fill:var(--warn)}#ws-gauge[data-lv="2"] .on{fill:var(--bad)}
+.ws-read{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 34px;line-height:1.25}
+.ws-read small{font-size:14px;color:var(--sub)}
+.ws-read strong{font:700 60px/1 "Barlow SC","Barlow",sans-serif;font-variant-numeric:tabular-nums;margin:4px 0;direction:ltr}.ws-read strong i{font-style:normal;font-size:28px}
+.ws-log{list-style:none;margin:10px auto 0;padding:0;max-width:300px;font-size:15px;color:var(--sub)}
+.ws-log li{padding:4px 0}#ws-l3{color:var(--ink);font-weight:600}
+#ws-say{margin:14px 0 12px;font-size:17px;min-height:1.6em}#ws-say.bad{color:var(--bad)}
+.ws-acts,.ws-ed .r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ws-ed{display:grid;gap:12px}.ws-ed label{font-size:15px;color:var(--sub);display:flex;align-items:center;gap:10px;flex:1 1 220px}
+.ws-ed input{font:inherit;min-height:44px;width:100%;min-width:0;border:1px solid var(--line);border-radius:var(--r-md);background:var(--page);color:var(--ink);padding:0 12px}
+.ws-step{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--sub)}.ws-step output{min-width:52px;text-align:center;color:var(--ink);font-weight:600;direction:ltr}
+#wscan .ws-step button{width:44px;padding:0;font-size:20px}
+#ws-rooms{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 28px}
+#ws-rooms li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+#ws-rooms div{flex:1;min-width:0}#ws-rooms div>*{display:block;overflow-wrap:anywhere;line-height:1.35}#ws-rooms div span{font-size:15px;color:var(--sub)}
+#wscan .ws-b{flex:none;font-size:15px;padding:0 12px}
+.ws-fine{font-size:15px;color:var(--sub);margin:14px 0 0}
+main .grid{margin-top:48px}
+.inapp .ws-head{padding:16px 0}.inapp main{padding-bottom:32px}
+@media (max-width:760px){.ws-main{grid-template-columns:minmax(0,1fr);gap:12px}.ws-acts button{flex:1 1 auto}.ws-head p{font-size:17px}}
+/* over the camera picture while a room is measured (wifi-ar.js) */
+.ws-ar{position:fixed;inset:0;z-index:99;color:#fff;font-size:18px;text-align:center;overflow:hidden}
+.ws-ar .say{position:absolute;left:16px;right:16px;top:calc(24px + env(safe-area-inset-top));margin:0;padding:12px 16px;border-radius:var(--r-md);background:rgba(17,19,22,.86);font-weight:600;line-height:1.4}
+.ws-ar strong{position:absolute;left:0;right:0;top:calc(50% + 40px);font:700 40px/1 "Barlow SC","Barlow",sans-serif;text-shadow:0 1px 6px #000;direction:ltr}
+.ws-ar .aim{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border:3px solid #fff;border-radius:50%;opacity:.5}.ws-ar .aim.on{border-color:#5EF2B0;opacity:1}
+.ws-ar .aim::after{content:"";position:absolute;inset:16px;border-radius:50%;background:currentColor}
+.ws-ar .pin{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#1155E0;border:3px solid #fff}
+.ws-ar .bar{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ws-ar button{flex:1 1 140px;font:inherit;font-weight:600;min-height:52px;border-radius:var(--r-md);border:0;background:rgba(17,19,22,.86);color:#fff;padding:0 16px}
+.ws-ar button.go{background:#1155E0;flex-basis:100%}.ws-ar button:disabled{opacity:.55}.ws-ar [hidden]{display:none}

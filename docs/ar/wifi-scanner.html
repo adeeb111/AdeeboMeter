@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-language-route="/wifi-scanner.html" data-language-variants="en bn fr es ar zh">
+<head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ماسح Wi-Fi: أفضل موضع لجهاز التوجيه</title>
+<meta name="description" content="ارسم منزلك واختبر كل غرفة بهاتفك واعرف أين تضع جهاز التوجيه. مجاني، في المتصفح، بلا حساب.">
+<link rel="canonical" href="https://adeebometer.com/ar/wifi-scanner.html">
+<meta property="og:title" content="ماسح Wi-Fi: أفضل موضع لجهاز التوجيه">
+<meta property="og:description" content="ارسم منزلك واختبر كل غرفة بهاتفك واعرف أين تضع جهاز التوجيه. مجاني، في المتصفح، بلا حساب.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adeebometer.com/ar/wifi-scanner.html">
+<meta property="og:image" content="https://adeebometer.com/img/social/wifi-scanner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/feature.css">
+<link rel="stylesheet" href="/wifi-scan.css">
+<script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script src="/locale-load.js"></script>
+<script src="/locale.js"></script>
+<script src="/locale-surfaces.js"></script>
+<link rel="stylesheet" href="/sitebar.css">
+<meta property="og:locale" content="ar_AR">
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/wifi-scanner.html">
+<link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/wifi-scanner.html">
+<link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/wifi-scanner.html">
+<link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/wifi-scanner.html">
+<link rel="alternate" hreflang="es" href="https://adeebometer.com/es/wifi-scanner.html">
+<link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/wifi-scanner.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/wifi-scanner.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/wifi-scanner.html">
+</head>
+<body class="f-wifi">
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
+<main>
+<header class="ws-head"><h1>أين تضع جهاز التوجيه؟</h1><p>ارسم منزلك وتجوّل فيه بهاتفك، واعرف أين يغطي جهاز التوجيه كل غرفة على أفضل وجه.</p></header>
+<section id="wscan" aria-label="ماسح Wi-Fi">
+  <div class="ws-bar"><div class="ws-seg"><button type="button" id="ws-ex" aria-pressed="true">منزل للتجربة</button><button type="button" id="ws-my" aria-pressed="false">منزلي</button></div>
+    <ol class="ws-steps" id="ws-steps"><li aria-current="step">المشكلة</li><li>البحث</li><li>الحل</li></ol></div>
+  <div class="ws-main">
+    <div class="ws-map"><canvas id="ws-c" tabindex="0" role="application" aria-label="ماسح Wi-Fi"></canvas>
+      <div class="ws-key"><span><i class="ws-dot l0"></i>قوية</span><span><i class="ws-dot l1"></i>مقبولة</span><span><i class="ws-dot l2"></i>ضعيفة</span></div></div>
+    <div class="ws-side"><div id="ws-gauge" data-lv="3"><svg viewBox="0 0 200 175" aria-hidden="true"><g id="ws-dots"></g></svg><div class="ws-read"><small id="ws-top"></small><strong><span id="ws-num">0</span><i>%</i></strong><small id="ws-worst"></small><small id="ws-weak"></small></div></div>
+      <ul class="ws-log"><li id="ws-l1"></li><li id="ws-l2" hidden></li><li id="ws-l3" hidden></li></ul></div>
+  </div>
+  <p id="ws-say" role="status"></p>
+  <div class="ws-acts"><button type="button" class="go" id="ws-go">ابحث عن أفضل موضع</button><button type="button" id="ws-here" hidden>جهازي هنا</button><button type="button" id="ws-back" hidden>العودة إلى موضعه الآن</button><button type="button" id="ws-edit" hidden>تعديل الغرف</button></div>
+  <div class="ws-ed" id="ws-ed" hidden>
+    <div class="r" id="ws-plans"><span>ابدأ من</span><button type="button" data-plan="studio">استوديو</button><button type="button" data-plan="small">غرفة نوم واحدة</button><button type="button" data-plan="flat">غرفتا نوم</button></div>
+    <div class="r"><label><span>اسم الغرفة</span><input id="ws-name" maxlength="24" autocomplete="off"></label>
+      <span class="ws-step">العرض<button type="button" id="ws-w-" aria-label="أضيق">−</button><output id="ws-w"></output><button type="button" id="ws-w+" aria-label="أعرض">+</button></span>
+      <span class="ws-step">الطول<button type="button" id="ws-d-" aria-label="أقصر">−</button><output id="ws-d"></output><button type="button" id="ws-d+" aria-label="أطول">+</button></span></div>
+    <div class="r"><button type="button" class="go" id="ws-done">تم</button><button type="button" id="ws-add">أضف غرفة</button><button type="button" id="ws-del">احذف هذه الغرفة</button></div>
+    <div class="r" id="ws-cam" hidden><button type="button" id="ws-ar">القياس بالكاميرا</button><span class="ws-step">الكاميرا تقيس المسافات فقط. لا تصل الصورة إلى هذه الصفحة أبدًا.</span></div>
+  </div>
+  <ul id="ws-rooms"></ul>
+  <p class="ws-fine">تقدير من المسافة والجدران. يُنزّل كل اختبار حتى 12 ميغابايت من Cloudflare. تبقى غرفك في هذا المتصفح.</p>
+</section>
+<div class="grid">
+  <div class="card"><h2>ارسمه في دقيقة</h2><p>ابدأ من مخطط جاهز ثم اسحب الغرف حتى تتطابق. لا حاجة إلى مقاسات دقيقة.</p></div>
+  <div class="card"><h2>تجوّل فيه مرة</h2><p>اختبر بجانب جهاز التوجيه ثم في كل غرفة. السرعة المفقودة تبيّن كم تحجب جدرانك.</p></div>
+  <div class="card"><h2>انقله وتأكد</h2><p>ضع جهاز التوجيه في الموضع الجديد وتجوّل مجددًا. تعرض كل غرفة قبل وبعد.</p></div>
+  <div class="card"><h2>ما لا يراه</h2><p>لا يستطيع المتصفح قراءة أشرطة الإشارة. قد تخفي باقة بطيئة غرفة ضعيفة، ولا يُحسب المعدن والمرايا وشبكات Wi-Fi المجاورة.</p></div>
+</div>
+<div class="others"><p>أيضاً: <a href="/ar/streaming.html">AdeeboMeter للبث</a> · <a href="/ar/trading.html">AdeeboMeter للتداول</a> · <a href="/ar/privacy.html">الخصوصية</a></p>
+<p>AdeeboMeter لـ Windows · لا حساب، لا سحابة، لا تتبّع للاستخدام · يعمل دون صلاحيات مسؤول</p></div>
+</main>
+<script src="/wifi-scan.js"></script>
+</body>
+</html>

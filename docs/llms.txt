@@ -22,6 +22,7 @@ AdeeboMeter runs on the person's PC. There is no web API and no remote MCP serve
 - [Guides](https://adeebometer.com/blog/)
 - [Learn](https://adeebometer.com/learn/)
 - [App demo: the full Windows app on a simulated PC](https://adeebometer.com/demo.html)
+- [Wi-Fi scanner: draw a home, test each room, find the best router spot](https://adeebometer.com/wifi-scanner.html)
 - [Network lab playground](https://adeebometer.com/lab.html)
 - [Terminal playground](https://adeebometer.com/shell.html)
 - [File encryption](https://adeebometer.com/files.html)
