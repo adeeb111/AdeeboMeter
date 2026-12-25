@@ -1,7 +1,7 @@
 # AdeeboMeter - notes for Claude Code
 
 A Windows network and PC monitor (C# WinForms, .NET Framework 4.8, custom GDI+ painting) plus its website (`docs/`,
-GitHub Pages) and phone page. Owner: Adeeb Khan. Work on branch **dev-1.1.9** (work list: `PLAN-1.1.9.md`); `main` is the live website and release
+GitHub Pages) and phone page. Owner: Adeeb Khan. Work on branch **dev-2.0** (started 25 Dec 2026 from dev-1.1.9; its work list: `PLAN-1.1.9.md`); `main` is the live website and release
 source (1.1.8 is released, 6 Dec 2026). Old plans are in git: `git show v1.1.8:PLAN-1.1.8.md`.
 
 ## Build and test
@@ -42,7 +42,7 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 
 ## How to work
 1. Do what he asked, all of it, in one go. When he says build, fix, finish or push, that is the go - don't ask again.
-2. Build once and test once, at the end. Then commit and push to dev-1.1.9. GitHub builds and self-tests every push on Windows.
+2. Build once and test once, at the end. Then commit and push to dev-2.0. GitHub builds and self-tests every push on Windows.
 3. A test fails because of your change: fix it and run it again. It failed before your change, or it's timing or memory noise:
    say so in one line and move on.
 4. Say what changed, in short plain words, with a small diagram when something new was built. Stop there.
