@@ -52,9 +52,34 @@ namespace AdeeboMeter
         static string Answers(Tool t) { var te = Explain.Term("tb." + t.Id); return te != null && !string.IsNullOrEmpty(te.Tag) ? te.Tag : ""; }
         static string ToolName(Tool t) { return t.Id == "snmp" ? L.T("SNMP - switches & routers") : L.T(t.Title); }
 
+        // 25 Dec (Adeeb: "calculator ... the same consistency"): Calculators (and Reports) from the side bar - the Toolbox's own cards, one for each
+        // subject with everything in it by name, each card put where the column is shortest. The everyday subjects come first
+        static readonly string[][] OwnGroups = { new[] { "STREAMING & HOME MATHS", "Home and streaming", "house" }, new[] { "MONEY & MARKETS MATHS", "Money", "chart" }, new[] { "GAMING MATHS", "Gaming", "game" }, new[] { "NETWORK MATHS", "Networks", "lab" }, new[] { "WIRELESS MATHS", "Wi-Fi and mobile", "wifi" }, new[] { "SERVERS & IT MATHS", "Servers and IT", "server" }, new[] { "VOICE & TDM MATHS", "Voice", "phone" }, new[] { "COMMODITY MATHS", "Oil, food and metals", "traffic" } };
+        void PaintOwn(Graphics g, float x, float y, float w)
+        {
+            idxTiles.Clear(); var all = ToolsOf(tbQ); float gap = 14 * S; int cols = w > 860 * S ? 3 : w > 560 * S ? 2 : 1; float cw = (w - gap * (cols - 1)) / cols, end = y; var at = new float[cols]; for (int i = 0; i < cols; i++) at[i] = y + 6 * S;
+            using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                foreach (var grp in all.GroupBy(t => t.Group).OrderBy(z => { int k = Array.FindIndex(OwnGroups, o => o[0] == z.Key); return k < 0 ? 99 : k; }))
+                {
+                    var known = OwnGroups.FirstOrDefault(o => o[0] == grp.Key); string name = known != null ? L.T(known[1]) : GroupName(grp.Key); int col = Array.IndexOf(at, at.Min()); float ch = 50 * S + grp.Count() * 34 * S + 12 * S; var r = new RectangleF(x + col * (cw + gap), at[col], cw, ch); at[col] = r.Bottom + gap; bool off = Kit.Off(g, r);
+                    if (!off)
+                    {
+                        Theme.Fill(g, r, 18 * S, Theme.Card); if (Theme.HighContrast) Theme.Stroke(g, r, 18 * S, Theme.Line, 1); SayIcon(g, known != null ? known[2] : QIcon(tbQ), new RectangleF(r.X + 18 * S, r.Y + 16 * S, 20 * S, 20 * S), Theme.BlueText);
+                        g.DrawString(name, Draw.fHead, ink, new RectangleF(r.X + 48 * S, r.Y + 26 * S - Draw.fHead.GetHeight(g) / 2, r.Width - 60 * S, Draw.fHead.GetHeight(g) + 2), one);
+                    }
+                    float iy = r.Y + 48 * S;
+                    foreach (var t in grp)
+                    {
+                        var rr = new RectangleF(r.X + 8 * S, iy, r.Width - 16 * S, 34 * S); iy += 34 * S; string id = t.Id, nm = ToolName(t); idxTiles.Add(new KeyValuePair<RectangleF, string>(rr, id)); ActNamed(tbCanvas, rr, delegate { OpenFromIndex(id); }, nm); if (off) continue;
+                        bool hot = id == idxHot; if (hot) Theme.Fill(g, rr, 9 * S, Theme.Soft); g.DrawString(nm, Draw.fBody, hot ? ink : sub, new RectangleF(rr.X + 40 * S, rr.Y + (rr.Height - Draw.fBody.GetHeight(g)) / 2, rr.Width - 48 * S, Draw.fBody.GetHeight(g) + 2), one);
+                    }
+                }
+            foreach (var a in at) end = Math.Max(end, a); Need(tbCanvas, end + 10 * S);
+        }
         void PaintIndex(Graphics g, float x, float y, float w)
         {
             bool own = navOwn != "" && tbQ == navOwn && tbFilter == "";   /* Calculators / Reports from the bar: their own page, no chips */
+            if (own && SideLook) { PaintOwn(g, x, y, w); return; }
             bool rail = w > 860 * S && !own; float rw = rail ? 250 * S : 0, cx = x + (rail ? rw + 24 * S : 0), cw = w - (rail ? rw + 24 * S : 0);
             float top = y + 6 * S; railEnd = 0;
             // ---- the questions: a rail, or a chip row on a narrow window

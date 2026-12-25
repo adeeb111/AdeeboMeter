@@ -42,11 +42,11 @@ namespace AdeeboMeter
         // ---------------------------------------------------------------- where it sits: the Terminal's tab, or Toolbox › My checks
         void ShellTabs(Panel page, Control term)
         {
-            var top = new Panel { Dock = DockStyle.Top, Height = Sc(48), BackColor = ShBg, Padding = new Padding(Sc(12), Sc(8), Sc(12), Sc(4)) };
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = ShBg, WrapContents = false };
-            shTabTerm = new PillButton(L.T("Terminal"), PillButton.K.Chip) { Selected = true }; shTabFlow = new PillButton(L.T("Flow"), PillButton.K.Chip);
+            var top = new Panel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(5), Sc(12), 0) };   /* the tab row of every other section */
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Theme.Page, WrapContents = false };
+            shTabTerm = new PillButton(L.T("Terminal"), PillButton.K.Tab) { Selected = true, Margin = new Padding(0, 0, Sc(4), 0) }; shTabFlow = new PillButton(L.T("Flow"), PillButton.K.Tab);
             bar.Controls.Add(shTabTerm); bar.Controls.Add(shTabFlow); top.Controls.Add(bar);
-            termPanel = new Panel { Dock = DockStyle.Fill, BackColor = ShBg }; page.Controls.Remove(term); termPanel.Controls.Add(term);
+            termPanel = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Padding = new Padding(Sc(24), Sc(8), Sc(24), Sc(18)) }; page.Controls.Remove(term); termPanel.Controls.Add(term); termPanel.Controls.Add(ShStarters());
             page.Controls.Add(termPanel); page.Controls.Add(top);
             shTabTerm.Click += delegate { ShowFlow(false); };
             shTabFlow.Click += delegate { ShowFlow(true); };

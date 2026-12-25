@@ -5006,7 +5006,6 @@ Data that minute	সেই মিনিটের তথ্য
 Each Group in Detail	প্রতিটি গ্রুপ বিস্তারিত
 Energy and the Loonie	জ্বালানি ও কানাডিয়ান ডলার
 Esc, minimise, the X or Back to corner return you to the corner widget, which keeps watching. To quit, right-click the tray icon and choose Exit.	Esc, মিনিমাইজ, X বা কোণে ফিরুন আপনাকে কোণের উইজেটে ফিরিয়ে নেয়, যা নজর রেখে চলে। বন্ধ করতে, ট্রে আইকনে রাইট-ক্লিক করে প্রস্থান বেছে নিন।
-Every device on your network, grouped - with how fast each answers	আপনার নেটওয়ার্কের প্রতিটি ডিভাইস, দলে দলে - প্রতিটি কত দ্রুত সাড়া দেয় তা সহ
 Every program on your PC is one or more 'processes' - a running copy with its own memory. Windows itself is dozens of them, each with one job.	আপনার পিসির প্রতিটি প্রোগ্রাম এক বা একাধিক 'প্রসেস' - নিজস্ব মেমরিসহ একটি চলমান কপি। Windows নিজেই এমন কয়েক ডজন, প্রত্যেকের একটি করে কাজ।
 Find my match server	আমার ম্যাচের সার্ভার খুঁজুন
 Find my switch port	আমার সুইচ পোর্ট খুঁজুন
@@ -5022,7 +5021,6 @@ Kept on this PC for 90 days; about 2 KB a stream	এই পিসিতে 90 �
 Listing this program's connections	এই প্রোগ্রামের সংযোগগুলোর তালিকা হচ্ছে
 Looking up where programs live	প্রোগ্রামগুলো কোথায় থাকে খোঁজা হচ্ছে
 Marked - the 30 seconds around it are in the match summary.	চিহ্নিত - আশপাশের 30 সেকেন্ড ম্যাচের সারাংশে আছে।
-Measured here, the usual setup there - where each one's way out goes	এখানে মাপা, ওখানে সাধারণ সেটআপ - প্রতিটি কোন পথে বেরোয়
 This PC is short of memory ({0}% used), which slows everything down. {1} use the most - close what you don't need.	এই পিসিতে মেমরি কম পড়ছে ({0}% ব্যবহৃত), তাই সবকিছু ধীর। সবচেয়ে বেশি নিচ্ছে {1} - যা দরকার নেই বন্ধ করুন।
 Memory read back from disk	ডিস্ক থেকে আবার পড়া মেমরি
 Needs Wireshark (tshark) and Npcap - not found on this PC.	Wireshark (tshark) ও Npcap লাগবে - এই পিসিতে পাওয়া যায়নি।
@@ -5052,12 +5050,9 @@ Session started - press Mark lag whenever it feels wrong.	সেশন শুর
 The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	ইঞ্জিনিয়ার কার্ডের জন্য ইঞ্জিনিয়ার বা সবকিছু ভিউ লাগবে - ততক্ষণ দৈনন্দিন কার্ড দেখাবে।
 The file doesn't describe itself.	ফাইলটি নিজের পরিচয় দেয় না।
 The internet check is off in Settings, so outages can't be noticed.	সেটিংসে ইন্টারনেট পরীক্ষা বন্ধ, তাই বিভ্রাট ধরা পড়বে না।
-The networks this PC hears, by channel - yours and the loud neighbours	এই পিসি যেসব নেটওয়ার্ক শুনতে পায়, চ্যানেল অনুযায়ী - আপনারটি আর হইচই করা প্রতিবেশীরা
-The route your last trace or MTR took, hop by hop	আপনার শেষ traceroute বা MTR যে পথে গেছে, হপ ধরে ধরে
 Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.	আপনার রাউটার উত্তর দিতে দেরি করছে: {0} দিয়ে {1}। এমনই থাকলে রাউটার রিস্টার্ট করুন।
 Top by memory	মেমরিতে শীর্ষে
 Want to look back at yesterday? Turn on 7-day history in Settings  >	গতকাল ফিরে দেখতে চান? সেটিংসে 7 দিনের ইতিহাস চালু করুন  >
-What goes through the tunnel and what goes straight out	কী টানেলের ভেতর দিয়ে যায় আর কী সরাসরি বেরোয়
 Where it lives	এটি কোথায় থাকে
 Wi-Fi around you	আপনার চারপাশের Wi-Fi
 Wi-Fi link rate	Wi-Fi লিংক রেট
@@ -6266,7 +6261,6 @@ Placing the hops (online lookups are off - names and exchanges need them)...	হ
 Placing the hops and looking up the networks...	হপগুলো বসানো ও নেটওয়ার্ক খোঁজা হচ্ছে...
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	1.1.1.1 ট্রেস করে ম্যাপে বসানো হচ্ছে (১০-৩০ সে)...
 Tracing the path to	পথ ট্রেস করা হচ্ছে:
-Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	আপনার ট্রাফিক কারা বহন করে: আপনার প্রোভাইডার, তার আপস্ট্রিম ও তাদের আপস্ট্রিম - এবং বিশ্ব ম্যাপে পথ
 that name doesn't resolve to an address	এই নামের কোনো ঠিকানা পাওয়া যায় না
 At the reference rate of {0}. Banks and exchange shops add a margin.	{0} তারিখের রেফারেন্স রেটে। ব্যাংক ও মানি এক্সচেঞ্জ একটি মার্জিন যোগ করে।
 All Souls' Day	অল সোলস ডে
@@ -7867,7 +7861,6 @@ Weak signal	দুর্বল সিগন্যাল
 What can my browser extensions read?	আমার ব্রাউজার এক্সটেনশন কী পড়তে পারে?
 What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	যা শেষ হয়নি, পরের বার আগে হবে। ততক্ষণ পাতায় পুরোনো উত্তর ও তার বয়স দেখাবে।
 What woke this PC?	এই পিসিকে কে জাগাল?
-Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	কোন ঘরে Wi-Fi খারাপ এবং কেন - ল্যাপটপ নিয়ে ঘরে ঘরে যান
 Who used my camera, microphone or location?	কে আমার ক্যামেরা, মাইক্রোফোন বা লোকেশন ব্যবহার করেছে?
 Who used your camera, microphone and location	কে আপনার ক্যামেরা, মাইক্রোফোন ও লোকেশন ব্যবহার করেছে
 Why does my headset sound bad in calls?	কলে আমার হেডসেটের শব্দ খারাপ কেন?
@@ -9564,3 +9557,42 @@ Your graphics card is too hot.	আপনার গ্রাফিক্স ক�
 Your graphics memory is nearly full.	আপনার গ্রাফিক্স মেমরি প্রায় ভর্তি।
 A game starting now would stutter.	এখন গেম চালালে আটকাবে।
 A part of your PC runs slower than it could.	আপনার পিসির একটি অংশ যতটা পারে তার চেয়ে ধীর।
+Home and streaming	বাড়ি ও স্ট্রিমিং
+Networks	নেটওয়ার্ক
+Wi-Fi and mobile	ওয়াই-ফাই ও মোবাইল
+Servers and IT	সার্ভার ও আইটি
+Your network, drawn for you	আপনার নেটওয়ার্ক, আঁকা অবস্থায়
+Practise	অনুশীলন
+Your diagrams	আপনার ডায়াগ্রাম
+Draw a network. Then break it.	একটি নেটওয়ার্ক আঁকুন। তারপর ভাঙুন।
+See the path a packet takes, and where it stops.	একটি প্যাকেট কোন পথে যায়, কোথায় থামে দেখুন।
+The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows.	ল্যাব নিজের উইন্ডোতে খোলে, একবারে একটি, আর আপনার আঁকা রেখে দেয়। এর Microsoft Edge দরকার, যা Windows-এ থাকে।
+Run a trace first, then it can be drawn.	আগে একটি ট্রেস চালান, তারপর আঁকা যাবে।
+Trace	ট্রেস
+Ask their names	নাম জিজ্ঞাসা করুন
+Show countries	দেশ দেখান
+Redraw	আবার আঁকুন
+Pick a fault and watch where the packet dies.	একটি ত্রুটি বেছে দেখুন প্যাকেট কোথায় মরে।
+8 broken networks. Find the fault.	8টি ভাঙা নেটওয়ার্ক। ত্রুটি খুঁজুন।
+Example homes	উদাহরণ বাড়ি
+A gamer, a trader, a streamer: ready to break.	গেমার, ট্রেডার, স্ট্রিমার: ভাঙার জন্য তৈরি।
+How one TV channel reaches many homes.	একটি টিভি চ্যানেল কীভাবে অনেক বাড়িতে পৌঁছায়।
+How a phone joins, and what breaks where.	ফোন কীভাবে যুক্ত হয়, আর কোথায় কী ভাঙে।
+None yet	এখনও নেই
+Every drawing you change is kept here, on this PC.	আপনি বদলানো প্রতিটি আঁকা এখানে, এই পিসিতে থাকে।
+Every tool is a command. Every page is a folder.	প্রতিটি টুল একটি কমান্ড। প্রতিটি পাতা একটি ফোল্ডার।
+Try	চেষ্টা করুন
+Ready-made scripts	তৈরি স্ক্রিপ্ট
+your own: paste a .sh there, or nano my-check.sh; keep any output with > file.txt	নিজেরটি: সেখানে একটি .sh পেস্ট করুন, বা nano my-check.sh; আউটপুট রাখুন > file.txt দিয়ে
+Check my network	আমার নেটওয়ার্ক পরীক্ষা
+Check my Wi-Fi	আমার ওয়াই-ফাই পরীক্ষা
+Before a call	কলের আগে
+Check my security	আমার নিরাপত্তা পরীক্ষা
+Every device, and how fast each answers.	প্রতিটি ডিভাইস, আর কত দ্রুত সাড়া দেয়।
+The route of your last trace, hop by hop.	আপনার শেষ ট্রেসের পথ, হপ ধরে ধরে।
+Who carries your traffic, on a world map.	কে আপনার ট্রাফিক বহন করে, বিশ্ব মানচিত্রে।
+The networks this PC hears, by channel.	এই পিসি যে নেটওয়ার্কগুলো শোনে, চ্যানেল অনুযায়ী।
+Where each one's way out goes.	কোনটি কোন পথে বের হয়।
+What goes through the tunnel, and what doesn't.	কী টানেল দিয়ে যায়, কী যায় না।
+Which rooms have bad Wi-Fi, and why.	কোন ঘরে ওয়াই-ফাই খারাপ, আর কেন।
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	কোন ঘরে Wi-Fi খারাপ এবং কেন - ল্যাপটপ নিয়ে ঘরে ঘরে যান

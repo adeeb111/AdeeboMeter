@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -15,13 +16,13 @@ namespace AdeeboMeter
     {
         Panel labPage; DB labCanvas; List<string[]> labSaved; volatile bool labSavedBusy; DateTime labSavedAt = DateTime.MinValue; int labRetry;
         static readonly string[][] LabViewTiles = {
-            new[] { "lan", "See my LAN", L.N("Every device on your network, grouped - with how fast each answers"), "users" },
-            new[] { "path", "My path", L.N("The route your last trace or MTR took, hop by hop"), "route" },
-            new[] { "world", L.N("My internet"), L.N("Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map"), "internet" },   /* Adeeb, 1 Dec: the third view */
-            new[] { "wifi", L.N("Wi-Fi around you"), L.N("The networks this PC hears, by channel - yours and the loud neighbours"), "wifi" },
-            new[] { "phone", L.N("Your phone vs this PC"), L.N("Measured here, the usual setup there - where each one's way out goes"), "phone" },
-            new[] { "vpn", "VPN split", L.N("What goes through the tunnel and what goes straight out"), "lock" },
-            new[] { "walk", L.N("Walk my home"), L.N("Which rooms have bad Wi-Fi, and why - carry the laptop from room to room"), "house" } };   /* 1.1.9: opens inside this page (FullView.HomeWalk.cs) */
+            new[] { "lan", "See my LAN", L.N("Every device, and how fast each answers."), "users" },
+            new[] { "path", "My path", L.N("The route of your last trace, hop by hop."), "route" },
+            new[] { "world", L.N("My internet"), L.N("Who carries your traffic, on a world map."), "internet" },   /* Adeeb, 1 Dec: the third view */
+            new[] { "wifi", L.N("Wi-Fi around you"), L.N("The networks this PC hears, by channel."), "wifi" },
+            new[] { "phone", L.N("Your phone vs this PC"), L.N("Where each one's way out goes."), "phone" },
+            new[] { "vpn", "VPN split", L.N("What goes through the tunnel, and what doesn't."), "lock" },
+            new[] { "walk", L.N("Walk my home"), L.N("Which rooms have bad Wi-Fi, and why."), "house" } };   /* 1.1.9: opens inside this page (FullView.HomeWalk.cs) */
         static readonly string[][] LabExamples = { new[] { "gamer", "Gamer" }, new[] { "cell", "On 4G / 5G" }, new[] { "trader", "Trader" }, new[] { "streamer", "Streamer" }, new[] { "iptv", "IPTV viewer" }, new[] { "server", "Server owner" } };
 
         Panel BuildLabPage()
@@ -90,121 +91,82 @@ namespace AdeeboMeter
             }
         }
 
+        // 25 Dec (Adeeb: "lab ... the same consistency"): the pages' one way - a plate with a picture of what this is for and its button, then plain
+        // lines: what can be drawn from your own network, what to practise on, what you drew. Everything that was here still opens
         void PaintLabPage(Graphics g)
         {
-            g.TranslateTransform(labCanvas.AutoScrollPosition.X, labCanvas.AutoScrollPosition.Y);
-            Begin(labCanvas);
-            float x = 24 * S, y = 20 * S, w = labCanvas.ClientSize.Width - 48 * S;
-            if (walkOn) { y = PaintWalk(g, x, y, w); SetNeed(labCanvas, new Size(0, (int)(y + 20 * S))); return; }
-            Color acc = Kit.Accent("learn");
-            using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+            g.TranslateTransform(labCanvas.AutoScrollPosition.X, labCanvas.AutoScrollPosition.Y); Begin(labCanvas);
+            if (walkOn) { float wy = PaintWalk(g, 24 * S, 20 * S, labCanvas.ClientSize.Width - 48 * S); SetNeed(labCanvas, new Size(0, (int)(wy + 20 * S))); return; }
+            g.TranslateTransform(-labCanvas.AutoScrollPosition.X, -labCanvas.AutoScrollPosition.Y); MirPaint(g, labCanvas, () => PaintLabHome(g));
+        }
+        void PaintLabHome(Graphics g)
+        {
+            g.TranslateTransform(0, labCanvas.AutoScrollPosition.Y); float x = 24 * S, y = 18 * S, w = labCanvas.ClientSize.Width - 48 * S, gap = 14 * S;
+            y = PaintLabPlate(g, x, y, w);
+            if (!string.IsNullOrEmpty(labNote)) using (var nb = new SolidBrush(Theme.LvText(1))) { float nh = Draw.Measure(labNote, Draw.fBodyB, (int)w).Height; using (var nf = Reads(labNote)) Txt(g, labNote, Draw.fBodyB, nb, new RectangleF(x + 4 * S, y, w, nh + 4), nf); y += nh + 12 * S; }
+            bool two = w > 860 * S; float cw = two ? (w - gap) / 2 : w, y1 = y, y2;
+            y1 = PaintSayRows(g, labCanvas, x, LabCap(g, "Your network, drawn for you", x, y1), cw, LabNetRows(), 60 * S);
+            float x2 = two ? x + cw + gap : x; y2 = two ? y : y1;
+            y2 = PaintSayRows(g, labCanvas, x2, LabCap(g, "Practise", x2, y2), cw, LabPlayRows(), 60 * S);
+            y2 = PaintSayRows(g, labCanvas, x2, LabCap(g, "Your diagrams", x2, y2), cw, LabSavedRows(), 60 * S);
+            y = Math.Max(y1, y2); string foot = L.T("The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows."); float fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height;
+            using (var mut = new SolidBrush(Theme.Muted)) using (var ff = Reads(foot)) Txt(g, foot, Draw.fSmall, mut, new RectangleF(x + 4 * S, y, w - 8 * S, fh + 4), ff); Need(labCanvas, y + fh);
+        }
+        float LabCap(Graphics g, string s, float x, float y) { using (var b = new SolidBrush(Theme.Sub)) Txt(g, L.T(s), Draw.fBodyB, b, x + 4 * S, y); return y + 26 * S; }
+        // the plate: a small network drawn the way the lab draws one, what it is for, and the two ways to start
+        float PaintLabPlate(Graphics g, float x, float y, float w)
+        {
+            bool pic = w > 760 * S; float pw = pic ? 380 * S : 0, tx = x + 26 * S, tw = Math.Max(120 * S, w - pw - 52 * S); string head = L.T("Draw a network. Then break it."), line = L.T("See the path a packet takes, and where it stops."), b1 = L.T("New diagram"), b2 = L.T("Open a file...");
+            float hh = Draw.Measure(head, Draw.fHero, (int)tw).Height, lh = Draw.Measure(line, Draw.fBody, (int)tw).Height; var r = new RectangleF(x, y, w, Math.Max(168 * S, hh + lh + 104 * S)); if (!Kit.Off(g, r)) { Theme.Fill(g, r, 20 * S, OvPlate); if (Theme.HighContrast) Theme.Stroke(g, r, 20 * S, Theme.Line, 1); }
+            float ty = r.Y + (r.Height - hh - lh - 58 * S) / 2;
+            using (var ink = new SolidBrush(OvInk)) using (var soft = new SolidBrush(OvSoftInk)) using (var hf = Reads(head)) using (var lf = Reads(line)) { Txt(g, head, Draw.fHero, ink, new RectangleF(tx, ty, tw + 4 * S, hh + 4), hf); Txt(g, line, Draw.fBody, soft, new RectangleF(tx + 2 * S, ty + hh + 4 * S, tw, lh + 4), lf); }
+            float by = ty + hh + lh + 20 * S, bw = g.MeasureString(b1, Draw.fBtn).Width + 36 * S, bw2 = g.MeasureString(b2, Draw.fBtn).Width + 36 * S; var r1 = new RectangleF(tx, by, bw, 38 * S); var r2 = new RectangleF(r1.Right + 10 * S, by, bw2, 38 * S);
+            ActNamed(labCanvas, r1, delegate { OpenLab(null, false, "new", false); }, b1); ActNamed(labCanvas, r2, LabOpenFile, b2);
+            using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (var on = new SolidBrush(OvPlate)) using (var ink = new SolidBrush(OvInk)) { Theme.Fill(g, r1, 19 * S, OvInk); Txt(g, b1, Draw.fBtn, on, r1, cf); Theme.Fill(g, r2, 19 * S, Kit.Mix(OvPlate, OvInk, 0.16f)); Txt(g, b2, Draw.fBtn, ink, r2, cf); }
+            if (pic)
             {
-                // the head
-                string intro = L.T("Draw your network, see the path a packet takes, then break one thing and watch where it fails. A drawing opens in its own window; everything stays on this PC.");
-                y = Kit.Header(g, x, y, w, "g:lab", "Network Lab", intro, "learn") + 8 * S;   /* the same head as every page */
-                if (!string.IsNullOrEmpty(labNote)) { using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(labNote, Draw.fBodyB, nb, new RectangleF(x, y, w, 22 * S), nf); y += 30 * S; }
-
-                // start: new, open a file, break it
-                var starts = new[] {
-                    new object[] { "pc", L.T("New diagram"), L.T("An empty page - pick devices and click to place them"), (Action)delegate { OpenLab(null, false, "new", false); } },
-                    new object[] { "database", L.T("Open a file..."), L.T("A lab drawing someone sent you (.json)"), (Action)LabOpenFile },
-                    new object[] { "tool", L.T("Break it"), L.T("Pick a fault - DNS, MTU, loss, a wrong gateway - and watch where the packet dies"), (Action)delegate { OpenLab(null, true); } },
-                    // 1.1.7 (D3, D4): scored broken networks, and two scenes that play on the drawing - all simulated
-                    new object[] { "firewall", L.T("Challenges"), L.T("8 broken networks. Find the fault with as few tools as you can."), (Action)delegate { OpenLab(null, false, "chal", false); } },
-                    new object[] { "play", L.T("Multicast theater"), L.T("How one TV channel reaches many homes: IGMP, PIM and the copies."), (Action)delegate { OpenLab(null, false, "mcast", false); } },
-                    new object[] { "tower", L.T("Cellular: phone to internet"), L.T("Attach, the data session and the tunnel - and what breaks where."), (Action)delegate { OpenLab(null, false, "cell", false); } } };
-                int sc = w > 760 * S ? 3 : 1; float sw = (w - (sc - 1) * 14 * S) / sc, sh = 86 * S;
-                foreach (var st in starts) sh = Math.Max(sh, 42 * S + g.MeasureString((string)st[2], Draw.fSmall, (int)Math.Max(1, sw - 84 * S)).Height + 10 * S);
-                for (int i = 0; i < starts.Length; i++)
-                {
-                    var r = new RectangleF(x + (i % sc) * (sw + 14 * S), y + (i / sc) * (sh + 12 * S), sw, sh);
-                    bool big = i == 0; Theme.Fill(g, r, Kit.CardR(Kit.CardRad), big ? Kit.Soft("learn") : Theme.Card); Theme.Stroke(g, Kit.Edge(r), Kit.CardR(Kit.CardRad), big ? acc : Theme.Line, big ? 1.5f : 1);
-                    Glyphs.Tile(g, (string)starts[i][0], new RectangleF(r.X + 16 * S, r.Y + 22 * S, 42 * S, 42 * S), acc, 12 * S);
-                    g.DrawString((string)starts[i][1], Draw.fName, ink, new RectangleF(r.X + 72 * S, r.Y + 16 * S, r.Width - 84 * S, 24 * S), nf);
-                    g.DrawString((string)starts[i][2], Draw.fSmall, mut, new RectangleF(r.X + 72 * S, r.Y + 42 * S, r.Width - 84 * S, r.Bottom - (r.Y + 42 * S) - 4 * S));
-                    ActNamed(labCanvas, r, (Action)starts[i][3], (string)starts[i][1]);
-                }
-                y += ((starts.Length + sc - 1) / sc) * (sh + 12 * S) + 16 * S;
-
-                // AdeeboMeter's own drawings of your network
-                g.DrawString(Kit.Sent("YOUR NETWORK, AS ADEEBOMETER SEES IT"), Draw.fTiny, mut, x, y); y += 22 * S;
-                bool hasPath = LabViews.Path(M) != null;
-                int vc = w > 900 * S ? 5 : w > 560 * S ? 3 : 2; float vw = (w - (vc - 1) * 12 * S) / vc, vh = 118 * S;
-                // 1.1.6 test day: the descriptions were cut off mid-word ("how fast each an") - the tiles grow to fit the longest one
-                foreach (var t0 in LabViewTiles) vh = Math.Max(vh, 82 * S + g.MeasureString(L.T(t0[2]), Draw.fSmall, (int)Math.Max(1, vw - 22 * S)).Height + 12 * S);
-                for (int i = 0; i < LabViewTiles.Length; i++)
-                {
-                    var t = LabViewTiles[i]; var r = new RectangleF(x + (i % vc) * (vw + 12 * S), y + (i / vc) * (vh + 12 * S), vw, vh);
-                    bool off = t[0] == "path" && !hasPath;
-                    Kit.Box(g, r, Kit.CardRad);
-                    Glyphs.Tile(g, t[3], new RectangleF(r.X + 14 * S, r.Y + 14 * S, 38 * S, 38 * S), off ? Theme.Muted : acc, 10 * S);
-                    using (var tb = new SolidBrush(off ? Theme.Muted : Theme.Ink)) g.DrawString(L.T(t[1]), Draw.fBodyB, tb, new RectangleF(r.X + 14 * S, r.Y + 60 * S, r.Width - 22 * S, 20 * S), nf);
-                    g.DrawString(off ? L.T("Run a trace or MTR first") : L.T(t[2]), Draw.fSmall, mut, new RectangleF(r.X + 14 * S, r.Y + 82 * S, r.Width - 22 * S, r.Bottom - (r.Y + 82 * S) - 6 * S));
-                    string v = t[0];
-                    if (v == "world") ActNamed(labCanvas, r, delegate { if (!WorldChain.HasSaved(Brain.NetKey)) Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 1); }, L.T(t[1]));   /* 1.1.8: lab world <address> in Terminal for any other place */
-                    else if (v == "walk") Act(labCanvas, r, WalkOpen, L.T("Walk my home"));
-                    else if (!off) Act(labCanvas, r, delegate { OpenLab(null, false, v, false); });
-                    if (v == "lan")   /* ask the devices their names first (about 8 s) */
-                    {
-                        string at = L.T("ask them") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Y + 16 * S, asz.Width, asz.Height);
-                        using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(at, Draw.fSmall, lb, ar.X, ar.Y);
-                        Act(labCanvas, ar, delegate { OpenLab(null, false, "lan", true); });
-                    }
-                    if (v == "world" && !Cfg.WorldCc)   /* 5 Dec (Adeeb): the countries are switched on right here, never a trip to Settings */
-                    {
-                        string at = L.T("show countries") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Y + (WorldChain.HasSaved(Brain.NetKey) ? 36 : 16) * S, asz.Width, asz.Height);   /* 25 Dec: it sat on the words at the bottom */
-                        using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(at, Draw.fSmall, lb, ar.X, ar.Y);
-                        Act(labCanvas, ar, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); Toast(L.T("Getting the country lists (once a month)...")); labCanvas.Invalidate(); }, L.T("show countries"));
-                    }
-                    if (v == "world" && WorldChain.HasSaved(Brain.NetKey))   /* Adeeb, 1 Dec: the saved drawing opens at once; this draws it again (trace + lookups) */
-                    {
-                        string at = L.T("redraw") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Y + 16 * S, asz.Width, asz.Height);
-                        using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(at, Draw.fSmall, lb, ar.X, ar.Y);
-                        ActNamed(labCanvas, ar, delegate { Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 2); }, at);
-                    }
-                }
-                y += ((LabViewTiles.Length + vc - 1) / vc) * (vh + 12 * S) + 16 * S;
-
-                // your diagrams
-                g.DrawString(Kit.Sent("YOUR DIAGRAMS"), Draw.fTiny, mut, x, y); y += 22 * S;
-                if (labSaved == null) { g.DrawString(L.T("Looking..."), Draw.fBody, mut, x, y); y += 30 * S; }
-                else if (labSaved.Count == 0) { g.DrawString(L.T("None yet - every drawing you change in the lab is kept here (on this PC)."), Draw.fBody, mut, x, y); y += 30 * S; }
-                else
-                {
-                    int dc = w > 900 * S ? 4 : w > 560 * S ? 3 : 2; float dw = (w - (dc - 1) * 12 * S) / dc, dh = 58 * S;
-                    for (int i = 0; i < labSaved.Count && i < 24; i++)
-                    {
-                        var d = labSaved[i]; var r = new RectangleF(x + (i % dc) * (dw + 12 * S), y + (i / dc) * (dh + 10 * S), dw, dh);
-                        Theme.Fill(g, r, 12 * S, Theme.Soft);
-                        Glyphs.Draw(g, "route", new RectangleF(r.X + 12 * S, r.Y + 17 * S, 24 * S, 24 * S), acc, 1.6f);
-                        g.DrawString(d[1], Draw.fBodyB, ink, new RectangleF(r.X + 46 * S, r.Y + 10 * S, r.Width - 54 * S, 20 * S), nf);
-                        g.DrawString(d[2], Draw.fSmall, mut, new RectangleF(r.X + 46 * S, r.Y + 31 * S, r.Width - 54 * S, 18 * S), nf);
-                        string id = d[0]; Act(labCanvas, r, delegate { OpenLab(null, false, "file", false, id, null); });
-                    }
-                    y += ((Math.Min(24, labSaved.Count) + dc - 1) / dc) * (dh + 10 * S) + 6 * S;
-                    if (labSaved.Count > 24) { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(string.Format(L.T("and {0} more - Open a file... in the lab lists them all"), labSaved.Count - 24), Draw.fSmall, mb, x, y); y += 22 * S; }   /* hunters11 lab L-9 */
-                    // finding 10: a copy of every diagram outside the lab's browser profile - opens again with "Open a file..."
-                    string sv = L.T("Save a copy of all my diagrams") + " ›"; var ssz = g.MeasureString(sv, Draw.fSmall); var sr = new RectangleF(x, y, ssz.Width, ssz.Height);
-                    using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sv, Draw.fSmall, lb, sr.X, sr.Y);
-                    ActNamed(labCanvas, sr, LabExport, sv); y += ssz.Height + 16 * S;
-                }
-
-                // examples
-                g.DrawString(Kit.Sent("EXAMPLES - A TYPICAL HOME, READY TO BREAK"), Draw.fTiny, mut, x, y); y += 22 * S;
-                float cx = x;
-                foreach (var ex in LabExamples)
-                {
-                    string t = L.T(ex[1]); var ts = g.MeasureString(t, Draw.fBody); var r = new RectangleF(cx, y, ts.Width + 28 * S, 34 * S);
-                    if (r.Right > x + w) { cx = x; y += 42 * S; r = new RectangleF(cx, y, r.Width, r.Height); }
-                    Theme.Fill(g, r, 17 * S, Theme.Card); Theme.Stroke(g, Kit.Edge(r), 17 * S, Theme.Line, 1);
-                    g.DrawString(t, Draw.fBody, ink, r.X + 14 * S, r.Y + (r.Height - ts.Height) / 2);
-                    string id = ex[0]; Act(labCanvas, r, delegate { OpenLab(null, false, "ex", false, id, null); });
-                    cx = r.Right + 8 * S;
-                }
-                y += 50 * S;
-                g.DrawString(L.T("The lab window needs Microsoft Edge (it's in Windows). One lab window at a time: opening another closes the last, and keeps what you drew."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
+                // PC and phone - router - internet - server; the last link is the broken one
+                float px = r.Right - pw, cy = r.Y + r.Height / 2, d = 50 * S; var at = new[] { new PointF(px + 40 * S, cy - 40 * S), new PointF(px + 40 * S, cy + 40 * S), new PointF(px + 138 * S, cy), new PointF(px + 236 * S, cy), new PointF(px + 334 * S, cy) }; var ic = new[] { "laptop", "phone", "wifi", "internet", "server" };
+                using (var p = new Pen(OvSoftInk, 2.2f * S)) { g.DrawLine(p, at[0], at[2]); g.DrawLine(p, at[1], at[2]); g.DrawLine(p, at[2], at[3]); } using (var p = new Pen(OvLv(2), 2.4f * S) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) g.DrawLine(p, at[3], at[4]);
+                for (int i = 0; i < at.Length; i++) { var br = new RectangleF(at[i].X - d / 2, at[i].Y - d / 2, d, d); Theme.Fill(g, br, 15 * S, Kit.Mix(OvPlate, OvInk, 0.18f)); SayIcon(g, ic[i], RectangleF.Inflate(br, -14 * S, -14 * S), OvInk); }
+                var m = new PointF((at[3].X + at[4].X) / 2, cy); var mr = new RectangleF(m.X - 10 * S, m.Y - 10 * S, 20 * S, 20 * S); Theme.Fill(g, mr, 10 * S, OvLv(2)); using (var p = new Pen(OvPlate, 2.2f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) { g.DrawLine(p, m.X - 3.5f * S, m.Y - 3.5f * S, m.X + 3.5f * S, m.Y + 3.5f * S); g.DrawLine(p, m.X + 3.5f * S, m.Y - 3.5f * S, m.X - 3.5f * S, m.Y + 3.5f * S); }
             }
-            SetNeed(labCanvas, new Size(0, (int)(y + 20 * S)));
+            return r.Bottom + 18 * S;
+        }
+        List<SayRow> LabNetRows()
+        {
+            var rows = new List<SayRow>(); bool hasPath = LabViews.Path(M) != null, saved = WorldChain.HasSaved(Brain.NetKey);
+            foreach (var t in LabViewTiles)
+            {
+                string v = t[0]; var r = new SayRow { Icon = t[3], Head = L.T(t[1]), Line = L.T(t[2]), Go = delegate { OpenLab(null, false, v, false); } };
+                if (v == "path" && !hasPath) { r.Line = L.T("Run a trace first, then it can be drawn."); r.Btn = L.T("Trace"); r.Go = delegate { OpenToolFromHome("mtr"); }; }
+                else if (v == "lan") { r.Btn = L.T("Ask their names"); r.Row = r.Go; r.Go = delegate { OpenLab(null, false, "lan", true); }; }   /* the devices are asked first, about 8 s */
+                else if (v == "world")
+                {
+                    r.Go = delegate { if (!WorldChain.HasSaved(Brain.NetKey)) Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 1); };   /* 1.1.8: lab world <address> in Terminal for any other place */
+                    if (!Cfg.WorldCc) { r.Btn = L.T("Show countries"); r.Row = r.Go; r.Go = delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); Toast(L.T("Getting the country lists (once a month)...")); labCanvas.Invalidate(); }; }   /* 5 Dec (Adeeb): switched on right here, never a trip to Settings */
+                    else if (saved) { r.Btn = L.T("Redraw"); r.Row = r.Go; r.Go = delegate { Toast(L.T("Tracing 1.1.1.1 and placing it on the map (10-30 s)...")); OpenWorld("1.1.1.1", null, false, null, 2); }; }   /* 1 Dec: the saved drawing opens at once; this draws it again */
+                }
+                else if (v == "walk") r.Go = WalkOpen;
+                rows.Add(r);
+            }
+            return rows;
+        }
+        List<SayRow> LabPlayRows()
+        {
+            return new List<SayRow> {
+                new SayRow { Icon = "tool", Head = L.T("Break it"), Line = L.T("Pick a fault and watch where the packet dies."), Go = delegate { OpenLab(null, true); } },
+                new SayRow { Icon = "firewall", Head = L.T("Challenges"), Line = L.T("8 broken networks. Find the fault."), Go = delegate { OpenLab(null, false, "chal", false); } },
+                new SayRow { Icon = "house", Head = L.T("Example homes"), Line = L.T("A gamer, a trader, a streamer: ready to break."), Go = LabExampleMenu },
+                new SayRow { Icon = "play", Head = L.T("Multicast theater"), Line = L.T("How one TV channel reaches many homes."), Go = delegate { OpenLab(null, false, "mcast", false); } },
+                new SayRow { Icon = "tower", Head = L.T("Cellular: phone to internet"), Line = L.T("How a phone joins, and what breaks where."), Go = delegate { OpenLab(null, false, "cell", false); } } };
+        }
+        void LabExampleMenu() { var m = Menus.Make(); foreach (var ex in LabExamples) { string id = ex[0]; m.Items.Add(L.T(ex[1]), null, delegate { OpenLab(null, false, "ex", false, id, null); }); } Menus.LetGo(m); m.Show(Cursor.Position); }
+        List<SayRow> LabSavedRows()
+        {
+            if (labSaved == null) return new List<SayRow> { new SayRow { Icon = "route", Head = L.T("Looking...") } }; if (labSaved.Count == 0) return new List<SayRow> { new SayRow { Icon = "route", Head = L.T("None yet"), Line = L.T("Every drawing you change is kept here, on this PC.") } };
+            var rows = labSaved.Take(24).Select(d => { string id = d[0]; return new SayRow { Icon = "route", Head = d[1], Line = d[2], Go = delegate { OpenLab(null, false, "file", false, id, null); } }; }).ToList();
+            rows.Add(new SayRow { Icon = "database", Head = L.T("Save a copy of all my diagrams"), Line = labSaved.Count > 24 ? string.Format(CultureInfo.CurrentCulture, L.T("and {0} more - Open a file... in the lab lists them all"), labSaved.Count - 24) : "", Go = LabExport }); return rows;
         }
     }
 }

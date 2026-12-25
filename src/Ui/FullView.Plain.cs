@@ -15,7 +15,7 @@ namespace AdeeboMeter
     // A statement is only made from something measured or kept; anything else says it isn't known. Nothing is checked for it.
     sealed partial class FullView
     {
-        internal sealed class SayRow { public string Icon = "", Head = "", Line = "", Num = "", Btn = ""; public int Lv = 3; public Action Go; }
+        internal sealed class SayRow { public string Icon = "", Head = "", Line = "", Num = "", Btn = ""; public int Lv = 3; public Action Go, Row; }   /* Row: what the line itself opens when it also has a button */
         // a card: its name, the word, a line under it, the figure, how full its bar is (NaN: no bar), its level, what it opens
         sealed class SayCard { public string Icon = "", Name = "", Word = "", Line = "", Num = "", Group = ""; public double Bar = double.NaN; public int Lv = 3; public Action Go; public string Key { get { return Word + "|" + Line + "|" + Num + "|" + Lv; } } }
         static readonly string[] SumPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumtrade", "sumai" };
@@ -83,6 +83,7 @@ namespace AdeeboMeter
                     var q = rows[i]; var r = new RectangleF(x + 8 * S, y + 6 * S + i * rh, w - 16 * S, rh); float right = r.Right - 12 * S; bool known = q.Lv >= 0 && q.Lv <= 2;
                     if (q.Btn != "")
                     {
+                        if (q.Row != null) ActNamed(c, r, q.Row, q.Head);
                         float bw = g.MeasureString(q.Btn, Draw.fBtn).Width + 28 * S; var br = new RectangleF(right - bw, r.Y + (rh - 34 * S) / 2, bw, 34 * S); right = br.X - 14 * S; ActNamed(c, br, q.Go, q.Btn + ": " + q.Head);
                         if (!Kit.Off(g, br)) using (var bb = new SolidBrush(Kit.Btn(g, br, q.Lv == 2))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Txt(g, q.Btn, Draw.fBtn, bb, br, cf);
                     }

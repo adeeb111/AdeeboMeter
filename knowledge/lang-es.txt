@@ -5006,7 +5006,6 @@ Data that minute	Datos de ese minuto
 Each Group in Detail	Cada grupo en detalle
 Energy and the Loonie	La energía y el dólar canadiense
 Esc, minimise, the X or Back to corner return you to the corner widget, which keeps watching. To quit, right-click the tray icon and choose Exit.	Esc, minimizar, la X o Volver a la esquina te devuelven al widget de esquina, que sigue vigilando. Para salir, haz clic derecho en el icono de la bandeja y elige Salir.
-Every device on your network, grouped - with how fast each answers	Todos los dispositivos de tu red, agrupados, con la rapidez con que responde cada uno
 Every program on your PC is one or more 'processes' - a running copy with its own memory. Windows itself is dozens of them, each with one job.	Cada programa de tu PC es uno o más «procesos»: una copia en ejecución con su propia memoria. Windows mismo son docenas, cada uno con una tarea.
 Find my match server	Buscar el servidor de mi partida
 Find my switch port	Buscar mi puerto del switch
@@ -5022,7 +5021,6 @@ Kept on this PC for 90 days; about 2 KB a stream	Se guarda en este PC 90 días; 
 Listing this program's connections	Listando las conexiones de este programa
 Looking up where programs live	Buscando dónde están los programas
 Marked - the 30 seconds around it are in the match summary.	Marcado: los 30 segundos alrededor están en el resumen de la partida.
-Measured here, the usual setup there - where each one's way out goes	Medido aquí, la configuración habitual allí: por dónde sale cada uno
 This PC is short of memory ({0}% used), which slows everything down. {1} use the most - close what you don't need.	A este PC le falta memoria ({0}% en uso) y eso lo ralentiza todo. {1} son los que más usan: cierra lo que no necesites.
 Memory read back from disk	Memoria leída de vuelta desde el disco
 Needs Wireshark (tshark) and Npcap - not found on this PC.	Necesita Wireshark (tshark) y Npcap: no se encontraron en este PC.
@@ -5052,12 +5050,9 @@ Session started - press Mark lag whenever it feels wrong.	Sesión iniciada: puls
 The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	La tarjeta de ingeniero necesita la vista Ingeniero o Todo; mientras tanto muestra la tarjeta de diario.
 The file doesn't describe itself.	El archivo no se describe a sí mismo.
 The internet check is off in Settings, so outages can't be noticed.	La comprobación de internet está desactivada en Ajustes, así que no se pueden detectar cortes.
-The networks this PC hears, by channel - yours and the loud neighbours	Las redes que oye este PC, por canal: la tuya y los vecinos ruidosos
-The route your last trace or MTR took, hop by hop	La ruta que siguió tu último traceroute o MTR, salto a salto
 Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.	Tu router tarda en responder: {1} por {0}. Si sigue así, reinícialo.
 Top by memory	Los que más memoria usan
 Want to look back at yesterday? Turn on 7-day history in Settings  >	¿Quieres ver ayer? Activa el historial de 7 días en Ajustes  >
-What goes through the tunnel and what goes straight out	Qué pasa por el túnel y qué sale directamente
 Where it lives	Dónde está
 Wi-Fi around you	El Wi-Fi a tu alrededor
 Wi-Fi link rate	Velocidad del enlace Wi-Fi
@@ -6266,7 +6261,6 @@ Placing the hops (online lookups are off - names and exchanges need them)...	Col
 Placing the hops and looking up the networks...	Colocando los saltos y buscando las redes...
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	Trazando 1.1.1.1 y colocándolo en el mapa (10-30 s)...
 Tracing the path to	Trazando la ruta a
-Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	Quién lleva tu tráfico: tu proveedor, sus proveedores de tránsito y los de ellos - y la ruta en un mapa mundial
 that name doesn't resolve to an address	ese nombre no corresponde a ninguna dirección
 At the reference rate of {0}. Banks and exchange shops add a margin.	Al tipo de referencia del {0}. Bancos y casas de cambio añaden un margen.
 All Souls' Day	Día de los Fieles Difuntos
@@ -7867,7 +7861,6 @@ Weak signal	Señal débil
 What can my browser extensions read?	¿Qué pueden leer mis extensiones del navegador?
 What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	Lo que no termina va primero la próxima vez. Hasta entonces, la página muestra la respuesta anterior y su antigüedad.
 What woke this PC?	¿Qué despertó este PC?
-Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	Qué habitaciones tienen mal Wi-Fi, y por qué - lleva el portátil de una a otra
 Who used my camera, microphone or location?	¿Quién usó mi cámara, micrófono o ubicación?
 Who used your camera, microphone and location	Quién usó tu cámara, micrófono y ubicación
 Why does my headset sound bad in calls?	¿Por qué mis auriculares suenan mal en llamadas?
@@ -9564,3 +9557,42 @@ Your graphics card is too hot.	Tu tarjeta gráfica está demasiado caliente.
 Your graphics memory is nearly full.	Tu memoria gráfica está casi llena.
 A game starting now would stutter.	Un juego iniciado ahora iría a tirones.
 A part of your PC runs slower than it could.	Una parte de tu PC va más lenta de lo que podría.
+Home and streaming	Casa y streaming
+Networks	Redes
+Wi-Fi and mobile	Wi-Fi y móvil
+Servers and IT	Servidores y TI
+Your network, drawn for you	Tu red, dibujada para ti
+Practise	Practicar
+Your diagrams	Tus diagramas
+Draw a network. Then break it.	Dibuja una red. Luego rómpela.
+See the path a packet takes, and where it stops.	Mira el camino de un paquete y dónde se detiene.
+The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows.	El laboratorio se abre en su propia ventana, una a la vez, y guarda lo que dibujaste. Necesita Microsoft Edge, que viene con Windows.
+Run a trace first, then it can be drawn.	Haz primero una traza y podrá dibujarse.
+Trace	Trazar
+Ask their names	Preguntar sus nombres
+Show countries	Mostrar países
+Redraw	Redibujar
+Pick a fault and watch where the packet dies.	Elige un fallo y mira dónde muere el paquete.
+8 broken networks. Find the fault.	8 redes rotas. Encuentra el fallo.
+Example homes	Casas de ejemplo
+A gamer, a trader, a streamer: ready to break.	Un jugador, un trader, un streamer: listos para romper.
+How one TV channel reaches many homes.	Cómo un canal de TV llega a muchos hogares.
+How a phone joins, and what breaks where.	Cómo se conecta un teléfono y qué falla dónde.
+None yet	Ninguno todavía
+Every drawing you change is kept here, on this PC.	Cada dibujo que cambies se guarda aquí, en este PC.
+Every tool is a command. Every page is a folder.	Cada herramienta es un comando. Cada página es una carpeta.
+Try	Prueba
+Ready-made scripts	Scripts listos
+your own: paste a .sh there, or nano my-check.sh; keep any output with > file.txt	los tuyos: pega un .sh ahí, o nano my-check.sh; guarda la salida con > file.txt
+Check my network	Comprobar mi red
+Check my Wi-Fi	Comprobar mi Wi-Fi
+Before a call	Antes de una llamada
+Check my security	Comprobar mi seguridad
+Every device, and how fast each answers.	Cada dispositivo, y lo rápido que responde.
+The route of your last trace, hop by hop.	La ruta de tu última traza, salto a salto.
+Who carries your traffic, on a world map.	Quién lleva tu tráfico, en un mapa del mundo.
+The networks this PC hears, by channel.	Las redes que oye este PC, por canal.
+Where each one's way out goes.	Por dónde sale cada uno.
+What goes through the tunnel, and what doesn't.	Lo que va por el túnel y lo que no.
+Which rooms have bad Wi-Fi, and why.	Qué habitaciones tienen mal Wi-Fi, y por qué.
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	Qué habitaciones tienen mal Wi-Fi, y por qué - lleva el portátil de una a otra
