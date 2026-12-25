@@ -9528,3 +9528,39 @@ A lost piece holds an order up.	হারানো অংশ অর্ডার 
 Does a download slow your orders?	ডাউনলোড কি আপনার অর্ডার ধীর করে?
 Your companies, currencies and the world's markets.	আপনার কোম্পানি, মুদ্রা ও বিশ্বের বাজার।
 Not watched yet.	এখনও নজরে রাখা হয়নি।
+Battery saver is slowing your PC.	ব্যাটারি সেভার আপনার পিসি ধীর করছে।
+Close it first.	আগে এটি বন্ধ করুন।
+Close what you don't need.	যা দরকার নেই বন্ধ করুন।
+Did it feel slow?	ধীর লেগেছে?
+Find out if it was the PC, the internet or the app.	পিসি, ইন্টারনেট নাকি অ্যাপ, জেনে নিন।
+Games run slower. Plug in first.	গেম ধীরে চলে। আগে চার্জে দিন।
+It slows down to cool off. Give it air.	ঠান্ডা হতে এটি ধীর হয়। বাতাস দিন।
+Lower the game's graphics for a smoother picture.	মসৃণ ছবির জন্য গেমের গ্রাফিক্স কমান।
+None waiting	কিছু বাকি নেই
+Orders are stamped with the time. Set it again.	অর্ডারে সময় লেখা থাকে। আবার ঠিক করুন।
+Plug in before you start.	শুরুর আগে চার্জে দিন।
+Plug in, or turn it off.	চার্জে দিন, বা এটি বন্ধ করুন।
+Restart now, so it can't pick a bad moment.	এখনই রিস্টার্ট করুন, যাতে খারাপ সময়ে না হয়।
+See which one, and what to do.	কোনটি এবং কী করবেন দেখুন।
+Something is reading or writing a lot.	কিছু একটা অনেক পড়ছে বা লিখছে।
+Something is using your graphics card.	কিছু একটা আপনার গ্রাফিক্স কার্ড ব্যবহার করছে।
+{0} is on it now.	{0} এখন এটি ব্যবহার করছে।
+The graphics card is at its limit.	গ্রাফিক্স কার্ড সীমায় পৌঁছেছে।
+The processor is at its limit.	প্রসেসর সীমায় পৌঁছেছে।
+Too hot	খুব গরম
+Windows is waiting to restart.	Windows রিস্টার্টের অপেক্ষায়।
+Windows restarts to finish updates.	আপডেট শেষ করতে Windows রিস্টার্ট হয়।
+Your PC is busy right now.	আপনার পিসি এখন ব্যস্ত।
+Your PC is on battery.	আপনার পিসি ব্যাটারিতে চলছে।
+Your PC is ready.	আপনার পিসি প্রস্তুত।
+Your internet is ready.	আপনার ইন্টারনেট প্রস্তুত।
+Your internet	আপনার ইন্টারনেট
+Your PC's clock is off.	আপনার পিসির ঘড়ি ঠিক নেই।
+Your PC's memory is getting full.	আপনার পিসির মেমরি ভরে আসছে।
+Your PC's memory is nearly full.	আপনার পিসির মেমরি প্রায় ভর্তি।
+Your battery is running low.	আপনার ব্যাটারি কমে আসছে।
+Your drive is slow right now.	আপনার ড্রাইভ এখন ধীর।
+Your graphics card is too hot.	আপনার গ্রাফিক্স কার্ড খুব গরম।
+Your graphics memory is nearly full.	আপনার গ্রাফিক্স মেমরি প্রায় ভর্তি।
+A game starting now would stutter.	এখন গেম চালালে আটকাবে।
+A part of your PC runs slower than it could.	আপনার পিসির একটি অংশ যতটা পারে তার চেয়ে ধীর।

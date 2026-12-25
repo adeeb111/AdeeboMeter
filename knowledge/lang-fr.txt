@@ -9539,3 +9539,39 @@ A lost piece holds an order up.	Un morceau perdu retarde un ordre.
 Does a download slow your orders?	Un téléchargement ralentit-il vos ordres ?
 Your companies, currencies and the world's markets.	Vos entreprises, les devises et les marchés du monde.
 Not watched yet.	Pas encore surveillée.
+Battery saver is slowing your PC.	L'économiseur de batterie ralentit votre PC.
+Close it first.	Fermez-le d'abord.
+Close what you don't need.	Fermez ce dont vous n'avez pas besoin.
+Did it feel slow?	C'était lent ?
+Find out if it was the PC, the internet or the app.	Voyez si c'était le PC, internet ou l'appli.
+Games run slower. Plug in first.	Les jeux tournent moins vite. Branchez-le d'abord.
+It slows down to cool off. Give it air.	Elle ralentit pour refroidir. Donnez-lui de l'air.
+Lower the game's graphics for a smoother picture.	Baissez les graphismes du jeu pour une image plus fluide.
+None waiting	Aucun en attente
+Orders are stamped with the time. Set it again.	Les ordres portent l'heure. Réglez-la à nouveau.
+Plug in before you start.	Branchez-le avant de commencer.
+Plug in, or turn it off.	Branchez-le, ou désactivez-le.
+Restart now, so it can't pick a bad moment.	Redémarrez maintenant, avant qu'il choisisse un mauvais moment.
+See which one, and what to do.	Voyez laquelle, et quoi faire.
+Something is reading or writing a lot.	Quelque chose lit ou écrit beaucoup.
+Something is using your graphics card.	Quelque chose utilise votre carte graphique.
+{0} is on it now.	{0} l'utilise en ce moment.
+The graphics card is at its limit.	La carte graphique est à sa limite.
+The processor is at its limit.	Le processeur est à sa limite.
+Too hot	Trop chaude
+Windows is waiting to restart.	Windows attend de redémarrer.
+Windows restarts to finish updates.	Windows redémarre pour finir les mises à jour.
+Your PC is busy right now.	Votre PC est occupé en ce moment.
+Your PC is on battery.	Votre PC est sur batterie.
+Your PC is ready.	Votre PC est prêt.
+Your internet is ready.	Votre internet est prêt.
+Your internet	Votre internet
+Your PC's clock is off.	L'horloge de votre PC est décalée.
+Your PC's memory is getting full.	La mémoire de votre PC se remplit.
+Your PC's memory is nearly full.	La mémoire de votre PC est presque pleine.
+Your battery is running low.	Votre batterie est faible.
+Your drive is slow right now.	Votre disque est lent en ce moment.
+Your graphics card is too hot.	Votre carte graphique est trop chaude.
+Your graphics memory is nearly full.	Votre mémoire graphique est presque pleine.
+A game starting now would stutter.	Un jeu lancé maintenant saccaderait.
+A part of your PC runs slower than it could.	Une pièce de votre PC va moins vite qu'elle pourrait.

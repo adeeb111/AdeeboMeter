@@ -9528,3 +9528,39 @@ A lost piece holds an order up.	Un trozo perdido retrasa una orden.
 Does a download slow your orders?	¿Una descarga frena tus órdenes?
 Your companies, currencies and the world's markets.	Tus empresas, las divisas y los mercados del mundo.
 Not watched yet.	Aún sin vigilar.
+Battery saver is slowing your PC.	El ahorro de batería frena tu PC.
+Close it first.	Ciérralo primero.
+Close what you don't need.	Cierra lo que no necesites.
+Did it feel slow?	¿Iba lento?
+Find out if it was the PC, the internet or the app.	Averigua si fue el PC, internet o la app.
+Games run slower. Plug in first.	Los juegos van más lentos. Enchúfalo primero.
+It slows down to cool off. Give it air.	Se frena para enfriarse. Dale aire.
+Lower the game's graphics for a smoother picture.	Baja los gráficos del juego para una imagen más fluida.
+None waiting	Ninguno pendiente
+Orders are stamped with the time. Set it again.	Las órdenes llevan la hora. Ajústala de nuevo.
+Plug in before you start.	Enchúfalo antes de empezar.
+Plug in, or turn it off.	Enchúfalo o desactívalo.
+Restart now, so it can't pick a bad moment.	Reinicia ahora, para que no elija un mal momento.
+See which one, and what to do.	Mira cuál y qué hacer.
+Something is reading or writing a lot.	Algo está leyendo o escribiendo mucho.
+Something is using your graphics card.	Algo está usando tu tarjeta gráfica.
+{0} is on it now.	{0} la usa ahora.
+The graphics card is at its limit.	La tarjeta gráfica está al límite.
+The processor is at its limit.	El procesador está al límite.
+Too hot	Demasiado caliente
+Windows is waiting to restart.	Windows espera para reiniciarse.
+Windows restarts to finish updates.	Windows se reinicia para terminar las actualizaciones.
+Your PC is busy right now.	Tu PC está ocupado ahora mismo.
+Your PC is on battery.	Tu PC está con batería.
+Your PC is ready.	Tu PC está listo.
+Your internet is ready.	Tu internet está listo.
+Your internet	Tu internet
+Your PC's clock is off.	El reloj de tu PC no va bien.
+Your PC's memory is getting full.	La memoria de tu PC se está llenando.
+Your PC's memory is nearly full.	La memoria de tu PC está casi llena.
+Your battery is running low.	Te queda poca batería.
+Your drive is slow right now.	Tu disco va lento ahora mismo.
+Your graphics card is too hot.	Tu tarjeta gráfica está demasiado caliente.
+Your graphics memory is nearly full.	Tu memoria gráfica está casi llena.
+A game starting now would stutter.	Un juego iniciado ahora iría a tirones.
+A part of your PC runs slower than it could.	Una parte de tu PC va más lenta de lo que podría.

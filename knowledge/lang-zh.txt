@@ -9519,3 +9519,39 @@ A lost piece holds an order up.	丢失的数据会拖慢订单。
 Does a download slow your orders?	下载会拖慢你的订单吗？
 Your companies, currencies and the world's markets.	你关注的公司、货币和全球市场。
 Not watched yet.	尚未监测。
+Battery saver is slowing your PC.	省电模式正在拖慢你的电脑。
+Close it first.	先关闭它。
+Close what you don't need.	关闭不需要的程序。
+Did it feel slow?	感觉慢吗？
+Find out if it was the PC, the internet or the app.	看看是电脑、网络还是应用的问题。
+Games run slower. Plug in first.	游戏会变慢，先接上电源。
+It slows down to cool off. Give it air.	它会降速散热，请保持通风。
+Lower the game's graphics for a smoother picture.	调低游戏画质会更流畅。
+None waiting	没有待处理
+Orders are stamped with the time. Set it again.	订单会带上时间，请重新校准。
+Plug in before you start.	开始前先接上电源。
+Plug in, or turn it off.	接上电源，或关闭它。
+Restart now, so it can't pick a bad moment.	现在就重启，免得它挑个坏时机。
+See which one, and what to do.	看看是哪一个，以及怎么办。
+Something is reading or writing a lot.	有程序在大量读写。
+Something is using your graphics card.	有程序正在使用你的显卡。
+{0} is on it now.	{0} 正在使用它。
+The graphics card is at its limit.	显卡已到极限。
+The processor is at its limit.	处理器已到极限。
+Too hot	过热
+Windows is waiting to restart.	Windows 正等待重启。
+Windows restarts to finish updates.	Windows 重启以完成更新。
+Your PC is busy right now.	你的电脑现在很忙。
+Your PC is on battery.	你的电脑在用电池。
+Your PC is ready.	你的电脑已就绪。
+Your internet is ready.	你的网络已就绪。
+Your internet	你的网络
+Your PC's clock is off.	你的电脑时钟不准。
+Your PC's memory is getting full.	你的电脑内存快满了。
+Your PC's memory is nearly full.	你的电脑内存几乎已满。
+Your battery is running low.	你的电池电量低。
+Your drive is slow right now.	你的硬盘现在很慢。
+Your graphics card is too hot.	你的显卡过热。
+Your graphics memory is nearly full.	你的显存几乎已满。
+A game starting now would stutter.	现在开游戏会卡顿。
+A part of your PC runs slower than it could.	你电脑的某个部件没有跑满速度。

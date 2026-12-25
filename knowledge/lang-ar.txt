@@ -9528,3 +9528,39 @@ A lost piece holds an order up.	القطعة المفقودة تؤخر الأم�
 Does a download slow your orders?	هل يبطئ التنزيل أوامرك؟
 Your companies, currencies and the world's markets.	شركاتك والعملات وأسواق العالم.
 Not watched yet.	لم يُراقب بعد.
+Battery saver is slowing your PC.	موفر البطارية يبطئ جهازك.
+Close it first.	أغلقه أولًا.
+Close what you don't need.	أغلق ما لا تحتاجه.
+Did it feel slow?	هل بدا بطيئًا؟
+Find out if it was the PC, the internet or the app.	اعرف إن كان السبب الجهاز أو الإنترنت أو التطبيق.
+Games run slower. Plug in first.	تعمل الألعاب أبطأ. وصّل الشاحن أولًا.
+It slows down to cool off. Give it air.	تبطئ لتبرد. وفّر لها تهوية.
+Lower the game's graphics for a smoother picture.	اخفض رسومات اللعبة لصورة أسلس.
+None waiting	لا شيء منتظر
+Orders are stamped with the time. Set it again.	تُختم الأوامر بالوقت. اضبطه من جديد.
+Plug in before you start.	وصّل الشاحن قبل أن تبدأ.
+Plug in, or turn it off.	وصّل الشاحن أو أوقفه.
+Restart now, so it can't pick a bad moment.	أعد التشغيل الآن كي لا يختار وقتًا سيئًا.
+See which one, and what to do.	اعرف أيها وما العمل.
+Something is reading or writing a lot.	هناك ما يقرأ أو يكتب كثيرًا.
+Something is using your graphics card.	هناك ما يستخدم بطاقة الرسومات.
+{0} is on it now.	{0} يستخدمها الآن.
+The graphics card is at its limit.	بطاقة الرسومات عند حدها.
+The processor is at its limit.	المعالج عند حده.
+Too hot	ساخنة جدًا
+Windows is waiting to restart.	ينتظر Windows إعادة التشغيل.
+Windows restarts to finish updates.	يعيد Windows التشغيل لإكمال التحديثات.
+Your PC is busy right now.	جهازك مشغول الآن.
+Your PC is on battery.	جهازك يعمل على البطارية.
+Your PC is ready.	جهازك جاهز.
+Your internet is ready.	الإنترنت لديك جاهز.
+Your internet	الإنترنت لديك
+Your PC's clock is off.	ساعة جهازك غير دقيقة.
+Your PC's memory is getting full.	ذاكرة جهازك تقترب من الامتلاء.
+Your PC's memory is nearly full.	ذاكرة جهازك شبه ممتلئة.
+Your battery is running low.	بطاريتك منخفضة.
+Your drive is slow right now.	قرصك بطيء الآن.
+Your graphics card is too hot.	بطاقة الرسومات ساخنة جدًا.
+Your graphics memory is nearly full.	ذاكرة الرسومات شبه ممتلئة.
+A game starting now would stutter.	ستتقطع أي لعبة تبدأ الآن.
+A part of your PC runs slower than it could.	جزء من جهازك يعمل أبطأ مما يمكنه.

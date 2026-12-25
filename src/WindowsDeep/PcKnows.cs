@@ -134,7 +134,7 @@ namespace AdeeboMeter
             if (slow.Count == 0) return new List<string[]> { tree.Any(r => r.Length > 2 && r[2].StartsWith("USB ", StringComparison.Ordinal)) ? tree.Any(r => r.Length > 4 && r[4] == "u") ? R(3, SpUsb, "every device that was read has the speed it can use - a controller or hub wouldn't answer", "", "u") : R(0, SpUsb, "every device has the speed it can use", "", "w") : R(3, SpUsb, "Windows didn't list the devices", "", "u") };
             return slow.Select(r => R(1, SpUsb, Regex.Replace(r[1].Trim(), @"^Port \d+: ", "") + " is in a slow port or on a slow cable", "It can do USB 3 (10 times faster). Use a blue or SS-marked port, plugged straight into the PC, with its own cable.", "w", "tool:usbtree")).ToList();
         }
-        static bool SaverOn() { try { Native.SYSTEM_POWER_STATUS ps; return Native.GetSystemPowerStatus(out ps) && ps.SystemStatusFlag == 1; } catch (Exception e) { if (!NoCall(e)) throw; return false; } }
+        internal static bool SaverOn() { try { Native.SYSTEM_POWER_STATUS ps; return Native.GetSystemPowerStatus(out ps) && ps.SystemStatusFlag == 1; } catch (Exception e) { if (!NoCall(e)) throw; return false; } }
 
         // ================================================================ is the charger too weak?
         // Two ways: now (the battery's own meter, five readings), and while you worked: ChargeWatch looks once a minute and
