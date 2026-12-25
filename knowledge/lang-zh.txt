@@ -9287,11 +9287,9 @@ Fine for now	目前够用
 Full	已充满
 Getting full	快满了
 Good charge	电量充足
-Hide the numbers	隐藏数字
 It answers quickly and nothing gets lost.	响应很快，没有丢失。
 Nearly full	几乎满了
 No problems seen so far today.	今天到目前为止没有发现问题。
-Nobody is using your camera or microphone	没有应用在用你的摄像头或麦克风
 Not measured yet	尚未测量
 Nothing serious today. One thing is worth a look.	今天没有严重问题，有一项值得看看。
 Nothing serious today. {0} things are worth a look.	今天没有严重问题，有 {0} 项值得看看。
@@ -9307,7 +9305,6 @@ Plenty free	空闲充足
 Plenty of room	余量充足
 Quick enough for fast games.	足以玩快节奏游戏。
 Running low	电量不足
-Show the numbers	显示数字
 Start with: {0}	先从这里开始：{0}
 The drive Windows is on.	Windows 所在的硬盘。
 The trouble is at your provider.	问题出在你的运营商。
@@ -9328,12 +9325,10 @@ Your PC hasn't had a security checkup yet.	你的电脑还没做过安全检查�
 Your PC is fine.	你的电脑一切正常。
 Your PC is fine. One thing is worth a look.	你的电脑正常，有一项值得看看。
 Your PC is fine. {0} things are worth a look.	你的电脑正常，有 {0} 项值得看看。
-Your camera or microphone is in use	你的摄像头或麦克风正在使用
 Your internet has a problem.	你的网络有问题。
 Your internet is a bit slow.	你的网络有点慢。
 Your internet is working well.	你的网络运行良好。
 a minute	一分钟
-wobble	波动
 {0} holds the most.	{0} 占用最多。
 {0} is working the most.	{0} 最忙。
 {0} minutes	{0} 分钟
@@ -9341,3 +9336,86 @@ wobble	波动
 {0} of Windows' locks are fine	Windows 有 {0} 把锁正常
 {0} problems today.	今天有 {0} 个问题。
 {0} things on your PC need fixing.	你的电脑有 {0} 处需要修复。
+A bit slow	有点慢
+A little lost	少量丢失
+A website won't open?	网站打不开？
+All locked	全部已锁
+Answers in	响应时间
+Antivirus, firewall, updates and more.	杀毒、防火墙、更新等。
+By cable	有线连接
+Closer to the router would help.	离路由器近一点会更好。
+Every app on this PC	这台电脑上的所有应用
+Every app that is online now.	现在联网的所有应用。
+Every app, and who it talks to.	每个应用，以及它在和谁通信。
+Everything checked is fine	检查过的都正常
+Everything sent arrives.	发送的都能送达。
+Fast	快
+Fewer means a quicker start.	越少，启动越快。
+From your last speed test.	来自上次测速。
+Hidden by Windows	被 Windows 隐藏
+Internet used	已用流量
+It came back.	已恢复。
+It is down now.	现在断线。
+It last restarted {0} days ago.	上次重启是 {0} 天前。
+It stayed up.	一直在线。
+It's barely working.	几乎没有负担。
+Its size, what it does and who made it.	大小、用途和开发者。
+Last checked {0}.	上次检查：{0}。
+No Wi-Fi to worry about.	不用担心 Wi-Fi。
+No problems.	没有问题。
+None is open	没有敞开的
+None today	今天没有
+Not connected	未连接
+Not recorded	未记录
+Nothing changed	没有变化
+Nothing lost	没有丢失
+Nothing unusual.	没有异常。
+One app	1 个应用
+One app is worth a look.	有 1 个应用值得看看。
+One app on this PC.	这台电脑上有 1 个应用。
+One app starts with Windows	1 个应用随 Windows 启动
+One app wasn't seen running in 90 days	1 个应用 90 天内没有运行过
+One change	1 处变化
+One drop	断线 1 次
+One is open	1 个敞开
+One is worth a look	1 处值得看看
+One problem.	1 个问题。
+One thing was worth a look.	有 1 件事值得看看。
+Open the list	打开列表
+Pages start right away.	网页马上开始加载。
+Pages take a moment to start.	网页要等一下才开始加载。
+Problems	问题
+Quick	很快
+Replay any minute of today	回放今天的任意一分钟
+Room	占用空间
+See if it's you or the site.	看看是你这边还是网站的问题。
+See what happened	看看发生了什么
+See what your internet and PC were doing then.	看看当时网络和电脑在做什么。
+Slow	慢
+Some of what you send never arrives.	发送的内容有一部分没有送达。
+Strong	信号强
+The rest is fine	其余都正常
+Today, on this network.	今天，在这个网络上。
+Too much lost	丢失太多
+Weak	信号弱
+Who uses your internet	谁在用你的网络
+Who your PC is talking to	你的电脑在和谁通信
+You're close enough to the router.	你离路由器够近。
+Your PC is fine. A restart would do it good.	电脑正常。重启一下会更好。
+Your apps haven't been looked at yet.	还没有检查你的应用。
+Your apps look fine.	你的应用看起来正常。
+{0} apps	{0} 个应用
+{0} apps are worth a look.	有 {0} 个应用值得看看。
+{0} apps on this PC.	这台电脑上有 {0} 个应用。
+{0} apps weren't seen running in 90 days	{0} 个应用 90 天内没有运行过
+{0} are open	{0} 个敞开
+{0} are worth a look	{0} 处值得看看
+{0} changes	{0} 处变化
+{0} drops	断线 {0} 次
+{0} more today	今天还有 {0} 条
+{0} problems.	{0} 个问题。
+{0} takes the most room	{0} 占用空间最多
+{0} takes the most room.	{0} 占用空间最多。
+{0} things were worth a look.	有 {0} 件事值得看看。
+{0} used the most internet this week	本周用网最多的是 {0}
+{0} used this week	本周用过 {0} 个

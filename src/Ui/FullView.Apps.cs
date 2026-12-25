@@ -112,6 +112,7 @@ namespace AdeeboMeter
             var was = appsList == null || appsOpen == "" ? null : appsList.FirstOrDefault(a => AppKey(a) == appsOpen);
             appsList = k.List; AppsUseLoad(k.List); appsAskedAt = DateTime.MinValue; appsAt = k.At; appsScan = k.ScanAt > DateTime.MinValue ? new Storage.Scan { Drive = k.ScanDrive, At = k.ScanAt } : null; appsDrives = k.Drives; appsHist = hist;
             if (k.Start != null) { stItems = k.Start; stSigner = sig; stAt = k.At; }
+            if (tab == "sumapps" && appsSum == null) appsSum = AppsSayOf(k.List, k.Start, appsUse, appsSince, DateTime.Now);   /* nothing is kept (recording off): from the list just read */
             // what was kept for apps no longer listed goes (QA-084); an upgraded app has a new key - its open row stays open
             var keys = new HashSet<string>(k.List.Select(AppKey), StringComparer.OrdinalIgnoreCase);
             foreach (var gone in appsFacts.Keys.Where(z => !keys.Contains(z)).ToList()) appsFacts.Remove(gone);

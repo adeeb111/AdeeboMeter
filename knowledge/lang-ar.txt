@@ -9296,11 +9296,9 @@ Fine for now	جيدة حالياً
 Full	ممتلئة
 Getting full	تقترب من الامتلاء
 Good charge	شحن جيد
-Hide the numbers	إخفاء الأرقام
 It answers quickly and nothing gets lost.	يستجيب بسرعة ولا يضيع شيء.
 Nearly full	شبه ممتلئة
 No problems seen so far today.	لم تظهر أي مشكلة اليوم حتى الآن.
-Nobody is using your camera or microphone	لا أحد يستخدم الكاميرا أو الميكروفون
 Not measured yet	لم يُقَس بعد
 Nothing serious today. One thing is worth a look.	لا شيء خطير اليوم. أمر واحد يستحق نظرة.
 Nothing serious today. {0} things are worth a look.	لا شيء خطير اليوم. {0} أمور تستحق نظرة.
@@ -9316,7 +9314,6 @@ Plenty free	مساحة وافرة
 Plenty of room	متسع كبير
 Quick enough for fast games.	سريع بما يكفي للألعاب السريعة.
 Running low	الشحن منخفض
-Show the numbers	إظهار الأرقام
 Start with: {0}	ابدأ بـ: {0}
 The drive Windows is on.	القرص الذي عليه ويندوز.
 The trouble is at your provider.	المشكلة لدى مزود الخدمة.
@@ -9337,12 +9334,10 @@ Your PC hasn't had a security checkup yet.	لم يُجرَ فحص أمني لج�
 Your PC is fine.	جهازك بخير.
 Your PC is fine. One thing is worth a look.	جهازك بخير. أمر واحد يستحق نظرة.
 Your PC is fine. {0} things are worth a look.	جهازك بخير. {0} أمور تستحق نظرة.
-Your camera or microphone is in use	الكاميرا أو الميكروفون قيد الاستخدام
 Your internet has a problem.	هناك مشكلة في الإنترنت لديك.
 Your internet is a bit slow.	الإنترنت لديك بطيء قليلاً.
 Your internet is working well.	الإنترنت لديك يعمل جيداً.
 a minute	دقيقة
-wobble	التذبذب
 {0} holds the most.	{0} يشغل الجزء الأكبر.
 {0} is working the most.	{0} الأكثر عملاً.
 {0} minutes	{0} دقيقة
@@ -9350,3 +9345,86 @@ wobble	التذبذب
 {0} of Windows' locks are fine	{0} من أقفال ويندوز سليمة
 {0} problems today.	{0} مشكلات اليوم.
 {0} things on your PC need fixing.	{0} أمور في جهازك تحتاج إلى إصلاح.
+A bit slow	بطيء قليلاً
+A little lost	فقد بسيط
+A website won't open?	موقع لا يفتح؟
+All locked	كلها مقفلة
+Answers in	يجيب خلال
+Antivirus, firewall, updates and more.	مضاد الفيروسات والجدار الناري والتحديثات وغيرها.
+By cable	بالكابل
+Closer to the router would help.	الاقتراب من الراوتر يفيد.
+Every app on this PC	كل تطبيقات هذا الحاسوب
+Every app that is online now.	كل تطبيق متصل الآن.
+Every app, and who it talks to.	كل تطبيق ومع من يتصل.
+Everything checked is fine	كل ما فُحص سليم
+Everything sent arrives.	كل ما يُرسل يصل.
+Fast	سريع
+Fewer means a quicker start.	كلما قلّت كان الإقلاع أسرع.
+From your last speed test.	من آخر اختبار سرعة.
+Hidden by Windows	يخفيه ويندوز
+Internet used	الإنترنت المستهلك
+It came back.	عاد الاتصال.
+It is down now.	الاتصال مقطوع الآن.
+It last restarted {0} days ago.	آخر إعادة تشغيل قبل {0} يومًا.
+It stayed up.	بقي متصلاً.
+It's barely working.	بالكاد يعمل.
+Its size, what it does and who made it.	حجمه وما يفعله ومن صنعه.
+Last checked {0}.	آخر فحص: {0}.
+No Wi-Fi to worry about.	لا داعي للقلق بشأن الواي فاي.
+No problems.	لا مشاكل.
+None is open	لا شيء مفتوح
+None today	لا شيء اليوم
+Not connected	غير متصل
+Not recorded	غير مسجّل
+Nothing changed	لم يتغير شيء
+Nothing lost	لا فقد
+Nothing unusual.	لا شيء غير معتاد.
+One app	تطبيق واحد
+One app is worth a look.	تطبيق واحد يستحق نظرة.
+One app on this PC.	تطبيق واحد على هذا الحاسوب.
+One app starts with Windows	تطبيق واحد يبدأ مع ويندوز
+One app wasn't seen running in 90 days	تطبيق واحد لم يُشاهد يعمل منذ 90 يومًا
+One change	تغيير واحد
+One drop	انقطاع واحد
+One is open	واحد مفتوح
+One is worth a look	واحد يستحق نظرة
+One problem.	مشكلة واحدة.
+One thing was worth a look.	أمر واحد استحق نظرة.
+Open the list	افتح القائمة
+Pages start right away.	الصفحات تبدأ فورًا.
+Pages take a moment to start.	الصفحات تتأخر قليلاً قبل البدء.
+Problems	مشاكل
+Quick	سريع
+Replay any minute of today	أعد مشاهدة أي دقيقة من اليوم
+Room	المساحة
+See if it's you or the site.	اعرف إن كان السبب منك أو من الموقع.
+See what happened	شاهد ما حدث
+See what your internet and PC were doing then.	شاهد ما كان يفعله الإنترنت والحاسوب حينها.
+Slow	بطيء
+Some of what you send never arrives.	بعض ما ترسله لا يصل.
+Strong	قوي
+The rest is fine	الباقي سليم
+Today, on this network.	اليوم على هذه الشبكة.
+Too much lost	فقد كبير
+Weak	ضعيف
+Who uses your internet	من يستخدم الإنترنت لديك
+Who your PC is talking to	مع من يتصل حاسوبك
+You're close enough to the router.	أنت قريب بما يكفي من الراوتر.
+Your PC is fine. A restart would do it good.	حاسوبك بخير. إعادة التشغيل ستفيده.
+Your apps haven't been looked at yet.	لم تُفحص تطبيقاتك بعد.
+Your apps look fine.	تطبيقاتك تبدو سليمة.
+{0} apps	{0} تطبيقًا
+{0} apps are worth a look.	{0} تطبيقات تستحق نظرة.
+{0} apps on this PC.	{0} تطبيقًا على هذا الحاسوب.
+{0} apps weren't seen running in 90 days	{0} تطبيقات لم تُشاهد تعمل منذ 90 يومًا
+{0} are open	{0} مفتوحة
+{0} are worth a look	{0} تستحق نظرة
+{0} changes	{0} تغييرات
+{0} drops	{0} انقطاعات
+{0} more today	{0} أخرى اليوم
+{0} problems.	{0} مشاكل.
+{0} takes the most room	{0} يأخذ أكبر مساحة
+{0} takes the most room.	{0} يأخذ أكبر مساحة.
+{0} things were worth a look.	{0} أمور استحقت نظرة.
+{0} used the most internet this week	{0} الأكثر استخدامًا للإنترنت هذا الأسبوع
+{0} used this week	{0} استُخدمت هذا الأسبوع

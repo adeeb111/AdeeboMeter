@@ -189,17 +189,6 @@ namespace AdeeboMeter
             double up = 0; try { up = Native.GetTickCount64() / 86400000.0; } catch (EntryPointNotFoundException) { }
             return SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), up);
         }
-        float PaintHomePc(Graphics g, float x, float y, float w, SectionSay.Say s)
-        {
-            var r = new RectangleF(x, y - 8 * S, w, 34 * S);
-            Theme.Fill(g, r, 10 * S, Theme.Card);   /* polish: a quiet line - the dot carries the colour */
-            Draw.LvDot(g, s.Lv, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
-            using (var tb = new SolidBrush(Theme.Ink))
-            using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
-                g.DrawString(s.Text + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S, 22 * S), nw);
-            string go = s.Go; ActNamed(overviewCanvas, r, delegate { FixGo(go); }, s.Text);   /* screen readers hear it */
-            return y + r.Height + 10 * S;
-        }
         // 14 Dec: a drive nearly full, or filling within 3 months by the weekly checks - one quiet line, only then. Worked out
         // off the window's thread every 10 minutes (the drives and the history files are read there)
         string homeDisk = "", homeDiskLang = ""; float homeDiskFrac; DateTime homeDiskAt = DateTime.MinValue; volatile bool homeDiskBusy;
@@ -489,9 +478,9 @@ namespace AdeeboMeter
                     y += vr.Height + 14 * S; y = PaintHomeTiles(g, x, y, w) - 18 * S; vr.Height = 0;
                     y += vr.Height + 18 * S; OvLap("verdict");
                 }
-                // 2 Dec ("put the tools to work"): the PC's line under the network's verdict - from the PC tools' kept answers, never a
-                // run of its own; a PC never checked says so (Unknown is not fine), and 14+ days without a restart is worth a look
-                y = PaintHomePc(g, x, y, w, pcSay); y = PaintHomeDisk(g, x, y, w); y = PaintFinding(g, x, y, w); OvLap("pc");
+                // 25 Dec (Adeeb: "main home page is summary of summary"): one line per section, the sentence its Summary opens with (FullView.Plain.cs)
+                // - from kept answers, never a run of its own; a PC never checked says so, and 14+ days without a restart is worth a look
+                y = PaintHomeSums(g, x, y, w); y = PaintHomeDisk(g, x, y, w); y = PaintFinding(g, x, y, w); OvLap("pc");
                 // then the do-everything button, then the front door (Adeeb, 22 Nov: verdict on top, Full checkup, then "What's going on?")
                 y = PaintQuickChecks(g, x, y, w); OvLap("quick");   /* 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP */
                 // 28 Nov (Adeeb: fewer doors): the Full checkup card went - "Check my connection" above runs it

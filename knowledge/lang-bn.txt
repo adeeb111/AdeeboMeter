@@ -9296,11 +9296,9 @@ Fine for now	আপাতত ঠিক আছে
 Full	পূর্ণ
 Getting full	ভরে আসছে
 Good charge	ভালো চার্জ আছে
-Hide the numbers	সংখ্যা লুকান
 It answers quickly and nothing gets lost.	দ্রুত সাড়া দেয়, কিছু হারায় না।
 Nearly full	প্রায় পূর্ণ
 No problems seen so far today.	আজ এখন পর্যন্ত কোনো সমস্যা দেখা যায়নি।
-Nobody is using your camera or microphone	কেউ আপনার ক্যামেরা বা মাইক্রোফোন ব্যবহার করছে না
 Not measured yet	এখনও মাপা হয়নি
 Nothing serious today. One thing is worth a look.	আজ গুরুতর কিছু নেই। একটি বিষয় দেখা দরকার।
 Nothing serious today. {0} things are worth a look.	আজ গুরুতর কিছু নেই। {0}টি বিষয় দেখা দরকার।
@@ -9316,7 +9314,6 @@ Plenty free	যথেষ্ট খালি
 Plenty of room	যথেষ্ট জায়গা আছে
 Quick enough for fast games.	দ্রুতগতির গেমের জন্য যথেষ্ট।
 Running low	চার্জ কমে গেছে
-Show the numbers	সংখ্যা দেখান
 Start with: {0}	শুরু করুন: {0}
 The drive Windows is on.	যে ড্রাইভে উইন্ডোজ আছে।
 The trouble is at your provider.	সমস্যাটি আপনার ইন্টারনেট কোম্পানির দিকে।
@@ -9337,12 +9334,10 @@ Your PC hasn't had a security checkup yet.	আপনার পিসির ন�
 Your PC is fine.	আপনার পিসি ঠিক আছে।
 Your PC is fine. One thing is worth a look.	আপনার পিসি ঠিক আছে। একটি বিষয় দেখা দরকার।
 Your PC is fine. {0} things are worth a look.	আপনার পিসি ঠিক আছে। {0}টি বিষয় দেখা দরকার।
-Your camera or microphone is in use	আপনার ক্যামেরা বা মাইক্রোফোন চালু আছে
 Your internet has a problem.	আপনার ইন্টারনেটে সমস্যা আছে।
 Your internet is a bit slow.	আপনার ইন্টারনেট একটু ধীর।
 Your internet is working well.	আপনার ইন্টারনেট ভালো চলছে।
 a minute	এক মিনিট
-wobble	ওঠানামা
 {0} holds the most.	{0} সবচেয়ে বেশি নিচ্ছে।
 {0} is working the most.	{0} সবচেয়ে বেশি কাজ করছে।
 {0} minutes	{0} মিনিট
@@ -9350,3 +9345,86 @@ wobble	ওঠানামা
 {0} of Windows' locks are fine	উইন্ডোজের {0}টি লক ঠিক আছে
 {0} problems today.	আজ {0}টি সমস্যা।
 {0} things on your PC need fixing.	আপনার পিসিতে {0}টি জিনিস ঠিক করতে হবে।
+A bit slow	একটু ধীর
+A little lost	সামান্য হারাচ্ছে
+A website won't open?	কোনো ওয়েবসাইট খুলছে না?
+All locked	সব লক করা
+Answers in	উত্তর দেয়
+Antivirus, firewall, updates and more.	অ্যান্টিভাইরাস, ফায়ারওয়াল, আপডেট ইত্যাদি।
+By cable	কেবলে
+Closer to the router would help.	রাউটারের কাছে গেলে ভালো হবে।
+Every app on this PC	এই পিসির সব অ্যাপ
+Every app that is online now.	এখন অনলাইনে থাকা সব অ্যাপ।
+Every app, and who it talks to.	প্রতিটি অ্যাপ, আর কার সঙ্গে যোগাযোগ করে।
+Everything checked is fine	যা দেখা হয়েছে সব ঠিক আছে
+Everything sent arrives.	যা পাঠানো হয় সবই পৌঁছায়।
+Fast	দ্রুত
+Fewer means a quicker start.	কম হলে পিসি দ্রুত চালু হয়।
+From your last speed test.	আপনার শেষ স্পিড টেস্ট থেকে।
+Hidden by Windows	উইন্ডোজ লুকিয়ে রেখেছে
+Internet used	ব্যবহৃত ইন্টারনেট
+It came back.	আবার চালু হয়েছে।
+It is down now.	এখন বন্ধ আছে।
+It last restarted {0} days ago.	শেষবার রিস্টার্ট হয়েছে {0} দিন আগে।
+It stayed up.	একবারও বন্ধ হয়নি।
+It's barely working.	প্রায় কোনো চাপ নেই।
+Its size, what it does and who made it.	এর আকার, কাজ আর নির্মাতা।
+Last checked {0}.	শেষ দেখা হয়েছে: {0}।
+No Wi-Fi to worry about.	ওয়াই-ফাই নিয়ে ভাবার কিছু নেই।
+No problems.	কোনো সমস্যা নেই।
+None is open	একটিও খোলা নেই
+None today	আজ একটিও না
+Not connected	সংযুক্ত নয়
+Not recorded	রেকর্ড করা হয়নি
+Nothing changed	কিছু বদলায়নি
+Nothing lost	কিছু হারাচ্ছে না
+Nothing unusual.	অস্বাভাবিক কিছু নেই।
+One app	একটি অ্যাপ
+One app is worth a look.	একটি অ্যাপ দেখে নেওয়া ভালো।
+One app on this PC.	এই পিসিতে একটি অ্যাপ।
+One app starts with Windows	একটি অ্যাপ উইন্ডোজের সঙ্গে চালু হয়
+One app wasn't seen running in 90 days	একটি অ্যাপ ৯০ দিনে চলতে দেখা যায়নি
+One change	একটি পরিবর্তন
+One drop	একবার বিচ্ছিন্ন
+One is open	একটি খোলা
+One is worth a look	একটি দেখে নেওয়া ভালো
+One problem.	একটি সমস্যা।
+One thing was worth a look.	একটি বিষয় দেখার মতো ছিল।
+Open the list	তালিকা খুলুন
+Pages start right away.	পেজ সঙ্গে সঙ্গে খোলা শুরু হয়।
+Pages take a moment to start.	পেজ খোলা শুরু হতে একটু সময় লাগে।
+Problems	সমস্যা
+Quick	দ্রুত
+Replay any minute of today	আজকের যেকোনো মিনিট আবার দেখুন
+Room	জায়গা
+See if it's you or the site.	সমস্যা আপনার না সাইটের, দেখুন।
+See what happened	কী হয়েছিল দেখুন
+See what your internet and PC were doing then.	তখন আপনার ইন্টারনেট আর পিসি কী করছিল দেখুন।
+Slow	ধীর
+Some of what you send never arrives.	আপনার পাঠানো কিছু জিনিস পৌঁছায় না।
+Strong	শক্তিশালী
+The rest is fine	বাকি সব ঠিক আছে
+Today, on this network.	আজ, এই নেটওয়ার্কে।
+Too much lost	অনেক বেশি হারাচ্ছে
+Weak	দুর্বল
+Who uses your internet	কে আপনার ইন্টারনেট ব্যবহার করে
+Who your PC is talking to	আপনার পিসি কার সঙ্গে যোগাযোগ করছে
+You're close enough to the router.	আপনি রাউটারের যথেষ্ট কাছে।
+Your PC is fine. A restart would do it good.	আপনার পিসি ঠিক আছে। একবার রিস্টার্ট দিলে ভালো।
+Your apps haven't been looked at yet.	আপনার অ্যাপগুলো এখনও দেখা হয়নি।
+Your apps look fine.	আপনার অ্যাপগুলো ঠিক আছে।
+{0} apps	{0}টি অ্যাপ
+{0} apps are worth a look.	{0}টি অ্যাপ দেখে নেওয়া ভালো।
+{0} apps on this PC.	এই পিসিতে {0}টি অ্যাপ।
+{0} apps weren't seen running in 90 days	{0}টি অ্যাপ ৯০ দিনে চলতে দেখা যায়নি
+{0} are open	{0}টি খোলা
+{0} are worth a look	{0}টি দেখে নেওয়া ভালো
+{0} changes	{0}টি পরিবর্তন
+{0} drops	{0} বার বিচ্ছিন্ন
+{0} more today	আজ আরও {0}টি
+{0} problems.	{0}টি সমস্যা।
+{0} takes the most room	{0} সবচেয়ে বেশি জায়গা নেয়
+{0} takes the most room.	{0} সবচেয়ে বেশি জায়গা নেয়।
+{0} things were worth a look.	{0}টি বিষয় দেখার মতো ছিল।
+{0} used the most internet this week	{0} এই সপ্তাহে সবচেয়ে বেশি ইন্টারনেট ব্যবহার করেছে
+{0} used this week	এই সপ্তাহে {0}টি ব্যবহৃত

@@ -74,7 +74,7 @@ namespace AdeeboMeter
         // after "Delete all saved history now": nothing worked out from it stays on a page
         void KeptForget()
         {
-            PageKeep.ForgetHistory(); docRes = null; docDiff = null; docDiffKey = ""; outConns = null; outConnsAt = DateTime.MinValue; pass = null; passKept = new List<AppPassport.P>(); appsUse = null; gpuHists.Clear(); gpuKept = null; aiHist = null; dbaKept = null; AppBytes.Forget(); dbaVer = AppBytes.Version; MyNet.Clear(); if (dest != null && dest == destKept) dest = null; destKept = null;
+            PageKeep.ForgetHistory(); docRes = null; docDiff = null; docDiffKey = ""; outConns = null; outConnsAt = DateTime.MinValue; pass = null; passKept = new List<AppPassport.P>(); appsUse = null; appsSum = null; appsSumOf = -1; sumDay = null; gpuHists.Clear(); gpuKept = null; aiHist = null; dbaKept = null; AppBytes.Forget(); dbaVer = AppBytes.Version; MyNet.Clear(); if (dest != null && dest == destKept) dest = null; destKept = null;
             msChanges = new List<Ledger.E>(); msSess = new List<SecWatch.Sess>(); msAt = DateTime.MinValue; msVer = -1;
         }
 

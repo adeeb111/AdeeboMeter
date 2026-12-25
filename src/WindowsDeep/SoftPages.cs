@@ -17,6 +17,8 @@ namespace AdeeboMeter
         // the page · its soft-run jobs ("sec:" = every check of this PC) · what it does outside the soft run, and why
         internal static readonly string[][] Rows = {
             new[] { "overview", "", "live numbers and kept answers; the speed test is heavy traffic: only when pressed" },
+            new[] { "sumnet", "page:bytes", "live numbers and kept answers" }, new[] { "sumsec", "sec: page:secday", "" }, new[] { "sumapps", "page:apps page:appuse", "" },
+            new[] { "sumpc", "disk pressure battery drivers winupdate crash startup", "" }, new[] { "sumtime", "", "today and yesterday from History, under a second" },
             new[] { "guide", "", "a check of what is wrong now, for the problem picked: only when pressed" },
             new[] { "mynet", "page:bytes", "one snapshot of this PC's connections, about a second; a longer watch only when pressed" },
             new[] { "break", "page:break", "the eight layers use a public site: only when pressed" },
