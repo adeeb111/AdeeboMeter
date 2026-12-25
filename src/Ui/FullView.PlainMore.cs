@@ -177,12 +177,12 @@ namespace AdeeboMeter
             // 25 Dec (Adeeb: "they look unrelated to our app"): four things about the connection - prices are on their own tab
             var s = snap; double loss = s.Offline ? double.NaN : SumLoss(s); var wk = WatchKit.Recent("trade").Where(z => z.Start >= DateTime.Now.AddDays(-7)).ToList(); int dips = wk.Sum(z => z.Dips.Count); Action page = delegate { GoTab("trline"); };
             l.Add(Card("pulse", "Steady", double.IsNaN(loss) ? NotYet : L.T(loss < 1 ? "Nothing lost" : loss < 3 ? "A little lost" : "Too much lost"), L.T("A lost piece holds an order up."), "", double.IsNaN(loss) ? 3 : loss < 1 ? 0 : loss < 3 ? 1 : 2, delegate { GoTab("link"); }));
-            l.Add(Card("time", "This week", wk.Count == 0 ? L.T("Nothing yet") : dips == 0 ? L.T("No dips.") : Count1(dips, "One dip", "{0} dips"), wk.Count == 0 ? L.T("Your line is watched while the market is open, if you turn it on.") : "", "", wk.Count == 0 ? 3 : dips > 0 ? 1 : 0, page));
+            l.Add(Card("time", "This week", wk.Count == 0 ? L.T("Nothing yet") : dips == 0 ? L.T("No dips.") : Count1(dips, "One dip", "{0} dips"), wk.Count == 0 ? L.T("Not watched yet.") : "", "", wk.Count == 0 ? 3 : dips > 0 ? 1 : 0, page));
             return l;
         }
         List<SayRow> RowsTrade()
         {
-            var rows = new List<SayRow> { ReadyRow("trade") }; var mk = MarketSay(); mk.Icon = "clock"; mk.Lv = 3; mk.Btn = ""; mk.Go = delegate { MkGo("world"); }; rows.Add(mk);
+            var rows = new List<SayRow> { ReadyRow("trade") };
             rows.Add(new SayRow { Icon = "traffic", Head = L.T("Does a download slow your orders?"), Line = L.T("Tests your line while it is busy."), Go = delegate { FixGo("tool:bloat"); } });
             rows.Add(new SayRow { Icon = "chart", Head = L.T("Prices"), Line = L.T("Your companies, currencies and the world's markets."), Go = delegate { GoTab("trade"); } });
             rows.Add(new SayRow { Icon = "calc", Head = L.T("Your money"), Line = L.T("How savings grow, rates and prices."), Go = delegate { GoTab("trsave"); } });

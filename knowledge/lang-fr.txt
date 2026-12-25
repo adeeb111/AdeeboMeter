@@ -9514,7 +9514,7 @@ Ten timed connections (no data, no sign-in) to 	Dix connexions chronométrées (
 Your stream's server answers quickly.	Le serveur de votre flux répond vite.
 Your stream's server answers slowly.	Le serveur de votre flux répond lentement.
 Your stream's server doesn't answer.	Le serveur de votre flux ne répond pas.
-6 to 11 pm, the last week.	De 18 h à 23 h, la dernière semaine.
+6 to 11 pm, the last week.	De 6 h à 11 h du soir, la dernière semaine.
 Mostly smooth	Fluide en général
 Smooth	Fluide
 Often slow	Souvent lent
@@ -9536,6 +9536,6 @@ Good for	Bon pour
 Show Trading	Afficher Négociation
 Show Gaming	Afficher Jeux
 A lost piece holds an order up.	Un morceau perdu retarde un ordre.
-Your line is watched while the market is open, if you turn it on.	Votre ligne est surveillée quand le marché est ouvert, si vous l'activez.
 Does a download slow your orders?	Un téléchargement ralentit-il vos ordres ?
 Your companies, currencies and the world's markets.	Vos entreprises, les devises et les marchés du monde.
+Not watched yet.	Pas encore surveillée.

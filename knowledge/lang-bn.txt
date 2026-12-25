@@ -9488,7 +9488,7 @@ Rates and prices	সুদের হার ও দাম
 Lessons	পাঠ
 Pick your broker.	আপনার ব্রোকার বেছে নিন।
 A speed test tells the best picture.	গতি পরীক্ষা বলে দেয় সবচেয়ে ভালো ছবি কোনটি।
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming is shown: five empty connections to the server of your newest saved link, to see if it answers.	শুধু যখন আপনি আমার স্ট্রিম পরীক্ষা চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং সেই লিংকের সার্ভার থেকে সর্বোচ্চ ৩০ সেকেন্ডের ভিডিও। দিনে একবার, স্ট্রিমিং দেখানো থাকলে: আপনার সর্বশেষ সংরক্ষিত লিংকের সার্ভারে পাঁচটি খালি সংযোগ, সেটি সাড়া দেয় কিনা দেখতে।
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming is shown: five empty connections to the server of your newest saved link, to see if it answers.	শুধু যখন আপনি আমার স্ট্রিম পরীক্ষা চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং সেই লিংকের সার্ভার থেকে সর্বোচ্চ 30 সেকেন্ডের ভিডিও। দিনে একবার, স্ট্রিমিং দেখানো থাকলে: আপনার সর্বশেষ সংরক্ষিত লিংকের সার্ভারে পাঁচটি খালি সংযোগ, সেটি সাড়া দেয় কিনা দেখতে।
 {0}% slow	{0}% ধীর
 It is checked by itself once a day.	দিনে একবার নিজে থেকেই পরীক্ষা হয়।
 Your internet is ready for 4K.	আপনার ইন্টারনেট 4K-র জন্য প্রস্তুত।
@@ -9503,7 +9503,7 @@ Ten timed connections (no data, no sign-in) to 	দশটি সময়-মা
 Your stream's server answers quickly.	আপনার স্ট্রিমের সার্ভার দ্রুত সাড়া দেয়।
 Your stream's server answers slowly.	আপনার স্ট্রিমের সার্ভার ধীরে সাড়া দেয়।
 Your stream's server doesn't answer.	আপনার স্ট্রিমের সার্ভার সাড়া দেয় না।
-6 to 11 pm, the last week.	সন্ধ্যা ৬টা থেকে রাত ১১টা, গত সপ্তাহ।
+6 to 11 pm, the last week.	সন্ধ্যা 6টা থেকে রাত 11টা, গত সপ্তাহ।
 Mostly smooth	বেশিরভাগ মসৃণ
 Smooth	মসৃণ
 Often slow	প্রায়ই ধীর
@@ -9525,6 +9525,6 @@ Good for	যার জন্য ভালো
 Show Trading	ট্রেডিং দেখান
 Show Gaming	গেমিং দেখান
 A lost piece holds an order up.	হারানো অংশ অর্ডার দেরি করায়।
-Your line is watched while the market is open, if you turn it on.	চালু করলে বাজার খোলা থাকাকালীন আপনার লাইন নজরে রাখা হয়।
 Does a download slow your orders?	ডাউনলোড কি আপনার অর্ডার ধীর করে?
 Your companies, currencies and the world's markets.	আপনার কোম্পানি, মুদ্রা ও বিশ্বের বাজার।
+Not watched yet.	এখনও নজরে রাখা হয়নি।

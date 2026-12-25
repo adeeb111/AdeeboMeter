@@ -9525,6 +9525,6 @@ Good for	مناسب لـ
 Show Trading	إظهار التداول
 Show Gaming	إظهار الألعاب
 A lost piece holds an order up.	القطعة المفقودة تؤخر الأمر.
-Your line is watched while the market is open, if you turn it on.	يُراقب خطك أثناء فتح السوق إذا فعّلت ذلك.
 Does a download slow your orders?	هل يبطئ التنزيل أوامرك؟
 Your companies, currencies and the world's markets.	شركاتك والعملات وأسواق العالم.
+Not watched yet.	لم يُراقب بعد.

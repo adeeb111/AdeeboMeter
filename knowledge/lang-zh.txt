@@ -9494,7 +9494,7 @@ Ten timed connections (no data, no sign-in) to 	十次计时连接（不传数�
 Your stream's server answers quickly.	你的流服务器响应很快。
 Your stream's server answers slowly.	你的流服务器响应较慢。
 Your stream's server doesn't answer.	你的流服务器没有响应。
-6 to 11 pm, the last week.	过去一周 18 点到 23 点。
+6 to 11 pm, the last week.	过去一周，晚上 6 点到 11 点。
 Mostly smooth	大多流畅
 Smooth	流畅
 Often slow	经常较慢
@@ -9516,6 +9516,6 @@ Good for	适合
 Show Trading	显示交易
 Show Gaming	显示游戏
 A lost piece holds an order up.	丢失的数据会拖慢订单。
-Your line is watched while the market is open, if you turn it on.	开启后，开市期间会监测你的线路。
 Does a download slow your orders?	下载会拖慢你的订单吗？
 Your companies, currencies and the world's markets.	你关注的公司、货币和全球市场。
+Not watched yet.	尚未监测。
