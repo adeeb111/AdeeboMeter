@@ -20,8 +20,9 @@ namespace AdeeboMeter
     //   ...                 ┃  Name · what it answers            ran 7:41 · ☆ · Open
     sealed partial class FullView
     {
+        static string tbSide = "";   /* beside the side bar the Toolbox opens on the questions; All tools and By topic are one click away */
         // Calculators / Reports opened from the bar show as the list while they are up, without touching the saved view (QA 29 Nov CORE-M5)
-        bool EveryTool { get { return !SideLook && Cfg.TbView == "list" || (navOwn != "" && tbQ == navOwn); } }
+        bool EveryTool { get { return (SideLook ? tbSide : Cfg.TbView) == "list" || (navOwn != "" && tbQ == navOwn); } }
         // ready-made pins: the tools people reach for first, as big coloured buttons (Adeeb: "easily identifiable")
         static readonly string[] StarterPins = { "speedtest", "port", "mtr", "dig", "inventory", "snmp", "http", "pcwhy" };
         static List<string> MyPins() { return (Cfg.TbPins ?? "").Split(',').Where(s => s != "").ToList(); }

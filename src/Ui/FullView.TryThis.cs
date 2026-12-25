@@ -24,7 +24,6 @@ namespace AdeeboMeter
             new[] { "gamer", "Would a ping booster (GPN) actually help you? Measure it instead of guessing.", "GPN check", "tool:gpn" } };
         float TryThis(Graphics g, System.Windows.Forms.Control c, string page, float x, float y, float w, bool paper)
         {
-            if (SideLook) return y;   /* 25 Dec: the same tools are on the page's own card right under it */
             var tips = TryTips.Where(t => t[0] == page).ToArray(); if (tips.Length == 0) return y;
             var tip = tips[(int)(DateTime.Now.Ticks / TimeSpan.TicksPerMinute / 4 % tips.Length)];   /* a new one every 4 minutes */
             var f = Draw.fBody; var bf = Draw.fBtn; var bs = g.MeasureString(L.T(tip[2]) + "  ›", bf);

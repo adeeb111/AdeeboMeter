@@ -297,7 +297,14 @@ namespace AdeeboMeter
                 if (!busy) { string nx = CareNext(oldest, DateTime.Now, Cfg.SoftHour); if (nx != "") sum += "  ·  " + nx; }
                 /* 2 Dec (Adeeb: the ring "isn't going with the flow, it's distracting"): no ring - the verdict in words, and one thin bar
                    of eight parts under it, one per area in the order of the cards below (grey = not checked) */
-                float ring = (SideLook ? 32 : 50) * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
+                float say0 = y;
+                if (SideLook)
+                {
+                    var worst = tiles.FirstOrDefault(t => !t.Failed && t.Known && !t.Info && t.Lv == (cnt[2] > 0 ? 2 : 1)); string worstLine = ""; if (worst != null && !busy) { string ws, wl; int wv; CareTileSays(worst, 0, out ws, out wl, out wv); worstLine = L.T(worst.Title) + ": " + wl; }
+                    y = PaintSay(g, careCanvas, x, y, w, busy || cnt[3] == tiles.Count ? 3 : cnt[2] > 0 ? 2 : cnt[1] > 0 ? 1 : 0, CarePlain(cnt, tiles.Count, busy), worstLine, worst != null && !busy ? L.T("Show me") : "", delegate { careArea = worst.Id; careCanvas.Invalidate(); });
+                    y = PaintCareCards(g, x, y, w);
+                }
+                float ring = (SideLook ? 32 : 50) * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = new RectangleF(x, say0, w, y - say0 + ring + 4 * S);
                 float bw = busy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S;
                 float sx = x, sw = Math.Max(60 * S, w - bw);
                 if (!SideLook)
@@ -307,8 +314,8 @@ namespace AdeeboMeter
                 }
                 string head = busy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[4] == tiles.Count ? L.T("Checked") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
-                float hw = Math.Min(sw, g.MeasureString(head, Draw.fHead).Width + 4 * S);
-                g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 4 * S, hw, 28 * S), nowrap);
+                float hw = SideLook ? -10 * S : Math.Min(sw, g.MeasureString(head, Draw.fHead).Width + 4 * S);   /* the plate says it */
+                if (!SideLook) g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 4 * S, hw, 28 * S), nowrap);
                 using (var rf = RtlLine(rest, nowrap)) g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx + hw + 10 * S, y + 4 * S + Kit.Drop(Draw.fHead, Draw.fSmall), Math.Max(10 * S, sw - hw - 10 * S), Draw.fSmall.GetHeight(g) + 2), rf);   /* the counts beside the verdict, one line */
                 AccAt(careCanvas, Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
                 if (!busy)

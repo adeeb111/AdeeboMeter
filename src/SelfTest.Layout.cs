@@ -86,6 +86,16 @@ namespace AdeeboMeter
                 if (!FullView.TipDue(true, 4, false)) throw new InvalidOperationException("tip not due after Done");
                 if (FullView.TipDue(true, 4, true)) throw new InvalidOperationException("tip due again after Got it");
             });
+            T("plain pages: what is said follows what was measured - a problem is never fine, nothing measured is never smooth", () =>
+            {
+                double no = double.NaN;
+                if (FullView.CallLv(no, 1, 0) != 3 || FullView.GameLv(20, 1, no) != 3) throw new InvalidOperationException("not measured was judged");
+                if (FullView.CallLv(20, 5, 0) != 0 || FullView.CallLv(20, 5, 1.5) != 1 || FullView.CallLv(20, 60, 0) != 2) throw new InvalidOperationException("video calls: wrong level");
+                if (FullView.GameLv(20, 5, 0) != 0 || FullView.GameLv(80, 5, 0) != 1 || FullView.GameLv(200, 5, 0) != 2) throw new InvalidOperationException("games: wrong level");
+                if (FullView.CarePlain(new[] { 6, 0, 1, 0, 0 }, 7, false) == FullView.CarePlain(new[] { 7, 0, 0, 0, 0 }, 7, false)) throw new InvalidOperationException("a problem read as fine");
+                if (FullView.CarePlain(new[] { 0, 0, 0, 7, 0 }, 7, false) == FullView.CarePlain(new[] { 7, 0, 0, 0, 0 }, 7, false)) throw new InvalidOperationException("an unchecked PC read as fine");
+                if (FullView.DownTime(50, 100).IndexOf("67", StringComparison.Ordinal) < 0) throw new InvalidOperationException("50 GB at 100 Mb/s: " + FullView.DownTime(50, 100));
+            });
             T("layout: page headers and tiles wrap a long second line instead of cutting it", () =>
             {
                 using (var bmp = new Bitmap(10, 10)) using (var g = Graphics.FromImage(bmp))

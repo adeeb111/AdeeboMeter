@@ -351,7 +351,7 @@ namespace AdeeboMeter
         // 25 Dec: beside the side bar the page's name is in the top line and on its tab - a third one over the page is clutter. The
         // second line stays only where it says something that changes or matters (when the storage was read, what the phone link does)
         static readonly HashSet<string> Heads = new HashSet<string>(StringComparer.Ordinal) { "PC Care", "Streaming", "My apps", "Toolbox", "Network Lab", "Internet traffic", "World outages", "My storage", "Where's the break?", "What's wrong?", "Outlook", "Settings", "Gamer Zone", "Network Doctor", "Your phone", "Learn", "Connections", "Health", "Checkup", "Points" };
-        static readonly HashSet<string> HeadLines = new HashSet<string>(StringComparer.Ordinal) { "My storage", "Internet traffic", "Your phone" };
+        static readonly HashSet<string> HeadLines = new HashSet<string>(StringComparer.Ordinal) { "My storage", "Internet traffic", "Your phone", "My apps", "Network Doctor", "World outages", "Network Lab", "Learn" };
         internal static bool Said(string title) { return Cfg.Layout == "sidebar" && Heads.Contains(title); }
         public static float Header(Graphics g, float x, float y, float w, string icon, string title, string hint, string accent)
         {

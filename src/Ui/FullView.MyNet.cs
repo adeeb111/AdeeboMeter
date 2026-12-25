@@ -84,10 +84,12 @@ namespace AdeeboMeter
             var sp = mynetCanvas.AutoScrollPosition; g.TranslateTransform(sp.X, sp.Y); Begin(mynetCanvas);
             float x = 18 * S, y = 16 * S, w = mynetCanvas.ClientSize.Width - 36 * S;
             var v = MyNet.Current; var ranks = AppRanks(v);
-            y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
+            if (SideLook) y = PaintNetPlain(g, x, y, w);
+            else y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
 
             y = PaintDataByApp(g, x, y, w);   /* 1.1.9: what ate my internet, first (FullView.DataByApp.cs) */
 
+            if (SideLook) { y = PaintNumbersBtn(g, mynetCanvas, x, y, w); if (PlainOnly) { mynetCanvas.AutoScrollMinSize = new Size(0, (int)(y + 20 * S)); return; } y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest"); }
             // ---- the controls: a snapshot, three timed watches, Live; Stop while it runs; the Explorer
             float bx = x, by = y;
             foreach (var m in new[] { 0, 30, 60, 120, MyNet.Live })
