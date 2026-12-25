@@ -9,8 +9,8 @@ using System.Windows.Forms;
 namespace AdeeboMeter
 {
     // 25 Dec (Adeeb: "the first tab called Summary ... inside clicking takes to other tabs, so people get a plain view of the whole
-    // section and the main home page is summary of summary", "consistency among all the sections"): the five sections with several
-    // pages open on a Summary. All five are one page with one layout: the gauge and one sentence, four cards, then lines that open the
+    // section and the main home page is summary of summary", "consistency among all the sections"): the sections with several
+    // pages open on a Summary. All of them are one page with one layout: the gauge and one sentence, four cards, then lines that open the
     // tab behind them. The full pages stay as they are. Home shows each section's own sentence (HeadOf), so the two always agree.
     // A statement is only made from something measured or kept; anything else says it isn't known. Nothing is checked for it.
     sealed partial class FullView
@@ -18,7 +18,7 @@ namespace AdeeboMeter
         internal sealed class SayRow { public string Icon = "", Head = "", Line = "", Num = "", Btn = ""; public int Lv = 3; public Action Go; }
         // a card: its name, the word, a line under it, the figure, how full its bar is (NaN: no bar), its level, what it opens
         sealed class SayCard { public string Icon = "", Name = "", Word = "", Line = "", Num = ""; public double Bar = double.NaN; public int Lv = 3; public Action Go; public string Key { get { return Word + "|" + Line + "|" + Num + "|" + Lv; } } }
-        static readonly string[] SumPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime" };
+        static readonly string[] SumPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumsports", "sumtrade", "sumai" };
         internal static bool IsSum(string page) { return Array.IndexOf(SumPages, page) >= 0; }
         internal static string FirstPage(string sec) { return Secs.First(z => z[0] == sec)[2]; }
         Panel sumPage; DB sumCanvas; string sumKey = "", sumCardKey = ""; int sumVer = -1;
@@ -35,6 +35,7 @@ namespace AdeeboMeter
             if (sumPage == null) return; bool on = IsSum(tab); sumPage.Visible = on; if (!on) { sumShown = ""; return; }
             if (sumShown != tab) { sumShown = tab; sumCanvas.AutoScrollPosition = Point.Empty; }
             if (tab == "sumpc") CareShown(); else if (tab == "sumsec") { MsLocks(); KeptShow("secview"); MsReadSoon(true); } else if (tab == "sumnet") KeptShow("mynet"); else if (tab == "sumapps") { AppsSumSoon(); if (appsSum == null) AppsOpen(false); }
+            else if (tab == "sumtrade") MarketsFetch("follow");
             sumCanvas.Invalidate();
         }
         void GoTab(string page) { tab = page; ShowTab(); SyncNav(); }
@@ -47,9 +48,9 @@ namespace AdeeboMeter
             y = PaintSayRows(g, sumCanvas, x, y + ch + 14 * S, w, rows, 62 * S); Need(sumCanvas, y);
         }
         static string SumKeyOf(SayRow h, List<SayRow> rows) { return h.Lv + "|" + h.Head + "|" + h.Line + "|" + h.Btn + "\n" + string.Join("\n", rows.Select(r => r.Lv + "|" + r.Head + "|" + r.Line + "|" + r.Num + "|" + r.Btn)); }
-        SayRow HeadOf(string page) { return page == "sumnet" ? HeadNet() : page == "sumpc" ? HeadPc() : page == "sumapps" ? HeadApps() : page == "sumsec" ? HeadSec() : HeadTime(); }
-        List<SayCard> CardsOf(string page) { return page == "sumnet" ? CardsNet() : page == "sumpc" ? CardsPc() : page == "sumapps" ? CardsApps() : page == "sumsec" ? CardsSec() : CardsTime(); }
-        List<SayRow> RowsOf(string page) { return page == "sumnet" ? RowsNet() : page == "sumpc" ? RowsPc() : page == "sumapps" ? RowsApps() : page == "sumsec" ? RowsSec() : RowsTime(); }
+        SayRow HeadOf(string page) { return page == "sumnet" ? HeadNet() : page == "sumpc" ? HeadPc() : page == "sumapps" ? HeadApps() : page == "sumsec" ? HeadSec() : page == "sumgamer" ? HeadGamer() : page == "sumstream" ? HeadStream() : page == "sumsports" ? HeadSports() : page == "sumtrade" ? HeadTrade() : page == "sumai" ? HeadAi() : HeadTime(); }
+        List<SayCard> CardsOf(string page) { return page == "sumnet" ? CardsNet() : page == "sumpc" ? CardsPc() : page == "sumapps" ? CardsApps() : page == "sumsec" ? CardsSec() : page == "sumgamer" ? CardsGamer() : page == "sumstream" ? CardsStream() : page == "sumsports" ? CardsSports() : page == "sumtrade" ? CardsTrade() : page == "sumai" ? CardsAi() : CardsTime(); }
+        List<SayRow> RowsOf(string page) { return page == "sumnet" ? RowsNet() : page == "sumpc" ? RowsPc() : page == "sumapps" ? RowsApps() : page == "sumsec" ? RowsSec() : page == "sumgamer" ? RowsGamer() : page == "sumstream" ? RowsStream() : page == "sumsports" ? RowsSports() : page == "sumtrade" ? RowsTrade() : page == "sumai" ? RowsAi() : RowsTime(); }
 
         // the plate: the gauge, the answer, one line under it, one button. Returns the y under it
         float PaintSay(Graphics g, DB c, float x, float y, float w, int lv, string head, string line, string btn, Action go)
@@ -117,7 +118,7 @@ namespace AdeeboMeter
         }
         // Home: one line per section, each the sentence its Summary opens with
         internal static readonly string[][] SumOnHome = { new[] { "sumnet", "world", "check" }, new[] { "sumpc", "cpu", "pc" }, new[] { "sumapps", "app", "myapps" }, new[] { "sumsec", "shield", "sec" }, new[] { "sumtime", "time", "time" } };
-        List<SayRow> HomeSums() { bool mj = MajorSay() != null; return SumOnHome.Where(z => !Cfg.Off(z[2])).OrderBy(z => mj && z[0] == "sumtime" ? 0 : 1).Select(z => { var h = HeadOf(z[0]); string pg = z[0]; return new SayRow { Icon = z[1], Lv = h.Lv, Head = h.Head, Line = h.Line == "" ? L.T(NavName(z[2])) : L.T(NavName(z[2])) + "  \u00b7  " + h.Line, Go = delegate { GoTab(pg); } }; }).ToList(); }
+        List<SayRow> HomeSums() { return SumOnHome.Where(z => !Cfg.Off(z[2])).Select(z => { var h = HeadOf(z[0]); string pg = z[0]; return new SayRow { Icon = z[1], Lv = h.Lv, Head = h.Head, Line = h.Line == "" ? L.T(NavName(z[2])) : L.T(NavName(z[2])) + "  \u00b7  " + h.Line, Go = delegate { GoTab(pg); } }; }).ToList(); }
         string htSum = "";
         float PaintHomeSums(Graphics g, float x, float y, float w)
         {
@@ -329,7 +330,7 @@ namespace AdeeboMeter
         List<Notes.N> sumDay; string sumDayKey = "";
         List<Notes.N> SumNotes() { string k = Notes.Version + "|" + DateTime.Today.Ticks; if (sumDay == null || k != sumDayKey) { sumDay = Notes.Recent().Where(n => n.T >= DateTime.Today.AddDays(-1) && n.Held == "").OrderByDescending(n => n.T).ToList(); sumDayKey = k; } return sumDay; }
         // 20 Dec: something major that hasn't been seen. 25 Dec (Adeeb: "that major alarm is in wrong place in home" - a red box over the answer,
-        // while the History line said "nothing serious"): it is History's own sentence until What's happened is opened, and Home puts that line first
+        // while the History line said "nothing serious"): it is History's own sentence until What's happened is opened, in History's own place
         SayRow MajorSay()
         {
             string major = Cfg.Alerts ? Ledger.Pending : ""; if (string.IsNullOrEmpty(major)) return null; var at = Ledger.PendingAt; var s = snap;

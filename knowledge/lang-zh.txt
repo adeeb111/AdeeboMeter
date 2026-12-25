@@ -631,7 +631,6 @@ Play with how networks behave, with your own numbers.	用你自己的参数，�
 An escape room, catch the thief, packet detective, quick-fire rounds.	密室逃脱、抓小偷、数据包侦探和快问快答。
 One question per topic - right first time earns.	每个主题一道题，首次答对可得积分。
 Home, gamer, engineer: a route through the lot.	家庭用户、玩家、工程师：各有一条完整学习路径。
-Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	先选目标。网络新手？从这里开始。想动手玩？试试游戏和实验。上方搜索可一次查找全部内容。
 Network escape room	网络密室逃脱
 Catch the thief	抓小偷
 Packet detective	数据包侦探
@@ -1689,7 +1688,6 @@ THE PATH, AS IT IS NOW	当前路径
 THE PC	电脑
 THE RESULT	结果
 THE SESSION	本轮运行
-THE SPORTS PAGE	体育页面
 THE STREAM	播放流
 THE TIME	时间
 THE WHOLE SESSION · download (green) · stream server delay (purple) · dips shaded	整轮运行 · 下载（绿色）· 播放服务器延迟（紫色）· 阴影表示降速
@@ -4071,7 +4069,6 @@ Restart	重启
 (your connection)	（你的连接）
 (your time)	（你的时间）
 3 months	3 个月
-3 months:	3 个月：
 A Friday evening summary in the corner	周五晚间在角落显示总结
 A change is how much that currency's price in Canadian dollars moved. Click a row to chart it.	变化表示该货币以加元计价的变动。点击一行查看图表。
 A check is already running - its report opens here when it's done.	已有检查正在运行，完成后报告会在这里打开。
@@ -4084,14 +4081,10 @@ Add a quote key...	添加行情密钥……
 Add currency	添加货币
 Add each month ($)	每月追加（$）
 Network Lab	网络实验室
-AdeeboMeter Daily Financial Edition	AdeeboMeter 每日财经版
-AdeeboMeter Matchday Edition	AdeeboMeter 比赛日版
 After	之后
 All closed now - here is the next trading day, from	当前均已收盘，下个交易日来自
-All in One Place	集中在一处
 All world markets	全球市场
 Amount	金额
-An index, not a price per barrel or ounce: it shows which way a group of Canadian exports moves, and how far.	这是指数，不是每桶或每盎司价格，显示一组加拿大出口商品的变动方向和幅度。
 Asking the devices on your network who they are (about 8 s)...	正在询问网络设备的身份，约需 8 s……
 At kick-off: dry, most likely.	开赛时：大概率无雨。
 At kick-off: forecast unknown.	开赛时：暂无预报。
@@ -4099,7 +4092,6 @@ At kick-off: rain likely.	开赛时：很可能下雨。
 At the Bank of Canada's rate. Banks and exchange shops add a margin.	按加拿大银行汇率计算，银行和换汇机构会另加点差。
 Average	平均
 Bank of Canada	加拿大银行
-Bank of Canada commodity price indexes, in US dollars · weekly	加拿大银行商品价格指数，以美元计 · 每周更新
 Bank of Canada policy rate	加拿大银行政策利率
 Based on	依据
 Biggest day	用量最高的一天
@@ -4109,7 +4101,6 @@ Canadian dollar, in US dollars	加元，以美元计价
 Certificate calendar, last looked	证书日历，上次查看
 Change	变化
 Change key...	更换密钥……
-Changes vs the day before; the commodity index vs last week.	相较前一日的变化，商品指数则相较上周。
 Check my line	检查我的线路
 Check my line now (20 s)	立即检查线路（20 s）
 Checking	正在检查
@@ -4121,13 +4112,10 @@ Close heavy apps before kick-off.	开赛前关闭高占用应用。
 Closed	已收盘
 Closes 1 PM	下午 1 点收盘
 Coming up	即将开始
-Commodity index	商品指数
-Competition:	赛事：
 Cricket · CricketData	板球 · CricketData
 Currency	货币
 Day	日
 Delay is usually around	通常延迟约为
-Detected type:	检测到的类型：
 Different words, no words on your phone, or you didn't just scan the code? Press Don't allow - it isn't your phone.	核对词不同、手机不显示核对词，或你刚才没有扫码？点击“不允许”，这不是你的手机。
 Draw your network, see the path, break one thing.	画出网络、查看路径，再模拟一处故障。
 Drops this week	本周断线
@@ -4135,7 +4123,6 @@ Dry	无雨
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	示例：此结果没有带日期的事件
 EXAMPLE - RUN IT FOR YOURS	示例：运行后查看你的结果
 Each line says what it's based on. With too little history, it says so instead of guessing.	每行都会说明依据。历史不足时会明确提示，不会猜测。
-Edition	版本
 Energy index	能源指数
 Example shows a finished result first; Open runs it	“示例”先显示完成的结果，“打开”则运行工具
 Expect the usual slow stretch:	预计通常的慢速时段：
@@ -4145,8 +4132,6 @@ Feels like:	体感温度：
 Fewer	收起
 Fine	正常
 Follow a team...	关注球队……
-Follow teams...	关注球队……
-Follow your teams	关注你的球队
 Football · football-data.org	足球 · football-data.org
 From ESPN's free scoreboards, updated once a day.	来自 ESPN 免费比分板，每天更新一次。
 From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	来自加拿大银行，官方、免费、无需账号。页面打开或小组件显示货币时获取，每日更新后最多一次。默认关闭，需你开启。
@@ -4155,7 +4140,6 @@ GO TO	前往
 Good	良好
 Got as far as:	已到达：
 Group · what's in it	分组与内容
-HLS (.m3u8), DASH (.mpd) or a web page · the link stays on this PC	HLS（.m3u8）、DASH（.mpd）或网页，链接仅留在本机
 Headlines · BBC Sport	新闻 · BBC Sport
 Healthy	健康
 High	高
@@ -4170,15 +4154,10 @@ ITS CONNECTIONS	它的连接
 In CAD	以 CAD 计
 Index levels need a quote service. Add your own free Financial Modeling Prep key and New York, Toronto, London, Frankfurt, Tokyo and more show here. Without one this stays empty - never old or made-up numbers.	指数行情需要报价服务。添加你自己的免费 Financial Modeling Prep 密钥，即可显示纽约、多伦多、伦敦、法兰克福、东京等市场。没有密钥则留空，绝不显示旧数据或虚构数字。
 Inflation, past 12 months	最近 12 个月通胀
-Is your stream ready?	准备好播放了吗？
 Jitter:	抖动：
-Kick-off (your time):	开赛时间（你的时区）：
-LINE CHECK	线路检查
-Last 30 days	最近 30 天
 Last hop that answers	最后一个有应答的跳点
 Last move	上次切换
 Last one:	上一次：
-Last test:	上次测试：
 Last:	上次：
 Latency:	延迟：
 Leads Commodities	领涨商品
@@ -4194,18 +4173,14 @@ Loonie {0} {1:0.0}% against the US dollar this week.	加元本周兑美元{0} {1
 Loss, recent	近期丢包
 Low	低
 Lunch	午休
-MATCHDAY BRIEFING	比赛日简报
 Making the report...	正在生成报告……
 Markets	市场
-Markets are closed for the weekend.	周末市场休市。
-Markets are closed right now.	市场当前已收盘。
 Markets are open	市场已开市
 Markets are open.	市场已开市。
 Markets open	市场开市
 May drop at peaks	高峰时可能降速
 Measuring...	正在测量……
 Month	月
-My teams ›	我的球队 ›
 NO ADDRESS FROM DHCP	未从 DHCP 获取地址
 NOW	现在
 Names	域名
@@ -4213,7 +4188,6 @@ Needs	需求
 New York	纽约
 New York and Toronto	纽约与多伦多
 Next 12 hours	未来 12 小时
-Next game	下一场比赛
 Next open:	下次开市：
 Next:	下一步：
 No IPv4 home range to compare on this PC's adapters.	本机网卡上没有可用于比较的家庭 IPv4 地址范围。
@@ -4222,7 +4196,6 @@ No drops at this hour	此时段没有断线
 No drops in the last 7 days.	最近 7 天没有断线。
 No finished games in today's feeds.	今日信息源中没有已结束比赛。
 No game in today's feeds	今日信息源中没有比赛
-No game today for your teams	你的球队今天没有比赛
 No history yet for this day and hour - ask again after a few weeks.	此日期和时段尚无历史，请积累几周后再查看。
 No hour stands out: your line is about as quick all day.	没有明显差异，你的线路全天速度大致相同。
 No rain expected in the next 24 hours.	未来 24 小时预计无雨。
@@ -4250,8 +4223,6 @@ PINNED MOMENTS	固定时刻
 Packet loss:	丢包：
 Paste	粘贴
 Paste a web address that starts with http:// or https:// - the stream's own link (ending in .m3u8 or .mpd) gives the full check.	粘贴以 http:// 或 https:// 开头的网址。使用以 .m3u8 或 .mpd 结尾的播放流地址可进行完整检查。
-Paste your stream link and press Test my stream. In about 30 seconds you'll know which quality will play smoothly - and what to change if it won't.	粘贴播放链接并点击“测试播放流”。约 30 秒后即可知道哪档画质流畅，以及不流畅时应调整什么。
-Paste your stream link and test it: which quality will play, and how to make it better.	粘贴播放链接并测试，查看可用画质及改善方法。
 Pin this minute	固定这一分钟
 Plays smoothly	播放流畅
 Quality	画质
@@ -4266,10 +4237,7 @@ Red line: now.	红线：当前。
 Remind	提醒
 Remind me in the corner 15 minutes before kick-off	开赛前 15 分钟在角落提醒我
 Resources are in good shape for streaming.	资源状态良好，适合播放。
-STREAM CHECK	播放流检查
 Saved on this PC:	已保存在本机：
-Score:	比分：
-Secure:	安全：
 See	查看
 See all problems	查看所有问题
 Server:	服务器：
@@ -4284,16 +4252,13 @@ Something is working the PC hard - see What's running.	有内容让电脑负载�
 Sounds like	说话风格
 Stable	稳定
 Start with ($)	初始金额（$）
-Starts in:	开始倒计时：
 Statistics Canada	加拿大统计局
 Steady	平稳
 Storage:	存储：
 Stream Check is on the Sports page	播放流检查在体育页面
 Struggling	吃力
-THE MARKETS PAGE	市场页面
 THE PICTURE	画面
 THIS PC'S ADDRESS IS FIXED	本机地址为固定设置
-THIS WEEK'S MARKET BRIEFING	本周市场简报
 Tell me when a currency on my list moves more than 2% in a week	列表中某货币一周变动超过 2% 时提醒我
 Test my stream	测试播放流
 Test your stream link (recommended).	测试你的播放链接（推荐）。
@@ -4308,24 +4273,19 @@ The history arrives from the Bank of Canada in a moment.	即将从加拿大银�
 The next day, in short	明日概览
 The numbers arrive after the first fetch.	首次获取后才会显示数值。
 The weather, your network and this PC: how things are now, and what the last few days say about the next one.	天气、网络和电脑：当前状态，以及过去几天对明天的参考。
-Their next game becomes this page's lead, with everything you need to watch it.	球队下一场比赛会成为本页主角，集中显示观赛所需信息。
-Their next game shows here as soon as it's in today's fixtures.	球队下一场比赛列入今日赛程后，就会显示在这里。
 This stream lists one quality.	此播放流只提供一档画质。
 Three days	三天
-Tip:	提示：
 Too little history	历史不足
 Toronto	多伦多
 Try this	试试这个
 Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it.	在设置中开启历史后，AdeeboMeter 每分钟在本机记录一行，此图根据记录生成。
 Turn on History to see how your line usually behaves.	开启历史，查看线路通常的表现。
 Turn on Weather in Settings to see the weather for your place at kick-off.	在设置中开启天气，查看开赛时当地天气。
-Turn on scores to see your teams' next game here.	开启比分，即可在此查看球队下一场比赛。
 Type the new name first.	请先输入新名称。
 Unpin	取消固定
 Unsteady	不稳定
 Update:	更新：
 Verdict	结论
-Video came in at:	视频下载速率：
 WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	发生了什么？· 点击你看到的情况
 Watch out	需留意
 Weather is off: your IT team turned online lookups off.	天气已关闭，你的 IT 团队禁用了在线查询。
@@ -4341,7 +4301,6 @@ Windows trusts it	Windows 信任它
 Windows' default: incoming blocked	Windows 默认：阻止入站
 Windows, Apple and Linux-style names	Windows、Apple 和 Linux 风格的名称
 Would buffer	会发生缓冲
-YOUR WEEK IN TWO MINUTES	两分钟看完一周回顾
 Yearly growth (%)	年增长率（%）
 Years	年数
 Yesterday	昨天
@@ -4349,14 +4308,10 @@ You got	你获得了
 Your Financial Modeling Prep key (free at financialmodelingprep.com) - kept encrypted on this PC	你的 Financial Modeling Prep 密钥（可在 financialmodelingprep.com 免费获取），加密保存在本机
 Your PC is busy: close heavy apps.	电脑繁忙，请关闭高占用应用。
 Your PC is ready for streaming.	电脑已具备播放条件。
-Your PC · Your Network · Your Markets	你的电脑 · 网络 · 市场
-Your PC · Your Network · Your Streaming	你的电脑 · 网络 · 流媒体
-Your match, your setup and your stream - all in one place.	比赛、设备和播放流，集中在一处。
 Your network	你的网络
 Your network is slow right now.	网络当前较慢。
 Your network is stable - no action needed.	网络稳定，无需操作。
 Your stream link is tested.	播放链接已测试。
-Your stream, ready for the match	为比赛准备好播放流
 a calculator, not a promise	只是计算器，不作保证
 a packet to your own public address	发往你自己公网地址的数据包
 a rise abroad can grow or shrink once it's turned into Canadian dollars	海外涨幅换算成加元后，可能放大或缩小
@@ -4397,9 +4352,7 @@ growth	增长
 h	小时
 hello + who are you? (anonymous)	你好，你是谁？（匿名）
 high	高
-history on its way	正在获取历史
 hover one for what it does	悬停查看作用
-in CAD	以 CAD 计
 in Canadian dollars	以加元计
 in Connections	在“连接”中
 in History	在“历史记录”中
@@ -4436,7 +4389,6 @@ no key yet	尚无密钥
 no reply can mean filtered - or it ignores this question	无应答可能是被过滤，也可能是不回应此类请求
 nobody else answered for it	没有其他设备为它应答
 none	无
-none in today's fixtures	今日赛程中没有
 not looked up	未查询
 not read by this check - your SSH program shows it; if it ever changes, ask why	此检查不读取，你的 SSH 程序会显示；若它变化，请查明原因
 of the last 6 weeks	，占最近 6 周
@@ -4445,7 +4397,6 @@ offered, but never confirmed	已提供，但未确认
 on its way from the Bank of Canada...	正在从加拿大银行获取……
 on your list	在你的列表中
 one address only	仅一个地址
-one unit, in Canadian dollars	每单位，以加元计
 online	在线
 out of 100	，满分 100
 playing now	正在播放
@@ -4457,7 +4408,6 @@ replay	回放
 right (within a second or two)	准确，误差约一两秒
 routers	台路由器
 runs about	运行约
-scores are off	比分已关闭
 see below	见下方
 seen:	检测到：
 sent back in	应答耗时
@@ -4483,7 +4433,6 @@ this run	此次运行
 type more to narrow it	继续输入以缩小范围
 unchanged since	自此未变
 up	上传
-video came in at	视频下载速率
 vs	对比
 vs CAD	相对 CAD
 web page	网页
@@ -4491,7 +4440,6 @@ weeks	周
 what each needs comes from the stream itself	各画质需求来自播放流本身
 what to prepare	需要准备什么
 works	可用
-yes (HTTPS)	是（HTTPS）
 you put in	你投入了
 your key is set	密钥已设置
 your team	你的球队
@@ -4954,10 +4902,8 @@ Where this PC talks to	本机与哪里通信
 connections from	连接来自
 apps	个应用
 Add your own game	添加自己的游戏
-App: the same cards and type as every other page.	应用风格：与其他页面相同的卡片和字体。
 Click to add	点击添加
 Found on this PC · click to watch	本机已安装，点击开始监测
-Newspaper: a masthead, serif headlines and cream paper.	报纸风格：报头、衬线标题和米色纸张。
 Nothing is playing right now.	当前没有播放内容。
 Playing	播放中
 Playing now	正在播放
@@ -4969,8 +4915,6 @@ Your games	你的游戏
 kept 90 days on this PC - click one to see who caused the dips	本机保留 90 天，点击查看每次降速的原因
 ping to each game's nearest server	到各游戏最近服务器的 ping
 starting...	正在开始……
-Markets and Sports look	市场与体育外观
-Newspaper	报纸
 Click the step again to close it.	再次点击步骤即可收起。
 Follow an app	跟踪应用
 The way to	通往以下目标的路径
@@ -4980,8 +4924,6 @@ Only the name you type goes to {0} to find it - then only its coordinates, to {1
 PC version not announced yet	电脑版本尚未公布
 That server isn't a host name - use one like api.example.com, or host:port.	服务器地址不是有效主机名，请用 api.example.com 或 host:port 这样的格式。
 usually	通常
-Newspaper, white	报纸：白色
-Newspaper, app colours	报纸：应用配色
 The answer from {0} didn't make sense - trying again in half an hour.	{0} 返回的内容无法识别，半小时后重试。
 Couldn't reach {0} - trying again in half an hour.	无法连接 {0}，半小时后重试。
 Your ping right now	当前 ping
@@ -5319,16 +5261,11 @@ Everything measured was fine at {0}: router {1}, internet {2}.	{0} 的所有实�
 Latency under load	负载下延迟
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	{0} 的实测项目未见异常，路由器 {1}，互联网 {2}。
 Turn on history in Settings to see your week.	在设置中开启历史，查看一周回顾。
-My Teams	我的球队
-Live Scores	实时比分
 Fixtures	赛程
 Headlines	新闻
 Stream Check	播放流检查
-World Markets	全球市场
 Currencies	货币
 Commodities	商品
-Line Check	线路检查
-Casual Investor	普通投资者
 Windows core	Windows 核心
 Company / IT tools	公司 / IT 工具
 Windows helpers	Windows 辅助程序
@@ -5389,7 +5326,6 @@ keep a waiting room for remembered phones at AdeeboMeter's relay	在 AdeeboMeter
 send your weather place to a different server: 	将天气地点发送到另一台服务器： 
 spikes	次延迟突增
 the TCP port must be 1 - 65535.	TCP 端口必须为 1 - 65535。
-the scores couldn't be reached - it tries again in 5 minutes	无法获取比分，5 分钟后重试
 turn the internet check on (a ping to 1.1.1.1 in the background)	开启互联网检查，在后台 ping 1.1.1.1
 waiting	等待中
 Market closed - the watch starts at 9:30 ET	市场已收盘，监测在美国东部时间 9:30 开始
@@ -5758,7 +5694,6 @@ in {0}	以 {0} 计
 local shares aren't on the free price services	本地股票不在免费行情服务中
 lunch break	午间休市
 on its way...	正在获取…
-one unit, in {0}	一单位，以{0}计
 today's rate only	仅今日汇率
 vs {0}	兑 {0}
 {0} Firms	{0} 走强
@@ -5883,8 +5818,6 @@ The widget stays light. Heavy tools run only while this window is open. These se
 Snapshots stay on this PC for 30 days, only while History is on.	快照在这台电脑上保留 30 天，仅在开启历史记录时保存。
 Fun lines are off.	趣味台词已关闭。
 Off: no fun lines. The face stays.	关闭：不显示趣味台词，小脸保留。
-The Bank of Canada's numbers.	加拿大银行的数据。
-Today's numbers.	今天的数据。
 what the numbers mean	这些数字的含义
 ALSO HERE	这里还有
 Points	积分
@@ -9198,10 +9131,7 @@ LINK TO YOUR ROUTER	到路由器的连接
 ADDRESSES	地址
 TRAFFIC SINCE THE ADAPTER STARTED	网卡启动以来的流量
 WHAT TO DO ABOUT IT	该怎么办
-At a Glance	概览
-Currencies Desk	货币
 Converter	换算器
-Commodities Desk	大宗商品
 Market Days Ahead	接下来的交易日
 Session Times	交易时段
 World Indexes	全球指数
@@ -9218,8 +9148,6 @@ DIAGNOSED	诊断
 HOW SURE	把握程度
 WHAT IS KNOWN	已知情况
 RULES THAT FIRE	触发的规则
-Match Details	比赛详情
-IPTV / Streaming Readiness	IPTV / 流媒体准备情况
 Weather at Kick-off	开赛时的天气
 Weather now	现在的天气
 Network Outlook	网络展望
@@ -9418,3 +9346,136 @@ Your apps look fine.	你的应用看起来正常。
 {0} things were worth a look.	有 {0} 件事值得看看。
 {0} used the most internet this week	本周用网最多的是 {0}
 {0} used this week	本周用过 {0} 个
+A minute or two. Nothing is locked.	一两分钟。全部开放。
+A small delay.	有一点延迟。
+All lessons	全部课程
+Barely used	几乎没用到
+Begin	开始
+Between you and your broker.	你和券商之间。
+Can I stream 4K?	能看 4K 吗？
+Can this PC run more?	这台电脑还能再跑吗？
+Closes at {0}, your time.	{0} 收盘（你的时间）。
+Do you remember?	还记得吗？
+Does a download make you lag?	下载时会卡吗？
+Down {0} since the day before	比前一天跌 {0}
+Each agent's hours and events.	每个代理的时长和事件。
+Everything in one list	全部列在一起
+Fast shooters may feel a little slow.	快节奏射击游戏可能稍慢。
+Finished	已结束
+Games will lag right now.	现在玩游戏会卡。
+Get ready to play	准备开玩
+Held by agents.	被代理占用。
+How it works	它的原理
+How long a move takes to arrive.	一个操作要多久才到。
+How savings grow, rates and prices.	存款增长、利率和物价。
+How their prices moved.	它们的价格走势。
+If it goes wrong	出问题时
+In a picture	看图
+It dipped once so far.	到现在掉了 1 次。
+It dipped {0} times so far.	到现在掉了 {0} 次。
+It jumps around	忽高忽低
+It tries again in 5 minutes.	5 分钟后重试。
+Its heat, memory and how hard it works.	温度、显存和负载。
+Jumps feel like lag.	波动感觉就像卡顿。
+Lag spikes	卡顿尖峰
+Live now	正在直播
+Looking for AI agents...	正在查找 AI 代理...
+Markets around the world	世界各地市场
+Money	理财
+News	新闻
+Next: {0}	下一课：{0}
+No AI agent is running.	没有 AI 代理在运行。
+No dips.	没有掉线。
+None picked	尚未选择
+Not tested	未测试
+Nothing dipped this week.	本周没有掉线。
+Nothing found. Try a shorter word.	没找到。换个短一点的词。
+Nothing is playing.	没有在播放。
+Oil, food and metals	石油、食品和金属
+On its way	正在获取
+One AI agent is running.	1 个 AI 代理在运行。
+One agent	1 个代理
+One company	1 家公司
+One dip	掉 1 次
+One game	1 个
+One lesson	1 课
+One stream	1 次播放
+One team	1 支球队
+One today	今天 1 次
+Opens {0}, your time.	{0} 开盘（你的时间）。
+Or learn by playing	或者边玩边学
+Paste a link to test it.	粘贴链接即可测试。
+Pick one to watch its delay.	选一个来看延迟。
+Pick your teams.	选择你的球队。
+Picture	画质
+Play something and it is noticed by itself.	播放内容后会自动发现。
+Rates, history and a converter.	汇率、历史和换算。
+Ready to play.	可以开玩了。
+Scores	比分
+Scores are off on this PC.	这台电脑上比分已关闭。
+Scores are off.	比分已关闭。
+See it happen	看它怎么发生
+See the prices	查看价格
+See the scores	查看比分
+Start your first lesson	开始第一课
+Stream check	播放测试
+Test a stream link	测试播放链接
+Test your stream link before it starts.	开始前先测试播放链接。
+Tests your line while it is busy.	在线路繁忙时测试。
+The best your internet can carry.	你的网络能带的最高画质。
+The same as the day before	与前一天相同
+The scores couldn't be reached.	无法获取比分。
+Their next game shows up here.	它们的下一场比赛会显示在这里。
+Turn it on and it notices what plays, and who caused each dip.	开启后会发现在播什么，以及每次掉线是谁造成的。
+Turn it on to see which are running and what they use.	开启后可看到哪些在运行、用了多少。
+Turn on prices	开启价格
+Turn them on to see your teams here. Fetched only while Sports is open.	开启后可在这里看你的球队。仅在打开体育页时获取。
+Up {0} since the day before	比前一天涨 {0}
+Usual cause	常见原因
+Watched while you play.	游戏时会监测。
+Watching AI agents is off.	AI 代理监测已关闭。
+Watching your streams is off.	播放监测已关闭。
+What agents use of it.	代理占用的部分。
+What do you want to know?	你想知道什么？
+What they cost	它们的花费
+What they did today	它们今天做了什么
+Which are open now, in your time.	哪些正在开市（你的时间）。
+Which models fit, and how fast.	哪些模型能跑，速度如何。
+Which quality will play, and how to make it better.	能播什么画质，以及如何改善。
+Who caused most dips.	大多数掉线的原因。
+Working	工作中
+Working now	正在工作
+You're playing {0}.	你正在玩 {0}。
+Your companies	你关注的公司
+Your internet answers fast and steady.	你的网络又快又稳。
+Your internet is too slow or loses too much.	网络太慢或丢失太多。
+Your last stream dipped once.	上次播放掉了 1 次。
+Your last stream dipped {0} times.	上次播放掉了 {0} 次。
+Your last stream was smooth.	上次播放很流畅。
+Your line	你的线路
+Your markets.	你的市场。
+Your money	你的钱
+Your plans and the power they use.	你的套餐和耗电。
+Your stream link	你的播放链接
+Your streams	你的播放
+Your teams	你的球队
+Your teams don't play today.	你的球队今天没有比赛。
+{0} AI agents are running.	{0} 个 AI 代理在运行。
+{0} agents	{0} 个代理
+{0} companies	{0} 家公司
+{0} games	{0} 个
+{0} has a small delay.	{0} 有一点延迟。
+{0} is closed.	{0} 已休市。
+{0} is lagging.	{0} 正在卡顿。
+{0} is on its lunch break.	{0} 午间休市。
+{0} is open.	{0} 正在开市。
+{0} is playing smoothly.	{0} 播放流畅。
+{0} is playing.	正在播放 {0}。
+{0} is running well.	{0} 运行良好。
+{0} just dipped.	{0} 刚刚掉了一下。
+{0} lessons	{0} 课
+{0} read	已读 {0}
+{0} teams	{0} 支球队
+{0} today	今天 {0} 次
+Is your stream ready?	准备好播放了吗？
+Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	先选目标。网络新手？从这里开始。想动手玩？试试游戏和实验。上方搜索可一次查找全部内容。

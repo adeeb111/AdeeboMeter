@@ -32,7 +32,7 @@ namespace AdeeboMeter
             int ws = WorldOutages.Seen; if (ws != worldSeen) { worldSeen = ws; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); }
             int v = ToolMemory.Version; if (v == keptSeen) return; keptSeen = v;
             /* PC Care left out: CareTick redraws only the tile that changed (review: this redrew the whole page 10 times a run) */
-            Control c = tab == "overview" ? (Control)overviewCanvas : tab == "care" && !careBusy ? careCanvas : tab == "security" && !secBusy ? secCanvas : tab == "mynet" ? mynetCanvas : tab == "gamer" ? gamerCanvas : tab == "stream" ? streamCanvas : tab == "trade" ? tradeCanvas : tab == "sports" ? sportsCanvas : null;
+            Control c = tab == "overview" ? (Control)overviewCanvas : tab == "care" && !careBusy ? careCanvas : tab == "security" && !secBusy ? secCanvas : tab == "mynet" ? mynetCanvas : tab == "gamer" ? gamerCanvas : tab == "stream" ? streamCanvas : OnTrade(tab) ? tradeCanvas : OnSports(tab) ? sportsCanvas : null;
             if (c == careCanvas) CareShown(); if (c == secCanvas) SecShown();   /* 1.1.9: the kept answers were just read in, or the soft run added one */
             if (c != null) c.Invalidate();
             /* 22 Dec: and the pages that open on their own kept view - the soft run just made a newer one, or the file was just read in */

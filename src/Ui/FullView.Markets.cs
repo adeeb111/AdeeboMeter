@@ -15,55 +15,57 @@ namespace AdeeboMeter
     // key). Fetched only while this page is open and the person has turned the numbers on. Numbers only - never advice.
     sealed partial class FullView
     {
-        string mkTab = "", mkFx = "USD", mkRange = "1y", mkCvFrom = "", mkCvTo = "USD"; double mkCvAmt = 500;
+        string mkFx = "USD", mkRange = "1y", mkCvFrom = "", mkCvTo = "USD"; double mkCvAmt = 500;
         double svStart = 5000, svMonthly = 200, svRate = 5, svYears = 20; double abAmt = 2000; string abCcy = "EUR";
-        static readonly string[][] MkTabs = { new[] { "overview", "Overview" }, new[] { "world", "World Markets" }, new[] { "fx", "Currencies" }, new[] { "commod", "Commodities" }, new[] { "line", "Line Check", "hl" }, new[] { "casual", "Casual Investor" } };
         Monitor MkMon { get { return M; } }
 
-        void MarketsFetch()
+        void MarketsFetch(string part)   /* part: the part of Prices on the screen ("" the free numbers every page needs) */
         {
             Action again = () => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (tradeCanvas != null) tradeCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } };
             MyMarket.Settle();   /* 1.1.7 (D7): the first visit writes the market Windows' region points to */
             if (!Cfg.TradeFx || Policy.NoOnline) return;
             if (MyMarket.Canada) { Trading.LoadFx(); Trading.FetchFx(again); MarketData.Fetch("CANADA", again); }
             MarketData.Fetch("BCPI", again);
-            if (mkTab == "fx" || mkTab == "casual" || mkTab == "overview") foreach (var c in MarketData.MyFx().Concat(new[] { mkFx, abCcy, MyMarket.Anchor }).Distinct()) MarketData.FetchFx(c, again);
-            if (mkTab == "commod") MarketData.FetchFx(MyMarket.Anchor, again);
-            if (MarketData.HasQuoteKey() && (mkTab == "world" || mkTab == "overview")) MarketData.FetchQuotes(false, again);
-            if (MarketData.HasQuoteKey() && mkTab == "overview") MarketData.FetchFollow(again);
-            if (MarketData.HasQuoteKey() && mkTab == "commod") MarketData.FetchQuotes(true, again);
+            foreach (var c in MarketData.MyFx().Concat(new[] { mkFx, abCcy, MyMarket.Anchor }).Distinct()) MarketData.FetchFx(c, again);
+            if (part == "" || !MarketData.HasQuoteKey()) return;
+            if (part == "world") MarketData.FetchQuotes(false, again); else if (part == "follow") MarketData.FetchFollow(again); else if (part == "commod") MarketData.FetchQuotes(true, again);
         }
 
+        // 25 Dec (Adeeb: "let's integrate and cut down some pages"): six tabs became three pages after the Summary - Prices (companies,
+        // currencies, commodities and the world's markets, one under the other), Money (your week, savings, market days) and Your line
+        static bool OnTrade(string page) { return page == "trade" || page == "trsave" || page == "trline"; }
+        readonly Dictionary<string, float> mkAt = new Dictionary<string, float>(StringComparer.Ordinal); string mkJump = "";
+        void MkGo(string part) { mkJump = part; GoTab("trade"); tradeCanvas.Invalidate(); }
         void PaintTrade(Graphics g)
         {
-            if (mkTab == "") mkTab = Cfg.TradeMode == "casual" ? "casual" : "overview";
-            var vis = new RectangleF(0, 0, tradeCanvas.ClientSize.Width, tradeCanvas.ClientSize.Height);
-            Paper.Ground(g, vis);
+            Paper.Ground(g, new RectangleF(0, 0, tradeCanvas.ClientSize.Width, tradeCanvas.ClientSize.Height));
             g.TranslateTransform(tradeCanvas.AutoScrollPosition.X, tradeCanvas.AutoScrollPosition.Y);
-            Begin(tradeCanvas); Paper.Fonts(); MarketsFetch();
-            float x = 22 * S, y = 16 * S, w = tradeCanvas.ClientSize.Width - 44 * S;
-            y = Paper.Masthead(g, x, y, w, Kit.Sent("THE MARKETS PAGE"), L.T("AdeeboMeter Daily Financial Edition"), L.T("Your PC · Your Network · Your Markets"), L.T("All in One Place"), mkTab != "overview");
-            List<Tuple<string, RectangleF>> hits; y = Paper.TabBar(g, x, y, w, MkTabs, mkTab, out hits);
-            foreach (var h in hits) { string id = h.Item1; var tn = MkTabs.FirstOrDefault(z => z[0] == id); Act(tradeCanvas, h.Item2, delegate { mkTab = id; tradeCanvas.AutoScrollPosition = Point.Empty; tradeCanvas.Invalidate(); }, tn != null ? L.T(tn[1]) : null); }
-            y = MkMarketBar(g, x, y + 4 * S, w);
+            Begin(tradeCanvas); Paper.Fonts();
+            float x = 22 * S, y = 18 * S, w = tradeCanvas.ClientSize.Width - 44 * S;
+            if (tab == "trline")
+            {
+                y = NowLine(g, tradeCanvas, x, y, w);   /* router, internet, Wi-Fi and how busy the PC is, live (back 24 Nov) */
+                y = PaintReady(g, tradeCanvas, "trade", x, y, w);   /* 2 Dec: Ready for the open? - the line to your broker, your clock, the order's trip */
+                y = MkLine(g, x, y, w); Need(tradeCanvas, y); return;
+            }
+            MarketsFetch(""); y = MkMarketBar(g, x, y, w);
+            if (!Cfg.TradeFx || Policy.NoOnline) { y = MkTurnOn(g, x, y, w); if (tab == "trade") y = MkWorld(g, x, y, w); }   /* the world's hours are worked out on this PC */
+            else if (tab == "trsave")
+            {
+                y = MkCasual(g, x, y, w); float tw = (w - 2 * 16 * S) / 3;
+                y = Math.Max(MkWeekDesk(g, x, y, tw), Math.Max(MkDaysDesk(g, x + tw + 16 * S, y, tw), MkSessionsDesk(g, x + 2 * (tw + 16 * S), y, tw)));
+            }
+            else
+            {
+                float top = -tradeCanvas.AutoScrollPosition.Y, end = top + tradeCanvas.ClientSize.Height;
+                Func<string, Func<float, float>, float, float> part = (id, paint, py) => { mkAt[id] = py; float b = paint(py); if (b > top && py < end) MarketsFetch(id); return b; };   /* prices with a key are asked only for the part on the screen */
+                y = part("follow", a => MkCompaniesDesk(g, x, a, w), y); y = part("fx", a => MkCurrencies(g, x, a, w), y); y = part("commod", a => MkCommodities(g, x, a, w), y); y = part("world", a => MkWorld(g, x, a, w), y);
+            }
             y = TryThis(g, tradeCanvas, "trade", x, y + 6 * S, w, true);
-            y = NowLine(g, tradeCanvas, x, y, w);   /* router, internet, Wi-Fi and how busy the PC is, live (back 24 Nov) */
-            if (mkTab != "line") y = LineStrip(g, x, y, w);
-            if (mkTab == "overview" || mkTab == "line") y = PaintReady(g, tradeCanvas, "trade", x, y + 4 * S, w);   /* 2 Dec: Ready for the open? - the line to your broker, your clock, the order's trip */
-            bool need = mkTab != "line" && mkTab != "world";
-            if (need && (!Cfg.TradeFx || Policy.NoOnline)) y = MkTurnOn(g, x, y, w);
-            else switch (mkTab)
-                {
-                    case "world": y = MkWorld(g, x, y, w); break;
-                    case "fx": y = MkCurrencies(g, x, y, w); break;
-                    case "commod": y = MkCommodities(g, x, y, w); break;
-                    case "line": y = MkLine(g, x, y, w); break;
-                    case "casual": y = MkCasual(g, x, y, w); break;
-                    default: y = MkOverview(g, x, y, w); break;
-                }
             y = PaintWidgetSuggest(g, tradeCanvas, x, y, w, "markets", "Your symbols in the corner all day, with how the day is going.");
             using (var mb = new SolidBrush(Paper.Muted)) { string foot = L.T("Numbers only - AdeeboMeter never tells you what to buy or sell."); var fs = g.MeasureString(foot, Paper.Italic); g.DrawString(foot, Paper.Italic, mb, x + (w - fs.Width) / 2, y + 6 * S); y += fs.Height + 30 * S; }
             Need(tradeCanvas, y);
+            if (mkJump != "" && tab == "trade") { float to; string jp = mkJump; mkJump = ""; if (mkAt.TryGetValue(jp, out to)) try { BeginInvoke((Action)delegate { if (tab == "trade") { tradeCanvas.AutoScrollPosition = new Point(0, Math.Max(0, (int)(to - 14 * S))); tradeCanvas.Invalidate(); } }); } catch (InvalidOperationException) { } }
         }
 
         // ---------- 1.1.7 (D7): "Your market: Canada ▾" - change it right here; the whole page redraws in that market
@@ -117,15 +119,6 @@ namespace AdeeboMeter
         }
 
         // ---------- the Line Check strip (every tab but its own)
-        float LineStrip(Graphics g, float x, float y, float w)
-        {
-            var r = LineNow(); int lv = r.Score < 0 ? 3 : r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2;
-            var tip = r.Tips.FirstOrDefault(t => !t.Title.StartsWith("This PC is ready", StringComparison.Ordinal));
-            Paper.StripHits sh; y = Paper.Strip(g, x, y, w, Kit.Sent("LINE CHECK"), true, LineCheck.Checking ? L.T("Checking your line...") : L.T(r.Verdict), L.T(r.Line), tip == null ? null : L.T(tip.Title), L.T("Check my line"), LineCheck.Checking ? 3 : lv, out sh);
-            Act(tradeCanvas, sh.Button, delegate { if (Cfg.TradeHost == "") { mkTab = "line"; tradeCanvas.Invalidate(); return; } LineCheck.Check(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { tradeCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }); tradeCanvas.Invalidate(); }, L.T("Check my line"));
-            Act(tradeCanvas, sh.Details, delegate { mkTab = "line"; tradeCanvas.AutoScrollPosition = Point.Empty; tradeCanvas.Invalidate(); }, L.T("Details"));
-            return y;
-        }
 
         // ---------- shared pieces
         static string F4(double v) { return double.IsNaN(v) ? "-" : v >= 100 ? v.ToString("N1", CultureInfo.CurrentCulture) : v >= 1 ? v.ToString("0.0000", CultureInfo.CurrentCulture) : v >= 0.01 ? v.ToString("0.00000", CultureInfo.CurrentCulture) : v.ToString("0.000000", CultureInfo.CurrentCulture); }
@@ -304,67 +297,8 @@ namespace AdeeboMeter
         }
 
         // ---------- Overview
-        float MkOverview(Graphics g, float x, float y, float w)
-        {
-            // the lead: ribbon, headline, standfirst | At a Glance
-            float lw = w * 0.58f, gx = x + lw + 18 * S, gw = w - lw - 18 * S;
-            float ly = Paper.Ribbon(g, Kit.Sent("THIS WEEK'S MARKET BRIEFING"), x, y) + 10 * S;
-            var head = MkHeadline(); var hs = g.MeasureString(head, Paper.Head1, (int)lw);
-            MkText(g, "", Paper.Head1, Paper.Head, x, ly); using (var hb = new SolidBrush(Paper.Head)) g.DrawString(head, Paper.Head1, hb, new RectangleF(x, ly, lw, hs.Height + 4)); ly += hs.Height + 6 * S;
-            // QA data ML-6: your own exchange's state when it isn't New York or Toronto (the broker venue answers only for those)
-            var et = Trading.EasternNow(); var hx = MkHomeEx(); var hl = hx == null ? DateTime.MinValue : MarketData.LocalTo(hx, DateTime.UtcNow); if (hl == DateTime.MinValue) hx = null;
-            bool open = hx != null ? MarketData.State(hx, DateTime.UtcNow) == "open" : Trading.MarketOpen(et), wkend = hx != null ? MarketData.Weekend(hx, hl) : et.DayOfWeek == DayOfWeek.Saturday || et.DayOfWeek == DayOfWeek.Sunday;
-            string stand = (open ? L.T("Markets are open.") : wkend ? L.T("Markets are closed for the weekend.") : L.T("Markets are closed right now.")) + " " + (MyMarket.Canada ? L.T("The Bank of Canada's numbers.") : L.T("Today's numbers."));
-            var ss = g.MeasureString(stand, Paper.Italic, (int)lw); using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(stand, Paper.Italic, ib, new RectangleF(x, ly, lw, ss.Height + 4)); ly += ss.Height + 8 * S;
-            float gy = y, gh = 210 * S; var gr = new RectangleF(gx, gy, gw, gh); Paper.Desk(g, gr);
-            float cy = Paper.DeskTitle(g, gx + 16 * S, gy + 12 * S, "At a Glance", "(" + RateSrc(MarketData.MyFx().FirstOrDefault() ?? "USD") + ")") + 4 * S;
-            foreach (var c in MarketData.MyFx().Take(3)) { MkText(g, c + " " + (MyMarket.Canada ? L.T("in CAD") : string.Format(CultureInfo.CurrentCulture, L.T("in {0}"), Hm)), Paper.Head3, Paper.Head, gx + 16 * S, cy); MkTextR(g, F4(FxNow(c)), Paper.Body, Paper.Ink, gx + gw - 110 * S, cy + 1 * S); Paper.Change(g, FxDay(c), Paper.BodyB, gx + gw - 16 * S, cy + 1 * S, "0.00"); cy += 30 * S; }
-            var bc = MarketData.Get("BCPI"); MkText(g, L.T("Commodity index"), Paper.Head3, Paper.Head, gx + 16 * S, cy); MkTextR(g, bc == null ? "-" : bc.Last.ToString("N1", CultureInfo.CurrentCulture), Paper.Body, Paper.Ink, gx + gw - 110 * S, cy + 1 * S); Paper.Change(g, MarketData.ChangeOver(bc, TimeSpan.FromDays(7)), Paper.BodyB, gx + gw - 16 * S, cy + 1 * S, "0.00"); cy += 30 * S;
-            MkText(g, L.T("Changes vs the day before; the commodity index vs last week."), Paper.Small, Paper.Muted, gx + 16 * S, cy + 2 * S);
-            y = Math.Max(ly, gr.Bottom) + 18 * S;
-            if (MarketData.Note != "") { MkText(g, L.T(MarketData.Note), Paper.Small, Paper.Amber, x, y); y += 24 * S; }
-
-            // currencies (wide) | converter + the week in numbers
-            float cw = w * 0.6f, rx = x + cw + 16 * S, rw = w - cw - 16 * S;
-            float y1 = MkFxDesk(g, x, y, cw, true);
-            float y2 = MkConverter(g, rx, y, rw);
-            y2 = MkWeekDesk(g, rx, y2, rw);
-            y = Math.Max(y1, y2);
-            y = MkCommodDesk(g, x, y, w, false);
-            y = MkCompaniesDesk(g, x, y, w);
-            // market days, session times, watchlist
-            float tw = (w - 2 * 16 * S) / 3;
-            float b1 = MkDaysDesk(g, x, y, tw), b2 = MkSessionsDesk(g, x + tw + 16 * S, y, tw), b3 = MkWatchDesk(g, x + 2 * (tw + 16 * S), y, tw);
-            return Math.Max(b1, Math.Max(b2, b3));
-        }
 
         // the person's currencies: rate, day, week, 30 days (line and range), remove; Add currency
-        float MkFxDesk(Graphics g, float x, float y, float w, bool compact)
-        {
-            var list = MarketData.MyFx(); float rh = 40 * S, h = 70 * S + 34 * S + list.Count * rh + 16 * S; var r = new RectangleF(x, y, w, h); Paper.Desk(g, r);
-            Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Currencies Desk", MyMarket.Canada ? L.T("one unit, in Canadian dollars") : string.Format(CultureInfo.CurrentCulture, L.T("one unit, in {0}"), L.T(MyMarket.HomeName)));
-            var ab = MkButton(g, "+ " + L.T("Add currency"), x + w - 16 * S - g.MeasureString("+ " + L.T("Add currency"), Draw.fBtn).Width - 28 * S, y + 12 * S, true);
-            Act(tradeCanvas, ab, delegate { var c = PickCurrency(L.T("Add a currency"), list); if (c != null && MarketData.AddFx(c)) { if (MyMarket.Canada && MarketData.FxOnline) Trading.FetchFx(null); MarketData.FetchFx(c, null); tradeCanvas.Invalidate(); } });   /* 19 Dec PC review: Day's numbers off - added, nothing fetched (FetchFx only loads what's kept) */
-            float ty = y + 58 * S, c0 = x + 16 * S, c1 = x + w * 0.42f, c2 = x + w * 0.53f, c3 = x + w * 0.64f, c4 = x + w * 0.68f, c5 = x + w - 60 * S;
-            using (var hb = new SolidBrush(Paper.Soft)) g.FillRectangle(hb, x + 8 * S, ty, w - 16 * S, 28 * S);
-            MkText(g, L.T("Currency"), Draw.fSmall, Paper.Ink, c0, ty + 6 * S); MkTextR(g, MyMarket.Canada ? L.T("In CAD") : InHome, Draw.fSmall, Paper.Ink, c1, ty + 6 * S); MkTextR(g, L.T("Day"), Draw.fSmall, Paper.Ink, c2, ty + 6 * S); MkTextR(g, L.T("Week"), Draw.fSmall, Paper.Ink, c3, ty + 6 * S); MkText(g, L.T("Last 30 days"), Draw.fSmall, Paper.Ink, c4, ty + 6 * S);
-            ty += 32 * S;
-            foreach (var c in list)
-            {
-                using (var lp = new Pen(Paper.Line2, 1)) g.DrawLine(lp, x + 8 * S, ty, x + w - 8 * S, ty);
-                var cr = new RectangleF(c0, ty + 9 * S, 40 * S, 22 * S); Theme.Fill(g, cr, 4 * S, Paper.Navy); MkText(g, c, Draw.fTiny, Color.White, cr.X + 6 * S, cr.Y + 4 * S);
-                MkText(g, L.T(MarketData.FxName(c)), Paper.Body, Paper.Ink, c0 + 48 * S, ty + 10 * S);
-                MkTextR(g, F4(FxNow(c)), Paper.BodyB, Paper.Head, c1, ty + 10 * S);
-                Paper.Change(g, FxDay(c), Paper.Small, c2, ty + 12 * S, "0.00"); Paper.Change(g, FxOver(c, 7), Paper.Small, c3, ty + 12 * S, "0.00");
-                var hs = MarketData.Window(MarketData.FxIn(c), DateTime.Today.AddDays(-30));
-                if (hs.Count >= 2) { double wk = FxOver(c, 30); Paper.Spark(g, new RectangleF(c4, ty + 8 * S, Math.Min(130 * S, c5 - c4 - 120 * S), 24 * S), hs.V, double.IsNaN(wk) || Math.Abs(wk) < 0.05 ? Paper.Muted : wk > 0 ? Paper.Up : Paper.Down, false); MkTextR(g, F4(hs.V.Min()) + " – " + F4(hs.V.Max()), Paper.Small, Paper.Muted, c5 - 8 * S, ty + 12 * S); }
-                else MkText(g, MarketData.FxSource(c) != "Bank of Canada" ? L.T("today's rate only") : L.T("history on its way"), Paper.Small, Paper.Muted, c4, ty + 12 * S);   /* hunters17 L-1: the free source has no history for these - it never comes; Hunt5: also a Bank currency seen from a keyless home (USD in taka) */
-                var xr = new RectangleF(x + w - 48 * S, ty + 5 * S, 30 * S, 30 * S); Theme.Fill(g, xr, 6 * S, Paper.DeskBg); Theme.Stroke(g, xr, 6 * S, Paper.Line, 1); MkText(g, "×", Paper.BodyB, Paper.Muted, xr.X + 10 * S, xr.Y + 5 * S);
-                if (list.Count > 1) { string cc = c; Act(tradeCanvas, xr, delegate { MarketData.RemoveFx(cc); tradeCanvas.Invalidate(); }); }
-                ty += rh;
-            }
-            return r.Bottom + 16 * S;
-        }
         float MkConverter(Graphics g, float x, float y, float w)
         {
             var r = new RectangleF(x, y, w, 196 * S); Paper.Desk(g, r);
@@ -392,28 +326,6 @@ namespace AdeeboMeter
             return r.Bottom + 16 * S;
         }
         // the commodity groups as cards (13 weeks each), and on the deep tab the big comparison too
-        float MkCommodDesk(Graphics g, float x, float y, float w, bool deep)
-        {
-            var groups = new[] { "ENER", "MTLS", "AGRI", "FOPR", "FISH" };
-            int per = w > 1100 * S ? 5 : w > 700 * S ? 3 : 2; int rows = (groups.Length + per - 1) / per; float cw = (w - 32 * S - (per - 1) * 12 * S) / per, ch = 150 * S;
-            float h = 60 * S + rows * (ch + 12 * S) + 30 * S; var r = new RectangleF(x, y, w, h); Paper.Desk(g, r);
-            Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Commodities Desk", L.T("Bank of Canada commodity price indexes, in US dollars · weekly"));
-            for (int i = 0; i < groups.Length; i++)
-            {
-                var s = MarketData.Get(groups[i]); var cr = new RectangleF(x + 16 * S + (i % per) * (cw + 12 * S), y + 56 * S + (i / per) * (ch + 12 * S), cw, ch);
-                Theme.Fill(g, cr, 6 * S, Paper.CardBg); Theme.Stroke(g, cr, 6 * S, Paper.Line2, 1);
-                MkText(g, L.T(MarketData.GroupInfo[groups[i]][0]), Paper.Head3, Paper.Head, cr.X + 12 * S, cr.Y + 8 * S);
-                Paper.Change(g, MarketData.ChangeOver(s, TimeSpan.FromDays(7)), Paper.Small, cr.Right - 10 * S, cr.Y + 12 * S, "0.00");
-                using (var mb = new SolidBrush(Paper.Muted)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(L.T(MarketData.GroupInfo[groups[i]][1]), Paper.Small, mb, new RectangleF(cr.X + 12 * S, cr.Y + 32 * S, cr.Width - 24 * S, 18 * S), nf);
-                MkText(g, s == null ? "-" : s.Last.ToString("N1", CultureInfo.CurrentCulture), Paper.NumS, Paper.Head, cr.X + 12 * S, cr.Y + 54 * S);
-                var ws = MarketData.Window(s, DateTime.Today.AddDays(-91)); double q = MarketData.ChangeOver(s, TimeSpan.FromDays(91));
-                Paper.Spark(g, new RectangleF(cr.X + 12 * S, cr.Y + 84 * S, cr.Width - 24 * S, 34 * S), ws.V, double.IsNaN(q) ? Paper.Muted : q >= 0 ? Paper.Up : Paper.Down, true);
-                int st = MarketData.Streak(s);
-                MkText(g, L.T("3 months:") + " " + (double.IsNaN(q) ? "-" : (q >= 0 ? "+" : "−") + Math.Abs(q).ToString("0.0", CultureInfo.CurrentCulture) + "%") + (Math.Abs(st) >= 2 ? " · " + (st > 0 ? L.T("up") : L.T("down")) + " " + Math.Abs(st) + " " + L.T("weeks") : ""), Paper.Small, Paper.Muted, cr.X + 12 * S, cr.Bottom - 24 * S);
-            }
-            MkText(g, L.T("An index, not a price per barrel or ounce: it shows which way a group of Canadian exports moves, and how far."), Paper.Small, Paper.Muted, x + 16 * S, r.Bottom - 26 * S);
-            return r.Bottom + 16 * S;
-        }
         // your market's own exchange when it isn't New York or Toronto (those two have their own rows everywhere), else null
         static MarketData.Exchange MkHomeEx() { string n = MyMarket.Current.Exchange; return n == "New York" || n == "Toronto" ? null : MarketData.Exchanges.FirstOrDefault(e => e.Name == n); }
         float MkDaysDesk(Graphics g, float x, float y, float w)
@@ -478,7 +390,7 @@ namespace AdeeboMeter
             {
                 List<MarketData.Quote> qs; lock (MarketData.k) qs = MarketData.Quotes.Values.Where(q => q.Region != null).ToList();
                 foreach (var sym in new[] { MyMarket.Current.Index, "^GSPC", "^GSPTSE", "^FTSE", "^N225" }.Where(z => z != "").Distinct().Take(4)) { var q = qs.FirstOrDefault(z => z.Sym == sym); var info = MarketData.IndexList.First(i => i[0] == sym); MkText(g, L.T(info[1]), Paper.Body, Paper.Ink, x + 16 * S, ty); MkTextR(g, q == null ? "-" : q.Price.ToString("N1", CultureInfo.CurrentCulture), Paper.BodyB, Paper.Head, x + w - 90 * S, ty); Paper.Change(g, q == null ? double.NaN : q.Pct, Paper.Small, x + w - 16 * S, ty + 2 * S, "0.00"); ty += 26 * S; }
-                var more = MkButton(g, L.T("All world markets") + " ›", x + 16 * S, r.Bottom - 46 * S, false); Act(tradeCanvas, more, delegate { mkTab = "world"; tradeCanvas.Invalidate(); }, L.T("All world markets"));
+                var more = MkButton(g, L.T("All world markets") + " ›", x + 16 * S, r.Bottom - 46 * S, false); Act(tradeCanvas, more, delegate { MkGo("world"); }, L.T("All world markets"));
             }
             return r.Bottom + 16 * S;
         }
@@ -586,7 +498,7 @@ namespace AdeeboMeter
                 f.ShowDialog(this);
             }
             MarketData.SetFollow(fol); Cfg.WSyms = Corner.CleanSyms(string.Join(",", wid)); Cfg.Save();
-            MarketData.QuoteKeyChanged(); MarketsFetch(); tradeCanvas.Invalidate();
+            MarketData.QuoteKeyChanged(); MarketsFetch(""); tradeCanvas.Invalidate();
         }
         // the price key: three free services, pick one, paste its key - checked with one price before it's kept
         void AskQuoteKey()
@@ -626,7 +538,7 @@ namespace AdeeboMeter
                 Kit.Polish(f); f.Shown += delegate { tb.Focus(); };
                 f.ShowDialog(this);
             }
-            MarketData.QuoteKeyChanged(); lock (MarketData.k) { MarketData.Quotes.Clear(); MarketData.QuoteNote = ""; } MarketsFetch(); tradeCanvas.Invalidate();
+            MarketData.QuoteKeyChanged(); lock (MarketData.k) { MarketData.Quotes.Clear(); MarketData.QuoteNote = ""; } MarketsFetch(""); tradeCanvas.Invalidate();
         }
 
         // ---------- World Markets: the day of every exchange in your time, the indexes by region, how they're linked
@@ -918,7 +830,7 @@ namespace AdeeboMeter
         float MkCasual(Graphics g, float x, float y, float w)
         {
             float lw = w * 0.56f, rx = x + lw + 16 * S, rw = w - lw - 16 * S;
-            float ly = Paper.Ribbon(g, Kit.Sent("YOUR WEEK IN TWO MINUTES"), x, y) + 10 * S;
+            float ly = y;
             var head = MkHeadline(); var hs = g.MeasureString(head, Paper.Head1, (int)lw); using (var hb = new SolidBrush(Paper.Head)) g.DrawString(head, Paper.Head1, hb, new RectangleF(x, ly, lw, hs.Height + 4)); ly += hs.Height + 8 * S;
             foreach (var f in MkWeekFacts()) { using (var b = new SolidBrush(Paper.Ink)) { g.FillEllipse(b, x + 4 * S, ly + 8 * S, 6 * S, 6 * S); g.DrawString(f.Item2, Paper.Body, b, new RectangleF(x + 18 * S, ly, lw - 18 * S, 24 * S)); } ly += 26 * S; }
             // Canada

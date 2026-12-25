@@ -19,9 +19,9 @@ namespace AdeeboMeter
         {
             learnPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             // AM-CG-255: the row wraps on a narrow window or at 150-200% and grows to fit, instead of cutting off the filters
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, Sc(6)), WrapContents = true };
+            var bar = learnBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, Sc(6)), WrapContents = true };
             learnSearch = new RoundBox(Sc(300), Draw.fBody, "Search: DNS, TCP, svchost, jitter...");
-            learnSearch.Box.TextChanged += delegate { if (learnSearch.Box.Text.Trim() != "") { if (learnFilter != "all") { learnFilter = "all"; SyncLearnView(); } if (Cfg.LearnView != "all") SetLearnView("all"); } learnList.AutoScrollPosition = Point.Empty; learnList.Invalidate(); };   /* searching shows everything */
+            learnSearch.Box.TextChanged += delegate { if (Cfg.LearnView != "all") { learnInfo.Invalidate(); return; }   /* the search on Learn's own page answers in place */ if (learnSearch.Box.Text.Trim() != "") { if (learnFilter != "all") { learnFilter = "all"; SyncLearnView(); } if (Cfg.LearnView != "all") SetLearnView("all"); } learnList.AutoScrollPosition = Point.Empty; learnList.Invalidate(); };   /* searching shows everything */
             AddLearnViewButtons(bar);
             bar.Controls.Add(learnSearch);
             learnTip = new Label { Text = AdeeboMeter.L.T("Tip: press Ctrl+K anywhere to jump straight to a tab, a program, a term or a protocol."), AutoSize = true, Visible = !SideLook, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(4), Sc(10), 0, 0) };
@@ -34,7 +34,7 @@ namespace AdeeboMeter
             learnInfo = new DB { Name = "learnInfo", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };
             learnInfo.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLearnInfo(e.Graphics); }; Wire(learnInfo);
             split.Controls.Add(learnList, 0, 0); split.Controls.Add(learnInfo, 1, 0);
-            learnPage.Controls.Add(split); learnPage.Controls.Add(bar);
+            learnPage.Controls.Add(split); learnPage.Controls.Add(BuildLessonBar()); learnPage.Controls.Add(bar);
             SyncLearnView();
             return learnPage;
         }
@@ -84,7 +84,9 @@ namespace AdeeboMeter
             if (Cfg.LearnView != "all")
             {
                 // By goal: the cards (or a card's page) when nothing is open; a way back above anything that is
+                LessonSync();
                 if (learnSel == "") { y = PaintLearnHome(g, x, y, w); Need(learnInfo, y); return; }
+                var les = LessonNow; if (les != null) { y = PaintLesson(g, les, x, y, w); Need(learnInfo, y); return; }
                 var card = LearnCards.FirstOrDefault(c => c[0] == learnGroup);
                 y = BackLink(g, "‹ " + (card != null ? L.T(card[1]) : L.T("All of Learn")), x, y, delegate { learnSel = ""; });
             }
@@ -102,6 +104,12 @@ namespace AdeeboMeter
             y = PaintTopic(g, learnInfo, topic, x, y, w);
             if (topic != null) LearnRead(y);   /* points: the topic's text read to the end */
             if (topic != null && topic["check"] != "") y = PaintCheck(g, topic, x, y + 8 * S, w);
+            if (topic != null) y = PaintLearnLive(g, topic, x, y, w);
+            Need(learnInfo, y);
+        }
+        // see it live: ten seconds of this lesson's own traffic, with Wireshark
+        float PaintLearnLive(Graphics g, Knowledge.Rec topic, float x, float y, float w)
+        {
             if (topic != null && topic["live"] != "")
             {
                 y += 6 * S;
@@ -121,7 +129,7 @@ namespace AdeeboMeter
                     else y = InfoCardOn(learnInfo, g, learnPkts.Count > 30 ? L.F("WHAT YOUR PC JUST DID  ·  {0} PACKETS  ·  THE FIRST 30", learnPkts.Count) : L.F("WHAT YOUR PC JUST DID  ·  {0} PACKETS", learnPkts.Count), learnPkts.Take(30).Select(p => new[] { p.T.ToString("0.00", CultureInfo.InvariantCulture) + " s  " + p.Proto, Draw.Trunc(p.Src, 22) + " → " + Draw.Trunc(p.Dst, 22) + "   " + p.Info, "3" }).ToList(), null, x, y, w);
                 }
             }
-            Need(learnInfo, y);
+            return y;
         }
         // ---------- Check yourself: one question per topic. Right the first time -> +2, once. A wrong first pick shows
         // the answer and is remembered (points.txt, "tried.check.<id>", 0 points), so a restart can't pay for it.

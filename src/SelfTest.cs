@@ -280,10 +280,9 @@ namespace AdeeboMeter
             {
                 foreach (var c in new[] { new[] { "https://api.example.com/v1/forecast", "api.example.com" }, new[] { "Host.Example.com:8443", "host.example.com:8443" }, new[] { "host:99999", "" }, new[] { "host:0", "" }, new[] { "two words", "" }, new[] { "", "" } })
                     if (Weather.CleanServer(c[0]) != c[1]) throw new InvalidOperationException("CleanServer(\"" + c[0] + "\") = \"" + Weather.CleanServer(c[0]) + "\", wanted \"" + c[1] + "\"");
-                string paper0 = Cfg.Paper; bool dark0 = Theme.Dark;
+                bool dark0 = Theme.Dark;
                 try
                 {
-                    Cfg.Paper = "app";
                     foreach (bool dark in new[] { false, true })
                     {
                         Theme.Apply(dark); string tag = dark ? "dark" : "light";
@@ -295,7 +294,7 @@ namespace AdeeboMeter
                         }
                     }
                 }
-                finally { Cfg.Paper = paper0; Theme.Apply(dark0); }
+                finally { Theme.Apply(dark0); }
             });
             T("shell masks secrets for other programs (security recheck L-1)", () => { foreach (var c in new[] { new[] { "curl -H \"Authorization: Bearer abcdef123\" https://x", "curl -H \"Authorization: Bearer ****\" https://x" }, new[] { "export GITHUB_TOKEN=abc123", "export GITHUB_TOKEN=****" }, new[] { "mytool --password hunter22", "mytool --password ****" }, new[] { "curl https://bob:s3cret@host/p", "curl https://bob:****@host/p" }, new[] { "AUTHOR=adeeb", "AUTHOR=adeeb" } }) { string got = FullView.ShScrub(c[0]); if (got != c[1]) throw new InvalidOperationException(c[0] + " -> " + got); } });
 
