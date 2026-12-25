@@ -9307,11 +9307,9 @@ Fine for now	Suffisant pour l'instant
 Full	Pleine
 Getting full	Bientôt plein
 Good charge	Bonne charge
-Hide the numbers	Masquer les chiffres
 It answers quickly and nothing gets lost.	Il répond vite et rien ne se perd.
 Nearly full	Presque plein
 No problems seen so far today.	Aucun problème vu aujourd'hui pour l'instant.
-Nobody is using your camera or microphone	Personne n'utilise votre caméra ou votre micro
 Not measured yet	Pas encore mesuré
 Nothing serious today. One thing is worth a look.	Rien de grave aujourd'hui. Un point mérite un coup d'œil.
 Nothing serious today. {0} things are worth a look.	Rien de grave aujourd'hui. {0} points méritent un coup d'œil.
@@ -9327,7 +9325,6 @@ Plenty free	Largement de libre
 Plenty of room	De la marge
 Quick enough for fast games.	Assez rapide pour les jeux nerveux.
 Running low	Bientôt vide
-Show the numbers	Afficher les chiffres
 Start with: {0}	Commencez par : {0}
 The drive Windows is on.	Le disque de Windows.
 The trouble is at your provider.	Le problème vient de votre fournisseur.
@@ -9348,12 +9345,10 @@ Your PC hasn't had a security checkup yet.	Votre PC n'a pas encore eu de bilan d
 Your PC is fine.	Votre PC va bien.
 Your PC is fine. One thing is worth a look.	Votre PC va bien. Un point mérite un coup d'œil.
 Your PC is fine. {0} things are worth a look.	Votre PC va bien. {0} points méritent un coup d'œil.
-Your camera or microphone is in use	Votre caméra ou votre micro est utilisé
 Your internet has a problem.	Votre internet a un problème.
 Your internet is a bit slow.	Votre internet est un peu lent.
 Your internet is working well.	Votre internet marche bien.
 a minute	une minute
-wobble	variation
 {0} holds the most.	{0} en garde le plus.
 {0} is working the most.	{0} travaille le plus.
 {0} minutes	{0} minutes
@@ -9361,3 +9356,86 @@ wobble	variation
 {0} of Windows' locks are fine	{0} verrous de Windows sont en ordre
 {0} problems today.	{0} problèmes aujourd'hui.
 {0} things on your PC need fixing.	{0} points de votre PC sont à corriger.
+A bit slow	Un peu lent
+A little lost	Un peu de perte
+A website won't open?	Un site ne s'ouvre pas ?
+All locked	Tout est verrouillé
+Answers in	Répond en
+Antivirus, firewall, updates and more.	Antivirus, pare-feu, mises à jour, etc.
+By cable	Par câble
+Closer to the router would help.	Plus près de la box, ce serait mieux.
+Every app on this PC	Toutes les applis de ce PC
+Every app that is online now.	Toutes les applis en ligne en ce moment.
+Every app, and who it talks to.	Chaque appli, et avec qui elle parle.
+Everything checked is fine	Tout ce qui a été vérifié va bien
+Everything sent arrives.	Tout ce qui est envoyé arrive.
+Fast	Rapide
+Fewer means a quicker start.	Moins il y en a, plus le PC démarre vite.
+From your last speed test.	D'après votre dernier test de débit.
+Hidden by Windows	Masqué par Windows
+Internet used	Internet utilisé
+It came back.	Elle est revenue.
+It is down now.	Elle est coupée en ce moment.
+It last restarted {0} days ago.	Dernier redémarrage il y a {0} jours.
+It stayed up.	Elle a tenu.
+It's barely working.	Il travaille à peine.
+Its size, what it does and who made it.	Sa taille, ce qu'elle fait et qui l'a faite.
+Last checked {0}.	Dernière vérification : {0}.
+No Wi-Fi to worry about.	Pas de Wi-Fi à surveiller.
+No problems.	Aucun problème.
+None is open	Aucun n'est ouvert
+None today	Aucun aujourd'hui
+Not connected	Non connecté
+Not recorded	Non enregistré
+Nothing changed	Rien n'a changé
+Nothing lost	Rien de perdu
+Nothing unusual.	Rien d'inhabituel.
+One app	Une appli
+One app is worth a look.	Une appli mérite un coup d'œil.
+One app on this PC.	Une appli sur ce PC.
+One app starts with Windows	Une appli démarre avec Windows
+One app wasn't seen running in 90 days	Une appli n'a pas été vue ouverte depuis 90 jours
+One change	Un changement
+One drop	Une coupure
+One is open	Un est ouvert
+One is worth a look	Un mérite un coup d'œil
+One problem.	Un problème.
+One thing was worth a look.	Une chose méritait un coup d'œil.
+Open the list	Ouvrir la liste
+Pages start right away.	Les pages s'ouvrent tout de suite.
+Pages take a moment to start.	Les pages mettent un moment à s'ouvrir.
+Problems	Problèmes
+Quick	Rapide
+Replay any minute of today	Revoir n'importe quelle minute d'aujourd'hui
+Room	Place
+See if it's you or the site.	Voyez si ça vient de vous ou du site.
+See what happened	Voir ce qui s'est passé
+See what your internet and PC were doing then.	Voyez ce que faisaient votre internet et votre PC.
+Slow	Lent
+Some of what you send never arrives.	Une partie de ce que vous envoyez n'arrive jamais.
+Strong	Fort
+The rest is fine	Le reste va bien
+Today, on this network.	Aujourd'hui, sur ce réseau.
+Too much lost	Trop de perte
+Weak	Faible
+Who uses your internet	Qui utilise votre internet
+Who your PC is talking to	Avec qui votre PC parle
+You're close enough to the router.	Vous êtes assez près de la box.
+Your PC is fine. A restart would do it good.	Votre PC va bien. Un redémarrage lui ferait du bien.
+Your apps haven't been looked at yet.	Vos applis n'ont pas encore été examinées.
+Your apps look fine.	Vos applis ont l'air bien.
+{0} apps	{0} applis
+{0} apps are worth a look.	{0} applis méritent un coup d'œil.
+{0} apps on this PC.	{0} applis sur ce PC.
+{0} apps weren't seen running in 90 days	{0} applis n'ont pas été vues ouvertes depuis 90 jours
+{0} are open	{0} sont ouverts
+{0} are worth a look	{0} méritent un coup d'œil
+{0} changes	{0} changements
+{0} drops	{0} coupures
+{0} more today	{0} de plus aujourd'hui
+{0} problems.	{0} problèmes.
+{0} takes the most room	{0} prend le plus de place
+{0} takes the most room.	{0} prend le plus de place.
+{0} things were worth a look.	{0} choses méritaient un coup d'œil.
+{0} used the most internet this week	{0} a le plus utilisé internet cette semaine
+{0} used this week	{0} utilisées cette semaine

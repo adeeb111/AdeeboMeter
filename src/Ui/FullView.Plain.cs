@@ -8,14 +8,48 @@ using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
-    // 25 Dec (Adeeb: "focus on plain statements ... so the app is for everyone"): My PC, My Internet, My Security and History open with the
-    // answer in one sentence, then what it means for you - the figure beside the words, never instead of them. Every number is still
-    // here: "Show the numbers" opens the whole page under it, and the choice is kept (Cfg.Numbers). A statement is only made from
-    // something measured; anything else says it isn't measured. The Classic layout keeps its pages as they were.
+    // 25 Dec (Adeeb: "the first tab called Summary ... inside clicking takes to other tabs, so people get a plain view of the whole
+    // section and the main home page is summary of summary", "consistency among all the sections"): the five sections with several
+    // pages open on a Summary. All five are one page with one layout: the gauge and one sentence, four cards, then lines that open the
+    // tab behind them. The full pages stay as they are. Home shows each section's own sentence (HeadOf), so the two always agree.
+    // A statement is only made from something measured or kept; anything else says it isn't known. Nothing is checked for it.
     sealed partial class FullView
     {
-        sealed class SayRow { public string Icon = "", Head = "", Line = "", Num = "", Btn = ""; public int Lv = 3; public Action Go; }
-        static bool PlainOnly { get { return SideLook && !Cfg.Numbers; } }
+        internal sealed class SayRow { public string Icon = "", Head = "", Line = "", Num = "", Btn = ""; public int Lv = 3; public Action Go; }
+        // a card: its name, the word, a line under it, the figure, how full its bar is (NaN: no bar), its level, what it opens
+        sealed class SayCard { public string Icon = "", Name = "", Word = "", Line = "", Num = ""; public double Bar = double.NaN; public int Lv = 3; public Action Go; public string Key { get { return Word + "|" + Line + "|" + Num + "|" + Lv; } } }
+        static readonly string[] SumPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime" };
+        internal static bool IsSum(string page) { return Array.IndexOf(SumPages, page) >= 0; }
+        internal static string FirstPage(string sec) { return Secs.First(z => z[0] == sec)[2]; }
+        Panel sumPage; DB sumCanvas; string sumKey = "", sumCardKey = ""; int sumVer = -1;
+        Panel BuildSumPage()
+        {
+            sumPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            sumCanvas = new DB { Name = "sumCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
+            sumCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, sumCanvas, () => PaintSum(e.Graphics)); }; Wire(sumCanvas); sumPage.Controls.Add(sumCanvas); return sumPage;
+        }
+        // what each needs when it opens: the kept answers its own pages show, nothing more
+        string sumShown = "";
+        void SumShow()
+        {
+            if (sumPage == null) return; bool on = IsSum(tab); sumPage.Visible = on; if (!on) { sumShown = ""; return; }
+            if (sumShown != tab) { sumShown = tab; sumCanvas.AutoScrollPosition = Point.Empty; }
+            if (tab == "sumpc") CareShown(); else if (tab == "sumsec") { MsLocks(); KeptShow("secview"); MsReadSoon(true); } else if (tab == "sumnet") KeptShow("mynet"); else if (tab == "sumapps") { AppsSumSoon(); if (appsSum == null) AppsOpen(false); }
+            sumCanvas.Invalidate();
+        }
+        void GoTab(string page) { tab = page; ShowTab(); SyncNav(); }
+        void PaintSum(Graphics g)
+        {
+            g.TranslateTransform(0, sumCanvas.AutoScrollPosition.Y); Begin(sumCanvas); float x = 24 * S, y = 18 * S, w = sumCanvas.ClientSize.Width - 48 * S; string page = tab; if (!IsSum(page)) return;
+            var h = HeadOf(page); var cards = CardsOf(page); var rows = RowsOf(page); sumKey = SumKeyOf(h, rows); sumCardKey = string.Join("/", cards.Select(c => c.Key));
+            y = PaintSay(g, sumCanvas, x, y, w, h.Lv, h.Head, h.Line, h.Btn, h.Go);
+            float cy = y, ch; PaintSayCards(g, sumCanvas, x, cy, w, cards, out ch); if (!L.IsRtl) LiveSpot(sumCanvas, "sum.cards", new RectangleF(x, cy, w, ch), sumCanvas.BackColor, gg => { float z; PaintSayCards(gg, sumCanvas, x, cy, w, CardsOf(page), out z); });
+            y = PaintSayRows(g, sumCanvas, x, y + ch + 14 * S, w, rows, 62 * S); Need(sumCanvas, y);
+        }
+        static string SumKeyOf(SayRow h, List<SayRow> rows) { return h.Lv + "|" + h.Head + "|" + h.Line + "|" + h.Btn + "\n" + string.Join("\n", rows.Select(r => r.Lv + "|" + r.Head + "|" + r.Line + "|" + r.Num + "|" + r.Btn)); }
+        SayRow HeadOf(string page) { return page == "sumnet" ? HeadNet() : page == "sumpc" ? HeadPc() : page == "sumapps" ? HeadApps() : page == "sumsec" ? HeadSec() : HeadTime(); }
+        List<SayCard> CardsOf(string page) { return page == "sumnet" ? CardsNet() : page == "sumpc" ? CardsPc() : page == "sumapps" ? CardsApps() : page == "sumsec" ? CardsSec() : CardsTime(); }
+        List<SayRow> RowsOf(string page) { return page == "sumnet" ? RowsNet() : page == "sumpc" ? RowsPc() : page == "sumapps" ? RowsApps() : page == "sumsec" ? RowsSec() : RowsTime(); }
 
         // the plate: the gauge, the answer, one line under it, one button. Returns the y under it
         float PaintSay(Graphics g, DB c, float x, float y, float w, int lv, string head, string line, string btn, Action go)
@@ -26,22 +60,22 @@ namespace AdeeboMeter
             if (!Kit.Off(g, r))
             {
                 Theme.Fill(g, r, 20 * S, OvPlate); if (Theme.HighContrast) Theme.Stroke(g, r, 20 * S, Theme.Line, 1);
-                if (gw > 0) Theme.Gauge(g, new RectangleF(x + 22 * S, y + (r.Height - gw * 0.55f) / 2, gw - 26 * S, gw * 0.55f), lv, OvInk);
+                if (gw > 0) { var gr = new RectangleF(x + 22 * S, y + (r.Height - gw * 0.55f) / 2, gw - 26 * S, gw * 0.55f); if (g == mirG) { var sr = MirScreen(g, gr); Unflipped(g, () => Theme.Gauge(g, sr, lv, OvInk)); } else Theme.Gauge(g, gr, lv, OvInk); }   /* the needle never flips */
                 float ty = y + (r.Height - hh - lh) / 2;
-                using (var b = new SolidBrush(OvInk)) using (var f = Reads(head)) g.DrawString(head, hf, b, new RectangleF(ix, ty, iw + 4 * S, hh + 4), f);
-                if (line != "") using (var b = new SolidBrush(OvSoftInk)) using (var f = Reads(line)) g.DrawString(line, Draw.fBody, b, new RectangleF(ix + 2 * S, ty + hh + 4 * S, iw, lh + 4), f);
+                using (var b = new SolidBrush(OvInk)) using (var f = Reads(head)) Txt(g, head, hf, b, new RectangleF(ix, ty, iw + 4 * S, hh + 4), f);
+                if (line != "") using (var b = new SolidBrush(OvSoftInk)) using (var f = Reads(line)) Txt(g, line, Draw.fBody, b, new RectangleF(ix + 2 * S, ty + hh + 4 * S, iw, lh + 4), f);
             }
             if (bw > 0)
             {
                 var br = new RectangleF(r.Right - 22 * S - bw, y + (r.Height - 38 * S) / 2, bw, 38 * S); ActNamed(c, br, go, btn);
-                if (!Kit.Off(g, br)) { Theme.Fill(g, br, 19 * S, OvInk); using (var b = new SolidBrush(OvPlate)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(btn, Draw.fBtn, b, br, cf); }
+                if (!Kit.Off(g, br)) { Theme.Fill(g, br, 19 * S, OvInk); using (var b = new SolidBrush(OvPlate)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Txt(g, btn, Draw.fBtn, b, br, cf); }
             }
             return r.Bottom + 14 * S;
         }
         // a card of statements: an icon in the state's colour, the statement, what it means, the figure, and a button or a tick
-        float PaintSayRows(Graphics g, DB c, float x, float y, float w, List<SayRow> rows)
+        float PaintSayRows(Graphics g, DB c, float x, float y, float w, List<SayRow> rows, float rh)
         {
-            if (rows.Count == 0) return y; float rh = 62 * S; var card = new RectangleF(x, y, w, rows.Count * rh + 12 * S); Kit.Box(g, card, 18 * S);
+            if (rows.Count == 0) return y; var card = new RectangleF(x, y, w, rows.Count * rh + 12 * S); Kit.Box(g, card, 18 * S);
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                 for (int i = 0; i < rows.Count; i++)
                 {
@@ -49,27 +83,56 @@ namespace AdeeboMeter
                     if (q.Btn != "")
                     {
                         float bw = g.MeasureString(q.Btn, Draw.fBtn).Width + 28 * S; var br = new RectangleF(right - bw, r.Y + (rh - 34 * S) / 2, bw, 34 * S); right = br.X - 14 * S; ActNamed(c, br, q.Go, q.Btn + ": " + q.Head);
-                        if (!Kit.Off(g, br)) using (var bb = new SolidBrush(Kit.Btn(g, br, q.Lv == 2))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(q.Btn, Draw.fBtn, bb, br, cf);
+                        if (!Kit.Off(g, br)) using (var bb = new SolidBrush(Kit.Btn(g, br, q.Lv == 2))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Txt(g, q.Btn, Draw.fBtn, bb, br, cf);
                     }
-                    else if (q.Lv == 0) { Kit.Icon(g, "check", new RectangleF(right - 18 * S, r.Y + (rh - 18 * S) / 2, 18 * S, 18 * S), Theme.LvText(0)); right -= 32 * S; }
+                    else if (q.Go != null) { float ax = right - 8 * S, ay = r.Y + rh / 2; ActNamed(c, r, q.Go, q.Head + (q.Line != "" ? ". " + q.Line : "")); if (!Kit.Off(g, r)) using (var p = new Pen(Theme.Muted, 1.8f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawLines(p, new[] { new PointF(ax - 3 * S, ay - 5 * S), new PointF(ax + 2.5f * S, ay), new PointF(ax - 3 * S, ay + 5 * S) }); right -= 26 * S; if (q.Lv == 0) { if (!Kit.Off(g, r)) Ico(g, "check", new RectangleF(right - 18 * S, r.Y + (rh - 18 * S) / 2, 18 * S, 18 * S), Theme.LvText(0)); right -= 30 * S; } }   /* the line opens the tab behind it */
+                    else if (q.Lv == 0) { Ico(g, "check", new RectangleF(right - 18 * S, r.Y + (rh - 18 * S) / 2, 18 * S, 18 * S), Theme.LvText(0)); right -= 32 * S; }
                     if (Kit.Off(g, r)) continue;
-                    if (q.Num != "") { float nw = g.MeasureString(q.Num, Draw.fBody).Width; g.DrawString(q.Num, Draw.fBody, mut, right - nw, r.Y + (rh - Draw.fBody.GetHeight(g)) / 2); right -= nw + 14 * S; }
+                    if (q.Num != "") { float nw = g.MeasureString(q.Num, Draw.fBody).Width; Txt(g, q.Num, Draw.fBody, mut, right - nw, r.Y + (rh - Draw.fBody.GetHeight(g)) / 2); right -= nw + 14 * S; }
                     var ir = new RectangleF(r.X + 10 * S, r.Y + (rh - 38 * S) / 2, 38 * S, 38 * S); Color ic = known ? Theme.LvText(q.Lv) : Theme.Muted;
-                    Theme.Fill(g, ir, 11 * S, q.Lv == 1 || q.Lv == 2 ? Theme.LvSoft(q.Lv) : Theme.Soft); Glyphs.Draw(g, q.Icon, new RectangleF(ir.X + 9 * S, ir.Y + 9 * S, 20 * S, 20 * S), ic);
+                    Theme.Fill(g, ir, 11 * S, q.Lv == 1 || q.Lv == 2 ? Theme.LvSoft(q.Lv) : Theme.Soft); SayIcon(g, q.Icon, new RectangleF(ir.X + 9 * S, ir.Y + 9 * S, 20 * S, 20 * S), ic);
                     float tx = ir.Right + 14 * S, tw = Math.Max(30 * S, right - tx), h1 = Draw.fBodyB.GetHeight(g), h2 = q.Line == "" ? 0 : Draw.fSmall.GetHeight(g) + 3 * S, ty = r.Y + (rh - h1 - h2) / 2;
-                    g.DrawString(q.Head, Draw.fBodyB, ink, new RectangleF(tx, ty, tw, h1 + 2), one); if (q.Line != "") g.DrawString(q.Line, Draw.fSmall, sub, new RectangleF(tx, ty + h1 + 3 * S, tw, h2 + 2), one);
+                    Txt(g, q.Head, Draw.fBodyB, ink, new RectangleF(tx, ty, tw, h1 + 2), one); if (q.Line != "") Txt(g, q.Line, Draw.fSmall, sub, new RectangleF(tx, ty + h1 + 3 * S, tw, h2 + 2), one);
                 }
             return card.Bottom + 14 * S;
         }
-        // the way to every number on the page, in the same place whether it is open or not
-        float PaintNumbersBtn(Graphics g, DB c, float x, float y, float w)
+        void SayIcon(Graphics g, string icon, RectangleF r, Color c) { if (Glyphs.Has(icon)) Gly(g, icon, r, c); else Ico(g, icon, r, c); }
+        // four cards in one row, two and two when it's narrow
+        void PaintSayCards(Graphics g, DB c, float x, float y, float w, List<SayCard> l, out float h)
         {
-            string t = L.T(Cfg.Numbers ? "Hide the numbers" : "Show the numbers"); float bw = g.MeasureString(t, Draw.fBtn).Width + 52 * S; var r = new RectangleF(x, y, bw, 36 * S);
-            ActNamed(c, r, delegate { Cfg.Numbers = !Cfg.Numbers; Cfg.Save(); c.Invalidate(); }, t); if (Kit.Off(g, r)) return r.Bottom + 16 * S;
-            using (var b = new SolidBrush(Kit.Btn(g, r, false))) g.DrawString(t, Draw.fBtn, b, r.X + 16 * S, r.Y + (r.Height - Draw.fBtn.GetHeight(g)) / 2);
-            float ax = r.Right - 20 * S, ay = r.Y + r.Height / 2, d = Cfg.Numbers ? -1 : 1;
-            using (var p = new Pen(Theme.Muted, 1.7f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawLines(p, new[] { new PointF(ax - 5 * S, ay - 2.5f * S * d), new PointF(ax, ay + 2.5f * S * d), new PointF(ax + 5 * S, ay - 2.5f * S * d) });
-            return r.Bottom + 16 * S;
+            h = 0; if (l.Count == 0) return; int cols = w > 700 * S ? l.Count : Math.Min(2, l.Count), lines = (l.Count + cols - 1) / cols; float gap = 12 * S, ch = 118 * S, cw = (w - (cols - 1) * gap) / cols; h = lines * ch + (lines - 1) * gap;
+            using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                for (int i = 0; i < l.Count; i++)
+                {
+                    var q = l[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); bool warn = q.Lv == 1 || q.Lv == 2;
+                    if (q.Go != null) ActNamed(c, r, q.Go, q.Name + ": " + q.Word); if (Kit.Off(g, r)) continue;
+                    Kit.Box(g, r, 18 * S); SayIcon(g, q.Icon, new RectangleF(r.X + 16 * S, r.Y + 15 * S, 18 * S, 18 * S), Theme.BlueText);
+                    float nw = q.Num == "" ? 0 : g.MeasureString(q.Num, Draw.fBody).Width; if (nw > 0) Txt(g, q.Num, Draw.fBody, mut, r.Right - 16 * S - nw, r.Y + 14 * S);
+                    Txt(g, q.Name, Draw.fBodyB, sub, new RectangleF(r.X + 40 * S, r.Y + 14 * S, r.Width - 60 * S - nw, 20 * S), one);
+                    using (var wb = new SolidBrush(warn ? Theme.LvText(q.Lv) : q.Lv == 3 ? Theme.Muted : Theme.Ink)) Txt(g, q.Word, Draw.fTitle, wb, new RectangleF(r.X + 15 * S, r.Y + 41 * S, r.Width - 28 * S, Draw.fTitle.GetHeight(g) + 2), one);
+                    if (q.Line != "") Txt(g, q.Line, Draw.fSmall, sub, new RectangleF(r.X + 16 * S, r.Y + 68 * S, r.Width - 30 * S, Draw.fSmall.GetHeight(g) + 2), one);
+                    if (double.IsNaN(q.Bar)) continue; var tr = new RectangleF(r.X + 16 * S, r.Bottom - 19 * S, r.Width - 32 * S, 6 * S); Theme.Fill(g, tr, 3 * S, Theme.Track);
+                    if (q.Bar > 0) Theme.Fill(g, new RectangleF(tr.X, tr.Y, Math.Max(6 * S, tr.Width * (float)Math.Min(1, q.Bar)), tr.Height), 3 * S, warn ? Theme.Lv(q.Lv) : Theme.Ink);
+                }
+        }
+        // Home: one line per section, each the sentence its Summary opens with
+        internal static readonly string[][] SumOnHome = { new[] { "sumnet", "world", "check" }, new[] { "sumpc", "cpu", "pc" }, new[] { "sumapps", "app", "myapps" }, new[] { "sumsec", "shield", "sec" }, new[] { "sumtime", "time", "time" } };
+        List<SayRow> HomeSums() { return SumOnHome.Where(z => !Cfg.Off(z[2])).Select(z => { var h = HeadOf(z[0]); string pg = z[0]; return new SayRow { Icon = z[1], Lv = h.Lv, Head = h.Head, Line = h.Line == "" ? L.T(NavName(z[2])) : L.T(NavName(z[2])) + "  \u00b7  " + h.Line, Go = delegate { GoTab(pg); } }; }).ToList(); }
+        string htSum = "";
+        float PaintHomeSums(Graphics g, float x, float y, float w)
+        {
+            var rows = HomeSums(); htSum = SumKeyOf(new SayRow(), rows); float rh = 54 * S, h = rows.Count * rh + 12 * S;
+            MirPaint(g, overviewCanvas, () => PaintSayRows(g, overviewCanvas, L.IsRtl ? overviewCanvas.ClientSize.Width - x - w : x, y, w, rows, rh));
+            if (!L.IsRtl) LiveSpot(overviewCanvas, "ov.sums", new RectangleF(x, y, w, h), overviewCanvas.BackColor, gg => PaintSayRows(gg, overviewCanvas, x, y, w, HomeSums(), rh));
+            return y + h + 14 * S;
+        }
+        void HomeSumsTick() { AppsSumSoon(); string k = SumKeyOf(new SayRow(), HomeSums()); if (k == htSum) return; htSum = k; if (!RedrawSpots(overviewCanvas, "ov.sums")) overviewCanvas.Invalidate(); }
+        // once a second, only the Summary that is open, and only when what it says changed
+        void SumTick()
+        {
+            if (!IsSum(tab) || sumCanvas == null) return; int v = ToolMemory.Version; if (v != sumVer) { sumVer = v; if (tab == "sumapps") AppsSumSoon(); if (tab == "sumsec") { MsLocks(); KeptShow("secview"); } if (tab == "sumnet") KeptShow("mynet"); if (tab == "sumpc") CareShown(); }
+            string k = SumKeyOf(HeadOf(tab), RowsOf(tab)), ck = string.Join("/", CardsOf(tab).Select(c => c.Key));
+            if (k != sumKey) { sumKey = k; sumCardKey = ck; sumCanvas.Invalidate(); } else if (ck != sumCardKey) { sumCardKey = ck; if (!RedrawSpots(sumCanvas, "sum.cards")) sumCanvas.Invalidate(); }
         }
         static string Count1(int n, string one, string many) { return n == 1 ? L.T(one) : string.Format(CultureInfo.CurrentCulture, L.T(many), n); }
 
@@ -79,39 +142,48 @@ namespace AdeeboMeter
             return busy ? L.T("Checking your PC...") : cnt[2] > 0 ? Count1(cnt[2], "One thing on your PC needs fixing.", "{0} things on your PC need fixing.") : cnt[3] == all ? L.T("Your PC hasn't been checked yet.")
                 : cnt[1] > 0 ? Count1(cnt[1], "Your PC is fine. One thing is worth a look.", "Your PC is fine. {0} things are worth a look.") : L.T("Your PC is fine.");
         }
-        string plainPc = "", plainNet = ""; float careCardH;
-        float PaintCareCards(Graphics g, float x, float y, float w)
+        // PC Care's areas from its kept answers, worked out again only when an answer changed (or the minute, for free space)
+        List<SectionSay.Tile> sumTiles; string sumTilesKey = "";
+        List<SectionSay.Tile> SumTiles()
         {
-            careCardH = 118 * S; float cx = x, cy = y, cw = w; PaintCareWords(g, cx, cy, cw);
-            LiveSpot(careCanvas, "care.words", new RectangleF(x, y, w, careCardH), careCanvas.BackColor, gg => PaintCareWords(gg, cx, cy, cw));
-            return y + careCardH + 14 * S;
+            Dictionary<string, List<string[]>> res; lock (careRes) res = new Dictionary<string, List<string[]>>(careRes);
+            string k = ToolMemory.Version + "|" + res.Count + "|" + careAt.Ticks + "|" + careBusy + "|" + DateTime.Now.ToString("HHmm", CultureInfo.InvariantCulture); if (sumTiles == null || k != sumTilesKey) { sumTiles = CareTiles(res); sumTilesKey = k; } return sumTiles;
         }
-        void PaintCareWords(Graphics g, float x, float y, float w)
+        void CareGo(string area) { careArea = area; GoTab("care"); careCanvas.Invalidate(); }
+        static double UpDays() { try { return Native.GetTickCount64() / 86400000.0; } catch (EntryPointNotFoundException) { return 0; } }
+        SayRow HeadPc()
+        {
+            var ts = SumTiles(); var cnt = SectionSay.Count(ts); bool busy = careBusy; int lv = busy || cnt[3] == ts.Count ? 3 : cnt[2] > 0 ? 2 : cnt[1] > 0 ? 1 : 0;
+            var h = new SayRow { Lv = lv, Head = CarePlain(cnt, ts.Count, busy) }; if (busy) return h;
+            if (cnt[3] == ts.Count) { h.Btn = L.T("Check my PC"); h.Go = delegate { GoTab("care"); CareCheck(); }; return h; }
+            var worst = ts.FirstOrDefault(t => t.Known && !t.Failed && !t.Info && t.Lv == lv && lv > 0);
+            if (worst != null) { h.Line = L.T(worst.Title) + ": " + CareLine(worst); string id = worst.Id; h.Btn = L.T("Show me"); h.Go = delegate { CareGo(id); }; }
+            else if (UpDays() >= 14) { h.Lv = 1; h.Head = L.T("Your PC is fine. A restart would do it good."); h.Line = string.Format(CultureInfo.CurrentCulture, L.T("It last restarted {0} days ago."), PcMore.DaysAgo(DateTime.Now.AddDays(-UpDays()), DateTime.Now)); }   /* the same 14 days as Home's headline */
+            else { var at = ts.Where(t => t.Known).Select(t => t.At).DefaultIfEmpty(DateTime.MinValue).Max(); if (at > DateTime.MinValue) h.Line = L.F("Last checked {0}.", Checkups.Ago(at)); }
+            return h;
+        }
+        static string CareLine(SectionSay.Tile t) { string st, ln; int lv; CareTileSays(t, 0, out st, out ln, out lv); return ln; }
+        List<SayCard> CardsPc()
         {
             var s = snap; int lv = s.Path.Length > 0 ? s.Path[0] : 3; var pf = s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc); bool mem, held, disk; PcReading(lv, pf, s, out mem, out held, out disk);
-            bool bad = (lv == 1 || lv == 2) && pf != null, cpuBad = bad && !mem && !disk && pf.K != Situation.Kind.Space; var l = new List<Tuple<string, string, string, string, double, int, string>>();   /* icon, name, word, line, 0..100, level, page */
-            string busy = s.Busiest != null && s.Busiest.Named ? s.Busiest.Name : "", top = s.TopMem.Count > 0 ? s.TopMem[0].Name : "";
-            l.Add(Tuple.Create("cpu", "Speed", double.IsNaN(s.Cpu) ? "Not measured yet" : s.Cpu > 88 ? "Very busy" : s.Cpu >= 70 ? "Busy" : "Plenty of room", !double.IsNaN(s.Cpu) && s.Cpu >= 40 && busy != "" ? string.Format(CultureInfo.CurrentCulture, L.T("{0} is working the most."), busy) : "", s.Cpu, cpuBad ? lv : 0, "hw"));
-            l.Add(Tuple.Create("chart", "Memory", double.IsNaN(s.Mem) ? "Not measured yet" : s.Mem >= 90 ? "Nearly full" : s.Mem >= 80 ? "Getting full" : "Plenty free", top != "" ? string.Format(CultureInfo.CurrentCulture, L.T("{0} holds the most."), top) : "", s.Mem, bad && mem ? lv : 0, "hw"));
-            double room = double.NaN; lock (careRes) { double v; if (careBar.TryGetValue("disk", out v)) room = v * 100; }
-            l.Add(Tuple.Create("database", "Space", double.IsNaN(room) ? "Not measured yet" : room >= 90 ? "Nearly full" : room >= 80 ? "Getting full" : "Fine for now", L.T("The drive Windows is on."), room, double.IsNaN(room) ? 0 : CareBarLv(room / 100, 0), "storage"));
-            var ps = SystemInformation.PowerStatus; double bat = ps.BatteryLifePercent >= 0 && ps.BatteryLifePercent <= 1 ? ps.BatteryLifePercent * 100 : double.NaN;
-            if (!double.IsNaN(bat) && (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryChargeStatus != BatteryChargeStatus.Unknown)
-            { bool plug = ps.PowerLineStatus == PowerLineStatus.Online; l.Add(Tuple.Create("bolt", "Battery", plug && bat < 98 ? "Charging" : plug ? "Full" : bat < 20 ? "Running low" : "Good charge", "", bat, !plug && bat < 20 ? 1 : 0, "tool:battery")); }
-            float gap = 12 * S, cw = (w - (l.Count - 1) * gap) / l.Count;
-            using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                for (int i = 0; i < l.Count; i++)
-                {
-                    var q = l[i]; var r = new RectangleF(x + i * (cw + gap), y, cw, careCardH); bool warn = q.Item6 == 1 || q.Item6 == 2; string go = q.Item7;
-                    ActNamed(careCanvas, r, delegate { if (go.StartsWith("tool:", StringComparison.Ordinal)) FixGo(go); else { tab = go; ShowTab(); SyncNav(); } }, L.T(q.Item2) + ": " + L.T(q.Item3)); if (Kit.Off(g, r)) continue;
-                    Kit.Box(g, r, 18 * S); Glyphs.Draw(g, q.Item1, new RectangleF(r.X + 16 * S, r.Y + 15 * S, 18 * S, 18 * S), Theme.BlueText);
-                    string num = Draw.Fmt(q.Item5, "0", "%"); float nw = double.IsNaN(q.Item5) ? 0 : g.MeasureString(num, Draw.fBody).Width; if (nw > 0) g.DrawString(num, Draw.fBody, mut, r.Right - 16 * S - nw, r.Y + 14 * S);
-                    g.DrawString(L.T(q.Item2), Draw.fBodyB, sub, new RectangleF(r.X + 40 * S, r.Y + 14 * S, r.Width - 60 * S - nw, 20 * S), one);
-                    using (var wb = new SolidBrush(warn ? Theme.LvText(q.Item6) : Theme.Ink)) g.DrawString(L.T(q.Item3), Draw.fTitle, wb, new RectangleF(r.X + 15 * S, r.Y + 41 * S, r.Width - 28 * S, Draw.fTitle.GetHeight(g) + 2), one);
-                    if (q.Item4 != "") g.DrawString(q.Item4, Draw.fSmall, sub, new RectangleF(r.X + 16 * S, r.Y + 68 * S, r.Width - 30 * S, Draw.fSmall.GetHeight(g) + 2), one);
-                    var tr = new RectangleF(r.X + 16 * S, r.Bottom - 19 * S, r.Width - 32 * S, 6 * S); Theme.Fill(g, tr, 3 * S, Theme.Track);
-                    if (!double.IsNaN(q.Item5)) Theme.Fill(g, new RectangleF(tr.X, tr.Y, Math.Max(6 * S, tr.Width * (float)Math.Max(0, Math.Min(100, q.Item5)) / 100), tr.Height), 3 * S, warn ? Theme.Lv(q.Item6) : Theme.Green);
-                }
+            bool bad = (lv == 1 || lv == 2) && pf != null, cpuBad = bad && !mem && !disk && pf.K != Situation.Kind.Space; var l = new List<SayCard>();
+            string busy = s.Busiest != null && s.Busiest.Named ? s.Busiest.Name : "", top = s.TopMem.Count > 0 ? s.TopMem[0].Name : ""; bool nc = double.IsNaN(s.Cpu), nm = double.IsNaN(s.Mem);
+            l.Add(new SayCard { Icon = "cpu", Name = L.T("Speed"), Word = L.T(nc ? "Not measured yet" : s.Cpu > 88 ? "Very busy" : s.Cpu >= 70 ? "Busy" : "Plenty of room"), Line = !nc && s.Cpu >= 40 && busy != "" ? L.F("{0} is working the most.", busy) : nc || s.Cpu >= 40 ? "" : L.T("It's barely working."), Num = Draw.Fmt(s.Cpu, "0", "%"), Bar = s.Cpu / 100, Lv = nc ? 3 : cpuBad ? lv : 0, Go = delegate { GoTab("procs"); } });
+            l.Add(new SayCard { Icon = "chart", Name = L.T("Memory"), Word = L.T(nm ? "Not measured yet" : s.Mem >= 90 ? "Nearly full" : s.Mem >= 80 ? "Getting full" : "Plenty free"), Line = top != "" ? L.F("{0} holds the most.", top) : "", Num = Draw.Fmt(s.Mem, "0", "%"), Bar = s.Mem / 100, Lv = nm ? 3 : bad && mem ? lv : 0, Go = delegate { GoTab("hw"); } });
+            double room; lock (careRes) if (!careBar.TryGetValue("disk", out room)) room = double.NaN; bool nr = double.IsNaN(room);
+            l.Add(new SayCard { Icon = "database", Name = L.T("Space"), Word = L.T(nr ? "Not measured yet" : room >= 0.9 ? "Nearly full" : room >= 0.8 ? "Getting full" : "Fine for now"), Line = L.T("The drive Windows is on."), Num = nr ? "" : Draw.Fmt(room * 100, "0", "%"), Bar = room, Lv = nr ? 3 : CareBarLv(room, 0), Go = delegate { GoTab("storage"); } });
+            var ps = SystemInformation.PowerStatus; double bat = ps.BatteryLifePercent; bool has = bat >= 0 && bat <= 1 && (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryChargeStatus != BatteryChargeStatus.Unknown, plug = ps.PowerLineStatus == PowerLineStatus.Online;
+            if (has) l.Add(new SayCard { Icon = "bolt", Name = L.T("Battery"), Word = L.T(plug && bat < 0.98 ? "Charging" : plug ? "Full" : bat < 0.2 ? "Running low" : "Good charge"), Num = Draw.Fmt(bat * 100, "0", "%"), Bar = bat, Lv = !plug && bat < 0.2 ? 1 : 0, Go = delegate { FixGo("tool:battery"); } });
+            return l;
+        }
+        List<SayRow> RowsPc()
+        {
+            var ts = SumTiles(); var rows = new List<SayRow>();
+            foreach (var t in ts.Where(z => z.Known && !z.Failed && !z.Info && z.Lv >= 1).OrderByDescending(z => z.Lv)) { string id = t.Id; rows.Add(new SayRow { Icon = t.Icon, Lv = t.Lv == 2 ? 2 : 1, Head = L.T(t.Title), Line = CareLine(t), Btn = L.T("Show me"), Go = delegate { CareGo(id); } }); }
+            var ok = ts.Where(z => z.Known && !z.Failed && (z.Info || z.Lv == 0)).Select(z => L.T(z.Title)).ToList(); var not = ts.Where(z => !z.Known || z.Failed).Select(z => L.T(z.Title)).ToList();
+            if (ok.Count > 0) rows.Add(new SayRow { Icon = "cpu", Lv = 0, Head = L.T(rows.Count > 0 || not.Count > 0 ? "The rest is fine" : "Everything checked is fine"), Line = string.Join(", ", ok), Go = delegate { CareGo(""); } });
+            if (not.Count > 0) rows.Add(new SayRow { Icon = "clock", Head = L.T("Not checked yet"), Line = string.Join(", ", not), Go = delegate { CareGo(""); } });
+            return rows;
         }
 
         // ---------- My Internet
@@ -119,72 +191,167 @@ namespace AdeeboMeter
         internal static int CallLv(double ping, double jit, double loss) { return double.IsNaN(ping) || double.IsNaN(loss) ? 3 : loss >= 3 || ping >= 300 || !double.IsNaN(jit) && jit >= 50 ? 2 : loss >= 1 || ping >= 150 || !double.IsNaN(jit) && jit >= 30 ? 1 : 0; }
         internal static int GameLv(double ping, double jit, double loss) { return double.IsNaN(ping) || double.IsNaN(loss) ? 3 : loss >= 3 || ping >= 150 ? 2 : loss >= 1 || ping >= 60 || !double.IsNaN(jit) && jit >= 20 ? 1 : 0; }
         internal static string DownTime(double gb, double mbps) { double m = gb * 8000 / mbps / 60; return m < 1.5 ? L.T("a minute") : m < 90 ? L.F("{0} minutes", Math.Round(m).ToString("0", CultureInfo.CurrentCulture)) : L.F("{0} hours", (m / 60).ToString(m < 600 ? "0.0" : "0", CultureInfo.CurrentCulture)); }
-        float PaintNetPlain(Graphics g, float x, float y, float w)
+        static double SumPing(Snap s) { return double.IsNaN(s.PingSteady) ? s.Ping : s.PingSteady; }
+        static double SumLoss(Snap s) { return double.IsNaN(s.LossSteady) ? s.LossPct : s.LossSteady; }
+        SayRow HeadNet()
         {
             var s = snap; int part = 0, lv = 0; bool any = false; for (int i = 1; i < 5 && i < s.Path.Length; i++) { if (s.Path[i] <= 2 && s.Path[i] >= 0) any = true; if ((s.Path[i] == 1 || s.Path[i] == 2) && s.Path[i] > lv) { lv = s.Path[i]; part = i; } }
-            double ping = double.IsNaN(s.PingSteady) ? s.Ping : s.PingSteady, loss = double.IsNaN(s.LossSteady) ? s.LossPct : s.LossSteady, jit = s.Jitter; string ms = Draw.Fmt(ping, "0", " ms");
-            int show = s.Offline ? 2 : !any || s.Waiting && lv == 0 ? 3 : lv;
-            string head = L.T(s.Offline ? "You're offline." : show == 3 ? "Checking your internet..." : lv == 2 ? "Your internet has a problem." : lv == 1 ? "Your internet is a bit slow." : "Your internet is working well.");
-            string line = s.Offline || show == 3 ? "" : lv == 0 ? (ping < 60 && loss < 1 ? L.T("It answers quickly and nothing gets lost.") : "") : L.T(part == 1 ? "The trouble is between this PC and your router." : part == 2 ? "The trouble is at your provider." : part == 3 ? "The trouble is with finding websites by name." : "The trouble is out on the internet, past your router.");
-            y = PaintSay(g, mynetCanvas, x, y, w, show, head, line, L.T(lv > 0 || s.Offline ? "Find the break" : "Speed test"), lv > 0 || s.Offline ? (Action)delegate { tab = "break"; ShowTab(); SyncNav(); } : delegate { FixGo("run:speedtest"); });
-            if (s.Offline) return y;
+            double ping = SumPing(s), loss = SumLoss(s); int show = s.Offline ? 2 : !any || s.Waiting && lv == 0 ? 3 : lv; bool bad = lv > 0 || s.Offline;
+            return new SayRow { Lv = show, Head = L.T(s.Offline ? "You're offline." : show == 3 ? "Checking your internet..." : lv == 2 ? "Your internet has a problem." : lv == 1 ? "Your internet is a bit slow." : "Your internet is working well."),
+                Line = s.Offline || show == 3 ? "" : lv == 0 ? (ping < 60 && loss < 1 ? L.T("It answers quickly and nothing gets lost.") : "") : L.T(part == 1 ? "The trouble is between this PC and your router." : part == 2 ? "The trouble is at your provider." : part == 3 ? "The trouble is with finding websites by name." : "The trouble is out on the internet, past your router."),
+                Btn = L.T(bad ? "Find the break" : "Speed test"), Go = bad ? (Action)delegate { GoTab("break"); } : delegate { FixGo("run:speedtest"); } };
+        }
+        List<SayCard> CardsNet()
+        {
+            var s = snap; var l = new List<SayCard>(); var sp = SpeedTest.Last; double down = sp == null || sp.Down <= 0 ? double.NaN : sp.Down, ping = s.Offline ? double.NaN : SumPing(s), loss = s.Offline ? double.NaN : SumLoss(s); string kind; int sig; lock (M.L) { kind = M.AdapterKind; sig = M.WifiSignal; }
+            bool nd = double.IsNaN(down), np = double.IsNaN(ping), nl = double.IsNaN(loss), wifi = kind == "Wi-Fi";
+            l.Add(new SayCard { Icon = "traffic", Name = L.T("Speed"), Word = L.T(nd ? "Not measured yet" : down >= 100 ? "Fast" : down >= 25 ? "Good" : "Slow"), Line = L.T(nd ? "A speed test tells." : "From your last speed test."), Num = nd ? "" : Draw.Fmt(down, down < 10 ? "0.0" : "0", " Mb/s"), Lv = nd ? 3 : down >= 25 ? 0 : 1, Go = delegate { FixGo("run:speedtest"); } });
+            l.Add(new SayCard { Icon = "clock", Name = L.T("Answers in"), Word = L.T(np ? "Not measured yet" : ping < 60 ? "Quick" : ping < 150 ? "A bit slow" : "Slow"), Line = np ? "" : L.T(ping < 60 ? "Pages start right away." : "Pages take a moment to start."), Num = np ? "" : Draw.Fmt(Math.Round(ping / 2) * 2, "0", " ms"), Lv = np ? 3 : ping < 60 ? 0 : 1, Go = delegate { GoTab("break"); } });
+            l.Add(new SayCard { Icon = "pulse", Name = L.T("Steady"), Word = L.T(nl ? "Not measured yet" : loss < 1 ? "Nothing lost" : loss < 3 ? "A little lost" : "Too much lost"), Line = nl ? "" : L.T(loss < 1 ? "Everything sent arrives." : "Some of what you send never arrives."), Num = nl ? "" : Draw.Fmt(loss, "0", "%"), Lv = nl ? 3 : loss < 1 ? 0 : loss < 3 ? 1 : 2, Go = delegate { GoTab("break"); } });
+            l.Add(wifi ? new SayCard { Icon = "wifi", Name = L.T("Your Wi-Fi"), Word = L.T(sig < 0 ? "Hidden by Windows" : sig >= 60 ? "Strong" : sig >= 40 ? "Fair" : "Weak"), Line = sig < 0 ? "" : L.T(sig >= 60 ? "You're close enough to the router." : "Closer to the router would help."), Num = sig < 0 ? "" : Draw.Fmt(sig, "0", "%"), Bar = sig < 0 ? double.NaN : sig / 100.0, Lv = sig < 0 ? 3 : sig >= 60 ? 0 : 1, Go = delegate { GoTab("link"); } }
+                : new SayCard { Icon = "switch", Name = L.T("Connection"), Word = L.T(s.Offline ? "Not connected" : s.LinkWait ? "Not measured yet" : "By cable"), Line = s.Offline || s.LinkWait ? "" : L.T("No Wi-Fi to worry about."), Lv = s.Offline ? 2 : s.LinkWait ? 3 : 0, Go = delegate { GoTab("link"); } });
+            return l;
+        }
+        List<SayRow> RowsNet()
+        {
+            var s = snap; double ping = SumPing(s), loss = SumLoss(s), jit = s.Jitter; if (s.Offline) ping = loss = jit = double.NaN; var rows = new List<SayRow>(); Action brk = delegate { GoTab("break"); }, test = delegate { FixGo("run:speedtest"); };
             int cl = CallLv(ping, jit, loss), gl = GameLv(ping, jit, loss); var sp = SpeedTest.Last; double down = sp == null ? double.NaN : sp.Down; bool fast = !double.IsNaN(down) && down > 0; int films = fast ? (int)(down / 25) : 0;
-            var rows = new List<SayRow> {
-                new SayRow { Icon = "camera", Lv = cl, Head = L.T("Video calls"), Line = L.T(cl == 3 ? "Not measured yet" : cl == 0 ? "They should stay smooth." : cl == 1 ? "They may stutter now and then." : "They are likely to break up."), Num = double.IsNaN(jit) ? "" : L.T("wobble") + " " + Draw.Fmt(jit, "0", " ms") },
-                new SayRow { Icon = "game", Lv = gl, Head = L.T("Online games"), Line = L.T(gl == 3 ? "Not measured yet" : gl == 0 ? "Quick enough for fast games." : gl == 1 ? "Fine for most games." : "You will feel a delay."), Num = double.IsNaN(ping) ? "" : ms },
-                new SayRow { Icon = "play", Lv = !fast ? 3 : films >= 1 ? 0 : 1, Head = L.T("Films in 4K"), Line = !fast ? L.T("A speed test tells.") : films >= 2 ? string.Format(CultureInfo.CurrentCulture, L.T("About {0} at the same time."), Math.Min(films, 20)) : L.T(films == 1 ? "One at a time." : "Too slow for 4K. HD should work."), Num = fast ? Draw.Fmt(down, down < 10 ? "0.0" : "0", " Mb/s") : "" },
-                new SayRow { Icon = "database", Lv = !fast ? 3 : 0, Head = L.T("Big downloads"), Line = !fast ? L.T("A speed test tells.") : string.Format(CultureInfo.CurrentCulture, L.T("A 50 GB game takes about {0}."), DownTime(50, down)) } };
-            return PaintSayRows(g, mynetCanvas, x, y, w, rows);
+            rows.Add(new SayRow { Icon = "camera", Lv = cl, Head = L.T("Video calls"), Line = L.T(cl == 3 ? "Not measured yet" : cl == 0 ? "They should stay smooth." : cl == 1 ? "They may stutter now and then." : "They are likely to break up."), Go = brk });
+            rows.Add(new SayRow { Icon = "game", Lv = gl, Head = L.T("Online games"), Line = L.T(gl == 3 ? "Not measured yet" : gl == 0 ? "Quick enough for fast games." : gl == 1 ? "Fine for most games." : "You will feel a delay."), Go = brk });
+            rows.Add(new SayRow { Icon = "play", Lv = !fast ? 3 : films >= 1 ? 0 : 1, Head = L.T("Films in 4K"), Line = !fast ? L.T("A speed test tells.") : films >= 2 ? string.Format(CultureInfo.CurrentCulture, L.T("About {0} at the same time."), Math.Min(films, 20)) : L.T(films == 1 ? "One at a time." : "Too slow for 4K. HD should work."), Go = test });
+            rows.Add(new SayRow { Icon = "database", Lv = !fast ? 3 : 0, Head = L.T("Big downloads"), Line = !fast ? L.T("A speed test tells.") : L.F("A 50 GB game takes about {0}.", DownTime(50, down)), Go = test });
+            var v = DbaPick(AppBytes.Current, dbaKept); var top = v.State == AppBytes.State.Ready ? v.Days[1].FirstOrDefault() : null;
+            rows.Add(new SayRow { Icon = "chart", Head = top == null ? L.T("Who uses your internet") : L.F("{0} used the most internet this week", top.Name), Line = top == null ? L.T("Every app, and who it talks to.") : Storage.Size(top.All), Go = delegate { GoTab("mynet"); } });
+            rows.Add(new SayRow { Icon = "internet", Head = L.T("A website won't open?"), Line = L.T("See if it's you or the site."), Go = delegate { GoTab("dest"); } });
+            return rows;
+        }
+
+        // ---------- My Apps: a few counts from the kept list, worked out behind the page - the list itself isn't held for this
+        internal sealed class AppsSay { public int N, Week, Start, Look, Idle; public bool Use, Full; public long Disk, TopB, IdleB; public string Top = "", Starts = "", LookName = "", LookWhy = ""; }
+        volatile AppsSay appsSum; volatile bool appsSumBusy; long appsSumOf = -1;
+        internal static AppsSay AppsSayOf(List<Storage.App> list, List<Startup.Item> start, Dictionary<string, AppUse> use, DateTime since, DateTime now)
+        {
+            var a = new AppsSay { Use = use != null && use.Count > 0, Full = AppsIdleKnown(since, now) }; int worst = 0; DateTime last = DateTime.MinValue;
+            foreach (var p in list.Where(z => z.Known > 0 || z.Install != ""))   /* All apps' own filter */
+            {
+                a.N++; a.Disk += Math.Max(0, p.Known); if (p.Known > a.TopB) { a.TopB = p.Known; a.Top = p.Name; } AppUse u; if (use == null || !use.TryGetValue(AppKey(p), out u) || u == null) continue;
+                if (u.Last >= now.AddDays(-7)) a.Week++; if (u.Last == DateTime.MinValue || u.Last < now.AddDays(-90)) { a.Idle++; a.IdleB += Math.Max(0, p.Known); }
+                if (u.Look) { a.Look++; if (a.LookName == "" || u.Lv > worst || u.Lv == worst && u.Last > last) { worst = u.Lv; last = u.Last; a.LookName = p.Name; a.LookWhy = u.Why; } }
+            }
+            var on = (start ?? new List<Startup.Item>()).Where(z => !z.Off).Select(z => z.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); a.Start = on.Count; a.Starts = string.Join(", ", on.Take(6)); return a;
+        }
+        void AppsSumSoon()
+        {
+            if (appsSumBusy || PageKeep.Testing || !ToolMemory.Ready) return; var ra = ToolMemory.Latest(PageKeep.Prefix + "apps", ToolMemory.View); if (ra == null) return; var ru = ToolMemory.Latest(PageKeep.Prefix + "appuse", ToolMemory.View);
+            long k = ra.At.Ticks ^ (ru == null ? 0 : ru.At.Ticks * 31); if (k == appsSumOf) return; appsSumOf = k; appsSumBusy = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    var l = PageKeep.Unrow<PageKeep.Apps>(ra); var u = PageKeep.Unrow<PageKeep.Uses>(ru); Dictionary<string, AppUse> d = null;
+                    if (u != null) { d = new Dictionary<string, AppUse>(StringComparer.Ordinal); foreach (var r in u.List) if (r.Use != null && r.Key != "") d[r.Key] = r.Use; }
+                    if (l != null && l.List != null) appsSum = AppsSayOf(l.List, l.Start, d, u == null ? DateTime.Now : u.Since, DateTime.Now);
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps summary: " + e.GetType().Name + " " + e.Message); }
+                finally { appsSumBusy = false; }
+            });
+        }
+        SayRow HeadApps()
+        {
+            var a = appsSum; if (a == null) return new SayRow { Head = L.T(appsReading || myAppsLoading || appsSumBusy ? "Reading your apps..." : "Your apps haven't been looked at yet."), Btn = L.T("Open the list"), Go = delegate { GoTab("apps"); } };
+            var h = new SayRow { Lv = !a.Use ? 3 : a.Look > 0 ? 1 : 0, Head = !a.Use ? Count1(a.N, "One app on this PC.", "{0} apps on this PC.") : a.Look > 0 ? Count1(a.Look, "One app is worth a look.", "{0} apps are worth a look.") : L.T("Your apps look fine.") };
+            if (a.Use && a.Look > 0) { string n = a.LookName; h.Line = n + (a.LookWhy != "" ? ": " + a.LookWhy : ""); h.Btn = L.T("Show me"); h.Go = delegate { OpenPassportByName(n); }; } else if (a.Top != "") h.Line = L.F("{0} takes the most room.", a.Top);
+            return h;
+        }
+        List<SayCard> CardsApps()
+        {
+            var a = appsSum; bool no = a == null; string wait = L.T("Not measured yet"); Action list = delegate { GoTab("apps"); };
+            return new List<SayCard> {
+                new SayCard { Icon = "app", Name = L.T("Installed"), Word = no ? wait : Count1(a.N, "One app", "{0} apps"), Line = no || !a.Use ? "" : L.F("{0} used this week", a.Week), Lv = no ? 3 : 0, Go = list },
+                new SayCard { Icon = "database", Name = L.T("Room"), Word = no ? wait : Storage.Size(a.Disk), Line = no || a.Top == "" ? "" : L.F("{0} takes the most room.", a.Top), Lv = no ? 3 : 0, Go = list },
+                new SayCard { Icon = "clock", Name = L.T("Start with Windows"), Word = no ? wait : a.Start == 0 ? L.T("None") : Count1(a.Start, "One app", "{0} apps"), Line = no || a.Start == 0 ? "" : L.T("Fewer means a quicker start."), Lv = no ? 3 : 0, Go = delegate { GoTab("startup"); } },
+                new SayCard { Icon = "shield", Name = L.T("Worth a look"), Word = no || !a.Use ? wait : a.Look == 0 ? L.T("None") : Count1(a.Look, "One app", "{0} apps"), Line = no || a.Look == 0 ? "" : a.LookName, Lv = no || !a.Use ? 3 : a.Look > 0 ? 1 : 0, Go = list } };
+        }
+        List<SayRow> RowsApps()
+        {
+            var a = appsSum; var rows = new List<SayRow>(); if (a == null) return rows;
+            if (a.Look > 0) { string n = a.LookName; rows.Add(new SayRow { Icon = "shield", Lv = 1, Head = n, Line = a.LookWhy, Btn = L.T("Show me"), Go = delegate { OpenPassportByName(n); } }); }
+            if (a.Top != "") { string t = a.Top; rows.Add(new SayRow { Icon = "database", Head = L.F("{0} takes the most room", t), Line = Storage.Size(a.TopB), Go = delegate { OpenPassportByName(t); } }); }
+            if (a.Start > 0) rows.Add(new SayRow { Icon = "clock", Head = Count1(a.Start, "One app starts with Windows", "{0} apps start with Windows"), Line = a.Starts, Go = delegate { GoTab("startup"); } });
+            if (a.Use && a.Full && a.Idle > 0) rows.Add(new SayRow { Icon = "app", Head = Count1(a.Idle, "One app wasn't seen running in 90 days", "{0} apps weren't seen running in 90 days"), Line = a.IdleB > 0 ? L.F("{0} you could free", Storage.Size(a.IdleB)) : "", Go = delegate { appsSort = "used"; GoTab("apps"); } });
+            rows.Add(new SayRow { Icon = "book", Head = L.T("Every app on this PC"), Line = L.T("Its size, what it does and who made it."), Go = delegate { GoTab("apps"); } });
+            return rows;
         }
 
         // ---------- My Security
-        float PaintSecPlain(Graphics g, float x, float y, float w, SecVisualData d, int fix, int look)
+        // the checkup's own counts; what it found is "to fix" (SecCounts), so the sentence, the rows and the Checkup page agree
+        SecVisualData SecNums(out int fix)
         {
-            var list = d == null ? new List<Tuple<string, string[]>>() : d.Fix; string first = list.Count > 0 ? L.T(list[0].Item2[1]) : "";
-            string head = d == null ? L.T("Your PC hasn't had a security checkup yet.") : fix > 0 ? Count1(fix, "One thing to fix on this PC.", "{0} things to fix on this PC.") : look > 0 ? Count1(look, "Nothing to fix. One thing is worth a look.", "Nothing to fix. {0} things are worth a look.") : L.T("Nothing to fix.");
-            if (d != null && fix == 0 && list.Count > 0) head = Count1(list.Count, "One thing to fix on this PC.", "{0} things to fix on this PC.");   /* never "safe" over a list of open locks */
-            y = PaintSay(g, secviewCanvas, x, y, w, d == null ? 3 : list.Count > 0 && list[0].Item2[0] == "2" ? 2 : fix > 0 || list.Count > 0 || look > 0 ? 1 : 0, head, first != "" ? L.F("Start with: {0}", first) : "", d == null ? L.T("Run the checkup") : L.T("Open the checkup"), delegate { MsGo("security"); if (d == null) SecRun(null); });
-            var rows = new List<SayRow>();
+            var d = secVis; if (d != null && d.Waiting) d = null; int look; fix = 0; if (d == null) return null;
+            if (!SecCounts(out fix, out look)) fix = d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2"); fix = Math.Max(fix, d.Fix.Count > 0 && fix == 0 ? d.Fix.Count : 0); return d;
+        }
+        SayRow HeadSec()
+        {
+            int fix; var d = SecNums(out fix); if (d == null) return new SayRow { Head = L.T("Your PC hasn't had a security checkup yet."), Btn = L.T("Run the checkup"), Go = delegate { GoTab("security"); SecRun(null); } };
+            string first = d.Fix.Count > 0 ? L.T(d.Fix[0].Item2[1]) : "";
+            return new SayRow { Lv = d.Fix.Count > 0 && d.Fix[0].Item2[0] == "2" ? 2 : fix > 0 ? 1 : 0, Head = fix > 0 ? Count1(fix, "One thing to fix on this PC.", "{0} things to fix on this PC.") : L.T("Nothing to fix."), Line = first != "" ? L.F("Start with: {0}", first) : "", Btn = L.T("Open the checkup"), Go = delegate { GoTab("security"); } };
+        }
+        SayCard SenseCard(string sense, string icon, string name)
+        {
+            var open = msSess.Where(z => z.Sense == sense && z.Open).Select(z => z.App).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); var used = msSess.Where(z => z.Sense == sense && !z.Open && z.Stop >= DateTime.Today).Select(z => z.App).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); bool no = msVer < 0;
+            return new SayCard { Icon = icon, Name = L.T(name), Word = L.T(no ? "Not measured yet" : open.Count > 0 ? "In use now" : "Not in use"), Line = no ? "" : open.Count > 0 ? string.Join(", ", open) : used.Count > 0 ? L.F("Used today by {0}", string.Join(", ", used.Take(3))) : L.T("Not used today"), Lv = no ? 3 : open.Count > 0 ? 1 : 0, Go = delegate { GoTab("privacy"); } };
+        }
+        List<SayCard> CardsSec()
+        {
+            int fix; var d = SecNums(out fix); int n = d == null ? 0 : d.Locks.Length, ok = d == null ? 0 : d.Locks.Count(z => z == 0), off = d == null ? 0 : d.Locks.Count(z => z == 1 || z == 2); bool no = d == null, ns = msVer < 0; int ch = msChanges.Count, warn = msChanges.Count(e => (e.Lv == 1 || e.Lv == 2) && !SecWatch.Acked(e));
+            return new List<SayCard> {
+                new SayCard { Icon = "lock", Name = L.T("Windows' locks"), Word = no ? L.T("Not checked yet") : off > 0 ? Count1(off, "One is open", "{0} are open") : L.T(ok == n ? "All locked" : "None is open"), Line = no ? "" : L.T("Antivirus, firewall, updates and more."), Num = no ? "" : ok + "/" + n, Bar = no || n == 0 ? double.NaN : (double)ok / n, Lv = no ? 3 : d.Locks.Contains(2) ? 2 : off > 0 ? 1 : 0, Go = delegate { GoTab("security"); } },
+                SenseCard("webcam", "camera", "Camera"), SenseCard("microphone", "mic", "Microphone"),
+                new SayCard { Icon = "clock", Name = L.T("Last 24 hours"), Word = ns ? L.T("Not measured yet") : ch == 0 ? L.T("Nothing changed") : Count1(ch, "One change", "{0} changes"), Line = ns || ch == 0 ? "" : warn > 0 ? Count1(warn, "One is worth a look", "{0} are worth a look") : L.T("Nothing unusual."), Lv = ns ? 3 : warn > 0 ? 1 : 0, Go = delegate { GoTab("secview"); } } };
+        }
+        List<SayRow> RowsSec()
+        {
+            int fix; var d = SecNums(out fix); var rows = new List<SayRow>(); var list = d == null ? new List<Tuple<string, string[]>>() : d.Fix;
             foreach (var t in list.Take(4))
             {
                 var o = t.Item2; var lk = SecLocks.FirstOrDefault(z => z[0] == t.Item1); string fx = o.Length > 5 && o[5].StartsWith("fix:", StringComparison.Ordinal) ? o[5].Substring(4) : "";
-                rows.Add(new SayRow { Icon = lk == null ? "shield" : lk[2], Lv = o[0] == "2" ? 2 : 1, Head = L.T(o[1]) + (o[2] != "" ? " - " + L.T(o[2]) : ""), Line = o.Length > 3 ? L.T(o[3]) : "", Btn = L.T(fx == "" ? "Open the checkup" : fx.StartsWith("url:", StringComparison.Ordinal) ? "Open the router" : "Open setting"), Go = fx == "" ? (Action)delegate { MsGo("security"); } : delegate { SecFix(fx); } });
+                rows.Add(new SayRow { Icon = lk == null ? "shield" : lk[2], Lv = o[0] == "2" ? 2 : 1, Head = L.T(o[1]) + (o[2] != "" ? " - " + L.T(o[2]) : ""), Line = o.Length > 3 ? L.T(o[3]) : "", Btn = L.T(fx == "" ? "Open the checkup" : fx.StartsWith("url:", StringComparison.Ordinal) ? "Open the router" : "Open setting"), Go = fx == "" ? (Action)delegate { GoTab("security"); } : delegate { SecFix(fx); } });
             }
-            if (list.Count > 4) rows.Add(new SayRow { Icon = "book", Head = string.Format(CultureInfo.CurrentCulture, L.T("{0} more in the checkup"), list.Count - 4), Btn = L.T("Open the checkup"), Go = delegate { MsGo("security"); } });
-            y = PaintSayRows(g, secviewCanvas, x, y, w, rows); rows = new List<SayRow>();
-            if (d != null)
-            {
-                var ok = Enumerable.Range(0, SecLocks.Length).Where(i => d.Locks[i] == 0).Select(i => L.T(SecLocks[i][1])).ToList();
-                if (ok.Count > 0) rows.Add(new SayRow { Icon = "lock", Lv = 0, Head = string.Format(CultureInfo.CurrentCulture, L.T(ok.Count == SecLocks.Length ? "All {0} of Windows' locks are fine" : "{0} of Windows' locks are fine"), ok.Count), Line = string.Join(", ", ok) });
-            }
-            var open = msSess.Where(z => z.Open).Select(z => z.App).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); var used = msSess.Where(z => !z.Open && z.Stop >= DateTime.Today).Select(z => z.App).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            if (msVer >= 0) rows.Add(new SayRow { Icon = "camera", Lv = open.Count > 0 ? 1 : 0, Head = L.T(open.Count > 0 ? "Your camera or microphone is in use" : "Nobody is using your camera or microphone"), Line = open.Count > 0 ? string.Join(", ", open.Take(4)) : used.Count > 0 ? L.F("Used today by {0}", string.Join(", ", used.Take(3))) : L.T("Not used today"), Btn = open.Count > 0 ? L.T("Show me") : "", Go = delegate { MsGo("privacy"); } });
-            return PaintSayRows(g, secviewCanvas, x, y, w, rows);
+            if (list.Count > 4) rows.Add(new SayRow { Icon = "book", Head = string.Format(CultureInfo.CurrentCulture, L.T("{0} more in the checkup"), list.Count - 4), Go = delegate { GoTab("security"); } });
+            var ok = d == null ? new List<string>() : Enumerable.Range(0, SecLocks.Length).Where(i => d.Locks[i] == 0).Select(i => L.T(SecLocks[i][1])).ToList();
+            if (ok.Count > 0) rows.Add(new SayRow { Icon = "lock", Lv = 0, Head = string.Format(CultureInfo.CurrentCulture, L.T(ok.Count == SecLocks.Length ? "All {0} of Windows' locks are fine" : "{0} of Windows' locks are fine"), ok.Count), Line = string.Join(", ", ok), Go = delegate { GoTab("security"); } });
+            var ch = msChanges.Where(e => !SecWatch.Acked(e)).OrderByDescending(e => e.Lv == 1 || e.Lv == 2 ? e.Lv : 0).ThenByDescending(e => e.T).FirstOrDefault(); if (ch != null) rows.Add(new SayRow { Icon = MsKindIcon(ch.Kind), Lv = ch.Lv == 1 || ch.Lv == 2 ? ch.Lv : 3, Head = ch.Text, Line = MsWhen(ch.T), Go = delegate { GoTab("secview"); } });
+            rows.Add(new SayRow { Icon = "internet", Head = L.T("Who your PC is talking to"), Line = L.T("Every app that is online now."), Go = delegate { GoTab("conn"); } });
+            return rows;
         }
 
         // ---------- History
-        float PaintDayPlain(Graphics g, float x, float y, float w)
+        List<Notes.N> sumDay; string sumDayKey = "";
+        List<Notes.N> SumNotes() { string k = Notes.Version + "|" + DateTime.Today.Ticks; if (sumDay == null || k != sumDayKey) { sumDay = Notes.Recent().Where(n => n.T >= DateTime.Today.AddDays(-1) && n.Held == "").OrderByDescending(n => n.T).ToList(); sumDayKey = k; } return sumDay; }
+        SayRow HeadTime()
         {
-            var day = Notes.Recent().Where(n => n.T >= DateTime.Today && n.Held == "").ToList(); int bad = day.Count(n => n.Lv == 2), look = day.Count(n => n.Lv == 1); var top = day.Where(n => n.Lv == (bad > 0 ? 2 : 1)).OrderByDescending(n => n.T).FirstOrDefault();
-            string head = bad > 0 ? Count1(bad, "One problem today.", "{0} problems today.") : look > 0 ? Count1(look, "Nothing serious today. One thing is worth a look.", "Nothing serious today. {0} things are worth a look.") : L.T("A quiet day.");
-            return PaintSay(g, changesCanvas, x, y, w, bad > 0 ? 2 : look > 0 ? 1 : 0, head, top != null ? EventShown(top.Title) : L.T("No problems seen so far today."), "", null);
+            var day = SumNotes().Where(n => n.T >= DateTime.Today).ToList(); int bad = day.Count(n => n.Lv == 2), look = day.Count(n => n.Lv == 1); var top = day.FirstOrDefault(n => n.Lv == (bad > 0 ? 2 : 1));
+            return new SayRow { Lv = bad > 0 ? 2 : look > 0 ? 1 : 0, Head = bad > 0 ? Count1(bad, "One problem today.", "{0} problems today.") : look > 0 ? Count1(look, "Nothing serious today. One thing is worth a look.", "Nothing serious today. {0} things are worth a look.") : L.T("A quiet day."),
+                Line = top != null ? EventShown(top.Title) : L.T("No problems seen so far today."), Btn = top != null ? L.T("See what happened") : "", Go = delegate { GoTab("changes"); } };
         }
-
-        // once a second, only the page that is open, and only when what it says changed
-        void PlainTick()
+        List<SayCard> CardsTime()
         {
-            if (!SideLook) return; var s = snap;
-            if (tab == "care")
-            {
-                string k = Draw.Fmt(s.Cpu, "0", "|") + Draw.Fmt(s.Mem, "0", "|") + (s.Path.Length > 0 ? s.Path[0] : 3) + "|" + (int)(SystemInformation.PowerStatus.BatteryLifePercent * 100) + SystemInformation.PowerStatus.PowerLineStatus;
-                if (k != plainPc) { plainPc = k; RedrawSpots(careCanvas, "care.words"); }
-            }
-            else if (tab == "mynet")
-            {
-                double p = double.IsNaN(s.PingSteady) ? s.Ping : s.PingSteady; var sp = SpeedTest.Last;
-                string k = string.Join(",", s.Path.Skip(1)) + "|" + s.Offline + s.Waiting + "|" + (double.IsNaN(p) ? "-" : Math.Round(p / 5).ToString(CultureInfo.InvariantCulture)) + "|" + (double.IsNaN(s.Jitter) ? "-" : Math.Round(s.Jitter / 5).ToString(CultureInfo.InvariantCulture)) + "|" + Draw.Fmt(s.LossSteady, "0", "") + "|" + (sp == null ? 0 : sp.T.Ticks);
-                if (k != plainNet) { plainNet = k; mynetCanvas.Invalidate(new Rectangle(0, 0, mynetCanvas.ClientSize.Width, Math.Max(1, Sc(420) + mynetCanvas.AutoScrollPosition.Y))); }
-            }
+            var day = SumNotes().Where(n => n.T >= DateTime.Today).ToList(); int bad = day.Count(n => n.Lv == 2), look = day.Count(n => n.Lv == 1); Action go = delegate { GoTab("changes"); }; string none = L.T("None today");
+            var outs = Outages.Last(M, 1).Where(o => o.Ongoing || o.To >= DateTime.Today).ToList(); bool rec = Cfg.History;
+            return new List<SayCard> {
+                new SayCard { Icon = "internet", Name = L.T("Internet drops"), Word = !rec ? L.T("Not recorded") : outs.Count == 0 ? none : Count1(outs.Count, "One drop", "{0} drops"), Line = !rec ? "" : L.T(outs.Any(o => o.Ongoing) ? "It is down now." : outs.Count == 0 ? "It stayed up." : "It came back."), Lv = !rec ? 3 : outs.Any(o => o.Ongoing) ? 2 : outs.Count > 0 ? 1 : 0, Go = go },
+                new SayCard { Icon = "warn", Name = L.T("Problems"), Word = bad == 0 ? none : bad.ToString(CultureInfo.CurrentCulture), Lv = bad > 0 ? 2 : 0, Go = go },
+                new SayCard { Icon = "bulb", Name = L.T("Worth a look"), Word = look == 0 ? none : look.ToString(CultureInfo.CurrentCulture), Lv = look > 0 ? 1 : 0, Go = go },
+                new SayCard { Icon = "traffic", Name = L.T("Internet used"), Word = Usage.Mb(Usage.Today(Brain.NetKey)), Line = L.T("Today, on this network."), Lv = 0, Go = go } };
+        }
+        List<SayRow> RowsTime()
+        {
+            var all = SumNotes(); var day = all.Where(n => n.T >= DateTime.Today).ToList(); var rows = new List<SayRow>(); Action go = delegate { GoTab("changes"); };
+            foreach (var n in day.OrderByDescending(z => z.Lv == 1 || z.Lv == 2 ? z.Lv : 0).ThenByDescending(z => z.T).Take(4)) rows.Add(new SayRow { Icon = n.Lv == 1 || n.Lv == 2 ? "warn" : "clock", Lv = n.Lv >= 0 && n.Lv <= 2 ? n.Lv : 3, Head = EventShown(n.Title), Line = MsWhen(n.T) + (n.Text != "" ? "  \u00b7  " + n.Text.Replace("\n", " ") : ""), Go = go });
+            if (day.Count > 4) rows.Add(new SayRow { Icon = "book", Head = string.Format(CultureInfo.CurrentCulture, L.T("{0} more today"), day.Count - 4), Go = go });
+            var was = all.Where(n => n.T < DateTime.Today).ToList(); int wb = was.Count(n => n.Lv == 2), wl = was.Count(n => n.Lv == 1); if (was.Count > 0) rows.Add(new SayRow { Icon = "time", Lv = wb > 0 ? 2 : wl > 0 ? 1 : 0, Head = L.T("Yesterday"), Line = wb > 0 ? Count1(wb, "One problem.", "{0} problems.") : wl > 0 ? Count1(wl, "One thing was worth a look.", "{0} things were worth a look.") : L.T("No problems."), Go = go });
+            if (Cfg.History) rows.Add(new SayRow { Icon = "play", Head = L.T("Replay any minute of today"), Line = L.T("See what your internet and PC were doing then."), Go = delegate { GoTab("replay"); } });
+            return rows;
         }
     }
 }

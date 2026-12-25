@@ -94,6 +94,11 @@ namespace AdeeboMeter
                 if (FullView.GameLv(20, 5, 0) != 0 || FullView.GameLv(80, 5, 0) != 1 || FullView.GameLv(200, 5, 0) != 2) throw new InvalidOperationException("games: wrong level");
                 if (FullView.CarePlain(new[] { 6, 0, 1, 0, 0 }, 7, false) == FullView.CarePlain(new[] { 7, 0, 0, 0, 0 }, 7, false)) throw new InvalidOperationException("a problem read as fine");
                 if (FullView.CarePlain(new[] { 0, 0, 0, 7, 0 }, 7, false) == FullView.CarePlain(new[] { 7, 0, 0, 0, 0 }, 7, false)) throw new InvalidOperationException("an unchecked PC read as fine");
+                foreach (var id in new[] { "check", "pc", "myapps", "sec", "time" }) if (!FullView.IsSum(FullView.FirstPage(id))) throw new InvalidOperationException(id + " doesn't open on its Summary");
+                var now = DateTime.Now; var al = new List<Storage.App> { new Storage.App { Name = "Big", Install = "x", RegKb = 9000 }, new Storage.App { Name = "Odd", Install = "y", RegKb = 10 }, new Storage.App { Name = "No size, no folder" } };
+                var us = new Dictionary<string, FullView.AppUse> { { FullView.AppKey(al[1]), new FullView.AppUse { Look = true, Lv = 1, Why = "why", Last = now } } }; var st = new List<Startup.Item> { new Startup.Item { Name = "A" }, new Startup.Item { Name = "B", Off = true } };
+                var sm = FullView.AppsSayOf(al, st, us, now.AddDays(-5), now); if (sm.N != 2 || sm.Top != "Big" || sm.Look != 1 || sm.LookName != "Odd" || sm.Start != 1 || sm.Week != 1 || sm.Full) throw new InvalidOperationException("My Apps' counts: " + sm.N + " " + sm.Top + " " + sm.Look + " " + sm.LookName + " " + sm.Start + " " + sm.Week);
+                if (FullView.AppsSayOf(al, null, null, now, now).Use) throw new InvalidOperationException("no use kept, yet judged");
                 if (FullView.DownTime(50, 100).IndexOf("67", StringComparison.Ordinal) < 0) throw new InvalidOperationException("50 GB at 100 Mb/s: " + FullView.DownTime(50, 100));
             });
             T("layout: page headers and tiles wrap a long second line instead of cutting it", () =>

@@ -40,6 +40,7 @@ namespace AdeeboMeter
         internal static List<string> AllPages() { return Secs.SelectMany(s => s.Skip(2)).Concat(tabNames.Keys).Concat(PanelPage.Values).Distinct().ToList(); }
         static string PanelName(string n)
         {
+            if (n == "sumCanvas") return L.T("Summary");
             if (n == "sideNav") return L.T("Sections");
             if (n == "deeperCanvas") return Kit.Sent("LOOK DEEPER");   /* QA-010: its own heading, not Check a destination */
             string id; string[] t; if (!PanelPage.TryGetValue(n, out id)) return null;

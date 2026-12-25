@@ -89,7 +89,7 @@ namespace AdeeboMeter
             if (kn != htNet) { htNet = kn; RedrawSpots(overviewCanvas, "ov.tnet"); }
             if (kp != htPc) { htPc = kp; RedrawSpots(overviewCanvas, "ov.tpc"); }
             string ks = ToolMemory.Version.ToString(CultureInfo.InvariantCulture) + "|" + secVisAt.Ticks; if (ks != htSec) { htSec = ks; if (SecVisualNow == null) MsLocks();   /* the checkup's kept answers, read once per new answer - never a check */ RedrawSpots(overviewCanvas, "ov.tsec"); }
-            OvDotTick();
+            HomeSumsTick(); OvDotTick();
         }
         static string Rate(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture); }
         float PaintHomeTiles(Graphics g, float x, float y, float w)

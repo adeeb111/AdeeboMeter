@@ -9296,11 +9296,9 @@ Fine for now	Bien por ahora
 Full	Llena
 Getting full	Llenándose
 Good charge	Buena carga
-Hide the numbers	Ocultar los números
 It answers quickly and nothing gets lost.	Responde rápido y no se pierde nada.
 Nearly full	Casi lleno
 No problems seen so far today.	Hoy no se ha visto ningún problema por ahora.
-Nobody is using your camera or microphone	Nadie está usando tu cámara ni tu micrófono
 Not measured yet	Aún sin medir
 Nothing serious today. One thing is worth a look.	Nada grave hoy. Una cosa merece un vistazo.
 Nothing serious today. {0} things are worth a look.	Nada grave hoy. {0} cosas merecen un vistazo.
@@ -9316,7 +9314,6 @@ Plenty free	Mucho libre
 Plenty of room	Con margen
 Quick enough for fast games.	Bastante rápido para juegos de acción.
 Running low	Queda poca
-Show the numbers	Mostrar los números
 Start with: {0}	Empieza por: {0}
 The drive Windows is on.	El disco de Windows.
 The trouble is at your provider.	El problema está en tu proveedor.
@@ -9337,12 +9334,10 @@ Your PC hasn't had a security checkup yet.	Tu PC aún no ha pasado una revisión
 Your PC is fine.	Tu PC está bien.
 Your PC is fine. One thing is worth a look.	Tu PC está bien. Una cosa merece un vistazo.
 Your PC is fine. {0} things are worth a look.	Tu PC está bien. {0} cosas merecen un vistazo.
-Your camera or microphone is in use	Tu cámara o tu micrófono está en uso
 Your internet has a problem.	Tu internet tiene un problema.
 Your internet is a bit slow.	Tu internet va algo lento.
 Your internet is working well.	Tu internet funciona bien.
 a minute	un minuto
-wobble	variación
 {0} holds the most.	{0} ocupa la mayor parte.
 {0} is working the most.	{0} es el que más trabaja.
 {0} minutes	{0} minutos
@@ -9350,3 +9345,86 @@ wobble	variación
 {0} of Windows' locks are fine	{0} cerrojos de Windows están bien
 {0} problems today.	{0} problemas hoy.
 {0} things on your PC need fixing.	Hay {0} cosas que arreglar en tu PC.
+A bit slow	Un poco lento
+A little lost	Se pierde un poco
+A website won't open?	¿Una web no se abre?
+All locked	Todo bloqueado
+Answers in	Responde en
+Antivirus, firewall, updates and more.	Antivirus, cortafuegos, actualizaciones y más.
+By cable	Por cable
+Closer to the router would help.	Más cerca del router iría mejor.
+Every app on this PC	Todas las apps de este PC
+Every app that is online now.	Todas las apps conectadas ahora.
+Every app, and who it talks to.	Cada app y con quién habla.
+Everything checked is fine	Todo lo comprobado está bien
+Everything sent arrives.	Todo lo enviado llega.
+Fast	Rápida
+Fewer means a quicker start.	Cuantas menos, más rápido arranca.
+From your last speed test.	De tu última prueba de velocidad.
+Hidden by Windows	Oculto por Windows
+Internet used	Internet usado
+It came back.	Volvió.
+It is down now.	Ahora está caído.
+It last restarted {0} days ago.	Se reinició por última vez hace {0} días.
+It stayed up.	No se cayó.
+It's barely working.	Apenas trabaja.
+Its size, what it does and who made it.	Su tamaño, qué hace y quién la hizo.
+Last checked {0}.	Última comprobación: {0}.
+No Wi-Fi to worry about.	Sin Wi-Fi del que preocuparse.
+No problems.	Ningún problema.
+None is open	Ninguno abierto
+None today	Ninguno hoy
+Not connected	Sin conexión
+Not recorded	No registrado
+Nothing changed	Nada cambió
+Nothing lost	Nada se pierde
+Nothing unusual.	Nada raro.
+One app	Una app
+One app is worth a look.	Una app merece un vistazo.
+One app on this PC.	Una app en este PC.
+One app starts with Windows	Una app arranca con Windows
+One app wasn't seen running in 90 days	Una app no se ha visto abierta en 90 días
+One change	Un cambio
+One drop	Un corte
+One is open	Uno está abierto
+One is worth a look	Uno merece un vistazo
+One problem.	Un problema.
+One thing was worth a look.	Una cosa merecía un vistazo.
+Open the list	Abrir la lista
+Pages start right away.	Las páginas empiezan al momento.
+Pages take a moment to start.	Las páginas tardan un momento en empezar.
+Problems	Problemas
+Quick	Rápido
+Replay any minute of today	Repite cualquier minuto de hoy
+Room	Espacio
+See if it's you or the site.	Mira si es cosa tuya o de la web.
+See what happened	Ver qué pasó
+See what your internet and PC were doing then.	Mira qué hacían tu internet y tu PC entonces.
+Slow	Lento
+Some of what you send never arrives.	Parte de lo que envías no llega.
+Strong	Fuerte
+The rest is fine	Lo demás está bien
+Today, on this network.	Hoy, en esta red.
+Too much lost	Se pierde demasiado
+Weak	Débil
+Who uses your internet	Quién usa tu internet
+Who your PC is talking to	Con quién habla tu PC
+You're close enough to the router.	Estás bastante cerca del router.
+Your PC is fine. A restart would do it good.	Tu PC está bien. Un reinicio le vendría bien.
+Your apps haven't been looked at yet.	Aún no se han mirado tus apps.
+Your apps look fine.	Tus apps se ven bien.
+{0} apps	{0} apps
+{0} apps are worth a look.	{0} apps merecen un vistazo.
+{0} apps on this PC.	{0} apps en este PC.
+{0} apps weren't seen running in 90 days	{0} apps no se han visto abiertas en 90 días
+{0} are open	{0} están abiertos
+{0} are worth a look	{0} merecen un vistazo
+{0} changes	{0} cambios
+{0} drops	{0} cortes
+{0} more today	{0} más hoy
+{0} problems.	{0} problemas.
+{0} takes the most room	{0} ocupa más espacio
+{0} takes the most room.	{0} ocupa más espacio.
+{0} things were worth a look.	{0} cosas merecían un vistazo.
+{0} used the most internet this week	{0} es la que más internet usó esta semana
+{0} used this week	{0} usadas esta semana

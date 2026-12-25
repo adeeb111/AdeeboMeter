@@ -460,9 +460,7 @@ namespace AdeeboMeter
             g.TranslateTransform(changesCanvas.AutoScrollPosition.X, changesCanvas.AutoScrollPosition.Y);
             float x = 14 * S, y = 12 * S, w = changesCanvas.ClientSize.Width - 28 * S;
             Begin(changesCanvas);
-            if (SideLook) y = PaintDayPlain(g, x, y, w);
             y = PaintNotes(g, x, y, w);
-            if (SideLook) { y = PaintNumbersBtn(g, changesCanvas, x, y - 6 * S, w); if (PlainOnly) { Need(changesCanvas, y); return; } }
             y = PaintInsights(g, x, y, w);
             y = PaintOutages(g, x, y, w);
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("One day at a glance"), Draw.fHead, ib, x, y);
