@@ -9280,3 +9280,5 @@ Mine	لي
 Keep at the top of the Toolbox	إبقاؤها في أعلى صندوق الأدوات
 Dark mode	الوضع الداكن
 Recent	الأخيرة
+{0} times at {1}	{0} مرات عند {1}
+Ports	المنافذ

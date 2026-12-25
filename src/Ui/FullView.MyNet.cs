@@ -233,7 +233,7 @@ namespace AdeeboMeter
         // four tiles - each with its icon and a small bar - then the apps (their colour) and the countries (split by app colour)
         float MyNetSide(Graphics g, float x, float y, float w, MyNet.View v, Dictionary<string, int> ranks)
         {
-            var card = new RectangleF(x, y, w, 10); float py = y + 14 * S, px = x + 14 * S, pw = w - 28 * S;
+            PhBack(g, "mynet", x, y, w); var card = new RectangleF(x, y, w, 10); float py = y + 14 * S, px = x + 14 * S, pw = w - 28 * S;
             int kept = v.Secure + v.Web + v.OtherPort, fam = v.V4 + v.V6, placed = v.Places.Sum(p => p.Flows), unknown = v.Unplaced + v.NoList;
             Func<int, int, string> pct = (a, b) => b == 0 ? "-" : ((int)Math.Round(100.0 * a / b)).ToString(CultureInfo.CurrentCulture) + "%";
             string was = MyNetWas(v);
@@ -296,7 +296,7 @@ namespace AdeeboMeter
                 if (v.Unplaced > 0) { g.DrawString(string.Format(L.T("{0} with no country in the registry lists"), v.Unplaced), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
                 if (v.NoList > 0 && v.Places.Count > 0) { g.DrawString(string.Format(L.T("{0} waiting for the country lists"), v.NoList), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
             }
-            card.Height = py - y + 8 * S;
+            card.Height = py - y + 8 * S; PhTall("mynet", card.Height, mynetCanvas);
             Theme.Stroke(g, card, 14 * S, Theme.Line, 1);
             return card.Bottom;
         }

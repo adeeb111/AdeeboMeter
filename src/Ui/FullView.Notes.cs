@@ -145,6 +145,7 @@ namespace AdeeboMeter
         static string Times(Notes.N n)
         {
             /* 25 Dec: 34 times filled three lines - past five, how many and from when to when */
+            if (n.Count > 5 && n.Times.Count > 1 && n.Times.Max().ToString("HHmm", CultureInfo.InvariantCulture) == n.Times.Min().ToString("HHmm", CultureInfo.InvariantCulture)) return string.Format(CultureInfo.CurrentCulture, L.T("{0} times at {1}"), n.Count, n.Times.Max().ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));
             if (n.Count > 5 && n.Times.Count > 1) return string.Format(CultureInfo.CurrentCulture, L.T("{0} times, {1} to {2}"), n.Count, n.Times.Min().ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), n.Times.Max().ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));
             string ts = string.Join(", ", n.Times.Select(t => t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)));
             if (n.Count > n.Times.Count) ts = string.Format(CultureInfo.CurrentCulture, L.T("{0} earlier"), n.Count - n.Times.Count) + ", " + ts;

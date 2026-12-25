@@ -64,7 +64,8 @@ namespace AdeeboMeter
             int days = 0; double[] byHour = null; if (Cfg.History) byHour = LineHours.ByHour(out days);
             // the header: title, place, updated, refresh
             string place = Weather.Active ? Weather.PlaceName() : L.T("Choose a place for the weather");
-            var ps = g.MeasureString(place, Draw.fBtn); var pr = new RectangleF(x + w - ps.Width - 40 * S - 120 * S, y + 8 * S, ps.Width + 40 * S, 40 * S);
+            var ps = g.MeasureString(place, Draw.fBtn); bool lean = own && SideLook;   /* 25 Dec: the name is in the top line - the place starts the page */
+            var pr = new RectangleF(lean ? x : x + w - ps.Width - 40 * S - 120 * S, lean ? y : y + 8 * S, ps.Width + 40 * S, 40 * S);
             if (own) Kit.Header(g, x, y, Math.Min(w * 0.62f, pr.X - x - 14 * S), NavIcon("outlook"), "Outlook", "The weather, your network and this PC: how things are now, and what the last few days say about the next one.", "home"); else using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("OUTLOOK  ·  NOW AND NEXT"), Draw.fTiny, mb, x, y + 18 * S);
             Kit.Box(g, pr, 10 * S);
             Kit.Icon(g, "dest", new RectangleF(pr.X + 10 * S, pr.Y + 11 * S, 18 * S, 18 * S), Theme.Blue); OlText(g, place, Draw.fBtn, Theme.Ink, pr.X + 32 * S, pr.Y + (pr.Height - ps.Height) / 2);
@@ -72,8 +73,8 @@ namespace AdeeboMeter
             DateTime fw = Weather.Active ? Weather.Fetched : DateTime.MinValue;   /* hunt-5: when the forecast was fetched, not when this was painted */
             OlText(g, fw > DateTime.MinValue ? L.T("Updated") + " " + fw.ToLocalTime().ToString(fw.ToLocalTime().Date == DateTime.Today ? "t" : AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : L.T("Not fetched yet"), Draw.fSmall, Theme.Muted, pr.Right + 12 * S, pr.Y + 12 * S);
             if (own && Weather.Active && oc is DB)   /* 21 Dec (Adeeb: "Check again ... needs to be visible"): the kept forecast fetched again, the same blue box as every page */
-            { string ca = L.T("Check again"); float cbw = g.MeasureString(ca, Draw.fBody).Width + 28 * S; var cb = AgainBtn(g, ca, x + w - cbw, y + 52 * S); Act(oc, cb, delegate { Weather.Fetch(); oc.Invalidate(); }, ca); }
-            y += 86 * S;
+            { string ca = L.T("Check again"); float cbw = g.MeasureString(ca, Draw.fBody).Width + 28 * S; var cb = AgainBtn(g, ca, x + w - cbw, lean ? y + 4 * S : y + 52 * S); Act(oc, cb, delegate { Weather.Fetch(); oc.Invalidate(); }, ca); }
+            y += (lean ? 54 : 86) * S;
 
             // row 1: weather now | your network | this PC
             float cw = (w - 32 * S) / 3, ch = 228 * S;

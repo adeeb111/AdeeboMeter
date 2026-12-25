@@ -9291,3 +9291,5 @@ Mine	À moi
 Keep at the top of the Toolbox	Garder en haut de la boîte à outils
 Dark mode	Mode sombre
 Recent	Récents
+{0} times at {1}	{0} fois à {1}
+Ports	Ports

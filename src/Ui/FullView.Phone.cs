@@ -274,7 +274,7 @@ namespace AdeeboMeter
         // the height of the last paint; a card that changed its height is painted once more
         readonly Dictionary<string, float> phTall = new Dictionary<string, float>(StringComparer.Ordinal);
         void PhBack(Graphics g, string id, float x, float y, float w) { float h; if (phTall.TryGetValue(id, out h) && !Theme.HighContrast) Theme.Fill(g, new RectangleF(x, y, w, h), 18 * S, Theme.Card); }
-        void PhTall(string id, float h) { float was; if (phTall.TryGetValue(id, out was) && Math.Abs(was - h) < 1) return; phTall[id] = h; try { if (IsHandleCreated) BeginInvoke((Action)delegate { if (!phoneCanvas.IsDisposed) phoneCanvas.Invalidate(); }); } catch (InvalidOperationException) { } }
+        void PhTall(string id, float h, DB on = null) { if (on == null) on = phoneCanvas; float was; if (phTall.TryGetValue(id, out was) && Math.Abs(was - h) < 1) return; phTall[id] = h; try { if (IsHandleCreated) BeginInvoke((Action)delegate { if (!on.IsDisposed) on.Invalidate(); }); } catch (InvalidOperationException) { } }
         void PhCard(Graphics g, RectangleF r, Color edge)
         {
             Theme.Stroke(g, r, 18 * S, edge == Theme.Line ? Theme.Line : edge, edge == Theme.Line ? 1 : 1.5f);

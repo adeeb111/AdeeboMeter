@@ -90,7 +90,7 @@ namespace AdeeboMeter
             tbSearch.Box.Text = ""; ShowQuestions(EveryTool ? "*" : "");
         }
         // the page header shows on the Toolbox's own pages (every tool, a question, a topic, a search); an open tool has its own
-        void SyncTbPageHead() { if (tbPageHead == null) return; bool v = tbHome && !SideLook; if (tbPageHead.Visible != v) tbPageHead.Visible = v; }
+        void SyncTbPageHead() { if (tbPageHead == null) return; bool v = tbHome && !SideLook; tbPageHead.Visible = v; }   /* set, never compared: Visible reads false while the page is still closed, so the empty band stayed */
         void PaintTbPageHead(Graphics g)
         {
             Begin(tbPageHead);

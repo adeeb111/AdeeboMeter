@@ -9280,3 +9280,5 @@ Mine	Lo mío
 Keep at the top of the Toolbox	Mantener arriba en la caja de herramientas
 Dark mode	Modo oscuro
 Recent	Recientes
+{0} times at {1}	{0} veces a las {1}
+Ports	Puertos
