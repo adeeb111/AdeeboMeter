@@ -169,13 +169,18 @@ def corner(l, T, t):
      '</div></section>\n<!-- /hp-corner -->\n') % (t("Lives in the corner. Speaks up when it matters."), run, looks, ico('play'), t("Play it again"))
 
 def parts(l, T, t):
-    out = '<!-- hp-parts: each part of the app, with its real page (24 Dec); built by tools/home_parts.py -->\n<section class="parts-s"><div class="wrap">\n'
+    # one section for every part: a button per part, its question, what's in it and its real page (only one shows)
+    ics = dict((k, ic) for k, name, ic, q, a, r in PARTS); ics['eng'] = 'tool'
+    tabs = ''.join('<button type="button" data-p="%s" aria-pressed="%s">%s%s</button>' % (k, 'true' if i == 0 else 'false', ico(ics[k]), t(name))
+                   for i, (k, name, q, pic, chips) in enumerate(SECTIONS))
+    panes = ''
     for i, (k, name, q, pic, chips) in enumerate(SECTIONS):
         cs = ''.join('<li>%s%s</li>' % (ico(c), t(n)) for c, n in chips)
-        out += (' <article class="part%s"><div class="ptxt"><p class="pname">%s</p><h3>%s</h3><ul class="pchips">%s</ul></div>'
-                '<img src="/img/parts/%s.webp" width="1028" height="749" alt="%s" loading="lazy"></article>\n') % (
-                ' flip' if i % 2 else '', t(name), t(q), cs, pic, html.escape(T(name)))
-    return out + '</div></section>\n<!-- /hp-parts -->\n'
+        panes += (' <article class="part" data-p="%s"%s><div class="ptxt"><h3>%s</h3><ul class="pchips">%s</ul></div>'
+                  '<img src="/img/parts/%s.webp" width="1028" height="749" alt="%s" loading="lazy"></article>\n') % (
+                  k, '' if i == 0 else ' hidden', t(q), cs, pic, html.escape(T(name)))
+    return ('<!-- hp-parts: every part of the app in one place, with its real page (24 Dec); built by tools/home_parts.py -->\n'
+            '<section class="parts-s"><div class="wrap">\n <div class="ptabs2" role="group">%s</div>\n%s</div></section>\n<!-- /hp-parts -->\n') % (tabs, panes)
 
 def world(l, t):
     # a live world map, the way the Live page draws outages: countries shaded from the Live service - internet outages

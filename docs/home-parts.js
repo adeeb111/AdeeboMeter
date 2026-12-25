@@ -50,6 +50,19 @@
   }
 })();
 
+/* The parts: one button per part shows its question, what's in it and its real page */
+(function () {
+  "use strict";
+  var bs = document.querySelectorAll(".ptabs2 button"), ps = document.querySelectorAll(".parts-s .part");
+  [].forEach.call(bs, function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-p");
+      [].forEach.call(bs, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      [].forEach.call(ps, function (p) { p.hidden = p.getAttribute("data-p") !== k; });
+    });
+  });
+})();
+
 /* The world right now: a world map drawn like the Live page's outage map. When the card comes into view it asks the
    Live service once - outages (IODA), attacks (Cloudflare Radar), commodities (Bank of Canada) - and loads the outline
    (/world-data.js). The two buttons only recolour the countries already drawn. */

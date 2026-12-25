@@ -45,11 +45,14 @@
 .looks .again svg{width:14px;height:14px;fill:currentColor;stroke:none}
 
 .parts-s{border-top:1px solid var(--line)}
-.parts-s .wrap{padding-top:40px;padding-bottom:40px;display:grid;gap:56px}
+.parts-s .wrap{padding-top:56px;padding-bottom:56px}
+.ptabs2{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.ptabs2 button{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
+.ptabs2 button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}
+.ptabs2 .i{width:17px;height:17px}
+.part[hidden]{display:none}
 .part{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px;align-items:center}
-.part.flip{grid-template-columns:minmax(0,8fr) minmax(0,4fr)}.part.flip .ptxt{order:2}
 .part img{width:100%;height:auto;display:block;border-radius:var(--r-lg);border:1px solid var(--line)}
-.pname{margin:0 0 8px;color:var(--blue);font-weight:700;font-size:16px}
 .part h3{font:700 clamp(30px,3.6vw,44px)/1.05 "Barlow SC",sans-serif;margin:0;text-wrap:balance}
 .pchips{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .pchips li{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:16px}
@@ -96,11 +99,11 @@
 @media (hover:hover) and (pointer:fine){
   .ptabs button[aria-pressed="false"]:hover,.pgame:hover{background:rgba(255,255,255,.2)}
   .looks button[aria-pressed="false"]:hover{background:var(--soft)}
-  .wtabs button[aria-pressed="false"]:hover{border-color:var(--blue)}
+  .wtabs button[aria-pressed="false"]:hover,.ptabs2 button[aria-pressed="false"]:hover{border-color:var(--blue)}
   .wcard[data-v="con"] .wmap path[data-c]:hover{fill-opacity:.35;fill:var(--blue)}
 }
 @media (max-width:920px){
-  .part,.part.flip{grid-template-columns:minmax(0,1fr);gap:20px}.part.flip .ptxt{order:0}
+  .part{grid-template-columns:minmax(0,1fr);gap:20px}
   .corner .wrap{padding-top:56px;padding-bottom:56px}
   .dwid{width:36%}.desk[data-at="bl"] .dwid{right:61%}.dwin[data-w="wide"]{left:43%;width:54%}
 }
