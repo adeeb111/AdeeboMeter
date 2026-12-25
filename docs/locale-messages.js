@@ -2,8 +2,6 @@ window.AdeeboMeterMessages = {
   "fr": {
     "The world right now": "Le monde en ce moment",
     "Internet outages": "Pannes d’internet",
-    "countries": "pays",
-    "Most targeted": "Les plus visés",
     "This week": "Cette semaine",
     "Wi-Fi signal": "Signal Wi-Fi",
     "Router · 3 ms": "Routeur · 3 ms",
@@ -5212,8 +5210,6 @@ window.AdeeboMeterMessages = {
   "es": {
     "The world right now": "El mundo ahora mismo",
     "Internet outages": "Caídas de internet",
-    "countries": "países",
-    "Most targeted": "Los más atacados",
     "This week": "Esta semana",
     "Wi-Fi signal": "Señal Wi-Fi",
     "Router · 3 ms": "Router · 3 ms",
@@ -10549,8 +10545,6 @@ window.AdeeboMeterMessages = {
   "ar": {
     "The world right now": "العالم الآن",
     "Internet outages": "انقطاعات الإنترنت",
-    "countries": "دولة",
-    "Most targeted": "الأكثر استهدافًا",
     "This week": "هذا الأسبوع",
     "Wi-Fi signal": "إشارة Wi-Fi",
     "Router · 3 ms": "الراوتر · 3 مللي ثانية",
@@ -15887,8 +15881,6 @@ window.AdeeboMeterMessages = {
   "bn": {
     "The world right now": "এই মুহূর্তে বিশ্ব",
     "Internet outages": "ইন্টারনেট বিভ্রাট",
-    "countries": "দেশ",
-    "Most targeted": "সবচেয়ে বেশি লক্ষ্য",
     "This week": "এই সপ্তাহে",
     "Wi-Fi signal": "Wi-Fi সিগন্যাল",
     "Router · 3 ms": "রাউটার · 3 ms",
@@ -21099,8 +21091,6 @@ window.AdeeboMeterMessages = {
   "zh": {
     "The world right now": "此刻的世界",
     "Internet outages": "网络中断",
-    "countries": "个国家",
-    "Most targeted": "受攻击最多",
     "This week": "本周",
     "Wi-Fi signal": "Wi-Fi 信号",
     "Router · 3 ms": "路由器 · 3 毫秒",

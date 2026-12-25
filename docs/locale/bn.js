@@ -2,8 +2,6 @@
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["bn"] = {
  "The world right now": "এই মুহূর্তে বিশ্ব",
  "Internet outages": "ইন্টারনেট বিভ্রাট",
- "countries": "দেশ",
- "Most targeted": "সবচেয়ে বেশি লক্ষ্য",
  "This week": "এই সপ্তাহে",
  "Wi-Fi signal": "Wi-Fi সিগন্যাল",
  "Router · 3 ms": "রাউটার · 3 ms",

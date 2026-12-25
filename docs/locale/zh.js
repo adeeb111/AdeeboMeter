@@ -2,8 +2,6 @@
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["zh"] = {
  "The world right now": "此刻的世界",
  "Internet outages": "网络中断",
- "countries": "个国家",
- "Most targeted": "受攻击最多",
  "This week": "本周",
  "Wi-Fi signal": "Wi-Fi 信号",
  "Router · 3 ms": "路由器 · 3 毫秒",

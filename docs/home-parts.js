@@ -50,62 +50,132 @@
   }
 })();
 
-/* The world right now: one look at the Live service when the card comes into view - outages (IODA), the most
-   targeted countries (Cloudflare Radar) and this week's commodity prices (Bank of Canada). Nothing is sent but the asks. */
+/* The world right now: a world map drawn like the Live page's outage map. When the card comes into view it asks the
+   Live service once - outages (IODA), attacks (Cloudflare Radar), commodities (Bank of Canada) - and loads the outline
+   (/world-data.js). The two buttons only recolour the countries already drawn. */
 (function () {
   "use strict";
   var card = document.querySelector(".wcard[data-api]");
   if (!card || !window.fetch) return;
-  var API = card.getAttribute("data-api"), asked = false;
+  var API = card.getAttribute("data-api"), map = card.querySelector(".wmap"), top = card.querySelector(".wtop"),
+      tabs = card.querySelectorAll(".wtabs button"), asked = false, L = { con: null, out: null, atk: null }, cur = "con";
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function get(p) { return fetch(API + p).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
-  function rows(k, list) {
-    var ol = card.querySelector('[data-k="' + k + '"] ol');
-    if (!list.length) { ol.innerHTML = ""; return; }
-    var top = Math.max.apply(null, list.map(function (x) { return x.v; })) || 1;
-    ol.innerHTML = list.map(function (x) {
-      return '<li><span class="wl">' + esc(x.n) + '</span><span class="wn">' + esc(x.t) + '</span><i class="pb"><i style="width:' +
-        Math.max(6, Math.round(x.v / top * 100)) + '%"></i></i></li>';
-    }).join("");
+  function get(p) { return fetch(API + p, { credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function outline() {
+    return new Promise(function (ok, bad) {
+      if (window.WORLD) return ok(window.WORLD);
+      var s = document.createElement("script"); s.src = "/world-data.js";
+      s.onload = function () { try { ok(window.WORLD || (0, eval)("WORLD")); } catch (e) { bad(e); } }; s.onerror = bad; document.head.appendChild(s);
+    });
   }
-  function hours(m) { return m >= 1440 ? Math.round(m / 1440) + "d" : m >= 60 ? Math.round(m / 60) + "h" : Math.max(1, Math.round(m)) + "m"; }
-  function outages(d) {
-    var c = (d.countries && d.countries.list) || [];
-    card.querySelector('[data-k="out"] .wbig b').textContent = c.length;
-    rows("out", c.slice().sort(function (a, b) { return (b.sc || 0) - (a.sc || 0); }).slice(0, 3).map(function (e) {
-      return { n: e.n, t: hours(e.m || 0), v: e.sc || 1 };
-    }));
+  function draw(W) {   /* the same projection as outmap.js; each country carries its code for recolouring */
+    var w = 1000, h = 392, k = w / 360, sy = h / 141, out = "";
+    W.forEach(function (c) {
+      if (c[0] === "Antarctica") return; var d = "";
+      c[4].split(";").forEach(function (ring) {
+        var x = 0, y = 0, pts = []; ring.split(" ").forEach(function (q) { var a = q.split(","); x += +a[0]; y += +a[1]; pts.push([x / 10, y / 10]); });
+        var wrap = pts.some(function (p, i) { return i && Math.abs(p[0] - pts[i - 1][0]) > 180; });
+        [0, wrap ? -360 : null].forEach(function (sh) {
+          if (sh === null) return;
+          d += pts.map(function (p, i) { var lo = wrap && p[0] < 0 ? p[0] + 360 : p[0]; return (i ? "L" : "M") + ((lo + 180 + sh) * k).toFixed(1) + "," + ((83 - p[1]) * sy).toFixed(1); }).join("") + "Z";
+        });
+      });
+      var lp = xy(c[1], c[2]);
+      out += '<path data-c="' + esc(String(c[5] || "").toUpperCase()) + '" data-at="' + lp[0] + "," + lp[1] + '" d="' + d + '"><title>' + esc(c[0]) + "</title></path>";
+    });
+    map.innerHTML = '<svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + esc(card.querySelector("h2").textContent) + '">' + out + "</svg>";
   }
-  function attacks(d) {
-    var t = (d.radar && d.radar.target) || [];
-    rows("atk", t.slice(0, 3).map(function (e) { return { n: e.name, t: Math.round(e.pct) + "%", v: e.pct }; }));
+  /* Cloudflare's bigger data centres by airport code: lon, lat (a server not listed just isn't drawn) */
+  var COLO = { YYZ: [-79.6, 43.7], YUL: [-73.7, 45.5], YVR: [-123.2, 49.2], YYC: [-114, 51.1], ORD: [-87.9, 42], IAD: [-77.5, 38.9], EWR: [-74.2, 40.7],
+    JFK: [-73.8, 40.6], BOS: [-71, 42.4], ATL: [-84.4, 33.6], MIA: [-80.3, 25.8], DFW: [-97, 32.9], IAH: [-95.3, 30], DEN: [-104.7, 39.9],
+    PHX: [-112, 33.4], LAX: [-118.4, 33.9], SJC: [-121.9, 37.4], SFO: [-122.4, 37.6], SEA: [-122.3, 47.4], MSP: [-93.2, 44.9], MEX: [-99.1, 19.4],
+    GRU: [-46.5, -23.4], EZE: [-58.5, -34.8], SCL: [-70.8, -33.4], BOG: [-74.1, 4.7], LIM: [-77.1, -12], LHR: [-0.5, 51.5], MAN: [-2.3, 53.4],
+    DUB: [-6.3, 53.4], CDG: [2.5, 49], AMS: [4.8, 52.3], BRU: [4.5, 50.9], FRA: [8.6, 50], MUC: [11.8, 48.4], ZRH: [8.5, 47.5], MAD: [-3.6, 40.5],
+    LIS: [-9.1, 38.8], MXP: [8.7, 45.6], FCO: [12.2, 41.8], VIE: [16.6, 48.1], WAW: [21, 52.2], PRG: [14.3, 50.1], CPH: [12.6, 55.6], ARN: [17.9, 59.7],
+    OSL: [11.1, 60.2], HEL: [25, 60.3], IST: [28.8, 41.3], ATH: [23.9, 37.9], DXB: [55.4, 25.3], DOH: [51.6, 25.3], RUH: [46.7, 24.9], CAI: [31.4, 30.1],
+    JNB: [28.2, -26.1], CPT: [18.6, -33.9], LOS: [3.3, 6.6], NBO: [36.9, -1.3], BOM: [72.9, 19.1], DEL: [77.1, 28.6], BLR: [77.7, 13.2], MAA: [80.2, 13],
+    CCU: [88.4, 22.7], DAC: [90.4, 23.8], KHI: [67.2, 24.9], CMB: [79.9, 7.2], SIN: [104, 1.4], KUL: [101.7, 2.7], BKK: [100.7, 13.7], SGN: [106.7, 10.8],
+    HAN: [105.8, 21.2], CGK: [106.7, -6.1], MNL: [121, 14.5], HKG: [113.9, 22.3], TPE: [121.2, 25.1], ICN: [126.4, 37.5], NRT: [140.4, 35.8],
+    KIX: [135.2, 34.4], SYD: [151.2, -33.9], MEL: [144.8, -37.7], BNE: [153.1, -27.4], PER: [115.9, -31.9], AKL: [174.8, -37] };
+  function xy(lon, lat) { return [((lon + 180) * 1000 / 360).toFixed(1), ((83 - lat) * 392 / 141).toFixed(1)]; }
+  function paintCon(d) {
+    var me = d.country, at = null, col = "var(--blue)", svg = map.querySelector("svg"), old = svg.querySelector(".wlink");
+    if (old) old.parentNode.removeChild(old);
+    [].forEach.call(map.querySelectorAll("path[data-c]"), function (p) {
+      var c = p.getAttribute("data-c") === me; p.style.fill = c ? col : ""; p.style.fillOpacity = c ? ".75" : "";
+      if (c) at = p.getAttribute("data-at");
+    });
+    var sv = COLO[d.colo], g = "";
+    if (sv) {
+      var b = xy(sv[0], sv[1]), a = at ? at.split(",") : b;
+      if (at) g += '<path class="wln" d="M' + a[0] + "," + a[1] + "Q" + ((+a[0] + +b[0]) / 2) + "," + (Math.min(+a[1], +b[1]) - 40) + " " + b[0] + "," + b[1] + '"/>';
+      g += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="6"/>';
+      svg.insertAdjacentHTML("beforeend", '<g class="wlink">' + g + "</g>");
+    }
+    top.innerHTML = [[d.org, ""], [d.colo, "Cloudflare"], [d.ms ? d.ms + " ms" : "", ""]].filter(function (r) { return r[0]; })
+      .map(function (r) { return '<li><i style="background:' + col + '"></i>' + esc(r[0]) + (r[1] ? " <span>" + esc(r[1]) + "</span>" : "") + "</li>"; }).join("");
   }
+  function paint() {
+    if (cur === "con") { if (L.con && map.firstChild) paintCon(L.con); return; }
+    var old = map.querySelector(".wlink"); if (old) old.parentNode.removeChild(old);
+    var d = L[cur], col = cur === "out" ? "var(--red)" : "var(--amber)", hit = {};
+    if (!d || !map.firstChild) return;
+    /* shaded by rank, not by raw size: the worst few stand out and a small regional outage stays faint (one huge
+       outage used to make every other country look the same) */
+    d.forEach(function (e, r) { if (!hit[e.c]) hit[e.c] = 0.14 + 0.82 * Math.pow(1 - r / d.length, 3); });
+    [].forEach.call(map.querySelectorAll("path[data-c]"), function (p) {
+      var v = hit[p.getAttribute("data-c")];
+      if (v) { p.style.fill = col; p.style.fillOpacity = v.toFixed(2); }
+      else { p.style.fill = ""; p.style.fillOpacity = ""; }
+    });
+    top.innerHTML = d.slice(0, 5).map(function (e) { return '<li><i style="background:' + col + '"></i>' + esc(e.n) + " <span>" + esc(e.t) + "</span></li>"; }).join("");
+  }
+  function age(m) { return m >= 1440 ? Math.round(m / 1440) + "d" : m >= 60 ? Math.round(m / 60) + "h" : Math.max(1, Math.round(m)) + "m"; }
   var UP = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1l4 7H1z" fill="currentColor"/></svg>',
       DN = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 9L1 2h8z" fill="currentColor"/></svg>';
   function commodities(d) {
     var s = (d.idx && d.idx.s) || {};
-    [].forEach.call(card.querySelectorAll('[data-k="com"] li[data-c]'), function (li) {
+    [].forEach.call(card.querySelectorAll(".wcom li[data-c]"), function (li) {
       var v = (s[li.getAttribute("data-c")] || []).filter(function (x) { return x != null; }), b = li.querySelector(".wv");
       if (v.length < 2) { b.textContent = "-"; return; }
       var p = (v[v.length - 1] / v[v.length - 2] - 1) * 100;
-      b.className = "wv " + (p >= 0 ? "up" : "dn");
-      b.innerHTML = (p >= 0 ? UP : DN) + Math.abs(p).toFixed(1) + "%";
+      b.className = "wv " + (p >= 0 ? "up" : "dn"); b.innerHTML = (p >= 0 ? UP : DN) + Math.abs(p).toFixed(1) + "%";
     });
   }
-  function miss(k) {   /* a source that didn't answer shows a dash, not a spinner forever */
-    [].forEach.call(card.querySelectorAll('[data-k="' + k + '"] .wl, [data-k="' + k + '"] .wv, [data-k="' + k + '"] .wbig b'), function (e) {
-      if (e.textContent === "\u2026") e.textContent = "-";
+  function off() { card.setAttribute("data-s", "off"); }
+  [].forEach.call(tabs, function (b) {
+    b.addEventListener("click", function () {
+      cur = b.getAttribute("data-k");
+      [].forEach.call(tabs, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      paint();
     });
-    card.setAttribute("data-s", "off");
-  }
+  });
   function ask() {
     if (asked) return; asked = true;
-    get("/outages").then(outages).catch(function () { miss("out"); });
-    get("/threats").then(attacks).catch(function () { miss("atk"); });
-    get("/markets").then(commodities).catch(function () { miss("com"); });
+    var w = outline().then(draw).catch(off);
+    get("/outages").then(function (d) {
+      var c = ((d.countries && d.countries.list) || []).slice().sort(function (a, b) { return (b.sc || 0) - (a.sc || 0); });
+      card.querySelector(".wc").textContent = c.length;
+      L.out = c.map(function (e) { return { c: String(e.c).toUpperCase(), n: e.n, t: age(e.m || 0), v: e.sc || 1 }; });
+    }).catch(function () { card.querySelector(".wc").textContent = "-"; off(); }).then(function () { return w; }).then(paint);
+    get("/threats").then(function (d) {
+      L.atk = ((d.radar && d.radar.target) || []).map(function (e) { return { c: String(e.cc).toUpperCase(), n: e.name, t: Math.round(e.pct) + "%", v: e.pct }; });
+    }).catch(off).then(function () { return w; }).then(paint);
+    get("/me").then(function (d) {   /* this visitor only, never kept by the service; then a short timing to that server */
+      L.con = { country: String(d.country || "").toUpperCase(), colo: d.colo || "", org: d.org || "" };
+      var t = [], n = 0;
+      function one() {
+        var a = performance.now();
+        return get("/ping?" + (n++) + "-" + Date.now()).then(function () { t.push(performance.now() - a); });
+      }
+      return one().then(one).then(one).then(one).then(function () {
+        t.shift(); t.sort(function (x, y) { return x - y; }); L.con.ms = Math.round(t[1]);
+      }, function () {});
+    }).catch(off).then(function () { return w; }).then(paint);
+    get("/markets").then(commodities).catch(function () { [].forEach.call(card.querySelectorAll(".wv"), function (b) { b.textContent = "-"; }); off(); });
   }
   if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); ask(); } }, { rootMargin: "200px" });
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); ask(); } }, { rootMargin: "300px" });
     io.observe(card);
   } else ask();
 })();

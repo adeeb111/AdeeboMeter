@@ -2,8 +2,6 @@
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["es"] = {
  "The world right now": "El mundo ahora mismo",
  "Internet outages": "Caídas de internet",
- "countries": "países",
- "Most targeted": "Los más atacados",
  "This week": "Esta semana",
  "Wi-Fi signal": "Señal Wi-Fi",
  "Router · 3 ms": "Router · 3 ms",
