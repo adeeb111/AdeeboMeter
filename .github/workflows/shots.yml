@@ -31,27 +31,20 @@ jobs:
           # website pictures (24 Dec): each part of the app, dark
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list`r`ntheme=dark`r`nwelcome=99`r`nseentip=1"
           Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
-          foreach ($pg in @("care","secview","mynet","changes","overview","toolbox","gamer","stream","apps","lab")) {
-            $w = if ($pg -eq "overview") { 60 } else { 9 }
+          foreach ($pg in @("overview","sumnet","sumpc","sumapps","sumsec","sumtime","care","secview","mynet","changes")) {
+            $w = if ($pg -eq "overview") { 60 } else { 30 }
             $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after $w" -PassThru
             $t = 0; while (-not (Test-Path ("shot-" + $pg.Replace(":","-") + ".png")) -and $t -lt 110) { Start-Sleep 2; $t += 2 }
             Start-Sleep 1; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
           }
           Get-ChildItem shot-*.png | ForEach-Object { Move-Item $_ ("shots/dark-" + $_.Name.Substring(5)) -Force }
           (Get-Content AdeeboMeter.settings) -replace "theme=dark","theme=light" | Set-Content AdeeboMeter.settings
-          foreach ($pg in @("care", "secview", "mynet", "changes")) {
+          foreach ($pg in @("sumpc", "sumsec", "sumnet", "overview")) {
             $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after 20" -PassThru
             $t = 0; while (-not (Test-Path ("shot-" + $pg.Replace(":","-") + ".png")) -and $t -lt 100) { Start-Sleep 2; $t += 2 }
             Start-Sleep 1; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
           }
           Get-ChildItem shot-*.png | ForEach-Object { Move-Item $_ ("shots/light-" + $_.Name.Substring(5)) -Force }
-          Add-Content AdeeboMeter.settings "numbers=1"
-          foreach ($pg in @("secview", "mynet")) {
-            $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after 20" -PassThru
-            $t = 0; while (-not (Test-Path "shot-$pg.png") -and $t -lt 100) { Start-Sleep 2; $t += 2 }
-            Start-Sleep 1; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
-          }
-          Get-ChildItem shot-*.png | ForEach-Object { Move-Item $_ ("shots/numbers-" + $_.Name.Substring(5)) -Force }
           Get-Content data/*.log -Tail 40 -ErrorAction SilentlyContinue | Select-String "shot|view|apps|storage" | Add-Content shots/notes.txt
           Move-Item shot-*.png shots/ -Force -ErrorAction SilentlyContinue
           Get-ChildItem shots
