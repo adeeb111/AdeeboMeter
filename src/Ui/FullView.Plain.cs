@@ -117,7 +117,7 @@ namespace AdeeboMeter
         }
         // Home: one line per section, each the sentence its Summary opens with
         internal static readonly string[][] SumOnHome = { new[] { "sumnet", "world", "check" }, new[] { "sumpc", "cpu", "pc" }, new[] { "sumapps", "app", "myapps" }, new[] { "sumsec", "shield", "sec" }, new[] { "sumtime", "time", "time" } };
-        List<SayRow> HomeSums() { return SumOnHome.Where(z => !Cfg.Off(z[2])).Select(z => { var h = HeadOf(z[0]); string pg = z[0]; return new SayRow { Icon = z[1], Lv = h.Lv, Head = h.Head, Line = h.Line == "" ? L.T(NavName(z[2])) : L.T(NavName(z[2])) + "  \u00b7  " + h.Line, Go = delegate { GoTab(pg); } }; }).ToList(); }
+        List<SayRow> HomeSums() { bool mj = MajorSay() != null; return SumOnHome.Where(z => !Cfg.Off(z[2])).OrderBy(z => mj && z[0] == "sumtime" ? 0 : 1).Select(z => { var h = HeadOf(z[0]); string pg = z[0]; return new SayRow { Icon = z[1], Lv = h.Lv, Head = h.Head, Line = h.Line == "" ? L.T(NavName(z[2])) : L.T(NavName(z[2])) + "  \u00b7  " + h.Line, Go = delegate { GoTab(pg); } }; }).ToList(); }
         string htSum = "";
         float PaintHomeSums(Graphics g, float x, float y, float w)
         {
@@ -328,8 +328,20 @@ namespace AdeeboMeter
         // ---------- History
         List<Notes.N> sumDay; string sumDayKey = "";
         List<Notes.N> SumNotes() { string k = Notes.Version + "|" + DateTime.Today.Ticks; if (sumDay == null || k != sumDayKey) { sumDay = Notes.Recent().Where(n => n.T >= DateTime.Today.AddDays(-1) && n.Held == "").OrderByDescending(n => n.T).ToList(); sumDayKey = k; } return sumDay; }
+        // 20 Dec: something major that hasn't been seen. 25 Dec (Adeeb: "that major alarm is in wrong place in home" - a red box over the answer,
+        // while the History line said "nothing serious"): it is History's own sentence until What's happened is opened, and Home puts that line first
+        SayRow MajorSay()
+        {
+            string major = Cfg.Alerts ? Ledger.Pending : ""; if (string.IsNullOrEmpty(major)) return null; var at = Ledger.PendingAt; var s = snap;
+            DateTime mend; int mst = MajorState(M.Events.Recent(300), at, s.Level, out mend); if (mst == 1 && !SameFinding(major, s.Headline)) mst = 0;   /* R119: busy with something else now - never "still going" */
+            if (majorAt != at) { majorAt = at; majorEnded = DateTime.MinValue; } if (mst == 2) majorEnded = mend; else if (majorEnded != DateTime.MinValue) { mst = 2; mend = majorEnded; }
+            Func<DateTime, string> clock = t => t.ToString(Draw.Loc(t.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture);
+            int cut = major.IndexOf(" - ", StringComparison.Ordinal); string head = cut > 0 ? major.Substring(0, cut) : major, rest = cut > 0 ? major.Substring(cut + 3) : "";   /* QA-005: when, and whether it's over, before what to do */
+            return new SayRow { Lv = mst == 2 ? 1 : 2, Head = head, Line = clock(at) + (mst == 2 ? "  \u00b7  " + string.Format(L.T("ended {0}"), clock(mend)) : mst == 1 ? "  \u00b7  " + L.T("still going") : "") + (rest != "" ? "  \u00b7  " + rest : ""), Btn = L.T("See what happened"), Go = delegate { GoTab("changes"); } };
+        }
         SayRow HeadTime()
         {
+            var mj = MajorSay(); if (mj != null) return mj;
             var day = SumNotes().Where(n => n.T >= DateTime.Today).ToList(); int bad = day.Count(n => n.Lv == 2), look = day.Count(n => n.Lv == 1); var top = day.FirstOrDefault(n => n.Lv == (bad > 0 ? 2 : 1));
             return new SayRow { Lv = bad > 0 ? 2 : look > 0 ? 1 : 0, Head = bad > 0 ? Count1(bad, "One problem today.", "{0} problems today.") : look > 0 ? Count1(look, "Nothing serious today. One thing is worth a look.", "Nothing serious today. {0} things are worth a look.") : L.T("A quiet day."),
                 Line = top != null ? EventShown(top.Title) : L.T("No problems seen so far today."), Btn = top != null ? L.T("See what happened") : "", Go = delegate { GoTab("changes"); } };

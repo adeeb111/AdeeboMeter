@@ -423,27 +423,6 @@ namespace AdeeboMeter
                     ActNamed(overviewCanvas, nr, delegate { SetLayout("classic"); }, nt);
                     y += cr.Height + 14 * S;
                 }
-                // 20 Dec: something major that hasn't been seen - one quiet line, a click opens History (nothing ever pops up)
-                string major = Cfg.Alerts ? Ledger.Pending : "";
-                if (major != "")
-                {
-                    string lead = L.T("Major"), when = Ledger.PendingAt.Date == DateTime.Today ? Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Ledger.PendingAt.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture);
-                    string go = L.T("Open History"); var gs = g.MeasureString(go, Draw.fBtn);
-                    float lw = w - 48 * S - gs.Width - 30 * S; DateTime mend; int mst = MajorState(M.Events.Recent(300), Ledger.PendingAt, s.Level, out mend);
-                    if (mst == 1 && !SameFinding(major, s.Headline)) mst = 0;   /* R119: the PC is still busy, but with something else now - the line keeps its time and what it was then, never "still going" beside another app in the headline */
-                    if (majorAt != Ledger.PendingAt) { majorAt = Ledger.PendingAt; majorEnded = DateTime.MinValue; }
-                    if (mst == 2) majorEnded = mend; else if (majorEnded != DateTime.MinValue) { mst = 2; mend = majorEnded; }
-                    string state = mst == 2 ? " · " + string.Format(L.T("ended {0}"), mend.ToString(AdeeboMeter.Draw.Loc(mend.Date == Ledger.PendingAt.Date ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture)) : mst == 1 ? " · " + L.T("still going") : "";
-                    string words = lead + " · " + when + state + ": " + major;   /* QA-005: when it happened and whether it's over, before what it said then */
-                    float lh = Math.Min(g.MeasureString(words, Draw.fBody, (int)lw).Height, (float)Math.Ceiling(Draw.fBody.GetHeight(g) * 4) + 2), mh = Math.Max(44 * S, lh + 18 * S);   /* 22 Dec: four whole lines at most - 44 cut the third in half in a small window */
-                    var mr = new RectangleF(x, y, w, mh); Theme.Fill(g, mr, 12 * S, Theme.Soft); Theme.Stroke(g, mr, 12 * S, mst == 2 ? Theme.Line : Theme.Lv(2), 1);
-                    Draw.LvDot(g, mst == 2 ? 3 : 2, mr.X + 16 * S, mr.Y + (mh - 12 * S) / 2, 12 * S, 12 * S);
-                    using (var mb = new SolidBrush(Theme.Ink)) using (var mf = Reads(words)) { mf.Trimming = StringTrimming.EllipsisWord; g.DrawString(words, Draw.fBody, mb, new RectangleF(mr.X + 38 * S, mr.Y + (mh - lh) / 2, lw, lh + 2), mf); }
-                    var gr = new RectangleF(mr.Right - gs.Width - 30 * S, mr.Y + (mh - 30 * S) / 2, gs.Width + 18 * S, 30 * S);
-                    Theme.Fill(g, gr, 10 * S, Theme.Soft); Theme.Stroke(g, gr, 10 * S, Theme.Line, 1); using (var gb = new SolidBrush(Theme.Sub)) g.DrawString(go, Draw.fBtn, gb, gr.X + 9 * S, gr.Y + (30 * S - gs.Height) / 2);
-                    Act(overviewCanvas, gr, delegate { tab = "changes"; ShowTab(); SyncNav(); }, go);
-                    y += mh + 12 * S;
-                }
                 // the verdict, and right under it the four numbers (Adeeb, 22 Nov: the path strip and a separate "Right now" row said the
                 // same thing twice - one card now: the headline, the weather sentence, the four live tiles, the connection line)
                 double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.NamesMs(6);
@@ -457,7 +436,7 @@ namespace AdeeboMeter
                     float gaugeW = w > 860 * S ? 214 * S : w > 720 * S ? 170 * S : 0, ix = x + 24 * S + gaugeW, iw = w - 48 * S - gaugeW;
                     bool hid = ProblemHidden(s); bool problem = (s.Level == 1 || s.Level == 2) && !hid;
                     double hv; string hk = hid ? ProblemKind(s, out hv) : null, kn = hid ? KindName(hk) : "";
-                    string head = !hid ? HomeHead(s.Headline, s.Level, pcSay.Lv, homeDisk != "") : string.Format(L.T("{0} hidden. No other problem seen."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
+                    string head = !hid ? HomeHead(s.Headline, s.Level, pcSay.Lv, homeDisk != "" || MajorSay() != null) : string.Format(L.T("{0} hidden. No other problem seen."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
                     float aw = PaintVerdictActs(g, x + w - 22 * S, y + 20 * S, true);
                     float hw0 = Math.Max(120 * S, iw - aw - 16 * S);
                     var hfn = Draw.Measure(head, Draw.fHero, 0).Width <= hw0 ? Draw.fHero : Draw.fBig; float hh = Draw.Measure(head, hfn, (int)hw0).Height;

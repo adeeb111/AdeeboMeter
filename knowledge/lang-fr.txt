@@ -8043,7 +8043,6 @@ Patterns	Récurrences
 Nothing here in the last 7 days.	Rien ici ces 7 derniers jours.
 Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	Rien ne s'affiche par-dessus. Un événement majeur met une petite marque sur l'icône de la barre des tâches et une ligne sur l'Accueil jusqu'à ce que vous ouvriez l'Historique. Seuls les rappels du courtier et du coup d'envoi s'affichent comme notification Windows.
 Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	Désactivé : rien n'est affiché - ni marque, ni ligne, ni rappel. Tout est quand même enregistré dans l'Historique.
-Open History	Ouvrir l'Historique
 Internet down over 2 minutes	Internet coupé plus de 2 minutes
 The same problem 3 times in 7 days	Le même problème 3 fois en 7 jours
 Disk full within 7 days	Disque plein d'ici 7 jours
