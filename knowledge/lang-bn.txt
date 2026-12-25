@@ -5310,7 +5310,6 @@ Off - nothing is asked until you turn scores on.	বন্ধ - স্কোর 
 Off - your IT team turned the phone link off.	বন্ধ - আপনার আইটি টিম ফোন লিংক বন্ধ করেছে।
 Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	শুধু যখন মার্কেটস খোলা (বা সন্ধ্যার সারাংশ চালু, বা কোণের উইজেট কোনো মুদ্রা দেখায়) এবং নতুন সংখ্যা আসার কথা: আপনার তালিকার প্রতিটি মুদ্রার জন্য একটি অনুরোধ (প্রথমবার 2017 থেকে ইতিহাস) এবং প্রায় সাপ্তাহিক পণ্যসূচক, নীতি সুদহার ও মূল্যস্ফীতি, bankofcanada.ca থেকে। কোনো অ্যাকাউন্ট নেই, আপনার সম্পর্কে কিছু পাঠানো হয় না।
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	শুধু যখন আপনি 'QR কোড দেখান' চাপেন, বা মনে রাখা কোনো ফোন যুক্ত হয়: AdeeboMeter-এর রিলে (adeebometer-remote.orkoadeeb.workers.dev) দিয়ে একটি সিল করা সংযোগ। রিলে বার্তা পৌঁছে দেয়, পড়তে পারে না।
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	শুধু যখন 'আমার স্ট্রিম পরীক্ষা করুন' চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং তার ভিডিওর সর্বোচ্চ 30 সেকেন্ড, সেই লিংকের নিজের সার্ভার থেকে।
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	শুধু চালালে: আপনার বেছে নেওয়া গন্তব্যে বেছে নেওয়া মিনিট ধরে একটি MTR; পথের প্রতিটি রাউটারের জন্য একটি রিভার্স নাম খোঁজ (আপনার নিজের DNS সার্ভারে); 192.168.100.1-এর কেবল মডেম থেকে সর্বোচ্চ 4টি পেজ পড়া (সিগন্যাল পেজ); আপনার পাবলিক IP (www.cloudflare.com/cdn-cgi/trace-এ একটি অনুরোধ) শুধু আপনি হ্যাঁ লিখলে। লেখা হোস্টের পাশে তুলনার জন্য 1.1.1.1-ও ট্রেস করা হয়।
 Phone link	ফোন লিংক
 Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	সংরক্ষণ করলে স্কোর চালু হয়: AdeeboMeter তখন NHL, ESPN ও BBC Sport-এর কাছে দিনের খেলাগুলো জানতে চায় - প্রায় প্রতি 30 মিনিটে, আর আপনার অনুসরণ করা খেলা চলাকালীন বা শুরুর আগে প্রতি 1 থেকে 5 মিনিটে। আপনার সম্পর্কে কিছুই পাঠানো হয় না।
@@ -7844,7 +7843,6 @@ Moved the router? Walk again and compare.	রাউটার সরিয়ে�
 New walk	নতুন হাঁটা
 No app on record	কোনো অ্যাপের রেকর্ড নেই
 Off: pages show their last answers, with their age, until you press Check again.	বন্ধ: আপনি “আবার পরীক্ষা করুন” না চাপা পর্যন্ত পাতাগুলো শেষ উত্তর ও তার বয়স দেখায়।
-On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	চালু: আমার PC, আমার ইন্টারনেট, আমার অ্যাপ ও আমার নিরাপত্তা আপনি খোলার আগেই নীরবে পরীক্ষা করা হয়। এটি এই PC পড়ে, ইন্টারনেট চলছে কি না দেখতে কয়েকটি ছোট ping পাঠায়, আর আপনি গেম খেললে বা ব্যাটারিতে থাকলে অপেক্ষা করে।
 Only your own router is asked. Kept on this PC.	শুধু আপনার নিজের রাউটারকে জিজ্ঞাসা করা হয়। এই পিসিতেই থাকে।
 Reading the battery's own meter...	ব্যাটারির নিজস্ব মিটার পড়া হচ্ছে...
 Reading this PC's parts...	এই পিসির যন্ত্রাংশ পড়া হচ্ছে...
@@ -9490,3 +9488,38 @@ Rates and prices	সুদের হার ও দাম
 Lessons	পাঠ
 Extras	বাড়তি
 Streaming & sports	স্ট্রিমিং ও খেলা
+Pick your broker.	আপনার ব্রোকার বেছে নিন।
+A speed test tells the best picture.	গতি পরীক্ষা বলে দেয় সবচেয়ে ভালো ছবি কোনটি।
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	শুধু যখন আপনি আমার স্ট্রিম পরীক্ষা চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং সেই লিংকের সার্ভার থেকে সর্বোচ্চ ৩০ সেকেন্ডের ভিডিও। দিনে একবার, স্ট্রিমিং ও খেলা দেখানো থাকলে: আপনার সর্বশেষ সংরক্ষিত লিংকের সার্ভারে পাঁচটি খালি সংযোগ, সেটি সাড়া দেয় কিনা দেখতে।
+{0}% slow	{0}% ধীর
+It is checked by itself once a day.	দিনে একবার নিজে থেকেই পরীক্ষা হয়।
+Your internet is ready for 4K.	আপনার ইন্টারনেট 4K-র জন্য প্রস্তুত।
+Your internet is ready for HD.	আপনার ইন্টারনেট HD-র জন্য প্রস্তুত।
+Your internet is slow for video.	ভিডিওর জন্য আপনার ইন্টারনেট ধীর।
+Your streaming hasn't been checked yet.	আপনার স্ট্রিমিং এখনও পরীক্ষা হয়নি।
+Test	পরীক্ষা
+On: My PC, My Internet, My Apps, My Security and the line for your streams and your broker are checked quietly before you open them. It reads this PC, sends a few small pings, and waits while you play or run on battery.	চালু: আমার পিসি, আমার ইন্টারনেট, আমার অ্যাপ, আমার নিরাপত্তা এবং আপনার স্ট্রিম ও ব্রোকারের লাইন আপনি খোলার আগেই নীরবে পরীক্ষা হয়। এটি এই পিসি পড়ে, কয়েকটি ছোট পিং পাঠায়, এবং আপনি খেললে বা ব্যাটারিতে চললে অপেক্ষা করে।
+Your evenings are good for streaming.	আপনার সন্ধ্যাগুলো স্ট্রিমিংয়ের জন্য ভালো।
+Streams may stop in the evening.	সন্ধ্যায় স্ট্রিম থেমে যেতে পারে।
+Ten timed connections (no data, no sign-in) to 	দশটি সময়-মাপা সংযোগ (কোনো ডেটা বা সাইন-ইন নেই): 
+Your stream's server answers quickly.	আপনার স্ট্রিমের সার্ভার দ্রুত সাড়া দেয়।
+Your stream's server answers slowly.	আপনার স্ট্রিমের সার্ভার ধীরে সাড়া দেয়।
+Your stream's server doesn't answer.	আপনার স্ট্রিমের সার্ভার সাড়া দেয় না।
+6 to 11 pm, the last week.	সন্ধ্যা ৬টা থেকে রাত ১১টা, গত সপ্তাহ।
+Mostly smooth	বেশিরভাগ মসৃণ
+Smooth	মসৃণ
+Often slow	প্রায়ই ধীর
+Poor	খারাপ
+No answer	সাড়া নেই
+Evenings	সন্ধ্যা
+Your line hasn't been checked yet.	আপনার লাইন এখনও পরীক্ষা হয়নি।
+What your internet carried this week.	এই সপ্তাহে আপনার ইন্টারনেট যা বহন করেছে।
+The line to your broker is poor.	আপনার ব্রোকারের লাইন খারাপ।
+Your line, once a day	আপনার লাইন, দিনে একবার
+Its line is then checked by itself once a day.	এরপর তার লাইন দিনে একবার নিজে থেকেই পরীক্ষা হয়।
+Your evenings are often slow, so a film may stop.	আপনার সন্ধ্যা প্রায়ই ধীর, তাই সিনেমা থেমে যেতে পারে।
+Your evenings run smoothly.	আপনার সন্ধ্যা মসৃণ চলে।
+Your broker answers quickly.	আপনার ব্রোকার দ্রুত সাড়া দেয়।
+Your broker answers a bit slowly.	আপনার ব্রোকার একটু ধীরে সাড়া দেয়।
+Your broker didn't answer.	আপনার ব্রোকার সাড়া দেয়নি।
+Check a stream	একটি স্ট্রিম পরীক্ষা করুন

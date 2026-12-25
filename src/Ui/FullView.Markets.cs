@@ -98,11 +98,11 @@ namespace AdeeboMeter
                 var c = PickCurrency(L.T("Your currency"), null); if (c == null) return;
                 var em = Menus.Make();
                 foreach (var e in MarketData.Exchanges) { string n = e.Name; em.Items.Add(L.T(n) + "  ·  " + e.Ccy, null, delegate { MyMarket.Set("custom", c, n); MarketData.QuoteKeyChanged(); mkFx = MarketData.MyFx().First(); tradeCanvas.Invalidate(); }); }
-                em.Closed += delegate { try { if (!IsDisposed) BeginInvoke((Action)em.Dispose); else em.Dispose(); } catch (InvalidOperationException) { em.Dispose(); } };
+                Menus.LetGo(em);
                 em.Show(tradeCanvas, new Point((int)at.X, (int)(at.Bottom + tradeCanvas.AutoScrollPosition.Y)));
             };
             m.Items.Add(cu);
-            m.Closed += delegate { try { if (!IsDisposed) BeginInvoke((Action)m.Dispose); else m.Dispose(); } catch (InvalidOperationException) { m.Dispose(); } };
+            Menus.LetGo(m);
             m.Show(tradeCanvas, new Point((int)at.X, (int)(at.Bottom + tradeCanvas.AutoScrollPosition.Y)));
         }
 
@@ -253,7 +253,7 @@ namespace AdeeboMeter
         void PickFrom(RectangleF at, IEnumerable<string> codes, Action<string> pick)
         {
             var m = Menus.Make(); foreach (var c in codes) { string cc = c; m.Items.Add(cc + "  " + L.T(MarketData.FxName(cc)), null, delegate { pick(cc); tradeCanvas.Invalidate(); }); }
-            m.Closed += delegate { try { if (!IsDisposed) BeginInvoke((Action)m.Dispose); else m.Dispose(); } catch (InvalidOperationException) { m.Dispose(); } };   /* review 1.1.6 U1 #11 */ m.Show(tradeCanvas, new Point((int)at.X, (int)(at.Bottom + tradeCanvas.AutoScrollPosition.Y)));
+            Menus.LetGo(m);   /* review 1.1.6 U1 #11 */ m.Show(tradeCanvas, new Point((int)at.X, (int)(at.Bottom + tradeCanvas.AutoScrollPosition.Y)));
         }
         double? AskNumber(string title, double now)
         {
@@ -791,12 +791,12 @@ namespace AdeeboMeter
         // ---------- Line Check: the verdict and the tips, then the broker watch itself
         float MkLine(Graphics g, float x, float y, float w)
         {
-            var lr = LineNow(); float lw = Math.Max(300 * S, w * 0.34f);
+            var lr = LineNow(); var kd = lr.Score < 0 && !LineCheck.Checking ? LineKept() : null; float lw = Math.Max(300 * S, w * 0.34f);
             var tips = lr.Tips; float th = 70 * S + Math.Max(1, tips.Count) * 64 * S;
             float h = Math.Max(330 * S, th); var vr = new RectangleF(x, y, lw, h); Paper.Desk(g, vr);
             var ring = new RectangleF(x + (lw - 160 * S) / 2, y + 22 * S, 160 * S, 160 * S); Paper.Ring(g, ring, LineCheck.Checking ? -1 : lr.Score);
-            string v = LineCheck.Checking ? L.T("Checking your line...") : L.T(lr.Verdict); var vs = g.MeasureString(v, Paper.Head2); MkText(g, v, Paper.Head2, Paper.Head, x + (lw - vs.Width) / 2, ring.Bottom + 12 * S);
-            using (var ib = new SolidBrush(Paper.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString(L.T(lr.Line), Paper.Body, ib, new RectangleF(x + 16 * S, ring.Bottom + 46 * S, lw - 32 * S, 50 * S), cf);
+            string v = LineCheck.Checking ? L.T("Checking your line...") : kd != null ? LineSay(kd) : L.T(lr.Verdict); var vs = g.MeasureString(v, Paper.Head2); MkText(g, v, Paper.Head2, Paper.Head, x + (lw - vs.Width) / 2, ring.Bottom + 12 * S);
+            using (var ib = new SolidBrush(Paper.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString(kd != null ? LineWhen(kd) : L.T(lr.Line), Paper.Body, ib, new RectangleF(x + 16 * S, ring.Bottom + 46 * S, lw - 32 * S, 50 * S), cf);
             if (Cfg.TradeHost != "")
             {
                 string bt = L.T("Check my line now (20 s)"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(x + (lw - bs.Width - 36 * S) / 2, vr.Bottom - 58 * S, bs.Width + 36 * S, 42 * S);

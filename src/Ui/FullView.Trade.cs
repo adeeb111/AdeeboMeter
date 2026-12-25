@@ -213,7 +213,7 @@ namespace AdeeboMeter
             Action go = () => { string h = Cfg.CleanHost(box.Text); if (h == "") return; Cfg.TradeHost = h; Cfg.TradeLive = true; Cfg.Save(); tradeCanvas.Invalidate(); };
             var ok = new ToolStripMenuItem(L.T("Watch it")); ok.Click += delegate { go(); }; menu.Items.Add(ok);
             box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { go(); menu.Close(); } };
-            menu.Closed += delegate { try { if (!IsDisposed) BeginInvoke((Action)menu.Dispose); else menu.Dispose(); } catch (InvalidOperationException) { menu.Dispose(); } };
+            Menus.LetGo(menu);
             menu.Show(tradeCanvas, at); box.Focus();
         }
 

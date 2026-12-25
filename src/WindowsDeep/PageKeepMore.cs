@@ -17,8 +17,39 @@ namespace AdeeboMeter
     static partial class PageKeep
     {
         // what is worked out from History or shows what was used: "Delete all saved history now" takes these too
-        internal static readonly string[] FromHistory = { "doctor", "compare", "secday", "passport", "appuse", "mynet", "bytes", "gpu", "dest" };
+        internal static readonly string[] FromHistory = { "doctor", "compare", "secday", "passport", "appuse", "mynet", "bytes", "gpu", "dest", "stream" };
         internal static void ForgetHistory() { ToolMemory.Forget(FromHistory.Select(z => Prefix + z)); }
+
+        // ================================================================== Streaming: what your internet carried this week, how its evenings
+        // went (both from History - no traffic of its own), and whether the server of your newest saved link answers. No video is downloaded
+        internal sealed class StreamDay { public double Best = -1, Ms = -1; public int EvMin, EvBad, Tried, Lost; public string Host = ""; }
+        internal static StreamDay ReadStream(Toolkit.Run run)
+        {
+            var d = new StreamDay();
+            for (int i = 0; i < 7 && !run.Stop; i++) StreamAdd(d, History.Load(DateTime.Today.AddDays(-i)).M);
+            var l = StreamCheck.Links().FirstOrDefault(); Uri u;
+            if (l != null && !Policy.NoOnline && !run.Stop && Uri.TryCreate(l[1], UriKind.Absolute, out u)) { var k = Sectors.Knock(u.Host, u.Port, 5, run); if (!run.Stop) { d.Host = u.Host; d.Tried = k.Ms.Count + k.Lost; d.Lost = k.Lost; d.Ms = k.Ms.Count == 0 ? -1 : k.Avg; } }
+            return run.Stop ? null : d;
+        }
+        // one day's minutes (History's columns: 0 the second of the day, 4 down, 6 the internet's delay, 11 lost %). An evening is 18:00 to 23:00
+        internal static void StreamAdd(StreamDay d, List<double[]> minutes)
+        {
+            foreach (var r in minutes)
+            {
+                if (r[4] > d.Best) d.Best = r[4]; if (r[0] < 18 * 3600 || r[0] >= 23 * 3600 || double.IsNaN(r[6]) && double.IsNaN(r[11])) continue;
+                d.EvMin++; if (r[6] > 150 || r[11] >= 2) d.EvBad++;
+            }
+        }
+
+        // ================================================================== Markets: the line to your broker, ten knocks (connect, then close)
+        internal sealed class LineDay { public string Host = ""; public double Ms = -1; public int Tried, Lost, Refused; }
+        internal static LineDay ReadLine(Func<bool> stop)
+        {
+            string host = Cfg.TradeHost; if (host == "" || Policy.NoOnline) return null; var l = LineCheck.Look(host, 10, stop); if (stop()) return null; return Of(host, l);
+        }
+        internal static LineDay Of(string host, List<WatchKit.Sample> l) { double ms = Ring.Middle(l.Where(s => !double.IsNaN(s.Far)).Select(s => s.Far).ToArray()); return new LineDay { Host = host, Ms = double.IsNaN(ms) ? -1 : ms, Tried = l.Count(s => !s.NoProbe || s.Refused), Lost = l.Count(s => s.FarLost && !s.NoProbe && !s.Refused), Refused = l.Count(s => s.Refused) }; }
+        // 0 good, 1 slow, 2 bad, 3 couldn't be asked - LineCheck.Decide's own lines, without a word about "now"
+        internal static int LineLv(LineDay d) { return d == null || d.Tried == 0 ? 3 : d.Ms < 0 ? 2 : d.Ms > 320 || d.Lost * 100 / d.Tried >= 6 && d.Lost > 1 ? 2 : d.Ms > 120 || d.Lost > 0 ? 1 : 0; }
 
         // ================================================================== Network Doctor
         internal sealed class Doc { public Doctor.Result R; public int Suspect = -1; }

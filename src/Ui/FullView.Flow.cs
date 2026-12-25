@@ -474,7 +474,7 @@ namespace AdeeboMeter
                 foreach (var f in Directory.GetFiles(d, "*.sh").OrderBy(z => z, StringComparer.OrdinalIgnoreCase).Take(60)) { string ff = f; m.Items.Add("/data/" + dir + "/" + Path.GetFileName(f), null, delegate { FlowImport(ff); }); }
             }
             foreach (var r in ShReadyScripts) { string nm = r[0], body = r[2]; m.Items.Add(L.T("Ready-made script:") + " " + nm, null, delegate { FlowNew(); flowName = Flows.SafeName(Path.GetFileNameWithoutExtension(nm)); Flows.Meta mm; flow = FlowParse(Flows.Split(body, out mm)); flowDirty = true; FlowViewSet("build"); }); }
-            m.Closed += delegate { try { BeginInvoke((Action)m.Dispose); } catch (InvalidOperationException) { m.Dispose(); } };   /* 20 Dec: each menu let go */
+            Menus.LetGo(m);   /* 20 Dec: each menu let go */
             m.Show(flowBar, flowBar.PointToClient(Cursor.Position));
         }
         void FlowImport(string f)
@@ -562,7 +562,7 @@ namespace AdeeboMeter
             m.Items.Add(L.T("Its results"), null, delegate { flowKeptFilter = f.Name; FlowViewSet("out"); });
             m.Items.Add(L.T("Duplicate"), null, delegate { Flows.Meta mm; string why; string body = Flows.Read(f.Name, out mm, out why); if (body == null) return; string n = Flows.FreeName(f.Name + "-copy", "");   /* BUG-02: the old loop could test the same cut-off name forever */ mm.On = false; try { Flows.Save(n, mm, body); } catch (IOException e) { FlowFlash(e.Message); } FlowInfosRead(true); flowList.Invalidate(); });
             var del = new ToolStripMenuItem(L.T("Delete…")); del.DropDownItems.Add(L.T("Yes, delete this flow (its results stay)"), null, delegate { try { File.Delete(f.File); Flows.ForgetState(f.Name); } catch (IOException e) { FlowFlash(e.Message); } catch (UnauthorizedAccessException) { } FlowInfosRead(true); flowList.Invalidate(); }); m.Items.Add(del);
-            m.Closed += delegate { try { BeginInvoke((Action)m.Dispose); } catch (InvalidOperationException) { m.Dispose(); } };
+            Menus.LetGo(m);
             m.Show(flowList, flowList.PointToClient(Cursor.Position));
         }
 
@@ -874,7 +874,7 @@ namespace AdeeboMeter
                                     {
                                         var others = Flows.List().Where(z => z.Name != flowName).ToList(); if (others.Count == 0) { FlowFlash(L.T("No other flow yet.")); break; }
                                         var mm = Menus.Make(); foreach (var o in others.Take(40)) { string n = o.Name; mm.Items.Add(n, null, delegate { add(new FBlock { Kind = "cmd", Text = "./" + n + ".sh" }); }); }
-                                        mm.Closed += delegate { try { BeginInvoke((Action)mm.Dispose); } catch (InvalidOperationException) { mm.Dispose(); } }; mm.Show(list, list.PointToClient(Cursor.Position)); break;
+                                        Menus.LetGo(mm); mm.Show(list, list.PointToClient(Cursor.Position)); break;
                                     }
                             }
                         }, t);
@@ -1217,7 +1217,7 @@ namespace AdeeboMeter
         {
             var m = Menus.Make(); m.Items.Add(L.T("All flows"), null, delegate { flowKeptFilter = ""; flowRuns.Invalidate(); flowBar.Invalidate(); });
             foreach (var n in (flowKept ?? new List<Flows.Kept>()).Select(z => z.Flow).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(z => z).Take(40)) { string nn = n; m.Items.Add(nn, null, delegate { flowKeptFilter = nn; flowRuns.Invalidate(); flowBar.Invalidate(); }); }
-            m.Closed += delegate { try { BeginInvoke((Action)m.Dispose); } catch (InvalidOperationException) { m.Dispose(); } };
+            Menus.LetGo(m);
             m.Show(flowBar, flowBar.PointToClient(Cursor.Position));
         }
         void PaintFlowRuns(Graphics g)

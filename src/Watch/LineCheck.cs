@@ -23,24 +23,27 @@ namespace AdeeboMeter
             new System.Threading.Thread(() =>
             {
                 var l = new List<WatchKit.Sample>();
-                try
-                {
-                    string hn; int port; if (!Lab.Split(host, 443, out hn, out port)) { hn = host; port = 443; }
-                    System.Net.IPAddress ip;
-                    if (!System.Net.IPAddress.TryParse(hn, out ip))
-                        try { var a = Resolve.Addresses(hn); ip = a.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ?? a.FirstOrDefault(); }
-                        catch (Exception e) { if (!(e is System.Net.Sockets.SocketException || e is ArgumentException)) throw; ip = null; }
-                    var end = DateTime.UtcNow.AddSeconds(20);   /* R2-147: a 20-second look, even against a host that drops knocks slowly */
-                    for (int i = 0; i < 20 && ip != null && DateTime.UtcNow < end; i++)
-                    {
-                        var t0 = DateTime.UtcNow; var s = new WatchKit.Sample { T = DateTime.Now, Far = GamePing.TcpMs(ip, port, (int)Math.Max(300, Math.Min(1500, (end - DateTime.UtcNow).TotalMilliseconds))) }; s.FarLost = double.IsNaN(s.Far); s.Refused = s.FarLost && GamePing.LastRefused; l.Add(s);
-                        int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) System.Threading.Thread.Sleep(wait);
-                    }
-                    if (ip == null) l.Add(new WatchKit.Sample { T = DateTime.Now, NoProbe = true, FarLost = true });
-                }
-                finally { lock (Trading.k) { Manual = l; ManualAt = DateTime.Now; Trading.Ver++; } Checking = false; MarketData.Done(done); }
+                try { l = Look(host, 20, () => false); }
+                finally { if (l.Count > 0) PageKeep.Keep("line", PageKeep.Of(host, l)); lock (Trading.k) { Manual = l; ManualAt = DateTime.Now; Trading.Ver++; } Checking = false; MarketData.Done(done); }
             }) { IsBackground = true, Name = "linecheck" }.Start();
             return true;
+        }
+        internal static List<WatchKit.Sample> Look(string host, int n, Func<bool> stop)
+        {
+            var l = new List<WatchKit.Sample>();
+            string hn; int port; if (!Lab.Split(host, 443, out hn, out port)) { hn = host; port = 443; }
+            System.Net.IPAddress ip;
+            if (!System.Net.IPAddress.TryParse(hn, out ip))
+                try { var a = Resolve.Addresses(hn); ip = a.FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ?? a.FirstOrDefault(); }
+                catch (Exception e) { if (!(e is System.Net.Sockets.SocketException || e is ArgumentException)) throw; ip = null; }
+            var end = DateTime.UtcNow.AddSeconds(n);   /* R2-147: a 20-second look, even against a host that drops knocks slowly */
+            for (int i = 0; i < n && !stop() && ip != null && DateTime.UtcNow < end; i++)
+            {
+                var t0 = DateTime.UtcNow; var s = new WatchKit.Sample { T = DateTime.Now, Far = GamePing.TcpMs(ip, port, (int)Math.Max(300, Math.Min(1500, (end - DateTime.UtcNow).TotalMilliseconds))) }; s.FarLost = double.IsNaN(s.Far); s.Refused = s.FarLost && GamePing.LastRefused; l.Add(s);
+                int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) System.Threading.Thread.Sleep(wait);
+            }
+            if (ip == null) l.Add(new WatchKit.Sample { T = DateTime.Now, NoProbe = true, FarLost = true });
+            return l;
         }
         public static Result Now(Monitor m)
         {

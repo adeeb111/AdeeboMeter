@@ -96,12 +96,26 @@ namespace AdeeboMeter
             float gap = 5 * S, sw = (w - (steps.Count - 1) * gap) / steps.Count; for (int i = 0; i < steps.Count; i++) Theme.Fill(g, new RectangleF(x + i * (sw + gap), y, sw, 5 * S), 2.5f * S, i == st ? Theme.Blue : i < st ? Kit.Mix(Theme.Page, Theme.Blue, 0.5f) : Theme.Track); y += 30 * S;
             string head = at == "idea" ? L.T(t["title"]) : L.T(at == "pic" ? "See it happen" : at == "money" ? "In a picture" : at == "more" ? "How it works" : at == "breaks" ? "If it goes wrong" : "Do you remember?");
             y = LessonText(g, head, at == "idea" ? Draw.fHero : Draw.fBig, Theme.Ink, x, y, w) + 12 * S;
-            if (at == "idea") { if (t["tag"] != "") y = LessonText(g, L.T(t["tag"]), Draw.fTitle, Theme.BlueText, x, y, w) + 12 * S; if (t["line"] != "" && !SaysSame(t["tag"], t["line"])) y = LessonText(g, L.T(t["line"]), Draw.fHead, Theme.Sub, x, y, w) + 14 * S; }
+            if (at == "idea") { y = LessonCover(g, t, x, y + 4 * S, w) + 20 * S; if (t["tag"] != "") y = LessonText(g, L.T(t["tag"]), Draw.fTitle, Theme.BlueText, x, y, w) + 12 * S; if (t["line"] != "" && !SaysSame(t["tag"], t["line"])) y = LessonText(g, L.T(t["line"]), Draw.fHead, Theme.Sub, x, y, w) + 14 * S; }
             else if (at == "pic") { float py = y, ph = LessonPicH(t, w); PaintLessonPic(g, t, x, py, w); LiveSpot(learnInfo, "lesson.pic", new RectangleF(x, py, w, ph), learnInfo.BackColor, gg => PaintLessonPic(gg, t, x, py, w)); y += ph + 18 * S; if (t["live"] != "") y = PaintLearnLive(g, t, x, y, w); }
             else if (at == "money") y = MoneyPic(g, t["pic"], x, y, w);
             else if (at == "check") y = PaintCheck(g, t, x, y, w);
             else y = LessonText(g, L.T(t[at]), Draw.fHead, Theme.Sub, x, y, w) + 14 * S;
             return y + 20 * S;
+        }
+        // the first page's picture: who the lesson is about, on the same blue plate Home answers on
+        float LessonCover(Graphics g, Knowledge.Rec t, float x, float y, float w)
+        {
+            var card = new RectangleF(x, y, w, 168 * S); Theme.Fill(g, card, 20 * S, OvPlate); if (Theme.HighContrast) Theme.Stroke(g, card, 20 * S, Theme.Line, 1);
+            var ms = LessonMsgs(t["ladder"]); var who = ms.SelectMany(m => new[] { m[0], m[1] }).Distinct().Take(4).ToList(); string icon; if (!LearnIcons.TryGetValue(t["kind"], out icon)) icon = "learn"; int n = Math.Max(1, who.Count); float cw = (w - 40 * S) / n, d = 72 * S, cy = who.Count > 0 ? card.Y + 66 * S : card.Y + card.Height / 2;
+            using (var ink = new SolidBrush(OvInk)) using (var dot = new Pen(OvSoftInk, 2 * S) { DashStyle = DashStyle.Dot }) using (var cf = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
+                for (int i = 0; i < n; i++)
+                {
+                    float cx = card.X + 20 * S + (L.IsRtl ? n - 1 - i : i) * cw + cw / 2; var r = new RectangleF(cx - d / 2, cy - d / 2, d, d); Theme.Fill(g, r, 20 * S, Kit.Mix(OvPlate, OvInk, 0.16f)); SayIcon(g, who.Count > 0 ? LessonIcon(who[i]) : icon, RectangleF.Inflate(r, -18 * S, -18 * S), OvInk);
+                    if (i < n - 1) { float s = L.IsRtl ? -1 : 1; g.DrawLine(dot, cx + s * (d / 2 + 10 * S), cy, cx + s * (cw - d / 2 - 10 * S), cy); }
+                    if (who.Count > 0) g.DrawString(L.T(who[i]), Draw.fBodyB, ink, new RectangleF(cx - cw / 2 + 3 * S, r.Bottom + 8 * S, cw - 6 * S, 40 * S), cf);
+                }
+            return card.Bottom;
         }
         static float LessonText(Graphics g, string s, Font f, Color c, float x, float y, float w) { float h = Draw.Measure(s, f, (int)w).Height; using (var b = new SolidBrush(c)) using (var sf = Reads(s)) g.DrawString(s, f, b, new RectangleF(x, y, w, h + 4), sf); return y + h; }
         // the picture: who talks to whom, one message at a time. The ones before stay, grey; the one on its way is blue

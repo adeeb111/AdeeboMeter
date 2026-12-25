@@ -5310,7 +5310,6 @@ Off - nothing is asked until you turn scores on.	Desactivado: no se pide nada ha
 Off - your IT team turned the phone link off.	Desactivado: tu equipo de TI desactivó el enlace con el teléfono.
 Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	Solo cuando Mercados está abierto (o el resumen de la noche está activado, o el widget de la esquina muestra una divisa) y deberían salir cifras nuevas: una petición por divisa de tu lista (su historial desde 2017 la primera vez) y, más o menos cada semana, el índice de materias primas, el tipo oficial y la inflación, desde bankofcanada.ca. Sin cuenta, no se envía nada sobre ti.
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	Solo cuando pulsas Mostrar el código QR, o se conecta un teléfono recordado: una conexión sellada a través del relé de AdeeboMeter (adeebometer-remote.orkoadeeb.workers.dev). El relé pasa los mensajes y no puede leerlos.
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	Solo cuando pulsas Probar mi stream: la lista de reproducción del enlace que diste y hasta 30 s de su vídeo, desde el propio servidor de ese enlace.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	Solo cuando lo ejecutas: un MTR a los destinos que elegiste durante los minutos que elegiste; una búsqueda inversa de nombre para cada router del camino (en tu propio servidor DNS); hasta 4 lecturas de página de un cablemódem en 192.168.100.1 (su página de señal); tu IP pública (una petición a www.cloudflare.com/cdn-cgi/trace) solo si escribes sí. A un host escrito también se le traza 1.1.1.1 al lado, para comparar.
 Phone link	Enlace con el teléfono
 Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	Guardar activa los marcadores: AdeeboMeter pide los partidos del día a la NHL, ESPN y BBC Sport - cada 30 minutos más o menos, y cada 1 a 5 minutos mientras se juega un partido que sigue o está por empezar. No se envía nada sobre usted.
@@ -7844,7 +7843,6 @@ Moved the router? Walk again and compare.	¿Moviste el router? Recorre de nuevo 
 New walk	Nuevo recorrido
 No app on record	Ninguna app registrada
 Off: pages show their last answers, with their age, until you press Check again.	Desactivado: las páginas muestran sus últimas respuestas, con su antigüedad, hasta que pulses Comprobar de nuevo.
-On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	Activado: Mi PC, Mi internet, Mis apps y Mi seguridad se revisan discretamente antes de que los abras. Lee este PC, envía unos pocos pings para ver si internet funciona, y espera mientras juegas o usas la batería.
 Only your own router is asked. Kept on this PC.	Solo se pregunta a tu propio router. Se guarda en este PC.
 Reading the battery's own meter...	Leyendo el medidor de la batería...
 Reading this PC's parts...	Leyendo los componentes de este PC...
@@ -9490,3 +9488,38 @@ Rates and prices	Tipos y precios
 Lessons	Lecciones
 Extras	Extras
 Streaming & sports	Streaming y deportes
+Pick your broker.	Elige tu bróker.
+A speed test tells the best picture.	Una prueba de velocidad dice la mejor imagen.
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	Solo cuando pulsas Probar mi stream: la lista del enlace que diste y hasta 30 s de su vídeo, desde el servidor de ese enlace. Una vez al día, mientras se muestre Streaming y deportes: cinco conexiones vacías al servidor de tu último enlace guardado, para ver si responde.
+{0}% slow	{0}% lento
+It is checked by itself once a day.	Se comprueba solo una vez al día.
+Your internet is ready for 4K.	Tu internet está listo para 4K.
+Your internet is ready for HD.	Tu internet está listo para HD.
+Your internet is slow for video.	Tu internet es lento para vídeo.
+Your streaming hasn't been checked yet.	Tu streaming aún no se ha comprobado.
+Test	Probar
+On: My PC, My Internet, My Apps, My Security and the line for your streams and your broker are checked quietly before you open them. It reads this PC, sends a few small pings, and waits while you play or run on battery.	Activado: Mi PC, Mi internet, Mis apps, Mi seguridad y la línea para tus streams y tu bróker se comprueban en silencio antes de que los abras. Lee este PC, envía unos pocos pings pequeños y espera mientras juegas o usas batería.
+Your evenings are good for streaming.	Tus noches son buenas para el streaming.
+Streams may stop in the evening.	Los streams pueden pararse por la noche.
+Ten timed connections (no data, no sign-in) to 	Diez conexiones cronometradas (sin datos, sin iniciar sesión) a 
+Your stream's server answers quickly.	El servidor de tu stream responde rápido.
+Your stream's server answers slowly.	El servidor de tu stream responde lento.
+Your stream's server doesn't answer.	El servidor de tu stream no responde.
+6 to 11 pm, the last week.	De 18 a 23 h, la última semana.
+Mostly smooth	Casi siempre fluido
+Smooth	Fluido
+Often slow	A menudo lento
+Poor	Mala
+No answer	Sin respuesta
+Evenings	Noches
+Your line hasn't been checked yet.	Tu línea aún no se ha comprobado.
+What your internet carried this week.	Lo que tu internet llevó esta semana.
+The line to your broker is poor.	La línea a tu bróker es mala.
+Your line, once a day	Tu línea, una vez al día
+Its line is then checked by itself once a day.	Su línea se comprueba sola una vez al día.
+Your evenings are often slow, so a film may stop.	Tus noches suelen ser lentas, así que una película puede pararse.
+Your evenings run smoothly.	Tus noches van fluidas.
+Your broker answers quickly.	Tu bróker responde rápido.
+Your broker answers a bit slowly.	Tu bróker responde algo lento.
+Your broker didn't answer.	Tu bróker no respondió.
+Check a stream	Comprobar un stream

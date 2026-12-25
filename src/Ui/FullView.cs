@@ -654,8 +654,8 @@ namespace AdeeboMeter
             new[] { "lab", "Lab", "lab" },   /* 29 Nov (Adeeb: "make lab outside as Lab"): the Network Lab is its own entry, not inside Learn */
             new[] { "gamer", "Gamer", "sumgamer", "gamer" },
             new[] { "outlook", "Outlook", "outlook" },
-            new[] { "stream", "Streaming & sports", "sumstream", "stream", "sports", "spnews", "strcheck" },   /* 25 Dec (Adeeb: "sports and stream could be one") */
-            new[] { "trade", "Markets", "sumtrade", "trade", "trsave", "trline" },
+            new[] { "stream", "Streaming & sports", "sumstream", "strcheck", "stream", "sports", "spnews" },   /* 25 Dec (Adeeb: "sports and stream could be one") */
+            new[] { "trade", "Markets", "sumtrade", "trline", "trade", "trsave" },
             new[] { "ai", "AI & Agents", "sumai", "ai" },   /* 22 Dec (Adeeb): in its own view and in Everything, agents or not */
             new[] { "time", "History", "sumtime", "changes", "replay" },   /* 13 Dec (Adeeb): What's happened first - everything of the last 7 days */
             new[] { "learn", "Learn", "learn", "windows" } };
@@ -1072,7 +1072,7 @@ namespace AdeeboMeter
             if (page == "shot" && sub != null)
             {
                 string want = sub; page = sub; sub = null;
-                int c2 = page.IndexOf(':'); if (c2 > 0) { sub = page.Substring(c2 + 1); page = page.Substring(0, c2); want = page + "-" + sub; }   /* shot:ai:hist - a page's own tab */
+                int c2 = page.IndexOf(':'); if (c2 > 0) { sub = page.Substring(c2 + 1); page = page.Substring(0, c2); want = page + "-" + sub.Replace("/", "-"); }   /* shot:ai:hist - a page's own tab */
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
                 var size = new Size(Sc(1280), Sc(860)); if (Size != size) Size = size;
                 var wait = new System.Windows.Forms.Timer { Interval = 8000 };

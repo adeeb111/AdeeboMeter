@@ -138,7 +138,7 @@ namespace AdeeboMeter
             }
             m.Items.Add(new ToolStripSeparator());
             var set = new ToolStripMenuItem(L.T("Arrange tabs..."), NavBitmap("settings", Theme.Muted)); set.Click += delegate { OpenSettingsAt("Navigation"); }; m.Items.Add(set);
-            m.Closed += delegate { BeginInvoke((Action)m.Dispose); };
+            Menus.LetGo(m);
             m.Show(at, p);
         }
         readonly Dictionary<string, Bitmap> navBmps = new Dictionary<string, Bitmap>();

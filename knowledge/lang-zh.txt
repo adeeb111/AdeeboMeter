@@ -5300,7 +5300,6 @@ Off - nothing is asked until you turn scores on.	已关闭，开启比分前不�
 Off - your IT team turned the phone link off.	已关闭，你的 IT 团队禁用了手机连接。
 Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	仅在市场页面打开（或晚间总结开启，或角落小组件显示某种货币）且应有新数据时，向 bankofcanada.ca 请求列表中每种货币一次，首次获取自 2017 起的历史；约每周获取商品指数、政策利率和通胀。无需账号，不发送个人信息。
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	仅点击“显示二维码”或已记住的手机连接时，通过 AdeeboMeter 中继 adeebometer-remote.orkoadeeb.workers.dev 建立加密连接。中继只转发，无法读取消息。
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	仅点击“测试播放流”时，向你提供链接的服务器获取播放列表和最多 30 s 视频。
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	仅主动运行时，按指定目标和时长运行 MTR；向自己的 DNS 反查沿途路由器；最多读取 192.168.100.1 调制解调器的信号页面 4 次；仅输入 yes 后向 www.cloudflare.com/cdn-cgi/trace 请求一次公网 IP。手动输入主机后，还会并排追踪 1.1.1.1 供比较。
 Phone link	手机连接
 Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	保存后开启比分：AdeeboMeter 会向 NHL、ESPN 和 BBC Sport 查询当天的赛程 - 大约每 30 分钟一次；你关注的比赛进行中或即将开始时，每 1 到 5 分钟一次。不会发送任何关于你的信息。
@@ -7836,7 +7835,6 @@ Moved the router? Walk again and compare.	移动了路由器？再走一遍并�
 New walk	新的走动
 No app on record	没有应用记录
 Off: pages show their last answers, with their age, until you press Check again.	关：页面显示上次的结果及其时间，直到您按“重新检查”。
-On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	开启：在你打开“我的电脑”“我的网络”“我的应用”和“我的安全”之前，会先安静地检查好。它只读取这台电脑，并发送少量小 ping 来看网络是否正常；玩游戏或使用电池时会等待。
 Only your own router is asked. Kept on this PC.	只询问您自己的路由器。保存在本机。
 Reading the battery's own meter...	正在读取电池自身的读数...
 Reading this PC's parts...	正在读取本机部件...
@@ -9481,3 +9479,38 @@ Rates and prices	利率和物价
 Lessons	课程
 Extras	附加
 Streaming & sports	播放与体育
+Pick your broker.	选择你的券商。
+A speed test tells the best picture.	测速可以得知最佳画质。
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	仅当你按下"测试我的流"时：你提供的链接的播放列表，以及来自该链接服务器的最多 30 秒视频。每天一次（显示"播放与体育"时）：与你最近保存的链接的服务器建立五次空连接，看它是否应答。
+{0}% slow	{0}% 较慢
+It is checked by itself once a day.	每天自动检查一次。
+Your internet is ready for 4K.	你的网络可以播放 4K。
+Your internet is ready for HD.	你的网络可以播放高清。
+Your internet is slow for video.	你的网络看视频偏慢。
+Your streaming hasn't been checked yet.	你的播放情况还没检查过。
+Test	测试
+On: My PC, My Internet, My Apps, My Security and the line for your streams and your broker are checked quietly before you open them. It reads this PC, sends a few small pings, and waits while you play or run on battery.	开：在你打开之前，悄悄检查我的电脑、我的网络、我的应用、我的安全，以及播放和券商的线路。它读取这台电脑，发送几个小的 ping，在你玩游戏或使用电池时会等待。
+Your evenings are good for streaming.	你家晚间适合看视频。
+Streams may stop in the evening.	晚间播放可能会卡顿。
+Ten timed connections (no data, no sign-in) to 	十次计时连接（不传数据，不登录），目标：
+Your stream's server answers quickly.	你的流服务器响应很快。
+Your stream's server answers slowly.	你的流服务器响应较慢。
+Your stream's server doesn't answer.	你的流服务器没有响应。
+6 to 11 pm, the last week.	过去一周 18 点到 23 点。
+Mostly smooth	大多流畅
+Smooth	流畅
+Often slow	经常较慢
+Poor	较差
+No answer	无响应
+Evenings	晚间
+Your line hasn't been checked yet.	你的线路还没检查过。
+What your internet carried this week.	你的网络本周达到过的速度。
+The line to your broker is poor.	到券商的线路较差。
+Your line, once a day	你的线路，每天一次
+Its line is then checked by itself once a day.	之后每天自动检查到它的线路。
+Your evenings are often slow, so a film may stop.	晚间经常较慢，看电影可能会卡。
+Your evenings run smoothly.	晚间运行流畅。
+Your broker answers quickly.	你的券商响应很快。
+Your broker answers a bit slowly.	你的券商响应稍慢。
+Your broker didn't answer.	你的券商没有响应。
+Check a stream	检查一个流
