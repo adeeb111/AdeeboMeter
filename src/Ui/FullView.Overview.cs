@@ -69,7 +69,7 @@ namespace AdeeboMeter
             int sig; lock (M.L) sig = M.WifiSignal;
             // what moves every second (the four numbers, the path) redraws only its own spots; anything else redraws the page
             string lsp; lock (M.L) lsp = M.LinkSpeed; string fast = r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + r(M.NamesMs(6)) + "|" + sig + "|" + lsp + "|" + r(s.Cpu / 10) + "|" + (CpuWindow(s.Cpu, c10) == "" ? "" : "~" + r(c10 / 10));   /* QA-006: the 10 s average shows when the two disagree */
-            string k = s.Headline + "|" + s.Level + "|" + weather + "|" + (DateTime.Now.Minute / 10) + "|" + M.Events.Recent(1).Select(e => e.T.Ticks).FirstOrDefault() + "|" + Cfg.Details + "|" + speedRun.Status + "|" + speedFinding + "|" + Cfg.SpeedServer + "|" + (SpeedTest.Last != null ? SpeedTest.Last.T.Ticks : 0);
+            string k = s.Headline + "|" + s.Level + "|" + weather + "|" + (DateTime.Now.Minute / 10) + "|" + M.Events.Recent(1).Select(e => e.T.Ticks).FirstOrDefault() + "|" + Cfg.Details + "|" + OvTrouble() + "|" + OvNote() + "|" + speedRun.Status + "|" + speedFinding + "|" + Cfg.SpeedServer + "|" + (SpeedTest.Last != null ? SpeedTest.Last.T.Ticks : 0);
             if (k != ovKey) { ovKey = k; ovFast = fast; overviewCanvas.Invalidate(); }
             else if (fast != ovFast) { ovFast = fast; if (!RedrawSpots(overviewCanvas, "ov.now")) overviewCanvas.Invalidate(); }
             HomeTilesTick();
@@ -88,18 +88,18 @@ namespace AdeeboMeter
         void GoGuide(string id) { tab = "guide"; ShowTab(); if (id != null) StartGuide(id, false); }
         // the symptoms people notice: { where it goes, what they see, a few words more }
         static readonly string[][] Symptoms = {
-            new[] { "guide:whats", L.N("I have no internet"), "nothing opens - works even when you can't google it" },
-            new[] { "case:slow", L.N("My internet is slow"), "pages take ages" },
-            new[] { "case:drops", L.N("Internet stops and starts"), "works, then doesn't, then works" },
-            new[] { "case:buffer", L.N("Videos keep buffering"), "YouTube, Netflix stop and spin" },
-            new[] { "link", L.N("Can't find my Wi-Fi"), "the network isn't in the list" },
-            new[] { "case:site", L.N("Only one website is broken"), "everything else works" },
-            new[] { "case:calls", L.N("Calls are choppy"), L.N("Teams, Zoom, WhatsApp cut out") },
-            new[] { "case:game", L.N("My game lags"), "ping spikes, rubber-banding" },
-            new[] { "case:pc", L.N("My PC feels slow"), "everything takes a long time" },
-            new[] { "tool:tidy", L.N("Running out of space"), "the drive is full or Windows warns about it" },
-            new[] { "guide:pc", L.N("Fan is loud or it's hot"), "something is working hard" },
-            new[] { "changes", L.N("It was fine yesterday"), "what changed since then?" } };
+            new[] { "guide:whats", L.N("No internet"), L.N("Nothing opens") },
+            new[] { "case:slow", L.N("Internet is slow"), L.N("Pages take ages") },
+            new[] { "case:drops", L.N("Stops and starts"), L.N("Works, then doesn't") },
+            new[] { "case:buffer", L.N("Videos buffer"), L.N("They stop and spin") },
+            new[] { "link", L.N("Can't find my Wi-Fi"), L.N("Not in the list") },
+            new[] { "case:site", L.N("One website is broken"), L.N("Everything else works") },
+            new[] { "case:calls", L.N("Calls are choppy"), L.N("Teams, Zoom, WhatsApp") },
+            new[] { "case:game", L.N("My game lags"), L.N("Ping jumps") },
+            new[] { "case:pc", L.N("My PC is slow"), L.N("Everything takes long") },
+            new[] { "tool:tidy", L.N("Out of space"), L.N("The drive is full") },
+            new[] { "guide:pc", L.N("Loud or hot"), L.N("Something works hard") },
+            new[] { "changes", L.N("Fine yesterday"), L.N("What changed?") } };
         // words people type -> { where to go, "sounds like ...", what I'll check }. Offline: common words, not sentences.
         // Whole words only ("work" never matches "working"); a word of 6+ letters also matches what starts with it
         // ("disconnect" -> "disconnecting"). What's wrong (a symptom) beats where it happens ("at work", "work laptop"): the
@@ -141,31 +141,38 @@ namespace AdeeboMeter
                     if (t.Contains(" " + wd + " ") || (wd.Length >= 6 && t.Contains(" " + wd))) return r;
             return null;
         }
-        // ---------- the four checks people ask for most, one tap each (28 Nov)
-        static readonly string[][] Quick = {
-            new[] { "run:mypc", "pc", "Check my PC", "Speed, disk, battery, stability - one report" },
-            new[] { "checkup", "wifi", "Check my connection", "Wi-Fi, router, provider, names - where it breaks" },   /* 28 Nov: the full checkup - the card that did it is gone from Home */
-            new[] { "dest", "internet", "Check a website", "One site or app, end to end" },
-            new[] { "run:ispreport", "mail", "Report for my provider", "Measurements you can send to your provider" } };
-        float PaintQuickChecks(Graphics g, float x, float y, float w)
+        // ---------- 2.0: the two buttons under the plate, and what is folded away
+        bool homeWrong;   /* the problem tiles are open (this window only: Home always starts with its answer) */
+        void HomeButton(Graphics g, RectangleF r, string text, string icon, bool dark, int arrow, Action go)
         {
-            int cols = w > 900 * S ? 4 : 2; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, chh = 78 * S;   /* 28 Nov: room for a second line - "one re..." at 125 %, every card cut in French */
-            for (int i = 0; i < Quick.Length; i++)
-            {
-                var q = Quick[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (chh + gap), cw, chh);
-                Theme.Fill(g, r, 14 * S, Theme.Card); if (Theme.HighContrast) Theme.Stroke(g, r, 14 * S, Theme.Line, 1);
-                Glyphs.Tile(g, q[1], new RectangleF(r.X + 12 * S, r.Y + (chh - 40 * S) / 2, 40 * S, 40 * S), Theme.Blue, 10 * S);
-                bool rtl = L.IsRtl; float tx = r.X + 62 * S, tw = r.Width - 72 * S;
-                using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0) })
-                {
-                    g.DrawString(L.T(q[2]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 12 * S, tw, 22 * S), nf);
-                    using (var df = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (rtl ? StringFormatFlags.DirectionRightToLeft : 0) })
-                        g.DrawString(L.T(q[3]), Draw.fSmall, mut, new RectangleF(tx, r.Y + 34 * S, tw, chh - 38 * S), df);   /* two lines at most */
-                }
-                string go = q[0]; if (go == "run:ispreport") ActNamed(overviewCanvas, r, delegate { FixGo(go); }, L.T(q[2])); else Act(overviewCanvas, r, delegate { FixGo(go); }, L.T(q[2]));   /* it measures at once */
-            }
-            return y + ((Quick.Length + cols - 1) / cols) * (chh + gap) + 8 * S;
+            bool hc = Theme.HighContrast, rtl = L.IsRtl; Color bg = dark ? (Theme.Dark ? Theme.BlueSoft : Theme.Ink) : Theme.Card, ink = dark ? (Theme.Dark ? Theme.Ink : Theme.Card) : Theme.BlueText; if (hc) { bg = Theme.Card; ink = Theme.Ink; }
+            Theme.Fill(g, r, Kit.CardRad, bg); if (hc) Theme.Stroke(g, r, Kit.CardRad, Theme.Line, 1);
+            var f = dark ? Draw.fHead : Draw.fBtn; float ic = icon == "" ? 0 : 30 * S, ar = arrow == 0 ? 0 : 26 * S, tw = Math.Min(g.MeasureString(text, f).Width + 2, r.Width - ic - ar - 20 * S), x0 = r.X + (r.Width - ic - tw - ar) / 2; Func<float, float, float> at = (off, wd) => rtl ? 2 * r.X + r.Width - (x0 + off) - wd : x0 + off;
+            if (icon != "") Glyphs.Draw(g, icon, new RectangleF(at(0, 22 * S), r.Y + (r.Height - 22 * S) / 2, 22 * S, 22 * S), ink);
+            using (var b = new SolidBrush(ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(text, f, b, new RectangleF(at(ic, tw), r.Y + (r.Height - f.GetHeight(g)) / 2, tw, f.GetHeight(g) + 2), nf);
+            if (arrow != 0) Chevron(g, new PointF(at(ic + tw + 8 * S, 12 * S) + 6 * S, r.Y + r.Height / 2), arrow > 0, ink);
+            ActNamed(overviewCanvas, r, go, text);
         }
+        float PaintHomeAsk(Graphics g, float x, float y, float w)
+        {
+            string a = L.T(homeWrong ? "What do you see?" : "Something feels wrong?"), b = L.T("Full checkup"); float h = 52 * S, gap = 12 * S, bw = Math.Max(170 * S, g.MeasureString(b, Draw.fBtn).Width + 48 * S);
+            var ra = new RectangleF(x, y, w - bw - gap, h); var rb = new RectangleF(ra.Right + gap, y, bw, h); if (L.IsRtl) { ra.X = x + bw + gap; rb.X = x; }
+            HomeButton(g, ra, a, "warn", true, homeWrong ? 1 : -1, delegate { homeWrong = !homeWrong; symHover = -1; Array.Clear(symHot, 0, symHot.Length); overviewCanvas.Invalidate(); });
+            HomeButton(g, rb, b, "", false, 0, delegate { StartCheckup(); });
+            return y + h + 14 * S;
+        }
+        // live numbers, the speed test, the week, today, the outlook and the other doors: closed until asked for, and then as it was left
+        float PaintMoreToggle(Graphics g, float x, float y, float w)
+        {
+            string t = L.T(Cfg.HomeMore ? "Fewer details" : "More details"); float tw = g.MeasureString(t, Draw.fBtn).Width, bw = tw + 38 * S, h = 34 * S; bool rtl = L.IsRtl; var r = new RectangleF(rtl ? x + w - bw : x, y, bw, h);
+            using (var b = new SolidBrush(Theme.BlueText)) g.DrawString(t, Draw.fBtn, b, rtl ? r.Right - 6 * S - tw : r.X + 6 * S, y + (h - Draw.fBtn.GetHeight(g)) / 2);
+            Chevron(g, new PointF(rtl ? r.X + 16 * S : r.Right - 16 * S, y + h / 2), Cfg.HomeMore, Theme.BlueText);
+            ActNamed(overviewCanvas, r, delegate { Cfg.HomeMore = !Cfg.HomeMore; Cfg.Save(); overviewCanvas.Invalidate(); }, t);
+            return y + h + 10 * S;
+        }
+        // does a stop need its second line (what the trouble means), and does the plate need its note (a check that is off, a VPN, no link)?
+        bool OvTrouble() { var p = snap.Path; if (M.DnsFailedLast) return true; for (int i = 0; i < p.Length; i++) if (p[i] == 1 || p[i] == 2) return true; double d = M.NamesMs(6); return d > 300; }
+        bool OvNote() { lock (M.L) return Cfg.GwSec == 0 || Cfg.NetSec == 0 || M.VpnUp; }
         void FixGo(string go)
         {
             if (go.StartsWith("case:", StringComparison.Ordinal)) { OpenCase(go.Substring(5), "home", "", null, null); return; }
@@ -339,19 +346,33 @@ namespace AdeeboMeter
                 if (held && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = L.T(HwLive.HeldWhyNow()) + (Cfg.Details ? " · " + pcSub : "");
                 string cw10 = memHot || held || diskHot ? "" : CpuWindow(s0.Cpu, c10); if (cw10 != "" && !(lvPc >= 1 && lvPc <= 2 && pcHidden)) pcSub = Cfg.Details ? cw10 + " · " + pcSub : cw10;
                 var tiles = new[] {
-                    new[] { "This PC", pcMain, pcSub, lvPc.ToString(CultureInfo.InvariantCulture), "path.PC" },
+                    new[] { "This PC", pcMain, pcSub, lvPc.ToString(CultureInfo.InvariantCulture), "path.PC", "laptop" },
                     // hunters10 M-1 (R2-076): nothing measured yet (or the check is off) is grey "not yet" - red "no answer" only after pings came back empty
-                    new[] { "Your router", gwOff || M.GwPing.Values(6).Length == 0 ? none(gwOff) : gwQuiet ? L.T("not measured") : ms(gw), gwQuiet ? L.T("doesn't answer ping") : plain(lvGw, "your router answers quickly", "your router is a little slow", "your router is slow or not answering"), lvGw.ToString(CultureInfo.InvariantCulture), "path.LAN" },
-                    new[] { "Name lookups", dnsBad ? L.T("no answer") : double.IsNaN(dns) ? none(netOff) : ms(dns), plain(lvDns, "website addresses are found quickly", "new sites are slow to start", "sites may not open"), lvDns.ToString(CultureInfo.InvariantCulture), "path.DNS" },
-                    new[] { "The internet", netOff || M.NetPing.Values(6).Length == 0 ? none(netOff) : ms(net), plain(lvNet, "the internet answers quickly", "a little slow to answer", "very slow or not answering"), lvNet.ToString(CultureInfo.InvariantCulture), "path.Internet" } };
+                    new[] { "Your router", gwOff || M.GwPing.Values(6).Length == 0 ? none(gwOff) : gwQuiet ? L.T("not measured") : ms(gw), gwQuiet ? L.T("doesn't answer ping") : plain(lvGw, "your router answers quickly", "your router is a little slow", "your router is slow or not answering"), lvGw.ToString(CultureInfo.InvariantCulture), "path.LAN", "wifi" },
+                    new[] { "Name lookups", dnsBad ? L.T("no answer") : double.IsNaN(dns) ? none(netOff) : ms(dns), plain(lvDns, "website addresses are found quickly", "new sites are slow to start", "sites may not open"), lvDns.ToString(CultureInfo.InvariantCulture), "path.DNS", "dns" },
+                    new[] { "The internet", netOff || M.NetPing.Values(6).Length == 0 ? none(netOff) : ms(net), plain(lvNet, "the internet answers quickly", "a little slow to answer", "very slow or not answering"), lvNet.ToString(CultureInfo.InvariantCulture), "path.Internet", "internet" } };
+                if (!Cfg.Details) tiles = PlainStops(tiles, kind, sig, gate == "" && !vpn, held || diskHot || memHot ? pcMain : "");
                 var rects = PaintStops(g, tiles, ix, ty, iw, th);
                 if (rects.Length > 0) { var pr = rects[0]; ActNamed(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }, L.T("This PC")); }
                 string netLine = (kind == "Wi-Fi" ? L.T("On Wi-Fi") + (ssid != "" ? " \"" + ssid + "\"" : " " + L.T("(name hidden - location is off)")) + (sig >= 0 ? " · " + L.T("signal") + " " + sig + "%" : "") : L.T("On") + " " + kind) + (speed != "" ? " · " + L.T("link") + " " + speed : "") + (vpn ? " · " + L.T("VPN on") : "");
                 if (gate == "" && !vpn) netLine = L.T("Not connected.").TrimEnd('.', '。');   /* 3 Dec (Wi-Fi off): it said "On Wi-Fi (name hidden...)" with no Wi-Fi at all */
                 netLine += ". " + (gwOff || netOff ? L.T("A check that says off is off in Settings › Background checks.") : Cfg.Details ? L.T("Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.") : ""); netLine = netLine.TrimEnd().TrimEnd('.');
+                if (!Cfg.Details && !gwOff && !netOff && !vpn) return;   /* 25 Dec (2.0): the Wi-Fi's name and link speed are on My Internet; here only what explains a grey stop, or a VPN */
                 bool nrtl = L.RunsRtl(netLine);   /* 28 Nov: Arabic read left to right had "1.2" and "Gb/s" split apart - right to left, still starting at the card's edge */
                 using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Alignment = nrtl ? StringAlignment.Far : StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(netLine, Draw.fSmall, muted, new RectangleF(ix, ny + 4 * S, iw, 22 * S), nf);
             }
+        }
+        // 25 Dec (2.0): the way out in words - this PC, the Wi-Fi or cable, the router, the internet. A number shows only where it is the
+        // trouble; with Extra numbers for engineers on, the readings stay. rd: the readings (PC, router, names, internet)
+        internal static string[][] PlainStops(string[][] rd, string kind, int sig, bool noLink, string pcWhy)
+        {
+            Func<string[], int> lvl = t => int.Parse(t[3], CultureInfo.InvariantCulture); Func<int, string> num = v => v.ToString(CultureInfo.InvariantCulture);
+            Func<string[], string, string, string[]> say = (t, name, icon) => { int lv = lvl(t); return new[] { name, lv == 0 ? L.T("Fine") : lv == 1 ? L.T("Slow") : lv == 2 ? L.T("Problem") : t[1], lv == 1 || lv == 2 ? t[2] : "", t[3], t[4], icon }; };
+            var pc = say(rd[0], "This PC", "laptop"); int pl = lvl(rd[0]); if (pl == 1 || pl == 2) pc[1] = pcWhy != "" ? pcWhy : L.T(pl == 2 ? "Very busy" : "Busy");
+            bool wifi = kind == "Wi-Fi"; string lw = noLink ? L.T("Not connected") : !wifi ? L.T("Connected") : sig < 0 ? L.T("Connected") : L.T(sig >= 60 ? "Strong" : sig >= 40 ? "Fair" : "Weak");
+            var link = new[] { wifi ? "Wi-Fi" : "Connection", lw, "", num(noLink ? 2 : wifi && sig >= 0 && sig < 40 ? 1 : 0), "path.LAN", wifi ? "wifi" : "switch" };
+            var net = say(rd[3], "Internet", "internet"); int nl = lvl(rd[3]), dl = lvl(rd[2]); if ((dl == 1 || dl == 2) && !(nl >= dl && nl <= 2)) { net[1] = L.T(dl == 2 ? "Problem" : "Slow"); net[2] = rd[2][2]; net[3] = rd[2][3]; }   /* names that fail are the internet's trouble to anyone reading this */
+            return new[] { pc, link, say(rd[1], "Router", "cpe"), net };
         }
         // a row of readings (Home's card, History's minute): a dot and a label, the number big with its unit small beside
         // it, an optional line under it; thin dividers between. tiles: { label, value, sub, level, hint key }. Returns each reading's box.
@@ -400,29 +421,9 @@ namespace AdeeboMeter
             var s = snap;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             {
-                // once, after updating to 1.1.5: the sidebar is the new default; "Prefer the Classic tabs?" - kept or switched,
-                // never shown again (PLAN 11.7d)
                 // first open: the setup card alone, nothing else competing with it (23 Nov)
                 if (!Cfg.SetupDone) { y = PaintSetup(g, x, y, w); SetNeed(overviewCanvas, new Size(0, (int)(y + 20 * S))); return; }
                 if (Cfg.WelcomeStep >= 0 && Cfg.WelcomeStep < 4) y = PaintWelcome(g, x, y, w);   /* 28 Nov: four short cards, once, after setup */
-                if (!Cfg.SidebarTried && Cfg.Layout == "sidebar" && !(Cfg.WelcomeStep >= 0 && Cfg.WelcomeStep < 4) && tipBar == null && !TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip))   /* design 1: after the welcome, never beside it - and after the Esc tip, never before it (2 Dec) */
-                {
-                    // hunters10 (display ML-1): the buttons are measured first and the question wraps into the room left, the card growing to fit -
-                    // at the smallest window the second half of the sentence was cut off
-                    string tt = L.T("Keep this"), nt = L.T("Classic tabs"), q = L.T("New look: sections down the left, search on top, a live meter. Prefer the Classic tabs?");   /* 22 Dec: the Arabic line says "on the right", where they are */
-                    var ts = g.MeasureString(tt, Draw.fBtn); var ns = g.MeasureString(nt, Draw.fBtn);
-                    float bw = ns.Width + 16 * S + ts.Width + 20 * S + 14 * S + 30 * S, qw = Math.Max(120 * S, w - 48 * S - bw - 12 * S);
-                    float qh = g.MeasureString(q, Draw.fBodyB, (int)qw).Height, chh = Math.Max(58 * S, qh + 26 * S);
-                    var cr = new RectangleF(x, y, w, chh); Theme.Fill(g, cr, 12 * S, Kit.Soft("home"));
-                    Kit.Icon(g, "layout", new RectangleF(cr.X + 16 * S, cr.Y + (chh - 20 * S) / 2, 20 * S, 20 * S), Kit.Accent("home"));
-                    using (var hb = new SolidBrush(Kit.Ink("home"))) using (var qf = Reads(q)) g.DrawString(q, Draw.fBodyB, hb, new RectangleF(cr.X + 48 * S, cr.Y + (chh - qh) / 2, qw, qh + 2), qf);
-                    var nr = new RectangleF(cr.Right - ns.Width - 30 * S, cr.Y + (chh - 32 * S) / 2, ns.Width + 16 * S, 32 * S); var tr = new RectangleF(nr.X - ts.Width - 30 * S, nr.Y, ts.Width + 20 * S, 32 * S);
-                    Theme.Fill(g, tr, 10 * S, Kit.Accent("home")); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(tt, Draw.fBtn, wb, tr.X + 10 * S, tr.Y + (32 * S - ts.Height) / 2);
-                    using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(nt, Draw.fBtn, mb, nr.X + 8 * S, nr.Y + (32 * S - ns.Height) / 2);
-                    ActNamed(overviewCanvas, tr, delegate { Cfg.SidebarTried = true; Cfg.Save(); overviewCanvas.Invalidate(); }, tt);
-                    ActNamed(overviewCanvas, nr, delegate { SetLayout("classic"); }, nt);
-                    y += cr.Height + 14 * S;
-                }
                 // the verdict, and right under it the four numbers (Adeeb, 22 Nov: the path strip and a separate "Right now" row said the
                 // same thing twice - one card now: the headline, the weather sentence, the four live tiles, the connection line)
                 double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.NamesMs(6);
@@ -442,8 +443,8 @@ namespace AdeeboMeter
                     var hfn = Draw.Measure(head, Draw.fHero, 0).Width <= hw0 ? Draw.fHero : Draw.fBig; float hh = Draw.Measure(head, hfn, (int)hw0).Height;
                     string wx = WeatherLine();   /* the internet weather, one sentence - worked out off the paint, at most every 30 s */
                     { int ilv; string calm = L.T("Calm") + ": "; if (LiveIssue(out ilv) != "" && wx.StartsWith(calm, StringComparison.Ordinal) && wx.Length > calm.Length) wx = wx.Substring(calm.Length, 1).ToUpper(CultureInfo.CurrentCulture) + wx.Substring(calm.Length + 1); }   /* 2 Dec UX fix: the weather reads only ping and drops - under a named problem it keeps its numbers but never says "Calm" */
-                    float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)hw0).Height + 4 * S : 0, th = 126 * S;
-                    var vr = new RectangleF(x, y, w, 18 * S + hh + 4 * S + wh + 18 * S + th + 6 * S + 22 * S + 12 * S);
+                    float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)hw0).Height + 4 * S : 0, th = (Cfg.Details || OvTrouble() ? 134 : 104) * S, nl = (Cfg.Details || OvNote() ? 28 : 0) * S;
+                    var vr = new RectangleF(x, y, w, 18 * S + hh + 4 * S + wh + 18 * S + th + nl + 14 * S);
                     Color plate = OvPlate, on = OvInk; Theme.Fill(g, vr, 20 * S, plate); if (Theme.HighContrast) Theme.Stroke(g, vr, 20 * S, Theme.Line, 1);
                     if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 26 * S, y + (vr.Height - gaugeW * 0.55f) / 2, gaugeW - 32 * S, gaugeW * 0.55f), s.Shown, on);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
                     PaintVerdictActs(g, x + w - 22 * S, y + 20 * S, false);
@@ -453,37 +454,18 @@ namespace AdeeboMeter
                     PaintOvNow(g, ix, ty, iw, th, ny);
                     // the stops and the Wi-Fi line: redrawn alone (OverviewTick), straight from their own painter
                     float nX = ix, nY = ty, nW = iw, nTh = th, nNy = ny;
-                    LiveSpot(overviewCanvas, "ov.now", new RectangleF(ix, ty, iw, ny + 22 * S - ty), plate, gg => PaintOvNow(gg, nX, nY, nW, nTh, nNy));
-                    y += vr.Height + 14 * S; y = PaintHomeSums(g, x, y, w); y = PaintHomeTiles(g, x, y, w) - 18 * S; vr.Height = 0;
-                    y += vr.Height + 18 * S; OvLap("verdict");
+                    LiveSpot(overviewCanvas, "ov.now", new RectangleF(ix, ty, iw, th + nl), plate, gg => PaintOvNow(gg, nX, nY, nW, nTh, nNy));
+                    y += vr.Height + 14 * S; OvLap("verdict");
                 }
-                // 25 Dec (Adeeb: "main home page is summary of summary"): one line per section, the sentence its Summary opens with (FullView.Plain.cs)
-                // - from kept answers, never a run of its own; a PC never checked says so, and 14+ days without a restart is worth a look
-                y = PaintHomeDisk(g, x, y, w); y = PaintFinding(g, x, y, w); OvLap("pc");
-                // then the do-everything button, then the front door (Adeeb, 22 Nov: verdict on top, Full checkup, then "What's going on?")
-                y = PaintQuickChecks(g, x, y, w); OvLap("quick");   /* 28 Nov (Adeeb): ready-made buttons - check my PC, my connection, a website, proof for my ISP */
-                // 28 Nov (Adeeb: fewer doors): the Full checkup card went - "Check my connection" above runs it
-                y = PaintFrontDoor(g, x, y, w); OvLap("front");   /* the problem tiles (FullView.Case.cs) */
-
-                // first open: Simple or Pro (asked once; Settings › General › Mode changes it)
-                if (Cfg.Mode == "")
-                {
-                    g.DrawString(Kit.Sent("HOW WOULD YOU LIKE ADEEBOMETER?"), Draw.fTiny, muted, x, y); y += 22 * S;
-                    var opts = new[] {
-                        new[] { "simple", "Simple", L.T("The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.") },
-                        new[] { "pro", "Pro", L.T("Every page: also History, My Apps, My Security and AI & Agents.") } };
-                    float ow = (w - 12 * S) / 2, oh = 84 * S;
-                    for (int i = 0; i < 2; i++)
-                    {
-                        var orr = new RectangleF(x + i * (ow + 12 * S), y, ow, oh);
-                        Theme.Fill(g, orr, 12 * S, i == 0 ? Theme.BlueSoft : Theme.Soft); Theme.Stroke(g, orr, 12 * S, i == 0 ? Theme.Blue : Theme.Line, i == 0 ? 2 : 1);
-                        g.DrawString(L.T(opts[i][1]), Draw.fHead, ink, orr.X + 18 * S, orr.Y + 12 * S);
-                        g.DrawString(L.T(opts[i][2]), Draw.fBody, muted, new RectangleF(orr.X + 18 * S, orr.Y + 40 * S, orr.Width - 36 * S, 40 * S));
-                        string m = opts[i][0]; ActNamed(overviewCanvas, orr, delegate { SetModeTo(m); }, L.T(opts[i][1]));
-                    }
-                    y += oh + 8 * S;
-                    g.DrawString(L.T("You can switch any time in Settings › General."), Draw.fSmall, muted, x, y); y += 30 * S;
-                }
+                // 25 Dec (2.0, the approved mockup): one button for "something's wrong" and one for the checkup; under them the sections'
+                // own sentences ("main home page is summary of summary"), or the twelve problems while that button is open
+                y = PaintHomeAsk(g, x, y, w);
+                if (homeWrong) { y = PaintFrontDoor(g, x, y, w); OvLap("front"); }   /* the problem tiles (FullView.Case.cs) */
+                else { y = PaintHomeSums(g, x, y, w); OvLap("sums"); }
+                y = PaintHomeDisk(g, x, y + 8 * S, w) - 8 * S; y = PaintFinding(g, x, y, w); OvLap("pc");   /* only when there is one: a drive filling up, a finding */
+                y = PaintMoreToggle(g, x, y, w);
+                if (!Cfg.HomeMore) { SetNeed(overviewCanvas, new Size(0, (int)(y + 12 * S))); return; }
+                y = PaintHomeTiles(g, x, y, w); OvLap("tiles");
 
                 y = PaintSpeedCard(g, x, y, w); OvLap("speed");   /* the speed test: a gauge, the last result and the server (FullView.Speed.cs) */
                 string normal = Baseline.Normal(Brain.NetKey, true);

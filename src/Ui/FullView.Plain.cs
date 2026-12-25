@@ -134,7 +134,7 @@ namespace AdeeboMeter
             if (!L.IsRtl) LiveSpot(overviewCanvas, "ov.sums", new RectangleF(x, y, w, h), overviewCanvas.BackColor, gg => PaintSayRows(gg, overviewCanvas, x, y, w, HomeSums(), rh));
             return y + h + 14 * S;
         }
-        void HomeSumsTick() { AppsSumSoon(); string k = SumKeyOf(new SayRow(), HomeSums()); if (k == htSum) return; htSum = k; if (!RedrawSpots(overviewCanvas, "ov.sums")) overviewCanvas.Invalidate(); }
+        void HomeSumsTick() { AppsSumSoon(); string k = SumKeyOf(new SayRow(), HomeSums()); if (k == htSum) return; htSum = k; if (!homeWrong && !RedrawSpots(overviewCanvas, "ov.sums")) overviewCanvas.Invalidate(); }
         // once a second, only the Summary that is open, and only when what it says changed
         void SumTick()
         {
@@ -192,6 +192,7 @@ namespace AdeeboMeter
             var ok = ts.Where(z => z.Known && !z.Failed && (z.Info || z.Lv == 0)).Select(z => L.T(z.Title)).ToList(); var not = ts.Where(z => !z.Known || z.Failed).Select(z => L.T(z.Title)).ToList();
             if (ok.Count > 0) rows.Add(new SayRow { Icon = "cpu", Lv = 0, Head = L.T(rows.Count > 0 || not.Count > 0 ? "The rest is fine" : "Everything checked is fine"), Line = string.Join(", ", ok), Go = delegate { CareGo(""); } });
             if (not.Count > 0) rows.Add(new SayRow { Icon = "clock", Head = L.T("Not checked yet"), Line = string.Join(", ", not), Go = delegate { CareGo(""); } });
+            rows.Add(new SayRow { Icon = "report", Head = L.T("Check my PC"), Line = L.T("Speed, disk, battery, stability - one report"), Go = delegate { FixGo("run:mypc"); } });   /* 25 Dec (2.0): from Home's row of quick checks */
             return rows;
         }
 
@@ -232,6 +233,7 @@ namespace AdeeboMeter
             var v = DbaPick(AppBytes.Current, dbaKept); var top = v.State == AppBytes.State.Ready ? v.Days[1].FirstOrDefault() : null;
             rows.Add(new SayRow { Icon = "chart", Head = top == null ? L.T("Who uses your internet") : L.F("{0} used the most internet this week", top.Name), Line = top == null ? L.T("Every app, and who it talks to.") : Storage.Size(top.All), Go = delegate { GoTab("mynet"); } });
             rows.Add(new SayRow { Icon = "internet", Head = L.T("A website won't open?"), Line = L.T("See if it's you or the site."), Go = delegate { GoTab("dest"); } });
+            rows.Add(new SayRow { Icon = "mail", Head = L.T("Report for my provider"), Line = L.T("Measurements you can send to your provider"), Go = delegate { FixGo("run:ispreport"); } });   /* 25 Dec (2.0): from Home's row of quick checks */
             return rows;
         }
 

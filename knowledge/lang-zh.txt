@@ -40,7 +40,6 @@ Check a destination	检查目标
 Check for updates  >	检查更新  >
 Checks you start	由你启动的检查
 Companion	助手
-My PC feels slow	我的电脑感觉很慢
 Connections	连接
 Corner widget size	角落小组件大小
 Dark	Dark
@@ -54,7 +53,6 @@ Everyday	日常使用
 Export settings...	导出设置...
 Export...	导出...
 FINDING	检查发现
-Fan is loud or it's hot	风扇很响或电脑发热
 Finish walk test	结束走动测试
 Follow	关注
 Follow Windows	跟随 Windows
@@ -66,23 +64,19 @@ Gamer Zone	游戏专区
 General	常规
 Got it	知道了
 HOW LONG EACH STEP TAKES	每一步需要多久
-HOW WOULD YOU LIKE ADEEBOMETER?	你想怎样使用 ADEEBOMETER？
 History	历史记录
 History & data	历史与数据
 Hover wait on the folded chip	折叠小组件悬停等待
 How long a row's Sniff button captures before opening Wireshark.	每行的 Sniff 按钮捕获多久后打开 Wireshark。
 How strongly the corner widget shows when you're not hovering it.	鼠标未悬停时，角落小组件的可见程度。
 How visible	可见程度
-I have no internet	无法上网
 I'm running out of storage	存储空间快满了
 Import settings...	导入设置...
 Import...	导入...
 Inside Windows	Windows 内部
 Internet and DNS check	互联网与 DNS 检查
-Internet stops and starts	网络时好时坏
 Investigate	排查
 Investigate a problem	排查问题
-It was fine yesterday	昨天还好好的
 Keep game history for	保留游戏历史
 Keep history for	保留历史
 Lag graph for streaming	直播延迟图
@@ -112,7 +106,6 @@ Not sure what's wrong	不确定哪里出了问题
 Off	关闭
 On	开启
 Online lookups on	在线查询已开启
-Only one website is broken	只有一个网站打不开
 Open ›	打开 ›
 Overview	概览
 PROTOCOL HIERARCHY (BY PACKETS)	协议层级（按数据包）
@@ -166,7 +159,6 @@ TODAY	今天
 TOP BY CPU	CPU 占用最高
 TOP BY MEMORY	内存占用最高
 Teams call detection	检测 Teams 通话
-Teams, Zoom, WhatsApp cut out	Teams、Zoom、WhatsApp 通话中断
 Test these now	立即测试
 Test under load...	测试负载下的表现...
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	默认设置：密集检查。路由器每 2 s、互联网每 15 s 检查一次，数秒内发现问题。
@@ -191,24 +183,15 @@ Widget	小组件
 Widget style	小组件样式
 Windows	Windows
 Windows counters · no admin	Windows 计数器 · 无需管理员权限
-You can switch any time in Settings › General.	随时可在设置 › 常规中切换。
-YouTube, Netflix stop and spin	YouTube、Netflix 停住并转圈加载
 Your PC	你的电脑
 Your Wi-Fi	你的 Wi-Fi
 everything else works	其他功能都正常
-everything takes a long time	什么都要等很久
 measure	测量
-nothing opens - works even when you can't google it	什么都打不开，即使无法搜索也能排查
 opens the website in your browser - AdeeboMeter itself never checks	在浏览器中打开网站；AdeeboMeter 本身不会检查更新
-something is working hard	有程序正在高负荷运行
 the network isn't in the list	列表里没有这个网络
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark 是 AdeeboMeter 中最耗资源的功能，因此总会自动停止。
-what changed since then?	从那以后有什么变化？
-works, then doesn't, then works	一会儿正常，一会儿断开
 Test my speed	测试我的网速
 Stop	停止
-The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.	日常页面：主页、我的互联网、我的电脑、工具箱和学习。
-Every page: also History, My Apps, My Security and AI & Agents.	所有页面：还包括历史记录、我的应用、我的安全以及 AI 与智能体。
 Network	网络
 Devices	设备
 Traffic Lab	流量实验室
@@ -1164,7 +1147,6 @@ What should it remember?	需要记住什么？
 What may it ask the internet?	允许查询哪些在线信息？
 For engineers: capture limits	工程师设置：抓包上限
 Skip	跳过
-All of this can be changed any time in Settings.	这些选项随时都能在设置中更改。
 Plain - no jokes	简洁：不开玩笑
 checks a minute	次检查/分钟
 Neon	Neon
@@ -1519,7 +1501,6 @@ Narrowest pipe:	最窄的瓶颈：
 Neighbour Advertisement: me	邻居通告：是我
 Neighbour Solicitation: who has fe80::1?	邻居请求：谁拥有 fe80::1？
 New code	新解锁码
-New look: sections down the left, search on top, a live meter. Prefer the Classic tabs?	新界面：左侧分类、顶部搜索和实时仪表。更喜欢经典标签页吗？
 New record: 	新纪录： 
 New:	新值：
 Next	下一步
@@ -1593,7 +1574,6 @@ Pay yourself first: move the 20% on payday.	先为自己存钱：发薪日划出
 Penny - the lightest touch	Penny：最轻量的监测
 Phones take files up to 100 MB from here.	手机可接收此处发送的文件，最大 100 MB。
 Pick a day	选择日期
-Pick all that fit. You'll only see the pages you need - the rest stay one switch away in Settings.	选中适用的项目。只显示你需要的页面，其他页面随时可在设置中开启。
 Picture (PNG)	图片（PNG）
 Picture copied - paste it into a chat, a mail or a document	图片已复制，可粘贴到聊天、邮件或文档中
 Plain words: no jokes, just what's happening.	直白表达：不开玩笑，只说当前情况。
@@ -1679,7 +1659,6 @@ Starting the speed test...	正在启动测速……
 Still recording the conversation above. You picked	仍在记录上方的通信。你选择了
 Stop watching	停止监测
 Stopped.	已停止。
-Suits you	适合你
 Switching to 	正在切换到 
 TAKES	所需
 TALKS LIKE - HOVER TO HEAR ONE	说话风格：悬停试听
@@ -1803,7 +1782,6 @@ What $100 buys, year by year, at 3% inflation (today to 10 years)	通胀率 3% �
 What AdeeboMeter recorded	AdeeboMeter 的记录
 What are you watching? (only for your own records)	你在看什么？（仅供你自己记录）
 What changed on my server?	我的服务器发生了什么变化？
-What do you use your internet for?	你主要用网络做什么？
 What's locked with the public half only the private half opens.	用公钥加密的内容，只有对应私钥能解开。
 What's on my clipboard	我的剪贴板内容
 Why is this PC struggling? (step by step)	这台电脑为什么吃力？（逐步检查）
@@ -4286,7 +4264,6 @@ Unpin	取消固定
 Unsteady	不稳定
 Update:	更新：
 Verdict	结论
-WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	发生了什么？· 点击你看到的情况
 Watch out	需留意
 Weather is off: your IT team turned online lookups off.	天气已关闭，你的 IT 团队禁用了在线查询。
 Week	周
@@ -4517,9 +4494,6 @@ Add my own server...	添加自己的服务器……
 closest speed server	最近的测速服务器
 I can't name it	无法识别名称
 pages take ages	网页打开特别慢
-ping spikes, rubber-banding	ping 突增，角色来回拉扯
-Running out of space	空间快用完了
-the drive is full or Windows warns about it	磁盘已满，或 Windows 发出提醒
 the VPN may be the slow part	VPN 可能是变慢的原因
 how much of the delay is the VPN tunnel, and whether everything goes through it	多少延迟来自 VPN 隧道，以及是否所有流量都经过它
 it works at home but not on VPN or at work	家里能用，但连接 VPN 或在公司时不能用
@@ -4849,7 +4823,6 @@ Hide while it stays like this	情况不变时隐藏
 Never show	永不显示
 Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.	仅在已记住手机后：在 AdeeboMeter 中继中建立等待室，供手机找到本机，内容已加密，中继无法读取；每小时向中继校时一次，让双方选择同一等待室。
 See what's running	查看正在运行的内容
-Step {0} of 4	第 {0} 步，共 4 步
 The network is fine.	网络正常。
 a waiting room for your phone, and a clock check once an hour	手机等待室，以及每小时一次的时间检查
 disk	磁盘
@@ -5773,9 +5746,6 @@ You have {0}. Check now opens the website, which compares it with the newest - A
 Check my PC	检查我的电脑
 Speed, disk, battery, stability - one report	速度、硬盘、电池、稳定性——一份报告
 Check my connection	检查我的网络
-Wi-Fi, router, provider, names - where it breaks	Wi-Fi、路由器、运营商、域名——哪里出了问题
-Check a website	检查一个网站
-One site or app, end to end	一个网站或应用，从头到尾
 Measurements you can send to your provider	可以发给运营商的测量结果
 Check my PC - one report, everything that matters	检查我的电脑——一份报告，涵盖所有要点
 Hi - my internet loses packets at {0} this week.	您好——这周 {0} 时段我的网络在丢包。
@@ -6727,14 +6697,7 @@ PAST YOUR ROUTER	路由器之外
 Your home network	你的家庭网络
 The far end	对端
 Work calls	工作通话
-Teams, Zoom, Meet - notices a call and watches closer	Teams、Zoom、Meet——发现通话后更仔细地监测
-Your game servers' ping and whose lag it is	游戏服务器的延迟，以及卡顿出在哪一方
-Netflix, YouTube, IPTV - why it buffered	Netflix、YouTube、IPTV——为什么会缓冲
-Currencies, commodities, world markets, your broker line	货币、大宗商品、全球市场、你的券商线路
 Troubleshooting	故障排查
-Every tool: ping, trace, DNS, Wi-Fi, certificates	全部工具：ping、trace、DNS、Wi-Fi、证书
-Just checking	随便看看
-Is it me or the network? - the light version	是我的问题还是网络的问题？——轻量版
 Just the speeds, like DU Meter	只显示速度，像 DU Meter 一样
 Speeds plus OK / Busy / Problem	速度加上 正常 / 繁忙 / 有问题
 The verdict, dots, CPU and speed	结论、圆点、CPU 和速度
@@ -9589,3 +9552,28 @@ Which rooms have bad Wi-Fi, and why.	哪些房间 Wi-Fi 差，以及原因。
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	哪些房间 Wi-Fi 差、为什么 - 带着笔记本逐间走
 Find a calculator	查找计算器
 Find a report	查找报告
+What do you use this PC for?	你用这台电脑做什么？
+Pick all that fit. You can change it any time in Settings.	选择所有符合的选项，随时可以在“设置”中更改。
+Something feels wrong?	感觉哪里不对？
+What do you see?	你看到了什么？
+More details	更多详情
+Fewer details	收起详情
+Nothing opens	什么都打不开
+Internet is slow	网速很慢
+Pages take ages	网页打开特别慢
+Stops and starts	时断时续
+Works, then doesn't	一会儿好，一会儿断
+Videos buffer	视频卡顿缓冲
+They stop and spin	停住并转圈
+Not in the list	不在列表里
+One website is broken	只有一个网站打不开
+Everything else works	其他都正常
+Teams, Zoom, WhatsApp	Teams、Zoom、WhatsApp
+Ping jumps	ping 忽高忽低
+Everything takes long	什么都要等很久
+Out of space	空间不足
+The drive is full	磁盘已满
+Loud or hot	噪音大或发热
+Something works hard	有程序在高负荷运行
+Fine yesterday	昨天还好好的
+What changed?	发生了什么变化？

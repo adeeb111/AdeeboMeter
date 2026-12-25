@@ -41,7 +41,6 @@ Check a destination	গন্তব্য পরীক্ষা করুন
 Check for updates  >	আপডেট আছে কি না দেখুন  >
 Checks you start	আপনার চালানো পরীক্ষা
 Companion	বন্ধু
-My PC feels slow	আমার পিসি ধীর লাগছে
 Connections	কানেকশনস
 Corner widget size	কোণার উইজেটের সাইজ
 Dark	Dark
@@ -55,7 +54,6 @@ Everyday	দৈনন্দিন
 Export settings...	সেটিংস এক্সপোর্ট করুন...
 Export...	এক্সপোর্ট করুন...
 FINDING	যা পাওয়া গেছে
-Fan is loud or it's hot	ফ্যান জোরে চলছে বা ডিভাইস গরম
 Finish walk test	হেঁটে পরীক্ষা শেষ করুন
 Follow	অনুসরণ করুন
 Follow Windows	Windows অনুযায়ী
@@ -67,23 +65,19 @@ Gamer Zone	গেমিং জোন
 General	সাধারণ
 Got it	বুঝেছি
 HOW LONG EACH STEP TAKES	কোন ধাপে কত সময় লাগে
-HOW WOULD YOU LIKE ADEEBOMETER?	ADEEBOMETER কীভাবে ব্যবহার করতে চান?
 History	ইতিহাস
 History & data	ইতিহাস ও ডেটা
 Hover wait on the folded chip	ভাঁজ করা চিপের ওপর কার্সর রাখার সময়
 How long a row's Sniff button captures before opening Wireshark.	Wireshark খোলার আগে সারির Sniff বোতাম কতক্ষণ ডেটা ধরবে।
 How strongly the corner widget shows when you're not hovering it.	মাউস সরিয়ে রাখলে কোণের উইজেট কতটা স্পষ্ট দেখাবে।
 How visible	দৃশ্যমানতা
-I have no internet	ইন্টারনেট চলছে না
 I'm running out of storage	স্টোরেজ ফুরিয়ে আসছে
 Import settings...	সেটিংস ইম্পোর্ট করুন...
 Import...	ইম্পোর্ট করুন...
 Inside Windows	Windows-এর ভেতরে
 Internet and DNS check	ইন্টারনেট ও DNS পরীক্ষা
-Internet stops and starts	ইন্টারনেট বারবার বন্ধ হচ্ছে, আবার চলছে
 Investigate	সমস্যা খুঁজুন
 Investigate a problem	সমস্যা খুঁজে দেখুন
-It was fine yesterday	গতকালও ঠিক ছিল
 Keep game history for	গেমের ইতিহাস রাখা হবে
 Keep history for	ইতিহাস রাখা হবে
 Lag graph for streaming	স্ট্রিমিংয়ের ল্যাগ গ্রাফ
@@ -113,7 +107,6 @@ Not sure what's wrong	কী সমস্যা বুঝতে পারছি 
 Off	বন্ধ
 On	চালু
 Online lookups on	অনলাইন অনুসন্ধান চালু
-Only one website is broken	শুধু একটি ওয়েবসাইট চলছে না
 Open ›	খুলুন ›
 Overview	এক নজরে
 PROTOCOL HIERARCHY (BY PACKETS)	প্রোটোকলের স্তরভিত্তিক হিসাব (প্যাকেট অনুযায়ী)
@@ -167,7 +160,6 @@ TODAY	আজ
 TOP BY CPU	CPU সবচেয়ে বেশি ব্যবহার করছে
 TOP BY MEMORY	মেমরি সবচেয়ে বেশি ব্যবহার করছে
 Teams call detection	Teams কল শনাক্ত করা
-Teams, Zoom, WhatsApp cut out	Teams, Zoom, WhatsApp-এ কল কেটে যায়
 Test these now	এগুলো এখন পরীক্ষা করুন
 Test under load...	ব্যস্ত সংযোগে পরীক্ষা করুন...
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	ডিফল্ট—ঘন ঘন পরীক্ষা। রাউটার প্রতি 2 s, ইন্টারনেট প্রতি 15 s: কয়েক সেকেন্ডেই সমস্যা ধরে।
@@ -192,24 +184,15 @@ Widget	উইজেট
 Widget style	উইজেটের ধরন
 Windows	Windows
 Windows counters · no admin	Windows কাউন্টার · অ্যাডমিন লাগে না
-You can switch any time in Settings › General.	সেটিংস › সাধারণ থেকে যেকোনো সময় বদলাতে পারেন।
-YouTube, Netflix stop and spin	YouTube, Netflix থেমে লোড হতে থাকে
 Your PC	আপনার পিসি
 Your Wi-Fi	আপনার Wi-Fi
 everything else works	বাকি সব ঠিকমতো চলছে
-everything takes a long time	সবকিছুতে অনেক সময় লাগছে
 measure	মাপুন
-nothing opens - works even when you can't google it	কিছুই খুলছে না—গুগল ব্যবহার করতে না পারলেও এটি কাজ করে
 opens the website in your browser - AdeeboMeter itself never checks	ব্রাউজারে ওয়েবসাইট খোলে—AdeeboMeter নিজে পরীক্ষা করে না
-something is working hard	কোনো কিছু অনেক রিসোর্স ব্যবহার করছে
 the network isn't in the list	নেটওয়ার্কটি তালিকায় নেই
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark হলো AdeeboMeter-এর সবচেয়ে বেশি রিসোর্স ব্যবহার করা টুল, তাই এটি নিজে থেকেই থেমে যায়।
-what changed since then?	এরপর কী বদলেছে?
-works, then doesn't, then works	কখনো চলে, কখনো চলে না
 Test my speed	আমার গতি পরীক্ষা করুন
 Stop	থামান
-The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.	রোজকার পেজ: হোম, আমার ইন্টারনেট, আমার পিসি, টুলবক্স ও শিখুন।
-Every page: also History, My Apps, My Security and AI & Agents.	সব পেজ: ইতিহাস, আমার অ্যাপ, আমার নিরাপত্তা আর AI ও এজেন্টও।
 Network	নেটওয়ার্ক
 Devices	ডিভাইস
 Traffic Lab	ট্রাফিক ল্যাব
@@ -1165,7 +1148,6 @@ What should it remember?	কী মনে রাখবে?
 What may it ask the internet?	ইন্টারনেট থেকে কী তথ্য আনতে পারবে?
 For engineers: capture limits	বিশেষজ্ঞদের জন্য: ক্যাপচারের সীমা
 Skip	এড়িয়ে যান
-All of this can be changed any time in Settings.	সেটিংস থেকে যেকোনো সময় সব বদলাতে পারবেন।
 Plain - no jokes	সোজাসাপটা—রসিকতা ছাড়া
 checks a minute	প্রতি মিনিটে পরীক্ষা
 Neon	Neon
@@ -1520,7 +1502,6 @@ Narrowest pipe:	সবচেয়ে সরু পথ:
 Neighbour Advertisement: me	Neighbour Advertisement: আমি
 Neighbour Solicitation: who has fe80::1?	Neighbour Solicitation: fe80::1 কার?
 New code	নতুন কোড
-New look: sections down the left, search on top, a live meter. Prefer the Classic tabs?	নতুন চেহারা: বাঁয়ে বিভাগ, ওপরে অনুসন্ধান আর লাইভ মিটার। ক্লাসিক ট্যাব বেশি পছন্দ?
 New record: 	নতুন রেকর্ড: 
 New:	নতুন:
 Next	পরবর্তী
@@ -1594,7 +1575,6 @@ Pay yourself first: move the 20% on payday.	আগে নিজের জন্�
 Penny - the lightest touch	Penny—সবচেয়ে কম কাজ
 Phones take files up to 100 MB from here.	এখান থেকে ফোনে সর্বোচ্চ 100 MB ফাইল নেওয়া যায়।
 Pick a day	দিন বাছুন
-Pick all that fit. You'll only see the pages you need - the rest stay one switch away in Settings.	যা মানায় সব বাছুন। শুধু দরকারি পাতা দেখবেন; বাকিগুলো সেটিংসে এক সুইচেই পাবেন।
 Picture (PNG)	ছবি (PNG)
 Picture copied - paste it into a chat, a mail or a document	ছবি কপি হয়েছে—চ্যাট, ইমেইল বা ডকুমেন্টে পেস্ট করুন
 Plain words: no jokes, just what's happening.	সোজা কথা: রসিকতা নয়, শুধু কী হচ্ছে।
@@ -1680,7 +1660,6 @@ Starting the speed test...	গতি পরীক্ষা শুরু হচ�
 Still recording the conversation above. You picked	ওপরের সংযোগ এখনো রেকর্ড হচ্ছে। আপনি বেছেছেন
 Stop watching	নজর রাখা বন্ধ করুন
 Stopped.	থেমেছে।
-Suits you	আপনার উপযোগী
 Switching to 	বদলানো হচ্ছে 
 TAKES	সময় লাগে
 TALKS LIKE - HOVER TO HEAR ONE	কথার ধরন—নমুনা শুনতে মাউস রাখুন
@@ -1804,7 +1783,6 @@ What $100 buys, year by year, at 3% inflation (today to 10 years)	3% মূল�
 What AdeeboMeter recorded	AdeeboMeter যা রেকর্ড করেছে
 What are you watching? (only for your own records)	কী দেখছেন? (শুধু আপনার রেকর্ডের জন্য)
 What changed on my server?	আমার সার্ভারে কী বদলেছে?
-What do you use your internet for?	আপনি ইন্টারনেট কী কাজে ব্যবহার করেন?
 What's locked with the public half only the private half opens.	পাবলিক চাবি দিয়ে লক করলে শুধু প্রাইভেট চাবি দিয়েই খোলে।
 What's on my clipboard	আমার ক্লিপবোর্ডে যা আছে
 Why is this PC struggling? (step by step)	এই পিসির সমস্যা কোথায়? (ধাপে ধাপে)
@@ -4288,7 +4266,6 @@ Unpin	পিন সরান
 Unsteady	অস্থিতিশীল
 Update:	আপডেট:
 Verdict	ফলাফল
-WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	কী হচ্ছে?  ·  যা দেখছেন তাতে চাপুন
 Watch out	সাবধান
 Weather is off: your IT team turned online lookups off.	আবহাওয়া বন্ধ: আপনার আইটি টিম অনলাইন খোঁজ বন্ধ রেখেছে।
 Week	সপ্তাহ
@@ -4519,9 +4496,6 @@ Add my own server...	আমার নিজের সার্ভার যো�
 closest speed server	সবচেয়ে কাছের স্পিড সার্ভার
 I can't name it	নাম বলতে পারছি না
 pages take ages	পেজ খুলতে অনেক সময় লাগে
-ping spikes, rubber-banding	পিং লাফায়, চরিত্র পিছিয়ে যায়
-Running out of space	জায়গা ফুরিয়ে আসছে
-the drive is full or Windows warns about it	ড্রাইভ ভরা, বা Windows সতর্ক করছে
 the VPN may be the slow part	VPN হয়তো ধীর অংশটি
 how much of the delay is the VPN tunnel, and whether everything goes through it	দেরির কতটা VPN টানেলের, আর সবকিছু তার ভেতর দিয়ে যায় কিনা
 it works at home but not on VPN or at work	বাসায় চলে কিন্তু VPN-এ বা অফিসে চলে না
@@ -4859,7 +4833,6 @@ Hide while it stays like this	এরকম থাকা পর্যন্ত �
 Never show	আর কখনো দেখাবেন না
 Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.	শুধু একটি ফোন মনে রাখা হলে: AdeeboMeter-এর রিলেতে একটি অপেক্ষার ঘর, যাতে ফোন এই পিসি খুঁজে পায় (সিল করা - রিলে পড়তে পারে না), আর ঘণ্টায় একবার রিলের কাছে সময় জানতে একটি অনুরোধ, যাতে দুই দিক একই ঘর বেছে নেয়।
 See what's running	কী চলছে দেখুন
-Step {0} of 4	ধাপ {0} / 4
 The network is fine.	নেটওয়ার্ক ঠিক আছে।
 a waiting room for your phone, and a clock check once an hour	আপনার ফোনের জন্য একটি অপেক্ষার ঘর, আর ঘণ্টায় একবার সময় যাচাই
 disk	ডিস্ক
@@ -5780,9 +5753,6 @@ You have {0}. Check now opens the website, which compares it with the newest - A
 Check my PC	আমার পিসি চেক করুন
 Speed, disk, battery, stability - one report	স্পিড, ডিস্ক, ব্যাটারি, স্থিতিশীলতা - এক রিপোর্টে
 Check my connection	আমার কানেকশন চেক করুন
-Wi-Fi, router, provider, names - where it breaks	ওয়াই-ফাই, রাউটার, প্রোভাইডার, নাম - কোথায় ভাঙছে
-Check a website	একটি ওয়েবসাইট চেক করুন
-One site or app, end to end	একটি সাইট বা অ্যাপ, শুরু থেকে শেষ
 Measurements you can send to your provider	মাপা তথ্য, যা আপনার সেবাদাতাকে পাঠাতে পারেন
 Check my PC - one report, everything that matters	আমার পিসি চেক করুন - এক রিপোর্টে দরকারি সবকিছু
 Hi - my internet loses packets at {0} this week.	হ্যালো - এই সপ্তাহে {0} সময়ে আমার ইন্টারনেটে প্যাকেট হারাচ্ছে।
@@ -6735,14 +6705,7 @@ PAST YOUR ROUTER	রাউটারের ওপারে
 Your home network	আপনার বাসার নেটওয়ার্ক
 The far end	অপর প্রান্ত
 Work calls	কাজের কল
-Teams, Zoom, Meet - notices a call and watches closer	Teams, Zoom, Meet - কল চললে টের পায় আর আরও কাছ থেকে নজর রাখে
-Your game servers' ping and whose lag it is	আপনার গেম সার্ভারের পিং আর ল্যাগটা কার দিকে
-Netflix, YouTube, IPTV - why it buffered	Netflix, YouTube, IPTV - কেন বাফার হলো
-Currencies, commodities, world markets, your broker line	মুদ্রা, পণ্য, বিশ্ববাজার, আপনার ব্রোকারের সংযোগ
 Troubleshooting	সমস্যা সমাধান
-Every tool: ping, trace, DNS, Wi-Fi, certificates	সব টুল: ping, trace, DNS, Wi-Fi, সার্টিফিকেট
-Just checking	শুধু দেখে নেওয়া
-Is it me or the network? - the light version	সমস্যা আমার, না নেটওয়ার্কের? - হালকা সংস্করণ
 Just the speeds, like DU Meter	শুধু গতি, DU Meter-এর মতো
 Speeds plus OK / Busy / Problem	গতির সাথে ঠিক / ব্যস্ত / সমস্যা
 The verdict, dots, CPU and speed	সিদ্ধান্ত, বিন্দু, CPU আর গতি
@@ -9598,3 +9561,28 @@ Which rooms have bad Wi-Fi, and why.	কোন ঘরে ওয়াই-ফা�
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	কোন ঘরে Wi-Fi খারাপ এবং কেন - ল্যাপটপ নিয়ে ঘরে ঘরে যান
 Find a calculator	ক্যালকুলেটর খুঁজুন
 Find a report	রিপোর্ট খুঁজুন
+What do you use this PC for?	এই পিসি দিয়ে আপনি কী করেন?
+Pick all that fit. You can change it any time in Settings.	যা যা মেলে সব বেছে নিন। সেটিংস থেকে যেকোনো সময় বদলাতে পারবেন।
+Something feels wrong?	কিছু সমস্যা মনে হচ্ছে?
+What do you see?	কী দেখছেন?
+More details	আরও বিস্তারিত
+Fewer details	কম বিস্তারিত
+Nothing opens	কিছুই খুলছে না
+Internet is slow	ইন্টারনেট ধীর
+Pages take ages	পেজ খুলতে অনেক সময় লাগে
+Stops and starts	বারবার থেমে যায়
+Works, then doesn't	কখনো চলে, কখনো চলে না
+Videos buffer	ভিডিও বাফার করে
+They stop and spin	থেমে ঘুরতে থাকে
+Not in the list	তালিকায় নেই
+One website is broken	একটি ওয়েবসাইট চলছে না
+Everything else works	বাকি সব ঠিক আছে
+Teams, Zoom, WhatsApp	Teams, Zoom, WhatsApp
+Ping jumps	পিং লাফায়
+Everything takes long	সবকিছুতে সময় লাগে
+Out of space	জায়গা নেই
+The drive is full	ড্রাইভ ভরে গেছে
+Loud or hot	শব্দ বেশি বা গরম
+Something works hard	কিছু একটা বেশি চাপ দিচ্ছে
+Fine yesterday	গতকাল ঠিক ছিল
+What changed?	কী বদলেছে?

@@ -2211,7 +2211,7 @@ namespace AdeeboMeter
                     Views.Load(""); Cfg.View = "";
                     if (!Views.Switch("gamer") || Cfg.View != "gamer" || Cfg.Off("gamer") || !Cfg.Off("trade") || Cfg.Preset != "gamer" || Cfg.GameBgSec != 10) throw new InvalidOperationException("gamer view: " + Views.Current().Line());
                     Cfg.SetOff("trade", false); Views.Remember();   /* the gamer wants to learn trading: Trading on, in the Gamer view */
-                    if (Cfg.Nav != "home,check,pc,myapps,sec,toolbox,shell,lab,time,learn,calc,gamer") throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after the app's own sections, 25 Dec): " + Cfg.Nav);
+                    if (Cfg.Nav != "home,check,pc,myapps,sec,time,toolbox,gamer") throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after the app's own sections, 25 Dec): " + Cfg.Nav);
                     foreach (var b in Views.BuiltIn) foreach (var sec in Cfg.Hideable) if (!Views.Default(b[0]).Hidden.Contains(sec) && !Views.Default(b[0]).Nav.Split(',').Contains(sec == "sports" ? "stream" : sec) && b[0] != "engineer") throw new InvalidOperationException(b[0] + " shows " + sec + " but not in its bar");
                     Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "ai") throw new InvalidOperationException("engineer view");
                     Views.Switch("gamer"); if (Cfg.Off("trade")) throw new InvalidOperationException("the Gamer view forgot Trading was turned on");
@@ -2226,6 +2226,24 @@ namespace AdeeboMeter
                     var ps = Views.State.Parse("simple/stream+evil+trade/penny/hack/0/1/99999/15/30/5/30/3"); if (ps != null) throw new InvalidOperationException("an out-of-range pace must be refused");
                     ps = Views.State.Parse("simple/stream+evil+trade/penny/hack/0/1/2/15/30/5/30/3"); if (ps == null || ps.Hidden != "stream,trade" || ps.Widget != "auto") throw new InvalidOperationException("view state not cleaned: " + (ps == null ? "null" : ps.Line()));
                     if (Views.FromUses(new[] { "game" }) != "gamer" || Views.FromUses(new[] { "check", "calls" }) != "everyday" || Views.FromUses(new[] { "game", "trade" }) != "play-trade" || Views.FromUses(new[] { "game", "stream", "trade" }) != "everything" || Views.FromUses(new[] { "fix" }) != "engineer") throw new InvalidOperationException("view from the first question");
+                    // 25 Dec (2.0): the long bar a view came with becomes the short one, once; an arranged bar, Engineer and Everything stay
+                    const string longNav = "home,check,pc,myapps,sec,toolbox,shell,lab,time,learn,calc";
+                    if (Views.Shorter("everyday", longNav) != "home,check,pc,myapps,sec,time,toolbox" || Views.Shorter("gamer", longNav + ",gamer") != "home,check,pc,myapps,sec,time,toolbox,gamer") throw new InvalidOperationException("the short bar: " + Views.Shorter("everyday", longNav));
+                    if (Views.Shorter("everyday", "home,lab,pc") != "home,lab,pc" || Views.Shorter("my-1", longNav) != longNav || Views.Shorter("everything", longNav) != longNav || !Views.Default("engineer").Nav.Contains("lab")) throw new InvalidOperationException("a bar that must stay was shortened");
+                    // the one question: Skip is Everyday, gaming brings the Gamer page and its pace, and nothing more is asked
+                    bool sd0 = Cfg.SetupDone, tip0 = Cfg.SeenTip; int ws0 = Cfg.WelcomeStep;
+                    try
+                    {
+                        Views.Load(""); Cfg.View = ""; Cfg.SetupDone = false; FullView.SetupApply(new HashSet<string>());
+                        if (Cfg.View != "everyday" || Cfg.Nav != "home,check,pc,myapps,sec,time,toolbox" || !Cfg.SetupDone || FullView.TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip) || Cfg.WelcomeStep < 4) throw new InvalidOperationException("Skip: " + Cfg.View + " " + Cfg.Nav);
+                        if (string.Join(",", FullView.NavMore()) != "shell,lab,learn,calc") throw new InvalidOperationException("under More: " + string.Join(",", FullView.NavMore()));
+                        FullView.SetupApply(new HashSet<string> { "check", "calls", "game" }); if (Cfg.View != "gamer" || !FullView.NavBar().Contains("gamer") || !Cfg.Call || Cfg.Off("gamer")) throw new InvalidOperationException("Gaming and calls: " + Cfg.View + " " + Cfg.Nav);
+                    }
+                    finally { Cfg.SetupDone = sd0; Cfg.SeenTip = tip0; Cfg.WelcomeStep = ws0; }
+                    // Home's stops in words: fine without numbers; a names problem shows on Internet; a cable is not Wi-Fi
+                    Func<string, string, string, string[]> rd = (n, sub, lv) => new[] { n, "9 ms", sub, lv, "k", "i" };
+                    var ps1 = FullView.PlainStops(new[] { rd("This PC", "", "0"), rd("Your router", "", "0"), rd("Name lookups", "names", "2"), rd("The internet", "", "0") }, "Ethernet", -1, false, "");
+                    if (ps1.Length != 4 || ps1[0][1] != L.T("Fine") || ps1[1][0] != "Connection" || ps1[3][3] != "2" || ps1[3][2] != "names" || ps1.Any(z => z.Length != 6)) throw new InvalidOperationException("Home's stops: " + string.Join(" / ", ps1.Select(z => string.Join("|", z))));
                     foreach (var b in Views.BuiltIn) if (Views.Default(b[0]) == null) throw new InvalidOperationException("no defaults for " + b[0]);
                 }
                 finally { Views.Load(line0); Cfg.View = view0; Views.Put(st0); Policy.Apply(); }
