@@ -162,3 +162,4 @@ input[type=range]{width:100%;accent-color:#1155E0;height:28px;margin:4px 0}
 .embed .site,.embed .bar,.embed .dicon,.embed .wall,.embed .tip{display:none}
 .embed .win{inset:0;max-width:none;border-radius:0;box-shadow:none}
 .embed .wid{cursor:pointer}
+.embed .tb button{display:none}

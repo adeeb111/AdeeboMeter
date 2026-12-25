@@ -479,6 +479,7 @@
     if (d.open) { location.href = d.open; return; }
     if ("flip" in d) return look(root.dataset.look === "dark" ? "light" : "dark");
     if ("corner" in d) return corner();
+    if ("max" in d && EMBED) { try { top.location.href = "/demo.html?lang=" + LANG + "#" + cur + (arg ? ":" + arg : ""); } catch (x) { open("/demo.html#" + cur); } return; }
     if ("max" in d) return $("#win").classList.toggle("max");
     if ("menu" in d) { $("#side").classList.toggle("open"); e.stopPropagation(); return; }
     if ("find" in d) return find();
