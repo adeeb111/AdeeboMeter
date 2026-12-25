@@ -1,5 +1,6 @@
 window.AdeeboMeterMessages = {
   "fr": {
+    "Drag it to any corner": "Faites-le glisser dans n’importe quel coin",
     "Internet traffic": "Trafic Internet",
     "My storage": "Mon stockage",
     "Calm and small": "Calme et petit",
@@ -5216,6 +5217,7 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 vérifications sur votre propre PC, écrites dans"
   },
   "es": {
+    "Drag it to any corner": "Arrástralo a cualquier esquina",
     "Internet traffic": "Tráfico de Internet",
     "My storage": "Mi almacenamiento",
     "Calm and small": "Tranquilo y pequeño",
@@ -10559,6 +10561,7 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 comprobaciones en tu propio PC, escritas en"
   },
   "ar": {
+    "Drag it to any corner": "اسحبه إلى أي زاوية",
     "Internet traffic": "حركة الإنترنت",
     "My storage": "مساحة التخزين",
     "Calm and small": "هادئ وصغير",
@@ -15903,6 +15906,7 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 فحصًا على حاسوبك، تُكتب في"
   },
   "bn": {
+    "Drag it to any corner": "যেকোনো কোণে টেনে নিন",
     "Internet traffic": "ইন্টারনেট ট্রাফিক",
     "My storage": "আমার স্টোরেজ",
     "Calm and small": "শান্ত আর ছোট",
@@ -21121,6 +21125,7 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "আপনার নিজের পিসিতে ২৪০টি যাচাই, ফলাফল লেখা হয় এই ফাইলে"
   },
   "zh": {
+    "Drag it to any corner": "把它拖到任意角落",
     "Internet traffic": "网络流量",
     "My storage": "我的存储",
     "Calm and small": "安静又小巧",

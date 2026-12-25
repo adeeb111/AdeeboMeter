@@ -38,6 +38,7 @@ NEW = {
  "Calm and small": ["Calme et petit", "Tranquilo y pequeño", "هادئ وصغير", "শান্ত আর ছোট", "安静又小巧"],
  "A call starts - it opens up": ["Un appel commence : il s’ouvre", "Empieza una llamada: se abre", "تبدأ مكالمة: يتّسع", "কল শুরু হলো: বড় হয়ে যায়", "通话开始：它展开"],
  "Back to normal - it folds away": ["Tout revient : il se replie", "Todo vuelve: se pliega", "عاد كل شيء: ينطوي", "সব ঠিক: আবার ছোট হয়ে যায়", "恢复正常：它收起"],
+ "Drag it to any corner": ["Faites-le glisser dans n’importe quel coin", "Arrástralo a cualquier esquina", "اسحبه إلى أي زاوية", "যেকোনো কোণে টেনে নিন", "把它拖到任意角落"],
  "Opacity": ["Opacité", "Opacidad", "الشفافية", "স্বচ্ছতা", "不透明度"],
  "Internet outages": ["Pannes d’internet", "Caídas de internet", "انقطاعات الإنترنت", "ইন্টারনেট বিভ্রাট", "网络中断"],
  "Tap a country to send a packet": ["Touchez un pays pour y envoyer un paquet", "Toca un país para enviar un paquete", "اضغط على دولة لإرسال حزمة إليها", "প্যাকেট পাঠাতে একটি দেশে চাপুন", "点一个国家，发一个数据包过去"],
@@ -167,10 +168,10 @@ def corner(l, T, t):
      '<section class="corner" id="corner"><div class="wrap">\n'
      ' <h2>%s</h2>\n'
      ' <div class="desk" data-run=\'%s\'><div class="dwin" data-w="web"><i></i><i></i><i></i><b></b></div><div class="dbar"><i></i><i></i><i></i><i></i><i></i><span>9:41</span></div>'
-     '<img class="dwid chip" src="/img/widgets/chip-dark-everyday-ok.webp" alt="" loading="lazy"><p class="dsay" aria-live="polite"></p></div>\n'
+     '<img class="dwid chip" src="/img/widgets/chip-dark-everyday-ok.webp" alt="" loading="lazy"><p class="dsay" aria-live="polite"></p><span class="dhint" hidden>%s</span></div>\n'
      ' <div class="looks" role="group">%s<button type="button" class="again" data-l="again">%s%s</button>'
      '<label class="dop">%s<input type="range" min="40" max="100" step="5" value="70"><b>70%%</b></label></div>\n'
-     '</div></section>\n<!-- /hp-corner -->\n') % (t("Lives in the corner. Speaks up when it matters."), run, looks, ico('play'), t("Play it again"), t("Opacity"))
+     '</div></section>\n<!-- /hp-corner -->\n') % (t("Lives in the corner. Speaks up when it matters."), run, t("Drag it to any corner"), looks, ico('play'), t("Play it again"), t("Opacity"))
 
 def parts(l, T, t):
     # one section for every part: a button per part, its question, and the demo itself under it (demo.html?embed=1);

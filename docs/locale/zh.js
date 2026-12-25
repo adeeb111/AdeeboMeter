@@ -1,5 +1,6 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["zh"] = {
+ "Drag it to any corner": "把它拖到任意角落",
  "Internet traffic": "网络流量",
  "My storage": "我的存储",
  "Calm and small": "安静又小巧",

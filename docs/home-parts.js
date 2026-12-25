@@ -60,7 +60,7 @@
     clearTimeout(timer); played = true; press("every");
     var i = 0;
     (function step() {
-      if (i >= run.length) { timer = setTimeout(function () { say.textContent = ""; }, 2600); return; }
+      if (i >= run.length) { timer = setTimeout(function () { say.textContent = hint; }, 2600); return; }
       var s = run[i++]; show(s[0], s[1], s[2], s[3]);
       timer = setTimeout(step, 2400);
     })();
@@ -74,6 +74,35 @@
   /* opacity: the same choice the app gives in Settings */
   var op = document.querySelector(".dop input"), opv = document.querySelector(".dop b");
   if (op) op.addEventListener("input", function () { desk.style.setProperty("--op", op.value / 100); opv.textContent = op.value + "%"; });
+  /* drag it: it follows the pointer, then glides to the nearest corner, like move mode in the app */
+  var hint = (desk.querySelector(".dhint") || {}).textContent || "", drag = null;
+  function corner(r, d) {
+    var x = r.left + r.width / 2 - d.left, y = r.top + r.height / 2 - d.top;
+    return (y < d.height / 2 ? "t" : "b") + (x < d.width / 2 ? "l" : "r");
+  }
+  img.addEventListener("pointerdown", function (e) {
+    if (e.button) return; e.preventDefault();
+    clearTimeout(timer); played = true; say.textContent = "";
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    try { img.setPointerCapture(e.pointerId); } catch (x) {}
+    img.classList.add("held"); img.style.transition = "none";
+  });
+  img.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    img.style.transform = "translate(" + (e.clientX - drag.x) + "px," + (e.clientY - drag.y) + "px) scale(1.04)";
+  });
+  function drop(e) {
+    if (!drag || e.pointerId !== drag.id) return; drag = null;
+    var a = img.getBoundingClientRect(), to = corner(a, desk.getBoundingClientRect());
+    img.classList.remove("held"); img.style.transform = ""; desk.setAttribute("data-at", to);
+    var b = img.getBoundingClientRect();
+    if (reduce) { img.style.transition = ""; return; }
+    img.style.transform = "translate(" + (a.left - b.left) + "px," + (a.top - b.top) + "px)";
+    img.getBoundingClientRect();
+    img.style.transition = "transform .5s cubic-bezier(.23,1,.32,1)"; img.style.transform = "";
+    setTimeout(function () { img.style.transition = ""; }, 520);
+  }
+  img.addEventListener("pointerup", drop); img.addEventListener("pointercancel", drop);
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting && !played) { io.disconnect(); play(); } }, { threshold: 0.5 });
     io.observe(desk);
