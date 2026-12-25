@@ -102,6 +102,15 @@ namespace AdeeboMeter
                 foreach (var t in Knowledge.Learn()) { var ls = FullView.LessonSteps(t); if (ls[0] != "idea" || ls.Count < 3) throw new InvalidOperationException("lesson " + t.Id + " has " + ls.Count + " steps"); if (FullView.LessonMsgs(t["ladder"]).Any(m => m[2] == "")) throw new InvalidOperationException("lesson " + t.Id + ": a message without words"); }
                 if (FullView.DownTime(50, 100).IndexOf("67", StringComparison.Ordinal) < 0) throw new InvalidOperationException("50 GB at 100 Mb/s: " + FullView.DownTime(50, 100));
             });
+            T("streaming and your line in the soft run: the evenings, the most carried, and the line's level", () =>
+            {
+                var d = new PageKeep.StreamDay(); Func<int, double, double, double, double[]> row = (h, down, net, loss) => { var r = new double[History.Cols]; r[0] = h * 3600; r[4] = down; r[6] = net; r[11] = loss; return r; };
+                PageKeep.StreamAdd(d, new List<double[]> { row(3, 48, 900, 50), row(18, 2, 20, 0), row(20, double.NaN, 300, 0), row(22, 1, 20, 5), row(23, 1, 900, 0), row(19, 1, double.NaN, double.NaN) });
+                if (d.Best != 48 || d.EvMin != 3 || d.EvBad != 2) throw new InvalidOperationException("evenings: " + d.Best + " " + d.EvMin + " " + d.EvBad);
+                Func<double, int, int, int> lv = (ms, tried, lost) => PageKeep.LineLv(new PageKeep.LineDay { Ms = ms, Tried = tried, Lost = lost }); string s = string.Join(",", new[] { lv(24, 10, 0), lv(200, 10, 0), lv(24, 10, 1), lv(24, 10, 3), lv(400, 10, 0), lv(-1, 10, 10), lv(-1, 0, 0) }); if (s != "0,1,1,2,2,2,3") throw new InvalidOperationException("line: " + s);
+                var k = PageKeep.Unrow<PageKeep.LineDay>(new ToolMemory.Res { Id = "page:line", At = DateTime.Now, Rows = PageKeep.Rows(new PageKeep.LineDay { Host = "a.b", Ms = 12.5, Tried = 10, Lost = 1 }) }); if (k == null || k.Host != "a.b" || k.Ms != 12.5 || k.Lost != 1) throw new InvalidOperationException("the kept line doesn't come back");
+                using (var m = Menus.Make()) { m.Items.Add("x"); Menus.LetGo(m); }
+            });
             T("layout: page headers and tiles wrap a long second line instead of cutting it", () =>
             {
                 using (var bmp = new Bitmap(10, 10)) using (var g = Graphics.FromImage(bmp))

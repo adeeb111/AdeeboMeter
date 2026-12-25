@@ -4035,7 +4035,6 @@ Off - nothing is asked until you turn scores on.	Désactivé - rien n'est demand
 Off - your IT team turned the phone link off.	Désactivé - votre service informatique a coupé le lien téléphone.
 Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	Seulement quand Marchés est ouvert (ou que le résumé du soir est activé, ou que le widget du coin affiche une devise) et que des chiffres plus récents devraient être publiés : une requête par devise de votre liste (son historique depuis 2017 la première fois) et, environ chaque semaine, l'indice des produits de base, le taux directeur et l'inflation, depuis bankofcanada.ca. Aucun compte, rien sur vous n'est envoyé.
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	Seulement quand vous appuyez sur Afficher le code QR, ou qu'un téléphone mémorisé se connecte : une connexion scellée via le relais d'AdeeboMeter (adeebometer-remote.orkoadeeb.workers.dev). Le relais transmet les messages sans pouvoir les lire.
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	Seulement quand vous appuyez sur Tester mon flux : la playlist du lien donné, et jusqu'à 30 s de sa vidéo, depuis le serveur de ce lien.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	Seulement quand vous le lancez : un MTR vers les destinations choisies pendant les minutes choisies ; une recherche de nom inverse pour chaque routeur du trajet (auprès de votre propre serveur DNS) ; jusqu'à 4 lectures de page d'un modem câble à 192.168.100.1 (sa page de signal) ; votre IP publique (une requête à www.cloudflare.com/cdn-cgi/trace) seulement si vous tapez oui. Un hôte tapé est aussi comparé à 1.1.1.1, tracé à côté.
 Phone link	Lien téléphone
 Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	Enregistrer active les scores : AdeeboMeter demande alors les matchs du jour à la NHL, ESPN et BBC Sport - environ toutes les 30 minutes, et toutes les 1 à 5 minutes pendant un match que vous suivez ou juste avant. Rien sur vous n'est envoyé.
@@ -7856,7 +7855,6 @@ Moved the router? Walk again and compare.	Routeur déplacé ? Refaites le parcou
 New walk	Nouveau parcours
 No app on record	Aucune appli enregistrée
 Off: pages show their last answers, with their age, until you press Check again.	Désactivé : les pages montrent leurs dernières réponses, avec leur âge, jusqu'à ce que vous appuyiez sur Vérifier à nouveau.
-On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	Activé : Mon PC, Mon Internet, Mes applications et Ma sécurité sont vérifiés discrètement avant que vous les ouvriez. La vérification lit ce PC, envoie quelques petits pings pour voir si Internet fonctionne, et attend pendant que vous jouez ou êtes sur batterie.
 Only your own router is asked. Kept on this PC.	Seul votre routeur est interrogé. Conservé sur ce PC.
 Reading the battery's own meter...	Lecture de la jauge de la batterie...
 Reading this PC's parts...	Lecture des composants de ce PC...
@@ -9501,3 +9499,38 @@ Rates and prices	Taux et prix
 Lessons	Leçons
 Extras	Extras
 Streaming & sports	Streaming et sports
+Pick your broker.	Choisissez votre courtier.
+A speed test tells the best picture.	Un test de vitesse dit quelle image est possible.
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	Seulement quand vous appuyez sur Tester mon flux : la liste de lecture du lien donné et jusqu'à 30 s de sa vidéo, depuis le serveur de ce lien. Une fois par jour, tant que Streaming et sports est affiché : cinq connexions vides au serveur de votre dernier lien enregistré, pour voir s'il répond.
+{0}% slow	{0} % lent
+It is checked by itself once a day.	C'est vérifié tout seul une fois par jour.
+Your internet is ready for 4K.	Votre internet est prêt pour la 4K.
+Your internet is ready for HD.	Votre internet est prêt pour la HD.
+Your internet is slow for video.	Votre internet est lent pour la vidéo.
+Your streaming hasn't been checked yet.	Votre streaming n'a pas encore été vérifié.
+Test	Tester
+On: My PC, My Internet, My Apps, My Security and the line for your streams and your broker are checked quietly before you open them. It reads this PC, sends a few small pings, and waits while you play or run on battery.	Activé : Mon PC, Mon internet, Mes applis, Ma sécurité et la ligne pour vos flux et votre courtier sont vérifiés discrètement avant que vous les ouvriez. Il lit ce PC, envoie quelques petits pings et attend quand vous jouez ou êtes sur batterie.
+Your evenings are good for streaming.	Vos soirées sont bonnes pour le streaming.
+Streams may stop in the evening.	Les flux peuvent s'arrêter le soir.
+Ten timed connections (no data, no sign-in) to 	Dix connexions chronométrées (sans données, sans connexion à un compte) à 
+Your stream's server answers quickly.	Le serveur de votre flux répond vite.
+Your stream's server answers slowly.	Le serveur de votre flux répond lentement.
+Your stream's server doesn't answer.	Le serveur de votre flux ne répond pas.
+6 to 11 pm, the last week.	De 18 h à 23 h, la dernière semaine.
+Mostly smooth	Fluide en général
+Smooth	Fluide
+Often slow	Souvent lent
+Poor	Mauvaise
+No answer	Pas de réponse
+Evenings	Soirées
+Your line hasn't been checked yet.	Votre ligne n'a pas encore été vérifiée.
+What your internet carried this week.	Ce que votre internet a transporté cette semaine.
+The line to your broker is poor.	La ligne vers votre courtier est mauvaise.
+Your line, once a day	Votre ligne, une fois par jour
+Its line is then checked by itself once a day.	Sa ligne est ensuite vérifiée toute seule une fois par jour.
+Your evenings are often slow, so a film may stop.	Vos soirées sont souvent lentes : un film peut s'arrêter.
+Your evenings run smoothly.	Vos soirées sont fluides.
+Your broker answers quickly.	Votre courtier répond vite.
+Your broker answers a bit slowly.	Votre courtier répond un peu lentement.
+Your broker didn't answer.	Votre courtier n'a pas répondu.
+Check a stream	Vérifier un flux

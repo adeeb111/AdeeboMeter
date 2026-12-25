@@ -5310,7 +5310,6 @@ Off - nothing is asked until you turn scores on.	متوقف - لا يُطلب ش
 Off - your IT team turned the phone link off.	متوقف - فريق تقنية المعلومات أوقف ربط الهاتف.
 Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	فقط عندما تكون صفحة الأسواق مفتوحة (أو ملخص المساء مفعّلًا، أو أداة الزاوية تعرض عملة) ويُتوقَّع صدور أرقام أحدث: طلب واحد لكل عملة في قائمتك (وتاريخها منذ 2017 في المرة الأولى)، ونحو مرة أسبوعيًا مؤشر السلع وسعر الفائدة الرسمي والتضخم، من bankofcanada.ca. بلا حساب، ولا يُرسَل شيء عنك.
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	فقط عندما تضغط اعرض رمز QR، أو يتصل هاتف محفوظ: اتصال مُحكَم عبر مُرحِّل AdeeboMeter ‏(adeebometer-remote.orkoadeeb.workers.dev). المُرحِّل يمرّر الرسائل ولا يستطيع قراءتها.
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	فقط عندما تضغط اختبر بثّي: قائمة تشغيل الرابط الذي أعطيته، وحتى 30 ثانية من الفيديو، من خادم ذلك الرابط نفسه.
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	فقط عند تشغيله: MTR إلى الوجهات التي اخترتها للمدة التي اخترتها؛ وبحث عكسي عن اسم كل موجّه في الطريق (لدى خادم DNS الخاص بك)؛ وحتى 4 قراءات لصفحة مودم الكابل على 192.168.100.1 (صفحة الإشارة)؛ وعنوان IP العام (طلب واحد إلى www.cloudflare.com/cdn-cgi/trace) فقط إن كتبت نعم. والمضيف المكتوب يُتتبَّع بجانبه 1.1.1.1 للمقارنة.
 Phone link	ربط الهاتف
 Saving turns on scores: AdeeboMeter then asks the NHL, ESPN and BBC Sport for the day's fixtures - about every 30 minutes, and every 1 to 5 minutes while a game you follow is on or about to start. Nothing about you is sent.	الحفظ يشغّل النتائج: يسأل AdeeboMeter بعدها NHL وESPN وBBC Sport عن مباريات اليوم - كل 30 دقيقة تقريبًا، وكل 1 إلى 5 دقائق أثناء مباراة تتابعها أو قبل بدئها. لا يُرسل شيء عنك.
@@ -7844,7 +7843,6 @@ Moved the router? Walk again and compare.	نقلت الراوتر؟ أعد ال�
 New walk	جولة جديدة
 No app on record	لا يوجد تطبيق مسجل
 Off: pages show their last answers, with their age, until you press Check again.	إيقاف: تعرض الصفحات آخر إجاباتها مع عمرها إلى أن تضغط على «افحص مجددًا».
-On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	تشغيل: تُفحص صفحات حاسوبي والإنترنت لديّ وتطبيقاتي وأماني بهدوء قبل أن تفتحها. يقرأ الفحص هذا الحاسوب ويرسل بضع إشارات ping صغيرة ليرى هل يعمل الإنترنت، وينتظر أثناء اللعب أو العمل على البطارية.
 Only your own router is asked. Kept on this PC.	يُسأل الراوتر الخاص بك فقط. يُحفظ على هذا الكمبيوتر.
 Reading the battery's own meter...	قراءة عدّاد البطارية...
 Reading this PC's parts...	قراءة مكونات هذا الكمبيوتر...
@@ -9490,3 +9488,38 @@ Rates and prices	الفوائد والأسعار
 Lessons	الدروس
 Extras	إضافات
 Streaming & sports	البث والرياضة
+Pick your broker.	اختر وسيطك.
+A speed test tells the best picture.	اختبار السرعة يحدد أفضل صورة.
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	فقط عند الضغط على اختبار البث: قائمة تشغيل الرابط الذي أعطيته وحتى 30 ثانية من الفيديو من خادم ذلك الرابط. مرة في اليوم، ما دام قسم البث والرياضة ظاهرًا: خمسة اتصالات فارغة بخادم آخر رابط محفوظ لمعرفة إن كان يجيب.
+{0}% slow	{0}% بطيء
+It is checked by itself once a day.	يُفحص تلقائيًا مرة في اليوم.
+Your internet is ready for 4K.	الإنترنت لديك جاهز لدقة 4K.
+Your internet is ready for HD.	الإنترنت لديك جاهز لدقة HD.
+Your internet is slow for video.	الإنترنت لديك بطيء للفيديو.
+Your streaming hasn't been checked yet.	لم يُفحص البث لديك بعد.
+Test	اختبار
+On: My PC, My Internet, My Apps, My Security and the line for your streams and your broker are checked quietly before you open them. It reads this PC, sends a few small pings, and waits while you play or run on battery.	مفعّل: يُفحص جهازي والإنترنت لدي وتطبيقاتي وأماني والخط إلى بثك ووسيطك بهدوء قبل أن تفتحها. يقرأ هذا الجهاز ويرسل بضع إشارات ping صغيرة، وينتظر أثناء اللعب أو العمل على البطارية.
+Your evenings are good for streaming.	أمسياتك مناسبة للبث.
+Streams may stop in the evening.	قد يتوقف البث في المساء.
+Ten timed connections (no data, no sign-in) to 	عشرة اتصالات موقوتة (بلا بيانات وبلا تسجيل دخول) إلى 
+Your stream's server answers quickly.	خادم بثك يجيب بسرعة.
+Your stream's server answers slowly.	خادم بثك يجيب ببطء.
+Your stream's server doesn't answer.	خادم بثك لا يجيب.
+6 to 11 pm, the last week.	من 6 إلى 11 مساءً، الأسبوع الماضي.
+Mostly smooth	سلس غالبًا
+Smooth	سلس
+Often slow	بطيء غالبًا
+Poor	ضعيف
+No answer	لا إجابة
+Evenings	الأمسيات
+Your line hasn't been checked yet.	لم يُفحص خطك بعد.
+What your internet carried this week.	ما حمله الإنترنت لديك هذا الأسبوع.
+The line to your broker is poor.	الخط إلى وسيطك ضعيف.
+Your line, once a day	خطك، مرة في اليوم
+Its line is then checked by itself once a day.	بعدها يُفحص خطه تلقائيًا مرة في اليوم.
+Your evenings are often slow, so a film may stop.	أمسياتك بطيئة غالبًا، فقد يتوقف الفيلم.
+Your evenings run smoothly.	أمسياتك سلسة.
+Your broker answers quickly.	وسيطك يجيب بسرعة.
+Your broker answers a bit slowly.	وسيطك يجيب ببطء قليل.
+Your broker didn't answer.	لم يجب وسيطك.
+Check a stream	افحص بثًا

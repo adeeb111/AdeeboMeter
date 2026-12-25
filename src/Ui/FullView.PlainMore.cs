@@ -22,6 +22,16 @@ namespace AdeeboMeter
         static SayCard Card(string icon, string name, string word, string line, string num, int lv, Action go) { return new SayCard { Icon = icon, Name = L.T(name), Word = word, Line = line, Num = num, Lv = lv, Go = go }; }
         static string NotYet { get { return L.T("Not measured yet"); } }
 
+        // ---------- the soft run's kept answers for these two sections, unpacked once each
+        ToolMemory.Res dayStreamR, dayLineR; PageKeep.StreamDay dayStream; PageKeep.LineDay dayLine;
+        PageKeep.StreamDay StreamKept() { var r = ToolMemory.Latest(PageKeep.Prefix + "stream", ToolMemory.View); if (r != dayStreamR) { dayStreamR = r; dayStream = PageKeep.Unrow<PageKeep.StreamDay>(r); } return dayStream; }
+        PageKeep.LineDay LineKept() { var r = ToolMemory.Latest(PageKeep.Prefix + "line", ToolMemory.View); if (r != dayLineR) { dayLineR = r; dayLine = PageKeep.Unrow<PageKeep.LineDay>(r); } return dayLine == null || dayLine.Host != Cfg.TradeHost ? null : dayLine; }   /* another broker picked since: its line isn't this one */
+        static string LineSay(PageKeep.LineDay d) { int lv = PageKeep.LineLv(d); return L.T(lv == 3 ? (d.Refused > 0 ? "Your broker refused" : "Couldn't find your broker") : d.Ms < 0 ? "Your broker didn't answer." : lv == 0 ? "Your broker answers quickly." : lv == 1 ? "Your broker answers a bit slowly." : "The line to your broker is poor."); }
+        string LineWhen(PageKeep.LineDay d) { return (d.Ms >= 0 ? d.Ms.ToString("0", CultureInfo.CurrentCulture) + " ms  \u00b7  " : "") + L.F("Checked {0}", Checkups.Ago(dayLineR.At)); }
+        // the most your internet is known to carry: this window's speed test, or the busiest minute of the week (which can only be too low)
+        double CanCarry(out bool tested) { var sp = SpeedTest.Last; tested = sp != null && sp.Down > 0; if (tested) return sp.Down; var d = StreamKept(); return d != null && d.Best >= 8 ? d.Best : double.NaN; }
+        static bool EveningsKnown(PageKeep.StreamDay d) { return d != null && d.EvMin >= 60; }
+
         // ---------- Streaming
         static WatchKit.Session StreamNow() { lock (Streams.k) return Streams.Now == null || Streams.Now.S == null ? null : Streams.Now.S.Copy(); }
         SayRow HeadStream()
@@ -36,7 +46,7 @@ namespace AdeeboMeter
             var last = WatchKit.Recent("stream").FirstOrDefault(); if (last == null) return new SayRow { Head = L.T("Nothing is playing."), Line = L.T("Play something and it is noticed by itself."), Btn = btn, Go = go };
             return new SayRow { Lv = last.Dips.Count > 0 ? 1 : Heard(last) ? 0 : 3, Head = last.Dips.Count > 0 ? Count1(last.Dips.Count, "Your last stream dipped once.", "Your last stream dipped {0} times.") : L.T(Heard(last) ? "Your last stream was smooth." : "Nothing is playing."), Line = last.What + ", " + MsWhen(last.Start), Btn = btn, Go = go };
         }
-        SayCard FilmCard() { var sp = SpeedTest.Last; double d = sp == null || sp.Down <= 0 ? double.NaN : sp.Down; bool no = double.IsNaN(d); return Card("play", "Picture", no ? NotYet : d >= 25 ? "4K" : d >= 8 ? "HD" : L.T("Low"), no ? L.T("A speed test tells.") : L.T("The best your internet can carry."), no ? "" : Draw.Fmt(d, d < 10 ? "0.0" : "0", " Mb/s"), no ? 3 : d >= 8 ? 0 : 1, delegate { FixGo("run:speedtest"); }); }
+        SayCard FilmCard() { bool tested; double d = CanCarry(out tested); bool no = double.IsNaN(d); return Card("play", "Picture", no ? NotYet : d >= 25 ? "4K" : d >= 8 ? "HD" : L.T("Low"), no ? L.T("A speed test tells.") : L.T(tested ? "The best your internet can carry." : "What your internet carried this week."), no ? "" : Draw.Fmt(d, d < 10 ? "0.0" : "0", " Mb/s"), no ? 3 : d >= 8 ? 0 : 1, delegate { FixGo("run:speedtest"); }); }
         List<SayCard> CardsStream()
         {
             var all = WatchKit.Recent("stream"); var week = all.Where(s => s.Start >= DateTime.Now.AddDays(-7)).ToList(); var last = all.FirstOrDefault(); Action go = delegate { GoTab("stream"); }; int dips = week.Sum(s => s.Dips.Count);
@@ -111,26 +121,49 @@ namespace AdeeboMeter
         }
 
         // ---------- Streaming & sports, one section: what plays now first, then your team, then the last stream
+        // 25 Dec (Adeeb: "shouldn't stream check be the priority"): whether a stream will play comes first, the scores after
         SayRow HeadWatch()
         {
-            if (Cfg.Off("sports")) return HeadStream(); if (Cfg.Off("stream") || !Cfg.Streams && Cfg.Sports) return HeadSports(); if (StreamNow() != null || !Cfg.Sports) return HeadStream();
-            List<Sports.Game> g; lock (Sports.k) g = Sports.Games.ToList(); return SpNext(g) != null ? HeadSports() : HeadStream();
+            if (Cfg.Streams && !Cfg.Off("stream") && StreamNow() != null) return HeadStream();
+            bool tested; double d = CanCarry(out tested); var k = StreamKept(); bool ev = EveningsKnown(k), slow = ev && k.EvBad * 100 >= k.EvMin * 5; Action chk = delegate { GoTab("strcheck"); }; string btn = L.T("Check a stream");
+            string when = !ev ? "" : L.T(slow ? "Your evenings are often slow, so a film may stop." : "Your evenings run smoothly.");
+            if (double.IsNaN(d)) return ev ? new SayRow { Lv = slow ? 1 : 0, Head = L.T(slow ? "Streams may stop in the evening." : "Your evenings are good for streaming."), Line = L.T("A speed test tells the best picture."), Btn = btn, Go = chk } : new SayRow { Head = L.T("Your streaming hasn't been checked yet."), Line = L.T("It is checked by itself once a day."), Btn = btn, Go = chk };
+            return new SayRow { Lv = d < 8 || slow ? 1 : 0, Head = L.T(d >= 25 ? "Your internet is ready for 4K." : d >= 8 ? "Your internet is ready for HD." : "Your internet is slow for video."), Line = when, Btn = btn, Go = chk };
         }
         List<SayCard> CardsWatch()
         {
-            if (Cfg.Off("sports")) return CardsStream(); if (Cfg.Off("stream")) return CardsSports(); var a = CardsStream(); var b = CardsSports(); return new List<SayCard> { a[0], a[1], b[2], b[0] };   /* the picture, this week's streams, your teams, live now */
+            if (Cfg.Off("sports")) { var s = CardsStream(); return new List<SayCard> { s[0], EveningCard(), s[3], s[1] }; } var a = CardsStream(); return new List<SayCard> { a[0], EveningCard(), a[3], CardsSports()[0] };   /* the picture, the evenings, your stream link, live now */
         }
+        SayCard EveningCard() { var k = StreamKept(); bool no = !EveningsKnown(k); int pct = no ? 0 : (int)Math.Round(100.0 * k.EvBad / k.EvMin); return Card("clock", "Evenings", no ? NotYet : L.T(pct < 2 ? "Smooth" : pct < 5 ? "Mostly smooth" : "Often slow"), no ? "" : L.T("6 to 11 pm, the last week."), no || pct < 1 ? "" : L.F("{0}% slow", pct), no ? 3 : pct < 5 ? 0 : 1, delegate { GoTab("replay"); }); }
         List<SayRow> RowsWatch()
         {
-            if (Cfg.Off("sports")) return RowsStream(); if (Cfg.Off("stream")) return RowsSports(); var rows = new List<SayRow>(); var h = HeadWatch();
-            var sp = HeadSports(); if (sp.Head != h.Head) rows.Add(new SayRow { Icon = "star", Head = sp.Head, Line = sp.Line, Btn = Cfg.Sports && Sports.Teams().Count > 0 ? "" : sp.Btn, Go = sp.Go });
-            var st = HeadStream(); if (!Cfg.Streams && st.Head != h.Head) rows.Add(new SayRow { Icon = "play", Head = st.Head, Line = st.Line, Btn = st.Btn, Go = st.Go });
-            rows.AddRange(RowsSports().Where(r => r.Btn == "" && r.Icon != "play" || r.Line.StartsWith(L.T("Live"), StringComparison.Ordinal)).Take(3)); rows.AddRange(RowsStream().Where(r => r.Icon == "play").Take(2)); rows.Add(ReadyRow("stream"));
-            rows.Add(new SayRow { Icon = "internet", Head = L.T("Will the match play smoothly?"), Line = L.T("Test your stream link before it starts."), Go = delegate { GoTab("strcheck"); } }); return rows;
+            var rows = new List<SayRow>(); var k = StreamKept();
+            if (k != null && k.Tried > 0) rows.Add(new SayRow { Icon = "server", Lv = k.Ms < 0 ? 2 : k.Lost > 0 || k.Ms > 150 ? 1 : 0, Head = L.T(k.Ms < 0 ? "Your stream's server doesn't answer." : k.Lost > 0 || k.Ms > 150 ? "Your stream's server answers slowly." : "Your stream's server answers quickly."), Line = k.Host + "  \u00b7  " + L.F("Checked {0}", Checkups.Ago(dayStreamR.At)), Num = k.Ms < 0 ? "" : k.Ms.ToString("0", CultureInfo.CurrentCulture) + " ms", Go = delegate { GoTab("strcheck"); } });
+            rows.Add(new SayRow { Icon = "internet", Head = L.T("Test a stream link"), Line = L.T("Which quality will play, and how to make it better."), Btn = L.T("Test"), Go = delegate { GoTab("strcheck"); } });
+            if (!Cfg.Off("stream"))
+            {
+                rows.Add(ReadyRow("stream")); var st = HeadStream(); if (!Cfg.Streams) rows.Add(new SayRow { Icon = "play", Head = st.Head, Line = st.Line, Btn = st.Btn, Go = st.Go }); rows.AddRange(RowsStream().Where(r => r.Icon == "play").Take(2));
+            }
+            if (!Cfg.Off("sports"))
+            {
+                var sp = HeadSports(); rows.Add(new SayRow { Icon = "star", Head = sp.Head, Line = sp.Line, Btn = Cfg.Sports && Sports.Teams().Count > 0 ? "" : sp.Btn, Go = sp.Go });
+                rows.AddRange(RowsSports().Where(r => r.Btn == "" && r.Icon != "play" && r.Head != sp.Head || r.Line.StartsWith(L.T("Live"), StringComparison.Ordinal)).Take(2));
+            }
+            return rows;
         }
 
         // ---------- Markets (numbers only, never advice: no level, no colour that says good or bad)
         SayRow HeadTrade()
+        {
+            // 25 Dec (Adeeb: "and for market the line check"): the line to your broker first, the market's hours and prices after
+            Action page = delegate { GoTab("trline"); }, look = delegate { LineCheck.Check(null); GoTab("trline"); };
+            if (Cfg.TradeHost == "") return new SayRow { Head = L.T("Pick your broker."), Line = L.T("Its line is then checked by itself once a day."), Btn = L.T("Pick your broker"), Go = page };
+            var r = LineNow(); string b = BrokerName(Cfg.TradeHost); if (LineCheck.Checking) return new SayRow { Head = L.T("Checking your line..."), Line = b };
+            if (r.Score >= 0) return new SayRow { Lv = r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2, Head = L.T(r.Verdict), Line = L.T(r.Line), Btn = L.T("Show me"), Go = page };
+            var d = LineKept(); if (d == null) return new SayRow { Head = L.T("Your line hasn't been checked yet."), Line = b, Btn = L.T("Check my line"), Go = look };
+            return new SayRow { Lv = PageKeep.LineLv(d), Head = LineSay(d), Line = b + "  \u00b7  " + LineWhen(d), Btn = L.T("Check again"), Go = look };
+        }
+        SayRow MarketSay()
         {
             var ex = MarketData.Exchanges.FirstOrDefault(e => e.Name == MyMarket.Current.Exchange); string st = ex == null ? "unknown" : MarketData.State(ex, DateTime.UtcNow); var ns = ex == null ? null : MarketData.NextSession(ex, DateTime.UtcNow); string name = ex == null ? "" : L.T(ex.Name);
             string head = st == "open" ? L.F("{0} is open.", name) : st == "lunch" ? L.F("{0} is on its lunch break.", name) : st == "closed" ? L.F("{0} is closed.", name) : L.T("Your markets."), line = ns == null ? "" : st == "open" ? L.F("Closes at {0}, your time.", MsWhen(ns.Item2)) : L.F("Opens {0}, your time.", ns.Item1.ToString(Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture));
@@ -139,13 +172,16 @@ namespace AdeeboMeter
         static string PctWord(double p) { return double.IsNaN(p) ? "" : p > 0.005 ? L.F("Up {0} since the day before", Math.Abs(p).ToString("0.00", CultureInfo.CurrentCulture) + "%") : p < -0.005 ? L.F("Down {0} since the day before", Math.Abs(p).ToString("0.00", CultureInfo.CurrentCulture) + "%") : L.T("The same as the day before"); }
         List<SayCard> CardsTrade()
         {
-            bool off = !Cfg.TradeFx || Policy.NoOnline; var l = new List<SayCard>(); foreach (var c in MarketData.MyFx().Take(2)) { var s = off ? null : MarketData.FxIn(c); l.Add(Card("traffic", c, s == null || s.Count == 0 ? (off ? L.T("Off") : L.T("On its way")) : F4(s.Last) + " " + Hm, s == null || s.Count == 0 ? "" : PctWord(FxDay(c)), "", s == null || s.Count == 0 ? 3 : 0, delegate { MkGo("fx"); })); }
+            bool off = !Cfg.TradeFx || Policy.NoOnline; var l = new List<SayCard>(); var r = LineNow(); var d = r.Score < 0 ? LineKept() : null; int dl = PageKeep.LineLv(d);
+            l.Add(Card("pulse", "Your line", r.Score >= 0 ? L.T(r.Verdict) : d == null ? L.T("Not checked yet") : L.T(dl == 0 ? "Quick" : dl == 1 ? "A bit slow" : dl == 2 ? "Poor" : "No answer"), L.T("Between you and your broker."), d == null || d.Ms < 0 ? "" : d.Ms.ToString("0", CultureInfo.CurrentCulture) + " ms", r.Score < 0 ? dl : r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2, delegate { GoTab("trline"); }));
+            var mk = MarketSay(); l.Add(Card("clock", "Market", L.T(mk.Lv == 0 ? "Open" : "Closed"), mk.Line, "", mk.Lv, delegate { MkGo("world"); }));
+            foreach (var c in MarketData.MyFx().Take(1)) { var s = off ? null : MarketData.FxIn(c); l.Add(Card("traffic", c, s == null || s.Count == 0 ? (off ? L.T("Off") : L.T("On its way")) : F4(s.Last) + " " + Hm, s == null || s.Count == 0 ? "" : PctWord(FxDay(c)), "", s == null || s.Count == 0 ? 3 : 0, delegate { MkGo("fx"); })); }
             var fol = MarketData.Follow(); l.Add(Card("star", "Your companies", fol.Count == 0 ? L.T("None picked") : Count1(fol.Count, "One company", "{0} companies"), string.Join(", ", fol.Take(3)), "", fol.Count == 0 ? 3 : 0, delegate { MkGo("follow"); }));
-            var r = LineNow(); l.Add(Card("pulse", "Your line", r.Score < 0 ? L.T("Not checked yet") : L.T(r.Verdict), L.T("Between you and your broker."), "", r.Score < 0 ? 3 : r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2, delegate { GoTab("trline"); })); return l;
+            return l;
         }
         List<SayRow> RowsTrade()
         {
-            var rows = new List<SayRow> { ReadyRow("trade") };
+            var rows = new List<SayRow> { ReadyRow("trade") }; var mk = MarketSay(); mk.Icon = "clock"; mk.Lv = 3; if (mk.Btn != L.T("Turn on prices")) mk.Btn = ""; rows.Add(mk);
             foreach (var sym in MarketData.Follow().Take(3)) { MarketData.Quote q; lock (MarketData.k) if (!MarketData.Quotes.TryGetValue(sym, out q)) q = null; if (q == null || double.IsNaN(q.Price)) continue; rows.Add(new SayRow { Icon = "star", Head = string.IsNullOrEmpty(q.Name) ? sym : q.Name, Line = PctWord(q.Pct), Num = q.Price.ToString("N2", CultureInfo.CurrentCulture) + " " + q.Ccy, Go = delegate { MkGo("follow"); } }); }
             rows.Add(new SayRow { Icon = "traffic", Head = L.T("Currencies"), Line = L.T("Rates, history and a converter."), Go = delegate { MkGo("fx"); } }); rows.Add(new SayRow { Icon = "chart", Head = L.T("Oil, food and metals"), Line = L.T("How their prices moved."), Go = delegate { MkGo("commod"); } });
             rows.Add(new SayRow { Icon = "internet", Head = L.T("Markets around the world"), Line = L.T("Which are open now, in your time."), Go = delegate { MkGo("world"); } }); rows.Add(new SayRow { Icon = "calc", Head = L.T("Your money"), Line = L.T("How savings grow, rates and prices."), Go = delegate { GoTab("trsave"); } });

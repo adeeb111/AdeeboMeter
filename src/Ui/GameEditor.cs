@@ -164,7 +164,7 @@ namespace AdeeboMeter
                 if (names.Count == 0) menu.Items.Add("(no programs with a window)").Enabled = false;
             }
             catch (Exception e) { if (!(e is InvalidOperationException || e is System.ComponentModel.Win32Exception)) throw; }
-            menu.Closed += delegate { try { if (!IsDisposed) BeginInvoke((Action)delegate { menu.Dispose(); }); else menu.Dispose(); } catch (InvalidOperationException) { menu.Dispose(); } };
+            Menus.LetGo(menu);
             menu.Show(at, new Point(0, at.Height));
         }
         // the same line format as games.txt, for this one game - a list a friend can import

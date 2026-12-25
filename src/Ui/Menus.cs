@@ -16,6 +16,12 @@ namespace AdeeboMeter
         {
             var m = new ContextMenuStrip(); Style(m); return m;
         }
+        // a one-time menu is destroyed after Windows is done closing it - never inside its Closed event. With its window already gone it was:
+        // Windows then went on with a menu that no longer existed, and the app crashed (25 Dec, the self-test's crash report)
+        public static void LetGo(ToolStripDropDown m)
+        {
+            m.Closed += delegate { var t = new Timer { Interval = 200 }; t.Tick += delegate { if (m.Visible) return; t.Stop(); t.Dispose(); m.Dispose(); }; t.Start(); };
+        }
         public static void Style(ToolStrip m)
         {
             m.Renderer = new Look(); m.Font = Draw.fBody; m.ShowItemToolTips = true;

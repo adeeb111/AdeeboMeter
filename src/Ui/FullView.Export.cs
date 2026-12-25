@@ -184,7 +184,7 @@ namespace AdeeboMeter
             m.Items.Add(L.T("Diagram for draw.io / diagrams.net (.drawio) - move and restyle every box"), null, delegate { SaveText("drawio", "draw.io diagram|*.drawio", DrawIo); });
             m.Items.Add(L.T("Data (JSON) - for scripts and other tools"), null, delegate { SaveText("json", "JSON|*.json", Json); });
             m.Items.Add(L.T("Data (CSV) - opens in Excel"), null, delegate { SaveText("csv", "CSV|*.csv", Csv); });
-            m.Closed += delegate { BeginInvoke((Action)m.Dispose); };
+            Menus.LetGo(m);
             m.Show(at); if (m.Items.Count > 0) m.Items[0].Select();
         }
         void SaveText(string ext, string filter, Func<string> make)

@@ -205,7 +205,7 @@ namespace AdeeboMeter
             var go = new ToolStripMenuItem(L.T("Start watching my stream")); go.Click += delegate { if (box.Text.Trim() != "") { Streams.SetManual(box.Text); streamCanvas.Invalidate(); } };
             box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter && box.Text.Trim() != "") { Streams.SetManual(box.Text); menu.Close(); streamCanvas.Invalidate(); } };
             menu.Items.Add(go);
-            menu.Closed += delegate { try { if (!IsDisposed) BeginInvoke((Action)menu.Dispose); else menu.Dispose(); } catch (InvalidOperationException) { menu.Dispose(); } };
+            Menus.LetGo(menu);
             menu.Show(streamCanvas, at); box.Focus();
         }
 
