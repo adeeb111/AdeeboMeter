@@ -193,6 +193,7 @@ namespace AdeeboMeter
             var d = new Dictionary<string, string>(StringComparer.Ordinal); var seen = new HashSet<int>(); int last = 0;
             foreach (var id in bar)
             {
+                if (id == "toolbox" && last == 0) continue;   /* right after Home, where Adeeb put it (22 Nov): no caption of its own */
                 int gi = Array.FindIndex(NavGroups, q => Array.IndexOf(q, id, 1) > 0); if (gi < 0) gi = NavGroups.Length - 1;   /* your own tabs */
                 if (gi == last) continue; if (!seen.Add(gi) || gi == 0) return new Dictionary<string, string>(StringComparer.Ordinal);
                 last = gi; d[id] = NavGroups[gi][0];

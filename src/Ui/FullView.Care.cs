@@ -328,10 +328,10 @@ namespace AdeeboMeter
                     CareTileSays(t, rs, out state, out line, out shown);
                     AccAt(careCanvas, Tuple.Create(L.T(t.Title) + ", " + state + (line != "" ? ": " + line : ""), Rectangle.Round(r), (Action)delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); }));
                     if (Kit.Off(g, r)) continue;
-                    Color tc = Hex(t.Color); bool hot = i == careHot, open = careArea == id;
+                    Color tc = Theme.Palette == "standard" ? Theme.Blue : Hex(t.Color); bool hot = i == careHot, open = careArea == id;
                     Theme.Fill(g, r, 14 * S, Theme.Card);
                     if (hot || open) Theme.Fill(g, r, 14 * S, Color.FromArgb(Theme.Dark ? 22 : 14, tc));
-                    Theme.Stroke(g, r, 14 * S, hot || open ? tc : (Theme.Dark ? Theme.Line : Theme.Line2), 1);
+                    if (hot || open || Theme.HighContrast) Theme.Stroke(g, r, 14 * S, hot || open ? tc : Theme.Line, 1);
                     float ic = 30 * S; var ir = new RectangleF(r.X + 12 * S, r.Y + 12 * S, ic, ic);
                     Glyphs.Tile(g, t.Icon, ir, tc, 8 * S);
                     var sw2 = g.MeasureString(state, Draw.fSmall).Width;

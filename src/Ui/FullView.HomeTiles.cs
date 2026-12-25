@@ -26,7 +26,7 @@ namespace AdeeboMeter
         RectangleF[] PaintStops(Graphics g, string[][] stops, float x, float y, float w, float h)
         {
             int n = stops.Length; float slot = w / n, box = 54 * S; bool rtl = L.IsRtl; var rects = new RectangleF[n];
-            var icons = new[] { "laptop", "wifi", "dns", "world" };
+            var icons = new[] { "laptop", "wifi", "dns", "internet" };
             Func<int, float> cx = i => x + (rtl ? n - 1 - i : i) * slot + slot / 2;
             for (int i = 0; i < n - 1; i++)
             {
@@ -94,7 +94,7 @@ namespace AdeeboMeter
         static string Rate(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture); }
         float PaintHomeTiles(Graphics g, float x, float y, float w)
         {
-            float gap = 14 * S, h = 176 * S; bool one = w > 760 * S; float unit = (w - (one ? 2 : 1) * gap) / (one ? 3.5f : 2f);
+            float gap = 14 * S, h = 176 * S; bool one = w > 700 * S; float unit = (w - (one ? 2 : 1) * gap) / (one ? 3.5f : 2f);
             var rn = new RectangleF(x, y, one ? unit * 1.5f : w, h); float y2 = one ? y : y + h + gap;
             var rp = new RectangleF(one ? rn.Right + gap : x, y2, unit, h); var rs = new RectangleF(rp.Right + gap, y2, unit, h);
             if (L.IsRtl) { Func<RectangleF, RectangleF> mir = q => new RectangleF(2 * x + w - q.X - q.Width, q.Y, q.Width, q.Height); rn = mir(rn); rp = mir(rp); rs = mir(rs); }

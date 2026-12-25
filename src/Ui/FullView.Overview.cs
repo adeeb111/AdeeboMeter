@@ -465,7 +465,7 @@ namespace AdeeboMeter
                 {
                     // 25 Dec (the new look, the approved mockup): the logo's blue plate - the gauge, the answer in big type, and the way out
                     // of this PC under it, each stop with what it answered. The same tile in every state; the words and buttons change
-                    float gaugeW = w > 820 * S ? 214 * S : 0, ix = x + 24 * S + gaugeW, iw = w - 48 * S - gaugeW;
+                    float gaugeW = w > 860 * S ? 214 * S : w > 720 * S ? 170 * S : 0, ix = x + 24 * S + gaugeW, iw = w - 48 * S - gaugeW;
                     bool hid = ProblemHidden(s); bool problem = (s.Level == 1 || s.Level == 2) && !hid;
                     double hv; string hk = hid ? ProblemKind(s, out hv) : null, kn = hid ? KindName(hk) : "";
                     string head = !hid ? HomeHead(s.Headline, s.Level, pcSay.Lv, homeDisk != "") : string.Format(L.T("{0} hidden. No other problem seen."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
@@ -477,9 +477,9 @@ namespace AdeeboMeter
                     float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)hw0).Height + 4 * S : 0, th = 126 * S;
                     var vr = new RectangleF(x, y, w, 18 * S + hh + 4 * S + wh + 18 * S + th + 6 * S + 22 * S + 12 * S);
                     Color plate = OvPlate, on = OvInk; Theme.Fill(g, vr, 20 * S, plate); if (Theme.HighContrast) Theme.Stroke(g, vr, 20 * S, Theme.Line, 1);
-                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 26 * S, y + (vr.Height - 118 * S) / 2, gaugeW - 32 * S, 118 * S), s.Shown, on);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
+                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 26 * S, y + (vr.Height - gaugeW * 0.55f) / 2, gaugeW - 32 * S, gaugeW * 0.55f), s.Shown, on);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
                     PaintVerdictActs(g, x + w - 22 * S, y + 20 * S, false);
-                    using (var hb = new SolidBrush(on)) using (var hf = Reads(head)) g.DrawString(head, hfn, hb, new RectangleF(ix, y + 18 * S, hw0, hh + 6), hf);
+                    using (var hb = new SolidBrush(on)) using (var hf = Reads(head)) g.DrawString(head, hfn, hb, new RectangleF(ix - (hfn == Draw.fHero ? 4 : 2) * S, y + 18 * S, hw0 + 4 * S, hh + 6), hf);
                     if (wx != "") { using (var wb = new SolidBrush(OvSoftInk)) using (var wf = Reads(wx)) g.DrawString(wx, Draw.fBody, wb, new RectangleF(ix, y + 22 * S + hh, hw0, wh), wf); Hint(overviewCanvas, new RectangleF(ix, y + 22 * S + hh, hw0, wh), "ov.WEATHER"); }
                     float ty = y + 18 * S + hh + 4 * S + wh + 18 * S, ny = ty + th + 6 * S;
                     PaintOvNow(g, ix, ty, iw, th, ny);
