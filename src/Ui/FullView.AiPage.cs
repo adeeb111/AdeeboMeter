@@ -50,7 +50,7 @@ namespace AdeeboMeter
             int lv; string verdict = AiVerdict(nw, out lv);
             var vs = g.MeasureString(verdict, Draw.fSmall); var vr = new RectangleF(SideLook ? x : x + w - vs.Width - 18 * S, SideLook ? y : y + 6 * S, vs.Width + 18 * S, 24 * S);
             Theme.Fill(g, vr, 12 * S, Theme.LvSoft(lv)); using (var vb = new SolidBrush(Theme.LvText(lv))) Txt(g, verdict, Draw.fSmall, vb, vr.X + 9 * S, vr.Y + 4 * S);
-            y += (SideLook ? 36 : 48) * S;
+            y += (SideLook ? 42 : 48) * S;
             float tx = x + 9 * S;
             foreach (var t in AiTabs)
             {

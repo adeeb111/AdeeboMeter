@@ -9271,3 +9271,5 @@ Mine	我的
 Keep at the top of the Toolbox	固定在工具箱顶部
 Dark mode	深色模式
 Recent	最近
+{0} times at {1}	{1} 有 {0} 次
+Ports	端口

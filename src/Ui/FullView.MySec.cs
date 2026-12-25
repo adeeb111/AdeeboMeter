@@ -249,11 +249,11 @@ namespace AdeeboMeter
                     string text = e.Text; int dash = text.IndexOf(" - ", StringComparison.Ordinal); string t1 = dash > 0 ? text.Substring(0, dash) : text, t2 = dash > 0 ? text.Substring(dash + 3) : "";
                     if (many.Count > 1)
                     {
-                        var nums = many.Select(z => { int d9 = (z.Text ?? "").IndexOf(" - ", StringComparison.Ordinal); var m9 = System.Text.RegularExpressions.Regex.Matches(d9 > 0 ? z.Text.Substring(0, d9) : z.Text ?? "", "[0-9]+"); return m9.Count == 0 ? "" : m9[m9.Count - 1].Value; }).Where(z => z != "").Distinct().ToList();
-                        if (nums.Count > 1) t2 = string.Join(", ", nums.Take(12)) + (nums.Count > 12 ? "..." : "");
+                        var nums = many.Select(z => { int d9 = (z.Text ?? "").IndexOf(" - ", StringComparison.Ordinal); var m9 = System.Text.RegularExpressions.Regex.Match(d9 > 0 ? z.Text.Substring(0, d9) : z.Text ?? "", "port ([0-9]{1,5})"); return m9.Success ? int.Parse(m9.Groups[1].Value, CultureInfo.InvariantCulture) : 0; }).Where(z => z > 0).Distinct().OrderBy(z => z).ToList();
+                        if (nums.Count > 1) t2 = L.T("Ports") + ": " + string.Join(", ", nums.Take(12)) + (nums.Count > 12 ? "..." : "");
                     }
                     /* 21 Dec PC test: each line ends before what sits at its right (the time, "✓ Expected") - a fixed 56 px let the text run into "✓ Expected" */
-                    string tm = (many.Count > 1 ? many.Count.ToString(CultureInfo.CurrentCulture) + " ×  ·  " : "") + MsWhen(e.T); var tms = g.MeasureString(tm, Draw.fSmall); string ex = "✓ " + L.T("Expected"); var exs = g.MeasureString(ex, Draw.fSmall);
+                    string tm = (many.Count > 1 ? many.Count.ToString(CultureInfo.CurrentCulture) + "×  ·  " : "") + MsWhen(e.T); var tms = g.MeasureString(tm, Draw.fSmall); string ex = "✓ " + L.T("Expected"); var exs = g.MeasureString(ex, Draw.fSmall);
                     float tx = ic.Right + 12 * S, tw = rr2.Right - tx - tms.Width - 16 * S, tw2 = rr2.Right - tx - (lv == 1 || lv == 2 ? exs.Width + 16 * S : 8 * S);
                     Txt(g, L.T(t1), Draw.fBodyB, ink, new RectangleF(tx, ry + 6 * S, tw, 20 * S), nowrap);
                     if (t2 != "") Txt(g, L.T(t2), Draw.fSmall, muted, new RectangleF(tx, ry + 26 * S, tw2, 18 * S), nowrap);
