@@ -167,7 +167,7 @@ def corner(l, T, t):
     return ('<!-- hp-corner: the corner widget on a desktop (24 Dec); built by tools/home_parts.py -->\n'
      '<section class="corner" id="corner"><div class="wrap">\n'
      ' <h2>%s</h2>\n'
-     ' <div class="desk" data-run=\'%s\'><div class="dwin" data-w="web"><i></i><i></i><i></i><b></b></div><div class="dbar"></div>'
+     ' <div class="desk" data-run=\'%s\'><div class="dwin" data-w="web"><i></i><i></i><i></i><b></b></div><div class="dbar"><i></i><i></i><i></i><i></i><i></i><span>9:41</span></div>'
      '<img class="dwid chip" src="/img/widgets/chip-dark-everyday-ok.webp" alt="" loading="lazy"><p class="dsay" aria-live="polite"></p></div>\n'
      ' <div class="looks" role="group">%s<button type="button" class="again" data-l="again">%s%s</button>'
      '<label class="dop">%s<input type="range" min="20" max="100" step="5" value="70"><b>70%%</b></label></div>\n'

@@ -20,7 +20,33 @@
   var img = desk.querySelector(".dwid"), win = desk.querySelector(".dwin"), say = desk.querySelector(".dsay");
   var run = []; try { run = JSON.parse(desk.getAttribute("data-run")); } catch (e) { run = []; }
   var timer = 0, played = false;
+  /* what the window behind it shows - kept dim, so the corner stays the thing to look at */
+  var C = { a: "#22314F", b: "#2C3D61", c: "#3B4E7A", g: "#3FA47E", r: "#C9605A", y: "#B89A45", k: "#0B1222" };
+  function R(x, y, w, h, f, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 3) + '" fill="' + f + '"/>'; }
+  function lines(x, y, n, w, gap) { var o = ""; for (var i = 0; i < n; i++) o += R(x, y + i * gap, w[i % w.length], 6, C.b, 3); return o; }
+  function person(x, y, s, f) { return '<circle cx="' + x + '" cy="' + (y - 14 * s) + '" r="' + 12 * s + '" fill="' + f + '"/><path d="M' + (x - 24 * s) + "," + (y + 22 * s) + "a" + 24 * s + "," + 22 * s + " 0 0 1 " + 48 * s + ',0z" fill="' + f + '"/>'; }
+  var SCREEN = {
+    web: R(0, 0, 400, 26, C.a, 0) + R(12, 8, 180, 10, C.b, 5) + R(20, 40, 360, 70, C.b, 6) + R(36, 58, 160, 12, C.c) + R(36, 78, 110, 8, C.a) +
+         [0, 1, 2].map(function (i) { return R(20 + i * 124, 124, 112, 92, C.a, 6) + R(30 + i * 124, 134, 92, 40, C.b, 4) + lines(30 + i * 124, 184, 2, [80, 56], 12); }).join(""),
+    call: [[0, 0], [1, 0], [0, 1], [1, 1]].map(function (q, i) { var x = 14 + q[0] * 190, y = 10 + q[1] * 104; return R(x, y, 182, 96, i ? C.a : C.b, 6) + person(x + 91, y + 52, 1, i ? C.c : "#4F74C8"); }).join("") +
+          R(164, 206, 72, 18, C.a, 9) + '<circle cx="183" cy="215" r="5" fill="' + C.g + '"/><circle cx="217" cy="215" r="5" fill="' + C.r + '"/>',
+    down: R(0, 0, 400, 26, C.a, 0) + R(12, 8, 180, 10, C.b, 5) +
+          '<g transform="translate(200 112)" fill="none" stroke="' + C.c + '" stroke-width="7" stroke-linecap="round"><path d="M-40,-8a60,60 0 0 1 80,0M-26,8a38,38 0 0 1 52,0"/><circle cx="0" cy="24" r="4" fill="' + C.c + '" stroke="none"/><path d="M-46,-40L46,48" stroke="' + C.r + '"/></g>' +
+          R(150, 178, 100, 8, C.b) + R(165, 194, 70, 8, C.a),
+    dl: [0.92, 0.64, 0.31, 0.08].map(function (v, i) { var y = 16 + i * 52; return R(14, y, 372, 44, C.a, 6) + R(26, y + 10, 24, 24, C.b, 4) + R(62, y + 10, 140, 7, C.c) + R(62, y + 26, 300, 6, C.b) + R(62, y + 26, 300 * v, 6, i ? "#4F74C8" : C.g); }).join(""),
+    chart: R(14, 12, 372, 206, C.a, 6) + [0, 1, 2, 3].map(function (i) { return R(26, 40 + i * 44, 348, 1, C.b, 0); }).join("") +
+           [62, 70, 58, 80, 92, 86, 104, 98, 120, 112, 134, 128, 146, 140, 158].map(function (v, i) { var x = 34 + i * 23, up = i % 3 !== 1, h = 14 + (i * 7) % 22; return R(x + 5, 200 - v - 10, 2, h + 20, C.c, 0) + R(x, 200 - v, 12, h, up ? C.g : C.r, 1); }).join(""),
+    video: R(0, 0, 400, 230, "#1F4A3A", 0) + '<g fill="none" stroke="#3E7A63" stroke-width="3"><rect x="20" y="20" width="360" height="190"/><path d="M200,20V210"/><circle cx="200" cy="115" r="30"/><rect x="20" y="75" width="40" height="80"/><rect x="340" y="75" width="40" height="80"/></g>' +
+           R(14, 12, 120, 22, C.k, 4) + R(22, 19, 30, 8, C.c) + R(60, 19, 18, 8, "#FFFFFF") + R(86, 19, 30, 8, C.c) + '<circle cx="246" cy="98" r="5" fill="#E8EDF7"/>',
+    term: R(0, 0, 400, 230, C.k, 0) + ["$ ping 1.1.1.1", "64 bytes  time=12 ms", "64 bytes  time=11 ms", "64 bytes  time=13 ms", "$ tracert example.com", "  1   2 ms  router", "  2   9 ms  provider", "$ _"].map(function (t, i) {
+             return '<text x="16" y="' + (28 + i * 25) + '" fill="' + (t[0] === "$" ? "#44649A" : "#34507A") + '" font-family="ui-monospace,Consolas,monospace" font-size="15">' + t + "</text>"; }).join(""),
+    wide: R(0, 0, 400, 26, C.a, 0) + (function () { var o = ""; for (var r = 0; r < 9; r++) for (var c = 0; c < 6; c++) o += R(10 + c * 64, 36 + r * 21, 60, 17, r ? (c ? C.a : C.b) : C.c, 2); return o; })()
+  };
+  var shown = "";
+  function screen(w) { if (w === shown) return; shown = w; win.querySelector("b").innerHTML = '<svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (SCREEN[w] || SCREEN.web) + "</svg>"; }
+  screen(win.getAttribute("data-w"));
   function show(pic, w, line, at) {
+    screen(w);
     /* a chip is the calm small widget; anything else is the big one it opens into, and folds back from */
     var src = "/img/widgets/" + pic + ".webp", chip = pic.indexOf("chip-") === 0;
     win.setAttribute("data-w", w); desk.setAttribute("data-at", at || "br"); say.textContent = line || "";
