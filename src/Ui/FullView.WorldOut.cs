@@ -214,7 +214,7 @@ namespace AdeeboMeter
                     py += 46 * S;
                 }
             y = Math.Max(box.Bottom, side.Bottom) + 14 * S;
-            if (snap == null && (WorldOutages.Allowed || !SideLook)) { g.DrawString(WorldOutages.Allowed ? L.T("Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.") : L.T("The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw."), Draw.fSmall, muted, new RectangleF(x, y, w, 40 * S)); y += 40 * S; }
+            if (snap == null) { g.DrawString(WorldOutages.Allowed ? L.T("Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.") : L.T("The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw."), Draw.fSmall, muted, new RectangleF(x, y, w, 40 * S)); y += 40 * S; }
             // the earlier looks: one line each, kept on this PC
             var log = WorldOutages.Log(5);
             if (log.Count > 1)

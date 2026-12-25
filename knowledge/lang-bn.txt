@@ -9282,3 +9282,71 @@ Dark mode	ডার্ক মোড
 Recent	সাম্প্রতিক
 {0} times at {1}	{1}-এ {0} বার
 Ports	পোর্ট
+A 50 GB game takes about {0}.	৫০ জিবির একটি গেমে প্রায় {0} লাগে।
+A quiet day.	শান্ত একটি দিন।
+A speed test tells.	স্পিড টেস্ট করলে জানা যাবে।
+About {0} at the same time.	একসঙ্গে প্রায় {0}টি।
+All {0} of Windows' locks are fine	উইন্ডোজের {0}টি লকই ঠিক আছে
+Big downloads	বড় ডাউনলোড
+Charging	চার্জ হচ্ছে
+Checking your internet...	আপনার ইন্টারনেট দেখা হচ্ছে...
+Films in 4K	৪কে সিনেমা
+Fine for most games.	বেশিরভাগ গেমের জন্য ঠিক আছে।
+Fine for now	আপাতত ঠিক আছে
+Full	পূর্ণ
+Getting full	ভরে আসছে
+Good charge	ভালো চার্জ আছে
+Hide the numbers	সংখ্যা লুকান
+It answers quickly and nothing gets lost.	দ্রুত সাড়া দেয়, কিছু হারায় না।
+Nearly full	প্রায় পূর্ণ
+No problems seen so far today.	আজ এখন পর্যন্ত কোনো সমস্যা দেখা যায়নি।
+Nobody is using your camera or microphone	কেউ আপনার ক্যামেরা বা মাইক্রোফোন ব্যবহার করছে না
+Not measured yet	এখনও মাপা হয়নি
+Nothing serious today. One thing is worth a look.	আজ গুরুতর কিছু নেই। একটি বিষয় দেখা দরকার।
+Nothing serious today. {0} things are worth a look.	আজ গুরুতর কিছু নেই। {0}টি বিষয় দেখা দরকার।
+Nothing to fix.	ঠিক করার কিছু নেই।
+Nothing to fix. One thing is worth a look.	ঠিক করার কিছু নেই। একটি বিষয় দেখা দরকার।
+Nothing to fix. {0} things are worth a look.	ঠিক করার কিছু নেই। {0}টি বিষয় দেখা দরকার।
+One at a time.	একবারে একটি।
+One problem today.	আজ একটি সমস্যা।
+One thing on your PC needs fixing.	আপনার পিসিতে একটি জিনিস ঠিক করতে হবে।
+One thing to fix on this PC.	এই পিসিতে একটি জিনিস ঠিক করতে হবে।
+Online games	অনলাইন গেম
+Plenty free	যথেষ্ট খালি
+Plenty of room	যথেষ্ট জায়গা আছে
+Quick enough for fast games.	দ্রুতগতির গেমের জন্য যথেষ্ট।
+Running low	চার্জ কমে গেছে
+Show the numbers	সংখ্যা দেখান
+Start with: {0}	শুরু করুন: {0}
+The drive Windows is on.	যে ড্রাইভে উইন্ডোজ আছে।
+The trouble is at your provider.	সমস্যাটি আপনার ইন্টারনেট কোম্পানির দিকে।
+The trouble is between this PC and your router.	সমস্যাটি এই পিসি আর আপনার রাউটারের মাঝে।
+The trouble is out on the internet, past your router.	সমস্যাটি আপনার রাউটারের বাইরে, ইন্টারনেটে।
+The trouble is with finding websites by name.	সমস্যাটি নাম দিয়ে ওয়েবসাইট খোঁজায়।
+They are likely to break up.	কেটে কেটে যাওয়ার সম্ভাবনা আছে।
+They may stutter now and then.	মাঝে মাঝে আটকে যেতে পারে।
+They should stay smooth.	মসৃণ থাকার কথা।
+Too slow for 4K. HD should work.	৪কে-র জন্য ধীর। এইচডি চলার কথা।
+Used today by {0}	আজ ব্যবহার করেছে {0}
+Very busy	খুব ব্যস্ত
+Video calls	ভিডিও কল
+You will feel a delay.	দেরি টের পাবেন।
+You're offline.	আপনি অফলাইনে আছেন।
+Your PC hasn't been checked yet.	আপনার পিসি এখনও দেখা হয়নি।
+Your PC hasn't had a security checkup yet.	আপনার পিসির নিরাপত্তা এখনও পরীক্ষা হয়নি।
+Your PC is fine.	আপনার পিসি ঠিক আছে।
+Your PC is fine. One thing is worth a look.	আপনার পিসি ঠিক আছে। একটি বিষয় দেখা দরকার।
+Your PC is fine. {0} things are worth a look.	আপনার পিসি ঠিক আছে। {0}টি বিষয় দেখা দরকার।
+Your camera or microphone is in use	আপনার ক্যামেরা বা মাইক্রোফোন চালু আছে
+Your internet has a problem.	আপনার ইন্টারনেটে সমস্যা আছে।
+Your internet is a bit slow.	আপনার ইন্টারনেট একটু ধীর।
+Your internet is working well.	আপনার ইন্টারনেট ভালো চলছে।
+a minute	এক মিনিট
+wobble	ওঠানামা
+{0} holds the most.	{0} সবচেয়ে বেশি নিচ্ছে।
+{0} is working the most.	{0} সবচেয়ে বেশি কাজ করছে।
+{0} minutes	{0} মিনিট
+{0} more in the checkup	পরীক্ষায় আরও {0}টি
+{0} of Windows' locks are fine	উইন্ডোজের {0}টি লক ঠিক আছে
+{0} problems today.	আজ {0}টি সমস্যা।
+{0} things on your PC need fixing.	আপনার পিসিতে {0}টি জিনিস ঠিক করতে হবে।

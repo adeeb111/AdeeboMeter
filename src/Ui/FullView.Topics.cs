@@ -81,7 +81,7 @@ namespace AdeeboMeter
             { "usb", "windows hw" }, { "v6routers", "dhcp route" }, { "v6split", "calc dhcp" }, { "vlsm", "calc dhcp" }, { "vpn", "vpn" },
             { "vpnleak", "vpn dns" }, { "wakeup", "reports wifi" }, { "wifirate", "calc wifi" }, { "wildcard", "calc" }, { "winev", "windows" },
             { "winupdate", "windows" }, { "wol", "lab" } };
-        static bool ByTopic { get { return !SideLook && Cfg.TbView == "topic"; } }
+        static bool ByTopic { get { return (SideLook ? tbSide : Cfg.TbView) == "topic"; } }
         string tbTopic = "dns";   /* the topic open on the right */
         Dictionary<string, int> topicCounts;   /* R2-212: counted once, not per tile per paint */
         int TopicCount(string topic) { if (topicCounts == null) { topicCounts = new Dictionary<string, int>(StringComparer.Ordinal); foreach (var tp in Topics) topicCounts[tp[0]] = TopicTools(tp[0]).Count; } int n; return topicCounts.TryGetValue(topic, out n) ? n : TopicTools(topic).Count; }

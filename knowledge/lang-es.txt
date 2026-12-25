@@ -9282,3 +9282,71 @@ Dark mode	Modo oscuro
 Recent	Recientes
 {0} times at {1}	{0} veces a las {1}
 Ports	Puertos
+A 50 GB game takes about {0}.	Un juego de 50 GB tarda unos {0}.
+A quiet day.	Un día tranquilo.
+A speed test tells.	Una prueba de velocidad lo dirá.
+About {0} at the same time.	Unas {0} a la vez.
+All {0} of Windows' locks are fine	Los {0} cerrojos de Windows están bien
+Big downloads	Descargas grandes
+Charging	Cargando
+Checking your internet...	Comprobando tu internet...
+Films in 4K	Películas en 4K
+Fine for most games.	Va bien para la mayoría de los juegos.
+Fine for now	Bien por ahora
+Full	Llena
+Getting full	Llenándose
+Good charge	Buena carga
+Hide the numbers	Ocultar los números
+It answers quickly and nothing gets lost.	Responde rápido y no se pierde nada.
+Nearly full	Casi lleno
+No problems seen so far today.	Hoy no se ha visto ningún problema por ahora.
+Nobody is using your camera or microphone	Nadie está usando tu cámara ni tu micrófono
+Not measured yet	Aún sin medir
+Nothing serious today. One thing is worth a look.	Nada grave hoy. Una cosa merece un vistazo.
+Nothing serious today. {0} things are worth a look.	Nada grave hoy. {0} cosas merecen un vistazo.
+Nothing to fix.	Nada que arreglar.
+Nothing to fix. One thing is worth a look.	Nada que arreglar. Una cosa merece un vistazo.
+Nothing to fix. {0} things are worth a look.	Nada que arreglar. {0} cosas merecen un vistazo.
+One at a time.	Una a la vez.
+One problem today.	Un problema hoy.
+One thing on your PC needs fixing.	Hay una cosa que arreglar en tu PC.
+One thing to fix on this PC.	Una cosa que arreglar en este PC.
+Online games	Juegos en línea
+Plenty free	Mucho libre
+Plenty of room	Con margen
+Quick enough for fast games.	Bastante rápido para juegos de acción.
+Running low	Queda poca
+Show the numbers	Mostrar los números
+Start with: {0}	Empieza por: {0}
+The drive Windows is on.	El disco de Windows.
+The trouble is at your provider.	El problema está en tu proveedor.
+The trouble is between this PC and your router.	El problema está entre este PC y tu router.
+The trouble is out on the internet, past your router.	El problema está en internet, más allá de tu router.
+The trouble is with finding websites by name.	El problema está en encontrar los sitios por su nombre.
+They are likely to break up.	Es probable que se corten.
+They may stutter now and then.	Pueden entrecortarse a veces.
+They should stay smooth.	Deberían ir fluidas.
+Too slow for 4K. HD should work.	Demasiado lento para 4K. HD debería funcionar.
+Used today by {0}	Usado hoy por {0}
+Very busy	Muy ocupado
+Video calls	Videollamadas
+You will feel a delay.	Notarás retraso.
+You're offline.	Estás sin conexión.
+Your PC hasn't been checked yet.	Tu PC aún no se ha comprobado.
+Your PC hasn't had a security checkup yet.	Tu PC aún no ha pasado una revisión de seguridad.
+Your PC is fine.	Tu PC está bien.
+Your PC is fine. One thing is worth a look.	Tu PC está bien. Una cosa merece un vistazo.
+Your PC is fine. {0} things are worth a look.	Tu PC está bien. {0} cosas merecen un vistazo.
+Your camera or microphone is in use	Tu cámara o tu micrófono está en uso
+Your internet has a problem.	Tu internet tiene un problema.
+Your internet is a bit slow.	Tu internet va algo lento.
+Your internet is working well.	Tu internet funciona bien.
+a minute	un minuto
+wobble	variación
+{0} holds the most.	{0} ocupa la mayor parte.
+{0} is working the most.	{0} es el que más trabaja.
+{0} minutes	{0} minutos
+{0} more in the checkup	{0} más en la revisión
+{0} of Windows' locks are fine	{0} cerrojos de Windows están bien
+{0} problems today.	{0} problemas hoy.
+{0} things on your PC need fixing.	Hay {0} cosas que arreglar en tu PC.

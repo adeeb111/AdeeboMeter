@@ -9282,3 +9282,71 @@ Dark mode	الوضع الداكن
 Recent	الأخيرة
 {0} times at {1}	{0} مرات عند {1}
 Ports	المنافذ
+A 50 GB game takes about {0}.	لعبة بحجم 50 غيغابايت تستغرق حوالي {0}.
+A quiet day.	يوم هادئ.
+A speed test tells.	اختبار السرعة يخبرك.
+About {0} at the same time.	حوالي {0} في الوقت نفسه.
+All {0} of Windows' locks are fine	أقفال ويندوز كلها سليمة ({0})
+Big downloads	التنزيلات الكبيرة
+Charging	قيد الشحن
+Checking your internet...	جارٍ فحص الإنترنت...
+Films in 4K	أفلام بدقة 4K
+Fine for most games.	مناسب لمعظم الألعاب.
+Fine for now	جيدة حالياً
+Full	ممتلئة
+Getting full	تقترب من الامتلاء
+Good charge	شحن جيد
+Hide the numbers	إخفاء الأرقام
+It answers quickly and nothing gets lost.	يستجيب بسرعة ولا يضيع شيء.
+Nearly full	شبه ممتلئة
+No problems seen so far today.	لم تظهر أي مشكلة اليوم حتى الآن.
+Nobody is using your camera or microphone	لا أحد يستخدم الكاميرا أو الميكروفون
+Not measured yet	لم يُقَس بعد
+Nothing serious today. One thing is worth a look.	لا شيء خطير اليوم. أمر واحد يستحق نظرة.
+Nothing serious today. {0} things are worth a look.	لا شيء خطير اليوم. {0} أمور تستحق نظرة.
+Nothing to fix.	لا شيء لإصلاحه.
+Nothing to fix. One thing is worth a look.	لا شيء لإصلاحه. أمر واحد يستحق نظرة.
+Nothing to fix. {0} things are worth a look.	لا شيء لإصلاحه. {0} أمور تستحق نظرة.
+One at a time.	واحد في كل مرة.
+One problem today.	مشكلة واحدة اليوم.
+One thing on your PC needs fixing.	أمر واحد في جهازك يحتاج إلى إصلاح.
+One thing to fix on this PC.	أمر واحد لإصلاحه في هذا الجهاز.
+Online games	الألعاب عبر الإنترنت
+Plenty free	مساحة وافرة
+Plenty of room	متسع كبير
+Quick enough for fast games.	سريع بما يكفي للألعاب السريعة.
+Running low	الشحن منخفض
+Show the numbers	إظهار الأرقام
+Start with: {0}	ابدأ بـ: {0}
+The drive Windows is on.	القرص الذي عليه ويندوز.
+The trouble is at your provider.	المشكلة لدى مزود الخدمة.
+The trouble is between this PC and your router.	المشكلة بين هذا الجهاز والموجّه.
+The trouble is out on the internet, past your router.	المشكلة على الإنترنت، بعد الموجّه.
+The trouble is with finding websites by name.	المشكلة في العثور على المواقع بأسمائها.
+They are likely to break up.	من المرجح أن تتقطع.
+They may stutter now and then.	قد تتقطع أحياناً.
+They should stay smooth.	يُفترض أن تبقى سلسة.
+Too slow for 4K. HD should work.	بطيء جداً لدقة 4K. ‏HD يُفترض أن يعمل.
+Used today by {0}	استخدمه اليوم {0}
+Very busy	مشغول جداً
+Video calls	مكالمات الفيديو
+You will feel a delay.	ستشعر بتأخير.
+You're offline.	أنت غير متصل.
+Your PC hasn't been checked yet.	لم يُفحص جهازك بعد.
+Your PC hasn't had a security checkup yet.	لم يُجرَ فحص أمني لجهازك بعد.
+Your PC is fine.	جهازك بخير.
+Your PC is fine. One thing is worth a look.	جهازك بخير. أمر واحد يستحق نظرة.
+Your PC is fine. {0} things are worth a look.	جهازك بخير. {0} أمور تستحق نظرة.
+Your camera or microphone is in use	الكاميرا أو الميكروفون قيد الاستخدام
+Your internet has a problem.	هناك مشكلة في الإنترنت لديك.
+Your internet is a bit slow.	الإنترنت لديك بطيء قليلاً.
+Your internet is working well.	الإنترنت لديك يعمل جيداً.
+a minute	دقيقة
+wobble	التذبذب
+{0} holds the most.	{0} يشغل الجزء الأكبر.
+{0} is working the most.	{0} الأكثر عملاً.
+{0} minutes	{0} دقيقة
+{0} more in the checkup	{0} أخرى في الفحص
+{0} of Windows' locks are fine	{0} من أقفال ويندوز سليمة
+{0} problems today.	{0} مشكلات اليوم.
+{0} things on your PC need fixing.	{0} أمور في جهازك تحتاج إلى إصلاح.

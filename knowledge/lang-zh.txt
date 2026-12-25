@@ -9273,3 +9273,71 @@ Dark mode	深色模式
 Recent	最近
 {0} times at {1}	{1} 有 {0} 次
 Ports	端口
+A 50 GB game takes about {0}.	50 GB 的游戏大约需要 {0}。
+A quiet day.	平静的一天。
+A speed test tells.	做一次测速就知道。
+About {0} at the same time.	大约可同时看 {0} 部。
+All {0} of Windows' locks are fine	Windows 的 {0} 把锁都正常
+Big downloads	大文件下载
+Charging	充电中
+Checking your internet...	正在检查网络...
+Films in 4K	4K 电影
+Fine for most games.	大多数游戏没问题。
+Fine for now	目前够用
+Full	已充满
+Getting full	快满了
+Good charge	电量充足
+Hide the numbers	隐藏数字
+It answers quickly and nothing gets lost.	响应很快，没有丢失。
+Nearly full	几乎满了
+No problems seen so far today.	今天到目前为止没有发现问题。
+Nobody is using your camera or microphone	没有应用在用你的摄像头或麦克风
+Not measured yet	尚未测量
+Nothing serious today. One thing is worth a look.	今天没有严重问题，有一项值得看看。
+Nothing serious today. {0} things are worth a look.	今天没有严重问题，有 {0} 项值得看看。
+Nothing to fix.	没有要修复的。
+Nothing to fix. One thing is worth a look.	没有要修复的，有一项值得看看。
+Nothing to fix. {0} things are worth a look.	没有要修复的，有 {0} 项值得看看。
+One at a time.	一次一部。
+One problem today.	今天有一个问题。
+One thing on your PC needs fixing.	你的电脑有一处需要修复。
+One thing to fix on this PC.	这台电脑有一处要修复。
+Online games	在线游戏
+Plenty free	空闲充足
+Plenty of room	余量充足
+Quick enough for fast games.	足以玩快节奏游戏。
+Running low	电量不足
+Show the numbers	显示数字
+Start with: {0}	先从这里开始：{0}
+The drive Windows is on.	Windows 所在的硬盘。
+The trouble is at your provider.	问题出在你的运营商。
+The trouble is between this PC and your router.	问题出在这台电脑和路由器之间。
+The trouble is out on the internet, past your router.	问题出在路由器之外的互联网上。
+The trouble is with finding websites by name.	问题出在按名称查找网站。
+They are likely to break up.	很可能会断断续续。
+They may stutter now and then.	偶尔可能卡顿。
+They should stay smooth.	应该会很流畅。
+Too slow for 4K. HD should work.	看 4K 太慢，高清应该可以。
+Used today by {0}	今天使用过：{0}
+Very busy	非常忙
+Video calls	视频通话
+You will feel a delay.	会感觉到延迟。
+You're offline.	你已离线。
+Your PC hasn't been checked yet.	你的电脑还没检查过。
+Your PC hasn't had a security checkup yet.	你的电脑还没做过安全检查。
+Your PC is fine.	你的电脑一切正常。
+Your PC is fine. One thing is worth a look.	你的电脑正常，有一项值得看看。
+Your PC is fine. {0} things are worth a look.	你的电脑正常，有 {0} 项值得看看。
+Your camera or microphone is in use	你的摄像头或麦克风正在使用
+Your internet has a problem.	你的网络有问题。
+Your internet is a bit slow.	你的网络有点慢。
+Your internet is working well.	你的网络运行良好。
+a minute	一分钟
+wobble	波动
+{0} holds the most.	{0} 占用最多。
+{0} is working the most.	{0} 最忙。
+{0} minutes	{0} 分钟
+{0} more in the checkup	检查里还有 {0} 项
+{0} of Windows' locks are fine	Windows 有 {0} 把锁正常
+{0} problems today.	今天有 {0} 个问题。
+{0} things on your PC need fixing.	你的电脑有 {0} 处需要修复。

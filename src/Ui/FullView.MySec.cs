@@ -150,10 +150,11 @@ namespace AdeeboMeter
             { int cf, cl; if (SecCounts(out cf, out cl)) { fix = cf; look = cl; } }   /* 21 Dec PC test: the Checkup's own counts - "Nothing to look at" stood over a Checkup with 3 things to fix */
             look += ch.Count(e => e.Lv == 1 || e.Lv == 2);
             string pill = d == null && ch.Count == 0 ? L.T("Not checked yet") : fix > 0 ? string.Format(L.T("{0} to fix"), fix) : look > 0 ? string.Format(L.T("{0} worth a look"), look) : L.T("Nothing to look at");
-            y = MsHead(g, secviewCanvas, x, y, w, L.T("My Security"), pill, d == null && ch.Count == 0 ? 3 : fix > 0 ? 2 : look > 0 ? 1 : 0);
+            if (SideLook) y = PaintSecPlain(g, x, y, w, d, fix, look);
+            else y = MsHead(g, secviewCanvas, x, y, w, L.T("My Security"), pill, d == null && ch.Count == 0 ? 3 : fix > 0 ? 2 : look > 0 ? 1 : 0);
             // the state chips under the title: recording paused (a click resumes), a remote session
             {
-                float cx0 = x + 46 * S, cy0 = y - 14 * S; bool any = false;
+                float cx0 = SideLook ? x : x + 46 * S, cy0 = y - (SideLook ? 0 : 14) * S; bool any = false;
                 if (Cfg.Paused)
                 {
                     string pt = string.Format(L.T("Recording paused until {0} - resume"), Cfg.PausedUntil.Date == DateTime.Today ? Cfg.PausedUntil.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : L.T("tomorrow")); var ps = g.MeasureString(pt, Draw.fSmall);
@@ -165,8 +166,9 @@ namespace AdeeboMeter
                     string rt = L.T("Remote session"); var rs = g.MeasureString(rt, Draw.fSmall); var rr0 = new RectangleF(cx0, cy0, rs.Width + 16 * S, 22 * S);
                     Theme.Fill(g, rr0, 11 * S, Theme.LvSoft(1)); using (var rb = new SolidBrush(Theme.LvText(1))) Txt(g, rt, Draw.fSmall, rb, rr0.X + 8 * S, rr0.Y + 3 * S); any = true;
                 }
-                if (any) y += 18 * S;
+                if (any) y += (SideLook ? 32 : 18) * S;
             }
+            if (SideLook && Away.Last == null) { y = PaintNumbersBtn(g, secviewCanvas, x, y, w); if (PlainOnly) { Need(secviewCanvas, y); return; } }
             // while you were away: one card, until dismissed or 12 hours old
             var aw = Away.Last;
             if (aw != null)
@@ -190,6 +192,7 @@ namespace AdeeboMeter
                     ActNamed(secviewCanvas, new RectangleF(ab.X, ab.Y + 50 * S, ab.Width - 100 * S, 40 * S), delegate { MsGo("changes"); }, string.Join(", ", bits));
                 }
                 y = ab.Bottom + 14 * S;
+                if (SideLook) { y = PaintNumbersBtn(g, secviewCanvas, x, y, w); if (PlainOnly) { Need(secviewCanvas, y); return; } }
             }
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })

@@ -64,7 +64,7 @@ namespace AdeeboMeter
         }
         // the two ways to see the Toolbox: by question (roomy) or the classic all-at-once list
         // the search box: roomy in question view, never wider than the page (narrow windows, 150-200 % scaling)
-        int TbSearchW(bool q) { if (SideLook) return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(48), Sc(520))); return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(48), q ? Math.Max(Sc(420), toolboxPage.Width - Sc(420)) : Sc(320))); }
+        int TbSearchW(bool q) { if (SideLook) return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(420), Sc(520))); return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(48), q ? Math.Max(Sc(420), toolboxPage.Width - Sc(420)) : Sc(320))); }
         void ApplyTbView()
         {
             if (tbSplit == null) return;
@@ -73,7 +73,6 @@ namespace AdeeboMeter
             tbSplit.ColumnStyles[0].Width = q ? 0 : Sc(290); tbLeft.Visible = !q;
             foreach (var c in tbClassic) c.Visible = !q;
             tbViewQ.Selected = !EveryTool && !ByTopic; tbViewT.Selected = ByTopic && !EveryTool; tbViewL.Selected = EveryTool;
-            tbViewQ.Visible = tbViewT.Visible = tbViewL.Visible = !SideLook;   /* 25 Dec: beside the side bar one layout - the questions */
             tbSearch.Width = TbSearchW(q);
             toolboxPage.ResumeLayout(true);
             // the bar with the search and the two views: laid out and painted again (it stayed blank when the Toolbox opened in Every tool)
@@ -86,7 +85,7 @@ namespace AdeeboMeter
         void SetTbView(string v)
         {
             if (tbBusy) return;
-            navOwn = ""; Cfg.TbView = v; Cfg.Save(); ApplyTbView();
+            navOwn = ""; if (SideLook) tbSide = v; else { Cfg.TbView = v; Cfg.Save(); } ApplyTbView();
             tbSearch.Box.Text = ""; ShowQuestions(EveryTool ? "*" : "");
         }
         // the page header shows on the Toolbox's own pages (every tool, a question, a topic, a search); an open tool has its own
@@ -171,7 +170,13 @@ namespace AdeeboMeter
                 if (id == idxHot) Theme.Fill(g, r, 10 * S, Theme.Card);
                 string say = Answers(t); int dot = say.IndexOf(". ", StringComparison.Ordinal); if (dot > 0) say = say.Substring(0, dot);
                 float nh = Draw.fBodyB.GetHeight(g), sh = say == "" ? 0 : Draw.fSmall.GetHeight(g) + 2 * S, ty = r.Y + (r.Height - nh - sh) / 2;
-                g.DrawString(name, Draw.fBodyB, ink, new RectangleF(r.X + 12 * S, ty, r.Width - 24 * S, nh + 2), one);
+                float rw = 24 * S; PrevRun last;
+                if (tbLast.TryGetValue(id, out last) && last.Rows != null && last.Rows.Count > 0)   /* its last run here: when, and how it went */
+                {
+                    string lt = last.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); float lw = g.MeasureString(lt, Draw.fSmall).Width; g.DrawString(lt, Draw.fSmall, muted, r.Right - 12 * S - lw, ty + 1 * S);
+                    Draw.LvDot(g, ToolMemory.Level(new ToolMemory.Res { Rows = last.Rows }), r.Right - 24 * S - lw, ty + 6 * S, 8 * S, 8 * S); rw += lw + 20 * S;
+                }
+                g.DrawString(name, Draw.fBodyB, ink, new RectangleF(r.X + 12 * S, ty, r.Width - rw, nh + 2), one);
                 if (say != "") g.DrawString(L.T(say).TrimEnd('.'), Draw.fSmall, sub, new RectangleF(r.X + 12 * S, ty + nh + 2 * S, r.Width - 24 * S, sh + 2), one);
             };
             Func<IEnumerable<Tool>, float, float> list = (ts, top) =>
