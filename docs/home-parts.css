@@ -114,6 +114,9 @@
   .desk{--ww:36%;--wc:15%}.dwin[data-w="wide"]{left:43%;width:54%}
 }
 @media (max-width:620px){
+  .ptabs2{gap:6px;margin-bottom:22px}.ptabs2 button{min-height:36px;padding:0 12px;font-size:14px}
+  .part h3{font-size:28px;text-wrap:wrap}.pp h2{text-wrap:wrap}.pchips{margin-top:14px;gap:6px}.pchips li{min-height:34px;padding:0 11px;font-size:14px}
+  .part img{aspect-ratio:802/749;object-fit:cover;object-position:100% 0}   /* the app's side bar left out, so the page reads bigger */
   .looks{gap:6px}.looks button{min-height:36px;padding:0 12px;font-size:14px}
   .dop{width:100%;margin-inline-start:0;margin-top:4px}.dop input{flex:1}
   .corner .wrap,.parts-s .wrap{padding-top:40px;padding-bottom:40px}
