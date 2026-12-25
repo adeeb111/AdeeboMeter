@@ -39,7 +39,7 @@ jobs:
           }
           Get-ChildItem shot-*.png | ForEach-Object { Move-Item $_ ("shots/dark-" + $_.Name.Substring(5)) -Force }
           (Get-Content AdeeboMeter.settings) -replace "theme=dark","theme=light" | Set-Content AdeeboMeter.settings
-          foreach ($pg in @("overview", "toolbox")) {
+          foreach ($pg in @("overview", "toolbox", "care", "phone", "secview")) {
             $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after 20" -PassThru
             $t = 0; while (-not (Test-Path "shot-$pg.png") -and $t -lt 100) { Start-Sleep 2; $t += 2 }
             Start-Sleep 1; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
